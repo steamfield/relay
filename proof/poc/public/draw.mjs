@@ -1,5 +1,6 @@
 /** Mount a measured Relay scene once and project independent samples onto it. */
 import {plates} from './plates.mjs'
+import {responseAt} from './motion.mjs'
 import {links} from './links.mjs'
 
 function append(parent, tag, attributes = {}, text) {
@@ -27,8 +28,10 @@ export function draw(container, view, open) {
   if (!view.story) {
     paintFacts(Object.fromEntries(view.nodes.map(node=>[node.id,{state:'idle',detail:''}])))
   }
-  return frame => {
-    paintFacts(frame.facts)
-    paintTransfers(frame)
+  const steps=new Map(view.story?.steps.map(step=>[step.id,step]))
+  return (frame, since) => {
+    const response=responseAt(steps.get(frame.step),frame.t,since)
+    paintFacts(frame.facts,response)
+    paintTransfers(frame,response)
   }
 }

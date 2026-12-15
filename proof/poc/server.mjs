@@ -13,6 +13,7 @@ const assets = new Map(
     'controls.mjs',
     'draw.mjs',
     'links.mjs',
+    'motion.mjs',
     'plates.mjs',
     'page.css',
     'ink.css',

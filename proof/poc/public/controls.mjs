@@ -1,4 +1,5 @@
 /** Present the current step and each delivery without moving the reader's controls. */
+import { sample } from './sample.mjs'
 import { playback } from './clock.mjs'
 const element = (id) => document.getElementById(id)
 const seconds = (ms) => (ms / 1000).toFixed(2)
@@ -18,27 +19,73 @@ function stepButtons(steps, select) {
   return buttons
 }
 
-function deliveries(step, names, inspect) {
-  const entries = step.timed.flatMap(({ depart, arrive, transfers }) =>
-    transfers.map((transfer) => {
-      const { from, to, label, tone } = transfer
+function simultaneous(transfers) {
+  return Map.groupBy(transfers, ({ from, label, tone }) => JSON.stringify([from, label, tone])).values()
+}
+
+function deliveries(step, story, names, inspect, container) {
+  const entries = step.timed.flatMap(({ depart, arrive, transfers }) => {
+    const before = sample(story, depart).facts
+    const after = sample(story, arrive).facts
+    return Array.from(simultaneous(transfers), (batch) => {
+      const { from, to, label, tone } = batch[0]
       const button = document.createElement('button')
-      const route = names.get(from) + ' → ' + names.get(to)
+      const route = names.get(from) + ' → ' + batch.map(({ to }) => names.get(to)).join(', ')
       button.title = 'Inspect delivery at ' + seconds(arrive) + ' s'
-      button.onclick = () => inspect(arrive)
+      const outcome = document.createElement('span')
+      if (label) {
+        const title = document.createElement('span')
+        title.textContent = route + ' · ' + label
+        outcome.className = 'outcome'
+        button.append(title, outcome)
+      }
+      const changed = batch.length === 1 && [to, from].find((id) => before[id].state !== after[id].state)
+      if (inspect) button.onclick = () => inspect(arrive)
       return {
         button,
         update(t) {
           const pending = t < arrive
-          const outcome = tone === 'blocked' && !pending ? ' (blocked)' : ''
+          const blocked = tone === 'blocked' && !pending
           button.hidden = t < depart
-          button.textContent = route + ' · ' + (label || (pending ? 'Sending' : 'Delivered')) + outcome
+          if (!label) {
+            button.textContent = route + ' · ' + (pending ? 'Sending' : blocked ? 'Blocked' : 'Delivered')
+            return
+          }
+          const facts = pending ? before : after
+          const status = changed ? ' · ' + names.get(changed) + ' ' + facts[changed].state : ''
+          outcome.textContent = (pending ? 'In transit' : blocked ? 'Blocked' : 'Delivered') + status
         },
       }
-    }),
-  )
-  element('messages').replaceChildren(...entries.map((e) => e.button))
+    })
+  })
+  container.replaceChildren(...entries.map((e) => e.button))
   return (t) => entries.forEach((e) => e.update(t))
+}
+
+// Size for every settled result in one layout pass, before the first frame is visible.
+function reserveSpace(story, names) {
+  const captions = element('caption')
+  const messages = element('messages')
+  captions.style.minHeight = messages.style.minHeight = ''
+  const probes = story.steps.map((step) => {
+    const caption = document.createElement('h2')
+    caption.textContent = step.caption
+    const list = document.createElement('div')
+    list.className = 'delivery-list'
+    deliveries(step, story, names, null, list)(step.settle)
+    captions.after(caption)
+    messages.after(list)
+    return { caption, list }
+  })
+  const heightOf = (key) => Math.max(...probes.map((p) => p[key].getBoundingClientRect().height))
+  const captionHeight = heightOf('caption'),
+    messageHeight = heightOf('list')
+  for (const { caption, list } of probes) {
+    caption.remove()
+    list.remove()
+  }
+  captions.style.minHeight = captionHeight + 'px'
+  messages.style.minHeight = messageHeight + 'px'
 }
 
 /** Bind the visible story, keeping control identity stable across frame changes. */
@@ -49,6 +96,7 @@ export function controls(view, paint, checkpoint) {
     time = element('time')
   const buttons = stepButtons(story.steps, (step) => clock.seek(step.settle))
   time.max = story.total
+  element('elapsed').style.minWidth = seconds(story.total).length * 2 + 6 + 'ch'
   let previous = '',
     playing = false,
     visibleStep,
@@ -56,24 +104,44 @@ export function controls(view, paint, checkpoint) {
   const clock = playback(
     story,
     (frame, mode) => {
-      paint(frame)
+      paint(frame, mode.since)
       playing = mode.playing
       time.value = frame.t
       time.style.setProperty('--progress', (frame.t / story.total) * 100 + '%')
       element('elapsed').textContent = seconds(frame.t) + ' / ' + seconds(story.total) + ' s'
       const index = story.steps.findIndex((step) => step.id === frame.step)
       const state = mode.poster ? 'Preview' : playing ? 'Playing' : frame.t === story.total ? 'Complete' : 'Paused'
-      const key = [index, state, frame.outcomes.length].join(':')
+      const key = [index, state, frame.outcomes.length, mode.reduced].join(':')
       if (previous === key) return
       previous = key
+      const transport = play.parentElement
+      const scrub = time.parentElement
+      const moveFocus =
+        mode.reduced && (transport.contains(document.activeElement) || scrub.contains(document.activeElement))
+      transport.hidden = scrub.hidden = mode.reduced
       element('position').textContent = state + ' · Step ' + (index + 1) + ' of ' + buttons.length
       element('caption').textContent = frame.caption
       if (frame.step !== visibleStep) {
         visibleStep = frame.step
-        updateDeliveries = deliveries(story.steps[index], names, (ms) => clock.seek(ms))
+        updateDeliveries = deliveries(
+          story.steps[index],
+          story,
+          names,
+          (ms) => clock.seek(ms),
+          element('messages'),
+        )
+        element('messages').scrollTop = 0
       }
       updateDeliveries(frame.t)
-      buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)))
+      if (moveFocus) {
+        buttons[index].focus()
+        buttons[index].scrollIntoView({ block: 'center' })
+      }
+      buttons.forEach((b, i) => {
+        b.setAttribute('aria-pressed', String(i === index))
+        if (i === index) b.setAttribute('aria-current', 'step')
+        else b.removeAttribute('aria-current')
+      })
       play.querySelector('span').textContent = mode.poster
         ? 'Play from start'
         : playing
@@ -85,6 +153,7 @@ export function controls(view, paint, checkpoint) {
     },
     checkpoint,
   )
+  reserveSpace(story, names)
   play.onclick = () => (playing ? clock.pause() : clock.play())
   element('replay').onclick = () => {
     clock.pause()

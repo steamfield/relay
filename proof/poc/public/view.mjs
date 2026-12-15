@@ -1,4 +1,5 @@
 /** One live root, one static interior. Preserve the exact painted parent frame. */
+import { settledTime } from './clock.mjs'
 import { draw } from './draw.mjs'
 import { controls } from './controls.mjs'
 const element = (id) => document.getElementById(id)
@@ -11,6 +12,13 @@ export function mount({ root, child }, saved) {
   let clock,
     checkpoint = saved?.checkpoint,
     inside = saved?.inside ?? false
+  const preference = matchMedia('(prefers-reduced-motion: reduce)')
+  // The parent clock is disposed while the reader is inside the child.
+  function settleParent() {
+    if (!inside || !checkpoint || !preference.matches) return
+    const time = settledTime(root.story, checkpoint.time)
+    checkpoint = { ...checkpoint, time, since: time, reduced: true }
+  }
   function snapshot() {
     return { inside, checkpoint: clock?.snapshot() ?? checkpoint }
   }
@@ -40,11 +48,14 @@ export function mount({ root, child }, saved) {
     show()
     drawing.querySelector('[role="button"]')?.focus({ preventScroll: true })
   }
+  if (inside && !checkpoint?.reduced) settleParent()
   show()
+  if (child) preference.addEventListener('change', settleParent)
   return {
     snapshot,
     destroy() {
       clock?.destroy()
+      preference.removeEventListener('change', settleParent)
       back.onclick = null
       element('steps').replaceChildren()
       element('play').onclick = element('replay').onclick = element('time').oninput = null

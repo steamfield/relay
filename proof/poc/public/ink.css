@@ -132,3 +132,14 @@
   stroke: currentColor;
   stroke-width: 2;
 }
+
+/* The leading segment stays quiet until the packet reaches it. */
+.relay .flying .wire { stroke: #7b8983; stroke-width: 1.6; }
+.relay .trace, .relay .arrival {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.7;
+  stroke-linecap: round;
+}
+.relay .arrival { stroke-width: 1.8; }
+.relay .status path { transform-box:fill-box; transform-origin:center; }

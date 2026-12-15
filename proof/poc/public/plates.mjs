@@ -28,9 +28,15 @@ function glyph(append, plate, name, x, y) {
 
 function status(append, parent, x, y) {
   const strip = append(parent, 'g', {class: 'status', transform: `translate(${x} ${y})`})
-  const mark = append(strip, 'path', {transform: 'translate(0 -11)', 'aria-hidden': true})
+  const icon = append(strip, 'g', {transform: 'translate(0 -11)', 'aria-hidden': true})
+  const mark = append(icon,'path')
   const label = append(strip, 'text', {x: 17, y: 0})
-  return state => {
+  let accent=0
+  return (state, strength=0) => {
+    if (strength!==accent) {
+      accent=strength
+      mark.style.scale=strength ? String(1+.32*strength) : ''
+    }
     if (parent.dataset.state === state) return
     parent.dataset.state = state
     mark.setAttribute('d', marks[state])
@@ -43,7 +49,7 @@ function boardRow(append, plate, width, row) {
   append(group, 'rect', {x: 10, width: width - 20, height: row.h, rx: 2})
   lines(append, group, 'row-name', row.lines, 20, 19)
   const show = status(append, group, width - 88, 19)
-  return facts => show(facts[row.id].state)
+  return (facts,accents) => show(facts[row.id].state,accents?.get(row.id))
 }
 
 function details(append, plate, box) {
@@ -100,11 +106,11 @@ function face(figure, append, node, box, open) {
   const rows = box.rows.map(row => boardRow(append, plate, box.w, row))
   const showDetail = box.details.length && details(append, plate, box)
   if (node.inside) drillIn(append, plate, node, box, open)
-  return facts => {
+  return (facts,accents) => {
     const fact = facts[node.id]
-    if (showStatus) showStatus(fact.state)
+    if (showStatus) showStatus(fact.state,accents?.get(node.id))
     if (showDetail) showDetail(fact.detail)
-    for (const row of rows) row(facts)
+    for (const row of rows) row(facts,accents)
   }
 }
 
@@ -112,7 +118,8 @@ function face(figure, append, node, box, open) {
 export function plates(figure, append, view, open) {
   const boxes = new Map(view.geometry.boxes.map(box => [box.id, box]))
   const painters = view.nodes.map(node => face(figure, append, node, boxes.get(node.id), open))
-  return facts => {
-    for (const paint of painters) paint(facts)
+  return (facts,response) => {
+    const accents=response && new Map(response.phase.writes.map(([id])=>[id,response.strength]))
+    for (const paint of painters) paint(facts,accents)
   }
 }

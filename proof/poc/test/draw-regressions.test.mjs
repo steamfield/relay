@@ -113,8 +113,8 @@ test('a later return takes over the forward route until selection moves away', a
     ]
   })
   assert.deepEqual(positions, [
-    ['Charge', 'right', null], ['Charge', 'left', [292, 52]],
-    ['Charge', 'left', null], ['Charge', 'right', null]
+    ['Charge', 'right', null], ['OK', 'left', [292, 52]],
+    ['OK', 'left', null], ['Charge', 'right', null]
   ])
 })
 

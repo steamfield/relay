@@ -1,10 +1,12 @@
 /** Draw route geometry and map normalized transfer positions onto the actual SVG paths. */
 
+import {signal} from './motion.mjs'
+
 function inset(corner, toward) {
   const dx = toward.x - corner.x
   const dy = toward.y - corner.y
   const length = Math.hypot(dx, dy)
-  const fraction = Math.min(0.5, 6 / length)
+  const fraction = Math.min(0.5, 10 / length)
   return `${corner.x + dx * fraction} ${corner.y + dy * fraction}`
 }
 
@@ -66,55 +68,36 @@ function message(append, group, route, label, areas) {
   return text
 }
 
-function packet(append, group, path, route) {
-  const length = path.getTotalLength()
-  const start = route.points[0]
-  const flagX = route.label?.x > start.x ? -1 : 1
-  const flagY = route.label?.y > start.y ? -1 : 1
-  let point, flag
-  return (offset, attention) => {
-    if (!attention) {
-      flag?.remove()
-      flag = undefined
-    }
-    if (offset === undefined) {
-      point?.remove()
-      point = undefined
-      return
-    }
-    point ??= append(group, 'circle', {'data-packet': route.key, r: 4.5})
-    const {x, y} = path.getPointAtLength(offset * length)
-    point.setAttribute('cx', x)
-    point.setAttribute('cy', y)
-    if (attention) {
-      flag ??= append(group, 'path', {d: 'M0 4V11H6L4 9L6 7H1.5V4Z'})
-      flag.setAttribute('transform', `translate(${x} ${y}) scale(${flagX} ${flagY})`)
-    }
-  }
-}
-
 function link(figure, append, route, edge, areas) {
   const group = append(figure, 'g', {'data-route': route.key})
   const path = append(group, 'path', {class: 'wire', d: wire(route.points)})
   const orient = terminals(append, group, route.points)
-  const travel = packet(append, group, path, route)
-  if (route.label) append(group, 'text', {class: 'protocol', ...route.label}, edge.label)
+  const travel = signal(append, group, path, route)
+  const protocol = route.label && append(group, 'text', {class: 'protocol', ...route.label}, edge.label)
+  const labelWidth = protocol?.getComputedTextLength()
   group.classList.toggle('heavy', edge.heavy)
   orient(false, '')
   let previous, note
-  return transfer => {
+  return (transfer,response) => {
     const flying = transfer?.routeOffset !== undefined
     if (previous?.reverse !== transfer?.reverse || previous?.tone !== transfer?.tone ||
         previous?.label !== transfer?.label || (previous?.routeOffset !== undefined) !== flying) {
       group.classList.toggle('active', !!transfer)
+      group.classList.toggle('flying', flying)
       group.classList.toggle('attention', transfer?.tone === 'attention')
       group.classList.toggle('blocked', transfer?.tone === 'blocked')
       orient(transfer?.reverse, flying ? '' : transfer?.tone)
+      // Use the existing label slot when the direction-specific message fits.
+      if (protocol) {
+        protocol.textContent = transfer?.label || edge.label
+        if (protocol.getComputedTextLength() > labelWidth) protocol.textContent = edge.label
+        protocol.classList.toggle('protocol', protocol.textContent === edge.label)
+      }
       note?.remove()
       note = message(append, group, route, transfer?.label, areas)
       previous = transfer
     }
-    travel(transfer?.routeOffset, flying && transfer.tone === 'attention')
+    travel(transfer,response)
   }
 }
 
@@ -126,8 +109,8 @@ export function links(figure, append, view) {
     key: route.key, paint: link(figure, append, route, edges.get(route.key), areas)
   }))
   if (view.story) areas.push(...obstacles(figure, view.geometry))
-  return ({outcomes, flights}) => {
+  return ({outcomes, flights}, response) => {
     const latest = new Map([...outcomes, ...flights].map(transfer => [transfer.key, transfer]))
-    for (const {key, paint} of painters) paint(latest.get(key))
+    for (const {key, paint} of painters) paint(latest.get(key),response)
   }
 }

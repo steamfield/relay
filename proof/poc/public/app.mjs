@@ -13,7 +13,14 @@ let revision = 0,
   drafts = {},
   selected = '',
   saved
-const width = () => Math.max(288, Math.min(1120, Math.floor(preview.getBoundingClientRect().width)))
+const width = () =>
+  Math.max(
+    288,
+    Math.min(
+      preview.classList.contains('phone') ? 328 : 1120,
+      Math.floor(preview.parentElement.getBoundingClientRect().width),
+    ),
+  )
 const stale = () => {
   status.textContent = 'Edited · Render to update'
 }
@@ -59,7 +66,11 @@ async function render({ resize = false, focus = false } = {}) {
   } finally {
     if (id === revision) {
       preview.removeAttribute('aria-busy')
-      if (focus) (failure.hidden ? preview : failure).scrollIntoView({ block: 'start' })
+      if (focus) {
+        const target = failure.hidden ? preview : failure
+        target.focus({ preventScroll: true })
+        target.scrollIntoView({ block: 'start' })
+      }
     }
   }
 }
@@ -69,12 +80,13 @@ function choose(name) {
   choices.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.example === name)))
   source.value = drafts[name]
   source.scrollTop = 0
-  render({ focus: true })
+  render()
 }
 
 function resize() {
-  if (preview.hidden || width() === targetWidth) return
-  if (current || preview.hasAttribute('aria-busy')) render({ resize: true })
+  if (width() === targetWidth) return
+  if (current || preview.hasAttribute('aria-busy') || (!failure.hidden && source.value === submitted))
+    render({ resize: true })
 }
 for (const mode of ['desktop', 'phone'])
   element(mode).onclick = () => {
@@ -102,7 +114,7 @@ source.onkeydown = (event) => {
     render({ focus: true })
   }
 }
-new ResizeObserver(resize).observe(preview)
+new ResizeObserver(resize).observe(preview.parentElement)
 try {
   const response = await fetch('/examples')
   if (!response.ok) throw new Error('Example request failed with ' + response.status)

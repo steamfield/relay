@@ -1,6 +1,11 @@
 /** A single animation frame loop per visible story, with a frozen cursor on exit. */
 import { sample } from './sample.mjs'
 
+export function settledTime(story, time) {
+  const step = story.steps.find((step) => time < step.end)
+  return Math.max(time, step?.settle ?? time)
+}
+
 /** Start paused. Destruction cancels pending work and invalidates retained controls. */
 export function playback(story, paint, checkpoint) {
   let time = checkpoint?.time ?? story.poster
@@ -8,8 +13,23 @@ export function playback(story, paint, checkpoint) {
   let pending = null,
     last = 0,
     disposed = false
-  const snapshot = () => ({ time, poster })
-  const show = () => paint(sample(story, time), { playing: pending !== null, poster })
+  const preference = matchMedia('(prefers-reduced-motion: reduce)')
+  let since = checkpoint?.since ?? time
+  const snapshot = () => ({ time, poster, since, reduced: preference.matches })
+  function show() {
+    const frame = sample(story, time)
+    if (preference.matches) frame.flights = []
+    paint(frame, { playing: pending !== null, poster, since, reduced: preference.matches })
+  }
+  function motionChanged() {
+    if (preference.matches) {
+      if (pending !== null) cancelAnimationFrame(pending)
+      pending = null
+      time = settledTime(story, time)
+      since = time
+    }
+    show()
+  }
   function tick(now) {
     if (disposed || pending === null) return
     time = Math.min(story.total, time + Math.max(0, Math.min(100, now - last)))
@@ -28,11 +48,15 @@ export function playback(story, paint, checkpoint) {
     pause()
     poster = false
     time = Math.max(0, Math.min(ms, story.total))
+    since = time
     show()
   }
   function play(restart = false) {
-    if (disposed || pending !== null) return
-    if (poster || restart || time === story.total) time = 0
+    if (disposed || pending !== null || preference.matches) return
+    if (poster || restart || time === story.total) {
+      time = 0
+      since = -1
+    }
     poster = false
     last = performance.now()
     pending = requestAnimationFrame(tick)
@@ -42,7 +66,10 @@ export function playback(story, paint, checkpoint) {
     if (document.hidden) pause()
   }
   document.addEventListener('visibilitychange', background)
-  show()
+  preference.addEventListener('change', motionChanged)
+  // A delivery explicitly selected in step mode must survive Back and reflow.
+  if (preference.matches && checkpoint && !checkpoint.reduced) motionChanged()
+  else show()
   return {
     play,
     pause,
@@ -53,6 +80,7 @@ export function playback(story, paint, checkpoint) {
       disposed = true
       pending = null
       document.removeEventListener('visibilitychange', background)
+      preference.removeEventListener('change', motionChanged)
     },
   }
 }

@@ -68,7 +68,7 @@
                 <svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7" /></svg>
               </button>
             </div>
-            <div id="messages"></div>
+            <div class="delivery-list" id="messages"></div>
           </div>
           <div class="scrub">
             <input id="time" aria-label="Playback time in milliseconds" type="range" min="0" step="1" /><output
@@ -82,7 +82,7 @@
       </div>
       <p id="summary"></p>
     </article>
-    <div id="failure" role="alert" hidden></div>
+    <div id="failure" tabindex="-1" role="alert" hidden></div>
     <section class="editor" id="editor">
       <div class="editorbar">
         <label for="source">Markdown</label><span id="state" role="status"></span>

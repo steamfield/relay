@@ -4,7 +4,7 @@ A proposed JavaScript library for system diagrams in Markdown. An ordinary flowc
 
 **Status** · Phase 1 awaiting QA, 14 December 2026. Relay is a working name. Switchboard is the [selected direction](mocks/README.md). Nested diagrams ship in v1. The library, reader, Playground and extension are planned.
 
-[Open the local preview](http://127.0.0.1:4317) · [Demo instructions and extra example](proof/poc/README.md) · [Watch the walkthrough](evidence/poc/walkthrough.mp4)
+[Open the revised preview](http://127.0.0.1:4318) · [Original QA preview](http://127.0.0.1:4317) · [Demo instructions and extra example](proof/poc/README.md) · [Motion review](evidence/poc/motion/README.md)
 
 ## Working proof of concept
 

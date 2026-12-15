@@ -51,20 +51,24 @@ h2 { font-size:clamp(17px,1.8vw,20px); font-weight:620; letter-spacing:-.42px; l
 .transport button, .primary { min-height:42px }
 .primary { color:white; background:var(--ink); padding:0 17px; font-weight:600 }
 .primary:hover { color:white; background:#2d3934 }
-#play { min-width:143px }
+#play { min-width:160px }
 #play svg { width:14px; height:14px; fill:currentColor; stroke:none }
 .scrub { gap:16px; margin:16px 0 10px }
 #time { appearance:none; margin:0; height:28px; min-width:0; flex:1; background:transparent; cursor:pointer }
 #time::-webkit-slider-runnable-track { background:linear-gradient(to right,var(--blue) var(--progress),var(--line) var(--progress)); height:4px; border-radius:4px }
 #time::-webkit-slider-thumb { appearance:none; background:var(--blue); width:14px; height:14px; margin-top:-5px; border-radius:50%; box-shadow:0 0 0 3px white }
-#elapsed { color:var(--muted); font:12px/18px ui-monospace,Menlo,monospace; white-space:nowrap }
+#elapsed { text-align:right; color:var(--muted); font:12px/18px ui-monospace,Menlo,monospace; white-space:nowrap }
 #steps { display:flex; flex-wrap:wrap; gap:6px }
 #steps button { gap:8px; padding:4px 13px; color:var(--muted); font-size:14px; min-height:34px }
 #steps button::before { content:attr(data-number); font:12px ui-monospace,Menlo,monospace; opacity:.85 }
 #steps button[aria-pressed=true] { background:#eaf0fd; color:#1849a5 }
-#messages { display:flex; flex-wrap:wrap; gap:4px 20px; margin-top:13px; min-height:28px }
-#messages button { padding:3px 0; min-height:28px; font-weight:500; text-align:left; min-width:0; justify-content:start; font-size:14px; text-decoration:underline dotted #9fa9a5; text-underline-offset:4px }
-#messages button:hover { color:var(--blue); background:transparent; text-decoration-style:solid }
+.delivery-list { display:flex; align-content:start; flex-wrap:wrap; gap:4px 20px; margin-top:13px; min-height:28px }
+.delivery-list button { padding:3px 0; min-height:28px; font-weight:500; text-align:left; min-width:0; justify-content:start; font-size:14px; text-decoration:underline dotted #9fa9a5; text-underline-offset:4px }
+.delivery-list button:hover { color:var(--blue); background:transparent; text-decoration-style:solid }
+.delivery-list button:has(.outcome) { flex-direction:column; align-items:start; gap:1px; text-decoration:none; line-height:1.35 }
+.delivery-list .outcome { font-size:12px; color:var(--muted); font-weight:450 }
+.delivery-list button:has(.outcome) span:first-child { text-decoration:underline dotted #9fa9a5; text-underline-offset:3px }
+.delivery-list button:has(.outcome):hover span:first-child { text-decoration-style:solid }
 #summary { margin-top:8px; font-size:14px; color:var(--muted) }
 #summary:empty { display:none }
 #failure { margin:32px 0 0; padding:18px; color:#862a2d; border-left:3px solid #b13833; background:#fff4f3; scroll-margin:24px; overflow-wrap:anywhere }
@@ -100,16 +104,16 @@ textarea { width:100%; display:block; background:none; font:14px/1.65 ui-monospa
 #player { display:grid; grid-template-columns:1fr auto; align-items:center }
 .dock { display:contents }
 .caption { padding-right:22px; min-height:66px; align-content:center }
-.scrub, #steps, #messages { grid-column:1/-1 }
-#messages { grid-row:4 }
+.scrub, #steps, .delivery-list { grid-column:1/-1 }
+.delivery-list { grid-row:4 }
 @container (max-width:640px) {
   #player { display:contents }
   .dock { display:flex; flex-direction:column; padding:12px 0; gap:8px; background:white;
     position:sticky; top:0; order:-1; border-bottom:1px solid var(--line); z-index:1; margin-bottom:8px }
   .caption { padding:0; min-height:0; margin-bottom:14px }
-  #messages { margin:0; font-size:13px; white-space:normal; max-height:7.5em; overflow:auto }
-  #messages button { font-size:13px }
-  #messages:empty { display:none }
+  .delivery-list { margin:0; font-size:13px; white-space:normal; max-height:10.5em; overflow:auto }
+  .delivery-list button { font-size:13px }
+  .delivery-list:empty { visibility:hidden }
   #summary { margin-top:16px }
   .scrub { margin-top:0 }
   #drawing { margin-bottom:14px }
