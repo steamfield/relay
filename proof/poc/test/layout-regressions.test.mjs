@@ -112,3 +112,16 @@ test('An even fan-out balances the plain dispatcher and leaves room for each lab
   }
   clearRoutes(drawing)
 })
+
+test('changing board row order keeps peer order and separate routes',async()=>{
+  const view=structuredClone(board)
+  view.nodes[1].rows=['e','d','c']
+  const drawing=await layout(view,960)
+  const [client,dispatcher,...peers]=drawing.boxes
+  assert.deepEqual(dispatcher.rows.map(row=>row.id),['e','d','c'])
+  assert.deepEqual(peers.sort((a,b)=>a.y-b.y).map(box=>box.id),['c','d','e'])
+  const wires=drawing.routes.filter(r=>r.key.startsWith('b>'))
+  const [top,middle,bottom]=wires.map(r=>r.points.map(p=>p.y))
+  assert.ok(Math.max(...top)<Math.min(...middle) && Math.max(...middle)<Math.min(...bottom))
+  clearRoutes(drawing)
+})

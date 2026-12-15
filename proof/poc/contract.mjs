@@ -41,6 +41,7 @@
 export class SourceError extends Error {
   constructor(message, repair, line=1, column=1, options) {
     super(message, options)
+    this.link = options?.link
     this.diagnostic = {message, repair, line, column}
   }
 }

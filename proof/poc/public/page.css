@@ -105,7 +105,7 @@ textarea { width:100%; display:block; background:none; font:14px/1.65 ui-monospa
 @container (max-width:640px) {
   #player { display:contents }
   .dock { display:flex; flex-direction:column; padding:12px 0; gap:8px; background:white;
-    position:sticky; bottom:0; border-top:1px solid var(--line); z-index:1; margin-bottom:8px }
+    position:sticky; top:0; order:-1; border-bottom:1px solid var(--line); z-index:1; margin-bottom:8px }
   .caption { padding:0; min-height:0; margin-bottom:14px }
   #messages { margin:0; font-size:13px; white-space:normal; max-height:7.5em; overflow:auto }
   #messages button { font-size:13px }

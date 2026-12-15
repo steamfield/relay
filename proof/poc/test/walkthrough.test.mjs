@@ -2,7 +2,7 @@
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { examples } from '../examples.mjs'
-import { stage, choose, seek } from './stage.mjs'
+import { stage, choose, seek, manualFrames, duringRender } from './stage.mjs'
 
 let env
 before(async () => {
@@ -76,7 +76,12 @@ for (const width of [1120, 360]) {
     const p = await open(t, width)
     assert.equal(await p.locator('#time').inputValue(), '7800')
     await legible(p, width)
+    const advance = await manualFrames(p)
     await p.locator('#play').click()
+    assert.equal(await p.locator('#time').inputValue(), '0')
+    assert.deepEqual(await ids(p, '[data-packet]', 'packet'), ['lead>board'])
+    assert.deepEqual(await advance(250), [1])
+    assert.equal(await p.locator('#time').inputValue(), '100')
     await p.getByRole('button', { name: 'Pause', exact: true }).click()
     assert.equal(await p.locator('#play').innerText(), 'Continue')
     await seek(p, 3550)
@@ -157,7 +162,10 @@ for (const width of [1120, 360]) {
     const p = await open(t, width)
     await choose(p, 'shop')
     await legible(p, width)
-    await seek(p, 350)
+    const advance = await manualFrames(p)
+    await p.locator('#play').click()
+    assert.deepEqual(await advance(100, 100, 100, 50), [1, 1, 1, 1])
+    assert.equal(await p.locator('#time').inputValue(), '350')
     const before = await point(p)
     await p.getByRole('button', { name: /Open Payments/ }).click()
     assert.deepEqual(await p.locator('[data-node]').allTextContents(), [
@@ -167,44 +175,39 @@ for (const width of [1120, 360]) {
       'Retries',
     ])
     await legible(p, width)
+    assert.deepEqual(await advance(null, 100, 100, 100, 100), [0, 0, 0, 0, 0])
     await p.locator('#back').click()
+    assert.deepEqual(await advance(100), [0])
     assert.deepEqual(await point(p), before)
     assert.equal(await p.locator('#time').inputValue(), '350')
     assert.equal(await p.locator('#play').innerText(), 'Continue')
-    // Drive frame timestamps only. The live player, sampler and SVG remain in use.
     const frames = await p.evaluate(() => {
-      const samples = []
-      let now = 0,
-        raf
-      window.requestAnimationFrame = (fn) => {
-        raf = fn
-        return 1
-      }
-      performance.now = () => now
       document.getElementById('play').click()
-      for (const stamp of [100, 200, 300, 349, 350, 351, 450]) {
-        now = stamp
-        raf(stamp)
-        samples.push([
+      return [100, 100, 100, 49, 1, 1, 99].map((delta) => {
+        const pending = window.advance(delta)
+        return [
           document.getElementById('time').value,
           document.querySelector('[data-node=payments]').dataset.state,
           !!document.querySelector('[data-packet]'),
-        ])
-      }
-      return samples
+          pending,
+        ]
+      })
     })
     assert.deepEqual(
       frames,
-      [450, 550, 650, 699, 700, 701, 800].map((t) => [String(t), t < 700 ? 'idle' : 'running', t < 700]),
+      [450, 550, 650, 699, 700, 701, 800].map((t) => [String(t), t < 700 ? 'idle' : 'running', t < 700, 1]),
     )
   })
 }
 
 test('error replaces playback and repair restores one working story without evaluating HTML', async (t) => {
   const p = await open(t)
+  const advance = await manualFrames(p)
   await p.locator('#play').click()
+  assert.deepEqual(await advance(100), [1])
   const broken = examples.foreman.replace('send lead -> board', 'send lead -> typo')
   await submit(p, broken, false)
+  assert.deepEqual(await advance(null, 100, 100), [0, 0, 0])
   assert.equal(await p.locator('#source').inputValue(), broken)
   assert.equal(await p.locator('#drawing').innerHTML(), '')
   assert.match(await p.locator('#failure').innerText(), /Line \d+, column \d+\. Unknown node typo\. Use one of:/)
@@ -231,60 +234,14 @@ test('phone reflow preserves the selected frame and Back destination', async (t)
 
 test('a delayed response cannot overwrite a newer rendered edit', async (t) => {
   const p = await open(t)
-  let release, arrived
-  const blocked = new Promise((resolve) => {
-    release = resolve
-  })
-  const intercepted = new Promise((resolve) => {
-    arrived = resolve
-  })
-  await p.route(
-    '**/render',
-    async (route) => {
-      const response = await route.fetch()
-      arrived()
-      await blocked
-      await route.fulfill({ response })
-    },
-    { times: 1 },
-  )
-  await p.locator('#render').click()
-  await intercepted
-  await submit(p, examples.plain)
-  const late = p.waitForEvent('requestfinished', (r) => r.url().endsWith('/render'))
-  release()
-  await late
-  await p.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  await duringRender(p, () => submit(p, examples.plain))
   assert.equal(await p.locator('#player').isVisible(), false)
   assert.equal(await p.locator('#source').inputValue(), examples.plain)
 })
 
 test('editing during a pending render discards the response without submitting the draft', async (t) => {
   const p = await open(t)
-  let release, arrived
-  const gate = new Promise((resolve) => {
-    release = resolve
-  })
-  const pending = new Promise((resolve) => {
-    arrived = resolve
-  })
-  await p.route(
-    '**/render',
-    async (route) => {
-      const response = await route.fetch()
-      arrived()
-      await gate
-      await route.fulfill({ response })
-    },
-    { times: 1 },
-  )
-  await p.locator('#render').click()
-  await pending
-  await p.locator('#source').fill(examples.shop)
-  const late = p.waitForEvent('requestfinished', (r) => r.url().endsWith('/render'))
-  release()
-  await late
-  await p.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  await duringRender(p, () => p.locator('#source').fill(examples.shop))
   assert.equal(await p.locator('#drawing').innerHTML(), '')
   assert.equal(await p.locator('#state').textContent(), 'Edited · Render to update')
   await p.locator('#source').press('Control+Enter')
@@ -312,4 +269,27 @@ test('a static board mirrors its neighbors at idle without showing a player', as
     'site-e2eIdle',
   ])
   assert.equal(await p.locator('#player').isVisible(), false)
+})
+
+test('a failed examples request leaves a manually rendered story in place', async (t) => {
+  const page = await env.browser.newPage()
+  t.after(() => page.close())
+  page.setDefaultTimeout(5000)
+  const gate = Promise.withResolvers()
+  await page.route('**/examples', async (route) => {
+    await gate.promise
+    await route.fulfill({ status: 503, body: 'unavailable' })
+  })
+  try {
+    await page.goto(env.url, { waitUntil: 'commit' })
+    await submit(page, examples.shop)
+    const response = page.waitForResponse('**/examples')
+    gate.resolve()
+    await response
+    await page.getByRole('status').filter({ hasText: 'Examples unavailable' }).waitFor()
+    assert.equal(await page.locator('#preview').isVisible(), true)
+    assert.equal(await page.locator('#time').inputValue(), '3900')
+  } finally {
+    gate.resolve()
+  }
 })

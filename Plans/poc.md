@@ -71,6 +71,14 @@ The initial project folder has no Git history. Preserve a local main baseline. U
 
 Accepted plain plate titles centered vertically, full peer stacks on phones, a paused cursor after resizing and 1-based diagnostics. The editor keeps separate unsaved drafts in the tab. Added a scrubber and individual delivery selection for hands-on timing checks.
 
+## Review dispositions
+
+- The reversed-row case moved the workers into row order in the measured run. The predicted crossing did not occur. Fixed the order change by reserving row alignment for monotone ports. The new test checks both placement and nonintersecting runs.
+- Mapped link layout failures to the original label in either fence and general layout failures to that view’s header. Positions stay on the server.
+- Drove Play from the poster with a frame queue. Tested the first packet, visibility of the 100 ms cap, cancellation on entry and replacement, time spent inside, Back and exactly one arrival. Removing cancellation alone leaves a disposed callback guarded, so the test also checks for queued work before advancing.
+- Bounded delayed render tests by the actual Playwright request, release on cleanup and wait for that response. Added a foreign Host check independent of Origin.
+- Handled the late example failure separately so an author can still use a manual render. Moved narrow playback above the diagram to leave the whole drawing visible in page captures.
+
 ## Follow-ups
 
 Remaining product and RFC work stays gated on the owner decision.

@@ -30,11 +30,15 @@ function parseBlock({start, end, content, marker}, lines) {
     throw new SourceError('Unclosed mermaid fence.', 'Close the fence with ' + marker + '.', start + 1, openingColumn)
   }
   if (!content.trim()) throw new SourceError('Empty mermaid fence.', fenceRepair, start + 1, openingColumn)
-  const fail = ({line, column}, message, repair, cause) => {
+  const locate = ({line, column}) => {
     const original = lines[start + line]
     const stripped = bodyLines[line - 1]
     const prefix = original.length - stripped.length
-    throw new SourceError(message, repair, start + line + 1, Math.max(1, prefix + column), {cause})
+    return {line:start + line + 1, column:Math.max(1, prefix + column)}
+  }
+  const fail = (range, message, repair, cause) => {
+    const {line,column} = locate(range)
+    throw new SourceError(message, repair, line, column, {cause})
   }
   const nul = lines.slice(start + 1, end - 1).findIndex(line => line.includes('\0'))
   if (nul >= 0) {
@@ -51,7 +55,7 @@ function parseBlock({start, end, content, marker}, lines) {
   }
   validate(graph, fail)
   const declaration = graph.metadata.find(item => item.name === 'view')
-  return {graph, fail, declaration}
+  return {graph, fail, declaration, locate}
 }
 
 // Some scanner repairs suggest features this proof cannot display.
@@ -166,9 +170,10 @@ function interior(root, rootId, block) {
 
 /**
  * Compile pasted Markdown to a JSON-safe root and optional child view.
+ * @param locations Optional per-request map of view and link positions for layout diagnostics.
  * @throws {SourceError} For unsupported input, with a one-based Markdown location and repair.
  */
-export function compile(source) {
+export function compile(source, locations) {
   if (typeof source !== 'string' || !source.trim()) throw new SourceError('Expected nonempty Markdown.', fenceRepair)
   const lines = source.split(/\r\n?|\n/)
   const [first, second, third] = fences(source)
@@ -180,10 +185,21 @@ export function compile(source) {
     parent.fail(parent.declaration.argumentRanges[0], 'A child view needs a parent.', 'Place the parent fence immediately before this one.')
   }
   const root = view(parent)
+  if (locations) rememberLocations(locations, root, parent)
   if (!second) return {root, child: null}
   const gap = lines.slice(first.end, second.start)
   if (second.index !== first.index + 1 || gap.some(line => !/^[>\s]*$/.test(line))) {
     throw new SourceError('The diagrams are separated.', 'Place the child immediately after its parent with only blank lines between.', second.start + 1)
   }
-  return {root, child: interior(root, rootId, parseBlock(second, lines))}
+  const block = parseBlock(second, lines)
+  const child = interior(root, rootId, block)
+  if (locations) rememberLocations(locations, child, block)
+  return {root, child}
+}
+
+function rememberLocations(locations, view, {graph, locate}) {
+  const links = new Map(graph.edges.map(edge => [
+    edge.from + '>' + edge.to, locate(edge.labelRange ?? edge.range)
+  ]))
+  locations.set(view, {header:locate(graph.headerRange), links})
 }

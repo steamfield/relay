@@ -108,7 +108,7 @@ try {
   if (!response.ok) throw new Error('Example request failed with ' + response.status)
   drafts = await response.json()
   choices.forEach((button) => (button.onclick = () => choose(button.dataset.example)))
-  if (!source.value) choose('foreman')
+  if (revision === 0 && !source.value) choose('foreman')
   else if (!selected) {
     selected = 'foreman'
     drafts[selected] = source.value
@@ -116,5 +116,6 @@ try {
   }
 } catch (error) {
   console.error('Examples failed', error)
-  report({ message: 'Examples unavailable.', repair: 'Paste Markdown below or reload the page.' })
+  status.textContent = 'Examples unavailable · Paste Markdown or reload'
+  choices.forEach((button) => (button.disabled = true))
 }

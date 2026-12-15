@@ -33,9 +33,18 @@ export async function renderRequest(request) {
     )
   if (typeof source !== 'string' || Buffer.byteLength(source) > 96 * 1024)
     throw new SourceError('Expected Markdown up to 96 KiB.', 'Paste one graph or two adjacent views.')
-  const document = compile(source)
+  const locations = new Map()
+  const document = compile(source, locations)
   for (const view of [document.root, document.child]) {
-    if (view) view.geometry = await layout(view, width)
+    if (!view) continue
+    try {
+      view.geometry = await layout(view, width)
+    } catch (cause) {
+      if (!(cause instanceof SourceError)) throw cause
+      const {header, links} = locations.get(view)
+      const {line, column} = links.get(cause.link) ?? header
+      throw new SourceError(cause.message, cause.diagnostic.repair, line, column, {cause})
+    }
   }
   return document
 }

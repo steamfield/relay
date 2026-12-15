@@ -34,3 +34,50 @@ test('local submission errors include a repair, and foreign pages cannot post or
   const file = await fetch(base + '/server.mjs')
   assert.deepEqual([file.status, await file.text()], [404, ''])
 })
+
+test('an unplaceable label points into the actual Markdown block, including an interior', async (t) => {
+  const server = preview().listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => new Promise((resolve) => server.close(resolve)))
+  const heading = 'Introduction\n\n'
+  const parent = '~~~mermaid\nflowchart LR\nx --> y\n%%@relay 1\n%%@view demo "Shop"\n~~~\n\n'
+  for (const nested of [false, true]) {
+    const source =
+      heading +
+      (nested ? parent : '') +
+      '~~~mermaid\nflowchart LR\n  a -->|' +
+      'W'.repeat(40) +
+      '| b\n' +
+      (nested ? '%%@relay 1\n%%@view demo.y\n' : '') +
+      '~~~'
+    const response = await fetch('http://127.0.0.1:' + server.address().port + '/render', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ source, width: 328 }),
+    })
+    assert.equal(response.status, 422)
+    assert.deepEqual(await response.json(), {
+      line: nested ? 12 : 5,
+      column: 9,
+      message: 'The label on a>b has no clear space.',
+      repair: 'Shorten the label or widen the preview.',
+    })
+  }
+})
+
+test('a foreign host cannot fetch local assets even without an Origin header', async (t) => {
+  const { get } = await import('node:http')
+  const server = preview().listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => new Promise((resolve) => server.close(resolve)))
+  const request = get({
+    hostname: '127.0.0.1',
+    port: server.address().port,
+    path: '/examples',
+    headers: { Host: 'other.invalid' },
+  })
+  const [response] = await once(request, 'response')
+  let body = ''
+  for await (const chunk of response) body += chunk
+  assert.deepEqual([response.statusCode, body], [403, ''])
+})

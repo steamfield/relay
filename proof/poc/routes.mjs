@@ -17,7 +17,7 @@ function portsAt(box, edges, down, input, {index, layer}) {
   const distance = e => Math.abs(order.get(e[peer]) - order.get(box.id))
   links.sort((a,b) => distance(a) - distance(b) || index.get(a[peer]) - index.get(b[peer]))
   const rows = links.map(edge => box.rows.find(row => row.id === edge[peer]))
-  const align = rows.every(Boolean)
+  const align = rows.every((row, i) => row && (!i || rows[i-1].y < row.y))
   const middle = links.length === 1 ? center(box) : box.h / 2
   return links.map((edge, i) => {
     const y = align ? rows[i].y + rows[i].h / 2 : middle + 16 * (i - (links.length - 1) / 2)
@@ -93,7 +93,7 @@ function placeLabel(route, text, obstacles, width, height) {
       return label
     }
   }
-  throw new SourceError(`The label on ${route.key} has no clear space.`, 'Shorten the label or widen the preview.')
+  throw new SourceError(`The label on ${route.key} has no clear space.`, 'Shorten the label or widen the preview.',1,1,{link:route.key})
 }
 
 function routeOf(edge, section, offset) {
@@ -111,7 +111,7 @@ export function trace(edges, paths, offset, boxes, width, height) {
   const segments = routes.flatMap(segmentsOf)
   for (const segment of segments) {
     if (boxes.some(box => intersects(segment, box, 0))) {
-      throw new SourceError(`The link ${segment.key} crosses a plate.`, 'Widen the preview or remove a branch.')
+      throw new SourceError(`The link ${segment.key} crosses a plate.`, 'Widen the preview or remove a branch.',1,1,{link:segment.key})
     }
   }
   const obstacles = [...boxes, ...segments]
