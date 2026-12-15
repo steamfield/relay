@@ -28,7 +28,9 @@ test('fixed fan-in and fan-out ports stay within the actual face', async () => {
   }
 })
 test('unplaceable route labels in child views point into the submitted Markdown', async () => {
-  const { roots } = compileDocument('Intro\n\n' + examples.shop.replace('|Timeout|', '|' + 'W'.repeat(40) + '|'))
+  const { roots } = compileDocument(
+    'Intro\n\n' + examples.shop.replace('|Timeout|', '|' + 'W'.repeat(40) + '|'),
+  )
   const records = await prepare(roots, 288)
   assert.deepEqual(records[1].error, {
     message: 'The label on api>retry has no clear space.',
@@ -89,9 +91,12 @@ test('a gateway has a contrasting face, and external services have hatch strokes
 
 test('an earlier replacement character cannot mask a later raw NUL', () => {
   for (const host of ['markdown-it', 'remark']) {
-    const { diagnostics } = compileDocument('```mermaid\nflowchart LR\na[�]\na --> b[A\0B]\n%%@relay 1\n```', {
-      host,
-    })
+    const { diagnostics } = compileDocument(
+      '```mermaid\nflowchart LR\na[�]\na --> b[A\0B]\n%%@relay 1\n```',
+      {
+        host,
+      },
+    )
     assert.deepEqual(
       diagnostics.map((d) => [d.code, d.line, d.column]),
       [['E_SYNTAX', 4, 10]],
@@ -109,14 +114,18 @@ test('secondary decision text stays inside the sloping outline', async (t) => {
       face = el.closest('[data-node]').querySelector('.face').getBoundingClientRect()
     return [rect.left, rect.right].every((x) =>
       [rect.top, rect.bottom].every(
-        (y) => Math.abs((x - face.left) / face.width - 0.5) + Math.abs((y - face.top) / face.height - 0.5) < 0.5,
+        (y) =>
+          Math.abs((x - face.left) / face.width - 0.5) + Math.abs((y - face.top) / face.height - 0.5) < 0.5,
       ),
     )
   })
   assert.equal(inside, true)
 })
 test('a silent link definition breaks the view run in both hosts', () => {
-  const source = examples.shop.replace('\n```\n\n```mermaid', '\n```\n\n[ref]: https://example.org\n\n```mermaid')
+  const source = examples.shop.replace(
+    '\n```\n\n```mermaid',
+    '\n```\n\n[ref]: https://example.org\n\n```mermaid',
+  )
   for (const host of ['markdown-it', 'remark']) {
     const { roots } = compileDocument(source, { host })
     assert.deepEqual(
@@ -146,7 +155,8 @@ test('a reciprocal pair marks the preferred ownership direction until release', 
     )
   await page.locator('#render').click()
   await page.locator('[data-node=b]').waitFor()
-  const held = () => page.locator('[data-route].held').evaluateAll((routes) => routes.map((r) => r.dataset.route))
+  const held = () =>
+    page.locator('[data-route].held').evaluateAll((routes) => routes.map((r) => r.dataset.route))
   assert.deepEqual(await held(), ['a>b'])
   await page.locator('#steps button').last().click()
   assert.deepEqual(await held(), [])
@@ -183,7 +193,9 @@ for (const hidden of [false, true]) {
       await page.locator('#messages button').first().click()
       if (hidden) await page.locator('[data-node=payments]').click()
       await page.emulateMedia({ reducedMotion: 'reduce' })
-      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+      await page.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+      )
       if (hidden) await page.locator('#back').click()
       await page.locator('#play').waitFor({ state: 'hidden' })
       assert.equal(await page.locator('#time').inputValue(), '7100')
@@ -213,4 +225,60 @@ test('a discarded entrance never announces a visit', async (t) => {
     return log
   })
   assert.deepEqual(speech, ['Orders inside Shop'])
+})
+
+test('a short decision reserves space for its running state at all four widths', async () => {
+  const { roots } = compileDocument(
+    'flowchart LR\na --> b{OK?}\n%%@relay 1\n%%@step check "Check"\n%%@state b running',
+    { mode: 'direct' },
+  )
+  for (const width of [1088, 688, 328, 288]) {
+    const [record] = await prepare(roots, width)
+    assert.equal(record.error, undefined)
+    const box = record.geometry.boxes.find((b) => b.id === 'b')
+    assert.ok(box.content.w >= 120 && box.w <= width)
+  }
+})
+
+test('the decision releases its lock when the owner leaves', async (t) => {
+  const page = await visit(env, t, 'rr')
+  await page
+    .locator('#source')
+    .fill(
+      [
+        '```mermaid',
+        'flowchart LR',
+        'a --> b{OK?}',
+        '%%@relay 1',
+        '%%@step hold "Acquired"',
+        '%%@owner b a',
+        '%%@step free "Released"',
+        '%%@owner b -',
+        '```',
+      ].join('\n'),
+    )
+  await page.locator('#render').click()
+  const part = page.locator('[data-node=b]')
+  await part.waitFor()
+  const state = async () => [
+    await part.locator('.lock').isVisible(),
+    (await part.locator('.ownership').textContent()).replaceAll(' ', ''),
+  ]
+  assert.deepEqual(await state(), [true, 'Lockedbya'])
+  await page.locator('#steps button').last().click()
+  assert.deepEqual(await state(), [false, 'Free'])
+})
+
+test('an openable gateway keeps a dark face on hover while running', async (t) => {
+  const page = await visit(env, t, 'shop')
+  await page
+    .locator('#source')
+    .fill(examples.shop.replace('%%@poster pending', '%%@kind payments gateway\n  %%@poster charge'))
+  await page.locator('#render').click()
+  const part = page.locator('[data-kind=gateway][data-node=payments][data-state=running]')
+  await part.hover({ timeout: 4000 })
+  assert.deepEqual(
+    await part.evaluate((el) => ['.face', '.name'].map((s) => getComputedStyle(el.querySelector(s)).fill)),
+    ['rgb(18, 24, 22)', 'rgb(255, 255, 255)'],
+  )
 })

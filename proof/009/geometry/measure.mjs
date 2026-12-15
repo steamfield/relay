@@ -22,7 +22,8 @@ export function naturalWidth(node, nodes, compact) {
   const name = Math.ceil(labelWidth(node.label) * 1.25) + (node.kind === 'service' ? 28 : 52)
   const subtitle = textWidth(node.subtitle) + 28
   const details = Math.max(0, ...node.details.map((d) => textWidth(d) + 28))
-  if (node.shape === 'diamond') return Math.min(260, Math.max(180, name + 50))
+  if (node.shape === 'diamond')
+    return Math.min(260, Math.max(node.status || node.inside ? 240 : 180, name + 50))
   const base = Math.min(300, Math.max(preferredWidth(node, nodes), owner))
   if (!compact || node.rows.length) return base
   return Math.min(

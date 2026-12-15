@@ -12,10 +12,10 @@
 .relay [role=button] .group-name {fill:var(--action); text-decoration:underline}
 .relay [data-state=waiting]:not(.board) > .face {fill:var(--amber)}
 .relay .outside .face {fill:#f8faf9}
-.relay [data-node][role=button]:hover .face {stroke:var(--action);fill:#f5f9ff}
+.relay [data-node][role=button]:hover:where(:not([data-kind=gateway])) .face {stroke:var(--action);fill:#f5f9ff}
 .relay [data-node][role=button][data-state=waiting]:hover .face {fill:#ffc95d}
-.relay [data-node]:not(.held) > .lock,
-.relay .held:has(.lock) > .glyph:not(.lock) {display:none}
+.relay [data-node]:not(.held) .lock,
+.relay .held:has(.lock) .glyph:not(.lock) {display:none}
 @media(prefers-color-scheme:dark){
   .relay {--surface:#141b19;--ink:#edf3f0;--muted:#bac9c2;--action:#95baff;--running:#95baff;--done:#77d7b3;--failed:#ff9d9b;--wait:#ffd477}
   .relay .face {fill:#1b2824;stroke:#a9bbb2}
@@ -24,7 +24,7 @@
   .relay .board .face {fill:#0f1715;stroke:#80948b}
   .relay .board .row rect, .relay .board .detail rect {fill:#20312d}
   .relay [data-route]:not(.active,.heavy,.held) {color:#96a8a1}
-  .relay [data-node][role=button]:hover .face {fill:#1e3350}
+  .relay [data-node][role=button]:hover:where(:not([data-kind=gateway])) .face {fill:#1e3350}
   .relay [data-state=waiting] {--ink:#14211a}
   .relay .board:has([data-state=waiting]) .detail rect {fill:var(--amber)}
 }

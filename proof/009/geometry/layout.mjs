@@ -33,7 +33,20 @@ function shape(view, slot, rows, { compact, across, cap = Infinity }) {
       return Math.max(heading, naturalWidth(n, nodes, compact))
     })
     const uniform = Math.max(...widths)
-    const limit = Math.max(cap, ...row.map((n) => (n.rows.length ? 226 : n.status ? 124 : n.inside ? 116 : 96)))
+    const limit = Math.max(
+      cap,
+      ...row.map((n) =>
+        n.shape === 'diamond'
+          ? naturalWidth(n, nodes, compact)
+          : n.rows.length
+            ? 226
+            : n.status
+              ? 124
+              : n.inside
+                ? 116
+                : 96,
+      ),
+    )
     const width = Math.min(uniform, limit)
     expected += width
     const measured = row.map((n) => {
@@ -56,14 +69,18 @@ function shape(view, slot, rows, { compact, across, cap = Infinity }) {
         : 0
     const h = Math.max(portHeight, ...measured.map((b) => b.h))
     for (const b of measured) {
-      if (!view.story && !b.subtitle.length && !row.find((n) => n.id === b.id).inside) b.titleY += (h - b.h) / 2
+      if (!view.story && !b.subtitle.length && !row.find((n) => n.id === b.id).inside)
+        b.titleY += (h - b.h) / 2
       b.h = h
     }
     return measured
   })
   const fixed = !!byRow && !view.groups.length
   const ordered = !!byRow
-  const minGap = Math.max(compact ? 56 : 76, ...view.edges.map((e) => (e.label ? labelWidth(e.label) + 44 : 0)))
+  const minGap = Math.max(
+    compact ? 56 : 76,
+    ...view.edges.map((e) => (e.label ? labelWidth(e.label) + 44 : 0)),
+  )
   const perGap = byRow ? Math.floor((slot - expected) / Math.max(1, rows.length - 1)) : 140
   const gap = across ? Math.max(minGap, Math.min(view.groups.length ? 260 : 144, perGap)) : compact ? 44 : 54
   return { boxes, policy: { fixed, layer, ordered, across, gap, compact } }
