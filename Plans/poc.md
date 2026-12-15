@@ -1,0 +1,76 @@
+# Plan: Relay proof of concept
+
+Skill: deliver. Profile: deliver. On resume, re-read shared/lane-dag.md before anything else.
+plan_graph: /Users/riley/.codex/plugins/cache/claude-essentials/ce/6.3.2/shared/scripts/plan_graph.py
+Started: 2026-12-14. Timebox: none. Landing branch: deliver/poc.
+Gate: `cd proof/poc && npm test`. Filtered tests: `node --test test/NAME.test.mjs`. Typecheck: `npm run check` (ES modules, syntax check).
+Runner: plain commands, isolated loopback ports.
+Worktree setup: `cd proof/poc && npm ci`.
+
+## Spec
+
+Deliver [the owner walkthrough](Proof-of-concept.md) and stop for QA on a tagged local branch. The parent owns preview, clock, connection, browser tests and evidence. Independent builders work against the private scene contract before integration. One Chromium theme. No release packages or further RFCs.
+
+Accept LR rectangular DAGs, standard links with optional labels, optional steps with send/state, rows, worker/client kinds, subtitles, summaries, one named parent and its static child. Reject unsupported input explicitly. Failures carry a 1-based Markdown location, message and repair. Treat all input as text. Replace any previous preview on Render. Ignore superseded requests including after edits. No network beyond loopback.
+
+## Contracts
+
+All new runtime files under proof/poc. ES modules. No fixture IDs or hardcoded example positions. Read contract.mjs for shapes. Use examples.mjs to read canonical sources and fixture.mjs for independent scene inputs.
+
+    compile.mjs      parse Markdown, resolve parent and child
+    timeline.mjs     lower scanner phases to sample() format
+    layout.mjs       async ELK placement for the article width
+    measure.mjs      reserve text, states and board rows
+    routes.mjs       port placement and obstacle routing
+    public/draw.mjs  mount SVG and project sample frames
+    public/plates.mjs component glyphs and facts
+    public/links.mjs route drawing, transfer direction and packets
+    public/ink.css   Switchboard illustration tokens
+    server.mjs       HTTP wiring
+    request.mjs      validate and compile one local request
+    public/index.html, public/page.css    preview shell
+    public/app.mjs   revision and width selection
+    public/view.mjs  navigation and step controls
+    public/clock.mjs playback time and disposal
+
+## Phases
+
+### Phase 1: Paste, inspect and play (MVP)
+
+Demo: `cd proof/poc && npm start` then use the example menu, Render, step, pause and open Payments.
+
+Test cases
+- Foreman from real Markdown, atomic state changes at 7100/7800/11600/12300, three parallel sends, reverse direction, 14900 end. Edited name and caption, extra leaf. Shop root/child, outside neighbors, 350 ms pause and a single 700 ms arrival.
+- Empty and malformed source, unknown target and repair, unclosed or multiple roots, wrong type, bad child. No HTML execution. Keep source intact.
+- 328 and desktop slots, measured long names, ordered ports and peers, no box/edge collisions. Static and story use generated geometry.
+- Real browser at 1120 and 360x640. Static has no controls. Poster, Play, Pause, Continue, step inspection, motion updates, Back, invalid then repaired, delayed requests and replacement teardown.
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | proof/poc/compile.mjs, proof/poc/timeline.mjs, proof/poc/test/compile-regressions.test.mjs | contract, scanner, adapter | proof/poc/test/compile.test.mjs | astra | pending | | story and errors verified |
+| b | M | proof/poc/layout.mjs, proof/poc/measure.mjs, proof/poc/routes.mjs, proof/poc/test/layout-regressions.test.mjs | contract, DESIGN, 002 | proof/poc/test/layout.test.mjs | astra | pending | | measured geometry passes |
+| c | M | proof/poc/public/draw.mjs, proof/poc/public/plates.mjs, proof/poc/public/links.mjs, proof/poc/public/ink.css, proof/poc/test/draw-regressions.test.mjs | contract, DESIGN, Switchboard | proof/poc/test/draw.test.mjs | astra | pending | | SVG and updates pass |
+
+#### Lane a brief
+
+Implement compile(source) via 005 fence adapter and 003 scanner with timeline checkpoints and 004 sample-compatible transfers, no geometry dependency. Validate selected subset and all view and unsupported cases at compile. Test all error paths above, CRLF and prototype-sensitive identifiers. Mutate arrival time and drop a boundary. Run compile tests and syntax checks. No renderer or app changes.
+
+#### Lane b brief
+
+Implement layout(view,width) with ELK layered and 002 conservative type envelope, routing static, board, nested and narrow cases by topology. Reserve every changing label, detail, row and status. Keep authored order, align ports and leave arrow space, no collisions. Reject unsupported widths or unfit geometry with a diagnostic. Mutate a port and overlap two boxes. Run layout tests and syntax checks. No drawing.
+
+#### Lane c brief
+
+Implement draw(container,view,open) and frame updates with real SVG, measured text, role glyphs, nested affordance, accessible activation, directional animated routes and board rows. Follow Switchboard and DESIGN, show every status and detail. Plain graphs get no invented roles. Never interpolate HTML. Mutate waiting state and travel direction. Run draw tests and syntax checks. No playback controls or timing logic.
+
+## Log
+
+The initial project folder has no Git history. Preserve a local main baseline. Use Astra for all lanes and reviews. Native agents share the project checkout. Isolate writes by file and land each lane using a dedicated Git index based on the scaffold.
+
+## Follow-ups
+
+Remaining product and RFC work stays gated on the owner decision.
+
+## Critique decisions
+
+Accepted all seven findings. Adapt only 005’s markdown-it branch locally for clean installs. Count all Mermaid fences, reject unrelated or nonadjacent children and unsupported syntax at original Markdown lines. Prose stays in the editor as inert text, markup in labels gets a scanner diagnostic. Use normalized distances and actual SVG path lengths. Test Shop retry, reversal and end at 10000 ms. Support chains, ordered fan-outs and the small Shop split/join. Other LR DAGs are best effort with a layout error on failure. Check independent ports, text bounds, rendered type and slot widths in Chromium.

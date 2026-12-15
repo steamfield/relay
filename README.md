@@ -8,12 +8,12 @@ A proposed JavaScript library for system diagrams in Markdown. An ordinary flowc
 
 ## Working proof of concept
 
-**Milestone state · Ready.** Start POC-1 and POC-2 together. Use [the walkthrough and decision criteria](Plans/Proof-of-concept.md#stop-for-a-product-decision). Mark the milestone Active when work begins, then Awaiting review when the walkthrough works. Record the owner’s decision here before advancing.
+**Milestone state · Active.** Start POC-1 and POC-2 together. Use [the walkthrough and decision criteria](Plans/Proof-of-concept.md#stop-for-a-product-decision). Mark the milestone Active when work begins, then Awaiting review when the walkthrough works. Record the owner’s decision here before advancing.
 
 | Task | Requires | State | Owner | Result |
 | --- | --- | --- | --- | --- |
-| POC-1 · Compile pasted Markdown | Completed spikes | Ready | Unassigned | Graph, story, one child and a source error |
-| POC-2 · Local preview | Completed spikes | Ready | Unassigned | Editable source and two preview widths |
+| POC-1 · Compile pasted Markdown | Completed spikes | Active | Astra | Graph, story, one child and a source error |
+| POC-2 · Local preview | Completed spikes | Active | Astra | Editable source and two preview widths |
 | POC-3 · Generate and animate SVG | POC-1 | Waiting | Unassigned | Measured layouts and inspectable playback |
 | POC-4 · Join and review | POC-2, POC-3 | Waiting | Unassigned | Working Foreman and Shop walkthrough, then stop |
 
