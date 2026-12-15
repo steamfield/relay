@@ -1,0 +1,98 @@
+:root { color:#121b1a; background:white; font:15px/1.5 -apple-system,BlinkMacSystemFont,system-ui,sans-serif; --ink:#14201e; --blue:#1e51aa; --muted:#53605e; --line:#d5dfdc }
+* { box-sizing:border-box }
+body { margin:0 }
+.network { position:absolute; left:0; top:0; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; padding:0; margin:0 }
+main { width:min(680px,100% - 32px); margin:auto; padding:24px 0 64px }
+h1,h2,h3,p { margin:0 }
+h1 { font-size:23px; font-weight:700; letter-spacing:-.6px }
+header { display:flex; align-items:baseline; justify-content:space-between; padding-bottom:14px; border-bottom:1px solid var(--line) }
+header p { color:var(--muted); font-size:14px }
+h2 { font-size:18px; letter-spacing:-.4px; line-height:1.26; font-weight:640 }
+#controls:not(:empty) { display:flex; flex-wrap:wrap; align-items:center; gap:4px; padding:10px 0 }
+#controls span { color:var(--muted); font:12px ui-monospace,monospace; width:56px; margin-right:6px; text-align:center }
+button { font:600 14px/1 system-ui; color:var(--muted); padding:0 8px; height:36px; background:white; border:none; border-radius:6px; cursor:pointer }
+button:hover { background:#edf1f0; color:var(--ink) }
+button[aria-pressed=true] { color:var(--blue); background:#eaf1ff }
+button:focus-visible { outline:3px solid #326cda; outline-offset:1px }
+button:not([aria-pressed]) { min-width:84px; color:white; background:var(--ink) }
+#story { display:flex; flex-direction:column; padding-bottom:20px }
+#focus { display:contents }
+#controls { order:-1; position:sticky; top:0; background:white; z-index:2; border-bottom:1px solid var(--line) }
+#controls:empty { display:none }
+#caption { padding:14px 0; min-height:74px; display:flex; align-items:center }
+#events { order:1; font-size:13px; font-weight:500; color:var(--muted); padding:14px 0; min-height:86px }
+#events:empty { min-height:18px; padding:0 }
+#sequence { margin:12px 0; padding-left:24px }
+li { padding:12px 0 16px 5px; border-top:1px solid var(--line) }
+li p { font-size:14px; margin-top:5px; color:var(--muted) }
+#map { display:grid; position:relative; font-size:13px; line-height:1.3 }
+.plate { border:1.5px solid #41504d; border-radius:4px; padding:10px 12px; display:flex; flex-direction:column; justify-content:center; gap:2px; align-self:center }
+h3 { font-size:15px; letter-spacing:-.25px; font-weight:650; line-height:1.2 }
+.plate small { font-size:12px; color:var(--muted) }
+.plate b { display:flex; align-items:center; gap:6px; color:var(--muted); text-transform:capitalize; font-weight:600 }
+.plate b::before { content:''; width:8px; height:8px; border:1px solid currentColor; border-radius:50% }
+.plate[data-state=running]>b { color:var(--blue) }
+.plate[data-state=running]>b::before { background:currentColor }
+.plate[data-state=done]>b { color:#066444 }
+.plate[data-state=done]>b::before { border-width:0 0 2px 2px; border-radius:0; transform:translateY(-2px) rotate(-45deg); height:4px; width:10px }
+.plate[data-state=waiting] { background:#ffc44e; border-color:#78530c }
+.plate[data-state=waiting] :is(b,small) { color:#413008 }
+.plate[data-state=waiting]>b::before { border:3px solid currentColor; border-width:0 3px; border-radius:0; width:3px; height:10px }
+.plate strong { font-size:12px; color:#17447c; background:#eef4ff; border-radius:3px; padding:3px 5px; margin-top:2px; width:fit-content }
+.plate:has(div) { background:var(--ink); color:white; --muted:#dae4e0; --blue:#9fc1ff; gap:4px }
+.plate div { display:flex; align-items:center; justify-content:space-between; background:#293532; padding:4px 7px; border-radius:3px }
+.plate div[data-state=waiting] { color:#221a00; background:#ffc44e }
+.plate div[data-state=waiting] b { color:inherit }
+.plate div b::before { display:none }
+#map svg { position:absolute; inset:0; color:#81918d; fill:currentColor; pointer-events:none }
+path { stroke:currentColor; stroke-width:1.5; fill:none }
+circle { stroke:white; stroke-width:1.5 }
+[data-tone=active], [data-tone=held] { color:var(--blue) }
+[data-tone=blocked] { color:#a23313 }
+g:not([data-tone=idle]) path { stroke-width:2.7 }
+[data-tone=held] path { stroke-width:3.5 }
+svg text { fill:var(--muted); font-weight:600; font-size:12px }
+.rr { grid-template-columns:42% 38%; justify-content:space-between; grid-template-rows:repeat(3,1fr); align-items:center }
+.group { grid-column:1; grid-row:1 / 4; display:grid; gap:8px; padding:12px; border-radius:6px; background:#f2f5f4 }
+.group h2 { font-size:14px; padding:0 3px 2px }
+.group .plate:not([data-state=waiting]) { background-color:white }
+.group .plate { min-height:94px }
+.rr>.plate { min-height:106px }
+.foreman { grid-template-columns:21% 35% 27%; justify-content:space-between; grid-template-rows:repeat(3,114px); gap:10px 0 }
+#lead,#board { grid-row:1 / 4 }
+#lead { min-height:108px }
+#board { min-height:204px }
+#consoleJob,#commands,#checks { min-height:102px; grid-column:3 }
+.billing { grid-template-columns:1fr 1fr; gap:30px 18px; padding-right:42px }
+.billing .plate { grid-column:1 / 3; justify-self:center; width:min(260px,100%); min-height:68px }
+#lookup { border-radius:20px; border-style:dashed; width:180px }
+#client { border-radius:35px; text-align:center; align-items:center }
+#writer,#archive,#audit { width:min(200px,100%); grid-column:1; justify-self:end; min-height:84px }
+#audit { grid-column:2; grid-row:4; justify-self:start }
+#archive { min-height:120px }
+#receipt { min-height:90px }
+#ready { grid-row:7 }
+@media(max-width:631px) {
+  main { padding-top:8px }
+  header { flex-direction:column; padding-bottom:10px }
+  header p { font-size:13px }
+  h1 { font-size:20px }
+  h2 { font-size:17px }
+  h3 { font-size:14px }
+  #map { font-size:12px }
+  #caption { min-height:72px; padding:6px 0 }
+  .plate { padding:8px }
+  .rr { grid-template-columns:43% 40% }
+  .group { padding:6px; gap:6px }
+  .group .plate { min-height:88px }
+  .rr>.plate { min-height:104px }
+  #map.foreman { display:flex; flex-direction:column; gap:12px; padding:0 6px 0 42px }
+  .foreman .plate { width:100%; min-height:88px }
+  #lead { min-height:78px; margin-bottom:16px }
+  #board { min-height:194px }
+  #controls:not(:empty) { gap:2px; padding:6px 0 }
+  button { padding:0 7px; font-size:13px }
+  .billing { padding-right:24px; column-gap:12px }
+  #writer,#audit { min-height:94px }
+  #archive { min-height:126px }
+}
