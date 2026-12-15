@@ -13,4 +13,4 @@
  * Draw group label at x+12,y+19, size 13 bold. Draw non-service glyph in prior title slot.
  * All text at 1:1. Width may exceed slot for dense static root only. No fixture keys.
  */
-export {SourceError} from '../poc/contract.mjs'
+export { SourceError } from '../poc/contract.mjs'

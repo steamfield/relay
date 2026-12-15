@@ -68,15 +68,15 @@ Implement draw(container,view,open) and frame updates with real SVG, measured te
 
 ### Phase 2: Integrated feasibility preview
 Depends on: 1
-Scaffold: pending
+Scaffold: 62dd8ad666ea76b0089f9ba962bd38b93b6375c4
 
 Demo: `cd proof/009 && npm ci && npm start`. Preserve the original preview. Deliver the machine-verifiable portion of RFCs 008 and 009 for QA. Human results, visual sign-off and RFC 010 stay gated. The reviewed scope is in RFCs/Review.md.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | proof/009/source/, proof/009/test/source.test.mjs | contract, 003, 005 | proof/009/test/seams.test.mjs | astra | pending | - | isolation, timing, partial failures |
-| b | M | proof/009/geometry/, proof/009/test/geometry.test.mjs | contract, 001, 002 | proof/009/test/seams.test.mjs | astra | pending | - | measured canonical layouts |
-| c | M | experiments/008/study/, evidence/008/study/ | protocol, Scenarios | study checks | astra | pending | - | reproducible treatment comparison |
+| a | M | proof/009/source/, proof/009/test/source.test.mjs | contract, 003, 005 | proof/009/test/seams.test.mjs | astra | merged | deliver/feasibility-2a | isolation, timing, partial failures |
+| b | M | proof/009/geometry/, proof/009/test/geometry.test.mjs | contract, 001, 002 | proof/009/test/seams.test.mjs | astra | merged | deliver/feasibility-2b | measured canonical layouts |
+| c | M | experiments/008/study/, evidence/008/study/ | protocol, Scenarios | study checks | astra | merged | deliver/feasibility-2c | reproducible treatment comparison |
 
 #### Lane a brief
 

@@ -1,0 +1,32 @@
+:root { --rail: min(100% - 32px,1088px) }
+.bar { gap:clamp(18px, 4vw, 54px) }
+nav { gap:clamp(12px,2vw,25px); align-items:center }
+#more { font:550 14px system-ui; border:none; background:transparent; color:var(--muted); width:61px; cursor:pointer }
+#more:has(option:checked:not([hidden])) { font-weight:650; color:var(--blue); width:140px }
+#figures { margin:auto; min-height:300px; scroll-margin-top:88px }
+#figures.phone { max-width:328px }
+#figures:focus { outline:none }
+#figures:empty::before { display:block; padding:70px 0; color:var(--muted); content:"Preparing the diagram…" }
+#failure:not([hidden]) + #figures:empty { display:none }
+#failure { white-space:pre-line }
+relay-figure { display:block }
+relay-figure + relay-figure { border-top:1px solid var(--line) }
+@media(max-width:960px){
+  .bar { flex-wrap:wrap; padding-top:12px; gap:0 }
+  nav { order:3; width:100%; height:50px; overflow:auto; gap:20px; scrollbar-width:none }
+  #more { min-width:60px }
+  #more:has(option:checked:not([hidden])) { min-width:140px }
+}
+@media(max-width:500px){
+  nav { gap:14px }
+  nav button,#more { font-size:13px }
+  #more { min-width:54px }
+  #figures {scroll-margin-top:8px}
+}
+@media(prefers-color-scheme:dark){
+  :root {color-scheme:dark; --ink:#ebf0ed; --line:#39443f; --muted:#b4c1bc; --wash:#26322e; --blue:#96baff; background:#141b19}
+  header, .editor {background:#19221f}
+  .width button[aria-pressed=true]{background:#40504b}
+  #render {background:#315eb5}
+  #failure {background:#492325; color:#ffc6c6}
+}
