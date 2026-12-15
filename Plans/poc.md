@@ -69,6 +69,7 @@ Implement draw(container,view,open) and frame updates with real SVG, measured te
 ### Phase 2: Integrated feasibility preview
 Depends on: 1
 Scaffold: 62dd8ad666ea76b0089f9ba962bd38b93b6375c4
+Tag: poc-phase-2
 
 Demo: `cd proof/009 && npm ci && npm start`. Preserve the original preview. Deliver the machine-verifiable portion of RFCs 008 and 009 for QA. Human results, visual sign-off and RFC 010 stay gated. The reviewed scope is in RFCs/Review.md.
 
