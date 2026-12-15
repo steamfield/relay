@@ -2,7 +2,7 @@
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { stage, visit } from './stage.mjs'
-import { manualFrames, seek } from '../../poc/test/stage.mjs'
+import { manualFrames, seek } from '../../poc/test/frames.mjs'
 import { examples } from '../examples.mjs'
 let env
 before(async () => {
