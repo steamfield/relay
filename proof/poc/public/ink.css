@@ -1,0 +1,134 @@
+/** Switchboard illustration. Typography follows the layout's system metrics. */
+.relay {
+  --surface: #fff;
+  --ink: #121816;
+  --muted: #52605b;
+  --action: #2254b5;
+  --wait: #915400;
+  --amber: #f4b740;
+  --running: var(--action);
+  --done: #12694f;
+  --failed: #b13833;
+  --row: #1e2a33;
+  display: block;
+  margin-inline: auto;
+  color: var(--ink);
+  fill: currentColor;
+}
+.relay text {
+  font: 400 13px system-ui, sans-serif;
+  font-kerning: none;
+  font-variant-ligatures: none;
+  letter-spacing: normal;
+  word-spacing: normal;
+  white-space: pre;
+}
+.relay .face {
+  fill: var(--surface);
+  stroke: #36443e;
+  stroke-width: 1.25;
+}
+.relay .outside .face {
+  stroke: var(--muted);
+  stroke-dasharray: 5 4;
+}
+.relay .outside { color: var(--muted); }
+.relay .name {
+  font-size: 15px;
+  font-weight: 650;
+}
+.relay .glyph {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.relay .subtitle { color: var(--muted); }
+.relay .inside, .relay .status text, .relay .row-name { font-weight: 650; }
+.relay [role=button] {
+  cursor: pointer;
+  user-select: none;
+}
+.relay [role=button] .face { stroke-width: 2; }
+.relay [role=button] :is(.inside, .inside + .glyph) { color: var(--action); }
+.relay [role=button]:hover .inside { text-decoration: underline; }
+.relay [role=button]:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 3px;
+}
+
+.relay .board {
+  color: white;
+  --muted: #bccbc5;
+  --running: #92b8ff;
+  --done: #75dbac;
+  --failed: #ff9891;
+  --action: #92b8ff;
+}
+.relay .board .face {
+  fill: var(--ink);
+  stroke: var(--ink);
+}
+.relay .row rect, .relay .board .detail rect { fill: var(--row); }
+.relay .board .detail text { font-weight: 550; }
+.relay [data-state=waiting]:not(.board),
+.relay .board:has([data-state=waiting]) .detail {
+  color: var(--ink);
+  --muted: #402d0b;
+  --action: var(--ink);
+}
+.relay [data-state=waiting]:not(.board) > rect,
+.relay .board:has([data-state=waiting]) .detail rect { fill: var(--amber); }
+.relay .board[data-state=waiting] > .status { color: var(--amber); }
+.relay [data-state=idle] > .status { color: var(--muted); }
+.relay [data-state=running] > .status { color: var(--running); }
+.relay [data-state=done] > .status { color: var(--done); }
+.relay [data-state=failed] > .status { color: var(--failed); }
+.relay :is([data-state=idle], [data-state=done], [data-state=failed]) > .status path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+.relay [data-state=done] > .status path { stroke-width: 2.4; }
+
+.relay [data-route] {
+  pointer-events: none;
+  color: #63726c;
+  --weight: 1.5;
+}
+.relay .wire {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--weight);
+}
+.relay .heavy {
+  color: var(--ink);
+  --weight: 3;
+}
+.relay .active {
+  color: var(--action);
+  --weight: 2.5;
+}
+.relay :is(.attention, .blocked) { color: var(--wait); }
+.relay [data-route] text {
+  font-size: 12px;
+  font-weight: 600;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.relay .protocol { color: var(--muted); }
+.relay [data-packet] {
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+.relay .attention [data-packet] {
+  fill: var(--surface);
+  stroke: currentColor;
+  stroke-width: 2;
+}
