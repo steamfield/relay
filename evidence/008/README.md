@@ -1,5 +1,7 @@
 # RFC 008 — reader comparison, in progress
 
+**15 December 2026 update.** The [isolated study](study/README.md) passed all 18 combinations. Use those URLs for the protocol. The initial spike below predates the repository baseline. No participant sessions have run.
+
 RFC: [008](../../RFCs/008-readers.md). Responsible: research spike agent (handoff owner to be assigned). Date: 2026-12-14. This directory is not a Git checkout, so a commit revision is unavailable; [input SHA-256 digests](../../experiments/008/digests.txt) identify the checked sources. The reference stories and platform, shop and mixed article remain in their original locations; the plain graph and Cinegram draft copies are documented in [the experiment](../../experiments/008/README.md). No participant observations were collected. This cannot close 008 or count as R1/R3.
 
 ## Matched comparison and current recommendation

@@ -1,5 +1,7 @@
 # RFC 008 · Compare comprehension and reuse
 
+**Phase 2 handoff.** All [18 presentation checks](../evidence/008/study/README.md) passed. The three study modes use isolated illustrations. The human exercises and the reuse decision remain open.
+
 [Project tracker](../README.md#project-tracker) · [Engineering guide](README.md) · Independent research spike · Rank 1
 
 | Scheduling | Agreement |
@@ -21,7 +23,7 @@ The comparator and participant materials serve different purposes. The old mock 
 ## Experiment
 
 - [x] Reproduce the same plain graphs in stock Mermaid and Beautiful Mermaid. Recreate the held question in Cinegram and the closest supported Mermaid ordered animation. Start with [the baselines](../mocks/01-baselines.html). Record versions, source length, setup, unsupported facts, page edits and resource cost. Save equivalent accompanying text wherever a tool cannot represent an event.
-- [ ] Build and verify the [study presentation](../experiments/008/protocol.md#validate-the-study-before-inviting-readers) in `experiments/008`. The [old links](../mocks/study/README.md) mix treatments, omit peers and expose answers. Require the manifest and passing results for all 18 story, mode and width combinations before participant exposure.
+- [x] Build and verify the [study presentation](../experiments/008/protocol.md#validate-the-study-before-inviting-readers) in `experiments/008`. The [old links](../mocks/study/README.md) mix treatments, omit peers and expose answers. Require the manifest and passing results for all 18 story, mode and width combinations before participant exposure.
 - [ ] Use the verified presentation for at least three counterbalanced formative sessions. Rotate still, manual selection and playback across rr, Foreman and billing. Ask the [scenario questions](../Scenarios.md) before explaining controls. Include 360 by 640 within page margins.
 - [ ] Compare a completed task that still holds its lock with a released one. Check whether the held question obscures continuing peers. Record incorrect answers, time to recover, the first missed cue and reliance on motion. Keep formative participants separate from release cohorts.
 - [ ] Evaluate whether an existing renderer or player can supply these outputs through a supported boundary. Document which behavior would require a fork, per-diagram edits or sending private source elsewhere.

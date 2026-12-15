@@ -2,20 +2,36 @@
 
 A proposed JavaScript library for system diagrams in Markdown. An ordinary flowchart should look ready for a landing page. Optional comments describe how the system behaves over time. The reader can inspect a specific outcome without watching the full sequence.
 
-**Status** · Phase 1 awaiting QA, 14 December 2026. Relay is a working name. Switchboard is the [selected direction](mocks/README.md). Nested diagrams ship in v1. The library, reader, Playground and extension are planned.
+**Status** · Phase 2 awaiting QA, 15 December 2026. Relay is a working name. Switchboard is the [selected direction](mocks/README.md). Nested diagrams ship in v1. The library, reader, Playground and extension are planned.
+
+[Open Phase 2](http://127.0.0.1:4319/#shop) · [Five-minute demo](proof/009/README.md) · [Recording](evidence/009/walkthrough.mp4) · [Comparisons and checks](evidence/009/README.md)
+
+### Integrated feasibility preview
+
+**Awaiting owner QA.** The local branch `deliver/feasibility` contains the Phase 2 checkpoint `poc-phase-2`. Open [Platform](http://127.0.0.1:4319/#platform) to trace a request down two levels. Use [Shop](http://127.0.0.1:4319/#shop) to see what happens to a transfer while you explore a different view.
+
+| Work | Result | Remaining decision |
+| --- | --- | --- |
+| Generate and play the full examples | [Editable proof](proof/009/README.md) with independent view histories and four widths | Review phone travel, crossing clarity, state and visual hierarchy against [the originals](evidence/009/references/README.md) |
+| Prepare the reader comparison | [18 presentation checks](evidence/008/study/README.md) across three stories, three modes and two widths | Collect reader, author and navigation observations |
+| Decide whether to build the foundation | [Technical recommendations](evidence/009/README.md#recommended-boundaries) | Wait for 008 and 009 to close before starting 010 |
+
+**QA decision pending.** Record proceed to remaining feasibility checks, revise or stop here. The study has no participant results yet.
+
+#### Phase 1 links
 
 [Open the revised preview](http://127.0.0.1:4318) · [Original QA preview](http://127.0.0.1:4317) · [Demo instructions and extra example](proof/poc/README.md) · [Motion review](evidence/poc/motion/README.md)
 
 ## Working proof of concept
 
-**Milestone state · Awaiting review.** Phase 1 is tagged `poc-phase-1` on `deliver/poc`. The [evidence](evidence/poc/README.md) records the checks and remaining limits. Record the owner’s [Proceed, Revise or Stop decision](Plans/Proof-of-concept.md#stop-for-a-product-decision) here before advancing.
+**Proceed recorded on 15 December 2026.** The owner requested Phase 2 after reviewing the Phase 1 direction. The original [walkthrough](Plans/Proof-of-concept.md#stop-for-a-product-decision) is tagged `poc-phase-1` on `deliver/poc`. The [motion refinement](evidence/poc/motion/README.md) at `bb64d2d` is the starting point for integration.
 
 | Task | Requires | State | Owner | Result |
 | --- | --- | --- | --- | --- |
 | POC-1 · Compile pasted Markdown | Completed spikes | Done | Astra | [Compiler and story checks](evidence/poc/README.md#walkthrough-results) |
 | POC-2 · Local preview | Completed spikes | Done | Astra | [Editable examples and two widths](proof/poc/README.md) |
 | POC-3 · Generate and animate SVG | POC-1 | Done | Astra | [Measured layouts and playback](evidence/poc/README.md#what-ran) |
-| POC-4 · Join and review | POC-2, POC-3 | Awaiting review | Owner | [Hands-on walkthrough](proof/poc/README.md#five-minute-qa) |
+| POC-4 · Join and review | POC-2, POC-3 | Done | Owner | [Hands-on walkthrough](proof/poc/README.md#five-minute-qa) |
 
 ### What follows a proceed decision
 
@@ -48,8 +64,8 @@ Use Ready, Active, Waiting, Blocked, Done or Later. The overall proof milestone 
 | 1 | [005 · Test Markdown selection and offsets](RFCs/005-markdown.md) | None | Done | Terra 6.1 + Astra | [Shared records and verified token ranges](evidence/005/README.md) |
 | 1 | [006 · Prove VS Code coexistence](RFCs/006-editor.md) | None | Done | Sol 6.2 | [Dedicated side preview](evidence/006/README.md) · Desktop ownership test |
 | 1 | [007 · Test nested navigation and return](RFCs/007-navigation.md) | None | Done | Sonnet 5.5 + Astra | [Visit history, focus and checkpoint retest](evidence/007/README.md) · Sessions in 008 |
-| 1 | [008 · Compare comprehension and reuse](RFCs/008-readers.md) | None | Blocked | Terra 6.1 + Astra | [Matched comparisons](evidence/008/README.md) · After the checkpoint, verify 18 study conditions and collect participant evidence |
-| 2 | [009 · Generate Switchboard from Markdown](RFCs/009-proof.md) | 001, 002, 003, 004, 005, 007 | Waiting | Unassigned | Technical inputs ready. Await [product decision](#working-proof-of-concept), then expand the demo and verify the full reference set |
+| 1 | [008 · Compare comprehension and reuse](RFCs/008-readers.md) | None | Blocked | Terra 6.1 + Astra | [Matched comparisons](evidence/008/README.md) · [18 study conditions verified](evidence/008/study/README.md) · Participant sessions outstanding |
+| 2 | [009 · Generate Switchboard from Markdown](RFCs/009-proof.md) | 001, 002, 003, 004, 005, 007 | Active | Astra + owner | [Generated comparisons](evidence/009/README.md) · Awaiting visual review, device and fidelity checks |
 
 ### Foundation and static output
 

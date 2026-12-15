@@ -1,5 +1,7 @@
 # RFC 009 · Generate Switchboard from Markdown
 
+**Phase 2 handoff.** Review the [generated proof](../proof/009/README.md), [measurements and remaining work](../evidence/009/README.md) before deciding whether to adopt any of these contracts. Owner QA is pending.
+
 [Project tracker](../README.md#project-tracker) · [Engineering guide](README.md) · Integration spike · Rank 2
 
 | Scheduling | Agreement |

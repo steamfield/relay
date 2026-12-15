@@ -2,14 +2,14 @@
 
 Skill: deliver. Profile: deliver. On resume, re-read shared/lane-dag.md before anything else.
 plan_graph: /Users/riley/.codex/plugins/cache/claude-essentials/ce/6.3.2/shared/scripts/plan_graph.py
-Started: 2026-12-14. Timebox: none. Landing branch: deliver/poc.
-Gate: `cd proof/poc && npm test`. Filtered tests: `node --test test/NAME.test.mjs`. Typecheck: `npm run check` (ES modules, syntax check).
+Started: 2026-12-14. Timebox: none. Phase 1 branch: deliver/poc. Landing branch: deliver/feasibility.
+Gate: `cd proof/009 && npm run verify`. Phase 1 regression gate: `cd proof/poc && npm test`. Filtered tests: `node --test test/NAME.test.mjs`. Typecheck: `npm run check` (ES modules, syntax check).
 Runner: plain commands, isolated loopback ports.
-Worktree setup: `cd proof/poc && npm ci`.
+Worktree setup: `cd proof/009 && npm ci`.
 
 ## Spec
 
-Deliver [the owner walkthrough](Proof-of-concept.md) and stop for QA on a tagged local branch. The parent owns preview, clock, connection, browser tests and evidence. Independent builders work against the private scene contract before integration. One Chromium theme. No release packages or further RFCs.
+Deliver [the owner walkthrough](Proof-of-concept.md) and stop for QA on a tagged local branch. The parent owns preview, clock, connection, browser tests and evidence. Independent builders work against the private scene contract before integration. Phase 1 uses one Chromium theme. Phase 2 adds the integrated proof and separate study presentation. Stop before production packages or RFC 010.
 
 Accept LR rectangular DAGs, standard links with optional labels, optional steps with send/state, rows, worker/client kinds, subtitles, summaries, one named parent and its static child. Reject unsupported input explicitly. Failures carry a 1-based Markdown location, message and repair. Treat all input as text. Replace any previous preview on Render. Ignore superseded requests including after edits. No network beyond loopback.
 
@@ -115,3 +115,13 @@ Remaining product and RFC work stays gated on the owner decision.
 ## Critique decisions
 
 Accepted all seven findings. Adapt only 005’s markdown-it branch locally for clean installs. Count all Mermaid fences, reject unrelated or nonadjacent children and unsupported syntax at original Markdown lines. Prose stays in the editor as inert text, markup in labels gets a scanner diagnostic. Use normalized distances and actual SVG path lengths. Test Shop retry, reversal and end at 10000 ms. Support chains, ordered fan-outs and the small Shop split/join. Other LR DAGs are best effort with a layout error on failure. Check independent ports, text bounds, rendered type and slot widths in Chromium.
+
+## Review and follow-ups for the integrated preview
+
+The owner's request to deliver Phase 2 records Proceed for the working demo. Start from the motion revision `bb64d2d`. Keep the earlier previews available. The [QA guide](../proof/009/README.md) and [scorecard](../evidence/009/README.md) describe this checkpoint.
+
+- Source and geometry review found adjacency and NUL handling errors, imprecise child diagnostics, terminals beyond the face and secondary text outside decisions. Corrected these with tests against both hosts and measured geometry.
+- Browser review found ambiguous reciprocal ownership, incorrect long reply text, missing locks, changes to an inspected delivery under reduced motion and a premature spoken location. Fixed and exercised mounted and hidden views.
+- Design review found a clipped phone refusal, low contrast on waiting rows, indistinct component roles and a hidden route into Payments. Added the narrow shortcut and ensured the latest outcome stays visible. Earlier simultaneous results can require scrolling.
+- Fix review confirmed the original corrections and found short active decisions, stale locks inside decisions and gateway hover contrast. Reproduced all three failures and restored green tests. Kept exact diamond attachment checks alongside 001's rectangle-only warnings.
+- Keep 008 and 009 open for the recorded research and visual gaps. No participants were contacted. Stop for owner QA before further work.
