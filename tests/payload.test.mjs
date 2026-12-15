@@ -1,0 +1,268 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { encodeScene, decodeScene, validateScene, encodeIndex, decodeIndex } from 'relay-diagrams/payload'
+import scene from '../evidence/015/scene.json' with { type: 'json' }
+import index from '../evidence/015/index.json' with { type: 'json' }
+
+const repair = 'Keep the static explanation and rebuild with a compatible Relay compiler.'
+const invalid = (location, message = 'Invalid prepared value.') => ({
+  ok: false,
+  diagnostics: [{ code: 'E_PAYLOAD', severity: 'error', repair, location, message }],
+})
+const success = (value) => ({ ok: true, value })
+
+test('a lease and a reversed reply survive serialization without exposing editable data', () => {
+  const original = structuredClone(scene)
+  const verified = validateScene(original)
+  const wire = encodeScene(original)
+  original.story.steps[0].checkpoint.lock.detail = 'changed'
+  assert.deepEqual(verified, success(scene))
+  assert.deepEqual(decodeScene(wire.value), success(scene))
+  assert.throws(() => {
+    verified.value.story.steps[1].checkpoint.lock.detail = 'changed'
+  }, TypeError)
+})
+
+test('markup-like text cannot close the inert JSON script', () => {
+  const input = { ...scene, summary: '"</script><script>bad()</script>&\u2028\u2029' }
+  const wire = encodeScene(input)
+  assert.doesNotMatch(wire.value, /[<>&\u2028\u2029]/)
+  assert.deepEqual(decodeScene(wire.value), success(input))
+})
+
+test('the figure profile binds the wire version before enhancement', () => {
+  const output = decodeScene(encodeScene(scene).value, 'different-profile')
+  assert.deepEqual(output, invalid('$.metrics', 'Figure and scene metrics differ.'))
+})
+
+test('unsupported transport, invalid JSON and UTF-8 byte overflow fail without rendering', () => {
+  for (const input of [undefined, {}, null, '🌳'.repeat(524289)])
+    assert.deepEqual(decodeScene(input), invalid('$', 'Expected at most 2 MiB of JSON.'))
+  assert.deepEqual(decodeIndex('{'), invalid('$', 'Malformed JSON.'))
+  assert.deepEqual(decodeScene(''), invalid('$', 'Malformed JSON.'))
+})
+
+test('data-only serialization never invokes an accessor and keeps a host failure local', () => {
+  const source = {
+    ...scene,
+    get summary() {
+      throw new Error('unexpected read')
+    },
+  }
+  assert.deepEqual(encodeScene(source), invalid('$.summary'))
+  const cause = new Error('container removed')
+  const proxy = new Proxy(scene, {
+    ownKeys() {
+      throw cause
+    },
+  })
+  assert.deepEqual(validateScene(proxy), {
+    ok: false,
+    diagnostics: [
+      {
+        code: 'E_PAYLOAD',
+        severity: 'error',
+        location: '$',
+        repair,
+        message: 'Could not read the prepared data.',
+        cause,
+      },
+    ],
+  })
+})
+
+const corrupt = [
+  ['version', (v) => (v.version = 2), '$.version', 'Unsupported value or version.'],
+  ['unknown profile', (v) => (v.metrics = 'other'), '$.metrics', 'Unsupported value or version.'],
+  ['source locations', (v) => (v.nodes[0].range = { line: 1 }), '$.nodes[0]', 'Unknown field.'],
+  ['invalid shape', (v) => (v.nodes[0].shape = 'image'), '$.nodes[0].shape', 'Unsupported value or version.'],
+  ['oversized array', (v) => (v.nodes = Array(25).fill(v.nodes[0])), '$.nodes', 'Invalid array length.'],
+  [
+    'duplicate box',
+    (v) => (v.layouts.compact.boxes[1] = v.layouts.compact.boxes[0]),
+    '$.layouts.compact.boxes',
+    'Duplicate target.',
+  ],
+  ['missing route', (v) => (v.layouts.wide.routes = []), '$.layouts.wide.routes', 'Mismatched targets.'],
+  [
+    'out-of-bounds part',
+    (v) => (v.layouts.wide.boxes[0].x = 1200),
+    '$.layouts.wide',
+    'Outside the prepared layout.',
+  ],
+  [
+    'detached terminal',
+    (v) => v.layouts.wide.routes[0].points.reverse(),
+    '$.layouts.wide.routes[0]',
+    'Route misses its target.',
+  ],
+  [
+    'wrong route length',
+    (v) => v.layouts.wide.routes[0].distances[1]++,
+    '$.layouts.wide.routes[0].distances',
+    'Inconsistent route distance.',
+  ],
+  ['out-of-bounds row', (v) => (v.nodes[0].rows = ['unknown']), '$.nodes[0]', 'Expected a direct neighbor.'],
+  [
+    'stale displayed name',
+    (v) => (v.layouts.wide.boxes[0].lines = ['Renamed']),
+    '$.layouts.wide.boxes[0].lines',
+  ],
+  [
+    'illegal state',
+    (v) => (v.story.steps[0].timed[0].writes[0][2] = 'broken'),
+    '$.story.steps[0].timed[0].writes[0]',
+    'Unsupported value or version.',
+  ],
+  ['premature arrival', (v) => (v.story.steps[0].timed[0].arrive = 699), '$.story.steps[0].timed[0].arrive'],
+  ['bad poster', (v) => (v.story.poster = 400), '$.story.poster'],
+  ['paused too early', (v) => (v.story.steps[0].settleAt = 0), '$.story.steps[0].settleAt'],
+  [
+    'forward reply',
+    (v) => (v.story.steps[1].timed[0].transfers[0].reverse = false),
+    '$.story.steps[1].timed[0].transfers',
+    'Transfer does not match its route.',
+  ],
+  [
+    'refusal acquires lock',
+    (v) => (v.story.steps[0].timed[0].transfers[0].tone = 'blocked'),
+    '$.story.steps[0].timed[0].writes',
+    'A refusal cannot confer ownership.',
+  ],
+  [
+    'double acquisition',
+    (v) => (v.story.steps[1].timed[0].writes[1][2] = 'caller'),
+    '$.story.steps[1].timed[0].writes',
+    'Invalid ownership transition.',
+  ],
+  [
+    'unavailable owner',
+    (v) => (v.nodes[1].owners = []),
+    '$.story.steps[0].timed[0].writes',
+    'Invalid ownership transition.',
+  ],
+  ['dangling focus', (v) => v.focus[0].nodes.pop(), '$.focus.routes'],
+  ['lost text step', (v) => v.transcript.pop(), '$.transcript'],
+  ...Object.entries({ state: 'done', detail: '', owner: null }).map(([key, value]) => [
+    'checkpoint ' + key,
+    (v) => (v.story.steps[1].checkpoint.lock[key] = value),
+    '$.story.steps[1].checkpoint',
+    'Checkpoint disagrees with preceding writes.',
+  ]),
+]
+for (const [name, change, at, message] of corrupt) {
+  test('scene rejects ' + name, () => {
+    const altered = structuredClone(scene)
+    change(altered)
+    assert.deepEqual(encodeScene(altered), invalid(at, message))
+    assert.deepEqual(decodeScene(JSON.stringify(altered)), invalid(at, message))
+  })
+}
+
+test('nonfinite distances cannot pass through JSON coercion', () => {
+  const value = structuredClone(scene)
+  value.layouts.wide.routes[0].distances[1] = Infinity
+  assert.deepEqual(encodeScene(value), invalid('$.layouts.wide.routes[0].distances[1]'))
+})
+
+test('a static platform index survives a round trip independently of the scene data', () => {
+  assert.deepEqual(decodeIndex(encodeIndex(index).value), success(index))
+})
+
+const corruptIndex = [
+  ['oversize', (v) => (v.views = Array(51).fill(v.views[0])), '$.views', 'Invalid array length.'],
+  ['duplicate path', (v) => (v.views[2].path = 'shop.orders'), '$.views[2].path', 'Invalid view path.'],
+  ['orphan', (v) => (v.views[1].path = 'shop.missing.orders'), '$.views[1].path', 'Missing earlier parent.'],
+  [
+    'cycle',
+    (v) => (v.views[1].path = 'shop.orders.payclient.orders'),
+    '$.views[1].path',
+    'Missing earlier parent.',
+  ],
+  ['extra root', (v) => (v.views[2].path = 'another'), '$.views[2].path', 'Invalid view path.'],
+  [
+    'foreign figure',
+    (v) => (v.views[1].figureId = 'article-two-v1'),
+    '$.views[1].figureId',
+    'Foreign or reordered figure.',
+  ],
+  [
+    'missing target',
+    (v) => (v.views[2].path = 'shop.orders.missing'),
+    '$.views[2].path',
+    'Invalid view destination.',
+  ],
+  [
+    'boundary destination',
+    (v) => (v.views[2].path = 'shop.orders.gateway'),
+    '$.views[2].path',
+    'Invalid view destination.',
+  ],
+  [
+    'invented boundary',
+    (v) => (v.views[1].nodes[1].outside = true),
+    '$.views[1].nodes',
+    'Incorrect boundary classification.',
+  ],
+  ['inflated count', (v) => v.views[1].nodes[4].inside++, '$.views', 'Incorrect interior count.'],
+]
+for (const [name, change, at, message] of corruptIndex) {
+  test('index isolates ' + name, () => {
+    const altered = structuredClone(index)
+    change(altered)
+    assert.deepEqual(encodeIndex(altered), invalid(at, message))
+    assert.deepEqual(decodeIndex(JSON.stringify(altered)), invalid(at, message))
+    assert.deepEqual(decodeIndex(JSON.stringify(index)), success(index))
+  })
+}
+
+test('a group opens with its adjacent external parts at the boundary', () => {
+  const tree = {
+    scope: 'article',
+    version: 1,
+    views: [
+      {
+        path: 'bank',
+        title: 'Bank',
+        figureId: 'article-v0',
+        nodes: ['a', 'b', 'c'].map((id) => ({ id, outside: false, inside: 0 })),
+        groups: [{ id: 'cluster', inside: 1, nodes: ['a', 'b'] }],
+        edges: [
+          { from: 'a', to: 'b' },
+          { from: 'b', to: 'c' },
+        ],
+      },
+      {
+        path: 'bank.cluster',
+        title: 'Cluster',
+        figureId: 'article-v1',
+        nodes: [
+          { id: 'a', outside: false, inside: 0 },
+          { id: 'c', outside: true, inside: 0 },
+        ],
+        groups: [],
+        edges: [{ from: 'c', to: 'a' }],
+      },
+    ],
+  }
+  assert.deepEqual(decodeIndex(encodeIndex(tree).value), success(tree))
+  tree.views[1].nodes[0].outside = true
+  assert.deepEqual(encodeIndex(tree), invalid('$.views[1].nodes', 'Incorrect boundary classification.'))
+})
+
+test('owner-only changes still require the affected route in compact focus', () => {
+  const ownerOnly = structuredClone(scene)
+  for (const step of ownerOnly.story.steps) {
+    step.timed[0].transfers = []
+    step.settleAt = step.timed[0].arrive = step.start
+  }
+  for (const line of ownerOnly.transcript) line.events.shift()
+  for (const layout of Object.values(ownerOnly.layouts)) delete layout.routes[0].messages
+  ownerOnly.story.poster = 0
+  assert.deepEqual(decodeScene(encodeScene(ownerOnly).value), success(ownerOnly))
+  ownerOnly.focus[0].routes = []
+  assert.deepEqual(
+    encodeScene(ownerOnly),
+    invalid('$.story.steps[0].timed[0].writes', 'Ownership route is missing from focus.'),
+  )
+})

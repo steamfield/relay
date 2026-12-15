@@ -29,7 +29,7 @@ At 1120 and 360 CSS px independently, have a designer and an engineer review eac
 | Compact composition | The phone receives a scaled-down desktop canvas or a stack with disconnected labels. | Relationships stay traceable and type remains legible. Check narrow embeds and the first 360 by 640 px viewport with real page margins. At rr’s motionless poster, identify the holder, waiting callers and location without scrolling. |
 | Still and accessible use | The first frame is empty or understanding depends on playing or distinguishing hues. | The chosen still, direction marks, transcript and keyboard controls communicate the same events under reduced motion, print and no scripts where applicable. |
 
-The intended improvements over the originals are inspectable step outcomes even with reduced motion, more legible narrow labels and a consistent pause-on-selection rule. Preserve what already works in each original. No credit for matching their exact colors.
+The intended improvements over the originals are inspectable step outcomes even with reduced motion, more legible narrow labels and a consistent pause at the end of the chosen step. Preserve what already works in each original. No credit for matching their exact colors.
 
 ## Evidence before committing to the renderer
 

@@ -12,6 +12,7 @@ for (const file of [
   'app.mjs',
   'clock.mjs',
   'explorer.mjs',
+  'zoom.mjs',
   'controls.mjs',
   'outline.mjs',
   'draw.mjs',

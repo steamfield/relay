@@ -1,0 +1,170 @@
+import { names } from '../story/account.js'
+import { sample } from '../story/sample.js'
+import { summary } from '../render/summary.js'
+import { clock, type Cursor } from './clock.js'
+import { deliveries } from './controls/deliveries.js'
+import type { Controls } from './types.js'
+
+export { reducedCheckpoint } from './clock.js'
+
+const seconds = (ms: number) => (ms / 1000).toFixed(2)
+const readable = (id: string) => id[0].toUpperCase() + id.slice(1).replaceAll('_', ' ')
+
+const markup = `
+  <div class="relay-dock">
+    <div class="relay-caption">
+      <span class="relay-position"></span>
+      <div class="relay-headings"></div>
+    </div>
+    <div class="relay-transport">
+      <button type="button" class="relay-play"><svg viewBox="0 0 16 16" aria-hidden="true"><path/></svg><span></span></button>
+      <button type="button" class="relay-restart" title="Restart from the beginning" aria-label="Restart">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/></svg>
+      </button>
+    </div>
+    <div class="relay-feedback">
+      <button type="button" class="relay-jump" hidden></button>
+      <div class="relay-holds"></div>
+      <div class="relay-deliveries"></div>
+    </div>
+  </div>
+  <div class="relay-scrub">
+    <input aria-label="Playback time in milliseconds" type="range" min="0" step="1">
+    <output aria-live="off"></output>
+  </div>
+  <div class="relay-steps" role="group">
+    <button type="button" aria-label="Previous step" title="Previous step">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12 15 19"/></svg>
+    </button>
+    <button type="button" aria-label="Next step" title="Next step">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 16 12 9 19"/></svg>
+    </button>
+  </div>`
+
+/** Bind native controls once. Only the time display and signal need frame-rate updates. */
+export const controls: Controls = (host, view, paint, options) => {
+  const story = view.story!
+  const labels = names(view)
+  const events = new AbortController()
+  const { signal } = events
+  host.setAttribute('role', 'group')
+  host.setAttribute('aria-label', 'Playback')
+  host.innerHTML = markup
+  const element = (name: string) => host.querySelector<HTMLElement>('.relay-' + name)!
+  const play = element('play')
+  const position = element('position')
+  const slider = host.querySelector('input')!
+  const elapsed = host.querySelector('output')!
+  const steps = element('steps')
+  const [prev, next] = Array.from(steps.querySelectorAll('button'))
+  const messages = element('deliveries')
+  const jump = element('jump')
+  slider.max = String(story.total)
+  elapsed.style.minWidth = seconds(story.total).length * 2 + 6 + 'ch'
+
+  // All captions occupy the same grid cell. The longest one reserves its own space on resize.
+  const entries = story.steps.map((step, index) => {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.textContent = readable(step.id)
+    button.setAttribute('aria-label', button.textContent)
+    button.title = step.caption
+    button.dataset.number = String(index + 1).padStart(2, '0')
+    button.addEventListener('click', () => player.run(step), { signal })
+    steps.insertBefore(button, next)
+    const heading = document.createElement('h2')
+    heading.textContent = step.caption
+    element('headings').append(heading)
+    const list = deliveries(view, labels, step, (t) => player.inspect(t), signal)
+    return { button, heading, list }
+  })
+
+  let previous = ''
+  let playing = false
+  let current = -1
+  let target: string | undefined
+  function update(cursor: Cursor) {
+    const { poster, reduced, time } = cursor
+    const frame = sample(view, poster ? story.poster : time)
+    if (reduced) frame.flights = []
+    paint(frame, cursor)
+    if (signal.aborted) return
+    playing = cursor.playing
+    const timeText = seconds(time) + ' / ' + seconds(story.total) + ' s'
+    slider.value = String(Math.floor(time))
+    slider.style.setProperty('--progress', (time / story.total) * 100 + '%')
+    elapsed.textContent = timeText
+    const state = poster ? 'Preview' : playing ? 'Playing' : time === story.total ? 'Complete' : 'Paused'
+    const key = [frame.step, state, frame.outcomes.length, reduced].join(':')
+    if (key === previous) return
+    previous = key
+    const index = story.steps.findIndex((step) => step.id === frame.step)
+    const transport = element('transport')
+    const scrub = element('scrub')
+    const root = host.getRootNode() as ShadowRoot | Document
+    const focusStep = reduced && (transport.contains(root.activeElement) || scrub.contains(root.activeElement))
+    transport.hidden = scrub.hidden = reduced
+    position.textContent = state + ' · Step ' + (index + 1) + ' of ' + entries.length
+    steps.setAttribute('aria-label', reduced ? 'Inspect a step' : 'Play one step')
+    if (current !== index) {
+      current = index
+      // Keep the controls in the tab order even at the ends of the story.
+      prev.setAttribute('aria-disabled', String(!index))
+      next.setAttribute('aria-disabled', String(index === entries.length - 1))
+      entries.forEach(({ button, heading }, i) => {
+        const selected = i === index
+        button.setAttribute('aria-pressed', String(selected))
+        heading.style.visibility = selected ? 'visible' : 'hidden'
+        if (selected) button.setAttribute('aria-current', 'step')
+        else button.removeAttribute('aria-current')
+      })
+      messages.replaceChildren(...entries[index].list.map((d) => d.button))
+    }
+    for (const entry of entries[index].list) entry.update(frame.t)
+    element('holds').innerHTML = summary(view, frame.facts)
+    target = [...frame.outcomes, ...frame.flights]
+      .reverse()
+      .flatMap((t) => [t.from, t.to])
+      .find((id) => view.nodes.some((node) => node.id === id && node.inside))
+    jump.hidden = !target || !options.open
+    jump.textContent = target ? 'Explore ' + labels.get(target) : ''
+    const label = poster ? 'Play from start' : playing ? 'Pause' : time === story.total ? 'Replay' : 'Continue'
+    play.querySelector('span')!.textContent = label
+    play.querySelector('path')!.setAttribute('d', playing ? 'M3 2H7V14H3ZM10 2H14V14H10Z' : 'M3 1 15 8 3 15Z')
+    if (focusStep) entries[index].button.focus()
+    revealLatest()
+  }
+
+  function revealLatest() {
+    const root = host.getRootNode() as ShadowRoot | Document
+    if (!messages.contains(root.activeElement)) messages.scrollTop = messages.scrollHeight
+  }
+  const player = clock(position, story, options, update)
+  const resize = new ResizeObserver(revealLatest)
+  resize.observe(messages)
+  function adjacent(delta: number) {
+    const step = story.steps[current + delta]
+    if (step) player.run(step)
+  }
+  prev.addEventListener('click', () => adjacent(-1), { signal })
+  next.addEventListener('click', () => adjacent(1), { signal })
+  play.addEventListener('click', () => (playing ? player.pause() : player.play()), { signal })
+  element('restart').addEventListener('click', player.replay, { signal })
+  slider.addEventListener('input', () => player.seek(slider.valueAsNumber), { signal })
+  jump.addEventListener('click', () => target && options.open?.(target), { signal })
+  const { play: start, pause, replay, seek, select, snapshot } = player
+  return {
+    play: start,
+    pause,
+    replay,
+    seek,
+    select,
+    snapshot,
+    destroy() {
+      player.destroy()
+      events.abort()
+      resize.disconnect()
+      host.replaceChildren()
+    },
+  }
+}

@@ -1,0 +1,27 @@
+import type { View, Geometry } from '../contract.js'
+
+/** Trim only provably blank margins in articles. Keep standalone export dimensions exact. */
+export function windowFor(view: View, geometry: Geometry) {
+  if (geometry.routes.some((r) => r.messages?.some((m) => !m.y))) return { x: 0, width: geometry.width }
+  let left = geometry.width,
+    right = 0
+  function span(x: number, w: number) {
+    left = Math.min(x, left)
+    right = Math.max(x + w, right)
+  }
+  for (const rect of [...geometry.boxes, ...geometry.groups]) span(rect.x, rect.w)
+  for (const route of geometry.routes) {
+    for (const point of route.points) span(point.x, 0)
+    for (const note of route.messages ?? []) {
+      const half = note.width / 2
+      span(note.x - half, half * 2)
+    }
+    if (route.label) {
+      const label = view.edges.find((e) => e.from + '>' + e.to === route.key)!.label
+      const half = Array.from(label).length * 10
+      span(route.label.x - half, 2 * half)
+    }
+  }
+  const x = Math.max(0, Math.floor(left) - 10)
+  return { x, width: Math.min(geometry.width, Math.ceil(right) + 10) - x }
+}

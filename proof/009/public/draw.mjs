@@ -57,8 +57,8 @@ export function draw(container, view, open) {
     paintFacts(Object.fromEntries(view.nodes.map((node) => [node.id, { state: 'idle', detail: '' }])))
   }
   const steps = new Map(view.story?.steps.map((step) => [step.id, step]))
-  return (frame, since) => {
-    const response = responseAt(steps.get(frame.step), frame.t, since)
+  return (frame, since, accent) => {
+    const response = responseAt(steps.get(frame.step), frame.t + (accent ?? 0), since)
     paintFacts(frame.facts, response)
     paintTransfers(frame, response)
   }

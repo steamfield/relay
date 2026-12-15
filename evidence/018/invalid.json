@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "document": "receipts",
+  "revision": "r1rhwkdh-g3zgq3",
+  "valid": false,
+  "status": "invalid",
+  "diagnostics": [
+    {
+      "code": "E_REFERENCE",
+      "severity": "error",
+      "message": "Unknown node wroker.",
+      "repair": "Use one of: queue, worker, provider.",
+      "line": 24,
+      "column": 12,
+      "range": {
+        "start": 626,
+        "end": 632,
+        "line": 24,
+        "column": 12,
+        "endColumn": 18
+      },
+      "expected": [
+        "queue",
+        "worker",
+        "provider"
+      ],
+      "actual": "wroker",
+      "block": 2,
+      "stage": "story",
+      "document": "receipts",
+      "revision": "r1rhwkdh-g3zgq3"
+    }
+  ],
+  "message": "Review the marked errors before publishing."
+}

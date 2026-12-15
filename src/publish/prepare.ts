@@ -1,0 +1,131 @@
+import { failure, success, type Diagram, type Result, type Span } from '../contract.js'
+import { prepare } from '../core/prepare.js'
+import type { Document, Root } from '../markdown/index.js'
+import { encodeIndex, type ViewIndex } from '../payload/index.js'
+import { renderFigure } from '../render/index.js'
+import {
+  analyze,
+  finding,
+  options,
+  report,
+  type Finding,
+  type PublishOptions,
+  type ValidationReport,
+} from './checks.js'
+
+export interface PreparedView {
+  id: string
+  range: Span
+  scene: Diagram
+}
+export interface PreparedRoot {
+  id: string
+  path: string
+  views: PreparedView[]
+  html: string
+}
+export interface Publication {
+  roots: PreparedRoot[]
+  diagnostics: Finding[]
+  report: ValidationReport
+}
+
+function cancelled() {
+  return failure('E_CANCELLED', 'This document build was cancelled.', 'Prepare the latest revision.')
+}
+
+/** Compile one view at a time. Remove failed destinations before measuring their parent. */
+async function buildRoot(doc: Document, root: Root, opts: PublishOptions, errors: Finding[]) {
+  const document = opts.instanceId ?? doc.revision
+  const scope = opts.instanceId ? opts.instanceId + '-' + root.id : root.id
+  const scenes = new Map<string, Diagram>()
+  for (const view of [...root.views].reverse()) {
+    if (opts.signal?.aborted) return
+    const prune = <T extends { inside: number; id: string }>(part: T) =>
+      part.inside && !scenes.has(view.path + '.' + part.id) ? { ...part, inside: 0 } : part
+    const scene = await prepare({ ...view, nodes: view.nodes.map(prune), groups: view.groups.map(prune) })
+    if (scene.ok) scenes.set(view.path, scene.value)
+    else
+      for (const d of scene.diagnostics)
+        errors.push(finding(doc, document, { ...d, range: d.range ?? view.range }, 'layout'))
+  }
+
+  const views: PreparedView[] = []
+  const figures: string[] = []
+  const index: ViewIndex = { version: 1, scope, views: [] }
+  const emitted = new Set<string>()
+  for (const [i, view] of root.views.entries()) {
+    const scene = scenes.get(view.path)
+    if (!scene || (i && !emitted.has(view.path.slice(0, view.path.lastIndexOf('.'))))) continue
+    const id = root.index ? scope + '-v' + views.length : scope
+    const html = renderFigure(scene, { instanceId: id, theme: opts.theme })
+    if (!html.ok) {
+      for (const d of html.diagnostics)
+        errors.push(finding(doc, document, { ...d, range: view.range }, 'render'))
+      return
+    }
+    emitted.add(view.path)
+    if (root.index) {
+      const entry = root.index.views[i]
+      index.views.push({
+        ...entry,
+        figureId: id,
+        nodes: entry.nodes.map((n, j) => ({ ...n, inside: scene.nodes[j].inside })),
+        groups: entry.groups.map((g, j) => ({ ...g, inside: scene.groups[j].inside })),
+      })
+    }
+    views.push({ id, range: view.range, scene })
+    figures.push(html.value)
+  }
+  if (!views.length) return
+  let html = figures.join('')
+  if (root.index) {
+    const encoded = encodeIndex(index)
+    if (!encoded.ok) {
+      for (const d of encoded.diagnostics)
+        errors.push(finding(doc, document, { ...d, range: views[0].range }, 'render'))
+      return
+    }
+    html =
+      '<section data-relay-root="' +
+      scope +
+      '">' +
+      html +
+      '<script type="application/json" data-relay-index>' +
+      encoded.value +
+      '</script></section>'
+  }
+  return { id: scope, path: root.path, views, html }
+}
+
+/** A strict build rejects malformed input before scheduling any layouts. */
+export async function assemble(markdown: unknown, opts: PublishOptions): Promise<Result<Publication>> {
+  if (opts.signal?.aborted) return cancelled()
+  const parsed = analyze(markdown, opts)
+  if (!parsed.ok) return parsed
+  const doc = parsed.value
+  const id = opts.instanceId ?? doc.revision
+  const diagnostics = doc.diagnostics.map((d) => finding(doc, id, d))
+  const roots: PreparedRoot[] = []
+  if (opts.strict && diagnostics.some((d) => d.severity === 'error'))
+    return success({ roots, diagnostics, report: report(doc, id, diagnostics) })
+  for (const root of doc.roots) {
+    const result = await buildRoot(doc, root, opts, diagnostics)
+    if (opts.signal?.aborted) return cancelled()
+    if (result) roots.push(result)
+  }
+  diagnostics.sort((a, b) => (a.range?.start ?? 0) - (b.range?.start ?? 0))
+  return success({ roots, diagnostics, report: report(doc, id, diagnostics) })
+}
+
+export async function prepareDocument(
+  markdown: unknown,
+  input: PublishOptions = {},
+): Promise<Result<Publication>> {
+  const checked = options(input, true)
+  if (!checked.ok) return checked
+  const result = await assemble(markdown, checked.value)
+  if (checked.value.strict && result.ok && !result.value.report.valid)
+    return { ok: false, diagnostics: result.value.diagnostics }
+  return result
+}

@@ -1,0 +1,102 @@
+/* Import once per article. The narrow drawing is the fallback without container queries. */
+.relay-figure {
+  container: relay / inline-size;
+  margin: 1.5rem auto;
+  max-width: 100%;
+  min-width: 0;
+  color: #121816;
+  background: #fff;
+  font:
+    400 15px/1.5 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.relay-map {
+  overflow: auto;
+  max-width: 100%;
+}
+.relay-map:focus-visible {
+  outline: 2px solid #2254b5;
+  outline-offset: -2px;
+}
+.relay-map svg {
+  display: block;
+  max-width: none;
+  margin: auto;
+}
+.relay-map [data-layout='wide'] {
+  display: none;
+}
+.relay-map text {
+  font-family: system-ui, sans-serif;
+  font-kerning: none;
+  font-variant-ligatures: none;
+  white-space: pre;
+  letter-spacing: 0;
+  word-spacing: 0;
+}
+.relay-preview {
+  line-height: 1.45;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid #85948d66;
+  margin-bottom: 1rem;
+}
+.relay-preview div {
+  font-size: 14px;
+  margin-top: 0.25rem;
+}
+.relay-figure figcaption {
+  max-width: 76ch;
+  padding: 1rem;
+  margin: auto;
+  text-align: left;
+}
+.relay-figure figcaption p {
+  margin: 0.4rem 0 1rem;
+}
+.relay-relations {
+  font-size: 14px;
+}
+.relay-transcript {
+  padding-inline-start: 1.5rem;
+}
+.relay-transcript > li {
+  padding: 0.8rem 0;
+  border-top: 1px solid #85948d66;
+}
+.relay-transcript ul {
+  padding-inline-start: 1.3rem;
+  font-size: 14px;
+  margin-block: 0.4rem;
+}
+.relay-figure[data-theme='dark'] {
+  background: #141b19;
+  color: #edf3f0;
+}
+@media (prefers-color-scheme: dark) {
+  .relay-figure[data-theme='auto'] {
+    background: #141b19;
+    color: #edf3f0;
+  }
+}
+@media print {
+  .relay-figure {
+    print-color-adjust: exact;
+  }
+  .relay-map {
+    overflow: visible;
+    break-inside: avoid;
+  }
+  .relay-map [data-layout='wide'] {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    max-height: 80vh;
+  }
+  .relay-map [data-layout='compact'] {
+    display: none;
+  }
+  .relay-transcript > li {
+    break-inside: avoid;
+  }
+}

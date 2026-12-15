@@ -12,6 +12,10 @@
 
 Make the reusable reader the only product entry that owns a complete Markdown article. Expose `renderMarkdown` and `mountReader` from `src/reader`. Keep file pickers, editor APIs and save policy in their hosts.
 
+## Validation for authors and agents
+
+- [ ] Coordinate stale diagnostics, related locations and revision-checked repairs. Preserve healthy siblings. Follow the [shared validation plan](../Plans/03-motion/06e-validation.md).
+
 ## Runtime ownership
 
 - [ ] Parse the supported Markdown subset and render inert prose through the same document preparation used by remark. Preserve the existing host policy for ordinary diagrams. Use escaped code for unrelated blocks without a handler. Block raw HTML, remote image loads and document scripts in the standalone reader.

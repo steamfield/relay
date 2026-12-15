@@ -1,0 +1,98 @@
+/** Derive the text alternative and compact memberships from the same settled writes. */
+import type { Diagram, Facts, Step, View } from '../contract.js'
+import { sample } from './sample.js'
+
+/** Disambiguate two parts sharing a visible name, even within the same group. */
+export function names(view: View) {
+  return new Map(
+    view.nodes.map((node) => {
+      const repeated = view.nodes.some((other) => other !== node && other.label === node.label)
+      const group = view.groups.find((g) => g.id === node.group)
+      const role = node.shape === 'cylinder' ? 'store' : node.kind
+      const qualifier = [group?.label, role, node.id].filter(Boolean).join(', ')
+      return [node.id, repeated ? node.label + ' (' + qualifier + ')' : node.label]
+    }),
+  )
+}
+
+function describe(view: View, facts: Facts, labels: Map<string, string>) {
+  return view.nodes
+    .flatMap((n) => {
+      const fact = facts[n.id]
+      if (!n.status && !n.owners.length) return []
+      const group = view.groups.find((g) => g.id === n.group)
+      const location = group && fact.state === 'waiting' ? ' in ' + group.label : ''
+      const state = n.status ? [fact.state + location, fact.detail] : []
+      const owner = n.owners.length ? (fact.owner ? 'held by ' + labels.get(fact.owner) : 'free') : ''
+      return [labels.get(n.id) + ' — ' + [...state, owner].filter(Boolean).join(', ')]
+    })
+    .join('. ')
+}
+
+function events(step: Step, labels: Map<string, string>) {
+  return step.timed.flatMap((phase) => {
+    const records = phase.transfers.map((t) => {
+      const verb =
+        t.tone === 'blocked' ? 'Blocked' : t.tone === 'attention' ? 'Delivered for attention' : 'Delivered'
+      return [labels.get(t.from) + ' → ' + labels.get(t.to), t.label, verb].filter(Boolean).join(' · ')
+    })
+    for (const [id, field, value, detail] of phase.writes) {
+      const change =
+        field === 'owner'
+          ? value
+            ? 'held by ' + labels.get(value)
+            : 'released'
+          : [value, detail].filter(Boolean).join(' · ')
+      records.push(labels.get(id) + ' — ' + change)
+    }
+    return records
+  })
+}
+
+/** Keep prior owners visible on release and show refused requests with the actual holder. */
+function neighborhood(view: View, step: Step) {
+  const nodes = new Set<string>(),
+    routes = new Set<string>()
+  function hold(resource: string, owner: string) {
+    nodes.add(resource).add(owner)
+    const forward = view.edges.some((e) => e.from === owner && e.to === resource)
+    routes.add(forward ? owner + '>' + resource : resource + '>' + owner)
+  }
+  for (const [id, fact] of Object.entries(step.checkpoint)) {
+    if (fact.owner) hold(id, fact.owner)
+    if (fact.state === 'waiting' || fact.state === 'running') nodes.add(id)
+  }
+  for (const phase of step.timed) {
+    for (const t of phase.transfers) {
+      nodes.add(t.from).add(t.to)
+      routes.add(t.key)
+    }
+    for (const [id, field, value] of phase.writes) {
+      nodes.add(id)
+      if (field === 'owner' && value) hold(id, value)
+    }
+  }
+  const members = view.nodes.filter((n) => !nodes.size || nodes.has(n.id)).map((n) => n.id)
+  return { nodes: members, routes: [...routes].sort() }
+}
+
+/** Membership refers to compact coordinates by ID, so identical neighborhoods share geometry. */
+export function account(view: View): Pick<Diagram, 'focus' | 'transcript'> {
+  const labels = names(view)
+  const groups = new Map<string, Diagram['focus'][number]>()
+  const transcript = (view.story?.steps ?? []).map((step) => {
+    const area = neighborhood(view, step)
+    const key = JSON.stringify(area)
+    const entry = groups.get(key) ?? { ...area, steps: [] as string[] }
+    entry.steps.push(step.id)
+    groups.set(key, entry)
+    const facts = sample(view, step.settleAt).facts
+    return {
+      id: step.id,
+      caption: step.caption,
+      events: events(step, labels),
+      outcome: describe(view, facts, labels),
+    }
+  })
+  return { focus: [...groups.values()], transcript }
+}

@@ -4,6 +4,15 @@
 
 This local preview generates diagrams from the Markdown you can edit below each example. Try **Phone** before and during a story. Use **Markdown** to reach the editor and **Render** or Cmd/Ctrl + Enter to apply a change. Each example keeps a separate draft until you reload. Source goes to the local Node process. There is no save service.
 
+## Phase 2.1 motion checks
+
+Refresh the preview before testing. [Watch the new recording](../../evidence/009/motion.mp4) or try these paths.
+
+1. [Platform](http://localhost:4319/#platform) → **Orders** → **Payment client** → **Back** twice. Watch the neighbors and routes move through the frame. Try the parent breadcrumb and the outline. A distant jump fades briefly. Repeat at phone width after panning the root.
+2. [Shop](http://localhost:4319/#shop) → **Paid**. Watch Retry, Approved and Paid from 6.4 to 8.5 seconds. It should stay paused there. Press Paid again and interrupt it with **Charge**. Charge should stop at 0.7 seconds. Continue resumes the full story.
+3. Select **Paid** and inspect the Retry delivery at 7.1 seconds. Drag the slider or enter Payments during a transfer. Return to the same paused frame. With reduced motion on, the same controls should switch immediately.
+4. [rr](http://localhost:4319/#rr) → **Release** changes ownership without a transfer. Check the status cue, then try **Next** for a refusal followed by a successful claim.
+
 ## Five-minute demo
 
 1. [Shop](http://127.0.0.1:4319/#shop) opens at a timeout. Click **Payments**, then **Retries**. Play the inner story. From **Views**, choose **Orders**. **Back** should return to Retries. Click **Shop** in the path to skip levels. The original timeout is still paused at 3.9 seconds. Select **Paid** and inspect the **Retry** delivery to see the attempt before the final answer.

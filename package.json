@@ -1,0 +1,50 @@
+{
+  "name": "relay-diagrams",
+  "version": "0.1.0-alpha.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": "./dist/core/index.js",
+    "./source": "./dist/source/index.js",
+    "./story": "./dist/story/index.js",
+    "./layout": "./dist/layout/index.js",
+    "./markdown": "./dist/markdown/index.js",
+    "./payload": "./dist/payload/index.js",
+    "./render": "./dist/render/index.js",
+    "./figure.css": "./dist/render/figure.css",
+    "./player": "./dist/player/public.js",
+    "./explorer": "./dist/explorer/index.js",
+    "./publish": "./dist/publish/index.js",
+    "./validate": "./dist/publish/validation.js",
+    "./interactive.css": "./dist/player/interactive.css"
+  },
+  "scripts": {
+    "build": "tsc && node scripts/styles.mjs",
+    "check": "tsc --noEmit",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "verify": "npm test && node scripts/bundles.mjs && node scripts/consumer.mjs",
+    "start": "npm run build && node scripts/demo/server.mjs",
+    "start:static": "npm run build && node scripts/preview.mjs"
+  },
+  "dependencies": {
+    "@steamfield/ui": "0.7.0",
+    "elkjs": "0.12.2",
+    "hast-util-from-html": "2.0.3",
+    "markdown-it": "14.1.0",
+    "remark-parse": "11.0.0",
+    "unified": "11.0.5"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.5",
+    "playwright-core": "1.63.0",
+    "rehype-stringify": "10.0.1",
+    "remark-rehype": "11.1.2",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,98 @@
+/** Parse a graph body separately from document-local view resolution. */
+import {
+  failure,
+  success,
+  freeze,
+  type Span,
+  type Part,
+  type Group,
+  type Edge,
+  type Result,
+  type View,
+} from '../contract.js'
+import { select, childDeclaration } from './selection.mjs'
+export type Positioned<T> = T & { range: Span; labelRange?: Span }
+export interface Action {
+  name: string
+  args: string[]
+  range: Span
+  argumentRanges: Span[]
+}
+export interface ParsedView extends View {
+  range: Span
+  pathRange?: Span
+  actions: Action[]
+  nodes: Positioned<Part>[]
+  groups: Positioned<Group>[]
+  edges: Positioned<Edge>[]
+}
+
+const origin = Object.freeze({ start: 0, end: 0, line: 1, column: 1 })
+
+/** Errors include the unambiguous interior declaration when its body is broken. */
+export function parse(source: unknown): Result<ParsedView> {
+  if (typeof source !== 'string' || !source.trim() || !source.isWellFormed())
+    return failure('E_INPUT', 'Expected a graph string.', 'Provide a nonblank UTF-8 flowchart.', {
+      range: origin,
+    })
+  if (source.length > 32768 || new TextEncoder().encode(source).length > 32768)
+    return failure('E_LIMIT', 'Block exceeds 32 KiB.', 'Split the explanation.', { range: origin })
+  // A lone CR becomes LF. The scanner already understands CRLF and retains both code units.
+  const body = source.replace(/\r(?!\n)/g, '\n')
+  const start = body.indexOf('\0')
+  const before = body.slice(0, start)
+  const control =
+    start === -1
+      ? undefined
+      : { start, end: start + 1, line: before.split('\n').length, column: start - before.lastIndexOf('\n') }
+  const block = {
+    body,
+    control,
+    closed: true,
+    range: { ...origin, end: body.length },
+    locate: (span: Span) => span,
+  }
+  try {
+    const selection = select(block, 'direct')
+    if (selection?.view) return success(freeze(selection.view as ParsedView))
+    return { ok: false, diagnostics: [{ ...selection?.problem, ...childDeclaration(block) }] }
+  } catch (cause) {
+    return failure('E_INTERNAL', 'Graph compilation failed.', 'Check the compiler error.', { cause })
+  }
+}
+
+/** Strip editor-only positions and actions when handing a resolved view to the renderer. */
+export function toView(parsed: View): Result<View> {
+  try {
+    if (
+      !parsed ||
+      ![parsed.nodes, parsed.edges, parsed.groups].every(
+        (items) => Array.isArray(items) && items.every((item) => item && typeof item === 'object'),
+      ) ||
+      !parsed.nodes.length ||
+      !['LR', 'RL', 'TB', 'BT'].includes(parsed.direction) ||
+      ![parsed.path, parsed.title, parsed.summary].every((v) => typeof v === 'string') ||
+      !(parsed.story === null || Array.isArray(parsed.story?.steps))
+    )
+      return failure('E_INPUT', 'Expected a resolved view.', 'Use a successful parse or document result.')
+
+    const { path, title, summary, direction, story } = parsed
+    function strip<T>({ range, labelRange, ...visible }: T & { range?: Span; labelRange?: Span }) {
+      return visible as T
+    }
+    return success(
+      freeze({
+        path,
+        title,
+        summary,
+        direction,
+        story,
+        nodes: parsed.nodes.map(strip<Part>),
+        groups: parsed.groups.map(strip<Group>),
+        edges: parsed.edges.map(strip<Edge>),
+      }),
+    )
+  } catch (cause) {
+    return failure('E_INPUT', 'This view could not be read.', 'Recompile the original diagram.', { cause })
+  }
+}

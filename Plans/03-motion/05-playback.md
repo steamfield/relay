@@ -9,13 +9,14 @@
 
 - [ ] Validate the payload and expected targets before enhancement. Mount native controls, preserve the transcript and expose only the controller in [Architecture](../../Architecture.md). Static diagrams require no clock.
 - [ ] Drive every visual change from the sampled frame. Add phase sequencing, labeled and blocked transfers, directional travel, response terminals, simultaneous departures, held paths and atomic updates for owner status and mirrored rows. Match the selected motion keyframes.
-- [ ] Add Play from start, Pause, Continue, Replay and an ordered step index. Pause when the transcript opens. Keep print and no-script text expanded. Make a selected step pause on its outcome. Keep the user's focus, selected indicator and caption synchronized. Track progress without causing reflow.
+- [ ] Add Play from start, Pause, Continue, Replay and an ordered step index. Pause when the transcript opens. Keep print and no-script text expanded. Play a named step through all its hops and pause at its last arrival. Keep individual delivery inspection immediate. Keep the user's focus, selected indicator and caption synchronized. Track progress without causing reflow.
 - [ ] Implement manual and visible-start policies, optional looping, hidden and offscreen suspension, reduced-motion transitions, resizing in flight and print. Release every observer and pending callback on destroy, replacement or failed enhancement.
 
 ## Proof
 
 | Exercise | Expected result |
 | --- | --- |
+| Select Shop `paid`, repeat it, then interrupt with `charge` | Paid starts at 6400 ms, delivers at 7100, 7800 and 8500 ms and pauses. Replay starts at 6400 ms. Charge interrupts and stops at 700 ms. Scrub to 350 ms and verify the frozen transfer. |
 | Select `held` before starting while autoplay is pending | The question is held. Continue resumes from that outcome without an unsolicited restart. |
 | Pause at 350 ms in rr, resize and switch themes | Three packets stay halfway along their respective paths. Owners remain free until settlement. Resume completes each route in the same instant. |
 | Jump from `resume` to `held` in Foreman | The site-commands row and worker both wait again. The answer disappears. Peers keep running. |

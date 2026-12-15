@@ -1,0 +1,411 @@
+{
+  "version": 1,
+  "scope": "r9d4zr8-cuu6go-250",
+  "views": [
+    {
+      "figureId": "r9d4zr8-cuu6go-250-v0",
+      "path": "shop",
+      "title": "Shop platform",
+      "nodes": [
+        {
+          "id": "web",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "cdn",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "mobile",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "gateway",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "auth",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "orders",
+          "outside": false,
+          "inside": 6
+        },
+        {
+          "id": "catalog",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "search",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "users",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "sessions",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "db",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "events",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "payments",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "products",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "cache",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "index",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "fulfil",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "notify",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "indexer",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "warehouse",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "mail",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "replica",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "reports",
+          "outside": false,
+          "inside": 0
+        }
+      ],
+      "groups": [
+        {
+          "id": "services",
+          "nodes": [
+            "auth",
+            "orders",
+            "catalog",
+            "search"
+          ],
+          "inside": 0
+        },
+        {
+          "id": "background",
+          "nodes": [
+            "fulfil",
+            "notify",
+            "indexer"
+          ],
+          "inside": 0
+        }
+      ],
+      "edges": [
+        {
+          "from": "web",
+          "to": "cdn"
+        },
+        {
+          "from": "mobile",
+          "to": "cdn"
+        },
+        {
+          "from": "cdn",
+          "to": "gateway"
+        },
+        {
+          "from": "gateway",
+          "to": "auth"
+        },
+        {
+          "from": "gateway",
+          "to": "orders"
+        },
+        {
+          "from": "gateway",
+          "to": "catalog"
+        },
+        {
+          "from": "gateway",
+          "to": "search"
+        },
+        {
+          "from": "auth",
+          "to": "users"
+        },
+        {
+          "from": "auth",
+          "to": "sessions"
+        },
+        {
+          "from": "orders",
+          "to": "db"
+        },
+        {
+          "from": "orders",
+          "to": "events"
+        },
+        {
+          "from": "orders",
+          "to": "payments"
+        },
+        {
+          "from": "catalog",
+          "to": "products"
+        },
+        {
+          "from": "catalog",
+          "to": "cache"
+        },
+        {
+          "from": "search",
+          "to": "cache"
+        },
+        {
+          "from": "search",
+          "to": "index"
+        },
+        {
+          "from": "events",
+          "to": "fulfil"
+        },
+        {
+          "from": "events",
+          "to": "notify"
+        },
+        {
+          "from": "events",
+          "to": "indexer"
+        },
+        {
+          "from": "notify",
+          "to": "events"
+        },
+        {
+          "from": "indexer",
+          "to": "index"
+        },
+        {
+          "from": "fulfil",
+          "to": "warehouse"
+        },
+        {
+          "from": "notify",
+          "to": "mail"
+        },
+        {
+          "from": "db",
+          "to": "replica"
+        },
+        {
+          "from": "reports",
+          "to": "replica"
+        }
+      ]
+    },
+    {
+      "figureId": "r9d4zr8-cuu6go-250-v1",
+      "path": "shop.orders",
+      "title": "Orders",
+      "nodes": [
+        {
+          "id": "gateway",
+          "outside": true,
+          "inside": 0
+        },
+        {
+          "id": "http",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "valid",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "price",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "payclient",
+          "outside": false,
+          "inside": 4
+        },
+        {
+          "id": "writer",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "payments",
+          "outside": true,
+          "inside": 0
+        },
+        {
+          "id": "db",
+          "outside": true,
+          "inside": 0
+        },
+        {
+          "id": "outbox",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "events",
+          "outside": true,
+          "inside": 0
+        }
+      ],
+      "groups": [],
+      "edges": [
+        {
+          "from": "gateway",
+          "to": "http"
+        },
+        {
+          "from": "http",
+          "to": "valid"
+        },
+        {
+          "from": "http",
+          "to": "price"
+        },
+        {
+          "from": "http",
+          "to": "payclient"
+        },
+        {
+          "from": "price",
+          "to": "writer"
+        },
+        {
+          "from": "valid",
+          "to": "writer"
+        },
+        {
+          "from": "payclient",
+          "to": "payments"
+        },
+        {
+          "from": "writer",
+          "to": "db"
+        },
+        {
+          "from": "writer",
+          "to": "outbox"
+        },
+        {
+          "from": "outbox",
+          "to": "events"
+        }
+      ]
+    },
+    {
+      "figureId": "r9d4zr8-cuu6go-250-v2",
+      "path": "shop.orders.payclient",
+      "title": "Payment client",
+      "nodes": [
+        {
+          "id": "http",
+          "outside": true,
+          "inside": 0
+        },
+        {
+          "id": "req",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "keys",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "retry",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "breaker",
+          "outside": false,
+          "inside": 0
+        },
+        {
+          "id": "payments",
+          "outside": true,
+          "inside": 0
+        }
+      ],
+      "groups": [],
+      "edges": [
+        {
+          "from": "http",
+          "to": "req"
+        },
+        {
+          "from": "req",
+          "to": "keys"
+        },
+        {
+          "from": "req",
+          "to": "retry"
+        },
+        {
+          "from": "retry",
+          "to": "breaker"
+        },
+        {
+          "from": "breaker",
+          "to": "payments"
+        }
+      ]
+    }
+  ]
+}

@@ -66,7 +66,7 @@ background:white; border:1px solid var(--line); border-radius:10px; box-shadow:0
   #drawing[role=alert] {color:#ffc6c6}
 }
 #preview:has(#drawing[tabindex]) .reader::before {content:"Scroll to explore the full map";font-size:13px; color:var(--muted); display:block; padding:8px 0}
-#drawing[tabindex] {overscroll-behavior-x:contain; scrollbar-color:#8d9c95 transparent}
+#drawing[tabindex] {align-content:start; overscroll-behavior-x:contain; scrollbar-color:#8d9c95 transparent}
 #jump {display:none}
 @container(max-width:640px){
   #jump {display:inline-flex; font-size:13px; min-height:30px; border:1px solid var(--line); color:var(--blue); padding-inline:10px; order:2}
@@ -74,3 +74,8 @@ background:white; border:1px solid var(--line); border-radius:10px; box-shadow:0
   .feedback:has(#jump:not([hidden])) {display:flex; flex-direction:column; align-items:flex-start; gap:6px}
   .feedback:has(#jump:not([hidden])) #messages {min-height:0!important; max-height:6.8em}
 }
+
+/* The live diagram retains focus and its own scroll offsets throughout the zoom. */
+#preview {position:relative}
+.zoom-stage {position:absolute; inset:0; overflow:clip; pointer-events:none; z-index:2}
+.zoom-parent, .zoom-content {position:absolute; overflow:clip}

@@ -1,5 +1,5 @@
 /** Project short delivery accents from story time. Seeking never synthesizes an arrival. */
-const settleMs = 300
+export const settleMs = 300
 
 /** Return the current delivery and its remaining emphasis, including on a paused frame. */
 export function responseAt(step, time, since) {

@@ -1,0 +1,230 @@
+import { failure, success, type Result } from '../contract.js'
+import { attach } from '../player/index.js'
+import { reducedCheckpoint } from '../player/controls.js'
+import type { Options, Checkpoint, Controller } from '../player/types.js'
+import { readOptions } from '../render/options.js'
+import { resolve, parent, last, targets, type View, type Views } from './targets.js'
+import { navigation } from './navigation.js'
+import { capture, transition } from './camera.js'
+
+type ExplorerOptions = Options & { path?: string }
+type Visit = { view: View; trigger?: string }
+type Position = { left: number; top: number; width: number; full: boolean }
+export interface Explorer {
+  destroy(): void
+  current(): string
+  player(): Controller | undefined
+}
+const active = new WeakSet<HTMLElement>()
+
+/** Enhance one published hierarchy. Failure leaves every static view in source order. */
+export function mountExplorer(root: HTMLElement, options: ExplorerOptions = {}): Result<Explorer> {
+  if (
+    typeof HTMLElement === 'undefined' ||
+    !(root instanceof HTMLElement) ||
+    !root.hasAttribute('data-relay-root')
+  )
+    return failure(
+      'E_INPUT',
+      'Expected a connected diagram root.',
+      'Use the section containing the view index.',
+    )
+  if (active.has(root))
+    return failure('E_LIFECYCLE', 'This diagram is already mounted.', 'Destroy the existing explorer first.')
+  const read = readOptions(options, ['autoplay', 'loop', 'path'])
+  if (!read.ok) return read
+  const { autoplay = false, loop = false, path } = read.value
+  if (
+    typeof autoplay !== 'boolean' ||
+    typeof loop !== 'boolean' ||
+    (path !== undefined && (typeof path !== 'string' || !/^[A-Za-z]\w*(\.[A-Za-z]\w*)*$/.test(path)))
+  )
+    return failure(
+      'E_INPUT',
+      'Invalid explorer options.',
+      'Use boolean autoplay and loop and a dot-separated view path.',
+    )
+  const found = resolve(root)
+  if (!found.ok) return found
+  return connect(root, found.value, { autoplay, loop, path })
+}
+
+function connect(root: HTMLElement, views: Views, options: ExplorerOptions): Result<Explorer> {
+  const motion = matchMedia('(prefers-reduced-motion: reduce)')
+  const trail: Visit[] = []
+  const checkpoints = new Map<string, Checkpoint>()
+  const positions = new Map<string, Position>()
+  const requested = options.path
+  let view = views.values().next().value!
+  if (requested) {
+    for (const candidate of views.values()) {
+      if (
+        (candidate.path === requested || requested.startsWith(candidate.path + '.')) &&
+        candidate.path.length >= view.path.length
+      )
+        view = candidate
+    }
+  }
+  // A retained path opens as a fresh visit. Its ancestry still provides a way out on phones.
+  for (let path = parent(view.path); path; path = parent(path)) trail.unshift({ view: views.get(path)! })
+  let player: Controller | undefined
+  let buttons: ReturnType<typeof targets> | undefined
+  let map: HTMLElement
+  let cancel: (() => void) | undefined
+  let location = ''
+  let dead = false
+  const nav = navigation(
+    root,
+    views,
+    (path) => visit(path),
+    () => back(),
+  )
+  const observer = new ResizeObserver(() => {
+    if (root.clientWidth !== width) finish()
+    width = root.clientWidth
+  })
+  let width = root.clientWidth
+
+  function finish() {
+    cancel?.()
+    cancel = undefined
+    if (!dead) nav.announce(location)
+  }
+  function settle() {
+    if (!motion.matches) return
+    finish()
+    for (const [path, point] of checkpoints) {
+      const story = views.get(path)!.story
+      if (story) checkpoints.set(path, reducedCheckpoint(story, point))
+    }
+  }
+  function used(event: Event) {
+    if (cancel && (event.target as Element).closest('.relay-controls,.relay-scope,.relay-enter')) finish()
+  }
+  function detach() {
+    cancel?.()
+    cancel = undefined
+    buttons?.destroy()
+    buttons = undefined
+    player?.destroy()
+    player = undefined
+  }
+  function destroy() {
+    if (dead) return
+    dead = true
+    detach()
+    observer.disconnect()
+    motion.removeEventListener('change', settle)
+    root.removeEventListener('relay-error', destroy)
+    for (const type of ['click', 'input', 'focusin']) root.removeEventListener(type, used, true)
+    nav.destroy()
+    delete root.dataset.relayActive
+    delete root.dataset.relayPath
+    for (const item of views.values()) {
+      delete item.figure.dataset.relayAway
+    }
+    checkpoints.clear()
+    positions.clear()
+    trail.length = 0
+    active.delete(root)
+  }
+  function back(index = trail.length - 1) {
+    if (dead || index < 0) return
+    const { view, trigger } = trail.splice(index)[0]
+    switchTo(view, trigger ?? null)
+  }
+  function visit(path: string, trigger?: string) {
+    const next = views.get(path)
+    if (dead || !next) return
+    if (view === next) {
+      nav.update(view, trail.at(-1)?.view)
+      nav.toggle.focus({ preventScroll: true })
+      return
+    }
+    if (view.path.startsWith(path + '.')) {
+      const index = trail.findLastIndex((item) => item.view === next)
+      if (index >= 0) return back(index)
+      while (trail.at(-1)?.view.path.startsWith(path + '.')) trail.pop()
+    } else if (trigger || !cancel) trail.push({ view, trigger })
+    switchTo(next)
+  }
+  function switchTo(next: View, returnTo?: string | null) {
+    const from = view
+    const inward = parent(next.path) === from.path
+    const outward = parent(from.path) === next.path
+    cancel?.()
+    cancel = undefined
+    if (from.story) player?.pause()
+    if (player && from.story) checkpoints.set(from.path, player.snapshot())
+    positions.set(from.path, {
+      left: map.scrollLeft,
+      top: map.scrollTop,
+      width: map.clientWidth,
+      full: !!from.figure.querySelector('.relay-scope[aria-pressed=true]'),
+    })
+    const zoom = !motion.matches && (inward || outward)
+    const before = zoom ? capture(root, map, inward ? last(next.path) : undefined) : undefined
+    detach()
+    view = next
+    const mounted = show(false)
+    if (!mounted.ok) {
+      destroy()
+      root.dispatchEvent(new CustomEvent('relay-error', { detail: mounted.diagnostics }))
+      return
+    }
+    const trigger = returnTo === null ? nav.toggle : returnTo ? buttons?.buttons.get(returnTo) : null
+    const focus = trigger && !trigger.hidden ? trigger : nav.heading
+    focus.focus({ preventScroll: true })
+    if (root.getBoundingClientRect().top < 0 && focus === nav.heading)
+      root.scrollIntoView({ block: 'start', behavior: 'instant' })
+    if (focus !== nav.heading)
+      focus.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
+    if (!motion.matches) {
+      const after = zoom ? capture(root, map, outward ? last(from.path) : undefined) : undefined
+      cancel = transition(root, view.figure, before, after, outward, finish)
+    } else finish()
+    root.dispatchEvent(new CustomEvent('relay-view', { bubbles: true, detail: { path: view.path } }))
+  }
+  function show(initial: boolean) {
+    const { path, figure } = view
+    const open = (id: string) => visit(path + '.' + id, id)
+    root.dataset.relayPath = path
+    for (const other of views.values()) other.figure.toggleAttribute('data-relay-away', other !== view)
+    location = nav.update(view, trail.at(-1)?.view)
+    const mounted = attach(figure, {
+      autoplay: initial && options.autoplay,
+      loop: options.loop,
+      checkpoint: checkpoints.get(path),
+      open,
+    })
+    if (!mounted.ok) return mounted
+    player = mounted.value
+    map = figure.querySelector<HTMLElement>('.relay-map')!
+    const position = positions.get(path)
+    const toggle = figure.querySelector<HTMLButtonElement>('.relay-scope')
+    if (position?.full && toggle && !toggle.hidden && toggle.getAttribute('aria-pressed') !== 'true')
+      toggle.click()
+    buttons = targets(map, view, views, open)
+    if (position?.width === map.clientWidth) map.scrollTo(position.left, position.top)
+    return success(undefined)
+  }
+  root.dataset.relayActive = ''
+  active.add(root)
+  try {
+    const mounted = show(true)
+    if (!mounted.ok) {
+      destroy()
+      return mounted
+    }
+    observer.observe(root)
+    motion.addEventListener('change', settle)
+    root.addEventListener('relay-error', destroy)
+    for (const type of ['click', 'input', 'focusin']) root.addEventListener(type, used, true)
+    return success({ destroy, current: () => view.path, player: () => player })
+  } catch (cause) {
+    destroy()
+    return failure('E_PAYLOAD', 'Could not open this diagram.', 'Check the generated figures and index.', {
+      cause,
+    })
+  }
+}

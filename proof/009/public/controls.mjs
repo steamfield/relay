@@ -125,7 +125,7 @@ export function controls(scope, view, paint, checkpoint, open) {
   )
   const play = element('play'),
     time = element('time')
-  const buttons = stepButtons(element, story.steps, (step) => clock.seek(step.settle))
+  const buttons = stepButtons(element, story.steps, (step) => clock.select(step))
   time.max = story.total
   element('elapsed').style.minWidth = seconds(story.total).length * 2 + 6 + 'ch'
   let previous = '',
@@ -135,7 +135,7 @@ export function controls(scope, view, paint, checkpoint, open) {
   const clock = playback(
     story,
     (frame, mode) => {
-      paint(frame, mode.since)
+      paint(frame, mode.since, mode.accent)
       playing = mode.playing
       time.value = frame.t
       time.style.setProperty('--progress', (frame.t / story.total) * 100 + '%')
@@ -184,6 +184,7 @@ export function controls(scope, view, paint, checkpoint, open) {
         if (i === index) b.setAttribute('aria-current', 'step')
         else b.removeAttribute('aria-current')
       })
+      element('steps').setAttribute('aria-label', mode.reduced ? 'Inspect a step' : 'Play one step')
       play.querySelector('span').textContent = mode.poster
         ? 'Play from start'
         : playing

@@ -12,6 +12,10 @@
 
 Produce static articles through a shared document preparation function and `remarkRelay`. Site builds need stable HTML before browser enhancement exists. Keep document traversal independent of the explorer so this work can proceed alongside browser playback.
 
+## Validation for authors and agents
+
+- [ ] Define a versioned, rendering-independent document validation result and a JSON build report. Test malformed Markdown, selection and repair ranges in both adapters. Follow the [shared validation plan](../Plans/03-motion/06e-validation.md).
+
 ## Pipeline
 
 - [ ] Accept normalized blocks from the document module. Check size limits before compiling. Resolve connected roots before final measurement. Join parsed metadata with the core renderer through its supported internal entry. Preserve per-block positions and one deterministic instance prefix for every figure.

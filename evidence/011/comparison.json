@@ -1,0 +1,667 @@
+{
+  "errors": {
+    "malformed escape CRLF": {
+      "code": "E_SYNTAX",
+      "severity": "error",
+      "message": "Malformed command argument.",
+      "repair": "Use double quotes and escape only quotes and backslashes.",
+      "line": 4,
+      "column": 13,
+      "range": {
+        "start": 65,
+        "end": 72,
+        "line": 4,
+        "column": 13,
+        "endColumn": 20
+      }
+    },
+    "malformed init": {
+      "code": "E_UNSUPPORTED",
+      "severity": "error",
+      "message": "Mermaid configuration is outside the subset.",
+      "repair": "Remove it or use Mermaid directly.",
+      "line": 2,
+      "column": 1,
+      "range": {
+        "start": 13,
+        "end": 25,
+        "line": 2,
+        "column": 1,
+        "endColumn": 13
+      }
+    },
+    "broken label": {
+      "code": "E_SYNTAX",
+      "severity": "error",
+      "message": "Unclosed node label.",
+      "repair": "Close the label with ].",
+      "line": 2,
+      "column": 4,
+      "range": {
+        "start": 16,
+        "end": 27,
+        "line": 2,
+        "column": 4,
+        "endColumn": 15
+      }
+    },
+    "unknown kind": {
+      "code": "E_UNSUPPORTED",
+      "severity": "error",
+      "message": "Unsupported kind value.",
+      "repair": "Choose service, client, worker, queue, host, gateway, external.",
+      "line": 4,
+      "column": 11,
+      "range": {
+        "start": 58,
+        "end": 60,
+        "line": 4,
+        "column": 11,
+        "endColumn": 13
+      }
+    },
+    "stale node CRLF": {
+      "code": "E_REFERENCE",
+      "severity": "error",
+      "message": "Unknown node stale.",
+      "repair": "Use one of: a, b.",
+      "line": 5,
+      "column": 10,
+      "range": {
+        "start": 79,
+        "end": 84,
+        "line": 5,
+        "column": 10,
+        "endColumn": 15
+      }
+    },
+    "unknown version": {
+      "code": "E_UNSUPPORTED",
+      "severity": "error",
+      "message": "Unsupported Relay version.",
+      "repair": "Use version 1.",
+      "line": 3,
+      "column": 11,
+      "range": {
+        "start": 47,
+        "end": 49,
+        "line": 3,
+        "column": 11,
+        "endColumn": 13
+      }
+    },
+    "malformed version": {
+      "code": "E_SYNTAX",
+      "severity": "error",
+      "message": "Malformed or misplaced relay command.",
+      "repair": "Check the number and order of arguments.",
+      "line": 3,
+      "column": 1,
+      "range": {
+        "start": 37,
+        "end": 45,
+        "line": 3,
+        "column": 1,
+        "endColumn": 9
+      }
+    },
+    "missing marker": {
+      "code": "E_SYNTAX",
+      "severity": "error",
+      "message": "Relay command without a marker.",
+      "repair": "Insert %%@relay 1 before the commands.",
+      "line": 3,
+      "column": 1,
+      "range": {
+        "line": 3,
+        "column": 1,
+        "start": 37,
+        "end": 44
+      }
+    },
+    "unknown poster": {
+      "code": "E_REFERENCE",
+      "severity": "error",
+      "message": "Poster step is missing.",
+      "repair": "Choose a declared step.",
+      "line": 4,
+      "column": 11,
+      "range": {
+        "start": 58,
+        "end": 62,
+        "line": 4,
+        "column": 11,
+        "endColumn": 15
+      }
+    },
+    "known unsupported style": {
+      "code": "E_UNSUPPORTED",
+      "severity": "error",
+      "message": "Mermaid graph feature is outside the subset.",
+      "repair": "Remove the rule or use Mermaid directly.",
+      "line": 3,
+      "column": 1,
+      "range": {
+        "start": 37,
+        "end": 55,
+        "line": 3,
+        "column": 1,
+        "endColumn": 19
+      }
+    },
+    "selected unsupported multi-edge": {
+      "code": "E_UNSUPPORTED",
+      "severity": "error",
+      "message": "Expected a spaced directed connector.",
+      "repair": "Use a --> b, a -.-> b or a ==> b.",
+      "line": 2,
+      "column": 2,
+      "range": {
+        "start": 14,
+        "end": 24,
+        "line": 2,
+        "column": 2,
+        "endColumn": 12
+      }
+    },
+    "valid Mermaid unspaced connector": {
+      "code": "E_UNSUPPORTED",
+      "severity": "error",
+      "message": "Use spaces around connectors.",
+      "repair": "Write a --> b.",
+      "line": 2,
+      "column": 2,
+      "range": {
+        "start": 14,
+        "end": 18,
+        "line": 2,
+        "column": 2,
+        "endColumn": 6
+      }
+    },
+    "duplicate explicit node": {
+      "code": "E_CONFLICT",
+      "severity": "error",
+      "message": "Node already has an explicit declaration.",
+      "repair": "Keep one explicit declaration.",
+      "line": 3,
+      "column": 1,
+      "range": {
+        "start": 37,
+        "end": 38,
+        "line": 3,
+        "column": 1,
+        "endColumn": 2
+      },
+      "related": {
+        "start": 13,
+        "end": 14,
+        "line": 2,
+        "column": 1,
+        "endColumn": 2
+      }
+    },
+    "duplicate directed link": {
+      "code": "E_CONFLICT",
+      "severity": "error",
+      "message": "Self-link or duplicate directed link.",
+      "repair": "Connect different nodes once per direction.",
+      "line": 3,
+      "column": 3,
+      "range": {
+        "start": 39,
+        "end": 42,
+        "line": 3,
+        "column": 3,
+        "endColumn": 6
+      },
+      "related": {
+        "start": 22,
+        "end": 25,
+        "line": 2,
+        "column": 10,
+        "endColumn": 13
+      }
+    },
+    "release while free": {
+      "code": "E_CONFLICT",
+      "severity": "error",
+      "message": "Invalid hold transition.",
+      "repair": "Acquire a free resource or release an existing hold.",
+      "line": 5,
+      "column": 12,
+      "range": {
+        "start": 75,
+        "end": 76,
+        "line": 5,
+        "column": 12,
+        "endColumn": 13
+      }
+    },
+    "story graph resumes": {
+      "code": "E_SYNTAX",
+      "severity": "error",
+      "message": "Graph resumes after commands.",
+      "repair": "Move the statement above %%@relay.",
+      "line": 4,
+      "column": 1,
+      "range": {
+        "start": 48,
+        "end": 55,
+        "line": 4,
+        "column": 1,
+        "endColumn": 8
+      }
+    }
+  },
+  "versions": {
+    "mermaid11": {
+      "fixtures": [
+        {
+          "name": "Scenarios.md#1",
+          "digest": "51e23f44c3795c6594d66532eab9f0e59945813c1b2eb10e8b712f5becd52389"
+        },
+        {
+          "name": "Scenarios.md#2",
+          "digest": "f7ea4abe07ecea646449058efce803a637e997cf81d5d01be5855572081376d7"
+        },
+        {
+          "name": "Scenarios.md#3",
+          "digest": "8efdd932008e4aa9a4ab3dfea5e9b04bb4b5a1355df49691b532c4949d30e79c"
+        },
+        {
+          "name": "Examples/platform.md#1",
+          "digest": "9a3d69ada9461792dbd6d4510d0f8155e3363c7f46739f743a58e7bd89ca0f7f"
+        },
+        {
+          "name": "Examples/platform.md#2",
+          "digest": "8afb8650ed6c2b1e3b161502ae08454d9585930b444135c2b3b68f35c33b1ff0"
+        },
+        {
+          "name": "Examples/platform.md#3",
+          "digest": "14739c850ceb16e4ead693d2e72d3a3ac0ec690a6b208dc0ca16e2dde6ae419d"
+        },
+        {
+          "name": "Examples/shop.md#1",
+          "digest": "cf0499a5b83259b35850120c33ac241b0ea734a8bc3c5b67d1599bb1f835f7b3"
+        },
+        {
+          "name": "Examples/shop.md#2",
+          "digest": "811863b567ac784dcf7e6fedb03b40ac70f73af25f39040434e7b2ec1e0f462a"
+        },
+        {
+          "name": "Examples/shop.md#3",
+          "digest": "397d364a6740d6abaea389eb49265f55c27c1e459e11f0d59c83443c247ce7cf"
+        },
+        {
+          "name": "Examples/shop.md#4",
+          "digest": "6ee964fd66bf5857f67d220348b96f1712e30f8a0abeefcd3545c60740f3f72a"
+        },
+        {
+          "name": "Examples/relay-walkthrough.md#1",
+          "digest": "2660ad21f520008aa35800dc306c5f507a4d8ad1ddbdaf6f6ab89c1d0ce115ff"
+        },
+        {
+          "name": "Examples/relay-walkthrough.md#2",
+          "digest": "90fd87036130ef52d6c108f25510a9fb9675472b360e30b8b7e49226bb7dc1f6"
+        },
+        {
+          "name": "Examples/relay-walkthrough.md#3",
+          "digest": "2540cb435f6c4fe2573e9282f486949238f913815ff1d708ab8e0dd105ba91bd"
+        },
+        {
+          "name": "checkout",
+          "digest": "bb82fdfa90ae6d32699dcefc6e9eaf6f9f63a8f74c59b6219b8af613901b3579"
+        },
+        {
+          "name": "checkout-retry",
+          "digest": "ac9cb13411e7c1c5e75c058e7714c150830ef4735d477b201ab40a5b00d8af4e"
+        }
+      ],
+      "keywords": [
+        {
+          "id": "style",
+          "relay": "xxxxoo",
+          "upstream": "xxxxoo"
+        },
+        {
+          "id": "linkStyle",
+          "relay": "xxxxoo",
+          "upstream": "xxxxoo"
+        },
+        {
+          "id": "class",
+          "relay": "xxxxoo",
+          "upstream": "xxxxoo"
+        },
+        {
+          "id": "classDef",
+          "relay": "xxxxoo",
+          "upstream": "xxxxoo"
+        },
+        {
+          "id": "interpolate",
+          "relay": "xxxxxo",
+          "upstream": "xxxxxo"
+        },
+        {
+          "id": "click",
+          "relay": "xxxxoo",
+          "upstream": "oo-xoo"
+        },
+        {
+          "id": "call",
+          "relay": "xxxxoo",
+          "upstream": "ooxxoo"
+        },
+        {
+          "id": "href",
+          "relay": "xxxxoo",
+          "upstream": "ooxxoo"
+        },
+        {
+          "id": "default",
+          "relay": "ooooxo",
+          "upstream": "ooooxo"
+        },
+        {
+          "id": "Style",
+          "relay": "oooooo",
+          "upstream": "oooooo"
+        },
+        {
+          "id": "styleNode",
+          "relay": "oooooo",
+          "upstream": "oooooo"
+        },
+        {
+          "id": "Class",
+          "relay": "oooooo",
+          "upstream": "oooooo"
+        },
+        {
+          "id": "classdef",
+          "relay": "oooooo",
+          "upstream": "oooooo"
+        },
+        {
+          "id": "linkstyle",
+          "relay": "oooooo",
+          "upstream": "oooooo"
+        }
+      ],
+      "punctuation": [
+        {
+          "item": "a-->b",
+          "relay": "x",
+          "mermaid": "o",
+          "labels": [
+            "a",
+            "b",
+            ""
+          ]
+        },
+        {
+          "item": "a[team@dev] --> n",
+          "relay": "x",
+          "mermaid": "x"
+        },
+        {
+          "item": "a -->|team@dev| n",
+          "relay": "x",
+          "mermaid": "x"
+        },
+        {
+          "item": "subgraph s[team@dev]\na\nend",
+          "relay": "x",
+          "mermaid": "x"
+        },
+        {
+          "item": "subgraph s[App (US)]\na\nend",
+          "relay": "x",
+          "mermaid": "x"
+        },
+        {
+          "item": "subgraph s[\"App (US)\"]\na\nend",
+          "relay": "x",
+          "mermaid": "o",
+          "labels": [
+            "a",
+            "App (US)"
+          ]
+        },
+        {
+          "item": "a -->|\"z\"| n",
+          "relay": "x",
+          "mermaid": "o",
+          "labels": [
+            "a",
+            "n",
+            "z"
+          ]
+        },
+        {
+          "item": "a[\"team@dev\"] --> n",
+          "relay": "o",
+          "mermaid": "o",
+          "labels": [
+            "team@dev",
+            "n",
+            ""
+          ]
+        }
+      ]
+    },
+    "mermaid12": {
+      "fixtures": [
+        {
+          "name": "Scenarios.md#1",
+          "digest": "51e23f44c3795c6594d66532eab9f0e59945813c1b2eb10e8b712f5becd52389"
+        },
+        {
+          "name": "Scenarios.md#2",
+          "digest": "f7ea4abe07ecea646449058efce803a637e997cf81d5d01be5855572081376d7"
+        },
+        {
+          "name": "Scenarios.md#3",
+          "digest": "8efdd932008e4aa9a4ab3dfea5e9b04bb4b5a1355df49691b532c4949d30e79c"
+        },
+        {
+          "name": "Examples/platform.md#1",
+          "digest": "9a3d69ada9461792dbd6d4510d0f8155e3363c7f46739f743a58e7bd89ca0f7f"
+        },
+        {
+          "name": "Examples/platform.md#2",
+          "digest": "8afb8650ed6c2b1e3b161502ae08454d9585930b444135c2b3b68f35c33b1ff0"
+        },
+        {
+          "name": "Examples/platform.md#3",
+          "digest": "14739c850ceb16e4ead693d2e72d3a3ac0ec690a6b208dc0ca16e2dde6ae419d"
+        },
+        {
+          "name": "Examples/shop.md#1",
+          "digest": "cf0499a5b83259b35850120c33ac241b0ea734a8bc3c5b67d1599bb1f835f7b3"
+        },
+        {
+          "name": "Examples/shop.md#2",
+          "digest": "811863b567ac784dcf7e6fedb03b40ac70f73af25f39040434e7b2ec1e0f462a"
+        },
+        {
+          "name": "Examples/shop.md#3",
+          "digest": "397d364a6740d6abaea389eb49265f55c27c1e459e11f0d59c83443c247ce7cf"
+        },
+        {
+          "name": "Examples/shop.md#4",
+          "digest": "6ee964fd66bf5857f67d220348b96f1712e30f8a0abeefcd3545c60740f3f72a"
+        },
+        {
+          "name": "Examples/relay-walkthrough.md#1",
+          "digest": "2660ad21f520008aa35800dc306c5f507a4d8ad1ddbdaf6f6ab89c1d0ce115ff"
+        },
+        {
+          "name": "Examples/relay-walkthrough.md#2",
+          "digest": "90fd87036130ef52d6c108f25510a9fb9675472b360e30b8b7e49226bb7dc1f6"
+        },
+        {
+          "name": "Examples/relay-walkthrough.md#3",
+          "digest": "2540cb435f6c4fe2573e9282f486949238f913815ff1d708ab8e0dd105ba91bd"
+        },
+        {
+          "name": "checkout",
+          "digest": "bb82fdfa90ae6d32699dcefc6e9eaf6f9f63a8f74c59b6219b8af613901b3579"
+        },
+        {
+          "name": "checkout-retry",
+          "digest": "ac9cb13411e7c1c5e75c058e7714c150830ef4735d477b201ab40a5b00d8af4e"
+        }
+      ],
+      "keywords": [
+        {
+          "id": "style",
+          "relay": "xxxxoo",
+          "upstream": "xxxxoo"
+        },
+        {
+          "id": "linkStyle",
+          "relay": "xxxxoo",
+          "upstream": "xxxxoo"
+        },
+        {
+          "id": "class",
+          "relay": "xxxxoo",
+          "upstream": "xxxxoo"
+        },
+        {
+          "id": "classDef",
+          "relay": "xxxxoo",
+          "upstream": "xxxxoo"
+        },
+        {
+          "id": "interpolate",
+          "relay": "xxxxxo",
+          "upstream": "xxxxxo"
+        },
+        {
+          "id": "click",
+          "relay": "xxxxoo",
+          "upstream": "oo-xoo"
+        },
+        {
+          "id": "call",
+          "relay": "xxxxoo",
+          "upstream": "ooxxoo"
+        },
+        {
+          "id": "href",
+          "relay": "xxxxoo",
+          "upstream": "ooxxoo"
+        },
+        {
+          "id": "default",
+          "relay": "ooooxo",
+          "upstream": "ooooxo"
+        },
+        {
+          "id": "Style",
+          "relay": "oooooo",
+          "upstream": "oooooo"
+        },
+        {
+          "id": "styleNode",
+          "relay": "oooooo",
+          "upstream": "oooooo"
+        },
+        {
+          "id": "Class",
+          "relay": "oooooo",
+          "upstream": "oooooo"
+        },
+        {
+          "id": "classdef",
+          "relay": "oooooo",
+          "upstream": "oooooo"
+        },
+        {
+          "id": "linkstyle",
+          "relay": "oooooo",
+          "upstream": "oooooo"
+        }
+      ],
+      "punctuation": [
+        {
+          "item": "a-->b",
+          "relay": "x",
+          "mermaid": "o",
+          "labels": [
+            "a",
+            "b",
+            ""
+          ]
+        },
+        {
+          "item": "a[team@dev] --> n",
+          "relay": "x",
+          "mermaid": "o",
+          "labels": [
+            "team@dev",
+            "n",
+            ""
+          ]
+        },
+        {
+          "item": "a -->|team@dev| n",
+          "relay": "x",
+          "mermaid": "o",
+          "labels": [
+            "a",
+            "n",
+            "team@dev"
+          ]
+        },
+        {
+          "item": "subgraph s[team@dev]\na\nend",
+          "relay": "x",
+          "mermaid": "o",
+          "labels": [
+            "a",
+            "team@dev"
+          ]
+        },
+        {
+          "item": "subgraph s[App (US)]\na\nend",
+          "relay": "x",
+          "mermaid": "x"
+        },
+        {
+          "item": "subgraph s[\"App (US)\"]\na\nend",
+          "relay": "x",
+          "mermaid": "o",
+          "labels": [
+            "a",
+            "App (US)"
+          ]
+        },
+        {
+          "item": "a -->|\"z\"| n",
+          "relay": "x",
+          "mermaid": "o",
+          "labels": [
+            "a",
+            "n",
+            "z"
+          ]
+        },
+        {
+          "item": "a[\"team@dev\"] --> n",
+          "relay": "o",
+          "mermaid": "o",
+          "labels": [
+            "team@dev",
+            "n",
+            ""
+          ]
+        }
+      ]
+    }
+  }
+}

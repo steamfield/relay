@@ -1,0 +1,94 @@
+import { readOptions } from './options.js'
+import { heading, failure, success, type Diagram, type Result } from '../contract.js'
+import { outcome, type Frame } from '../story/index.js'
+import { validateScene } from '../payload/index.js'
+import { describe } from './description.js'
+import { escape, text, light, dark, type Ink } from './ink.js'
+import { windowFor } from './window.js'
+import { plate } from './parts.js'
+import { routes } from './routes.js'
+
+export type SvgOptions = { layout?: 'wide' | 'compact'; theme?: 'light' | 'dark'; step?: string }
+
+function enclosures(view: Diagram, layout: 'wide' | 'compact', p: Ink) {
+  return view.layouts[layout].groups
+    .map((g) => {
+      const group = view.groups.find((member) => member.id === g.id)!
+      return (
+        `<g data-group="${escape(g.id)}"><rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="7" fill="${p.group}" stroke="${p.border}"/>` +
+        text(heading(group), g.headingX, g.headingY, p.muted, 650) +
+        '</g>'
+      )
+    })
+    .join('')
+}
+
+/** Serialize one settled drawing. Inline copies delegate description to the figure. */
+export function drawing(
+  view: Diagram,
+  frame: Frame,
+  layout: 'wide' | 'compact',
+  theme: 'light' | 'dark',
+  prefix?: string,
+) {
+  const geometry = view.layouts[layout]
+  const { x, width } = prefix ? windowFor(view, geometry) : { x: 0, width: geometry.width }
+  const p = theme === 'dark' ? dark : light
+  const { title, description } = describe(view, frame)
+  const accessible = prefix
+    ? `id="${prefix}:${layout}" aria-hidden="true"`
+    : `role="img" aria-labelledby="relay-title relay-desc"`
+  const header = prefix
+    ? ''
+    : `<title id="relay-title">${escape(title)}</title><desc id="relay-desc">${escape(description)}</desc>`
+  const links = routes(view, geometry.routes, frame, p)
+  let height = geometry.height
+  let notes = ''
+  for (const note of links.footnotes) {
+    for (const line of note.lines) {
+      notes += text(line, x + 14, height + 17, note.color, 600)
+      height += 19
+    }
+    height += 8
+  }
+  const parts = view.nodes
+    .map((n) =>
+      plate(
+        n,
+        geometry.boxes.find((b) => b.id === n.id)!,
+        frame.facts,
+        p,
+      ),
+    )
+    .join('')
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" ${accessible} data-layout="${layout}" width="${width}" height="${height}" viewBox="${x} 0 ${width} ${height}" font-family="system-ui, sans-serif" xml:space="preserve" ${prefix ? '' : 'style="font-kerning:none;font-variant-ligatures:none;white-space:pre"'} font-kerning="none" font-variant-ligatures="none" letter-spacing="0" word-spacing="0">` +
+    header +
+    `<rect x="${x}" width="${width}" height="${height}" fill="${p.paper}"/>` +
+    enclosures(view, layout, p) +
+    links.wires +
+    links.labels +
+    parts +
+    links.marks +
+    notes +
+    '</svg>'
+  )
+}
+
+/** Render an offline SVG with fixed colors, a title and a text equivalent. */
+export function renderSvg(input: Diagram, options: SvgOptions = {}): Result<string> {
+  const read = readOptions(options, ['theme', 'step', 'layout'])
+  if (!read.ok) return read
+  const { layout = 'wide', theme = 'light', step } = read.value
+  if ((layout !== 'wide' && layout !== 'compact') || (theme !== 'light' && theme !== 'dark'))
+    return failure('E_INPUT', 'Unknown SVG layout or theme.', 'Use wide or compact and light or dark.')
+  const scene = validateScene(input)
+  if (!scene.ok) return scene
+  const frame = outcome(scene.value, step)
+  if (!frame.ok) return frame
+  try {
+    return success(drawing(scene.value, frame.value, layout, theme))
+  } catch (cause) {
+    return failure('E_PAYLOAD', 'The prepared drawing is inconsistent.', 'Recompile the graph.', { cause })
+  }
+}

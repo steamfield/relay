@@ -12,6 +12,10 @@
 
 Evaluate the immutable candidate against the [quality floor](../Quality-bar.md#reference-floor) and [engineering targets](../Architecture.md#proposed-engineering-checks). Use dedicated reviewers so the pilot participants stay unexposed.
 
+## Validation for authors and agents
+
+- [ ] Run the shared malformed Markdown suite and the unaided author and agent repair exercise. Record original errors, resulting edits and revalidation. Follow the [shared validation plan](../Plans/03-motion/06e-validation.md).
+
 ## Review matrix
 
 | Area | Required run | Failure response |

@@ -1,0 +1,85 @@
+/** Find clear label positions on ELK routes. */
+import { LayoutError } from './error.js'
+import { labelWidth } from './type.mjs'
+
+function intersects(a, b, clearance) {
+  return (
+    a.x < b.x + b.w + clearance &&
+    a.x + a.w + clearance > b.x &&
+    a.y < b.y + b.h + clearance &&
+    a.y + a.h + clearance > b.y
+  )
+}
+
+function segmentsOf({ points, key }) {
+  return points.slice(1).map((p, i) => {
+    const q = points[i]
+    return { key, x: Math.min(p.x, q.x), y: Math.min(p.y, q.y), w: Math.abs(p.x - q.x), h: Math.abs(p.y - q.y) }
+  })
+}
+
+function anchors(segment, width) {
+  const { x, y, w, h } = segment
+  if (w >= width + 24) {
+    const end = width / 2 + 12
+    const positions = [x + w / 2, x + w - end, x + end]
+    return positions.flatMap((x) => [
+      { x, y: y - 10 },
+      { x, y: y + 20 },
+    ])
+  }
+  if (h >= 36) {
+    const gap = width / 2 + 10
+    return [
+      { x: x - gap, y: y + h / 2 + 4 },
+      { x: x + gap, y: y + h / 2 + 4 },
+    ]
+  }
+  return []
+}
+
+function placeLabel(route, text, obstacles, width, height) {
+  const w = labelWidth(text)
+  const segments = segmentsOf(route).sort((a, b) => b.w - a.w || b.h - a.h)
+  for (const segment of segments) {
+    for (const label of anchors(segment, w)) {
+      const area = { x: label.x - w / 2, y: label.y - 12, w, h: 16 }
+      if (area.x < 5 || area.y < 5 || area.x + w > width - 5 || area.y + area.h > height - 5) continue
+      if (obstacles.some((o) => intersects(area, o, 5))) continue
+      obstacles.push(area)
+      return label
+    }
+  }
+  throw new LayoutError(
+    `The label on ${route.key} has no clear space.`,
+    'Shorten the label or widen the diagram.',
+    { link: route.key },
+  )
+}
+
+function routeOf(edge, section, offset) {
+  const { startPoint, endPoint, bendPoints = [] } = section
+  const points = [startPoint, ...bendPoints, endPoint].map(({ x, y }) => ({ x: x + offset, y }))
+  return { key: edge.from + '>' + edge.to, points, label: null }
+}
+
+/**
+ * Project authored paths in source order, leaving labels clear of occupied space.
+ * @throws {LayoutError} When a route cuts through a plate or a label cannot fit.
+ */
+export function trace(edges, paths, offset, boxes, width, height) {
+  const routes = edges.map((edge, i) => routeOf(edge, paths[i].sections[0], offset))
+  const segments = routes.flatMap(segmentsOf)
+  for (const segment of segments) {
+    if (boxes.some((box) => intersects(segment, box, 0))) {
+      throw new LayoutError(`The link ${segment.key} crosses a plate.`, 'Widen the diagram or remove a branch.', {
+        link: segment.key,
+      })
+    }
+  }
+  const obstacles = [...boxes, ...segments]
+  for (const [i, edge] of edges.entries()) {
+    if (edge.label) routes[i].label = placeLabel(routes[i], edge.label, obstacles, width, height)
+  }
+  return routes
+}

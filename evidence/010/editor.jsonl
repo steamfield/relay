@@ -1,0 +1,14 @@
+{"test":"desktopStartupMs","result":331}
+{"test":"desktop","result":{"engine":"Chrome/150.0.7871.250","viewport":[1440,900]}}
+{"test":"host","result":{"version":"1.150.0","trusted":false,"builtInActive":false}}
+{"test":"explicitActivation","result":[["vscode.mermaid-markdown-features",true],["relay-spike.relay-markdown-peer",true]]}
+{"test":"nativeMixed","result":{"lines":[],"peer":[],"connected":[],"mermaid":["flowchart-v2","flowchart-v2","flowchart-v2","sequence"],"sequenceLabels":["Provider","Mailer","Provider","Mailer","Receipt","Accepted"],"theme":"vscode-dark"}}
+{"test":"sideGrouped","result":[["shop",[4]],["shop.payments",[4]],["shop.payments.retry",[4]],["shop.orders",[5]]]}
+{"test":"sideAfterSlowResult","result":{"source":"shop.md","lines":[5,32,44,67],"peer":[],"connected":["shop","shop.payments","shop.payments.retry","shop.orders"],"mermaid":[],"sequenceLabels":[],"theme":"vscode-dark","revision":1}}
+{"test":"sideTheme","result":{"source":"shop.md","lines":[5,32,44,67],"peer":[],"connected":["shop","shop.payments","shop.payments.retry","shop.orders"],"mermaid":[],"sequenceLabels":[],"theme":"vscode-light","revision":1}}
+{"test":"sideWebviewOffline","result":{"online":false,"svgCount":8,"animations":0,"revision":2,"views":["shop","shop.payments","shop.payments.retry","shop.orders"]}}
+{"test":"sameFileReopened","result":{"revision":2,"rejected":4,"shown":6}}
+{"test":"staleAndDisposed","result":{"discarded":true,"disposed":true}}
+{"test":"sideReopen","result":{"source":"unicode.md","lines":[1],"peer":[],"connected":[],"mermaid":[],"sequenceLabels":[],"theme":"vscode-light","revision":1}}
+{"test":"unicodeSelection","result":{"active":"unicode.md","selection":[6,11,18],"text":"INVALID"}}
+{"test":"isolatedProfileRemoved","result":true}

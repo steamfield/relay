@@ -1,0 +1,396 @@
+{
+  "version": 1,
+  "metrics": "system-1",
+  "path": "diagram",
+  "title": "",
+  "summary": "",
+  "direction": "LR",
+  "nodes": [
+    {
+      "id": "caller",
+      "label": "Worker",
+      "shape": "square",
+      "group": null,
+      "kind": "worker",
+      "subtitle": "",
+      "rows": [],
+      "outside": false,
+      "inside": 0,
+      "status": false,
+      "owners": [],
+      "details": []
+    },
+    {
+      "id": "lock",
+      "label": "Lease",
+      "shape": "square",
+      "group": null,
+      "kind": "service",
+      "subtitle": "",
+      "rows": [],
+      "outside": false,
+      "inside": 0,
+      "status": true,
+      "owners": [
+        "caller"
+      ],
+      "details": [
+        "Busy"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "caller",
+      "to": "lock",
+      "label": "",
+      "style": "solid",
+      "weight": "normal",
+      "heavy": false
+    }
+  ],
+  "groups": [],
+  "story": {
+    "total": 6400,
+    "poster": 700,
+    "steps": [
+      {
+        "id": "acquire",
+        "caption": "Worker claims the lease",
+        "start": 0,
+        "settleAt": 700,
+        "end": 3200,
+        "checkpoint": {
+          "caller": {
+            "state": "idle",
+            "detail": "",
+            "owner": null
+          },
+          "lock": {
+            "state": "idle",
+            "detail": "",
+            "owner": null
+          }
+        },
+        "timed": [
+          {
+            "depart": 0,
+            "arrive": 700,
+            "transfers": [
+              {
+                "from": "caller",
+                "to": "lock",
+                "key": "caller>lock",
+                "reverse": false,
+                "label": "Acquire",
+                "tone": "",
+                "length": 1
+              }
+            ],
+            "writes": [
+              [
+                "lock",
+                "state",
+                "running",
+                "Busy"
+              ],
+              [
+                "lock",
+                "owner",
+                "caller"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "done",
+        "caption": "The work finishes",
+        "start": 3200,
+        "settleAt": 3900,
+        "end": 6400,
+        "checkpoint": {
+          "caller": {
+            "state": "idle",
+            "detail": "",
+            "owner": null
+          },
+          "lock": {
+            "state": "running",
+            "detail": "Busy",
+            "owner": "caller"
+          }
+        },
+        "timed": [
+          {
+            "depart": 3200,
+            "arrive": 3900,
+            "transfers": [
+              {
+                "from": "lock",
+                "to": "caller",
+                "key": "caller>lock",
+                "reverse": true,
+                "label": "Reply",
+                "tone": "",
+                "length": 1
+              }
+            ],
+            "writes": [
+              [
+                "lock",
+                "state",
+                "done",
+                ""
+              ],
+              [
+                "lock",
+                "owner",
+                null
+              ]
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "layouts": {
+    "wide": {
+      "width": 1088,
+      "height": 129,
+      "solves": 1,
+      "boxes": [
+        {
+          "id": "caller",
+          "w": 212,
+          "h": 48,
+          "titleY": 29,
+          "lines": [
+            "Worker"
+          ],
+          "subtitle": [],
+          "detailY": 44,
+          "details": [],
+          "rows": [],
+          "x": 274,
+          "y": 41
+        },
+        {
+          "id": "lock",
+          "w": 184,
+          "h": 105,
+          "titleY": 25,
+          "lines": [
+            "Lease"
+          ],
+          "subtitle": [],
+          "detailY": 67,
+          "details": [
+            {
+              "text": "Busy",
+              "lines": [
+                "Busy"
+              ]
+            }
+          ],
+          "rows": [],
+          "ownerLines": [
+            {
+              "id": null,
+              "lines": [
+                "Free"
+              ]
+            },
+            {
+              "id": "caller",
+              "lines": [
+                "Locked by Worker"
+              ]
+            }
+          ],
+          "ownerY": 88,
+          "x": 630,
+          "y": 12
+        }
+      ],
+      "groups": [],
+      "routes": [
+        {
+          "key": "caller>lock",
+          "points": [
+            {
+              "x": 486,
+              "y": 65
+            },
+            {
+              "x": 630,
+              "y": 65
+            }
+          ],
+          "label": null,
+          "messages": [
+            {
+              "x": 558,
+              "y": 55,
+              "step": "acquire",
+              "lines": [
+                "Acquire"
+              ],
+              "width": 53
+            },
+            {
+              "x": 558,
+              "y": 55,
+              "step": "done",
+              "lines": [
+                "Reply"
+              ],
+              "width": 39
+            }
+          ],
+          "distances": [
+            0,
+            144
+          ]
+        }
+      ]
+    },
+    "compact": {
+      "width": 328,
+      "height": 231,
+      "solves": 1,
+      "boxes": [
+        {
+          "id": "caller",
+          "w": 212,
+          "h": 48,
+          "titleY": 29,
+          "lines": [
+            "Worker"
+          ],
+          "subtitle": [],
+          "detailY": 44,
+          "details": [],
+          "rows": [],
+          "x": 58,
+          "y": 12
+        },
+        {
+          "id": "lock",
+          "w": 184,
+          "h": 105,
+          "titleY": 25,
+          "lines": [
+            "Lease"
+          ],
+          "subtitle": [],
+          "detailY": 67,
+          "details": [
+            {
+              "text": "Busy",
+              "lines": [
+                "Busy"
+              ]
+            }
+          ],
+          "rows": [],
+          "ownerLines": [
+            {
+              "id": null,
+              "lines": [
+                "Free"
+              ]
+            },
+            {
+              "id": "caller",
+              "lines": [
+                "Locked by Worker"
+              ]
+            }
+          ],
+          "ownerY": 88,
+          "x": 72,
+          "y": 114
+        }
+      ],
+      "groups": [],
+      "routes": [
+        {
+          "key": "caller>lock",
+          "points": [
+            {
+              "x": 164,
+              "y": 60
+            },
+            {
+              "x": 164,
+              "y": 114
+            }
+          ],
+          "label": null,
+          "messages": [
+            {
+              "x": 201.5,
+              "y": 91,
+              "step": "acquire",
+              "lines": [
+                "Acquire"
+              ],
+              "width": 53
+            },
+            {
+              "x": 194.5,
+              "y": 91,
+              "step": "done",
+              "lines": [
+                "Reply"
+              ],
+              "width": 39
+            }
+          ],
+          "distances": [
+            0,
+            54
+          ]
+        }
+      ]
+    }
+  },
+  "focus": [
+    {
+      "nodes": [
+        "caller",
+        "lock"
+      ],
+      "routes": [
+        "caller>lock"
+      ],
+      "steps": [
+        "acquire",
+        "done"
+      ]
+    }
+  ],
+  "transcript": [
+    {
+      "id": "acquire",
+      "caption": "Worker claims the lease",
+      "events": [
+        "Worker → Lease · Acquire · Delivered",
+        "Lease — running · Busy",
+        "Lease — held by Worker"
+      ],
+      "outcome": "Lease — running, Busy, held by Worker"
+    },
+    {
+      "id": "done",
+      "caption": "The work finishes",
+      "events": [
+        "Lease → Worker · Reply · Delivered",
+        "Lease — done",
+        "Lease — released"
+      ],
+      "outcome": "Lease — done, free"
+    }
+  ]
+}

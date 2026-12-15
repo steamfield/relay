@@ -1,0 +1,114 @@
+import type { Diagram } from '../contract.js'
+import type { Paint } from './types.js'
+import { drawing } from '../render/svg.js'
+import { windowFor } from '../render/window.js'
+import { animate } from './motion.js'
+
+/** Crop only unused top and bottom bands. Never change route coordinates during a step. */
+function focusView(scene: Diagram, step: string, svg: SVGSVGElement) {
+  const focus = scene.focus.find((f) => f.steps.includes(step))!
+  const g = scene.layouts.compact
+  const nodes = new Set(focus.nodes)
+  // A board mirrors the state of its workers. Retain it with the rows it explains.
+  for (const n of scene.nodes) if (n.rows.some((id) => nodes.has(id))) nodes.add(n.id)
+  const routes = new Set(focus.routes)
+  const extents = g.boxes.filter((b) => nodes.has(b.id)).flatMap((b) => [b.y, b.y + b.h])
+  for (const route of g.routes) {
+    if (!routes.has(route.key)) continue
+    for (const pt of route.points) extents.push(pt.y)
+    if (route.label) extents.push(route.label.y - 15)
+    const note = route.messages?.find((m) => m.step === step)
+    if (note?.y) extents.push(note.y - 15)
+  }
+  for (const group of g.groups) {
+    const members = scene.groups.find((other) => other.id === group.id)!.nodes
+    if (members.some((id) => nodes.has(id))) extents.push(group.headingY - 15)
+  }
+  const from = Math.max(0, Math.min(...extents) - 10)
+  const end = Math.min(g.height, Math.max(...extents) + 10)
+  const bounds = svg.viewBox.baseVal
+  svg.setAttribute('viewBox', [bounds.x, from, bounds.width, end - from].join(' '))
+  svg.setAttribute('height', String(end - from))
+  for (const part of svg.querySelectorAll<SVGGElement>('[data-node]'))
+    if (!nodes.has(part.dataset.node!)) part.style.opacity = '0.24'
+  for (const route of svg.querySelectorAll<SVGGElement>('[data-route],[data-terminal]'))
+    if (!routes.has((route.dataset.route ?? route.dataset.terminal)!)) route.style.opacity = '0.25'
+  return nodes.size
+}
+
+/** The player retains one live SVG. Its original poster is detached for print and teardown. */
+export function painter(figure: HTMLElement, stage: HTMLElement, map: HTMLElement, scene: Diagram) {
+  const wide = windowFor(scene, scene.layouts.wide)
+  const theme = figure.dataset.theme === 'dark' ? 'dark' : 'light'
+  const toggle = document.createElement('button')
+  toggle.type = 'button'
+  toggle.className = 'relay-scope'
+  toggle.hidden = true
+  map.after(toggle)
+  let full = false,
+    key = '',
+    update: Paint,
+    previous: Parameters<Paint> | undefined
+  const paint: Paint = (frame, mode) => {
+    previous = [frame, mode]
+    const width = figure.clientWidth
+    const layout = width >= wide.width ? 'wide' : 'compact'
+    const compact = width < 480 && layout === 'compact' && scene.layouts.compact.height > 440
+    const visible = mode.reduced ? { ...frame, flights: [] } : frame
+    const next = [
+      frame.step,
+      frame.outcomes.length,
+      visible.flights.length,
+      layout,
+      compact,
+      full,
+      mode.reduced,
+    ].join(':')
+    if (next !== key) {
+      key = next
+      const beside = scene.layouts.wide.height > 490 && width >= wide.width + 354
+      stage.classList.toggle('relay-beside', beside)
+      stage.classList.toggle('relay-tall', !beside && scene.layouts[layout].height > 490)
+      if (beside) stage.style.setProperty('--relay-drawing-width', wide.width + 'px')
+      const template = document.createElement('template')
+      template.innerHTML = drawing(scene, visible, layout, theme, figure.id)
+      const svg = template.content.firstElementChild as SVGSVGElement
+      toggle.hidden = !compact
+      if (compact) {
+        const count = full ? scene.nodes.length : focusView(scene, frame.step!, svg)
+        toggle.textContent =
+          (full ? 'Focus on step' : 'Show full map') + ' · ' + count + ' of ' + scene.nodes.length + ' parts'
+        toggle.setAttribute('aria-pressed', String(full))
+      }
+      const old = map.querySelector('svg')
+      if (old) old.replaceWith(svg)
+      else map.prepend(svg)
+      update = animate(svg, scene, layout, visible)
+      figure.dispatchEvent(new Event('relay-draw'))
+    }
+    update(visible, mode)
+  }
+  const redraw = () => {
+    if (previous) paint(...previous)
+  }
+  toggle.onclick = () => {
+    full = !full
+    redraw()
+  }
+  let width = figure.clientWidth
+  const observer = new ResizeObserver(() => {
+    if (width === figure.clientWidth) return
+    width = figure.clientWidth
+    key = ''
+    redraw()
+  })
+  observer.observe(figure)
+  return {
+    paint,
+    destroy() {
+      previous = undefined
+      observer.disconnect()
+      toggle.onclick = null
+    },
+  }
+}

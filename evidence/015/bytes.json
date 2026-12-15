@@ -1,0 +1,73 @@
+{
+  "browser": "153.0.8010.12",
+  "columns": [
+    "raw",
+    "gzip"
+  ],
+  "bytes": {
+    "decoder": [
+      15632,
+      6438
+    ],
+    "fixture": [
+      3398,
+      1030
+    ],
+    "checkout": [
+      4734,
+      1178
+    ],
+    "rr": [
+      19723,
+      3122
+    ],
+    "foreman": [
+      12622,
+      2242
+    ],
+    "billing": [
+      16399,
+      3016
+    ],
+    "shop/shop": [
+      7118,
+      1491
+    ],
+    "shop/shop.payments": [
+      3604,
+      856
+    ],
+    "shop/shop.payments.retry": [
+      5486,
+      1299
+    ],
+    "shop/shop.orders": [
+      4411,
+      914
+    ],
+    "platform/shop": [
+      20850,
+      3185
+    ],
+    "platform/shop.orders": [
+      8441,
+      1517
+    ],
+    "platform/shop.orders.payclient": [
+      4888,
+      1079
+    ],
+    "dense": [
+      224497,
+      8301
+    ],
+    "escaped": [
+      3525,
+      1085
+    ],
+    "index": [
+      3445,
+      681
+    ]
+  }
+}

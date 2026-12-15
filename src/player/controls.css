@@ -1,0 +1,182 @@
+/* Reserve the caption and all transport targets while the cursor moves. */
+.relay-controls {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  row-gap: 8px;
+  padding-block: 18px;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+  color: var(--ink);
+  font: 400 15px/1.45 system-ui,sans-serif;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.relay-controls [hidden] { display: none !important }
+.relay-controls button {
+  font: 550 14px/1.35 system-ui,sans-serif;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  padding: 5px 12px;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+  min-height: 36px;
+  overflow-wrap: anywhere;
+}
+.relay-controls button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.relay-controls button:hover { background: var(--wash) }
+.relay-controls :is(button,input):focus-visible { outline: 3px solid #75a3fd; outline-offset: 1px }
+.relay-controls .relay-dock { display: contents }
+.relay-controls .relay-caption { min-width: 0; padding-right: 18px }
+.relay-controls .relay-position { font-size: 13px; font-weight: 550; color: var(--muted) }
+.relay-controls .relay-headings { display: grid }
+.relay-controls .relay-headings h2 {
+  grid-area: 1 / 1;
+  font: 620 clamp(17px,1.8vw,20px)/1.35 system-ui,sans-serif;
+  margin: 4px 0 0;
+  letter-spacing: -.02em;
+  color: inherit;
+  text-wrap: pretty;
+}
+.relay-controls .relay-transport { display: flex; align-items: center; gap: 8px }
+.relay-controls .relay-transport button { min-height: 42px }
+.relay-controls .relay-play { min-width: 160px; background: var(--ink); color: var(--paper); font-weight: 600 }
+.relay-controls .relay-play:hover { background: color-mix(in srgb,var(--ink) 88%,var(--paper)) }
+.relay-controls .relay-play svg { width: 14px; height: 14px; fill: currentColor; stroke: none }
+.relay-controls .relay-restart { border: 1px solid var(--line) }
+.relay-controls :is(.relay-scrub,.relay-steps,.relay-feedback) { grid-column: 1 / -1 }
+.relay-controls .relay-scrub { display: flex; align-items: center; gap: 16px; margin-top: 6px }
+.relay-controls input[type=range] {
+  appearance: none;
+  margin: 0;
+  height: 28px;
+  min-width: 0;
+  flex: 1;
+  background: transparent;
+  cursor: pointer;
+  accent-color: var(--blue);
+}
+.relay-controls input::-webkit-slider-runnable-track {
+  background: linear-gradient(to right,var(--blue) var(--progress),var(--line) var(--progress));
+  height: 4px;
+  border-radius: 4px;
+}
+.relay-controls input::-webkit-slider-thumb {
+  appearance: none;
+  background: var(--blue);
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--paper);
+}
+.relay-controls output { text-align: right; color: var(--muted); font: 12px/18px ui-monospace,Menlo,monospace; white-space: nowrap }
+.relay-controls .relay-steps { display: flex; flex-wrap: wrap; gap: 4px }
+.relay-controls .relay-steps button { color: var(--muted) }
+.relay-controls .relay-steps button[data-number]::before { content: attr(data-number); font: 12px ui-monospace,Menlo,monospace; opacity: .85 }
+.relay-controls .relay-steps button[aria-current] { background: color-mix(in srgb,var(--blue) 10%,var(--paper)); color: var(--blue) }
+.relay-controls .relay-steps button[aria-disabled=true] { opacity: .45; cursor: default; background: none }
+.relay-controls .relay-steps button:not([data-number]) { padding-inline: 7px }
+.relay-controls .relay-feedback { grid-row: 4; margin-top: 6px; font-size: 13px }
+.relay-controls .relay-deliveries { display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 3px }
+.relay-controls .relay-deliveries button {
+  display: flex;
+  flex-flow: column;
+  gap: 2px;
+  padding: 0;
+  align-items: flex-start;
+  text-align: left;
+  font-weight: 500;
+  min-height: 32px;
+}
+.relay-controls .relay-deliveries button span:first-child { text-decoration: underline dotted #94a099; text-underline-offset: 3px }
+.relay-controls .relay-deliveries button:hover { color: var(--blue); background: transparent }
+.relay-controls .relay-deliveries button:hover span:first-child { text-decoration-style: solid }
+.relay-controls .relay-deliveries button span + span { font-size: 12px; color: var(--muted); font-weight: 450 }
+.relay-controls :is(.relay-jump,.relay-holds) { display: none }
+
+.relay-beside .relay-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  border-top: 0;
+  border-left: 1px solid var(--line);
+  padding: 8px 0 12px 20px;
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+}
+.relay-beside .relay-controls .relay-caption { margin-bottom: 8px; padding: 0 }
+.relay-beside .relay-controls .relay-feedback { order: 1; border-top: 1px solid var(--line); padding-top: 10px }
+.relay-beside .relay-controls .relay-holds:not(:empty) { display: block; margin-bottom: 10px; font-size: 14px }
+.relay-beside .relay-controls .relay-steps button { padding-inline: 8px }
+
+@container relay (max-width:640px) {
+  .relay-stage { gap: 6px }
+  .relay-controls { display: contents }
+  .relay-controls .relay-scrub { order: -2; margin: 0 }
+  .relay-controls .relay-steps { order: -1; margin-bottom: 8px }
+  .relay-controls .relay-dock {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    order: -3;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-block: 10px;
+    margin-bottom: 0;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+  }
+  .relay-controls .relay-caption { padding-right: 0; width: 100% }
+  .relay-controls .relay-headings h2 { font-size: 16px }
+  .relay-controls .relay-feedback {
+    margin-top: 0;
+    max-height: min(160px,28vh);
+    width: 100%;
+    overflow: auto;
+  }
+  .relay-controls .relay-feedback:has(.relay-jump[hidden]):has(.relay-holds:empty):has(.relay-deliveries:empty) { display: none }
+  .relay-controls .relay-deliveries { gap: 6px 12px; max-height: min(84px,16vh); overflow: auto }
+  .relay-controls .relay-deliveries button { font-size: 13px }
+  .relay-controls .relay-holds { display: block; font-weight: 550 }
+  .relay-controls .relay-jump { display: inline-flex; color: var(--blue); border: 1px solid var(--line); font-size: 13px; padding-inline: 8px; min-height: 30px }
+  .relay-controls .relay-jump::after { content: '›'; font-size: 16px }
+  .relay-controls .relay-steps button { padding-inline: 8px }
+  .relay-controls .relay-steps button[data-number]::before { display: none }
+
+}
+@container relay (min-width:641px) {
+  .relay-tall .relay-controls {
+    order:-1;
+    position:sticky;
+    top:0;
+    z-index:1;
+    padding:10px 0;
+    background:var(--paper);
+    border:0;
+    border-bottom:1px solid var(--line);
+  }
+  .relay-tall .relay-deliveries {max-height:100px;overflow:auto}
+  .relay-tall .relay-steps {max-height:84px;overflow:auto}
+}
+@media (max-height:480px) {
+  .relay-controls .relay-dock { position: static }
+}

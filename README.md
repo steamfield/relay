@@ -1,22 +1,34 @@
 # Relay
 
-A proposed JavaScript library for system diagrams in Markdown. An ordinary flowchart should look ready for a landing page. Optional comments describe how the system behaves over time. The reader can inspect a specific outcome without watching the full sequence.
+A JavaScript library in development for system diagrams in Markdown. An ordinary flowchart should look ready for a landing page. Optional comments describe how the system behaves over time. The reader can inspect a specific outcome without watching the full sequence.
 
-**Status** · Phase 2 awaiting QA, 15 December 2026. Relay is a working name. Switchboard is the [selected direction](mocks/README.md). Nested diagrams ship in v1. The library, reader, Playground and extension are planned.
+**Status** · Phase 4 interactive package ready for local QA, 15 December 2026. Relay is the working name. Switchboard is the [selected direction](mocks/README.md).
 
-[Open Phase 2](http://127.0.0.1:4319/#shop) · [Five-minute demo](proof/009/README.md) · [Recording](evidence/009/walkthrough.mp4) · [Comparisons and checks](evidence/009/README.md)
+[Zoom into Platform](http://localhost:4321/#platform) · [Play Shop](http://localhost:4321/#shop) · [Inspect Foreman](http://localhost:4321/#foreman) · [Walkthrough](evidence/017/interactive.mp4) · [QA guide and installation](evidence/017/README.md)
+
+### Phase 4 · Interactive output
+
+Use Node 24 or newer. Run `npm ci`, then `npm start`. Refresh any old tab on port 4321. Click Orders, then Payment client in Platform. Use Back twice. In Shop, choose Paid to animate just that step. Try opening Payments during playback and returning to the same instant.
+
+The [delivery record](Plans/interactive.md) covers 017–019. A clean install passed 192 tests and the packed consumer check. The package is private. The [Phase 3 gallery](evidence/016/README.md) is available separately with `npm run start:static` while the interactive server is stopped.
+
+**Next checkpoint** · Review interaction parity with the proof before starting 020. [Validation and publication](evidence/018/README.md) now provide positioned diagnostics for people and AI agents. The [recovery plan](Plans/03-motion/06e-validation.md) carries these results into the reader and app integrations.
 
 ### Integrated feasibility preview
 
-**Awaiting owner QA.** The local branch `deliver/feasibility` contains the Phase 2 checkpoint `poc-phase-2`. Open [Platform](http://127.0.0.1:4319/#platform) to trace a request down two levels. Use [Shop](http://127.0.0.1:4319/#shop) to see what happens to a transfer while you explore a different view.
+[Try the zoom](http://localhost:4319/#platform) · [Play a single step](http://localhost:4319/#shop) · [Motion recording](evidence/009/motion.mp4) · [Five-minute demo](proof/009/README.md) · [Recording](evidence/009/walkthrough.mp4) · [Comparisons and checks](evidence/009/README.md)
+
+**Phase 2.1** · Refresh the preview. In Platform, open Orders, then Payment client, then Back twice. The whole map should zoom toward each destination. In Shop, select Paid, watch all three deliveries and try interrupting a replay with Charge. See the [motion checks](proof/009/README.md#phase-21-motion-checks).
+
+**Phase 2 baseline.** The local branch `deliver/feasibility` contains the Phase 2 checkpoint `poc-phase-2`. Open [Platform](http://127.0.0.1:4319/#platform) to trace a request down two levels. Use [Shop](http://127.0.0.1:4319/#shop) to see what happens to a transfer while you explore a different view.
 
 | Work | Result | Remaining decision |
 | --- | --- | --- |
 | Generate and play the full examples | [Editable proof](proof/009/README.md) with independent view histories and four widths | Review phone travel, crossing clarity, state and visual hierarchy against [the originals](evidence/009/references/README.md) |
 | Prepare the reader comparison | [18 presentation checks](evidence/008/study/README.md) across three stories, three modes and two widths | Collect reader, author and navigation observations |
-| Decide whether to build the foundation | [Technical recommendations](evidence/009/README.md#recommended-boundaries) | Wait for 008 and 009 to close before starting 010 |
+| Confirm provisional foundation decisions | [Technical recommendations](evidence/009/README.md#recommended-boundaries) | Complete 008 and 009 before accepting 010 |
 
-**QA decision pending.** Record proceed to remaining feasibility checks, revise or stop here. The study has no participant results yet.
+**Proceed recorded on 15 December 2026.** The owner approved starting Phase 3 after reviewing the zoom revision. The owner subsequently approved Phase 4 to restore the interactive experience. This covers implementation of 010–019 while 008 and 009 remain open. It does not supply participant results or final design acceptance.
 
 #### Phase 1 links
 
@@ -37,7 +49,7 @@ A proposed JavaScript library for system diagrams in Markdown. An ordinary flowc
 
 | Milestone | Execution scope | Result |
 | --- | --- | --- |
-| Complete feasibility | 008 and 009 in parallel, then 010 | Verified study, actual rr and Foreman comparisons, [platform and interiors](Examples/platform.md), foundation decisions |
+| Confirm feasibility | Finish 008 and 009, then accept 010 | Verified study, actual rr and Foreman comparisons, [platform and interiors](Examples/platform.md), foundation decisions |
 | Build the library | 011–016, then 017 and 018 in parallel | Production static output, interactive player and Markdown publication |
 | Build the reading and authoring products | 019 after 014 and 017, then 020 once 018 and 019 join. Run 021–023 together. | Nested explorer, shared reader, Read, Playground and VS Code |
 | Verify and hand off | 024, then 025 and 026 in parallel, then 027 | One candidate with release evidence and rollback instructions |
@@ -51,7 +63,7 @@ The [design handoff](Plans/01-design/01-claude-mocks.md) is complete. The [proof
 
 **Read each row by its direct prerequisites.** Rank gives the earliest execution order. After the product owner chooses Proceed, a row can start when its listed RFCs are Done and external inputs are available. The project checkpoint applies even to otherwise independent work. None means no prior RFC. IDs remain stable when the schedule changes.
 
-Use Ready, Active, Waiting, Blocked, Done or Later. The overall proof milestone also uses Awaiting review. Claim a ready row by replacing Unassigned with the owner and changing its state to Active. On a blocker, name the missing input in the final column. On completion link the [evidence record](RFCs/README.md#closing-an-rfc) there and release any newly ready rows. This README owns current status.
+Use Ready, Active, Waiting, Blocked, Done or Later. Awaiting review means implementation is ready for QA with acceptance still open. The owner approvals above cover implementation through 019. Review Phase 4 before starting 020. Claim a ready row by replacing Unassigned with the owner and changing its state to Active. On a blocker, name the missing input in the final column. On completion link the [evidence record](RFCs/README.md#closing-an-rfc) there and release any newly ready rows. This README owns current status.
 
 ### Research and integrated proof
 
@@ -71,21 +83,21 @@ Use Ready, Active, Waiting, Blocked, Done or Later. The overall proof milestone 
 
 | Rank | Technical RFC | Requires | State | Owner | Exit evidence |
 | --- | --- | --- | --- | --- | --- |
-| 3 | [010 · Record decisions and set up the project](RFCs/010-foundation.md) | 006, 008, 009 | Waiting | Unassigned | Plan 02 sign-off, module contracts and CI |
-| 4 | [011 · Parse graphs and Relay commands](RFCs/011-source.md) | 010 | Waiting | Unassigned | Validated graph, actions and spans |
-| 4 | [012 · Compile time, state and transcripts](RFCs/012-story.md) | 010 | Waiting | Unassigned | Seekable timelines and full text outcomes |
-| 4 | [013 · Place components and route connections](RFCs/013-geometry.md) | 010 | Waiting | Unassigned | Deterministic wide, compact and focused geometry |
-| 4 | [014 · Resolve Markdown blocks and view trees](RFCs/014-documents.md) | 010 | Waiting | Unassigned | Source maps, tree and boundary identities |
-| 4 | [015 · Validate and serialize prepared scenes](RFCs/015-payload.md) | 010 | Waiting | Unassigned | Versioned payload and rejection fixtures |
-| 5 | [016 · Ship the static compiler and SVG renderer](RFCs/016-render.md) | 011, 012, 013, 015 | Waiting | Unassigned | Node and browser output, static visual review |
+| 3 | [010 · Record decisions and set up the project](RFCs/010-foundation.md) | 006, 008, 009 | Active | Astra | [Foundation and clean install](evidence/010/README.md) · 008 and 009 still open |
+| 4 | [011 · Parse graphs and Relay commands](RFCs/011-source.md) | 010 | Awaiting review | Astra | [Graph and command checks](evidence/011/README.md) · Two Mermaid versions |
+| 4 | [012 · Compile time, state and transcripts](RFCs/012-story.md) | 010 | Awaiting review | Astra | [Seek and transcript checks](evidence/012/README.md) · Boundary and replay results |
+| 4 | [013 · Place components and route connections](RFCs/013-geometry.md) | 010 | Active | Astra | [Geometry and label checks](evidence/013/README.md) · Device and routing review pending |
+| 4 | [014 · Resolve Markdown blocks and view trees](RFCs/014-documents.md) | 010 | Awaiting review | Astra | [Document resolution](evidence/014/README.md) · Two hosts and range checks |
+| 4 | [015 · Validate and serialize prepared scenes](RFCs/015-payload.md) | 010 | Awaiting review | Astra | [Scene and view index codecs](evidence/015/README.md) · Rejection and browser results |
+| 5 | [016 · Ship the static compiler and SVG renderer](RFCs/016-render.md) | 011, 012, 013, 015 | Awaiting review | Astra | [Static gallery](evidence/016/README.md) · Visual review pending |
 
 ### Interaction, publishing and apps
 
 | Rank | Technical RFC | Requires | State | Owner | Exit evidence |
 | --- | --- | --- | --- | --- | --- |
-| 6 | [017 · Add playback and step inspection](RFCs/017-player.md) | 016 | Waiting | Unassigned | Working controls and lifecycle tests |
-| 6 | [018 · Build documents and publish through remark](RFCs/018-publish.md) | 014, 016 | Waiting | Unassigned | Static document assembly and site transform |
-| 7 | [019 · Navigate connected diagrams](RFCs/019-explorer.md) | 014, 017 | Waiting | Unassigned | One visible player and reversible navigation |
+| 6 | [017 · Add playback and step inspection](RFCs/017-player.md) | 016 | Awaiting review | Astra | [Playback, zoom walkthrough and QA guide](evidence/017/README.md) |
+| 6 | [018 · Build documents and publish through remark](RFCs/018-publish.md) | 014, 016 | Awaiting review | Astra | [Publication, validation and agent diagnostics](evidence/018/README.md) |
+| 7 | [019 · Navigate connected diagrams](RFCs/019-explorer.md) | 014, 017 | Awaiting review | Astra | [Navigation, interruption and phone traces](evidence/019/README.md) |
 | 8 | [020 · Expose the embeddable Markdown reader](RFCs/020-reader.md) | 018, 019 | Waiting | Unassigned | Mounted articles and shared revision handling |
 | 9 | [021 · Build the browser Read view](RFCs/021-read.md) | 020 | Waiting | Unassigned | Local file and document session |
 | 9 | [022 · Build Playground and export](RFCs/022-playground.md) | 020 | Waiting | Unassigned | Paste, repair, copy and export |
@@ -137,4 +149,4 @@ The custom rr and Foreman diagrams set the minimum design and UX quality. The [r
 
 ## Evidence so far
 
-The research uses the local landing-page sources and the linked external documentation. For the checked graph fixtures including the platform and shop, Mermaid 11.16.1 and 12.4.1 parsed the underlying graphs with and without the proposed comments. This compatibility check covers only graph structure. The plans still need to establish visual quality, responsive layout, author effort and reader comprehension. The experimental parsers and clocks are isolated. There is no production runtime yet.
+The research uses the local landing-page sources and the linked external documentation. For the checked graph fixtures including the platform and shop, Mermaid 11.16.1 and 12.4.1 parsed the underlying graphs with and without the proposed comments. This compatibility check covers only graph structure. The plans still need to establish visual quality, responsive layout, author effort and reader comprehension. The [static package](evidence/010/README.md) has no runtime imports from the experiments. The [player and explorer](evidence/017/README.md) consume prepared scenes without the graph compiler.

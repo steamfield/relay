@@ -1,0 +1,103 @@
+/** Structural identities belong to exactly one ordered, document-local run. */
+import { check, id, list, number, oneOf, path, record, text, unique, type Rule } from './check.js'
+import type { Part, Group, Edge } from '../contract.js'
+
+interface Entry {
+  figureId: string
+  path: string
+  title: string
+  nodes: Pick<Part, 'id' | 'inside' | 'outside'>[]
+  groups: Pick<Group, 'id' | 'nodes' | 'inside'>[]
+  edges: Pick<Edge, 'from' | 'to'>[]
+}
+
+export interface ViewIndex {
+  version: 1
+  scope: string
+  views: Entry[]
+}
+
+/** An interior count cannot exceed the maximum number of nodes. */
+export const inside = number(0, 24)
+/** Boolean fields never coerce numbers or strings. */
+export const flag = oneOf(true, false)
+const entry = record({
+  figureId: text(128),
+  path,
+  title: text(80),
+  nodes: list(record({ id, inside, outside: flag }), 24, 1),
+  groups: list(record({ id, inside, nodes: list(id, 24, 1) }), 6),
+  edges: list(record({ from: id, to: id }), 40),
+})
+const schema = record({ version: oneOf(1), scope: text(124), views: list(entry, 50, 1) })
+
+/** Both wire formats carry the graph needed to resolve boundary and ownership relations. */
+export function graph(view: Pick<Entry, 'nodes' | 'edges' | 'groups'>, at: string) {
+  const nodes = unique(
+    view.nodes.map((n) => n.id),
+    at + '.nodes',
+  )
+  const members = unique(
+    view.groups.flatMap((g) => g.nodes),
+    at + '.groups',
+  )
+  unique([...nodes, ...view.groups.map((g) => g.id)], at + '.groups')
+  check(
+    [...members].every((n) => nodes.has(n)),
+    at + '.groups',
+  )
+  const routes = unique(
+    view.edges.map((e) => e.from + '>' + e.to),
+    at + '.edges',
+  )
+  for (const { from, to } of view.edges) check(from !== to && nodes.has(from) && nodes.has(to), at + '.edges')
+  return { nodes, routes }
+}
+
+function boundary(parent: Entry, target: string, at: string) {
+  const group = parent.groups.find((g) => g.id === target)
+  const node = parent.nodes.find((n) => n.id === target)
+  check(group || (node && !node.outside), at, 'Invalid view destination.')
+  const members = new Set(group?.nodes ?? [target])
+  const outside = new Set<string>()
+  for (const { from, to } of parent.edges) {
+    if (members.has(from) !== members.has(to)) outside.add(members.has(from) ? to : from)
+  }
+  return outside
+}
+
+/** Parents must precede children. A valid prefix chain therefore cannot form a cycle. */
+export const indexRule: Rule<ViewIndex> = (input, at) => {
+  const index = schema(input, at)
+  check(/^[A-Za-z][\w-]*$/.test(index.scope), '$.scope')
+  const visited = new Map<string, Entry>()
+  const counts = new Map<string, number>()
+  for (const [i, view] of index.views.entries()) {
+    const here = '$.views[' + i + ']'
+    graph(view, here)
+    check(view.figureId === index.scope + '-v' + i, here + '.figureId', 'Foreign or reordered figure.')
+    const dot = view.path.lastIndexOf('.')
+    check((i === 0) === (dot === -1) && !visited.has(view.path), here + '.path', 'Invalid view path.')
+    const outside = new Set<string>()
+    if (dot >= 0) {
+      const parent = visited.get(view.path.slice(0, dot))
+      check(parent, here + '.path', 'Missing earlier parent.')
+      for (const id of boundary(parent, view.path.slice(dot + 1), here + '.path')) outside.add(id)
+    }
+    for (const node of view.nodes)
+      check(node.outside === outside.has(node.id), here + '.nodes', 'Incorrect boundary classification.')
+    const count = view.nodes.filter((n) => !n.outside).length
+    check(count, here + '.nodes', 'An interior needs a local part.')
+    counts.set(view.path, count)
+    visited.set(view.path, view)
+  }
+  for (const view of index.views) {
+    for (const target of [...view.groups, ...view.nodes])
+      check(
+        target.inside === (counts.get(view.path + '.' + target.id) ?? 0),
+        '$.views',
+        'Incorrect interior count.',
+      )
+  }
+  return index
+}

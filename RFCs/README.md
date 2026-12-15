@@ -8,9 +8,11 @@ The [execution review](Review.md) records the independent checks of all RFCs aft
 
 The [working proof of concept](../Plans/Proof-of-concept.md) comes before the remaining RFCs. Follow [POC-1 through POC-4](../README.md#working-proof-of-concept) under `proof/poc/`. They borrow behavior from later modules without starting their production implementations. Stop for the product owner to choose Proceed, Revise or Stop. A proceed decision opens the remaining study and integrated proof work. It cannot substitute for either result at 010.
 
+**15 December 2026** · The owner approved early implementation of 010–016 after the Phase 2.1 review. See the [Phase 3 delivery record](../Plans/static.md). Keep the prerequisites below for final acceptance. The owner then approved early implementation of 017–019 for interaction parity. See the [Phase 4 delivery record](../Plans/interactive.md). Pause for QA before starting 020.
+
 ## Scheduling
 
-Rank is one plus the highest prerequisite rank. A rank is the earliest possible start assuming equal task lengths. It gives no duration estimate. **After the project checkpoint, use direct prerequisites for scheduling.** An RFC with no prerequisites needs only the repository, its own tools and any participants named in that RFC. The “Can run alongside” row lists every RFC outside its prerequisite and downstream chains. Each listed RFC still needs its own direct inputs. The author and navigation exercises in 003 and 007 feed [008](008-readers.md), which owns all formative participant observations. This lets 009 test the technical results before participants are available. Both the observed results and any resulting retests are required for 010.
+Rank is one plus the highest prerequisite rank. A rank is the earliest possible start assuming equal task lengths. It gives no duration estimate. **After the project checkpoint, use direct prerequisites for scheduling.** An RFC with no prerequisites needs only the repository, its own tools and any participants named in that RFC. The “Can run alongside” row lists every RFC outside its prerequisite and downstream chains. Each listed RFC still needs its own direct inputs. The author and navigation exercises in 003 and 007 feed [008](008-readers.md), which owns all formative participant observations. This lets 009 test the technical results before participants are available. Both the observed results and any resulting retests are required to close 010.
 
 | When capacity is limited | First action | Reason |
 | --- | --- | --- |

@@ -12,6 +12,10 @@
 
 Deliver the browser Read entry and local file workflow in `apps/web/read`. The web app owns one active Markdown document. Opening a file never writes over it. Use the reader session and a test substitute for the Edit action so Playground can be developed independently.
 
+## Validation for authors and agents
+
+- [ ] Show the offending source line and a copyable explanation even when no diagram was selected. Follow the [shared validation plan](../Plans/03-motion/06e-validation.md).
+
 ## Work
 
 - [ ] Accept paste, file picker and drop. Validate size and UTF-8 before replacing the current document. A cancelled, empty, invalid or oversized selection has a specific outcome. Protect unsaved work when changing examples or files.

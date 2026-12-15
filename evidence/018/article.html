@@ -1,0 +1,221 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Receipts</title><style>body{font-family:system-ui,sans-serif;max-width:68rem;margin:2rem auto;padding:0 16px}pre{overflow:auto}@container relay (min-width:64px) {
+  .relay-map[data-fit="64"] [data-layout=compact] {display:none}
+  .relay-map[data-fit="64"] [data-layout=wide] {display:block}
+}
+@container relay (min-width:128px) {
+  .relay-map[data-fit="128"] [data-layout=compact] {display:none}
+  .relay-map[data-fit="128"] [data-layout=wide] {display:block}
+}
+@container relay (min-width:192px) {
+  .relay-map[data-fit="192"] [data-layout=compact] {display:none}
+  .relay-map[data-fit="192"] [data-layout=wide] {display:block}
+}
+@container relay (min-width:256px) {
+  .relay-map[data-fit="256"] [data-layout=compact] {display:none}
+  .relay-map[data-fit="256"] [data-layout=wide] {display:block}
+}
+@container relay (min-width:320px) {
+  .relay-map[data-fit="320"] [data-layout=compact] {display:none}
+  .relay-map[data-fit="320"] [data-layout=wide] {display:block}
+}
+@container relay (min-width:384px) {
+  .relay-map[data-fit="384"] [data-layout=compact] {display:none}
+  .relay-map[data-fit="384"] [data-layout=wide] {display:block}
+}
+@container relay (min-width:448px) {
+  .relay-map[data-fit="448"] [data-layout=compact] {display:none}
+  .relay-map[data-fit="448"] [data-layout=wide] {display:block}
+}
+@container relay (min-width:512px) {
+  .relay-map[data-fit="512"] [data-layout=compact] {display:none}
+  .relay-map[data-fit="512"] [data-layout=wide] {display:block}
+}
+@container relay (min-width:576px) {
+  .relay-map[data-fit="576"] [data-layout=compact] {display:none}
+  .relay-map[data-fit="576"] [data-layout=wide] {display:block}
+}
+@container relay (min-width:640px) {
+  .relay-map[data-fit="640"] [data-layout=compact] {display:none}
+  .relay-map[data-fit="640"] [data-layout=wide] {display:block}
+}
+@container relay (min-width:704px) {
+  .relay-map[data-fit="704"] [data-layout=compact] {display:none}
+  .relay-map[data-fit="704"] [data-layout=wide] {display:block}
+}
+@container relay (min-width:768px) {
+  .relay-map[data-fit="768"] [data-layout=compact] {display:none}
+  .relay-map[data-fit="768"] [data-layout=wide] {display:block}
+}
+@container relay (min-width:832px) {
+  .relay-map[data-fit="832"] [data-layout=compact] {display:none}
+  .relay-map[data-fit="832"] [data-layout=wide] {display:block}
+}
+@container relay (min-width:896px) {
+  .relay-map[data-fit="896"] [data-layout=compact] {display:none}
+  .relay-map[data-fit="896"] [data-layout=wide] {display:block}
+}
+@container relay (min-width:960px) {
+  .relay-map[data-fit="960"] [data-layout=compact] {display:none}
+  .relay-map[data-fit="960"] [data-layout=wide] {display:block}
+}
+@container relay (min-width:1024px) {
+  .relay-map[data-fit="1024"] [data-layout=compact] {display:none}
+  .relay-map[data-fit="1024"] [data-layout=wide] {display:block}
+}
+@container relay (min-width:1088px) {
+  .relay-map[data-fit="1088"] [data-layout=compact] {display:none}
+  .relay-map[data-fit="1088"] [data-layout=wide] {display:block}
+}
+/* Import once per article. The narrow drawing is the fallback without container queries. */
+.relay-figure {
+  container: relay / inline-size;
+  margin: 1.5rem auto;
+  max-width: 100%;
+  min-width: 0;
+  color: #121816;
+  background: #fff;
+  font:
+    400 15px/1.5 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.relay-map {
+  overflow: auto;
+  max-width: 100%;
+}
+.relay-map:focus-visible {
+  outline: 2px solid #2254b5;
+  outline-offset: -2px;
+}
+.relay-map svg {
+  display: block;
+  max-width: none;
+  margin: auto;
+}
+.relay-map [data-layout='wide'] {
+  display: none;
+}
+.relay-map text {
+  font-family: system-ui, sans-serif;
+  font-kerning: none;
+  font-variant-ligatures: none;
+  white-space: pre;
+  letter-spacing: 0;
+  word-spacing: 0;
+}
+.relay-preview {
+  line-height: 1.45;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid #85948d66;
+  margin-bottom: 1rem;
+}
+.relay-preview div {
+  font-size: 14px;
+  margin-top: 0.25rem;
+}
+.relay-figure figcaption {
+  max-width: 76ch;
+  padding: 1rem;
+  margin: auto;
+  text-align: left;
+}
+.relay-figure figcaption p {
+  margin: 0.4rem 0 1rem;
+}
+.relay-relations {
+  font-size: 14px;
+}
+.relay-transcript {
+  padding-inline-start: 1.5rem;
+}
+.relay-transcript > li {
+  padding: 0.8rem 0;
+  border-top: 1px solid #85948d66;
+}
+.relay-transcript ul {
+  padding-inline-start: 1.3rem;
+  font-size: 14px;
+  margin-block: 0.4rem;
+}
+.relay-figure[data-theme='dark'] {
+  background: #141b19;
+  color: #edf3f0;
+}
+@media (prefers-color-scheme: dark) {
+  .relay-figure[data-theme='auto'] {
+    background: #141b19;
+    color: #edf3f0;
+  }
+}
+@media print {
+  .relay-figure {
+    print-color-adjust: exact;
+  }
+  .relay-map {
+    overflow: visible;
+    break-inside: avoid;
+  }
+  .relay-map [data-layout='wide'] {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    max-height: 80vh;
+  }
+  .relay-map [data-layout='compact'] {
+    display: none;
+  }
+  .relay-transcript > li {
+    break-inside: avoid;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [fill="#ffffff"]:not([data-palette=fixed] *) { fill: #141b19 }
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [stroke="#ffffff"]:not([data-palette=fixed] *) { stroke: #141b19 }
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [fill="#121816"]:not([data-palette=fixed] *) { fill: #edf3f0 }
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [stroke="#121816"]:not([data-palette=fixed] *) { stroke: #edf3f0 }
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [fill="#52605b"]:not([data-palette=fixed] *) { fill: #bac9c2 }
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [stroke="#52605b"]:not([data-palette=fixed] *) { stroke: #bac9c2 }
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [fill="#63726c"]:not([data-palette=fixed] *) { fill: #96a8a1 }
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [stroke="#63726c"]:not([data-palette=fixed] *) { stroke: #96a8a1 }
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [fill="#36443e"]:not([data-palette=fixed] *) { fill: #a9bbb2 }
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [stroke="#36443e"]:not([data-palette=fixed] *) { stroke: #a9bbb2 }
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [fill="#f6f8f8"]:not([data-palette=fixed] *) { fill: #202e29 }
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [stroke="#f6f8f8"]:not([data-palette=fixed] *) { stroke: #202e29 }
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [fill="#cdd5d2"]:not([data-palette=fixed] *) { fill: #697c74 }
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [stroke="#cdd5d2"]:not([data-palette=fixed] *) { stroke: #697c74 }
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [fill="#f8faf9"]:not([data-palette=fixed] *) { fill: #202e29 }
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [stroke="#f8faf9"]:not([data-palette=fixed] *) { stroke: #202e29 }
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [fill="#c6ccc5"]:not([data-palette=fixed] *) { fill: #3a4742 }
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [stroke="#c6ccc5"]:not([data-palette=fixed] *) { stroke: #3a4742 }
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [fill="#2254b5"]:not([data-palette=fixed] *) { fill: #95baff }
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [stroke="#2254b5"]:not([data-palette=fixed] *) { stroke: #95baff }
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [fill="#915400"]:not([data-palette=fixed] *) { fill: #ffd477 }
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [stroke="#915400"]:not([data-palette=fixed] *) { stroke: #ffd477 }
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [fill="#12694f"]:not([data-palette=fixed] *) { fill: #77d7b3 }
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [stroke="#12694f"]:not([data-palette=fixed] *) { stroke: #77d7b3 }
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [fill="#b13833"]:not([data-palette=fixed] *) { fill: #ff9d9b }
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [stroke="#b13833"]:not([data-palette=fixed] *) { stroke: #ff9d9b }
+  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [data-palette=base] .face[fill="#ffffff"] {fill: #1b2824}
+}
+</style><main><h1>How a receipt reaches the customer</h1>
+<p>The checkout page sends each order to the order service. The service puts the receipt in a queue.</p>
+<figure class="relay-figure" id="receipts-r970q37-160qjwr-137" data-theme="auto" data-metrics="system-1"><div class="relay-map" data-fit="768" tabindex="0" role="region" aria-label="System diagram"><svg xmlns="http://www.w3.org/2000/svg" id="receipts-r970q37-160qjwr-137:wide" aria-hidden="true" data-layout="wide" width="755" height="72" viewBox="166 0 755 72" font-family="system-ui, sans-serif" xml:space="preserve" font-kerning="none" font-variant-ligatures="none" letter-spacing="0" word-spacing="0"><rect x="166" width="755" height="72" fill="#ffffff"></rect><g data-route="checkout>orders" fill="none"><path d="M324 36L468 36" stroke="#ffffff" stroke-width="6"></path><path d="M324 36L468 36" stroke="#121816" stroke-width="3"></path></g><g data-route="orders>queue" fill="none"><path d="M616 36L760 36" stroke="#ffffff" stroke-width="6"></path><path d="M616 36L760 36" stroke="#121816" stroke-width="3"></path></g><g data-node="checkout" data-palette="base" data-state="idle" transform="translate(176 12)"><rect class="face" fill="#ffffff" stroke="#36443e" stroke-width="1.25" width="148" height="48" rx="4"></rect><g transform="translate(0 0)"><text x="14" y="29" fill="#121816" font-size="15" font-weight="650">Checkout</text></g></g><g data-node="orders" data-palette="base" data-state="idle" transform="translate(468 12)"><rect class="face" fill="#ffffff" stroke="#36443e" stroke-width="1.25" width="148" height="48" rx="4"></rect><g transform="translate(0 0)"><text x="14" y="29" fill="#121816" font-size="15" font-weight="650">Orders API</text></g></g><g data-node="queue" data-palette="base" data-state="idle" transform="translate(760 12)"><rect class="face" fill="#ffffff" stroke="#36443e" stroke-width="1.25" width="151" height="48" rx="4"></rect><g transform="translate(0 0)"><text x="14" y="29" fill="#121816" font-size="15" font-weight="650">Receipt queue</text></g></g><g fill="#121816" data-terminal="checkout>orders" data-outcome="rest"><circle cx="324" cy="36" r="2.75"></circle><path transform="translate(468 36) rotate(0)" d="M0 0L-8 -4.5V4.5Z"></path></g><g fill="#121816" data-terminal="orders>queue" data-outcome="rest"><circle cx="616" cy="36" r="2.75"></circle><path transform="translate(760 36) rotate(0)" d="M0 0L-8 -4.5V4.5Z"></path></g></svg><svg xmlns="http://www.w3.org/2000/svg" id="receipts-r970q37-160qjwr-137:compact" aria-hidden="true" data-layout="compact" width="171" height="276" viewBox="78 0 171 276" font-family="system-ui, sans-serif" xml:space="preserve" font-kerning="none" font-variant-ligatures="none" letter-spacing="0" word-spacing="0"><rect x="78" width="171" height="276" fill="#ffffff"></rect><g data-route="checkout>orders" fill="none"><path d="M164 60L164 114" stroke="#ffffff" stroke-width="6"></path><path d="M164 60L164 114" stroke="#121816" stroke-width="3"></path></g><g data-route="orders>queue" fill="none"><path d="M164 162L164 216" stroke="#ffffff" stroke-width="6"></path><path d="M164 162L164 216" stroke="#121816" stroke-width="3"></path></g><g data-node="checkout" data-palette="base" data-state="idle" transform="translate(90 12)"><rect class="face" fill="#ffffff" stroke="#36443e" stroke-width="1.25" width="148" height="48" rx="4"></rect><g transform="translate(0 0)"><text x="14" y="29" fill="#121816" font-size="15" font-weight="650">Checkout</text></g></g><g data-node="orders" data-palette="base" data-state="idle" transform="translate(90 114)"><rect class="face" fill="#ffffff" stroke="#36443e" stroke-width="1.25" width="148" height="48" rx="4"></rect><g transform="translate(0 0)"><text x="14" y="29" fill="#121816" font-size="15" font-weight="650">Orders API</text></g></g><g data-node="queue" data-palette="base" data-state="idle" transform="translate(88 216)"><rect class="face" fill="#ffffff" stroke="#36443e" stroke-width="1.25" width="151" height="48" rx="4"></rect><g transform="translate(0 0)"><text x="14" y="29" fill="#121816" font-size="15" font-weight="650">Receipt queue</text></g></g><g fill="#121816" data-terminal="checkout>orders" data-outcome="rest"><circle cx="164" cy="60" r="2.75"></circle><path transform="translate(164 114) rotate(90)" d="M0 0L-8 -4.5V4.5Z"></path></g><g fill="#121816" data-terminal="orders>queue" data-outcome="rest"><circle cx="164" cy="162" r="2.75"></circle><path transform="translate(164 216) rotate(90)" d="M0 0L-8 -4.5V4.5Z"></path></g></svg></div><figcaption><strong>Checkout · Orders API · Receipt queue</strong><p class="relay-relations">Checkout, Orders API, Receipt queue. Checkout → Orders API. Orders API → Receipt queue</p></figcaption></figure>
+<h2>When delivery is delayed</h2>
+<p>A busy mail provider can delay a receipt even after the order has been accepted.</p>
+<figure class="relay-figure" id="receipts-r970q37-160qjwr-359" data-theme="auto" data-metrics="system-1"><div class="relay-preview"><strong>Step 2 of 3 · The provider is busy and the mailer waits</strong><div>Waiting — Mailer</div></div><div class="relay-map" data-fit="896" tabindex="0" role="region" aria-label="System diagram"><svg xmlns="http://www.w3.org/2000/svg" id="receipts-r970q37-160qjwr-359:wide" aria-hidden="true" data-layout="wide" width="843" height="108" viewBox="122 0 843 108" font-family="system-ui, sans-serif" xml:space="preserve" font-kerning="none" font-variant-ligatures="none" letter-spacing="0" word-spacing="0"><rect x="122" width="843" height="108" fill="#ffffff"></rect><g data-route="queue>worker" fill="none"><path d="M307 54L451 54" stroke="#ffffff" stroke-width="6"></path><path d="M307 54L451 54" stroke="#63726c" stroke-width="1.5"></path></g><g data-route="worker>provider" fill="none"><path d="M663 54L807 54" stroke="#ffffff" stroke-width="6"></path><path d="M663 54L807 54" stroke="#915400" stroke-width="2.5"></path></g><text x="735" y="44" fill="#915400" font-size="12" font-weight="600" text-anchor="middle">Busy</text><g data-node="queue" data-palette="base" data-state="idle" transform="translate(132 30)"><rect class="face" fill="#ffffff" stroke="#36443e" stroke-width="1.25" width="175" height="48" rx="4"></rect><g transform="translate(0 0)"><path transform="translate(14 15)" d="M1 3H15 M1 8H11 M1 13H15 M13 6L15 8L13 10" fill="none" stroke="#121816" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"></path><text x="38" y="29" fill="#121816" font-size="15" font-weight="650">Receipt queue</text></g></g><g data-node="worker" data-palette="fixed" data-state="waiting" transform="translate(451 12)"><rect class="face" fill="#f4b740" stroke="#36443e" stroke-width="1.25" width="212" height="84" rx="4"></rect><g transform="translate(0 0)"><path transform="translate(14 11)" d="M1.5 10V1.5H11 M5 5H14.5V14.5H5Z M8 8H11.5 M8 11H10" fill="none" stroke="#121816" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"></path><text x="38" y="25" fill="#121816" font-size="15" font-weight="650">Mailer</text><path transform="translate(14 37)" d="M1 1H4.5V11H1Z M7.5 1H11V11H7.5Z" fill="#121816" stroke="#121816" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"></path><text x="31" y="48" fill="#121816" font-size="13" font-weight="650">Waiting</text><text x="14" y="67" fill="#121816" font-size="13" font-weight="400">Will retry</text></g></g><g data-node="provider" data-palette="base" data-state="idle" transform="translate(807 30)"><rect class="face" fill="#ffffff" stroke="#36443e" stroke-width="1.25" width="148" height="48" rx="4"></rect><g transform="translate(0 0)"><text x="14" y="29" fill="#121816" font-size="15" font-weight="650">Mail provider</text></g></g><g fill="#63726c" data-terminal="queue>worker" data-outcome="rest"><circle cx="307" cy="54" r="2.75"></circle><path transform="translate(451 54) rotate(0)" d="M0 0L-8 -4.5V4.5Z"></path></g><g fill="#915400" data-terminal="worker>provider" data-outcome="blocked"><circle cx="663" cy="54" r="2.75"></circle><path transform="translate(807 54) rotate(0)" d="M-2 -6H-4V6H-2Z M-5 0L-13 -4.5V4.5Z"></path></g></svg><svg xmlns="http://www.w3.org/2000/svg" id="receipts-r970q37-160qjwr-359:compact" aria-hidden="true" data-layout="compact" width="232" height="312" viewBox="48 0 232 312" font-family="system-ui, sans-serif" xml:space="preserve" font-kerning="none" font-variant-ligatures="none" letter-spacing="0" word-spacing="0"><rect x="48" width="232" height="312" fill="#ffffff"></rect><g data-route="queue>worker" fill="none"><path d="M164 60L164 114" stroke="#ffffff" stroke-width="6"></path><path d="M164 60L164 114" stroke="#63726c" stroke-width="1.5"></path></g><g data-route="worker>provider" fill="none"><path d="M164 198L164 252" stroke="#ffffff" stroke-width="6"></path><path d="M164 198L164 252" stroke="#915400" stroke-width="2.5"></path></g><text x="192" y="229" fill="#915400" font-size="12" font-weight="600" text-anchor="middle">Busy</text><g data-node="queue" data-palette="base" data-state="idle" transform="translate(77 12)"><rect class="face" fill="#ffffff" stroke="#36443e" stroke-width="1.25" width="175" height="48" rx="4"></rect><g transform="translate(0 0)"><path transform="translate(14 15)" d="M1 3H15 M1 8H11 M1 13H15 M13 6L15 8L13 10" fill="none" stroke="#121816" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"></path><text x="38" y="29" fill="#121816" font-size="15" font-weight="650">Receipt queue</text></g></g><g data-node="worker" data-palette="fixed" data-state="waiting" transform="translate(58 114)"><rect class="face" fill="#f4b740" stroke="#36443e" stroke-width="1.25" width="212" height="84" rx="4"></rect><g transform="translate(0 0)"><path transform="translate(14 11)" d="M1.5 10V1.5H11 M5 5H14.5V14.5H5Z M8 8H11.5 M8 11H10" fill="none" stroke="#121816" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"></path><text x="38" y="25" fill="#121816" font-size="15" font-weight="650">Mailer</text><path transform="translate(14 37)" d="M1 1H4.5V11H1Z M7.5 1H11V11H7.5Z" fill="#121816" stroke="#121816" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"></path><text x="31" y="48" fill="#121816" font-size="13" font-weight="650">Waiting</text><text x="14" y="67" fill="#121816" font-size="13" font-weight="400">Will retry</text></g></g><g data-node="provider" data-palette="base" data-state="idle" transform="translate(90 252)"><rect class="face" fill="#ffffff" stroke="#36443e" stroke-width="1.25" width="148" height="48" rx="4"></rect><g transform="translate(0 0)"><text x="14" y="29" fill="#121816" font-size="15" font-weight="650">Mail provider</text></g></g><g fill="#63726c" data-terminal="queue>worker" data-outcome="rest"><circle cx="164" cy="60" r="2.75"></circle><path transform="translate(164 114) rotate(90)" d="M0 0L-8 -4.5V4.5Z"></path></g><g fill="#915400" data-terminal="worker>provider" data-outcome="blocked"><circle cx="164" cy="198" r="2.75"></circle><path transform="translate(164 252) rotate(90)" d="M-2 -6H-4V6H-2Z M-5 0L-13 -4.5V4.5Z"></path></g></svg></div><figcaption><p class="relay-relations">Receipt queue, Mailer, Mail provider. Receipt queue → Mailer. Mailer → Mail provider</p><ol class="relay-transcript"><li><strong>The mailer picks up the receipt</strong><ul><li>Receipt queue → Mailer · Receipt · Delivered</li><li>Mailer — running</li></ul><p>Mailer — running</p></li><li><strong>The provider is busy and the mailer waits</strong><ul><li>Mailer → Mail provider · Busy · Blocked</li><li>Mailer — waiting · Will retry</li></ul><p>Mailer — waiting, Will retry</p></li><li><strong>The provider accepts the retry and confirms delivery</strong><ul><li>Mailer → Mail provider · Retry · Delivered</li><li>Mail provider → Mailer · Delivered · Delivered</li><li>Mailer — done</li></ul><p>Mailer — done</p></li></ol></figcaption><script type="application/json" data-relay-scene="">{"version":1,"metrics":"system-1","path":"diagram","title":"","summary":"","direction":"LR","nodes":[{"id":"queue","label":"Receipt queue","shape":"square","group":null,"kind":"queue","subtitle":"","rows":[],"outside":false,"inside":0,"status":false,"owners":[],"details":[]},{"id":"worker","label":"Mailer","shape":"square","group":null,"kind":"worker","subtitle":"","rows":[],"outside":false,"inside":0,"status":true,"owners":[],"details":["Will retry"]},{"id":"provider","label":"Mail provider","shape":"square","group":null,"kind":"service","subtitle":"","rows":[],"outside":false,"inside":0,"status":false,"owners":[],"details":[]}],"edges":[{"from":"queue","to":"worker","label":"","style":"solid","weight":"normal","heavy":false},{"from":"worker","to":"provider","label":"","style":"solid","weight":"normal","heavy":false}],"groups":[],"story":{"total":9600,"poster":3900,"steps":[{"id":"start","caption":"The mailer picks up the receipt","start":0,"settleAt":700,"end":3200,"checkpoint":{"queue":{"state":"idle","detail":"","owner":null},"worker":{"state":"idle","detail":"","owner":null},"provider":{"state":"idle","detail":"","owner":null}},"timed":[{"depart":0,"arrive":700,"transfers":[{"from":"queue","to":"worker","key":"queue\u003eworker","reverse":false,"label":"Receipt","tone":"","length":1}],"writes":[["worker","state","running",""]]}]},{"id":"busy","caption":"The provider is busy and the mailer waits","start":3200,"settleAt":3900,"end":6400,"checkpoint":{"queue":{"state":"idle","detail":"","owner":null},"worker":{"state":"running","detail":"","owner":null},"provider":{"state":"idle","detail":"","owner":null}},"timed":[{"depart":3200,"arrive":3900,"transfers":[{"from":"worker","to":"provider","key":"worker\u003eprovider","reverse":false,"label":"Busy","tone":"blocked","length":1}],"writes":[["worker","state","waiting","Will retry"]]}]},{"id":"retry","caption":"The provider accepts the retry and confirms delivery","start":6400,"settleAt":7800,"end":9600,"checkpoint":{"queue":{"state":"idle","detail":"","owner":null},"worker":{"state":"waiting","detail":"Will retry","owner":null},"provider":{"state":"idle","detail":"","owner":null}},"timed":[{"depart":6400,"arrive":7100,"transfers":[{"from":"worker","to":"provider","key":"worker\u003eprovider","reverse":false,"label":"Retry","tone":"","length":1}],"writes":[]},{"depart":7100,"arrive":7800,"transfers":[{"from":"provider","to":"worker","key":"worker\u003eprovider","reverse":true,"label":"Delivered","tone":"","length":1}],"writes":[["worker","state","done",""]]}]}]},"layouts":{"wide":{"width":1088,"height":108,"solves":1,"boxes":[{"id":"queue","w":175,"h":48,"titleY":29,"lines":["Receipt queue"],"subtitle":[],"detailY":44,"details":[],"rows":[],"x":132,"y":30},{"id":"worker","w":212,"h":84,"titleY":25,"lines":["Mailer"],"subtitle":[],"detailY":67,"details":[{"text":"Will retry","lines":["Will retry"]}],"rows":[],"x":451,"y":12},{"id":"provider","w":148,"h":48,"titleY":29,"lines":["Mail provider"],"subtitle":[],"detailY":44,"details":[],"rows":[],"x":807,"y":30}],"groups":[],"routes":[{"key":"queue\u003eworker","points":[{"x":307,"y":54},{"x":451,"y":54}],"label":null,"messages":[{"x":379,"y":44,"step":"start","lines":["Receipt"],"width":53}],"distances":[0,144]},{"key":"worker\u003eprovider","points":[{"x":663,"y":54},{"x":807,"y":54}],"label":null,"messages":[{"x":735,"y":44,"step":"busy","lines":["Busy"],"width":34},{"x":735,"y":44,"step":"retry","lines":["Delivered"],"width":66}],"distances":[0,144]}]},"compact":{"width":328,"height":312,"solves":1,"boxes":[{"id":"queue","w":175,"h":48,"titleY":29,"lines":["Receipt queue"],"subtitle":[],"detailY":44,"details":[],"rows":[],"x":77,"y":12},{"id":"worker","w":212,"h":84,"titleY":25,"lines":["Mailer"],"subtitle":[],"detailY":67,"details":[{"text":"Will retry","lines":["Will retry"]}],"rows":[],"x":58,"y":114},{"id":"provider","w":148,"h":48,"titleY":29,"lines":["Mail provider"],"subtitle":[],"detailY":44,"details":[],"rows":[],"x":90,"y":252}],"groups":[],"routes":[{"key":"queue\u003eworker","points":[{"x":164,"y":60},{"x":164,"y":114}],"label":null,"messages":[{"x":201.5,"y":91,"step":"start","lines":["Receipt"],"width":53}],"distances":[0,54]},{"key":"worker\u003eprovider","points":[{"x":164,"y":198},{"x":164,"y":252}],"label":null,"messages":[{"x":192,"y":229,"step":"busy","lines":["Busy"],"width":34},{"x":208,"y":229,"step":"retry","lines":["Delivered"],"width":66}],"distances":[0,54]}]}},"focus":[{"nodes":["queue","worker"],"routes":["queue\u003eworker"],"steps":["start"]},{"nodes":["worker","provider"],"routes":["worker\u003eprovider"],"steps":["busy","retry"]}],"transcript":[{"id":"start","caption":"The mailer picks up the receipt","events":["Receipt queue → Mailer · Receipt · Delivered","Mailer — running"],"outcome":"Mailer — running"},{"id":"busy","caption":"The provider is busy and the mailer waits","events":["Mailer → Mail provider · Busy · Blocked","Mailer — waiting · Will retry"],"outcome":"Mailer — waiting, Will retry"},{"id":"retry","caption":"The provider accepts the retry and confirms delivery","events":["Mailer → Mail provider · Retry · Delivered","Mail provider → Mailer · Delivered · Delivered","Mailer — done"],"outcome":"Mailer — done"}]}</script></figure>
+<p>The mailer retries the receipt. The customer does not need to order again.</p>
+<h2>Check the result</h2>
+<p>A delivery event updates the customer’s order history.</p>
+<figure class="relay-figure" id="receipts-r970q37-160qjwr-1123" data-theme="auto" data-metrics="system-1"><div class="relay-preview"><strong>Step 1 of 1 · Order history records the delivery</strong></div><div class="relay-map" data-fit="512" tabindex="0" role="region" aria-label="System diagram"><svg xmlns="http://www.w3.org/2000/svg" id="receipts-r970q37-160qjwr-1123:wide" aria-hidden="true" data-layout="wide" width="465" height="119" viewBox="311 0 465 119" font-family="system-ui, sans-serif" xml:space="preserve" font-kerning="none" font-variant-ligatures="none" letter-spacing="0" word-spacing="0"><rect x="311" width="465" height="119" fill="#ffffff"></rect><g data-route="event>history" fill="none"><path d="M474 60L618 60" stroke="#ffffff" stroke-width="6"></path><path d="M474 60L618 60" stroke="#2254b5" stroke-width="2.5"></path></g><text x="546" y="50" fill="#2254b5" font-size="12" font-weight="600" text-anchor="middle">Delivered</text><g data-node="event" data-palette="base" data-state="idle" transform="translate(321 36)"><rect class="face" fill="#ffffff" stroke="#36443e" stroke-width="1.25" width="153" height="48" rx="4"></rect><g transform="translate(0 0)"><text x="14" y="29" fill="#121816" font-size="15" font-weight="650">Delivery event</text></g></g><g data-node="history" data-palette="base" data-state="done" transform="translate(618 12)"><path class="face" fill="#ffffff" stroke="#36443e" stroke-width="1.25" d="M0 7C0 -2 148 -2 148 7V88c0 9 -148 9 -148 0Z M0 7c0 9 148 9 148 0"></path><g transform="translate(0 0)"><text x="14" y="36" fill="#121816" font-size="15" font-weight="650">Order history</text><path transform="translate(14 48)" d="M1.5 6L4.5 9L11 2.5" fill="none" stroke="#12694f" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"></path><text x="31" y="59" fill="#12694f" font-size="13" font-weight="650">Done</text><text x="14" y="78" fill="#121816" font-size="13" font-weight="400">Recorded</text></g></g><g fill="#2254b5" data-terminal="event>history" data-outcome="delivered"><circle cx="474" cy="60" r="2.75"></circle><path transform="translate(618 60) rotate(0)" d="M0 0L-8 -4.5V4.5Z"></path></g></svg><svg xmlns="http://www.w3.org/2000/svg" id="receipts-r970q37-160qjwr-1123:compact" aria-hidden="true" data-layout="compact" width="174" height="221" viewBox="77 0 174 221" font-family="system-ui, sans-serif" xml:space="preserve" font-kerning="none" font-variant-ligatures="none" letter-spacing="0" word-spacing="0"><rect x="77" width="174" height="221" fill="#ffffff"></rect><g data-route="event>history" fill="none"><path d="M164 60L164 114" stroke="#ffffff" stroke-width="6"></path><path d="M164 60L164 114" stroke="#2254b5" stroke-width="2.5"></path></g><text x="208" y="91" fill="#2254b5" font-size="12" font-weight="600" text-anchor="middle">Delivered</text><g data-node="event" data-palette="base" data-state="idle" transform="translate(87 12)"><rect class="face" fill="#ffffff" stroke="#36443e" stroke-width="1.25" width="153" height="48" rx="4"></rect><g transform="translate(0 0)"><text x="14" y="29" fill="#121816" font-size="15" font-weight="650">Delivery event</text></g></g><g data-node="history" data-palette="base" data-state="done" transform="translate(90 114)"><path class="face" fill="#ffffff" stroke="#36443e" stroke-width="1.25" d="M0 7C0 -2 148 -2 148 7V88c0 9 -148 9 -148 0Z M0 7c0 9 148 9 148 0"></path><g transform="translate(0 0)"><text x="14" y="36" fill="#121816" font-size="15" font-weight="650">Order history</text><path transform="translate(14 48)" d="M1.5 6L4.5 9L11 2.5" fill="none" stroke="#12694f" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"></path><text x="31" y="59" fill="#12694f" font-size="13" font-weight="650">Done</text><text x="14" y="78" fill="#121816" font-size="13" font-weight="400">Recorded</text></g></g><g fill="#2254b5" data-terminal="event>history" data-outcome="delivered"><circle cx="164" cy="60" r="2.75"></circle><path transform="translate(164 114) rotate(90)" d="M0 0L-8 -4.5V4.5Z"></path></g></svg></div><figcaption><p class="relay-relations">Delivery event, Order history. Delivery event → Order history</p><ol class="relay-transcript"><li><strong>Order history records the delivery</strong><ul><li>Delivery event → Order history · Delivered · Delivered</li><li>Order history — done · Recorded</li></ul><p>Order history — done, Recorded</p></li></ol></figcaption><script type="application/json" data-relay-scene="">{"version":1,"metrics":"system-1","path":"diagram","title":"","summary":"","direction":"LR","nodes":[{"id":"event","label":"Delivery event","shape":"square","group":null,"kind":"service","subtitle":"","rows":[],"outside":false,"inside":0,"status":false,"owners":[],"details":[]},{"id":"history","label":"Order history","shape":"cylinder","group":null,"kind":"service","subtitle":"","rows":[],"outside":false,"inside":0,"status":true,"owners":[],"details":["Recorded"]}],"edges":[{"from":"event","to":"history","label":"","style":"solid","weight":"normal","heavy":false}],"groups":[],"story":{"total":3200,"poster":700,"steps":[{"id":"saved","caption":"Order history records the delivery","start":0,"settleAt":700,"end":3200,"checkpoint":{"event":{"state":"idle","detail":"","owner":null},"history":{"state":"idle","detail":"","owner":null}},"timed":[{"depart":0,"arrive":700,"transfers":[{"from":"event","to":"history","key":"event\u003ehistory","reverse":false,"label":"Delivered","tone":"","length":1}],"writes":[["history","state","done","Recorded"]]}]}]},"layouts":{"wide":{"width":1088,"height":119,"solves":1,"boxes":[{"id":"event","w":153,"h":48,"titleY":29,"lines":["Delivery event"],"subtitle":[],"detailY":44,"details":[],"rows":[],"x":321,"y":36},{"id":"history","w":148,"h":95,"titleY":36,"lines":["Order history"],"subtitle":[],"detailY":78,"details":[{"text":"Recorded","lines":["Recorded"]}],"rows":[],"x":618,"y":12}],"groups":[],"routes":[{"key":"event\u003ehistory","points":[{"x":474,"y":60},{"x":618,"y":60}],"label":null,"messages":[{"x":546,"y":50,"step":"saved","lines":["Delivered"],"width":66}],"distances":[0,144]}]},"compact":{"width":328,"height":221,"solves":1,"boxes":[{"id":"event","w":153,"h":48,"titleY":29,"lines":["Delivery event"],"subtitle":[],"detailY":44,"details":[],"rows":[],"x":87,"y":12},{"id":"history","w":148,"h":95,"titleY":36,"lines":["Order history"],"subtitle":[],"detailY":78,"details":[{"text":"Recorded","lines":["Recorded"]}],"rows":[],"x":90,"y":114}],"groups":[],"routes":[{"key":"event\u003ehistory","points":[{"x":164,"y":60},{"x":164,"y":114}],"label":null,"messages":[{"x":208,"y":91,"step":"saved","lines":["Delivered"],"width":66}],"distances":[0,54]}]}},"focus":[{"nodes":["event","history"],"routes":["event\u003ehistory"],"steps":["saved"]}],"transcript":[{"id":"saved","caption":"Order history records the delivery","events":["Delivery event → Order history · Delivered · Delivered","Order history — done · Recorded"],"outcome":"Order history — done, Recorded"}]}</script></figure>
+<p>The event name in the log is</p>
+<pre><code class="language-text">receipt.delivered
+</code></pre>
+<h2>Related sequence</h2>
+<pre><code class="language-mermaid">sequenceDiagram
+  participant Mailer
+  participant Provider
+  Mailer->>Provider: Receipt
+  Provider-->>Mailer: Accepted
+</code></pre>
+<p>The article ends here.</p></main></html>

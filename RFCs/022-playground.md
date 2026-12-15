@@ -12,6 +12,10 @@
 
 Implement the editable browser surface in `apps/web/playground` against the reader’s session contract. A standalone harness supplies the open document and captures replacements. This keeps source editing independent of the file-picker implementation.
 
+## Validation for authors and agents
+
+- [ ] Provide source jumps, verified repair previews and copyable JSON for agents. Rerun validation on the edited revision. Follow the [shared validation plan](../Plans/03-motion/06e-validation.md).
+
 ## Work
 
 - [ ] Detect a bare graph, a complete fence or a document using structural parsing. On ambiguity preserve the full input. Show a live result without a Run button. Keep source range diagnostics beside the editor. Treat a literal nested example as prose.

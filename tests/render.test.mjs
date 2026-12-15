@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { compile, prepare, renderSvg, renderFigure, outcome } from 'relay-diagrams'
+import { compileDocument } from 'relay-diagrams/markdown'
+import { decodeScene } from 'relay-diagrams/payload'
+import { cases, document, value } from './fixtures.mjs'
+
+test('typed public errors never fall back to a graph with a failed story', async () => {
+  const graph = value(await compile(cases.checkout))
+  for (const input of [null, {}, ' ', 0, false, undefined])
+    assert.equal((await compile(input)).diagnostics[0].code, 'E_INPUT')
+  assert.equal((await compile('flowchart LR\na --> b', {})).diagnostics[0].code, 'E_INPUT')
+  assert.equal(
+    (await compile(cases.checkout.replace('jobs done', 'lost done'))).diagnostics[0].code,
+    'E_REFERENCE',
+  )
+  for (const options of [
+    null,
+    false,
+    [],
+    { theme: 'auto' },
+    { layout: 'phone' },
+    { step: null },
+    { size: 100 },
+  ])
+    assert.equal(renderSvg(graph, options).diagnostics[0].code, 'E_INPUT')
+  for (const options of [
+    null,
+    {},
+    [],
+    { instanceId: '" onload="' },
+    { instanceId: 'a', theme: 0 },
+    { instanceId: 'b', url: '' },
+  ])
+    assert.equal(renderFigure(graph, options).diagnostics[0].code, 'E_INPUT')
+  for (const input of [null, [], {}, { version: 3 }]) {
+    assert.equal((await prepare(input)).diagnostics[0].code, 'E_INPUT')
+    assert.equal(renderSvg(input).diagnostics[0].code, 'E_PAYLOAD')
+    assert.equal(renderFigure(input, { instanceId: 'a' }).diagnostics[0].code, 'E_PAYLOAD')
+  }
+  assert.equal(renderSvg(graph, { step: 'gone' }).diagnostics[0].code, 'E_REFERENCE')
+  assert.equal(
+    value(renderSvg(graph)),
+    value(renderSvg(graph, { step: 'waiting', layout: 'wide', theme: 'light' })),
+  )
+})
+
+test('same-name roots retain counts and roles in static output without leaking source into payload', async () => {
+  const { roots } = value(
+    compileDocument(document('Examples/shop') + '\n\n' + document('Examples/platform'), { strict: true }),
+  )
+  const [shop, platform] = await Promise.all(roots.map(async (root) => value(await prepare(root.views[0]))))
+  assert.deepEqual(
+    [shop, platform].map((view) => view.nodes.find((n) => n.id === 'orders').inside),
+    [3, 6],
+  )
+  const article = value(renderFigure(shop, { instanceId: roots[0].index.views[0].figureId }))
+  const payload = article.match(/data-relay-scene>(.*?)<\/script>/s)[1]
+  assert.doesNotMatch(payload, /%%@|"range"|"actions"|"pathRange"|labelRange/)
+  assert.deepEqual(value(decodeScene(payload)), shop)
+  assert.match(value(renderSvg(platform)), /6 inside/)
+  const plain = value(renderFigure(platform, { instanceId: 'catalog' }))
+  assert.doesNotMatch(plain, /<script|<button|<input|role="button"/)
+  const orders = value(await prepare(roots[1].views[1]))
+  assert.deepEqual(
+    orders.nodes.filter((n) => n.outside).map((n) => n.id),
+    ['gateway', 'payments', 'db', 'events'],
+  )
+  assert.match(value(renderSvg(orders)), /4 inside/)
+})
+
+test('refusal, new ownership and release survive independent exports and keep the full account', async () => {
+  const rr = value(await compile(cases.rr))
+  const next = value(renderSvg(rr, { step: 'next' }))
+  assert.match(next, /data-terminal="three&gt;mini" data-outcome="blocked"/)
+  assert.match(next, /data-terminal="three&gt;linux" data-outcome="delivered"/)
+  assert.match(next, /Locked by Agent 2/)
+  assert.match(next, /Locked by Agent 3/)
+  assert.doesNotMatch(value(renderSvg(rr, { step: 'release' })), /Locked by|data-outcome="held"/)
+  assert.deepEqual(rr.transcript.find((s) => s.id === 'next').events, [
+    'Agent 3 → m4-mini · Locked · Blocked',
+    'Agent 3 → m1-linux · Lock · Delivered',
+    'Agent 3 — running',
+    'm1-linux — running',
+    'm1-linux — held by Agent 3',
+  ])
+  const area = rr.focus.find((a) => a.steps.includes('next'))
+  assert.ok(['two>mini', 'three>mini', 'three>linux'].every((key) => area.routes.includes(key)))
+  assert.equal(value(outcome(rr)).step, 'busy')
+})
+
+test('hostile text is inert and an XML file has no external dependencies', async () => {
+  const diagram = value(
+    await compile(
+      'flowchart LR\na["Books & Music"] --> b[(Cafe\u0301)]\n%%@relay 1\n%%@step x "Say \\"hello\\""',
+    ),
+  )
+  const svg = value(renderSvg(diagram))
+  assert.match(svg, />Books &amp; Music</)
+  assert.match(svg, />Café</)
+  assert.match(svg, /Say &quot;hello&quot;/)
+  assert.doesNotMatch(svg, /script|href=|foreignObject|url\(/i)
+  const markup = value(
+    renderFigure({ ...diagram, summary: '</script><img src=x onerror=alert(1)>' }, { instanceId: 'alpha' }),
+  )
+  assert.doesNotMatch(markup, /<img/i)
+  assert.match(markup, /&lt;\/script&gt;/)
+  assert.match(markup, /\\u003c\/script\\u003e/)
+})

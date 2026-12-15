@@ -1,8 +1,8 @@
 # Product milestones
 
-**Start with the [working proof of concept](Proof-of-concept.md).** This is the first checkpoint across the project. The [tracker](../README.md#working-proof-of-concept) lists the four tasks in execution order. Deliver one usable local page and stop for the owner’s decision. The [scope table](Proof-of-concept.md#where-the-line-falls-across-all-29-rfcs) identifies which parts of later RFCs the proof borrows and what waits.
+**Current checkpoint** · [Phase 4 interactive output](interactive.md) is ready for [local QA](../evidence/017/README.md). Compare the package with Phase 2.1 before starting the reader in 020. The [static package](static.md) remains available separately. Feasibility acceptance remains open. The [working proof of concept](Proof-of-concept.md) and [original tasks](../README.md#working-proof-of-concept) record the first checkpoint. The [scope table](Proof-of-concept.md#where-the-line-falls-across-all-29-rfcs) identifies which parts of later RFCs the proof borrows and what waits.
 
-[01](01-design/01-claude-mocks.md) records the Switchboard handoff. After a proceed decision, continue [02](02-static/02-feasibility.md) with [008](../RFCs/008-readers.md) and [009](../RFCs/009-proof.md). App requirements are in [Apps](../Apps.md). Steps 06a through 06d are required before release. Plan 09 covers follow-up hosts.
+[01](01-design/01-claude-mocks.md) records the Switchboard handoff. After a proceed decision, continue [02](02-static/02-feasibility.md) with [008](../RFCs/008-readers.md) and [009](../RFCs/009-proof.md). App requirements are in [Apps](../Apps.md). Steps 06a through 06e are required before release. Plan 09 covers follow-up hosts.
 
 | Order | Work | Exit evidence | Requirements |
 | --- | --- | --- | --- |
@@ -16,6 +16,7 @@
 | 06b | [Paste, inspect and export](03-motion/apps/06b-playground.md) | Static web app, blind R1 and R2 author task | P7, P9, P11 |
 | 06c | [Preview inside VS Code](03-motion/apps/06c-vscode.md) | Tested VSIX and R5 walkthrough | P8, P10, P11 |
 | 06d | [Explore nested diagrams](03-motion/06d-nested-diagrams.md) | Shop → Payments → Retries and back, sibling jump and portable Markdown | P11, R6 |
+| 06e | [Explain and repair invalid Markdown](03-motion/06e-validation.md) | One positioned result for authors, agents, builds and interactive hosts | P7 |
 | 07 | [Review quality and comprehension](04-release/07-quality-review.md) | Real page comparison, R3 then unseen recovery tasks, accessibility evidence | P0 through P11 |
 | 08 | [Package and hand off](04-release/08-package-and-handoff.md) | Library, web build, VSIX and clean installs | P6 through P11 |
 | 09 | [Evaluate other hosts](04-release/09-other-hosts.md) | Post-v1 Obsidian and VitePress support decisions | Follow-up |
@@ -38,6 +39,7 @@ Use the [root tracker](../README.md#project-tracker) for current work and the [e
 | [06b](03-motion/apps/06b-playground.md) | [022](../RFCs/022-playground.md), [024](../RFCs/024-candidate.md), [026](../RFCs/026-pilot.md) |
 | [06c](03-motion/apps/06c-vscode.md) | [006](../RFCs/006-editor.md), [023](../RFCs/023-vscode.md), [024](../RFCs/024-candidate.md), [026](../RFCs/026-pilot.md) |
 | [06d](03-motion/06d-nested-diagrams.md) | [007](../RFCs/007-navigation.md), [014](../RFCs/014-documents.md), [019](../RFCs/019-explorer.md), [024](../RFCs/024-candidate.md), [026](../RFCs/026-pilot.md) |
+| [06e](03-motion/06e-validation.md) | [018](../RFCs/018-publish.md), [020](../RFCs/020-reader.md), 021–023, [025](../RFCs/025-assurance.md) |
 | [07](04-release/07-quality-review.md) | [024](../RFCs/024-candidate.md), [025](../RFCs/025-assurance.md), [026](../RFCs/026-pilot.md) |
 | [08](04-release/08-package-and-handoff.md) | [024](../RFCs/024-candidate.md), [026](../RFCs/026-pilot.md), [027](../RFCs/027-release.md) |
 | [09](04-release/09-other-hosts.md) | [028](../RFCs/028-obsidian.md), [029](../RFCs/029-vitepress.md) |

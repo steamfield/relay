@@ -1,4 +1,5 @@
 /** Own a single connected diagram, its visit stack and its independent story checkpoints. */
+import { capture, transition } from './zoom.mjs'
 import { navigation } from './outline.mjs'
 import { controls } from './controls.mjs'
 import { draw } from './draw.mjs'
@@ -12,7 +13,8 @@ export function explore(host, root, styles) {
   const get = (id) => scope.getElementById(id)
   const drawing = get('drawing')
   const views = new Map(root.views.map((view) => [view.path, view]))
-  const checkpoints = new Map(),
+  const scrolls = new Map(),
+    checkpoints = new Map(),
     history = []
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   let clock,
@@ -25,29 +27,43 @@ export function explore(host, root, styles) {
     const label = get('crumbs').getAttribute('aria-label')
     if (label !== get('announce').textContent) get('announce').textContent = label
   }
+  function cancelEntrance() {
+    // A cancel event would arrive after the next view has already measured the old height.
+    entrance?.animation.cancel()
+    entrance?.cleanup?.()
+    entrance = null
+  }
   function freeze() {
+    if (layouts)
+      scrolls.set(current, { left: drawing.scrollLeft, top: drawing.scrollTop, width: host.dataset.width })
     if (clock) {
       checkpoints.set(current, clock.snapshot())
       clock.destroy()
       clock = null
     }
-    entrance?.cancel()
-    entrance = null
-    get('steps').replaceChildren()
+    cancelEntrance()
     get('play').onclick = get('time').oninput = get('replay').onclick = null
   }
   function settle() {
     if (!motion.matches) return
-    entrance?.cancel()
+    cancelEntrance()
     announce()
     for (const [path, checkpoint] of checkpoints) {
-      const time = checkpoint.inspected ? checkpoint.time : settledTime(views.get(path).story, checkpoint.time)
+      const time = checkpoint.inspected
+        ? checkpoint.time
+        : settledTime(views.get(path).story, checkpoint.time)
       checkpoints.set(path, { ...checkpoint, time, since: time, reduced: true })
     }
   }
   motion.addEventListener('change', settle)
   // Operating the entering player is a visit even during the short transition.
-  for (const event of ['click', 'input']) get('player').addEventListener(event, () => entrance?.finish(), true)
+  function finishEntrance() {
+    if (!entrance) return
+    cancelEntrance()
+    announce()
+  }
+  for (const event of ['click', 'input', 'focusin'])
+    get('player').addEventListener(event, finishEntrance, true)
   function go(path, origin) {
     if (disconnected || !views.has(path)) return
     if (path === current) {
@@ -59,29 +75,29 @@ export function explore(host, root, styles) {
       if (index >= 0) return back(index)
       // An ancestor can be reached directly from the tree without ever opening its parent.
       while (history.at(-1)?.path.startsWith(path + '.')) history.pop()
-    } else if (origin !== 'outline' || entrance?.playState !== 'running') {
-      history.push({ path: current, trigger: origin === 'outline' ? 'explore' : { id: path.split('.').at(-1) } })
+    } else if (origin !== 'outline' || entrance?.animation.playState !== 'running') {
+      history.push({
+        path: current,
+        trigger: origin === 'outline' ? 'explore' : { id: path.split('.').at(-1) },
+      })
     }
-    const selected = [...drawing.querySelectorAll('[data-node],[data-group]')].find(
-      (el) => (el.dataset.node || el.dataset.group) === origin?.id,
-    )
-    const rect = selected?.getBoundingClientRect(),
-      bounds = drawing.getBoundingClientRect()
-    const anchor = rect
-      ? rect.x + rect.width / 2 - bounds.x + 'px ' + (rect.y + rect.height / 2 - bounds.y) + 'px'
-      : ''
-    freeze()
-    current = path
-    show('heading', anchor)
+    navigate(path, 'heading')
   }
   function back(index) {
     if (!history.length || disconnected) return
     const visit = history.splice(Number.isInteger(index) ? index : history.length - 1)[0]
-    freeze()
-    current = visit.path
-    show(visit.trigger)
+    navigate(visit.path, visit.trigger)
   }
-  function enter(target, origin) {
+  function navigate(path, target) {
+    const outward = current.split('.').slice(0, -1).join('.') === path
+    const inward = path.split('.').slice(0, -1).join('.') === current
+    freeze()
+    const previous = !motion.matches && capture(drawing, inward ? path.split('.').at(-1) : undefined)
+    const returningTo = outward ? current.split('.').at(-1) : undefined
+    current = path
+    show(target, previous, returningTo)
+  }
+  function enter(target, previous, returningTo) {
     const heading = get('crumbs')
     const trigger =
       target === 'explore'
@@ -91,23 +107,20 @@ export function explore(host, root, styles) {
           )
     const focus = trigger || heading
     focus.focus({ preventScroll: true })
-    if (target === 'heading' || get('path').getBoundingClientRect().top < 0)
+    // Keep a visible header still on short hops. Give a long interior the available viewport.
+    if (
+      get('path').getBoundingClientRect().top < 0 ||
+      (target === 'heading' && drawing.getBoundingClientRect().bottom > innerHeight)
+    )
       get('preview').scrollIntoView({ block: 'start' })
     if (focus !== heading) focus.scrollIntoView({ block: 'nearest' })
-    if (!motion.matches) {
-      drawing.style.transformOrigin = origin || '50% 20%'
-      entrance = drawing.animate(
-        [
-          { opacity: 0.3, transform: 'translateY(5px) scale(.985)' },
-          { opacity: 1, transform: 'none' },
-        ],
-        { duration: 180, easing: 'cubic-bezier(.2,.7,.25,1)' },
-      )
-    }
+    if (!motion.matches)
+      entrance = transition(drawing, previous, capture(drawing, returningTo), !!returningTo)
   }
-  function show(target, anchor) {
+  function show(target, previous, returningTo) {
     const view = views.get(current)
     const { geometry, error } = layouts.get(current)
+    get('steps').replaceChildren()
     host.dataset.path = current
     location(view, views.get(history.at(-1)?.path))
     get('summary').textContent = view.summary
@@ -126,7 +139,10 @@ export function explore(host, root, styles) {
       if (geometry.width > Number(host.dataset.width)) {
         drawing.tabIndex = 0
         drawing.setAttribute('role', 'region')
-        drawing.setAttribute('aria-label', (view.title || 'Diagram') + ' · Scroll to explore the full diagram')
+        drawing.setAttribute(
+          'aria-label',
+          (view.title || 'Diagram') + ' · Scroll to explore the full diagram',
+        )
       }
       const paint = draw(drawing, { ...view, geometry }, (id) => go(view.path + '.' + id, { id }))
       if (drawing.hasAttribute('tabindex')) {
@@ -150,14 +166,21 @@ export function explore(host, root, styles) {
           svg.setAttribute('width', fit)
           svg.setAttribute('viewBox', [Math.floor(bounds.x) - 18, 0, fit, geometry.height].join(' '))
         }
-        clock = controls(scope, view, paint, checkpoints.get(current), (id) => go(view.path + '.' + id, { id }))
+        clock = controls(scope, view, paint, checkpoints.get(current), (id) =>
+          go(view.path + '.' + id, { id }),
+        )
       }
     }
-    if (target) enter(target, anchor)
-    if (entrance?.playState === 'running') {
+    const scroll = scrolls.get(current)
+    if (scroll?.width === host.dataset.width) drawing.scrollTo(scroll.left, scroll.top)
+    if (target) enter(target, previous, returningTo)
+    if (entrance?.animation.playState === 'running') {
       const visit = entrance
-      visit.onfinish = () => {
-        if (entrance === visit) announce()
+      visit.animation.onfinish = () => {
+        if (entrance === visit) {
+          entrance = null
+          announce()
+        }
       }
     } else announce()
   }

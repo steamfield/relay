@@ -1,0 +1,150 @@
+:root {
+  --paper: #fff;
+  --ink: #121816;
+  --sub: #53625d;
+  --line: #d9e0dd;
+  --accent: #2254b5;
+  --shade: #f1f5f4;
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+}
+:root[data-ink='dark'] {
+  --paper: #141b19;
+  --ink: #edf3f0;
+  --sub: #bac9c2;
+  --line: #394843;
+  --accent: #95baff;
+  --shade: #20312d;
+  color-scheme: dark;
+}
+body {
+  margin: 0;
+}
+header {
+  border-bottom: 1px solid var(--line);
+}
+header div,
+main {
+  max-width: 1088px;
+  margin: auto;
+  padding: 0 16px;
+}
+header div,
+.toolbar,
+nav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+header b {
+  font-size: 24px;
+  letter-spacing: -1.2px;
+  margin-right: 14px;
+}
+nav {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+a {
+  padding: 12px 0;
+  color: var(--sub);
+  text-decoration: none;
+  font-weight: 550;
+  white-space: nowrap;
+}
+a[aria-current] {
+  color: var(--ink);
+  box-shadow: inset 0 -2px;
+}
+a:hover,
+summary:hover {
+  color: var(--accent);
+}
+header a {
+  padding: 26px 0;
+}
+.toolbar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-block: 12px;
+}
+.toolbar nav:last-child a:last-child {
+  color: var(--accent);
+}
+.pills {
+  gap: 6px;
+  margin: 16px 0;
+}
+.pills a {
+  background: var(--shade);
+  border-radius: 5px;
+  padding: 6px 12px;
+  text-transform: capitalize;
+  font-size: 13px;
+}
+.pills a[aria-current] {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: none;
+}
+.sheet {
+  overflow: auto;
+  margin: 24px auto;
+}
+img {
+  display: block;
+  margin: auto;
+}
+.note,
+details {
+  border-top: 1px solid var(--line);
+  padding: 18px 0;
+  color: var(--sub);
+}
+h2 {
+  font-size: 17px;
+  letter-spacing: -0.3px;
+  margin: 0 0 10px;
+  color: var(--ink);
+}
+summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+pre {
+  overflow: auto;
+  font:
+    13px/1.65 ui-monospace,
+    monospace;
+}
+@media (max-width: 700px) {
+  .toolbar {
+    gap: 0;
+  }
+  header div {
+    display: block;
+    padding-top: 12px;
+  }
+  header a {
+    padding: 12px 0;
+  }
+  nav {
+    gap: 16px;
+  }
+}
+@media print {
+  header,
+  .toolbar,
+  .pills,
+  details {
+    display: none;
+  }
+}
+.mobile-file { display:none; color:var(--accent) }
+@media (max-width:800px) {
+  .desktop-file {display:none}
+  .mobile-file {display:block}
+}

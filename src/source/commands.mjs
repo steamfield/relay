@@ -1,0 +1,157 @@
+/** Resolve ordered actions against the graph. Ownership changes belong to the timeline. */
+import { identifier, fail } from './syntax.mjs'
+import { argumentsFor } from './arguments.mjs'
+
+/** @throws A diagnostic at the first invalid command. */
+export function parseCommands(rows, nodes, links) {
+  const steps = []
+  const metadata = []
+  const seen = new Map()
+  const stepIds = new Map()
+  const actions = []
+  let step
+  let phase
+  let poster
+  let version
+  const connected = (a, b) => links.has(a + '>' + b) || links.has(b + '>' + a)
+  function finishPhase() {
+    if (!phase) return
+    if (step.phases.length > 1 && !phase.sends.size) {
+      fail('E_SYNTAX', phase.range, 'A split phase has no send.', 'Add a send or remove the separator.')
+    }
+  }
+
+  for (const { row, name, range, span } of rows) {
+    const { syntax, count, value, token, quoted, ref, enumValue, unique, newPhase, action } = argumentsFor(
+      row,
+      name,
+      range,
+      span,
+      nodes,
+      version,
+    )
+    actions.push(action)
+    if (name === 'relay') {
+      count(1)
+      unique(seen, name)
+      if (!/^[0-9]+$/.test(value(0))) syntax('Use %%@relay 1.')
+      if (value(0) !== '1') fail('E_UNSUPPORTED', token(0), 'Unsupported Relay version.', 'Use version 1.')
+      version = 1
+      seen.set(name, range)
+    } else if (name === 'step') {
+      count(2, 4)
+      finishPhase()
+      const stepId = identifier(value(0), token(0))
+      unique(stepIds, stepId, token(0))
+      let duration = null
+      if (action.args.length !== 2) {
+        if (action.args.length !== 4 || value(2) !== 'for' || !/^\d+ms$/.test(value(3)))
+          syntax('Use for 4000ms after the caption.')
+        duration = Number(value(3).slice(0, -2))
+        if (duration < 1500 || duration > 15000) syntax('Use 1500ms through 15000ms.')
+      }
+      phase = newPhase()
+      step = { id: stepId, caption: quoted(1, 140), duration, range, phases: [phase] }
+      stepIds.set(stepId, token(0))
+      steps.push(step)
+      if (steps.length > 40) fail('E_LIMIT', range, 'Too many steps.', 'Split the explanation.')
+    } else if (['send', 'then', 'owner', 'state'].includes(name)) {
+      if (!phase) syntax('Start a step before actions.')
+      if (name === 'then') {
+        count(0)
+        if (!phase.sends.size) syntax('Put a send in each split phase.')
+        finishPhase()
+        phase = newPhase()
+        step.phases.push(phase)
+        if (step.phases.length > 4) fail('E_LIMIT', range, 'Too many phases.', 'Start another step.')
+      } else if (name === 'send') {
+        count(3, 5)
+        const from = ref(0)
+        const to = ref(2)
+        if (value(1) !== '->') syntax('Use sender -> receiver.')
+        if (!connected(from, to))
+          fail('E_REFERENCE', token(2), 'Send has no graph link.', 'Declare a link between these nodes.')
+        if (action.args.length > 3) quoted(3, 40)
+        if (action.args.length === 5) enumValue(4)
+        const forward = from + '>' + to
+        const link = links.has(forward) ? forward : to + '>' + from
+        unique(phase.sends, link)
+        phase.sends.set(link, action)
+        if (phase.sends.size > 6) fail('E_LIMIT', range, 'Too many simultaneous sends.', 'Split the phase.')
+      } else if (name === 'owner') {
+        count(2)
+        const resource = ref(0)
+        unique(phase.owners, resource)
+        const holder = value(1) === '-' ? '-' : ref(1)
+        if (holder !== '-' && holder !== resource && !connected(resource, holder)) {
+          fail('E_REFERENCE', token(1), 'Holder has no graph link to the resource.', 'Connect the two nodes.')
+        }
+        phase.owners.set(resource, action)
+      } else {
+        count(2, 3)
+        const target = ref(0)
+        enumValue(1)
+        if (action.args.length === 3) quoted(2, 40)
+        unique(phase.states, target)
+        phase.states.set(target, action)
+      }
+    } else {
+      if (step) syntax('Put metadata before the first step.')
+      let key = name
+      if (name === 'view') {
+        if (metadata.length) syntax('Put view immediately after the marker.')
+        count(1, 2)
+        const path = value(0).split('.')
+        for (const segment of path) identifier(segment, token(0))
+        if (path.length === 1) {
+          count(2)
+          quoted(1, 80)
+        } else count(1)
+      } else if (name === 'summary') {
+        count(1)
+        quoted(0, 300)
+      } else if (name === 'poster') {
+        count(1)
+        poster = { id: identifier(value(0), token(0)), range: token(0) }
+      } else {
+        count(2, name === 'rows' ? 7 : 2)
+        const target = ref(0)
+        key += ':' + target
+        if (name === 'subtitle') quoted(1, 40)
+        else {
+          if (!['square', 'round'].includes(nodes.get(target).shape)) {
+            fail(
+              'E_UNSUPPORTED',
+              token(0),
+              'Metadata requires a rectangular or rounded node.',
+              'Choose a node of a supported shape.',
+            )
+          }
+          if (name === 'kind') enumValue(1)
+          else {
+            const neighbors = new Map()
+            for (let index = 1; index < action.args.length; index++) {
+              const neighbor = ref(index)
+              if (!connected(target, neighbor))
+                fail(
+                  'E_REFERENCE',
+                  token(index),
+                  'Row target is not a direct neighbor.',
+                  'Choose a connected node.',
+                )
+              unique(neighbors, neighbor, token(index))
+              neighbors.set(neighbor, token(index))
+            }
+          }
+        }
+      }
+      unique(seen, key)
+      seen.set(key, range)
+      metadata.push(action)
+    }
+  }
+  finishPhase()
+  if (poster && !stepIds.has(poster.id))
+    fail('E_REFERENCE', poster.range, 'Poster step is missing.', 'Choose a declared step.')
+  return { version, metadata, steps, actions }
+}

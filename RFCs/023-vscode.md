@@ -12,6 +12,10 @@
 
 Deliver an installable desktop VSIX under `apps/vscode`. Use the [dedicated side panel](../evidence/006/README.md). Share the reader, normalized block ranges and export rules with the web app. Use the documented fixtures as expected output while the web surfaces develop.
 
+## Validation for authors and agents
+
+- [ ] Map diagnostics and related declarations into the Problems panel. Verify code actions against the current document and revision. Follow the [shared validation plan](../Plans/03-motion/06e-validation.md).
+
 ## Extension boundary
 
 - [ ] Register **Relay: Open Side Preview**. Load the reader and local assets in a restricted webview. Ship no native Markdown renderer hook. Keep the sequence source visible in the panel and demonstrate its normal rendering in standard preview. Replay the claiming peer from 006.

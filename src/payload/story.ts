@@ -1,0 +1,216 @@
+/** Verify entry checkpoints against the complete sequence of preceding timed changes. */
+import { account } from '../story/account.js'
+import type { Diagram, Fact, Part, Phase, Write } from '../contract.js'
+import {
+  check,
+  id,
+  list,
+  nullable,
+  number,
+  oneOf,
+  record,
+  same,
+  table,
+  text,
+  unique,
+  type Rule,
+} from './check.js'
+import { flag } from './views.js'
+
+const ms = number(0, 600000)
+const state = oneOf('idle', 'running', 'waiting', 'done', 'failed')
+const detail = text(40, true)
+const owner = nullable(id)
+const field = list(nullable(text(32768, true)), 4, 3)
+const write: Rule<Write> = (input, at) => {
+  const [node, type, value, extra] = field(input, at)
+  if (type === 'state') return [id(node, at), type, state(value, at), detail(extra, at)]
+  check(type === 'owner' && extra === undefined, at)
+  return [id(node, at), type, owner(value, at)]
+}
+const transfer = record({
+  from: id,
+  to: id,
+  key: text(32768),
+  reverse: flag,
+  label: text(40, true),
+  tone: oneOf('', 'attention', 'blocked'),
+  length: oneOf(1),
+})
+const phase = record({ depart: ms, arrive: ms, transfers: list(transfer, 6), writes: list(write, 48) })
+const step = record({
+  id,
+  caption: text(140),
+  start: ms,
+  settleAt: ms,
+  end: ms,
+  checkpoint: table(record({ state, detail, owner })),
+  timed: list(phase, 4, 1),
+})
+/** Static views carry no timeline. */
+export const story = nullable(record({ total: ms, poster: ms, steps: list(step, 40, 1) }))
+/** Neighborhoods share one prepared geometry and reference local targets. */
+export const focus = list(
+  record({
+    nodes: list(id, 24, 1),
+    routes: list(text(32768), 40),
+    steps: list(id, 40, 1),
+  }),
+  40,
+)
+/** A step has up to four phases, each allowing six transfers and 48 writes. */
+export const transcript = list(
+  record({
+    id,
+    caption: text(140),
+    events: list(text(65536), 216),
+    outcome: text(65536, true),
+  }),
+  40,
+)
+
+function checkFocus(view: Diagram, routes: Set<string>, parts: Map<string, Part>) {
+  const result = new Map<string, Diagram['focus'][number]>()
+  for (const group of view.focus) {
+    const nodes = unique(group.nodes, '$.focus.nodes')
+    unique(group.routes, '$.focus.routes')
+    check(
+      group.nodes.every((id) => parts.has(id)),
+      '$.focus.nodes',
+    )
+    for (const key of group.routes)
+      check(routes.has(key) && key.split('>').every((id) => nodes.has(id)), '$.focus.routes')
+    for (const id of group.steps) {
+      check(!result.has(id), '$.focus.steps')
+      result.set(id, group)
+    }
+  }
+  same(view.story?.steps.map((s) => s.id) ?? [], new Set(result.keys()), '$.focus.steps')
+  return result
+}
+
+function holding(
+  area: Diagram['focus'][number],
+  routes: Set<string>,
+  resource: string,
+  caller: string,
+  at: string,
+) {
+  const key = routes.has(caller + '>' + resource) ? caller + '>' + resource : resource + '>' + caller
+  check(area.routes.includes(key), at, 'Ownership route is missing from focus.')
+}
+
+function checkTransfers(phase: Phase, routes: Set<string>, area: Diagram['focus'][number], at: string) {
+  unique(
+    phase.transfers.map((t) => t.key),
+    at,
+  )
+  for (const t of phase.transfers) {
+    const forward = t.from + '>' + t.to
+    const reverse = !routes.has(forward)
+    check(
+      t.reverse === reverse &&
+        t.key === (reverse ? t.to + '>' + t.from : forward) &&
+        area.routes.includes(t.key),
+      at,
+      'Transfer does not match its route.',
+    )
+    check(!t.tone || t.label, at)
+  }
+}
+
+function apply(
+  phase: Phase,
+  facts: Map<string, Fact>,
+  parts: Map<string, Part>,
+  area: Diagram['focus'][number],
+  routes: Set<string>,
+  at: string,
+) {
+  unique(
+    phase.writes.map(([id, field]) => id + '.' + field),
+    at,
+  )
+  for (const [id, field, next, detail] of phase.writes) {
+    const part = parts.get(id),
+      previous = facts.get(id)
+    check(part && previous && area.nodes.includes(id), at, 'Missing write target.')
+    if (field === 'state') {
+      check(part.status && (!detail || part.details.includes(detail)), at, 'Unprepared state.')
+      facts.set(id, { ...previous, state: next, detail })
+    } else {
+      check(
+        next === null ? previous.owner !== null : previous.owner === null && part.owners.includes(next),
+        at,
+        'Invalid ownership transition.',
+      )
+      check(
+        !phase.transfers.some((t) => t.from === next && t.to === id && t.tone === 'blocked'),
+        at,
+        'A refusal cannot confer ownership.',
+      )
+      if (next) holding(area, routes, id, next, at)
+      facts.set(id, { ...previous, owner: next })
+    }
+  }
+}
+
+/** @throws Invalid if a seek would observe different state from forward playback. */
+export function checkStory(view: Diagram, routes: Set<string>, parts: Map<string, Part>) {
+  const areas = checkFocus(view, routes, parts)
+  const steps = view.story?.steps ?? []
+  check(steps.length === view.transcript.length, '$.transcript')
+  if (!view.story) return
+  const facts = new Map<string, Fact>(
+    view.nodes.map((n) => [n.id, { state: 'idle', detail: '', owner: null }]),
+  )
+  let cursor = 0
+  for (const [i, step] of steps.entries()) {
+    const at = '$.story.steps[' + i + ']'
+    const area = areas.get(step.id)!
+    const line = view.transcript[i]
+    check(
+      line.id === step.id &&
+        line.caption === step.caption &&
+        line.events.length === step.timed.reduce((n, p) => n + p.transfers.length + p.writes.length, 0),
+      '$.transcript',
+    )
+    same(Object.keys(step.checkpoint), new Set(parts.keys()), at + '.checkpoint')
+    for (const [id, fact] of facts) {
+      if (fact.owner) holding(area, routes, id, fact.owner, '$.focus.routes')
+      if (fact.state === 'running' || fact.state === 'waiting')
+        check(area.nodes.includes(id), '$.focus.nodes')
+      const entry = step.checkpoint[id]
+      check(
+        fact.state === entry.state && fact.detail === entry.detail && fact.owner === entry.owner,
+        at + '.checkpoint',
+        'Checkpoint disagrees with preceding writes.',
+      )
+    }
+    check(step.start === cursor && step.end - cursor >= 1500 && step.end - cursor <= 15000, at)
+    for (const [j, phase] of step.timed.entries()) {
+      const here = at + '.timed[' + j + ']'
+      check(phase.depart === cursor && (step.timed.length === 1 || phase.transfers.length > 0), here)
+      cursor += phase.transfers.length ? 700 : 0
+      check(phase.arrive === cursor, here + '.arrive')
+      checkTransfers(phase, routes, area, here + '.transfers')
+      apply(phase, facts, parts, area, routes, here + '.writes')
+    }
+    check(step.settleAt === cursor && step.end - cursor >= 800, at + '.settleAt')
+    cursor = step.end
+  }
+  const expected = account(view).transcript
+  for (const [i, entry] of expected.entries()) {
+    const actual = view.transcript[i]
+    check(
+      actual.outcome === entry.outcome && entry.events.every((event, j) => event === actual.events[j]),
+      '$.transcript[' + i + ']',
+      'Transcript disagrees with the settled story.',
+    )
+  }
+  check(view.story.total === cursor, '$.story.total')
+  check(
+    steps.some((step) => step.settleAt === view.story?.poster),
+    '$.story.poster',
+  )
+}

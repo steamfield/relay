@@ -1,4 +1,5 @@
 /** A single animation frame loop per visible story, with a frozen cursor on exit. */
+import { settleMs } from './motion.mjs'
 import { sample } from './sample.mjs'
 
 export function settledTime(story, time) {
@@ -12,41 +13,83 @@ export function playback(story, paint, checkpoint) {
   let time = checkpoint?.time ?? story.poster
   let poster = checkpoint?.poster ?? true
   let pending = null,
+    stopAt = story.total,
+    accent = null,
     last = 0,
     disposed = false
   const preference = matchMedia('(prefers-reduced-motion: reduce)')
   let since = checkpoint?.since ?? time
-  const snapshot = () => ({ time, poster, since, inspected, reduced: preference.matches })
+  const snapshot = () => ({
+    time,
+    poster,
+    since: accent === null ? since : time,
+    inspected,
+    reduced: preference.matches,
+  })
   function show() {
     const frame = sample(story, time)
     if (preference.matches) frame.flights = []
-    paint(frame, { playing: pending !== null, poster, since, reduced: preference.matches })
+    paint(frame, {
+      playing: pending !== null && accent === null,
+      poster,
+      since,
+      accent,
+      reduced: preference.matches,
+    })
   }
   function motionChanged() {
     if (preference.matches) {
-      if (pending !== null) cancelAnimationFrame(pending)
-      pending = null
+      cancel()
       if (!inspected) time = settledTime(story, time)
       since = time
     }
     show()
   }
+  function cancel() {
+    if (pending !== null) cancelAnimationFrame(pending)
+    pending = null
+    if (accent !== null) since = time
+    accent = null
+    stopAt = story.total
+  }
   function tick(now) {
     if (disposed || pending === null) return
-    time = Math.min(story.total, time + Math.max(0, Math.min(100, now - last)))
+    const elapsed = Math.max(0, Math.min(100, now - last))
     last = now
-    pending = time < story.total ? requestAnimationFrame(tick) : null
+    if (accent !== null) {
+      // Finish the delivery ring without advancing the cursor into the reading pause.
+      accent += elapsed
+      if (accent >= settleMs) cancel()
+    } else {
+      time = Math.min(stopAt, time + elapsed)
+      if (time === story.total) cancel()
+      else if (time === stopAt) accent = 0
+    }
+    if (pending !== null) pending = requestAnimationFrame(tick)
     show()
   }
   function pause() {
     if (disposed || pending === null) return
-    cancelAnimationFrame(pending)
-    pending = null
+    cancel()
+    show()
+  }
+  function select(step) {
+    if (disposed) return
+    if (preference.matches) return seek(step.settle)
+    cancel()
+    poster = inspected = false
+    time = step.start
+    stopAt = step.settle
+    // A status-only step writes at its start. Let its icon respond without a synthetic flight.
+    if (time === stopAt) accent = 0
+    since = time - 1
+    last = performance.now()
+    pending = requestAnimationFrame(tick)
     show()
   }
   function seek(ms, inspection = false) {
     if (disposed || !Number.isFinite(ms)) return
-    pause()
+    cancel()
     inspected = inspection
     poster = false
     time = Math.max(0, Math.min(ms, story.total))
@@ -54,7 +97,8 @@ export function playback(story, paint, checkpoint) {
     show()
   }
   function play(restart = false) {
-    if (disposed || pending !== null || preference.matches) return
+    if (disposed || preference.matches || (pending !== null && accent === null)) return
+    cancel()
     if (poster || restart || time === story.total) {
       time = 0
       since = -1
@@ -77,11 +121,11 @@ export function playback(story, paint, checkpoint) {
     play,
     pause,
     seek,
+    select,
     snapshot,
     destroy() {
-      if (pending !== null) cancelAnimationFrame(pending)
+      cancel()
       disposed = true
-      pending = null
       document.removeEventListener('visibilitychange', background)
       preference.removeEventListener('change', motionChanged)
     },

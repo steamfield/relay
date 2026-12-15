@@ -4,6 +4,16 @@
 
 **Recommendation · retain the compiler, layout worker and independent reader boundaries for further testing.** The canonical diagrams render from editable Markdown. The strongest remaining concern is the amount of travel to follow a request on a narrow screen. Visual acceptance, reader evidence and the production decision are open.
 
+## Phase 2.1 motion revision
+
+[Recording](motion.mp4) · [QA steps](../../proof/009/README.md#phase-21-motion-checks) · [Regression tests](../../proof/009/test/motion.test.mjs)
+
+The owner requested a camera move through the selected part. A trial that expanded a bordered interior over the map left the surrounding system almost stationary. The revised [transition](../../proof/009/public/zoom.mjs) pans and scales the entire parent, clears its label and reveals the child at the same point. The return runs the geometry in reverse. Siblings and unavailable anchors fade briefly. Reduced motion bypasses the transition. The [clock](../../proof/009/public/clock.mjs) now plays a selected step once, stops at the last arrival and finishes the response accent without spending reading time.
+
+The local run passed 110 preview tests and 75 Phase 1 tests. The earlier panel treatment failed the whole-map scale checks at 1120 and 360 px. The old selection jumped straight to 8500 ms on Paid. Disabling pan restoration lost the saved position on Back. The restored implementation passed all three cases. A separate dark, touch-emulated 360 × 640 run in Chromium and WebKit preserved the Platform scroll offsets (215, 340) through Orders and Payment client and paused Paid at 8500 ms. WebKit originally centered an overflowing SVG vertically. Top alignment on scrollable maps corrected the initial offset. Physical touch and subjective motion quality still need review.
+
+The original study modes and Phase 2 evidence below describe the earlier checkpoint. Only selection wording changed in the pinned language input. The Markdown examples remain unchanged. The owner decision and participant sessions are still open.
+
 ## Baseline and reproduction
 
 Phase 1's motion revision was `bb64d2d347c03ac9bb887d529feed9945a037f3d`. Its two-fence example, fixed set of layouts and single player could not demonstrate a complete system tree, concurrent readers or persistent ownership. Phase 2 reuses the motion, sampling, metrics and test routines. The [source contract](../../proof/009/contract.mjs) is private. The handoff code is `cfa3ef1`, including the test dependency isolation after `0b3ca4e`. The local tag includes the reports.

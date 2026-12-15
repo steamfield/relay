@@ -1,0 +1,174 @@
+/** Check the compiler's chosen measurements without bringing font tables or ELK into the reader. */
+import type { Box, Content, Geometry, Part, Point, View } from '../contract.js'
+import { check, id, list, nullable, number, optional, record, same, text } from './check.js'
+
+const position = number(0, 65536, false)
+const extent = number(0.01, 65536, false)
+const point = { x: position, y: position }
+const rect = { id, w: extent, h: extent }
+const lines = list(text(256), 256)
+const content = {
+  ...rect,
+  titleY: position,
+  lines,
+  subtitle: lines,
+  detailY: position,
+  details: list(record({ text: text(40), lines }), 160),
+  rows: list(record({ id, y: position, h: extent, lines }), 6),
+  ownerLines: optional(list(record({ id: nullable(id), lines }), 24, 1)),
+  ownerY: optional(position),
+}
+/** Physical coordinates use CSS pixels. Bound every dimension and point before arithmetic. */
+export const geometry = record({
+  width: extent,
+  height: extent,
+  solves: number(0, 5),
+  boxes: list(record({ ...content, ...point, content: optional(record(content)) }), 24, 1),
+  groups: list(
+    record({ ...rect, ...point, headingX: position, headingY: position, headingWidth: extent }),
+    6,
+  ),
+  routes: list(
+    record({
+      key: text(32768),
+      points: list(record(point), 512, 2),
+      label: nullable(record(point)),
+      messages: optional(list(record({ ...point, step: id, lines, width: position }), 40)),
+      distances: list(number(0, 50000000, false), 512, 2),
+    }),
+    40,
+  ),
+})
+
+function rendered(lines: string[], original: string) {
+  return lines.join('').replace(/\s/g, '') === original.normalize('NFC').replace(/\s/g, '')
+}
+
+function checkContent(box: Content, part: Part, nodes: Map<string, Part>, at: string) {
+  check(box.id === part.id && box.titleY <= box.h && rendered(box.lines, part.label), at + '.lines')
+  check(rendered(box.subtitle, part.subtitle), at + '.subtitle')
+  check(box.rows.length === part.rows.length, at + '.rows')
+  for (const [i, row] of box.rows.entries()) {
+    const neighbor = nodes.get(row.id)
+    check(
+      neighbor && row.id === part.rows[i] && row.y + row.h <= box.h && rendered(row.lines, neighbor.label),
+      at + '.rows',
+    )
+  }
+  same(
+    box.details.map((d) => d.text),
+    new Set(part.details),
+    at + '.details',
+  )
+  for (const detail of box.details)
+    check(box.detailY <= box.h && rendered(detail.lines, detail.text), at + '.details')
+  const owners = part.owners.length ? ['', ...part.owners] : []
+  same(box.ownerLines?.map((o) => o.id ?? '') ?? [], new Set(owners), at + '.ownerLines')
+  check((box.ownerY !== undefined) === !!owners.length, at + '.ownerY')
+  for (const owner of box.ownerLines ?? []) {
+    const label = owner.id ? 'Locked by ' + nodes.get(owner.id)?.label : 'Free'
+    check(box.ownerY! <= box.h && rendered(owner.lines, label), at + '.ownerLines')
+  }
+}
+
+function checkDistances(route: Geometry['routes'][number], layout: Geometry, at: string) {
+  check(route.distances.length === route.points.length && route.distances[0] === 0, at)
+  let distance = 0
+  for (const [i, point] of route.points.entries()) {
+    check(point.x <= layout.width && point.y <= layout.height, at + '.points')
+    if (i === 0) continue
+    const prior = route.points[i - 1]
+    const length = Math.hypot(point.x - prior.x, point.y - prior.y)
+    distance += length
+    check(
+      length > 0 && Math.abs(route.distances[i] - distance) < 1e-6,
+      at + '.distances',
+      'Inconsistent route distance.',
+    )
+  }
+}
+
+function terminal(point: Point, box: Box, part: Part, at: string) {
+  const x = (Math.abs(point.x - box.x - box.w / 2) * 2) / box.w
+  const y = (Math.abs(point.y - box.y - box.h / 2) * 2) / box.h
+  const radius = part.shape === 'diamond' ? x + y : Math.max(x, y)
+  check(Math.abs(1 - radius) < 1e-6, at, 'Route misses its target.')
+}
+
+/** @throws Invalid on missing targets, inconsistent text or invalid route samples. */
+export function checkGeometry(layout: Geometry, view: View, at: string) {
+  const nodes = new Map(view.nodes.map((n) => [n.id, n]))
+  const edges = new Map(view.edges.map((e) => [e.from + '>' + e.to, e]))
+  same(
+    layout.boxes.map((b) => b.id),
+    new Set(nodes.keys()),
+    at + '.boxes',
+  )
+  same(
+    layout.groups.map((g) => g.id),
+    new Set(view.groups.map((g) => g.id)),
+    at + '.groups',
+  )
+  same(
+    layout.routes.map((r) => r.key),
+    new Set(edges.keys()),
+    at + '.routes',
+  )
+  for (const box of [...layout.boxes, ...layout.groups])
+    check(box.x + box.w <= layout.width && box.y + box.h <= layout.height, at, 'Outside the prepared layout.')
+  for (const group of layout.groups)
+    check(
+      group.headingX >= group.x &&
+        group.headingX + group.headingWidth <= group.x + group.w &&
+        group.headingY >= group.y &&
+        group.headingY <= group.y + group.h,
+      at + '.groups',
+    )
+  for (const [i, box] of layout.boxes.entries()) {
+    const part = nodes.get(box.id)!
+    const where = at + '.boxes[' + i + ']'
+    checkContent(box, part, nodes, where)
+    if (box.content) {
+      check(part.shape === 'diamond' && box.content.w <= box.w && box.content.h <= box.h, where)
+      checkContent(box.content, part, nodes, where + '.content')
+    }
+  }
+  const boxes = new Map(layout.boxes.map((box) => [box.id, box]))
+  for (const [i, route] of layout.routes.entries()) {
+    check(!!route.label === !!edges.get(route.key)!.label, at + '.routes')
+    if (route.label) check(route.label.x <= layout.width && route.label.y <= layout.height, at + '.routes')
+    const here = at + '.routes[' + i + ']'
+    const notes = new Map(route.messages?.map((note) => [note.step, note]))
+    check(notes.size === (route.messages?.length ?? 0), at + '.messages')
+    for (const step of view.story?.steps ?? []) {
+      const t = step.timed.flatMap((p) => p.transfers).findLast((t) => t.key === route.key)
+      const note = notes.get(step.id)
+      if (t?.label) {
+        check(note, at + '.messages')
+        if (note.y) {
+          check(
+            note.width > 0 &&
+              note.x - note.width / 2 >= 6 &&
+              note.x + note.width / 2 <= layout.width - 6 &&
+              note.y >= 16 &&
+              note.y + 6 <= layout.height,
+            at + '.messages',
+          )
+        } else check(note.width === 0, at + '.messages')
+        const keyed = nodes.get(t.from)!.label + ' → ' + nodes.get(t.to)!.label + t.label
+        check(
+          note.y
+            ? note.lines.length === 1 && note.lines[0] === t.label
+            : note.x === 0 && rendered(note.lines, keyed),
+          at + '.messages',
+        )
+        notes.delete(step.id)
+      }
+    }
+    check(!notes.size, at + '.messages')
+    checkDistances(route, layout, here)
+    const { from, to } = edges.get(route.key)!
+    terminal(route.points[0], boxes.get(from)!, nodes.get(from)!, here)
+    terminal(route.points.at(-1)!, boxes.get(to)!, nodes.get(to)!, here)
+  }
+}

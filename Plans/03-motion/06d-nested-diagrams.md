@@ -12,6 +12,7 @@ Read the [reader journey and acceptance test](../../specs/2026-12-14-nested-diag
 
 ## 2. Navigate and preserve the explanation
 
+- [ ] Compare desktop and phone entry against the [motion reference](../../evidence/009/motion.mp4). Verify that the whole map zooms through Orders and Payment client and retraces both levels. Check offscreen anchors, unrelated branches, rapid reversal, reduced motion and a scrolled parent.
 - [ ] Add a navigator around the existing figures. Test pointer, touch and keyboard entry, a sibling jump, Back, ancestor selection, outline dismissal and focus return. The visible path, selected outline entry, heading, drawing and player must always agree. Include a static root and an all-static tree.
 - [ ] Repeat the [navigation traces](../../evidence/007/data/transition-table.md), 350 ms interruption and pending poster cases in the spec. Restore full motion after changing preferences inside a child. Verify the settled parent caption and route before pressing Continue. Change width while inside, tab away, enable reduced motion, then return. When motion is disabled apply the existing settled-step rule. Confirm no hidden clock, duplicated arrival or automatic restart. Change destinations during an entrance and destroy the reader mid-transition.
 - [ ] Capture article, editor and phone views. Compare leaf diagrams with standalone renders. Verify focus order, spoken location, text size, contrast, overflow, controls and failure recovery on the actual surfaces.
