@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 const assets = new Map()
 for (const file of [
   'app.mjs',
+  'clock.mjs',
   'explorer.mjs',
   'controls.mjs',
   'outline.mjs',
@@ -21,7 +22,7 @@ for (const file of [
   'reader.css',
 ])
   assets.set('/' + file, 'public/' + file)
-for (const file of ['motion.mjs', 'clock.mjs', 'page.css', 'ink.css'])
+for (const file of ['motion.mjs', 'page.css', 'ink.css'])
   assets.set('/' + (file.endsWith('css') ? 'base-' : '') + file, '../poc/public/' + file)
 assets.set('/', 'public/index.html')
 assets.set('/sample.mjs', '../../experiments/004/sample.mjs')

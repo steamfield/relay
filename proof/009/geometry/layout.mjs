@@ -40,7 +40,21 @@ function shape(view, slot, rows, { compact, across, cap = Infinity }) {
       layer.set(n.id, r)
       return measure(n, nodes, width)
     })
-    const h = Math.max(...measured.map((b) => b.h))
+    // Keep a full half-pitch clear above the first port and below the last.
+    const portHeight =
+      byRow && !view.groups.length
+        ? Math.max(
+            ...row.map(
+              (node) =>
+                16 *
+                Math.max(
+                  view.edges.filter((e) => e.from === node.id).length,
+                  view.edges.filter((e) => e.to === node.id).length,
+                ),
+            ),
+          )
+        : 0
+    const h = Math.max(portHeight, ...measured.map((b) => b.h))
     for (const b of measured) {
       if (!view.story && !b.subtitle.length && !row.find((n) => n.id === b.id).inside) b.titleY += (h - b.h) / 2
       b.h = h

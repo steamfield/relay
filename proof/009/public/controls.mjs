@@ -115,7 +115,7 @@ function summary(view, frame, names) {
 }
 
 /** Bind the visible story, keeping control identity stable across frame changes. */
-export function controls(scope, view, paint, checkpoint) {
+export function controls(scope, view, paint, checkpoint, open) {
   const element = (id) => scope.getElementById(id)
   const { story } = view
   const names = new Map(view.nodes.map((n) => [n.id, n.label]))
@@ -158,15 +158,23 @@ export function controls(scope, view, paint, checkpoint) {
           story.steps[index],
           story,
           names,
-          (ms) => clock.seek(ms),
+          (ms) => clock.seek(ms, true),
           element('messages'),
         )
         element('messages').scrollTop = 0
       }
       updateDeliveries(frame.t)
       const messages = element('messages')
-      if (!messages.contains(scope.activeElement)) messages.scrollTop = messages.scrollHeight
       element('snapshot').textContent = summary(view, frame, names)
+      const jump = element('jump')
+      const subject = [...frame.outcomes, ...frame.flights]
+        .reverse()
+        .flatMap((t) => [t.from, t.to])
+        .find((id) => view.nodes.some((n) => n.id === id && n.inside))
+      jump.hidden = !subject
+      jump.textContent = subject ? 'Explore ' + names.get(subject) : ''
+      jump.onclick = subject ? () => open(subject) : null
+      if (!messages.contains(scope.activeElement)) messages.scrollTop = messages.scrollHeight
       if (moveFocus) {
         buttons[index].focus()
         buttons[index].scrollIntoView({ block: 'center' })
@@ -188,6 +196,7 @@ export function controls(scope, view, paint, checkpoint) {
     checkpoint,
   )
   reserveSpace(element, story, names)
+  element('messages').scrollTop = element('messages').scrollHeight
   play.onclick = () => (playing ? clock.pause() : clock.play())
   element('replay').onclick = () => {
     clock.pause()

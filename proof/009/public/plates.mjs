@@ -106,7 +106,8 @@ function face(figure, append, node, box, open) {
   })
   if (node.outside) plate.classList.add('outside')
   if (box.rows.length) plate.classList.add('board')
-  const { w, h, titleY: baseline } = box
+  const { w, h } = box
+  plate.dataset.kind = node.kind
   const decision = node.shape === 'diamond'
   if (decision) {
     append(plate, 'path', {
@@ -135,9 +136,31 @@ function face(figure, append, node, box, open) {
         ' 0',
     })
   } else append(plate, 'rect', { class: 'face', width: w, height: h, rx: node.shape === 'round' ? 14 : 4 })
+  if (node.kind === 'external') {
+    const hatch = []
+    for (let x = 0; x < w + h; x += 7) {
+      const start = Math.max(2, x - h + 2),
+        end = Math.min(x - 2, w - 2)
+      if (end > start) hatch.push('M' + start + ' ' + (x - start) + 'L' + end + ' ' + (x - end))
+    }
+    append(plate, 'path', { class: 'hatch', d: hatch.join(' ') })
+  }
+  const inner = box.content
+  const content = inner
+    ? append(plate, 'g', { transform: 'translate(' + (w - inner.w) / 2 + ' ' + (h - inner.h) / 2 + ')' })
+    : plate
+  return decorate(append, plate, content, node, inner ?? box, open, decision && !inner)
+}
+
+function decorate(append, surface, plate, node, box, open, decision) {
+  const { w, titleY: baseline } = box
   const role = Object.hasOwn(glyphs, node.kind)
   const owner = box.ownerLines && append(plate, 'g', { class: 'ownership' })
   let holder
+  if (owner && !role) {
+    glyph(append, plate, 'lock', 14, box.ownerY - 14)
+    plate.lastElementChild.classList.add('lock')
+  }
   if (role) {
     glyph(append, plate, node.kind, 14, baseline - 14)
     if (owner) {
@@ -156,12 +179,15 @@ function face(figure, append, node, box, open) {
     const fact = facts[node.id]
     if (owner && holder !== fact.owner) {
       holder = fact.owner
-      plate.classList.toggle('held', !!holder)
+      surface.classList.toggle('held', !!holder)
       owner.replaceChildren()
       const entry = box.ownerLines.find((entry) => entry.id === (holder ?? null))
-      lines(append, owner, 'owner-name', entry.lines, 14, box.ownerY)
+      lines(append, owner, 'owner-name', entry.lines, !role && holder ? 36 : 14, box.ownerY)
     }
-    if (showStatus) showStatus(fact.state, accents?.get(node.id))
+    if (showStatus) {
+      showStatus(fact.state, accents?.get(node.id))
+      if (surface !== plate) surface.dataset.state = fact.state
+    }
     if (showDetail) showDetail(fact.detail)
     for (const row of rows) row(facts, accents)
   }

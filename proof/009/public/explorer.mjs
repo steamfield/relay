@@ -21,6 +21,10 @@ export function explore(host, root, styles) {
     entrance,
     disconnected = false
   const location = navigation(scope, views, go, back)
+  function announce() {
+    const label = get('crumbs').getAttribute('aria-label')
+    if (label !== get('announce').textContent) get('announce').textContent = label
+  }
   function freeze() {
     if (clock) {
       checkpoints.set(current, clock.snapshot())
@@ -35,8 +39,9 @@ export function explore(host, root, styles) {
   function settle() {
     if (!motion.matches) return
     entrance?.cancel()
+    announce()
     for (const [path, checkpoint] of checkpoints) {
-      const time = settledTime(views.get(path).story, checkpoint.time)
+      const time = checkpoint.inspected ? checkpoint.time : settledTime(views.get(path).story, checkpoint.time)
       checkpoints.set(path, { ...checkpoint, time, since: time, reduced: true })
     }
   }
@@ -115,7 +120,8 @@ export function explore(host, root, styles) {
     reader.classList.remove('beside')
     if (error) {
       drawing.setAttribute('role', 'alert')
-      drawing.textContent = error.message + ' ' + error.repair
+      drawing.textContent =
+        'Line ' + error.line + ', column ' + error.column + ' · ' + error.message + ' ' + error.repair
     } else {
       if (geometry.width > Number(host.dataset.width)) {
         drawing.tabIndex = 0
@@ -144,10 +150,16 @@ export function explore(host, root, styles) {
           svg.setAttribute('width', fit)
           svg.setAttribute('viewBox', [Math.floor(bounds.x) - 18, 0, fit, geometry.height].join(' '))
         }
-        clock = controls(scope, view, paint, checkpoints.get(current))
+        clock = controls(scope, view, paint, checkpoints.get(current), (id) => go(view.path + '.' + id, { id }))
       }
     }
     if (target) enter(target, anchor)
+    if (entrance?.playState === 'running') {
+      const visit = entrance
+      visit.onfinish = () => {
+        if (entrance === visit) announce()
+      }
+    } else announce()
   }
   return {
     reflow(width, records) {

@@ -105,8 +105,8 @@ function link(figure, append, route, edge, areas) {
       orient(transfer?.reverse, flying ? '' : transfer?.tone)
       // Use the existing label slot when the direction-specific message fits.
       if (protocol) {
-        protocol.textContent = transfer?.label || edge.label
-        if (protocol.getComputedTextLength() > labelWidth) protocol.textContent = edge.label
+        protocol.textContent = transfer?.label || (transfer?.reverse ? '' : edge.label)
+        if (protocol.getComputedTextLength() > labelWidth) protocol.textContent = ''
         protocol.classList.toggle('protocol', protocol.textContent === edge.label)
       }
       note?.remove()
@@ -130,7 +130,7 @@ export function links(figure, append, view) {
     const latest = new Map([...outcomes, ...flights].map((transfer) => [transfer.key, transfer]))
     for (const { key, paint } of painters) {
       const { from, to } = edges.get(key)
-      const held = facts[to]?.owner === from || facts[from]?.owner === to
+      const held = facts[to]?.owner === from || (facts[from]?.owner === to && !edges.has(to + '>' + from))
       paint(latest.get(key), response, held)
     }
   }

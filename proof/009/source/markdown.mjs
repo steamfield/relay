@@ -85,7 +85,7 @@ function resolveBlock(block, lines, direct) {
     const at = original.start + col - 1
     return { start: at, end: at + end - start, line: index + 1, column: col, endColumn: col + end - start }
   }
-  const nul = rows.findIndex((row) => row.includes('\ufffd') || row.includes('\0'))
+  const nul = rows.findIndex((_, index) => lines.at(bodyStart + index)?.text.includes('\0'))
   let control
   if (nul >= 0) {
     const line = lines.at(bodyStart + nul)
@@ -109,5 +109,12 @@ export function blocks(source, host, direct = false) {
     : host === 'remark'
       ? remarkFences(source)
       : markdownItFences(source)
+  // A host may consume a reference definition without emitting a sibling token.
+  for (const [i, block] of raw.entries())
+    if (block.adjacent) {
+      for (let row = raw[i - 1].end; row < block.first; row++) {
+        if (!/^[\s>]*$/.test(original.at(row).text)) block.adjacent = false
+      }
+    }
   return raw.map((block) => resolveBlock(block, original, direct))
 }

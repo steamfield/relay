@@ -102,6 +102,6 @@ export function navigation(scope, views, go, back) {
       .slice(0, -1)
       .map((v) => v.title)
       .join(' › ')
-    get('announce').textContent = view.title + (parent ? ' inside ' + parent : '')
+    crumbs.setAttribute('aria-label', view.title + (parent ? ' inside ' + parent : ''))
   }
 }

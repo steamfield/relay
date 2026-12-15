@@ -89,7 +89,7 @@ async function bundle(file) {
         name: 'preview',
         setup(builder) {
           const map = {
-            clock: '../../poc/public/clock.mjs',
+            clock: '../public/clock.mjs',
             motion: '../../poc/public/motion.mjs',
             sample: '../../../experiments/004/sample.mjs',
           }

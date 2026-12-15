@@ -29,3 +29,13 @@
   .relay .board:has([data-state=waiting]) .detail rect {fill:var(--amber)}
 }
 .relay .clearance {fill:none;stroke:var(--surface);stroke-width:6;stroke-linecap:butt}
+.relay .board .row[data-state=waiting] rect {fill:var(--amber)}
+.relay .board .row[data-state=waiting], .relay .board:has([data-state=waiting]) .detail {color:#121816}
+.relay [data-kind=gateway]:not([data-state=waiting]) {color:white; --muted:#d8e1df; --action:#b5d0ff; --running:#b5d0ff; --done:#98dfc1}
+.relay [data-kind=gateway]:not([data-state=waiting]) .face {fill:#121816}
+.relay .hatch {stroke:#c6ccc5;stroke-width:.8;fill:none}
+.relay [data-kind=external] text {paint-order:stroke;stroke:var(--surface);stroke-width:3;stroke-linejoin:round}
+@media(prefers-color-scheme:dark){
+  .relay .hatch {stroke:#3a4742}
+  .relay [data-kind=gateway] .face {stroke:#c7d1cc}
+}
