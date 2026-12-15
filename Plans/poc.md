@@ -38,6 +38,7 @@ All new runtime files under proof/poc. ES modules. No fixture IDs or hardcoded e
 
 ### Phase 1: Paste, inspect and play (MVP)
 Scaffold: 5dcad9e1b57e3df6b60e8246e999919efb70aa35
+Tag: poc-phase-1
 
 Demo: `cd proof/poc && npm start` then use the example menu, Render, step, pause and open Payments.
 
@@ -78,6 +79,8 @@ Accepted plain plate titles centered vertically, full peer stacks on phones, a p
 - Drove Play from the poster with a frame queue. Tested the first packet, visibility of the 100 ms cap, cancellation on entry and replacement, time spent inside, Back and exactly one arrival. Removing cancellation alone leaves a disposed callback guarded, so the test also checks for queued work before advancing.
 - Bounded delayed render tests by the actual Playwright request, release on cleanup and wait for that response. Added a foreign Host check independent of Origin.
 - Handled the late example failure separately so an author can still use a manual render. Moved narrow playback above the diagram to leave the whole drawing visible in page captures.
+
+The fix review confirmed the seven changes. We also disabled example selection until the response resolves, kept an early edit separate from Foreman, and made the startup test wait for the actual examples request. The [QA handoff](../evidence/poc/README.md) records the clean build and remaining design questions.
 
 ## Follow-ups
 

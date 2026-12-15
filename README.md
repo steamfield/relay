@@ -2,20 +2,20 @@
 
 A proposed JavaScript library for system diagrams in Markdown. An ordinary flowchart should look ready for a landing page. Optional comments describe how the system behaves over time. The reader can inspect a specific outcome without watching the full sequence.
 
-**Status** · Feasibility research, 14 December 2026. Relay is a working name. Switchboard is the [selected direction](mocks/README.md). Nested diagrams ship in v1. The library, reader, Playground and extension are planned.
+**Status** · Phase 1 awaiting QA, 14 December 2026. Relay is a working name. Switchboard is the [selected direction](mocks/README.md). Nested diagrams ship in v1. The library, reader, Playground and extension are planned.
 
-**Next up is the [working proof of concept](Plans/Proof-of-concept.md).** Build the four tasks below, hand over a working local page and stop for a product decision. The review spans the compiler, renderer, player, nested diagrams and authoring experience. Seven technical spikes have supplied the starting points.
+[Open the local preview](http://127.0.0.1:4317) · [Demo instructions and extra example](proof/poc/README.md) · [Watch the walkthrough](evidence/poc/walkthrough.mp4)
 
 ## Working proof of concept
 
-**Milestone state · Active.** Start POC-1 and POC-2 together. Use [the walkthrough and decision criteria](Plans/Proof-of-concept.md#stop-for-a-product-decision). Mark the milestone Active when work begins, then Awaiting review when the walkthrough works. Record the owner’s decision here before advancing.
+**Milestone state · Awaiting review.** Phase 1 is tagged `poc-phase-1` on `deliver/poc`. The [evidence](evidence/poc/README.md) records the checks and remaining limits. Record the owner’s [Proceed, Revise or Stop decision](Plans/Proof-of-concept.md#stop-for-a-product-decision) here before advancing.
 
 | Task | Requires | State | Owner | Result |
 | --- | --- | --- | --- | --- |
-| POC-1 · Compile pasted Markdown | Completed spikes | Active | Astra | Graph, story, one child and a source error |
-| POC-2 · Local preview | Completed spikes | Active | Astra | Editable source and two preview widths |
-| POC-3 · Generate and animate SVG | POC-1 | Waiting | Unassigned | Measured layouts and inspectable playback |
-| POC-4 · Join and review | POC-2, POC-3 | Waiting | Unassigned | Working Foreman and Shop walkthrough, then stop |
+| POC-1 · Compile pasted Markdown | Completed spikes | Done | Astra | [Compiler and story checks](evidence/poc/README.md#walkthrough-results) |
+| POC-2 · Local preview | Completed spikes | Done | Astra | [Editable examples and two widths](proof/poc/README.md) |
+| POC-3 · Generate and animate SVG | POC-1 | Done | Astra | [Measured layouts and playback](evidence/poc/README.md#what-ran) |
+| POC-4 · Join and review | POC-2, POC-3 | Awaiting review | Owner | [Hands-on walkthrough](proof/poc/README.md#five-minute-qa) |
 
 ### What follows a proceed decision
 
