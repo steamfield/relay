@@ -281,7 +281,7 @@ test('a failed examples request leaves a manually rendered story in place', asyn
     await route.fulfill({ status: 503, body: 'unavailable' })
   })
   try {
-    await page.goto(env.url, { waitUntil: 'commit' })
+    await Promise.all([page.waitForRequest('**/examples'), page.goto(env.url, { waitUntil: 'commit' })])
     await submit(page, examples.shop)
     const response = page.waitForResponse('**/examples')
     gate.resolve()
@@ -289,6 +289,31 @@ test('a failed examples request leaves a manually rendered story in place', asyn
     await page.getByRole('status').filter({ hasText: 'Examples unavailable' }).waitFor()
     assert.equal(await page.locator('#preview').isVisible(), true)
     assert.equal(await page.locator('#time').inputValue(), '3900')
+  } finally {
+    gate.resolve()
+  }
+})
+
+test('editing and clearing before the examples arrive preserves the original Foreman choice', async (t) => {
+  const page = await env.browser.newPage()
+  t.after(() => page.close())
+  page.setDefaultTimeout(5000)
+  const gate = Promise.withResolvers()
+  await page.route('**/examples', async (route) => {
+    await gate.promise
+    await route.continue()
+  })
+  try {
+    await Promise.all([page.waitForRequest('**/examples'), page.goto(env.url, { waitUntil: 'commit' })])
+    await page.locator('#source').fill('work in progress')
+    await page.locator('#source').fill('')
+    const ready = page.waitForResponse('**/examples')
+    gate.resolve()
+    await ready
+    await page.locator('[data-example=foreman]:enabled').waitFor()
+    assert.equal(await page.locator('#source').inputValue(), '')
+    await page.locator('[data-example=foreman]').click()
+    assert.equal(await page.locator('#source').inputValue(), examples.foreman)
   } finally {
     gate.resolve()
   }

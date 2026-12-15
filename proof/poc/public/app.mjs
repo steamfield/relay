@@ -107,15 +107,12 @@ try {
   const response = await fetch('/examples')
   if (!response.ok) throw new Error('Example request failed with ' + response.status)
   drafts = await response.json()
-  choices.forEach((button) => (button.onclick = () => choose(button.dataset.example)))
-  if (revision === 0 && !source.value) choose('foreman')
-  else if (!selected) {
-    selected = 'foreman'
-    drafts[selected] = source.value
-    choices[0].setAttribute('aria-pressed', 'true')
+  for (const button of choices) {
+    button.onclick = () => choose(button.dataset.example)
+    button.disabled = false
   }
+  if (revision === 0 && !source.value) choose('foreman')
 } catch (error) {
   console.error('Examples failed', error)
   status.textContent = 'Examples unavailable · Paste Markdown or reload'
-  choices.forEach((button) => (button.disabled = true))
 }
