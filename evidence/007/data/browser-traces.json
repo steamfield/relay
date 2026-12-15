@@ -1,0 +1,667 @@
+{
+ "traces": {
+  "keyboardStops": [
+   "explore-toggle",
+   "node:orders",
+   "node:payments",
+   "node:retry",
+   "explore-toggle",
+   "crumb:shop.payments",
+   "crumb:shop",
+   "back"
+  ],
+  "root350": [
+   {
+    "step": "poster",
+    "current": "shop",
+    "path": "Shop",
+    "stack": [],
+    "entering": false,
+    "caption": "Preview · Step 2 of 3: The provider times out and the order stays open",
+    "buttons": [
+     "Play from start"
+    ],
+    "transfers": [],
+    "views": {
+     "shop": "poster@0",
+     "shop.payments.retry": "poster@0"
+    },
+    "active": "BODY",
+    "headingFocused": false,
+    "back": null
+   },
+   {
+    "step": "play, 350 ms",
+    "current": "shop",
+    "path": "Shop",
+    "stack": [],
+    "entering": false,
+    "caption": "Step 1 of 3: Orders asks Payments to charge the card",
+    "buttons": [
+     "Pause"
+    ],
+    "transfers": [
+     {
+      "id": "orders>payments",
+      "fraction": "0.50"
+     }
+    ],
+    "views": {
+     "shop": "playing@350",
+     "shop.payments.retry": "poster@0"
+    },
+    "active": "primary",
+    "headingFocused": false,
+    "back": null
+   },
+   {
+    "step": "enter Payments (static)",
+    "current": "shop.payments",
+    "path": "Shop › Payments",
+    "stack": [
+     "shop"
+    ],
+    "entering": false,
+    "caption": null,
+    "buttons": [],
+    "transfers": [],
+    "views": {
+     "shop": "paused@350",
+     "shop.payments.retry": "poster@0"
+    },
+    "active": "heading",
+    "headingFocused": true,
+    "back": "Back to Shop"
+   },
+   {
+    "step": "time passes in Payments (nothing plays)",
+    "current": "shop.payments",
+    "path": "Shop › Payments",
+    "stack": [
+     "shop"
+    ],
+    "entering": false,
+    "caption": null,
+    "buttons": [],
+    "transfers": [],
+    "views": {
+     "shop": "paused@350",
+     "shop.payments.retry": "poster@0"
+    },
+    "active": "heading",
+    "headingFocused": true,
+    "back": "Back to Shop"
+   },
+   {
+    "step": "enter Retries",
+    "current": "shop.payments.retry",
+    "path": "Shop › Payments › Retries",
+    "stack": [
+     "shop",
+     "shop.payments"
+    ],
+    "entering": false,
+    "caption": "Preview · Step 1 of 2: The pending charge waits in the queue",
+    "buttons": [
+     "Play from start"
+    ],
+    "transfers": [],
+    "views": {
+     "shop": "paused@350",
+     "shop.payments.retry": "poster@0"
+    },
+    "active": "heading",
+    "headingFocused": true,
+    "back": "Back to Payments"
+   },
+   {
+    "step": "Retries playing 1000 ms",
+    "current": "shop.payments.retry",
+    "path": "Shop › Payments › Retries",
+    "stack": [
+     "shop",
+     "shop.payments"
+    ],
+    "entering": false,
+    "caption": "Step 1 of 2: The pending charge waits in the queue",
+    "buttons": [
+     "Pause"
+    ],
+    "transfers": [],
+    "views": {
+     "shop": "paused@350",
+     "shop.payments.retry": "playing@1000"
+    },
+    "active": "primary",
+    "headingFocused": false,
+    "back": "Back to Payments"
+   },
+   {
+    "step": "Retries played to completion",
+    "current": "shop.payments.retry",
+    "path": "Shop › Payments › Retries",
+    "stack": [
+     "shop",
+     "shop.payments"
+    ],
+    "entering": false,
+    "caption": "Step 2 of 2: The retry worker calls the card provider",
+    "buttons": [
+     "Replay"
+    ],
+    "transfers": [],
+    "views": {
+     "shop": "paused@350",
+     "shop.payments.retry": "done@6400"
+    },
+    "active": "primary",
+    "headingFocused": false,
+    "back": "Back to Payments"
+   },
+   {
+    "step": "jump to sibling Orders via outline",
+    "current": "shop.orders",
+    "path": "Shop › Orders",
+    "stack": [
+     "shop",
+     "shop.payments",
+     "shop.payments.retry"
+    ],
+    "entering": false,
+    "caption": null,
+    "buttons": [],
+    "transfers": [],
+    "views": {
+     "shop": "paused@350",
+     "shop.payments.retry": "done@6400"
+    },
+    "active": "heading",
+    "headingFocused": true,
+    "back": "Back to Retries"
+   },
+   {
+    "step": "Back (retraces to Retries)",
+    "current": "shop.payments.retry",
+    "path": "Shop › Payments › Retries",
+    "stack": [
+     "shop",
+     "shop.payments"
+    ],
+    "entering": false,
+    "caption": "Step 2 of 2: The retry worker calls the card provider",
+    "buttons": [
+     "Replay"
+    ],
+    "transfers": [],
+    "views": {
+     "shop": "paused@350",
+     "shop.payments.retry": "done@6400"
+    },
+    "active": "explore-toggle",
+    "headingFocused": false,
+    "back": "Back to Payments"
+   },
+   {
+    "step": "time passes after returning",
+    "current": "shop.payments.retry",
+    "path": "Shop › Payments › Retries",
+    "stack": [
+     "shop",
+     "shop.payments"
+    ],
+    "entering": false,
+    "caption": "Step 2 of 2: The retry worker calls the card provider",
+    "buttons": [
+     "Replay"
+    ],
+    "transfers": [],
+    "views": {
+     "shop": "paused@350",
+     "shop.payments.retry": "done@6400"
+    },
+    "active": "explore-toggle",
+    "headingFocused": false,
+    "back": "Back to Payments"
+   },
+   {
+    "step": "Back (to Payments)",
+    "current": "shop.payments",
+    "path": "Shop › Payments",
+    "stack": [
+     "shop"
+    ],
+    "entering": false,
+    "caption": null,
+    "buttons": [],
+    "transfers": [],
+    "views": {
+     "shop": "paused@350",
+     "shop.payments.retry": "done@6400"
+    },
+    "active": "node:retry",
+    "headingFocused": false,
+    "back": "Back to Shop"
+   },
+   {
+    "step": "Back (to Shop)",
+    "current": "shop",
+    "path": "Shop",
+    "stack": [],
+    "entering": false,
+    "caption": "Step 1 of 3: Orders asks Payments to charge the card",
+    "buttons": [
+     "Continue",
+     "Replay"
+    ],
+    "transfers": [
+     {
+      "id": "orders>payments",
+      "fraction": "0.50"
+     }
+    ],
+    "views": {
+     "shop": "paused@350",
+     "shop.payments.retry": "done@6400"
+    },
+    "active": "node:payments",
+    "headingFocused": false,
+    "back": null
+   },
+   {
+    "step": "time passes in Shop while paused",
+    "current": "shop",
+    "path": "Shop",
+    "stack": [],
+    "entering": false,
+    "caption": "Step 1 of 3: Orders asks Payments to charge the card",
+    "buttons": [
+     "Continue",
+     "Replay"
+    ],
+    "transfers": [
+     {
+      "id": "orders>payments",
+      "fraction": "0.50"
+     }
+    ],
+    "views": {
+     "shop": "paused@350",
+     "shop.payments.retry": "done@6400"
+    },
+    "active": "BODY",
+    "headingFocused": false,
+    "back": null
+   },
+   {
+    "step": "Continue, 350 ms later",
+    "current": "shop",
+    "path": "Shop",
+    "stack": [],
+    "entering": false,
+    "caption": "Step 1 of 3: Orders asks Payments to charge the card",
+    "buttons": [
+     "Pause"
+    ],
+    "transfers": [],
+    "views": {
+     "shop": "playing@700",
+     "shop.payments.retry": "done@6400"
+    },
+    "active": "primary",
+    "headingFocused": false,
+    "back": null
+   }
+  ],
+  "ancestor": [
+   {
+    "step": "Shop › Orders after Retries visit",
+    "current": "shop.orders",
+    "path": "Shop › Orders",
+    "stack": [
+     "shop",
+     "shop.payments",
+     "shop.payments.retry"
+    ],
+    "entering": false,
+    "caption": null,
+    "buttons": [],
+    "transfers": [],
+    "views": {
+     "shop": "paused@350",
+     "shop.payments.retry": "poster@0"
+    },
+    "active": "heading",
+    "headingFocused": true,
+    "back": "Back to Retries"
+   },
+   {
+    "step": "choose Shop in the path",
+    "current": "shop",
+    "path": "Shop",
+    "stack": [],
+    "entering": false,
+    "caption": "Step 1 of 3: Orders asks Payments to charge the card",
+    "buttons": [
+     "Continue",
+     "Replay"
+    ],
+    "transfers": [
+     {
+      "id": "orders>payments",
+      "fraction": "0.50"
+     }
+    ],
+    "views": {
+     "shop": "paused@350",
+     "shop.payments.retry": "poster@0"
+    },
+    "active": "node:payments",
+    "headingFocused": false,
+    "back": null
+   }
+  ],
+  "poster": [
+   {
+    "step": "poster",
+    "current": "shop",
+    "path": "Shop",
+    "stack": [],
+    "entering": false,
+    "caption": "Preview · Step 2 of 3: The provider times out and the order stays open",
+    "buttons": [
+     "Play from start"
+    ],
+    "transfers": [],
+    "views": {
+     "shop": "poster@0",
+     "shop.payments.retry": "poster@0"
+    },
+    "active": "BODY",
+    "headingFocused": false,
+    "back": null
+   },
+   {
+    "step": "enter Payments",
+    "current": "shop.payments",
+    "path": "Shop › Payments",
+    "stack": [
+     "shop"
+    ],
+    "entering": false,
+    "caption": null,
+    "buttons": [],
+    "transfers": [],
+    "views": {
+     "shop": "poster@0",
+     "shop.payments.retry": "poster@0"
+    },
+    "active": "heading",
+    "headingFocused": true,
+    "back": "Back to Shop"
+   },
+   {
+    "step": "back to Shop",
+    "current": "shop",
+    "path": "Shop",
+    "stack": [],
+    "entering": false,
+    "caption": "Preview · Step 2 of 3: The provider times out and the order stays open",
+    "buttons": [
+     "Play from start"
+    ],
+    "transfers": [],
+    "views": {
+     "shop": "poster@0",
+     "shop.payments.retry": "poster@0"
+    },
+    "active": "node:payments",
+    "headingFocused": false,
+    "back": null
+   }
+  ],
+  "interrupt": [
+   {
+    "step": "Payments entrance interrupted by outline jump to Orders",
+    "current": "shop.orders",
+    "path": "Shop › Orders",
+    "stack": [
+     "shop"
+    ],
+    "entering": false,
+    "caption": null,
+    "buttons": [],
+    "transfers": [],
+    "views": {
+     "shop": "poster@0",
+     "shop.payments.retry": "poster@0"
+    },
+    "active": "heading",
+    "headingFocused": true,
+    "back": "Back to Shop"
+   },
+   {
+    "step": "Back",
+    "current": "shop",
+    "path": "Shop",
+    "stack": [],
+    "entering": false,
+    "caption": "Preview · Step 2 of 3: The provider times out and the order stays open",
+    "buttons": [
+     "Play from start"
+    ],
+    "transfers": [],
+    "views": {
+     "shop": "poster@0",
+     "shop.payments.retry": "poster@0"
+    },
+    "active": "node:payments",
+    "headingFocused": false,
+    "back": null
+   },
+   {
+    "step": "Payments plate operated mid-entrance, opening Retries",
+    "current": "shop.payments.retry",
+    "path": "Shop › Payments › Retries",
+    "stack": [
+     "shop",
+     "shop.payments"
+    ],
+    "entering": false,
+    "caption": "Preview · Step 1 of 2: The pending charge waits in the queue",
+    "buttons": [
+     "Play from start"
+    ],
+    "transfers": [],
+    "views": {
+     "shop": "poster@0",
+     "shop.payments.retry": "poster@0"
+    },
+    "active": "heading",
+    "headingFocused": true,
+    "back": "Back to Payments"
+   },
+   {
+    "step": "Back twice quickly",
+    "current": "shop",
+    "path": "Shop",
+    "stack": [],
+    "entering": false,
+    "caption": "Preview · Step 2 of 3: The provider times out and the order stays open",
+    "buttons": [
+     "Play from start"
+    ],
+    "transfers": [],
+    "views": {
+     "shop": "poster@0",
+     "shop.payments.retry": "poster@0"
+    },
+    "active": "node:payments",
+    "headingFocused": false,
+    "back": null
+   },
+   {
+    "step": "pointer interruption 60 ms apart",
+    "current": "shop.payments",
+    "path": "Shop › Payments",
+    "stack": [
+     "shop"
+    ],
+    "entering": false,
+    "caption": null,
+    "buttons": [],
+    "transfers": [],
+    "views": {
+     "shop": "poster@0",
+     "shop.payments.retry": "poster@0"
+    },
+    "active": "heading",
+    "headingFocused": true,
+    "back": "Back to Shop"
+   }
+  ],
+  "reduced": [
+   {
+    "step": "reduced motion enabled at 350 ms",
+    "current": "shop",
+    "path": "Shop",
+    "stack": [],
+    "entering": false,
+    "caption": "Step 1 of 3: Orders asks Payments to charge the card",
+    "buttons": [
+     "Step 1",
+     "Step 2",
+     "Step 3"
+    ],
+    "transfers": [],
+    "views": {
+     "shop": "paused@700",
+     "shop.payments.retry": "poster@0"
+    },
+    "active": "BODY",
+    "headingFocused": false,
+    "back": null
+   },
+   {
+    "step": "round trip under reduced motion",
+    "current": "shop",
+    "path": "Shop",
+    "stack": [],
+    "entering": false,
+    "caption": "Step 1 of 3: Orders asks Payments to charge the card",
+    "buttons": [
+     "Step 1",
+     "Step 2",
+     "Step 3"
+    ],
+    "transfers": [],
+    "views": {
+     "shop": "paused@700",
+     "shop.payments.retry": "poster@0"
+    },
+    "active": "node:orders",
+    "headingFocused": false,
+    "back": null
+   },
+   {
+    "step": "full motion again",
+    "current": "shop",
+    "path": "Shop",
+    "stack": [],
+    "entering": false,
+    "caption": "Step 1 of 3: Orders asks Payments to charge the card",
+    "buttons": [
+     "Continue",
+     "Replay"
+    ],
+    "transfers": [],
+    "views": {
+     "shop": "paused@700",
+     "shop.payments.retry": "poster@0"
+    },
+    "active": "node:orders",
+    "headingFocused": false,
+    "back": null
+   }
+  ],
+  "resize": [
+   {
+    "step": "Retries at 1120, 1000 ms",
+    "current": "shop.payments.retry",
+    "path": "Shop › Payments › Retries",
+    "stack": [
+     "shop",
+     "shop.payments"
+    ],
+    "entering": false,
+    "caption": "Step 1 of 2: The pending charge waits in the queue",
+    "buttons": [
+     "Pause"
+    ],
+    "transfers": [],
+    "views": {
+     "shop": "poster@0",
+     "shop.payments.retry": "playing@1000"
+    },
+    "active": "primary",
+    "headingFocused": false,
+    "back": "Back to Payments"
+   },
+   {
+    "step": "resized to 360",
+    "current": "shop.payments.retry",
+    "path": "… › Payments › Retries",
+    "stack": [
+     "shop",
+     "shop.payments"
+    ],
+    "entering": false,
+    "caption": "Step 1 of 2: The pending charge waits in the queue",
+    "buttons": [
+     "Pause"
+    ],
+    "transfers": [],
+    "views": {
+     "shop": "poster@0",
+     "shop.payments.retry": "playing@1000"
+    },
+    "active": "primary",
+    "headingFocused": false,
+    "back": "Back to Payments"
+   }
+  ]
+ },
+ "measures": {
+  "outlineLayout": {
+   "articlePlatform680": {
+    "closedTop": 129,
+    "openTop": 268
+   },
+   "widePlatform1120": {
+    "canvasTop": 114,
+    "canvasLeft": 289,
+    "outlineWidth": 260
+   }
+  },
+  "phoneRoot23": {
+   "canvasHeight": 1322,
+   "viewport": 640
+  },
+  "phonePayclient": {
+   "back": {
+    "x": 25,
+    "y": 39.796875,
+    "width": 72,
+    "height": 36
+   },
+   "heading": {
+    "x": 29,
+    "y": 136.796875,
+    "width": 302,
+    "height": 28
+   },
+   "canvasTop": 191,
+   "canvasHeight": 494,
+   "firstNodeBottom": 277
+  }
+ }
+}

@@ -1,0 +1,18 @@
+
+> test
+> node --test test/*.test.mjs
+
+✔ platform fixture matches the RFC counts (1.438541ms)
+✔ final ELK rules keep every link and route cleanly at 1120 (95.810167ms)
+✔ final ELK layout is deterministic (71.374833ms)
+✔ Payments, replication and retry routes are traceable under ELK (29.186875ms)
+✔ Dagre final rules keep every link (20.718ms)
+✔ scorer detects a crossing, a route through a node and a lost edge (0.182125ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 307.027958

@@ -1,0 +1,418 @@
+{
+ "fixture": "billing",
+ "variant": "base",
+ "digest": "8efdd932008e4aa9a4ab3dfea5e9b04bb4b5a1355df49691b532c4949d30e79c",
+ "engine": "dagre",
+ "step": "fit720",
+ "rules": {
+  "spacing": true,
+  "orthogonal": true,
+  "headingSlot": true,
+  "direction": "TB"
+ },
+ "sizes": {
+  "client": {
+   "width": 207,
+   "height": 44
+  },
+  "lookup": {
+   "width": 230,
+   "height": 71
+  },
+  "ready": {
+   "width": 112,
+   "height": 44
+  },
+  "jobs": {
+   "width": 262,
+   "height": 44
+  },
+  "writer": {
+   "width": 141,
+   "height": 44
+  },
+  "audit": {
+   "width": 145,
+   "height": 44
+  },
+  "archive": {
+   "width": 141,
+   "height": 72
+  },
+  "receipt": {
+   "width": 164,
+   "height": 44
+  }
+ },
+ "geometry": {
+  "engine": "dagre",
+  "direction": "TB",
+  "ms": 1.4077919999981532,
+  "width": 385.25,
+  "height": 735,
+  "nodes": {
+   "client": {
+    "x": 133,
+    "y": 0,
+    "width": 207,
+    "height": 44
+   },
+   "lookup": {
+    "x": 121.5,
+    "y": 100,
+    "width": 230,
+    "height": 71
+   },
+   "ready": {
+    "x": 180.5,
+    "y": 691,
+    "width": 112,
+    "height": 44
+   },
+   "jobs": {
+    "x": 29,
+    "y": 245,
+    "width": 262,
+    "height": 44
+   },
+   "writer": {
+    "x": 177,
+    "y": 345,
+    "width": 141,
+    "height": 44
+   },
+   "audit": {
+    "x": 0,
+    "y": 477,
+    "width": 145,
+    "height": 44
+   },
+   "archive": {
+    "x": 177,
+    "y": 463,
+    "width": 141,
+    "height": 72
+   },
+   "receipt": {
+    "x": 78,
+    "y": 591,
+    "width": 164,
+    "height": 44
+   }
+  },
+  "groups": {},
+  "edges": [
+   {
+    "id": "e0",
+    "from": "client",
+    "to": "lookup",
+    "style": "plain",
+    "label": null,
+    "points": [
+     {
+      "x": 236.5,
+      "y": 44
+     },
+     {
+      "x": 236.5,
+      "y": 100
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e1",
+    "from": "lookup",
+    "to": "ready",
+    "style": "plain",
+    "label": "Yes",
+    "points": [
+     {
+      "x": 301.9913793103448,
+      "y": 171
+     },
+     {
+      "x": 301.9913793103448,
+      "y": 431
+     },
+     {
+      "x": 292.5,
+      "y": 431
+     },
+     {
+      "x": 292.5,
+      "y": 691
+     }
+    ],
+    "labelBox": {
+     "x": 355.25,
+     "y": 417,
+     "width": 30,
+     "height": 18
+    }
+   },
+   {
+    "id": "e2",
+    "from": "lookup",
+    "to": "jobs",
+    "style": "plain",
+    "label": "No",
+    "points": [
+     {
+      "x": 199.04137931034484,
+      "y": 171
+     },
+     {
+      "x": 199.04137931034484,
+      "y": 208
+     },
+     {
+      "x": 160,
+      "y": 208
+     },
+     {
+      "x": 160,
+      "y": 245
+     }
+    ],
+    "labelBox": {
+     "x": 148.5,
+     "y": 199,
+     "width": 23,
+     "height": 18
+    }
+   },
+   {
+    "id": "e3",
+    "from": "jobs",
+    "to": "writer",
+    "style": "dotted",
+    "label": null,
+    "points": [
+     {
+      "x": 198.5,
+      "y": 289
+     },
+     {
+      "x": 198.5,
+      "y": 317
+     },
+     {
+      "x": 247.5,
+      "y": 317
+     },
+     {
+      "x": 247.5,
+      "y": 345
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e4",
+    "from": "jobs",
+    "to": "audit",
+    "style": "dotted",
+    "label": null,
+    "points": [
+     {
+      "x": 121.5,
+      "y": 289
+     },
+     {
+      "x": 121.5,
+      "y": 383
+     },
+     {
+      "x": 72.5,
+      "y": 383
+     },
+     {
+      "x": 72.5,
+      "y": 477
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e5",
+    "from": "writer",
+    "to": "archive",
+    "style": "plain",
+    "label": null,
+    "points": [
+     {
+      "x": 247.5,
+      "y": 389
+     },
+     {
+      "x": 247.5,
+      "y": 463
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e6",
+    "from": "archive",
+    "to": "receipt",
+    "style": "plain",
+    "label": null,
+    "points": [
+     {
+      "x": 247.5,
+      "y": 535
+     },
+     {
+      "x": 247.5,
+      "y": 563
+     },
+     {
+      "x": 198.5,
+      "y": 563
+     },
+     {
+      "x": 198.5,
+      "y": 591
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e7",
+    "from": "audit",
+    "to": "receipt",
+    "style": "plain",
+    "label": null,
+    "points": [
+     {
+      "x": 72.5,
+      "y": 521
+     },
+     {
+      "x": 72.5,
+      "y": 556
+     },
+     {
+      "x": 121.5,
+      "y": 556
+     },
+     {
+      "x": 121.5,
+      "y": 591
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e8",
+    "from": "receipt",
+    "to": "ready",
+    "style": "plain",
+    "label": null,
+    "points": [
+     {
+      "x": 160,
+      "y": 635
+     },
+     {
+      "x": 160,
+      "y": 663
+     },
+     {
+      "x": 202.84,
+      "y": 663
+     },
+     {
+      "x": 202.84,
+      "y": 691
+     }
+    ],
+    "labelBox": null
+   }
+  ]
+ },
+ "score": {
+  "summary": {
+   "edgesExpected": 9,
+   "edgesLost": 0,
+   "detachedTerminals": 0,
+   "shortTerminals": 0,
+   "crossings": 0,
+   "joins": 0,
+   "overlaps": 0,
+   "routeThroughNode": 2,
+   "routeThroughHeading": 0,
+   "ridesGroupBorder": 0,
+   "diagonalSegments": 0,
+   "bends": 14,
+   "pathLength": 1437,
+   "nodeOverlap": 0,
+   "tightClearance": 0,
+   "groupBreach": 0,
+   "nodeOnHeading": 0,
+   "labelCollisions": 0,
+   "labelDetached": 1,
+   "width": 385,
+   "height": 735,
+   "maxRow": 2,
+   "meanSingleWriterDist": 132,
+   "reportsToReplica": null,
+   "fit": {
+    "320": {
+     "scale": 0.748,
+     "minTextPx": 9.7,
+     "pass": false
+    },
+    "360": {
+     "scale": 0.851,
+     "minTextPx": 11.1,
+     "pass": false
+    },
+    "720": {
+     "scale": 1,
+     "minTextPx": 13,
+     "pass": true
+    },
+    "1120": {
+     "scale": 1,
+     "minTextPx": 13,
+     "pass": true
+    }
+   },
+   "hardFail": false,
+   "defects": 3
+  },
+  "singleWriter": [
+   {
+    "store": "archive",
+    "writer": "writer",
+    "dx": 0,
+    "dist": 132
+   }
+  ],
+  "rows": [
+   [
+    "audit",
+    "archive"
+   ]
+  ],
+  "issues": [
+   {
+    "type": "route-through-node",
+    "edge": "e1",
+    "node": "writer"
+   },
+   {
+    "type": "route-through-node",
+    "edge": "e1",
+    "node": "archive"
+   },
+   {
+    "type": "label-detached",
+    "edge": "e1",
+    "distance": 53
+   }
+  ]
+ }
+}

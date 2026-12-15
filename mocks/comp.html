@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Relay visual-language frame</title>
+<style>body { margin: 0; padding: 24px; background: #fff; }</style></head>
+<body><div id="host"></div>
+<script src="assets/comps.js?v=6"></script>
+<script>const q = new URLSearchParams(location.search); Comps.draw(document.getElementById('host'), q.get('d') || 'platform', 'switchboard', { w: q.get('w') ? +q.get('w') : undefined });</script>
+</body></html>

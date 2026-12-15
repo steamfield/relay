@@ -1,0 +1,168 @@
+# Relay design system
+
+Switchboard is the selected direction for v1. Treat hierarchy, state meanings, interaction and accessibility as requirements. Validate numeric tokens against actual rendering in [Plan 02](Plans/02-static/02-feasibility.md).
+
+The [quality bar](Quality-bar.md) is a release requirement. Match or exceed each reference at its own strongest moments. The default static rendering also needs to earn its place next to a hand-designed page, before any commands or host styling.
+
+## What the reader should notice
+
+On the rr poster the first observation should be “all three machines belong to Agent 1.” The next should be “two callers are waiting here on the laptop.” A reader should get both before touching Play. On Foreman's poster, one worker should stand out as waiting while its peers remain visibly busy.
+
+The diagram should feel like a technical illustration set into the page. Use the page's background, deliberate whitespace and crisp paths. Let the title of each component carry more weight than its container. Reserve strong color for information that changes. Avoid a heavy application frame, background grids, decorative gradients, constant pulsing and badges on every surface.
+
+## Anatomy and hierarchy
+
+| Part | Visual contract | Behavior under pressure |
+| --- | --- | --- |
+| Figure | One bounded reading area. Use the page surface and whitespace without a frame. Keep the drawing dominant. | Width follows the containing column. Controls and prose can wrap independently of SVG geometry. |
+| Group | A complete hairline outline with a short name inset into the top edge. Keep the ground clear. A group means ownership or location. | Reserve heading height before placing children. Route external links through clear perimeter space. Never treat a group title as a node. |
+| Node | Align an optional role glyph with a sentence-case name. Set the optional subtitle below the name in secondary ink. Reserve a fixed row for status and a separate detail line only where the story uses them. | Measure the longest state for that node once. Grow its height before packing. No movement when “Done” becomes “Waiting”. |
+| Route | A source dot and a directional terminal connect boundary ports. Preserve authored dotted routes even in active states. Give the destination a distinct arrowhead. Leave air at terminals. | Keep labels clear of elbows and arrowheads. Route around unrelated nodes and headings. Use a side channel for an extended return path. |
+| Route label | Set a short protocol or action in secondary ink. Knock out the line behind it using the surrounding surface color. | Move the label along an open segment or reserve a larger gap. Never hide it behind a packet. |
+| Moving transfer | One filled point per active link and a stronger directional path. Give replies a reversed terminal. | Mask the base arrow during a reply. Leave a static directional cue after arrival. Keep simultaneous sends visually synchronized. A held path remains in heavy ink with an independent lock cue. |
+| Caption and index | Pair a visible step number and current caption with a named, ordered list. Mark the selected step by weight and a filled row in the walkthrough. | Wrap long names and captions. Keep controls in one predictable place. Preserve the full index in reading order. |
+| Transcript | Each step includes the caption, transfers in words and changes to all node states, owners and details. The poster description also summarizes current states. | Use normal HTML text. Print all entries. Never depend on hover, motion or a color key. |
+
+## Component vocabulary
+
+Start with a quiet rectangle for an unnamed service. Do not infer roles from names such as “Redis”. Use the shape or an explicit `kind`. Keep the surface, type scale and port spacing common across the set.
+
+| Component | Recognizable feature | Example |
+| --- | --- | --- |
+| Gateway | High-contrast plate for a routing component | API gateway |
+| External | Diagonal hatch with a legible label | Payment provider |
+| Service | Name on a white, near-square plate in light mode. Retain rounding when explicitly requested. No glyph required. | Orders API |
+| Client | Small window outline with a header rule | Billing dashboard |
+| Worker | Two offset task sheets, title aligned with peer workers | site-commands |
+| Host | Machine face with an open or closed shackle and an ownership line when using locks | m4-mini |
+| Status summary | A high-contrast board with named rows for selected neighbors, state marks and a reserved area for its own detail. Align ports to rows where geometry permits. | Foreman daemon or statement queue |
+| Queue | Three aligned slots. Never suggest a live depth without data. | Monthly statement queue |
+| Store | Cylinder cap on the upper edge, with text below the cap | Order store |
+| Decision | Diamond silhouette with an inset text area and labeled exit paths | Available? |
+
+Use purpose-drawn 16 px glyphs on a common grid with 1.5 px strokes. Keep them optically centered. Status indicators occupy a different position from role glyphs. A role never changes when state changes. Decorative paths stay out of the accessibility tree.
+
+### What makes the cards feel specific
+
+In rr, give a free host a visibly open lock. On acquisition, close the shackle as the transfer lands and replace “Free” with “Locked by Agent 1”. Keep a heavy ink ownership path back to that caller until release. Separate the stronger traveling signal from the held relationship. Clear the lock strip on the authored release, even if the task finished earlier. Hosts stay free while results travel home. Keep waiting callers visibly associated with the laptop, including in compact mode.
+
+In Foreman, align the daemon’s summary rows with worker cards so readers can scan across one row without tracing every path. When site-commands asks for help, mark the same row and worker together. Give the daemon’s detail slot a distinct inset for the pending question. Pair it with the active sender and message, so an outgoing answer cannot look like an incoming request. On a phone, keep the rows in worker order, with a clear side route for the answer. A change in role, scale or alignment must explain how the system works. A row of seven identical cards fails this review.
+
+Use an ownership indicator for any resource with an authored owner. Separate “who holds it” from “is the work done”. In rr a completed test keeps its closed lock until the last test finishes. In billing, the archive can read “Stored” both before and after release. The summary panel reuses the same row pattern for a worker and an audit service.
+
+For a static graph, use [route emphasis](Language.md#route-emphasis) and composition. Use heavy ink for explicit `==>` links or for a single unbranched solid chain. Never guess which branch matters from length or declaration order. Give a branch room to open, bring related ranks together and align joining paths cleanly. Make the distinction between storage, processing and decisions legible without a legend. Do not inject fictional statuses or decorative traffic to make a plain graph feel finished.
+
+### Transfers that explain the event
+
+Keep stable path labels such as “Yes” separate from message labels such as “Question”. Reserve a clear callout near the receiving port. Attach the label to the moving point only if the full route has room. When labels compete, use keyed route marks and a short ordered list beside the caption. A repeated fan-out label can be shared if every destination is still identifiable.
+
+| Event | In flight | On arrival and on a selected still |
+| --- | --- | --- |
+| Delivery | Filled point, sender cue and message | Destination terminal, message retained for this step |
+| Attention | Outlined point with a small flag | Flag and message beside the receiving end, with wait ink and a text cue |
+| Blocked | Travel to the attempted receiver | Stop bar and “Blocked” plus the supplied reason. Keep the actual owner visible. No automatic failure of the receiver. |
+| Later hop | Advance the highlighted segment only after the first lands | Keep the order in the caption area with a short numbered path description. Distinguish simultaneous transfers from later hops. |
+
+A running peer can show a short stroke advancing along its status indicator while the clock runs. Keep it subordinate to a moving message. Never invent a percentage, a stream of packets, a retry countdown or live telemetry. Preserve the static Running text and icon when stopped. Pause, selection, print and reduced motion freeze or remove all activity cues.
+
+## State grammar
+
+| Semantic value | Visible word and shape | Color role | Persistence |
+| --- | --- | --- | --- |
+| `idle` | Idle, hollow circle | secondary | Initial state. Static nodes with no state commands omit this row. |
+| `running` | Running, solid circle | action | Remains visible while other components wait. |
+| `waiting` | Waiting, pause bars | wait | Stable, even when the player itself is paused. Add reason text if supplied. |
+| `done` | Done, check | success | Keep the outcome until replaced. Allow a later turn to run again. |
+| `failed` | Failed, cross inside a ring | failure | Keep the reason readable through inspection and retry. |
+
+Use the status color on the indicator and word. Waiting alone receives a solid amber surface with dark ink and pause bars. On summary boards fill the waiting row. Keep shape, text and outlines visible even without hue. Keep detail text in normal ink. Group relationships and component roles should survive printing in black and white. A selected route shows where this step travels. It cannot by itself mean success. A keyboard focus ring surrounds the control and remains visually separate from current-step indication.
+
+## Starting tokens
+
+Use semantic variables scoped to the figure, such as `--relay-surface` and `--relay-action`. Default to the preferred color scheme, with explicit light and dark host options. A theme change updates paint only. Custom color tokens inherit within one figure. Keep dimensions and fonts fixed for the first release so their metrics stay predictable.
+
+| Role | Light | Dark | Usage |
+| --- | --- | --- | --- |
+| canvas | `#FFFFFF` | `#101614` | Drawing background |
+| surface | `#FFFFFF` | `#18201D` | Node face and control background |
+| plate / on-plate | `#121816` / `#FFFFFF` | `#F2F5F1` / `#101614` | Gateway and summary |
+| row | `#1E2A33` | `#DDE3DF` | Summary row background |
+| wait-fill / on-wait | `#F4B740` / `#121816` | `#F0BE70` / `#101614` | Waiting node or row |
+| lid / hatch | `#D5D9D3` / `#C6CCC5` | `#2E3A35` / `#3A4742` | Storage and external context |
+| group | transparent | transparent | Complete outline and heading |
+| ink | `#121816` | `#F2F5F1` | Titles and captions |
+| secondary | `#52605B` | `#B2BFB8` | Metadata, calm status text |
+| line | `#74817C` | `#82948A` | Meaningful borders, arrows and resting routes. Never small text. |
+| action | `#2254B5` | `#92B8FF` | Running, transfer, selection and focus |
+| wait | `#915400` | `#F0BE70` | Blocked or awaiting input |
+| success | `#12694F` | `#75DBAC` | Completed work |
+| failure | `#B13833` | `#FF9891` | Failed work |
+
+Measure text against its actual surface, including the reversed board, amber plate, dark theme and hatching. Recheck actual composited pairs after any tint, opacity or host override. Aim for 4.5 to 1 for all text, 3 to 1 for essential non-text cues and clearly visible focus. See W3C guidance on [text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) and [non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html).
+
+### Type and spacing
+
+Use a humanist sans with open counters for names and captions. Use monospace only for identifiers. Start the integrated review with system type using [conservative measurements](evidence/002/README.md). Compare Atkinson Hyperlegible Next at equal effective size. Judge word shape, dense ranks, quiet space around short names and the distinction between `I`, `l`, `1`, `0` and `O`. A technically safe fit can still fail the rr and Foreman comparison. Never compress a fallback to fit the original advances. Check the glyphs in `m1-linux`, `m4-mini` and `site-e2e`. Use tabular numerals for changing numbers.
+
+| Token | Initial value in CSS px |
+| --- | --- |
+| Caption | 16 / 24, medium |
+| Component name | 15 / 20, semibold |
+| Group heading and controls | 14 / 20, medium |
+| Status, detail and route label | 13 / 18, regular to medium |
+| Spacing | 4, 8, 12, 16, 24, 32, 48 |
+| Node padding and corner radius | 12 inset, 2 radius by default |
+| Group inset and title clearance | 16 inset, 12 below heading |
+| Route stroke and clearance | 1.25 resting, 3 for static emphasis or active ownership, 8 from unrelated content |
+| Packet and terminal | 7 diameter, 8 long arrowhead |
+| Control target and focus | 44 by 44 minimum target, 2 outline with 3 offset |
+
+## Layout rules
+
+Measure the **container**. At 1120 px, favor the authored direction, common port alignments and even gaps. On rr, keep the four processes together and the three hosts in one ordered column. On Foreman, the daemon sits between Claude and the delegates. Align corresponding names, indicators and task details across peers.
+
+Use 16 px port pitch and 12 px route lanes as starting points. Increase the source stub to fit a callout. Test crossing reduction and grouped routing with the [platform](Examples/platform.md). Split ranks before forcing names into fragments. Place a store near its single writer when space allows. Keep independent transfers traceable.
+
+**Compact stories.** Below 480 px of container width, start with the participants in the current step and the holders needed to explain it. Preserve essential offscreen facts in the caption or a short summary. Name any continuing peers. Indicate how many parts are shown and provide Show full map and a way back. Preserve focus, playback position and step on switch. Keep the selected neighborhood stable through every phase of a step. Use the full graph when it already fits.
+
+**Nested diagrams.** Show an offset stack with a visible count of internal parts. Make the entire plate or group heading operable. Use a path, Back and a synchronized, collapsible outline. Put dashed outside neighbors at the boundary. On a phone, fit [both interiors](mocks/11-visual-languages.html#inside) in the column with no horizontal scrolling. Try a vertical main route with secondary nodes beside it. Keep the outline accessible for the dense root. Anchor entry to the selected component and reverse on return. Switch instantly with reduced motion. Follow the [navigation contract](specs/2026-12-14-nested-diagrams.md).
+
+**Keep controls within reach on tall diagrams.** A phone reader following the bottom worker must be able to pause without scrolling back to the top. Test a compact control strip that stays within the figure while it is in view, reserves space and never covers labels or captures page scrolling. Keep the current step title visible beside it. Returning to a named step should take one selection, without playing through earlier events.
+
+**Measure phone content after margins.** The [reference page](evidence/phone/README.md) gives a 360 px viewport a 328 px article slot and a 320 px viewport a 288 px slot. Subtract internal padding again before placing labels. Keep the 12 px minimum after all SVG transforms. Test the same widths inside an editor pane.
+
+**Check the first still at phone size.** With the figure at the top of a 360 by 640 px viewport, a reader must identify the holder, waiting callers and their location without scrolling or playing. Test inside the actual page margins. When the full drawing cannot fit, show the selected caption and a compact state summary derived from the settled snapshot. This must work even at `busy`, where no packet is moving. Keep this summary in the server-rendered version.
+
+**Keep cause and effect together.** Test a 360 by 640 px viewport with the origin above the fold and destination below it, then reverse the direction. Where both endpoints do not fit, keep a compact, figure-bound summary in view. It names sender, message, receiver and current outcome. Preserve each hop's result in order until the next step. Allow the reader to inspect the complete step without scrolling after a moving point. For simultaneous transfers, group identical sends and name every recipient. If the summary would obscure the map, switch to a reflowing step view with the map available above. Never force page scrolling or reduce type to fit.
+
+At 360 px, rearrange the ranks vertically and give long routes a side channel. Preserve logical order and arrow direction. A compact group can stack its members. Use the full column for a long name before wrapping it. At 720 px choose the widest arrangement meeting the same type and clearance floors. Avoid a fixed viewport breakpoint that fails in a narrow article on a large monitor.
+
+Never solve a collision by shrinking meaningful text below 12 rendered CSS px, silently clipping it or replacing the only copy with an ellipsis. Wrap words, then break long identifiers at grapheme boundaries. Increase height. If a general graph still cannot fit, offer a labeled, keyboard-scrollable drawing region and a reflowing text equivalent. The three reference cases must fit at 360 px without horizontal scrolling. No page-level overflow at 320 px or 200% zoom.
+
+## Motion and controls
+
+Playback follows [the language timing](Language.md). When rendering stalls, let the illustration slow down instead of skipping the delivery. The [playback policy](Architecture.md#reuse-the-shared-clock-where-it-fits) limits automatic frame advances while keeping direct selection exact. A transfer covers the same fraction of its path as its elapsed travel time, even around a bend. The source port and outgoing stroke mark departure. The packet leads the eye toward a receiving port. On the settled frame, the destination's new value and any matching board row must read as one event. Arrival applies any authored changes, removes the moving point and keeps the direction visible. Preserve terminal direction on the selected still. When several paths share a source, separate the ports so the reader can count the destinations.
+
+On the initial poster show “Preview” with the step number and “Play from start”. The action explicitly returns to the opening state. On manual pause or selection, label it “Continue”. Offer Replay for a deliberate restart. Keep one quiet strip with the current caption, position, playback, Previous and Next. Label navigation to the parent separately from step controls. One Walkthrough disclosure holds the state summary, ordered transfers, named steps and transcript. Opening pauses motion. Closing never resumes automatically. Expand the text by default without scripts, in print and under reduced motion.
+
+Pause freezes every moving mark. Show progress in words such as “Step 3 of 6”. A selected step switches immediately to its settled outcome. Under reduced motion show the poster, instant step navigation and complete transcript. Hide continuous playback controls. A change to reduced motion settles the current step and stops playback. Returning to full motion requires an explicit playback action. A visible Pause control is required for automatic playback. See [W3C guidance on pausing motion](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html).
+
+Use native buttons with text labels, logical Tab order and Enter or Space activation. Keep one primary button as its label changes from Play to Pause, Continue or Replay. Update its accessible name in place. Preserve keyboard focus through completion without pulling focus back from a reader exploring the diagram. If reduced motion removes the focused button, move focus to the current step control. Mark the selected entry with `aria-current="step"`. Announce user-selected steps politely once. Automatic playback must never stream changing captions into a screen reader. In forced colors, preserve paths, state shapes and outlines with system colors.
+
+## Reader, Playground and editor contexts
+
+The drawing and its playback controls stay consistent across [hosts](Apps.md). In an article align the figure with the text column. Keep file and export actions outside the reading flow. In Playground put source controls with the editor and export actions beside the preview. Keep Copy Markdown and Download SVG directly discoverable. State the selected export step in words. In VS Code respect native editor shortcuts and focus styling. Do not duplicate global editor toolbars in the drawing.
+
+Use the actual preview width to choose geometry. A 360 px pane inside a large monitor follows the same compact rules as a phone. Switch to separate Source and Preview views when two panes would compromise either. Preserve cursor, scroll and selected step. Announce completion or an error once, without narrating every keystroke.
+
+A stale diagram has a visible “Previous version” label and disabled export actions. State the line, issue and repair near the source. Keep the visual result stationary during corrections. On a successful edit remove the warning and retain a valid selection. An invalid first render must still show the exact source and a way to fix it.
+
+## Design acceptance
+
+Show each poster for five seconds with controls hidden. Ask a reviewer to identify the blocked component and the active peers. Then turn off color. Ask them to trace the reply and distinguish the failed audit service from the waiting receipt service in the failure variant. During playback check that the stable nodes, captions and controls stay anchored. Change a compact neighborhood only at a step boundary. Review the same tests in a narrow article, with long labels, keyboard focus, print and reduced motion. Use [Plan 01](Plans/01-design/01-claude-mocks.md) for the exact handoff.
+
+## Switchboard handoff
+
+Use the [active references](mocks/README.md) for visual comparison. The [platform target](mocks/screenshots/languages/platform-switchboard-1120.png) sets the composition standard. The [working mock](mocks/screenshots/figures/platform-plain-1120-light.png) exposes layout issues. Follow the [review notes](mocks/REVIEW.md) when they differ. The hand-built examples show visual intent. They grant no exception to the layout, language or accessibility requirements.
+
+Use regular-width humanist sans for names and secondary text. Reserve code type for identifiers. Seravek stands in for the type choice in the mocks. Confirm font licensing, fallback metrics, dark surfaces, color contrast and actual motion in [02](Plans/02-static/02-feasibility.md). The contract excludes tinted group panels, decorative pills, all-caps tracking, condensed type, single-sided borders and divider bars.

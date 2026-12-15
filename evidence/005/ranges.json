@@ -1,0 +1,114 @@
+[
+  {
+    "host": "remark",
+    "name": "nested",
+    "mapped": [
+      48,
+      49
+    ],
+    "line": 3,
+    "column": 15,
+    "editor": {
+      "line": 2,
+      "character": 14
+    }
+  },
+  {
+    "host": "remark",
+    "name": "tab",
+    "mapped": [
+      38,
+      39
+    ],
+    "line": 3,
+    "column": 12,
+    "editor": {
+      "line": 2,
+      "character": 11
+    }
+  },
+  {
+    "host": "remark",
+    "name": "duplicate",
+    "mapped": [
+      126,
+      127
+    ],
+    "line": 9,
+    "column": 15,
+    "editor": {
+      "line": 8,
+      "character": 14
+    }
+  },
+  {
+    "host": "remark",
+    "name": "repeat",
+    "mapped": [
+      50,
+      51
+    ],
+    "line": 4,
+    "column": 15,
+    "editor": {
+      "line": 3,
+      "character": 14
+    }
+  },
+  {
+    "host": "markdown-it",
+    "name": "nested",
+    "mapped": [
+      48,
+      49
+    ],
+    "line": 3,
+    "column": 15,
+    "editor": {
+      "line": 2,
+      "character": 14
+    }
+  },
+  {
+    "host": "markdown-it",
+    "name": "tab",
+    "mapped": [
+      38,
+      39
+    ],
+    "line": 3,
+    "column": 12,
+    "editor": {
+      "line": 2,
+      "character": 11
+    }
+  },
+  {
+    "host": "markdown-it",
+    "name": "duplicate",
+    "mapped": [
+      126,
+      127
+    ],
+    "line": 9,
+    "column": 15,
+    "editor": {
+      "line": 8,
+      "character": 14
+    }
+  },
+  {
+    "host": "markdown-it",
+    "name": "repeat",
+    "mapped": [
+      50,
+      51
+    ],
+    "line": 4,
+    "column": 15,
+    "editor": {
+      "line": 3,
+      "character": 14
+    }
+  }
+]

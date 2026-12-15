@@ -1,0 +1,1229 @@
+{
+ "fixture": "platform",
+ "variant": "base",
+ "digest": "9a3d69ada9461792dbd6d4510d0f8155e3363c7f46739f743a58e7bd89ca0f7f",
+ "engine": "elk",
+ "step": "A-mergeEdges",
+ "rules": {
+  "crossings": true,
+  "spacing": true,
+  "mergeEdges": true
+ },
+ "sizes": {
+  "web": {
+   "width": 114,
+   "height": 44
+  },
+  "cdn": {
+   "width": 112,
+   "height": 62
+  },
+  "mobile": {
+   "width": 141,
+   "height": 44
+  },
+  "gateway": {
+   "width": 156,
+   "height": 62
+  },
+  "auth": {
+   "width": 112,
+   "height": 62
+  },
+  "orders": {
+   "width": 112,
+   "height": 62
+  },
+  "catalog": {
+   "width": 112,
+   "height": 62
+  },
+  "search": {
+   "width": 112,
+   "height": 62
+  },
+  "users": {
+   "width": 112,
+   "height": 72
+  },
+  "sessions": {
+   "width": 112,
+   "height": 72
+  },
+  "db": {
+   "width": 112,
+   "height": 72
+  },
+  "events": {
+   "width": 160,
+   "height": 62
+  },
+  "payments": {
+   "width": 123,
+   "height": 62
+  },
+  "products": {
+   "width": 112,
+   "height": 72
+  },
+  "cache": {
+   "width": 112,
+   "height": 72
+  },
+  "index": {
+   "width": 136,
+   "height": 72
+  },
+  "fulfil": {
+   "width": 141,
+   "height": 44
+  },
+  "notify": {
+   "width": 123,
+   "height": 44
+  },
+  "indexer": {
+   "width": 114,
+   "height": 44
+  },
+  "warehouse": {
+   "width": 132,
+   "height": 62
+  },
+  "mail": {
+   "width": 112,
+   "height": 62
+  },
+  "replica": {
+   "width": 155,
+   "height": 72
+  },
+  "reports": {
+   "width": 112,
+   "height": 62
+  }
+ },
+ "geometry": {
+  "engine": "elk",
+  "direction": "TB",
+  "ms": 12.814708999999766,
+  "width": 1143,
+  "height": 1048,
+  "nodes": {
+   "auth": {
+    "x": 443,
+    "y": 395,
+    "width": 112,
+    "height": 62
+   },
+   "orders": {
+    "x": 47,
+    "y": 395,
+    "width": 112,
+    "height": 62
+   },
+   "catalog": {
+    "x": 179,
+    "y": 395,
+    "width": 112,
+    "height": 62
+   },
+   "search": {
+    "x": 311,
+    "y": 395,
+    "width": 112,
+    "height": 62
+   },
+   "fulfil": {
+    "x": 498,
+    "y": 843,
+    "width": 141,
+    "height": 44
+   },
+   "notify": {
+    "x": 355,
+    "y": 843,
+    "width": 123,
+    "height": 44
+   },
+   "indexer": {
+    "x": 659,
+    "y": 843,
+    "width": 114,
+    "height": 44
+   },
+   "web": {
+    "x": 442,
+    "y": 12,
+    "width": 114,
+    "height": 44
+   },
+   "cdn": {
+    "x": 443,
+    "y": 112,
+    "width": 112,
+    "height": 62
+   },
+   "mobile": {
+    "x": 588,
+    "y": 12,
+    "width": 141,
+    "height": 44
+   },
+   "gateway": {
+    "x": 421,
+    "y": 230,
+    "width": 156,
+    "height": 62
+   },
+   "users": {
+    "x": 875,
+    "y": 550,
+    "width": 112,
+    "height": 72
+   },
+   "sessions": {
+    "x": 1019,
+    "y": 550,
+    "width": 112,
+    "height": 72
+   },
+   "db": {
+    "x": 47,
+    "y": 550,
+    "width": 112,
+    "height": 72
+   },
+   "events": {
+    "x": 247,
+    "y": 555,
+    "width": 160,
+    "height": 62
+   },
+   "payments": {
+    "x": 439,
+    "y": 550,
+    "width": 123,
+    "height": 62
+   },
+   "products": {
+    "x": 594,
+    "y": 550,
+    "width": 112,
+    "height": 72
+   },
+   "cache": {
+    "x": 738,
+    "y": 550,
+    "width": 112,
+    "height": 72
+   },
+   "index": {
+    "x": 794,
+    "y": 964,
+    "width": 136,
+    "height": 72
+   },
+   "warehouse": {
+    "x": 504.5,
+    "y": 964,
+    "width": 132,
+    "height": 62
+   },
+   "mail": {
+    "x": 360.5,
+    "y": 964,
+    "width": 112,
+    "height": 62
+   },
+   "replica": {
+    "x": 25.5,
+    "y": 801,
+    "width": 155,
+    "height": 72
+   },
+   "reports": {
+    "x": 136,
+    "y": 678,
+    "width": 112,
+    "height": 62
+   }
+  },
+  "groups": {
+   "services": {
+    "x": 31,
+    "y": 353,
+    "width": 540,
+    "height": 120,
+    "label": "Services",
+    "heading": {
+     "x": 47,
+     "y": 343,
+     "width": 73,
+     "height": 20
+    }
+   },
+   "background": {
+    "x": 339,
+    "y": 801,
+    "width": 450,
+    "height": 102,
+    "label": "Background work",
+    "heading": {
+     "x": 355,
+     "y": 791,
+     "width": 130,
+     "height": 20
+    }
+   }
+  },
+  "edges": [
+   {
+    "id": "e0",
+    "from": "web",
+    "to": "cdn",
+    "style": "thick",
+    "label": null,
+    "points": [
+     {
+      "x": 499,
+      "y": 56
+     },
+     {
+      "x": 499,
+      "y": 112
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e1",
+    "from": "mobile",
+    "to": "cdn",
+    "style": "thick",
+    "label": null,
+    "points": [
+     {
+      "x": 658.5,
+      "y": 56
+     },
+     {
+      "x": 658.5,
+      "y": 80
+     },
+     {
+      "x": 499,
+      "y": 80
+     },
+     {
+      "x": 499,
+      "y": 112
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e2",
+    "from": "cdn",
+    "to": "gateway",
+    "style": "thick",
+    "label": null,
+    "points": [
+     {
+      "x": 499,
+      "y": 174
+     },
+     {
+      "x": 499,
+      "y": 230
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e3",
+    "from": "gateway",
+    "to": "auth",
+    "style": "plain",
+    "label": null,
+    "points": [
+     {
+      "x": 499,
+      "y": 292
+     },
+     {
+      "x": 499,
+      "y": 395
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e4",
+    "from": "gateway",
+    "to": "orders",
+    "style": "thick",
+    "label": null,
+    "points": [
+     {
+      "x": 499,
+      "y": 292
+     },
+     {
+      "x": 499,
+      "y": 316
+     },
+     {
+      "x": 103,
+      "y": 316
+     },
+     {
+      "x": 103,
+      "y": 395
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e5",
+    "from": "gateway",
+    "to": "catalog",
+    "style": "plain",
+    "label": null,
+    "points": [
+     {
+      "x": 499,
+      "y": 292
+     },
+     {
+      "x": 499,
+      "y": 316
+     },
+     {
+      "x": 235,
+      "y": 316
+     },
+     {
+      "x": 235,
+      "y": 395
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e6",
+    "from": "gateway",
+    "to": "search",
+    "style": "plain",
+    "label": null,
+    "points": [
+     {
+      "x": 499,
+      "y": 292
+     },
+     {
+      "x": 499,
+      "y": 316
+     },
+     {
+      "x": 367,
+      "y": 316
+     },
+     {
+      "x": 367,
+      "y": 395
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e7",
+    "from": "auth",
+    "to": "users",
+    "style": "plain",
+    "label": null,
+    "points": [
+     {
+      "x": 499,
+      "y": 457
+     },
+     {
+      "x": 499,
+      "y": 502
+     },
+     {
+      "x": 931,
+      "y": 502
+     },
+     {
+      "x": 931,
+      "y": 550
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e8",
+    "from": "auth",
+    "to": "sessions",
+    "style": "plain",
+    "label": null,
+    "points": [
+     {
+      "x": 499,
+      "y": 457
+     },
+     {
+      "x": 499,
+      "y": 502
+     },
+     {
+      "x": 1075,
+      "y": 502
+     },
+     {
+      "x": 1075,
+      "y": 550
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e9",
+    "from": "orders",
+    "to": "db",
+    "style": "thick",
+    "label": null,
+    "points": [
+     {
+      "x": 103,
+      "y": 457
+     },
+     {
+      "x": 103,
+      "y": 550
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e10",
+    "from": "orders",
+    "to": "events",
+    "style": "thick",
+    "label": null,
+    "points": [
+     {
+      "x": 103,
+      "y": 457
+     },
+     {
+      "x": 103,
+      "y": 526
+     },
+     {
+      "x": 327,
+      "y": 526
+     },
+     {
+      "x": 327,
+      "y": 555
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e11",
+    "from": "orders",
+    "to": "payments",
+    "style": "plain",
+    "label": null,
+    "points": [
+     {
+      "x": 103,
+      "y": 457
+     },
+     {
+      "x": 103,
+      "y": 526
+     },
+     {
+      "x": 500.5,
+      "y": 526
+     },
+     {
+      "x": 500.5,
+      "y": 550
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e12",
+    "from": "catalog",
+    "to": "products",
+    "style": "plain",
+    "label": null,
+    "points": [
+     {
+      "x": 235,
+      "y": 457
+     },
+     {
+      "x": 235,
+      "y": 514
+     },
+     {
+      "x": 650,
+      "y": 514
+     },
+     {
+      "x": 650,
+      "y": 550
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e13",
+    "from": "catalog",
+    "to": "cache",
+    "style": "plain",
+    "label": null,
+    "points": [
+     {
+      "x": 235,
+      "y": 457
+     },
+     {
+      "x": 235,
+      "y": 514
+     },
+     {
+      "x": 794,
+      "y": 514
+     },
+     {
+      "x": 794,
+      "y": 550
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e14",
+    "from": "search",
+    "to": "cache",
+    "style": "plain",
+    "label": null,
+    "points": [
+     {
+      "x": 367,
+      "y": 457
+     },
+     {
+      "x": 367,
+      "y": 514
+     },
+     {
+      "x": 794,
+      "y": 514
+     },
+     {
+      "x": 794,
+      "y": 550
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e15",
+    "from": "search",
+    "to": "index",
+    "style": "plain",
+    "label": null,
+    "points": [
+     {
+      "x": 367,
+      "y": 457
+     },
+     {
+      "x": 367,
+      "y": 514
+     },
+     {
+      "x": 862,
+      "y": 514
+     },
+     {
+      "x": 862,
+      "y": 964
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e16",
+    "from": "events",
+    "to": "fulfil",
+    "style": "dotted",
+    "label": null,
+    "points": [
+     {
+      "x": 327,
+      "y": 617
+     },
+     {
+      "x": 327,
+      "y": 646
+     },
+     {
+      "x": 416.5,
+      "y": 646
+     },
+     {
+      "x": 416.5,
+      "y": 764
+     },
+     {
+      "x": 568.5,
+      "y": 764
+     },
+     {
+      "x": 568.5,
+      "y": 843
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e17",
+    "from": "events",
+    "to": "notify",
+    "style": "dotted",
+    "label": null,
+    "points": [
+     {
+      "x": 327,
+      "y": 617
+     },
+     {
+      "x": 327,
+      "y": 646
+     },
+     {
+      "x": 416.5,
+      "y": 646
+     },
+     {
+      "x": 416.5,
+      "y": 843
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e18",
+    "from": "events",
+    "to": "indexer",
+    "style": "dotted",
+    "label": null,
+    "points": [
+     {
+      "x": 327,
+      "y": 617
+     },
+     {
+      "x": 327,
+      "y": 646
+     },
+     {
+      "x": 416.5,
+      "y": 646
+     },
+     {
+      "x": 416.5,
+      "y": 764
+     },
+     {
+      "x": 716,
+      "y": 764
+     },
+     {
+      "x": 716,
+      "y": 843
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e19",
+    "from": "notify",
+    "to": "events",
+    "style": "dotted",
+    "label": "retry",
+    "points": [
+     {
+      "x": 416.5,
+      "y": 887
+     },
+     {
+      "x": 416.5,
+      "y": 932
+     },
+     {
+      "x": 327,
+      "y": 932
+     },
+     {
+      "x": 327,
+      "y": 617
+     }
+    ],
+    "labelBox": {
+     "x": 280,
+     "y": 700,
+     "width": 45,
+     "height": 18
+    }
+   },
+   {
+    "id": "e20",
+    "from": "indexer",
+    "to": "index",
+    "style": "plain",
+    "label": null,
+    "points": [
+     {
+      "x": 716,
+      "y": 887
+     },
+     {
+      "x": 716,
+      "y": 932
+     },
+     {
+      "x": 862,
+      "y": 932
+     },
+     {
+      "x": 862,
+      "y": 964
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e21",
+    "from": "fulfil",
+    "to": "warehouse",
+    "style": "plain",
+    "label": null,
+    "points": [
+     {
+      "x": 568.5,
+      "y": 887
+     },
+     {
+      "x": 568.5,
+      "y": 932
+     },
+     {
+      "x": 570.5,
+      "y": 932
+     },
+     {
+      "x": 570.5,
+      "y": 964
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e22",
+    "from": "notify",
+    "to": "mail",
+    "style": "plain",
+    "label": null,
+    "points": [
+     {
+      "x": 416.5,
+      "y": 887
+     },
+     {
+      "x": 416.5,
+      "y": 964
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e23",
+    "from": "db",
+    "to": "replica",
+    "style": "dotted",
+    "label": "replication",
+    "points": [
+     {
+      "x": 103,
+      "y": 622
+     },
+     {
+      "x": 103,
+      "y": 801
+     }
+    ],
+    "labelBox": {
+     "x": 12,
+     "y": 700,
+     "width": 89,
+     "height": 18
+    }
+   },
+   {
+    "id": "e24",
+    "from": "reports",
+    "to": "replica",
+    "style": "plain",
+    "label": null,
+    "points": [
+     {
+      "x": 192,
+      "y": 740
+     },
+     {
+      "x": 192,
+      "y": 764
+     },
+     {
+      "x": 103,
+      "y": 764
+     },
+     {
+      "x": 103,
+      "y": 801
+     }
+    ],
+    "labelBox": null
+   }
+  ]
+ },
+ "score": {
+  "summary": {
+   "edgesExpected": 25,
+   "edgesLost": 0,
+   "detachedTerminals": 0,
+   "shortTerminals": 0,
+   "crossings": 0,
+   "joins": 25,
+   "overlaps": 16,
+   "routeThroughNode": 0,
+   "routeThroughHeading": 2,
+   "ridesGroupBorder": 0,
+   "diagonalSegments": 0,
+   "bends": 42,
+   "pathLength": 8869,
+   "nodeOverlap": 0,
+   "tightClearance": 0,
+   "groupBreach": 0,
+   "nodeOnHeading": 0,
+   "labelCollisions": 0,
+   "labelDetached": 0,
+   "width": 1143,
+   "height": 1048,
+   "maxRow": 7,
+   "meanSingleWriterDist": 364,
+   "reportsToReplica": 156,
+   "fit": {
+    "320": {
+     "scale": 0.252,
+     "minTextPx": 3.3,
+     "pass": false
+    },
+    "360": {
+     "scale": 0.287,
+     "minTextPx": 3.7,
+     "pass": false
+    },
+    "720": {
+     "scale": 0.602,
+     "minTextPx": 7.8,
+     "pass": false
+    },
+    "1120": {
+     "scale": 0.952,
+     "minTextPx": 12.4,
+     "pass": true
+    }
+   },
+   "hardFail": false,
+   "defects": 18
+  },
+  "singleWriter": [
+   {
+    "store": "users",
+    "writer": "auth",
+    "dx": 432,
+    "dist": 461
+   },
+   {
+    "store": "sessions",
+    "writer": "auth",
+    "dx": 576,
+    "dist": 598
+   },
+   {
+    "store": "db",
+    "writer": "orders",
+    "dx": 0,
+    "dist": 160
+   },
+   {
+    "store": "products",
+    "writer": "catalog",
+    "dx": 415,
+    "dist": 445
+   },
+   {
+    "store": "replica",
+    "writer": "reports",
+    "dx": 89,
+    "dist": 156
+   }
+  ],
+  "rows": [
+   [
+    "web",
+    "mobile"
+   ],
+   [
+    "auth",
+    "orders",
+    "catalog",
+    "search"
+   ],
+   [
+    "users",
+    "sessions",
+    "db",
+    "events",
+    "payments",
+    "products",
+    "cache"
+   ],
+   [
+    "fulfil",
+    "notify",
+    "indexer"
+   ],
+   [
+    "warehouse",
+    "mail"
+   ]
+  ],
+  "issues": [
+   {
+    "type": "overlap",
+    "edges": [
+     "e3",
+     "e4"
+    ],
+    "length": 24,
+    "at": {
+     "x": 499,
+     "y": 304
+    }
+   },
+   {
+    "type": "overlap",
+    "edges": [
+     "e4",
+     "e5"
+    ],
+    "length": 24,
+    "at": {
+     "x": 499,
+     "y": 304
+    }
+   },
+   {
+    "type": "overlap",
+    "edges": [
+     "e4",
+     "e5"
+    ],
+    "length": 264,
+    "at": {
+     "x": 367,
+     "y": 316
+    }
+   },
+   {
+    "type": "overlap",
+    "edges": [
+     "e4",
+     "e6"
+    ],
+    "length": 24,
+    "at": {
+     "x": 499,
+     "y": 304
+    }
+   },
+   {
+    "type": "overlap",
+    "edges": [
+     "e4",
+     "e6"
+    ],
+    "length": 132,
+    "at": {
+     "x": 433,
+     "y": 316
+    }
+   },
+   {
+    "type": "overlap",
+    "edges": [
+     "e9",
+     "e11"
+    ],
+    "length": 69,
+    "at": {
+     "x": 103,
+     "y": 491.5
+    }
+   },
+   {
+    "type": "overlap",
+    "edges": [
+     "e10",
+     "e11"
+    ],
+    "length": 69,
+    "at": {
+     "x": 103,
+     "y": 491.5
+    }
+   },
+   {
+    "type": "overlap",
+    "edges": [
+     "e10",
+     "e11"
+    ],
+    "length": 224,
+    "at": {
+     "x": 215,
+     "y": 526
+    }
+   },
+   {
+    "type": "overlap",
+    "edges": [
+     "e12",
+     "e14"
+    ],
+    "length": 283,
+    "at": {
+     "x": 508.5,
+     "y": 514
+    }
+   },
+   {
+    "type": "overlap",
+    "edges": [
+     "e12",
+     "e15"
+    ],
+    "length": 283,
+    "at": {
+     "x": 508.5,
+     "y": 514
+    }
+   },
+   {
+    "type": "overlap",
+    "edges": [
+     "e13",
+     "e15"
+    ],
+    "length": 427,
+    "at": {
+     "x": 580.5,
+     "y": 514
+    }
+   },
+   {
+    "type": "overlap",
+    "edges": [
+     "e16",
+     "e19"
+    ],
+    "length": 29,
+    "at": {
+     "x": 327,
+     "y": 631.5
+    }
+   },
+   {
+    "type": "overlap",
+    "edges": [
+     "e17",
+     "e19"
+    ],
+    "length": 29,
+    "at": {
+     "x": 327,
+     "y": 631.5
+    }
+   },
+   {
+    "type": "overlap",
+    "edges": [
+     "e18",
+     "e19"
+    ],
+    "length": 29,
+    "at": {
+     "x": 327,
+     "y": 631.5
+    }
+   },
+   {
+    "type": "overlap",
+    "edges": [
+     "e19",
+     "e22"
+    ],
+    "length": 45,
+    "at": {
+     "x": 416.5,
+     "y": 909.5
+    }
+   },
+   {
+    "type": "overlap",
+    "edges": [
+     "e23",
+     "e24"
+    ],
+    "length": 37,
+    "at": {
+     "x": 103,
+     "y": 782.5
+    }
+   },
+   {
+    "type": "route-through-heading",
+    "edge": "e4",
+    "group": "services"
+   },
+   {
+    "type": "route-through-heading",
+    "edge": "e17",
+    "group": "background"
+   }
+  ]
+ }
+}

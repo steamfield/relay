@@ -1,0 +1,85 @@
+block,id,name,degreeIn,degreeOut,statuses,owners,details,candMin,candPref,candH,candBroke,candPortAxis,fallMin,fallPref,fallH,fallBroke,fallPortAxis
+"Scenarios.md#1","one","Agent 1",0,3,3,0,3,96.3,101,128,false,64,102.5,115,128,false,64
+"Scenarios.md#1","two","Agent 2",0,1,3,0,1,96.3,103,128,false,32,102.5,115,128,false,32
+"Scenarios.md#1","three","Agent 3",0,2,3,0,1,96.3,103,128,false,48,102.5,115,128,false,48
+"Scenarios.md#1","four","Agent 4",0,1,2,0,0,96.3,103,66,false,32,102.5,115,66,false,32
+"Scenarios.md#1","mini","m4-mini",3,0,2,3,1,105.8,106,128,false,64,104.7,105,128,false,64
+"Scenarios.md#1","linux","m1-linux",2,0,3,3,2,114,114,146,false,48,112.7,113,146,false,48
+"Scenarios.md#1","spare","m1-mini",2,0,2,3,1,105.8,106,128,false,48,104.7,105,128,false,48
+"Scenarios.md#2","lead","Claude Code",0,1,2,0,2,96.3,137,88,false,32,106.2,154,88,false,32
+"Scenarios.md#2","board","Foreman daemon",1,3,2,0,3,96.3,145,110,false,64,102.5,172,110,false,64
+"Scenarios.md#2","consoleJob","site-console",1,0,2,0,1,146.8,147,110,false,32,145,145,110,false,32
+"Scenarios.md#2","commands","site-commands",1,0,3,0,2,155.1,156,110,false,32,153,154,110,false,32
+"Scenarios.md#2","checks","site-e2e",1,0,2,0,1,114,114,110,false,32,112.7,113,128,false,32
+"Scenarios.md#3","client","Billing dashboard",0,1,0,0,0,120.9,170,44,false,32,138,197,44,false,32
+"Scenarios.md#3","lookup","Already stored?",1,2,0,0,0,77,134,48,false,48,89.2,159,48,false,48
+"Scenarios.md#3","ready","Download",2,0,2,0,0,92.3,93,66,false,48,107.8,108,66,false,48
+"Scenarios.md#3","jobs","Monthly statement queue",1,2,2,0,0,118.2,220,86,false,48,135.5,220,86,false,48
+"Scenarios.md#3","writer","PDF worker",1,1,3,0,0,96.3,128,66,false,32,107.4,147,66,false,32
+"Scenarios.md#3","audit","Audit service",1,1,4,0,1,96.3,115,88,false,32,102.5,136,88,false,32
+"Scenarios.md#3","archive","Archive",1,1,2,2,1,78.7,120,150,false,32,87.9,135,150,false,32
+"Scenarios.md#3","receipt","Receipt service",2,1,3,0,1,92.7,131,106,false,48,97.9,154,106,false,48
+"Examples/platform.md#1","web","Web app",0,1,0,0,0,78.5,109,44,false,32,85.7,123,44,false,32
+"Examples/platform.md#1","cdn","CDN",2,1,0,0,0,79,79,66,false,48,84.4,85,66,false,48
+"Examples/platform.md#1","mobile","Mobile app",0,1,0,0,0,95.4,126,44,false,32,104.7,142,44,false,32
+"Examples/platform.md#1","gateway","API gateway",1,4,0,0,0,105.4,136,80,false,80,120.2,154,80,false,80
+"Examples/platform.md#1","auth","Auth",1,2,0,0,0,56.4,57,66,false,48,64.4,65,66,false,48
+"Examples/platform.md#1","orders","Orders",1,3,0,0,0,70.9,71,88,false,64,81.6,82,88,false,64
+"Examples/platform.md#1","catalog","Catalog",1,2,0,0,0,77.5,78,66,false,48,89,89,66,false,48
+"Examples/platform.md#1","search","Search",1,2,0,0,0,71.3,72,66,false,48,82.3,83,66,false,48
+"Examples/platform.md#1","users","Users",1,0,0,0,0,74.3,75,66,false,32,81.2,82,66,false,32
+"Examples/platform.md#1","sessions","Sessions",1,0,0,0,0,85.3,86,66,false,32,98.1,99,66,false,32
+"Examples/platform.md#1","db","Orders",1,1,0,0,0,74.3,75,66,false,32,81.6,82,66,false,32
+"Examples/platform.md#1","events","order.events",2,3,0,0,0,146.8,147,66,false,64,145,145,66,false,64
+"Examples/platform.md#1","payments","Payments",1,0,0,0,0,115.9,116,66,false,32,131.7,132,66,false,32
+"Examples/platform.md#1","products","Catalog",1,0,0,0,0,77.5,78,66,false,32,89,89,66,false,32
+"Examples/platform.md#1","cache","Cache",2,0,0,0,0,66.6,67,66,false,48,75.2,76,66,false,48
+"Examples/platform.md#1","index","Search index",2,0,0,0,0,94.5,114,66,false,48,104.5,134,66,false,48
+"Examples/platform.md#1","fulfil","Fulfilment",1,1,0,0,0,118.9,119,44,false,32,134.8,135,44,false,32
+"Examples/platform.md#1","notify","Notifier",1,2,0,0,0,100.4,101,48,false,48,112.7,113,48,false,48
+"Examples/platform.md#1","indexer","Indexer",1,1,0,0,0,101.7,102,44,false,32,112.7,113,44,false,32
+"Examples/platform.md#1","warehouse","Warehouse",1,0,0,0,0,124.6,125,66,false,32,143.3,144,66,false,32
+"Examples/platform.md#1","mail","Mail",1,0,0,0,0,78.2,79,66,false,32,86.3,87,66,false,32
+"Examples/platform.md#1","replica","Orders replica",2,0,0,0,0,74.3,123,66,false,48,81.9,145,66,false,48
+"Examples/platform.md#1","reports","Reporting",0,1,0,0,0,91.9,92,66,false,32,108.1,109,66,false,32
+"Examples/platform.md#2","gateway","API gateway",0,1,0,0,0,81.4,112,44,false,32,96.2,130,44,false,32
+"Examples/platform.md#2","http","HTTP handler",1,3,0,0,0,76.5,119,66,false,64,89.2,139,66,false,64
+"Examples/platform.md#2","valid","Validator",1,1,0,0,0,87,107,66,false,32,102,119,66,false,32
+"Examples/platform.md#2","price","Pricing",1,1,0,0,0,78.9,103,66,false,32,86.5,116,66,false,32
+"Examples/platform.md#2","payclient","Payment client",1,1,0,0,0,84.4,128,88,false,32,98.8,152,88,false,32
+"Examples/platform.md#2","writer","Order writer",2,2,0,0,0,88,113,66,false,48,97.9,130,66,false,48
+"Examples/platform.md#2","payments","Payments",1,0,0,0,0,91.9,92,66,false,32,107.7,108,66,false,32
+"Examples/platform.md#2","db","Orders",1,0,0,0,0,70.9,71,66,false,32,81.6,82,66,false,32
+"Examples/platform.md#2","outbox","Outbox relay",1,1,0,0,0,98.2,137,66,false,32,109.6,158,66,false,32
+"Examples/platform.md#2","events","order.events",1,0,0,0,0,122.8,123,66,false,32,121,121,66,false,32
+"Examples/platform.md#3","http","HTTP handler",0,1,0,0,0,76.5,119,66,false,32,89.2,139,66,false,32
+"Examples/platform.md#3","req","Request builder",1,2,0,0,0,80.6,134,66,false,48,93.7,159,66,false,48
+"Examples/platform.md#3","keys","Idempotency keys",1,0,0,0,0,115.2,152,66,false,32,134.1,179,66,false,32
+"Examples/platform.md#3","retry","Retry policy",1,1,0,0,0,66.4,110,66,false,32,74.2,126,66,false,32
+"Examples/platform.md#3","breaker","Circuit breaker",1,1,0,0,0,76.9,147,66,false,32,90.2,164,66,false,32
+"Examples/platform.md#3","payments","Payments",1,0,0,0,0,91.9,92,66,false,32,107.7,108,66,false,32
+"Examples/shop.md#1","checkout","Checkout",0,1,0,0,0,88.7,89,44,false,32,103.3,104,44,false,32
+"Examples/shop.md#1","orders","Orders",1,1,4,0,1,96.3,97,88,false,32,102.5,103,88,false,32
+"Examples/shop.md#1","payments","Payments",1,1,4,0,1,96.3,97,106,false,32,107.7,108,106,false,32
+"Examples/shop.md#1","bank","Card provider",1,0,0,0,0,81.6,119,44,false,32,95.9,141,44,false,32
+"Examples/shop.md#2","orders","Orders",0,1,0,0,0,70.9,71,44,false,32,81.6,82,44,false,32
+"Examples/shop.md#2","api","Charge API",1,2,0,0,0,73.3,104,48,false,48,84.5,118,48,false,48
+"Examples/shop.md#2","bank","Card provider",2,0,0,0,0,81.6,119,48,false,48,95.9,141,48,false,48
+"Examples/shop.md#2","retry","Retries",1,1,0,0,0,73.1,74,44,false,32,84.8,85,44,false,32
+"Examples/shop.md#3","api","Charge API",0,1,0,0,0,73.3,104,44,false,32,84.5,118,44,false,32
+"Examples/shop.md#3","queue","Pending charges",1,1,3,0,1,104.6,164,88,false,32,117.4,190,88,false,32
+"Examples/shop.md#3","worker","Retry worker",1,1,2,0,0,96.3,136,88,false,32,107.4,159,88,false,32
+"Examples/shop.md#3","bank","Card provider",1,0,0,0,0,81.6,119,44,false,32,95.9,141,44,false,32
+"Examples/shop.md#4","checkout","Checkout",0,1,0,0,0,88.7,89,44,false,32,103.3,104,44,false,32
+"Examples/shop.md#4","intake","Order intake",1,2,0,0,0,66.9,111,48,false,48,77.5,132,48,false,48
+"Examples/shop.md#4","store","Open orders",2,0,0,0,0,68.4,110,48,false,48,79.2,129,48,false,48
+"Examples/shop.md#4","payments","Payments",1,1,0,0,0,91.9,92,44,false,32,107.7,108,44,false,32
+"Examples/shop.md#4","close","Close order",1,1,0,0,0,62.9,105,44,false,32,70.3,122,44,false,32
+"Examples/relay-walkthrough.md#1","checkout","Checkout",0,1,0,0,0,88.7,89,44,false,32,103.3,104,44,false,32
+"Examples/relay-walkthrough.md#1","orders","Orders API",1,1,0,0,0,70.9,101,44,false,32,81.6,116,44,false,32
+"Examples/relay-walkthrough.md#1","queue","Receipt queue",1,0,0,0,0,76.5,124,44,false,32,88.1,146,44,false,32
+"Examples/relay-walkthrough.md#2","queue","Receipt queue",0,1,0,0,0,100.5,148,44,false,32,112.1,170,44,false,32
+"Examples/relay-walkthrough.md#2","worker","Mailer",1,1,4,0,1,96.3,97,88,false,32,102.5,103,88,false,32
+"Examples/relay-walkthrough.md#2","provider","Mail provider",1,0,0,0,0,81.6,116,44,false,32,95.9,137,44,false,32
+"Examples/relay-walkthrough.md#3","event","Delivery event",0,1,0,0,0,80.6,124,44,false,32,94.3,148,44,false,32
+"Examples/relay-walkthrough.md#3","history","Order history",1,0,2,0,1,78.9,116,88,false,32,86.8,138,88,false,32

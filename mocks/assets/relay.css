@@ -1,0 +1,294 @@
+/* Relay figure styles for the design mocks. Token values start from DESIGN.md.
+   Additions made during mocking are marked NEW and listed in design-system.html. */
+.relay, .relay-tokens {
+  --relay-canvas: #FFFFFF;
+  --relay-surface: #FFFFFF;
+  --relay-group: #F0F1ED;
+  --relay-ink: #121816;
+  --relay-plate: #121816; --relay-on-plate: #FFFFFF; --relay-plate-2: #B9C2BD; --relay-plate-run: #92B8FF; --relay-plate-ok: #75DBAC; --relay-plate-bad: #FF9891;
+  --relay-row: #1E2A33; --relay-wait-fill: #F4B740; --relay-on-wait: #121816; --relay-on-wait-2: #3A2A05; --relay-lid: #D5D9D3; --relay-hatch: #C6CCC5;
+  --relay-secondary: #52605B;
+  --relay-line: #74817C;
+  --relay-action: #2254B5;
+  --relay-wait: #915400;
+  --relay-success: #12694F;
+  --relay-failure: #B13833;
+  --relay-hair: #DCDFD8;        /* NEW decorative divider, never the only cue */
+  --relay-wait-tint: #FBF0DC;   /* NEW waiting face and row */
+  --relay-action-tint: #E9EFFB; /* NEW selected control */
+  --relay-sans: "Seravek", "Atkinson Hyperlegible Next", "Gill Sans Nova", "Segoe UI", system-ui, sans-serif;
+  --relay-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+.relay[data-theme="dark"], .relay-tokens[data-theme="dark"], [data-theme="dark"] .relay:not([data-theme]) {
+  --relay-canvas: #101614;
+  --relay-surface: #18201D;
+  --relay-group: #212B27;
+  --relay-ink: #F2F5F1;
+  --relay-plate: #F2F5F1; --relay-on-plate: #101614; --relay-plate-2: #52605B; --relay-plate-run: #2254B5; --relay-plate-ok: #12694F; --relay-plate-bad: #B13833;
+  --relay-row: #DDE3DF; --relay-wait-fill: #F0BE70; --relay-on-wait: #101614; --relay-on-wait-2: #3A2A05; --relay-lid: #2E3A35; --relay-hatch: #3A4742;
+  --relay-secondary: #B2BFB8;
+  --relay-line: #82948A;
+  --relay-action: #92B8FF;
+  --relay-wait: #F0BE70;
+  --relay-success: #75DBAC;
+  --relay-failure: #FF9891;
+  --relay-hair: #2E3A35;
+  --relay-wait-tint: #33291A;
+  --relay-action-tint: #1C2942;
+}
+
+.relay {
+  box-sizing: border-box; margin: 0; padding: 20px 0;
+  font-family: var(--relay-sans); color: var(--relay-ink);
+  font-size: 14px; line-height: 20px; text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.relay *, .relay *::before, .relay *::after { box-sizing: border-box; }
+.relay--gray { filter: grayscale(1); }
+.relay--bare { border: 0; padding: 0; }
+.relay-stage { display: flex; justify-content: center; }
+.relay-stage svg { display: block; max-width: none; flex: none; }
+.relay--side { display: grid; grid-template-columns: minmax(0, 1fr) 328px; column-gap: 32px; align-items: start; }
+.relay--side > .relay-stage { grid-column: 1; grid-row: 1 / span 6; align-self: start; }
+.relay--side > :not(.relay-stage) { grid-column: 2; }
+.relay--stack > .relay-stage { margin: 16px 0; }
+
+/* caption block */
+.relay-head { min-width: 0; }
+.relay-step { margin: 0 0 4px; display: flex; gap: 8px; align-items: center; font: 12px/18px var(--relay-mono); color: var(--relay-secondary); }
+.relay-badge { font: 500 12px/18px var(--relay-sans); padding: 0 6px; border-radius: 3px; border: 1px solid var(--relay-line); color: var(--relay-ink); }
+.relay-badge.is-playing { border-color: var(--relay-action); color: var(--relay-action); }
+.relay-caption { margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; text-wrap: pretty; }
+.relay-now { margin: 10px 0 0; display: grid; gap: 2px; font-size: 13px; line-height: 18px; }
+.relay-now > div { display: grid; grid-template-columns: 62px minmax(0, 1fr); column-gap: 8px; }
+.relay-now dt { color: var(--relay-secondary); }
+.relay-now dd { margin: 0; }
+.relay-now b { font-weight: 600; }
+.relay-now .now-waiting dt { color: var(--relay-wait); font-weight: 500; }
+.relay-now .now-failed dt { color: var(--relay-failure); font-weight: 500; }
+.relay-hops { list-style: none; margin: 14px 0 0; padding: 0; font-size: 13px; line-height: 18px; display: grid; gap: 4px; }
+.relay-hops li { display: flex; flex-wrap: wrap; column-gap: 8px; align-items: baseline; }
+.hop-n { font: 12px/18px var(--relay-mono); color: var(--relay-secondary); width: 12px; }
+.hop-route { font-weight: 500; }
+.hop-arrow { color: var(--relay-secondary); }
+.hop-msg { color: var(--relay-action); font-weight: 500; }
+.hop-msg::before { content: "“"; } .hop-msg::after { content: "”"; }
+.is-attention .hop-msg, .is-blocked .hop-msg { color: var(--relay-wait); }
+.hop-status { color: var(--relay-secondary); }
+.is-blocked.is-done .hop-status { color: var(--relay-wait); font-weight: 500; }
+.relay-hops li.is-later, .relay-hops li.is-later .hop-msg { color: var(--relay-secondary); font-weight: 400; }
+.relay-hops li.is-later .hop-route { font-weight: 400; }
+
+/* controls */
+.relay-controls { margin-top: 16px; display: grid; gap: 10px; }
+.relay-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.relay-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 6px; border: 1px solid var(--relay-line); background: var(--relay-surface); color: var(--relay-ink); font: 500 14px/20px var(--relay-sans); cursor: pointer; white-space: nowrap; }
+.relay-btn.is-primary { background: var(--relay-ink); border-color: var(--relay-ink); color: var(--relay-canvas); }
+.relay-btn:focus-visible, .relay-index button:focus-visible, .relay-index button.is-focus, .relay-transcript summary:focus-visible { outline: 2px solid var(--relay-action); outline-offset: 3px; }
+.relay-mini { display: none; }
+
+/* step index */
+.relay-index { list-style: none; margin: 12px 0 0; padding: 0; }
+.relay-index li > button, .relay-index li:not(:has(button)) { display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 10px; width: 100%; min-height: 44px; padding: 10px 10px 10px 8px; text-align: left; background: none; border: 0; border-radius: 6px; color: var(--relay-secondary); font: 400 14px/20px var(--relay-sans); cursor: pointer; align-items: start; }
+.relay-index .idx-n { font: 12px/20px var(--relay-mono); width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 50%; margin-top: -1px; }
+.relay-index [aria-current="step"], .relay-index li.is-current { background: var(--relay-hair); color: var(--relay-ink); font-weight: 600; }
+.relay-index [aria-current="step"] .idx-n, .relay-index li.is-current .idx-n { background: var(--relay-ink); color: var(--relay-canvas); }
+.relay--stack:not(.relay--compact) .relay-index { columns: 2; column-gap: 24px; }
+.relay--stack:not(.relay--compact) .relay-index li { break-inside: avoid; }
+
+/* transcript */
+.relay-transcript { margin-top: 8px; }
+.relay-transcript summary { min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 500; cursor: pointer; list-style: none; }
+.relay-transcript summary::-webkit-details-marker { display: none; }
+.relay-transcript summary::before { content: ""; width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); margin: 0 4px 0 2px; }
+.relay-transcript[open] summary::before { transform: rotate(45deg); }
+.relay-script { margin: 0; padding: 0 0 8px; list-style: none; font-size: 13px; line-height: 18px; }
+.relay-script > li { padding: 8px 0; }
+.script-cap { margin: 0 0 4px; font-weight: 600; display: grid; grid-template-columns: 20px 1fr; column-gap: 8px; font-size: 14px; line-height: 20px; }
+.script-n { font: 12px/20px var(--relay-mono); color: var(--relay-secondary); font-weight: 400; }
+.relay-script ul { margin: 0; padding: 0 0 0 28px; list-style: none; color: var(--relay-secondary); }
+.relay-summary, .relay-inventory { margin: 12px 0 0; font-size: 13px; line-height: 18px; color: var(--relay-secondary); grid-column: 1 / -1 !important; }
+.relay-inventory { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* compact: caption first, drawing, then a strip that stays in reach while the drawing is on screen */
+.relay--compact { padding: 14px 0; }
+.relay--compact > .relay-stage { margin: 12px 0; }
+.relay--compact .relay-controls { position: sticky; bottom: 0; z-index: 2; margin: 0 0 8px; padding: 8px; background: var(--relay-surface); border: 1px solid var(--relay-line); border-radius: 10px; grid-template-columns: minmax(0, 1fr); align-items: center; row-gap: 8px; }
+.relay--compact .relay-mini { order: -1; }
+.relay--compact .relay-btn { padding: 0 12px; }
+.relay--compact .relay-mini { display: block; margin: 0; font-size: 13px; line-height: 18px; color: var(--relay-secondary); }
+.relay--compact .relay-mini b { font: 12px/18px var(--relay-mono); color: var(--relay-ink); margin-right: 4px; }
+
+/* ── drawing ── */
+.relay-svg text { font-family: var(--relay-sans); fill: var(--relay-ink); }
+.relay-svg text.is-code { font-family: var(--relay-mono); }
+.relay-svg .rt-sub, .relay-svg .rt-group, .relay-svg .rl--path { fill: var(--relay-secondary); }
+.relay-svg .rgrp { fill: var(--relay-group); }
+.relay-svg .rn-face { fill: var(--relay-surface); stroke: var(--relay-line); stroke-width: 1; }
+.relay-svg .rn-cap { fill: none; stroke: var(--relay-line); stroke-width: 1; }
+.relay-svg .rn.is-waiting .rn-face { fill: var(--relay-wait-tint); stroke: var(--relay-wait); stroke-width: 1.5; }
+.relay-svg .rn.is-failed .rn-face { stroke: var(--relay-failure); stroke-width: 1.5; stroke-dasharray: 5 3; }
+.relay-svg .rn-inset { fill: var(--relay-canvas); stroke: var(--relay-hair); }
+.relay-svg .rrow-bg { fill: none; }
+.relay-svg .rrow + .rrow .rrow-bg { stroke: none; }
+.relay-svg .rrow.is-waiting .rrow-bg { fill: var(--relay-wait-tint); stroke: var(--relay-wait); stroke-width: 1; }
+.relay-svg .rrow.is-failed .rrow-bg { stroke: var(--relay-failure); stroke-dasharray: 5 3; }
+.relay-svg .rt-owner { fill: var(--relay-secondary); }
+.relay-svg .rt-owner.is-held { fill: var(--relay-ink); font-weight: 600; }
+
+.relay-svg .rg path, .relay-svg .rg circle { fill: none; stroke: var(--relay-secondary); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.relay-svg .rg .g-front { fill: var(--relay-surface); }
+.relay-svg .rg .g-dot { stroke-width: 2; }
+.relay-svg .rg-lock.is-held path { stroke: var(--relay-ink); }
+.relay-svg .rg-lock.is-held .g-fill { fill: var(--relay-ink); }
+.relay-svg .rg-state path, .relay-svg .rg-state circle { stroke: var(--c); }
+.relay-svg .rg-state .g-fill { fill: var(--c); }
+.relay-svg .rg-state .g-nostroke { stroke: none; }
+.relay-svg .rg--idle, .relay-svg .is-idle > .rt-state { --c: var(--relay-secondary); }
+.relay-svg .rg--running, .relay-svg .is-running > .rt-state { --c: var(--relay-action); }
+.relay-svg .rg--waiting, .relay-svg .is-waiting > .rt-state { --c: var(--relay-wait); }
+.relay-svg .rg--done, .relay-svg .is-done > .rt-state { --c: var(--relay-success); }
+.relay-svg .rg--failed, .relay-svg .is-failed > .rt-state { --c: var(--relay-failure); }
+.relay-svg .rg--done path { stroke-width: 2; }
+.relay-svg .rt-state { fill: var(--c); }
+.relay-svg .rt-insetText { fill: var(--relay-ink); }
+
+.relay-svg .re { fill: none; stroke: var(--relay-line); stroke-width: 1.5; }
+.relay-svg .re--dotted { stroke-dasharray: 1.5 4.5; stroke-linecap: round; }
+.relay-svg .re.is-held { stroke: var(--relay-ink); stroke-width: 2.25; }
+.relay-svg .re-on { fill: none; stroke: var(--relay-action); stroke-width: 2.5; stroke-linecap: round; }
+.relay-svg .re-on.is-attn, .relay-svg .re-on.is-blocked { stroke: var(--relay-wait); }
+.relay-svg .ra { fill: var(--relay-line); }
+.relay-svg .ra.is-held { fill: var(--relay-ink); }
+.relay-svg .ra.is-on { fill: var(--relay-action); }
+.relay-svg .ra.is-on.is-attn { fill: var(--relay-wait); }
+.relay-svg .rpk { fill: var(--relay-action); stroke: var(--relay-canvas); stroke-width: 1.5; }
+.relay-svg .rpk.is-attn { fill: var(--relay-canvas); stroke: var(--relay-wait); stroke-width: 2; }
+.relay-svg .rpk.is-blocked { fill: var(--relay-wait); }
+.relay-svg .rsrc { fill: var(--relay-canvas); stroke: var(--relay-action); stroke-width: 1.5; }
+.relay-svg .rsrc.is-attn, .relay-svg .rsrc.is-blocked { stroke: var(--relay-wait); }
+.relay-svg .rstop { stroke: var(--relay-wait); stroke-width: 3.5; stroke-linecap: round; }
+.relay-svg .rl-bg { fill: var(--relay-canvas); }
+.relay-svg .rl--msg { fill: var(--relay-action); }
+.relay-svg .rcall.is-attn .rl--msg, .relay-svg .rcall.is-blocked .rl--msg { fill: var(--relay-wait); }
+.relay-svg .rflag { fill: none; stroke: var(--relay-wait); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+
+/* direction B: rows instead of cards */
+.relay-svg .rn-hit { fill: none; }
+.relay-svg .rn--row.is-waiting .rn-hit { fill: var(--relay-wait-tint); stroke: var(--relay-wait); stroke-width: 1.5; }
+.relay-svg .rn--row.is-failed .rn-hit { stroke: var(--relay-failure); stroke-width: 1.5; stroke-dasharray: 5 3; }
+.relay-svg.treat-B .re { stroke-width: 1.25; }
+.relay-roster { width: 100%; font-size: 13px; line-height: 18px; }
+.relay-roster ul { list-style: none; margin: 0; padding: 0; }
+.ros-group { margin: 0 0 4px; font-size: 14px; font-weight: 500; color: var(--relay-secondary); }
+.relay-roster ul + .ros-group, .relay-roster ul + ul { margin-top: 12px; }
+.ros-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; padding: 8px 8px; border-radius: 6px; }
+.ros-name { font-size: 15px; line-height: 20px; font-weight: 600; }
+.ros-name.is-code { font-family: var(--relay-mono); font-size: 14px; }
+.ros-sub { color: var(--relay-secondary); grid-column: 1; font-family: var(--relay-mono); font-size: 12px; }
+.ros-state { grid-column: 2; grid-row: 1; font-weight: 500; text-align: right; }
+.ros-rel { grid-column: 1 / -1; color: var(--relay-secondary); }
+.ros-item.is-waiting { background: var(--relay-wait-tint); outline: 1px solid var(--relay-wait); } .ros-item.is-waiting .ros-state { color: var(--relay-wait); }
+.ros-item.is-running .ros-state { color: var(--relay-action); } .ros-item.is-done .ros-state { color: var(--relay-success); }
+
+@media print { .relay-controls, .relay-index { display: none; } .relay-transcript > .relay-script { display: block; } }
+
+.relay .nw { white-space: nowrap; }
+
+/* a graph that cannot fit without breaking names: natural size, scrollable, never shrunk */
+.relay-stage--scroll { justify-content: flex-start; overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin; }
+.relay-stage--scroll:focus-visible { outline: 2px solid var(--relay-action); outline-offset: 3px; }
+.relay-scrollnote { margin: 4px 0 0; font: 400 12px/18px var(--relay-sans); color: var(--relay-secondary); }
+
+/* a refused route is a broken line at resting weight, so it cannot be read as a held line */
+.relay-svg .re-on.is-blocked { stroke-width: 1.5; stroke-dasharray: 6 4; }
+
+/* step progress: a ring round the current step's number disc. No track, no rule. */
+.relay-index .idx-n.is-ring, .relay-mini .idx-n.is-ring { width: 26px; height: 26px; line-height: 26px; margin: -3px -2px 0; color: var(--relay-canvas);
+  background: radial-gradient(closest-side, var(--relay-ink) 76%, transparent 79%), conic-gradient(var(--relay-action) calc(var(--p, 0) * 1turn), var(--relay-line) 0); }
+.relay-mini { display: none; }
+.relay--compact .relay-mini { display: flex; gap: 10px; align-items: flex-start; }
+.relay-mini .idx-n.is-ring { flex: none; display: block; text-align: center; border-radius: 50%; font: 12px/26px var(--relay-mono); margin: -3px 0 0; }
+.relay-svg .rt-group--halo { paint-order: stroke; stroke: var(--relay-group); stroke-width: 7px; stroke-linejoin: round; }
+
+/* ---- human-and-agent layer: handles, proposed changes, questions, reading key. Every mark is a full enclosed shape. ---- */
+.relay-svg .rn-handle { fill: var(--relay-hair); }
+.relay-svg .rt-handle { fill: var(--relay-ink); }
+.relay-svg .rn-chg { fill: var(--relay-hair); }
+.relay-svg .rn-chg--added { fill: var(--relay-action); }
+.relay-svg .rt-chg { fill: var(--relay-ink); }
+.relay-svg .rt-chg--added { fill: var(--relay-canvas); }
+.relay-svg .rn.chg-added .rn-face { stroke: var(--relay-action); stroke-width: 2; }
+.relay-svg .rn.chg-changed .rn-face { stroke: var(--relay-ink); stroke-width: 2; }
+.relay-svg .rn.chg-removed .rn-face { fill: transparent; stroke-dasharray: 2 3; }
+.relay-svg .rn.chg-removed .rt-name, .relay-svg .rn.chg-removed .rt-sub { fill: var(--relay-secondary); text-decoration: line-through; }
+.relay-svg .rn-ask { fill: var(--relay-ink); stroke: var(--relay-canvas); stroke-width: 2; }
+.relay-svg .rt-ask { fill: var(--relay-canvas); }
+.relay-key, .relay-asks, .relay-changes, .relay-facts { grid-column: 1 / -1; margin: 16px 0 0; padding: 14px 16px; border: 1px solid var(--relay-line); border-radius: 10px; background: var(--relay-surface); }
+.relay-key h4, .relay-asks h4, .relay-changes h4, .relay-facts h4 { margin: 0 0 10px; font-size: 14px; line-height: 20px; font-weight: 600; }
+.relay-key ul, .relay-asks ol, .relay-changes ul, .relay-facts ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px 24px; font-size: 14px; line-height: 20px; }
+.relay-key ul { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.relay-key li, .relay-asks li, .relay-changes li, .relay-facts li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: start; }
+.relay-key svg { fill: var(--relay-surface); stroke: var(--relay-secondary); stroke-width: 1.25; margin-top: -3px; }
+.relay-key svg .k-fill { fill: var(--relay-secondary); stroke: none; }
+.relay-key svg .k-group { fill: var(--relay-group); stroke: none; }
+.relay-key svg .k-ask { fill: var(--relay-ink); stroke: none; }
+.relay-key svg .k-added { stroke: var(--relay-action); stroke-width: 2; }
+.relay-key svg .k-removed { fill: transparent; stroke-dasharray: 2 3; }
+.ask-n { font: 600 12px/22px var(--relay-sans, inherit); min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: var(--relay-ink); color: var(--relay-canvas); text-align: center; box-sizing: border-box; }
+.ask-reply { display: block; color: var(--relay-secondary); font-size: 13px; }
+.ask-reply code, .relay-changes code { font: 12px/18px var(--relay-mono); background: var(--relay-hair); padding: 1px 5px; border-radius: 4px; color: var(--relay-ink); }
+.chg-pill { font-size: 12px; line-height: 22px; font-weight: 600; padding: 0 9px; border-radius: 11px; background: var(--relay-hair); color: var(--relay-ink); }
+.chg-pill--added { background: var(--relay-action); color: var(--relay-canvas); }
+
+.relay-svg .re.re--added { stroke: var(--relay-action); stroke-width: 2.25; }
+.relay-svg .re.re--removed { stroke-dasharray: 2 5; opacity: .7; }
+.relay-key svg .k-changed { stroke: var(--relay-ink); stroke-width: 2; }
+.relay-key svg text { fill: var(--relay-canvas); stroke: none; font-family: inherit; }
+.ask-n.is-done { background: var(--relay-hair); color: var(--relay-ink); }
+.ask-state { display: block; font-size: 13px; color: var(--relay-secondary); }
+.ask-opts { display: grid; gap: 4px; margin: 6px 0 2px; }
+.ask-opts > span { padding: 6px 10px; border: 1px solid var(--relay-line); border-radius: 8px; }
+.ask-ans { display: block; margin-top: 6px; padding: 6px 10px; border-radius: 8px; background: var(--relay-hair); font-weight: 500; }
+.fact--confirmed { background: var(--relay-ink); color: var(--relay-canvas); }
+.fact--assumed, .fact--open { background: transparent; box-shadow: inset 0 0 0 1px var(--relay-secondary); }
+.relay--plain .relay-summary { font-size: 16px; line-height: 24px; font-weight: 500; color: var(--relay-ink); padding: 12px 16px; border: 1px solid var(--relay-line); border-radius: 10px; background: var(--relay-surface); }
+
+/* ---- quiet default: the diagram, one line of controls and caption, everything else behind one disclosure ---- */
+.relay-quiet { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 16px 0 0; }
+.relay-quiet .q-main { display: flex; align-items: center; gap: 14px; flex: 1 1 260px; min-width: 0; }
+.relay-quiet .q-cap { margin: 0; display: grid; font-size: 16px; line-height: 22px; font-weight: 600; min-width: 0; }
+.relay-quiet .q-of { font-size: 13px; line-height: 18px; color: var(--relay-secondary); font-weight: 400; }
+.relay-quiet .q-nav { display: flex; gap: 6px; margin-left: auto; }
+.relay-quiet .q-nav .relay-btn { min-width: 64px; justify-content: center; }
+.relay-more { margin: 8px 0 0; }
+.relay-more > summary { cursor: pointer; font-size: 14px; line-height: 20px; padding: 12px 0; min-height: 44px; box-sizing: border-box; color: var(--relay-secondary); }
+.relay-near { margin: 10px 0 0; font-size: 13px; line-height: 18px; color: var(--relay-secondary); }
+.relay-link { font: inherit; color: var(--relay-action); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+
+/* ── Switchboard in the renderer: a part's surface states its role ── */
+.relay-svg .rn-face { stroke: var(--relay-ink); stroke-width: 1.5; }
+.relay-svg .rn-lid { fill: var(--relay-lid); stroke: var(--relay-ink); stroke-width: 1.5; }
+.relay-svg .kind-worker .rn-face, .relay-svg .kind-client .rn-face { stroke-width: 1; }
+.relay-svg .rgrp { fill: none; stroke: var(--relay-line); stroke-opacity: .6; stroke-width: 1; }
+.relay-svg .re { stroke: var(--relay-ink); stroke-opacity: .85; stroke-width: 1.25; }
+.relay-svg .re.is-held { stroke-opacity: 1; stroke-width: 3; }
+.relay-svg .ra { fill: var(--relay-ink); }
+/* black plates route traffic or keep a board of rows; type and glyphs inside switch to the on-plate colours */
+.relay-svg .rn.kind-gateway, .relay-svg .rn.has-rows { --relay-ink: var(--relay-on-plate); --relay-secondary: var(--relay-plate-2); --relay-action: var(--relay-plate-run); --relay-success: var(--relay-plate-ok); --relay-failure: var(--relay-plate-bad); }
+.relay-svg .rn.kind-gateway .rn-face, .relay-svg .rn.has-rows .rn-face { fill: var(--relay-plate); stroke: var(--relay-plate); }
+.relay-svg .rn.kind-gateway .rg-role, .relay-svg .rn.kind-external .rg-role { display: none; }
+.relay-svg .rn.has-rows .rrow-bg { fill: var(--relay-row); }
+.relay-svg .rn.has-rows .rn-inset { fill: var(--relay-row); stroke: none; }
+/* someone else's system */
+.relay-svg .rh-bg { fill: var(--relay-surface); } .relay-svg .rh-ln { fill: var(--relay-hatch); }
+.relay-svg .rn.kind-external .rn-face { fill: url(#relay-hatch); stroke-width: 1; }
+/* waiting is the one filled colour */
+.relay-svg .rn.is-waiting, .relay-svg .rrow.is-waiting { --relay-ink: var(--relay-on-wait); --relay-secondary: var(--relay-on-wait-2); --relay-wait: var(--relay-on-wait); }
+.relay-svg .rn.is-waiting .rn-face { fill: var(--relay-wait-fill); stroke: var(--relay-on-wait); stroke-width: 1.5; }
+.relay-svg .rn.has-rows .rrow.is-waiting .rrow-bg, .relay-svg .rrow.is-waiting .rrow-bg { fill: var(--relay-wait-fill); stroke: none; }
+.relay-svg .rn.is-failed .rn-face { stroke: var(--relay-failure); }
+.relay-more > summary { padding-left: 2px; }
+.relay-svg .rt-group--halo { stroke: var(--relay-canvas); }
+.relay-svg .re.re--main { stroke-opacity: 1; stroke-width: 3; }
+.relay-svg .rport { fill: var(--relay-ink); }

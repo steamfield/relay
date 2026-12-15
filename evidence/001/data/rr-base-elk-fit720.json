@@ -1,0 +1,365 @@
+{
+ "fixture": "rr",
+ "variant": "base",
+ "digest": "51e23f44c3795c6594d66532eab9f0e59945813c1b2eb10e8b712f5becd52389",
+ "engine": "elk",
+ "step": "fit720",
+ "rules": {
+  "crossings": true,
+  "placement": true,
+  "spacing": true,
+  "ports": true,
+  "headingSlot": true,
+  "direction": "LR"
+ },
+ "sizes": {
+  "one": {
+   "width": 114,
+   "height": 62
+  },
+  "two": {
+   "width": 114,
+   "height": 62
+  },
+  "three": {
+   "width": 114,
+   "height": 62
+  },
+  "four": {
+   "width": 114,
+   "height": 44
+  },
+  "mini": {
+   "width": 114,
+   "height": 44
+  },
+  "linux": {
+   "width": 123,
+   "height": 44
+  },
+  "spare": {
+   "width": 114,
+   "height": 44
+  }
+ },
+ "geometry": {
+  "engine": "elk",
+  "direction": "LR",
+  "ms": 9.788666000000376,
+  "width": 360,
+  "height": 372,
+  "nodes": {
+   "one": {
+    "x": 28,
+    "y": 118,
+    "width": 114,
+    "height": 62
+   },
+   "two": {
+    "x": 28,
+    "y": 282,
+    "width": 114,
+    "height": 62
+   },
+   "three": {
+    "x": 28,
+    "y": 200,
+    "width": 114,
+    "height": 62
+   },
+   "four": {
+    "x": 28,
+    "y": 54,
+    "width": 114,
+    "height": 44
+   },
+   "mini": {
+    "x": 225,
+    "y": 213,
+    "width": 114,
+    "height": 44
+   },
+   "linux": {
+    "x": 225,
+    "y": 137,
+    "width": 123,
+    "height": 44
+   },
+   "spare": {
+    "x": 225,
+    "y": 61,
+    "width": 114,
+    "height": 44
+   }
+  },
+  "groups": {
+   "local": {
+    "x": 12,
+    "y": 12,
+    "width": 147,
+    "height": 348,
+    "label": "Your laptop",
+    "heading": {
+     "x": 28,
+     "y": 2,
+     "width": 98,
+     "height": 20
+    }
+   }
+  },
+  "edges": [
+   {
+    "id": "e0",
+    "from": "one",
+    "to": "mini",
+    "style": "plain",
+    "label": null,
+    "points": [
+     {
+      "x": 143,
+      "y": 149
+     },
+     {
+      "x": 200,
+      "y": 149
+     },
+     {
+      "x": 200,
+      "y": 224
+     },
+     {
+      "x": 224,
+      "y": 224
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e1",
+    "from": "one",
+    "to": "linux",
+    "style": "plain",
+    "label": null,
+    "points": [
+     {
+      "x": 143,
+      "y": 149
+     },
+     {
+      "x": 200,
+      "y": 149
+     },
+     {
+      "x": 200,
+      "y": 152
+     },
+     {
+      "x": 224,
+      "y": 152
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e2",
+    "from": "one",
+    "to": "spare",
+    "style": "plain",
+    "label": null,
+    "points": [
+     {
+      "x": 143,
+      "y": 149
+     },
+     {
+      "x": 200,
+      "y": 149
+     },
+     {
+      "x": 200,
+      "y": 91
+     },
+     {
+      "x": 224,
+      "y": 91
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e3",
+    "from": "two",
+    "to": "mini",
+    "style": "plain",
+    "label": null,
+    "points": [
+     {
+      "x": 143,
+      "y": 313
+     },
+     {
+      "x": 188,
+      "y": 313
+     },
+     {
+      "x": 188,
+      "y": 246
+     },
+     {
+      "x": 224,
+      "y": 246
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e4",
+    "from": "three",
+    "to": "mini",
+    "style": "plain",
+    "label": null,
+    "points": [
+     {
+      "x": 143,
+      "y": 231
+     },
+     {
+      "x": 188,
+      "y": 231
+     },
+     {
+      "x": 188,
+      "y": 235
+     },
+     {
+      "x": 224,
+      "y": 235
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e5",
+    "from": "three",
+    "to": "linux",
+    "style": "plain",
+    "label": null,
+    "points": [
+     {
+      "x": 143,
+      "y": 231
+     },
+     {
+      "x": 188,
+      "y": 231
+     },
+     {
+      "x": 188,
+      "y": 167
+     },
+     {
+      "x": 224,
+      "y": 167
+     }
+    ],
+    "labelBox": null
+   },
+   {
+    "id": "e6",
+    "from": "four",
+    "to": "spare",
+    "style": "plain",
+    "label": null,
+    "points": [
+     {
+      "x": 143,
+      "y": 76
+     },
+     {
+      "x": 224,
+      "y": 76
+     }
+    ],
+    "labelBox": null
+   }
+  ]
+ },
+ "score": {
+  "summary": {
+   "edgesExpected": 7,
+   "edgesLost": 0,
+   "detachedTerminals": 0,
+   "shortTerminals": 0,
+   "crossings": 1,
+   "joins": 5,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "routeThroughHeading": 0,
+   "ridesGroupBorder": 0,
+   "diagonalSegments": 0,
+   "bends": 12,
+   "pathLength": 838,
+   "nodeOverlap": 0,
+   "tightClearance": 0,
+   "groupBreach": 0,
+   "nodeOnHeading": 0,
+   "labelCollisions": 0,
+   "labelDetached": 0,
+   "width": 360,
+   "height": 372,
+   "maxRow": 4,
+   "meanSingleWriterDist": null,
+   "reportsToReplica": null,
+   "fit": {
+    "320": {
+     "scale": 0.8,
+     "minTextPx": 10.4,
+     "pass": false
+    },
+    "360": {
+     "scale": 0.911,
+     "minTextPx": 11.8,
+     "pass": false
+    },
+    "720": {
+     "scale": 1,
+     "minTextPx": 13,
+     "pass": true
+    },
+    "1120": {
+     "scale": 1,
+     "minTextPx": 13,
+     "pass": true
+    }
+   },
+   "hardFail": false,
+   "defects": 1
+  },
+  "singleWriter": [],
+  "rows": [
+   [
+    "one",
+    "two",
+    "three",
+    "four"
+   ],
+   [
+    "mini",
+    "spare"
+   ]
+  ],
+  "issues": [
+   {
+    "type": "crossing",
+    "edges": [
+     "e0",
+     "e5"
+    ],
+    "at": {
+     "x": 200,
+     "y": 167
+    }
+   }
+  ]
+ }
+}

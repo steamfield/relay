@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="651" viewBox="-24 -52 440 651" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#B9C2BD" stroke-width="1.5"/></pattern>
+<marker id="arr" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1F2A26"/></marker></defs>
+<rect x="-24" y="-52" width="440" height="651" fill="#FFFFFF"/>
+<text x="0" y="-22" font-size="13" fill="#46524D">elk fit720 · payclient/base</text>
+<rect x="192" y="12" width="136" height="62" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="204" y="39" font-size="15" font-weight="600" fill="#1F2A26">HTTP handler</text>
+<text x="204" y="57" font-size="13" fill="#5B6762">in Orders</text>
+<rect x="178" y="132" width="164" height="62" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="190" y="159" font-size="15" font-weight="600" fill="#1F2A26">Request builder</text>
+<text x="190" y="177" font-size="13" fill="#5B6762">amount, currency</text>
+<path d="M12,258 v60 a86.5,6 0 0 0 173,0 v-60" fill="#FFF" stroke="#1F2A26" stroke-width="1.5"/>
+<ellipse cx="98.5" cy="258" rx="86.5" ry="6" fill="#D5DBD7" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="24" y="283" font-size="15" font-weight="600" fill="#1F2A26">Idempotency keys</text>
+<text x="24" y="301" font-size="13" fill="#5B6762">Redis, 24 h</text>
+<rect x="217" y="256.5" width="141" height="62" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="229" y="283.5" font-size="15" font-weight="600" fill="#1F2A26">Retry policy</text>
+<text x="229" y="301.5" font-size="13" fill="#5B6762">3 tries, backoff</text>
+<rect x="195" y="381" width="185" height="62" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="207" y="408" font-size="15" font-weight="600" fill="#1F2A26">Circuit breaker</text>
+<text x="207" y="426" font-size="13" fill="#5B6762">opens after 5 failures</text>
+<rect x="232" y="501" width="112" height="62" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="244" y="528" font-size="15" font-weight="600" fill="#1F2A26">Payments</text>
+<text x="244" y="546" font-size="13" fill="#5B6762">Stripe</text>
+<path d="M260.0,75.0 L260.0,131.0" fill="none" stroke="#1F2A26" stroke-width="3" marker-end="url(#arr)"/>
+<circle cx="260" cy="75" r="2" fill="#1F2A26"/>
+<path d="M233.0,195.0 L233.0,219.0 L99.0,219.0 L99.0,251.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="233" cy="195" r="2" fill="#1F2A26"/>
+<path d="M288.0,195.0 L288.0,255.5" fill="none" stroke="#1F2A26" stroke-width="3" marker-end="url(#arr)"/>
+<circle cx="288" cy="195" r="2" fill="#1F2A26"/>
+<path d="M288.0,319.5 L288.0,380.0" fill="none" stroke="#1F2A26" stroke-width="3" marker-end="url(#arr)"/>
+<circle cx="288" cy="319.5" r="2" fill="#1F2A26"/>
+<path d="M288.0,444.0 L288.0,500.0" fill="none" stroke="#1F2A26" stroke-width="3" marker-end="url(#arr)"/>
+<circle cx="288" cy="444" r="2" fill="#1F2A26"/>
+</svg>

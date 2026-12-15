@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1086" height="1267" viewBox="-24 -52 1086 1267" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#B9C2BD" stroke-width="1.5"/></pattern>
+<marker id="arr" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1F2A26"/></marker></defs>
+<rect x="-24" y="-52" width="1086" height="1267" fill="#FFFFFF"/>
+<text x="0" y="-22" font-size="13" fill="#46524D">elk stack=3 · platform/base · column 720</text>
+<rect x="12" y="358" width="475" height="206" fill="none" stroke="#9AA59F" stroke-width="1"/>
+<rect x="100" y="348" width="73" height="20" fill="#FFFFFF"/>
+<text x="104" y="363" font-size="14" font-weight="500" fill="#1F2A26">Services</text>
+<rect x="211" y="921" width="450" height="124" fill="none" stroke="#9AA59F" stroke-width="1"/>
+<rect x="227" y="911" width="130" height="20" fill="#FFFFFF"/>
+<text x="231" y="926" font-size="14" font-weight="500" fill="#1F2A26">Background work</text>
+<rect x="298" y="12" width="114" height="44" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="310" y="39" font-size="15" font-weight="600" fill="#1F2A26">Web app</text>
+<rect x="318" y="114" width="112" height="62" rx="2" fill="#151A18" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="330" y="141" font-size="15" font-weight="600" fill="#FFFFFF">CDN</text>
+<text x="330" y="159" font-size="13" fill="#C9D1CD">Fastly</text>
+<rect x="444" y="12" width="141" height="44" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="456" y="39" font-size="15" font-weight="600" fill="#1F2A26">Mobile app</text>
+<rect x="296" y="234" width="156" height="62" rx="2" fill="#151A18" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="308" y="261" font-size="15" font-weight="600" fill="#FFFFFF">API gateway</text>
+<text x="308" y="279" font-size="13" fill="#C9D1CD">Envoy, four routes</text>
+<rect x="28" y="401" width="112" height="62" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="40" y="428" font-size="15" font-weight="600" fill="#1F2A26">Auth</text>
+<text x="40" y="446" font-size="13" fill="#5B6762">Go</text>
+<rect x="359" y="485" width="112" height="62" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="371" y="512" font-size="15" font-weight="600" fill="#1F2A26">Orders</text>
+<text x="371" y="530" font-size="13" fill="#5B6762">Kotlin</text>
+<rect x="292" y="401" width="112" height="62" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="304" y="428" font-size="15" font-weight="600" fill="#1F2A26">Catalog</text>
+<text x="304" y="446" font-size="13" fill="#5B6762">Go</text>
+<rect x="160" y="401" width="112" height="62" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="172" y="428" font-size="15" font-weight="600" fill="#1F2A26">Search</text>
+<text x="172" y="446" font-size="13" fill="#5B6762">Rust</text>
+<path d="M244,660 v60 a56,6 0 0 0 112,0 v-60" fill="#FFF" stroke="#1F2A26" stroke-width="1.5"/>
+<ellipse cx="300" cy="660" rx="56" ry="6" fill="#D5DBD7" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="256" y="685" font-size="15" font-weight="600" fill="#1F2A26">Users</text>
+<text x="256" y="703" font-size="13" fill="#5B6762">Postgres</text>
+<path d="M23,789 v60 a56,6 0 0 0 112,0 v-60" fill="#FFF" stroke="#1F2A26" stroke-width="1.5"/>
+<ellipse cx="79" cy="789" rx="56" ry="6" fill="#D5DBD7" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="35" y="814" font-size="15" font-weight="600" fill="#1F2A26">Sessions</text>
+<text x="35" y="832" font-size="13" fill="#5B6762">Redis</text>
+<path d="M734,789 v60 a56,6 0 0 0 112,0 v-60" fill="#FFF" stroke="#1F2A26" stroke-width="1.5"/>
+<ellipse cx="790" cy="789" rx="56" ry="6" fill="#D5DBD7" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="746" y="814" font-size="15" font-weight="600" fill="#1F2A26">Orders</text>
+<text x="746" y="832" font-size="13" fill="#5B6762">Postgres</text>
+<rect x="381" y="661.2" width="160" height="62" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="393" y="688.2" font-size="15" font-weight="600" fill="#1F2A26">order.events</text>
+<text x="393" y="706.2" font-size="13" fill="#5B6762">Kafka</text>
+<rect x="286" y="783" width="123" height="62" rx="2" fill="url(#hatch)" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="298" y="810" font-size="15" font-weight="600" fill="#1F2A26">Payments</text>
+<text x="298" y="828" font-size="13" fill="#5B6762">Stripe</text>
+<path d="M685,660 v60 a56,6 0 0 0 112,0 v-60" fill="#FFF" stroke="#1F2A26" stroke-width="1.5"/>
+<ellipse cx="741" cy="660" rx="56" ry="6" fill="#D5DBD7" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="697" y="685" font-size="15" font-weight="600" fill="#1F2A26">Catalog</text>
+<text x="697" y="703" font-size="13" fill="#5B6762">Postgres</text>
+<path d="M74,660 v60 a56,6 0 0 0 112,0 v-60" fill="#FFF" stroke="#1F2A26" stroke-width="1.5"/>
+<ellipse cx="130" cy="660" rx="56" ry="6" fill="#D5DBD7" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="86" y="685" font-size="15" font-weight="600" fill="#1F2A26">Cache</text>
+<text x="86" y="703" font-size="13" fill="#5B6762">Redis</text>
+<path d="M153,1113 v60 a68,6 0 0 0 136,0 v-60" fill="#FFF" stroke="#1F2A26" stroke-width="1.5"/>
+<ellipse cx="221" cy="1113" rx="68" ry="6" fill="#D5DBD7" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="165" y="1138" font-size="15" font-weight="600" fill="#1F2A26">Search index</text>
+<text x="165" y="1156" font-size="13" fill="#5B6762">OpenSearch</text>
+<rect x="504" y="964" width="141" height="44" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="516" y="991" font-size="15" font-weight="600" fill="#1F2A26">Fulfilment</text>
+<rect x="361" y="964" width="123" height="44" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="373" y="991" font-size="15" font-weight="600" fill="#1F2A26">Notifier</text>
+<rect x="227" y="964" width="114" height="44" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="239" y="991" font-size="15" font-weight="600" fill="#1F2A26">Indexer</text>
+<rect x="509" y="1107" width="132" height="62" rx="2" fill="url(#hatch)" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="521" y="1134" font-size="15" font-weight="600" fill="#1F2A26">Warehouse</text>
+<text x="521" y="1152" font-size="13" fill="#5B6762">WMS API</text>
+<rect x="346" y="1107" width="112" height="62" rx="2" fill="url(#hatch)" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="358" y="1134" font-size="15" font-weight="600" fill="#1F2A26">Mail</text>
+<text x="358" y="1152" font-size="13" fill="#5B6762">Postmark</text>
+<path d="M738,1113 v60 a77.5,6 0 0 0 155,0 v-60" fill="#FFF" stroke="#1F2A26" stroke-width="1.5"/>
+<ellipse cx="815.5" cy="1113" rx="77.5" ry="6" fill="#D5DBD7" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="750" y="1138" font-size="15" font-weight="600" fill="#1F2A26">Orders replica</text>
+<text x="750" y="1156" font-size="13" fill="#5B6762">Postgres</text>
+<rect x="914" y="983" width="112" height="62" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="926" y="1010" font-size="15" font-weight="600" fill="#1F2A26">Reporting</text>
+<text x="926" y="1028" font-size="13" fill="#5B6762">dbt</text>
+<path d="M355.0,57.0 L355.0,113.0" fill="none" stroke="#1F2A26" stroke-width="3" marker-end="url(#arr)"/>
+<circle cx="355" cy="57" r="2" fill="#1F2A26"/>
+<path d="M515.0,57.0 L515.0,81.0 L393.0,81.0 L393.0,113.0" fill="none" stroke="#1F2A26" stroke-width="3" marker-end="url(#arr)"/>
+<circle cx="515" cy="57" r="2" fill="#1F2A26"/>
+<path d="M374.0,177.0 L374.0,233.0" fill="none" stroke="#1F2A26" stroke-width="3" marker-end="url(#arr)"/>
+<circle cx="374" cy="177" r="2" fill="#1F2A26"/>
+<path d="M348.0,297.0 L348.0,321.0 L84.0,321.0 L84.0,400.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="348" cy="297" r="2" fill="#1F2A26"/>
+<path d="M400.0,297.0 L400.0,321.0 L434.0,321.0 L433.5,353.0 L433.5,484.0" fill="none" stroke="#1F2A26" stroke-width="3" marker-end="url(#arr)"/>
+<circle cx="400" cy="297" r="2" fill="#1F2A26"/>
+<path d="M348.0,297.0 L348.0,400.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="348" cy="297" r="2" fill="#1F2A26"/>
+<path d="M348.0,297.0 L348.0,321.0 L216.0,321.0 L216.0,400.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="348" cy="297" r="2" fill="#1F2A26"/>
+<path d="M84.0,464.0 L84.0,593.0 L300.0,593.0 L300.0,653.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="84" cy="464" r="2" fill="#1F2A26"/>
+<path d="M84.0,464.0 L84.0,593.0 L61.0,593.0 L61.0,782.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="84" cy="464" r="2" fill="#1F2A26"/>
+<path d="M433.8,548.0 L434.0,569.0 L434.0,593.0 L809.0,593.0 L809.0,782.0" fill="none" stroke="#1F2A26" stroke-width="3" marker-end="url(#arr)"/>
+<circle cx="433.83333333333337" cy="548" r="2" fill="#1F2A26"/>
+<path d="M433.8,548.0 L434.0,569.0 L434.0,660.2" fill="none" stroke="#1F2A26" stroke-width="3" marker-end="url(#arr)"/>
+<circle cx="433.83333333333337" cy="548" r="2" fill="#1F2A26"/>
+<path d="M396.2,548.0 L396.0,569.0 L396.0,629.0 L368.0,629.0 L368.0,782.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="396.1666666666667" cy="548" r="2" fill="#1F2A26"/>
+<path d="M348.0,464.0 L348.0,617.0 L741.0,617.0 L741.0,653.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="348" cy="464" r="2" fill="#1F2A26"/>
+<path d="M348.0,464.0 L348.0,617.0 L149.0,617.0 L149.0,653.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="348" cy="464" r="2" fill="#1F2A26"/>
+<path d="M197.5,464.0 L198.0,569.0 L198.0,605.0 L111.0,605.0 L111.0,653.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="197.5" cy="464" r="2" fill="#1F2A26"/>
+<path d="M197.5,464.0 L198.0,569.0 L198.0,1106.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="197.5" cy="464" r="2" fill="#1F2A26"/>
+<path d="M501.0,724.2 L501.0,880.0 L575.0,880.0 L574.5,916.0 L574.5,963.0" fill="none" stroke="#1F2A26" stroke-width="1.25" stroke-dasharray="3 3" marker-end="url(#arr)"/>
+<circle cx="501" cy="724.2" r="2" fill="#1F2A26"/>
+<path d="M461.0,724.2 L461.0,892.0 L423.0,892.0 L422.5,916.0 L422.5,963.0" fill="none" stroke="#1F2A26" stroke-width="1.25" stroke-dasharray="3 3" marker-end="url(#arr)"/>
+<circle cx="461" cy="724.2" r="2" fill="#1F2A26"/>
+<path d="M421.0,724.2 L421.0,880.0 L284.0,880.0 L284.0,963.0" fill="none" stroke="#1F2A26" stroke-width="1.25" stroke-dasharray="3 3" marker-end="url(#arr)"/>
+<circle cx="421" cy="724.2" r="2" fill="#1F2A26"/>
+<path d="M443.2,1009.0 L443.2,1019.0 L584.5,1019.0 L585.0,1050.0 L585.0,1074.0 L673.0,1074.0 L673.0,629.0 L488.0,629.0 L488.0,660.2" fill="none" stroke="#1F2A26" stroke-width="1.25" stroke-dasharray="3 3" marker-end="url(#arr)"/>
+<circle cx="443.16666666666663" cy="1009" r="2" fill="#1F2A26"/>
+<rect x="626" y="810" width="45" height="18" fill="#FFFFFF" opacity="0.92"/>
+<text x="630" y="823" font-size="13" font-weight="500" fill="#1F2A26">retry</text>
+<path d="M284.0,1009.0 L284.0,1074.0 L244.0,1074.0 L244.0,1106.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="284" cy="1009" r="2" fill="#1F2A26"/>
+<path d="M574.5,1009.0 L575.0,1050.0 L575.0,1106.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="574.5" cy="1009" r="2" fill="#1F2A26"/>
+<path d="M401.8,1009.0 L402.0,1050.0 L402.0,1106.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="401.8333333333333" cy="1009" r="2" fill="#1F2A26"/>
+<path d="M790.0,856.0 L790.0,1106.0" fill="none" stroke="#1F2A26" stroke-width="1.25" stroke-dasharray="3 3" marker-end="url(#arr)"/>
+<circle cx="790" cy="856" r="2" fill="#1F2A26"/>
+<rect x="793" y="974" width="89" height="18" fill="#FFFFFF" opacity="0.92"/>
+<text x="797" y="987" font-size="13" font-weight="500" fill="#1F2A26">replication</text>
+<path d="M970.0,1046.0 L970.0,1074.0 L842.0,1074.0 L842.0,1106.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="970" cy="1046" r="2" fill="#1F2A26"/>
+<circle cx="300" cy="617" r="7" fill="none" stroke="#D0342C" stroke-width="2"/>
+<circle cx="198" cy="593" r="7" fill="none" stroke="#D0342C" stroke-width="2"/>
+<circle cx="198" cy="593" r="7" fill="none" stroke="#D0342C" stroke-width="2"/>
+<circle cx="434" cy="617" r="7" fill="none" stroke="#D0342C" stroke-width="2"/>
+<circle cx="396" cy="617" r="7" fill="none" stroke="#D0342C" stroke-width="2"/>
+<circle cx="198" cy="617" r="7" fill="none" stroke="#D0342C" stroke-width="2"/>
+<circle cx="574.6219512195122" cy="1019" r="7" fill="none" stroke="#D0342C" stroke-width="2"/>
+<circle cx="352.5" cy="880" r="7" fill="none" stroke="#E08A00" stroke-width="2"/>
+</svg>

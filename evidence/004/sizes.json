@@ -1,0 +1,62 @@
+{
+  "css": {
+    "raw": 366,
+    "gzip": 243,
+    "brotli": 179
+  },
+  "code": {
+    "gate": {
+      "raw": 7629,
+      "gzip": 3436,
+      "brotli": 3092,
+      "inputs": {
+        "../../../steamfield-ui/src/internal/errors.ts": 376,
+        "../../../steamfield-ui/src/internal/motion.ts": 627,
+        "../../../steamfield-ui/src/playback/gate.ts": 3279,
+        "../../../steamfield-ui/src/playback/index.ts": 0,
+        "clock:gate": 0,
+        "sample.mjs": 561,
+        "player.mjs": 1188,
+        "enhance.mjs": 1577
+      }
+    },
+    "local": {
+      "raw": 4257,
+      "gzip": 2023,
+      "brotli": 1805,
+      "inputs": {
+        "local-clock.mjs": 916,
+        "clock:local": 0,
+        "sample.mjs": 559,
+        "player.mjs": 1187,
+        "enhance.mjs": 1575
+      }
+    }
+  },
+  "payload": {
+    "checkout": {
+      "writes": {
+        "raw": 1506,
+        "gzip": 458,
+        "brotli": 366
+      },
+      "snapshots": {
+        "raw": 1817,
+        "gzip": 451,
+        "brotli": 363
+      }
+    },
+    "rr": {
+      "writes": {
+        "raw": 6141,
+        "gzip": 1086,
+        "brotli": 874
+      },
+      "snapshots": {
+        "raw": 8441,
+        "gzip": 987,
+        "brotli": 788
+      }
+    }
+  }
+}

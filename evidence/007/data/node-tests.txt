@@ -1,0 +1,38 @@
+✔ platform: 23, 6 and 4 internal parts, with 4 and 2 outside neighbors (2.004292ms)
+✔ platform: the two Orders labels are different ids and are told apart in text (0.269958ms)
+✔ direct-neighbor ids are boundary parts: dashed context, excluded from count and destinations (0.163208ms)
+✔ a view that targets an outside neighbor is E_REFERENCE (0.170041ms)
+✔ an id reused for an unrelated part that is not a neighbor stays local (0.168333ms)
+✔ an id reused for a part that IS a neighbor is misread as the boundary part, and lint sees it (0.7565ms)
+✔ group header owns a view; members keep their own identities (0.197584ms)
+✔ label changes do not detach a child; titles and breadcrumbs follow the parent label (0.455708ms)
+✔ label identity is ignored: a same-label part with a different id is local (0.136583ms)
+✔ shop: sibling branches, story only where authored, every count from one model (0.215875ms)
+✔ errors name the offending declaration, valid siblings still read (0.189459ms)
+✔ runs: prose between fences ends the run; the same root may start another run (0.075792ms)
+✔ story sampler: 700 ms transfer, 350 ms is halfway, arrival at 700 ms (0.227875ms)
+✔ Back retraces every visit and restores the original transfer paused at 350 ms (0.760791ms)
+✔ Back to a parent focuses the plate that opened the child (0.070417ms)
+✔ Back from the inner story trace: parent clock never moved while a child ran (0.095ms)
+✔ choosing an ancestor skips levels; the stack is truncated so Back is not a second way up (0.050917ms)
+✔ pending poster survives a round trip and still offers Play from start (0.071458ms)
+✔ an interrupted entrance settles on the last choice and never records the abandoned destination (0.061625ms)
+✔ reduced motion settles the current step and stops playback; entering is instant (0.052917ms)
+✔ a hidden tab never advances the story and leaves no catch-up (0.047666ms)
+✔ an all-static tree has no player at any level and still navigates (0.051333ms)
+✔ ancestor chosen after an outline deep link replaces the current view instead of pushing it (0.096083ms)
+✔ destroying mid-transition freezes every operation (0.053584ms)
+✔ histories are scoped to one diagram instance: two readers over one document share nothing (0.1865ms)
+✔ motion preference round trip keeps the same settled outcome when playing (0.266791ms)
+✔ motion preference round trip keeps the same settled outcome when hidden (0.177541ms)
+✔ motion preference round trip keeps the same settled outcome when manually selected (0.189458ms)
+✔ invalid selections preserve the unstarted poster (0.132417ms)
+✔ inspection of the last delivery preserves the reading pause before completion (0.150292ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 47.198792

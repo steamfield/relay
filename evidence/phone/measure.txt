@@ -1,0 +1,79 @@
+153.0.8010.12 1.63.0
+360 rr [ 328, 328, 360 ]
+360 foreman [ 328, 328, 360 ]
+360 billing [ 328, 328, 360 ]
+360 ordersPhone {
+  natural: 360,
+  viewBox: '0 0 360 662.8000000000001',
+  min: 12,
+  scaledMin: 10.93,
+  below: [
+    [ 'Orders', 11.84 ],
+    [ 'Stripe', 10.93 ],
+    [ 'POST /orders', 10.93 ],
+    [ 'tax, discounts', 10.93 ]
+  ]
+}
+360 payclientPhone {
+  natural: 360,
+  viewBox: '0 0 360 538',
+  min: 12,
+  scaledMin: 10.93,
+  below: [
+    [ 'Payment client', 11.84 ],
+    [ 'in Orders', 10.93 ],
+    [ 'amount, currency', 10.93 ],
+    [ 'Redis · 24 h', 10.93 ]
+  ]
+}
+360 foremanPhone {
+  natural: 360,
+  viewBox: '0 0 360 616',
+  min: 12,
+  scaledMin: 10.93,
+  below: [
+    [ 'Ask q1', 10.93 ],
+    [ 'orchestrator', 10.93 ],
+    [ 'Running', 11.84 ],
+    [ 'Supervising 3 runs', 11.39 ]
+  ]
+}
+320 rr [ 288, 288, 320 ]
+320 foreman [ 288, 288, 320 ]
+320 billing [ 288, 288, 320 ]
+320 ordersPhone {
+  natural: 360,
+  viewBox: '0 0 360 662.8000000000001',
+  min: 12,
+  scaledMin: 9.6,
+  below: [
+    [ 'Orders', 10.4 ],
+    [ 'Stripe', 9.6 ],
+    [ 'POST /orders', 9.6 ],
+    [ 'tax, discounts', 9.6 ]
+  ]
+}
+320 payclientPhone {
+  natural: 360,
+  viewBox: '0 0 360 538',
+  min: 12,
+  scaledMin: 9.6,
+  below: [
+    [ 'Payment client', 10.4 ],
+    [ 'in Orders', 9.6 ],
+    [ 'amount, currency', 9.6 ],
+    [ 'Redis · 24 h', 9.6 ]
+  ]
+}
+320 foremanPhone {
+  natural: 360,
+  viewBox: '0 0 360 616',
+  min: 12,
+  scaledMin: 9.6,
+  below: [
+    [ 'Ask q1', 9.6 ],
+    [ 'orchestrator', 9.6 ],
+    [ 'Running', 10.4 ],
+    [ 'Supervising 3 runs', 10 ]
+  ]
+}

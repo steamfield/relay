@@ -1,0 +1,14 @@
+{
+  "name": "relay-editor-experiment",
+  "version": "0.0.1",
+  "publisher": "relay-spike",
+  "engines": {"vscode": "^1.150.0"},
+  "main": "./extension.cjs",
+  "capabilities": {"untrustedWorkspaces": {"supported": true}},
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "markdown.markdownItPlugins": true,
+    "commands": [{"command": "relaySpike.preview", "title": "Relay Spike: Open Side Preview"}]
+  },
+  "devDependencies": {"playwright-core": "1.66.0"}
+}

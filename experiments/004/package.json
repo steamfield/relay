@@ -1,0 +1,14 @@
+{
+  "name": "relay-rfc-004",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node check.mjs",
+    "measure": "node measure.mjs",
+    "summarize": "node summarize.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.3",
+    "playwright": "1.58.2"
+  }
+}

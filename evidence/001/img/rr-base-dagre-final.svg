@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="397" height="446" viewBox="-24 -52 397 446" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#B9C2BD" stroke-width="1.5"/></pattern>
+<marker id="arr" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1F2A26"/></marker></defs>
+<rect x="-24" y="-52" width="397" height="446" fill="#FFFFFF"/>
+<text x="0" y="-22" font-size="13" fill="#46524D">dagre final · rr/base</text>
+<rect x="0" y="0" width="170" height="370" fill="none" stroke="#9AA59F" stroke-width="1"/>
+<rect x="16" y="-10" width="98" height="20" fill="#FFFFFF"/>
+<text x="20" y="5" font-size="14" font-weight="500" fill="#1F2A26">Your laptop</text>
+<rect x="28" y="210" width="114" height="62" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="40" y="237" font-size="15" font-weight="600" fill="#1F2A26">Agent 1</text>
+<text x="40" y="255" font-size="13" fill="#5B6762">rr test</text>
+<rect x="28" y="22" width="114" height="62" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="40" y="49" font-size="15" font-weight="600" fill="#1F2A26">Agent 2</text>
+<text x="40" y="67" font-size="13" fill="#5B6762">pytest auth</text>
+<rect x="28" y="116" width="114" height="62" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="40" y="143" font-size="15" font-weight="600" fill="#1F2A26">Agent 3</text>
+<text x="40" y="161" font-size="13" fill="#5B6762">bun test lib</text>
+<rect x="28" y="304" width="114" height="44" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="40" y="331" font-size="15" font-weight="600" fill="#1F2A26">Agent 4</text>
+<rect x="230.5" y="37" width="114" height="44" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="242.5" y="64" font-size="15" font-weight="600" fill="#1F2A26">m4-mini</text>
+<rect x="226" y="178" width="123" height="44" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="238" y="205" font-size="15" font-weight="600" fill="#1F2A26">m1-linux</text>
+<rect x="230.5" y="305.5" width="114" height="44" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="242.5" y="332.5" font-size="15" font-weight="600" fill="#1F2A26">m1-mini</text>
+<path d="M142.0,210.0 L186.3,210.0 L186.3,81.0 L230.5,81.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="142" cy="210" r="2" fill="#1F2A26"/>
+<path d="M142.0,241.0 L184.0,241.0 L184.0,222.0 L226.0,222.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="142" cy="241" r="2" fill="#1F2A26"/>
+<path d="M142.0,272.0 L186.3,272.0 L186.3,340.6 L230.5,340.6" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="142" cy="272" r="2" fill="#1F2A26"/>
+<path d="M142.0,53.0 L186.3,53.0 L186.3,55.2 L230.5,55.2" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="142" cy="53" r="2" fill="#1F2A26"/>
+<path d="M142.0,116.0 L186.3,116.0 L186.3,42.1 L230.5,42.1" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="142" cy="116" r="2" fill="#1F2A26"/>
+<path d="M142.0,147.0 L184.0,147.0 L184.0,178.0 L226.0,178.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="142" cy="147" r="2" fill="#1F2A26"/>
+<path d="M142.0,326.0 L186.3,326.0 L186.3,326.5 L230.5,326.5" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="142" cy="326" r="2" fill="#1F2A26"/>
+<circle cx="186.25" cy="178" r="7" fill="none" stroke="#D0342C" stroke-width="2"/>
+</svg>

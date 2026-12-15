@@ -1,0 +1,13 @@
+{
+  "name": "relay-rfc-007",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node run.mjs",
+    "negative-control": "node negative-control.mjs",
+    "serve": "node serve.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.63.0"
+  }
+}

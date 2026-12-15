@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="434" height="811" viewBox="-24 -52 434 811" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#B9C2BD" stroke-width="1.5"/></pattern>
+<marker id="arr" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1F2A26"/></marker></defs>
+<rect x="-24" y="-52" width="434" height="811" fill="#FFFFFF"/>
+<text x="0" y="-22" font-size="13" fill="#46524D">dagre fit720 · billing/base</text>
+<rect x="133" y="0" width="207" height="44" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="145" y="27" font-size="15" font-weight="600" fill="#1F2A26">Billing dashboard</text>
+<path d="M236.5,100 L351.5,135.5 L236.5,171 L121.5,135.5 z" fill="#FFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="133.5" y="127" font-size="15" font-weight="600" fill="#1F2A26">Already stored?</text>
+<rect x="180.5" y="691" width="112" height="44" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="192.5" y="718" font-size="15" font-weight="600" fill="#1F2A26">Download</text>
+<rect x="29" y="245" width="262" height="44" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="41" y="272" font-size="15" font-weight="600" fill="#1F2A26">Monthly statement queue</text>
+<rect x="177" y="345" width="141" height="44" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="189" y="372" font-size="15" font-weight="600" fill="#1F2A26">PDF worker</text>
+<rect x="0" y="477" width="145" height="44" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="12" y="504" font-size="15" font-weight="600" fill="#1F2A26">Audit service</text>
+<path d="M177,469 v60 a70.5,6 0 0 0 141,0 v-60" fill="#FFF" stroke="#1F2A26" stroke-width="1.5"/>
+<ellipse cx="247.5" cy="469" rx="70.5" ry="6" fill="#D5DBD7" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="189" y="494" font-size="15" font-weight="600" fill="#1F2A26">Archive</text>
+<text x="189" y="512" font-size="13" fill="#5B6762">Monthly invoices</text>
+<rect x="78" y="591" width="164" height="44" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="90" y="618" font-size="15" font-weight="600" fill="#1F2A26">Receipt service</text>
+<path d="M236.5,44.0 L236.5,100.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="236.5" cy="44" r="2" fill="#1F2A26"/>
+<path d="M302.0,171.0 L302.0,431.0 L292.5,431.0 L292.5,691.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="301.9913793103448" cy="171" r="2" fill="#1F2A26"/>
+<rect x="355.25" y="417" width="30" height="18" fill="#FFFFFF" opacity="0.92"/>
+<text x="359.25" y="430" font-size="13" font-weight="500" fill="#1F2A26">Yes</text>
+<path d="M199.0,171.0 L199.0,208.0 L160.0,208.0 L160.0,245.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="199.04137931034484" cy="171" r="2" fill="#1F2A26"/>
+<rect x="148.5" y="199" width="23" height="18" fill="#FFFFFF" opacity="0.92"/>
+<text x="152.5" y="212" font-size="13" font-weight="500" fill="#1F2A26">No</text>
+<path d="M198.5,289.0 L198.5,317.0 L247.5,317.0 L247.5,345.0" fill="none" stroke="#1F2A26" stroke-width="1.25" stroke-dasharray="3 3" marker-end="url(#arr)"/>
+<circle cx="198.5" cy="289" r="2" fill="#1F2A26"/>
+<path d="M121.5,289.0 L121.5,383.0 L72.5,383.0 L72.5,477.0" fill="none" stroke="#1F2A26" stroke-width="1.25" stroke-dasharray="3 3" marker-end="url(#arr)"/>
+<circle cx="121.5" cy="289" r="2" fill="#1F2A26"/>
+<path d="M247.5,389.0 L247.5,463.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="247.5" cy="389" r="2" fill="#1F2A26"/>
+<path d="M247.5,535.0 L247.5,563.0 L198.5,563.0 L198.5,591.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="247.5" cy="535" r="2" fill="#1F2A26"/>
+<path d="M72.5,521.0 L72.5,556.0 L121.5,556.0 L121.5,591.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="72.5" cy="521" r="2" fill="#1F2A26"/>
+<path d="M160.0,635.0 L160.0,663.0 L202.8,663.0 L202.8,691.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="160" cy="635" r="2" fill="#1F2A26"/>
+<circle cx="247.5" cy="367" r="7" fill="none" stroke="#D0342C" stroke-width="2"/>
+<circle cx="247.5" cy="499" r="7" fill="none" stroke="#D0342C" stroke-width="2"/>
+</svg>

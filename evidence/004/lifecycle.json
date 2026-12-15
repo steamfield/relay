@@ -1,0 +1,539 @@
+{
+  "gate": [
+    {
+      "action": "nonzero poster on unstarted clock",
+      "sceneTime": 3900,
+      "clockTime": 0,
+      "paintCount": 1,
+      "resources": {
+        "frames": 0,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "first play starts at zero",
+      "sceneTime": 0,
+      "clockTime": 0,
+      "paintCount": 2,
+      "resources": {
+        "frames": 1,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "direct seek to reverse departure",
+      "sceneTime": 6400,
+      "clockTime": 6400,
+      "paintCount": 3,
+      "resources": {
+        "frames": 0,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "reverse in flight",
+      "sceneTime": 6650,
+      "clockTime": 6650,
+      "paintCount": 8,
+      "resources": {
+        "frames": 1,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "hidden freezes reply",
+      "sceneTime": 6650,
+      "clockTime": 6650,
+      "paintCount": 8,
+      "resources": {
+        "frames": 0,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "manual pause survives visible tab",
+      "sceneTime": 6650,
+      "clockTime": 6650,
+      "paintCount": 8,
+      "resources": {
+        "frames": 0,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "returns without hidden time",
+      "sceneTime": 6750,
+      "clockTime": 6750,
+      "paintCount": 10,
+      "resources": {
+        "frames": 1,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "resize redraw preserves logical time and distance",
+      "sceneTime": 6750,
+      "clockTime": 6750,
+      "paintCount": 11,
+      "resources": {
+        "frames": 1,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "offscreen freezes reply",
+      "sceneTime": 6750,
+      "clockTime": 6750,
+      "paintCount": 11,
+      "resources": {
+        "frames": 0,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "offscreen time is excluded on resume",
+      "sceneTime": 6800,
+      "clockTime": 6800,
+      "paintCount": 12,
+      "resources": {
+        "frames": 1,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "reduced motion settles and pauses reply",
+      "sceneTime": 7100,
+      "clockTime": 7100,
+      "paintCount": 13,
+      "resources": {
+        "frames": 0,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "restoring motion leaves explicit pause",
+      "sceneTime": 7100,
+      "clockTime": 7100,
+      "paintCount": 13,
+      "resources": {
+        "frames": 0,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "selection seeks atomically",
+      "sceneTime": 3900,
+      "clockTime": 3900,
+      "paintCount": 14,
+      "resources": {
+        "frames": 0,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "invalid seek leaves the selected result",
+      "sceneTime": 3900,
+      "clockTime": 3900,
+      "paintCount": 14,
+      "resources": {
+        "frames": 0,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "eligible loop restarts at the hold boundary",
+      "sceneTime": 0,
+      "clockTime": 0,
+      "paintCount": 17,
+      "resources": {
+        "frames": 1,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "loop hold clamps story time",
+      "sceneTime": 9600,
+      "clockTime": 9700,
+      "paintCount": 19,
+      "resources": {
+        "frames": 1,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "hidden hold cannot time out or restart",
+      "sceneTime": 9600,
+      "clockTime": 9700,
+      "paintCount": 19,
+      "resources": {
+        "frames": 0,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "visible hold resumes toward its own completion",
+      "sceneTime": 9600,
+      "clockTime": 9700,
+      "paintCount": 19,
+      "resources": {
+        "frames": 1,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "destroy during hold prevents stale patches and restart",
+      "sceneTime": 9600,
+      "clockTime": 9700,
+      "paintCount": 19,
+      "resources": {
+        "frames": 0,
+        "observers": 0,
+        "visibility": 0,
+        "motion": 0
+      }
+    },
+    {
+      "action": "remount shows poster without old intent",
+      "sceneTime": 3900,
+      "clockTime": 0,
+      "paintCount": 20,
+      "resources": {
+        "frames": 0,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "selection before first play takes precedence over zero",
+      "sceneTime": 7200,
+      "clockTime": 7200,
+      "paintCount": 23,
+      "resources": {
+        "frames": 1,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "raw clock visible stall and post-destroy seek",
+      "afterStall": 300,
+      "directFrames": [
+        200,
+        300,
+        42
+      ],
+      "resources": {
+        "frames": 0,
+        "observers": 0,
+        "visibility": 0,
+        "motion": 0
+      }
+    }
+  ],
+  "local": [
+    {
+      "action": "nonzero poster on unstarted clock",
+      "sceneTime": 3900,
+      "clockTime": 0,
+      "paintCount": 1,
+      "resources": {
+        "frames": 0,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "first play starts at zero",
+      "sceneTime": 0,
+      "clockTime": 0,
+      "paintCount": 2,
+      "resources": {
+        "frames": 1,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "direct seek to reverse departure",
+      "sceneTime": 6400,
+      "clockTime": 6400,
+      "paintCount": 3,
+      "resources": {
+        "frames": 0,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "reverse in flight",
+      "sceneTime": 6650,
+      "clockTime": 6650,
+      "paintCount": 8,
+      "resources": {
+        "frames": 1,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "hidden freezes reply",
+      "sceneTime": 6650,
+      "clockTime": 6650,
+      "paintCount": 8,
+      "resources": {
+        "frames": 0,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "manual pause survives visible tab",
+      "sceneTime": 6650,
+      "clockTime": 6650,
+      "paintCount": 8,
+      "resources": {
+        "frames": 0,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "returns without hidden time",
+      "sceneTime": 6750,
+      "clockTime": 6750,
+      "paintCount": 10,
+      "resources": {
+        "frames": 1,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "resize redraw preserves logical time and distance",
+      "sceneTime": 6750,
+      "clockTime": 6750,
+      "paintCount": 11,
+      "resources": {
+        "frames": 1,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "offscreen freezes reply",
+      "sceneTime": 6750,
+      "clockTime": 6750,
+      "paintCount": 11,
+      "resources": {
+        "frames": 0,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "offscreen time is excluded on resume",
+      "sceneTime": 6800,
+      "clockTime": 6800,
+      "paintCount": 12,
+      "resources": {
+        "frames": 1,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "reduced motion settles and pauses reply",
+      "sceneTime": 7100,
+      "clockTime": 7100,
+      "paintCount": 13,
+      "resources": {
+        "frames": 0,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "restoring motion leaves explicit pause",
+      "sceneTime": 7100,
+      "clockTime": 7100,
+      "paintCount": 13,
+      "resources": {
+        "frames": 0,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "selection seeks atomically",
+      "sceneTime": 3900,
+      "clockTime": 3900,
+      "paintCount": 14,
+      "resources": {
+        "frames": 0,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "invalid seek leaves the selected result",
+      "sceneTime": 3900,
+      "clockTime": 3900,
+      "paintCount": 14,
+      "resources": {
+        "frames": 0,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "eligible loop restarts at the hold boundary",
+      "sceneTime": 0,
+      "clockTime": 0,
+      "paintCount": 17,
+      "resources": {
+        "frames": 1,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "loop hold clamps story time",
+      "sceneTime": 9600,
+      "clockTime": 9700,
+      "paintCount": 19,
+      "resources": {
+        "frames": 1,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "hidden hold cannot time out or restart",
+      "sceneTime": 9600,
+      "clockTime": 9700,
+      "paintCount": 19,
+      "resources": {
+        "frames": 0,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "visible hold resumes toward its own completion",
+      "sceneTime": 9600,
+      "clockTime": 9700,
+      "paintCount": 19,
+      "resources": {
+        "frames": 1,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "destroy during hold prevents stale patches and restart",
+      "sceneTime": 9600,
+      "clockTime": 9700,
+      "paintCount": 19,
+      "resources": {
+        "frames": 0,
+        "observers": 0,
+        "visibility": 0,
+        "motion": 0
+      }
+    },
+    {
+      "action": "remount shows poster without old intent",
+      "sceneTime": 3900,
+      "clockTime": 0,
+      "paintCount": 20,
+      "resources": {
+        "frames": 0,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "selection before first play takes precedence over zero",
+      "sceneTime": 7200,
+      "clockTime": 7200,
+      "paintCount": 23,
+      "resources": {
+        "frames": 1,
+        "observers": 1,
+        "visibility": 1,
+        "motion": 1
+      }
+    },
+    {
+      "action": "raw clock visible stall and post-destroy seek",
+      "afterStall": 450,
+      "directFrames": [
+        200,
+        450
+      ],
+      "resources": {
+        "frames": 0,
+        "observers": 0,
+        "visibility": 0,
+        "motion": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,761 @@
+{
+  "format": "snapshots",
+  "total": 20500,
+  "poster": 3200,
+  "steps": [
+    {
+      "id": "split",
+      "caption": "Agent 1 takes all three hosts",
+      "start": 0,
+      "end": 3200,
+      "settle": 700,
+      "checkpoint": {
+        "one": {
+          "state": "idle",
+          "detail": null,
+          "owner": null
+        },
+        "two": {
+          "state": "idle",
+          "detail": null,
+          "owner": null
+        },
+        "three": {
+          "state": "idle",
+          "detail": null,
+          "owner": null
+        },
+        "four": {
+          "state": "idle",
+          "detail": null,
+          "owner": null
+        },
+        "mini": {
+          "state": "idle",
+          "detail": null,
+          "owner": null
+        },
+        "linux": {
+          "state": "idle",
+          "detail": null,
+          "owner": null
+        },
+        "spare": {
+          "state": "idle",
+          "detail": null,
+          "owner": null
+        }
+      },
+      "timed": [
+        {
+          "depart": 0,
+          "arrive": 700,
+          "transfers": [
+            {
+              "from": "one",
+              "to": "mini",
+              "label": "Lock",
+              "tone": null,
+              "route": "one>mini",
+              "reverse": false,
+              "length": 100
+            },
+            {
+              "from": "one",
+              "to": "linux",
+              "label": "Lock",
+              "tone": null,
+              "route": "one>linux",
+              "reverse": false,
+              "length": 140
+            },
+            {
+              "from": "one",
+              "to": "spare",
+              "label": "Lock",
+              "tone": null,
+              "route": "one>spare",
+              "reverse": false,
+              "length": 180
+            }
+          ],
+          "after": {
+            "one": {
+              "state": "running",
+              "detail": "Three tasks",
+              "owner": null
+            },
+            "two": {
+              "state": "idle",
+              "detail": null,
+              "owner": null
+            },
+            "three": {
+              "state": "idle",
+              "detail": null,
+              "owner": null
+            },
+            "four": {
+              "state": "idle",
+              "detail": null,
+              "owner": null
+            },
+            "mini": {
+              "state": "running",
+              "detail": "test-api",
+              "owner": "one"
+            },
+            "linux": {
+              "state": "running",
+              "detail": "test-web",
+              "owner": "one"
+            },
+            "spare": {
+              "state": "running",
+              "detail": "test-jobs",
+              "owner": "one"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "busy",
+      "caption": "Agents 2 and 3 wait on the laptop while Agent 1 holds every lock",
+      "start": 3200,
+      "end": 7700,
+      "settle": 3200,
+      "checkpoint": {
+        "one": {
+          "state": "running",
+          "detail": "Three tasks",
+          "owner": null
+        },
+        "two": {
+          "state": "idle",
+          "detail": null,
+          "owner": null
+        },
+        "three": {
+          "state": "idle",
+          "detail": null,
+          "owner": null
+        },
+        "four": {
+          "state": "idle",
+          "detail": null,
+          "owner": null
+        },
+        "mini": {
+          "state": "running",
+          "detail": "test-api",
+          "owner": "one"
+        },
+        "linux": {
+          "state": "running",
+          "detail": "test-web",
+          "owner": "one"
+        },
+        "spare": {
+          "state": "running",
+          "detail": "test-jobs",
+          "owner": "one"
+        }
+      },
+      "timed": [
+        {
+          "depart": 3200,
+          "arrive": 3200,
+          "transfers": [],
+          "after": {
+            "one": {
+              "state": "running",
+              "detail": "Three tasks",
+              "owner": null
+            },
+            "two": {
+              "state": "waiting",
+              "detail": "Retry pending",
+              "owner": null
+            },
+            "three": {
+              "state": "waiting",
+              "detail": "Retry pending",
+              "owner": null
+            },
+            "four": {
+              "state": "idle",
+              "detail": null,
+              "owner": null
+            },
+            "mini": {
+              "state": "running",
+              "detail": "test-api",
+              "owner": "one"
+            },
+            "linux": {
+              "state": "done",
+              "detail": "test-web passed",
+              "owner": "one"
+            },
+            "spare": {
+              "state": "running",
+              "detail": "test-jobs",
+              "owner": "one"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "release",
+      "caption": "The last task finishes and all three hosts release their locks",
+      "start": 7700,
+      "end": 9200,
+      "settle": 7700,
+      "checkpoint": {
+        "one": {
+          "state": "running",
+          "detail": "Three tasks",
+          "owner": null
+        },
+        "two": {
+          "state": "waiting",
+          "detail": "Retry pending",
+          "owner": null
+        },
+        "three": {
+          "state": "waiting",
+          "detail": "Retry pending",
+          "owner": null
+        },
+        "four": {
+          "state": "idle",
+          "detail": null,
+          "owner": null
+        },
+        "mini": {
+          "state": "running",
+          "detail": "test-api",
+          "owner": "one"
+        },
+        "linux": {
+          "state": "done",
+          "detail": "test-web passed",
+          "owner": "one"
+        },
+        "spare": {
+          "state": "running",
+          "detail": "test-jobs",
+          "owner": "one"
+        }
+      },
+      "timed": [
+        {
+          "depart": 7700,
+          "arrive": 7700,
+          "transfers": [],
+          "after": {
+            "one": {
+              "state": "running",
+              "detail": "Collecting results",
+              "owner": null
+            },
+            "two": {
+              "state": "waiting",
+              "detail": "Retry pending",
+              "owner": null
+            },
+            "three": {
+              "state": "waiting",
+              "detail": "Retry pending",
+              "owner": null
+            },
+            "four": {
+              "state": "idle",
+              "detail": null,
+              "owner": null
+            },
+            "mini": {
+              "state": "idle",
+              "detail": null,
+              "owner": null
+            },
+            "linux": {
+              "state": "idle",
+              "detail": null,
+              "owner": null
+            },
+            "spare": {
+              "state": "idle",
+              "detail": null,
+              "owner": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "results",
+      "caption": "The three results return to Agent 1",
+      "start": 9200,
+      "end": 10900,
+      "settle": 9900,
+      "checkpoint": {
+        "one": {
+          "state": "running",
+          "detail": "Collecting results",
+          "owner": null
+        },
+        "two": {
+          "state": "waiting",
+          "detail": "Retry pending",
+          "owner": null
+        },
+        "three": {
+          "state": "waiting",
+          "detail": "Retry pending",
+          "owner": null
+        },
+        "four": {
+          "state": "idle",
+          "detail": null,
+          "owner": null
+        },
+        "mini": {
+          "state": "idle",
+          "detail": null,
+          "owner": null
+        },
+        "linux": {
+          "state": "idle",
+          "detail": null,
+          "owner": null
+        },
+        "spare": {
+          "state": "idle",
+          "detail": null,
+          "owner": null
+        }
+      },
+      "timed": [
+        {
+          "depart": 9200,
+          "arrive": 9900,
+          "transfers": [
+            {
+              "from": "mini",
+              "to": "one",
+              "label": "Passed",
+              "tone": null,
+              "route": "one>mini",
+              "reverse": true,
+              "length": 100
+            },
+            {
+              "from": "linux",
+              "to": "one",
+              "label": "Passed",
+              "tone": null,
+              "route": "one>linux",
+              "reverse": true,
+              "length": 140
+            },
+            {
+              "from": "spare",
+              "to": "one",
+              "label": "Passed",
+              "tone": null,
+              "route": "one>spare",
+              "reverse": true,
+              "length": 180
+            }
+          ],
+          "after": {
+            "one": {
+              "state": "done",
+              "detail": "3 passed",
+              "owner": null
+            },
+            "two": {
+              "state": "waiting",
+              "detail": "Retry pending",
+              "owner": null
+            },
+            "three": {
+              "state": "waiting",
+              "detail": "Retry pending",
+              "owner": null
+            },
+            "four": {
+              "state": "idle",
+              "detail": null,
+              "owner": null
+            },
+            "mini": {
+              "state": "idle",
+              "detail": null,
+              "owner": null
+            },
+            "linux": {
+              "state": "idle",
+              "detail": null,
+              "owner": null
+            },
+            "spare": {
+              "state": "idle",
+              "detail": null,
+              "owner": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "claim",
+      "caption": "Agent 2 retries first and gets m4-mini",
+      "start": 10900,
+      "end": 14100,
+      "settle": 11600,
+      "checkpoint": {
+        "one": {
+          "state": "done",
+          "detail": "3 passed",
+          "owner": null
+        },
+        "two": {
+          "state": "waiting",
+          "detail": "Retry pending",
+          "owner": null
+        },
+        "three": {
+          "state": "waiting",
+          "detail": "Retry pending",
+          "owner": null
+        },
+        "four": {
+          "state": "idle",
+          "detail": null,
+          "owner": null
+        },
+        "mini": {
+          "state": "idle",
+          "detail": null,
+          "owner": null
+        },
+        "linux": {
+          "state": "idle",
+          "detail": null,
+          "owner": null
+        },
+        "spare": {
+          "state": "idle",
+          "detail": null,
+          "owner": null
+        }
+      },
+      "timed": [
+        {
+          "depart": 10900,
+          "arrive": 11600,
+          "transfers": [
+            {
+              "from": "two",
+              "to": "mini",
+              "label": null,
+              "tone": null,
+              "route": "two>mini",
+              "reverse": false,
+              "length": 120
+            }
+          ],
+          "after": {
+            "one": {
+              "state": "done",
+              "detail": "3 passed",
+              "owner": null
+            },
+            "two": {
+              "state": "running",
+              "detail": null,
+              "owner": null
+            },
+            "three": {
+              "state": "waiting",
+              "detail": "Retry pending",
+              "owner": null
+            },
+            "four": {
+              "state": "idle",
+              "detail": null,
+              "owner": null
+            },
+            "mini": {
+              "state": "running",
+              "detail": null,
+              "owner": "two"
+            },
+            "linux": {
+              "state": "idle",
+              "detail": null,
+              "owner": null
+            },
+            "spare": {
+              "state": "idle",
+              "detail": null,
+              "owner": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "next",
+      "caption": "Agent 3 finds m4-mini taken and gets m1-linux",
+      "start": 14100,
+      "end": 17300,
+      "settle": 15500,
+      "checkpoint": {
+        "one": {
+          "state": "done",
+          "detail": "3 passed",
+          "owner": null
+        },
+        "two": {
+          "state": "running",
+          "detail": null,
+          "owner": null
+        },
+        "three": {
+          "state": "waiting",
+          "detail": "Retry pending",
+          "owner": null
+        },
+        "four": {
+          "state": "idle",
+          "detail": null,
+          "owner": null
+        },
+        "mini": {
+          "state": "running",
+          "detail": null,
+          "owner": "two"
+        },
+        "linux": {
+          "state": "idle",
+          "detail": null,
+          "owner": null
+        },
+        "spare": {
+          "state": "idle",
+          "detail": null,
+          "owner": null
+        }
+      },
+      "timed": [
+        {
+          "depart": 14100,
+          "arrive": 14800,
+          "transfers": [
+            {
+              "from": "three",
+              "to": "mini",
+              "label": "Locked",
+              "tone": "blocked",
+              "route": "three>mini",
+              "reverse": false,
+              "length": 160
+            }
+          ],
+          "after": {
+            "one": {
+              "state": "done",
+              "detail": "3 passed",
+              "owner": null
+            },
+            "two": {
+              "state": "running",
+              "detail": null,
+              "owner": null
+            },
+            "three": {
+              "state": "waiting",
+              "detail": "Retry pending",
+              "owner": null
+            },
+            "four": {
+              "state": "idle",
+              "detail": null,
+              "owner": null
+            },
+            "mini": {
+              "state": "running",
+              "detail": null,
+              "owner": "two"
+            },
+            "linux": {
+              "state": "idle",
+              "detail": null,
+              "owner": null
+            },
+            "spare": {
+              "state": "idle",
+              "detail": null,
+              "owner": null
+            }
+          }
+        },
+        {
+          "depart": 14800,
+          "arrive": 15500,
+          "transfers": [
+            {
+              "from": "three",
+              "to": "linux",
+              "label": "Lock",
+              "tone": null,
+              "route": "three>linux",
+              "reverse": false,
+              "length": 200
+            }
+          ],
+          "after": {
+            "one": {
+              "state": "done",
+              "detail": "3 passed",
+              "owner": null
+            },
+            "two": {
+              "state": "running",
+              "detail": null,
+              "owner": null
+            },
+            "three": {
+              "state": "running",
+              "detail": null,
+              "owner": null
+            },
+            "four": {
+              "state": "idle",
+              "detail": null,
+              "owner": null
+            },
+            "mini": {
+              "state": "running",
+              "detail": null,
+              "owner": "two"
+            },
+            "linux": {
+              "state": "running",
+              "detail": null,
+              "owner": "three"
+            },
+            "spare": {
+              "state": "idle",
+              "detail": null,
+              "owner": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "arrive",
+      "caption": "Agent 4 takes the remaining free host without waiting",
+      "start": 17300,
+      "end": 20500,
+      "settle": 18000,
+      "checkpoint": {
+        "one": {
+          "state": "done",
+          "detail": "3 passed",
+          "owner": null
+        },
+        "two": {
+          "state": "running",
+          "detail": null,
+          "owner": null
+        },
+        "three": {
+          "state": "running",
+          "detail": null,
+          "owner": null
+        },
+        "four": {
+          "state": "idle",
+          "detail": null,
+          "owner": null
+        },
+        "mini": {
+          "state": "running",
+          "detail": null,
+          "owner": "two"
+        },
+        "linux": {
+          "state": "running",
+          "detail": null,
+          "owner": "three"
+        },
+        "spare": {
+          "state": "idle",
+          "detail": null,
+          "owner": null
+        }
+      },
+      "timed": [
+        {
+          "depart": 17300,
+          "arrive": 18000,
+          "transfers": [
+            {
+              "from": "four",
+              "to": "spare",
+              "label": null,
+              "tone": null,
+              "route": "four>spare",
+              "reverse": false,
+              "length": 105
+            }
+          ],
+          "after": {
+            "one": {
+              "state": "done",
+              "detail": "3 passed",
+              "owner": null
+            },
+            "two": {
+              "state": "running",
+              "detail": null,
+              "owner": null
+            },
+            "three": {
+              "state": "running",
+              "detail": null,
+              "owner": null
+            },
+            "four": {
+              "state": "running",
+              "detail": null,
+              "owner": null
+            },
+            "mini": {
+              "state": "running",
+              "detail": null,
+              "owner": "two"
+            },
+            "linux": {
+              "state": "running",
+              "detail": null,
+              "owner": "three"
+            },
+            "spare": {
+              "state": "running",
+              "detail": null,
+              "owner": "four"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

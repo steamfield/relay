@@ -1,0 +1,36 @@
+{
+  "gate": {
+    "result": "pass",
+    "frozen": 6441.9,
+    "widths": [
+      670,
+      336
+    ],
+    "checks": [
+      "poster",
+      "keyboard selection and retained focus",
+      "live resize during reverse transfer",
+      "live prefers-reduced-motion change settles reply",
+      "restoring motion stays paused",
+      "native IntersectionObserver suspends and resumes",
+      "destroy restores the static caption and SVG"
+    ]
+  },
+  "local": {
+    "result": "pass",
+    "frozen": 6441.5,
+    "widths": [
+      670,
+      336
+    ],
+    "checks": [
+      "poster",
+      "keyboard selection and retained focus",
+      "live resize during reverse transfer",
+      "live prefers-reduced-motion change settles reply",
+      "restoring motion stays paused",
+      "native IntersectionObserver suspends and resumes",
+      "destroy restores the static caption and SVG"
+    ]
+  }
+}

@@ -1,0 +1,176 @@
+# Relay architecture
+
+Build one TypeScript library with separate imports for compilation, browser playback, document reading and Markdown integration. The web app and editor extension consume those entries. Compile once, lay out the entire story before playback and draw any instant from elapsed time. The server can emit a meaningful still. The browser needs only the prepared scene and a clock to animate it.
+
+The [quality bar](Quality-bar.md) takes precedence over layout engine convenience. Require reference-quality output from the general renderer before freezing the component model. This is a proposal. [Plan 02](Plans/02-static/02-feasibility.md) tests the decisions that would be expensive to reverse. [Language.md](Language.md) owns syntax and timing. [DESIGN.md](DESIGN.md) owns visual semantics.
+
+The [project tracker](README.md#project-tracker) governs scheduling. The [engineering guide](RFCs/README.md#module-handoffs) assigns ownership and handoffs. The [integrated proof](RFCs/009-proof.md) tests the proposed design before [010](RFCs/010-foundation.md) records the technical decisions.
+
+## First working build
+
+Start with the [project-wide proof](Plans/Proof-of-concept.md). Its single local page exercises the data flow below with a private in-memory scene. It can compile in Node and play in the browser. Defer package boundaries, transport compatibility and public API commitments to the numbered RFCs. Preserve the source, generated results and failing cases so the approved demo can be expanded in 009.
+
+## Data flow
+
+```text
+Markdown code node ──┐
+                     ├─ source + origin → parser → validated graph + steps
+JS source string ────┘                                 │
+                                 ┌─────────────────────┴─────────────────┐
+                                 │                                       │
+                          timeline compiler                      measure all states
+                                 │                                       │
+                   snapshots + transfer windows                 route each layout
+                                 └─────────────────────┬─────────────────┘
+                                                       │
+                                          prepared diagram, version 1
+                                             │                   │
+                                     frame at poster       frame at time t
+                                             │                   │
+                                    SVG + transcript      browser updates
+```
+
+Send only safe, serializable drawing data to a precompiled page. Keep the parser, source locations, layout engine and Markdown packages out of the player. Browser-only authoring imports the compiler separately.
+
+## Proposed public boundary
+
+Names describe a proposed API. No package name has been reserved.
+
+| Entry | Operation | Result |
+| --- | --- | --- |
+| Core | `await compile(source)` | Validated prepared diagram with wide and compact layouts, story and text equivalents. No browser globals. |
+| Core | `renderSvg(diagram, { layout, theme, step })` | Self-contained still of a selected settled step or the poster. Default wide and light. Use concrete colors and no external resources. |
+| Core | `renderFigure(diagram, { instanceId, theme })` | HTML figure with responsive stills, description, readable ordered transcript and optional versioned player payload. Theme defaults to auto. |
+| Browser | `mount(figure, { autoplay, loop })` | Enhance an existing story figure. On success, provide a controller with `play()`, `pause()`, `replay()`, `select(stepId)` and `destroy()`. Both options default false. |
+| Browser | `mountExplorer(root, options)` | Enhance a resolved set of views, including static maps. Own the visit stack and the current player. Return a controller with `destroy()`. |
+| Reader | `await renderMarkdown(markdown, { instanceId })` | Sanitized article HTML, original block ranges, prepared figure references and per-block diagnostics. Invalid document input fails as a whole. |
+| Reader | `mountReader(element, documentResult)` | Mount the article, connected roots and independent players. Return a controller with `destroy()`. Read-only by default. Editors own the source and revisions. |
+| Markdown | `remarkRelay({ plainFlowcharts })` | Async transform following [selection rules](Language.md). Default false. Preserve original document positions. |
+
+Use a discriminated result for public operations. Success returns the value. Failure returns diagnostics with code, message, source range when available and remediation. An unexpected dependency exception becomes a contextual error with its cause retained for the host. The build integration raises a file-positioned build error. The Markdown transform emits static figures and groups connected runs under a scoped root with their view index. The site bootstrap mounts a single figure or a connected root once. The root owns navigation and mounts only the current story player. The host sets autoplay and loop policy independently of source. A running controller reports runtime failures to the host and restores static content. Reject wrong types, unknown options, non-finite values and invalid step IDs before altering a working figure. Calling `destroy` twice is safe. Other commands after teardown return a lifecycle diagnostic.
+
+A figure ID is a stable, page-unique prefix from the host or Markdown block ordinal plus page key. Require `instanceId` for direct figure rendering. Validate the prefix and scope every SVG ID, marker, clip, title and description by instance and layout. Standalone SVG exports own their document. For inline use with multiple copies, use the figure API. No global renderer configuration or document-wide selector.
+
+## Module ownership
+
+| Proposed location | Responsibility | Dependency rule |
+| --- | --- | --- |
+| `src/core` | Compose parsing, story compilation, layout and serialization for standalone and document consumers. | Owns the compiler entry. No host imports. |
+| `src/payload` | Validate and serialize versioned prepared data. | Browser decoder stays independent of the compiler. |
+| `src/source` | Scan lines and labels, parse the shared grammar, map offsets and validate references. | Pure. Does not load Mermaid at runtime. |
+| `src/story` | Compile immutable snapshots and sample `frameAt`. Derive the transcript from the same resolved actions. | No geometry, timers or DOM. |
+| `src/layout` | Measure node variants, place ranks and ports, route links, verify free space, build distance tables. | Knows sizes and graph IDs. Receives no running clock. |
+| `src/render` | Generate escaped SVG and semantic HTML. Share attribute and text decisions between static output and dynamic patches. | Consumes prepared data. No calls back into layout. |
+| `src/player` | Read prepared data, bind controls, adapt visibility and motion preferences, patch the visible drawing and release resources. | No compiler, Markdown or graph engine import. |
+| `src/explorer` | Own view history, checkpoints, transitions and the current player. | Consumes a resolved view index. No Markdown or layout imports. |
+| `src/markdown` | Check for orphaned Relay commands before selection, resolve adjacent views, translate errors, assign figure prefixes and insert generated output. | Block and view resolution accept plain records. Document assembly calls the core preparation entry. No dependency on a host app. |
+| `src/reader` | Parse the whole document, retain positions, render safe prose and isolate figure failures. | Shares fence selection with `src/markdown`. No editor dependency. |
+| `apps/web` | Read and Playground views, file handling, local editing, copy and export. | Uses the reader, compiler and player. No upload service. |
+| `apps/vscode` | Dedicated side preview, commands, editor diagnostics and saved exports. | Bundles library code and local assets. Keep VS Code imports out of the library. |
+| `examples` and `tests` | Contract fixtures, HTML and Markdown consumers, accessibility and reference comparisons. | Consume the packaged entry points in integration tests. |
+
+Keep one library package with ESM subpaths. Build the static app and VSIX as separately installable artifacts from the same release revision. Use the adjacent projects' Bun tooling, TypeScript and browser test patterns where practical. Run the built server entry in Node as well. No API service, database, media encoder or framework dependency is needed.
+
+## Shared document behavior
+
+Parse the document structurally. Normalize each candidate into its original fence, body, info word, enclosing indentation, document range and a map of body offsets back to original lines. Use a common selector for remark, the browser reader and editor tokens. The [Markdown spike](evidence/005/README.md) found that remark retained CRLF and both adapters could expand a leading tab. Normalize newlines for compilation. Keep original UTF-16 line starts, container prefixes and explicit spans for surviving text. A single fence-wide offset delta can target the wrong character. Translate verified half-open spans to one-based diagnostics or zero-based editor positions once at the boundary. Fall back to a block diagnostic when a range is ambiguous. Key operations by document identity, revision and block. Use revision-checked range edits to preserve surrounding text. Never use global search and replace.
+
+Render a failed figure as an escaped diagnostic in a successful reader result. A strict build reports the same error with its file location. Reject unreadable or non-string documents and wrong option types with `E_INPUT`. Start with a 2 MiB UTF-8 document limit and 50 selected fences per document, checked before layout. Report `E_LIMIT` without silently dropping content. Validate the per-diagram limits independently. Queue work with bounded concurrency and prioritize visible figures. Measure latency on the mixed fixture and stress the limits before freezing them.
+
+The browser app bundles a local Markdown parser, styles, type metrics and compiler. Block raw HTML, active embeds, remote image loading and unsafe link schemes. Keep images as alt text in the standalone reader. Allow safe links only on explicit action. Avoid fetching document references or executing workspace code. Never put imported text in telemetry, cloud URLs, persistent storage or diagnostics outside the current session. This covers Relay-controlled processing. Other host plugins retain their own policies.
+
+[VS Code](Plans/03-motion/apps/06c-vscode.md) exposes **Relay: Open Side Preview** with a local webview and the shared reader. The [ownership control](evidence/006/claim.log) lost all three marked blocks to a competing Markdown plugin. Leave the standard preview unchanged. The extension host owns the text buffer, diagnostics, selection and save dialog. Capture the URI, document version and panel generation together. A late result must match all three, including after a panel reopens on the same URI and version. Validate the operation, original range and view identity before any jump or export. Restrict scripts and asset roots to the bundle. Never accept arbitrary paths or commands from a preview.
+
+On close or replacement, abort queued work, discard late results and destroy each mounted player exactly once. Reader teardown releases the document's handlers and generated DOM. A failed new document preserves the prior document. A failed edit to the current block may show that block’s prior result only if its identity is certain. Invalidate export actions until corrected. Keep compiler costs separate from the precompiled playback budget.
+
+## Document navigation · v1
+
+For [nested diagrams](specs/2026-12-14-nested-diagrams.md), keep each prepared diagram independent. The document layer indexes [view paths](Language.md#view-declarations) by document revision, root block and local path. Validate parent links against each parent's node and group table. Match only direct outside neighbors by stable ID. Generate component counts, paths and the ordered outline from one resolved model, excluding boundary parts from counts. Include their connections in text equivalents. The parser returns a recoverable declaration and spans alongside body errors when possible. A broken child disables only that branch and its dependents. A strict build reports the original failure. The document resolver scopes every lookup to the containing run, including when two roots share a name. Leave valid peers reachable and retain invalid source for repair.
+
+Use the same bounded, versioned index for static and animated trees. The document resolver computes topology. The payload module owns encoding and validation. The publisher writes one index per connected root. Before hiding any figures the explorer validates the index and checks each binding against the actual DOM in that root. A damaged index or mismatched target preserves the ordered fallback for that root. Other roots remain independent.
+
+Render titled figures in source order first. Only after successful enhancement, present one at a time in the shared region. Bind HTML navigation controls to measured component bounds with generated IDs. Keep standalone SVG inert. On failure or print, expose the ordered figures again. Navigation can mount without a story or clock. Use the same grouping and mount logic for reader and remark output.
+
+Store a per-instance visit stack, active path and per-view checkpoint with player mode, elapsed time, selected step and focus target. On departure pause explicitly, cancel pending autoplay and loop intent, and release the hidden player's scheduling resources. Restore via the existing frame sampler, without replaying events. Apply live reduced-motion changes to saved checkpoints too. A return is paused or still at its unstarted poster or completed outcome. Never copy a state between views. Follow the [tested transitions](evidence/007/data/transition-table.md). Back pops a visit. Choosing an ancestor truncates at its last visit, or replaces the current view when skipped on entry. Superseding an entrance discards its destination unless the reader already used a plate inside it. Cancel stale focus, speech and animation callbacks. Preserve the [selected outcome](evidence/007/README.md#motion-preference-retest) alongside time in every checkpoint. Restoring full motion at a step boundary must leave that outcome visible until Continue. On teardown discard checkpoints, history, handlers and pending work. Leave the host's URL and browser Back behavior alone.
+
+## Decisions and tradeoffs
+
+### Own a small grammar and the scene
+
+Parse the documented forms with a bounded line scanner and tokens for delimiters, quoted labels and arrows. Resolve node declarations, group membership and links before commands. Give each edge a key made from its ordered ID pair. Keep declaration order for stable ties. Preserve source spans through validation. Collect independent errors in source order and suppress cascades from an invalid declaration.
+
+A custom parser carries compatibility cost. Using Mermaid's rendered SVG as an animation surface would tie state and hit targets to generated element structure, and would leave insufficient control over label measurement and responsive ports. The [parser comparison](evidence/003/README.md) matched 15 reference flowcharts. Neither tested Mermaid API provided original graph spans and both platform parses needed a DOM. Use a bounded scanner in the compiler. Keep Mermaid 11.16.1 and 12.4.1 as pinned development oracles. Reconsider if a maintained parser exposes positioned flowcharts without browser globals. Check topology, labels and group membership with and without annotations. Advertise the tested subset.
+
+### Compile snapshots so seeking has no history
+
+Compile each step into one to four ordered phases with absolute departure and arrival times. Encode a snapshot at entry to each step and the ordered writes for each phase. The [payload comparison](evidence/004/README.md#scale-retest) favored full snapshots on two small compressed stories. Timed writes reduced raw and compressed size on both 160-phase cases. Keep a single wire format and use complete boundary snapshots as the correctness oracle. A snapshot includes node state, detail and owner independently. At the stated limits there are at most 160 phases. Resolve IDs and validate against the preceding snapshot. Derive summary rows from the explicit neighbor list. Reject invalid ownership and duplicate traversals before layout. A static graph has only the initial snapshot.
+
+At preparation, resolve each send against its forward graph edge first. Fall back to the reverse edge with reversed path distance and terminal. Keep the logical sender and recipient in the transcript. A blocked send ends at the refusal mark. The receiving node’s health and ownership change only through explicit valid writes. Include phase and source range in diagnostic context.
+
+`frameAt(diagram, t)` clamps finite time, locates the active step and phase, and reads the last settled snapshot plus any transfers in flight. Read the checkpoint for the selected step and apply its settled phases in order, at most four. Return normalized travel progress and direction. The renderer maps progress to distance on the active path, preserving the fraction on resize. Never replay earlier animations to seek. At a phase boundary apply the preceding writes and display the next transfers at progress zero in one paint. At step settlement retain the last mark per traversed link and the complete ordered account of all phases. At story end hold the last outcome.
+
+Expose `start`, `settleAt` and exclusive `end` in story milliseconds for every step. `settleAt` is the final arrival, or `start` when no send occurs. Selection and a switch to reduced motion pause at `settleAt` even on the last step. Keep the selected ID separate from clock time. Continue includes the remaining reading pause. Reaching the story end through playback changes the primary action to Replay. Use these rules for saved view checkpoints, direct inspection, SVG export and the poster image. The unstarted playhead stays at zero.
+
+Sample the drawn path by cumulative distance, including bends. Derive all motion, including subtle running indicators, from the same elapsed time. Resolve message callouts during layout. Emit structured transfer descriptions with the prepared data so the compact view, transcript and exported description share identical ordering, names and outcomes.
+
+### Generate Switchboard from source
+
+The [platform](Examples/platform.md) is the first layout benchmark. Read the [handoff](Plans/01-design/01-claude-mocks.md) for comparison targets. Keep the engine behind a measured-graph interface. Relay owns type metrics, component variants, ports, grouping, labels, accessibility and validation. Test which crossing reduction and orthogonal routing tasks the engine can handle before adding further passes.
+
+Keep control of compact geometry and settled-step selection. The [matched Cinegram comparison](evidence/008/README.md) reproduced delivery timing but its default 328 px preview reduced the worker name to 5.84 px and selecting a step returned its start. An alternative player needs to accept Relay’s measured geometry and select settled outcomes through a supported interface.
+
+Resolve [emphasis](Language.md#route-emphasis) once at compilation, independent of rank order or geometry. Keep authored thickness, layout priority and runtime ownership separate. Split crowded ranks before preferring stores under writers. Avoid implying ownership of a shared store. Merge common segments only for compatible static routes with distinct terminals. Keep separate edge identities for narration, reverse travel and inspection. Reject candidates whose shared paths make the destination ambiguous.
+
+### Pay for layout once
+
+Use [ELK Layered](https://eclipse.dev/elk/reference/algorithms/org-eclipse-elk-layered.html) via elkjs 0.12.2 in [009](RFCs/009-proof.md#layout-cases-to-repeat). The [engine comparison](evidence/001/README.md) found zero platform crossings with ELK. Dagre needed a custom router and rank splitter and still overlapped routes. ELK costs 481,319 gzip bytes versus 17,083 for Dagre. The 22.6 ms warm median is for a single platform layout with estimated boxes. The complete compile budget covers all width attempts, text and preparation.
+
+Keep ELK behind the measured graph boundary. It handles layered placement and orthogonal routing. Relay assigns ports using the whole story, reserves headings, splits over-wide rows and rejects invalid candidates. Compare a bounded set of layer limits, then try stacking related parts within their group. Exclude temporary ordering links from the output. Reconsider the engine if Relay ends up replacing its router or cannot preserve legibility and responsiveness.
+
+Opening raw Markdown in Read, Playground or VS Code pays compilation cost. Load that code separately from the precompiled player and measure a local worker before choosing the browser execution path. Scope each result to a document revision. Published diagrams must play with the layout engine absent.
+
+Use the [002 measurement strategy](evidence/002/README.md#layout-retest) for the proof. Generate per-weight advance data offline. Keep fontkit, file access and browser measurement out of the shared calculation. Measure and draw the same NFC display text with kerning and ligatures off, explicit spacing and a 1 px allowance per line. Preserve original source offsets, identifiers and edits. Flag estimates outside the measured repertoire. Check actual ink on each target platform and reflow before accepting a suspect fit. Publish chosen line breaks and a metrics version so playback needs no tables or font request.
+
+1. Measure wrapped text and glyph slots with a versioned font metric set available to server and browser. Include every step's status, longest detail, group heading, subtitles, summary rows, owner names, edge labels and transfer callouts. Use conservative fallback widths for unsupported glyphs. Treat unavailable font metrics as a layout risk in the feasibility test.
+2. Compute intrinsic layouts for compact and wide reading. Preserve decluttered peer order with deterministic input sorting, fixed algorithm settings and pinned versions. Reserve separate exit ports for concurrent paths and separate lanes for opposite edges. Include final arrowheads and labels in collision detection.
+3. Try a bounded second pass with extra rank spacing and label clearance if a route collides. For narrow figures allow vertical ranks and side routes. Permit a larger intrinsic scrollable drawing for general graphs. If overlaps remain, return `E_LAYOUT` with the affected elements. Do not accept the scroll fallback on the reference set at 360 px.
+4. Prepare compact story focus from the active step’s participants, affected owners and outcome context. Cache geometry per distinct participant set within the payload budget. Keep it stable within each step. Switching between focus and the full map preserves time and selected destination. Resize and navigation never trigger layout during playback. Emit both layouts with one accessible description and one set of controls. Select using a container-size rule based on measured minimum readable widths. Render at intrinsic size or within the safe scale range. With no container-query support, keep the compact version usable. Never run graph layout on a playback frame.
+5. On resize, sample the same story time into the newly visible layout. A hidden copy must never expose an old state on first display. For these small graphs prefer patching both copies if it meets the frame budget. Keep the duplicate SVGs out of the accessibility tree. Print a separate static poster or restore the poster for print, then return to the exact prior state.
+
+Use SVG for the illustration and HTML for buttons and prose. A canvas would need a parallel text and export path. Standalone SVG needs a title and description, a matching viewBox and no HTML foreign objects. On the page, the figure's HTML describes the graph, current poster and complete sequence. Render the transcript and outcomes expanded before enhancement. After enhancement, show one persistent compact strip with caption, step position, playback and Previous/Next. Place the summary, transfers, index and transcript inside one Walkthrough disclosure. Pause on opening. Restore the current reader preference after print. Keep the transcript open for reduced motion and no scripts. Include a server-rendered compact summary of the poster’s waiting nodes, their groups and relevant owners even when no transfer is active. Update it at settlement and selection. Show the active transfer summary inside the visible area on tall embeds. Give automatic caption changes no live region.
+
+### Reuse the shared clock where it fits
+
+Use `createPlaybackGate` from `@steamfield/ui/playback` behind the player boundary for 009. The [experiment](evidence/004/README.md) exercised a pinned local source entry. Verify an installable package with no required framework imports in 010. Use manual startup, `reducedPolicy: "hold"`, zero leave grace and a visible caption sentinel. Relay owns the poster, selection, loop and reader intent. Only the Relay controller leaves the mount boundary.
+
+Advance at most 100 ms per visible frame at normal speed. A 250 ms stall therefore advances the illustration by 100 ms. This keeps a slow frame from skipping most of a 700 ms delivery. Do not accumulate catch-up time. Explicit seeks still land exactly. Hidden periods contribute zero, and the first resumed frame establishes a fresh baseline. Invalidate the mount generation before unsubscribing and destroying the gate. A retained raw handle can still invoke a frame callback on seek. Guard both commands and callbacks against stale generations, including after remount.
+
+| Transition | Required action |
+| --- | --- |
+| Mount | Validate version and DOM targets before mutating. Show the numbered preview with “Play from start” and a separate unstarted clock at zero. Reject duplicate mounts. For a static graph return success with no controller and leave the figure untouched. |
+| Play or autoplay | The initial play action starts at zero unless the reader has already selected a step or paused playback. A prior selection takes precedence even before first Play. Continue from settlement after selection and from the frozen instant after pause. Autoplay is eligible once, only when visible and motion is allowed. Explicit interaction cancels pending autoplay. |
+| Pause or hide | Manual pause persists. Offscreen and hidden-tab suspension keep the prior intent. Resume only when all gates allow. Use a visibility sentinel that works for a tall figure. |
+| Select | Check the step, pause, seek to settlement and paint atomically. Preserve focus. Suppress transient paints while changing the clock. |
+| Reduced motion | Start on poster. On a live change, explicitly pause the gate even if it has already suspended motion, settle the active step and clear automatic intent, including pending loops. If unstarted, retain poster. Allow instant inspection. Restoring motion leaves the player paused. |
+| End or replay | At end hold the final frame. For a loop use a clock duration extended by 3000 ms, clamping story time. Only restart when still eligible. Replay resets to zero. Never schedule an independent restart timeout. |
+| Replace or destroy | Stop the clock, detach observers, events and subscriptions, invalidate queued callbacks, restore the original static DOM and clear the mount record. A replacement may mount only after cleanup. |
+
+For an author preview, identify each compilation by a monotonically increasing revision. Ignore stale results, including late errors. Keep the previous valid figure paused and marked stale on invalid input. Swap a valid replacement atomically. Site builds must fail on invalid marked diagrams or malformed selected plain graphs so stale explanations cannot be published.
+
+### Keep source inert
+
+Treat source, host options and embedded data as untrusted inputs. Validate the [documented limits](Language.md) before expensive work. Never evaluate expressions or accept HTML, inline handlers, CSS, raw SVG or external asset references from the source. Construct only known SVG elements, escape each text and attribute context, and map IDs to generated identifiers. Use literal text for DOM updates.
+
+Serialize prepared data as inert, escaped JSON with a schema version, separate from executable scripts. Validate it again at mount, including finite coordinates, bounds, references and supported enums. Ship external CSS and an optional module, with no inline script requirement. A Markdown adapter must preserve the host's sanitization boundary. Test the real pipeline with unrelated raw HTML disabled. On incompatible data or a missing target, preserve the poster and report `E_PAYLOAD`. Use `E_LIFECYCLE` for invalid controller use and `E_RUNTIME` for unexpected failures. Never log source text by default.
+
+## Proposed engineering checks
+
+| Concern | Initial target and method |
+| --- | --- |
+| Stability | Same inputs, pinned versions and instance ID produce the same serialized geometry and SVG in repeated server builds. Compare browser and server text bounds. |
+| Author feedback | Warm compile plus both layouts under 250 ms at p95 on the three fixtures across 30 runs each. Report cold start separately with machine and tool versions. |
+| Reader cost | Browser enhancement entry under 35 KiB gzip including the clock, excluding figure data and CSS. Report payload size separately. No compiler or layout code on a precompiled page. |
+| Motion | At 60 Hz target p95 scripting and drawing updates below 8 ms on a recorded reference laptop. Sample ten full runs with two figures. No frame callbacks after suspension or destroy. |
+| Fidelity | Check actual sizes in Chromium, Firefox and WebKit at 320, 360, 720 and 1120 px, both themes and 200% zoom. Include no scripts, failed enhancement, live motion changes and print. |
+
+Budgets are hypotheses for the first prototype. Record measurements and a decision for each miss. A faster render cannot excuse a wrong state, inaccessible explanation or unreadable label.

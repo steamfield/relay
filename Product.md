@@ -1,0 +1,123 @@
+# Relay product requirements
+
+Draft for review · 14 December 2026 · Relay is a working name.
+
+Build a JavaScript library for developers explaining systems on product pages and in technical docs. Start with a supported Mermaid flowchart. Relay turns it into a finished illustration, then lets the author explain one concrete run in the same Markdown fence. A reader can watch it once, jump to the moment that matters or read the entire explanation without playing anything.
+
+**Switchboard is the chosen visual language.** Start with the [implementation handoff](Plans/01-design/01-claude-mocks.md). An ordinary diagram, a connected set of interiors and a story share the same component and layout rules.
+
+**The release bar is the quality of the illustration and the experience of reading it.** Relay must be a substantial improvement over stock Mermaid even on an unannotated diagram. For animated stories, the custom rr and Foreman experiences are the minimum acceptable quality on desktop and phone. A library that saves engineering time but produces a visibly cheaper result fails. [Quality-bar.md](Quality-bar.md) defines the comparisons that can block release.
+
+**First audience.** A developer needs a “How it works” diagram that survives the next code review. They can paste a graph into a browser before installing anything. A reviewer can read the same Markdown document in VS Code or the web reader. A maintainer can adopt one diagram on an existing page. Keep the rest of the site's Mermaid renderer working. Broad replacement of every Mermaid diagram type is outside v1.
+
+## First use
+
+An author already has this block in a Markdown file.
+
+```mermaid
+flowchart LR
+  app[Checkout] --> api[Orders API] --> jobs[(Order store)]
+```
+
+With the Relay renderer selected, the page gets a quiet, typeset diagram with an identifiable store, aligned connectors and a narrow layout. It has no player controls. The author adds the following lines *inside the same fence* to explain a slow write.
+
+```text
+  %%@relay 1
+  %%@poster waiting
+  %%@step submit "Checkout submits the order"
+  %%@send app -> api
+  %%@state api running
+  %%@step waiting "The API waits for the store"
+  %%@send api -> jobs
+  %%@state api waiting "Awaiting write"
+  %%@state jobs running
+  %%@step saved "The store confirms the write"
+  %%@send jobs -> api "Saved"
+  %%@state jobs done
+  %%@state api done
+```
+
+The poster shows the API waiting and the store working. “Play from start” begins at submission. Selecting “The store confirms the write” shows the return direction and both completed states immediately. Selecting the preceding step restores the wait. Renaming `Orders API` changes one label. Renaming the ID without changing its references produces a diagnostic at the stale reference.
+
+[Language.md](Language.md) defines the v1 dialect. [Scenarios.md](Scenarios.md) contains complete examples and the facts each must communicate. Use this syntax in the prototypes. Record any changes from the authoring test before freezing the public API.
+
+## What ships
+
+| ID | Required behavior | Acceptance |
+| --- | --- | --- |
+| P0 | Match or exceed each reference experience and decisively improve on Mermaid in appearance and readability. | Pass the [visual and UX review](Quality-bar.md) on default output. No per-example styles, bespoke components or manual path adjustments. |
+| P1 | Render the [supported flowchart subset](Language.md) without annotations, style code, coordinates or a theme choice. | The plain checkout graph works on a server and in a browser. It has a readable text equivalent and no inactive player. |
+| P2 | Keep the graph and optional story in one source block. | A standard compatible Mermaid parser accepts the annotated examples as graphs. Relay reports unsupported syntax with a location and a repair. |
+| P3 | Let a named step contain several hops and simultaneous transfers. Show the message, refusal or delivery, continuing work and independent ownership. Reuse subtitles and status summaries across roles. | All three stories can be authored without per-example components, custom CSS or JavaScript. A replay and a backward jump agree on all facts. |
+| P4 | Give the reader control over pace. | Play from start, Pause, Continue, Replay and named step selection work with a keyboard and pointer. A manual pause survives leaving the page and coming back. |
+| P5 | Preserve meaning across device sizes, themes and motion preferences. | Both reference posters pass the [design checks](DESIGN.md) at 360 and 1120 px. Print, no-script and reduced-motion readers get the story in order. |
+| P6 | Integrate with a site build and an existing web page. | One framework-independent JS library, a Markdown transform for a remark-based build, a static SVG export and an optional browser player. A page can mount two diagrams independently. |
+| P7 | Make errors recoverable. | A malformed selected block fails the build with source context. A live author preview keeps its last good result clearly marked stale. A playback failure leaves the static explanation intact. |
+| P8 | Read a whole Markdown file or pasted document with inline SVG diagrams in the web reader or an embedded reader. | Prose, unrelated code and multiple diagrams remain in place. A bad block affects only that block. |
+| P9 | Paste a graph, fence or document into Playground and get a local preview without setup. | Copy a marked fence, edit a single block in context and download a selected SVG or revised document without uploading the source. |
+| P10 | Open a Markdown buffer beside the source with **Relay: Open Side Preview** in the installable VS Code extension. | Unsaved edits, positioned diagnostics, repair, insertion and SVG export work beside ordinary Mermaid without requiring a project build. |
+| P11 | Open a component or named group as its own system diagram in the same Markdown document. | Navigate three levels by diagram or outline, jump to a sibling and return to the exact paused frame. Print and no-script views retain every explanation. Pass R6 in addition to cross-host checks. |
+
+## Reading and authoring
+
+[Apps.md](Apps.md) defines the reader, Playground and VS Code journeys and the supported host matrix. Use the [mixed document](Examples/relay-walkthrough.md) to check adoption without converting a repository. One browser app shares a document between Read and Playground. A desktop extension serves the same author in their editor. Both ship with the library in v1.
+
+## Explore inside a component
+
+A reader who sees that Payments is waiting can open it, follow the timeout into Retries, then return to the same point in the shop's story. Let them navigate directly through the diagram or jump branches using a shared outline. A static system should offer the same exploration without introducing playback controls.
+
+The [nested diagram requirements](specs/2026-12-14-nested-diagrams.md) and [06d](Plans/03-motion/06d-nested-diagrams.md) are part of v1. Each adjacent `%%@view` fence carries its own graph and optional story. In a Mermaid-only host each graph can stand alone. The [platform](Examples/platform.md) tests composition and the [shop](Examples/shop.md) tests a reader moving between independent stories.
+
+## Publishing choices
+
+**Markdown sites.** Install the transform once. By default it processes only `mermaid` fences containing the Relay marker. A recognized Relay command without the marker triggers a build diagnostic so an edit cannot silently erase the story. Add `%%@relay 1` alone for a static opt-in. A site can opt into supported plain flowcharts. Pass unsupported unmarked forms back to Mermaid with a warning. The host sets autoplay and loop policies when mounting the player, independently of the Markdown source. Keep unrelated diagrams with the site's current renderer. No arbitrary script or third-party request comes from a diagram.
+
+**JavaScript pages.** Pass the block body to the compiler, render a figure during the build or on the server, then mount the player if desired. A browser-only page can run the same compiler. No account or hosted editor is required. Use the reusable reader for full documents and Playground to check edits.
+
+**Other Markdown viewers.** [Mermaid ignores standalone comments](https://mermaid.js.org/syntax/flowchart.html). A viewer with compatible Mermaid support can draw the underlying topology using its own theme. It will omit the story and Relay styling. If the event sequence matters, publish a selected SVG with adjacent prose explaining it. Provide matching light and dark exports for sites that switch themes. For the interactive version, link to a page running the player.
+
+## Reader contract
+
+| Moment | What the reader sees or does |
+| --- | --- |
+| Before scripts load | The selected still, complete step list with outcomes and the description. No inert buttons. |
+| Ready | Label the still “Preview” with its step number. Show a compact row with “Play from start”, caption, step position, Previous and Next. Put the state summary, ordered transfers, named steps and full transcript in one accessible Walkthrough disclosure. Default behavior is manual playback. A host can choose to start once when visible. |
+| Playing | The current caption changes at the step boundary. The active message names its sender and recipient. At each arrival, update the relevant states together. Keep the outcome of earlier hops available through the step. Unchanged workers keep their previous state. |
+| Inspecting | Selecting any step pauses on its settled state. Keep its route outcomes and ordered explanation visible. Continue resumes from settlement. Replay restarts from zero. No focus jump or automatic page scroll. |
+| Paused or out of view | The current frame holds. Continue resumes a manual pause. Returning resumes only playback that the reader left running. A hidden tab never advances the story. |
+| Complete | Hold the last outcome. Replay starts a fresh run. An optional landing-page loop holds the result for three extra seconds before restarting. |
+| Motion disabled | Keep the still and all step descriptions. With scripts, step selection switches instantly between settled states. No timed playback. |
+| Something fails | If enhancement fails, restore the poster and transcript. A host without any successful render shows an escaped source block and a concise diagnostic. |
+
+## Scope and release decisions
+
+**First product checkpoint.** Before completing the remaining RFCs, deliver the [working proof of concept](Plans/Proof-of-concept.md). An author pastes and changes Markdown on one local page. A reader sees the generated result, inspects a held exchange and explores one subsystem without losing their place. Review the actual interaction on desktop and phone. Stop for a decision to continue, revise or stop. This tests the core experience early. All v1 acceptance criteria still apply.
+
+After a proceed decision, work through these milestones.
+
+1. **Feasibility.** Generate the platform and its interiors from source, compare layout engines and test the selected direction against the originals. Complete competitive and formative comparisons in Plan 02.
+2. **Static milestone.** An author renders an ordinary graph and the two reference posters, with readable fallbacks. A selected step can be rendered directly without a clock.
+3. **Playback milestone.** An author adds or changes a retry in Markdown. A reader can follow the change, pause and inspect the result. Repeat the demo’s playback checks against the production library.
+4. **Authoring milestone.** Use the reader, Playground and the packaged VS Code extension on one unchanged Markdown document. Check the actual site build and external fallback.
+5. **First release.** Package the verified interfaces, documentation, accessibility behavior and examples once both reference cases, the billing case, nested walkthrough and an unfamiliar author-supplied diagram pass.
+
+Consider native Mermaid `step` import, additional shapes and additional site adapters after observing real migrations. Defer native `sequenceDiagram` lifelines, other Mermaid families, arbitrary CSS, visual editing, log ingestion, simulation, runtime choice between alternate storylines, GIF/video export and framework wrappers. The first release animates exchanges on a fixed system map. A diagram with no story stays still because topology alone cannot tell us event order.
+
+## How we will judge it
+
+These are proposed decision thresholds for a small pilot. They are not measured results. Keep each task outcome and time, including failures.
+
+| Test | Procedure | Decision threshold |
+| --- | --- | --- |
+| R1 · Static quality | Run the blind plain-graph comparison and the reference review described in [Quality-bar.md](Quality-bar.md). | Pass each diagram and width independently. A strong hero cannot compensate for a weak default. |
+| R2 · Author effort | Five Mermaid users who have not seen the answer start with the checkout graph, the web Playground and a one-page guide. Ask them to add a wait, a reverse confirmation and a retry, then rename the store. | Four finish correctly within ten minutes each, without help or CSS. Record first error and recovery. |
+| R3 · Comprehension | Five readers see the two reference stories before the other comparison tasks. Ask both [scenario questions](Scenarios.md) per story, alternating order and width. | At least four of five answer both correctly within 45 seconds on each story. Investigate misses against the early still and step-through study. |
+| R4 · Integration | A maintainer uses the packaged README on a fresh Markdown site and a plain HTML page. Disable scripts, change width and remove and remount a player. | Both examples work without project-specific rendering code. No missing facts, duplicate controls or stale activity. |
+| R5 · Portability | From a clean browser and editor profile, perform the [cross-host walkthrough](Apps.md) using release artifacts. | Four of five first-time authors get a diagram within 30 seconds of pasting a valid example. All hosts agree on the story, the edited source and the selected SVG. The reader and Playground work without a site build. Only the editor requires the VSIX. |
+| R6 · Nested navigation | Follow the [shop task](specs/2026-12-14-nested-diagrams.md) from the overview through Retries, across to Orders and back. | Four of five readers locate the queue, retry worker, delay and closing event and return unaided within 90 seconds. Keyboard and reduced-motion paths must also work. |
+
+Use the [shared pilot protocol](Quality-bar.md) to schedule R1 through R6. A pilot flags problems to investigate. It cannot establish general superiority. If P0, R1 or R2 fails, revise the default design or language and repeat that task before freezing the public API. A miss on R3 calls for checking captions and the chosen still before adding effects.
+
+## Handoff
+
+Start with the [problem and evidence](Problem-statement.md), then use the [Switchboard handoff](Plans/01-design/01-claude-mocks.md) and [Plan 02](Plans/02-static/02-feasibility.md). [Architecture.md](Architecture.md) records the engineering choices still subject to a prototype. [Plans](Plans/README.md) maps every requirement to an implementation check. The product owner decides the final project and package names before distribution.

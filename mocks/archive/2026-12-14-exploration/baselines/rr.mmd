@@ -1,0 +1,17 @@
+flowchart LR
+  subgraph local[Your laptop]
+    one[Agent 1]
+    two[Agent 2]
+    three[Agent 3]
+    four[Agent 4]
+  end
+  mini[m4-mini]
+  linux[m1-linux]
+  spare[m1-mini]
+  one --> mini
+  one --> linux
+  one --> spare
+  two --> mini
+  three --> mini
+  three --> linux
+  four --> spare

@@ -1,0 +1,170 @@
+[
+  {
+    "oracle": "mermaid11",
+    "id": "style",
+    "upstream": "xxxxoo",
+    "relay": "xxxxoo"
+  },
+  {
+    "oracle": "mermaid11",
+    "id": "linkStyle",
+    "upstream": "xxxxoo",
+    "relay": "xxxxoo"
+  },
+  {
+    "oracle": "mermaid11",
+    "id": "class",
+    "upstream": "xxxxoo",
+    "relay": "xxxxoo"
+  },
+  {
+    "oracle": "mermaid11",
+    "id": "classDef",
+    "upstream": "xxxxoo",
+    "relay": "xxxxoo"
+  },
+  {
+    "oracle": "mermaid11",
+    "id": "interpolate",
+    "upstream": "xxxxxo",
+    "relay": "xxxxxo"
+  },
+  {
+    "oracle": "mermaid11",
+    "id": "click",
+    "upstream": "oo-xoo",
+    "relay": "xxxxoo"
+  },
+  {
+    "oracle": "mermaid11",
+    "id": "call",
+    "upstream": "ooxxoo",
+    "relay": "xxxxoo"
+  },
+  {
+    "oracle": "mermaid11",
+    "id": "href",
+    "upstream": "ooxxoo",
+    "relay": "xxxxoo"
+  },
+  {
+    "oracle": "mermaid11",
+    "id": "default",
+    "upstream": "ooooxo",
+    "relay": "ooooxo"
+  },
+  {
+    "oracle": "mermaid11",
+    "id": "Style",
+    "upstream": "oooooo",
+    "relay": "oooooo"
+  },
+  {
+    "oracle": "mermaid11",
+    "id": "styleNode",
+    "upstream": "oooooo",
+    "relay": "oooooo"
+  },
+  {
+    "oracle": "mermaid11",
+    "id": "Class",
+    "upstream": "oooooo",
+    "relay": "oooooo"
+  },
+  {
+    "oracle": "mermaid11",
+    "id": "classdef",
+    "upstream": "oooooo",
+    "relay": "oooooo"
+  },
+  {
+    "oracle": "mermaid11",
+    "id": "linkstyle",
+    "upstream": "oooooo",
+    "relay": "oooooo"
+  },
+  {
+    "oracle": "mermaid12",
+    "id": "style",
+    "upstream": "xxxxoo",
+    "relay": "xxxxoo"
+  },
+  {
+    "oracle": "mermaid12",
+    "id": "linkStyle",
+    "upstream": "xxxxoo",
+    "relay": "xxxxoo"
+  },
+  {
+    "oracle": "mermaid12",
+    "id": "class",
+    "upstream": "xxxxoo",
+    "relay": "xxxxoo"
+  },
+  {
+    "oracle": "mermaid12",
+    "id": "classDef",
+    "upstream": "xxxxoo",
+    "relay": "xxxxoo"
+  },
+  {
+    "oracle": "mermaid12",
+    "id": "interpolate",
+    "upstream": "xxxxxo",
+    "relay": "xxxxxo"
+  },
+  {
+    "oracle": "mermaid12",
+    "id": "click",
+    "upstream": "oo-xoo",
+    "relay": "xxxxoo"
+  },
+  {
+    "oracle": "mermaid12",
+    "id": "call",
+    "upstream": "ooxxoo",
+    "relay": "xxxxoo"
+  },
+  {
+    "oracle": "mermaid12",
+    "id": "href",
+    "upstream": "ooxxoo",
+    "relay": "xxxxoo"
+  },
+  {
+    "oracle": "mermaid12",
+    "id": "default",
+    "upstream": "ooooxo",
+    "relay": "ooooxo"
+  },
+  {
+    "oracle": "mermaid12",
+    "id": "Style",
+    "upstream": "oooooo",
+    "relay": "oooooo"
+  },
+  {
+    "oracle": "mermaid12",
+    "id": "styleNode",
+    "upstream": "oooooo",
+    "relay": "oooooo"
+  },
+  {
+    "oracle": "mermaid12",
+    "id": "Class",
+    "upstream": "oooooo",
+    "relay": "oooooo"
+  },
+  {
+    "oracle": "mermaid12",
+    "id": "classdef",
+    "upstream": "oooooo",
+    "relay": "oooooo"
+  },
+  {
+    "oracle": "mermaid12",
+    "id": "linkstyle",
+    "upstream": "oooooo",
+    "relay": "oooooo"
+  }
+]

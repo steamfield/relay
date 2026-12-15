@@ -1,0 +1,730 @@
+[
+ {
+  "setting": "provisional (0.62/0.56 em)",
+  "engine": "elk",
+  "fixture": "platform/base",
+  "width": 1032,
+  "defects": 2,
+  "fit": {
+   "320": "no 3.6",
+   "360": "no 4.1",
+   "720": "no 8.7",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "provisional (0.62/0.56 em)",
+  "engine": "elk",
+  "fixture": "platform/translated",
+  "width": 1523,
+  "defects": 0,
+  "fit": {
+   "320": "no 2.5",
+   "360": "no 2.8",
+   "720": "no 5.9",
+   "1120": "no 9.3"
+  }
+ },
+ {
+  "setting": "provisional (0.62/0.56 em)",
+  "engine": "elk",
+  "fixture": "orders/base",
+  "width": 522,
+  "defects": 0,
+  "fit": {
+   "320": "no 7.2",
+   "360": "no 8.2",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "provisional (0.62/0.56 em)",
+  "engine": "elk",
+  "fixture": "payclient/base",
+  "width": 392,
+  "defects": 0,
+  "fit": {
+   "320": "no 9.6",
+   "360": "no 10.9",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "provisional (0.62/0.56 em)",
+  "engine": "elk",
+  "fixture": "rr/base",
+  "width": 360,
+  "defects": 1,
+  "fit": {
+   "320": "no 10.4",
+   "360": "no 11.8",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "provisional (0.62/0.56 em)",
+  "engine": "elk",
+  "fixture": "foreman/base",
+  "width": 615,
+  "defects": 0,
+  "fit": {
+   "320": "no 6.1",
+   "360": "no 6.9",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "provisional (0.62/0.56 em)",
+  "engine": "elk",
+  "fixture": "billing/base",
+  "width": 450,
+  "defects": 0,
+  "fit": {
+   "320": "no 8.3",
+   "360": "no 9.5",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "provisional (0.62/0.56 em)",
+  "engine": "dagre",
+  "fixture": "platform/base",
+  "width": 995,
+  "defects": 5,
+  "fit": {
+   "320": "no 3.8",
+   "360": "no 4.3",
+   "720": "no 9",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "provisional (0.62/0.56 em)",
+  "engine": "dagre",
+  "fixture": "platform/translated",
+  "width": 1274,
+  "defects": 4,
+  "fit": {
+   "320": "no 2.9",
+   "360": "no 3.3",
+   "720": "no 7",
+   "1120": "no 11.1"
+  }
+ },
+ {
+  "setting": "provisional (0.62/0.56 em)",
+  "engine": "dagre",
+  "fixture": "orders/base",
+  "width": 471,
+  "defects": 0,
+  "fit": {
+   "320": "no 7.9",
+   "360": "no 9.1",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "provisional (0.62/0.56 em)",
+  "engine": "dagre",
+  "fixture": "payclient/base",
+  "width": 368,
+  "defects": 0,
+  "fit": {
+   "320": "no 10.2",
+   "360": "no 11.6",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "provisional (0.62/0.56 em)",
+  "engine": "dagre",
+  "fixture": "rr/base",
+  "width": 349,
+  "defects": 1,
+  "fit": {
+   "320": "no 10.7",
+   "360": "ok",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "provisional (0.62/0.56 em)",
+  "engine": "dagre",
+  "fixture": "foreman/base",
+  "width": 587,
+  "defects": 0,
+  "fit": {
+   "320": "no 6.4",
+   "360": "no 7.3",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "provisional (0.62/0.56 em)",
+  "engine": "dagre",
+  "fixture": "billing/base",
+  "width": 385,
+  "defects": 3,
+  "fit": {
+   "320": "no 9.7",
+   "360": "no 11.1",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "advance x0.85",
+  "engine": "elk",
+  "fixture": "platform/base",
+  "width": 1009,
+  "defects": 1,
+  "fit": {
+   "320": "no 3.7",
+   "360": "no 4.2",
+   "720": "no 8.9",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "advance x0.85",
+  "engine": "elk",
+  "fixture": "platform/translated",
+  "width": 1372,
+  "defects": 0,
+  "fit": {
+   "320": "no 2.7",
+   "360": "no 3.1",
+   "720": "no 6.5",
+   "1120": "no 10.3"
+  }
+ },
+ {
+  "setting": "advance x0.85",
+  "engine": "elk",
+  "fixture": "orders/base",
+  "width": 478,
+  "defects": 0,
+  "fit": {
+   "320": "no 7.8",
+   "360": "no 8.9",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "advance x0.85",
+  "engine": "elk",
+  "fixture": "payclient/base",
+  "width": 349,
+  "defects": 0,
+  "fit": {
+   "320": "no 10.7",
+   "360": "ok",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "advance x0.85",
+  "engine": "elk",
+  "fixture": "rr/base",
+  "width": 347,
+  "defects": 1,
+  "fit": {
+   "320": "no 10.8",
+   "360": "ok",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "advance x0.85",
+  "engine": "elk",
+  "fixture": "foreman/base",
+  "width": 561,
+  "defects": 0,
+  "fit": {
+   "320": "no 6.7",
+   "360": "no 7.6",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "advance x0.85",
+  "engine": "elk",
+  "fixture": "billing/base",
+  "width": 410,
+  "defects": 0,
+  "fit": {
+   "320": "no 9.1",
+   "360": "no 10.4",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "advance x0.85",
+  "engine": "dagre",
+  "fixture": "platform/base",
+  "width": 965,
+  "defects": 5,
+  "fit": {
+   "320": "no 3.9",
+   "360": "no 4.4",
+   "720": "no 9.3",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "advance x0.85",
+  "engine": "dagre",
+  "fixture": "platform/translated",
+  "width": 1165,
+  "defects": 4,
+  "fit": {
+   "320": "no 3.2",
+   "360": "no 3.7",
+   "720": "no 7.7",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "advance x0.85",
+  "engine": "dagre",
+  "fixture": "orders/base",
+  "width": 431,
+  "defects": 0,
+  "fit": {
+   "320": "no 8.7",
+   "360": "no 9.9",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "advance x0.85",
+  "engine": "dagre",
+  "fixture": "payclient/base",
+  "width": 326,
+  "defects": 0,
+  "fit": {
+   "320": "no 11.5",
+   "360": "ok",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "advance x0.85",
+  "engine": "dagre",
+  "fixture": "rr/base",
+  "width": 336,
+  "defects": 1,
+  "fit": {
+   "320": "no 11.1",
+   "360": "ok",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "advance x0.85",
+  "engine": "dagre",
+  "fixture": "foreman/base",
+  "width": 533,
+  "defects": 0,
+  "fit": {
+   "320": "no 7",
+   "360": "no 8",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "advance x0.85",
+  "engine": "dagre",
+  "fixture": "billing/base",
+  "width": 346,
+  "defects": 3,
+  "fit": {
+   "320": "no 10.8",
+   "360": "ok",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "advance x0.85 + wrap names at 184 px",
+  "engine": "elk",
+  "fixture": "platform/base",
+  "width": 1009,
+  "defects": 1,
+  "fit": {
+   "320": "no 3.7",
+   "360": "no 4.2",
+   "720": "no 8.9",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "advance x0.85 + wrap names at 184 px",
+  "engine": "elk",
+  "fixture": "platform/translated",
+  "width": 1309,
+  "defects": 0,
+  "fit": {
+   "320": "no 2.9",
+   "360": "no 3.3",
+   "720": "no 6.8",
+   "1120": "no 10.8"
+  }
+ },
+ {
+  "setting": "advance x0.85 + wrap names at 184 px",
+  "engine": "elk",
+  "fixture": "orders/base",
+  "width": 478,
+  "defects": 0,
+  "fit": {
+   "320": "no 7.8",
+   "360": "no 8.9",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "advance x0.85 + wrap names at 184 px",
+  "engine": "elk",
+  "fixture": "payclient/base",
+  "width": 349,
+  "defects": 0,
+  "fit": {
+   "320": "no 10.7",
+   "360": "ok",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "advance x0.85 + wrap names at 184 px",
+  "engine": "elk",
+  "fixture": "rr/base",
+  "width": 347,
+  "defects": 1,
+  "fit": {
+   "320": "no 10.8",
+   "360": "ok",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "advance x0.85 + wrap names at 184 px",
+  "engine": "elk",
+  "fixture": "foreman/base",
+  "width": 561,
+  "defects": 0,
+  "fit": {
+   "320": "no 6.7",
+   "360": "no 7.6",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "advance x0.85 + wrap names at 184 px",
+  "engine": "elk",
+  "fixture": "billing/base",
+  "width": 410,
+  "defects": 0,
+  "fit": {
+   "320": "no 9.1",
+   "360": "no 10.4",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "advance x0.85 + wrap names at 184 px",
+  "engine": "dagre",
+  "fixture": "platform/base",
+  "width": 965,
+  "defects": 5,
+  "fit": {
+   "320": "no 3.9",
+   "360": "no 4.4",
+   "720": "no 9.3",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "advance x0.85 + wrap names at 184 px",
+  "engine": "dagre",
+  "fixture": "platform/translated",
+  "width": 1121,
+  "defects": 5,
+  "fit": {
+   "320": "no 3.3",
+   "360": "no 3.8",
+   "720": "no 8",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "advance x0.85 + wrap names at 184 px",
+  "engine": "dagre",
+  "fixture": "orders/base",
+  "width": 431,
+  "defects": 0,
+  "fit": {
+   "320": "no 8.7",
+   "360": "no 9.9",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "advance x0.85 + wrap names at 184 px",
+  "engine": "dagre",
+  "fixture": "payclient/base",
+  "width": 326,
+  "defects": 0,
+  "fit": {
+   "320": "no 11.5",
+   "360": "ok",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "advance x0.85 + wrap names at 184 px",
+  "engine": "dagre",
+  "fixture": "rr/base",
+  "width": 336,
+  "defects": 1,
+  "fit": {
+   "320": "no 11.1",
+   "360": "ok",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "advance x0.85 + wrap names at 184 px",
+  "engine": "dagre",
+  "fixture": "foreman/base",
+  "width": 533,
+  "defects": 0,
+  "fit": {
+   "320": "no 7",
+   "360": "no 8",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "advance x0.85 + wrap names at 184 px",
+  "engine": "dagre",
+  "fixture": "billing/base",
+  "width": 330,
+  "defects": 3,
+  "fit": {
+   "320": "no 11.3",
+   "360": "ok",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "provisional + wrap names at 184 px",
+  "engine": "elk",
+  "fixture": "platform/base",
+  "width": 1032,
+  "defects": 2,
+  "fit": {
+   "320": "no 3.6",
+   "360": "no 4.1",
+   "720": "no 8.7",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "provisional + wrap names at 184 px",
+  "engine": "elk",
+  "fixture": "platform/translated",
+  "width": 1449,
+  "defects": 0,
+  "fit": {
+   "320": "no 2.6",
+   "360": "no 2.9",
+   "720": "no 6.2",
+   "1120": "no 9.8"
+  }
+ },
+ {
+  "setting": "provisional + wrap names at 184 px",
+  "engine": "elk",
+  "fixture": "orders/base",
+  "width": 522,
+  "defects": 0,
+  "fit": {
+   "320": "no 7.2",
+   "360": "no 8.2",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "provisional + wrap names at 184 px",
+  "engine": "elk",
+  "fixture": "payclient/base",
+  "width": 392,
+  "defects": 0,
+  "fit": {
+   "320": "no 9.6",
+   "360": "no 10.9",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "provisional + wrap names at 184 px",
+  "engine": "elk",
+  "fixture": "rr/base",
+  "width": 360,
+  "defects": 1,
+  "fit": {
+   "320": "no 10.4",
+   "360": "no 11.8",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "provisional + wrap names at 184 px",
+  "engine": "elk",
+  "fixture": "foreman/base",
+  "width": 615,
+  "defects": 0,
+  "fit": {
+   "320": "no 6.1",
+   "360": "no 6.9",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "provisional + wrap names at 184 px",
+  "engine": "elk",
+  "fixture": "billing/base",
+  "width": 450,
+  "defects": 0,
+  "fit": {
+   "320": "no 8.3",
+   "360": "no 9.5",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "provisional + wrap names at 184 px",
+  "engine": "dagre",
+  "fixture": "platform/base",
+  "width": 995,
+  "defects": 5,
+  "fit": {
+   "320": "no 3.8",
+   "360": "no 4.3",
+   "720": "no 9",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "provisional + wrap names at 184 px",
+  "engine": "dagre",
+  "fixture": "platform/translated",
+  "width": 1223,
+  "defects": 5,
+  "fit": {
+   "320": "no 3.1",
+   "360": "no 3.5",
+   "720": "no 7.3",
+   "1120": "no 11.6"
+  }
+ },
+ {
+  "setting": "provisional + wrap names at 184 px",
+  "engine": "dagre",
+  "fixture": "orders/base",
+  "width": 471,
+  "defects": 0,
+  "fit": {
+   "320": "no 7.9",
+   "360": "no 9.1",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "provisional + wrap names at 184 px",
+  "engine": "dagre",
+  "fixture": "payclient/base",
+  "width": 368,
+  "defects": 0,
+  "fit": {
+   "320": "no 10.2",
+   "360": "no 11.6",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "provisional + wrap names at 184 px",
+  "engine": "dagre",
+  "fixture": "rr/base",
+  "width": 349,
+  "defects": 1,
+  "fit": {
+   "320": "no 10.7",
+   "360": "ok",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "provisional + wrap names at 184 px",
+  "engine": "dagre",
+  "fixture": "foreman/base",
+  "width": 587,
+  "defects": 0,
+  "fit": {
+   "320": "no 6.4",
+   "360": "no 7.3",
+   "720": "ok",
+   "1120": "ok"
+  }
+ },
+ {
+  "setting": "provisional + wrap names at 184 px",
+  "engine": "dagre",
+  "fixture": "billing/base",
+  "width": 361,
+  "defects": 3,
+  "fit": {
+   "320": "no 10.4",
+   "360": "no 11.8",
+   "720": "ok",
+   "1120": "ok"
+  }
+ }
+]

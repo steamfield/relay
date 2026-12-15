@@ -1,0 +1,124 @@
+# Relay
+
+A proposed JavaScript library for system diagrams in Markdown. An ordinary flowchart should look ready for a landing page. Optional comments describe how the system behaves over time. The reader can inspect a specific outcome without watching the full sequence.
+
+**Status** · Feasibility research, 14 December 2026. Relay is a working name. Switchboard is the [selected direction](mocks/README.md). Nested diagrams ship in v1. The library, reader, Playground and extension are planned.
+
+**Next up is the [working proof of concept](Plans/Proof-of-concept.md).** Build the four tasks below, hand over a working local page and stop for a product decision. The review spans the compiler, renderer, player, nested diagrams and authoring experience. Seven technical spikes have supplied the starting points.
+
+## Working proof of concept
+
+**Milestone state · Ready.** Start POC-1 and POC-2 together. Use [the walkthrough and decision criteria](Plans/Proof-of-concept.md#stop-for-a-product-decision). Mark the milestone Active when work begins, then Awaiting review when the walkthrough works. Record the owner’s decision here before advancing.
+
+| Task | Requires | State | Owner | Result |
+| --- | --- | --- | --- | --- |
+| POC-1 · Compile pasted Markdown | Completed spikes | Ready | Unassigned | Graph, story, one child and a source error |
+| POC-2 · Local preview | Completed spikes | Ready | Unassigned | Editable source and two preview widths |
+| POC-3 · Generate and animate SVG | POC-1 | Waiting | Unassigned | Measured layouts and inspectable playback |
+| POC-4 · Join and review | POC-2, POC-3 | Waiting | Unassigned | Working Foreman and Shop walkthrough, then stop |
+
+### What follows a proceed decision
+
+| Milestone | Execution scope | Result |
+| --- | --- | --- |
+| Complete feasibility | 008 and 009 in parallel, then 010 | Verified study, actual rr and Foreman comparisons, [platform and interiors](Examples/platform.md), foundation decisions |
+| Build the library | 011–016, then 017 and 018 in parallel | Production static output, interactive player and Markdown publication |
+| Build the reading and authoring products | 019 after 014 and 017, then 020 once 018 and 019 join. Run 021–023 together. | Nested explorer, shared reader, Read, Playground and VS Code |
+| Verify and hand off | 024, then 025 and 026 in parallel, then 027 | One candidate with release evidence and rollback instructions |
+| Evaluate other hosts | 028 and 029 independently after 027 | Optional Obsidian and VitePress decisions |
+
+See the [independent review of all 29 RFCs](RFCs/Review.md) for the findings, corrections and remaining decisions.
+
+## Project tracker
+
+The [design handoff](Plans/01-design/01-claude-mocks.md) is complete. The [proof of concept](#working-proof-of-concept) is the first deliverable of [product Plan 02](Plans/02-static/02-feasibility.md). The numbered RFCs below track their full obligations. The demo does not close any of them. Each RFC links back to its product acceptance criteria. See the [dependency graphs and module agreements](RFCs/README.md) for parallel assignments.
+
+**Read each row by its direct prerequisites.** Rank gives the earliest execution order. After the product owner chooses Proceed, a row can start when its listed RFCs are Done and external inputs are available. The project checkpoint applies even to otherwise independent work. None means no prior RFC. IDs remain stable when the schedule changes.
+
+Use Ready, Active, Waiting, Blocked, Done or Later. The overall proof milestone also uses Awaiting review. Claim a ready row by replacing Unassigned with the owner and changing its state to Active. On a blocker, name the missing input in the final column. On completion link the [evidence record](RFCs/README.md#closing-an-rfc) there and release any newly ready rows. This README owns current status.
+
+### Research and integrated proof
+
+| Rank | Technical RFC | Requires | State | Owner | Exit evidence |
+| --- | --- | --- | --- | --- | --- |
+| 1 | [001 · Compare layout and routing engines](RFCs/001-layout.md) | None | Done | Opus 5.5 + Astra | [ELK for the proof](evidence/001/README.md) · Geometry still needs review |
+| 1 | [002 · Measure type and component geometry](RFCs/002-type.md) | None | Done | Sonnet 5.5 + Astra | [System metrics and ELK rerun](evidence/002/README.md#layout-retest) · Visual approval pending |
+| 1 | [003 · Test the source language and parser](RFCs/003-grammar.md) | None | Done | Sol 6.2 + Astra | [Bounded scanner and ID rules](evidence/003/README.md) · Sessions in 008 |
+| 1 | [004 · Prove playback and payload costs](RFCs/004-time.md) | None | Done | Sol 6.2 + Astra | [Guarded playback gate and step checkpoints](evidence/004/README.md) |
+| 1 | [005 · Test Markdown selection and offsets](RFCs/005-markdown.md) | None | Done | Terra 6.1 + Astra | [Shared records and verified token ranges](evidence/005/README.md) |
+| 1 | [006 · Prove VS Code coexistence](RFCs/006-editor.md) | None | Done | Sol 6.2 | [Dedicated side preview](evidence/006/README.md) · Desktop ownership test |
+| 1 | [007 · Test nested navigation and return](RFCs/007-navigation.md) | None | Done | Sonnet 5.5 + Astra | [Visit history, focus and checkpoint retest](evidence/007/README.md) · Sessions in 008 |
+| 1 | [008 · Compare comprehension and reuse](RFCs/008-readers.md) | None | Blocked | Terra 6.1 + Astra | [Matched comparisons](evidence/008/README.md) · After the checkpoint, verify 18 study conditions and collect participant evidence |
+| 2 | [009 · Generate Switchboard from Markdown](RFCs/009-proof.md) | 001, 002, 003, 004, 005, 007 | Waiting | Unassigned | Technical inputs ready. Await [product decision](#working-proof-of-concept), then expand the demo and verify the full reference set |
+
+### Foundation and static output
+
+| Rank | Technical RFC | Requires | State | Owner | Exit evidence |
+| --- | --- | --- | --- | --- | --- |
+| 3 | [010 · Record decisions and set up the project](RFCs/010-foundation.md) | 006, 008, 009 | Waiting | Unassigned | Plan 02 sign-off, module contracts and CI |
+| 4 | [011 · Parse graphs and Relay commands](RFCs/011-source.md) | 010 | Waiting | Unassigned | Validated graph, actions and spans |
+| 4 | [012 · Compile time, state and transcripts](RFCs/012-story.md) | 010 | Waiting | Unassigned | Seekable timelines and full text outcomes |
+| 4 | [013 · Place components and route connections](RFCs/013-geometry.md) | 010 | Waiting | Unassigned | Deterministic wide, compact and focused geometry |
+| 4 | [014 · Resolve Markdown blocks and view trees](RFCs/014-documents.md) | 010 | Waiting | Unassigned | Source maps, tree and boundary identities |
+| 4 | [015 · Validate and serialize prepared scenes](RFCs/015-payload.md) | 010 | Waiting | Unassigned | Versioned payload and rejection fixtures |
+| 5 | [016 · Ship the static compiler and SVG renderer](RFCs/016-render.md) | 011, 012, 013, 015 | Waiting | Unassigned | Node and browser output, static visual review |
+
+### Interaction, publishing and apps
+
+| Rank | Technical RFC | Requires | State | Owner | Exit evidence |
+| --- | --- | --- | --- | --- | --- |
+| 6 | [017 · Add playback and step inspection](RFCs/017-player.md) | 016 | Waiting | Unassigned | Working controls and lifecycle tests |
+| 6 | [018 · Build documents and publish through remark](RFCs/018-publish.md) | 014, 016 | Waiting | Unassigned | Static document assembly and site transform |
+| 7 | [019 · Navigate connected diagrams](RFCs/019-explorer.md) | 014, 017 | Waiting | Unassigned | One visible player and reversible navigation |
+| 8 | [020 · Expose the embeddable Markdown reader](RFCs/020-reader.md) | 018, 019 | Waiting | Unassigned | Mounted articles and shared revision handling |
+| 9 | [021 · Build the browser Read view](RFCs/021-read.md) | 020 | Waiting | Unassigned | Local file and document session |
+| 9 | [022 · Build Playground and export](RFCs/022-playground.md) | 020 | Waiting | Unassigned | Paste, repair, copy and export |
+| 9 | [023 · Package the VS Code extension](RFCs/023-vscode.md) | 020 | Waiting | Unassigned | Installable desktop preview and diagnostics |
+
+### Release candidate and acceptance
+
+| Rank | Technical RFC | Requires | State | Owner | Exit evidence |
+| --- | --- | --- | --- | --- | --- |
+| 10 | [024 · Integrate and freeze a release candidate](RFCs/024-candidate.md) | 021, 022, 023 | Waiting | Unassigned | One revision across library, site, app and VSIX |
+| 11 | [025 · Verify quality, accessibility and cost](RFCs/025-assurance.md) | 024 | Waiting | Unassigned | Browser, visual, privacy and performance record |
+| 11 | [026 · Run the product acceptance pilot](RFCs/026-pilot.md) | 024 | Waiting | Unassigned | R1 through R6 results on frozen artifacts |
+| 12 | [027 · Prepare distribution and rollback](RFCs/027-release.md) | 025, 026 | Waiting | Unassigned | Verified packages, guides and rollback rehearsal |
+
+### Optional follow-up after v1
+
+| Rank | Technical RFC | Requires | State | Owner | Exit evidence |
+| --- | --- | --- | --- | --- | --- |
+| 13 | [028 · Evaluate Obsidian Reading View](RFCs/028-obsidian.md) | 027 | Later | Unassigned | Post-v1 support decision for notes |
+| 13 | [029 · Evaluate VitePress and markdown-it](RFCs/029-vitepress.md) | 027 | Later | Unassigned | Post-v1 support decision for sites |
+
+## Product and design references
+
+The custom rr and Foreman diagrams set the minimum design and UX quality. The [release criteria](Quality-bar.md) require a substantial improvement over the default Mermaid experience.
+
+| If you need to know… | Read |
+| --- | --- |
+| Why a new library might be worth building | [Problem statement and research](Problem-statement.md) |
+| What the author and reader can do | [Product requirements](Product.md) |
+| How a component opens into its own system diagram | [Nested diagram requirements](specs/2026-12-14-nested-diagrams.md) and [shop example](Examples/shop.md) |
+| Where to open, paste, edit and publish Markdown | [Reader, Playground and VS Code](Apps.md) |
+| What each host must preserve | [Mixed Markdown example](Examples/relay-walkthrough.md) |
+| What to type in a Markdown fence | [Language contract](Language.md) |
+| What the reference diagrams must show | [Complete source examples and expected outcomes](Scenarios.md) |
+| How the library should look and behave | [Design system](DESIGN.md) |
+| How to judge the result | [Quality bar](Quality-bar.md) |
+| How the compiler, layout and player fit | [Architecture](Architecture.md) |
+| Product milestones and RFC mapping | [Numbered plans](Plans/README.md) |
+
+## Technical decisions from the spikes
+
+| Area | Start with | What could change the decision |
+| --- | --- | --- |
+| Composition | [ELK Layered](evidence/001/README.md) with Relay assigning ports and checking whole layouts. Use [system text measurements](evidence/002/README.md#layout-retest) with a 1 px allowance per line. | A custom router proves necessary, system type misses the visual floor, or phone stories lose labels or context. Compare Atkinson at the same size. |
+| Source | A [bounded scanner](evidence/003/README.md) checked against two Mermaid versions. Let each host parse Markdown and [verify source ranges](evidence/005/README.md) before edits. | An accepted graph loses meaning, authors repeatedly need help, or edits cannot preserve surrounding Markdown. |
+| Playback and interiors | [Step checkpoints with timed changes](evidence/004/README.md#scale-retest), a guarded playback controller and [one history per figure](evidence/007/README.md#motion-preference-retest). | Real SVG misses frame budgets, an arrival repeats, or readers lose their place returning to a parent. |
+| Hosts | One reader for local Markdown, Playground and the [dedicated VS Code preview](evidence/006/README.md). Precompile published articles with remark. | A packaged extension cannot work offline, preserve ordinary Mermaid or restore source positions. |
+| Reuse | Compare the generated result against the [matched alternatives](evidence/008/README.md). | An existing tool meets the design, comprehension, accessibility and integration requirements with less custom work. |
+
+## Evidence so far
+
+The research uses the local landing-page sources and the linked external documentation. For the checked graph fixtures including the platform and shop, Mermaid 11.16.1 and 12.4.1 parsed the underlying graphs with and without the proposed comments. This compatibility check covers only graph structure. The plans still need to establish visual quality, responsive layout, author effort and reader comprehension. The experimental parsers and clocks are isolated. There is no production runtime yet.

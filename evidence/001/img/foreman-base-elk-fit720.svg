@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="663" height="350" viewBox="-24 -52 663 350" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#B9C2BD" stroke-width="1.5"/></pattern>
+<marker id="arr" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1F2A26"/></marker></defs>
+<rect x="-24" y="-52" width="663" height="350" fill="#FFFFFF"/>
+<text x="0" y="-22" font-size="13" fill="#46524D">elk fit720 · foreman/base</text>
+<rect x="12" y="115" width="151" height="44" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="24" y="142" font-size="15" font-weight="600" fill="#1F2A26">Claude Code</text>
+<rect x="221" y="106" width="155" height="62" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="233" y="133" font-size="15" font-weight="600" fill="#1F2A26">Foreman daemon</text>
+<text x="233" y="151" font-size="13" fill="#5B6762">Dispatch board</text>
+<rect x="434" y="106" width="160" height="62" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="446" y="133" font-size="15" font-weight="600" fill="#1F2A26">site-console</text>
+<text x="446" y="151" font-size="13" fill="#5B6762">gpt-astra</text>
+<rect x="434" y="200" width="169" height="62" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="446" y="227" font-size="15" font-weight="600" fill="#1F2A26">site-commands</text>
+<text x="446" y="245" font-size="13" fill="#5B6762">gpt-sol</text>
+<rect x="434" y="12" width="123" height="62" rx="2" fill="#FFFFFF" stroke="#1F2A26" stroke-width="1.5"/>
+<text x="446" y="39" font-size="15" font-weight="600" fill="#1F2A26">site-e2e</text>
+<text x="446" y="57" font-size="13" fill="#5B6762">gpt-terra</text>
+<path d="M164.0,137.0 L220.0,137.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="164" cy="137" r="2" fill="#1F2A26"/>
+<path d="M377.0,137.0 L433.0,137.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="377" cy="137" r="2" fill="#1F2A26"/>
+<path d="M377.0,137.0 L401.0,137.0 L401.0,231.0 L433.0,231.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="377" cy="137" r="2" fill="#1F2A26"/>
+<path d="M377.0,137.0 L401.0,137.0 L401.0,43.0 L433.0,43.0" fill="none" stroke="#1F2A26" stroke-width="1.25" marker-end="url(#arr)"/>
+<circle cx="377" cy="137" r="2" fill="#1F2A26"/>
+</svg>

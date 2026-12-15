@@ -1,0 +1,7136 @@
+{
+ "generated": "deterministic; timings vary by machine",
+ "node": "v24.21.0",
+ "platform": "darwin-arm64",
+ "sources": {
+  "Examples/platform.md": "3289f8c85aca4716c7ef082a82e4837771ed3a92bf99d1ad68a51e221b012702",
+  "Scenarios.md": "3913ddafbb100e474af714008a6cd83180fdba64fa09d114f550b3c1d002c8f9"
+ },
+ "blocks": {
+  "platform": {
+   "file": "Examples/platform.md",
+   "fence": 0,
+   "sha256": "9a3d69ada9461792dbd6d4510d0f8155e3363c7f46739f743a58e7bd89ca0f7f"
+  },
+  "orders": {
+   "file": "Examples/platform.md",
+   "fence": 1,
+   "sha256": "8afb8650ed6c2b1e3b161502ae08454d9585930b444135c2b3b68f35c33b1ff0"
+  },
+  "payclient": {
+   "file": "Examples/platform.md",
+   "fence": 2,
+   "sha256": "14739c850ceb16e4ead693d2e72d3a3ac0ec690a6b208dc0ca16e2dde6ae419d"
+  },
+  "rr": {
+   "file": "Scenarios.md",
+   "fence": 0,
+   "sha256": "51e23f44c3795c6594d66532eab9f0e59945813c1b2eb10e8b712f5becd52389"
+  },
+  "foreman": {
+   "file": "Scenarios.md",
+   "fence": 1,
+   "sha256": "f7ea4abe07ecea646449058efce803a637e997cf81d5d01be5855572081376d7"
+  },
+  "billing": {
+   "file": "Scenarios.md",
+   "fence": 2,
+   "sha256": "8efdd932008e4aa9a4ab3dfea5e9b04bb4b5a1355df49691b532c4949d30e79c"
+  }
+ },
+ "deps": {
+  "elk": {
+   "file": "elkjs/lib/elk.bundled.js",
+   "bytes": 1649276,
+   "gzip": 481319,
+   "version": "0.12.2"
+  },
+  "dagre": {
+   "file": "@dagrejs/dagre/dist/dagre.esm.js",
+   "bytes": 48980,
+   "gzip": 17083,
+   "version": "3.1.4"
+  }
+ },
+ "ladder": [
+  {
+   "name": "platform-base-elk-E0-raw",
+   "fixture": "platform",
+   "variant": "base",
+   "engine": "elk",
+   "step": "E0-raw",
+   "rules": {},
+   "deterministic": true,
+   "time": {
+    "medianMs": 10.35,
+    "minMs": 8.37,
+    "maxMs": 14.88,
+    "runs": 15
+   },
+   "traces": {
+    "e11": [],
+    "e13": [],
+    "e14": [],
+    "e17": [
+     "route-through-heading"
+    ],
+    "e19": [
+     "short-terminal"
+    ],
+    "e23": []
+   },
+   "summary": {
+    "edgesExpected": 25,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 5,
+    "crossings": 0,
+    "joins": 0,
+    "overlaps": 0,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 2,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 40,
+    "pathLength": 4252,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 1034,
+    "height": 776,
+    "maxRow": 6,
+    "meanSingleWriterDist": 173,
+    "reportsToReplica": 168,
+    "fit": {
+     "320": {
+      "scale": 0.279,
+      "minTextPx": 3.6,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.317,
+      "minTextPx": 4.1,
+      "pass": false
+     },
+     "720": {
+      "scale": 0.666,
+      "minTextPx": 8.7,
+      "pass": false
+     },
+     "1120": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     }
+    },
+    "hardFail": false,
+    "defects": 7
+   },
+   "issues": [
+    {
+     "type": "short-terminal",
+     "edge": "e0"
+    },
+    {
+     "type": "short-terminal",
+     "edge": "e19"
+    },
+    {
+     "type": "short-terminal",
+     "edge": "e20"
+    },
+    {
+     "type": "short-terminal",
+     "edge": "e22"
+    },
+    {
+     "type": "short-terminal",
+     "edge": "e24"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e4",
+     "group": "services"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e17",
+     "group": "background"
+    }
+   ],
+   "rows": [
+    [
+     "web",
+     "mobile"
+    ],
+    [
+     "auth",
+     "orders",
+     "catalog",
+     "search"
+    ],
+    [
+     "users",
+     "sessions",
+     "db",
+     "events",
+     "products",
+     "cache"
+    ],
+    [
+     "fulfil",
+     "notify",
+     "indexer"
+    ],
+    [
+     "warehouse",
+     "mail"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "users",
+     "writer": "auth",
+     "dx": 96,
+     "dist": 160
+    },
+    {
+     "store": "sessions",
+     "writer": "auth",
+     "dx": 36,
+     "dist": 133
+    },
+    {
+     "store": "db",
+     "writer": "orders",
+     "dx": 239,
+     "dist": 271
+    },
+    {
+     "store": "products",
+     "writer": "catalog",
+     "dx": 37,
+     "dist": 133
+    },
+    {
+     "store": "replica",
+     "writer": "reports",
+     "dx": 141,
+     "dist": 168
+    }
+   ]
+  },
+  {
+   "name": "platform-base-elk-E1-crossings",
+   "fixture": "platform",
+   "variant": "base",
+   "engine": "elk",
+   "step": "E1-crossings",
+   "rules": {
+    "crossings": true
+   },
+   "deterministic": true,
+   "time": {
+    "medianMs": 9.74,
+    "minMs": 9,
+    "maxMs": 11.11,
+    "runs": 15
+   },
+   "traces": {
+    "e11": [],
+    "e13": [],
+    "e14": [],
+    "e17": [
+     "route-through-heading"
+    ],
+    "e19": [
+     "short-terminal"
+    ],
+    "e23": []
+   },
+   "summary": {
+    "edgesExpected": 25,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 5,
+    "crossings": 0,
+    "joins": 0,
+    "overlaps": 0,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 2,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 40,
+    "pathLength": 4252,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 1034,
+    "height": 776,
+    "maxRow": 6,
+    "meanSingleWriterDist": 173,
+    "reportsToReplica": 168,
+    "fit": {
+     "320": {
+      "scale": 0.279,
+      "minTextPx": 3.6,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.317,
+      "minTextPx": 4.1,
+      "pass": false
+     },
+     "720": {
+      "scale": 0.666,
+      "minTextPx": 8.7,
+      "pass": false
+     },
+     "1120": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     }
+    },
+    "hardFail": false,
+    "defects": 7
+   },
+   "issues": [
+    {
+     "type": "short-terminal",
+     "edge": "e0"
+    },
+    {
+     "type": "short-terminal",
+     "edge": "e19"
+    },
+    {
+     "type": "short-terminal",
+     "edge": "e20"
+    },
+    {
+     "type": "short-terminal",
+     "edge": "e22"
+    },
+    {
+     "type": "short-terminal",
+     "edge": "e24"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e4",
+     "group": "services"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e17",
+     "group": "background"
+    }
+   ],
+   "rows": [
+    [
+     "web",
+     "mobile"
+    ],
+    [
+     "auth",
+     "orders",
+     "catalog",
+     "search"
+    ],
+    [
+     "users",
+     "sessions",
+     "db",
+     "events",
+     "products",
+     "cache"
+    ],
+    [
+     "fulfil",
+     "notify",
+     "indexer"
+    ],
+    [
+     "warehouse",
+     "mail"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "users",
+     "writer": "auth",
+     "dx": 96,
+     "dist": 160
+    },
+    {
+     "store": "sessions",
+     "writer": "auth",
+     "dx": 36,
+     "dist": 133
+    },
+    {
+     "store": "db",
+     "writer": "orders",
+     "dx": 239,
+     "dist": 271
+    },
+    {
+     "store": "products",
+     "writer": "catalog",
+     "dx": 37,
+     "dist": 133
+    },
+    {
+     "store": "replica",
+     "writer": "reports",
+     "dx": 141,
+     "dist": 168
+    }
+   ]
+  },
+  {
+   "name": "platform-base-elk-E2-split-ranks",
+   "fixture": "platform",
+   "variant": "base",
+   "engine": "elk",
+   "step": "E2-split-ranks",
+   "rules": {
+    "crossings": true,
+    "layerBound": 4
+   },
+   "deterministic": true,
+   "time": {
+    "medianMs": 12.54,
+    "minMs": 11.89,
+    "maxMs": 13.64,
+    "runs": 15
+   },
+   "traces": {
+    "e11": [],
+    "e13": [],
+    "e14": [],
+    "e17": [
+     "route-through-heading"
+    ],
+    "e19": [],
+    "e23": []
+   },
+   "summary": {
+    "edgesExpected": 25,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 4,
+    "crossings": 0,
+    "joins": 0,
+    "overlaps": 0,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 2,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 40,
+    "pathLength": 8386,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 1177,
+    "height": 928,
+    "maxRow": 4,
+    "meanSingleWriterDist": 312,
+    "reportsToReplica": 105,
+    "fit": {
+     "320": {
+      "scale": 0.245,
+      "minTextPx": 3.2,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.279,
+      "minTextPx": 3.6,
+      "pass": false
+     },
+     "720": {
+      "scale": 0.584,
+      "minTextPx": 7.6,
+      "pass": false
+     },
+     "1120": {
+      "scale": 0.924,
+      "minTextPx": 12,
+      "pass": true
+     }
+    },
+    "hardFail": false,
+    "defects": 6
+   },
+   "issues": [
+    {
+     "type": "short-terminal",
+     "edge": "e1"
+    },
+    {
+     "type": "short-terminal",
+     "edge": "e20"
+    },
+    {
+     "type": "short-terminal",
+     "edge": "e21"
+    },
+    {
+     "type": "short-terminal",
+     "edge": "e24"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e3",
+     "group": "services"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e17",
+     "group": "background"
+    }
+   ],
+   "rows": [
+    [
+     "web",
+     "mobile"
+    ],
+    [
+     "auth",
+     "orders",
+     "catalog",
+     "search"
+    ],
+    [
+     "users",
+     "sessions",
+     "db"
+    ],
+    [
+     "payments",
+     "reports"
+    ],
+    [
+     "products",
+     "cache"
+    ],
+    [
+     "fulfil",
+     "notify",
+     "indexer"
+    ],
+    [
+     "warehouse",
+     "mail"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "users",
+     "writer": "auth",
+     "dx": 113,
+     "dist": 293
+    },
+    {
+     "store": "sessions",
+     "writer": "auth",
+     "dx": 19,
+     "dist": 271
+    },
+    {
+     "store": "db",
+     "writer": "orders",
+     "dx": 113,
+     "dist": 293
+    },
+    {
+     "store": "products",
+     "writer": "catalog",
+     "dx": 571,
+     "dist": 598
+    },
+    {
+     "store": "replica",
+     "writer": "reports",
+     "dx": 51,
+     "dist": 105
+    }
+   ]
+  },
+  {
+   "name": "platform-base-elk-E3-placement",
+   "fixture": "platform",
+   "variant": "base",
+   "engine": "elk",
+   "step": "E3-placement",
+   "rules": {
+    "crossings": true,
+    "layerBound": 4,
+    "placement": true
+   },
+   "deterministic": true,
+   "time": {
+    "medianMs": 25.8,
+    "minMs": 24.08,
+    "maxMs": 49.83,
+    "runs": 15
+   },
+   "traces": {
+    "e11": [
+     "short-terminal"
+    ],
+    "e13": [],
+    "e14": [],
+    "e17": [
+     "route-through-heading",
+     "route-through-heading"
+    ],
+    "e19": [
+     "short-terminal"
+    ],
+    "e23": []
+   },
+   "summary": {
+    "edgesExpected": 25,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 7,
+    "crossings": 0,
+    "joins": 0,
+    "overlaps": 0,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 3,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 49,
+    "pathLength": 5317,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 1016,
+    "height": 888,
+    "maxRow": 5,
+    "meanSingleWriterDist": 173,
+    "reportsToReplica": 166,
+    "fit": {
+     "320": {
+      "scale": 0.283,
+      "minTextPx": 3.7,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.323,
+      "minTextPx": 4.2,
+      "pass": false
+     },
+     "720": {
+      "scale": 0.677,
+      "minTextPx": 8.8,
+      "pass": false
+     },
+     "1120": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     }
+    },
+    "hardFail": false,
+    "defects": 10
+   },
+   "issues": [
+    {
+     "type": "short-terminal",
+     "edge": "e0"
+    },
+    {
+     "type": "short-terminal",
+     "edge": "e10"
+    },
+    {
+     "type": "short-terminal",
+     "edge": "e11"
+    },
+    {
+     "type": "short-terminal",
+     "edge": "e19"
+    },
+    {
+     "type": "short-terminal",
+     "edge": "e20"
+    },
+    {
+     "type": "short-terminal",
+     "edge": "e21"
+    },
+    {
+     "type": "short-terminal",
+     "edge": "e24"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e3",
+     "group": "services"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e17",
+     "group": "background"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e17",
+     "group": "background"
+    }
+   ],
+   "rows": [
+    [
+     "web",
+     "mobile"
+    ],
+    [
+     "auth",
+     "orders",
+     "catalog",
+     "search"
+    ],
+    [
+     "users",
+     "sessions",
+     "db",
+     "products",
+     "cache"
+    ],
+    [
+     "events",
+     "reports"
+    ],
+    [
+     "fulfil",
+     "notify",
+     "indexer"
+    ],
+    [
+     "warehouse",
+     "mail"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "users",
+     "writer": "auth",
+     "dx": 1,
+     "dist": 148
+    },
+    {
+     "store": "sessions",
+     "writer": "auth",
+     "dx": 133,
+     "dist": 199
+    },
+    {
+     "store": "db",
+     "writer": "orders",
+     "dx": 0,
+     "dist": 148
+    },
+    {
+     "store": "products",
+     "writer": "catalog",
+     "dx": 143,
+     "dist": 206
+    },
+    {
+     "store": "replica",
+     "writer": "reports",
+     "dx": 142,
+     "dist": 166
+    }
+   ]
+  },
+  {
+   "name": "platform-base-elk-E4-reserve-space",
+   "fixture": "platform",
+   "variant": "base",
+   "engine": "elk",
+   "step": "E4-reserve-space",
+   "rules": {
+    "crossings": true,
+    "layerBound": 4,
+    "placement": true,
+    "spacing": true
+   },
+   "deterministic": true,
+   "time": {
+    "medianMs": 26.79,
+    "minMs": 25.51,
+    "maxMs": 30.11,
+    "runs": 15
+   },
+   "traces": {
+    "e11": [],
+    "e13": [],
+    "e14": [],
+    "e17": [
+     "route-through-heading",
+     "route-through-heading"
+    ],
+    "e19": [],
+    "e23": []
+   },
+   "summary": {
+    "edgesExpected": 25,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 0,
+    "joins": 0,
+    "overlaps": 0,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 3,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 49,
+    "pathLength": 7041,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 1080,
+    "height": 1208,
+    "maxRow": 5,
+    "meanSingleWriterDist": 210,
+    "reportsToReplica": 197,
+    "fit": {
+     "320": {
+      "scale": 0.267,
+      "minTextPx": 3.5,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.304,
+      "minTextPx": 3.9,
+      "pass": false
+     },
+     "720": {
+      "scale": 0.637,
+      "minTextPx": 8.3,
+      "pass": false
+     },
+     "1120": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     }
+    },
+    "hardFail": false,
+    "defects": 3
+   },
+   "issues": [
+    {
+     "type": "route-through-heading",
+     "edge": "e3",
+     "group": "services"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e17",
+     "group": "background"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e17",
+     "group": "background"
+    }
+   ],
+   "rows": [
+    [
+     "web",
+     "mobile"
+    ],
+    [
+     "auth",
+     "orders",
+     "catalog",
+     "search"
+    ],
+    [
+     "users",
+     "sessions",
+     "db",
+     "products",
+     "cache"
+    ],
+    [
+     "events",
+     "reports"
+    ],
+    [
+     "fulfil",
+     "notify",
+     "indexer"
+    ],
+    [
+     "warehouse",
+     "mail"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "users",
+     "writer": "auth",
+     "dx": 5,
+     "dist": 184
+    },
+    {
+     "store": "sessions",
+     "writer": "auth",
+     "dx": 149,
+     "dist": 237
+    },
+    {
+     "store": "db",
+     "writer": "orders",
+     "dx": 0,
+     "dist": 184
+    },
+    {
+     "store": "products",
+     "writer": "catalog",
+     "dx": 167,
+     "dist": 248
+    },
+    {
+     "store": "replica",
+     "writer": "reports",
+     "dx": 154,
+     "dist": 197
+    }
+   ]
+  },
+  {
+   "name": "platform-base-elk-E5-ports-trunks",
+   "fixture": "platform",
+   "variant": "base",
+   "engine": "elk",
+   "step": "E5-ports-trunks",
+   "rules": {
+    "crossings": true,
+    "layerBound": 4,
+    "placement": true,
+    "spacing": true,
+    "ports": true
+   },
+   "deterministic": true,
+   "time": {
+    "medianMs": 23.25,
+    "minMs": 21.03,
+    "maxMs": 24.54,
+    "runs": 15
+   },
+   "traces": {
+    "e11": [],
+    "e13": [],
+    "e14": [],
+    "e17": [
+     "route-through-heading",
+     "route-through-heading"
+    ],
+    "e19": [],
+    "e23": []
+   },
+   "summary": {
+    "edgesExpected": 25,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 0,
+    "joins": 12,
+    "overlaps": 0,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 3,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 50,
+    "pathLength": 5855,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 1032,
+    "height": 1191,
+    "maxRow": 6,
+    "meanSingleWriterDist": 178,
+    "reportsToReplica": 136,
+    "fit": {
+     "320": {
+      "scale": 0.279,
+      "minTextPx": 3.6,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.318,
+      "minTextPx": 4.1,
+      "pass": false
+     },
+     "720": {
+      "scale": 0.667,
+      "minTextPx": 8.7,
+      "pass": false
+     },
+     "1120": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     }
+    },
+    "hardFail": false,
+    "defects": 3
+   },
+   "issues": [
+    {
+     "type": "route-through-heading",
+     "edge": "e4",
+     "group": "services"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e17",
+     "group": "background"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e17",
+     "group": "background"
+    }
+   ],
+   "rows": [
+    [
+     "web",
+     "mobile"
+    ],
+    [
+     "auth",
+     "orders",
+     "catalog",
+     "search"
+    ],
+    [
+     "users",
+     "sessions",
+     "db",
+     "payments",
+     "products",
+     "cache"
+    ],
+    [
+     "events",
+     "reports"
+    ],
+    [
+     "fulfil",
+     "notify",
+     "indexer"
+    ],
+    [
+     "warehouse",
+     "mail"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "users",
+     "writer": "auth",
+     "dx": 197,
+     "dist": 248
+    },
+    {
+     "store": "sessions",
+     "writer": "auth",
+     "dx": 53,
+     "dist": 159
+    },
+    {
+     "store": "db",
+     "writer": "orders",
+     "dx": 124,
+     "dist": 195
+    },
+    {
+     "store": "products",
+     "writer": "catalog",
+     "dx": 36,
+     "dist": 154
+    },
+    {
+     "store": "replica",
+     "writer": "reports",
+     "dx": 53,
+     "dist": 136
+    }
+   ]
+  },
+  {
+   "name": "platform-base-elk-E6-heading-slot",
+   "fixture": "platform",
+   "variant": "base",
+   "engine": "elk",
+   "step": "E6-heading-slot",
+   "rules": {
+    "crossings": true,
+    "layerBound": 4,
+    "placement": true,
+    "spacing": true,
+    "ports": true,
+    "headingSlot": true
+   },
+   "deterministic": true,
+   "time": {
+    "medianMs": 22.6,
+    "minMs": 21.22,
+    "maxMs": 23.13,
+    "runs": 15
+   },
+   "traces": {
+    "e11": [],
+    "e13": [],
+    "e14": [],
+    "e17": [
+     "route-through-heading",
+     "route-through-heading"
+    ],
+    "e19": [],
+    "e23": []
+   },
+   "summary": {
+    "edgesExpected": 25,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 0,
+    "joins": 12,
+    "overlaps": 0,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 2,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 50,
+    "pathLength": 5855,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 1032,
+    "height": 1191,
+    "maxRow": 6,
+    "meanSingleWriterDist": 178,
+    "reportsToReplica": 136,
+    "fit": {
+     "320": {
+      "scale": 0.279,
+      "minTextPx": 3.6,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.318,
+      "minTextPx": 4.1,
+      "pass": false
+     },
+     "720": {
+      "scale": 0.667,
+      "minTextPx": 8.7,
+      "pass": false
+     },
+     "1120": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     }
+    },
+    "hardFail": false,
+    "defects": 2
+   },
+   "issues": [
+    {
+     "type": "route-through-heading",
+     "edge": "e17",
+     "group": "background"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e17",
+     "group": "background"
+    }
+   ],
+   "rows": [
+    [
+     "web",
+     "mobile"
+    ],
+    [
+     "auth",
+     "orders",
+     "catalog",
+     "search"
+    ],
+    [
+     "users",
+     "sessions",
+     "db",
+     "payments",
+     "products",
+     "cache"
+    ],
+    [
+     "events",
+     "reports"
+    ],
+    [
+     "fulfil",
+     "notify",
+     "indexer"
+    ],
+    [
+     "warehouse",
+     "mail"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "users",
+     "writer": "auth",
+     "dx": 197,
+     "dist": 248
+    },
+    {
+     "store": "sessions",
+     "writer": "auth",
+     "dx": 53,
+     "dist": 159
+    },
+    {
+     "store": "db",
+     "writer": "orders",
+     "dx": 124,
+     "dist": 195
+    },
+    {
+     "store": "products",
+     "writer": "catalog",
+     "dx": 36,
+     "dist": 154
+    },
+    {
+     "store": "replica",
+     "writer": "reports",
+     "dx": 53,
+     "dist": 136
+    }
+   ]
+  },
+  {
+   "name": "platform-base-dagre-D0-raw",
+   "fixture": "platform",
+   "variant": "base",
+   "engine": "dagre",
+   "step": "D0-raw",
+   "rules": {},
+   "deterministic": true,
+   "time": {
+    "medianMs": 4.9,
+    "minMs": 4.55,
+    "maxMs": 5.71,
+    "runs": 15
+   },
+   "traces": {
+    "e11": [],
+    "e13": [],
+    "e14": [],
+    "e17": [],
+    "e19": [
+     "crossing",
+     "route-through-heading",
+     "route-through-heading"
+    ],
+    "e23": []
+   },
+   "summary": {
+    "edgesExpected": 25,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 1,
+    "joins": 0,
+    "overlaps": 0,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 4,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 28,
+    "bends": 53,
+    "pathLength": 4749,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 1409,
+    "height": 864,
+    "maxRow": 8,
+    "meanSingleWriterDist": 215,
+    "reportsToReplica": 174,
+    "fit": {
+     "320": {
+      "scale": 0.204,
+      "minTextPx": 2.7,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.233,
+      "minTextPx": 3,
+      "pass": false
+     },
+     "720": {
+      "scale": 0.488,
+      "minTextPx": 6.3,
+      "pass": false
+     },
+     "1120": {
+      "scale": 0.772,
+      "minTextPx": 10,
+      "pass": false
+     }
+    },
+    "hardFail": false,
+    "defects": 5
+   },
+   "issues": [
+    {
+     "type": "crossing",
+     "edges": [
+      "e18",
+      "e19"
+     ],
+     "at": {
+      "x": 453.53433945756774,
+      "y": 644.4426946631671
+     }
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e6",
+     "group": "services"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e6",
+     "group": "services"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e19",
+     "group": "background"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e19",
+     "group": "background"
+    }
+   ],
+   "rows": [
+    [
+     "web",
+     "mobile"
+    ],
+    [
+     "auth",
+     "orders",
+     "catalog",
+     "search"
+    ],
+    [
+     "users",
+     "sessions",
+     "db",
+     "events",
+     "payments",
+     "products",
+     "cache",
+     "reports"
+    ],
+    [
+     "index",
+     "warehouse",
+     "mail"
+    ],
+    [
+     "fulfil",
+     "notify",
+     "indexer",
+     "replica"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "users",
+     "writer": "auth",
+     "dx": 54,
+     "dist": 152
+    },
+    {
+     "store": "sessions",
+     "writer": "auth",
+     "dx": 270,
+     "dist": 305
+    },
+    {
+     "store": "db",
+     "writer": "orders",
+     "dx": 260,
+     "dist": 296
+    },
+    {
+     "store": "products",
+     "writer": "catalog",
+     "dx": 43,
+     "dist": 148
+    },
+    {
+     "store": "replica",
+     "writer": "reports",
+     "dx": 54,
+     "dist": 174
+    }
+   ]
+  },
+  {
+   "name": "platform-base-dagre-D1-reserve-space",
+   "fixture": "platform",
+   "variant": "base",
+   "engine": "dagre",
+   "step": "D1-reserve-space",
+   "rules": {
+    "spacing": true
+   },
+   "deterministic": true,
+   "time": {
+    "medianMs": 4.66,
+    "minMs": 4.36,
+    "maxMs": 5.56,
+    "runs": 15
+   },
+   "traces": {
+    "e11": [],
+    "e13": [],
+    "e14": [],
+    "e17": [],
+    "e19": [
+     "crossing",
+     "route-through-heading",
+     "route-through-heading"
+    ],
+    "e23": []
+   },
+   "summary": {
+    "edgesExpected": 25,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 1,
+    "joins": 0,
+    "overlaps": 0,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 4,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 28,
+    "bends": 53,
+    "pathLength": 4609,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 1276,
+    "height": 912,
+    "maxRow": 8,
+    "meanSingleWriterDist": 212,
+    "reportsToReplica": 181,
+    "fit": {
+     "320": {
+      "scale": 0.226,
+      "minTextPx": 2.9,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.257,
+      "minTextPx": 3.3,
+      "pass": false
+     },
+     "720": {
+      "scale": 0.539,
+      "minTextPx": 7,
+      "pass": false
+     },
+     "1120": {
+      "scale": 0.853,
+      "minTextPx": 11.1,
+      "pass": false
+     }
+    },
+    "hardFail": false,
+    "defects": 5
+   },
+   "issues": [
+    {
+     "type": "crossing",
+     "edges": [
+      "e18",
+      "e19"
+     ],
+     "at": {
+      "x": 411.27193419740775,
+      "y": 680.8853439680958
+     }
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e6",
+     "group": "services"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e6",
+     "group": "services"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e19",
+     "group": "background"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e19",
+     "group": "background"
+    }
+   ],
+   "rows": [
+    [
+     "web",
+     "mobile"
+    ],
+    [
+     "auth",
+     "orders",
+     "catalog",
+     "search"
+    ],
+    [
+     "users",
+     "sessions",
+     "db",
+     "events",
+     "payments",
+     "products",
+     "cache",
+     "reports"
+    ],
+    [
+     "index",
+     "warehouse",
+     "mail"
+    ],
+    [
+     "fulfil",
+     "notify",
+     "indexer",
+     "replica"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "users",
+     "writer": "auth",
+     "dx": 51,
+     "dist": 159
+    },
+    {
+     "store": "sessions",
+     "writer": "auth",
+     "dx": 237,
+     "dist": 281
+    },
+    {
+     "store": "db",
+     "writer": "orders",
+     "dx": 242,
+     "dist": 285
+    },
+    {
+     "store": "products",
+     "writer": "catalog",
+     "dx": 39,
+     "dist": 156
+    },
+    {
+     "store": "replica",
+     "writer": "reports",
+     "dx": 51,
+     "dist": 181
+    }
+   ]
+  },
+  {
+   "name": "platform-base-dagre-D2-heading-spacer",
+   "fixture": "platform",
+   "variant": "base",
+   "engine": "dagre",
+   "step": "D2-heading-spacer",
+   "rules": {
+    "spacing": true,
+    "headingSpacer": true
+   },
+   "deterministic": true,
+   "time": {
+    "medianMs": 5.27,
+    "minMs": 5.13,
+    "maxMs": 6.81,
+    "runs": 15
+   },
+   "traces": {
+    "e11": [
+     "crossing"
+    ],
+    "e13": [
+     "crossing"
+    ],
+    "e14": [
+     "crossing",
+     "crossing",
+     "crossing"
+    ],
+    "e17": [],
+    "e19": [
+     "label-on-route"
+    ],
+    "e23": []
+   },
+   "summary": {
+    "edgesExpected": 25,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 7,
+    "joins": 1,
+    "overlaps": 0,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 0,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 31,
+    "bends": 52,
+    "pathLength": 9448,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 1,
+    "labelDetached": 0,
+    "width": 2110,
+    "height": 912,
+    "maxRow": 8,
+    "meanSingleWriterDist": 279,
+    "reportsToReplica": 172,
+    "fit": {
+     "320": {
+      "scale": 0.136,
+      "minTextPx": 1.8,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.155,
+      "minTextPx": 2,
+      "pass": false
+     },
+     "720": {
+      "scale": 0.326,
+      "minTextPx": 4.2,
+      "pass": false
+     },
+     "1120": {
+      "scale": 0.516,
+      "minTextPx": 6.7,
+      "pass": false
+     }
+    },
+    "hardFail": false,
+    "defects": 8
+   },
+   "issues": [
+    {
+     "type": "crossing",
+     "edges": [
+      "e7",
+      "e15"
+     ],
+     "at": {
+      "x": 414.56255319148937,
+      "y": 446.1668085106383
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e8",
+      "e15"
+     ],
+     "at": {
+      "x": 486.0088858509911,
+      "y": 436.09432672590566
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e9",
+      "e14"
+     ],
+     "at": {
+      "x": 998.8458755426918,
+      "y": 427.4457308248915
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e10",
+      "e12"
+     ],
+     "at": {
+      "x": 1290.4192180876119,
+      "y": 419.317004239284
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e10",
+      "e13"
+     ],
+     "at": {
+      "x": 1377.958984375,
+      "y": 435.33203125
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e11",
+      "e14"
+     ],
+     "at": {
+      "x": 1059.9561403508771,
+      "y": 436.4035087719298
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e12",
+      "e14"
+     ],
+     "at": {
+      "x": 1172.0916905444126,
+      "y": 452.8407695456406
+     }
+    },
+    {
+     "type": "label-on-route",
+     "edge": "e19",
+     "other": "e17"
+    }
+   ],
+   "rows": [
+    [
+     "web",
+     "mobile"
+    ],
+    [
+     "auth",
+     "orders",
+     "catalog",
+     "search"
+    ],
+    [
+     "users",
+     "sessions",
+     "db",
+     "events",
+     "payments",
+     "products",
+     "cache",
+     "reports"
+    ],
+    [
+     "index",
+     "warehouse",
+     "mail"
+    ],
+    [
+     "fulfil",
+     "notify",
+     "indexer",
+     "replica"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "users",
+     "writer": "auth",
+     "dx": 169,
+     "dist": 246
+    },
+    {
+     "store": "sessions",
+     "writer": "auth",
+     "dx": 313,
+     "dist": 361
+    },
+    {
+     "store": "db",
+     "writer": "orders",
+     "dx": 289,
+     "dist": 340
+    },
+    {
+     "store": "products",
+     "writer": "catalog",
+     "dx": 208,
+     "dist": 275
+    },
+    {
+     "store": "replica",
+     "writer": "reports",
+     "dx": 91,
+     "dist": 172
+    }
+   ]
+  },
+  {
+   "name": "platform-base-dagre-D3-orthogonal",
+   "fixture": "platform",
+   "variant": "base",
+   "engine": "dagre",
+   "step": "D3-orthogonal",
+   "rules": {
+    "spacing": true,
+    "headingSpacer": true,
+    "orthogonal": true
+   },
+   "deterministic": true,
+   "time": {
+    "medianMs": 5.45,
+    "minMs": 5.39,
+    "maxMs": 7.4,
+    "runs": 15
+   },
+   "traces": {
+    "e11": [
+     "overlap",
+     "crossing"
+    ],
+    "e13": [
+     "crossing"
+    ],
+    "e14": [
+     "overlap",
+     "crossing",
+     "crossing",
+     "crossing",
+     "overlap"
+    ],
+    "e17": [
+     "overlap",
+     "overlap"
+    ],
+    "e19": [
+     "overlap",
+     "overlap",
+     "overlap",
+     "overlap",
+     "overlap",
+     "label-on-route"
+    ],
+    "e23": [
+     "crossing"
+    ]
+   },
+   "summary": {
+    "edgesExpected": 25,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 8,
+    "joins": 12,
+    "overlaps": 14,
+    "routeThroughNode": 1,
+    "routeThroughHeading": 0,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 42,
+    "pathLength": 9407,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 1,
+    "labelDetached": 0,
+    "width": 2110,
+    "height": 912,
+    "maxRow": 8,
+    "meanSingleWriterDist": 279,
+    "reportsToReplica": 172,
+    "fit": {
+     "320": {
+      "scale": 0.136,
+      "minTextPx": 1.8,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.155,
+      "minTextPx": 2,
+      "pass": false
+     },
+     "720": {
+      "scale": 0.326,
+      "minTextPx": 4.2,
+      "pass": false
+     },
+     "1120": {
+      "scale": 0.516,
+      "minTextPx": 6.7,
+      "pass": false
+     }
+    },
+    "hardFail": false,
+    "defects": 24
+   },
+   "issues": [
+    {
+     "type": "overlap",
+     "edges": [
+      "e3",
+      "e4"
+     ],
+     "length": 28,
+     "at": {
+      "x": 156,
+      "y": 322
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e3",
+      "e4"
+     ],
+     "length": 112,
+     "at": {
+      "x": 212,
+      "y": 336
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e4",
+      "e5"
+     ],
+     "length": 28,
+     "at": {
+      "x": 156,
+      "y": 322
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e4",
+      "e5"
+     ],
+     "length": 974,
+     "at": {
+      "x": 642.8262711864406,
+      "y": 336
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e4",
+      "e6"
+     ],
+     "length": 28,
+     "at": {
+      "x": 156,
+      "y": 322
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e4",
+      "e6"
+     ],
+     "length": 622,
+     "at": {
+      "x": 466.75,
+      "y": 336
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e9",
+      "e11"
+     ],
+     "length": 56,
+     "at": {
+      "x": 1101.5,
+      "y": 454
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e9",
+      "e14"
+     ],
+     "length": 233,
+     "at": {
+      "x": 985.25,
+      "y": 482
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e10",
+      "e12"
+     ],
+     "at": {
+      "x": 1213.5,
+      "y": 482
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e10",
+      "e13"
+     ],
+     "at": {
+      "x": 1349.546875,
+      "y": 484.5
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e10",
+      "e14"
+     ],
+     "at": {
+      "x": 1213.5,
+      "y": 482
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e10",
+      "e14"
+     ],
+     "at": {
+      "x": 1256,
+      "y": 484.5
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e11",
+      "e14"
+     ],
+     "at": {
+      "x": 1101.5,
+      "y": 482
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e12",
+      "e14"
+     ],
+     "length": 88,
+     "at": {
+      "x": 1212,
+      "y": 482
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e15",
+      "e20"
+     ],
+     "at": {
+      "x": 1029,
+      "y": 791
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e15",
+      "e23"
+     ],
+     "at": {
+      "x": 869,
+      "y": 633
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e15",
+      "e24"
+     ],
+     "at": {
+      "x": 725,
+      "y": 633
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e16",
+      "e19"
+     ],
+     "length": 47,
+     "at": {
+      "x": 1560,
+      "y": 628.25
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e16",
+      "e19"
+     ],
+     "length": 273,
+     "at": {
+      "x": 1696.3270547945206,
+      "y": 651.5
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e17",
+      "e19"
+     ],
+     "length": 47,
+     "at": {
+      "x": 1560,
+      "y": 628.25
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e17",
+      "e19"
+     ],
+     "length": 417,
+     "at": {
+      "x": 1768.570205479452,
+      "y": 651.5
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e18",
+      "e19"
+     ],
+     "length": 107,
+     "at": {
+      "x": 1613.3458904109589,
+      "y": 651.5
+     }
+    },
+    {
+     "type": "route-through-node",
+     "edge": "e15",
+     "node": "reports"
+    },
+    {
+     "type": "label-on-route",
+     "edge": "e19",
+     "other": "e17"
+    }
+   ],
+   "rows": [
+    [
+     "web",
+     "mobile"
+    ],
+    [
+     "auth",
+     "orders",
+     "catalog",
+     "search"
+    ],
+    [
+     "users",
+     "sessions",
+     "db",
+     "events",
+     "payments",
+     "products",
+     "cache",
+     "reports"
+    ],
+    [
+     "index",
+     "warehouse",
+     "mail"
+    ],
+    [
+     "fulfil",
+     "notify",
+     "indexer",
+     "replica"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "users",
+     "writer": "auth",
+     "dx": 169,
+     "dist": 246
+    },
+    {
+     "store": "sessions",
+     "writer": "auth",
+     "dx": 313,
+     "dist": 361
+    },
+    {
+     "store": "db",
+     "writer": "orders",
+     "dx": 289,
+     "dist": 340
+    },
+    {
+     "store": "products",
+     "writer": "catalog",
+     "dx": 208,
+     "dist": 275
+    },
+    {
+     "store": "replica",
+     "writer": "reports",
+     "dx": 91,
+     "dist": 172
+    }
+   ]
+  },
+  {
+   "name": "platform-base-dagre-D4-heading-slot",
+   "fixture": "platform",
+   "variant": "base",
+   "engine": "dagre",
+   "step": "D4-heading-slot",
+   "rules": {
+    "spacing": true,
+    "orthogonal": true,
+    "headingSlot": true
+   },
+   "deterministic": true,
+   "time": {
+    "medianMs": 4.62,
+    "minMs": 4.42,
+    "maxMs": 7.23,
+    "runs": 15
+   },
+   "traces": {
+    "e11": [],
+    "e13": [],
+    "e14": [],
+    "e17": [
+     "overlap"
+    ],
+    "e19": [
+     "overlap",
+     "overlap",
+     "label-detached"
+    ],
+    "e23": []
+   },
+   "summary": {
+    "edgesExpected": 25,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 0,
+    "joins": 2,
+    "overlaps": 4,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 1,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 44,
+    "pathLength": 5012,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 1,
+    "width": 1276,
+    "height": 912,
+    "maxRow": 8,
+    "meanSingleWriterDist": 212,
+    "reportsToReplica": 181,
+    "fit": {
+     "320": {
+      "scale": 0.226,
+      "minTextPx": 2.9,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.257,
+      "minTextPx": 3.3,
+      "pass": false
+     },
+     "720": {
+      "scale": 0.539,
+      "minTextPx": 7,
+      "pass": false
+     },
+     "1120": {
+      "scale": 0.853,
+      "minTextPx": 11.1,
+      "pass": false
+     }
+    },
+    "hardFail": false,
+    "defects": 6
+   },
+   "issues": [
+    {
+     "type": "overlap",
+     "edges": [
+      "e3",
+      "e4"
+     ],
+     "length": 42,
+     "at": {
+      "x": 423.25,
+      "y": 301
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e3",
+      "e4"
+     ],
+     "length": 123,
+     "at": {
+      "x": 484.5,
+      "y": 322
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e17",
+      "e19"
+     ],
+     "length": 14,
+     "at": {
+      "x": 508.9375,
+      "y": 637.5
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e18",
+      "e19"
+     ],
+     "length": 77,
+     "at": {
+      "x": 477.7421875,
+      "y": 637.5
+     }
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e18",
+     "group": "background"
+    },
+    {
+     "type": "label-detached",
+     "edge": "e19",
+     "distance": 48
+    }
+   ],
+   "rows": [
+    [
+     "web",
+     "mobile"
+    ],
+    [
+     "auth",
+     "orders",
+     "catalog",
+     "search"
+    ],
+    [
+     "users",
+     "sessions",
+     "db",
+     "events",
+     "payments",
+     "products",
+     "cache",
+     "reports"
+    ],
+    [
+     "index",
+     "warehouse",
+     "mail"
+    ],
+    [
+     "fulfil",
+     "notify",
+     "indexer",
+     "replica"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "users",
+     "writer": "auth",
+     "dx": 51,
+     "dist": 159
+    },
+    {
+     "store": "sessions",
+     "writer": "auth",
+     "dx": 237,
+     "dist": 281
+    },
+    {
+     "store": "db",
+     "writer": "orders",
+     "dx": 242,
+     "dist": 285
+    },
+    {
+     "store": "products",
+     "writer": "catalog",
+     "dx": 39,
+     "dist": 156
+    },
+    {
+     "store": "replica",
+     "writer": "reports",
+     "dx": 51,
+     "dist": 181
+    }
+   ]
+  },
+  {
+   "name": "platform-base-dagre-D5-split-ranks",
+   "fixture": "platform",
+   "variant": "base",
+   "engine": "dagre",
+   "step": "D5-split-ranks",
+   "rules": {
+    "spacing": true,
+    "orthogonal": true,
+    "headingSlot": true,
+    "splitRanks": 6
+   },
+   "deterministic": true,
+   "time": {
+    "medianMs": 10.85,
+    "minMs": 10.28,
+    "maxMs": 13.05,
+    "runs": 15
+   },
+   "traces": {
+    "e11": [],
+    "e13": [],
+    "e14": [],
+    "e17": [],
+    "e19": [
+     "label-on-route"
+    ],
+    "e23": [
+     "crossing"
+    ]
+   },
+   "summary": {
+    "edgesExpected": 25,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 1,
+    "joins": 0,
+    "overlaps": 2,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 1,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 44,
+    "pathLength": 5310,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 1,
+    "labelDetached": 0,
+    "width": 995,
+    "height": 1086,
+    "maxRow": 5,
+    "meanSingleWriterDist": 247,
+    "reportsToReplica": 148,
+    "fit": {
+     "320": {
+      "scale": 0.29,
+      "minTextPx": 3.8,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.33,
+      "minTextPx": 4.3,
+      "pass": false
+     },
+     "720": {
+      "scale": 0.692,
+      "minTextPx": 9,
+      "pass": false
+     },
+     "1120": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     }
+    },
+    "hardFail": false,
+    "defects": 5
+   },
+   "issues": [
+    {
+     "type": "overlap",
+     "edges": [
+      "e3",
+      "e4"
+     ],
+     "length": 42,
+     "at": {
+      "x": 365.5,
+      "y": 301
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e3",
+      "e4"
+     ],
+     "length": 252,
+     "at": {
+      "x": 491.625,
+      "y": 322
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e10",
+      "e23"
+     ],
+     "at": {
+      "x": 626.5,
+      "y": 619
+     }
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e18",
+     "group": "background"
+    },
+    {
+     "type": "label-on-route",
+     "edge": "e19",
+     "other": "e16"
+    }
+   ],
+   "rows": [
+    [
+     "web",
+     "mobile"
+    ],
+    [
+     "auth",
+     "orders",
+     "catalog",
+     "search"
+    ],
+    [
+     "users",
+     "sessions",
+     "events",
+     "products",
+     "replica"
+    ],
+    [
+     "db",
+     "payments",
+     "cache",
+     "reports"
+    ],
+    [
+     "index",
+     "warehouse",
+     "mail"
+    ],
+    [
+     "fulfil",
+     "notify",
+     "indexer"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "users",
+     "writer": "auth",
+     "dx": 72,
+     "dist": 306
+    },
+    {
+     "store": "sessions",
+     "writer": "auth",
+     "dx": 72,
+     "dist": 306
+    },
+    {
+     "store": "db",
+     "writer": "orders",
+     "dx": 93,
+     "dist": 177
+    },
+    {
+     "store": "products",
+     "writer": "catalog",
+     "dx": 6,
+     "dist": 297
+    },
+    {
+     "store": "replica",
+     "writer": "reports",
+     "dx": 22,
+     "dist": 148
+    }
+   ]
+  },
+  {
+   "name": "platform-base-elk-A-mergeEdges",
+   "fixture": "platform",
+   "variant": "base",
+   "engine": "elk",
+   "step": "A-mergeEdges",
+   "rules": {
+    "crossings": true,
+    "spacing": true,
+    "mergeEdges": true
+   },
+   "alternative": true,
+   "time": {
+    "medianMs": 9.53,
+    "minMs": 8.89,
+    "maxMs": 10.81,
+    "runs": 15
+   },
+   "traces": {
+    "e11": [
+     "overlap",
+     "overlap",
+     "overlap"
+    ],
+    "e13": [
+     "overlap"
+    ],
+    "e14": [
+     "overlap"
+    ],
+    "e17": [
+     "overlap",
+     "route-through-heading"
+    ],
+    "e19": [
+     "overlap",
+     "overlap",
+     "overlap",
+     "overlap"
+    ],
+    "e23": [
+     "overlap"
+    ]
+   },
+   "summary": {
+    "edgesExpected": 25,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 0,
+    "joins": 25,
+    "overlaps": 16,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 2,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 42,
+    "pathLength": 8869,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 1143,
+    "height": 1048,
+    "maxRow": 7,
+    "meanSingleWriterDist": 364,
+    "reportsToReplica": 156,
+    "fit": {
+     "320": {
+      "scale": 0.252,
+      "minTextPx": 3.3,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.287,
+      "minTextPx": 3.7,
+      "pass": false
+     },
+     "720": {
+      "scale": 0.602,
+      "minTextPx": 7.8,
+      "pass": false
+     },
+     "1120": {
+      "scale": 0.952,
+      "minTextPx": 12.4,
+      "pass": true
+     }
+    },
+    "hardFail": false,
+    "defects": 18
+   },
+   "issues": [
+    {
+     "type": "overlap",
+     "edges": [
+      "e3",
+      "e4"
+     ],
+     "length": 24,
+     "at": {
+      "x": 499,
+      "y": 304
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e4",
+      "e5"
+     ],
+     "length": 24,
+     "at": {
+      "x": 499,
+      "y": 304
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e4",
+      "e5"
+     ],
+     "length": 264,
+     "at": {
+      "x": 367,
+      "y": 316
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e4",
+      "e6"
+     ],
+     "length": 24,
+     "at": {
+      "x": 499,
+      "y": 304
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e4",
+      "e6"
+     ],
+     "length": 132,
+     "at": {
+      "x": 433,
+      "y": 316
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e9",
+      "e11"
+     ],
+     "length": 69,
+     "at": {
+      "x": 103,
+      "y": 491.5
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e10",
+      "e11"
+     ],
+     "length": 69,
+     "at": {
+      "x": 103,
+      "y": 491.5
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e10",
+      "e11"
+     ],
+     "length": 224,
+     "at": {
+      "x": 215,
+      "y": 526
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e12",
+      "e14"
+     ],
+     "length": 283,
+     "at": {
+      "x": 508.5,
+      "y": 514
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e12",
+      "e15"
+     ],
+     "length": 283,
+     "at": {
+      "x": 508.5,
+      "y": 514
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e13",
+      "e15"
+     ],
+     "length": 427,
+     "at": {
+      "x": 580.5,
+      "y": 514
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e16",
+      "e19"
+     ],
+     "length": 29,
+     "at": {
+      "x": 327,
+      "y": 631.5
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e17",
+      "e19"
+     ],
+     "length": 29,
+     "at": {
+      "x": 327,
+      "y": 631.5
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e18",
+      "e19"
+     ],
+     "length": 29,
+     "at": {
+      "x": 327,
+      "y": 631.5
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e19",
+      "e22"
+     ],
+     "length": 45,
+     "at": {
+      "x": 416.5,
+      "y": 909.5
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e23",
+      "e24"
+     ],
+     "length": 37,
+     "at": {
+      "x": 103,
+      "y": 782.5
+     }
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e4",
+     "group": "services"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e17",
+     "group": "background"
+    }
+   ],
+   "rows": [
+    [
+     "web",
+     "mobile"
+    ],
+    [
+     "auth",
+     "orders",
+     "catalog",
+     "search"
+    ],
+    [
+     "users",
+     "sessions",
+     "db",
+     "events",
+     "payments",
+     "products",
+     "cache"
+    ],
+    [
+     "fulfil",
+     "notify",
+     "indexer"
+    ],
+    [
+     "warehouse",
+     "mail"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "users",
+     "writer": "auth",
+     "dx": 432,
+     "dist": 461
+    },
+    {
+     "store": "sessions",
+     "writer": "auth",
+     "dx": 576,
+     "dist": 598
+    },
+    {
+     "store": "db",
+     "writer": "orders",
+     "dx": 0,
+     "dist": 160
+    },
+    {
+     "store": "products",
+     "writer": "catalog",
+     "dx": 415,
+     "dist": 445
+    },
+    {
+     "store": "replica",
+     "writer": "reports",
+     "dx": 89,
+     "dist": 156
+    }
+   ]
+  },
+  {
+   "name": "platform-base-elk-A-minWidth",
+   "fixture": "platform",
+   "variant": "base",
+   "engine": "elk",
+   "step": "A-minWidth",
+   "rules": {
+    "crossings": true,
+    "minWidth": -1
+   },
+   "alternative": true,
+   "time": {
+    "medianMs": 13.92,
+    "minMs": 12.77,
+    "maxMs": 15.43,
+    "runs": 15
+   },
+   "traces": {
+    "e11": [],
+    "e13": [
+     "short-terminal"
+    ],
+    "e14": [],
+    "e17": [
+     "route-through-heading"
+    ],
+    "e19": [
+     "short-terminal"
+    ],
+    "e23": [
+     "short-terminal"
+    ]
+   },
+   "summary": {
+    "edgesExpected": 25,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 5,
+    "crossings": 0,
+    "joins": 0,
+    "overlaps": 0,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 2,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 42,
+    "pathLength": 11178,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 1259,
+    "height": 1030,
+    "maxRow": 4,
+    "meanSingleWriterDist": 540,
+    "reportsToReplica": 96,
+    "fit": {
+     "320": {
+      "scale": 0.229,
+      "minTextPx": 3,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.261,
+      "minTextPx": 3.4,
+      "pass": false
+     },
+     "720": {
+      "scale": 0.547,
+      "minTextPx": 7.1,
+      "pass": false
+     },
+     "1120": {
+      "scale": 0.864,
+      "minTextPx": 11.2,
+      "pass": false
+     }
+    },
+    "hardFail": false,
+    "defects": 7
+   },
+   "issues": [
+    {
+     "type": "short-terminal",
+     "edge": "e0"
+    },
+    {
+     "type": "short-terminal",
+     "edge": "e13"
+    },
+    {
+     "type": "short-terminal",
+     "edge": "e15"
+    },
+    {
+     "type": "short-terminal",
+     "edge": "e19"
+    },
+    {
+     "type": "short-terminal",
+     "edge": "e23"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e5",
+     "group": "services"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e17",
+     "group": "background"
+    }
+   ],
+   "rows": [
+    [
+     "web",
+     "mobile"
+    ],
+    [
+     "auth",
+     "orders",
+     "catalog",
+     "search"
+    ],
+    [
+     "users",
+     "sessions"
+    ],
+    [
+     "products",
+     "cache",
+     "index"
+    ],
+    [
+     "fulfil",
+     "notify",
+     "indexer"
+    ],
+    [
+     "warehouse",
+     "mail"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "users",
+     "writer": "auth",
+     "dx": 113,
+     "dist": 676
+    },
+    {
+     "store": "sessions",
+     "writer": "auth",
+     "dx": 19,
+     "dist": 666
+    },
+    {
+     "store": "db",
+     "writer": "orders",
+     "dx": 215,
+     "dist": 353
+    },
+    {
+     "store": "products",
+     "writer": "catalog",
+     "dx": 708,
+     "dist": 911
+    },
+    {
+     "store": "replica",
+     "writer": "reports",
+     "dx": 26,
+     "dist": 96
+    }
+   ]
+  },
+  {
+   "name": "platform-base-elk-A-modelOrder",
+   "fixture": "platform",
+   "variant": "base",
+   "engine": "elk",
+   "step": "A-modelOrder",
+   "rules": {
+    "crossings": true,
+    "modelOrder": true
+   },
+   "alternative": true,
+   "time": {
+    "medianMs": 12.16,
+    "minMs": 10.6,
+    "maxMs": 12.81,
+    "runs": 15
+   },
+   "traces": {
+    "e11": [],
+    "e13": [],
+    "e14": [],
+    "e17": [
+     "route-through-heading"
+    ],
+    "e19": [],
+    "e23": []
+   },
+   "summary": {
+    "edgesExpected": 25,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 4,
+    "crossings": 0,
+    "joins": 0,
+    "overlaps": 0,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 2,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 40,
+    "pathLength": 5589,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 1134,
+    "height": 796,
+    "maxRow": 6,
+    "meanSingleWriterDist": 318,
+    "reportsToReplica": 105,
+    "fit": {
+     "320": {
+      "scale": 0.254,
+      "minTextPx": 3.3,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.289,
+      "minTextPx": 3.8,
+      "pass": false
+     },
+     "720": {
+      "scale": 0.607,
+      "minTextPx": 7.9,
+      "pass": false
+     },
+     "1120": {
+      "scale": 0.959,
+      "minTextPx": 12.5,
+      "pass": true
+     }
+    },
+    "hardFail": false,
+    "defects": 6
+   },
+   "issues": [
+    {
+     "type": "short-terminal",
+     "edge": "e0"
+    },
+    {
+     "type": "short-terminal",
+     "edge": "e12"
+    },
+    {
+     "type": "short-terminal",
+     "edge": "e20"
+    },
+    {
+     "type": "short-terminal",
+     "edge": "e22"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e3",
+     "group": "services"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e17",
+     "group": "background"
+    }
+   ],
+   "rows": [
+    [
+     "web",
+     "mobile"
+    ],
+    [
+     "auth",
+     "orders",
+     "catalog",
+     "search"
+    ],
+    [
+     "users",
+     "sessions",
+     "db",
+     "events",
+     "products",
+     "cache"
+    ],
+    [
+     "fulfil",
+     "notify",
+     "indexer"
+    ],
+    [
+     "warehouse",
+     "mail"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "users",
+     "writer": "auth",
+     "dx": 514,
+     "dist": 532
+    },
+    {
+     "store": "sessions",
+     "writer": "auth",
+     "dx": 382,
+     "dist": 406
+    },
+    {
+     "store": "db",
+     "writer": "orders",
+     "dx": 382,
+     "dist": 406
+    },
+    {
+     "store": "products",
+     "writer": "catalog",
+     "dx": 34,
+     "dist": 142
+    },
+    {
+     "store": "replica",
+     "writer": "reports",
+     "dx": 26,
+     "dist": 105
+    }
+   ]
+  },
+  {
+   "name": "platform-base-elk-A-no-split-with-ports",
+   "fixture": "platform",
+   "variant": "base",
+   "engine": "elk",
+   "step": "A-no-split-with-ports",
+   "rules": {
+    "crossings": true,
+    "placement": true,
+    "spacing": true,
+    "ports": true,
+    "headingSlot": true
+   },
+   "alternative": true,
+   "time": {
+    "medianMs": 19.88,
+    "minMs": 18.82,
+    "maxMs": 21.27,
+    "runs": 15
+   },
+   "traces": {
+    "e11": [],
+    "e13": [],
+    "e14": [],
+    "e17": [],
+    "e19": [],
+    "e23": []
+   },
+   "summary": {
+    "edgesExpected": 25,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 0,
+    "joins": 12,
+    "overlaps": 0,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 1,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 48,
+    "pathLength": 6922,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 1218,
+    "height": 1077,
+    "maxRow": 6,
+    "meanSingleWriterDist": 218,
+    "reportsToReplica": 143,
+    "fit": {
+     "320": {
+      "scale": 0.236,
+      "minTextPx": 3.1,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.269,
+      "minTextPx": 3.5,
+      "pass": false
+     },
+     "720": {
+      "scale": 0.565,
+      "minTextPx": 7.3,
+      "pass": false
+     },
+     "1120": {
+      "scale": 0.893,
+      "minTextPx": 11.6,
+      "pass": false
+     }
+    },
+    "hardFail": false,
+    "defects": 1
+   },
+   "issues": [
+    {
+     "type": "route-through-heading",
+     "edge": "e18",
+     "group": "background"
+    }
+   ],
+   "rows": [
+    [
+     "web",
+     "mobile"
+    ],
+    [
+     "auth",
+     "orders",
+     "catalog",
+     "search"
+    ],
+    [
+     "users",
+     "sessions",
+     "db",
+     "payments",
+     "products",
+     "cache"
+    ],
+    [
+     "fulfil",
+     "notify",
+     "indexer"
+    ],
+    [
+     "warehouse",
+     "mail"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "users",
+     "writer": "auth",
+     "dx": 144,
+     "dist": 217
+    },
+    {
+     "store": "sessions",
+     "writer": "auth",
+     "dx": 0,
+     "dist": 162
+    },
+    {
+     "store": "db",
+     "writer": "orders",
+     "dx": 305,
+     "dist": 345
+    },
+    {
+     "store": "products",
+     "writer": "catalog",
+     "dx": 156,
+     "dist": 225
+    },
+    {
+     "store": "replica",
+     "writer": "reports",
+     "dx": 62,
+     "dist": 143
+    }
+   ]
+  },
+  {
+   "name": "platform-base-dagre-A-longest-path",
+   "fixture": "platform",
+   "variant": "base",
+   "engine": "dagre",
+   "step": "A-longest-path",
+   "rules": {
+    "ranker": "longest-path"
+   },
+   "alternative": true,
+   "time": {
+    "medianMs": 4.92,
+    "minMs": 4.55,
+    "maxMs": 6.5,
+    "runs": 15
+   },
+   "traces": {
+    "e11": [
+     "crossing"
+    ],
+    "e13": [
+     "crossing",
+     "route-through-node"
+    ],
+    "e14": [
+     "crossing",
+     "route-through-node"
+    ],
+    "e17": [],
+    "e19": [
+     "crossing",
+     "route-through-heading",
+     "route-through-heading"
+    ],
+    "e23": [
+     "crossing"
+    ]
+   },
+   "summary": {
+    "edgesExpected": 25,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 11,
+    "joins": 1,
+    "overlaps": 0,
+    "routeThroughNode": 11,
+    "routeThroughHeading": 6,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 34,
+    "bends": 56,
+    "pathLength": 10345,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 2575,
+    "height": 822,
+    "maxRow": 9,
+    "meanSingleWriterDist": 582,
+    "reportsToReplica": 379,
+    "fit": {
+     "320": {
+      "scale": 0.112,
+      "minTextPx": 1.5,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.127,
+      "minTextPx": 1.7,
+      "pass": false
+     },
+     "720": {
+      "scale": 0.267,
+      "minTextPx": 3.5,
+      "pass": false
+     },
+     "1120": {
+      "scale": 0.423,
+      "minTextPx": 5.5,
+      "pass": false
+     }
+    },
+    "hardFail": false,
+    "defects": 28
+   },
+   "issues": [
+    {
+     "type": "crossing",
+     "edges": [
+      "e3",
+      "e9"
+     ],
+     "at": {
+      "x": 729,
+      "y": 587.5938195302843
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e3",
+      "e10"
+     ],
+     "at": {
+      "x": 729,
+      "y": 432.8919349697163
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e7",
+      "e20"
+     ],
+     "at": {
+      "x": 1338.7494521548579,
+      "y": 777.1029948867787
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e8",
+      "e15"
+     ],
+     "at": {
+      "x": 941.1023622047246,
+      "y": 762.0236220472441
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e11",
+      "e15"
+     ],
+     "at": {
+      "x": 760.37609561753,
+      "y": 747.9043824701196
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e12",
+      "e15"
+     ],
+     "at": {
+      "x": 520.1766561514196,
+      "y": 729.1388012618296
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e13",
+      "e15"
+     ],
+     "at": {
+      "x": 436.4255319148936,
+      "y": 722.5957446808511
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e14",
+      "e15"
+     ],
+     "at": {
+      "x": 430.2113323124043,
+      "y": 722.1102603369065
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e18",
+      "e19"
+     ],
+     "at": {
+      "x": 1962,
+      "y": 598.9049255441008
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e20",
+      "e23"
+     ],
+     "at": {
+      "x": 1658.2129369224588,
+      "y": 745.783045399759
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e20",
+      "e24"
+     ],
+     "at": {
+      "x": 1487.3950762016414,
+      "y": 762.5298944900352
+     }
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e6",
+     "group": "services"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e6",
+     "group": "services"
+    },
+    {
+     "type": "route-through-node",
+     "edge": "e7",
+     "node": "sessions"
+    },
+    {
+     "type": "route-through-node",
+     "edge": "e7",
+     "node": "index"
+    },
+    {
+     "type": "route-through-node",
+     "edge": "e8",
+     "node": "payments"
+    },
+    {
+     "type": "route-through-node",
+     "edge": "e9",
+     "node": "reports"
+    },
+    {
+     "type": "route-through-node",
+     "edge": "e13",
+     "node": "products"
+    },
+    {
+     "type": "route-through-node",
+     "edge": "e14",
+     "node": "products"
+    },
+    {
+     "type": "route-through-node",
+     "edge": "e15",
+     "node": "sessions"
+    },
+    {
+     "type": "route-through-node",
+     "edge": "e15",
+     "node": "payments"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e18",
+     "group": "background"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e18",
+     "group": "background"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e19",
+     "group": "background"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e19",
+     "group": "background"
+    },
+    {
+     "type": "route-through-node",
+     "edge": "e20",
+     "node": "users"
+    },
+    {
+     "type": "route-through-node",
+     "edge": "e20",
+     "node": "replica"
+    },
+    {
+     "type": "route-through-node",
+     "edge": "e24",
+     "node": "users"
+    }
+   ],
+   "rows": [
+    [
+     "web",
+     "mobile"
+    ],
+    [
+     "auth",
+     "catalog",
+     "search",
+     "db",
+     "fulfil",
+     "notify",
+     "indexer",
+     "reports"
+    ],
+    [
+     "users",
+     "sessions",
+     "payments",
+     "products",
+     "cache",
+     "index",
+     "warehouse",
+     "mail",
+     "replica"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "users",
+     "writer": "auth",
+     "dx": 693,
+     "dist": 707
+    },
+    {
+     "store": "sessions",
+     "writer": "auth",
+     "dx": 345,
+     "dist": 372
+    },
+    {
+     "store": "db",
+     "writer": "orders",
+     "dx": 1054,
+     "dist": 1089
+    },
+    {
+     "store": "products",
+     "writer": "catalog",
+     "dx": 334,
+     "dist": 362
+    },
+    {
+     "store": "replica",
+     "writer": "reports",
+     "dx": 352,
+     "dist": 379
+    }
+   ]
+  },
+  {
+   "name": "platform-base-dagre-A-tight-tree",
+   "fixture": "platform",
+   "variant": "base",
+   "engine": "dagre",
+   "step": "A-tight-tree",
+   "rules": {
+    "ranker": "tight-tree"
+   },
+   "alternative": true,
+   "time": {
+    "medianMs": 5.15,
+    "minMs": 4.43,
+    "maxMs": 6.74,
+    "runs": 15
+   },
+   "traces": {
+    "e11": [
+     "route-through-node",
+     "route-through-node"
+    ],
+    "e13": [
+     "crossing"
+    ],
+    "e14": [
+     "crossing"
+    ],
+    "e17": [],
+    "e19": [],
+    "e23": []
+   },
+   "summary": {
+    "edgesExpected": 25,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 1,
+    "joins": 1,
+    "overlaps": 0,
+    "routeThroughNode": 7,
+    "routeThroughHeading": 2,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 34,
+    "bends": 52,
+    "pathLength": 7309,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 1981,
+    "height": 839,
+    "maxRow": 6,
+    "meanSingleWriterDist": 380,
+    "reportsToReplica": 188,
+    "fit": {
+     "320": {
+      "scale": 0.145,
+      "minTextPx": 1.9,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.166,
+      "minTextPx": 2.2,
+      "pass": false
+     },
+     "720": {
+      "scale": 0.347,
+      "minTextPx": 4.5,
+      "pass": false
+     },
+     "1120": {
+      "scale": 0.549,
+      "minTextPx": 7.1,
+      "pass": false
+     }
+    },
+    "hardFail": false,
+    "defects": 10
+   },
+   "issues": [
+    {
+     "type": "crossing",
+     "edges": [
+      "e13",
+      "e14"
+     ],
+     "at": {
+      "x": 235.84848484848487,
+      "y": 681.8787878787879
+     }
+    },
+    {
+     "type": "route-through-node",
+     "edge": "e8",
+     "node": "users"
+    },
+    {
+     "type": "route-through-node",
+     "edge": "e9",
+     "node": "sessions"
+    },
+    {
+     "type": "route-through-node",
+     "edge": "e9",
+     "node": "payments"
+    },
+    {
+     "type": "route-through-node",
+     "edge": "e10",
+     "node": "db"
+    },
+    {
+     "type": "route-through-node",
+     "edge": "e10",
+     "node": "reports"
+    },
+    {
+     "type": "route-through-node",
+     "edge": "e11",
+     "node": "users"
+    },
+    {
+     "type": "route-through-node",
+     "edge": "e11",
+     "node": "sessions"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e18",
+     "group": "background"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e18",
+     "group": "background"
+    }
+   ],
+   "rows": [
+    [
+     "web",
+     "mobile"
+    ],
+    [
+     "auth",
+     "orders"
+    ],
+    [
+     "catalog",
+     "search",
+     "fulfil",
+     "notify",
+     "indexer",
+     "replica"
+    ],
+    [
+     "users",
+     "sessions",
+     "db",
+     "events",
+     "payments",
+     "reports"
+    ],
+    [
+     "products",
+     "cache",
+     "index",
+     "warehouse",
+     "mail"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "users",
+     "writer": "auth",
+     "dx": 334,
+     "dist": 354
+    },
+    {
+     "store": "sessions",
+     "writer": "auth",
+     "dx": 496,
+     "dist": 510
+    },
+    {
+     "store": "db",
+     "writer": "orders",
+     "dx": 669,
+     "dist": 679
+    },
+    {
+     "store": "products",
+     "writer": "catalog",
+     "dx": 81,
+     "dist": 168
+    },
+    {
+     "store": "replica",
+     "writer": "reports",
+     "dx": 89,
+     "dist": 188
+    }
+   ]
+  }
+ ],
+ "variants": [
+  {
+   "name": "platform-reversed-elk-final",
+   "fixture": "platform",
+   "variant": "reversed",
+   "engine": "elk",
+   "step": "final",
+   "rules": {
+    "crossings": true,
+    "layerBound": 4,
+    "placement": true,
+    "spacing": true,
+    "ports": true,
+    "headingSlot": true
+   },
+   "summary": {
+    "edgesExpected": 25,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 0,
+    "joins": 11,
+    "overlaps": 0,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 2,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 48,
+    "pathLength": 7231,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 1212,
+    "height": 1054,
+    "maxRow": 6,
+    "meanSingleWriterDist": 358,
+    "reportsToReplica": 801,
+    "fit": {
+     "320": {
+      "scale": 0.238,
+      "minTextPx": 3.1,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.271,
+      "minTextPx": 3.5,
+      "pass": false
+     },
+     "720": {
+      "scale": 0.568,
+      "minTextPx": 7.4,
+      "pass": false
+     },
+     "1120": {
+      "scale": 0.898,
+      "minTextPx": 11.7,
+      "pass": false
+     }
+    },
+    "hardFail": false,
+    "defects": 2
+   },
+   "issues": [
+    {
+     "type": "route-through-heading",
+     "edge": "e17",
+     "group": "background"
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e17",
+     "group": "background"
+    }
+   ],
+   "rows": [
+    [
+     "mail",
+     "warehouse"
+    ],
+    [
+     "indexer",
+     "notify",
+     "fulfil"
+    ],
+    [
+     "cache",
+     "products",
+     "events",
+     "db",
+     "sessions",
+     "users"
+    ],
+    [
+     "search",
+     "catalog",
+     "orders",
+     "auth"
+    ],
+    [
+     "mobile",
+     "web"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "replica",
+     "writer": "reports",
+     "dx": 78,
+     "dist": 801
+    },
+    {
+     "store": "products",
+     "writer": "catalog",
+     "dx": 156,
+     "dist": 225
+    },
+    {
+     "store": "db",
+     "writer": "orders",
+     "dx": 351,
+     "dist": 387
+    },
+    {
+     "store": "sessions",
+     "writer": "auth",
+     "dx": 0,
+     "dist": 162
+    },
+    {
+     "store": "users",
+     "writer": "auth",
+     "dx": 144,
+     "dist": 217
+    }
+   ]
+  },
+  {
+   "name": "platform-addedWorker-elk-final",
+   "fixture": "platform",
+   "variant": "addedWorker",
+   "engine": "elk",
+   "step": "final",
+   "rules": {
+    "crossings": true,
+    "layerBound": 4,
+    "placement": true,
+    "spacing": true,
+    "ports": true,
+    "headingSlot": true
+   },
+   "summary": {
+    "edgesExpected": 26,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 0,
+    "joins": 12,
+    "overlaps": 0,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 1,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 48,
+    "pathLength": 7983,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 1574,
+    "height": 1212,
+    "maxRow": 6,
+    "meanSingleWriterDist": 318,
+    "reportsToReplica": 139,
+    "fit": {
+     "320": {
+      "scale": 0.183,
+      "minTextPx": 2.4,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.208,
+      "minTextPx": 2.7,
+      "pass": false
+     },
+     "720": {
+      "scale": 0.437,
+      "minTextPx": 5.7,
+      "pass": false
+     },
+     "1120": {
+      "scale": 0.691,
+      "minTextPx": 9,
+      "pass": false
+     }
+    },
+    "hardFail": false,
+    "defects": 1
+   },
+   "issues": [
+    {
+     "type": "route-through-heading",
+     "edge": "e18",
+     "group": "background"
+    }
+   ],
+   "rows": [
+    [
+     "web",
+     "mobile"
+    ],
+    [
+     "auth",
+     "orders",
+     "catalog",
+     "search"
+    ],
+    [
+     "users",
+     "sessions",
+     "db",
+     "payments",
+     "products",
+     "cache"
+    ],
+    [
+     "events",
+     "reports"
+    ],
+    [
+     "fulfil",
+     "indexer",
+     "audit"
+    ],
+    [
+     "warehouse",
+     "mail"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "users",
+     "writer": "auth",
+     "dx": 341,
+     "dist": 378
+    },
+    {
+     "store": "sessions",
+     "writer": "auth",
+     "dx": 197,
+     "dist": 255
+    },
+    {
+     "store": "db",
+     "writer": "orders",
+     "dx": 546,
+     "dist": 570
+    },
+    {
+     "store": "products",
+     "writer": "catalog",
+     "dx": 185,
+     "dist": 246
+    },
+    {
+     "store": "replica",
+     "writer": "reports",
+     "dx": 62,
+     "dist": 139
+    }
+   ]
+  },
+  {
+   "name": "platform-translated-elk-final",
+   "fixture": "platform",
+   "variant": "translated",
+   "engine": "elk",
+   "step": "final",
+   "rules": {
+    "crossings": true,
+    "layerBound": 4,
+    "placement": true,
+    "spacing": true,
+    "ports": true,
+    "headingSlot": true
+   },
+   "summary": {
+    "edgesExpected": 25,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 0,
+    "joins": 14,
+    "overlaps": 0,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 0,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 49,
+    "pathLength": 7257,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 1523,
+    "height": 1203,
+    "maxRow": 5,
+    "meanSingleWriterDist": 249,
+    "reportsToReplica": 131,
+    "fit": {
+     "320": {
+      "scale": 0.189,
+      "minTextPx": 2.5,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.215,
+      "minTextPx": 2.8,
+      "pass": false
+     },
+     "720": {
+      "scale": 0.452,
+      "minTextPx": 5.9,
+      "pass": false
+     },
+     "1120": {
+      "scale": 0.714,
+      "minTextPx": 9.3,
+      "pass": false
+     }
+    },
+    "hardFail": false,
+    "defects": 0
+   },
+   "issues": [],
+   "rows": [
+    [
+     "web",
+     "mobile"
+    ],
+    [
+     "auth",
+     "orders",
+     "catalog",
+     "search"
+    ],
+    [
+     "users",
+     "sessions",
+     "db",
+     "products",
+     "cache"
+    ],
+    [
+     "events",
+     "reports"
+    ],
+    [
+     "index",
+     "warehouse",
+     "mail"
+    ],
+    [
+     "fulfil",
+     "notify",
+     "indexer"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "users",
+     "writer": "auth",
+     "dx": 283,
+     "dist": 326
+    },
+    {
+     "store": "sessions",
+     "writer": "auth",
+     "dx": 118,
+     "dist": 200
+    },
+    {
+     "store": "db",
+     "writer": "orders",
+     "dx": 378,
+     "dist": 411
+    },
+    {
+     "store": "products",
+     "writer": "catalog",
+     "dx": 75,
+     "dist": 179
+    },
+    {
+     "store": "replica",
+     "writer": "reports",
+     "dx": 41,
+     "dist": 131
+    }
+   ]
+  },
+  {
+   "name": "orders-base-elk-final",
+   "fixture": "orders",
+   "variant": "base",
+   "engine": "elk",
+   "step": "final",
+   "rules": {
+    "crossings": true,
+    "layerBound": 4,
+    "placement": true,
+    "spacing": true,
+    "ports": true,
+    "headingSlot": true
+   },
+   "summary": {
+    "edgesExpected": 10,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 0,
+    "joins": 1,
+    "overlaps": 0,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 0,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 8,
+    "pathLength": 1087,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 522,
+    "height": 677,
+    "maxRow": 3,
+    "meanSingleWriterDist": 127,
+    "reportsToReplica": null,
+    "fit": {
+     "320": {
+      "scale": 0.552,
+      "minTextPx": 7.2,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.628,
+      "minTextPx": 8.2,
+      "pass": false
+     },
+     "720": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     },
+     "1120": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     }
+    },
+    "hardFail": false,
+    "defects": 0
+   },
+   "issues": [],
+   "rows": [
+    [
+     "valid",
+     "price",
+     "payclient"
+    ],
+    [
+     "writer",
+     "payments"
+    ],
+    [
+     "db",
+     "outbox"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "db",
+     "writer": "writer",
+     "dx": 23,
+     "dist": 127
+    }
+   ]
+  },
+  {
+   "name": "payclient-base-elk-final",
+   "fixture": "payclient",
+   "variant": "base",
+   "engine": "elk",
+   "step": "final",
+   "rules": {
+    "crossings": true,
+    "layerBound": 4,
+    "placement": true,
+    "spacing": true,
+    "ports": true,
+    "headingSlot": true
+   },
+   "summary": {
+    "edgesExpected": 5,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 0,
+    "joins": 0,
+    "overlaps": 0,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 0,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 2,
+    "pathLength": 423,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 392,
+    "height": 575,
+    "maxRow": 2,
+    "meanSingleWriterDist": 204,
+    "reportsToReplica": null,
+    "fit": {
+     "320": {
+      "scale": 0.735,
+      "minTextPx": 9.6,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.837,
+      "minTextPx": 10.9,
+      "pass": false
+     },
+     "720": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     },
+     "1120": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     }
+    },
+    "hardFail": false,
+    "defects": 0
+   },
+   "issues": [],
+   "rows": [
+    [
+     "keys",
+     "retry"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "keys",
+     "writer": "req",
+     "dx": 162,
+     "dist": 204
+    }
+   ]
+  },
+  {
+   "name": "rr-base-elk-final",
+   "fixture": "rr",
+   "variant": "base",
+   "engine": "elk",
+   "step": "final",
+   "rules": {
+    "crossings": true,
+    "layerBound": 4,
+    "placement": true,
+    "spacing": true,
+    "ports": true,
+    "headingSlot": true
+   },
+   "summary": {
+    "edgesExpected": 7,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 1,
+    "joins": 5,
+    "overlaps": 0,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 0,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 12,
+    "pathLength": 839,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 360,
+    "height": 372,
+    "maxRow": 4,
+    "meanSingleWriterDist": null,
+    "reportsToReplica": null,
+    "fit": {
+     "320": {
+      "scale": 0.8,
+      "minTextPx": 10.4,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.911,
+      "minTextPx": 11.8,
+      "pass": false
+     },
+     "720": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     },
+     "1120": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     }
+    },
+    "hardFail": false,
+    "defects": 1
+   },
+   "issues": [
+    {
+     "type": "crossing",
+     "edges": [
+      "e0",
+      "e5"
+     ],
+     "at": {
+      "x": 200,
+      "y": 173
+     }
+    }
+   ],
+   "rows": [
+    [
+     "one",
+     "two",
+     "three",
+     "four"
+    ],
+    [
+     "mini",
+     "spare"
+    ]
+   ],
+   "singleWriter": []
+  },
+  {
+   "name": "foreman-base-elk-final",
+   "fixture": "foreman",
+   "variant": "base",
+   "engine": "elk",
+   "step": "final",
+   "rules": {
+    "crossings": true,
+    "layerBound": 4,
+    "placement": true,
+    "spacing": true,
+    "ports": true,
+    "headingSlot": true
+   },
+   "summary": {
+    "edgesExpected": 4,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 0,
+    "joins": 3,
+    "overlaps": 0,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 0,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 4,
+    "pathLength": 412,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 615,
+    "height": 274,
+    "maxRow": 1,
+    "meanSingleWriterDist": null,
+    "reportsToReplica": null,
+    "fit": {
+     "320": {
+      "scale": 0.468,
+      "minTextPx": 6.1,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.533,
+      "minTextPx": 6.9,
+      "pass": false
+     },
+     "720": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     },
+     "1120": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     }
+    },
+    "hardFail": false,
+    "defects": 0
+   },
+   "issues": [],
+   "rows": [],
+   "singleWriter": []
+  },
+  {
+   "name": "billing-base-elk-final",
+   "fixture": "billing",
+   "variant": "base",
+   "engine": "elk",
+   "step": "final",
+   "rules": {
+    "crossings": true,
+    "layerBound": 4,
+    "placement": true,
+    "spacing": true,
+    "ports": true,
+    "headingSlot": true
+   },
+   "summary": {
+    "edgesExpected": 9,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 0,
+    "joins": 0,
+    "overlaps": 0,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 0,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 10,
+    "pathLength": 1586,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 450,
+    "height": 809,
+    "maxRow": 2,
+    "meanSingleWriterDist": 116,
+    "reportsToReplica": null,
+    "fit": {
+     "320": {
+      "scale": 0.64,
+      "minTextPx": 8.3,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.729,
+      "minTextPx": 9.5,
+      "pass": false
+     },
+     "720": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     },
+     "1120": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     }
+    },
+    "hardFail": false,
+    "defects": 0
+   },
+   "issues": [],
+   "rows": [
+    [
+     "writer",
+     "audit"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "archive",
+     "writer": "writer",
+     "dx": 0,
+     "dist": 116
+    }
+   ]
+  },
+  {
+   "name": "platform-reversed-dagre-final",
+   "fixture": "platform",
+   "variant": "reversed",
+   "engine": "dagre",
+   "step": "final",
+   "rules": {
+    "spacing": true,
+    "orthogonal": true,
+    "headingSlot": true,
+    "splitRanks": 6
+   },
+   "summary": {
+    "edgesExpected": 25,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 2,
+    "joins": 2,
+    "overlaps": 2,
+    "routeThroughNode": 5,
+    "routeThroughHeading": 1,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 42,
+    "pathLength": 6384,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 1,
+    "labelDetached": 0,
+    "width": 1244,
+    "height": 1040,
+    "maxRow": 5,
+    "meanSingleWriterDist": 247,
+    "reportsToReplica": 224,
+    "fit": {
+     "320": {
+      "scale": 0.232,
+      "minTextPx": 3,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.264,
+      "minTextPx": 3.4,
+      "pass": false
+     },
+     "720": {
+      "scale": 0.553,
+      "minTextPx": 7.2,
+      "pass": false
+     },
+     "1120": {
+      "scale": 0.875,
+      "minTextPx": 11.4,
+      "pass": false
+     }
+    },
+    "hardFail": false,
+    "defects": 11
+   },
+   "issues": [
+    {
+     "type": "crossing",
+     "edges": [
+      "e15",
+      "e14"
+     ],
+     "at": {
+      "x": 1097.375,
+      "y": 697
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e15",
+      "e13"
+     ],
+     "at": {
+      "x": 1090.625,
+      "y": 697
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e4",
+      "e3"
+     ],
+     "length": 42,
+     "at": {
+      "x": 785.25,
+      "y": 301
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e4",
+      "e3"
+     ],
+     "length": 117,
+     "at": {
+      "x": 726.75,
+      "y": 322
+     }
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e16",
+     "group": "background"
+    },
+    {
+     "type": "route-through-node",
+     "edge": "e15",
+     "node": "cache"
+    },
+    {
+     "type": "route-through-node",
+     "edge": "e11",
+     "node": "events"
+    },
+    {
+     "type": "route-through-node",
+     "edge": "e11",
+     "node": "events"
+    },
+    {
+     "type": "route-through-node",
+     "edge": "e9",
+     "node": "events"
+    },
+    {
+     "type": "route-through-node",
+     "edge": "e9",
+     "node": "events"
+    },
+    {
+     "type": "label-on-route",
+     "edge": "e19",
+     "other": "e18"
+    }
+   ],
+   "rows": [
+    [
+     "reports",
+     "payments",
+     "db",
+     "users"
+    ],
+    [
+     "replica",
+     "indexer",
+     "notify",
+     "fulfil",
+     "cache"
+    ],
+    [
+     "mail",
+     "warehouse",
+     "index"
+    ],
+    [
+     "products",
+     "events",
+     "sessions"
+    ],
+    [
+     "search",
+     "catalog",
+     "orders",
+     "auth"
+    ],
+    [
+     "mobile",
+     "web"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "replica",
+     "writer": "reports",
+     "dx": 141,
+     "dist": 224
+    },
+    {
+     "store": "products",
+     "writer": "catalog",
+     "dx": 39,
+     "dist": 156
+    },
+    {
+     "store": "db",
+     "writer": "orders",
+     "dx": 312,
+     "dist": 419
+    },
+    {
+     "store": "sessions",
+     "writer": "auth",
+     "dx": 39,
+     "dist": 156
+    },
+    {
+     "store": "users",
+     "writer": "auth",
+     "dx": 39,
+     "dist": 282
+    }
+   ]
+  },
+  {
+   "name": "platform-addedWorker-dagre-final",
+   "fixture": "platform",
+   "variant": "addedWorker",
+   "engine": "dagre",
+   "step": "final",
+   "rules": {
+    "spacing": true,
+    "orthogonal": true,
+    "headingSlot": true,
+    "splitRanks": 6
+   },
+   "summary": {
+    "edgesExpected": 26,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 1,
+    "joins": 0,
+    "overlaps": 3,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 1,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 46,
+    "pathLength": 5877,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 1,
+    "width": 995,
+    "height": 1104,
+    "maxRow": 5,
+    "meanSingleWriterDist": 247,
+    "reportsToReplica": 148,
+    "fit": {
+     "320": {
+      "scale": 0.29,
+      "minTextPx": 3.8,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.33,
+      "minTextPx": 4.3,
+      "pass": false
+     },
+     "720": {
+      "scale": 0.692,
+      "minTextPx": 9,
+      "pass": false
+     },
+     "1120": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     }
+    },
+    "hardFail": false,
+    "defects": 6
+   },
+   "issues": [
+    {
+     "type": "overlap",
+     "edges": [
+      "e3",
+      "e4"
+     ],
+     "length": 42,
+     "at": {
+      "x": 365.5,
+      "y": 301
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e3",
+      "e4"
+     ],
+     "length": 252,
+     "at": {
+      "x": 491.625,
+      "y": 322
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e10",
+      "e23"
+     ],
+     "at": {
+      "x": 626.5,
+      "y": 619
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e16",
+      "e19"
+     ],
+     "length": 11,
+     "at": {
+      "x": 711.9470338983051,
+      "y": 809
+     }
+    },
+    {
+     "type": "route-through-heading",
+     "edge": "e25",
+     "group": "background"
+    },
+    {
+     "type": "label-detached",
+     "edge": "e19",
+     "distance": 19
+    }
+   ],
+   "rows": [
+    [
+     "web",
+     "mobile"
+    ],
+    [
+     "auth",
+     "orders",
+     "catalog",
+     "search"
+    ],
+    [
+     "users",
+     "sessions",
+     "events",
+     "products",
+     "replica"
+    ],
+    [
+     "db",
+     "payments",
+     "cache",
+     "reports"
+    ],
+    [
+     "index",
+     "warehouse",
+     "mail"
+    ],
+    [
+     "fulfil",
+     "notify",
+     "indexer",
+     "audit"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "users",
+     "writer": "auth",
+     "dx": 72,
+     "dist": 306
+    },
+    {
+     "store": "sessions",
+     "writer": "auth",
+     "dx": 72,
+     "dist": 306
+    },
+    {
+     "store": "db",
+     "writer": "orders",
+     "dx": 93,
+     "dist": 177
+    },
+    {
+     "store": "products",
+     "writer": "catalog",
+     "dx": 6,
+     "dist": 297
+    },
+    {
+     "store": "replica",
+     "writer": "reports",
+     "dx": 22,
+     "dist": 148
+    }
+   ]
+  },
+  {
+   "name": "platform-translated-dagre-final",
+   "fixture": "platform",
+   "variant": "translated",
+   "engine": "dagre",
+   "step": "final",
+   "rules": {
+    "spacing": true,
+    "orthogonal": true,
+    "headingSlot": true,
+    "splitRanks": 6
+   },
+   "summary": {
+    "edgesExpected": 25,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 1,
+    "joins": 1,
+    "overlaps": 2,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 0,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 44,
+    "pathLength": 6196,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 1,
+    "labelDetached": 0,
+    "width": 1274,
+    "height": 1086,
+    "maxRow": 5,
+    "meanSingleWriterDist": 252,
+    "reportsToReplica": 148,
+    "fit": {
+     "320": {
+      "scale": 0.226,
+      "minTextPx": 2.9,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.258,
+      "minTextPx": 3.3,
+      "pass": false
+     },
+     "720": {
+      "scale": 0.54,
+      "minTextPx": 7,
+      "pass": false
+     },
+     "1120": {
+      "scale": 0.854,
+      "minTextPx": 11.1,
+      "pass": false
+     }
+    },
+    "hardFail": false,
+    "defects": 4
+   },
+   "issues": [
+    {
+     "type": "overlap",
+     "edges": [
+      "e3",
+      "e4"
+     ],
+     "length": 42,
+     "at": {
+      "x": 452.5,
+      "y": 301
+     }
+    },
+    {
+     "type": "overlap",
+     "edges": [
+      "e3",
+      "e4"
+     ],
+     "length": 349,
+     "at": {
+      "x": 626.75,
+      "y": 322
+     }
+    },
+    {
+     "type": "crossing",
+     "edges": [
+      "e10",
+      "e23"
+     ],
+     "at": {
+      "x": 843.7020547945206,
+      "y": 619
+     }
+    },
+    {
+     "type": "label-on-route",
+     "edge": "e19",
+     "other": "e16"
+    }
+   ],
+   "rows": [
+    [
+     "web",
+     "mobile"
+    ],
+    [
+     "auth",
+     "orders",
+     "catalog",
+     "search"
+    ],
+    [
+     "users",
+     "sessions",
+     "events",
+     "products",
+     "replica"
+    ],
+    [
+     "db",
+     "payments",
+     "cache",
+     "reports"
+    ],
+    [
+     "index",
+     "warehouse",
+     "mail"
+    ],
+    [
+     "fulfil",
+     "notify",
+     "indexer"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "users",
+     "writer": "auth",
+     "dx": 77,
+     "dist": 307
+    },
+    {
+     "store": "sessions",
+     "writer": "auth",
+     "dx": 89,
+     "dist": 310
+    },
+    {
+     "store": "db",
+     "writer": "orders",
+     "dx": 129,
+     "dist": 199
+    },
+    {
+     "store": "products",
+     "writer": "catalog",
+     "dx": 26,
+     "dist": 298
+    },
+    {
+     "store": "replica",
+     "writer": "reports",
+     "dx": 26,
+     "dist": 148
+    }
+   ]
+  },
+  {
+   "name": "orders-base-dagre-final",
+   "fixture": "orders",
+   "variant": "base",
+   "engine": "dagre",
+   "step": "final",
+   "rules": {
+    "spacing": true,
+    "orthogonal": true,
+    "headingSlot": true,
+    "splitRanks": 6
+   },
+   "summary": {
+    "edgesExpected": 10,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 0,
+    "joins": 0,
+    "overlaps": 0,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 0,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 12,
+    "pathLength": 919,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 471,
+    "height": 644,
+    "maxRow": 3,
+    "meanSingleWriterDist": 149,
+    "reportsToReplica": null,
+    "fit": {
+     "320": {
+      "scale": 0.611,
+      "minTextPx": 7.9,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.696,
+      "minTextPx": 9.1,
+      "pass": false
+     },
+     "720": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     },
+     "1120": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     }
+    },
+    "hardFail": false,
+    "defects": 0
+   },
+   "issues": [],
+   "rows": [
+    [
+     "valid",
+     "price",
+     "payclient"
+    ],
+    [
+     "writer",
+     "payments"
+    ],
+    [
+     "db",
+     "outbox"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "db",
+     "writer": "writer",
+     "dx": 84,
+     "dist": 149
+    }
+   ]
+  },
+  {
+   "name": "payclient-base-dagre-final",
+   "fixture": "payclient",
+   "variant": "base",
+   "engine": "dagre",
+   "step": "final",
+   "rules": {
+    "spacing": true,
+    "orthogonal": true,
+    "headingSlot": true,
+    "splitRanks": 6
+   },
+   "summary": {
+    "edgesExpected": 5,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 0,
+    "joins": 0,
+    "overlaps": 0,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 0,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 4,
+    "pathLength": 380,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 368,
+    "height": 544,
+    "maxRow": 2,
+    "meanSingleWriterDist": 155,
+    "reportsToReplica": null,
+    "fit": {
+     "320": {
+      "scale": 0.783,
+      "minTextPx": 10.2,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.891,
+      "minTextPx": 11.6,
+      "pass": false
+     },
+     "720": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     },
+     "1120": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     }
+    },
+    "hardFail": false,
+    "defects": 0
+   },
+   "issues": [],
+   "rows": [
+    [
+     "keys",
+     "retry"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "keys",
+     "writer": "req",
+     "dx": 95,
+     "dist": 155
+    }
+   ]
+  },
+  {
+   "name": "rr-base-dagre-final",
+   "fixture": "rr",
+   "variant": "base",
+   "engine": "dagre",
+   "step": "final",
+   "rules": {
+    "spacing": true,
+    "orthogonal": true,
+    "headingSlot": true,
+    "splitRanks": 6
+   },
+   "summary": {
+    "edgesExpected": 7,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 1,
+    "joins": 2,
+    "overlaps": 0,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 0,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 14,
+    "pathLength": 935,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 349,
+    "height": 370,
+    "maxRow": 4,
+    "meanSingleWriterDist": null,
+    "reportsToReplica": null,
+    "fit": {
+     "320": {
+      "scale": 0.825,
+      "minTextPx": 10.7,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.94,
+      "minTextPx": 12.2,
+      "pass": true
+     },
+     "720": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     },
+     "1120": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     }
+    },
+    "hardFail": false,
+    "defects": 1
+   },
+   "issues": [
+    {
+     "type": "crossing",
+     "edges": [
+      "e0",
+      "e5"
+     ],
+     "at": {
+      "x": 186.25,
+      "y": 178
+     }
+    }
+   ],
+   "rows": [
+    [
+     "one",
+     "two",
+     "three",
+     "four"
+    ],
+    [
+     "mini",
+     "linux",
+     "spare"
+    ]
+   ],
+   "singleWriter": []
+  },
+  {
+   "name": "foreman-base-dagre-final",
+   "fixture": "foreman",
+   "variant": "base",
+   "engine": "dagre",
+   "step": "final",
+   "rules": {
+    "spacing": true,
+    "orthogonal": true,
+    "headingSlot": true,
+    "splitRanks": 6
+   },
+   "summary": {
+    "edgesExpected": 4,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 0,
+    "joins": 0,
+    "overlaps": 0,
+    "routeThroughNode": 0,
+    "routeThroughHeading": 0,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 4,
+    "pathLength": 378,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 0,
+    "width": 587,
+    "height": 250,
+    "maxRow": 3,
+    "meanSingleWriterDist": null,
+    "reportsToReplica": null,
+    "fit": {
+     "320": {
+      "scale": 0.491,
+      "minTextPx": 6.4,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.559,
+      "minTextPx": 7.3,
+      "pass": false
+     },
+     "720": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     },
+     "1120": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     }
+    },
+    "hardFail": false,
+    "defects": 0
+   },
+   "issues": [],
+   "rows": [
+    [
+     "consoleJob",
+     "commands",
+     "checks"
+    ]
+   ],
+   "singleWriter": []
+  },
+  {
+   "name": "billing-base-dagre-final",
+   "fixture": "billing",
+   "variant": "base",
+   "engine": "dagre",
+   "step": "final",
+   "rules": {
+    "spacing": true,
+    "orthogonal": true,
+    "headingSlot": true,
+    "splitRanks": 6
+   },
+   "summary": {
+    "edgesExpected": 9,
+    "edgesLost": 0,
+    "detachedTerminals": 0,
+    "shortTerminals": 0,
+    "crossings": 0,
+    "joins": 0,
+    "overlaps": 0,
+    "routeThroughNode": 2,
+    "routeThroughHeading": 0,
+    "ridesGroupBorder": 0,
+    "diagonalSegments": 0,
+    "bends": 14,
+    "pathLength": 1437,
+    "nodeOverlap": 0,
+    "tightClearance": 0,
+    "groupBreach": 0,
+    "nodeOnHeading": 0,
+    "labelCollisions": 0,
+    "labelDetached": 1,
+    "width": 385,
+    "height": 735,
+    "maxRow": 2,
+    "meanSingleWriterDist": 132,
+    "reportsToReplica": null,
+    "fit": {
+     "320": {
+      "scale": 0.748,
+      "minTextPx": 9.7,
+      "pass": false
+     },
+     "360": {
+      "scale": 0.851,
+      "minTextPx": 11.1,
+      "pass": false
+     },
+     "720": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     },
+     "1120": {
+      "scale": 1,
+      "minTextPx": 13,
+      "pass": true
+     }
+    },
+    "hardFail": false,
+    "defects": 3
+   },
+   "issues": [
+    {
+     "type": "route-through-node",
+     "edge": "e1",
+     "node": "writer"
+    },
+    {
+     "type": "route-through-node",
+     "edge": "e1",
+     "node": "archive"
+    },
+    {
+     "type": "label-detached",
+     "edge": "e1",
+     "distance": 53
+    }
+   ],
+   "rows": [
+    [
+     "audit",
+     "archive"
+    ]
+   ],
+   "singleWriter": [
+    {
+     "store": "archive",
+     "writer": "writer",
+     "dx": 0,
+     "dist": 132
+    }
+   ]
+  }
+ ],
+ "stability": {
+  "elk": {
+   "pairs": 27,
+   "flipped": 7
+  },
+  "dagre": {
+   "pairs": 29,
+   "flipped": 24
+  }
+ },
+ "widthBudget": [
+  {
+   "engine": "elk",
+   "fixture": "platform",
+   "variant": "base",
+   "viewport": 1120,
+   "direction": "TB",
+   "bound": 4,
+   "width": 1032,
+   "height": 1191,
+   "minTextPx": 13,
+   "pass": true,
+   "defects": 2,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 4
+  },
+  {
+   "engine": "elk",
+   "fixture": "platform",
+   "variant": "base",
+   "viewport": 720,
+   "direction": "TB",
+   "bound": 4,
+   "width": 1032,
+   "height": 1191,
+   "minTextPx": 8.7,
+   "pass": false,
+   "defects": 2,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 14
+  },
+  {
+   "engine": "elk",
+   "fixture": "platform",
+   "variant": "base",
+   "viewport": 360,
+   "direction": "TB",
+   "bound": 4,
+   "width": 1032,
+   "height": 1191,
+   "minTextPx": 4.1,
+   "pass": false,
+   "defects": 2,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 14
+  },
+  {
+   "engine": "elk",
+   "fixture": "platform",
+   "variant": "base",
+   "viewport": 320,
+   "direction": "TB",
+   "bound": 4,
+   "width": 1032,
+   "height": 1191,
+   "minTextPx": 3.6,
+   "pass": false,
+   "defects": 2,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 14
+  },
+  {
+   "engine": "elk",
+   "fixture": "platform",
+   "variant": "reversed",
+   "viewport": 1120,
+   "direction": "TB",
+   "bound": 1,
+   "width": 1021,
+   "height": 1423,
+   "minTextPx": 13,
+   "pass": true,
+   "defects": 2,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 7
+  },
+  {
+   "engine": "elk",
+   "fixture": "platform",
+   "variant": "reversed",
+   "viewport": 720,
+   "direction": "TB",
+   "bound": 1,
+   "width": 1021,
+   "height": 1423,
+   "minTextPx": 8.8,
+   "pass": false,
+   "defects": 2,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 14
+  },
+  {
+   "engine": "elk",
+   "fixture": "platform",
+   "variant": "reversed",
+   "viewport": 360,
+   "direction": "TB",
+   "bound": 1,
+   "width": 1021,
+   "height": 1423,
+   "minTextPx": 4.2,
+   "pass": false,
+   "defects": 2,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 14
+  },
+  {
+   "engine": "elk",
+   "fixture": "platform",
+   "variant": "reversed",
+   "viewport": 320,
+   "direction": "TB",
+   "bound": 1,
+   "width": 1021,
+   "height": 1423,
+   "minTextPx": 3.7,
+   "pass": false,
+   "defects": 2,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 14
+  },
+  {
+   "engine": "elk",
+   "fixture": "platform",
+   "variant": "addedWorker",
+   "viewport": 1120,
+   "direction": "TB",
+   "bound": 2,
+   "width": 1086,
+   "height": 1293,
+   "minTextPx": 13,
+   "pass": true,
+   "defects": 2,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 6
+  },
+  {
+   "engine": "elk",
+   "fixture": "platform",
+   "variant": "addedWorker",
+   "viewport": 720,
+   "direction": "TB",
+   "bound": 2,
+   "width": 1086,
+   "height": 1293,
+   "minTextPx": 8.2,
+   "pass": false,
+   "defects": 2,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 14
+  },
+  {
+   "engine": "elk",
+   "fixture": "platform",
+   "variant": "addedWorker",
+   "viewport": 360,
+   "direction": "TB",
+   "bound": 2,
+   "width": 1086,
+   "height": 1293,
+   "minTextPx": 3.9,
+   "pass": false,
+   "defects": 2,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 14
+  },
+  {
+   "engine": "elk",
+   "fixture": "platform",
+   "variant": "addedWorker",
+   "viewport": 320,
+   "direction": "TB",
+   "bound": 2,
+   "width": 1086,
+   "height": 1293,
+   "minTextPx": 3.4,
+   "pass": false,
+   "defects": 2,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 14
+  },
+  {
+   "engine": "elk",
+   "fixture": "platform",
+   "variant": "translated",
+   "viewport": 1120,
+   "direction": "TB",
+   "bound": 3,
+   "width": 1442,
+   "height": 1272,
+   "minTextPx": 9.8,
+   "pass": false,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 14
+  },
+  {
+   "engine": "elk",
+   "fixture": "platform",
+   "variant": "translated",
+   "viewport": 720,
+   "direction": "TB",
+   "bound": 3,
+   "width": 1442,
+   "height": 1272,
+   "minTextPx": 6.2,
+   "pass": false,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 14
+  },
+  {
+   "engine": "elk",
+   "fixture": "platform",
+   "variant": "translated",
+   "viewport": 360,
+   "direction": "TB",
+   "bound": 3,
+   "width": 1442,
+   "height": 1272,
+   "minTextPx": 3,
+   "pass": false,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 14
+  },
+  {
+   "engine": "elk",
+   "fixture": "platform",
+   "variant": "translated",
+   "viewport": 320,
+   "direction": "TB",
+   "bound": 3,
+   "width": 1442,
+   "height": 1272,
+   "minTextPx": 2.6,
+   "pass": false,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 14
+  },
+  {
+   "engine": "elk",
+   "fixture": "orders",
+   "variant": "base",
+   "viewport": 1120,
+   "direction": "TB",
+   "bound": null,
+   "width": 522,
+   "height": 677,
+   "minTextPx": 13,
+   "pass": true,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 1
+  },
+  {
+   "engine": "elk",
+   "fixture": "orders",
+   "variant": "base",
+   "viewport": 720,
+   "direction": "TB",
+   "bound": null,
+   "width": 522,
+   "height": 677,
+   "minTextPx": 13,
+   "pass": true,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 1
+  },
+  {
+   "engine": "elk",
+   "fixture": "orders",
+   "variant": "base",
+   "viewport": 360,
+   "direction": "TB",
+   "bound": null,
+   "width": 522,
+   "height": 677,
+   "minTextPx": 8.2,
+   "pass": false,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 14
+  },
+  {
+   "engine": "elk",
+   "fixture": "orders",
+   "variant": "base",
+   "viewport": 320,
+   "direction": "TB",
+   "bound": null,
+   "width": 522,
+   "height": 677,
+   "minTextPx": 7.2,
+   "pass": false,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 14
+  },
+  {
+   "engine": "elk",
+   "fixture": "payclient",
+   "variant": "base",
+   "viewport": 1120,
+   "direction": "TB",
+   "bound": null,
+   "width": 392,
+   "height": 575,
+   "minTextPx": 13,
+   "pass": true,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 1
+  },
+  {
+   "engine": "elk",
+   "fixture": "payclient",
+   "variant": "base",
+   "viewport": 720,
+   "direction": "TB",
+   "bound": null,
+   "width": 392,
+   "height": 575,
+   "minTextPx": 13,
+   "pass": true,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 1
+  },
+  {
+   "engine": "elk",
+   "fixture": "payclient",
+   "variant": "base",
+   "viewport": 360,
+   "direction": "TB",
+   "bound": null,
+   "width": 392,
+   "height": 575,
+   "minTextPx": 10.9,
+   "pass": false,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 14
+  },
+  {
+   "engine": "elk",
+   "fixture": "payclient",
+   "variant": "base",
+   "viewport": 320,
+   "direction": "TB",
+   "bound": null,
+   "width": 392,
+   "height": 575,
+   "minTextPx": 9.6,
+   "pass": false,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 14
+  },
+  {
+   "engine": "elk",
+   "fixture": "rr",
+   "variant": "base",
+   "viewport": 1120,
+   "direction": "LR",
+   "bound": null,
+   "width": 360,
+   "height": 372,
+   "minTextPx": 13,
+   "pass": true,
+   "defects": 1,
+   "crossings": 1,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 1
+  },
+  {
+   "engine": "elk",
+   "fixture": "rr",
+   "variant": "base",
+   "viewport": 720,
+   "direction": "LR",
+   "bound": null,
+   "width": 360,
+   "height": 372,
+   "minTextPx": 13,
+   "pass": true,
+   "defects": 1,
+   "crossings": 1,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 1
+  },
+  {
+   "engine": "elk",
+   "fixture": "rr",
+   "variant": "base",
+   "viewport": 360,
+   "direction": "LR",
+   "bound": null,
+   "width": 360,
+   "height": 372,
+   "minTextPx": 11.8,
+   "pass": false,
+   "defects": 1,
+   "crossings": 1,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 14
+  },
+  {
+   "engine": "elk",
+   "fixture": "rr",
+   "variant": "base",
+   "viewport": 320,
+   "direction": "LR",
+   "bound": null,
+   "width": 360,
+   "height": 372,
+   "minTextPx": 10.4,
+   "pass": false,
+   "defects": 1,
+   "crossings": 1,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 14
+  },
+  {
+   "engine": "elk",
+   "fixture": "foreman",
+   "variant": "base",
+   "viewport": 1120,
+   "direction": "LR",
+   "bound": null,
+   "width": 615,
+   "height": 274,
+   "minTextPx": 13,
+   "pass": true,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 1
+  },
+  {
+   "engine": "elk",
+   "fixture": "foreman",
+   "variant": "base",
+   "viewport": 720,
+   "direction": "LR",
+   "bound": null,
+   "width": 615,
+   "height": 274,
+   "minTextPx": 13,
+   "pass": true,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 1
+  },
+  {
+   "engine": "elk",
+   "fixture": "foreman",
+   "variant": "base",
+   "viewport": 360,
+   "direction": "TB",
+   "bound": null,
+   "width": 540,
+   "height": 308,
+   "minTextPx": 7.9,
+   "pass": false,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 14
+  },
+  {
+   "engine": "elk",
+   "fixture": "foreman",
+   "variant": "base",
+   "viewport": 320,
+   "direction": "TB",
+   "bound": null,
+   "width": 540,
+   "height": 308,
+   "minTextPx": 6.9,
+   "pass": false,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 14
+  },
+  {
+   "engine": "elk",
+   "fixture": "billing",
+   "variant": "base",
+   "viewport": 1120,
+   "direction": "TB",
+   "bound": null,
+   "width": 450,
+   "height": 809,
+   "minTextPx": 13,
+   "pass": true,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 1
+  },
+  {
+   "engine": "elk",
+   "fixture": "billing",
+   "variant": "base",
+   "viewport": 720,
+   "direction": "TB",
+   "bound": null,
+   "width": 450,
+   "height": 809,
+   "minTextPx": 13,
+   "pass": true,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 1
+  },
+  {
+   "engine": "elk",
+   "fixture": "billing",
+   "variant": "base",
+   "viewport": 360,
+   "direction": "TB",
+   "bound": null,
+   "width": 450,
+   "height": 809,
+   "minTextPx": 9.5,
+   "pass": false,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 14
+  },
+  {
+   "engine": "elk",
+   "fixture": "billing",
+   "variant": "base",
+   "viewport": 320,
+   "direction": "TB",
+   "bound": null,
+   "width": 450,
+   "height": 809,
+   "minTextPx": 8.3,
+   "pass": false,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 14
+  },
+  {
+   "engine": "dagre",
+   "fixture": "platform",
+   "variant": "base",
+   "viewport": 1120,
+   "direction": "TB",
+   "bound": 6,
+   "width": 995,
+   "height": 1086,
+   "minTextPx": 13,
+   "pass": true,
+   "defects": 5,
+   "crossings": 1,
+   "overlaps": 2,
+   "routeThroughNode": 0,
+   "tries": 2
+  },
+  {
+   "engine": "dagre",
+   "fixture": "platform",
+   "variant": "base",
+   "viewport": 720,
+   "direction": "TB",
+   "bound": 4,
+   "width": 979,
+   "height": 1122,
+   "minTextPx": 9.1,
+   "pass": false,
+   "defects": 13,
+   "crossings": 0,
+   "overlaps": 2,
+   "routeThroughNode": 10,
+   "tries": 12
+  },
+  {
+   "engine": "dagre",
+   "fixture": "platform",
+   "variant": "base",
+   "viewport": 360,
+   "direction": "TB",
+   "bound": 4,
+   "width": 979,
+   "height": 1122,
+   "minTextPx": 4.4,
+   "pass": false,
+   "defects": 13,
+   "crossings": 0,
+   "overlaps": 2,
+   "routeThroughNode": 10,
+   "tries": 12
+  },
+  {
+   "engine": "dagre",
+   "fixture": "platform",
+   "variant": "base",
+   "viewport": 320,
+   "direction": "TB",
+   "bound": 4,
+   "width": 979,
+   "height": 1122,
+   "minTextPx": 3.8,
+   "pass": false,
+   "defects": 13,
+   "crossings": 0,
+   "overlaps": 2,
+   "routeThroughNode": 10,
+   "tries": 12
+  },
+  {
+   "engine": "dagre",
+   "fixture": "platform",
+   "variant": "reversed",
+   "viewport": 1120,
+   "direction": "TB",
+   "bound": 4,
+   "width": 1185,
+   "height": 1140,
+   "minTextPx": 11.9,
+   "pass": false,
+   "defects": 10,
+   "crossings": 1,
+   "overlaps": 2,
+   "routeThroughNode": 5,
+   "tries": 12
+  },
+  {
+   "engine": "dagre",
+   "fixture": "platform",
+   "variant": "reversed",
+   "viewport": 720,
+   "direction": "TB",
+   "bound": 4,
+   "width": 1185,
+   "height": 1140,
+   "minTextPx": 7.6,
+   "pass": false,
+   "defects": 10,
+   "crossings": 1,
+   "overlaps": 2,
+   "routeThroughNode": 5,
+   "tries": 12
+  },
+  {
+   "engine": "dagre",
+   "fixture": "platform",
+   "variant": "reversed",
+   "viewport": 360,
+   "direction": "TB",
+   "bound": 4,
+   "width": 1185,
+   "height": 1140,
+   "minTextPx": 3.6,
+   "pass": false,
+   "defects": 10,
+   "crossings": 1,
+   "overlaps": 2,
+   "routeThroughNode": 5,
+   "tries": 12
+  },
+  {
+   "engine": "dagre",
+   "fixture": "platform",
+   "variant": "reversed",
+   "viewport": 320,
+   "direction": "TB",
+   "bound": 4,
+   "width": 1185,
+   "height": 1140,
+   "minTextPx": 3.2,
+   "pass": false,
+   "defects": 10,
+   "crossings": 1,
+   "overlaps": 2,
+   "routeThroughNode": 5,
+   "tries": 12
+  },
+  {
+   "engine": "dagre",
+   "fixture": "platform",
+   "variant": "addedWorker",
+   "viewport": 1120,
+   "direction": "TB",
+   "bound": 6,
+   "width": 995,
+   "height": 1104,
+   "minTextPx": 13,
+   "pass": true,
+   "defects": 6,
+   "crossings": 1,
+   "overlaps": 3,
+   "routeThroughNode": 0,
+   "tries": 2
+  },
+  {
+   "engine": "dagre",
+   "fixture": "platform",
+   "variant": "addedWorker",
+   "viewport": 720,
+   "direction": "TB",
+   "bound": 6,
+   "width": 995,
+   "height": 1104,
+   "minTextPx": 9,
+   "pass": false,
+   "defects": 6,
+   "crossings": 1,
+   "overlaps": 3,
+   "routeThroughNode": 0,
+   "tries": 12
+  },
+  {
+   "engine": "dagre",
+   "fixture": "platform",
+   "variant": "addedWorker",
+   "viewport": 360,
+   "direction": "TB",
+   "bound": 6,
+   "width": 995,
+   "height": 1104,
+   "minTextPx": 4.3,
+   "pass": false,
+   "defects": 6,
+   "crossings": 1,
+   "overlaps": 3,
+   "routeThroughNode": 0,
+   "tries": 12
+  },
+  {
+   "engine": "dagre",
+   "fixture": "platform",
+   "variant": "addedWorker",
+   "viewport": 320,
+   "direction": "TB",
+   "bound": 6,
+   "width": 995,
+   "height": 1104,
+   "minTextPx": 3.8,
+   "pass": false,
+   "defects": 6,
+   "crossings": 1,
+   "overlaps": 3,
+   "routeThroughNode": 0,
+   "tries": 12
+  },
+  {
+   "engine": "dagre",
+   "fixture": "platform",
+   "variant": "translated",
+   "viewport": 1120,
+   "direction": "TB",
+   "bound": 6,
+   "width": 1274,
+   "height": 1086,
+   "minTextPx": 11.1,
+   "pass": false,
+   "defects": 4,
+   "crossings": 1,
+   "overlaps": 2,
+   "routeThroughNode": 0,
+   "tries": 12
+  },
+  {
+   "engine": "dagre",
+   "fixture": "platform",
+   "variant": "translated",
+   "viewport": 720,
+   "direction": "TB",
+   "bound": 6,
+   "width": 1274,
+   "height": 1086,
+   "minTextPx": 7,
+   "pass": false,
+   "defects": 4,
+   "crossings": 1,
+   "overlaps": 2,
+   "routeThroughNode": 0,
+   "tries": 12
+  },
+  {
+   "engine": "dagre",
+   "fixture": "platform",
+   "variant": "translated",
+   "viewport": 360,
+   "direction": "TB",
+   "bound": 6,
+   "width": 1274,
+   "height": 1086,
+   "minTextPx": 3.3,
+   "pass": false,
+   "defects": 4,
+   "crossings": 1,
+   "overlaps": 2,
+   "routeThroughNode": 0,
+   "tries": 12
+  },
+  {
+   "engine": "dagre",
+   "fixture": "platform",
+   "variant": "translated",
+   "viewport": 320,
+   "direction": "TB",
+   "bound": 6,
+   "width": 1274,
+   "height": 1086,
+   "minTextPx": 2.9,
+   "pass": false,
+   "defects": 4,
+   "crossings": 1,
+   "overlaps": 2,
+   "routeThroughNode": 0,
+   "tries": 12
+  },
+  {
+   "engine": "dagre",
+   "fixture": "orders",
+   "variant": "base",
+   "viewport": 1120,
+   "direction": "TB",
+   "bound": null,
+   "width": 471,
+   "height": 644,
+   "minTextPx": 13,
+   "pass": true,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 1
+  },
+  {
+   "engine": "dagre",
+   "fixture": "orders",
+   "variant": "base",
+   "viewport": 720,
+   "direction": "TB",
+   "bound": null,
+   "width": 471,
+   "height": 644,
+   "minTextPx": 13,
+   "pass": true,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 1
+  },
+  {
+   "engine": "dagre",
+   "fixture": "orders",
+   "variant": "base",
+   "viewport": 360,
+   "direction": "TB",
+   "bound": 2,
+   "width": 398,
+   "height": 880,
+   "minTextPx": 10.7,
+   "pass": false,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 12
+  },
+  {
+   "engine": "dagre",
+   "fixture": "orders",
+   "variant": "base",
+   "viewport": 320,
+   "direction": "TB",
+   "bound": 2,
+   "width": 398,
+   "height": 880,
+   "minTextPx": 9.4,
+   "pass": false,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 12
+  },
+  {
+   "engine": "dagre",
+   "fixture": "payclient",
+   "variant": "base",
+   "viewport": 1120,
+   "direction": "TB",
+   "bound": null,
+   "width": 368,
+   "height": 544,
+   "minTextPx": 13,
+   "pass": true,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 1
+  },
+  {
+   "engine": "dagre",
+   "fixture": "payclient",
+   "variant": "base",
+   "viewport": 720,
+   "direction": "TB",
+   "bound": null,
+   "width": 368,
+   "height": 544,
+   "minTextPx": 13,
+   "pass": true,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 1
+  },
+  {
+   "engine": "dagre",
+   "fixture": "payclient",
+   "variant": "base",
+   "viewport": 360,
+   "direction": "TB",
+   "bound": null,
+   "width": 368,
+   "height": 544,
+   "minTextPx": 11.6,
+   "pass": false,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 12
+  },
+  {
+   "engine": "dagre",
+   "fixture": "payclient",
+   "variant": "base",
+   "viewport": 320,
+   "direction": "TB",
+   "bound": null,
+   "width": 368,
+   "height": 544,
+   "minTextPx": 10.2,
+   "pass": false,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 12
+  },
+  {
+   "engine": "dagre",
+   "fixture": "rr",
+   "variant": "base",
+   "viewport": 1120,
+   "direction": "LR",
+   "bound": null,
+   "width": 349,
+   "height": 370,
+   "minTextPx": 13,
+   "pass": true,
+   "defects": 1,
+   "crossings": 1,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 1
+  },
+  {
+   "engine": "dagre",
+   "fixture": "rr",
+   "variant": "base",
+   "viewport": 720,
+   "direction": "LR",
+   "bound": null,
+   "width": 349,
+   "height": 370,
+   "minTextPx": 13,
+   "pass": true,
+   "defects": 1,
+   "crossings": 1,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 1
+  },
+  {
+   "engine": "dagre",
+   "fixture": "rr",
+   "variant": "base",
+   "viewport": 360,
+   "direction": "LR",
+   "bound": null,
+   "width": 349,
+   "height": 370,
+   "minTextPx": 12.2,
+   "pass": true,
+   "defects": 1,
+   "crossings": 1,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 1
+  },
+  {
+   "engine": "dagre",
+   "fixture": "rr",
+   "variant": "base",
+   "viewport": 320,
+   "direction": "LR",
+   "bound": null,
+   "width": 349,
+   "height": 370,
+   "minTextPx": 10.7,
+   "pass": false,
+   "defects": 1,
+   "crossings": 1,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 12
+  },
+  {
+   "engine": "dagre",
+   "fixture": "foreman",
+   "variant": "base",
+   "viewport": 1120,
+   "direction": "LR",
+   "bound": null,
+   "width": 587,
+   "height": 250,
+   "minTextPx": 13,
+   "pass": true,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 1
+  },
+  {
+   "engine": "dagre",
+   "fixture": "foreman",
+   "variant": "base",
+   "viewport": 720,
+   "direction": "LR",
+   "bound": null,
+   "width": 587,
+   "height": 250,
+   "minTextPx": 13,
+   "pass": true,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 1
+  },
+  {
+   "engine": "dagre",
+   "fixture": "foreman",
+   "variant": "base",
+   "viewport": 360,
+   "direction": "TB",
+   "bound": 2,
+   "width": 327,
+   "height": 398,
+   "minTextPx": 13,
+   "pass": true,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 12
+  },
+  {
+   "engine": "dagre",
+   "fixture": "foreman",
+   "variant": "base",
+   "viewport": 320,
+   "direction": "TB",
+   "bound": 2,
+   "width": 327,
+   "height": 398,
+   "minTextPx": 11.4,
+   "pass": false,
+   "defects": 0,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 0,
+   "tries": 12
+  },
+  {
+   "engine": "dagre",
+   "fixture": "billing",
+   "variant": "base",
+   "viewport": 1120,
+   "direction": "TB",
+   "bound": null,
+   "width": 385,
+   "height": 735,
+   "minTextPx": 13,
+   "pass": true,
+   "defects": 3,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 2,
+   "tries": 1
+  },
+  {
+   "engine": "dagre",
+   "fixture": "billing",
+   "variant": "base",
+   "viewport": 720,
+   "direction": "TB",
+   "bound": null,
+   "width": 385,
+   "height": 735,
+   "minTextPx": 13,
+   "pass": true,
+   "defects": 3,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 2,
+   "tries": 1
+  },
+  {
+   "engine": "dagre",
+   "fixture": "billing",
+   "variant": "base",
+   "viewport": 360,
+   "direction": "TB",
+   "bound": null,
+   "width": 385,
+   "height": 735,
+   "minTextPx": 11.1,
+   "pass": false,
+   "defects": 3,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 2,
+   "tries": 12
+  },
+  {
+   "engine": "dagre",
+   "fixture": "billing",
+   "variant": "base",
+   "viewport": 320,
+   "direction": "TB",
+   "bound": null,
+   "width": 385,
+   "height": 735,
+   "minTextPx": 9.7,
+   "pass": false,
+   "defects": 3,
+   "crossings": 0,
+   "overlaps": 0,
+   "routeThroughNode": 2,
+   "tries": 12
+  }
+ ]
+}

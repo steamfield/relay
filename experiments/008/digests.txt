@@ -1,0 +1,12 @@
+3913ddafbb100e474af714008a6cd83180fdba64fa09d114f550b3c1d002c8f9  ../../Scenarios.md
+3289f8c85aca4716c7ef082a82e4837771ed3a92bf99d1ad68a51e221b012702  ../../Examples/platform.md
+01727cd936cd6e394ecac38f68e421b8a8f0b1db8ee453cbd4fb0c8dfaac3ab2  ../../Examples/shop.md
+baabd9621d7ef629cd525a69a6ad341ffd619be70f90391739c683087b1a0c0d  ../../Examples/relay-walkthrough.md
+3ddc4ca6cb3fc9531e484e76052b9d62c8aad45ab1f9a70efdcad93624269496  billing.mmd
+0cc9bea6094cad93b3f526cae12a449a4b07acd7ac235fda127f014c116c8bb6  foreman-ordered.mmd
+b6c0a3169ffd06ee6f3894e27fab616d96c90f6e7cc27616ef478190ddbc6e59  foreman.mmd
+88fdeec6da5df371b98d164f15cbf885525f91ec00b968584e0a261b026f1ba0  rr.mmd
+f914b37f42977dea097554335e3e0755194b3e530e71ed0f7d7df0611d6b96ad  foreman-held.dgm
+464e4c1bd7fdc85fc4f3bce93e965124d80ba98173bfb2229b3ed8e202ea7d34  foreman-corrected.dgm
+f87f31dd23cd7866b3ccef59daf7aeb3e8c9cb8b7316759473da25547a0d370b  foreman-matched.dgm
+7e99fc3896a9bd9a2729c20bbaee1f692591eabe4d2093bb6e129e5e8a402b36  ../../Product.md

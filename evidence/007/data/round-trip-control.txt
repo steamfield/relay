@@ -1,0 +1,24 @@
+✔ Back retraces every visit and restores the original transfer paused at 350 ms (0.7125ms)
+✔ Back to a parent focuses the plate that opened the child (0.065458ms)
+✔ Back from the inner story trace: parent clock never moved while a child ran (0.093ms)
+✔ choosing an ancestor skips levels; the stack is truncated so Back is not a second way up (0.053834ms)
+✔ pending poster survives a round trip and still offers Play from start (0.066083ms)
+✔ an interrupted entrance settles on the last choice and never records the abandoned destination (0.055375ms)
+✔ reduced motion settles the current step and stops playback; entering is instant (0.048916ms)
+✔ a hidden tab never advances the story and leaves no catch-up (0.055875ms)
+✔ an all-static tree has no player at any level and still navigates (0.049958ms)
+✔ ancestor chosen after an outline deep link replaces the current view instead of pushing it (0.079583ms)
+✔ destroying mid-transition freezes every operation (0.048209ms)
+✔ histories are scoped to one diagram instance: two readers over one document share nothing (0.185792ms)
+✖ motion preference round trip keeps the same settled outcome when playing (0.852333ms)
+✖ motion preference round trip keeps the same settled outcome when hidden (0.276917ms)
+✖ motion preference round trip keeps the same settled outcome when manually selected (0.200084ms)
+✖ invalid selections preserve the unstarted poster (0.115583ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 12
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 48.579333

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay mocks · Visual languages, quiet player, drill-down</title>
+<link rel="stylesheet" href="assets/relay.css"><link rel="stylesheet" href="assets/board.css"></head>
+<body><div class="board">
+<nav class="crumbs"><a href="index.html">Relay design pack</a> / Round 2</nav>
+<header><h1>Round 2: a visual language, a quieter player, and diagrams inside diagrams</h1>
+<p class="lede">This board answers the product architect's review. It replaces the earlier A against B comparison, which differed only in borders and connectors. The language comparison is composed by hand, with no layout engine. The recommended language, Switchboard, is also applied to the working mock renderer, so every other board in the pack now draws in it.</p></header>
+
+<h2 id="languages">One diagram, three languages</h2>
+<p>The same 23-part shop platform, drawn three ways with no story attached. The three differ in what a part is made of, how type is set, what carries meaning, and how the page is composed.</p>
+
+<h3>Switchboard (recommended)</h3>
+<p>A part's surface says what it does: black plates route traffic, white plates do work, drums keep data, hatched plates belong to someone else. The request path is the one heavy line. One typeface throughout, with a code face only for names that are identifiers.</p>
+<div class="comp" data-comp='{"d": "platform", "skin": "switchboard"}'></div>
+
+<h3>Atlas</h3>
+<p>A map. Parts are small solid symbols with their names beside them, and a line takes the colour of the service that owns it, so ownership is read from colour and position. It holds the most parts in the least space and is the friendliest of the three, but it has no room inside a part for state, rows or a held question.</p>
+<div class="comp" data-comp='{"d": "platform", "skin": "atlas"}'></div>
+
+<h3>Blueprint</h3>
+<p>A drafted sheet: hairlines on blue, one monospaced face, tiers as full-width bands named in the margin. Precise and dense. It reads as an engineer's document, which works against the goal that a non-technical person can read the picture, and a waiting or failed state has to fight a coloured ground.</p>
+<div class="comp" data-comp='{"d": "platform", "skin": "blueprint"}'></div>
+
+<table class="spec">
+<tr><th></th><th>Switchboard</th><th>Atlas</th><th>Blueprint</th></tr>
+<tr><td>What a part is</td><td>A plate whose surface is its role</td><td>A symbol with a label beside it</td><td>An outlined cell on a banded sheet</td></tr>
+<tr><td>What carries meaning</td><td>Fill and line weight</td><td>Colour and position</td><td>Band and line style</td></tr>
+<tr><td>Room for state inside a part</td><td>Yes: rows, state line, lock strip</td><td>No</td><td>Some</td></tr>
+<tr><td>Works in grayscale</td><td>Yes</td><td>No: ownership is colour only</td><td>Yes</td></tr>
+<tr><td>Reads on someone else's page</td><td>Yes, white ground</td><td>Yes, white ground</td><td>Brings its own ground</td></tr>
+</table>
+<h3>The same test with state: Foreman's held question</h3>
+<p>A static map is the easy case. This is the moment Relay exists for: one delegate's question is held while two keep working.</p>
+<div class="pair">
+<figure><figcaption>Atlas. The waiting worker reads at once, but the dispatch board collapses into four lines of text under a square, and nothing shows that the daemon holds a row per worktree.</figcaption><div class="comp" data-comp='{"d": "foreman", "skin": "atlas"}'></div></figure>
+<figure><figcaption>Blueprint. The structure survives and amber reads well on blue, but running parts and the daemon are all the same outlined cell, which is the flatness the review objected to.</figcaption><div class="comp" data-comp='{"d": "foreman", "skin": "blueprint"}'></div></figure>
+<figure><figcaption>Switchboard. The daemon is a black board, the held row and the waiting worker are the only filled colour, and the line between them matches.</figcaption><div class="comp" data-comp='{"d": "foreman", "skin": "switchboard"}'></div></figure>
+</div>
+<p>Switchboard is the recommendation because it is the only one of the three that keeps structure and state in one system, and it still works printed in one ink. Atlas is worth keeping as an overview style for large maps with no state.</p>
+
+<h2 id="originals">Against the originals</h2>
+<p>The review said the original Foreman diagram had more hierarchy and personality, and that Relay's daemon was one more rectangle. These are the same two moments in Switchboard, each under the original it has to beat.</p>
+<div class="pair">
+<figure><figcaption>Foreman, original implementation at 1120 px.</figcaption><img src="reference/foreman-1120.png" alt="The original Foreman diagram"></figure>
+<figure><figcaption>Foreman in Switchboard: the daemon is a black board with one row per worktree, and the held question is the amber row, the amber worker and the amber line.</figcaption><div class="comp" data-comp='{"d": "foreman", "skin": "switchboard"}'></div></figure>
+</div>
+<div class="pair">
+<figure><figcaption>rr, original implementation at 1120 px.</figcaption><img src="reference/rr-1120.png" alt="The original rr diagram"></figure>
+<figure><figcaption>rr in Switchboard: the lock is a black strip on the host naming its holder, the refused attempt stops short at a bar, and the waiting agent is the only amber plate.</figcaption><div class="comp" data-comp='{"d": "rr", "skin": "switchboard"}'></div></figure>
+</div>
+<p>The same two scenes run live in the renderer, in Switchboard, with motion. Press Play.</p>
+<div class="frames"><div class="frame"><p class="tag"><b>foreman</b> live · 1120 px</p><div class="slot" data-fig='{"scene": "foreman", "step": "held", "w": 1120, "live": true}'></div></div></div>
+<div class="frames"><div class="frame"><p class="tag"><b>rr</b> live · 1120 px</p><div class="slot" data-fig='{"scene": "rr", "step": "busy", "w": 1120, "live": true}'></div></div></div>
+<div class="flag">The renderer's layout differs from the composed frames: it has no black lock strip on a host and it sizes the daemon's rows evenly. Nobody has judged the motion.</div>
+
+<h2 id="gap">The composed map against what the renderer produces</h2>
+<p>The first frame was placed by hand. The second is the working renderer laying out the same 23 parts by rule, from plain Mermaid with thick links (<code>==&gt;</code>) on the request path. The difference between them is the engineering question for the next phase.</p>
+<div class="pair">
+<figure><figcaption>Composed by hand.</figcaption><div class="comp" data-comp='{"d": "platform", "skin": "switchboard"}'></div></figure>
+<figure><figcaption>Laid out by the renderer.</figcaption><div class="slot" data-fig='{"scene": "platform", "w": 1120, "chrome": 0}'></div></figure>
+</div>
+<table class="spec">
+<tr><th>What the composed frame does</th><th>In the renderer</th><th>What it would take</th></tr>
+<tr><td>Surface states the role</td><td>Done</td><td></td></tr>
+<tr><td>One heavy main path</td><td>Done. Mermaid's thick link marks it; a plain graph with none gets its longest route.</td><td></td></tr>
+<tr><td>A dot where each link leaves a part</td><td>Done</td><td></td></tr>
+<tr><td>A part nothing points at sits beside what it feeds</td><td>Done in this round (Reporting moved from the top row to the row above its replica).</td><td></td></tr>
+<tr><td>Each store directly under the service that owns it</td><td>Partly. Stores follow their writer's order in the row, but a store with a second writer further down drops to the bottom, as Search index does here.</td><td>Rank a store by its nearest writer and draw the other link upward. Tried in this round: it works, but it put nine parts in one row and broke three names, so it needs a row-splitting rule first.</td></tr>
+<tr><td>Links that cross as little as possible</td><td>No. Replication and retry cross four links.</td><td>A crossing-reduction pass over each row, which the mock does not have. This is standard in layered layout engines.</td></tr>
+<tr><td>Short, direct routes with shared trunks</td><td>No. Each link takes its own channel and long links run round the outside.</td><td>Trunk merging and a real channel router.</td></tr>
+<tr><td>Even vertical rhythm, with detail lines inside parts</td><td>Partly. Row heights are even, but the scene has no subtitles.</td><td>Content, not layout.</td></tr>
+</table>
+<div class="flag">The honest read: role, hierarchy and line work now come from the renderer. Composition does not. A production renderer should start from an established layered layout engine and add these rules on top, not grow the mock's rule set.</div>
+
+<h2 id="plain">Plain diagrams, no annotations at all</h2>
+<p>Most authors will write only a flowchart. These are the same sources through Beautiful Mermaid and through Relay, with no Relay comment lines, at the same column width. Relay gives the longest route a heavy line without being asked, so a plain graph has one thing to follow and a quiet remainder.</p>
+<div class="pair">
+<figure><figcaption>Checkout. Beautiful Mermaid 1.1.3.</figcaption><img src="baselines/checkout.beautiful-mermaid.680.png" style="width:680px" alt="Checkout in Beautiful Mermaid"></figure>
+<figure><figcaption>Checkout. Relay.</figcaption><div class="slot" data-fig='{"scene": "checkoutPlain", "w": 680, "chrome": 0}'></div></figure>
+<figure><figcaption>Billing. Beautiful Mermaid 1.1.3.</figcaption><img src="baselines/billing.beautiful-mermaid.680.png" style="width:520px" alt="Billing in Beautiful Mermaid"></figure>
+<figure><figcaption>Billing. Relay: the usual route is heavy, the early exit and the audit branch are light.</figcaption><div class="slot" data-fig='{"scene": "billingPlain", "w": 520, "chrome": 0}'></div></figure>
+</div>
+<div class="flag">On a three-part chain the gain is modest: weight, a drum with a lid, a dot at each source. The gain grows with branching, because that is where a main path helps. The automatic main path is a guess about intent. An author who disagrees writes one thick link and the guess is switched off.</div>
+
+<h2 id="player">The default embed, quieter</h2>
+<p>The default is now the diagram, one line with the play button and the current caption, and one disclosure. The state summary, hop list, step index and transcript are inside the disclosure. On the three-part checkout the figure is about 190 px tall where it was about 500, and nothing is said twice.</p>
+<div class="frames"><div class="frame"><p class="tag"><b>checkout</b> default · 680 px</p><div class="slot" data-fig='{"scene": "checkout", "step": "waiting", "w": 680}'></div></div></div>
+<div class="frames"><div class="frame"><p class="tag"><b>checkout</b> walkthrough opened · 680 px</p><div class="slot" data-fig='{"scene": "checkout", "step": "waiting", "w": 680, "more": true}'></div></div></div>
+
+<h2 id="phone">A phone opens on the part that matters</h2>
+<p>On a narrow screen a story opens on the parts its current step touches. For Foreman's held question that is three of five parts, so the waiting worker is on the first screen. The full map is one tap away.</p>
+<div class="frames">
+<div class="frame phone"><p class="tag"><b>foreman</b> held · 360 px · renderer</p><div class="slot" data-fig='{"scene": "foreman", "step": "held"}'></div></div>
+<div class="frame"><p class="tag"><b>foreman</b> held · 360 px · Switchboard, composed</p><div class="comp" data-comp='{"d": "foremanPhone", "skin": "switchboard"}'></div></div>
+</div>
+
+<h2 id="inside">A diagram inside a part</h2>
+<p>A big-picture map can carry the detail of its parts without becoming unreadable. A part that has its own diagram is drawn as a stacked plate and says how many parts are inside. Opening it, from the picture or from the list, zooms into that diagram. Its neighbours from the level above stay at the edge as dashed parts, so every line leaving it still ends somewhere. Try it: open Orders.</p>
+<div data-explorer='{}'></div>
+<h3>After opening Orders</h3>
+<div data-explorer='{"at": "orders"}'></div>
+<h3>A third level: inside the Payment client</h3>
+<p>The Payment client inside Orders has its own diagram too. The path line and the list grow by one step, and the same rule applies: parts outside it are dashed.</p>
+<div data-explorer='{"at": "payclient"}'></div>
+<h3>On a phone</h3>
+<p>An interior is recomposed for a narrow screen instead of being scrolled: two columns, the main path down one side, and the outside parts at the top and bottom edges. The path line stays on top and the full parts list folds under the picture. Nothing scrolls sideways.</p>
+<div class="frames">
+<div class="frame phone"><p class="tag"><b>inside Orders</b> · 360 px</p><div class="slot" data-explorer='{"at": "orders", "phone": true}'></div></div>
+<div class="frame phone"><p class="tag"><b>inside Payment client</b> · 360 px</p><div class="slot" data-explorer='{"at": "payclient", "phone": true}'></div></div>
+</div>
+<div class="flag">These two phone interiors are composed by hand. The top-level map of 23 parts still scrolls sideways on a phone; there the parts list is the better way in.</div>
+<p>In the source this follows the declaration already proposed in <code>Language.md</code>: each level is its own Mermaid fence in the same Markdown file, and one comment line says where it sits. The file stays self-contained and every fence still renders in plain Mermaid.</p>
+<pre class="src">%%@view shop "Shop platform"          first fence: the 23-part map
+%%@view shop.orders                   next fence: inside Orders
+%%@view shop.orders.payclient         next fence: inside the Payment client</pre>
+<p>An earlier draft of this board proposed a file reference, <code>%%@inside orders "./orders.mmd"</code>. That is dropped as the first form because it breaks portability: a pasted Markdown file would lose its interiors. It can be added later for teams that keep one diagram per file.</p>
+<table class="spec">
+<tr><th>Open question</th><th>Where it stands</th></tr>
+<tr><td>A story that crosses levels</td><td>Not drawn. A step that passes through Orders would need to either stay outside or open it.</td></tr>
+<tr><td>More than three levels</td><td>Three are drawn. Nothing here tests a deeper tree or a part that appears in two places.</td></tr>
+<tr><td>Phone</td><td>Both interiors are recomposed in two columns and fit 360 px with no sideways scroll. The 23-part top level still scrolls. No rule yet produces the two-column arrangement.</td></tr>
+<tr><td>Which neighbours to show as dashed parts</td><td>Here: every part with a line into or out of the opened part. In the source, an interior fence names those neighbours as ordinary nodes, and the renderer has to recognise them as the parent's parts by ID.</td></tr>
+<tr><td>Agents</td><td>The text outline would nest the inner parts under their parent by handle, for example <code>orders/writer</code>. Not implemented.</td></tr>
+</table>
+
+<h2 id="limits">What this round does not settle</h2>
+<table class="spec">
+<tr><th>Item</th><th>State</th></tr>
+<tr><td>Switchboard in the renderer</td><td>Applied: surfaces, type colours, line weights, square corners, outlined groups, solid amber for waiting, in light and dark. Not applied: the black lock strip on a held resource, and placing each store under the service that owns it. The renderer's own layout faults listed on board 09 remain.</td></tr>
+<tr><td>Typeface</td><td>Seravek from the system stands in, the same stand-in the rest of the pack uses. No licensed face has been chosen.</td></tr>
+<tr><td>Dark mode for Switchboard</td><td>Derived by inverting the plate colours in the renderer. It renders cleanly but was not designed frame by frame.</td></tr>
+<tr><td>Composition</td><td>Positions here are set by hand. No layout rule yet produces them, in particular placing each store under the service that owns it.</td></tr>
+<tr><td>Known flaws in these frames</td><td>On the composed platform map the Orders to Payments line runs along the bottom of the Services outline. In the event fan-out phone view the “Blocked” label overlaps the sender's icon.</td></tr>
+<tr><td>Readers</td><td>No engineer or non-technical reader has looked at any of this.</td></tr>
+</table>
+</div>
+<script src="assets/relay-mock.js"></script><script src="assets/relay-figure.js"></script><script src="assets/scenes.js"></script><script src="assets/comps.js?v=6"></script><script src="assets/board.js"></script>
+<script>
+document.querySelectorAll('[data-comp]').forEach((el) => { const o = JSON.parse(el.dataset.comp); Comps.draw(el, o.d, o.skin, o); });
+document.querySelectorAll('[data-explorer]').forEach((el) => Comps.explorer(el, JSON.parse(el.dataset.explorer)));
+</script>
+</body></html>

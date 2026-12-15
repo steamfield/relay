@@ -1,0 +1,30 @@
+{
+  "name": "relay-002-type",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "dependencies": {
+    "@fontsource/arimo": "5.3.1",
+    "@fontsource/atkinson-hyperlegible-mono": "5.3.1",
+    "@fontsource/atkinson-hyperlegible-next": "5.3.1",
+    "@fontsource/dejavu-sans": "5.3.1",
+    "@fontsource/noto-sans": "5.3.1",
+    "@fontsource/roboto": "5.3.1",
+    "fontkit": "3.0.0",
+    "harfbuzzjs": "1.6.4",
+    "subset-font": "2.10.0",
+    "wawoff2": "2.0.1"
+  },
+  "scripts": {
+    "tables": "node src/build-tables.mjs",
+    "collect": "node src/collect.mjs",
+    "analyze": "node src/analyze.mjs",
+    "verify": "node src/verify-shaper.mjs",
+    "payload": "node src/payload.mjs",
+    "specimen": "node src/specimen.mjs",
+    "check": "node src/check.mjs"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

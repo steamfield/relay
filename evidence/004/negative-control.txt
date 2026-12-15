@@ -1,0 +1,54 @@
+
+> test
+> node check.mjs
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: checkout applies the writes exactly at 3900 ms
++ actual - expected
+... Skipped lines
+
+  {
+    api: {
++     detail: null,
+-     detail: 'Awaiting write',
+      owner: null,
++     state: 'running'
+-     state: 'waiting'
+    },
+    app: {
+      detail: null,
+      owner: null,
+      state: 'idle'
+...
+      owner: null,
++     state: 'idle'
+-     state: 'running'
+    }
+  }
+
+    at experiments/004/check.mjs:16:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: {
+    app: { state: 'idle', detail: null, owner: null },
+    api: { state: 'running', detail: null, owner: null },
+    jobs: { state: 'idle', detail: null, owner: null }
+  },
+  expected: {
+    app: { state: 'idle', detail: null, owner: null },
+    api: { state: 'waiting', detail: 'Awaiting write', owner: null },
+    jobs: { state: 'running', detail: null, owner: null }
+  },
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.21.0
+
+Restored sampler byte-for-byte. npm test passed.

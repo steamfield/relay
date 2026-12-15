@@ -1,0 +1,13 @@
+AssertionError [ERR_ASSERTION]: mapped token nested markdown-it
+
+'\r' !== 'B'
+
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: '\r',
+  expected: 'B',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.21.0

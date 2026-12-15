@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay mocks · Design pack</title>
+<link rel="stylesheet" href="assets/relay.css"><link rel="stylesheet" href="assets/board.css"></head>
+<body><div class="board">
+<nav class="crumbs"><a href="index.html">Relay design pack</a></nav>
+<header><h1>Relay design pack</h1>
+<p class="lede">Start with the <a href="11-visual-languages.html">Switchboard handoff</a>. Compare the hand-composed platform with the layout produced by the mock renderer. Use the other boards to check specific cases.</p>
+<p class="note">The visual direction and nested diagrams are in scope for v1. The <a href="../DESIGN.md">design contract</a> and <a href="../Language.md">language</a> govern implementation. Automatic composition, live motion and reader comprehension still need verification.</p></header>
+<table class="spec"><tr><th>Board</th><th>What it answers</th></tr>
+<tr><td><a href="11-visual-languages.html">Switchboard</a></td><td>Platform target and layout gap, original references, compact player and three levels of navigation</td></tr>
+<tr><td><a href="01-baselines.html">Baselines and inventory</a></td><td>What stock Mermaid and Beautiful Mermaid do with the same graphs, what the originals do, which defect to beat, what fits at 360 px</td></tr>
+<tr><td><a href="design-system.html">Design system</a></td><td>Tokens, contrast, type, spacing, every component, state, transfer and control, layout rules, mock measurements</td></tr>
+<tr><td><a href="03-rr.html">rr</a></td><td>Three transfers in flight, a finished task still holding its host, locks cleared before results, refused then accepted in one step, colour removed</td></tr>
+<tr><td><a href="04-foreman.html">Foreman</a></td><td>Dispatch, question held, the two arrivals in Resume, comparison with the original, timing caveat</td></tr>
+<tr><td><a href="05-billing.html">Plain graphs and billing</a></td><td>Static default in light and dark, long labels, decision, stored PDF beside a refused audit, retry, failed against waiting</td></tr>
+<tr><td><a href="06-player.html">Player</a></td><td>Preview, playing, paused, selected with focus, complete, reduced motion, no scripts and print, transcript open and closed, two live figures</td></tr>
+<tr><td><a href="07-compact.html">Compact and intermediate</a></td><td>Live 360 by 640 viewports at both ends of a tall figure, 320, 360, 720 and 1120 px, narrow article in a wide page</td></tr>
+<tr><td><a href="08-motion.html">Motion keyframes</a></td><td>Annotated frames with time, path, endpoints and state before and after, the settlement pair, blocked and two-hop exchanges</td></tr>
+<tr><td><a href="09-system-design.html">General system design</a></td><td>The same components on a web request path with a cache, an event fan-out with a dead-letter queue and a two-zone failover. What held, what broke, and a coverage table of typical needs</td></tr>
+<tr><td><a href="figure.html?scene=rr&amp;page=article&amp;live=1">Single-figure harness</a></td><td>Any scene, width, step, instant, theme or mode by URL parameter</td></tr></table>
+<h2>The two posters</h2><div class="frames"><div class="frame "><p class="tag"><b>rr</b> busy</p><div class="slot" data-fig='{"scene": "rr", "w": 1120, "step": "busy"}'></div></div><div class="frame "><p class="tag"><b>foreman</b> held</p><div class="slot" data-fig='{"scene": "foreman", "w": 1120, "step": "held"}'></div></div></div>
+</div>
+<script src="assets/scenes.js"></script><script src="assets/relay-mock.js"></script><script src="assets/relay-figure.js"></script><script src="assets/board.js"></script>
+</body></html>

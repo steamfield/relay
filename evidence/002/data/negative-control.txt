@@ -1,0 +1,27 @@
+== DEFECT=wrong-weight
+defect: wrong-weight
+FAIL  T1 candidate estimate never undershoots a browser by more than budget
+      worst overshoot 26.929 px (budget 0.5) at caption|Illustrative timing. Foreman holds one question while two delegates continue. Each change is shown on message delivery. in loaded/chromium/dpr1/auto
+FAIL  T2 unmapped code points get an upper bound in every engine
+      unsafe: name|Orders 注文 API, name|Build 🧩 done
+PASS  T3 fallback envelope covers every system face tested
+      worst envelope overshoot 0.015 px
+exit=1
+== DEFECT=kern-on
+defect: kern-on
+FAIL  T1 candidate estimate never undershoots a browser by more than budget
+      worst overshoot 7.906 px (budget 0.5) at name|AVATAR Tov Wy To Ty in loaded/chromium/dpr1/auto
+FAIL  T2 unmapped code points get an upper bound in every engine
+      unsafe: name|Orders 注文 API
+PASS  T3 fallback envelope covers every system face tested
+      worst envelope overshoot 0.015 px
+exit=1
+== DEFECT=none
+defect: none
+PASS  T1 candidate estimate never undershoots a browser by more than budget
+      worst overshoot 0.015 px (budget 0.5) at num|Step 3 of 6 in loaded/chromium/dpr1/auto
+PASS  T2 unmapped code points get an upper bound in every engine
+      all flagged strings estimated at or above browser width
+PASS  T3 fallback envelope covers every system face tested
+      worst envelope overshoot 0.015 px
+exit=0

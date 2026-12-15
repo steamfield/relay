@@ -1,0 +1,9 @@
+{
+  "name": "relay-markdown-peer",
+  "version": "0.0.1",
+  "publisher": "relay-spike",
+  "engines": {"vscode": "^1.150.0"},
+  "main": "./extension.cjs",
+  "capabilities": {"untrustedWorkspaces": {"supported": true}},
+  "contributes": {"markdown.markdownItPlugins": true}
+}
