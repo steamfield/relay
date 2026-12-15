@@ -66,6 +66,32 @@ Implement layout(view,width) with ELK layered and 002 conservative type envelope
 
 Implement draw(container,view,open) and frame updates with real SVG, measured text, role glyphs, nested affordance, accessible activation, directional animated routes and board rows. Follow Switchboard and DESIGN, show every status and detail. Plain graphs get no invented roles. Never interpolate HTML. Mutate waiting state and travel direction. Run draw tests and syntax checks. No playback controls or timing logic.
 
+### Phase 2: Integrated feasibility preview
+Depends on: 1
+Scaffold: pending
+
+Demo: `cd proof/009 && npm ci && npm start`. Preserve the original preview. Deliver the machine-verifiable portion of RFCs 008 and 009 for QA. Human results, visual sign-off and RFC 010 stay gated. The reviewed scope is in RFCs/Review.md.
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | proof/009/source/, proof/009/test/source.test.mjs | contract, 003, 005 | proof/009/test/seams.test.mjs | astra | pending | - | isolation, timing, partial failures |
+| b | M | proof/009/geometry/, proof/009/test/geometry.test.mjs | contract, 001, 002 | proof/009/test/seams.test.mjs | astra | pending | - | measured canonical layouts |
+| c | M | experiments/008/study/, evidence/008/study/ | protocol, Scenarios | study checks | astra | pending | - | reproducible treatment comparison |
+
+#### Lane a brief
+
+Implement source/document.mjs and separate story, graph, grouping and diagnostics modules per proof/009/contract.mjs. Exercise all canonical sources, ownership, invalid metadata, two root orders, repeated roots, partial and strict damaged child, damaged declaration, marker and compatibility modes, edits and stale source, UTF-16 ranges. Mutate boundary identity or timing. Keep all diagnostics source-positioned.
+
+#### Lane b brief
+
+Implement geometry/layout.mjs and measured sizing, groups, routing and scoring modules per contract. Exercise all canonical views at 1088,688,328,288 using independent scanner inputs. Include headings, board, groups, branch labels, retry cycle, lock and worker order, phone interiors. Test no lost edges or target hits and mutate geometry. No renderer or source dependency.
+
+#### Lane c brief
+
+Build the isolated 18-condition study, canonical stories, keyboard and pointer, responsive still/manual/playback, reproducible URLs, digest verification, evidence and negative control per experiments/008/protocol.md. No sessions or contact.
+
+The parent owns the shell, prepared widths, SVG, navigation, player, tests and QA record. Keep the app local, reject malformed requests, preserve working roots after a child fails and never evaluate source as HTML. Test independent players, reflow without HTTP, first charge at 350/700 ms, checkpoints, labels, playback and errors. Use the same shared checkout and file isolation as Phase 1.
+
 ## Log
 
 The initial project folder has no Git history. Preserve a local main baseline. Use Astra for all lanes and reviews. Native agents share the project checkout. Isolate writes by file and land each lane using a dedicated Git index based on the scaffold.
