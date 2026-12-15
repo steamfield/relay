@@ -1,0 +1,142 @@
+/** Single-column fallback with explicit side lanes for bypasses and reverse paths. */
+import { trace } from '../../poc/routes.mjs'
+import { labelWidth } from '../../poc/measure.mjs'
+import { measure, textWidth } from './measure.mjs'
+import { SourceError } from '../contract.mjs'
+
+function conflict(a, b) {
+  return (
+    (a.start < b.start && b.start < a.end && a.end < b.end) ||
+    (b.start < a.start && a.start < b.end && b.end < a.end)
+  )
+}
+
+function interval(edge, ids) {
+  const start = ids.indexOf(edge.from),
+    end = ids.indexOf(edge.to)
+  return { edge, start: Math.min(start, end), end: Math.max(start, end), forward: start < end }
+}
+
+function channelCost(side, current) {
+  const crossings = side.filter((link) => conflict(link, current)).length
+  return 100 * crossings + side.length
+}
+
+function distribute(edges, ids) {
+  const sides = [[], []]
+  const direct = []
+  const spans = edges.map((edge) => interval(edge, ids))
+  for (const link of spans.toSorted((a, b) => b.end - b.start - (a.end - a.start))) {
+    if (link.end === link.start + 1 && link.forward) {
+      direct.push(link)
+      continue
+    }
+    const side = channelCost(sides[0], link) <= channelCost(sides[1], link) ? 0 : 1
+    sides[side].push(link)
+  }
+  return { sides, direct }
+}
+
+function allocate(side, inset) {
+  const lanes = []
+  for (const span of side.toReversed()) {
+    const available = lanes.findIndex((lines) => lines.every((l) => l.end < span.start || span.end < l.start))
+    span.lane = available < 0 ? lanes.length : available
+    lanes[span.lane] ??= []
+    lanes[span.lane].push(span)
+  }
+  const labels = side.map(({ edge }) => (edge.label ? labelWidth(edge.label) + 14 : 0))
+  return lanes.length ? inset + 20 + 12 * (lanes.length - 1) + Math.max(0, ...labels) : inset
+}
+
+function endpoint(side, boxes, index, link, left) {
+  const box = boxes[index]
+  const incident = side.filter((s) => s.start === index || s.end === index)
+  // End earlier links above new departures. Long detours begin outside shorter ones.
+  incident.sort((a, b) => a.start - b.start || b.end - a.end)
+  const offset = incident.indexOf(link) - (incident.length - 1) / 2
+  const pitch = Math.min(18, (box.h - 24) / Math.max(1, incident.length - 1))
+  if (pitch < 12) throw new SourceError('Connections crowd ' + box.id + '.', 'Reduce the number of branches.')
+  return { x: left ? box.x : box.x + box.w, y: box.y + box.h / 2 + pitch * offset }
+}
+
+function paths({ sides, direct }, boxes, inset) {
+  const sections = new Map()
+  for (const { start, end, edge } of direct) {
+    const a = boxes[start],
+      b = boxes[end]
+    const x = a.x + a.w / 2
+    sections.set(edge, { startPoint: { x, y: a.y + a.h }, endPoint: { x, y: b.y } })
+  }
+  for (const [index, side] of sides.entries()) {
+    for (const link of side) {
+      const { start, end, forward, edge, lane } = link
+      const a = endpoint(side, boxes, forward ? start : end, link, !index)
+      const b = endpoint(side, boxes, forward ? end : start, link, !index)
+      const x = a.x + (index ? 1 : -1) * (20 + inset + 12 * lane)
+      sections.set(edge, {
+        startPoint: a,
+        endPoint: b,
+        bendPoints: [
+          { x, y: a.y },
+          { x, y: b.y },
+        ],
+      })
+    }
+  }
+  return sections
+}
+
+function groupOutline(group, boxes) {
+  const children = boxes.filter((b) => group.nodes.includes(b.id))
+  const first = children[0],
+    last = children.at(-1)
+  const y = first.y - 34
+  if (
+    textWidth(group.label) > first.w ||
+    boxes.slice(boxes.indexOf(first), boxes.indexOf(last) + 1).length !== children.length
+  )
+    throw new SourceError('Cannot fit the group ' + group.label + '.', 'Shorten its title or widen the diagram.')
+  return {
+    id: group.id,
+    x: first.x - 12,
+    y,
+    w: first.w + 24,
+    h: last.y + last.h + 12 - y,
+    headingX: first.x,
+    headingY: y + 19,
+    headingWidth: textWidth(group.label),
+  }
+}
+
+/**
+ * Stack an ordered set of parts without duplicating links or shrinking labels.
+ * @throws {SourceError} When terminals, text or outlines would collide.
+ */
+export function stack(view, ordered, width) {
+  const nodes = new Map(ordered.map((n) => [n.id, n]))
+  const plan = distribute(view.edges, [...nodes.keys()])
+  const inset = view.groups.length ? 12 : 0
+  const [left, right] = plan.sides.map((side) => allocate(side, inset))
+  const measureWidth = Math.min(312, width - left - right - 16)
+  const x = Math.floor((width - measureWidth + left - right) / 2)
+  let y = 12
+  const boxes = ordered.map((node, i) => {
+    const group = view.groups.find((g) => g.nodes.includes(node.id))
+    const previous = ordered[i - 1]
+    if (group && !group.nodes.includes(previous?.id)) y += 34
+    const box = measure(node, nodes, measureWidth)
+    const placed = { ...box, x, y }
+    const edge = plan.direct.find((s) => s.start === i)?.edge
+    y += box.h + (edge?.label ? 52 : edge ? 40 : 18)
+    if (group && !group.nodes.includes(ordered[i + 1]?.id)) y += 12
+    return placed
+  })
+  const height = y - 6
+  const groups = view.groups.map((group) => groupOutline(group, boxes))
+  const headings = groups.map((g) => ({ x: g.headingX, y: g.y, w: g.w - 24, h: 24 }))
+  const sections = paths(plan, boxes, inset)
+  const links = view.edges.map((edge) => ({ sections: [sections.get(edge)] }))
+  const routes = trace(view.edges, links, 0, [...boxes, ...headings], width, height)
+  return { width, height, boxes, groups, routes }
+}

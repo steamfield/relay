@@ -1,0 +1,95 @@
+/** Translate measured nodes to ELK's layered model. Engine identifiers never escape. */
+import ELK from 'elkjs/lib/elk.bundled.js'
+import { connect } from '../../poc/routes.mjs'
+import { labelWidth } from '../../poc/measure.mjs'
+import { textWidth } from './measure.mjs'
+import { SourceError } from '../contract.mjs'
+
+const elk = new ELK()
+
+function options({ across, compact, layered, ordered, gap, bound }) {
+  return {
+    'elk.algorithm': 'layered',
+    'elk.direction': across ? 'RIGHT' : 'DOWN',
+    'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
+    'elk.edgeRouting': 'ORTHOGONAL',
+    'elk.padding': '[top=12,left=10,bottom=12,right=10]',
+    'elk.spacing.nodeNode': compact ? '18' : '28',
+    'elk.spacing.edgeNode': '14',
+    'elk.spacing.edgeEdge': '12',
+    'elk.spacing.portPort': '16',
+    'elk.layered.spacing.nodeNodeBetweenLayers': String(gap),
+    'elk.layered.spacing.edgeNodeBetweenLayers': '20',
+    'elk.layered.spacing.edgeEdgeBetweenLayers': '12',
+    'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
+    'elk.layered.crossingMinimization.forceNodeModelOrder': String(ordered),
+    'elk.layered.crossingMinimization.greedySwitchHierarchical.type': 'TWO_SIDED',
+    'elk.layered.nodePlacement.bk.fixedAlignment': across && ordered ? 'BALANCED' : 'NONE',
+    ...(layered
+      ? {
+          'elk.layered.layering.strategy': 'COFFMAN_GRAHAM',
+          'elk.layered.layering.coffmanGraham.layerBound': String(bound),
+          'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
+          'elk.layered.nodePromotion.strategy': 'NIKOLOV',
+        }
+      : {}),
+  }
+}
+
+function directedGraph(boxes, edges, across) {
+  const ports = new Map(boxes.map((b) => [b.id, []]))
+  function port(node, id, side) {
+    ports.get(node).push({ id, width: 0, height: 0, layoutOptions: { 'elk.port.side': side } })
+    return id
+  }
+  const links = edges.map(({ from, to, label }, i) => ({
+    id: 'e' + i,
+    sources: [port(from, 'out' + i, across ? 'EAST' : 'SOUTH')],
+    targets: [port(to, 'in' + i, across ? 'WEST' : 'NORTH')],
+    labels: label ? [{ text: label, width: labelWidth(label) + 6, height: 20 }] : [],
+  }))
+  const children = boxes.map(({ id, w, h }, i) => ({
+    id: 'n' + i,
+    width: w,
+    height: h,
+    ports: ports.get(id),
+    layoutOptions: { 'elk.portConstraints': 'FIXED_SIDE' },
+  }))
+  return { id: 'diagram', children, edges: links }
+}
+
+function nest(graph, groups, boxes, reserve) {
+  const member = new Set()
+  const clusters = groups.map((group, i) => {
+    const inset = reserve ? textWidth(group.label) + 24 : 14
+    const children = group.nodes.map((id) => {
+      const node = graph.children[boxes.findIndex((box) => box.id === id)]
+      member.add(node.id)
+      return node
+    })
+    return {
+      id: 'g' + i,
+      children,
+      layoutOptions: {
+        'elk.padding': '[top=36,left=' + inset + ',bottom=14,right=14]',
+      },
+    }
+  })
+  graph.children = [...clusters, ...graph.children.filter((n) => !member.has(n.id))]
+}
+
+/**
+ * Solve orthogonal placement with independent ports, retaining paths in authored order.
+ * @throws {SourceError} When the engine cannot resolve all requested connections.
+ */
+export async function solve(view, boxes, policy) {
+  const { fixed, layer, across, reserve } = policy
+  const graph = fixed ? connect(boxes, view.edges, false, layer) : directedGraph(boxes, view.edges, across)
+  nest(graph, view.groups, boxes, reserve)
+  graph.layoutOptions = options(policy)
+  try {
+    return await elk.layout(graph)
+  } catch (cause) {
+    throw new SourceError('The graph could not be placed.', 'Try fewer branches or a wider slot.', 1, 1, { cause })
+  }
+}
