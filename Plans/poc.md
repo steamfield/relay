@@ -30,12 +30,14 @@ All new runtime files under proof/poc. ES modules. No fixture IDs or hardcoded e
     request.mjs      validate and compile one local request
     public/index.html, public/page.css    preview shell
     public/app.mjs   revision and width selection
-    public/view.mjs  navigation and step controls
+    public/view.mjs  parent and child navigation
+    public/controls.mjs  step, seek and individual delivery controls
     public/clock.mjs playback time and disposal
 
 ## Phases
 
 ### Phase 1: Paste, inspect and play (MVP)
+Scaffold: 5dcad9e1b57e3df6b60e8246e999919efb70aa35
 
 Demo: `cd proof/poc && npm start` then use the example menu, Render, step, pause and open Payments.
 
@@ -47,9 +49,9 @@ Test cases
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | proof/poc/compile.mjs, proof/poc/timeline.mjs, proof/poc/test/compile-regressions.test.mjs | contract, scanner, adapter | proof/poc/test/compile.test.mjs | astra | pending | | story and errors verified |
-| b | M | proof/poc/layout.mjs, proof/poc/measure.mjs, proof/poc/routes.mjs, proof/poc/test/layout-regressions.test.mjs | contract, DESIGN, 002 | proof/poc/test/layout.test.mjs | astra | pending | | measured geometry passes |
-| c | M | proof/poc/public/draw.mjs, proof/poc/public/plates.mjs, proof/poc/public/links.mjs, proof/poc/public/ink.css, proof/poc/test/draw-regressions.test.mjs | contract, DESIGN, Switchboard | proof/poc/test/draw.test.mjs | astra | pending | | SVG and updates pass |
+| a | M | proof/poc/compile.mjs, proof/poc/timeline.mjs, proof/poc/test/compile-regressions.test.mjs | contract, scanner, adapter | proof/poc/test/compile.test.mjs | astra | merged | deliver/poc-1a | story and errors verified |
+| b | M | proof/poc/layout.mjs, proof/poc/measure.mjs, proof/poc/routes.mjs, proof/poc/test/layout-regressions.test.mjs | contract, DESIGN, 002 | proof/poc/test/layout.test.mjs | astra | merged | deliver/poc-1b | measured geometry passes |
+| c | M | proof/poc/public/draw.mjs, proof/poc/public/plates.mjs, proof/poc/public/links.mjs, proof/poc/public/ink.css, proof/poc/test/draw-regressions.test.mjs | contract, DESIGN, Switchboard | proof/poc/test/draw.test.mjs | astra | merged | deliver/poc-1c | SVG and updates pass |
 
 #### Lane a brief
 
@@ -66,6 +68,8 @@ Implement draw(container,view,open) and frame updates with real SVG, measured te
 ## Log
 
 The initial project folder has no Git history. Preserve a local main baseline. Use Astra for all lanes and reviews. Native agents share the project checkout. Isolate writes by file and land each lane using a dedicated Git index based on the scaffold.
+
+Accepted plain plate titles centered vertically, full peer stacks on phones, a paused cursor after resizing and 1-based diagnostics. The editor keeps separate unsaved drafts in the tab. Added a scrubber and individual delivery selection for hands-on timing checks.
 
 ## Follow-ups
 

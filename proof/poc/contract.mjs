@@ -27,7 +27,7 @@
  * each keyed by id or edge key. Node button accessible name includes visible name.
  *
  * Shared text dimensions (CSS px, kerning and ligatures off, system sans).
- * Plate inset 14 each side. Title baseline y=25 (+20 per line), weight 650 size 15,
+ * Plate inset 14 each side. Plain names center vertically. Other title baseline y=25 (+20 per line), weight 650 size 15,
  * reserve 24 horizontal for client/worker glyph. Subtitle 13/18 starts +18 from last
  * title baseline. Status 13/18 bold at +23 from preceding baseline if status.
  * Detail 13/18 at detailY then +18/line. All left aligned at x14, no extra indent.

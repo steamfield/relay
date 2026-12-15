@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Relay · Diagram playground</title>
+  <link rel="stylesheet" href="/page.css" />
+  <link rel="stylesheet" href="/ink.css" />
+  <header>
+    <div class="bar">
+      <h1>
+        <svg width="32" height="30" viewBox="0 0 32 30" aria-hidden="true">
+          <path
+            d="M4 15h5c6 0 5-10 12-10h7M4 15h5c6 0 5 10 12 10h7"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+          />
+          <g fill="currentColor">
+            <circle cx="5" cy="15" r="4.5" />
+            <circle cx="26" cy="5" r="4.5" />
+            <circle cx="26" cy="25" r="4.5" />
+          </g></svg
+        >Relay
+      </h1>
+      <nav aria-label="Examples">
+        <button data-example="foreman">Foreman</button>
+        <button data-example="shop">Shop</button>
+        <button data-example="plain">Plain graph</button>
+      </nav>
+      <div class="tools">
+        <div class="width" role="group" aria-label="Preview width">
+          <button id="desktop" title="Desktop" aria-label="Desktop" aria-pressed="true">
+            <svg viewBox="0 0 24 24">
+              <rect x="2" y="4" width="20" height="13" rx="2" />
+              <path d="M12 17v4m-5 0h10" />
+            </svg>
+          </button>
+          <button id="phone" title="Phone" aria-label="Phone" aria-pressed="false">
+            <svg viewBox="0 0 24 24">
+              <rect x="6" y="2" width="12" height="20" rx="2" />
+              <path d="M11 18.5h2" />
+            </svg>
+          </button>
+        </div>
+        <button id="edit">
+          <svg viewBox="0 0 24 24"><path d="m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16" /></svg>Markdown
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <article id="preview" aria-label="Diagram preview" tabindex="-1">
+      <div id="path" hidden><button id="back">← Back</button><span></span></div>
+      <div class="reader">
+        <div id="drawing"></div>
+        <section id="player" aria-label="Playback" hidden>
+          <div class="caption">
+            <span id="position"></span>
+            <h2 id="caption"></h2>
+          </div>
+          <div class="dock">
+            <div class="transport">
+              <button id="play" class="primary">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1 15 8 3 15Z" /></svg
+                ><span>Play from start</span>
+              </button>
+              <button id="replay" title="Restart from the beginning" aria-label="Restart">
+                <svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7" /></svg>
+              </button>
+            </div>
+            <div id="messages"></div>
+          </div>
+          <div class="scrub">
+            <input id="time" aria-label="Playback time in milliseconds" type="range" min="0" step="1" /><output
+              id="elapsed"
+              for="time"
+              aria-live="off"
+            ></output>
+          </div>
+          <div id="steps" role="group" aria-label="Inspect a step"></div>
+        </section>
+      </div>
+      <p id="summary"></p>
+    </article>
+    <div id="failure" role="alert" hidden></div>
+    <section class="editor" id="editor">
+      <div class="editorbar">
+        <label for="source">Markdown</label><span id="state" role="status"></span>
+        <button id="render" class="primary" title="Render (⌘ or Ctrl + Enter)">
+          Render <svg viewBox="0 0 24 24"><path d="M20 5v10H4m6-6-6 6 6 6" /></svg>
+        </button>
+      </div>
+      <textarea
+        aria-label="Markdown"
+        id="source"
+        rows="15"
+        spellcheck="false"
+        autocomplete="off"
+        autocapitalize="off"
+      ></textarea>
+    </section>
+  </main>
+  <script type="module" src="/app.mjs"></script>
+</html>

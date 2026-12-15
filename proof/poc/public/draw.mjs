@@ -24,6 +24,9 @@ export function draw(container, view, open) {
   if (view.summary) append(figure, 'desc', {}, view.summary)
   const paintFacts = plates(figure, append, view, open)
   const paintTransfers = links(figure, append, view)
+  if (!view.story) {
+    paintFacts(Object.fromEntries(view.nodes.map(node=>[node.id,{state:'idle',detail:''}])))
+  }
   return frame => {
     paintFacts(frame.facts)
     paintTransfers(frame)

@@ -1,0 +1,118 @@
+:root {
+  color-scheme: light;
+  --ink: #121816;
+  --muted: #56615d;
+  --line: #dce1df;
+  --blue: #204fb0;
+  --wash: #f4f6f5;
+  --rail: min(100% - clamp(32px, 9vw, 112px), 1064px);
+  color: var(--ink);
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box }
+[hidden] { display:none !important }
+body, h1, h2, p { margin:0 }
+button, textarea { font:inherit; color:inherit }
+button {
+  border:0; background:none; display:inline-flex; gap:8px; align-items:center;
+  justify-content:center; min-height:38px; padding:0 12px; border-radius:7px;
+  font-weight:550; font-size:14px; cursor:pointer;
+}
+button:hover { background:var(--wash); color:var(--ink) }
+button:active { transform:translateY(1px) }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline:3px solid #8db3ff; outline-offset:2px }
+button svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+header { background:white; border-bottom:1px solid var(--line) }
+.bar, h1, nav, .tools, .width, .editorbar, .transport, .scrub, #path { display:flex; align-items:center }
+.bar { width:var(--rail); margin:auto; gap:44px; min-height:74px }
+h1 { font-size:24px; letter-spacing:-1.1px; gap:10px; font-weight:730 }
+h1 svg { color:var(--blue); width:28px }
+nav { gap:24px; align-self:stretch }
+nav button { padding:0; position:relative; height:100%; color:var(--muted); border-radius:0 }
+nav button:hover { background:transparent; color:var(--blue) }
+nav button[aria-pressed=true] { color:var(--ink); font-weight:650 }
+nav button[aria-pressed=true]::after { content:''; position:absolute; bottom:-1px; width:100%; height:2px; background:var(--ink) }
+.tools { margin-left:auto; gap:20px }
+.width { gap:2px; background:var(--wash); border-radius:8px; padding:3px }
+.width button { min-height:30px; padding:0 10px; color:var(--muted); border-radius:5px }
+.width button[aria-pressed=true] { color:var(--ink); background:white; box-shadow:0 1px 3px #101a151c,0 0 0 1px #101a1509 }
+#edit, #replay, #back { border:1px solid var(--line) }
+main { width:var(--rail); margin:0 auto }
+#preview { margin:auto; scroll-margin:140px; padding:clamp(18px, 3vw, 34px) 0 42px; overflow-wrap:anywhere }
+#preview.phone { max-width:328px }
+#preview[aria-busy] { min-height:420px; visibility:hidden }
+#drawing { min-height:clamp(240px, 32vh, 320px); display:grid; place-items:center; margin:0 auto 28px }
+#drawing svg { display:block; max-width:100%; height:auto }
+#path { gap:16px; font-size:16px; font-weight:640; min-height:38px }
+#player { border-top:1px solid var(--line); padding-top:22px }
+#position { font:550 13px/1.5 system-ui; color:var(--muted) }
+h2 { font-size:clamp(17px,1.8vw,20px); font-weight:620; letter-spacing:-.42px; line-height:1.35; margin-top:5px; text-wrap:pretty }
+.transport { gap:8px }
+.transport button, .primary { min-height:42px }
+.primary { color:white; background:var(--ink); padding:0 17px; font-weight:600 }
+.primary:hover { color:white; background:#2d3934 }
+#play { min-width:143px }
+#play svg { width:14px; height:14px; fill:currentColor; stroke:none }
+.scrub { gap:16px; margin:16px 0 10px }
+#time { appearance:none; margin:0; height:28px; min-width:0; flex:1; background:transparent; cursor:pointer }
+#time::-webkit-slider-runnable-track { background:linear-gradient(to right,var(--blue) var(--progress),var(--line) var(--progress)); height:4px; border-radius:4px }
+#time::-webkit-slider-thumb { appearance:none; background:var(--blue); width:14px; height:14px; margin-top:-5px; border-radius:50%; box-shadow:0 0 0 3px white }
+#elapsed { color:var(--muted); font:12px/18px ui-monospace,Menlo,monospace; white-space:nowrap }
+#steps { display:flex; flex-wrap:wrap; gap:6px }
+#steps button { gap:8px; padding:4px 13px; color:var(--muted); font-size:14px; min-height:34px }
+#steps button::before { content:attr(data-number); font:12px ui-monospace,Menlo,monospace; opacity:.85 }
+#steps button[aria-pressed=true] { background:#eaf0fd; color:#1849a5 }
+#messages { display:flex; flex-wrap:wrap; gap:4px 20px; margin-top:13px; min-height:28px }
+#messages button { padding:3px 0; min-height:28px; font-weight:500; text-align:left; min-width:0; justify-content:start; font-size:14px; text-decoration:underline dotted #9fa9a5; text-underline-offset:4px }
+#messages button:hover { color:var(--blue); background:transparent; text-decoration-style:solid }
+#summary { margin-top:8px; font-size:14px; color:var(--muted) }
+#summary:empty { display:none }
+#failure { margin:32px 0 0; padding:18px; color:#862a2d; border-left:3px solid #b13833; background:#fff4f3; scroll-margin:24px; overflow-wrap:anywhere }
+.editor { border:1px solid var(--line); border-radius:12px; background:#f8f9f8; margin-bottom:60px; scroll-margin:24px }
+.editorbar { padding:12px 16px 12px 20px; gap:16px; border-bottom:1px solid var(--line) }
+.editorbar label { font-weight:650; letter-spacing:-.2px }
+#state { color:var(--muted); font-size:13px }
+#render { margin-left:auto; min-height:35px; background:var(--blue); padding:0 14px }
+#render:hover { background:#1b4390 }
+textarea { width:100%; display:block; background:none; font:14px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace; padding:20px; border:0; resize:vertical; min-height:150px; tab-size:2 }
+.phone #steps button { padding:4px 9px }
+.phone #steps button::before { display:none }
+@media (max-width:760px) {
+  .bar { flex-wrap:wrap; gap:0; padding-top:14px }
+  nav { width:100%; order:3; height:50px; gap:24px }
+  .tools { gap:10px }
+  h1 { font-size:21px; gap:6px }
+  h1 svg { width:24px }
+  #edit { padding:0 9px }
+  #steps button { padding:4px 9px }
+  #steps button::before { display:none }
+  #drawing { min-height:150px }
+  .editorbar { padding:10px; gap:8px }
+  textarea { padding:12px; font-size:13px }
+}
+@media (max-width:500px) {
+  :root { --rail:calc(100% - 32px) }
+  .width { display:none }
+  #state { font-size:12px }
+}
+/* Keep playback and the names of the current participants together on tall illustrations. */
+#preview { container-type:inline-size }
+#player { display:grid; grid-template-columns:1fr auto; align-items:center }
+.dock { display:contents }
+.caption { padding-right:22px; min-height:66px; align-content:center }
+.scrub, #steps, #messages { grid-column:1/-1 }
+#messages { grid-row:4 }
+@container (max-width:640px) {
+  #player { display:contents }
+  .dock { display:flex; flex-direction:column; padding:12px 0; gap:8px; background:white;
+    position:sticky; bottom:0; border-top:1px solid var(--line); z-index:1; margin-bottom:8px }
+  .caption { padding:0; min-height:0; margin-bottom:14px }
+  #messages { margin:0; font-size:13px; white-space:normal; max-height:7.5em; overflow:auto }
+  #messages button { font-size:13px }
+  #messages:empty { display:none }
+  #summary { margin-top:16px }
+  .scrub { margin-top:0 }
+  #drawing { margin-bottom:14px }
+  .reader { display:flex; flex-direction:column }
+  .caption, .scrub, #steps { order:1 }
+}
