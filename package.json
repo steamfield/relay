@@ -39,7 +39,10 @@
     "build:web": "npm run build && node scripts/web/build.mjs",
     "candidate": "node scripts/candidate/cli.mjs build",
     "candidate:verify": "node scripts/candidate/cli.mjs verify",
-    "candidate:freeze": "node scripts/candidate/cli.mjs freeze"
+    "candidate:freeze": "node scripts/candidate/cli.mjs freeze",
+    "candidate:check": "node --test \"tests/candidate/{consumer,policy,walkthrough,exports}.test.mjs\"",
+    "pilot": "node scripts/pilot/server.mjs",
+    "pilot:tools": "npm ci --prefix pilot/tools --ignore-scripts"
   },
   "dependencies": {
     "@steamfield/ui": "0.7.0",

@@ -111,6 +111,7 @@ Every build runs in the clean project from `exportSource`, never in the caller's
 
 Demo: `npm run candidate && npm run candidate:verify`, then open the unzipped example site.
 Scaffold: af5bca76b78f6d378c2efc2d66885311eeb4581c
+Tag: candidate-phase-1
 Test cases, in `tests/manifest.test.mjs` (lane a), `tests/packaging.test.mjs` (lane d), `tests/site.test.mjs` (lane b), `tests/guides.test.mjs` (lane c) and `tests/candidate/build.test.mjs`, which needs every lane and runs at the end of `npm run verify`:
 
 - Two builds of one revision give identical manifests and identical bytes for every artifact.

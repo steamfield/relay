@@ -1,3 +1,4 @@
 /node_modules/
 /dist/
 /.qa/
+/pilot/tools/node_modules/

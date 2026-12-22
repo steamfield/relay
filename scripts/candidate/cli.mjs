@@ -14,7 +14,9 @@ const inputs = [
   'Language.md',
   'Quality-bar.md',
   'Scenarios.md',
+  'pilot',
   'scripts/candidate',
+  'scripts/pilot',
   'src/layout/advances.json',
   'tests/candidate',
 ]
