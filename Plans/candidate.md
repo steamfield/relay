@@ -196,7 +196,7 @@ Scaffold: 6fe1bf8942ab3244683935e412186d08caa4fded
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | tests/candidate/consumer.test.mjs, tests/candidate/policy.test.mjs | contracts, scripts/consumer.mjs | | opus | merged | deliver/candidate-2a | clean Node, browser and TypeScript consumers pass offline |
 | b | M | tests/candidate/walkthrough.test.mjs, tests/candidate/exports.test.mjs, tests/candidate/hosts.mjs | contracts, tests/vscode.test.mjs, tests/playground.test.mjs | | opus | running | deliver/candidate-2b | both documents round-trip through every host |
-| c | M | scripts/candidate/desktop/ | contracts, evidence/023/desktop.mjs | | codex gpt-6.3-astra | running | deliver/candidate-2c | installed VSIX lifecycle recorded in both trust modes |
+| c | M | scripts/candidate/desktop/ | contracts, evidence/023/desktop.mjs | | codex gpt-6.3-astra | merged | deliver/candidate-2c | installed VSIX lifecycle recorded in both trust modes |
 
 Phase 2 lanes write checks against an existing candidate, opened with `openCandidate(process.env.RELAY_CANDIDATE ?? '.qa/candidate')`. They import nothing from `src/`, `dist/` or `apps/`; library code comes from the installed archive. A check that fails because the product is wrong is reported with a minimal reproduction, never adjusted to pass. The landing session fixes the product in the owning module.
 
@@ -301,6 +301,7 @@ Freeze the pilot digests, fixtures, environments, fonts and screenshot baselines
 
 ## Log
 
+- Lane 2c accepted: VS Code runs with `--no-sandbox` because Electron's nested sandbox crashes under `sandbox-exec`, dialogs use the built-in workbench versions, and a temporary driver extension reports trust and enablement. The native file dialog is therefore not exercised.
 - Lane 2a accepted: Chromium only, an older Node is simulated through `process.version`, and `consumer.test.mjs` stays one 366-line file because half of it is fixture programs. No product defects found. Without `worker-src` the reader still works, because `script-src` covers workers.
 - Lane 3a accepted with the sample only (checkout at 360 px). Captions are left out of every drawing. Phase 3 cannot be tagged until Riley approves the sample and the other five comparisons are rendered.
 - Phase 1 review: one blocker (the leak test skipped user and host names, the guide and the manifest) and five follow-ups, all fixed before the tag. The offline install contract for phase 2 changed as a result.
