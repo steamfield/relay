@@ -170,6 +170,24 @@ test('a decision keeps a long word whole', async () => {
     assert.deepEqual(unwrap(await layout(view, width)).boxes.find((box) => box.id === 'b').lines, ['Authenticated?'])
 })
 
+test('a long decision name splits before the drawing gives up its direction', async () => {
+  const view = graph('a[Orders API] --> b{Authorized?}\nb --> c[Browser]\nc --> d{Authenticated?}\nd -->|reads| e[Cache]\nd --> f[Login]')
+  const g = unwrap(await layout(view, 1088))
+  clear(view, g)
+  for (const { from, to } of view.edges) {
+    const [a, b] = [from, to].map((id) => g.boxes.find((box) => box.id === id))
+    assert.ok(a.x + a.w < b.x, from + ' to ' + to)
+  }
+})
+
+test('a long decision name splits before the branches of a phone drawing are stacked', async () => {
+  const view = unwrap(parse('flowchart TB\na[Browser] --> b{Authenticated?}\na --> c[Cache]\na --> d[Login]'))
+  const g = unwrap(await layout(view, 328))
+  assert.equal(g.width, 328)
+  clear(view, g)
+  assert.ok(new Set(g.boxes.map((box) => box.x + box.w / 2)).size > 1)
+})
+
 test('plain phone drawings keep the authored direction and set branches side by side', async () => {
   for (const width of [328, 288]) {
     const hosts = unwrap(await layout(plain.rr, width))

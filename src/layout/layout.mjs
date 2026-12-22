@@ -33,7 +33,7 @@ function rankGap(view, rows, room, { compact, across, tight }) {
   return Math.max(least, Math.min(widest, rows ? Math.floor(room / Math.max(1, rows.length - 1)) : 140))
 }
 
-function shape(view, slot, rows, { compact, across, tight, snug, cap = Infinity }, cache) {
+function shape(view, slot, rows, { compact, across, tight, snug, split = compact && !tight, cap = Infinity }, cache) {
   const nodes = new Map(view.nodes.map((n) => [n.id, n]))
   const byRow = across && rows
   const layer = new Map()
@@ -43,14 +43,14 @@ function shape(view, slot, rows, { compact, across, tight, snug, cap = Infinity 
       const group = view.groups.find((group) => group.nodes.includes(n.id))
       // Allow the heading to occupy a clear interval between adjacent entering ports.
       const heading = group ? textWidth(group.label) + (snug ? 2 : 4) : 0
-      return Math.max(heading, naturalWidth(n, nodes, compact, tight, snug))
+      return Math.max(heading, naturalWidth(n, nodes, compact, tight, snug, split))
     })
     const uniform = Math.max(...widths)
     const limit = Math.max(
       cap,
       ...row.map((n) =>
         n.shape === 'diamond'
-          ? naturalWidth(n, nodes, compact)
+          ? naturalWidth(n, nodes, compact, tight, snug, split)
           : n.rows.length
             ? 226
             : n.status
@@ -67,7 +67,7 @@ function shape(view, slot, rows, { compact, across, tight, snug, cap = Infinity 
     const room = Math.floor((slot - 42 * (peers - 1)) / peers)
     const words = Math.max(...row.map((n) => (n.shape === 'diamond' ? 0 : wordWidth(n, snug))))
     const width = Math.min(uniform, words <= room ? Math.max(limit, words) : limit)
-    if (tight && words > width)
+    if (tight && !split && words > width)
       throw new LayoutError('A narrow column would split a word.', 'Widen the diagram or shorten the name.')
     expected += width
     const measured = row.map((n) => {
@@ -124,7 +124,8 @@ function plans(view, rows, width, dense) {
       down,
       { ...down, cap: 100 },
       { ...down, layered: true, bound: 2 },
-      // The tight plans refuse to split a word. These accept it before the drawing overflows.
+      // Splitting a word is better than giving up the branches or overflowing.
+      { ...down, layered: true, bound: 2, split: true },
       ...roomy(view, rows, width),
     ]
   }

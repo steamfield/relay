@@ -151,14 +151,16 @@ function repeatProblems(trials) {
 
 /** Finds trials excused as a replacement's preparation when they are not that. */
 function prerequisiteProblems(trials) {
-  const counted = (task, story) =>
-    trials.filter((trial) => trial.task === task && trial.story === story && !trial.excluded && trial.cohort !== 'rehearsal').length
-  return trials
+  const scored = trials.filter(({ cohort }) => cohort !== 'rehearsal')
+  const countedBefore = ({ row, task, story }) =>
+    scored.filter((trial) => trial.row < row && trial.task === task && trial.story === story && !trial.excluded).length
+  return scored
     .filter(({ excluded }) => excluded === 'prerequisite')
-    .flatMap(({ row, task, story }) => {
+    .flatMap((trial) => {
+      const { row, task, story } = trial
       if (!tasks[task].precedes) return [`Row ${row}: ${task} never comes before another task, so it cannot be a prerequisite.`]
-      if (counted(task, story) < tasks[task].people)
-        return [`Row ${row}: ${task} ${story} has fewer than ${tasks[task].people} counted trials. Count this one instead of marking it prerequisite.`]
+      if (countedBefore(trial) < tasks[task].people)
+        return [`Row ${row}: ${task} ${story} did not have ${tasks[task].people} counted trials yet. Count this one instead of marking it prerequisite.`]
       return []
     })
 }

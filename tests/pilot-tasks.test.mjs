@@ -288,10 +288,14 @@ test('a failure cannot be excused as a prerequisite', () => {
 })
 
 test('a needed first paste cannot be left out as a prerequisite', () => {
-  assert.throws(
-    () => score(sheet(change(firstPaste(), 0, { excluded: 'prerequisite' }))),
-    /Row 2: R5 checkout has fewer than 5 counted trials/,
-  )
+  const recruits = [6, 7].map((n) => trial('authors', `author-${n}`, 'R5', 'checkout', { seconds: 9 }))
+  const hidden = firstPaste().map((row, i) => (i < 2 ? { ...row, ...failed, excluded: 'prerequisite' } : row))
+  assert.throws(() => score(sheet([...hidden, ...recruits])), /Row 2: R5 checkout did not have 5 counted trials yet/)
+})
+
+test('a rehearsed prerequisite does not wait for real results', () => {
+  const rehearsed = trial('rehearsal', 'agent-1', 'R5', 'checkout', { seconds: 9, excluded: 'prerequisite' })
+  assert.match(score(sheet([rehearsed])), /Rehearsal rows, never counted: 1\n/)
 })
 
 test('a replacement can repeat the tasks that come first without adding to their count', () => {

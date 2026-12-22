@@ -17,7 +17,7 @@ function ownerLabels(node, nodes) {
 }
 
 /** Choose a width before measuring the actual wrapped height. */
-export function naturalWidth(node, nodes, compact, tight, snug) {
+export function naturalWidth(node, nodes, compact, tight, snug, split) {
   const owner = Math.max(
     0,
     ...ownerLabels(node, nodes).map((o) => textWidth(o.label) + (node.kind === 'service' ? 50 : 28)),
@@ -28,7 +28,7 @@ export function naturalWidth(node, nodes, compact, tight, snug) {
   const subtitle = textWidth(node.subtitle) + 28
   const details = Math.max(0, ...node.details.map((d) => textWidth(d) + 28))
   if (node.shape === 'diamond') {
-    const word = Math.ceil(wordWidth(node) / (1 - slope)) + 1
+    const word = split ? 0 : Math.ceil(wordWidth(node) / (1 - slope)) + 1
     return Math.min(260, Math.max(node.status || node.inside ? 240 : 180, name + 50, word))
   }
   const base = Math.min(300, Math.max(preferredWidth(node, nodes), owner))
