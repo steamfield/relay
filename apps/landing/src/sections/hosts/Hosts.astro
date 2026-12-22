@@ -1,0 +1,94 @@
+---
+/**
+ * One file in the four places it can be shown, and what each place keeps of it. The four share one
+ * grid cell, so the tallest holds the height. Without scripts they follow each other down the page.
+ */
+import Headline from "../../layouts/Headline.astro";
+import DocsSite from "./DocsSite.astro";
+import Editor from "./Editor.astro";
+import GitHub from "./GitHub.astro";
+import { type HostId, hosts } from "./hosts-list";
+import SvgFile from "./SvgFile.astro";
+
+const [first] = hosts;
+const surface: Record<HostId, string> = {
+  docs: "bg-canvas",
+  editor: "bg-canvas",
+  github: "bg-wash",
+  svg: "bg-wash",
+};
+---
+
+<section
+  id="hosts"
+  aria-labelledby="hosts-title"
+  class="page scroll-mt-8 pt-24 lg:pt-36"
+  data-hosts
+  data-reveal
+>
+  <div class="grid gap-x-12 gap-y-6 lg:grid-cols-[1.4fr_1fr] lg:items-end">
+    <Headline
+      id="hosts-title"
+      sentences={["Where it works"]}
+      class="text-4xl leading-[1.05] sm:text-5xl xl:text-6xl"
+    />
+    <p class="max-w-[34rem] sm:text-lg">
+      The diagram stays in your Markdown file. Each place shows as much of it as it can.
+    </p>
+  </div>
+
+  <div class="relative isolate mt-10 hidden lg:mt-14 [.js_&]:block">
+    {/* The chosen tab's color, slipped down and right like the current step's in a diagram. */}
+    <div class="absolute top-1 left-1 -z-10 size-full">
+      <div data-marker class="bg-action rounded-part invisible absolute"></div>
+    </div>
+    <div role="tablist" aria-label="Places" class="flex gap-2 sm:gap-4">
+      {hosts.map(({ id, name }) => (
+        <button
+          type="button"
+          role="tab"
+          data-value={id}
+          aria-selected={id === first?.id ? "true" : "false"}
+          class="border-edge bg-canvas text-muted hover:text-ink aria-selected:text-ink rounded-part h-11 flex-auto cursor-pointer border px-1.5 text-sm font-semibold transition-colors sm:flex-none sm:px-5 sm:text-base"
+        >
+          {name}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <div class="mt-6 grid gap-y-5 [.js_&]:grid-rows-[auto_1fr]">
+    {hosts.map(({ id, name, keeps }) => (
+      <div
+        role="tabpanel"
+        aria-labelledby={`host-${id}`}
+        tabindex="0"
+        data-host={id}
+        data-chosen={id === first?.id ? "" : undefined}
+        class="rounded-part grid min-w-0 gap-y-5 not-first:mt-14 [.js_&]:col-start-1 [.js_&]:row-span-2 [.js_&]:row-start-1 [.js_&]:mt-0 [.js_&]:grid-rows-subgrid [.js_&]:not-data-chosen:invisible [.js_&]:not-data-chosen:**:invisible!"
+      >
+        <div>
+          <h3 id={`host-${id}`} class="mb-1 text-2xl font-bold [.js_&]:sr-only">
+            {name}
+          </h3>
+          <p class="max-w-[46rem] sm:text-lg">{keeps}</p>
+        </div>
+
+        <div
+          class:list={["border-edge rounded-part grid min-w-0 overflow-hidden border", surface[id]]}
+        >
+          {id === "docs" && <DocsSite />}
+          {id === "editor" && <Editor />}
+          {id === "github" && <GitHub />}
+          {id === "svg" && <SvgFile />}
+        </div>
+      </div>
+    ))}
+  </div>
+</section>
+
+<script>
+  import { startHosts } from "./hosts";
+
+  startHosts();
+</script>

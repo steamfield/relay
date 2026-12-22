@@ -3,8 +3,8 @@ import { mountDiagram } from "../../demo/mount";
 import { createDemo } from "../../demo/run";
 import { storyActions } from "../../demo/story";
 import { visit } from "../../demo/visit";
+import { createMarker } from "../../motion/marker";
 import { withMotion } from "../../motion/tools";
-import { createMarker } from "./marker";
 import { moments } from "./moments";
 
 const PARENT = "checkout";

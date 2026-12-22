@@ -1,5 +1,5 @@
-/** Slides one highlight between the tour's moments, or places it at once when nothing should move. */
-import type { MotionTools } from "../../motion/tools";
+/** Slides one highlight between the buttons of a list, or places it at once when nothing should move. */
+import type { MotionTools } from "./tools";
 
 export type Marker = {
   moveTo: (button: HTMLElement | undefined) => void;

@@ -1,0 +1,28 @@
+---
+/** One step of the file, exported as a picture. */
+import checkout from "../../diagrams/checkout.md?raw";
+import { exportStep } from "./stills";
+
+const stills = await exportStep(checkout, "timeout", 832);
+const wide = "hidden w-full max-w-[72rem] [&>svg]:w-full";
+/** Which of the exported files shows: the one for this theme that fits this width. */
+const shown = {
+  wide: {
+    light: `${wide} @min-[52rem]:block dark:hidden`,
+    dark: `${wide} dark:@min-[52rem]:block`,
+  },
+  compact: {
+    light: "@min-[52rem]:hidden dark:hidden",
+    dark: "hidden dark:@max-[52rem]:block",
+  },
+};
+---
+
+<div class="@container grid min-w-0 content-start justify-items-center gap-5 px-4 py-8 sm:p-10 lg:content-center">
+  {stills.map(({ layout, theme, svg }) => (
+    <div class:list={["[&>svg]:h-auto [&>svg]:max-w-full", shown[layout][theme]]} set:html={svg} />
+  ))}
+  <p data-surroundings class="text-ink text-[0.9375rem] font-semibold">
+    checkout.svg
+  </p>
+</div>

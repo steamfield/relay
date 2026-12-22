@@ -1,0 +1,33 @@
+---
+/** The file on a docs site: a page of a small manual, with the live diagram in it. */
+import checkout from "../../diagrams/checkout.md?raw";
+import Diagram from "../../diagrams/Diagram.astro";
+import { publish } from "../../diagrams/publish";
+
+const diagram = await publish(checkout, { id: "hosts-docs", width: 832 });
+const pages = ["Shop", "Orders", "Checkout", "Receipts"];
+---
+
+<div class="grid min-w-0 xl:grid-cols-[15rem_minmax(0,1fr)]">
+  <div aria-hidden="true" data-surroundings class="hidden px-8 py-10 xl:block">
+    <p class="text-ink font-bold">Shop docs</p>
+    <ul class="mt-5 -ml-3 grid gap-1 text-[0.9375rem]">
+      {pages.map((page) => (
+        <li
+          class:list={[
+            "rounded-part px-3 py-1.5",
+            page === "Checkout" ? "bg-wash text-ink font-semibold" : "text-muted",
+          ]}
+        >
+          {page}
+        </li>
+      ))}
+    </ul>
+  </div>
+  <div class="min-w-0 px-4 py-6 sm:px-8 xl:py-10">
+    <p data-surroundings class="text-ink text-3xl font-bold tracking-tight">
+      Checkout
+    </p>
+    <Diagram diagram={diagram} data-live="docs site" class="mt-4" />
+  </div>
+</div>

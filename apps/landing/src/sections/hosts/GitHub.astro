@@ -1,0 +1,33 @@
+---
+/** The file on GitHub, which draws it with Mermaid in the reader's theme. */
+import { mermaidDrawings } from "./stills";
+---
+
+<div class="grid min-w-0 content-start px-4 py-8 sm:px-8 lg:py-10">
+  <div class="mx-auto w-full max-w-[58rem] min-w-0">
+    <p data-surroundings class="text-muted text-[0.9375rem]">
+      shop / docs / <span class="text-ink font-semibold">checkout.md</span>
+    </p>
+    <div class="border-edge bg-canvas rounded-part mt-4 border px-4 py-6 sm:px-8 sm:py-8">
+      <p data-surroundings class="text-ink text-3xl font-bold tracking-tight">
+        Checkout
+      </p>
+      <div
+        role="region"
+        aria-label="Mermaid’s drawing"
+        tabindex="0"
+        data-sheet
+        class="mt-5 overflow-x-auto py-2"
+      >
+        <div
+          role="img"
+          aria-label="Shop leads to Orders. Orders leads to Payments, Orders DB and Receipts. Payments leads to Bank."
+          class="mx-auto max-w-[46.5rem] min-w-[40rem]"
+        >
+          <div class="dark:hidden" set:html={mermaidDrawings.light} />
+          <div class="hidden dark:block" set:html={mermaidDrawings.dark} />
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

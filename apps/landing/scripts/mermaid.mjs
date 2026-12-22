@@ -1,5 +1,6 @@
 /**
- * Saves Mermaid's own drawing of the checkout example, for the sections that show it. Run it by hand
+ * Saves Mermaid's own drawing of the checkout example, in its default and dark themes, for the
+ * sections that show it. Run it by hand
  * after changing the example: `npm run mermaid`. It uses the Mermaid version the pilot pins.
  */
 import { readFile, writeFile } from "node:fs/promises";
@@ -21,12 +22,20 @@ try {
       cause,
     });
   });
-  const svg = await page.evaluate(async (text) => {
-    const { mermaid } = globalThis;
-    mermaid.initialize({ startOnLoad: false });
-    return (await mermaid.render("mermaid-checkout", text)).svg;
-  }, source);
-  await writeFile(at("../src/diagrams/checkout.mermaid.svg"), `${svg}\n`);
+  for (const [file, look] of [
+    ["checkout.mermaid.svg", {}],
+    ["checkout.mermaid.dark.svg", { theme: "dark" }],
+  ]) {
+    const svg = await page.evaluate(
+      async ({ text, look }) => {
+        const { mermaid } = globalThis;
+        mermaid.initialize({ startOnLoad: false, ...look });
+        return (await mermaid.render("mermaid-checkout", text)).svg;
+      },
+      { text: source, look },
+    );
+    await writeFile(at(`../src/diagrams/${file}`), `${svg}\n`);
+  }
 } finally {
   await browser.close();
 }

@@ -50,7 +50,7 @@ test.describe("on any screen", { tag: "@desktop" }, () => {
 
   test("the playground link opens a working playground", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("link", { name: "Open the playground" }).click();
+    await page.getByRole("link", { name: "Open the playground" }).first().click();
     await expect(page).toHaveTitle(/playground/i);
   });
 });
