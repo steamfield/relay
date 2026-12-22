@@ -1,12 +1,10 @@
 /** Command line for building, verifying and freezing a candidate. */
-import { execFileSync } from 'node:child_process'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { assemble } from './assemble.mjs'
 import { freeze } from './freeze.mjs'
 import { verifyManifest } from './manifest.mjs'
+import { runStep } from './run-step.mjs'
 
 const checkout = resolve(import.meta.dirname, '../..')
 
@@ -21,23 +19,9 @@ const inputs = [
   'tests/candidate',
 ]
 
-const step = (name) => [
-  name,
-  async ({ project, output, staging }) => {
-    const results = await mkdtemp(join(tmpdir(), 'relay-step-'))
-    try {
-      const file = join(results, 'artifacts.json')
-      execFileSync(process.execPath, ['scripts/candidate/steps.mjs', name, output, staging, file], {
-        cwd: project,
-        stdio: 'inherit',
-      })
-      return JSON.parse(await readFile(file, 'utf8'))
-    } finally {
-      await rm(results, { recursive: true, force: true })
-    }
-  },
-]
-const steps = Object.fromEntries(['web', 'library', 'site', 'extension', 'guides'].map(step))
+const steps = Object.fromEntries(
+  ['web', 'library', 'site', 'extension', 'guides'].map((name) => [name, (options) => runStep(name, options)]),
+)
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,

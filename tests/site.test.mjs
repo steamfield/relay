@@ -75,6 +75,12 @@ test('a story steps forward on the published article', async (t) => {
   assert.equal(await page.locator('p[role=status]').textContent(), '')
 })
 
+test('the platform page starts its diagram without a reported failure', async (t) => {
+  const page = await open(t, 'platform.html')
+  await page.getByRole('button', { name: 'Explore system' }).waitFor()
+  assert.equal(await page.locator('p[role=status]').textContent(), '')
+})
+
 test('a nested system opens on the published shop page', async (t) => {
   const page = await open(t, 'shop.html')
   await page.getByRole('button', { name: 'Explore system' }).click()
@@ -144,6 +150,7 @@ test('the finished site holds only pages, one figure stylesheet, the script and 
 for (const [name, library, message] of [
   ['an archive without the publishing entry', (at) => pack(at, (m) => { delete m.exports['./publish'] }), /publish/],
   ['an archive without the player entry', (at) => pack(at, (m) => { delete m.exports['./bootstrap'] }), /bootstrap/],
+  ['an archive whose dependency differs from the site lockfile', (at) => pack(at, (m) => { m.dependencies['markdown-it'] = '14.0.0' }), /markdown-it 14\.1\.0.*14\.0\.0/],
   ['a file that is not an archive', (at) => {
     const path = join(at, 'broken.tgz')
     writeFileSync(path, 'not an archive')

@@ -24,6 +24,16 @@ async function install(project, library) {
   }
 }
 
+/** Different versions would come from outside the lockfile and be missing from the library's notices. */
+async function checkPins(project) {
+  const dependencies = async (path) => JSON.parse(await readFile(join(project, path), 'utf8')).dependencies
+  const pins = await dependencies('package.json')
+  for (const [name, version] of Object.entries(await dependencies('node_modules/relay-diagrams/package.json'))) {
+    if (pins[name] === version) continue
+    throw new Error(`apps/site/package.json pins ${name} ${pins[name] ?? 'nowhere'}, but the library needs ${version}. Update it and its lockfile.`)
+  }
+}
+
 async function bundle(project, staging) {
   const require = createRequire(join(project, 'package.json'))
   const { build } = require('esbuild')
@@ -73,6 +83,7 @@ export async function buildSite({ library, output }) {
     {
       await using project = await mkdtempDisposable(join(tmpdir(), 'relay-site-'))
       await install(project.path, library)
+      await checkPins(project.path)
       await bundle(project.path, staging.path)
       await writePages(project.path, staging.path)
     }

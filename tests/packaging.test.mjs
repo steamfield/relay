@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
+import { runStep } from '../scripts/candidate/run-step.mjs'
 import { packLibrary } from '../scripts/candidate/library.mjs'
 import { collectNotices } from '../scripts/candidate/notices.mjs'
 import { buildWeb } from '../scripts/web/build.mjs'
@@ -154,4 +155,13 @@ test('the extension carries its notices and is the same every time', async (t) =
   // Both builds can finish inside one clock tick, so also check that no real time was stored.
   const times = execFileSync('zipinfo', ['-T', paths[0]], { encoding: 'utf8' }).match(/\d{8}\.\d{6}/g)
   assert.deepEqual([...new Set(times)], ['19800101.000000'])
+})
+
+test('a build step that fails in its own process reports its reason', async (t) => {
+  const output = join(directory(t), 'missing')
+  await assert.rejects(runStep('library', { project, output, staging: directory(t) }), (error) => {
+    assert.match(error.message, /Cannot pack library|ENOENT.*missing/)
+    assert.equal(error.cause.status, 1)
+    return true
+  })
 })

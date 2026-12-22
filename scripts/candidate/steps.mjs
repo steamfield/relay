@@ -1,4 +1,4 @@
-/** Runs one build step inside the exported project. `cli.mjs` starts it there as its own process. */
+/** Runs one build step inside the exported project. `run-step.mjs` starts it there as its own process. */
 import { execFileSync } from 'node:child_process'
 import { copyFile, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
@@ -48,5 +48,11 @@ const steps = {
   },
 }
 
-const [name, output, staging, results] = process.argv.slice(2)
-await writeFile(results, JSON.stringify(await steps[name]({ output, staging })))
+const [name, output, staging, report] = process.argv.slice(2)
+try {
+  await writeFile(report, JSON.stringify({ artifacts: await steps[name]({ output, staging }) }))
+} catch (error) {
+  // The parent process only sees an exit code, so the reason travels in the report.
+  await writeFile(report, JSON.stringify({ error: error.message }))
+  throw error
+}

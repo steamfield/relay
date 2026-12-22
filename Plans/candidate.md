@@ -71,6 +71,7 @@ Layout:
       manifest.mjs     builds, reads and verifies the manifest; pure except for reading the files it hashes
       library.mjs      stages and packs the npm archive
       notices.mjs      derives bundled packages from esbuild metafiles and collects their license texts
+      run-step.mjs     starts one step in the clean project and passes its failure reason back
       steps.mjs        the five real build steps; runs as its own process inside the clean project (scaffold)
       open.mjs         unpacks a candidate into a temporary directory for checks; removes it afterwards
     apps/site/
@@ -197,7 +198,7 @@ Depends on: phase 1
 
 Phase 2 lanes write checks against an existing candidate, opened with `openCandidate(process.env.RELAY_CANDIDATE ?? '.qa/candidate')`. They import nothing from `src/`, `dist/` or `apps/`; library code comes from the installed archive. A check that fails because the product is wrong is reported with a minimal reproduction, never adjusted to pass. The landing session fixes the product in the owning module.
 
-The scaffold adds `npm run candidate:check`, `tests/candidate/install.mjs` (installs `library` into a temporary project with npm set to `--offline`, from a cache filled by the build) and `tests/candidate/serve.mjs` (serves an unpacked directory under a base path with a given content policy).
+The scaffold adds `npm run candidate:check`, `tests/candidate/install.mjs` (copies the site's `package.json` and `package-lock.json` into a temporary project, runs `npm ci --offline`, then adds `library` with `npm install --no-save --offline`; a project without a lockfile needs registry metadata that the build does not cache) and `tests/candidate/serve.mjs` (serves an unpacked directory under a base path with a given content policy).
 
 #### Lane a brief
 
@@ -297,6 +298,7 @@ Freeze the pilot digests, fixtures, environments, fonts and screenshot baselines
 
 ## Log
 
+- Phase 1 review: one blocker (the leak test skipped user and host names, the guide and the manifest) and five follow-ups, all fixed before the tag. The offline install contract for phase 2 changed as a result.
 - Lane 1a review: one blocker (a build deleted any directory holding a `manifest.json`) and three follow-ups fixed on the lane branch, each with a failing test first. Rejected: tests for the rename rollback and for verifying the frozen copy, because neither failure can be reached without passing file operations in only for the test.
 - Lane 1a accepted: a clean build exports the git index, the project must be the checkout root, and a damaged previous candidate has to be moved or deleted by hand.
 - Lane 1c accepted: one page means 9pt source on A4 or Letter; the guides name each other without links, because a link would break in the package README.

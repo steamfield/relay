@@ -3,7 +3,7 @@ import test, { after, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
-import { homedir, tmpdir } from 'node:os'
+import { homedir, hostname, tmpdir, userInfo } from 'node:os'
 import { join, resolve } from 'node:path'
 import { openCandidate } from '../../scripts/candidate/open.mjs'
 
@@ -54,16 +54,21 @@ test('one commit builds the same candidate twice', () => {
 })
 
 test('no artifact carries local paths, private directories, source maps or stale files', () => {
-  const roots = [candidate.web, candidate.site, join(directory, 'library'), join(directory, 'extension')]
+  const roots = [first, candidate.web, candidate.site, join(directory, 'library'), join(directory, 'extension')]
+  const identity = new RegExp(`\\b(${[userInfo().username, hostname()].map(RegExp.escape).join('|')})\\b`, 'i')
   const found = []
   for (const root of roots) {
     const files = readdirSync(root, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
     assert.ok(files.length > 3, root)
     for (const file of files) {
+      // Archives are compressed, so their contents are read from the unpacked copies instead.
+      if (/\.(zip|tgz|vsix)$/.test(file.name)) continue
       const text = readFileSync(join(file.parentPath, file.name), 'utf8')
       const problem =
         file.name.endsWith('.map') ||
         /sourceMappingURL=|planted stale file|(^|[\s"'`(/])(experiments|mocks|evidence)\//.test(text) ||
+        // License texts name their authors, who may be the person running the build.
+        (file.name !== 'THIRD-PARTY-NOTICES.txt' && identity.test(text)) ||
         [project, homedir(), tmpdir()].some((path) => text.includes(path))
       if (problem) found.push(join(file.parentPath, file.name))
     }

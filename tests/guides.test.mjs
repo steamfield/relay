@@ -89,8 +89,8 @@ test('every runnable install example works with the packed library, in order', (
 
 test('install examples import only what the package exports', () => {
   const { exports } = JSON.parse(read('package.json'))
-  const imports = fences(install, /^(js|ts|html|css|sh)\b/).flatMap((text) => text.match(/relay-diagrams\/[a-z][a-z.-]*(?=['"])/g) ?? [])
-  assert.ok(imports.length > 0)
+  const imports = fences(install, /^(js|ts|html|css|sh)\b/).flatMap((text) => text.match(/relay-diagrams\/[a-z][a-z.-]*(?=['"\s])/g) ?? [])
+  assert.ok(imports.includes('relay-diagrams/reader-worker'), 'the shell example is checked too')
   assert.deepEqual(imports.filter((path) => !exports[path.replace('relay-diagrams', '.')]), [])
 })
 
