@@ -22,15 +22,15 @@ Show the first story at 360 px and the second at 1120 px. Keep one width for all
 
 ## Prepare
 
-1. Open `http://127.0.0.1:4330/recovery/index.html` and find the practice story and the reader's six pages.
-2. For each trial, choose an event from the variant's file in `pilot/facts/`. Don't ask about the same position in the story twice in a row. Write the question in the form on the participant sheet, naming the event but not its participants or outcome.
+1. Look up the reader's trials in `pilot/facts/`. `rr-1` to `rr-3` are the three rr variants and `foreman-1` to `foreman-3` the three Foreman ones. In each file, `pages` names the page for each tool, `question` is what you ask and `expected` is the answer. Every variant asks about a different kind of event, so no target repeats.
+2. Open `http://127.0.0.1:4330/recovery/index.html` and check that the practice story and the reader's six pages load. The page for `"relay": "1-a"` is Story 1, version A.
 3. Every page carries the same written facts. If one tool lacks a fact the others show, stop and mark the trial `unmatched`.
 
 ## Run
 
 1. Give one practice turn on each tool with the practice story. Call the tools the first, second and third page.
-2. For each trial, start the story with the reader watching. Use the event times in the facts file to tell when the chosen event has just finished.
-3. Read the question and start the stopwatch.
+2. For each trial, open the page with the screen turned away. Relay and Cinegram open just after the event you will ask about. Mermaid has no fixed opening: it repeats the messages in order from the moment the page loads.
+3. Read the question aloud, turn the screen and start the stopwatch.
 4. Stop at the end of the answer, or at 45 seconds.
 5. Ask: "Had you seen this story, or did you already know the answer?" If yes, mark the trial `familiar`.
 6. After the last trial, ask how well they knew Relay, Mermaid and Cinegram before today. Record it in `familiarity` on each row.
@@ -57,7 +57,7 @@ A wrong answer keeps its own time in the median. Excluded trials are left out of
 
 ## Participant sheet
 
-You will watch a short story. Something will happen, and then I will ask you to find that moment again.
+You will see a short story that has already started. I will ask about something that has just happened, and you find that moment.
 
 Tell me:
 

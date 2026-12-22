@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Practice story</title>
+<link rel="stylesheet" href="assets/page.css">
+<link rel="stylesheet" href="assets/player.css">
+<script defer src="assets/drawing.js"></script>
+<script defer src="assets/player.js"></script>
+<script defer src="assets/start.js"></script>
+</head>
+<body>
+<main>
+<h1>Practice story</h1>
+<div id="figure">
+<div id="player"></div>
+<script type="application/json" id="timeline">{"version":2,"root":"story","views":[{"id":"story","title":"Practice story","diagram":{"type":"flowchart","direction":"LR","mermaid":"---\nconfig:\n  flowchart:\n    diagramPadding: 60\n---\nflowchart LR\n  shop[Flower shop] --> desk[Courier desk]\n  desk --> north[North van]\n  desk --> south[South van]\n  south --> customer[Customer]\n"},"nodes":[{"id":"shop","label":"Flower shop","shape":"rect"},{"id":"desk","label":"Courier desk","shape":"rect"},{"id":"north","label":"North van","shape":"rect"},{"id":"south","label":"South van","shape":"rect"},{"id":"customer","label":"Customer","shape":"rect"}],"groups":[],"edges":[{"id":"e0","from":"shop","to":"desk","style":"normal","head":"arrow"},{"id":"e1","from":"desk","to":"north","style":"normal","head":"arrow"},{"id":"e2","from":"desk","to":"south","style":"normal","head":"arrow"},{"id":"e3","from":"south","to":"customer","style":"normal","head":"arrow"}],"scenarios":[{"id":"s0","name":"Practice story","duration":12800,"speed":1,"loop":false,"autoplay":false,"poster":7100,"steps":[{"id":"order","name":"Flower shop asks for a pickup","start":0,"end":3200,"tracks":[{"kind":"flow","start":0,"end":700,"edge":"e0","from":"shop","to":"desk","label":"Pickup"}]},{"id":"book","name":"Courier desk tries two vans","start":3200,"end":6400,"tracks":[{"kind":"flow","start":3200,"end":3900,"edge":"e1","from":"desk","to":"north","label":"Full","status":"fail"},{"kind":"flow","start":3900,"end":4600,"edge":"e2","from":"desk","to":"south","label":"Book"}]},{"id":"deliver","name":"The bouquet reaches the customer","start":6400,"end":9600,"tracks":[{"kind":"flow","start":6400,"end":7100,"edge":"e3","from":"south","to":"customer","label":"Bouquet"}]},{"id":"confirm","name":"The news travels back to the shop","start":9600,"end":12800,"tracks":[{"kind":"flow","start":9600,"end":10300,"edge":"e2","from":"south","to":"desk","reverse":true,"label":"Delivered"},{"kind":"flow","start":10300,"end":11000,"edge":"e0","from":"desk","to":"shop","reverse":true,"label":"Receipt"}]}],"persistent":[{"kind":"set","start":0,"end":700,"target":"shop","label":"Idle","value":"idle"},{"kind":"set","start":0,"end":700,"target":"desk","label":"Idle","value":"idle"},{"kind":"set","start":0,"end":4600,"target":"south","label":"Free","value":"idle"},{"kind":"set","start":0,"end":7100,"target":"customer","label":"Idle","value":"idle"},{"kind":"set","start":700,"end":11000,"target":"shop","label":"Bouquet ready","value":"waiting"},{"kind":"set","start":700,"end":4600,"target":"desk","label":"Finding a van","value":"running"},{"kind":"set","start":4600,"end":10300,"target":"desk","label":"Van booked","value":"running"},{"kind":"set","start":4600,"end":7100,"target":"south","label":"On the way · Held by Courier desk","value":"running"},{"kind":"set","start":7100,"end":12800,"target":"south","label":"Free","value":"idle"},{"kind":"set","start":7100,"end":12800,"target":"customer","label":"Bouquet received","value":"done"},{"kind":"set","start":10300,"end":12800,"target":"desk","label":"Order closed","value":"done"},{"kind":"set","start":11000,"end":12800,"target":"shop","label":"Order complete","value":"done"}]}]}]}</script>
+</div>
+<section id="text">
+<h2>In words</h2>
+<p>A flower shop sends a bouquet by courier. At the start everyone is idle and South van is free.</p>
+<ol>
+<li><strong>Flower shop asks for a pickup.</strong> Flower shop sends Pickup to Courier desk. Courier desk is Finding a van and Flower shop waits with Bouquet ready.</li>
+<li><strong>Courier desk tries two vans.</strong> Courier desk tries North van and is refused with Full. It then sends Book to South van. South van is On the way, held by Courier desk, and Courier desk shows Van booked.</li>
+<li><strong>The bouquet reaches the customer.</strong> South van sends Bouquet to Customer. Customer is done with Bouquet received, and South van is free.</li>
+<li><strong>The news travels back to the shop.</strong> South van sends Delivered to Courier desk, which is done with Order closed. Courier desk then sends Receipt to Flower shop. Flower shop is done with Order complete.</li>
+</ol>
+</section>
+</main>
+</body>
+</html>

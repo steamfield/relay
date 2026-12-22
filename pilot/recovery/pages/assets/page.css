@@ -1,0 +1,8 @@
+/* Page styles shared by every tool. Figures bring their own. */
+:root { color-scheme: light }
+body { max-width: 680px; margin: 1.5rem auto 4rem; padding: 0 16px; color: #1c2024; background: #fff; font: 16px/1.6 system-ui, sans-serif }
+h1 { margin: 0 0 1rem; font-size: 1.5rem; line-height: 1.3 }
+h2 { margin: 2rem 0 0.5rem; font-size: 1.125rem }
+#text ol { padding-left: 1.5rem }
+#text li { margin: 0.5rem 0 }
+.drawing svg { display: block; margin: 0 auto; max-width: 100%; height: auto }

@@ -1,0 +1,23 @@
+---
+config:
+  flowchart:
+    stepNumbers: true
+    stepDuration: 0.7
+---
+flowchart LR
+  lead[Release lead] m1@-->|Start| board[Foreman daemon]
+  board m2@-->|Task| guide[user-guide]
+  board m3@-->|Task| schema[api-schema]
+  board m4@-->|Task| load[load-tests]
+  guide m5@-->|Ask| board
+  board m6@-->|Question| lead
+  lead m7@-->|Skip it| board
+  board m8@-->|Stop| guide
+  m1@{ step: 1 }
+  m2@{ step: 2 }
+  m3@{ step: 2 }
+  m4@{ step: 2 }
+  m5@{ step: 3 }
+  m6@{ step: 4 }
+  m7@{ step: 5 }
+  m8@{ step: 6 }

@@ -1,0 +1,33 @@
+---
+config:
+  flowchart:
+    stepNumbers: true
+    stepDuration: 0.7
+---
+flowchart LR
+  subgraph local[Your laptop]
+    docs[Docs agent]
+    cart[Cart agent]
+    login[Login agent]
+    search[Search agent]
+  end
+  cart m1@-->|Lock| oak[oak]
+  cart m2@-->|Lock| birch[birch]
+  cart m3@-->|Lock| cedar[cedar]
+  oak m4@-->|Passed| cart
+  birch m5@-->|Passed| cart
+  cedar m6@-->|Failed| cart
+  login m7@-->|Lock| cedar
+  docs m8@--x|Locked| cedar
+  docs m9@-->|Lock| oak
+  search m10@-->|Lock| birch
+  m1@{ step: 1 }
+  m2@{ step: 1 }
+  m3@{ step: 1 }
+  m4@{ step: 2 }
+  m5@{ step: 2 }
+  m6@{ step: 2 }
+  m7@{ step: 3 }
+  m8@{ step: 4 }
+  m9@{ step: 5 }
+  m10@{ step: 6 }

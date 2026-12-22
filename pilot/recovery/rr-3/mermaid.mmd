@@ -1,0 +1,33 @@
+---
+config:
+  flowchart:
+    stepNumbers: true
+    stepDuration: 0.7
+---
+flowchart LR
+  subgraph local[Your laptop]
+    rust[Rust agent]
+    swift[Swift agent]
+    kotlin[Kotlin agent]
+    ruby[Ruby agent]
+  end
+  ruby m1@-->|Lock| delta[delta]
+  ruby m2@-->|Lock| mesa[mesa]
+  kotlin m3@-->|Lock| fjord[fjord]
+  swift m4@--x|Locked| fjord
+  fjord m5@-->|Timed out| kotlin
+  swift m6@-->|Lock| fjord
+  delta m7@-->|Passed| ruby
+  mesa m8@-->|Passed| ruby
+  rust m9@--x|Locked| fjord
+  rust m10@-->|Lock| delta
+  m1@{ step: 1 }
+  m2@{ step: 1 }
+  m3@{ step: 2 }
+  m4@{ step: 3 }
+  m5@{ step: 4 }
+  m6@{ step: 5 }
+  m7@{ step: 6 }
+  m8@{ step: 6 }
+  m9@{ step: 7 }
+  m10@{ step: 8 }

@@ -1,0 +1,89 @@
+---
+config:
+  flowchart:
+    diagramPadding: 60
+---
+flowchart LR
+  subgraph local[Your laptop]
+    rust[Rust agent]
+    swift[Swift agent]
+    kotlin[Kotlin agent]
+    ruby[Ruby agent]
+  end
+  ruby --> delta[delta]
+  ruby --> mesa[mesa]
+  kotlin --> fjord[fjord]
+  swift --> fjord
+  rust --> fjord
+  rust --> delta
+
+scenario "Story 3" { speed: 1.0, autoplay: false, poster: 12800ms }
+  step split "Ruby agent takes two of the three hosts" {
+    flow ruby -> delta { label: "Lock", dur: 700ms }
+    flow ruby -> mesa { label: "Lock", dur: 700ms }
+    seq {
+      set rust { badge: "Idle", state: idle }
+      set swift { badge: "Idle", state: idle }
+      set kotlin { badge: "Idle", state: idle }
+      set ruby { badge: "Idle", state: idle }
+      set delta { badge: "Free", state: idle }
+      set fjord { badge: "Free", state: idle }
+      set mesa { badge: "Free", state: idle }
+      wait 700ms
+      set ruby { badge: "Two tasks", state: running }
+      set delta { badge: "Held by Ruby agent", state: running }
+      set mesa { badge: "Held by Ruby agent", state: running }
+      wait 2500ms
+    }
+  }
+  step second "Kotlin agent takes the remaining host" {
+    seq {
+      flow kotlin -> fjord { label: "Lock", dur: 700ms }
+      set kotlin { badge: "Running", state: running }
+      set fjord { badge: "Held by Kotlin agent", state: running }
+      wait 2500ms
+    }
+  }
+  step probe "Swift agent finds fjord taken and waits on the laptop" {
+    seq {
+      flow swift -> fjord { label: "Locked", dur: 700ms, status: fail }
+      set swift { badge: "Retry pending", state: waiting }
+      wait 2500ms
+    }
+  }
+  step return "One run ends without a pass" {
+    seq {
+      flow fjord -> kotlin { label: "Timed out", dur: 700ms }
+      set kotlin { badge: "No result", state: failed }
+      set fjord { badge: "Free", state: idle }
+      wait 1800ms
+    }
+  }
+  step take "Swift agent retries and gets fjord" {
+    seq {
+      flow swift -> fjord { label: "Lock", dur: 700ms }
+      set swift { badge: "Running", state: running }
+      set fjord { badge: "Held by Swift agent", state: running }
+      wait 2000ms
+    }
+  }
+  step results "Two results return to Ruby agent" {
+    flow delta -> ruby { label: "Passed", dur: 700ms }
+    flow mesa -> ruby { label: "Passed", dur: 700ms }
+    seq {
+      wait 700ms
+      set ruby { badge: "2 passed", state: done }
+      set delta { badge: "Free", state: idle }
+      set mesa { badge: "Free", state: idle }
+      wait 1800ms
+    }
+  }
+  step last "Rust agent finds fjord taken and gets delta" {
+    seq {
+      flow rust -> fjord { label: "Locked", dur: 700ms, status: fail }
+      flow rust -> delta { label: "Lock", dur: 700ms }
+      set rust { badge: "Running", state: running }
+      set delta { badge: "Held by Rust agent", state: running }
+      wait 1800ms
+    }
+  }

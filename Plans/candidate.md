@@ -248,7 +248,7 @@ The scaffold adds `pilot/index.html`, `scripts/pilot/server.mjs`, and `pilot/too
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | pilot/ballots/, pilot/moderator/ballots.json, tests/pilot-ballots.test.mjs | contracts, experiments/008/render.mjs, Quality-bar.md | | codex gpt-6.3-astra | merged | deliver/candidate-3a | three unbranded graphs at both widths in three renderers |
-| b | M | pilot/recovery/, pilot/facts/, tests/pilot-recovery.test.mjs | contracts, experiments/008/protocol.md, Scenarios.md | | opus | running | deliver/candidate-3b | six matched variants and a practice story verified in three tools |
+| b | M | pilot/recovery/, pilot/facts/, tests/pilot-recovery.test.mjs | contracts, experiments/008/protocol.md, Scenarios.md | | opus | merged | deliver/candidate-3b | six matched variants and a practice story verified in three tools |
 | c | M | pilot/tasks/, pilot/README.md, pilot/moderator/answers.md, tests/pilot-tasks.test.mjs | contracts, RFCs/026-pilot.md, Quality-bar.md | | opus | merged | deliver/candidate-3c | scripts, sheets, answer keys and scoring cover R1 to R6 |
 
 The scaffold also fixes the shared shape: `pilot/facts/<story>.json` holds each story's facts, expected answers and event times; nothing under a participant-facing directory may contain an answer or a tool name. `pilot/moderator/` holds keys and is never served by `scripts/pilot/server.mjs`.
@@ -301,6 +301,7 @@ Freeze the pilot digests, fixtures, environments, fonts and screenshot baselines
 
 ## Log
 
+- Lane 3b accepted: `check-lane` flags `fit(` and `xit(` inside the unmodified Mermaid bundle that Cinegram ships, which are not test calls. Relay and Cinegram open one step after the target; Mermaid loops from page load and has no fixed opening. Tool names remain in page source but not in anything visible. Build tests need `npm run pilot:tools` and are reported as skipped without it. The landing session changed `recovery.md` to use the fixed question and page names in `pilot/facts/`.
 - Lane 3c accepted: results are recorded in `evidence/026/results.csv`, because `pilot/` is part of the candidate. A repeated legibility complaint counts as a miss, and R2 fan-out, R4, cross-host and reviewer checks need one pass each. The Playground opens on the solved Shop story, so the moderator clears it off-screen before the first paste. The install guide had no static route for a plain HTML page, which R4 needs; the landing session added one.
 - Lane 2c accepted: VS Code runs with `--no-sandbox` because Electron's nested sandbox crashes under `sandbox-exec`, dialogs use the built-in workbench versions, and a temporary driver extension reports trust and enablement. The native file dialog is therefore not exercised.
 - Lane 2a accepted: Chromium only, an older Node is simulated through `process.version`, and `consumer.test.mjs` stays one 366-line file because half of it is fixture programs. No product defects found. Without `worker-src` the reader still works, because `script-src` covers workers.
