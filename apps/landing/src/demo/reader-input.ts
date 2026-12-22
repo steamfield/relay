@@ -29,12 +29,9 @@ export function watchReaderInput(host: HTMLElement, onInput: () => void): void {
     onInput();
   };
   for (const type of TAKEOVER_EVENTS) host.addEventListener(type, input, { capture: true });
-  host.addEventListener("focusin", (event) => {
-    // The key that moves focus in from outside is pressed out there, so only its result shows here.
-    const from = event.relatedTarget;
-    if (!(event.target instanceof Element) || !(from instanceof Node) || host.contains(from))
-      return;
-    if (event.target.matches(":focus-visible")) input(event);
+  // Tab goes down on the element it leaves and comes up on the one it reaches.
+  host.addEventListener("keyup", (event) => {
+    if (event.key === "Tab") input(event);
   });
   host.addEventListener(DRAG, onInput);
 }

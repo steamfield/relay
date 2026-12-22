@@ -2,12 +2,16 @@
 
 import type { Explorer } from "relay-diagrams/explorer";
 import { type StepTime, stepTime } from "../diagrams/times";
+import { find } from "../dom/find";
 import type { MotionTools } from "../motion/tools";
 import type { MountedDiagram } from "./mount";
 import type { Actions, Beat } from "./run";
 
 /** How long a demo rests on a finished step, in milliseconds. A reader's own playback rests longer. */
 const REST = 900;
+
+/** The name of the open view, over the drawing. It takes focus but not Tab. */
+const VIEW_TITLE = "nav [role=heading]";
 
 type Player = NonNullable<ReturnType<Explorer["player"]>>;
 
@@ -71,12 +75,6 @@ export function playStory(
   };
 }
 
-/** Puts focus on the open view's play button, without scrolling to it. */
-function focusPlay(root: HTMLElement): void {
-  const buttons = [...root.querySelectorAll<HTMLElement>(".relay-play")];
-  buttons.find((button) => button.checkVisibility())?.focus({ preventScroll: true });
-}
-
 /**
  * Adds what only a mounted diagram can do to a script's actions.
  *
@@ -116,8 +114,10 @@ export function storyActions(
       const focused = root.contains(document.activeElement);
       const opened = explorer.open(path);
       if (!opened.ok) throw new Error(opened.diagnostics[0]?.message ?? `"${path}" didn't open.`);
-      // The control the reader was on went away with the view that closed.
-      if (focused && !root.contains(document.activeElement)) focusPlay(root);
+      // The control the reader was on went away with the view that closed. Relay moves focus to the
+      // new view's title when a reader opens one. Focus on a control would cut the camera short.
+      if (focused && !root.contains(document.activeElement))
+        find(root, VIEW_TITLE).focus({ preventScroll: true });
     },
     cueTo: (step) => explorer.player()?.seek(stepTime(times, explorer.current(), step).start),
     settleAt: (step) => explorer.player()?.seek(stepTime(times, explorer.current(), step).settleAt),

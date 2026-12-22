@@ -69,9 +69,10 @@ test.describe("on any screen", { tag: "@desktop" }, () => {
 
     await hero(page).getByRole("button", { name: "Replay" }).press("Enter");
     await expect(caption(hero(page), captions.order)).toBeVisible();
-    await expect(viewTitle(hero(page))).toHaveText("Payments", { timeout: DEMO_TIMEOUT });
+    await hero(page).locator(".relay-camera").waitFor({ timeout: DEMO_TIMEOUT });
     // The button that was pressed went away with the checkout's view.
-    await expect(hero(page).getByRole("button", { name: "Pause" })).toBeFocused();
+    await expect(viewTitle(hero(page))).toHaveText("Payments");
+    await expect(viewTitle(hero(page))).toBeFocused();
   });
 
   test("a background tab holds the demo, also while its pointer is on the way", async ({

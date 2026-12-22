@@ -121,6 +121,17 @@ test.describe("the agent's session", { tag: "@desktop" }, () => {
     await expect(stage(page).getByText("Preview · Step 5 of 5")).toBeVisible();
   });
 
+  test("Tab passes Watch again and takes over at the first revision", async ({ page }) => {
+    await page.goto("/");
+    await jumpTo(demo(page));
+    await expect(revision(page, "Flowchart")).toHaveAttribute("aria-current", "step");
+    await demo(page).getByRole("button", { name: "Watch again" }).focus();
+    await expect(file(page)).not.toBeEditable();
+    await page.keyboard.press("Tab");
+    await expect(revision(page, "Flowchart")).toBeFocused();
+    await expect(file(page)).toBeEditable({ timeout: 1000 });
+  });
+
   test("a press or a choice while parts are moving leaves every part in its place", async ({
     page,
   }) => {
