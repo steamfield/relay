@@ -1,6 +1,7 @@
 /** Checks the render command, study pages and printed rankings against the private key. */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { after, before, test } from 'node:test'
@@ -10,6 +11,8 @@ import { ballots, comparisons, plainGraph } from '../pilot/ballots/plan.mjs'
 
 const key = JSON.parse(await readFile('pilot/moderator/ballots.json', 'utf8'))
 const tools = ['beautiful-mermaid', 'mermaid', 'relay']
+// Rendering needs the comparison tools, which npm ci does not install.
+const skip = !existsSync('pilot/tools/node_modules') && 'run npm run pilot:tools first'
 const sample = ['--only', 'checkout.360']
 const server = pilotServer()
 let browser
@@ -60,7 +63,7 @@ test('each canonical graph loses only its story lines at both widths', async () 
   ])
 })
 
-test('only opaque PNG names reach authors and the key covers each renderer', async t => {
+test('only opaque PNG names reach authors and the key covers each renderer', { skip }, async t => {
   const cwd = await workspace(t)
   await symlink(resolve('Product.md'), `${cwd}/Product.md`)
   const run = render(cwd, sample)
@@ -149,7 +152,7 @@ test('unknown, absent and duplicate ballot numbers stop before any drawings', as
   }
 })
 
-test('renderer failure identifies the graph and keeps the previous ballot intact', async t => {
+test('renderer failure identifies the graph and keeps the previous ballot intact', { skip }, async t => {
   const cwd = await workspace(t)
   await writeFile(`${cwd}/Product.md`, '# Product\n## First use\n\n```mermaid\ninvalid diagram\n```\n')
   await writeFile(`${cwd}/pilot/ballots/orders.js`, 'previous')
@@ -162,7 +165,7 @@ test('renderer failure identifies the graph and keeps the previous ballot intact
   assert.equal(await readFile(`${cwd}/pilot/ballots/orders.js`, 'utf8'), 'previous')
 })
 
-test('invalid render selections fail before creating output', async t => {
+test('invalid render selections fail before creating output', { skip }, async t => {
   const cwd = await workspace(t)
   for (const args of [['--only'], ['--only', 'rr.720'], ['--all']]) {
     const run = render(cwd, args)
