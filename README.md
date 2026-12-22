@@ -2,7 +2,7 @@
 
 A JavaScript library in development for system diagrams in Markdown. An ordinary flowchart should look ready for a landing page. Optional comments describe how the system behaves over time. The reader can inspect a specific outcome without watching the full sequence.
 
-**Status** · Phase 5 ready for local QA, 15 December 2026. Relay is the working name. Switchboard is the [selected direction](mocks/README.md).
+**Status** · Release candidate frozen, 22 December 2026. Relay is the working name. Switchboard is the [selected direction](mocks/README.md).
 
 [Playground](http://localhost:4322/relay/#playground) · [Read](http://localhost:4322/relay/#read) · [Embedded example](http://localhost:4322/relay/embed.html) · [VS Code extension](evidence/023/relay-diagrams-0.1.0.vsix) · [QA guide](evidence/020/README.md)
 

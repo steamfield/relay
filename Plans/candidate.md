@@ -292,6 +292,7 @@ The scaffold also fixes the shared shape: `pilot/facts/<story>.json` holds each 
 
 ### Phase 4: The candidate is frozen
 
+Tag: candidate-phase-4
 Demo: `npm run candidate:verify -- evidence/024/artifacts`.
 Depends on: phase 2, phase 3
 
