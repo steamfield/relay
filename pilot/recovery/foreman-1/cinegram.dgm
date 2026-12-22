@@ -1,0 +1,58 @@
+---
+config:
+  flowchart:
+    diagramPadding: 60
+---
+flowchart LR
+  lead[Release lead] --> board[Foreman daemon]
+  board --> guide[user-guide]
+  board --> schema[api-schema]
+  board --> load[load-tests]
+
+scenario "Story 4" { speed: 1.0, autoplay: false, poster: 12300ms }
+  step start "Release lead starts three tasks through Foreman" {
+    seq {
+      set lead { badge: "Idle", state: idle }
+      set board { badge: "Idle", state: idle }
+      set guide { badge: "Idle", state: idle }
+      set schema { badge: "Idle", state: idle }
+      set load { badge: "Idle", state: idle }
+      flow lead -> board { label: "Start", dur: 700ms }
+      set lead { badge: "Supervising", state: running }
+      set board { badge: "Three tasks", state: running }
+      wait 2500ms
+    }
+  }
+  step assign "Foreman dispatches three independent tasks" {
+    flow board -> guide { label: "Task", dur: 700ms }
+    flow board -> schema { label: "Task", dur: 700ms }
+    flow board -> load { label: "Task", dur: 700ms }
+    seq {
+      wait 700ms
+      set guide { badge: "Write guide", state: running }
+      set schema { badge: "Update schema", state: running }
+      set load { badge: "Measure load", state: running }
+      wait 2500ms
+    }
+  }
+  step held "One worker asks a question while the other two continue" {
+    seq {
+      flow guide -> board { label: "Ask", dur: 700ms }
+      set board { badge: "Question held", state: running }
+      set guide { badge: "Needs an answer", state: waiting }
+      flow board -> lead { label: "Question", dur: 700ms }
+      set lead { badge: "Review question", state: running }
+      wait 3100ms
+    }
+  }
+  step resume "Release lead answers and Foreman passes the answer on" {
+    seq {
+      flow lead -> board { label: "Skip it", dur: 700ms }
+      set lead { badge: "Supervising", state: running }
+      set board { badge: "Answer received", state: running }
+      flow board -> guide { label: "Stop", dur: 700ms }
+      set board { badge: "Two tasks", state: running }
+      set guide { badge: "Skipped", state: done }
+      wait 2600ms
+    }
+  }

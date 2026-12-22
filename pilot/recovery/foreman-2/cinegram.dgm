@@ -1,0 +1,58 @@
+---
+config:
+  flowchart:
+    diagramPadding: 60
+---
+flowchart LR
+  lead[Search lead] --> board[Foreman daemon]
+  board --> index[index-build]
+  board --> filters[filter-panel]
+  board --> ranking[ranking-rules]
+
+scenario "Story 5" { speed: 1.0, autoplay: false, poster: 12300ms }
+  step start "Search lead starts three tasks through Foreman" {
+    seq {
+      set lead { badge: "Idle", state: idle }
+      set board { badge: "Idle", state: idle }
+      set index { badge: "Idle", state: idle }
+      set filters { badge: "Idle", state: idle }
+      set ranking { badge: "Idle", state: idle }
+      flow lead -> board { label: "Start", dur: 700ms }
+      set lead { badge: "Supervising", state: running }
+      set board { badge: "Three tasks", state: running }
+      wait 2500ms
+    }
+  }
+  step assign "Foreman dispatches three independent tasks" {
+    flow board -> index { label: "Task", dur: 700ms }
+    flow board -> filters { label: "Task", dur: 700ms }
+    flow board -> ranking { label: "Task", dur: 700ms }
+    seq {
+      wait 700ms
+      set index { badge: "Build index", state: running }
+      set filters { badge: "Draw filters", state: running }
+      set ranking { badge: "Tune ranking", state: running }
+      wait 2500ms
+    }
+  }
+  step report "One worker reports its work while the other two continue" {
+    seq {
+      flow ranking -> board { label: "Ready", dur: 700ms }
+      set board { badge: "Review held", state: running }
+      set ranking { badge: "Needs a review", state: waiting }
+      flow board -> lead { label: "Review", dur: 700ms }
+      set lead { badge: "Read changes", state: running }
+      wait 3100ms
+    }
+  }
+  step merge "Search lead approves and Foreman passes the approval on" {
+    seq {
+      flow lead -> board { label: "Approve", dur: 700ms }
+      set lead { badge: "Supervising", state: running }
+      set board { badge: "Approval received", state: running }
+      flow board -> ranking { label: "Merge", dur: 700ms }
+      set board { badge: "Two tasks", state: running }
+      set ranking { badge: "Merged", state: done }
+      wait 2600ms
+    }
+  }

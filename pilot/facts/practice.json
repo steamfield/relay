@@ -1,0 +1,58 @@
+{
+  "story": "practice",
+  "title": "Practice story",
+  "reference": null,
+  "pages": {
+    "relay": "0-a",
+    "mermaid": "0-b",
+    "cinegram": "0-c"
+  },
+  "question": "A van could not take the bouquet. Which van was it, who had asked it, and which van took the bouquet instead?",
+  "expected": {
+    "participants": [
+      "North van",
+      "Courier desk",
+      "South van"
+    ],
+    "outcome": "North van was full, so Courier desk booked South van."
+  },
+  "target": "book",
+  "opensAfter": "deliver",
+  "total": 12800,
+  "participants": {
+    "shop": "Flower shop",
+    "desk": "Courier desk",
+    "north": "North van",
+    "south": "South van",
+    "customer": "Customer"
+  },
+  "groups": {},
+  "steps": [
+    { "id": "order", "caption": "Flower shop asks for a pickup", "start": 0, "settled": 700, "end": 3200 },
+    { "id": "book", "caption": "Courier desk tries two vans", "start": 3200, "settled": 4600, "end": 6400 },
+    { "id": "deliver", "caption": "The bouquet reaches the customer", "start": 6400, "settled": 7100, "end": 9600 },
+    { "id": "confirm", "caption": "The news travels back to the shop", "start": 9600, "settled": 11000, "end": 12800 }
+  ],
+  "transfers": [
+    { "step": "order", "turn": 1, "from": "shop", "to": "desk", "label": "Pickup", "refused": false, "depart": 0, "arrive": 700 },
+    { "step": "book", "turn": 2, "from": "desk", "to": "north", "label": "Full", "refused": true, "depart": 3200, "arrive": 3900 },
+    { "step": "book", "turn": 3, "from": "desk", "to": "south", "label": "Book", "refused": false, "depart": 3900, "arrive": 4600 },
+    { "step": "deliver", "turn": 4, "from": "south", "to": "customer", "label": "Bouquet", "refused": false, "depart": 6400, "arrive": 7100 },
+    { "step": "confirm", "turn": 5, "from": "south", "to": "desk", "label": "Delivered", "refused": false, "depart": 9600, "arrive": 10300 },
+    { "step": "confirm", "turn": 6, "from": "desk", "to": "shop", "label": "Receipt", "refused": false, "depart": 10300, "arrive": 11000 }
+  ],
+  "states": [
+    { "at": 0, "node": "shop", "state": "idle", "detail": "" },
+    { "at": 0, "node": "desk", "state": "idle", "detail": "" },
+    { "at": 0, "node": "south", "state": "idle", "detail": "", "holder": "nobody" },
+    { "at": 0, "node": "customer", "state": "idle", "detail": "" },
+    { "at": 700, "node": "shop", "state": "waiting", "detail": "Bouquet ready" },
+    { "at": 700, "node": "desk", "state": "running", "detail": "Finding a van" },
+    { "at": 4600, "node": "desk", "state": "running", "detail": "Van booked" },
+    { "at": 4600, "node": "south", "state": "running", "detail": "On the way", "holder": "desk" },
+    { "at": 7100, "node": "south", "state": "idle", "detail": "", "holder": "nobody" },
+    { "at": 7100, "node": "customer", "state": "done", "detail": "Bouquet received" },
+    { "at": 10300, "node": "desk", "state": "done", "detail": "Order closed" },
+    { "at": 11000, "node": "shop", "state": "done", "detail": "Order complete" }
+  ]
+}

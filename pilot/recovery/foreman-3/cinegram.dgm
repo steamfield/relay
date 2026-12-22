@@ -1,0 +1,58 @@
+---
+config:
+  flowchart:
+    diagramPadding: 60
+---
+flowchart LR
+  lead[Mobile lead] --> board[Foreman daemon]
+  board --> signin[sign-in]
+  board --> camera[camera-roll]
+  board --> push[push-alerts]
+
+scenario "Story 6" { speed: 1.0, autoplay: false, poster: 12300ms }
+  step start "Mobile lead starts three tasks through Foreman" {
+    seq {
+      set lead { badge: "Idle", state: idle }
+      set board { badge: "Idle", state: idle }
+      set signin { badge: "Idle", state: idle }
+      set camera { badge: "Idle", state: idle }
+      set push { badge: "Idle", state: idle }
+      flow lead -> board { label: "Start", dur: 700ms }
+      set lead { badge: "Supervising", state: running }
+      set board { badge: "Three tasks", state: running }
+      wait 2500ms
+    }
+  }
+  step assign "Foreman dispatches three independent tasks" {
+    flow board -> signin { label: "Task", dur: 700ms }
+    flow board -> camera { label: "Task", dur: 700ms }
+    flow board -> push { label: "Task", dur: 700ms }
+    seq {
+      wait 700ms
+      set signin { badge: "Fix sign-in", state: running }
+      set camera { badge: "Import photos", state: running }
+      set push { badge: "Send alerts", state: running }
+      wait 2500ms
+    }
+  }
+  step failure "One worker gives up while the other two continue" {
+    seq {
+      flow camera -> board { label: "Error", dur: 700ms }
+      set board { badge: "Failure held", state: running }
+      set camera { badge: "Build broken", state: failed }
+      flow board -> lead { label: "Failure", dur: 700ms }
+      set lead { badge: "Choose next step", state: running }
+      wait 3100ms
+    }
+  }
+  step reassign "Mobile lead moves the task and Foreman passes it on" {
+    seq {
+      flow lead -> board { label: "Reassign", dur: 700ms }
+      set lead { badge: "Supervising", state: running }
+      set board { badge: "Task moving", state: running }
+      flow board -> push { label: "Take over", dur: 700ms }
+      set board { badge: "Two tasks", state: running }
+      set push { badge: "Alerts and photos", state: running }
+      wait 2600ms
+    }
+  }

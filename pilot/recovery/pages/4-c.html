@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Story 4</title>
+<link rel="stylesheet" href="assets/page.css">
+<link rel="stylesheet" href="assets/player.css">
+<script defer src="assets/drawing.js"></script>
+<script defer src="assets/player.js"></script>
+<script defer src="assets/start.js"></script>
+</head>
+<body>
+<main>
+<h1>Story 4</h1>
+<div id="figure">
+<div id="player"></div>
+<script type="application/json" id="timeline">{"version":2,"root":"story","views":[{"id":"story","title":"Story 4","diagram":{"type":"flowchart","direction":"LR","mermaid":"---\nconfig:\n  flowchart:\n    diagramPadding: 60\n---\nflowchart LR\n  lead[Release lead] --> board[Foreman daemon]\n  board --> guide[user-guide]\n  board --> schema[api-schema]\n  board --> load[load-tests]\n"},"nodes":[{"id":"lead","label":"Release lead","shape":"rect"},{"id":"board","label":"Foreman daemon","shape":"rect"},{"id":"guide","label":"user-guide","shape":"rect"},{"id":"schema","label":"api-schema","shape":"rect"},{"id":"load","label":"load-tests","shape":"rect"}],"groups":[],"edges":[{"id":"e0","from":"lead","to":"board","style":"normal","head":"arrow"},{"id":"e1","from":"board","to":"guide","style":"normal","head":"arrow"},{"id":"e2","from":"board","to":"schema","style":"normal","head":"arrow"},{"id":"e3","from":"board","to":"load","style":"normal","head":"arrow"}],"scenarios":[{"id":"s0","name":"Story 4","duration":14900,"speed":1,"loop":false,"autoplay":false,"poster":12300,"steps":[{"id":"start","name":"Release lead starts three tasks through Foreman","start":0,"end":3200,"tracks":[{"kind":"flow","start":0,"end":700,"edge":"e0","from":"lead","to":"board","label":"Start"}]},{"id":"assign","name":"Foreman dispatches three independent tasks","start":3200,"end":6400,"tracks":[{"kind":"flow","start":3200,"end":3900,"edge":"e1","from":"board","to":"guide","label":"Task"},{"kind":"flow","start":3200,"end":3900,"edge":"e2","from":"board","to":"schema","label":"Task"},{"kind":"flow","start":3200,"end":3900,"edge":"e3","from":"board","to":"load","label":"Task"}]},{"id":"held","name":"One worker asks a question while the other two continue","start":6400,"end":10900,"tracks":[{"kind":"flow","start":6400,"end":7100,"edge":"e1","from":"guide","to":"board","reverse":true,"label":"Ask"},{"kind":"flow","start":7100,"end":7800,"edge":"e0","from":"board","to":"lead","reverse":true,"label":"Question"}]},{"id":"resume","name":"Release lead answers and Foreman passes the answer on","start":10900,"end":14900,"tracks":[{"kind":"flow","start":10900,"end":11600,"edge":"e0","from":"lead","to":"board","label":"Skip it"},{"kind":"flow","start":11600,"end":12300,"edge":"e1","from":"board","to":"guide","label":"Stop"}]}],"persistent":[{"kind":"set","start":0,"end":700,"target":"lead","label":"Idle","value":"idle"},{"kind":"set","start":0,"end":700,"target":"board","label":"Idle","value":"idle"},{"kind":"set","start":0,"end":3900,"target":"guide","label":"Idle","value":"idle"},{"kind":"set","start":0,"end":3900,"target":"schema","label":"Idle","value":"idle"},{"kind":"set","start":0,"end":3900,"target":"load","label":"Idle","value":"idle"},{"kind":"set","start":700,"end":7800,"target":"lead","label":"Supervising","value":"running"},{"kind":"set","start":700,"end":7100,"target":"board","label":"Three tasks","value":"running"},{"kind":"set","start":3900,"end":7100,"target":"guide","label":"Write guide","value":"running"},{"kind":"set","start":3900,"end":14900,"target":"schema","label":"Update schema","value":"running"},{"kind":"set","start":3900,"end":14900,"target":"load","label":"Measure load","value":"running"},{"kind":"set","start":7100,"end":11600,"target":"board","label":"Question held","value":"running"},{"kind":"set","start":7100,"end":12300,"target":"guide","label":"Needs an answer","value":"waiting"},{"kind":"set","start":7800,"end":11600,"target":"lead","label":"Review question","value":"running"},{"kind":"set","start":11600,"end":14900,"target":"lead","label":"Supervising","value":"running"},{"kind":"set","start":11600,"end":12300,"target":"board","label":"Answer received","value":"running"},{"kind":"set","start":12300,"end":14900,"target":"board","label":"Two tasks","value":"running"},{"kind":"set","start":12300,"end":14900,"target":"guide","label":"Skipped","value":"done"}]}]}]}</script>
+</div>
+<section id="text">
+<h2>In words</h2>
+<p>A lead hands work to three workers through one daemon. At the start everyone is idle.</p>
+<ol>
+<li><strong>Release lead starts three tasks through Foreman.</strong> Release lead sends Start to Foreman daemon. Foreman daemon is running Three tasks and Release lead is Supervising.</li>
+<li><strong>Foreman dispatches three independent tasks.</strong> Foreman daemon sends Task to user-guide, api-schema and load-tests. All three are running: user-guide has Write guide, api-schema has Update schema and load-tests has Measure load.</li>
+<li><strong>One worker asks a question while the other two continue.</strong> The worker user-guide sends Ask to Foreman daemon. Now user-guide Needs an answer and waits, and Foreman daemon shows Question held. Foreman daemon then sends Question to Release lead, whose status becomes Review question. The other two workers keep running.</li>
+<li><strong>Release lead answers and Foreman passes the answer on.</strong> Release lead sends Skip it to Foreman daemon. Release lead is Supervising again and Foreman daemon shows Answer received. Foreman daemon then sends Stop to user-guide. The worker user-guide is done and Skipped, and Foreman daemon is running Two tasks.</li>
+</ol>
+</section>
+</main>
+</body>
+</html>

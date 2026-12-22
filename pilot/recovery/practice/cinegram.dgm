@@ -1,0 +1,50 @@
+---
+config:
+  flowchart:
+    diagramPadding: 60
+---
+flowchart LR
+  shop[Flower shop] --> desk[Courier desk]
+  desk --> north[North van]
+  desk --> south[South van]
+  south --> customer[Customer]
+
+scenario "Practice story" { speed: 1.0, autoplay: false, poster: 7100ms }
+  step order "Flower shop asks for a pickup" {
+    seq {
+      set shop { badge: "Idle", state: idle }
+      set desk { badge: "Idle", state: idle }
+      set south { badge: "Free", state: idle }
+      set customer { badge: "Idle", state: idle }
+      flow shop -> desk { label: "Pickup", dur: 700ms }
+      set shop { badge: "Bouquet ready", state: waiting }
+      set desk { badge: "Finding a van", state: running }
+      wait 2500ms
+    }
+  }
+  step book "Courier desk tries two vans" {
+    seq {
+      flow desk -> north { label: "Full", dur: 700ms, status: fail }
+      flow desk -> south { label: "Book", dur: 700ms }
+      set desk { badge: "Van booked", state: running }
+      set south { badge: "On the way · Held by Courier desk", state: running }
+      wait 1800ms
+    }
+  }
+  step deliver "The bouquet reaches the customer" {
+    seq {
+      flow south -> customer { label: "Bouquet", dur: 700ms }
+      set south { badge: "Free", state: idle }
+      set customer { badge: "Bouquet received", state: done }
+      wait 2500ms
+    }
+  }
+  step confirm "The news travels back to the shop" {
+    seq {
+      flow south -> desk { label: "Delivered", dur: 700ms }
+      set desk { badge: "Order closed", state: done }
+      flow desk -> shop { label: "Receipt", dur: 700ms }
+      set shop { badge: "Order complete", state: done }
+      wait 1800ms
+    }
+  }

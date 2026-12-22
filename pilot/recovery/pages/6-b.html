@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Story 6</title>
+<link rel="stylesheet" href="assets/page.css">
+<link rel="stylesheet" href="assets/player.css">
+<script defer src="assets/drawing.js"></script>
+<script defer src="assets/player.js"></script>
+<script defer src="assets/start.js"></script>
+</head>
+<body>
+<main>
+<h1>Story 6</h1>
+<div id="figure">
+<div id="player"></div>
+<script type="application/json" id="timeline">{"version":2,"root":"story","views":[{"id":"story","title":"Story 6","diagram":{"type":"flowchart","direction":"LR","mermaid":"---\nconfig:\n  flowchart:\n    diagramPadding: 60\n---\nflowchart LR\n  lead[Mobile lead] --> board[Foreman daemon]\n  board --> signin[sign-in]\n  board --> camera[camera-roll]\n  board --> push[push-alerts]\n"},"nodes":[{"id":"lead","label":"Mobile lead","shape":"rect"},{"id":"board","label":"Foreman daemon","shape":"rect"},{"id":"signin","label":"sign-in","shape":"rect"},{"id":"camera","label":"camera-roll","shape":"rect"},{"id":"push","label":"push-alerts","shape":"rect"}],"groups":[],"edges":[{"id":"e0","from":"lead","to":"board","style":"normal","head":"arrow"},{"id":"e1","from":"board","to":"signin","style":"normal","head":"arrow"},{"id":"e2","from":"board","to":"camera","style":"normal","head":"arrow"},{"id":"e3","from":"board","to":"push","style":"normal","head":"arrow"}],"scenarios":[{"id":"s0","name":"Story 6","duration":14900,"speed":1,"loop":false,"autoplay":false,"poster":12300,"steps":[{"id":"start","name":"Mobile lead starts three tasks through Foreman","start":0,"end":3200,"tracks":[{"kind":"flow","start":0,"end":700,"edge":"e0","from":"lead","to":"board","label":"Start"}]},{"id":"assign","name":"Foreman dispatches three independent tasks","start":3200,"end":6400,"tracks":[{"kind":"flow","start":3200,"end":3900,"edge":"e1","from":"board","to":"signin","label":"Task"},{"kind":"flow","start":3200,"end":3900,"edge":"e2","from":"board","to":"camera","label":"Task"},{"kind":"flow","start":3200,"end":3900,"edge":"e3","from":"board","to":"push","label":"Task"}]},{"id":"failure","name":"One worker gives up while the other two continue","start":6400,"end":10900,"tracks":[{"kind":"flow","start":6400,"end":7100,"edge":"e2","from":"camera","to":"board","reverse":true,"label":"Error"},{"kind":"flow","start":7100,"end":7800,"edge":"e0","from":"board","to":"lead","reverse":true,"label":"Failure"}]},{"id":"reassign","name":"Mobile lead moves the task and Foreman passes it on","start":10900,"end":14900,"tracks":[{"kind":"flow","start":10900,"end":11600,"edge":"e0","from":"lead","to":"board","label":"Reassign"},{"kind":"flow","start":11600,"end":12300,"edge":"e3","from":"board","to":"push","label":"Take over"}]}],"persistent":[{"kind":"set","start":0,"end":700,"target":"lead","label":"Idle","value":"idle"},{"kind":"set","start":0,"end":700,"target":"board","label":"Idle","value":"idle"},{"kind":"set","start":0,"end":3900,"target":"signin","label":"Idle","value":"idle"},{"kind":"set","start":0,"end":3900,"target":"camera","label":"Idle","value":"idle"},{"kind":"set","start":0,"end":3900,"target":"push","label":"Idle","value":"idle"},{"kind":"set","start":700,"end":7800,"target":"lead","label":"Supervising","value":"running"},{"kind":"set","start":700,"end":7100,"target":"board","label":"Three tasks","value":"running"},{"kind":"set","start":3900,"end":14900,"target":"signin","label":"Fix sign-in","value":"running"},{"kind":"set","start":3900,"end":7100,"target":"camera","label":"Import photos","value":"running"},{"kind":"set","start":3900,"end":12300,"target":"push","label":"Send alerts","value":"running"},{"kind":"set","start":7100,"end":11600,"target":"board","label":"Failure held","value":"running"},{"kind":"set","start":7100,"end":14900,"target":"camera","label":"Build broken","value":"failed"},{"kind":"set","start":7800,"end":11600,"target":"lead","label":"Choose next step","value":"running"},{"kind":"set","start":11600,"end":14900,"target":"lead","label":"Supervising","value":"running"},{"kind":"set","start":11600,"end":12300,"target":"board","label":"Task moving","value":"running"},{"kind":"set","start":12300,"end":14900,"target":"board","label":"Two tasks","value":"running"},{"kind":"set","start":12300,"end":14900,"target":"push","label":"Alerts and photos","value":"running"}]}]}]}</script>
+</div>
+<section id="text">
+<h2>In words</h2>
+<p>A lead hands work to three workers through one daemon. At the start everyone is idle.</p>
+<ol>
+<li><strong>Mobile lead starts three tasks through Foreman.</strong> Mobile lead sends Start to Foreman daemon. Foreman daemon is running Three tasks and Mobile lead is Supervising.</li>
+<li><strong>Foreman dispatches three independent tasks.</strong> Foreman daemon sends Task to sign-in, camera-roll and push-alerts. All three are running: sign-in has Fix sign-in, camera-roll has Import photos and push-alerts has Send alerts.</li>
+<li><strong>One worker gives up while the other two continue.</strong> The worker camera-roll sends Error to Foreman daemon. Now camera-roll has failed with Build broken, and Foreman daemon shows Failure held. Foreman daemon then sends Failure to Mobile lead, whose status becomes Choose next step. The other two workers keep running.</li>
+<li><strong>Mobile lead moves the task and Foreman passes it on.</strong> Mobile lead sends Reassign to Foreman daemon. Mobile lead is Supervising again and Foreman daemon shows Task moving. Foreman daemon then sends Take over to push-alerts. The worker push-alerts is running Alerts and photos, and Foreman daemon is running Two tasks.</li>
+</ol>
+</section>
+</main>
+</body>
+</html>
