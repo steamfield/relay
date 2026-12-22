@@ -1,4 +1,5 @@
 /** The demos play by themselves, give way to the reader, and leave the page alone. */
+import type { Page } from "@playwright/test";
 import {
   caption,
   captions,
@@ -11,6 +12,9 @@ import {
 } from "./support/diagram";
 import { heightSettles, watchShift } from "./support/measure";
 import { expect, test } from "./support/test";
+
+const watchAgain = (page: Page) =>
+  page.locator("[data-tour]").getByRole("button", { name: "Watch again" });
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -93,11 +97,11 @@ test.describe("on any screen", { tag: "@desktop" }, () => {
     await expect(viewTitle(tour(page))).toHaveText("Payments");
     await expect(caption(tour(page), captions.queued)).toBeVisible();
 
-    const startOver = page.getByRole("button", { name: "Watch again" });
-    await startOver.press("Enter");
+    const replay = watchAgain(page);
+    await replay.press("Enter");
     await expect(viewTitle(tour(page))).toHaveText("Checkout");
     await expect(tour(page).getByRole("button", { name: "Pause" })).toBeVisible();
-    await expect(startOver).toBeFocused();
+    await expect(replay).toBeFocused();
   });
 
   test("turning on reduced motion partway finishes the tour at once", async ({ page }) => {
@@ -124,7 +128,7 @@ test("a choice made before the animations load is kept", async ({ page }) => {
   await page.getByRole("button", { name: /^Payments opens/ }).click();
   load();
   // The button appears once the animations are in, which is when the tour would have started.
-  await expect(page.getByRole("button", { name: "Watch again" })).toBeVisible();
+  await expect(watchAgain(page)).toBeVisible();
   await expect(tour(page)).toHaveAttribute("data-demo", "done");
   await expect(viewTitle(tour(page))).toHaveText("Payments");
 });
@@ -162,6 +166,6 @@ test.describe("with reduced motion", () => {
       await demo.getByRole("button", { name: "Order", exact: true }).click();
       await expect(caption(demo, captions.order)).toBeVisible();
     }
-    await expect(page.getByRole("button", { name: "Watch again" })).toBeHidden();
+    await expect(watchAgain(page)).toBeHidden();
   });
 });
