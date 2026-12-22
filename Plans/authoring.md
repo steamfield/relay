@@ -65,7 +65,7 @@ export type Fit =
   | { kind: 'wide'; width: number }
 /** publish/prepare.ts: PreparedView gains */ fit: Fit
 /** author/sheet.ts */
-export function renderSheet(roots: PreparedRoot[], options?: { layout?: 'wide' | 'compact'; theme?: 'light' | 'dark' }): Result<Sheet>
+export function renderSheet(roots: PreparedRoot[], options?: { layout?: 'wide' | 'compact'; theme?: 'light' | 'dark'; column?: number }): Result<Sheet>
 export interface Sheet { html: string; pictures: { name: string; html: string; width: number; height: number }[] }
 /** author/rename.ts */
 /** `root` is the index of the run in the document, since two runs in one file can use the same paths. */
@@ -106,11 +106,49 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/author/sheet.ts, src/author/index.ts, scripts/author.mjs, tests/sheet.test.mjs, tests/candidate/consumer.test.mjs | contracts, src/author/summary.ts, src/render/svg.ts | tests/sheet.test.mjs | opus | pending | | sheet tests pass |
-| b | M | src/source/, src/markdown/, src/payload/views.ts, tests/same.test.mjs, Language.md | contracts, src/publish/prepare.ts | tests/same.test.mjs | opus | pending | | same tests pass |
+| a | M | src/author/sheet.ts, src/author/describe.ts, src/author/index.ts, scripts/author.mjs, tests/sheet.test.mjs, tests/candidate/consumer.test.mjs | contracts, src/author/summary.ts, src/render/svg.ts | tests/sheet.test.mjs | opus | pending | | sheet tests pass |
+| b | M | src/source/, src/markdown/, src/payload/views.ts, src/publish/prepare.ts, tests/same.test.mjs, Language.md | contracts, src/publish/prepare.ts | tests/same.test.mjs | opus | pending | | same tests pass |
 | c | S | apps/landing/src/sections/scale/, apps/landing/src/demo/, apps/landing/src/styles/diagram.css, apps/landing/src/diagrams/Diagram.astro, apps/landing/e2e/scale.spec.ts | apps/landing/src/motion/tools.ts | | opus | pending | | scale tests pass |
 
 Lane b is `review: lane`: it changes the published format.
+
+#### Lane a brief
+
+Build `src/author/sheet.ts` and give `npm run diagrams` an `--out <folder>` option that writes the page and one PNG per view.
+
+- `renderSheet(roots, { layout, theme, column })` is pure: prepared roots in, `Result<Sheet>` out. The page is one self-contained HTML document with no script and no outside request. Under each root: every view in source order, its title, its path, its size, its part count and its fit in the words `describe` uses. Share that wording by exporting it from `describe.ts`; don't write it twice.
+- Drawings come from `renderSvg`. Its `<title>` and `<desc>` IDs repeat, so several drawings inlined in one page need unique IDs; an `<img>` with a data URL also solves it. Choose one and say why.
+- `pictures` has one entry per view: a file name from its path (`shop.orders.png`), a page holding only that drawing, and its width and height as drawn including the legend. Two runs with one root ID, and diagrams with no view declaration (path `diagram`), must get different names that stay the same between runs.
+- `scripts/author.mjs --out <folder>`: writes `index.html` and the PNGs with the `playwright-core` already in devDependencies, launched as the tests launch it, then prints the folder. Close the browser on every path. `--phone` draws the phone layout.
+- Entry points: `src/author/index.ts` exports it; `tests/candidate/consumer.test.mjs` pins the exports and has a type sample.
+- Invalid input: an unknown layout or theme returns `E_INPUT` as `renderSvg` does; no roots gives a page that says there are no diagrams. Labels with `<`, `&` and quotes are escaped in the page.
+- Mutations: number names by view instead of by collision; drop the escape on titles; use the wide size for a phone sheet.
+- Out of scope: warnings on the page beyond the fit note, VS Code, any change to rendering.
+
+#### Lane b brief
+
+Add `%%@same <id> <path.to.part>`: the part `id` in this view is the part at that path in an earlier view of the same run.
+
+- Syntax: metadata, so it comes before steps, once per node, after `%%@view`. The path is a view path plus a part ID, so at least two segments, each a valid ID. Add it to `commands`, the `orphan` pattern, the scanner's placement rules and Language.md. An ordinary Mermaid viewer ignores it, and the graph is unchanged.
+- Meaning: the node becomes `outside`, so it's drawn dashed, isn't counted, and can't be opened. `ParsedView` nodes gain `same?: string` (the resolved path) with the range of the argument kept for diagnostics. Nothing in rendering changes, because it already draws `outside`.
+- Resolve in `src/markdown/same.mjs`, called from `attach` in `views.mjs` before the interior count, so a view whose only local part is borrowed fails with the existing "Only outside neighbors" error. `views.mjs` stays about views.
+- Errors, each at the argument's range with `related` at the original where there is one: in a root view or a standalone diagram, `E_REFERENCE` (there is no earlier view); a missing part, a later view or a view that failed, `E_REFERENCE` naming which; a target that is itself outside or borrowed, `E_REFERENCE` naming the path of the original; a direct neighbor of the opened part, `E_CONFLICT` (it is already that part). A named group as the target is `E_REFERENCE`. A label that differs from the original's gives warning `W_SAME`, like `W_BOUNDARY`. One mistake gives one error.
+- A view with a bad `%%@same` fails like any other bad view: it is listed in `run.failed`, and its children say their parent is unavailable.
+- Published index: a node may carry `same`. Version stays 1. Omit the key when there is none, so documents without the command publish the same bytes as today. `indexRule` accepts an outside node that isn't a neighbor only when `same` names a non-outside node of an earlier view in the index, and rejects `same` anywhere else. When an earlier view was dropped because it failed to lay out, `buildRoot` in `src/publish/prepare.ts` omits it from the index, so a later `same` can point at nothing; you own that case and may edit `buildRoot` for it. Decide it so the borrowing view still publishes.
+- Entry points: `compileDocument`, `prepareDocument`, `remarkRelay`, the reader and its worker all go through `attach` and `buildRoot`. The explorer reads the index: check `src/explorer/` for every use of `outside` and list what you found. Compiling a view directly (`mode: 'direct'`, `compile`) has no run: there it reports the standalone error.
+- Mutations: skip the neighbor check; count borrowed parts; accept a later view; drop `same` from the index.
+- Out of scope: opening the original from a borrowed part, `%%@same` on groups.
+
+#### Lane c brief
+
+In the landing page's large system, make the section as tall as the open view and ease between heights.
+
+- Today `reserveViews` holds the tallest view's room, and `ownHeights` on `Diagram.astro` marks the diagram that shouldn't be measured per map. Read how the two interact first.
+- After: with `ownHeights`, the diagram takes the open view's own height. Opening or leaving a view eases the height with GSAP along with the explorer's own zoom, using the timing constants in `src/motion/tools.ts`, and leaves no inline height behind. A second navigation during the ease continues from the current height. With reduced motion the height changes at once. A width change never leaves a stale height. Other diagrams keep their reserved room.
+- The page must not jump under the reader: the diagram's top edge stays where it is in the viewport when its height changes.
+- Test in `e2e/scale.spec.ts`: a short view is shorter than the overview by a real amount, the space between the drawing and what follows it is the same in both, Back restores the height, and reduced motion settles at once. Assert before and after, never a moment inside the ease.
+- Mutations: keep the reserved minimum height; leave the inline height in place after the ease, then change the width.
+- Run `npm --prefix apps/landing run check` and `npx playwright test e2e/scale.spec.ts e2e/fit.spec.ts` from `apps/landing` after `npm run build:web` at the root and `npm ci` in `apps/landing`.
 
 ### Phase 3: rename a part everywhere, and current docs
 
