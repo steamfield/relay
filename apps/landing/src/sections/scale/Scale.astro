@@ -1,0 +1,40 @@
+---
+/**
+ * A large system in one drawing: 23 parts, with diagrams two levels deep. It prints in once.
+ * Pointing at a part shows what it connects to, and Orders and Payment client open.
+ */
+import platform from "../../../../../Examples/platform.md?raw";
+import Diagram from "../../diagrams/Diagram.astro";
+import { publish } from "../../diagrams/publish";
+import Headline from "../../layouts/Headline.astro";
+
+const diagram = await publish(platform, { id: "scale", width: 1088 });
+---
+
+<section aria-labelledby="scale-title" class="page pt-24 lg:pt-36" data-reveal>
+  <div class="grid gap-x-12 gap-y-6 lg:grid-cols-[1.4fr_1fr] lg:items-end">
+    <Headline
+      id="scale-title"
+      sentences={["It works for large systems too"]}
+      class="text-4xl leading-[1.05] sm:text-5xl xl:text-6xl"
+    />
+    <p class="max-w-[34rem] sm:text-lg">
+      This shop has 23 parts. Orders has a diagram inside it, and Payment client, inside Orders, has
+      one of its own. Point at a part to see what it connects to.
+    </p>
+  </div>
+
+  {/* At 1024 px the drawing needs the page's margins to stay in one piece. */}
+  <Diagram
+    diagram={diagram}
+    press
+    data-scale-diagram
+    class="mt-10 lg:mt-14 lg:max-xl:-mx-8 lg:max-xl:**:[.relay-path]:px-8"
+  />
+</section>
+
+<script>
+  import { startScale } from "./scale";
+
+  startScale();
+</script>

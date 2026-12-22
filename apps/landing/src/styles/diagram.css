@@ -1,3 +1,5 @@
+@reference "./global.css";
+
 /*
  * How a published diagram sits on this page. Relay's stylesheet is unlayered, so these are too.
  */
@@ -51,5 +53,47 @@
 @container diagram (max-width: 640px) {
   .js [data-diagram]:not([data-static]) [data-relay-root]:not([data-relay-active]) {
     padding-top: 62px;
+  }
+}
+
+/* `scale/links.ts` sets these two marks while the reader points at a part. */
+[data-diagram] {
+  [data-quiet] {
+    opacity: 0.2;
+  }
+
+  [data-route][data-lit] path {
+    stroke: var(--color-action);
+  }
+
+  [data-terminal][data-lit] path {
+    fill: var(--color-action);
+  }
+
+  [data-node][data-lit] :is(.face, .shell > :last-child) {
+    stroke: var(--color-action);
+    stroke-width: 2;
+  }
+}
+
+/* The print-in moves the same opacity, so the fade waits until it is over. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-scale-diagram][data-demo="done"] .relay-map > svg > :is(g, text) {
+    transition: opacity 150ms;
+  }
+}
+
+/* This list names every part and link of a drawing with no story. It is for screen readers here. */
+[data-scale-diagram] .relay-relations,
+.js [data-scale-diagram] figcaption {
+  @apply sr-only;
+}
+
+/* A large drawing scrolls inside a box of one height where its wide layout doesn't fit. */
+@container diagram (max-width: 64rem) {
+  [data-scale-diagram] .relay-map {
+    max-height: 68vh;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-part);
   }
 }
