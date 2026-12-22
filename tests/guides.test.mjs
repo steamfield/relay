@@ -4,10 +4,13 @@ import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { build } from 'esbuild'
+import { chromium } from 'playwright-core'
 import { compile } from 'relay-diagrams'
 import { validateDocument } from 'relay-diagrams/validate'
 import { value } from './fixtures.mjs'
 import { pack } from './packed.mjs'
+import { serve } from './candidate/serve.mjs'
 
 const project = resolve(import.meta.dirname, '..')
 const read = (path) => readFileSync(join(project, path), 'utf8')
@@ -84,6 +87,37 @@ test('every runnable install example works with the packed library, in order', (
     const file = join(consumer, `example-${index + 1}.mjs`)
     writeFileSync(file, example)
     execFileSync(process.execPath, [file], { cwd: consumer, stdio: 'pipe' })
+  }
+})
+
+test('the pages built from the install guide show the story without scripts and play with them', async (context) => {
+  for (const example of fences(install, /^js run$/).filter((text) => text.includes('public/'))) {
+    writeFileSync(join(consumer, 'page.mjs'), example)
+    execFileSync(process.execPath, ['page.mjs'], { cwd: consumer, stdio: 'pipe' })
+  }
+  const script = fences(install, /^js$/).find((text) => text.includes('mountArticle'))
+  writeFileSync(join(consumer, 'figures.js'), script)
+  await build({
+    entryPoints: [join(consumer, 'figures.js')],
+    bundle: true,
+    format: 'esm',
+    target: 'es2023',
+    outdir: join(consumer, 'public'),
+    logLevel: 'silent',
+  })
+  const site = await serve({ directory: join(consumer, 'public') })
+  context.after(() => site.close())
+  const browser = await chromium.launch()
+  context.after(() => browser.close())
+  for (const name of ['orders.html', 'checkout.html']) {
+    const still = await browser.newPage({ javaScriptEnabled: false })
+    await still.goto(site.url + name)
+    assert.ok(await still.locator('figure svg').first().isVisible(), `${name} drawing`)
+    assert.ok(await still.getByText('Checkout submits the order').first().isVisible(), `${name} written step`)
+    const live = await browser.newPage()
+    await live.goto(site.url + name)
+    await live.locator('.relay-play').click()
+    assert.equal(await live.locator('[role=status]').last().textContent(), '', `${name} reports no error`)
   }
 })
 

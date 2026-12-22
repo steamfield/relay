@@ -126,9 +126,47 @@ writeFileSync(
 
 A broken diagram makes `process` throw, so the build fails instead of publishing it. Give each document on a page its own `instanceId`. If you sanitize HTML, do it before Relay's output is added, because removing its attributes or data breaks playback.
 
+## Put a diagram in a plain HTML page
+
+Without a Markdown build, run this once and commit the page it writes. The drawing and steps are in the HTML, so they show without a script.
+
+```js run
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { renderMarkdown } from 'relay-diagrams/reader'
+
+const article = await renderMarkdown(
+  `\`\`\`mermaid
+flowchart LR
+  app[Checkout] --> api[Orders API]
+
+  %%@relay 1
+  %%@step submit "Checkout submits the order"
+  %%@send app -> api
+\`\`\``,
+  { instanceId: 'checkout' },
+)
+if (!article.ok) throw new Error(article.diagnostics[0].message)
+if (!article.value.report.valid) throw new Error(article.value.report.diagnostics[0].message)
+
+mkdirSync('public', { recursive: true })
+writeFileSync(
+  'public/checkout.html',
+  `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout</title>
+<link rel="stylesheet" href="./figures.css">
+<main>${article.value.html}</main>
+<p role="status"></p>
+<script type="module" src="./figures.js"></script>
+</html>`,
+)
+```
+
 ## Load CSS and enable playback
 
-The page above works without a script. To add playback and navigation between views, save this as `figures.js`:
+Both pages above work without a script. To add playback and navigation between views, save this as `figures.js`:
 
 ```js
 import 'relay-diagrams/figure.css'
@@ -150,7 +188,7 @@ Pages that never enable playback need only `relay-diagrams/figure.css`. Before r
 
 ## Embed the reader
 
-Use the reader when Markdown arrives in the browser. Save this as `reader.js` and use it on a page with a `main` element:
+Use the reader when Markdown arrives in the browser. It shows nothing when scripts are off, so build pages with fixed content as above. Save this as `reader.js` and use it on a page with a `main` element:
 
 ```js
 import 'relay-diagrams/figure.css'
