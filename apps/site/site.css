@@ -1,16 +1,34 @@
 /* Page styles. Figures use the packaged stylesheet. */
+:root {
+  color-scheme: light dark;
+  --ink: #141b19;
+  --paper: #fff;
+  --soft: #f4f6f5;
+  --link: #204dbd;
+  --danger: #9b3033;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #edf3f0;
+    --paper: #141b19;
+    --soft: #202b27;
+    --link: #9ebeff;
+    --danger: #ffb0aa;
+  }
+}
 body {
   max-width: 990px;
   margin: 2rem auto 6rem;
   padding: 0 clamp(16px, 2.4vw, 40px);
-  color: #141b19;
+  color: var(--ink);
+  background: var(--paper);
   font: 16px/1.6 system-ui, sans-serif;
 }
 nav { margin-bottom: 2rem }
-a { color: #204dbd; text-underline-offset: 0.18em }
+a { color: var(--link); text-underline-offset: 0.18em }
 a:focus-visible { outline: 3px solid #8db3ff; outline-offset: 3px }
 main > :is(p, ul) { max-width: 76ch }
 main > ul > li { margin: 0.75rem 0 }
-main > pre { overflow: auto; padding: 1rem; background: #f4f6f5 }
-body > p[role=status] { color: #9b3033; white-space: pre-line }
+main > pre { overflow: auto; padding: 1rem; background: var(--soft) }
+body > p[role=status] { color: var(--danger); white-space: pre-line }
 body > p[role=status]:empty { margin: 0 }

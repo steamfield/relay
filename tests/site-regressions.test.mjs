@@ -50,3 +50,25 @@ test('both damaged stories appear with their diagnostics in one page status', as
     await browser.close()
   }
 })
+
+test('the page and its figures share one background in both system themes', async () => {
+  await using work = await mkdtempDisposable(join(tmpdir(), 'relay-theme-'))
+  const output = join(work.path, 'site')
+  await buildSite({ library: pack(work.path), output })
+  const browser = await chromium.launch()
+  try {
+    const backgrounds = []
+    for (const colorScheme of ['light', 'dark']) {
+      const page = await browser.newPage({ colorScheme })
+      await page.goto(pathToFileURL(join(output, 'relay-walkthrough.html')).href)
+      const [body, figure] = await page.evaluate(() =>
+        [document.body, document.querySelector('figure')].map((element) => getComputedStyle(element).backgroundColor),
+      )
+      assert.equal(body, figure, colorScheme)
+      backgrounds.push(body)
+    }
+    assert.notEqual(backgrounds[0], backgrounds[1])
+  } finally {
+    await browser.close()
+  }
+})
