@@ -25,7 +25,7 @@ Two sections carry that argument, so they get the most space and the most work. 
 | --- | --- | --- | --- |
 | 1 | **Hero.** Headline and lede left, live platform diagram right | Points at a part to light its links and neighbors. Picks a legend entry to find every part of that kind. Opens Orders without leaving the hero | Outlines draw, then each color plate slides 6 px out of register. The request then runs once down the main path |
 | 2 | **Open a part** | Clicks into Orders, then Payment client. Returns by the path or the outline. Keyboard and touch work the same way | The existing camera: the map scales into the part and its interior resolves in place. A scripted pointer shows two levels once |
-| 3 | **Play a failure** | Plays, pauses, scrubs and picks a step of the shop timeout. Switches the bank between “times out” and “approves” and watches the same system end differently | Messages travel, parts turn amber, the refusal stops at the bank. The step list follows |
+| 3 | **Play a failure** | Watches the shop timeout play through to the paid order without touching anything. Can pause, scrub or replay any step | Messages travel, parts turn amber, the refusal stops at the bank. The step list follows |
 | 4 | **Edit the file** | Types in a real Mermaid file beside its diagram, or uses one of three prepared edits: add a queue, make a link dotted, add a step | Parts that survive the edit slide to their new places. New ones print in |
 | 5 | **Your agent can write it** | Plays, steps through or skips a session where an agent adds a failure story to an existing flowchart | `AgentDemo` from `@steamfield/ui` on the left. The diagram on the right changes after each file edit |
 | 6 | **Where it runs** | Switches between README, static HTML, SVG and VS Code for the same file. Drags the frame from desktop to phone width | The frame resizes and the diagram takes its compact layout. Tabs use a sliding indicator |
@@ -48,7 +48,7 @@ The signature is the press. A part's outline draws first, then its flat color la
 
 Scripted demonstrations follow the rule both reference sites use:
 
-- A demo plays once, when half of it is in view. It holds while it is offscreen or the tab is hidden.
+- A demo never waits for the reader to choose something. It plays once by itself, start to finish, when half of it is in view. It holds while it is offscreen or the tab is hidden.
 - The reader's first pointer, key or touch input on it stops the script for good and leaves the controls live from that point.
 - Pause and Replay are always visible. Only one demo runs at a time.
 - Under reduced motion nothing starts, and each section shows its finished state with working controls.
@@ -87,5 +87,5 @@ Three things the library doesn't do today:
 
 ## Decisions for the owner
 
-1. **Section 3's second ending.** The shop file has one ending. “Approves” needs a second story over the same graph. Recommended, because changing the outcome is what makes the demo worth touching.
+1. **Section 3's ending.** Decided: one story that plays by itself. No choice of outcomes, because a demo that waits for a choice looks paused.
 2. **Name, logo and domain.** The page can be built without them. It can't go public without them.
