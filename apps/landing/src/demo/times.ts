@@ -1,5 +1,11 @@
 /** Step times of a published diagram, by view path. The build writes them and the demos read them. */
-export type StepTime = { id: string; start: number; settleAt: number };
+export type StepTime = {
+  id: string;
+  start: number;
+  /** When its last message has arrived. The rest, up to `end`, is time to read. */
+  settleAt: number;
+  end: number;
+};
 export type StepTimes = Record<string, StepTime[]>;
 
 /**

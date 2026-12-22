@@ -58,9 +58,9 @@ The signature is the press. A part's outline draws first, then its flat color la
 
 | Demo | Starts from | Beats | Ends on |
 | --- | --- | --- | --- |
-| Hero | Finished drawing, before the first step | Print in, about 1 s. Story to the timeout. Into Payments, its whole story, and back. Retry, paid. About 25 s | Order paid |
+| Hero | Finished drawing, before the first step | Print in, about 1 s. Story to the timeout. Into Payments, its whole story, and back. Retry, paid. About 20 s, resting 0.9 s on each step | Order paid |
 | Mermaid and Relay | Mermaid's drawing | Hold about 1.5 s. Parts move and change, about 1.5 s | Relay's drawing |
-| Open a part | The step before the timeout | Timeout, 1.5 s to read. Open Payments, 2.5 s to read the queue. Return, retry, paid. About 14 s in all | Order paid, at the top level |
+| Open a part | The step before the timeout | Timeout, open Payments, return, retry, paid. About 13 s in all | Order paid, at the top level |
 | Big system | Finished drawing | Print in by rank, about 1.2 s | Finished drawing |
 | Agent session | Plain flowchart beside an empty session | One diagram change for each file edit | Finished file and its diagram |
 

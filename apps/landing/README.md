@@ -20,4 +20,4 @@ npm run verify                  # types, lint, unit tests, build, browser tests
 
 Pure logic is tested beside the code in `*.test.ts`. What a visitor sees is tested against the built page in `e2e`, one spec per topic, with helpers in `e2e/support`. Import `test` from `e2e/support/test`: it fails any page that logs an error.
 
-Demos play on the real clock, so a case that watches one to its end takes about 25 seconds. Assert on an earlier moment when that proves the same thing. Tag a case `@desktop` when touch and a narrow screen can't change its result.
+Demos play on the real clock, so a case that watches one to its end takes about 20 seconds. Assert on an earlier moment when that proves the same thing. Tag a case `@desktop` when touch and a narrow screen can't change its result.

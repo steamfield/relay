@@ -77,7 +77,7 @@ test.describe("on any screen", { tag: "@desktop" }, () => {
     await page.goto("/");
     await jumpTo(tour(page));
     await expect(viewTitle(tour(page))).toHaveText("Payments", { timeout: DEMO_TIMEOUT });
-    await tour(page).getByRole("button", { name: "Play from start" }).click();
+    await tour(page).getByRole("button", { name: "Restart" }).press("Enter");
     // The reader's own playback runs to the end of Payments. The script would have left it by then.
     await expect(tour(page).getByText("Complete · Step 2 of 2")).toBeVisible({
       timeout: DEMO_TIMEOUT,

@@ -35,7 +35,7 @@ export async function publish(
   const times: StepTimes = {};
   for (const { scene } of root.views) {
     const steps = scene.story?.steps ?? [];
-    times[scene.path] = steps.map(({ id, start, settleAt }) => ({ id, start, settleAt }));
+    times[scene.path] = steps.map(({ id, start, settleAt, end }) => ({ id, start, settleAt, end }));
   }
   return { html: root.html, times };
 }

@@ -27,11 +27,11 @@ export function startHero(): void {
     host,
     async script(actions, tools) {
       const story = storyActions(actions, mounted, tools);
-      await story.wait(printing ? printing.duration() - printing.time() + 0.7 : 0);
+      await story.wait(printing ? printing.duration() - printing.time() + 0.2 : 0);
       story.open(PARENT);
       story.cueTo("order");
       await story.playThrough("timeout");
-      await story.wait(1.3);
+      await story.wait(0.7);
       await visit(story, tools, {
         host,
         from: PARENT,

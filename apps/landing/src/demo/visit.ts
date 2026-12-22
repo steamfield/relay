@@ -34,13 +34,13 @@ export async function visit(
   try {
     await pressThenOpen(".relay-enter:not([hidden])", into);
     onOpen?.();
-    await wait(0.9);
+    await wait(0.4);
     cueTo(first);
     await playThrough(last);
-    await wait(1.8);
+    await wait(0.8);
     await pressThenOpen(".relay-path > button:not([hidden])", from);
     onReturn?.();
-    await wait(1);
+    await wait(0.4);
   } finally {
     // The reader may have taken over while the pointer was on its way.
     pointer.hide();

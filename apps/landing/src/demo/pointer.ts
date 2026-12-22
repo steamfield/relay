@@ -2,7 +2,7 @@
 import type { MotionTools } from "../motion/tools";
 
 export type Pointer = {
-  /** The trip to `target` along a slight curve, then a press. */
+  /** The trip to `target` along a slight curve. It ends the moment the pointer goes down. */
   press: (target: Element) => gsap.core.Timeline;
   hide: () => void;
 };
@@ -18,6 +18,25 @@ export function createPointer(tools: MotionTools, host: HTMLElement): Pointer {
     y: Number(gsap.getProperty(arrow, "y")),
   });
 
+  /** The ring and the lift after a press. They play on while the script moves ahead. */
+  function release() {
+    const ripple = document.createElement("span");
+    ripple.className =
+      "absolute top-0 left-0 -mt-5 -ml-5 size-10 rounded-full border-2 border-action";
+    arrow?.append(ripple);
+    gsap.fromTo(
+      ripple,
+      { scale: 0.2, opacity: 1 },
+      {
+        scale: 1.2,
+        opacity: 0,
+        duration: 0.4,
+        ease: "power2.out",
+        onComplete: () => ripple.remove(),
+      },
+    );
+  }
+
   return {
     press(target) {
       const frame = host.getBoundingClientRect();
@@ -31,40 +50,25 @@ export function createPointer(tools: MotionTools, host: HTMLElement): Pointer {
         : { x: Math.min(end.x + 150, frame.width - 30), y: end.y + 190 };
       const bend = { x: (start.x + end.x) / 2 + 40, y: (start.y + end.y) / 2 - 30 };
       shown = true;
-      const ripple = document.createElement("span");
-      ripple.className =
-        "absolute top-0 left-0 -mt-5 -ml-5 size-10 rounded-full border-2 border-action";
       return gsap
         .timeline({ paused: true })
         .set(arrow, { ...start, scale: 1 })
-        .to(arrow, { autoAlpha: 1, duration: 0.2 }, 0)
+        .to(arrow, { autoAlpha: 1, duration: 0.15 }, 0)
         .to(
           arrow,
           {
             motionPath: { path: [start, bend, end], curviness: 1.2 },
-            duration: 0.95,
+            duration: 0.5,
             ease: "power3.inOut",
           },
           0,
         )
-        .to(arrow, { scale: 0.82, duration: 0.11, yoyo: true, repeat: 1 }, ">0.1")
-        .call(() => arrow.append(ripple), undefined, "<")
-        .fromTo(
-          ripple,
-          { scale: 0.2, opacity: 1 },
-          {
-            scale: 1.2,
-            opacity: 0,
-            duration: 0.45,
-            ease: "power2.out",
-            onComplete: () => ripple.remove(),
-          },
-          "<",
-        );
+        .to(arrow, { scale: 0.82, duration: 0.08 })
+        .call(release);
     },
     hide() {
       shown = false;
-      gsap.to(arrow, { autoAlpha: 0, duration: 0.2, overwrite: true });
+      gsap.to(arrow, { autoAlpha: 0, duration: 0.2, delay: 0.15, overwrite: true });
     },
   };
 }

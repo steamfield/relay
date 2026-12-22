@@ -70,13 +70,14 @@ Test cases:
 
 Demo: `npm --prefix apps/landing run dev`
 Depends on: phase 1
+Scaffold: ca9498a
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | apps/landing/src/sections/scale/, apps/landing/e2e/scale.spec.ts | contracts, apps/landing/src/sections/tour/ | | opus | pending | | scale tests pass |
-| b | M | apps/landing/src/sections/write/, apps/landing/e2e/write.spec.ts | contracts, apps/landing/src/sections/tour/ | | opus | pending | | write tests pass |
-| c | M | apps/landing/src/sections/hosts/, apps/landing/src/sections/start/, apps/landing/e2e/hosts.spec.ts | contracts, apps/landing/src/sections/tour/ | | opus | pending | | hosts tests pass |
-| d | M | apps/landing/src/sections/compare/, apps/landing/e2e/compare.spec.ts | contracts, apps/landing/src/sections/tour/ | | opus | pending | | compare tests pass |
+| a | M | apps/landing/src/sections/scale/, apps/landing/e2e/scale.spec.ts | contracts, apps/landing/src/sections/tour/ | | opus | running | deliver/landing-2a | scale tests pass |
+| b | M | apps/landing/src/sections/write/, apps/landing/e2e/write.spec.ts | contracts, apps/landing/src/sections/tour/ | | opus | running | deliver/landing-2b | write tests pass |
+| c | M | apps/landing/src/sections/hosts/, apps/landing/src/sections/start/, apps/landing/e2e/hosts.spec.ts | contracts, apps/landing/src/sections/tour/ | | opus | running | deliver/landing-2c | hosts tests pass |
+| d | M | apps/landing/src/sections/compare/, apps/landing/e2e/compare.spec.ts | contracts, apps/landing/src/sections/tour/ | | opus | running | deliver/landing-2d | compare tests pass |
 
 #### Lane briefs
 

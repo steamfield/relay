@@ -56,7 +56,7 @@ export function startTour(): void {
       mark(-1);
       await story.playThrough("timeout");
       mark(0);
-      await story.wait(1.3);
+      await story.wait(0.7);
       await visit(story, tools, {
         host,
         from: PARENT,
@@ -67,7 +67,7 @@ export function startTour(): void {
         onReturn: () => mark(2),
       });
       await story.playThrough("retry");
-      await story.wait(0.6);
+      await story.wait(0.3);
       mark(3);
       await story.playThrough("end");
     },
