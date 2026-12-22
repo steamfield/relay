@@ -78,6 +78,7 @@ export function renamePart(document: Document, part: PartName, next: string): Re
 
 ### Phase 1: say what was drawn (MVP)
 
+Tag: authoring-phase-1
 Demo: `npm run diagrams -- apps/landing/src/diagrams/shop.md --width 960`
 Test cases:
 - layout: an LR chain one step too long reports turned, the width it needs and its widest parts; publishing at that width keeps it left to right.
@@ -90,7 +91,7 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/layout/, src/core/prepare.ts, src/publish/, src/author/, scripts/author.mjs, package.json, tests/fit.test.mjs, tests/author.test.mjs, tests/candidate/ | contracts | | inline | pending | | the phase's tests pass |
+| a | M | src/layout/, src/core/prepare.ts, src/publish/, src/author/, scripts/author.mjs, package.json, tests/fit.test.mjs, tests/author.test.mjs, tests/candidate/ | contracts | | inline | merged | deliver/authoring | the phase's tests pass |
 
 ### Phase 2: see every view, and name a part once
 
@@ -106,9 +107,9 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/author/sheet.ts, src/author/describe.ts, src/author/index.ts, scripts/author.mjs, tests/sheet.test.mjs, tests/candidate/consumer.test.mjs | contracts, src/author/summary.ts, src/render/svg.ts | tests/sheet.test.mjs | opus | pending | | sheet tests pass |
-| b | M | src/source/, src/markdown/, src/payload/views.ts, src/publish/prepare.ts, tests/same.test.mjs, Language.md | contracts, src/publish/prepare.ts | tests/same.test.mjs | opus | pending | | same tests pass |
-| c | S | apps/landing/src/sections/scale/, apps/landing/src/demo/, apps/landing/src/styles/diagram.css, apps/landing/src/diagrams/Diagram.astro, apps/landing/e2e/scale.spec.ts | apps/landing/src/motion/tools.ts | | opus | pending | | scale tests pass |
+| a | M | src/author/sheet.ts, src/author/describe.ts, src/author/index.ts, scripts/author.mjs, tests/sheet.test.mjs, tests/candidate/consumer.test.mjs | contracts, src/author/summary.ts, src/render/svg.ts | tests/sheet.test.mjs | opus | running | authoring-2a | sheet tests pass |
+| b | M | src/source/, src/markdown/, src/payload/views.ts, src/publish/prepare.ts, tests/same.test.mjs, Language.md | contracts, src/publish/prepare.ts | tests/same.test.mjs | opus | running | authoring-2b | same tests pass |
+| c | S | apps/landing/src/sections/scale/, apps/landing/src/demo/, apps/landing/src/styles/diagram.css, apps/landing/src/diagrams/Diagram.astro, apps/landing/e2e/scale.spec.ts | apps/landing/src/motion/tools.ts | | opus | running | authoring-2c | scale tests pass |
 
 Lane b is `review: lane`: it changes the published format.
 
