@@ -1,6 +1,6 @@
 ---
 /** The file on GitHub, which draws it with Mermaid in the reader's theme. */
-import { mermaidDrawings } from "./stills";
+import { mermaidDrawing } from "../../diagrams/mermaid";
 ---
 
 <div class="grid min-w-0 content-start px-4 py-8 sm:px-8 lg:py-10">
@@ -24,8 +24,8 @@ import { mermaidDrawings } from "./stills";
           aria-label="Shop leads to Orders. Orders leads to Payments, Orders DB and Receipts. Payments leads to Bank."
           class="mx-auto max-w-[46.5rem] min-w-[40rem]"
         >
-          <div class="dark:hidden" set:html={mermaidDrawings.light} />
-          <div class="hidden dark:block" set:html={mermaidDrawings.dark} />
+          <div class="dark:hidden" set:html={mermaidDrawing("hosts-mermaid-light")} />
+          <div class="hidden dark:block" set:html={mermaidDrawing("hosts-mermaid-dark", "dark")} />
         </div>
       </div>
     </div>

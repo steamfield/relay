@@ -1,0 +1,120 @@
+/** The checkout file drawn by Mermaid turns into Relay's drawing, and the switch shows either one. */
+import type { Page } from "@playwright/test";
+import { jumpTo } from "./support/diagram";
+import { expect, test } from "./support/test";
+
+type Drawing = "mermaid" | "relay";
+
+const demo = (page: Page) => page.locator("[data-compare-demo]");
+const choice = (page: Page, name: "Mermaid" | "Relay") =>
+  demo(page).getByRole("radio", { name, exact: true });
+const readable = {
+  mermaid: (page: Page) => page.getByRole("img", { name: /^A flowchart of six plain boxes/ }),
+  relay: (page: Page) => page.getByRole("img", { name: /^The same system after an order/ }),
+};
+
+async function expectOnly(page: Page, drawing: Drawing): Promise<void> {
+  const other = drawing === "relay" ? "mermaid" : "relay";
+  await expect(readable[other](page)).toHaveCount(0);
+  await expect(readable[drawing](page)).toBeVisible();
+  await expect(choice(page, drawing === "relay" ? "Relay" : "Mermaid")).toBeChecked();
+}
+
+/** Resolves once the parts are on their way, when both drawings can be seen. */
+async function expectMoving(page: Page): Promise<void> {
+  for (const drawing of ["mermaid", "relay"])
+    await expect(page.locator(`[data-drawn-by=${drawing}]`)).toBeVisible();
+}
+
+/** Where a drawing's shapes and words are within the demo, in whole pixels. */
+function places(page: Page, drawing: Drawing): Promise<number[][]> {
+  return demo(page).evaluate((host, name) => {
+    const origin = host.getBoundingClientRect();
+    const pieces = host.querySelectorAll(
+      `[data-drawn-by=${name}] :is(.label-container, .nodeLabel, [data-node] *)`,
+    );
+    // Relay's drawing for the other width is there too, without a box.
+    const shown = [...pieces].filter((piece) => piece.getClientRects().length > 0);
+    return shown.map((piece) => {
+      const { x, y, width, height } = piece.getBoundingClientRect();
+      return [x - origin.x, y - origin.y, width, height].map(Math.round);
+    });
+  }, drawing);
+}
+
+test("goes from Mermaid's drawing to Relay's by itself", async ({ page }) => {
+  await page.goto("/");
+  await expectOnly(page, "mermaid");
+  await jumpTo(demo(page));
+  await expectMoving(page);
+  await expectOnly(page, "relay");
+});
+
+test("the switch turns the parts around while they move, and every part ends in its place", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expectOnly(page, "mermaid");
+  const drawn = { mermaid: await places(page, "mermaid"), relay: await places(page, "relay") };
+  await jumpTo(demo(page));
+  await expectMoving(page);
+
+  await choice(page, "Mermaid").check();
+  await expectOnly(page, "mermaid");
+  expect(await places(page, "mermaid")).toEqual(drawn.mermaid);
+
+  await choice(page, "Relay").check();
+  await expectMoving(page);
+  await choice(page, "Mermaid").check();
+  await choice(page, "Relay").check();
+  await expectOnly(page, "relay");
+  expect(await places(page, "relay")).toEqual(drawn.relay);
+});
+
+test("a window resized during the movement carries on to the drawing for its new width", {
+  tag: "@desktop",
+}, async ({ page }) => {
+  const phone = { width: 390, height: 844 };
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize(phone);
+  await page.goto("/");
+  await expectOnly(page, "relay");
+  const drawn = await places(page, "relay");
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.clock.install();
+  await page.reload();
+  await jumpTo(demo(page));
+  await expectMoving(page);
+  // Stops the clock just after the parts set off, so they are still on their way after the resize.
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
+  await page.setViewportSize(phone);
+  await expect.poll(() => places(page, "relay")).toHaveLength(drawn.length);
+  await expect.poll(() => places(page, "relay")).not.toEqual(drawn);
+
+  await page.clock.resume();
+  // The sections above changed height too, which can leave the demo out of sight and waiting.
+  await jumpTo(demo(page));
+  await expectOnly(page, "relay");
+  expect(await places(page, "relay")).toEqual(drawn);
+});
+
+test.describe("with reduced motion", () => {
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+  test("starts on Relay's drawing, and the switch swaps at once", async ({ page }) => {
+    await page.goto("/");
+    await jumpTo(demo(page));
+    await expectOnly(page, "relay");
+    // Read in the same task as the press, before anything could move.
+    const visible = await choice(page, "Mermaid").evaluate((input: HTMLInputElement) => {
+      input.click();
+      return [...document.querySelectorAll<HTMLElement>("[data-drawn-by]")]
+        .filter((layer) => getComputedStyle(layer).visibility === "visible")
+        .map((layer) => layer.dataset.drawnBy);
+    });
+    expect(visible).toEqual(["mermaid"]);
+    await expectOnly(page, "mermaid");
+  });
+});

@@ -1,7 +1,7 @@
 ---
 /** One step of the file, exported as a picture. */
 import checkout from "../../diagrams/checkout.md?raw";
-import { exportStep } from "./stills";
+import { exportStep } from "./export";
 
 const stills = await exportStep(checkout, "timeout", 832);
 const wide = "hidden w-full max-w-[72rem] [&>svg]:w-full";

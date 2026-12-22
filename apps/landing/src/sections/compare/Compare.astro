@@ -1,0 +1,127 @@
+---
+/**
+ * The page's argument in one place: the checkout file, Mermaid's own drawing of it, and Relay's. It
+ * goes from the first to the second once by itself, and the switch goes back and forth.
+ */
+import checkout from "../../diagrams/checkout.md?raw";
+import { mermaidDrawing } from "../../diagrams/mermaid";
+import { publish } from "../../diagrams/publish";
+import Headline from "../../layouts/Headline.astro";
+import { listFirstDiagram } from "./listing";
+import { relayStill } from "./still";
+
+const relay = relayStill(await publish(checkout, { id: "compare", width: 768 }));
+const listing = listFirstDiagram(checkout);
+
+const choices = [
+  { value: "mermaid", name: "Mermaid" },
+  { value: "relay", name: "Relay" },
+];
+/** A line of the file. Where it has to wrap, the rest of it is indented. */
+const line = "block pl-[4ch] -indent-[4ch]";
+---
+
+<section
+  id="compare"
+  aria-labelledby="compare-title"
+  class="group/compare page scroll-mt-8 pt-24 lg:pt-36"
+  data-compare
+  data-reveal
+>
+  <div class="grid gap-x-12 gap-y-6 lg:grid-cols-[1.4fr_1fr] lg:items-end">
+    <Headline
+      id="compare-title"
+      sentences={["The same file, drawn by Mermaid and by Relay"]}
+      class="text-4xl leading-[1.05] sm:text-5xl xl:text-6xl"
+    />
+    <p class="max-w-[34rem] sm:text-lg">
+      Both drawings come from the same lines of Markdown. Mermaid skips the lines it doesn’t know,
+      so the file keeps working everywhere Mermaid does.
+    </p>
+  </div>
+
+  <div class="mt-10 grid gap-x-12 gap-y-10 lg:mt-14 xl:grid-cols-[minmax(0,1fr)_51rem]">
+    <div data-compare-demo class="min-w-0 xl:sticky xl:top-8 xl:order-last xl:self-start">
+      <fieldset data-switch class="invisible">
+        <legend class="sr-only">Drawn by</legend>
+        <div class="border-edge rounded-part relative isolate inline-grid grid-cols-2 border">
+          <div
+            aria-hidden="true"
+            class="bg-ink ease-press rounded-[3px] absolute inset-y-0 left-0 -z-10 w-1/2 group-data-[drawing=relay]/compare:translate-x-full motion-safe:transition-[translate] motion-safe:duration-500"
+          ></div>
+          {choices.map(({ value, name }) => (
+            <label class="text-ink has-checked:text-canvas relative grid h-11 min-w-28 cursor-pointer place-items-center px-5 text-[0.9375rem] font-semibold transition-colors duration-300">
+              <input
+                type="radio"
+                name="drawn-by"
+                value={value}
+                checked={value === "relay"}
+                data-choice
+                class="rounded-part absolute inset-0 cursor-pointer appearance-none"
+              />
+              {name}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div data-stage class="relative mt-5 overflow-clip">
+        {/* Mermaid's default theme is drawn for white paper, so it gets that in dark mode too.
+          On a narrow screen it keeps a readable size and scrolls, and the paper ends where it does. */}
+        <div
+          data-sheet
+          class="border-line rounded-part gated:group-not-data-drawing/compare:visible group-data-moving/compare:visible group-data-[drawing=mermaid]/compare:visible invisible absolute inset-x-0 top-0 h-[17.625rem] border bg-white drawing:h-full"
+        ></div>
+        <div
+          data-drawn-by="mermaid"
+          role="region"
+          aria-label="Mermaid’s drawing"
+          tabindex="0"
+          class="gated:group-not-data-drawing/compare:visible group-data-moving/compare:visible group-data-moving/compare:overflow-x-hidden group-data-[drawing=mermaid]/compare:visible invisible absolute inset-0 overflow-x-auto overflow-y-hidden px-3 py-6 drawing:grid drawing:place-items-center"
+        >
+          <div
+            role="img"
+            aria-label="A flowchart of six plain boxes. Shop leads to Orders. Orders leads to Payments, Orders DB and Receipts. Payments leads to Bank."
+            class="mx-auto w-[40rem] drawing:w-full group-data-moving/compare:[&>svg]:overflow-visible drawing:max-w-[46.5rem]"
+            set:html={mermaidDrawing("compare-mermaid")}
+          />
+        </div>
+        <div
+          data-drawn-by="relay"
+          role="img"
+          aria-label="The same system after an order. Shop leads to Orders, which is closed. Payments is paid and has a diagram of three parts inside. Orders DB keeps the order, Receipts has sent one in the background, and Bank belongs to someone else."
+          class="group-data-[drawing=mermaid]/compare:group-not-data-moving/compare:invisible gated:group-not-data-drawing/compare:invisible relative py-6"
+        >
+          <div class="relay-figure bg-transparent!" data-theme="auto">
+            <div
+              class="relay-map overflow-visible! group-data-moving/compare:[&>svg]:overflow-visible [&>svg>rect:first-child]:fill-transparent!"
+              data-fit={relay.fit}
+              set:html={relay.svgs}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <figure class="min-w-0">
+      <figcaption class="text-ink flex min-h-11 items-center font-semibold">
+        The Markdown behind both drawings
+      </figcaption>
+      <div class="drawing:max-xl:grid-cols-[18rem_minmax(0,1fr)] mt-5 grid gap-x-12 gap-y-5 font-mono text-[0.8125rem] leading-5">
+        <pre class="text-ink whitespace-pre-wrap"><code>{listing.mermaid.map((text) => <span class={line} set:text={text} />)}</code></pre>
+        <div class="min-w-0">
+          <p class="text-soft font-sans text-[0.9375rem]">
+            Relay reads these lines too. Mermaid skips them.
+          </p>
+          <pre class="bg-wash group-data-[drawing=mermaid]/compare:text-muted text-ink mt-2 py-3 pr-3 whitespace-pre-wrap transition-colors duration-500"><code>{listing.relay.map(({ directive, rest }) => <span class={line}><span class="text-action group-data-[drawing=mermaid]/compare:text-muted transition-colors duration-500" set:text={directive} /><Fragment set:text={rest} /></span>)}</code></pre>
+        </div>
+      </div>
+    </figure>
+  </div>
+</section>
+
+<script>
+  import { startCompare } from "./compare";
+
+  startCompare();
+</script>

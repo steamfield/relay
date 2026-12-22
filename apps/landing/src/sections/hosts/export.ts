@@ -1,8 +1,6 @@
-/** The two drawings that don't run: Relay's exported SVG and Mermaid's own. Runs only at build time. */
+/** Exports one step of a diagram as SVG files. Runs only at build time. */
 import { prepareDocument } from "relay-diagrams/publish";
 import { renderSvg, type SvgOptions } from "relay-diagrams/render";
-import mermaidDark from "../../diagrams/checkout.mermaid.dark.svg?raw";
-import mermaidLight from "../../diagrams/checkout.mermaid.svg?raw";
 
 export type Still = Required<Pick<SvgOptions, "layout" | "theme">> & { svg: string };
 
@@ -34,9 +32,3 @@ export async function exportStep(markdown: string, step: string, width: number):
     return { layout, theme, svg };
   });
 }
-
-/** Mermaid's drawing for each theme, unaltered. The ids get a prefix because one page holds several. */
-export const mermaidDrawings = {
-  light: mermaidLight.replaceAll("mermaid-checkout", "hosts-mermaid-light"),
-  dark: mermaidDark.replaceAll("mermaid-checkout", "hosts-mermaid-dark"),
-};
