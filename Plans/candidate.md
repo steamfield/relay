@@ -2,7 +2,7 @@
 
 Skill: deliver. Profile: deliver. On resume, re-read shared/lane-dag.md before anything else.
 plan_graph: /Users/riley/.claude/plugins/cache/claude-essentials/ce/6.3.2/shared/scripts/plan_graph.py
-Started: 2026-12-22. Timebox: none. Landing branch: deliver/candidate.
+Status: done, approved and merged to main 2026-12-22. Started: 2026-12-22. Timebox: none. Landing branch: deliver/candidate.
 Gate: `npm run verify` (20s). Filtered tests: `node --test tests/NAME.test.mjs`. Typecheck: `npm run check`.
 Runner: plain commands. Browser tests read `.qa/web`, so run `npm run build:web` first in a fresh worktree.
 Worktree setup: `npm ci`.

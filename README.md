@@ -107,7 +107,7 @@ Use Ready, Active, Waiting, Blocked, Done or Later. Awaiting review means implem
 
 | Rank | Technical RFC | Requires | State | Owner | Exit evidence |
 | --- | --- | --- | --- | --- | --- |
-| 10 | [024 · Integrate and freeze a release candidate](RFCs/024-candidate.md) | 021, 022, 023 | Awaiting review | Claude | [Frozen candidate 516076b44fe0](evidence/024/README.md) |
+| 10 | [024 · Integrate and freeze a release candidate](RFCs/024-candidate.md) | 021, 022, 023 | Done | Claude | [Frozen candidate 516076b44fe0](evidence/024/README.md) |
 | 11 | [025 · Verify quality, accessibility and cost](RFCs/025-assurance.md) | 024 | Waiting | Unassigned | Browser, visual, privacy and performance record |
 | 11 | [026 · Run the product acceptance pilot](RFCs/026-pilot.md) | 024 | Waiting | Unassigned | R1 through R6 results on frozen artifacts |
 | 12 | [027 · Prepare distribution and rollback](RFCs/027-release.md) | 025, 026 | Waiting | Unassigned | Verified packages, guides and rollback rehearsal |
