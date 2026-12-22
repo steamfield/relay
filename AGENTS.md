@@ -1,0 +1,81 @@
+# Relay
+
+Instructions for coding agents working in this repository. Keep this file short, because every session loads it. Detail about one area goes in `.claude/rules/` or in the doc that owns it.
+
+## What this is
+
+Relay is a TypeScript library that draws the Mermaid flowcharts in a Markdown file. The drawings look finished without styling, comments in the source (`%%@...`) animate what happens step by step, and a part can hold a diagram of its own. It's a general tool for system diagrams. rr and Foreman appear in the docs only as reference cases.
+
+Someone who isn't an engineer must be able to read a diagram Relay draws. That decides most design arguments.
+
+Nothing is published. The npm package is private, and the name, logo and domain are undecided.
+
+## Commands
+
+Run these from the repository root with Node 24. If one is wrong, fix it here in the same change.
+
+| Command | What it does |
+| --- | --- |
+| `npm ci` | Install. The landing page has its own lockfile: `npm --prefix apps/landing ci` |
+| `npm run build` | Compile `src/` to `dist/`. Tests and scripts import `dist/`, so build after every source change |
+| `npm run check` | Types only |
+| `npm run build && node --test tests/<file>.test.mjs` | One test file |
+| `npm run verify` | The library's gate: every test, bundle checks, a packed install |
+| `npm run build:web && npm --prefix apps/landing run verify` | The landing page's gate, about three minutes |
+| `npm start` | Playground and Read at http://localhost:4322/relay/ |
+| `npm --prefix apps/landing run dev` | The landing page |
+| `npm run diagrams -- <file.md> [--width <px>] [--out <folder>]` | What Relay drew in a file: sizes, warnings, and a picture of every view |
+| `npm run candidate`, then `npm run candidate:check` | Build and test a release candidate. Slow, and only needed when public exports or packaging change |
+
+Both gates run in CI (`.github/workflows/library.yml`). Install Chromium once with `node_modules/.bin/playwright-core install chromium`.
+
+## Map
+
+```
+src/
+  contract.ts   the types every module shares: View, Diagram, Diagnostic, Result
+  source/       scans one fence: graph, %%@ commands, positioned errors. Pure
+  markdown/     finds fences in a document, joins connected views, edits source by exact range
+  story/        steps to snapshots; samples any instant. No geometry, no timers
+  layout/       measures text, places parts, routes links (ELK). Doesn't know the clock
+  core/         compile and prepare: source, story and layout together
+  payload/      validates and encodes what a published page carries. Strict: unknown fields are refused
+  render/       escaped SVG and HTML from a prepared diagram
+  player/       plays one figure in the browser. Never imports the compiler
+  explorer/     moves between connected views. Never imports the compiler
+  publish/      whole documents to figures; the remark plugin; findings for authors
+  reader/       a Markdown reader to embed, with its worker
+  author/       tells an author what was drawn and edits it; for VS Code, scripts, and later a command and an MCP server
+apps/
+  landing/      the marketing page (Astro, Tailwind, GSAP). See its README
+  web/          Playground and Read
+  vscode/       the extension
+  site/         an example of a published site, used by the tests
+tests/          node:test, through the public entries. tests/candidate/ needs a built candidate
+scripts/        build, local servers, release candidate
+```
+
+Data goes one way: source, then markdown, core, publish, then a page. [Architecture.md](Architecture.md) has the module rules.
+
+## Which document owns what
+
+| Question | Owner |
+| --- | --- |
+| What's done and what's next | [Project tracker](README.md#project-tracker), then [Plans/](Plans/README.md) |
+| Syntax and timing | [Language.md](Language.md) |
+| How it looks and moves | [DESIGN.md](DESIGN.md) |
+| What readers and authors can do | [Product.md](Product.md), [Apps.md](Apps.md) |
+| Modules and boundaries | [Architecture.md](Architecture.md) |
+| Why a decision was made | [RFCs/](RFCs/README.md), each with a delivery plan in `Plans/` |
+| What users read | [docs/](docs/author-guide.md) |
+
+Change the owner first, then whatever repeats it. `evidence/`, `experiments/`, `proof/` and `mocks/` record past work. Don't update them to match new behavior.
+
+## Rules that aren't obvious from the code
+
+- Public functions return `Result`, never throw. A diagnostic has a code, a sentence, a repair, and a range at the exact token.
+- `evidence/024/artifacts` is a frozen release candidate with recorded hashes. Never rebuild or edit it. A new candidate gets its own folder.
+- `dist/` is build output. Edit `src/`.
+- The `.mjs` files in `src/` aren't type-checked (`allowJs` without `checkJs`). Write new modules in `.ts`.
+- A new public export needs a line in `tests/candidate/consumer.test.mjs`. Nothing in the normal gate notices if you forget.
+- Work on a branch. Merge to `main` locally after the owner approves. There's no remote, so nothing is pushed.

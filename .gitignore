@@ -2,3 +2,4 @@
 /dist/
 /.qa/
 /pilot/tools/node_modules/
+/.claude/settings.local.json

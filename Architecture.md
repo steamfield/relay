@@ -2,9 +2,9 @@
 
 Build one TypeScript library with separate imports for compilation, browser playback, document reading and Markdown integration. The web app and editor extension consume those entries. Compile once, lay out the entire story before playback and draw any instant from elapsed time. The server can emit a meaningful still. The browser needs only the prepared scene and a clock to animate it.
 
-The [quality bar](Quality-bar.md) takes precedence over layout engine convenience. Require reference-quality output from the general renderer before freezing the component model. This is a proposal. [Plan 02](Plans/02-static/02-feasibility.md) tests the decisions that would be expensive to reverse. [Language.md](Language.md) owns syntax and timing. [DESIGN.md](DESIGN.md) owns visual semantics.
+The [quality bar](Quality-bar.md) takes precedence over layout engine convenience. [Language.md](Language.md) owns syntax and timing. [DESIGN.md](DESIGN.md) owns visual semantics.
 
-The [project tracker](README.md#project-tracker) governs scheduling. The [engineering guide](RFCs/README.md#module-handoffs) assigns ownership and handoffs. The [integrated proof](RFCs/009-proof.md) tests the proposed design before [010](RFCs/010-foundation.md) records the technical decisions.
+This describes the code as it is, with the reasons for the decisions that would be expensive to reverse. The [project tracker](README.md#project-tracker) says what's next. The [engineering guide](RFCs/README.md#module-handoffs) records what each module promises the others.
 
 ## Phase 5 implementation
 
@@ -24,9 +24,9 @@ The [local package](evidence/010/README.md) separates single-graph compilation f
 
 The render entry consumes a checked scene without importing ELK or a Markdown parser. The caller supplies a page-unique ID for a figure and loads the figure stylesheet once. The figure includes a responsive poster and text. Only stories carry inert scene data. A standalone SVG can select a settled step. See the [working example](evidence/016/README.md#public-api-example). The Phase 4 package examples describe the player and publishing APIs. The [validation plan](Plans/03-motion/06e-validation.md) extends the current positioned diagnostics to authoring tools and builds.
 
-## First working build
+## Author tools
 
-Start with the [project-wide proof](Plans/Proof-of-concept.md). Its single local page exercises the data flow below with a private in-memory scene. It can compile in Node and play in the browser. Defer package boundaries, transport compatibility and public API commitments to the numbered RFCs. Preserve the source, generated results and failing cases so the approved demo can be expanded in 009.
+`relay-diagrams/author` tells someone who can't see a drawing what Relay drew, and edits a document safely. [RFC 031](RFCs/031-authoring.md) has the reasons. The layout engine reports whether a left-to-right drawing had to turn and what width it needed. Publishing turns that into a warning on the view. The author entry sums the document up as data and text. It reads no files and starts no processes, so the VS Code extension, `npm run diagrams` and the planned [command and MCP server](Plans/agent-tools.md) all call the same functions.
 
 ## Data flow
 
@@ -50,9 +50,9 @@ JS source string ────┘                                 │
 
 Send only safe, serializable drawing data to a precompiled page. Keep the parser, source locations, layout engine and Markdown packages out of the player. Browser-only authoring imports the compiler separately.
 
-## Proposed public boundary
+## Public boundary
 
-Names describe a proposed API. No package name has been reserved.
+The package name is provisional. `package.json` lists every entry, and `tests/candidate/consumer.test.mjs` pins what each one exports.
 
 | Entry | Operation | Result |
 | --- | --- | --- |
@@ -63,7 +63,9 @@ Names describe a proposed API. No package name has been reserved.
 | Browser | `mountExplorer(root, options)` | Enhance a resolved set of views, including static maps. Own the visit stack and the current player. Return a controller with `current()`, `player()`, `open(path)` and `destroy()`. `open` shows a view without moving focus or scrolling. |
 | Reader | `await renderMarkdown(markdown, { instanceId })` | Sanitized article HTML, original block ranges, prepared figure references and per-block diagnostics. Invalid document input fails as a whole. |
 | Reader | `mountReader(element, options)` | Start an article session. Use `await reader.update(markdown, {documentId})`, `current()`, `article()`, `cancelPending()` and `destroy()`. Use `mountArticle(element)` for precompiled HTML. |
-| Markdown | `remarkRelay({ plainFlowcharts })` | Async transform following [selection rules](Language.md). Default false. Preserve original document positions. |
+| Publish | `remarkRelay({ plainFlowcharts })` | Async transform following [selection rules](Language.md). Default false. Preserve original document positions. |
+| Publish | `await prepareDocument(markdown, options)` | Every figure in a document, with its findings and a validation report. |
+| Author | `await checkMarkdown(markdown, column)`, `describe(name, summary)` | Every view with its size, parts, fit and findings, as data or as text. |
 
 Use a discriminated result for public operations. Success returns the value. Failure returns diagnostics with code, message, source range when available and remediation. An unexpected dependency exception becomes a contextual error with its cause retained for the host. The build integration raises a file-positioned build error. The Markdown transform emits static figures and groups connected runs under a scoped root with their view index. The site bootstrap mounts a single figure or a connected root once. The root owns navigation and mounts only the current story player. The host sets autoplay and loop policy independently of source. A running controller reports runtime failures to the host and restores static content. Reject wrong types, unknown options, non-finite values and invalid step IDs before altering a working figure. Calling `destroy` twice is safe. Other commands after teardown return a lifecycle diagnostic.
 
@@ -71,7 +73,7 @@ A figure ID is a stable, page-unique prefix from the host or Markdown block ordi
 
 ## Module ownership
 
-| Proposed location | Responsibility | Dependency rule |
+| Location | Responsibility | Dependency rule |
 | --- | --- | --- |
 | `src/core` | Compose parsing, story compilation, layout and serialization for standalone and document consumers. | Owns the compiler entry. No host imports. |
 | `src/payload` | Validate and serialize versioned prepared data. | Browser decoder stays independent of the compiler. |
@@ -82,12 +84,15 @@ A figure ID is a stable, page-unique prefix from the host or Markdown block ordi
 | `src/player` | Read prepared data, bind controls, adapt visibility and motion preferences, patch the visible drawing and release resources. | No compiler, Markdown or graph engine import. |
 | `src/explorer` | Own view history, checkpoints, transitions and the current player. | Consumes a resolved view index. No Markdown or layout imports. |
 | `src/markdown` | Check for orphaned Relay commands before selection, resolve adjacent views, translate errors, assign figure prefixes and insert generated output. | Block and view resolution accept plain records. Document assembly calls the core preparation entry. No dependency on a host app. |
+| `src/publish` | Prepare every view of a document, render its figures, index connected views and collect findings. Holds the remark plugin. | Consumes resolved documents. No DOM. |
+| `src/author` | Sum up what was drawn for an author, lay every view out on one page, and rename a part. | Text in, data or text out. No files, processes or DOM. |
 | `src/reader` | Parse the whole document, retain positions, render safe prose and isolate figure failures. | Shares fence selection with `src/markdown`. No editor dependency. |
 | `apps/web` | Read and Playground views, file handling, local editing, copy and export. | Uses the reader, compiler and player. No upload service. |
+| `apps/landing` | The marketing page. Every diagram on it is published by the library at build time. | Uses the public entries through `file:../..`. Its own lockfile and tools. |
 | `apps/vscode` | Dedicated side preview, commands, editor diagnostics and saved exports. | Bundles library code and local assets. Keep VS Code imports out of the library. |
-| `examples` and `tests` | Contract fixtures, HTML and Markdown consumers, accessibility and reference comparisons. | Consume the packaged entry points in integration tests. |
+| `Examples` and `tests` | Contract fixtures, HTML and Markdown consumers, accessibility and reference comparisons. | Consume the packaged entry points in integration tests. |
 
-Keep one library package with ESM subpaths. Build the static app and VSIX as separately installable artifacts from the same release revision. Use the adjacent projects' Bun tooling, TypeScript and browser test patterns where practical. Run the built server entry in Node as well. No API service, database, media encoder or framework dependency is needed.
+Keep one library package with ESM subpaths. Build the static app and VSIX as separately installable artifacts from the same release revision. The library builds with `tsc` and tests with `node --test`. No API service, database, media encoder or framework dependency is needed.
 
 ## Shared document behavior
 

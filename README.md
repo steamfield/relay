@@ -1,69 +1,44 @@
 # Relay
 
-A JavaScript library in development for system diagrams in Markdown. An ordinary flowchart should look ready for a landing page. Optional comments describe how the system behaves over time. The reader can inspect a specific outcome without watching the full sequence.
+Relay draws the Mermaid flowcharts in your Markdown. The drawings look finished without any styling. Comments in the same source animate what happens step by step, and a part can hold a diagram of its own.
 
-**Status** · Release candidate frozen, 22 December 2026. Relay is the working name. Switchboard is the [selected direction](mocks/README.md).
+```mermaid
+flowchart LR
+  app[Checkout] --> api[Orders API] --> jobs[(Order store)]
 
-[Playground](http://localhost:4322/relay/#playground) · [Read](http://localhost:4322/relay/#read) · [Embedded example](http://localhost:4322/relay/embed.html) · [VS Code extension](evidence/023/relay-diagrams-0.1.0.vsix) · [QA guide](evidence/020/README.md)
+  %%@relay 1
+  %%@step submit "Checkout submits the order"
+  %%@send app -> api
+  %%@step saved "The store confirms the write"
+  %%@send api -> jobs
+  %%@state jobs done
+```
 
-### Phase 5 · Reader and apps
+**Status, 22 December 2026.** The library, player, reader, Playground, VS Code extension and landing page work and are tested. Nothing is published: the npm package is private, and the name, logo and domain are undecided. Next are [quality and accessibility checks](RFCs/025-assurance.md), the [participant pilot](RFCs/026-pilot.md) and [distribution](RFCs/027-release.md), which need a new release candidate because the drawings and the public entries have changed since [516076b44fe0](evidence/024/README.md). [Agent tools](Plans/agent-tools.md) plans a command, Playground links, a skill and an MCP server.
 
-Run `npm ci` with Node 24 or newer, then `npm start`. In Playground select **Paid**, then open **Payments**. In Read inspect the receipt article, edit the Mailer diagram and download the revised file. Install the local VSIX in VS Code and run **Relay: Open Side Preview** on [Shop](Examples/shop.md).
+## Try it
 
-The [delivery record](Plans/hosts.md) covers 020–023. The working tree passes 236 tests, the bundle checks and the packed consumer test. The [Phase 4 interactive preview](evidence/017/README.md) remains available with `npm run start:interactive` on port 4321. The [Phase 3 gallery](evidence/016/README.md) can use that port separately with `npm run start:static`.
+You need Node 24.
 
-**Current** · [Candidate 516076b44fe0](evidence/024/README.md) is frozen across the library, site, app and VSIX. Next, run [quality and accessibility checks](RFCs/025-assurance.md) and the [participant pilot](RFCs/026-pilot.md) against that revision. Resolve any failures before [distribution and rollback rehearsal](RFCs/027-release.md). Obsidian and VitePress are optional after v1.
+```sh
+npm ci
+npm start                                  # Playground and Read, http://localhost:4322/relay/
+npm --prefix apps/landing ci
+npm --prefix apps/landing run dev          # the landing page
+npm run diagrams -- Examples/shop.md       # what Relay drew in a file, and what to fix
+```
 
-### Integrated feasibility preview
+[Write a diagram](docs/author-guide.md), [install the library or the extension](docs/install.md), or see the [example documents](Examples/shop.md).
 
-[Try the zoom](http://localhost:4319/#platform) · [Play a single step](http://localhost:4319/#shop) · [Motion recording](evidence/009/motion.mp4) · [Five-minute demo](proof/009/README.md) · [Recording](evidence/009/walkthrough.mp4) · [Comparisons and checks](evidence/009/README.md)
+## Work on it
 
-**Phase 2.1** · Refresh the preview. In Platform, open Orders, then Payment client, then Back twice. The whole map should zoom toward each destination. In Shop, select Paid, watch all three deliveries and try interrupting a replay with Charge. See the [motion checks](proof/009/README.md#phase-21-motion-checks).
-
-**Phase 2 baseline.** The local branch `deliver/feasibility` contains the Phase 2 checkpoint `poc-phase-2`. Open [Platform](http://127.0.0.1:4319/#platform) to trace a request down two levels. Use [Shop](http://127.0.0.1:4319/#shop) to see what happens to a transfer while you explore a different view.
-
-| Work | Result | Remaining decision |
-| --- | --- | --- |
-| Generate and play the full examples | [Editable proof](proof/009/README.md) with independent view histories and four widths | Review phone travel, crossing clarity, state and visual hierarchy against [the originals](evidence/009/references/README.md) |
-| Prepare the reader comparison | [18 presentation checks](evidence/008/study/README.md) across three stories, three modes and two widths | Collect reader, author and navigation observations |
-| Confirm provisional foundation decisions | [Technical recommendations](evidence/009/README.md#recommended-boundaries) | Complete 008 and 009 before accepting 010 |
-
-**Proceed recorded on 15 December 2026.** The owner approved starting Phase 3 after reviewing the zoom revision. The owner subsequently approved Phase 4 to restore the interactive experience. After the Phase 4 checkpoint commit `1372253`, the owner approved Phase 5. This covers implementation through 023 while 008 and 009 remain open. It does not supply participant results or final design acceptance.
-
-#### Phase 1 links
-
-[Open the revised preview](http://127.0.0.1:4318) · [Original QA preview](http://127.0.0.1:4317) · [Demo instructions and extra example](proof/poc/README.md) · [Motion review](evidence/poc/motion/README.md)
-
-## Working proof of concept
-
-**Proceed recorded on 15 December 2026.** The owner requested Phase 2 after reviewing the Phase 1 direction. The original [walkthrough](Plans/Proof-of-concept.md#stop-for-a-product-decision) is tagged `poc-phase-1` on `deliver/poc`. The [motion refinement](evidence/poc/motion/README.md) at `bb64d2d` is the starting point for integration.
-
-| Task | Requires | State | Owner | Result |
-| --- | --- | --- | --- | --- |
-| POC-1 · Compile pasted Markdown | Completed spikes | Done | Astra | [Compiler and story checks](evidence/poc/README.md#walkthrough-results) |
-| POC-2 · Local preview | Completed spikes | Done | Astra | [Editable examples and two widths](proof/poc/README.md) |
-| POC-3 · Generate and animate SVG | POC-1 | Done | Astra | [Measured layouts and playback](evidence/poc/README.md#what-ran) |
-| POC-4 · Join and review | POC-2, POC-3 | Done | Owner | [Hands-on walkthrough](proof/poc/README.md#five-minute-qa) |
-
-### What follows a proceed decision
-
-| Milestone | Execution scope | Result |
-| --- | --- | --- |
-| Confirm feasibility | Finish 008 and 009, then accept 010 | Verified study, actual rr and Foreman comparisons, [platform and interiors](Examples/platform.md), foundation decisions |
-| Build the library | 011–016, then 017 and 018 in parallel | Production static output, interactive player and Markdown publication |
-| Build the reading and authoring products | 019 after 014 and 017, then 020 once 018 and 019 join. Run 021–023 together. | Nested explorer, shared reader, Read, Playground and VS Code |
-| Verify and hand off | 024, then 025 and 026 in parallel, then 027 | One candidate with release evidence and rollback instructions |
-| Evaluate other hosts | 028 and 029 independently after 027 | Optional Obsidian and VitePress decisions |
-
-See the [independent review of all 29 RFCs](RFCs/Review.md) for the findings, corrections and remaining decisions.
+[AGENTS.md](AGENTS.md) has the commands, the map of the code and the rules, for people as well as agents. Run `npm run verify` before you commit.
 
 ## Project tracker
 
-The [design handoff](Plans/01-design/01-claude-mocks.md) is complete. The [proof of concept](#working-proof-of-concept) is the first deliverable of [product Plan 02](Plans/02-static/02-feasibility.md). The numbered RFCs below track their full obligations. The demo does not close any of them. Each RFC links back to its product acceptance criteria. See the [dependency graphs and module agreements](RFCs/README.md) for parallel assignments.
+A row can start when every RFC it requires is Done and its outside inputs exist. Rank is the earliest it could run. IDs don't change when the schedule does. The [engineering guide](RFCs/README.md) has the dependency graphs and the module agreements.
 
-**Read each row by its direct prerequisites.** Rank gives the earliest execution order. After the product owner chooses Proceed, a row can start when its listed RFCs are Done and external inputs are available. The project checkpoint applies even to otherwise independent work. None means no prior RFC. IDs remain stable when the schedule changes.
-
-Use Ready, Active, Waiting, Blocked, Done or Later. Awaiting review means implementation is ready for QA with acceptance still open. The owner approvals above cover implementation through 023. Review Phase 5 before starting 024. Claim a ready row by replacing Unassigned with the owner and changing its state to Active. On a blocker, name the missing input in the final column. On completion link the [evidence record](RFCs/README.md#closing-an-rfc) there and release any newly ready rows. This README owns current status.
+States are Ready, Active, Waiting, Blocked, Done and Later. "Awaiting review" means it's built and tested, and the owner hasn't accepted it formally. To take a row, put your name on it and set it to Active. If something blocks it, say what in the last column. When it's finished, link the [evidence](RFCs/README.md#closing-an-rfc). This table owns current status.
 
 ### Research and integrated proof
 
@@ -112,13 +87,20 @@ Use Ready, Active, Waiting, Blocked, Done or Later. Awaiting review means implem
 | 11 | [026 · Run the product acceptance pilot](RFCs/026-pilot.md) | 024 | Waiting | Unassigned | R1 through R6 results on frozen artifacts |
 | 12 | [027 · Prepare distribution and rollback](RFCs/027-release.md) | 025, 026 | Waiting | Unassigned | Verified packages, guides and rollback rehearsal |
 
+### After the candidate
+
+| Technical RFC | Requires | State | Owner | Exit evidence |
+| --- | --- | --- | --- | --- |
+| [030 · Landing page](RFCs/030-landing.md) | 019, 020 | Done | Claude | [Delivery record](Plans/landing.md) · Going public waits for 027 |
+| [031 · Authoring large systems](RFCs/031-authoring.md) | 018, 023 | Active | Claude | [Delivery record](Plans/authoring.md) |
+| [Agent tools](Plans/agent-tools.md) | 031, then 027 to go public | Ready | Unassigned | An agent with only the package draws a large system without warnings |
+
 ### Optional follow-up after v1
 
 | Rank | Technical RFC | Requires | State | Owner | Exit evidence |
 | --- | --- | --- | --- | --- | --- |
 | 13 | [028 · Evaluate Obsidian Reading View](RFCs/028-obsidian.md) | 027 | Later | Unassigned | Post-v1 support decision for notes |
 | 13 | [029 · Evaluate VitePress and markdown-it](RFCs/029-vitepress.md) | 027 | Later | Unassigned | Post-v1 support decision for sites |
-| – | [030 · Landing page](RFCs/030-landing.md) | 019, 020 | Draft | Unassigned | One page where every demonstration is Relay running live |
 
 ## Product and design references
 
@@ -151,3 +133,32 @@ The custom rr and Foreman diagrams set the minimum design and UX quality. The [r
 ## Evidence so far
 
 The research uses the local landing-page sources and the linked external documentation. For the checked graph fixtures including the platform and shop, Mermaid 11.16.1 and 12.4.1 parsed the underlying graphs with and without the proposed comments. This compatibility check covers only graph structure. The plans still need to establish visual quality, responsive layout, author effort and reader comprehension. The [static package](evidence/010/README.md) has no runtime imports from the experiments. The [player and explorer](evidence/017/README.md) consume prepared scenes without the graph compiler.
+
+## How it got here
+
+### Working proof of concept
+
+**Proceed recorded on 15 December 2026.** The owner requested Phase 2 after reviewing the Phase 1 direction. The original [walkthrough](Plans/Proof-of-concept.md#stop-for-a-product-decision) is tagged `poc-phase-1` on `deliver/poc`. The [motion refinement](evidence/poc/motion/README.md) at `bb64d2d` is the starting point for integration.
+
+| Task | Requires | State | Owner | Result |
+| --- | --- | --- | --- | --- |
+| POC-1 · Compile pasted Markdown | Completed spikes | Done | Astra | [Compiler and story checks](evidence/poc/README.md#walkthrough-results) |
+| POC-2 · Local preview | Completed spikes | Done | Astra | [Editable examples and two widths](proof/poc/README.md) |
+| POC-3 · Generate and animate SVG | POC-1 | Done | Astra | [Measured layouts and playback](evidence/poc/README.md#what-ran) |
+| POC-4 · Join and review | POC-2, POC-3 | Done | Owner | [Hands-on walkthrough](proof/poc/README.md#five-minute-qa) |
+
+#### What followed
+
+| Milestone | Execution scope | Result |
+| --- | --- | --- |
+| Confirm feasibility | Finish 008 and 009, then accept 010 | Verified study, actual rr and Foreman comparisons, [platform and interiors](Examples/platform.md), foundation decisions |
+| Build the library | 011–016, then 017 and 018 in parallel | Production static output, interactive player and Markdown publication |
+| Build the reading and authoring products | 019 after 014 and 017, then 020 once 018 and 019 join. Run 021–023 together. | Nested explorer, shared reader, Read, Playground and VS Code |
+| Verify and hand off | 024, then 025 and 026 in parallel, then 027 | One candidate with release evidence and rollback instructions |
+| Evaluate other hosts | 028 and 029 independently after 027 | Optional Obsidian and VitePress decisions |
+
+### Integrated feasibility preview
+
+Phase 2 joined the spikes into one local proof: [the proof](proof/009/README.md), [its comparisons and checks](evidence/009/README.md) and [a recording](evidence/009/walkthrough.mp4). The owner approved Phase 3 on 15 December 2026 after reviewing it, then Phases 4 and 5. The [static](Plans/static.md), [interactive](Plans/interactive.md), [apps](Plans/hosts.md) and [candidate](Plans/candidate.md) records cover what came next.
+
+See the [independent review of all 29 RFCs](RFCs/Review.md) for the findings, corrections and remaining decisions.

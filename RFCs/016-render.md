@@ -10,7 +10,7 @@
 | Owns | `src/core and src/render` |
 | Product plans | [03](../Plans/02-static/03-source-and-story.md), [04](../Plans/02-static/04-layout-and-components.md) · [P0, P1, P2, P3, P5, P7](../Product.md#what-ships) |
 
-Join the source, story, layout and payload modules behind the [core API](../Architecture.md#proposed-public-boundary). This is the first shipping vertical slice. A consumer can paste a supported flowchart in Node or a browser, obtain a readable still and inspect a selected outcome without starting a clock.
+Join the source, story, layout and payload modules behind the [core API](../Architecture.md#public-boundary). This is the first shipping vertical slice. A consumer can paste a supported flowchart in Node or a browser, obtain a readable still and inspect a selected outcome without starting a clock.
 
 ## Implementation
 

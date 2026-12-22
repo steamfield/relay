@@ -1,6 +1,6 @@
 # Engineering guide
 
-Use the [project tracker](../README.md#project-tracker) to choose work. [Product](../Product.md) owns scope, [Language](../Language.md) owns authoring semantics, and [DESIGN](../DESIGN.md) owns visual behavior. [Architecture](../Architecture.md) describes the proposed runtime. A research RFC describes a decision still to make. Evidence closes it.
+Use the [project tracker](../README.md#project-tracker) to choose work. [Product](../Product.md) owns scope, [Language](../Language.md) owns authoring semantics, and [DESIGN](../DESIGN.md) owns visual behavior. [Architecture](../Architecture.md) describes the runtime. A research RFC describes a decision still to make. Evidence closes it.
 
 The [execution review](Review.md) records the independent checks of all RFCs after the first research round and the unresolved cases that 008 and 009 must address.
 
@@ -95,7 +95,7 @@ The foundation RFC owns the initial typed samples and dependency checks. These a
 | 013 | Layout variants with component bounds, group boxes, routes, arc lengths, label boxes and semantic target IDs | 016 writes SVG. 017 switches between prepared paths. No runtime graph solve. |
 | 014 | Ordered document blocks, selection, source maps, view index, outside neighbors and errors | 019 uses the index. 018 provides block parsing and final preparation. The resolver consumes records and never imports a host or renderer. |
 | 015 | Versioned scene and view index encoders and decoders, bounded fields, typed validation results | 016 emits scene data. 018 emits the index, including for static trees. 017 and 019 validate before attaching. 019 checks root-local DOM targets. Avoid pulling server compilation into the browser. |
-| 016 | Parse, finalize with optional resolved context, serialize, plus the [single-block public API](../Architecture.md#proposed-public-boundary) | 018 resolves sibling context between parse and finalize. A standalone call skips document resolution. Both paths produce the same still for the same context. |
+| 016 | Parse, finalize with optional resolved context, serialize, plus the [single-block public API](../Architecture.md#public-boundary) | 018 resolves sibling context between parse and finalize. A standalone call skips document resolution. Both paths produce the same still for the same context. |
 | 017 and 019 | Per-figure controller, checkpoint operations and one explorer per connected root | 020 mounts each root once. Only the active child can run. A checkpoint records time, mode and selected step with the scoped view identity. |
 | 018 | Prepared article, scoped figures, ordered fallback, diagnostics and remark transform | 020 consumes the shared preparation entry. A strict site rejects a selected failure. An interactive article preserves valid neighbors. |
 | 020 | Reader controller and revision-checked document session | 021 owns the browser shell, 022 owns the editing pane, 023 owns extension lifecycle. Use a document key, revision, block range and active path. One session owner applies edits. |

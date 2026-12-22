@@ -1,6 +1,18 @@
 # Product milestones
 
-**Current checkpoint** · [Release candidate 516076b44fe0](../evidence/024/README.md) is frozen from the [candidate plan](candidate.md). Quality review and the pilot come next. [Phase 5 reader and apps](hosts.md) are ready for [local QA](../evidence/020/README.md). Review the editing and reading workflows before [candidate assembly](../RFCs/024-candidate.md). The [Phase 4 checkpoint](interactive.md) is recorded at `1372253`. The [static package](static.md) remains available separately. Feasibility acceptance remains open. The [working proof of concept](Proof-of-concept.md) and [original tasks](../README.md#working-proof-of-concept) record the first checkpoint. The [scope table](Proof-of-concept.md#where-the-line-falls-across-all-29-rfcs) identifies which parts of later RFCs the proof borrows and what waits.
+**Where things are.** The library, player, explorer, reader, apps and landing page are built. The [tracker](../README.md#project-tracker) owns current status. Quality review, the pilot and distribution are what's left before a release.
+
+| Delivery record | Covers | State |
+| --- | --- | --- |
+| [Static package](static.md) | RFCs 010 to 016 | Done |
+| [Playback and explorer](interactive.md) | 017 to 019 | Done |
+| [Reader and apps](hosts.md) | 020 to 023 | Done |
+| [Release candidate](candidate.md) | 024 | Done |
+| [Landing page](landing.md) | 030 | Done |
+| [Authoring large systems](authoring.md) | 031 | Active |
+| [Agent tools](agent-tools.md) | A command, Playground links, a skill and an MCP server | Next, not started |
+
+## The original product plan
 
 [01](01-design/01-claude-mocks.md) records the Switchboard handoff. After a proceed decision, continue [02](02-static/02-feasibility.md) with [008](../RFCs/008-readers.md) and [009](../RFCs/009-proof.md). App requirements are in [Apps](../Apps.md). Steps 06a through 06e are required before release. Plan 09 covers follow-up hosts.
 
