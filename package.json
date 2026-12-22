@@ -41,6 +41,7 @@
     "candidate:verify": "node scripts/candidate/cli.mjs verify",
     "candidate:freeze": "node scripts/candidate/cli.mjs freeze",
     "candidate:check": "node --test \"tests/candidate/{consumer,policy,walkthrough,exports}.test.mjs\"",
+    "candidate:desktop": "node scripts/candidate/desktop/run.mjs && node --test scripts/candidate/desktop/invalid.test.mjs",
     "pilot": "node scripts/pilot/server.mjs",
     "pilot:tools": "npm ci --prefix pilot/tools --ignore-scripts"
   },
