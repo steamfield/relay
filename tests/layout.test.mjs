@@ -147,6 +147,29 @@ for (const [name, view] of Object.entries(plain))
     })
   }
 
+test('a plain phone drawing breaks a word only when it would otherwise not fit', async () => {
+  const view = graph('a[Scheduler] --> b[Reconciliation job]\nb --> c[Payment gateway]\nb --> d[Orders API]\ne[Order store] -->|reads| f[Cache]')
+  const g = unwrap(await layout(view, 328))
+  assert.equal(g.width, 328)
+  clear(view, g)
+})
+
+test('a reply does not collapse the branches of a plain phone drawing into one column', async () => {
+  const view = unwrap(parse('flowchart TB\na[Browser] --> b[Orders API]\nb --> c[Order store]\nb --> d[Payment service]\nb --> e[Audit service]\nd --> b'))
+  const g = unwrap(await layout(view, 328))
+  assert.equal(g.width, 328)
+  clear(view, g)
+  const [store, payment, audit] = ['c', 'd', 'e'].map((id) => g.boxes.find((box) => box.id === id))
+  const beside = (a, b) => (a.x + a.w < b.x || b.x + b.w < a.x) && a.y < b.y + b.h && b.y < a.y + a.h
+  assert.ok(beside(store, payment) || beside(payment, audit) || beside(store, audit))
+})
+
+test('a decision keeps a long word whole', async () => {
+  const view = unwrap(parse('flowchart TB\na[Checkout] --> b{Authenticated?}\nb -->|yes| c[Orders]\nb -->|no| d[Login]'))
+  for (const width of [1088, 328])
+    assert.deepEqual(unwrap(await layout(view, width)).boxes.find((box) => box.id === 'b').lines, ['Authenticated?'])
+})
+
 test('plain phone drawings keep the authored direction and set branches side by side', async () => {
   for (const width of [328, 288]) {
     const hosts = unwrap(await layout(plain.rr, width))
@@ -181,17 +204,17 @@ test('replies, cycles and disconnected peers retain their source identities', as
   for (const width of [1088, 288]) clear(view, unwrap(await layout(view, width)))
 })
 
-test('a reversed diagram reverses the positions of source and target', async () => {
-  for (const [direction, axis] of [
-    ['RL', 'x'],
-    ['BT', 'y'],
-  ]) {
-    const view = unwrap(parse('flowchart ' + direction + '\n a --> b'))
-    const g = unwrap(await layout(view, 1088))
-    clear(view, g)
-    assert.ok(g.routes[0].points[0][axis] > g.routes[0].points.at(-1)[axis])
-  }
-})
+for (const [direction, axis] of [
+  ['RL', 'x'],
+  ['BT', 'y'],
+])
+  for (const width of [1088, 328])
+    test(direction + ' reverses the positions of source and target at ' + width, async () => {
+      const view = unwrap(parse('flowchart ' + direction + '\n a --> b'))
+      const g = unwrap(await layout(view, width))
+      clear(view, g)
+      assert.ok(g.routes[0].points[0][axis] > g.routes[0].points.at(-1)[axis])
+    })
 
 test('the layout entry rejects invalid slots and malformed inventories', async () => {
   for (const width of [null, undefined, NaN, Infinity, 287, 1121, '328', 320.8]) {

@@ -5,6 +5,15 @@ import { parse, toView } from '../source/index.js'
 import { account } from '../story/account.js'
 import { validateScene } from '../payload/index.js'
 
+/** Fit a phone, or take the narrowest layout that works and let the drawing scroll in its own region. */
+async function phoneLayout(parsed: View, wide: Awaited<ReturnType<typeof layout>>) {
+  for (const slot of [328, 480, 688]) {
+    const result = await layout(parsed, slot)
+    if (result.ok || result.diagnostics.some((d) => d.cause)) return result
+  }
+  return wide
+}
+
 /** Finalize a resolved graph after boundary identities and child counts are available. */
 export async function prepare(parsed: View): Promise<Result<Diagram>> {
   if (
@@ -20,7 +29,7 @@ export async function prepare(parsed: View): Promise<Result<Diagram>> {
     const view = projected.value
     const wide = await layout(parsed, 1088)
     if (!wide.ok) return wide
-    const compact = await layout(parsed, 328)
+    const compact = await phoneLayout(parsed, wide)
     if (!compact.ok) return compact
     // Keep two layouts on the wire. When trim alone cannot fit a 320px phone with
     // 16px margins, try a narrower composition before accepting local scrolling.

@@ -176,6 +176,8 @@ const rejected = [
   ['a title that names the answer', 'facts', '"title": "Story 1"', '"title": "Docs agent moves to oak"', /rr-1: the title.*gives away/],
   ['a title that names the tool', 'facts', '"title": "Story 1"', '"title": "Story 1 in Relay"', /rr-1: the title.*gives away "relay"/],
   ['a page name that names the tool', 'facts', '"mermaid": "1-b"', '"mermaid": "1-mermaid"', /rr-1: the page name.*gives away "mermaid"/],
+  ['a question that names a participant', 'facts', 'An agent was turned away', 'Docs agent was turned away', /rr-1: the question.*gives away "Docs agent"/],
+  ['an answer key that leaves out someone who took part', 'facts', '      "cedar",\n      "oak"\n', '      "cedar"\n', /rr-1: the expected participants and the "next" step differ on oak/],
   ['a story that opens on its own answer', 'facts', '"opensAfter": "arrive"', '"opensAfter": "next"', /rr-1: it opens after "next"/],
   ['a story more than a tenth longer than its reference', 'facts', '"total": 20500', '"total": 23000', /rr-1: total is 23000/],
 ]

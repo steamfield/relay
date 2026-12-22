@@ -77,7 +77,7 @@ Quote any note that contains a comma, and keep it on one line. Spreadsheets do t
 | --- | --- |
 | `exposed` | They saw a solution to this exercise before attempting it |
 | `familiar` | They already knew this recovery story or its answer |
-| `unmatched` | The page, width or tool shown was not the one planned |
+| `unmatched` | The page, width or tool shown was not the one planned. If you stopped before they began, leave the result cells empty |
 | `prerequisite` | A replacement did this task only to be ready for a later one |
 
 Keep the excluded row. Run the trial again with someone who hasn't seen the material, using the next free ID, such as `author-6`. They take the excluded person's place in the schedule, including the ballot, widths and variants.

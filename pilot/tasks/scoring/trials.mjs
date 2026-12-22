@@ -64,13 +64,22 @@ function outcomeProblems(row, task) {
   return problems
 }
 
+/** A trial stopped before it began, because the wrong page was up, has no result to record. */
+const neverRan = (row) =>
+  row.excluded === 'unmatched' && ![row.outcome, row.seconds, row.rank_relay, row.rank_mermaid, row.rank_beautiful].some(Boolean)
+
+function resultProblems(row, task) {
+  if (neverRan(row)) return []
+  return task.ranked ? rankProblems(row) : outcomeProblems(row, task)
+}
+
 function rowProblems(row, candidate) {
   const problems = identityProblems(row, candidate)
   if (row.seconds && !SECONDS.test(row.seconds)) problems.push(`seconds "${row.seconds}" is not a number, such as 31.5.`)
   if (!Object.hasOwn(tasks, row.task))
     return [...problems, `unknown task "${row.task}". Use one of: ${oneOf(Object.keys(tasks))}.`]
   const task = tasks[row.task]
-  return [...problems, ...placementProblems(row, task), ...(task.ranked ? rankProblems(row) : outcomeProblems(row, task))]
+  return [...problems, ...placementProblems(row, task), ...resultProblems(row, task)]
 }
 
 /** Applies the time limit: running over it is a failure at the limit, whatever was answered. */
@@ -102,11 +111,11 @@ function matchingProblems(trials) {
   for (const trial of trials.filter(({ task }) => tasks[task].variants)) {
     const reader = `${trial.participant} ${trial.story}`
     const seen = variantRows.get(`${reader} ${trial.variant}`)
-    if (seen && seen.method !== trial.method)
-      problems.push(`Row ${trial.row}: ${trial.participant} already saw ${trial.variant} in row ${seen.row}. Give each tool a different variant.`)
-    else variantRows.set(`${reader} ${trial.variant}`, trial)
+    if (!seen) variantRows.set(`${reader} ${trial.variant}`, trial)
     if (trial.excluded) continue
 
+    if (seen && seen.method !== trial.method)
+      problems.push(`Row ${trial.row}: ${trial.participant} already saw ${trial.variant} in row ${seen.row}. Give each tool a different variant.`)
     const first = widths.get(reader)
     if (first && first.width !== trial.width)
       problems.push(`Row ${trial.row}: width ${trial.width} differs from ${first.width} in row ${first.row}. Use one width for all of ${trial.participant}'s ${trial.story} trials.`)
@@ -140,6 +149,20 @@ function repeatProblems(trials) {
   return problems
 }
 
+/** Finds trials excused as a replacement's preparation when they are not that. */
+function prerequisiteProblems(trials) {
+  const counted = (task, story) =>
+    trials.filter((trial) => trial.task === task && trial.story === story && !trial.excluded && trial.cohort !== 'rehearsal').length
+  return trials
+    .filter(({ excluded }) => excluded === 'prerequisite')
+    .flatMap(({ row, task, story }) => {
+      if (!tasks[task].precedes) return [`Row ${row}: ${task} never comes before another task, so it cannot be a prerequisite.`]
+      if (counted(task, story) < tasks[task].people)
+        return [`Row ${row}: ${task} ${story} has fewer than ${tasks[task].people} counted trials. Count this one instead of marking it prerequisite.`]
+      return []
+    })
+}
+
 /**
  * Validates every row and returns the trials.
  *
@@ -151,7 +174,7 @@ export function readTrials(rows) {
   if (problems.length) throw new Error(problems.join('\n'))
 
   const trials = rows.map(toTrial)
-  const repeats = [...repeatProblems(trials), ...matchingProblems(trials)]
+  const repeats = [...repeatProblems(trials), ...matchingProblems(trials), ...prerequisiteProblems(trials)]
   if (repeats.length) throw new Error(repeats.join('\n'))
   return trials
 }

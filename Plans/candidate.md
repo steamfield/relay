@@ -303,6 +303,7 @@ Freeze the pilot digests, fixtures, environments, fonts and screenshot baselines
 
 ## Log
 
+- Final review: seven product and eight pilot findings, all fixed. Plain phone drawings could reject a graph over one long word, `--only` deleted the other five ballots, an excluded trial could make the results unscoreable, and `//` stopped the study server. While checking the layout fix, random labeled graphs showed that the compiler rejected a whole diagram when only its phone layout failed. It now takes a wider layout and lets the drawing scroll.
 - Riley approved the revised plain design from the rr sample at 360 px. Plain drawings on phones keep the authored direction or put branches side by side instead of collapsing into one column, lines are lighter with no source dot, and stores and decisions have a light fill. A blind Codex critique ranked Relay first in all six comparisons. That is one automated judge, not the author study.
 - Riley on the ballot sample: box text should be centered, and Relay looks about the same as the others, not better. Names are now centered in drawings whose boxes hold only names; story boxes keep a left edge shared with icons and statuses. The sample is not approved, so the other five comparisons stay unrendered and phase 3 stays untagged.
 - Phase 3 review: four blockers and two follow-ups, all fixed. Recovery answer keys no longer need facts the question does not ask for. The scorer refuses reused or foreign variants, mixed widths and a blank familiarity, and a replacement's earlier tasks are recorded as `prerequisite`. The install guide shows how to remove and add playback. `foreman-1` asks about the skipped task instead of the held question, which R3 already covers. The study server reports unreadable files.
@@ -325,6 +326,7 @@ Freeze the pilot digests, fixtures, environments, fonts and screenshot baselines
 
 ## Follow-ups
 
+- Labels can still run out of room at desktop width: 193 of 2,500 random graphs with 3 to 8 boxes and many labels report `E_LAYOUT` (817 before this run). Every graph of 3 boxes compiles.
 - Riley asked for an overall better design system (type, color, component shapes, spacing). Agreed as separate work with its own RFC after this candidate.
 - "Idempotency keys" breaks mid-word in the compact Payment client. Two columns do not fit at 288 px.
 - WebKit takes about 0.9 s to replace a document while it is still updating.

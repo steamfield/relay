@@ -1,9 +1,12 @@
 /** Reserve measured room for ownership, component outlines and changing status lines. */
-import { measureBox, preferredWidth, nameWidth, labelWidth, ownerText } from './type.mjs'
+import { measureBox, preferredWidth, nameWidth, wordWidth, labelWidth, ownerText } from './type.mjs'
 import { LayoutError } from './error.js'
 
 /** Estimate 13px bold text with the same per-glyph envelope as the edge labels. */
 export const textWidth = (value) => Math.ceil((labelWidth(value) * 13) / 12)
+
+// Share of a diamond's width that its slanted sides take from the text.
+const slope = 0.32
 
 function ownerLabels(node, nodes) {
   if (!node.owners?.length) return []
@@ -24,7 +27,10 @@ export function naturalWidth(node, nodes, compact, tight, snug) {
     : Math.ceil(labelWidth(node.label) * 1.25) + (node.kind === 'service' ? 28 : 52)
   const subtitle = textWidth(node.subtitle) + 28
   const details = Math.max(0, ...node.details.map((d) => textWidth(d) + 28))
-  if (node.shape === 'diamond') return Math.min(260, Math.max(node.status || node.inside ? 240 : 180, name + 50))
+  if (node.shape === 'diamond') {
+    const word = Math.ceil(wordWidth(node) / (1 - slope)) + 1
+    return Math.min(260, Math.max(node.status || node.inside ? 240 : 180, name + 50, word))
+  }
   const base = Math.min(300, Math.max(preferredWidth(node, nodes), owner))
   if (!compact || node.rows.length) return base
   return Math.min(
@@ -52,7 +58,7 @@ export function measure(node, nodes, width, snug) {
     const content = measure({ ...node, shape: 'square' }, nodes, Math.floor(width / 2))
     return { ...content, w: width, h: 2 * content.h + 12, content }
   }
-  const inset = decision ? Math.floor(width * 0.32) : 0
+  const inset = decision ? Math.floor(width * slope) : 0
   const box = measureBox(node, nodes, width - inset, snug)
   const plain = !node.status && !node.subtitle && !node.inside && !node.rows.length && !node.owners?.length
   box.w = width

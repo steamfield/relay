@@ -59,7 +59,7 @@ export const recoveryTimePercent = { mermaid: 75, cinegram: 110 }
 
 /**
  * Each task's cohort, stories and rules. `people` is how many counted trials each story needs,
- * `limit` is in seconds, and `label` says in the report what a passing trial shows.
+ * `limit` is in seconds, `precedes` marks a task that a replacement may have to repeat first, and `label` says in the report what a passing trial shows.
  */
 export const tasks = {
   R1: {
@@ -69,7 +69,7 @@ export const tasks = {
     people: PANEL_SIZE,
     ranked: true,
   },
-  R5: { cohort: 'authors', stories: ['checkout'], people: PANEL_SIZE, limit: 30, label: 'diagram within 30 s of the first paste' },
+  R5: { cohort: 'authors', stories: ['checkout'], people: PANEL_SIZE, limit: 30, precedes: true, label: 'diagram within 30 s of the first paste' },
   R2: { cohort: 'authors', stories: ['checkout'], people: PANEL_SIZE, limit: 600, label: 'all four edits within 10 min' },
   'R2-fanout': { cohort: 'authors', stories: ['upload'], people: 1, label: 'unfamiliar fan-out written' },
   R4: { cohort: 'authors', stories: ['markdown', 'html'], people: 1, label: 'clean install works' },
@@ -79,7 +79,7 @@ export const tasks = {
     people: 1,
     label: 'hosts agree',
   },
-  R3: { cohort: 'readers', stories: ['rr', 'foreman'], people: PANEL_SIZE, limit: 45, label: 'both answers correct within 45 s' },
+  R3: { cohort: 'readers', stories: ['rr', 'foreman'], people: PANEL_SIZE, limit: 45, precedes: true, label: 'both answers correct within 45 s' },
   recovery: {
     cohort: 'readers',
     stories: ['rr', 'foreman'],

@@ -20,6 +20,19 @@ function ranks(view) {
   return layers
 }
 
+/** Choose the space between ranks from what has to be drawn in it. */
+function rankGap(view, rows, room, { compact, across, tight }) {
+  if (!across) return tight ? 34 : compact || !view.story ? 44 : 54
+  const least = Math.max(
+    tight ? 36 : compact ? 56 : 76,
+    ...view.edges.map((e) => (e.label ? labelWidth(e.label) + 44 : 0)),
+  )
+  if (tight) return least
+  // Stories need room for messages between ranks. Plain drawings read better with their boxes close.
+  const widest = view.story ? (view.groups.length ? 260 : 144) : view.groups.length ? 140 : 88
+  return Math.max(least, Math.min(widest, rows ? Math.floor(room / Math.max(1, rows.length - 1)) : 140))
+}
+
 function shape(view, slot, rows, { compact, across, tight, snug, cap = Infinity }, cache) {
   const nodes = new Map(view.nodes.map((n) => [n.id, n]))
   const byRow = across && rows
@@ -87,20 +100,11 @@ function shape(view, slot, rows, { compact, across, tight, snug, cap = Infinity 
   })
   const fixed = !!byRow && !view.groups.length
   const ordered = !!byRow
-  const minGap = Math.max(
-    tight ? 36 : compact ? 56 : 76,
-    ...view.edges.map((e) => (e.label ? labelWidth(e.label) + 44 : 0)),
-  )
-  const perGap = byRow ? Math.floor((slot - expected) / Math.max(1, rows.length - 1)) : 140
-  // Stories need room for messages between ranks. Plain drawings read better with their boxes close.
-  const widest = view.story ? (view.groups.length ? 260 : 144) : view.groups.length ? 140 : 88
-  let gap = tight ? 34 : compact || !view.story ? 44 : 54
-  if (across) gap = tight ? minGap : Math.max(minGap, Math.min(widest, perGap))
+  const gap = rankGap(view, byRow ? rows : null, slot - expected, { compact, across, tight })
   return { boxes, policy: { fixed, layer, ordered, across, gap, compact, tight, plain: !view.story } }
 }
 
 function plans(view, rows, width, dense) {
-  const across = ['LR', 'RL'].includes(view.direction) && width >= 500
   if (dense) {
     const wide = { layered: true, compact: true, bound: 4, reverse: true }
     const medium = { layered: true, compact: true, bound: 1, weighted: true }
@@ -112,7 +116,7 @@ function plans(view, rows, width, dense) {
     ]
   }
   // Without messages to place, a phone can keep the authored direction or put branches side by side.
-  if (width < 500 && !view.story && rows) {
+  if (width < 500 && !view.story) {
     const sideways = { across: true, compact: true, tight: true, cap: 110 }
     const down = { compact: true, tight: true, cap: Math.floor((width - 42) / 2) }
     return [
@@ -120,8 +124,15 @@ function plans(view, rows, width, dense) {
       down,
       { ...down, cap: 100 },
       { ...down, layered: true, bound: 2 },
+      // The tight plans refuse to split a word. These accept it before the drawing overflows.
+      ...roomy(view, rows, width),
     ]
   }
+  return roomy(view, rows, width)
+}
+
+/** Plans that leave room for story messages between the parts. */
+function roomy(view, rows, width) {
   if (
     width < 500 &&
     rows &&
@@ -130,7 +141,8 @@ function plans(view, rows, width, dense) {
       (rows.some((row) => row.length > 2) && !view.nodes.some((n) => n.inside)))
   )
     return []
-  if (across) return [{ across }, { across, compact: true, cap: 164 }, { compact: true }]
+  if (['LR', 'RL'].includes(view.direction) && width >= 500)
+    return [{ across: true }, { across: true, compact: true, cap: 164 }, { compact: true }]
   if (width < 500 && rows?.some((r) => r.length > 1)) {
     const cap = Math.floor((width - 42) / 2)
     return [
@@ -164,6 +176,9 @@ function orient(view, geometry, across) {
   }
 }
 
+// Prepared drawings record at most this many placement attempts.
+const maxSolves = 5
+
 /**
  * Lay out all visible faces and directional connections in CSS pixel space.
  * @throws {LayoutError} When input is outside the working range or cannot fit safely.
@@ -183,6 +198,7 @@ export async function layout(view, width) {
     overflow,
     failure
   for (const plan of plans(view, rows, width, dense)) {
+    if (solves === maxSolves) break
     try {
       const { boxes, policy } = shape(view, width, rows, plan, cache)
       const ordered = { ...view, edges: arrangeEdges(view, plan) }

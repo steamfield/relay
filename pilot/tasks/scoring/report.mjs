@@ -2,6 +2,7 @@
 
 function describeTrial(trial) {
   const where = [trial.task, trial.story, `${trial.width} px`, trial.method, trial.variant].filter(Boolean).join(' ')
+  if (!trial.outcome && !trial.rank_relay) return `  row ${trial.row}  ${trial.participant}  ${where}  ${trial.excluded}: not run`
   const result = trial.outcome
     ? [trial.outcome, trial.seconds !== '' && `${trial.seconds} s`].filter(Boolean).join(' at ')
     : `ranks relay ${trial.rank_relay}, mermaid ${trial.rank_mermaid}, beautiful ${trial.rank_beautiful}`

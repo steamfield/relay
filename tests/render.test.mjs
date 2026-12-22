@@ -141,3 +141,11 @@ test('a plain drawing fills stores and decisions and drops the source dots a sto
   assert.ok(!fills(story).includes('#e4ece8'))
   assert.match(story, /<circle/)
 })
+
+test('a graph whose labels cannot fit a phone still compiles, with a wider drawing to scroll', async () => {
+  const fanOut = 'flowchart RL\na[(Payment gateway)] -->|publishes| b(Recommendation engine)\na -->|publishes| c[Orders API]\na -->|publishes| d[(Cache)]'
+  const svg = value(renderSvg(value(await compile(fanOut)), { layout: 'compact' }))
+  assert.equal(svg.match(/>publishes<\/text>/g).length, 3)
+  const width = Number(svg.match(/ width="(\d+)"/)[1])
+  assert.ok(width > 328 && width <= 688, String(width))
+})

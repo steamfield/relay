@@ -72,6 +72,8 @@ test('an interrupted run closes the desktop, removes its profile and fails', { s
     await delay(50)
     pid = Number(await readFile(started, 'utf8').catch(() => ''))
   }
+  // A pid of 0 would address this test's own process group.
+  assert.ok(pid, `The run ended before it opened the desktop. ${stderr}`)
   context.after(() => {
     try {
       process.kill(pid, 'SIGKILL')

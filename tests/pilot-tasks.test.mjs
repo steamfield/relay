@@ -258,6 +258,42 @@ test('recovery rows refuse a trial that breaks the matched design', () => {
   assert.doesNotThrow(scoreWith({ width: 360, excluded: 'unmatched' }))
 })
 
+test('a trial shown the wrong page is listed as excluded and the rest is still scored', () => {
+  const [relay, mermaid] = [recovery('rr', 'relay', five), recovery('rr', 'mermaid', five)[0]]
+  const report = score(sheet([...relay, { ...mermaid, variant: relay[0].variant, excluded: 'unmatched' }]))
+  assert.match(report, /Excluded trials, not counted above: 1\n {2}row 7 {2}reader-1 {2}recovery rr 1120 px mermaid rr-2 {2}unmatched: pass at 1 s\n/)
+  assert.match(report, /^met .*recovery rr: event found.*\[5 passed, 5 of 5/m)
+})
+
+test('a story shown by mistake cannot be used again for a counted trial', () => {
+  const [relay, mermaid] = [recovery('rr', 'relay', five)[0], recovery('rr', 'mermaid', five)[0]]
+  const rows = [{ ...mermaid, variant: relay.variant, excluded: 'unmatched' }, relay]
+  assert.throws(() => score(sheet(rows)), /Row 3: reader-1 already saw rr-2 in row 2/)
+})
+
+test('a ballot stopped before it began needs no ranks', () => {
+  const stopped = { rank_relay: '', rank_mermaid: '', rank_beautiful: '', excluded: 'unmatched' }
+  assert.match(score(sheet(change(ballots('rr', 360), 0, stopped))), /R1 rr 360 px {2}unmatched: not run/)
+})
+
+test('a trial stopped before it began needs no result, but only as unmatched', () => {
+  const stopped = { ...recovery('rr', 'relay', five)[0], outcome: '', seconds: '' }
+  assert.match(score(sheet([{ ...stopped, excluded: 'unmatched' }])), /recovery rr 1120 px relay rr-2 {2}unmatched: not run/)
+  assert.throws(() => score(sheet([{ ...stopped, excluded: 'familiar' }])), /Row 2: unknown outcome ""/)
+})
+
+test('a failure cannot be excused as a prerequisite', () => {
+  const rows = change(recovery('rr', 'relay', five), 0, { ...failed, excluded: 'prerequisite' })
+  assert.throws(() => score(sheet(rows)), /Row 2: recovery never comes before another task/)
+})
+
+test('a needed first paste cannot be left out as a prerequisite', () => {
+  assert.throws(
+    () => score(sheet(change(firstPaste(), 0, { excluded: 'prerequisite' }))),
+    /Row 2: R5 checkout has fewer than 5 counted trials/,
+  )
+})
+
 test('a replacement can repeat the tasks that come first without adding to their count', () => {
   const again = { excluded: 'prerequisite', seconds: 10 }
   const authors = [

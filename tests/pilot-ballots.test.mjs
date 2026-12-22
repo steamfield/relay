@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
@@ -82,6 +82,26 @@ test('only opaque PNG names reach authors and the key covers each renderer', { s
   }
 })
 
+test('the committed key covers every comparison in every tool', () => {
+  assert.deepEqual(
+    Object.values(key).map(({ graph, width, renderer }) => [graph, width, renderer].join()).sort(),
+    comparisons([]).flatMap(({ graph, width }) => tools.map(tool => [graph, width, tool].join())).sort(),
+  )
+})
+
+test('rendering one comparison again keeps the other five', { skip }, async t => {
+  const cwd = await workspace(t)
+  await symlink(resolve('Product.md'), `${cwd}/Product.md`)
+  await cp('pilot/ballots/images', `${cwd}/pilot/ballots/images`, { recursive: true })
+  await cp('pilot/ballots/orders.js', `${cwd}/pilot/ballots/orders.js`)
+  await cp('pilot/moderator', `${cwd}/pilot/moderator`, { recursive: true })
+  const run = render(cwd, sample)
+  assert.equal(run.status, 0, run.stderr)
+  assert.deepEqual(JSON.parse(await readFile(`${cwd}/pilot/moderator/ballots.json`, 'utf8')), key)
+  assert.equal(await readFile(`${cwd}/pilot/ballots/orders.js`, 'utf8'), await readFile('pilot/ballots/orders.js', 'utf8'))
+  assert.deepEqual((await readdir(`${cwd}/pilot/ballots/images`)).sort(), Object.keys(key).map(id => id + '.png').sort())
+})
+
 test('all tools share the same 2x article width and load at page size', async t => {
   const page = await openBallot(t, 'ballot=1')
   const images = await page.getByRole('img').evaluateAll(nodes => nodes.map(img =>
@@ -99,6 +119,7 @@ test('five fixed ballots balance positions for every comparison', async t => {
     const page = await openBallot(t, 'ballot=' + number)
     const drawings = () => page.getByRole('img').evaluateAll(nodes => nodes.map(img => img.getAttribute('src')))
     const paths = await drawings()
+    assert.equal(paths.length, 3 * comparisons([]).length)
     await page.reload()
     assert.deepEqual(await drawings(), paths)
     assert.deepEqual(paths.slice().sort(), Object.keys(key).map(id => `images/${id}.png`).sort())

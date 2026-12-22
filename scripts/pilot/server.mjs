@@ -13,11 +13,11 @@ const types = {
 }
 const participantDirectories = ['ballots', 'recovery']
 
-/** Returns the file for a request path, or nothing when a participant may not open it. */
-export function participantFile(path) {
+/** Returns the file for a request target, or nothing when a participant may not open it. */
+export function participantFile(target) {
   let name
   try {
-    name = decodeURIComponent(path).slice(1) || 'index.html'
+    name = decodeURIComponent(new URL(target, 'http://localhost').pathname).slice(1) || 'index.html'
   } catch {
     return
   }
@@ -39,7 +39,7 @@ async function readExisting(file) {
 /** Creates the study server without starting it. A file that exists but cannot be read is logged and answered with 500. */
 export function pilotServer() {
   return createServer(async (request, response) => {
-    const file = participantFile(new URL(request.url, 'http://localhost').pathname)
+    const file = participantFile(request.url)
     let content
     try {
       content = file && (await readExisting(file))
