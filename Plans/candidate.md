@@ -131,7 +131,7 @@ Test cases, in `tests/manifest.test.mjs` (lane a), `tests/packaging.test.mjs` (l
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | scripts/candidate/assemble.mjs, scripts/candidate/manifest.mjs, scripts/candidate/source.mjs, scripts/candidate/open.mjs, scripts/candidate/freeze.mjs, tests/manifest-regressions.test.mjs | contracts, scripts/consumer.mjs | tests/manifest.test.mjs | opus | running | deliver/candidate-1a | manifest tests pass |
 | d | M | scripts/candidate/library.mjs, scripts/candidate/notices.mjs, apps/vscode/build.mjs, scripts/web/build.mjs, tests/packaging-regressions.test.mjs | contracts, scripts/consumer.mjs | tests/packaging.test.mjs | codex gpt-6.3-astra | merged | deliver/candidate-1d | packaging tests pass |
-| b | M | apps/site/build.mjs, apps/site/page.mjs, apps/site/mount.mjs, apps/site/site.css, tests/site-regressions.test.mjs | contracts, evidence/018/site.mjs, scripts/web/embed.mjs | tests/site.test.mjs | codex gpt-6.3-astra | running | deliver/candidate-1b | site tests pass |
+| b | M | apps/site/build.mjs, apps/site/page.mjs, apps/site/mount.mjs, apps/site/site.css, tests/site-regressions.test.mjs | contracts, evidence/018/site.mjs, scripts/web/embed.mjs | tests/site.test.mjs | codex gpt-6.3-astra | merged | deliver/candidate-1b | site tests pass |
 | c | M | docs/, tests/guides-regressions.test.mjs | contracts, Language.md, evidence/020/README.md | tests/guides.test.mjs | opus | running | deliver/candidate-1c | guide tests pass |
 
 #### Lane a brief
