@@ -243,6 +243,7 @@ The scaffold adds `npm run candidate:check`, `tests/candidate/install.mjs` (copi
 Demo: `npm run pilot`, open the printed address and run one internal rehearsal of each task.
 Depends on: phase 1
 Scaffold: 6fe1bf8942ab3244683935e412186d08caa4fded
+Tag: candidate-phase-3
 
 The scaffold adds `pilot/index.html`, `scripts/pilot/server.mjs`, and `pilot/tools/package.json` with a lockfile pinning Mermaid, Beautiful Mermaid and Cinegram at the versions in `experiments/008`. Cinegram's launcher downloads a binary on first run, so the scaffold also records that binary's digest.
 
