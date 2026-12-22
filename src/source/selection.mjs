@@ -3,7 +3,7 @@ import { scan } from './scanner.mjs'
 import { issue } from './diagnostic.mjs'
 import { project } from './graph.mjs'
 
-const orphan = /^[ \t]*%%@(view|step|send|then|state|kind|poster|owner|summary|rows|subtitle)(?=\s|$)/m
+const orphan = /^[ \t]*%%@(view|step|send|then|state|kind|poster|owner|summary|rows|subtitle|same)(?=\s|$)/m
 const unportable = 'Use a plain graph label, or quote a rectangular label as a["team@dev"].'
 
 function span(block, start, size) {
@@ -29,6 +29,21 @@ function compatibility(graph, block) {
   for (const group of graph.groups) {
     if (/[@()"]/.test(group.label)) return unsupported(group.labelRange)
   }
+}
+
+/** Only a view inside another one has earlier views to borrow a part from. */
+function standalone(view, mode) {
+  if (mode !== 'direct' && view.path.includes('.')) return
+  const borrowed = view.actions.find((action) => action.name === 'same')
+  return (
+    borrowed &&
+    issue(
+      'E_REFERENCE',
+      'There is no earlier view to take this part from.',
+      'Use %%@same only in a view inside another diagram of the same document.',
+      borrowed.argumentRanges[1],
+    )
+  )
 }
 
 function scannerIssue(block, diagnostic) {
@@ -73,7 +88,11 @@ export function select(block, mode) {
   try {
     const graph = scan(body)
     problem = compatibility(graph, block)
-    if (!problem) return { view: project(graph, block) }
+    if (!problem) {
+      const view = project(graph, block)
+      problem = standalone(view, mode)
+      if (!problem) return { view }
+    }
   } catch (error) {
     if (!error.diagnostic?.range) throw error
     problem = scannerIssue(block, error.diagnostic)

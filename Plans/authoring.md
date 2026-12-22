@@ -108,7 +108,7 @@ Test cases:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/author/sheet.ts, src/author/describe.ts, src/author/index.ts, scripts/author.mjs, tests/sheet.test.mjs, tests/candidate/consumer.test.mjs | contracts, src/author/summary.ts, src/render/svg.ts | tests/sheet.test.mjs | opus | merged | authoring-2a | sheet tests pass |
-| b | M | src/source/, src/markdown/, src/payload/views.ts, src/publish/prepare.ts, tests/same.test.mjs, Language.md | contracts, src/publish/prepare.ts | tests/same.test.mjs | opus | running | authoring-2b | same tests pass |
+| b | M | src/source/, src/markdown/, src/payload/views.ts, src/publish/prepare.ts, tests/same.test.mjs, Language.md | contracts, src/publish/prepare.ts | tests/same.test.mjs | opus | merged | authoring-2b | same tests pass |
 | c | S | apps/landing/src/sections/scale/, apps/landing/src/demo/, apps/landing/src/styles/diagram.css, apps/landing/src/diagrams/Diagram.astro, apps/landing/e2e/scale.spec.ts | apps/landing/src/motion/tools.ts | | opus | merged | authoring-2c | scale tests pass |
 
 Lane b is `review: lane`: it changes the published format.
@@ -211,5 +211,6 @@ Test cases:
 - Lane 3b started early, while the review ran: AGENTS.md, CLAUDE.md, .claude/ and the README are committed. `docs/large-systems.md` describes phase 2 to 4 features and is checked again in phase 4.
 - Lane 2a merged. Accepted choices: drawings are images, so their repeated IDs can't clash; repeated picture names get `-2`; captions show the sizes `describe` prints, without the legend; `--phone` needs `--out`. `summarizeView` is shared so the page needs no placeholder report.
 - Lane 2c merged. The brief was wrong that `motion/tools.ts` has timing constants, so the ease has its own half second, close to Relay's zoom. `ownHeights` is for diagrams without a story.
+- Lane 2b merged after its review. When the original's view can't be drawn, the lane moved the borrowed part into the view that still showed it and laid the root out again. The reviewer found two untested ways that could lose the root. It was replaced: the part stays borrowed, and the index may name a view it doesn't hold. That removed the code three of the findings were about. Four repeated tests were dropped.
 
 ## Follow-ups

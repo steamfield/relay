@@ -13,3 +13,4 @@ paths:
 - Layout must give the same result every time for the same source and width. Text is measured from `layout/advances.json`, never from the machine's fonts.
 - Don't change how a drawing is laid out as a side effect of other work. Compare geometry before and after.
 - Every export has a one-sentence doc comment. Inside a function, comment only what the code can't say.
+- The root has no formatter config: no semicolons, single quotes, lines up to about 110. Running Prettier with its defaults rewrites the whole file. `apps/landing` has its own formatter.
