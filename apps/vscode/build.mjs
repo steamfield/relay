@@ -1,6 +1,7 @@
 /** Produce a self-contained desktop VSIX from the built package, without marketplace credentials. */
 import { build } from 'esbuild'
-import { execFileSync } from 'node:child_process'
+import { archive } from '../../scripts/candidate/archive.mjs'
+import { collectNotices } from '../../scripts/candidate/notices.mjs'
 import { mkdtemp, mkdir, copyFile, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -10,13 +11,11 @@ const here = fileURLToPath(new URL('.', import.meta.url))
 const project = join(here, '../..')
 const manifest = JSON.parse(await readFile(join(here, 'package.json')))
 const exports = JSON.parse(await readFile(join(project, 'package.json'))).exports
-const dir = await mkdtemp(join(tmpdir(), 'relay-vsix-'))
-const extension = join(dir, 'extension')
-const artifact =
-  process.argv[2] || join(project, 'evidence/023', manifest.name + '-' + manifest.version + '.vsix')
 
-async function bundle(entry, out, platform) {
-  await build({
+async function bundle(extension, entry, out, platform) {
+  const { metafile } = await build({
+    absWorkingDir: project,
+    metafile: true,
     entryPoints: [join(here, 'src', entry + '.mjs')],
     outfile: join(extension, out),
     bundle: true,
@@ -37,16 +36,10 @@ async function bundle(entry, out, platform) {
       },
     ],
   })
+  return Object.keys(metafile.inputs)
 }
 
-try {
-  await mkdir(join(extension, 'media'), { recursive: true })
-  await Promise.all([
-    bundle('host', 'host.cjs', 'node'),
-    bundle('worker', 'worker.cjs', 'node'),
-    bundle('panel', 'media/panel.js', 'browser'),
-  ])
-  for (const file of ['package.json', 'README.md']) await copyFile(join(here, file), join(extension, file))
+async function writeMetadata(dir) {
   const { name, version, publisher, displayName, description, engines } = manifest
   await writeFile(
     join(dir, 'extension.vsixmanifest'),
@@ -84,11 +77,44 @@ try {
   <Default Extension="css" ContentType="text/css"/>
 </Types>`,
   )
-  execFileSync('zip', ['-qXr', 'out.zip', 'extension.vsixmanifest', '[Content_Types].xml', 'extension'], {
-    cwd: dir,
-  })
-  await copyFile(join(dir, 'out.zip'), artifact)
-  console.log(artifact)
-} finally {
-  await rm(dir, { recursive: true, force: true })
+}
+
+async function stageExtension(dir, notices) {
+  const extension = join(dir, 'extension')
+  await mkdir(join(extension, 'media'), { recursive: true })
+  const bundles = [
+    await bundle(extension, 'host', 'host.cjs', 'node'),
+    await bundle(extension, 'worker', 'worker.cjs', 'node'),
+    await bundle(extension, 'panel', 'media/panel.js', 'browser'),
+  ]
+  const inputs = [...new Set(bundles.flat())].sort()
+  for (const file of ['package.json', 'README.md']) await copyFile(join(here, file), join(extension, file))
+  await writeFile(join(extension, 'THIRD-PARTY-NOTICES.txt'), await notices(inputs))
+  await writeMetadata(dir)
+  return inputs
+}
+
+/**
+ * Writes a reproducible VSIX and returns project-relative bundle inputs.
+ *
+ * @param options.notices - Optional function that turns bundle inputs into license notices.
+ * @throws {Error} When bundling, collecting notices or writing the VSIX fails.
+ */
+export async function buildExtension({ output, notices = (inputs) => collectNotices(project, inputs) }) {
+  const dir = await mkdtemp(join(tmpdir(), 'relay-vsix-'))
+  try {
+    const inputs = await stageExtension(dir, notices)
+    await archive(dir, output)
+    return { inputs }
+  } catch (cause) {
+    throw new Error(`Cannot build VSIX ${output}. ${cause.message}`, { cause })
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+}
+
+if (import.meta.main) {
+  const output = process.argv[2] || join(project, 'evidence/023', manifest.name + '-' + manifest.version + '.vsix')
+  await buildExtension({ output })
+  console.log(output)
 }
