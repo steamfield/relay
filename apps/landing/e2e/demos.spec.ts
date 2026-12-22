@@ -93,7 +93,7 @@ test.describe("on any screen", { tag: "@desktop" }, () => {
     await expect(viewTitle(tour(page))).toHaveText("Payments");
     await expect(caption(tour(page), captions.queued)).toBeVisible();
 
-    const startOver = page.getByRole("button", { name: "Start over" });
+    const startOver = page.getByRole("button", { name: "Watch again" });
     await startOver.press("Enter");
     await expect(viewTitle(tour(page))).toHaveText("Checkout");
     await expect(tour(page).getByRole("button", { name: "Pause" })).toBeVisible();
@@ -124,7 +124,7 @@ test("a choice made before the animations load is kept", async ({ page }) => {
   await page.getByRole("button", { name: /^Payments opens/ }).click();
   load();
   // The button appears once the animations are in, which is when the tour would have started.
-  await expect(page.getByRole("button", { name: "Start over" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Watch again" })).toBeVisible();
   await expect(tour(page)).toHaveAttribute("data-demo", "done");
   await expect(viewTitle(tour(page))).toHaveText("Payments");
 });
@@ -162,6 +162,6 @@ test.describe("with reduced motion", () => {
       await demo.getByRole("button", { name: "Order", exact: true }).click();
       await expect(caption(demo, captions.order)).toBeVisible();
     }
-    await expect(page.getByRole("button", { name: "Start over" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Watch again" })).toBeHidden();
   });
 });

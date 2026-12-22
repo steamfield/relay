@@ -66,6 +66,6 @@ test.describe("without scripts", () => {
       await expect(diagram.getByText(captions.timeout)).toBeVisible();
       await expect(diagram.getByText(captions.queued).first()).toBeVisible();
     }
-    await expect(page.getByRole("button", { name: "Start over" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Watch again" })).toBeHidden();
   });
 });
