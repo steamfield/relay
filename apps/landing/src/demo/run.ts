@@ -5,10 +5,11 @@
  * The reader's first press or key ends it where it is, and the press goes on to what was pressed.
  * That holds from the moment the demo is created, before GSAP has loaded.
  */
+import { bringIntoView } from "../dom/in-view";
 import type { MotionTools } from "../motion/tools";
 import { watchReaderInput } from "./reader-input";
-import { type Stage, watchStage } from "./stage";
 import { settleTurns, takeTurns } from "./turns";
+import { type Stage, watchStage } from "./visibility";
 
 /** `waiting` to be seen, `playing`, or `done`: finished, or stopped by the reader. */
 export type DemoStatus = "waiting" | "playing" | "done";
@@ -41,6 +42,7 @@ export type Demo = {
   status: () => DemoStatus;
   /** Lets the demo play. Returns the function that finishes it and holds it back again. */
   enable: (tools: MotionTools) => () => void;
+  /** Plays the script again, scrolling to the demo when too little of it shows for it to play. */
   replay: () => void;
   /** Ends the script and leaves everything as it is. */
   stop: () => void;
@@ -48,6 +50,10 @@ export type Demo = {
 
 class Stopped extends Error {}
 
+/**
+ * Sets a demo up. It plays once `enable` has given it GSAP and enough of it is in view. A script that
+ * fails is logged, and the demo shows its finished state.
+ */
 export function createDemo({
   label,
   host,
@@ -160,6 +166,7 @@ export function createDemo({
       end();
       setStatus("waiting");
       settleTurns();
+      bringIntoView(watch);
     },
     stop: end,
   };

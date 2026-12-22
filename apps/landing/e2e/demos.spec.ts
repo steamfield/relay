@@ -1,6 +1,5 @@
 /** The demos play by themselves, give way to the reader, and leave the page alone. */
 import type { Page } from "@playwright/test";
-import { test as unguarded } from "@playwright/test";
 import {
   caption,
   captions,
@@ -8,6 +7,7 @@ import {
   expectPaid,
   hero,
   jumpTo,
+  setTabHidden,
   tour,
   viewTitle,
 } from "./support/diagram";
@@ -67,9 +67,40 @@ test.describe("on any screen", { tag: "@desktop" }, () => {
     await expectPaid(hero(page));
     await expect(tour(page).getByRole("button", { name: "Pause" })).toHaveCount(0);
 
-    await hero(page).getByRole("button", { name: "Replay" }).click();
+    await hero(page).getByRole("button", { name: "Replay" }).press("Enter");
     await expect(caption(hero(page), captions.order)).toBeVisible();
     await expect(viewTitle(hero(page))).toHaveText("Payments", { timeout: DEMO_TIMEOUT });
+    // The button that was pressed went away with the checkout's view.
+    await expect(hero(page).getByRole("button", { name: "Pause" })).toBeFocused();
+  });
+
+  test("a background tab holds the demo, also while its pointer is on the way", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.goto("/");
+    await expect(hero(page).locator("[data-pointer]")).toBeVisible({ timeout: DEMO_TIMEOUT });
+    await setTabHidden(page, true);
+    await page.clock.runFor(10_000);
+    await expect(viewTitle(hero(page))).toHaveText("Checkout");
+    await expect(caption(hero(page), captions.timeout)).toBeVisible();
+    await expect(hero(page).getByRole("button", { name: "Continue" })).toBeVisible();
+    await setTabHidden(page, false);
+    await expect(viewTitle(hero(page))).toHaveText("Payments");
+  });
+
+  test("moving into the diagram with Tab hands it to the reader", async ({ page }) => {
+    await page.goto("/");
+    await expect(caption(hero(page), captions.order)).toBeVisible();
+    await page.getByRole("link", { name: "See how it works" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(hero(page).locator(":focus")).toHaveCount(1);
+    // The story plays on. The script would have opened Payments before the retry.
+    const next = hero(page).getByRole("heading", {
+      name: new RegExp(`^(Payments|${captions.retry})$`),
+    });
+    await next.first().waitFor({ timeout: DEMO_TIMEOUT });
+    expect(await next.first().textContent()).toBe(captions.retry);
   });
 
   test("opening a part moves nothing below the diagram, also after the window is resized", async ({
@@ -132,22 +163,29 @@ test("a choice made before the animations load is kept", async ({ page }) => {
   const loading = new Promise<void>((resolve) => {
     load = resolve;
   });
-  await page.route(/\/_astro\/(gsap|Flip|index)[^/]*\.js$/i, async (route) => {
+  await page.clock.install();
+  await page.route(/\/_astro\/(gsap|Flip)[^/]*\.js$/, async (route) => {
     await loading;
     await route.continue();
   });
+  const held = page.waitForRequest(/\/_astro\/gsap[^/]*\.js$/);
   await page.goto("/");
+  await held;
   await jumpTo(tour(page));
   await page.getByRole("button", { name: /^Payments opens/ }).click();
+  await expect(watchAgain(page)).toBeHidden();
   load();
   // The button appears once the animations are in, which is when the tour would have started.
   await expect(watchAgain(page)).toBeVisible();
-  await expect(tour(page)).toHaveAttribute("data-demo", "done");
+  // Longer than the whole tour, which would leave the checkout on screen.
+  await page.clock.runFor(60_000);
   await expect(viewTitle(tour(page))).toHaveText("Payments");
+  await expect(caption(tour(page), captions.queued)).toBeVisible();
 });
 
 test("dragging along the story by touch stops the script there", async ({ page, isMobile }) => {
   test.skip(!isMobile, "A mouse press already takes over.");
+  await page.clock.install();
   await page.goto("/");
   await jumpTo(tour(page));
   await expect(tour(page).getByRole("button", { name: "Pause" })).toBeVisible();
@@ -161,7 +199,8 @@ test("dragging along the story by touch stops the script there", async ({ page, 
   });
   await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(stop.x - 6) });
   await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await expect(tour(page)).toHaveAttribute("data-demo", "done");
+  await expect(tour(page).getByRole("button", { name: "Continue" })).toBeVisible();
+  await page.clock.runFor(10_000);
   await expect(tour(page).getByRole("button", { name: "Continue" })).toBeVisible();
 });
 
@@ -194,14 +233,3 @@ test.describe("with reduced motion", () => {
     await expect(watchAgain(page)).toBeHidden();
   });
 });
-
-// The browser logs the blocked download as an error, which the shared `test` would refuse.
-unguarded(
-  "the hero's drawing shows when its script never arrives",
-  { tag: "@desktop" },
-  async ({ page }) => {
-    await page.route(/\/Hero\.astro.*\.js$/, (route) => route.abort());
-    await page.goto("/");
-    await expect(hero(page).locator(".relay-map svg:visible").first()).toHaveCSS("opacity", "1");
-  },
-);

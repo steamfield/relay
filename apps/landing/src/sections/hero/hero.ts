@@ -13,6 +13,10 @@ const PARENT = "checkout";
 /** Relay's buttons that play a finished story again. */
 const REPLAY = ".relay-play, .relay-restart";
 
+/**
+ * Starts the first screen. A diagram Relay refuses stays a drawing.
+ * @throws {Error} When the hero or its diagram is missing.
+ */
 export function startHero(): void {
   const host = find(document, "[data-hero]");
   const show = () => {

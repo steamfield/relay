@@ -24,7 +24,10 @@ function mountLive(section: HTMLElement): () => void {
   };
 }
 
-/** Starts the section. Without motion a choice shows at once. */
+/**
+ * Starts the section. Without motion a choice shows at once.
+ * @throws {Error} When the section or one of its pieces is missing.
+ */
 export function startHosts(): void {
   const section = find(document, "[data-hosts]");
   const panels = [...section.querySelectorAll<HTMLElement>("[data-host]")];

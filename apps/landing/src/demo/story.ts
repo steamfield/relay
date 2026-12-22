@@ -17,13 +17,21 @@ export type StoryActions = Actions & {
    * @throws {Error} When the diagram has no such view.
    */
   open: (path: string) => void;
-  /** Puts the open view at the start of a step. */
+  /**
+   * Puts the open view at the start of a step.
+   * @throws {Error} When the open view has no such step.
+   */
   cueTo: (step: string) => void;
-  /** Puts the open view where a step has settled, with its rest still to come. */
+  /**
+   * Puts the open view where a step has settled, with its rest still to come.
+   * @throws {Error} When the open view has no such step.
+   */
   settleAt: (step: string) => void;
   /**
    * Plays the open view until a step has settled, or to its end. The story runs on into that step's
    * rest, so a script that waits longer than the rest sees the next step start.
+   *
+   * @throws {Error} When the open view has no story, or no such step.
    */
   playThrough: (step: string | "end") => Promise<void>;
 };
@@ -63,9 +71,20 @@ export function playStory(
   };
 }
 
+/** Puts focus on the open view's play button, without scrolling to it. */
+function focusPlay(root: HTMLElement): void {
+  const buttons = [...root.querySelectorAll<HTMLElement>(".relay-play")];
+  buttons.find((button) => button.checkVisibility())?.focus({ preventScroll: true });
+}
+
+/**
+ * Adds what only a mounted diagram can do to a script's actions.
+ *
+ * A step or view the diagram doesn't have throws, which ends the script on its finished state.
+ */
 export function storyActions(
   actions: Actions,
-  { explorer, times }: MountedDiagram,
+  { root, explorer, times }: MountedDiagram,
   tools: MotionTools,
 ): StoryActions {
   /** The story still running under whatever the script does next. */
@@ -94,8 +113,11 @@ export function storyActions(
     wait: (seconds) => animate(tools.gsap.delayedCall(seconds, () => {}).pause()),
     open(path) {
       running = null;
+      const focused = root.contains(document.activeElement);
       const opened = explorer.open(path);
       if (!opened.ok) throw new Error(opened.diagnostics[0]?.message ?? `"${path}" didn't open.`);
+      // The control the reader was on went away with the view that closed.
+      if (focused && !root.contains(document.activeElement)) focusPlay(root);
     },
     cueTo: (step) => explorer.player()?.seek(stepTime(times, explorer.current(), step).start),
     settleAt: (step) => explorer.player()?.seek(stepTime(times, explorer.current(), step).settleAt),

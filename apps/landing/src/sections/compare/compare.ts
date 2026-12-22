@@ -2,7 +2,7 @@
 import { createDemo, type Demo } from "../../demo/run";
 import { visibleDrawing } from "../../diagrams/drawing";
 import { find } from "../../dom/find";
-import { prefersReducedMotion } from "../../motion/reduced";
+import { prefersReducedMotion } from "../../dom/reduced-motion";
 import { type MotionTools, withMotion } from "../../motion/tools";
 import { createMorph, type Morph } from "./morph";
 import type { Scene } from "./redraw";

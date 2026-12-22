@@ -67,7 +67,10 @@ function animate(section: HTMLElement, desk: Desk, demo: Demo, openForAgent: () 
   );
 }
 
-/** Starts the section. Without motion it stays on the finished file, ready to edit. */
+/**
+ * Starts the section. Without motion it stays on the finished file, ready to edit.
+ * @throws {Error} When the section or one of its pieces is missing.
+ */
 export function startWrite(): void {
   const section = find(document, "[data-write]");
   const desk = createDesk(section);

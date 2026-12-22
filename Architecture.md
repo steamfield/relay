@@ -60,7 +60,7 @@ Names describe a proposed API. No package name has been reserved.
 | Core | `renderSvg(diagram, { layout, theme, step })` | Self-contained still of a selected settled step or the poster. Default wide and light. Use concrete colors and no external resources. |
 | Core | `renderFigure(diagram, { instanceId, theme })` | HTML figure with responsive stills, description, readable ordered transcript and optional versioned player payload. Theme defaults to auto. |
 | Browser | `mount(figure, { autoplay, loop })` | Enhance an existing story figure. On success, provide a controller with `play()`, `pause()`, `replay()`, `select(stepId)` and `destroy()`. Both options default false. |
-| Browser | `mountExplorer(root, options)` | Enhance a resolved set of views, including static maps. Own the visit stack and the current player. Return a controller with `destroy()`. |
+| Browser | `mountExplorer(root, options)` | Enhance a resolved set of views, including static maps. Own the visit stack and the current player. Return a controller with `current()`, `player()`, `open(path)` and `destroy()`. `open` shows a view without moving focus or scrolling. |
 | Reader | `await renderMarkdown(markdown, { instanceId })` | Sanitized article HTML, original block ranges, prepared figure references and per-block diagnostics. Invalid document input fails as a whole. |
 | Reader | `mountReader(element, options)` | Start an article session. Use `await reader.update(markdown, {documentId})`, `current()`, `article()`, `cancelPending()` and `destroy()`. Use `mountArticle(element)` for precompiled HTML. |
 | Markdown | `remarkRelay({ plainFlowcharts })` | Async transform following [selection rules](Language.md). Default false. Preserve original document positions. |

@@ -7,6 +7,7 @@ export type Marker = {
   enliven: (tools: MotionTools) => () => void;
 };
 
+/** Takes over the highlight, which stays hidden until it is moved to a button. */
 export function createMarker(marker: HTMLElement): Marker {
   let tools: MotionTools | undefined;
   let current: HTMLElement | undefined;

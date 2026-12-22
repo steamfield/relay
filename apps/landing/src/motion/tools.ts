@@ -6,7 +6,7 @@ import type { gsap as Gsap } from "gsap";
 import type { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
 import type { Flip } from "gsap/Flip";
 import type { MotionPathPlugin } from "gsap/MotionPathPlugin";
-import { MOTION_OK_QUERY, prefersReducedMotion } from "./reduced";
+import { MOTION_OK_QUERY, prefersReducedMotion } from "../dom/reduced-motion";
 
 export type MotionTools = {
   gsap: typeof Gsap;

@@ -1,0 +1,33 @@
+/** Every section still shows its finished state when a script it needs doesn't arrive. */
+// The browser logs the blocked download as an error, which the shared `test` would refuse.
+import { expect, test } from "@playwright/test";
+import { caption, captions, hero, tour } from "./support/diagram";
+
+test.describe("on any screen", { tag: "@desktop" }, () => {
+  test("the hero's drawing shows without the hero's script", async ({ page }) => {
+    const script = /\/Hero\.astro.*\.js$/;
+    await page.route(script, (route) => route.abort());
+    const blocked = page.waitForEvent("requestfailed", (request) => script.test(request.url()));
+    await page.goto("/");
+    await blocked;
+    const drawing = hero(page).locator(".relay-map svg:visible").first();
+    await expect(drawing).toHaveCSS("opacity", "0");
+    // The stylesheet waits four seconds for the script before it shows the drawing itself.
+    await expect(drawing).toHaveCSS("opacity", "1", { timeout: 10_000 });
+  });
+
+  test("every section is finished and usable without the animations", async ({ page }) => {
+    await page.route(/\/_astro\/gsap[^/]*\.js$/, (route) => route.abort());
+    await page.goto("/");
+    await expect(caption(hero(page), captions.paid)).toBeVisible();
+    await expect(caption(tour(page), captions.paid)).toBeVisible();
+    for (const diagram of ["[data-hero]", "[data-scale-diagram]", "[data-write-stage]"])
+      await expect(page.locator(`${diagram} .relay-map svg:visible`)).toHaveCSS("opacity", "1");
+    await expect(page.getByRole("radio", { name: "Relay" })).toBeChecked();
+    await expect(page.getByRole("img", { name: /^The same system after an order/ })).toBeVisible();
+    const file = page.getByRole("textbox", { name: "checkout.md" });
+    await expect(file).toHaveValue(/%%@state mail done "Sent"/);
+    await expect(file).toBeEditable();
+    await expect(page.getByRole("button", { name: "Watch again" })).toHaveCount(0);
+  });
+});

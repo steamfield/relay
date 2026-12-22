@@ -7,6 +7,8 @@
  * (`data-motion-ready` on `<html>`) is off, so then there is no entrance to wait for.
  */
 
+import { enoughInView } from "../dom/in-view";
+
 /** What the demo's surroundings allow right now. */
 export type Stage = {
   /** It has been seen, and its entrance is over. Stays true once set. */
@@ -16,20 +18,8 @@ export type Stage = {
   hidden: boolean;
 };
 
-/** Share of the demo that counts as in view, or of the viewport for a demo taller than it. */
-const IN_VIEW_SHARE = 0.5;
-
 /** Often enough to notice a tall demo that covers half the viewport but not half of itself. */
 const THRESHOLDS = Array.from({ length: 21 }, (_, step) => step / 20);
-
-function enoughInView(entry: IntersectionObserverEntry): boolean {
-  const viewport = entry.rootBounds?.height ?? innerHeight;
-  return (
-    entry.isIntersecting &&
-    (entry.intersectionRatio >= IN_VIEW_SHARE ||
-      entry.intersectionRect.height >= viewport * IN_VIEW_SHARE)
-  );
-}
 
 function gateOn(): boolean {
   return document.documentElement.hasAttribute("data-motion-ready");
@@ -95,7 +85,11 @@ export function watchStage(host: HTMLElement, onChange: (stage: Stage) => void):
     (entries) => {
       const latest = entries.at(-1);
       if (!latest) return;
-      offscreen = !enoughInView(latest);
+      offscreen = !enoughInView(
+        latest.intersectionRect.height,
+        latest.boundingClientRect.height,
+        latest.rootBounds?.height ?? innerHeight,
+      );
       if (!offscreen) seen = true;
       report();
     },

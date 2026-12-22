@@ -1,4 +1,7 @@
-/** Notices the reader's first press, click or key inside a demo, which ends its script. */
+/**
+ * Notices the reader's first press, click or key inside a demo, or the Tab that brings them into it.
+ * Any of these ends its script.
+ */
 
 /** Marks the page's own demo controls. Pressing one is not taking over. */
 const CONTROL = "[data-demo-control]";
@@ -26,5 +29,12 @@ export function watchReaderInput(host: HTMLElement, onInput: () => void): void {
     onInput();
   };
   for (const type of TAKEOVER_EVENTS) host.addEventListener(type, input, { capture: true });
+  host.addEventListener("focusin", (event) => {
+    // The key that moves focus in from outside is pressed out there, so only its result shows here.
+    const from = event.relatedTarget;
+    if (!(event.target instanceof Element) || !(from instanceof Node) || host.contains(from))
+      return;
+    if (event.target.matches(":focus-visible")) input(event);
+  });
   host.addEventListener(DRAG, onInput);
 }

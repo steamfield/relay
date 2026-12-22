@@ -4,7 +4,7 @@ import { MAP_HEIGHT, sizeMoments, tallest } from "../diagrams/heights";
 import type { StepTimes } from "../diagrams/times";
 import { RESIZE_SETTLES_AFTER, watchWidth } from "../dom/width";
 
-export type MountedDiagram = { explorer: Explorer; times: StepTimes };
+export type MountedDiagram = { root: HTMLElement; explorer: Explorer; times: StepTimes };
 
 type Heights = { diagram: number; maps: number[] };
 
@@ -75,6 +75,7 @@ function reserve(host: HTMLElement, root: HTMLElement, unused: Node, times: Step
  * this returns null.
  *
  * @param label Names the section in the logged error.
+ * @throws {Error} When `host` has no published diagram in it.
  */
 export function mountDiagram(host: HTMLElement, label: string): MountedDiagram | null {
   const root = host.querySelector<HTMLElement>("[data-relay-root]");
@@ -88,5 +89,5 @@ export function mountDiagram(host: HTMLElement, label: string): MountedDiagram |
     return null;
   }
   reserve(host, root, unused, times);
-  return { explorer: mounted.value, times };
+  return { root, explorer: mounted.value, times };
 }

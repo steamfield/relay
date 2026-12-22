@@ -3,8 +3,8 @@ import { mountDiagram } from "../../demo/mount";
 import { createDemo } from "../../demo/run";
 import { storyActions } from "../../demo/story";
 import { visit } from "../../demo/visit";
-import { bringIntoView } from "../../dom/bring-into-view";
 import { find } from "../../dom/find";
+import { bringIntoView } from "../../dom/in-view";
 import { createMarker } from "../../motion/marker";
 import { withMotion } from "../../motion/tools";
 import { moments } from "./moments";
@@ -13,6 +13,10 @@ const PARENT = "checkout";
 const INSIDE = "checkout.payments";
 const LAST = moments.length - 1;
 
+/**
+ * Starts the section on its last moment. Without motion it stays there until the reader picks another.
+ * @throws {Error} When the section or one of its pieces is missing.
+ */
 export function startTour(): void {
   const section = find(document, "[data-tour]");
   const host = find(section, "[data-tour-diagram]");
@@ -78,10 +82,7 @@ export function startTour(): void {
       bringIntoView(host);
     });
   });
-  replay.addEventListener("click", () => {
-    demo.replay();
-    bringIntoView(host);
-  });
+  replay.addEventListener("click", demo.replay);
   mark(LAST);
 
   withMotion("the tour", (tools) => {

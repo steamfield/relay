@@ -32,7 +32,6 @@ test("goes through the four places by itself and ends on the docs site", async (
   await expectOnly(page, "GitHub", keeps.github);
   await expectOnly(page, "SVG file", keeps.svg);
   await expectOnly(page, "Docs site", keeps.docs);
-  await expect(page.locator("[data-hosts]")).toHaveAttribute("data-demo", "done");
 });
 
 test("a place the reader chooses stays", async ({ page }) => {

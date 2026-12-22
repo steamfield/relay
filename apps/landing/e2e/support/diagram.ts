@@ -14,6 +14,7 @@ export const caption = (demo: Locator, text: string) =>
 export const captions = {
   order: "A customer places an order",
   timeout: "The bank doesn’t answer, so the order waits",
+  retry: "A minute later the retry goes through",
   queued: "The charge waits in the retry queue",
   paid: "The order closes and the receipt goes out",
 };
@@ -22,6 +23,17 @@ export const captions = {
 export async function jumpTo(target: Locator): Promise<void> {
   await target.evaluate((element) =>
     element.scrollIntoView({ block: "start", behavior: "instant" }),
+  );
+}
+
+/** Puts the tab in the background or brings it back, which a headless browser can't do for real. */
+export async function setTabHidden(page: Page, hidden: boolean): Promise<void> {
+  await page.evaluate(
+    (state) => {
+      Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    },
+    hidden ? "hidden" : "visible",
   );
 }
 

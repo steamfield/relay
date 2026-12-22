@@ -14,3 +14,21 @@ jobs:
       - run: npm ci
       - run: node_modules/.bin/playwright-core install --with-deps chromium
       - run: npm run verify
+  landing:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/landing/package-lock.json
+      # The page is built from the library's own output and carries its playground.
+      - run: npm ci
+      - run: npm run build:web
+      - run: npm --prefix apps/landing ci
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/landing
+      - run: npm --prefix apps/landing run verify

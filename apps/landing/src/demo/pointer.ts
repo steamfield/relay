@@ -7,6 +7,10 @@ export type Pointer = {
   hide: () => void;
 };
 
+/**
+ * Takes over the pointer drawn in `host`, which starts hidden.
+ * @throws {Error} When `host` has no `Pointer.astro` in it.
+ */
 export function createPointer(tools: MotionTools, host: HTMLElement): Pointer {
   const { gsap } = tools;
   const arrow = host.querySelector<HTMLElement>("[data-pointer]");

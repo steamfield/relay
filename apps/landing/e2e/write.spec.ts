@@ -52,6 +52,9 @@ flowchart LR
   %%@state mail done "Sent"
 \`\`\``;
 
+/** What the agent starts from. */
+const EMPTY = "# Checkout\n\n```mermaid\n```";
+
 /** Everything else on the page is much smaller than the compiler, in bytes. */
 const COMPILER_SIZE = 1_000_000;
 
@@ -160,6 +163,35 @@ test.describe("the agent's session", { tag: "@desktop" }, () => {
     await expect
       .poll(async () => Math.max(...(await Promise.all(sizes))))
       .toBeGreaterThan(COMPILER_SIZE);
+  });
+});
+
+test.describe("on a phone, where the drawing is below the file", { tag: "@desktop" }, () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  const drawing = (page: Page) => stage(page).locator(".relay-map svg:visible");
+
+  test("the session waits for the drawing to be seen", async ({ page }) => {
+    await page.clock.install();
+    await page.goto(PAGE);
+    await expect(page.locator("[data-write]").getByText("Watch again")).toBeAttached();
+    await jumpTo(page.locator("[data-write]"));
+    await expect(file(page)).toBeInViewport();
+    await expect(file(page)).toHaveValue(EMPTY);
+    await page.clock.runFor(10_000);
+    await expect(file(page)).toHaveValue(EMPTY);
+    await jumpTo(stage(page));
+    await expect(file(page)).toHaveValue(/shop\[Shop\]/);
+  });
+
+  test("Watch again brings the drawing into view and plays", async ({ page }) => {
+    await page.goto(PAGE);
+    await jumpTo(page.locator("[data-write]"));
+    await revision(page, "Parts").click();
+    await expect(drawing(page)).not.toBeInViewport({ ratio: 0.5 });
+    await demo(page).getByRole("button", { name: "Watch again" }).click();
+    await expect(drawing(page)).toBeInViewport({ ratio: 0.5 });
+    await expect(revision(page, "Flowchart")).toHaveAttribute("aria-current", "step");
   });
 });
 
