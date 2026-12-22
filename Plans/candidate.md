@@ -191,6 +191,7 @@ Test cases, in `tests/manifest.test.mjs` (lane a), `tests/packaging.test.mjs` (l
 Demo: `npm run candidate:check`, which runs every check below against `.qa/candidate`.
 Depends on: phase 1
 Scaffold: 6fe1bf8942ab3244683935e412186d08caa4fded
+Tag: candidate-phase-2
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -301,6 +302,7 @@ Freeze the pilot digests, fixtures, environments, fonts and screenshot baselines
 
 ## Log
 
+- Phase 2 gate: 434 + 3 tests, 44 candidate checks, and the desktop run in both trust modes passed. One existing reader test read the issues before the document finished compiling and failed once; it now waits for the notice to clear.
 - Lane 2b accepted, no product defects. Read shows no diagnostic codes, a strict remark build publishes nothing for a broken document, and remark gives no source lines for nested views, so those three are compared without them. The landing session moved the VS Code stand-in to `tests/candidate/editor.mjs`.
 - Lane 3b accepted: `check-lane` flags `fit(` and `xit(` inside the unmodified Mermaid bundle that Cinegram ships, which are not test calls. Relay and Cinegram open one step after the target; Mermaid loops from page load and has no fixed opening. Tool names remain in page source but not in anything visible. Build tests need `npm run pilot:tools` and are reported as skipped without it. The landing session changed `recovery.md` to use the fixed question and page names in `pilot/facts/`.
 - Lane 3c accepted: results are recorded in `evidence/026/results.csv`, because `pilot/` is part of the candidate. A repeated legibility complaint counts as a miss, and R2 fan-out, R4, cross-host and reviewer checks need one pass each. The Playground opens on the solved Shop story, so the moderator clears it off-screen before the first paste. The install guide had no static route for a plain HTML page, which R4 needs; the landing session added one.
