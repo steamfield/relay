@@ -1,0 +1,16 @@
+{
+  "name": "relay-example-site",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@steamfield/ui": "0.7.0",
+    "elkjs": "0.12.2",
+    "esbuild": "0.25.5",
+    "hast-util-from-html": "2.0.3",
+    "markdown-it": "14.1.0",
+    "rehype-stringify": "10.0.1",
+    "remark-parse": "11.0.0",
+    "remark-rehype": "11.1.2",
+    "unified": "11.0.5"
+  }
+}

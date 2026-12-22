@@ -1,0 +1,157 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { packLibrary } from '../scripts/candidate/library.mjs'
+import { collectNotices } from '../scripts/candidate/notices.mjs'
+import { buildWeb } from '../scripts/web/build.mjs'
+import { buildExtension } from '../apps/vscode/build.mjs'
+
+const project = resolve(import.meta.dirname, '..')
+const manifest = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8'))
+
+function directory(t, files = {}) {
+  const path = mkdtempSync(join(tmpdir(), 'relay-packaging-'))
+  t.after(() => rmSync(path, { recursive: true, force: true }))
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(path, name)), { recursive: true })
+    writeFileSync(join(path, name), typeof text === 'string' ? text : JSON.stringify(text))
+  }
+  return path
+}
+const files = (path) =>
+  readdirSync(path, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name))
+    .sort()
+
+test('the library archive holds the build, its notices and the install guide as README', async (t) => {
+  const output = directory(t)
+  const name = await packLibrary({ project, output })
+  assert.equal(name, 'relay-diagrams-0.1.0-alpha.0.tgz')
+  assert.deepEqual(readdirSync(output), [name])
+  execFileSync('tar', ['-xzf', name], { cwd: output })
+  const root = join(output, 'package')
+  assert.deepEqual(readdirSync(root).sort(), ['README.md', 'THIRD-PARTY-NOTICES.txt', 'dist', 'package.json'])
+  assert.equal(readFileSync(join(root, 'README.md'), 'utf8'), readFileSync(join(project, 'docs/install.md'), 'utf8'))
+  assert.match(readFileSync(join(root, 'THIRD-PARTY-NOTICES.txt'), 'utf8'), /elkjs 0\.12\.2[\s\S]*Eclipse Public License/)
+  const packed = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+  assert.equal(packed.scripts, undefined)
+  assert.equal(packed.devDependencies, undefined)
+  for (const key of ['name', 'version', 'private', 'type', 'engines', 'exports', 'dependencies'])
+    assert.deepEqual(packed[key], manifest[key], key)
+  for (const target of Object.values(packed.exports)) assert.ok(existsSync(join(root, target)), target)
+})
+
+test('packing twice gives the same bytes', async (t) => {
+  const [first, second] = [directory(t), directory(t)]
+  const name = await packLibrary({ project, output: first })
+  await packLibrary({ project, output: second })
+  assert.deepEqual(readFileSync(join(first, name)), readFileSync(join(second, name)))
+})
+
+const library = {
+  'package.json': { name: 'sample', version: '1.0.0', files: ['dist'], dependencies: {} },
+  'dist/index.js': 'export {}',
+  'docs/install.md': '# Install\n',
+}
+for (const [missing, pattern] of [['docs/install.md', /docs\/install\.md/], ['dist/index.js', /dist/]]) {
+  test(`packing without ${missing} fails by name and leaves no archive`, async (t) => {
+    const kept = Object.fromEntries(Object.entries(library).filter(([name]) => name !== missing))
+    const output = directory(t)
+    await assert.rejects(packLibrary({ project: directory(t, kept), output }), pattern)
+    assert.deepEqual(readdirSync(output), [])
+  })
+}
+
+const licensed = (name, version, text, extra = {}) => ({
+  [`node_modules/${name}/package.json`]: { name, version, license: 'MIT', ...extra },
+  [`node_modules/${name}/LICENSE`]: text,
+})
+const installed = {
+  'package.json': { name: 'sample', version: '1.0.0', dependencies: { direct: '1.0.0' } },
+  ...licensed('direct', '1.0.0', 'Direct license', { dependencies: { shared: '1.0.0' } }),
+  // Two versions of one package: the nested copy is the one `direct` really loads.
+  ...licensed('direct/node_modules/shared', '1.0.0', 'Nested license', { name: 'shared' }),
+  ...licensed('shared', '2.0.0', 'Hoisted license'),
+  ...licensed('@scope/bundled', '3.0.0', 'Bundled license'),
+  ...licensed('unused', '4.0.0', 'Unused license'),
+}
+
+test('notices cover library dependencies and bundled packages, and nothing else', async (t) => {
+  const text = await collectNotices(directory(t, installed), [
+    'src/app.mjs',
+    'node_modules/@scope/bundled/lib/index.js',
+    'node_modules/@scope/bundled/lib/other.js',
+  ])
+  assert.match(text.split('\n')[0], /Relay.*license.*undecided/i)
+  for (const [heading, body] of [
+    ['direct 1.0.0', 'Direct license'],
+    ['shared 1.0.0', 'Nested license'],
+    ['@scope/bundled 3.0.0', 'Bundled license'],
+  ]) {
+    assert.equal(text.split(heading).length, 2, heading)
+    assert.equal(text.split(body).length, 2, body)
+  }
+  assert.doesNotMatch(text, /Hoisted license|Unused license|unused|shared 2/)
+})
+
+test('a package without a license text stops the build by name', async (t) => {
+  const files = { ...installed }
+  delete files['node_modules/direct/node_modules/shared/LICENSE']
+  await assert.rejects(collectNotices(directory(t, files), []), /shared/)
+})
+
+test('a bundle input outside the project is refused', async (t) => {
+  await assert.rejects(
+    collectNotices(directory(t, installed), ['../elsewhere/node_modules/other/index.js']),
+    /\.\.\/elsewhere\/node_modules\/other\/index\.js/,
+  )
+})
+
+test('the web build fills the chosen directory and is the same every time', async (t) => {
+  const [first, second] = [directory(t, { 'stale.js': 'stale' }), directory(t)]
+  const { inputs } = await buildWeb({ output: first })
+  await buildWeb({ output: second })
+  const names = files(first).map((path) => path.slice(first.length + 1))
+  for (const name of ['index.html', 'app.js', 'app.css', 'embed.html', 'embed.js', 'reader.css', 'worker.js'])
+    assert.ok(names.includes(name), name)
+  assert.ok(!names.includes('stale.js'))
+  assert.deepEqual(names.filter((name) => name.endsWith('.map')), [])
+  assert.deepEqual(files(second).map((path) => path.slice(second.length + 1)), names)
+  for (const name of names) {
+    const bytes = readFileSync(join(first, name))
+    assert.deepEqual(readFileSync(join(second, name)), bytes, name)
+    assert.ok(!bytes.includes(project) && !bytes.includes(first), name + ' contains a local path')
+  }
+  for (const name of ['elkjs', 'markdown-it', '@steamfield/ui'])
+    assert.ok(inputs.some((path) => path.startsWith(`node_modules/${name}/`)), name)
+})
+
+test('the extension carries its notices and is the same every time', async (t) => {
+  const output = directory(t)
+  const paths = ['first.vsix', 'second.vsix'].map((name) => join(output, name))
+  const seen = []
+  for (const path of paths) {
+    const { inputs } = await buildExtension({
+      output: path,
+      notices: async (inputs) => {
+        seen.push(inputs)
+        return 'Extension notices\n'
+      },
+    })
+    assert.deepEqual(inputs, seen.at(-1))
+  }
+  for (const name of ['elkjs', 'markdown-it', '@steamfield/ui'])
+    assert.ok(seen[0].some((path) => path.startsWith(`node_modules/${name}/`)), name)
+  assert.deepEqual(readFileSync(paths[0]), readFileSync(paths[1]))
+  assert.equal(
+    execFileSync('unzip', ['-p', paths[0], 'extension/THIRD-PARTY-NOTICES.txt'], { encoding: 'utf8' }),
+    'Extension notices\n',
+  )
+  // Both builds can finish inside one clock tick, so also check that no real time was stored.
+  const times = execFileSync('zipinfo', ['-T', paths[0]], { encoding: 'utf8' }).match(/\d{8}\.\d{6}/g)
+  assert.deepEqual([...new Set(times)], ['19800101.000000'])
+})

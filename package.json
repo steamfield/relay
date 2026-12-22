@@ -32,11 +32,14 @@
     "build": "tsc && node scripts/styles.mjs",
     "check": "tsc --noEmit",
     "test": "npm run build:web && node --test tests/*.test.mjs",
-    "verify": "npm test && node scripts/bundles.mjs && node scripts/consumer.mjs",
+    "verify": "npm test && node scripts/bundles.mjs && node scripts/consumer.mjs && node --test tests/candidate/build.test.mjs",
     "start": "npm run build:web && node scripts/web/server.mjs",
     "start:static": "npm run build && node scripts/preview.mjs",
     "start:interactive": "npm run build && node scripts/demo/server.mjs",
-    "build:web": "npm run build && node scripts/web/build.mjs"
+    "build:web": "npm run build && node scripts/web/build.mjs",
+    "candidate": "node scripts/candidate/cli.mjs build",
+    "candidate:verify": "node scripts/candidate/cli.mjs verify",
+    "candidate:freeze": "node scripts/candidate/cli.mjs freeze"
   },
   "dependencies": {
     "@steamfield/ui": "0.7.0",

@@ -1,0 +1,104 @@
+import test, { after, before } from 'node:test'
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { copyFileSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { compile } from 'relay-diagrams'
+import { validateDocument } from 'relay-diagrams/validate'
+import { value } from './fixtures.mjs'
+import { pack } from './packed.mjs'
+
+const project = resolve(import.meta.dirname, '..')
+const read = (path) => readFileSync(join(project, path), 'utf8')
+const guide = read('docs/author-guide.md')
+const install = read('docs/install.md')
+const fences = (markdown, info) =>
+  [...markdown.matchAll(/^```([^\n]*)\n([\s\S]*?)^```$/gm)].filter((m) => info.test(m[1])).map((m) => m[2])
+const diagrams = fences(guide, /^mermaid$/)
+
+let consumer
+before(() => {
+  consumer = mkdtempSync(join(tmpdir(), 'relay-guide-'))
+  const archive = pack(consumer)
+  for (const file of ['package.json', 'package-lock.json']) copyFileSync(join(project, 'apps/site', file), join(consumer, file))
+  const options = { cwd: consumer, stdio: 'pipe' }
+  const quiet = ['--prefer-offline', '--ignore-scripts', '--no-audit', '--no-fund']
+  execFileSync('npm', ['ci', ...quiet], options)
+  execFileSync('npm', ['install', '--no-save', ...quiet, archive], options)
+})
+after(() => consumer && rmSync(consumer, { recursive: true, force: true }))
+
+test('every diagram in the author guide compiles, alone and as one document', async () => {
+  assert.ok(diagrams.length >= 5, 'expected at least five diagrams')
+  for (const source of diagrams.filter((text) => !text.includes('%%@view'))) value(await compile(source))
+  const report = value(validateDocument(guide, { instanceId: 'guide' }))
+  assert.deepEqual(report.diagnostics, [])
+})
+
+test('the author guide starts from a plain graph and shows each story feature', () => {
+  assert.doesNotMatch(diagrams[0], /%%@/)
+  const stories = diagrams.slice(1).join('\n')
+  for (const [feature, pattern] of [
+    ['a step', /^\s*%%@step /m],
+    ['a wait', /^\s*%%@state \w+ waiting/m],
+    ['a refused attempt', /^\s*%%@send .* blocked$/m],
+    ['ownership', /^\s*%%@owner \w+ \w+$/m],
+    ['a release', /^\s*%%@owner \w+ -$/m],
+    ['a poster', /^\s*%%@poster /m],
+    ['a nested view', /^\s*%%@view \w+\.\w+/m],
+  ])
+    assert.match(stories, pattern, feature)
+  // A reply travels against an arrow that the graph declares only once.
+  const replies = diagrams.filter((source) => {
+    const arrows = new Set([...source.matchAll(/(\w+)(?:[[({][^\n]*?[\])}])? -->(?:\|[^|]*\|)? (?=(\w+))/g)].map((m) => m[1] + '>' + m[2]))
+    return [...source.matchAll(/%%@send (\w+) -> (\w+)/g)].some(([, from, to]) => !arrows.has(from + '>' + to) && arrows.has(to + '>' + from))
+  })
+  assert.ok(replies.length, 'a sender-first reply')
+})
+
+test('the author guide does not give away the pilot authoring task', () => {
+  for (const source of diagrams.filter((text) => /Checkout/.test(text) && /Orders API/.test(text)))
+    assert.doesNotMatch(source, /%%@state \w+ waiting|retr/i)
+})
+
+test('the author guide is short enough for one page', () => {
+  const words = guide.split(/\s+/).length
+  assert.ok(words <= 900, `${words} words`)
+})
+
+test('both guides name only diagnostics that Relay can report', () => {
+  const source = readdirSync(join(project, 'src'), { recursive: true })
+    .filter((file) => /\.(ts|mjs)$/.test(file))
+    .map((file) => read('src/' + file))
+    .join('\n')
+  const codes = [...new Set((guide + install).match(/\bE_[A-Z]+\b/g) ?? [])]
+  assert.ok(codes.length > 0)
+  assert.deepEqual(codes.filter((code) => !source.includes(`'${code}'`)), [])
+})
+
+test('every runnable install example works with the packed library, in order', () => {
+  const examples = fences(install, /^js run$/)
+  assert.ok(examples.length >= 3, 'expected rendering, publishing and a failed compile')
+  for (const [index, example] of examples.entries()) {
+    const file = join(consumer, `example-${index + 1}.mjs`)
+    writeFileSync(file, example)
+    execFileSync(process.execPath, [file], { cwd: consumer, stdio: 'pipe' })
+  }
+})
+
+test('install examples import only what the package exports', () => {
+  const { exports } = JSON.parse(read('package.json'))
+  const imports = fences(install, /^(js|ts|html|css|sh)\b/).flatMap((text) => text.match(/relay-diagrams\/[a-z][a-z.-]*(?=['"])/g) ?? [])
+  assert.ok(imports.length > 0)
+  assert.deepEqual(imports.filter((path) => !exports[path.replace('relay-diagrams', '.')]), [])
+})
+
+test('the install guide stands alone with the candidate files', () => {
+  for (const file of ['relay-diagrams-0.1.0-alpha.0.tgz', 'relay-web.zip', 'relay-example-site.zip', 'relay-diagrams-0.1.0.vsix'])
+    assert.ok(install.includes(file), file)
+  const links = [...install.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1])
+  assert.deepEqual(links.filter((link) => !/^(https:\/\/|#|AUTHOR-GUIDE\.md$)/.test(link)), [])
+  const { contributes } = JSON.parse(read('apps/vscode/package.json'))
+  assert.ok(contributes.commands.some(({ title }) => install.includes(title)), 'names an extension command')
+})
