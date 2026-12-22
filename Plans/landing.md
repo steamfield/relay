@@ -106,12 +106,13 @@ Cases: it goes from Mermaid's drawing to Relay's by itself; the switch shows eit
 
 ### Phase 3: motion review against the reference sites
 
+Tag: landing-phase-3
 Demo: `npm --prefix apps/landing run preview`
 Depends on: phase 2
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | apps/landing/ | contracts | | opus | pending | | recordings compared; run inline |
+| a | M | apps/landing/ | contracts | | opus | merged | | recordings compared; run inline |
 
 ## Closing steps, asked for by the owner on 22 December 2026
 
