@@ -18,6 +18,7 @@ const maxNamedChanges = 10
  */
 export async function exportSource({ project, allowDirty }) {
   const revision = readRevision(project)
+  refuseNestedRepositories(project)
   const changes = readChanges(project)
   const dirty = changes.length > 0
   if (dirty && !allowDirty) throw new Error(describeChanges(project, changes))
@@ -65,6 +66,16 @@ function readChanges(project) {
   return gitNames(project, 'status', '--porcelain=v1', '-z', '--no-renames', '--untracked-files=all').map((entry) =>
     entry.slice(statusCodeLength),
   )
+}
+
+/** Git lists a nested repository as one entry without its files, so an export would silently miss them. */
+function refuseNestedRepositories(project) {
+  const submodules = gitNames(project, 'ls-files', '-z', '--stage')
+    .filter((entry) => entry.startsWith('160000 '))
+    .map((entry) => entry.slice(entry.indexOf('\t') + 1))
+  const untracked = gitNames(project, 'ls-files', '-z', '--others', '--exclude-standard').filter((name) => name.endsWith('/'))
+  const [nested] = [...submodules, ...untracked]
+  if (nested) throw new Error(`Cannot build ${project}: ${nested} is a separate git repository. Remove it or add it to .gitignore.`)
 }
 
 function describeChanges(project, changes) {

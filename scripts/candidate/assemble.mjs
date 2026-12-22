@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import { buildManifest, serialize, verifyManifest } from './manifest.mjs'
+import { artifactKinds, buildManifest, serialize, verifyManifest } from './manifest.mjs'
 import { exportSource } from './source.mjs'
 
 /** The site installs the packed library, and packing needs the `dist/` that the web step builds. */
@@ -37,7 +37,7 @@ export async function assemble({ project, output, allowDirty, steps, inputs }) {
   }
 }
 
-/** Returns whether something is there to replace, and refuses a directory that was never a candidate. */
+/** Returns whether something is there to replace. Only an intact candidate or an empty directory may be deleted. */
 async function checkReplaceable(destination) {
   let names
   try {
@@ -46,8 +46,15 @@ async function checkReplaceable(destination) {
     if (error.code === 'ENOENT') return false
     throw new Error(`Cannot write the candidate to ${destination}: ${error.message}`, { cause: error })
   }
-  if (names.length && !names.includes('manifest.json')) {
-    throw new Error(`Cannot replace ${destination}: it has files but no manifest.json, so it is not a candidate.`)
+  if (!names.length) return true
+  try {
+    await verifyManifest(destination)
+  } catch (error) {
+    throw new Error(
+      `Cannot replace ${destination}: it has files but is not a candidate this build can delete safely. ` +
+        `Move or delete it yourself. ${error.message}`,
+      { cause: error },
+    )
   }
   return true
 }
@@ -59,7 +66,11 @@ async function buildCandidate({ source, directory, steps, inputs }) {
   for (const name of stepOrder) artifacts.push(...(await runStep(name, steps[name], { project, output: directory })))
   const manifest = await buildManifest({ project, directory, source, tools, artifacts, inputs })
   await writeFile(join(directory, 'manifest.json'), serialize(manifest))
-  return verifyManifest(directory)
+  const verified = await verifyManifest(directory)
+  for (const kind of artifactKinds) {
+    if (!artifacts.some((artifact) => artifact.kind === kind)) throw new Error(`The steps produced no ${kind} artifact.`)
+  }
+  return verified
 }
 
 async function runStep(name, step, { project, output }) {

@@ -6,7 +6,8 @@ import { join, posix } from 'node:path'
 const manifestName = 'manifest.json'
 const schema = 1
 const candidateIdLength = 12
-const artifactKinds = ['library', 'web', 'site', 'extension', 'guide']
+/** Every candidate holds at least one artifact of each kind. */
+export const artifactKinds = ['library', 'web', 'site', 'extension', 'guide']
 const manifestKeys = ['schema', 'candidate', 'source', 'tools', 'artifacts', 'inputs']
 const sourceKeys = ['revision', 'dirty', 'lockfile']
 const toolKeys = ['node', 'npm', 'playwright', 'chromium', 'webkit', 'vscode']

@@ -142,7 +142,17 @@ test('a nested repository is refused by name instead of being left out', async (
   const { project } = checkout(t)
   write(project, { 'nested/file.md': '' })
   git(join(project, 'nested'), 'init', '-q')
-  await assert.rejects(exportSource({ project, allowDirty: true }), /nested/)
+  await assert.rejects(exportSource({ project, allowDirty: true }), /nested\/ is a separate git repository/)
+  assert.deepEqual(readdirSync(temporary), [])
+})
+
+test('a committed submodule is refused by name, since its files are not in the commit', async (t) => {
+  const { project } = checkout(t)
+  const commit = git(project, 'rev-parse', 'HEAD')
+  git(project, 'update-index', '--add', '--cacheinfo', `160000,${commit},Examples/sub`)
+  git(project, 'commit', '-qm', 'Add a submodule')
+  mkdirSync(join(project, 'Examples/sub'))
+  await assert.rejects(exportSource({ project, allowDirty: false }), /Examples\/sub is a separate git repository/)
   assert.deepEqual(readdirSync(temporary), [])
 })
 
@@ -216,6 +226,29 @@ test('a directory that is not a candidate is never replaced', async (t) => {
   write(output, { 'thesis.txt': 'keep' })
   await assert.rejects(build(fixture), /not a candidate/)
   assert.deepEqual(readdirSync(output), ['thesis.txt'])
+})
+
+for (const [name, change, files] of [
+  ["another tool's manifest.json", (output) => {
+    rmSync(output, { recursive: true })
+    write(output, { 'manifest.json': '{"manifest_version":3}', 'src/work.js': 'keep' })
+  }, ['manifest.json', 'src']],
+  ['notes added beside a candidate', (output) => write(output, { 'notes.txt': 'keep' }),
+    ['extension', 'guides', 'library', 'manifest.json', 'notes.txt', 'site', 'web']],
+])
+  test(`a build never deletes ${name}`, async (t) => {
+    const fixture = checkout(t)
+    const output = join(fixture.root, 'out/candidate')
+    await build(fixture)
+    change(output)
+    await assert.rejects(build(fixture), /Cannot replace .*candidate/)
+    assert.deepEqual(readdirSync(output).sort(), files)
+  })
+
+test('a step that produces nothing stops the build by kind', async (t) => {
+  const fixture = checkout(t)
+  await assert.rejects(build(fixture, { steps: stepsWith({ library: async () => [] }) }), /no library artifact/)
+  assert.deepEqual(readdirSync(join(fixture.root, 'out')), [])
 })
 
 test('a rebuild replaces the whole previous candidate', async (t) => {
@@ -341,4 +374,10 @@ test('freezing onto a file fails by name and keeps the file', async (t) => {
   await assert.rejects(freeze({ from: output, to }), /taken/)
   assert.ok(lstatSync(to).isFile())
   assert.equal(existsSync(join(output, 'manifest.json')), true)
+})
+
+test('freezing into the candidate itself is refused and leaves the candidate intact', async (t) => {
+  const { output, manifest } = await candidate(t)
+  await assert.rejects(freeze({ from: output, to: join(output, 'kept/artifacts') }), /inside the candidate/)
+  assert.deepEqual(await verifyManifest(output), manifest)
 })
