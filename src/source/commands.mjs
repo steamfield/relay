@@ -118,7 +118,17 @@ export function parseCommands(rows, nodes, links) {
         const target = ref(0)
         key += ':' + target
         if (name === 'subtitle') quoted(1, 40)
-        else {
+        else if (name === 'same') {
+          const path = value(1).split('.')
+          for (const segment of path) identifier(segment, token(1))
+          if (path.length === 1)
+            fail(
+              'E_SYNTAX',
+              token(1),
+              'Expected the path of a part.',
+              'Use a view path, a dot and a part ID, such as shop.orders.',
+            )
+        } else {
           if (!['square', 'round'].includes(nodes.get(target).shape)) {
             fail(
               'E_UNSUPPORTED',

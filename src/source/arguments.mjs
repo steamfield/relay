@@ -1,6 +1,6 @@
 /** Tokenize one command and bind validators to its original argument spans. */
 import { identifier, plain, fail } from './syntax.mjs'
-const commands = new Set('relay view summary kind subtitle rows poster step send then owner state'.split(' '))
+const commands = new Set('relay view summary kind subtitle rows same poster step send then owner state'.split(' '))
 const allowed = {
   kind: ['service', 'client', 'worker', 'queue', 'host', 'gateway', 'external'],
   state: ['idle', 'running', 'waiting', 'done', 'failed'],

@@ -1,6 +1,7 @@
 /** Resolve connected interiors within one continuous run of sibling fences. */
 import { issue } from '../source/diagnostic.mjs'
 import { childDeclaration } from '../source/selection.mjs'
+import { borrow } from './same.mjs'
 
 function segment(view, index) {
   const parts = view.path.split('.')
@@ -82,8 +83,11 @@ function attach(run, view, report) {
   const { parent, target, problem } = resolve(run, view)
   if (problem) return unavailable(problem)
   const external = neighbors(parent, target)
+  const borrowed = borrow(run, view, external)
+  if (borrowed.problem) return unavailable(borrowed.problem)
+  borrowed.warnings.forEach(report)
   for (const node of view.nodes) {
-    node.outside = external.has(node.id)
+    node.outside = external.has(node.id) || node.same !== undefined
     const original = external.get(node.id)
     if (original && node.labelRange && node.label !== original.label) {
       const warning = issue(
@@ -111,11 +115,23 @@ function attach(run, view, report) {
   run.root.views.push(view)
 }
 
+/** Every view the run starting at a root declares, so a reference can tell a later view from a missing one. */
+function declarations(records, root) {
+  const declared = new Map()
+  for (const { block, selection } of records.slice(root + 1)) {
+    if (!block.adjacent || !selection) break
+    const view = selection.view ?? childDeclaration(block)
+    if (!view?.path.includes('.')) break
+    if (!declared.has(view.path)) declared.set(view.path, view)
+  }
+  return declared
+}
+
 /** Assemble only usable interiors. An invalid graph can still identify a failed branch. */
 export function group(records, revision, report, direct) {
   const roots = []
   let run
-  for (const { block, selection } of records) {
+  for (const [i, { block, selection }] of records.entries()) {
     if (!block.adjacent) run = null
     if (!selection) {
       run = null
@@ -135,7 +151,14 @@ export function group(records, revision, report, direct) {
     }
     const root = { id: revision + '-' + block.range.start, path: view.path, views: [view] }
     roots.push(root)
-    run = view.pathRange ? { root, views: new Map([[view.path, view]]), failed: new Map() } : null
+    run = view.pathRange
+      ? {
+          root,
+          views: new Map([[view.path, view]]),
+          failed: new Map(),
+          declared: declarations(records, i),
+        }
+      : null
   }
   return roots
 }

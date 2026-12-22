@@ -1,12 +1,13 @@
 /** Structural identities belong to exactly one ordered, document-local run. */
-import { check, id, list, number, oneOf, path, record, text, unique, type Rule } from './check.js'
+import { check, id, list, number, oneOf, optional, path, record, text, unique, type Rule } from './check.js'
 import type { Part, Group, Edge } from '../contract.js'
 
 interface Entry {
   figureId: string
   path: string
   title: string
-  nodes: Pick<Part, 'id' | 'inside' | 'outside'>[]
+  /** `same` is the path of the original, on a part borrowed from an earlier view. */
+  nodes: (Pick<Part, 'id' | 'inside' | 'outside'> & { same?: string })[]
   groups: Pick<Group, 'id' | 'nodes' | 'inside'>[]
   edges: Pick<Edge, 'from' | 'to'>[]
 }
@@ -25,7 +26,7 @@ const entry = record({
   figureId: text(128),
   path,
   title: text(80),
-  nodes: list(record({ id, inside, outside: flag }), 24, 1),
+  nodes: list(record({ id, inside, outside: flag, same: optional(path) }), 24, 1),
   groups: list(record({ id, inside, nodes: list(id, 24, 1) }), 6),
   edges: list(record({ from: id, to: id }), 40),
 })
@@ -66,6 +67,14 @@ function boundary(parent: Entry, target: string, at: string) {
   return outside
 }
 
+/** Whether a path names a part that is local to one of these views. */
+function isLocal(views: Map<string, Entry>, target: string) {
+  const dot = target.lastIndexOf('.')
+  if (dot === -1) return false
+  const id = target.slice(dot + 1)
+  return !!views.get(target.slice(0, dot))?.nodes.some((node) => node.id === id && !node.outside)
+}
+
 /** Parents must precede children. A valid prefix chain therefore cannot form a cycle. */
 export const indexRule: Rule<ViewIndex> = (input, at) => {
   const index = schema(input, at)
@@ -84,8 +93,19 @@ export const indexRule: Rule<ViewIndex> = (input, at) => {
       check(parent, here + '.path', 'Missing earlier parent.')
       for (const id of boundary(parent, view.path.slice(dot + 1), here + '.path')) outside.add(id)
     }
-    for (const node of view.nodes)
-      check(node.outside === outside.has(node.id), here + '.nodes', 'Incorrect boundary classification.')
+    for (const node of view.nodes) {
+      const borrowed = node.same !== undefined
+      check(
+        node.outside === (borrowed || outside.has(node.id)),
+        here + '.nodes',
+        'Incorrect boundary classification.',
+      )
+      check(
+        !borrowed || (!outside.has(node.id) && isLocal(visited, node.same!)),
+        here + '.nodes',
+        'Invalid borrowed part.',
+      )
+    }
     const count = view.nodes.filter((n) => !n.outside).length
     check(count, here + '.nodes', 'An interior needs a local part.')
     counts.set(view.path, count)

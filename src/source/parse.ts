@@ -22,7 +22,8 @@ export interface ParsedView extends View {
   range: Span
   pathRange?: Span
   actions: Action[]
-  nodes: Positioned<Part>[]
+  /** `same` is the path of the original when this part is borrowed from an earlier view. */
+  nodes: (Positioned<Part> & { same?: string })[]
   groups: Positioned<Group>[]
   edges: Positioned<Edge>[]
 }
@@ -61,7 +62,7 @@ export function parse(source: unknown): Result<ParsedView> {
   }
 }
 
-/** Strip editor-only positions and actions when handing a resolved view to the renderer. */
+/** Strip editor-only positions, actions and origins when handing a resolved view to the renderer. */
 export function toView(parsed: View): Result<View> {
   try {
     if (
@@ -77,7 +78,12 @@ export function toView(parsed: View): Result<View> {
       return failure('E_INPUT', 'Expected a resolved view.', 'Use a successful parse or document result.')
 
     const { path, title, summary, direction, story } = parsed
-    function strip<T>({ range, labelRange, ...visible }: T & { range?: Span; labelRange?: Span }) {
+    function strip<T>({
+      range,
+      labelRange,
+      same,
+      ...visible
+    }: T & { range?: Span; labelRange?: Span; same?: string }) {
       return visible as T
     }
     return success(
