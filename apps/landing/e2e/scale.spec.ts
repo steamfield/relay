@@ -1,4 +1,4 @@
-/** The large system prints in, shows what a part connects to, and opens two levels deep. */
+/** The large system prints in, shows what a part connects to, opens two levels deep, and fits each view. */
 import type { Locator, Page } from "@playwright/test";
 import { jumpTo, viewTitle } from "./support/diagram";
 import { footerTop, heightSettles } from "./support/measure";
@@ -42,6 +42,28 @@ function unfinished(svg: Locator): Promise<number> {
   });
 }
 
+/** How tall the diagram is, where it starts on screen, and the space from its drawing to the next section. */
+async function room(page: Page): Promise<{ height: number; top: number; gap: number }> {
+  const box = await scale(page).evaluate((host) => {
+    const { height, top } = host.getBoundingClientRect();
+    return { height, top };
+  });
+  const bottom = await drawing(page).evaluate((svg) => svg.getBoundingClientRect().bottom);
+  const next = await page
+    .getByRole("heading", { name: "Write it yourself, or ask an agent" })
+    .evaluate((heading) => heading.getBoundingClientRect().top);
+  return { ...box, gap: next - bottom };
+}
+
+/** Presses a part's control where it is, and returns the diagram's height before anything has moved. */
+function pressAndMeasure(page: Page, name: string): Promise<number> {
+  return openPart(page, name).evaluate((control: HTMLElement) => {
+    const host = control.closest("[data-scale-diagram]");
+    control.click();
+    return host?.getBoundingClientRect().height ?? 0;
+  });
+}
+
 /** Every part and link of the overview. */
 const WHOLE = [10, 10];
 const AROUND_ORDERS = {
@@ -62,8 +84,67 @@ test("prints in when it is seen and ends complete, moving nothing below it", asy
   expect(await footerTop(page)).toBe(before);
 });
 
+test("a short view eases to its own height without moving the diagram, and Back restores it", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await jumpTo(scale(page));
+  await expect.poll(() => unfinished(drawing(page))).toBe(0);
+  const overview = await room(page);
+
+  expect(await pressAndMeasure(page, "Reporting")).toBeCloseTo(overview.height, 0);
+  await expect(viewTitle(scale(page))).toHaveText("Reporting");
+  await heightSettles(page);
+  const short = await room(page);
+  expect(short.height).toBeLessThan(overview.height - 100);
+  expect(short.gap).toBeCloseTo(overview.gap, 0);
+  expect(short.top).toBeCloseTo(overview.top, 0);
+
+  await scale(page).getByRole("button", { name: "Back to Online shop" }).click();
+  await expect(viewTitle(scale(page))).toHaveText("Online shop");
+  await heightSettles(page);
+  const { height, gap } = await room(page);
+  expect(height).toBeCloseTo(overview.height, 0);
+  expect(gap).toBeCloseTo(overview.gap, 0);
+});
+
+test("an open view fits its new height after the window gets narrower", {
+  tag: "@desktop",
+}, async ({ page }) => {
+  const narrow = { width: 600, height: 900 };
+  await page.setViewportSize(narrow);
+  await page.goto("/");
+  await heightSettles(page);
+  const { gap } = await room(page);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await jumpTo(scale(page));
+  await expect.poll(() => unfinished(drawing(page))).toBe(0);
+  await openPart(page, "Reporting").click();
+  await expect(viewTitle(scale(page))).toHaveText("Reporting");
+  await heightSettles(page);
+  const wide = await room(page);
+
+  await page.setViewportSize(narrow);
+  await heightSettles(page);
+  const turned = await room(page);
+  expect(turned.height).toBeGreaterThan(wide.height + 100);
+  expect(turned.gap).toBeCloseTo(gap, 0);
+});
+
 test.describe("with reduced motion", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+  test("a short view has its own height at once", async ({ page }) => {
+    await page.goto("/");
+    const overview = await room(page);
+    const pressed = await pressAndMeasure(page, "Reporting");
+    expect(pressed).toBeLessThan(overview.height - 100);
+    await heightSettles(page);
+    const short = await room(page);
+    expect(short.height).toBeCloseTo(pressed, 0);
+    expect(short.gap).toBeCloseTo(overview.gap, 0);
+  });
 
   test("pointing at Orders lights its links and neighbors, and leaving clears them", {
     tag: "@desktop",

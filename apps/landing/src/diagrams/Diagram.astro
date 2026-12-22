@@ -11,8 +11,9 @@ interface Props extends HTMLAttributes<"div"> {
   /** Starts blank and waits for the section's script to print it in. */
   press?: boolean;
   /**
-   * Lets each view be as tall as it is. Otherwise all of them get the tallest one's height, so the
-   * controls under a view stay where they are when another one opens.
+   * Lets each view be as tall as it is, and eases what follows into place when another one opens.
+   * It is for diagrams without a story. Otherwise all views get the tallest one's height, so the
+   * controls under a view stay where they are.
    */
   ownHeights?: boolean;
 }
