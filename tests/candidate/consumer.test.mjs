@@ -20,7 +20,7 @@ const entries = {
   './story': ['frameAt', 'outcome'],
   './layout': ['layout'],
   './markdown': ['compileDocument', 'editBlock', 'editToken', 'tokenAt'],
-  './author': ['checkMarkdown', 'describe', 'summarize'],
+  './author': ['checkMarkdown', 'describe', 'renderSheet', 'summarize'],
   './payload': ['decodeIndex', 'decodeScene', 'encodeIndex', 'encodeScene', 'validateScene'],
   './render': ['renderFigure', 'renderSvg'],
   './figure.css': 'file',
@@ -62,7 +62,7 @@ import { parse, type ParsedView } from 'relay-diagrams/source'
 import { frameAt, type Frame } from 'relay-diagrams/story'
 import { layout } from 'relay-diagrams/layout'
 import { compileDocument, type Document } from 'relay-diagrams/markdown'
-import { checkMarkdown, type Summary } from 'relay-diagrams/author'
+import { checkMarkdown, renderSheet, type Sheet, type Summary } from 'relay-diagrams/author'
 import { encodeScene, type ViewIndex } from 'relay-diagrams/payload'
 import { renderSvg, type SvgOptions } from 'relay-diagrams/render'
 import { mount, type Controller } from 'relay-diagrams/player'
@@ -90,6 +90,7 @@ export const document: Result<Document> = compileDocument('text', { host: 'remar
 export const publication: Promise<Result<Publication>> = prepareDocument('text', { instanceId: 'typed' })
 export const report: Result<ValidationReport> = validateDocument('text')
 export const summary: Promise<Result<Summary>> = checkMarkdown('text')
+export const sheet = ({ roots }: Publication): Result<Sheet> => renderSheet(roots, { layout: 'compact', column: 640 })
 export const plugin = remarkRelay
 export const scope = (index: ViewIndex): string => index.scope
 export const player = (element: HTMLElement): Result<Controller> => mount(element, { loop: true })
@@ -98,7 +99,7 @@ export const reader = (element: HTMLElement): Result<Reader> => mountReader(elem
 export const article = (element: HTMLElement): Result<Mounted> => mountArticle(element)
 // Declarations that fell back to any would accept every line above.
 type IsAny<T> = 0 extends 1 & T ? true : false
-type AllTyped = true extends IsAny<Diagram> | IsAny<SvgOptions['theme']> | IsAny<Controller> ? never : true
+type AllTyped = true extends IsAny<Diagram> | IsAny<SvgOptions['theme']> | IsAny<Controller> | IsAny<Sheet> ? never : true
 export const allTyped: AllTyped = true
 `
 

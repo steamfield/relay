@@ -1,4 +1,4 @@
-/** Prints a summary as text: the tree of views, then what to fix. */
+/** Words for what Relay drew: a summary as text, and the phrases a page of drawings shares with it. */
 import type { Summary, ViewSummary } from './summary.js'
 
 const plural = (count: number, word: string) => count + ' ' + word + (count === 1 ? '' : 's')
@@ -13,13 +13,27 @@ function note({ fit }: ViewSummary): string {
   return fit.kind === 'wide' ? 'too wide' : ''
 }
 
+const phoneSize = ({ phone }: ViewSummary) => 'phone ' + size(phone) + (phone.scrolls ? ', scrolls' : '')
+
+/** Returns what there is to say about one drawing of a view: its name, its parts, its size and how it fits. */
+export function facts(view: ViewSummary, layout: 'wide' | 'compact'): string[] {
+  const drawn = layout === 'compact' ? [phoneSize(view)] : [size(view.wide), note(view)]
+  return [nameOf(view), plural(view.parts, 'part'), ...drawn].filter(Boolean)
+}
+
+/** Returns how much a document draws, and the room it was drawn for. */
+export function totals({ diagrams, parts, column }: Summary, layout: 'wide' | 'compact' = 'wide'): string {
+  const room = layout === 'compact' ? 'drawn for a phone' : `checked for a ${column} px column`
+  return [plural(diagrams.flat().length, 'diagram'), plural(parts, 'part'), room].join(', ')
+}
+
 function row(view: ViewSummary): string[] {
   const indent = '  '.repeat(view.path.split('.').length)
   return [
     indent + nameOf(view),
     plural(view.parts, 'part'),
     size(view.wide),
-    'phone ' + size(view.phone) + (view.phone.scrolls ? ', scrolls' : ''),
+    phoneSize(view),
     note(view),
   ]
 }
@@ -36,9 +50,9 @@ function table(rows: string[][]): string[] {
 
 /** Returns a summary as text, under the name the document goes by. */
 export function describe(name: string, summary: Summary): string {
-  const { diagrams, parts, column, findings, message } = summary
+  const { diagrams, findings, message } = summary
   const views = diagrams.flat()
-  const heading = `${name}: ${plural(views.length, 'diagram')}, ${plural(parts, 'part')}, checked for a ${column} px column`
+  const heading = `${name}: ${totals(summary)}`
   const blocks = [views.length ? [heading, '', ...table(views.map(row))].join('\n') : `${name}: ${message}`]
   for (const { code, severity, range, message, repair } of findings)
     blocks.push(`${name}:${range?.line ?? 1} ${severity} ${code} ${message}\n  ${repair}`)

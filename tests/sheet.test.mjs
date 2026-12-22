@@ -1,0 +1,165 @@
+/** Every drawing of a document on one page, and the pictures `npm run diagrams` makes of them. */
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { execFile } from 'node:child_process'
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { chromium } from 'playwright-core'
+import { checkMarkdown, renderSheet } from 'relay-diagrams/author'
+import { prepareDocument } from 'relay-diagrams/publish'
+import { value } from './fixtures.mjs'
+
+const fence = (...lines) => ['```mermaid', 'flowchart LR', ...lines, '```', ''].join('\n')
+
+/** The outer drawing fits 640 px and the one inside Orders doesn't. The bank store gives the first a legend. */
+const shop = [
+  fence('web[Website] --> orders[Orders] --> bank[(Bank)]', '%%@relay 1', '%%@view shop "Online shop"'),
+  fence(
+    'web[Website] --> intake[Order intake] --> rules[Business rules] --> writer[Order writer] --> bank[Bank]',
+    '%%@relay 1',
+    '%%@view shop.orders',
+  ),
+].join('\n')
+const plain = fence('radio[Radio] --> speaker[Speaker]', '%%@relay 1')
+const NARROW = 640
+
+const rootsOf = async (markdown, width = 1088) => value(await prepareDocument(markdown, { width })).roots
+
+/** Returns the title and the line of facts above each drawing. */
+const captions = (html) =>
+  [...html.matchAll(/<article><h\d>(.*?)<\/h\d><p>(.*?)<\/p>/g)].map(([, title, facts]) => [title, ...facts.split(' · ')])
+
+test('every view appears once, in order, with its path, parts, size and what became of its direction', async () => {
+  const markdown = shop + '\n' + plain
+  const { html } = value(renderSheet(await rootsOf(markdown, NARROW), { column: NARROW }))
+  const [[outer, inner], [radio]] = value(await checkMarkdown(markdown, NARROW)).diagrams
+  const size = ({ wide }) => wide.width + ' x ' + wide.height
+  assert.match(html, /<h1>3 diagrams, 8 parts, checked for a 640 px column<\/h1>/)
+  assert.deepEqual(captions(html), [
+    ['Online shop', 'shop', '3 parts', size(outer)],
+    ['Orders', 'shop.orders', '3 parts', size(inner), 'turned, needs ' + inner.fit.needs],
+    ['Untitled diagram', 'line ' + radio.line, '2 parts', size(radio)],
+  ])
+})
+
+test('a picture is as large as its drawing and the legend under it', async () => {
+  const roots = await rootsOf(shop)
+  const [picture] = value(renderSheet(roots)).pictures
+  const { width, height } = roots[0].views[0].scene.layouts.wide
+  const ONE_ROW_LEGEND = 54
+  assert.deepEqual([picture.width, picture.height], [width, height + ONE_ROW_LEGEND])
+})
+
+test('a phone sheet shows the phone drawings and their sizes', async () => {
+  const roots = await rootsOf(plain)
+  const { html, pictures } = value(renderSheet(roots, { layout: 'compact' }))
+  const [[{ phone }]] = value(await checkMarkdown(plain)).diagrams
+  const { width, height } = roots[0].views[0].scene.layouts.compact
+  assert.match(html, /<h1>1 diagram, 2 parts, drawn for a phone<\/h1>/)
+  assert.deepEqual(captions(html), [['Untitled diagram', 'line 1', '2 parts', `phone ${phone.width} x ${phone.height}`]])
+  assert.deepEqual(pictures.map((p) => [p.width, p.height]), [[width, height]])
+})
+
+test('a dark sheet is dark around its drawings and in them', async () => {
+  const { html, pictures } = value(renderSheet(await rootsOf(plain), { theme: 'dark' }))
+  assert.match(html, /body\{margin:0;background:#141b19;/)
+  assert.match(pictures[0].html, /body\{margin:0;background:#141b19;.*<rect [^>]*fill="#141b19"/)
+})
+
+test('pictures are named by path, and only a name already taken gets a number', async () => {
+  const markdown = [shop, plain, shop.replaceAll('orders', 'Orders'), plain].join('\nProse between two diagrams.\n\n')
+  const { pictures } = value(renderSheet(await rootsOf(markdown)))
+  assert.deepEqual(
+    pictures.map(({ name }) => name),
+    ['shop.png', 'shop.orders.png', 'diagram.png', 'shop-2.png', 'shop.Orders-2.png', 'diagram-2.png'],
+  )
+})
+
+test('markup in a title is shown as it was written', async () => {
+  // Relay's own syntax refuses angle brackets, but a caller can pass roots it prepared another way.
+  const [root] = await rootsOf(plain)
+  const [view] = root.views
+  const titled = { ...root, views: [{ ...view, scene: { ...view.scene, title: 'Q & A, <b>2</b>, "loud"' } }] }
+  const { html, pictures } = value(renderSheet([titled]))
+  const written = 'Q &amp; A, &lt;b&gt;2&lt;/b&gt;, &quot;loud&quot;'
+  assert.equal(captions(html)[0][0], written)
+  assert.ok(html.includes(`<img alt="${written}"`))
+  assert.ok(pictures[0].html.includes(`<title>${written}</title><style>`))
+})
+
+test('a document with nothing to draw gives a page that says so', () => {
+  const { html, pictures } = value(renderSheet([]))
+  assert.match(html, /<body><h1>There are no diagrams to show\.<\/h1><\/body>/)
+  assert.deepEqual(pictures, [])
+})
+
+for (const [mistake, roots, options] of [
+  ['an unknown layout', [], { layout: 'tablet' }],
+  ['an unknown theme', [], { theme: 'sepia' }],
+  ['an unknown option', [], { width: 640 }],
+  ['a column no document can have', [], { column: 0 }],
+  ['a publication instead of its roots', { roots: [] }, {}],
+])
+  test(`${mistake} is refused`, () => {
+    const refused = renderSheet(roots, options)
+    assert.equal(refused.ok, false)
+    assert.deepEqual(refused.diagnostics.map(({ code }) => code), ['E_INPUT'])
+  })
+
+/** Runs `npm run diagrams` on a document without the build, and resolves with how it ended. */
+async function runDiagrams(t, markdown, ...options) {
+  const folder = await mkdtemp(join(tmpdir(), 'relay-sheet-'))
+  t.after(() => rm(folder, { recursive: true, force: true }))
+  const file = join(folder, 'notes.md')
+  const out = join(folder, 'new', 'pictures')
+  await writeFile(file, markdown)
+  const args = [join(import.meta.dirname, '../scripts/author.mjs'), file, ...options.map((o) => (o === 'OUT' ? out : o))]
+  const ended = await new Promise((resolve) =>
+    execFile(process.execPath, args, (error, stdout, stderr) => resolve({ code: error?.code ?? 0, stdout, stderr })),
+  )
+  return { ...ended, out }
+}
+
+/** Reads a PNG's width and height from its header. */
+async function pngSize(file) {
+  const bytes = await readFile(file)
+  return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)]
+}
+
+test('--out writes a page whose drawings all load by themselves, and one picture per view at its own size', async (t) => {
+  const { code, stdout, stderr, out } = await runDiagrams(t, shop, '--out', 'OUT')
+  assert.deepEqual({ code, stderr, last: stdout.trimEnd().split('\n').at(-1) }, { code: 0, stderr: '', last: out })
+  assert.deepEqual((await readdir(out)).sort(), ['index.html', 'shop.orders.png', 'shop.png'])
+  const { pictures } = value(renderSheet(await rootsOf(shop)))
+  for (const { name, width, height } of pictures) assert.deepEqual(await pngSize(join(out, name)), [width, height], name)
+
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  const requests = []
+  page.on('request', (request) => requests.push(request.url()))
+  const address = pathToFileURL(join(out, 'index.html')).href
+  await page.goto(address)
+  assert.deepEqual(requests.filter((url) => !url.startsWith('data:')), [address])
+  assert.equal(await page.locator('script').count(), 0)
+  const loaded = await page.locator('img').evaluateAll((images) => images.map((i) => [i.naturalWidth, i.naturalHeight]))
+  assert.deepEqual(loaded, pictures.map(({ width, height }) => [width, height]))
+})
+
+test('--phone pictures the phone drawings, and an error elsewhere in the file still fails the run', async (t) => {
+  const broken = fence('a[One] --> b[Two]', '%%@relay 1', '%%@kind nobody client')
+  const { code, stdout, out } = await runDiagrams(t, plain + '\n' + broken, '--out', 'OUT', '--phone')
+  assert.equal(code, 1)
+  assert.match(stdout, / error E_REFERENCE Unknown node nobody\./)
+  const [{ width, height }] = value(renderSheet(await rootsOf(plain), { layout: 'compact' })).pictures
+  assert.deepEqual((await readdir(out)).sort(), ['diagram.png', 'index.html'])
+  assert.deepEqual(await pngSize(join(out, 'diagram.png')), [width, height])
+})
+
+test('--phone without a folder is refused, since it would change nothing', async (t) => {
+  const { code, stdout, stderr } = await runDiagrams(t, plain, '--phone')
+  assert.deepEqual({ code, stdout }, { code: 1, stdout: '' })
+  assert.match(stderr, /--phone needs a folder for its pictures\./)
+})
