@@ -13,7 +13,7 @@ function mark(parent: SVGElement, name: 'circle' | 'path', attrs: Record<string,
 
 // Sample the rounded, rendered stroke. Corners shorten it relative to the layout polyline.
 function flight(svg: SVGSVGElement, route: SVGGElement, key: string, caution: boolean) {
-  const path = route.querySelectorAll('path')[1]
+  const path = route.querySelector('path')!
   const length = path.getTotalLength()
   const color = caution ? 'var(--amber)' : 'var(--blue)'
   const trace = mark(route, 'path', {

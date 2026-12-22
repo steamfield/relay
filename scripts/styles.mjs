@@ -13,6 +13,10 @@ for (let i = 1; i <= 17; i++) {
 const automatic = []
 for (const [name, color] of Object.entries(light)) {
   if (name === 'face') continue
+  // A slab lies on the page behind its part, so it follows the page even under a fixed plate.
+  automatic.push(
+    `  :is(.relay-figure,.relay-camera)[data-theme=auto] svg .slab[fill="${color}"] { fill: ${dark[name]} }`,
+  )
   for (const property of ['fill', 'stroke']) {
     const target = `[${property}="${color}"]:not([data-palette=fixed] *)`
     automatic.push(
@@ -22,6 +26,9 @@ for (const [name, color] of Object.entries(light)) {
 }
 automatic.push(
   '  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [data-palette=base] .face[fill="#ffffff"] {fill: ' +
+    dark.face +
+    '}',
+  '  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [data-palette=base] > g[stroke="#ffffff"] {stroke: ' +
     dark.face +
     '}',
 )

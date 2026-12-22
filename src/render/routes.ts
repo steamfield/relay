@@ -1,6 +1,7 @@
-import type { Diagram, Point, Route } from '../contract.js'
+import type { Diagram, Edge, Point, Route } from '../contract.js'
 import type { Frame } from '../story/sample.js'
 import { escape, text, type Ink } from './ink.js'
+import { job } from './parts.js'
 
 function inset(a: Point, b: Point) {
   const x = b.x - a.x,
@@ -16,6 +17,14 @@ function path(points: Point[]) {
     d += 'L' + inset(point, points[i - 1]) + 'Q' + point.x + ' ' + point.y + ' ' + inset(point, points[i + 1])
   }
   return d + 'L' + points.at(-1)!.x + ' ' + points.at(-1)!.y
+}
+
+/** Dotted links around a queue or worker carry work that nobody is waiting for. */
+export function deferred(view: Diagram, edge: Edge) {
+  return (
+    edge.style === 'dotted' &&
+    view.nodes.some((n) => (n.id === edge.from || n.id === edge.to) && job(n) === 'later')
+  )
 }
 
 /** Keep ownership on its physical edge, even when a separate reply link exists. */
@@ -46,11 +55,12 @@ export function routes(view: Diagram, geometry: Route[], frame: Frame, p: Ink) {
     const held =
       frame.facts[edge.to].owner === edge.from ||
       (frame.facts[edge.from].owner === edge.to && !edges.has(edge.to + '>' + edge.from))
-    const color = t ? (t.tone ? p.attention : p.action) : held || edge.heavy ? p.ink : plain ? p.stroke : p.line
+    const resting = deferred(view, edge) ? p.laterLine : plain ? p.stroke : p.line
+    const color = t ? (t.tone ? p.attention : p.action) : held || edge.heavy ? p.ink : resting
     const weight = held ? 3 : edge.heavy ? 2 : t ? 2.5 : 1.5
     const d = path(points)
     const dash = edge.style === 'dotted' ? 'stroke-dasharray="4 5" stroke-linecap="round"' : ''
-    wires += `<g data-route="${escape(key)}" fill="none"><path d="${d}" stroke="${p.paper}" stroke-width="6"/><path d="${d}" stroke="${color}" stroke-width="${weight}" ${dash}/></g>`
+    wires += `<g data-route="${escape(key)}" fill="none"><path d="${d}" stroke="${color}" stroke-width="${weight}" ${dash}/></g>`
     const final = last.get(key)
     const note =
       t && final?.label === t.label && final.reverse === t.reverse

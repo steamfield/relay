@@ -5,7 +5,7 @@ export function capture(root: HTMLElement, map: HTMLElement, id?: string) {
   const svg = visibleSvg(map)
   if (!svg) return
   const part = id && svg.querySelector('[data-node="' + id + '"], [data-group="' + id + '"]')
-  const face = part && part.querySelector('.face,rect')
+  const face = part && part.querySelector('.face')
   const copy = svg.cloneNode(true) as SVGSVGElement
   for (const element of [
     copy,
@@ -101,7 +101,7 @@ export function transition(
     tracks.push(el.animate(frames, { ...timing, fill: 'both' }))
   }
   for (const el of Array.from(parent.copy.children[parent.index].children)) {
-    if (!el.matches('.face,rect'))
+    if (!el.matches('.face,.shell'))
       track(el, [
         { offset: 0.2, opacity: 1 },
         { offset: 0.41, opacity: 0 },

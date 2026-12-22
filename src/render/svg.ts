@@ -5,7 +5,8 @@ import { validateScene } from '../payload/index.js'
 import { describe } from './description.js'
 import { escape, text, light, dark, type Ink } from './ink.js'
 import { windowFor } from './window.js'
-import { onlyName, plate } from './parts.js'
+import { legend } from './legend.js'
+import { ground, offset, onlyName, plate } from './parts.js'
 import { routes } from './routes.js'
 
 export type SvgOptions = { layout?: 'wide' | 'compact'; theme?: 'light' | 'dark'; step?: string }
@@ -15,8 +16,16 @@ function enclosures(view: Diagram, layout: 'wide' | 'compact', p: Ink) {
     .map((g) => {
       const group = view.groups.find((member) => member.id === g.id)!
       return (
-        `<g data-group="${escape(g.id)}"><rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="7" fill="${p.group}" stroke="${p.border}"/>` +
-        text(heading(group), g.headingX, g.headingY, p.muted, 650) +
+        `<g data-group="${escape(g.id)}">` +
+        offset(
+          'rect',
+          `x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="7"`,
+          9,
+          p[ground(group, view.nodes)],
+          'none',
+          `stroke="${p.border}"`,
+        ) +
+        text(heading(group), g.headingX, g.headingY, p.heading, 650) +
         '</g>'
       )
     })
@@ -32,7 +41,8 @@ export function drawing(
   prefix?: string,
 ) {
   const geometry = view.layouts[layout]
-  const { x, width } = prefix ? windowFor(view, geometry) : { x: 0, width: geometry.width }
+  const content = windowFor(view, geometry)
+  const { x, width } = prefix ? content : { x: 0, width: geometry.width }
   const p = theme === 'dark' ? dark : light
   const { title, description } = describe(view, frame)
   const accessible = prefix
@@ -51,6 +61,8 @@ export function drawing(
     }
     height += 8
   }
+  const key = legend(view, p, content.x, height, content.width)
+  height += key.height
   const boxOf = (n: { id: string }) => geometry.boxes.find((b) => b.id === n.id)!
   // Icons and statuses need a shared left edge, so names are centered only when every box holds just a name.
   const centered = view.nodes.every((n) => onlyName(n, boxOf(n)))
@@ -69,6 +81,7 @@ export function drawing(
     parts +
     links.marks +
     notes +
+    key.markup +
     '</svg>'
   )
 }

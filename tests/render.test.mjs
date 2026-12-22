@@ -130,16 +130,65 @@ test('names are centered when a drawing has nothing else in its boxes', async ()
   }
 })
 
-test('a plain drawing fills stores and decisions and drops the source dots a story uses', async () => {
+test('a plain drawing colors stores, fills decisions and drops the source dots a story uses', async () => {
   const draw = async (source) => value(renderSvg(value(await compile(source))))
-  const fills = (svg) => [...svg.matchAll(/class="face" fill="([^"]+)"/g)].map(([, fill]) => fill)
+  const fills = (svg) =>
+    [...svg.split('data-legend')[0].matchAll(/class="face" fill="([^"]+)"/g)].map(([, fill]) => fill)
   const source = 'flowchart LR\na[Orders API] --> b[(Order store)]\na --> c{Paid}'
   const plain = await draw(source)
-  assert.deepEqual(fills(plain), ['#ffffff', '#e4ece8', '#e4ece8'])
+  assert.deepEqual(fills(plain), ['#ffffff', '#ffffff', '#e4ece8'])
+  assert.match(plain, /class="slab"[^>]*fill="#8fdfe6"/)
   assert.doesNotMatch(plain, /<circle/)
   const story = await draw(cases.checkout)
   assert.ok(!fills(story).includes('#e4ece8'))
   assert.match(story, /<circle/)
+})
+
+test('the legend explains only the kinds of parts and lines a drawing uses', async () => {
+  const words = async (source, step) =>
+    [
+      ...(value(renderSvg(value(await compile(source)), { step })).split('data-legend')[1] ?? '').matchAll(
+        /<text[^>]*>([^<]+)</g,
+      ),
+    ].map(([, word]) => word)
+  assert.deepEqual(await words(cases.platform), [
+    'routes traffic',
+    'does work',
+    'keeps data',
+    'background work',
+    'someone else’s',
+    'main path',
+    'without waiting',
+  ])
+  assert.deepEqual(await words('flowchart LR\na[Orders API] --> b[(Order store)]\na --> c{Paid}'), [
+    'does work',
+    'decides',
+    'keeps data',
+  ])
+  assert.deepEqual(await words('flowchart LR\na[API] ==> b[(Orders)]\na -.-> c[(Copy)]'), [
+    'does work',
+    'keeps data',
+    'main path',
+  ])
+  assert.deepEqual(await words(cases.shop), [])
+})
+
+test('waiting replaces the color of a part, and running or done keeps it', async () => {
+  const story = value(
+    await compile(
+      'flowchart LR\na[API] --> q[Jobs]\nq --> d[(Orders)]\n%%@relay 1\n%%@kind q queue\n%%@step wait "Held"\n%%@state q waiting\n%%@state d running\n%%@step go "Moves"\n%%@state q done\n%%@state d waiting',
+    ),
+  )
+  const colors = (step) =>
+    Object.fromEntries(
+      [
+        ...value(renderSvg(story, { step }))
+          .split('data-legend')[0]
+          .matchAll(/data-node="(\w)"(.*?)(?=<g data-node|$)/gs),
+      ].map(([, id, part]) => [id, part.match(/class="slab"[^>]*fill="([^"]+)"/)?.[1] ?? null]),
+    )
+  assert.deepEqual(colors('wait'), { a: null, q: null, d: '#8fdfe6' })
+  assert.deepEqual(colors('go'), { a: null, q: '#ffb0d5', d: null })
 })
 
 test('a graph whose labels cannot fit a phone still compiles, with a wider drawing to scroll', async () => {

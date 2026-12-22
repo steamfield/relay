@@ -7,14 +7,25 @@ export const light = {
   muted: '#52605b',
   line: '#63726c',
   stroke: '#36443e',
-  group: '#f6f8f8',
-  border: '#cdd5d2',
+  border: '#7b8983',
+  heading: '#3b4843',
   outside: '#f8faf9',
   hatch: '#c6ccc5',
   action: '#2254b5',
   attention: '#915400',
   done: '#12694f',
   failed: '#b13833',
+  // Flat color says what a part does. The paler set grounds the groups.
+  store: '#8fdfe6',
+  gateway: '#8b9dff',
+  later: '#ffb0d5',
+  storeGround: '#e0f5f7',
+  workGround: '#e6e9ff',
+  laterGround: '#ffe9f3',
+  laterLine: '#a62a70',
+  // Text that has to stay readable on both a part's color and its face.
+  softOn: '#2f3b37',
+  actionOn: '#1b4391',
 }
 export type Ink = typeof light
 export const dark: Ink = {
@@ -25,14 +36,23 @@ export const dark: Ink = {
   muted: '#bac9c2',
   line: '#96a8a1',
   stroke: '#a9bbb2',
-  group: '#202e29',
-  border: '#697c74',
+  border: '#71857c',
+  heading: '#d4e0da',
   outside: '#202e29',
   hatch: '#3a4742',
   action: '#95baff',
   attention: '#ffd477',
   done: '#77d7b3',
   failed: '#ff9d9b',
+  store: '#1d6b74',
+  gateway: '#7482f0',
+  later: '#8c3768',
+  storeGround: '#17363a',
+  workGround: '#22294a',
+  laterGround: '#3a2233',
+  laterLine: '#ff9ccb',
+  softOn: '#d5e0db',
+  actionOn: '#d3e2ff',
 }
 export const inverse = { ...dark, face: '#121816', stroke: '#80948b', ink: '#ffffff', muted: '#d8e1df' }
 export const waiting = { ...light, face: '#f4b740', muted: '#402d0b', action: '#121816' }

@@ -15,7 +15,7 @@ The diagram should feel like a technical illustration set into the page. Use the
 | Part | Visual contract | Behavior under pressure |
 | --- | --- | --- |
 | Figure | One bounded reading area. Use the page surface and whitespace without a frame. Keep the drawing dominant. | Width follows the containing column. Controls and prose can wrap independently of SVG geometry. |
-| Group | A complete hairline outline with a short name inset into the top edge. Keep the ground clear. A group means ownership or location. | Reserve heading height before placing children. Route external links through clear perimeter space. Never treat a group title as a node. |
+| Group | A complete hairline outline with a short name inset into the top edge. Print a pale flat ground 9 px down and right of the outline, in the color most members carry. A group means ownership or location. | Reserve heading height before placing children. Route external links through clear perimeter space. Never treat a group title as a node. |
 | Node | Align an optional role glyph with a sentence-case name. Set the optional subtitle below the name in secondary ink. Reserve a fixed row for status and a separate detail line only where the story uses them. | Measure the longest state for that node once. Grow its height before packing. No movement when “Done” becomes “Waiting”. |
 | Route | A directional terminal marks the destination. A story adds a source dot at the sending port. A plain drawing leaves it out and uses a darker resting line. Preserve authored dotted routes even in active states. Give the destination a distinct arrowhead. Leave air at terminals. | Keep labels clear of elbows and arrowheads. Route around unrelated nodes and headings. Use a side channel for an extended return path. |
 | Route label | Set a short protocol or action in secondary ink. Knock out the line behind it using the surrounding surface color. | Move the label along an open segment or reserve a larger gap. Never hide it behind a packet. |
@@ -37,10 +37,25 @@ Start with a quiet rectangle for an unnamed service. Do not infer roles from nam
 | Host | Machine face with an open or closed shackle and an ownership line when using locks | m4-mini |
 | Status summary | A high-contrast board with named rows for selected neighbors, state marks and a reserved area for its own detail. Align ports to rows where geometry permits. | Foreman daemon or statement queue |
 | Queue | Three aligned slots. Never suggest a live depth without data. | Monthly statement queue |
-| Store | Cylinder cap on the upper edge, with text below the cap. Light fill in a plain drawing | Order store |
+| Store | Cylinder cap on the upper edge, with text below the cap. Teal offset print | Order store |
 | Decision | Diamond silhouette with an inset text area and labeled exit paths. Light fill in a plain drawing | Available? |
 
 Use purpose-drawn 16 px glyphs on a common grid with 1.5 px strokes. Keep them optically centered. Status indicators occupy a different position from role glyphs. A role never changes when state changes. Decorative paths stay out of the accessibility tree.
+
+### Offset print
+
+Flat color says what a part does. Print it in the part's own shape, 6 px down and right of its outline, like a color plate that slipped on the press.
+
+| Color | Parts | Legend |
+| --- | --- | --- |
+| Teal | Stores | keeps data |
+| Pink | Queues and workers, plus dotted links that touch one | background work, without waiting |
+| Periwinkle | Gateways | routes traffic |
+| None | Services, clients, hosts, decisions and external parts | does work, decides, someone else's |
+
+Color comes from the shape or an authored kind, never from a name. A plain drawing fills the part. A story shows only the slipped edge, so amber stays the strongest color on the page, and a waiting part drops its job color. Dark plates also show only the edge.
+
+Draw a legend under the map in the map's own shapes when a drawing has a colored or external part. List only what is present, and wrap to the width of the drawing.
 
 ### What makes the cards feel specific
 
@@ -50,7 +65,7 @@ In Foreman, align the daemon’s summary rows with worker cards so readers can s
 
 Use an ownership indicator for any resource with an authored owner. Separate “who holds it” from “is the work done”. In rr a completed test keeps its closed lock until the last test finishes. In billing, the archive can read “Stored” both before and after release. The summary panel reuses the same row pattern for a worker and an audit service.
 
-For a static graph, use [route emphasis](Language.md#route-emphasis) and composition. Use heavy ink for explicit `==>` links or for a single unbranched solid chain. Never guess which branch matters from length or declaration order. Give a branch room to open, bring related ranks together and align joining paths cleanly. Make the distinction between storage, processing and decisions legible without a legend. Do not inject fictional statuses or decorative traffic to make a plain graph feel finished.
+For a static graph, use [route emphasis](Language.md#route-emphasis) and composition. Use heavy ink for explicit `==>` links or for a single unbranched solid chain. Never guess which branch matters from length or declaration order. Give a branch room to open, bring related ranks together and align joining paths cleanly. Shapes and glyphs must still separate storage, processing and decisions without the legend or color. Do not inject fictional statuses or decorative traffic to make a plain graph feel finished.
 
 ### Transfers that explain the event
 
@@ -89,7 +104,11 @@ Use semantic variables scoped to the figure, such as `--relay-surface` and `--re
 | row | `#1E2A33` | `#DDE3DF` | Summary row background |
 | wait-fill / on-wait | `#F4B740` / `#121816` | `#F0BE70` / `#101614` | Waiting node or row |
 | lid / hatch | `#D5D9D3` / `#C6CCC5` | `#2E3A35` / `#3A4742` | Storage and external context |
-| group | transparent | transparent | Complete outline and heading |
+| group outline | `#7B8983` | `#71857C` | Complete outline |
+| store / ground | `#8FDFE6` / `#E0F5F7` | `#1D6B74` / `#17363A` | Offset print on stores, and on groups of them |
+| gateway / ground | `#8B9DFF` / `#E6E9FF` | `#7482F0` / `#22294A` | Offset print on gateways. The ground is the default for groups |
+| later / ground | `#FFB0D5` / `#FFE9F3` | `#8C3768` / `#3A2233` | Offset print on queues and workers, and on groups of them |
+| later line | `#A62A70` | `#FF9CCB` | Dotted links that touch a queue or worker |
 | ink | `#121816` | `#F2F5F1` | Titles and captions |
 | secondary | `#52605B` | `#B2BFB8` | Metadata, calm status text |
 | line | `#74817C` | `#82948A` | Meaningful borders, arrows and resting routes. Never small text. |
@@ -165,4 +184,4 @@ Show each poster for five seconds with controls hidden. Ask a reviewer to identi
 
 Use the [active references](mocks/README.md) for visual comparison. The [platform target](mocks/screenshots/languages/platform-switchboard-1120.png) sets the composition standard. The [working mock](mocks/screenshots/figures/platform-plain-1120-light.png) exposes layout issues. Follow the [review notes](mocks/REVIEW.md) when they differ. The hand-built examples show visual intent. They grant no exception to the layout, language or accessibility requirements.
 
-Use regular-width humanist sans for names and secondary text. Reserve code type for identifiers. Seravek stands in for the type choice in the mocks. Confirm font licensing, fallback metrics, dark surfaces, color contrast and actual motion in [02](Plans/02-static/02-feasibility.md). The contract excludes tinted group panels, decorative pills, all-caps tracking, condensed type, single-sided borders and divider bars.
+Use regular-width humanist sans for names and secondary text. Reserve code type for identifiers. Seravek stands in for the type choice in the mocks. Confirm font licensing, fallback metrics, dark surfaces, color contrast and actual motion in [02](Plans/02-static/02-feasibility.md). The contract excludes decorative pills, all-caps tracking, condensed type, single-sided borders and divider bars.

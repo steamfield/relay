@@ -1,4 +1,4 @@
-import type { Box, Content, Facts, Part, State } from '../contract.js'
+import type { Box, Content, Facts, Group, Part, State } from '../contract.js'
 import { glyphs, marks } from './glyphs.js'
 import { escape, inverse, text, waiting, type Ink } from './ink.js'
 
@@ -20,20 +20,55 @@ function status(state: State, x: number, y: number, p: Ink) {
   )
 }
 
-function outline(n: Part, box: Box, p: Ink, held: boolean, plain: boolean) {
+export type Job = 'store' | 'gateway' | 'later'
+
+/** The color a part earns from its shape or authored kind. Names are never used to guess. */
+export function job(n: Part): Job | undefined {
+  if (n.kind === 'gateway') return 'gateway'
+  if (n.kind === 'queue' || n.kind === 'worker') return 'later'
+  return n.shape === 'cylinder' ? 'store' : undefined
+}
+
+/** A group takes the pale version of the color most of its members carry. */
+export function ground(group: Group, nodes: Part[]) {
+  const jobs = nodes.filter((n) => group.nodes.includes(n.id)).map(job)
+  const most = (kind: Job) => jobs.filter((j) => j === kind).length * 2 > jobs.length
+  return most('later') ? 'laterGround' : most('store') ? 'storeGround' : 'workGround'
+}
+
+/** Print a flat color out of register with its outline. An edge leaves the face clear for state. */
+export function offset(
+  tag: string,
+  geometry: string,
+  by: number,
+  color: string,
+  face: string,
+  line: string,
+  edge = false,
+) {
+  const back = `<${tag} class="face" fill="${face}" ${geometry}/>`
+  const slab = `<${tag} class="slab" transform="translate(${by} ${by})" fill="${color}" ${geometry}/>`
+  return `<g class="shell">${edge ? slab + back : back + slab}<${tag} fill="none" ${line} ${geometry}/></g>`
+}
+
+function outline(n: Part, box: Box, p: Ink, held: boolean, plain: boolean, color?: string) {
   const { w, h } = box
   const stroke = held ? p.ink : n.outside ? p.muted : p.stroke
-  // Without a story, a fill separates storage and decisions from the parts that do the work.
-  const kept = plain && (n.shape === 'cylinder' || n.shape === 'diamond')
-  const fill = n.outside && p !== waiting ? p.outside : kept ? p.tint : p.face
-  const line = `class="face" fill="${fill}" stroke="${stroke}" stroke-width="${held ? 2.3 : n.inside ? 2 : 1.25}" ${n.outside ? 'stroke-dasharray="5 4"' : ''}`
-  if (n.shape === 'diamond') return `<path ${line} d="M0 ${h / 2}L${w / 2} 0L${w} ${h / 2}L${w / 2} ${h}Z"/>`
+  // Without a story, a fill separates decisions from the parts that do the work.
+  const fill =
+    n.outside && p !== waiting && !color ? p.outside : plain && n.shape === 'diamond' ? p.tint : p.face
+  const line = `stroke="${stroke}" stroke-width="${held ? 2.3 : n.inside ? 2 : 1.25}" ${n.outside ? 'stroke-dasharray="5 4"' : ''}`
+  const shape = (tag: string, geometry: string) =>
+    color
+      ? offset(tag, geometry, 6, color, fill, line, !plain || p === inverse)
+      : `<${tag} class="face" fill="${fill}" ${line} ${geometry}/>`
+  if (n.shape === 'diamond') return shape('path', `d="M0 ${h / 2}L${w / 2} 0L${w} ${h / 2}L${w / 2} ${h}Z"`)
   if (n.shape === 'cylinder')
     return (
-      `<path ${line} d="M0 7C0 -2 ${w} -2 ${w} 7V${h - 7}c0 9 -${w} 9 -${w} 0Z"/>` +
+      shape('path', `d="M0 7C0 -2 ${w} -2 ${w} 7V${h - 7}c0 9 -${w} 9 -${w} 0Z"`) +
       `<path fill="none" stroke="${stroke}" stroke-width="${held ? 2.3 : n.inside ? 2 : 1.25}" d="M0 7c0 9 ${w} 9 ${w} 0"/>`
     )
-  let face = `<rect ${line} width="${w}" height="${h}" rx="${n.shape === 'round' ? 14 : 4}"/>`
+  let face = shape('rect', `width="${w}" height="${h}" rx="${n.shape === 'round' ? 14 : 4}"`)
   if (n.kind === 'external') {
     let d = ''
     for (let i = 0; i < w + h; i += 7) {
@@ -141,17 +176,20 @@ export function plate(n: Part, b: Box, facts: Facts, ink: Ink, centered: boolean
       : n.kind === 'gateway'
         ? inverse
         : ink
+  const kind = p === waiting ? undefined : job(n)
+  // In a plain drawing secondary text crosses the color, so it takes the darker set there.
+  const on = kind && plain && p === ink ? { ...p, muted: p.softOn, action: p.actionOn } : p
   const inner = b.content ?? b
-  const offset = `translate(${(b.w - inner.w) / 2} ${(b.h - inner.h) / 2})`
+  const place = `translate(${(b.w - inner.w) / 2} ${(b.h - inner.h) / 2})`
   const halo =
     n.kind === 'external'
       ? `paint-order="stroke" stroke="${p.face}" stroke-width="3" stroke-linejoin="round"`
       : ''
   return (
     `<g data-node="${escape(n.id)}" data-palette="${p === ink ? 'base' : 'fixed'}" data-state="${fact.state}" transform="translate(${b.x} ${b.y})">` +
-    outline(n, b, p, !!fact.owner, plain) +
-    `<g transform="${offset}" ${halo}>` +
-    content(n, inner, facts, p, centered || (n.shape === 'diamond' && !b.content)) +
+    outline(n, b, p, !!fact.owner, plain, kind && ink[kind]) +
+    `<g transform="${place}" ${halo}>` +
+    content(n, inner, facts, on, centered || (n.shape === 'diamond' && !b.content)) +
     '</g></g>'
   )
 }
