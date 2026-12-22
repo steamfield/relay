@@ -1,8 +1,8 @@
 /** Checks a Markdown document and sums up what Relay drew, for an author who can't see it. */
 import { success, type Diagram, type Result } from '../contract.js'
 import type { Fit } from '../layout/fit.js'
-import { DEFAULT_WIDTH, prepareDocument, type PreparedView, type Publication } from '../publish/prepare.js'
-import type { Finding } from '../publish/checks.js'
+import { prepareDocument, type PreparedView, type Publication } from '../publish/prepare.js'
+import { DEFAULT_WIDTH, type Finding } from '../publish/checks.js'
 import { windowFor } from '../render/window.js'
 
 /** The widest drawing that fits a phone inside its page margins. */
@@ -56,11 +56,11 @@ function summarizeView({ scene, range, fit }: PreparedView): ViewSummary {
 }
 
 /** Sums up a document that has already been prepared. */
-export function summarize({ roots, report }: Publication, column: number): Summary {
+export function summarize({ width, roots, report }: Publication): Summary {
   const diagrams = roots.map((root) => root.views.map(summarizeView))
   return {
     version: 1,
-    column,
+    column: width,
     valid: report.status === 'valid',
     message: report.message,
     diagrams,
@@ -75,5 +75,5 @@ export function summarize({ roots, report }: Publication, column: number): Summa
  */
 export async function checkMarkdown(markdown: string, column = DEFAULT_WIDTH): Promise<Result<Summary>> {
   const prepared = await prepareDocument(markdown, { width: column })
-  return prepared.ok ? success(summarize(prepared.value, column)) : prepared
+  return prepared.ok ? success(summarize(prepared.value)) : prepared
 }

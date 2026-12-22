@@ -9,9 +9,9 @@ const CHARACTER = 8
 /** How many parts a warning suggests shortening. */
 const SUGGESTIONS = 3
 
-function shorten(view: View, savings: Saving[], extra: number) {
-  const step = 'take a step out of its longest path.'
-  if (!savings.length) return 'To save ' + extra + ' px, ' + step
+function shorten(view: View, savings: Saving[], labels: number, extra: number) {
+  const step = (labels ? 'Shorten its link labels (up to ' + labels + ' px). Or t' : 'T') + 'ake a step out of its longest path.'
+  if (!savings.length) return 'It has to lose ' + extra + ' px. ' + step
   const names = new Map(view.nodes.map((n) => [n.id, n.label]))
   const parts = savings.slice(0, SUGGESTIONS).map(({ id, saves }) => names.get(id) + ' (up to ' + saves + ' px)')
   return (
@@ -22,7 +22,8 @@ function shorten(view: View, savings: Saving[], extra: number) {
     ' px a character: ' +
     parts.join(', ') +
     '. Or ' +
-    step
+    step[0].toLowerCase() +
+    step.slice(1)
   )
 }
 
@@ -59,7 +60,7 @@ export function fitWarning(view: ParsedView, fit: Fit, width: number): Diagnosti
     )
   return warning(
     'W_FOLD',
-    turned + ' It needs ' + fit.needs + ' px and its column has ' + width + '.',
-    shorten(view, fit.savings, fit.needs - width),
+    turned + ' It needs ' + (fit.atLeast ? 'at least ' : '') + fit.needs + ' px and its column has ' + width + '.',
+    shorten(view, fit.savings, fit.labels, fit.needs - width),
   )
 }

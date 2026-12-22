@@ -185,5 +185,7 @@ Depends on: phase 3
 - Plan critique: ten findings, all accepted. The design changes were a rename that compares identities, `crowded` and `wide` outcomes beside `turned`, one picture per view, a run ID in `PartName`, warnings only for published views, and a column width named in every warning. Lanes 2b and 3a are marked `review: lane` for the published format and the public API.
 
 - Scope change from Riley during phase 1: the command and the MCP server are follow-up work. Merge to main is approved once this plan is production ready.
+- Phase 1 review: five findings, all fixed with a test that was seen failing. The width in `W_FOLD` is now confirmed by laying the view out again. A name is only blamed for width it can give back. Link labels are named when they take the room. Read hides both warnings. A publication carries the width it was made for. 414 random graphs and the example documents lay out exactly as before.
+- Lane 3b started early, while the review ran: AGENTS.md, CLAUDE.md, .claude/ and the README are committed. `docs/large-systems.md` describes phase 2 to 4 features and is checked again in phase 4.
 
 ## Follow-ups

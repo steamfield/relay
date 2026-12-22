@@ -1,5 +1,5 @@
 /** Decides whether a drawing kept the direction its author asked for, and what that would have taken. */
-import type { View } from '../contract.js'
+import type { Geometry, View } from '../contract.js'
 
 /** A part that alone sets its column's width, and how far shortening its text would narrow the drawing. */
 export interface Saving {
@@ -10,21 +10,50 @@ export interface Saving {
 /** How a drawing sits in the column it was composed for. Widths are CSS pixels. */
 export type Fit =
   | { kind: 'fits' }
-  /** Reads down although its source says LR or RL. `needs` is absent when no other way could be drawn at all. */
-  | { kind: 'turned'; needs?: number; savings: Saving[] }
+  /**
+   * Reads down although its source says LR or RL. The drawing keeps its direction at `needs`, unless
+   * `atLeast` says that no width Relay can lay out was enough. `needs` is absent when it can't be drawn
+   * across at all. `labels` is how much narrower it would be with no link labels.
+   */
+  | { kind: 'turned'; needs?: number; atLeast?: true; savings: Saving[]; labels: number }
   /** Has too many parts for a left-to-right attempt. */
   | { kind: 'crowded' }
   /** Wider than its column, whatever its direction. */
   | { kind: 'wide'; width: number }
 
-/** The narrowest left-to-right attempt that was still too wide. `natural` is a part's width unwrapped. */
+/** A left-to-right attempt that was too wide for its column. */
 export interface Attempt {
   width: number
-  parts: { id: string; x: number; w: number; natural: number }[]
+  /** `natural` is a part's width with its text unwrapped, and `least` its width with no name or subtitle. */
+  parts: { id: string; x: number; w: number; natural: number; least: number }[]
+  /** The space between columns, and what it would be if no link had a label. */
+  gap: number
+  unlabeledGap: number
+}
+
+/** What laying a view out at one width found. */
+export interface Arrangement {
+  geometry: Geometry
+  across: boolean
+  /** The graph was large enough to be laid out for density alone. */
+  dense: boolean
+  sideways?: Attempt
 }
 
 /** About as narrow as a part with an ordinary name gets. */
 const NARROW = 116
+
+/** Below this a column is composed like a phone, and few drawings try to read across. */
+const NARROWEST_ARTICLE = 500
+
+/** The widest column the layout engine accepts. */
+const WIDEST = 1120
+
+/** Attempts widen their gaps as the column grows, so the search steps at least this far. */
+const STEP = 4
+
+/** Enough tries for the gaps to stop growing. Each one is a full layout. */
+const TRIES = 8
 
 /** Splits an attempt into its columns, which never overlap from left to right. */
 function columnsOf({ parts }: Attempt) {
@@ -42,42 +71,47 @@ function columnsOf({ parts }: Attempt) {
  * Finds where shorter text would help, largest saving first. Text that already wraps comes last,
  * because the first characters taken off it only undo the wrapping.
  */
-function savingsIn(attempt: Attempt): Saving[] {
-  return columnsOf(attempt)
+export function savingsIn(attempt: Attempt): { savings: Saving[]; labels: number } {
+  const columns = columnsOf(attempt)
+  const savings = columns
     .map((column) => {
       const [widest, next] = column.toSorted((a, b) => b.natural - a.natural)
-      const least = Math.max(NARROW, next?.natural ?? 0)
+      const least = Math.max(NARROW, widest.least, next?.natural ?? 0)
       return { id: widest.id, saves: Math.floor(widest.w - least), wraps: widest.natural > widest.w }
     })
     .filter(({ saves }) => saves > 0)
     .toSorted((a, b) => Number(a.wraps) - Number(b.wraps) || b.saves - a.saves)
     .map(({ id, saves }) => ({ id, saves }))
+  return { savings, labels: Math.max(0, attempt.gap - attempt.unlabeledGap) * (columns.length - 1) }
 }
 
 /**
- * Compares the drawing that was kept with what its source asked for.
+ * Says how a drawing sits in its column. For one that turned, it lays the view out again in wider
+ * columns until the direction holds, so the width it names is one that works.
  *
- * @param across The kept drawing reads left to right or right to left.
- * @param dense The graph was large enough to be laid out for density alone.
+ * @param widen Lays the same view out at another width. Nothing when it can't be drawn there.
  */
-export function fitOf({
-  direction,
-  across,
-  dense,
-  width,
-  drawn,
-  sideways,
-}: {
-  direction: View['direction']
-  across: boolean
-  dense: boolean
-  width: number
-  drawn: number
-  sideways?: Attempt
-}): Fit {
-  if (drawn > width) return { kind: 'wide', width: Math.ceil(drawn) }
-  if (across || !['LR', 'RL'].includes(direction)) return { kind: 'fits' }
-  if (dense) return { kind: 'crowded' }
-  if (!sideways) return { kind: 'turned', savings: [] }
-  return { kind: 'turned', needs: Math.ceil(sideways.width), savings: savingsIn(sideways) }
+export async function fitOf(
+  direction: View['direction'],
+  width: number,
+  drawn: Arrangement,
+  widen: (width: number) => Promise<Arrangement | undefined>,
+): Promise<Fit> {
+  if (drawn.geometry.width > width) return { kind: 'wide', width: Math.ceil(drawn.geometry.width) }
+  if (drawn.across || !['LR', 'RL'].includes(direction)) return { kind: 'fits' }
+  if (drawn.dense) return { kind: 'crowded' }
+  let { sideways } = drawn
+  let needs = Math.max(NARROWEST_ARTICLE, width + 1, Math.ceil(sideways?.width ?? 0))
+  let holds = false
+  for (let tries = 0; tries < TRIES && needs <= WIDEST && !holds; tries++) {
+    const wider = await widen(needs)
+    holds = !!wider?.across
+    if (holds) break
+    sideways = wider?.sideways ?? sideways
+    needs = Math.max(needs + STEP, Math.ceil(sideways?.width ?? 0))
+  }
+  if (holds) return { kind: 'turned', needs, ...measuredBy(sideways) }
+  return { kind: 'turned', ...(sideways && { needs, atLeast: true }), ...measuredBy(sideways) }
 }
+
+const measuredBy = (sideways?: Attempt) => (sideways ? savingsIn(sideways) : { savings: [], labels: 0 })

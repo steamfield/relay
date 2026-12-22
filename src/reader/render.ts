@@ -1,6 +1,6 @@
 import { failure, success, type Result } from '../contract.js'
 import type { Document } from '../markdown/index.js'
-import { analyze, finding, options, report, type PublishOptions } from '../publish/checks.js'
+import { analyze, DEFAULT_WIDTH, finding, options, report, type PublishOptions } from '../publish/checks.js'
 import type { PreparedRoot, Progress, Publication } from '../publish/prepare.js'
 import { prose } from './prose.mjs'
 
@@ -65,7 +65,12 @@ export async function render(
   if (diagnostics.some((d) => d.code === 'E_LIMIT' && d.message.includes('32 KiB')))
     return { ok: false, diagnostics }
   try {
-    let publication: Publication = { roots: [], diagnostics, report: report(doc, id, diagnostics) }
+    let publication: Publication = {
+      width: opts.width ?? DEFAULT_WIDTH,
+      roots: [],
+      diagnostics,
+      report: report(doc, id, diagnostics),
+    }
     if (doc.roots.length) {
       pending?.outline(prose(doc, doc.roots, diagnostics, true))
       const { assembleParsed } = await import('../publish/prepare.js')

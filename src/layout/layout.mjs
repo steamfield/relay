@@ -1,6 +1,5 @@
 /** Fit an authored view into a measured article slot without scaling its type. */
 import { LayoutError } from './error.js'
-import { fitOf } from './fit.js'
 import { labelWidth, wordWidth } from './type.mjs'
 import { measure, naturalWidth, textWidth } from './measure.mjs'
 import { solve } from './engine.mjs'
@@ -21,18 +20,28 @@ function ranks(view) {
   return layers
 }
 
-/** Choose the space between ranks from what has to be drawn in it. */
-function rankGap(view, rows, room, { compact, across, tight }) {
-  if (!across) return tight ? 34 : compact || !view.story ? 44 : 54
-  const least = Math.max(
+/** The smallest space between columns that every link label fits in. */
+function leastGap(view, { compact, tight }) {
+  return Math.max(
     tight ? 36 : compact ? 56 : 76,
     ...view.edges.map((e) => (e.label ? labelWidth(e.label) + 44 : 0)),
   )
+}
+
+/** Choose the space between ranks from what has to be drawn in it. */
+function rankGap(view, rows, room, { compact, across, tight }) {
+  if (!across) return tight ? 34 : compact || !view.story ? 44 : 54
+  const least = leastGap(view, { compact, tight })
   if (tight) return least
   // Stories need room for messages between ranks. Plain drawings read better with their boxes close.
   const widest = view.story ? (view.groups.length ? 260 : 144) : view.groups.length ? 140 : 88
   return Math.max(least, Math.min(widest, rows ? Math.floor(room / Math.max(1, rows.length - 1)) : 140))
 }
+
+const groupOf = (view, id) => view.groups.find((group) => group.nodes.includes(id))
+
+/** Allow the heading to occupy a clear interval between adjacent entering ports. */
+const headingWidth = (group, snug) => (group ? textWidth(group.label) + (snug ? 2 : 4) : 0)
 
 function shape(view, slot, rows, { compact, across, tight, snug, split = compact && !tight, cap = Infinity }, cache) {
   const nodes = new Map(view.nodes.map((n) => [n.id, n]))
@@ -41,10 +50,7 @@ function shape(view, slot, rows, { compact, across, tight, snug, split = compact
   let expected = 20
   const boxes = (byRow || view.nodes.map((n) => [n])).flatMap((row, r) => {
     const widths = row.map((n) => {
-      const group = view.groups.find((group) => group.nodes.includes(n.id))
-      // Allow the heading to occupy a clear interval between adjacent entering ports.
-      const heading = group ? textWidth(group.label) + (snug ? 2 : 4) : 0
-      return Math.max(heading, naturalWidth(n, nodes, compact, tight, snug, split))
+      return Math.max(headingWidth(groupOf(view, n.id), snug), naturalWidth(n, nodes, compact, tight, snug, split))
     })
     const uniform = Math.max(...widths)
     const limit = Math.max(
@@ -181,22 +187,27 @@ function orient(view, geometry, across) {
 // Prepared drawings record at most this many placement attempts.
 const maxSolves = 5
 
-/** What a rejected left-to-right attempt would have needed, for the author to act on. */
-function sidewaysAttempt(view, geometry, plan) {
+/** What a rejected left-to-right attempt measured, for the author to act on. */
+function sidewaysAttempt(view, geometry, plan, gap) {
   const nodes = new Map(view.nodes.map((n) => [n.id, n]))
+  const widthOf = (node, group) =>
+    Math.max(headingWidth(group, plan.snug), naturalWidth(node, nodes, plan.compact, plan.tight, plan.snug, plan.split))
   return {
     width: geometry.width,
-    parts: geometry.boxes.map(({ id, x, w }) => ({
-      id,
-      x,
-      w,
-      natural: naturalWidth(nodes.get(id), nodes, plan.compact, plan.tight, plan.snug, plan.split),
-    })),
+    parts: geometry.boxes.map(({ id, x, w }) => {
+      const node = nodes.get(id)
+      const group = groupOf(view, id)
+      const nameless = { ...node, label: '', subtitle: '' }
+      return { id, x, w, natural: widthOf(node, group), least: widthOf(nameless, group) }
+    }),
+    gap,
+    unlabeledGap: leastGap({ ...view, edges: [] }, plan),
   }
 }
 
 /**
- * Lay out all visible faces and directional connections in CSS pixel space, and say how they fit.
+ * Lay out all visible faces and directional connections in CSS pixel space. Beside the geometry, say
+ * whether it reads across, and what the narrowest rejected left-to-right attempt measured.
  * @throws {LayoutError} When input is outside the working range or cannot fit safely.
  */
 export async function layout(view, width) {
@@ -214,10 +225,7 @@ export async function layout(view, width) {
     overflow,
     failure,
     sideways
-  const fitted = (geometry, across) => ({
-    geometry,
-    fit: fitOf({ direction: view.direction, across, dense, width, drawn: geometry.width, sideways }),
-  })
+  const laidOut = (geometry, across) => ({ geometry, across, dense, sideways })
   for (const plan of plans(view, rows, width, dense)) {
     if (solves === maxSolves) break
     try {
@@ -230,23 +238,24 @@ export async function layout(view, width) {
       geometry.routes = view.edges.map((e) => links.get(e.from + '>' + e.to))
       orient(view, geometry, policy.across)
       const result = finish(view, geometry, solves)
-      if (result.width <= width) return fitted(result, !!plan.across)
-      if (plan.across && !(sideways?.width <= result.width)) sideways = sidewaysAttempt(view, result, plan)
+      if (result.width <= width) return laidOut(result, !!plan.across)
+      if (plan.across && !(sideways?.width <= result.width)) 
+        sideways = sidewaysAttempt(view, result, plan, policy.gap)
       if (!overflow || result.width < overflow.width) overflow = result
     } catch (error) {
       if (!(error instanceof LayoutError)) throw error
       failure = error
     }
   }
-  if (overflow && dense) return fitted({ ...overflow, solves }, false)
+  if (overflow && dense) return laidOut({ ...overflow, solves }, false)
   if (failure && dense) throw failure
   try {
     const geometry = stack(view, rows?.flat() ?? view.nodes, width)
     orient(view, geometry, false)
-    return fitted(finish(view, geometry, solves), false)
+    return laidOut(finish(view, geometry, solves), false)
   } catch (error) {
     if (!(error instanceof LayoutError)) throw error
-    if (overflow) return fitted({ ...overflow, solves }, false)
+    if (overflow) return laidOut({ ...overflow, solves }, false)
     throw failure?.cause ? failure : error
   }
 }

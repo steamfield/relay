@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { webServer } from '../scripts/web/server.mjs'
 import { compileDocument } from 'relay-diagrams/markdown'
+import { prepareDocument } from 'relay-diagrams/publish'
 import { maxBytes, matchesEdit, openFile } from '../apps/web/read/files.mjs'
 
 const fixture = await readFile('Examples/relay-walkthrough.md', 'utf8')
@@ -173,6 +174,17 @@ test('dropped document supersedes a pending file and an invalid story shows a co
   await page.locator('#issues button').filter({ hasText: 'Copy explanation' }).first().click()
   const manual = page.locator('#issues textarea')
   assert.match(await manual.inputValue(), /Line 26, column 21 · Unknown node missing/)
+})
+
+test('a valid document gets no card about the shape of its drawings', async (t) => {
+  const page = await setup(t)
+  const chain = Array.from({ length: 9 }, (_, i) => `p${i}[Service number ${i}]`).join(' --> ')
+  const markdown = `# Long\n\n\`\`\`mermaid\nflowchart LR\n${chain}\n%%@relay 1\n\`\`\`\n`
+  assert.equal((await prepareDocument(markdown)).value.report.diagnostics[0].code, 'W_FOLD')
+  await page.locator('#file').setInputFiles(upload(markdown, 'long.md'))
+  await page.getByText('long.md', { exact: true }).waitFor()
+  await page.locator('#article figure').waitFor()
+  assert.equal(await page.locator('#issues').innerText(), '')
 })
 
 test('nested source inspection follows the visible view and cancel restores the same keyboard anchor', async (t) => {

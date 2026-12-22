@@ -44,9 +44,13 @@ function sourceRange(block) {
   return 'Lines ' + block.range.line + '–' + block.range.endLine
 }
 
+/** Warnings about a drawing's shape. They help whoever is writing it, and Playground shows them there. */
+const authorAdvice = new Set(['W_FOLD', 'W_WIDE'])
+
 function describe(article, edit) {
   get('issues').replaceChildren()
-  const { diagnostics, report, document: doc } = article
+  const { report, document: doc } = article
+  const diagnostics = article.diagnostics.filter(({ code }) => !authorAdvice.has(code))
   if (report.status === 'none') issueCard(report.message, '', false)
   if (!diagnostics.length) return
   const lines = doc.markdown.split(/\r\n?|\n/)

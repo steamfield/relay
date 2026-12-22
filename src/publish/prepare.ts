@@ -6,6 +6,7 @@ import { encodeIndex, type ViewIndex } from '../payload/index.js'
 import { renderFigure } from '../render/index.js'
 import {
   analyze,
+  DEFAULT_WIDTH,
   finding,
   options,
   report,
@@ -29,6 +30,8 @@ export interface PreparedRoot {
   html: string
 }
 export interface Publication {
+  /** The column, in CSS pixels, that wide drawings were composed for. */
+  width: number
   roots: PreparedRoot[]
   diagnostics: Finding[]
   report: ValidationReport
@@ -43,9 +46,6 @@ export interface Progress {
 function cancelled() {
   return failure('E_CANCELLED', 'This document build was cancelled.', 'Prepare the latest revision.')
 }
-
-/** The column a site gets unless it says otherwise. */
-export const DEFAULT_WIDTH = 1088
 
 /** Compile one view at a time. Remove failed destinations before measuring their parent. */
 async function buildRoot(doc: Document, root: Root, opts: PublishOptions, errors: Finding[]) {
@@ -133,9 +133,10 @@ export async function assembleParsed(
   progress?: Progress,
 ): Promise<Result<Publication>> {
   const id = opts.instanceId ?? doc.revision
+  const width = opts.width ?? DEFAULT_WIDTH
   const diagnostics = doc.diagnostics.map((d) => finding(doc, id, d))
   if (opts.strict && diagnostics.some((d) => d.severity === 'error'))
-    return success({ roots: [], diagnostics, report: report(doc, id, diagnostics) })
+    return success({ width, roots: [], diagnostics, report: report(doc, id, diagnostics) })
   const built: (PreparedRoot | undefined)[] = []
   const queue = doc.roots.map((_, index) => index)
   while (queue.length) {
@@ -150,7 +151,7 @@ export async function assembleParsed(
   // Completion order never affects the published order.
   const roots = doc.roots.flatMap((_, index) => built[index] ?? [])
   diagnostics.sort((a, b) => (a.range?.start ?? 0) - (b.range?.start ?? 0))
-  return success({ roots, diagnostics, report: report(doc, id, diagnostics) })
+  return success({ width, roots, diagnostics, report: report(doc, id, diagnostics) })
 }
 
 export async function prepareDocument(

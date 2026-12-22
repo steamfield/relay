@@ -59,7 +59,7 @@ export async function prepareFitted(
       ...account(view),
     }
     const checked = validateScene(scene)
-    return checked.ok ? success(freeze({ scene: checked.value, fit: wide.value.fit })) : checked
+    return checked.ok ? success(freeze({ scene: checked.value, fit: await wide.value.fit() })) : checked
   } catch (cause) {
     return failure('E_PREPARE', 'Could not prepare this diagram.', 'Check the resolved graph and try again.', {
       cause,

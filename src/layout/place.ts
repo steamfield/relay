@@ -1,24 +1,25 @@
-/** Lays out one resolved view and says how its drawing fits the column. */
+/** Lays out one resolved view, and says how the result fits its column when an author wants to know. */
 import { failure, freeze, success } from '../contract.js'
 import type { Geometry, Result, Span, View } from '../contract.js'
 import { LayoutError } from './error.js'
+import { fitOf, type Arrangement, type Fit } from './fit.js'
 import { layout as arrange } from './layout.mjs'
-import type { Fit } from './fit.js'
 import { messages } from './messages.js'
 import { validateGraph } from './input.js'
 
 export interface Placement {
   geometry: Geometry
-  fit: Fit
+  /** Works out how the drawing fits. This can lay the view out several more times. */
+  fit(): Promise<Fit>
 }
 
 /** Place an already resolved graph once, retaining a useful location on route failure. */
 export async function place(view: View, width: number): Promise<Result<Placement>> {
   try {
     validateGraph(view)
-    const { geometry, fit }: Placement = await arrange(view, width)
-    messages(view, geometry)
-    return success(freeze({ geometry, fit }))
+    const drawn: Arrangement = await arrange(view, width)
+    messages(view, drawn.geometry)
+    return success({ geometry: freeze(drawn.geometry), fit: () => fitOf(view.direction, width, drawn, widen) })
   } catch (cause) {
     if (cause instanceof LayoutError) {
       const edge = cause.link && view.edges.find((e) => e.from + '>' + e.to === cause.link)
@@ -34,5 +35,15 @@ export async function place(view: View, width: number): Promise<Result<Placement
       'Check the graph or report this failure.',
       { cause },
     )
+  }
+
+  async function widen(wider: number): Promise<Arrangement | undefined> {
+    try {
+      return await arrange(view, wider)
+    } catch (error) {
+      // A width that can't hold the drawing is an answer here. The drawing itself already succeeded.
+      if (error instanceof LayoutError) return
+      throw error
+    }
   }
 }

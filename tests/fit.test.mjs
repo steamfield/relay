@@ -1,7 +1,7 @@
 /** A drawing that lost its direction or outgrew its column says so, with what to change. */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fitOf } from '../dist/layout/fit.js'
+import { fitOf, savingsIn } from '../dist/layout/fit.js'
 import { prepareDocument } from '../dist/publish/index.js'
 import { renderMarkdown } from '../dist/reader/index.js'
 import { document, value } from './fixtures.mjs'
@@ -96,15 +96,64 @@ test('a drawing wider than its column says that readers will scroll', async () =
   )
 })
 
-test('a drawing with no other way to go is reported without a width', () => {
-  assert.deepEqual(fitOf({ direction: 'LR', across: false, dense: false, width: 700, drawn: 300 }), {
-    kind: 'turned',
-    savings: [],
-  })
+test('the width it names works for real drawings, whose gaps grow with the column', async () => {
+  const shop = document('apps/landing/src/diagrams/shop')
+  const { views } = await publish(shop, { width: 720 })
+  for (const path of ['shop.catalog', 'shop.background']) {
+    const { needs } = views.find(({ scene }) => scene.path === path).fit
+    const wider = await publish(shop, { width: needs })
+    assert.equal(wider.views.find(({ scene }) => scene.path === path).fit.kind, 'fits', `${path} at ${needs}`)
+  }
+})
+
+test('a column as narrow as a phone names a width that works too', async () => {
+  const [{ fit }] = (await publish(orders(), { width: 490 })).views
+  assert.equal(fit.kind, 'turned')
+  assert.equal((await publish(orders(), { width: fit.needs })).views[0].fit.kind, 'fits')
+})
+
+test('a drawing too long for any column says at least how much it needs', async () => {
+  const { views, report } = await publish(orders('LR', [...names, ...names]), { width: 700 })
+  assert.equal(views[0].fit.atLeast, true)
+  assert.match(report.diagnostics[0].message, /It needs at least 1[1-9]\d\d px and its column has 700\.$/)
+})
+
+test('a name is only blamed for width that shortening it would give back', async () => {
+  const marked = (graph, ...metadata) => fence(graph, '%%@relay 1', '%%@view orders "Orders"', ...metadata)
+  const jobs = chain('LR', names.with(2, 'Jobs'))
+  const grouped = `flowchart LR
+    subgraph team[Everything the order team runs]
+      p2[Jobs]
+    end
+    p0[Front door] --> p1[Order service] --> p2 --> p3[Retry policy] --> p4[Card network]`
+  const cases = {
+    'a group heading': marked(grouped),
+    'status rows': marked(jobs, '%%@rows p2 p1 p3'),
+    'an ownership line': marked(jobs, '%%@step take "Taken"', '%%@owner p2 p1'),
+  }
+  for (const [reason, markdown] of Object.entries(cases)) {
+    const { views } = await publish(markdown, { width: 600 })
+    assert.equal(views[0].fit.kind, 'turned', reason)
+    assert.ok(!views[0].fit.savings.some(({ id }) => id === 'p2'), reason)
+  }
+})
+
+test('long link labels are named when they are what takes the room', async () => {
+  const labels = ['checks the card details', 'asks the bank to approve', 'waits for the confirmation']
+  const graph = 'flowchart LR\n' + labels.map((label, i) => `n${i}[Part ${i}] -->|${label}| n${i + 1}`).join('\n')
+  const { views, report } = await publish(fence(graph, '%%@relay 1', '%%@view orders "Orders"'), { width: 700 })
+  const { needs, labels: saves } = views[0].fit
+  assert.ok(saves > needs - 700)
+  assert.match(report.diagnostics[0].repair, new RegExp(`^It has to lose ${needs - 700} px\\. Shorten its link labels \\(up to ${saves} px\\)\\.`))
+})
+
+test('a drawing with no other way to go is reported without a width', async () => {
+  const drawn = { geometry: { width: 300 }, across: false, dense: false }
+  assert.deepEqual(await fitOf('LR', 700, drawn, async () => undefined), { kind: 'turned', savings: [], labels: 0 })
 })
 
 test('text that sets no column by itself, or only wraps, is not suggested first', () => {
-  const part = (id, x, w, natural) => ({ id, x, w, natural })
+  const part = (id, x, w, natural) => ({ id, x, w, natural, least: 84 })
   const parts = [
     part('even', 0, 150, 150),
     part('peer', 0, 150, 149.5),
@@ -112,14 +161,12 @@ test('text that sets no column by itself, or only wraps, is not suggested first'
     part('long', 420, 140, 140),
     part('small', 600, 100, 100),
   ]
-  const fit = fitOf({ direction: 'LR', across: false, dense: false, width: 600, drawn: 300, sideways: { width: 700, parts } })
-  assert.deepEqual(fit, {
-    kind: 'turned',
-    needs: 700,
+  assert.deepEqual(savingsIn({ width: 700, parts, gap: 56, unlabeledGap: 56 }), {
     savings: [
       { id: 'long', saves: 24 },
       { id: 'wrapped', saves: 48 },
     ],
+    labels: 0,
   })
 })
 

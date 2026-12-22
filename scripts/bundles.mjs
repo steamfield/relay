@@ -39,7 +39,7 @@ for (const name of [
     assert.doesNotMatch(file, /^(proof|experiments|evidence|mocks)\//)
     if (!['layout', 'core', 'publish', 'author', 'reader', 'reader-worker'].includes(name))
       assert.doesNotMatch(file, /elkjs|dist\/layout\//, `${name} imports the layout engine through ${file}`)
-    if (!['markdown', 'publish', 'validate', 'reader', 'reader-worker'].includes(name))
+    if (!['markdown', 'publish', 'author', 'validate', 'reader', 'reader-worker'].includes(name))
       assert.doesNotMatch(file, /markdown-it|remark-parse|dist\/markdown\//)
     if (['player', 'explorer', 'bootstrap'].includes(name)) {
       assert.doesNotMatch(

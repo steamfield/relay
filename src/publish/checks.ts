@@ -1,6 +1,9 @@
 import { failure, freeze, success, type Diagnostic, type Result } from '../contract.js'
 import { compileDocument, type Block, type Document, type Host } from '../markdown/index.js'
 
+/** The column a site gets unless it says otherwise. */
+export const DEFAULT_WIDTH = 1088
+
 export interface ValidationOptions {
   instanceId?: string
   plainFlowcharts?: boolean

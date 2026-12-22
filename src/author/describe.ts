@@ -8,7 +8,7 @@ const size = ({ width, height }: { width: number; height: number }) => width + '
 const nameOf = ({ path, line }: ViewSummary) => (path === 'diagram' ? 'line ' + line : path)
 
 function note({ fit }: ViewSummary): string {
-  if (fit.kind === 'turned') return 'turned' + (fit.needs ? ', needs ' + fit.needs : '')
+  if (fit.kind === 'turned') return 'turned' + (fit.needs ? ', needs ' + (fit.atLeast ? 'over ' : '') + fit.needs : '')
   if (fit.kind === 'crowded') return 'turned, too many parts'
   return fit.kind === 'wide' ? 'too wide' : ''
 }
