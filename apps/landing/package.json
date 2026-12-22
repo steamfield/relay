@@ -1,0 +1,44 @@
+{
+  "name": "relay-landing",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && node scripts/playground.mjs",
+    "preview": "astro preview",
+    "check": "astro check && biome check src e2e scripts",
+    "format": "biome check --write src e2e scripts && prettier --write 'src/**/*.astro'",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "verify": "npm run check && npm run test && npm run build && npm run e2e"
+  },
+  "dependencies": {
+    "@astrojs/react": "^7.1.9",
+    "@fontsource-variable/commissioner": "^5.3.1",
+    "@steamfield/ui": "0.7.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.4.13",
+    "gsap": "^3.15.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "relay-diagrams": "file:../..",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.0",
+    "@biomejs/biome": "^2.6.8",
+    "@playwright/test": "1.63.0",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "prettier": "^3.10.1",
+    "prettier-plugin-astro": "^1.1.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vitest": "^5.1.1"
+  },
+  "overrides": {
+    "playwright-core": "1.63.0"
+  }
+}

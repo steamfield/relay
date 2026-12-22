@@ -1,0 +1,125 @@
+/*
+ * The page's Tailwind entry: tokens for both themes, base styles, and the few utilities the markup
+ * shares. Everything else is utility classes in the markup. Colors are Relay's own ink, so a diagram
+ * and the page around it are printed from the same plates.
+ */
+@layer theme, base, sf, components, utilities;
+@import "tailwindcss";
+@import "@steamfield/ui/reveal/styles.css";
+
+@custom-variant dark (&:is(.dark *));
+/* The reader's browser runs scripts and allows motion, so an entrance may start hidden. */
+@custom-variant gated (:root[data-motion-ready] &);
+/* The section around it is still waiting for its entrance, or has had it. */
+@custom-variant unseen (:root[data-motion-ready] [data-reveal]:not([data-revealed]) &);
+@custom-variant seen (:root[data-motion-ready] [data-revealed] &);
+
+@theme static {
+  --font-sans: "Commissioner Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Wide enough for the 832 px drawing plus the page's margins. */
+  --breakpoint-drawing: 56.5rem;
+
+  --color-canvas: #ffffff;
+  --color-wash: #f4f6f5;
+  --color-ink: #121816;
+  --color-soft: #2f3b37;
+  --color-muted: #52605b;
+  --color-line: #dce1df;
+  --color-edge: #36443e;
+  --color-action: #2254b5;
+  --color-waiting: #f4b740;
+  --plate-store: #8fdfe6;
+  --plate-later: #ffb0d5;
+  --plate-route: #8b9dff;
+
+  --radius-part: 4px;
+  --ease-press: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --animate-rise: rise 700ms var(--ease-press) both;
+
+  @keyframes rise {
+    from {
+      transform: translateY(105%);
+    }
+  }
+}
+
+@layer base {
+  .dark {
+    --color-canvas: #141b19;
+    --color-wash: #26322e;
+    --color-ink: #edf3f0;
+    --color-soft: #d5e0db;
+    --color-muted: #bac9c2;
+    --color-line: #39443f;
+    --color-edge: #a9bbb2;
+    --color-action: #95baff;
+    --plate-store: #1d6b74;
+    --plate-later: #8c3768;
+    --plate-route: #7482f0;
+    color-scheme: dark;
+  }
+
+  /* Without scripts there is no class, so the system preference decides. */
+  @media (prefers-color-scheme: dark) {
+    :root:not(.light, .dark) {
+      --color-canvas: #141b19;
+      --color-wash: #26322e;
+      --color-ink: #edf3f0;
+      --color-soft: #d5e0db;
+      --color-muted: #bac9c2;
+      --color-line: #39443f;
+      --color-edge: #a9bbb2;
+      --color-action: #95baff;
+      --plate-store: #1d6b74;
+      --plate-later: #8c3768;
+      --plate-route: #7482f0;
+      color-scheme: dark;
+    }
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scrollbar-gutter: stable;
+    @apply motion-safe:scroll-smooth;
+  }
+
+  body {
+    @apply bg-canvas text-soft font-sans text-[1.0625rem] leading-relaxed antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply text-ink text-balance;
+  }
+
+  :focus-visible {
+    @apply outline-action outline-2 outline-offset-2;
+  }
+}
+
+@utility page {
+  @apply mx-auto w-full max-w-[90rem] px-4 sm:px-6 lg:px-8;
+}
+
+/* A flat color printed under an outlined shape, slipped down and right like Relay's own parts. */
+@utility plate-* {
+  --slab: --value(--plate-*);
+  box-shadow: 6px 6px 0 var(--slab);
+}
+
+/* A pressed control lands on its plate. */
+@utility pressable {
+  @apply ease-press transition-[translate,box-shadow] duration-200;
+  &:hover {
+    translate: 2px 2px;
+    box-shadow: 4px 4px 0 var(--slab);
+  }
+  &:active {
+    translate: 6px 6px;
+    box-shadow: 0 0 0 var(--slab);
+  }
+}

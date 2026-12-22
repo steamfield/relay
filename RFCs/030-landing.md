@@ -15,15 +15,17 @@ The bar is the OpenChart and OpenStudio landing pages. Match their motion, their
 
 ## What the page has to say
 
-A diagram in a README shows the parts of a system. It doesn't show what happens when the card times out, and it either hides the inside of each service or draws everything at once. Relay adds both to the Mermaid file the reader already has: steps you can play, and parts you can open.
+Relay is a better way to draw systems, in the Mermaid syntax people and agents already write. Mermaid made these diagrams easy to make. Relay takes the same file further: the drawing looks good without any styling, animation shows what happens and in what order, and a part can hold a diagram of its own.
 
-The strongest moment is the two together. A payment times out, the diagram opens Payments, the charge is sitting in a retry queue, and coming back out lands on the exact moment you left. The explorer already keeps that place. The page is built around it.
+The page makes those points in that order: the drawing, then the animation, then the diagrams inside diagrams. The strongest moment is the last two together. A payment times out, the diagram opens Payments, the charge is sitting in a retry queue, and coming back out lands on the exact moment you left.
 
-First-screen copy, to be tested before slice 1 is approved:
+First-screen copy:
 
-> **Open the parts of a system. Play what happens between them.**
+> **Better system diagrams, written in Mermaid.**
 >
-> Relay turns the Mermaid flowcharts in your Markdown into diagrams you can play and open. Everywhere else, the file still reads as Mermaid.
+> Mermaid made diagrams easy to write, for people and for agents. Relay keeps the syntax and draws them better. You can also animate what happens, one step at a time, and put a diagram inside any part.
+
+Write headings and body text plainly. Say what the thing does, and leave out slogans, questions and wordplay.
 
 ## The example
 
@@ -35,28 +37,30 @@ The new example needs a readable layout in an 880 px column and in a 288 px phon
 
 | Order | Section | What plays by itself | What the reader can do |
 | --- | --- | --- | --- |
-| 1 | **Hero.** Copy left, checkout diagram right, with links to the playground and docs | The diagram prints in. The charge times out, the order waits, the retry goes through and the order closes | Pause, scrub, pick a step, or open Payments |
-| 2 | **Where did the charge go?** The main demonstration, at full width | The story reaches the timeout. The diagram opens Payments and shows the charge waiting in the retry queue. It comes back to the same moment and the order closes | Everything in the hero, plus the path, Back and the outline. Any part with something inside opens at once |
-| 3 | **The same on a big system** | Platform prints in, then settles. No tour | Open Orders, then Payment client. Pointing at a part lights its links |
-| 4 | **Write it, or have your agent write it** | An agent adds the failure story to the checkout file, and the diagram changes after each edit | Step through the session, type in the same file, or apply a prepared edit. Copy the finished file |
-| 5 | **Where it runs** | Nothing | Switch between GitHub, a docs site, an exported SVG and VS Code for one file. Each says what it keeps: playback and opening, a still, or plain Mermaid |
-| 6 | **Start** | Nothing | Open the playground, read the docs, or copy the install command once the package is published |
+| 1 | **Hero.** Copy left, checkout diagram right, with links to the playground and the main demonstration | The diagram prints in. The charge times out and the order waits. The diagram zooms into Payments, plays the retry there and zooms back out, and the order closes | Pause, move along the story, pick a step, or open Payments |
+| 2 | **The same file in Mermaid and in Relay** | Mermaid's own drawing of the checkout file shows first. Its parts move to where Relay puts them and take on Relay's shapes and color | Switch between the two drawings, and read the file they share |
+| 3 | **Open a part to see inside it.** The main demonstration | The story reaches the timeout. The diagram opens Payments and shows the charge waiting in the retry queue. It comes back to the same moment and the order closes | Everything in the hero, plus the path, Back and the outline. Any part with something inside opens at once |
+| 4 | **Large systems** | Platform prints in, then settles. No tour | Open Orders, then Payment client. Pointing at a part lights its links |
+| 5 | **Write it yourself, or have an agent write it** | An agent adds the failure story to the checkout file, and the diagram changes after each edit | Step through the session, type in the same file, or apply a prepared edit. Copy the finished file |
+| 6 | **Where it runs** | Nothing | Switch between GitHub, a docs site, an exported SVG and VS Code for one file. Each says what it keeps: playback and opening, a still, or plain Mermaid |
+| 7 | **Start** | Nothing | Open the playground, or copy the install command once the package is published |
 
 ## Motion
 
-The signature is the press. A part's outline draws first, then its flat color lands slightly out of register. Use it for the hero entrance, for Platform in section 3 and for new parts in section 4.
+The signature is the press. A part's outline draws first, then its flat color lands slightly out of register. Use it for the hero entrance, for Platform in section 4 and for new parts in section 5.
 
 | Layer | Tool | Used for |
 | --- | --- | --- |
 | Inside a diagram | Relay's player and explorer, at their existing speeds | Messages, states, camera |
 | Section entrances | `@steamfield/ui/reveal` with `revealGateScript` | One quiet entrance per section. Headings and body text never hide after they paint |
-| Agent session | `@steamfield/ui/react/agent-demo` | Section 4 |
-| Print-in and layout changes | GSAP through the `withMotion` wrapper both sites use | Sections 1, 3 and 4 |
+| Agent session | `@steamfield/ui/react/agent-demo` | Section 5 |
+| Print-in and layout changes | GSAP through the `withMotion` wrapper both sites use | Sections 1, 2, 4 and 5 |
 
 | Demo | Starts from | Beats | Ends on |
 | --- | --- | --- | --- |
-| Hero | Finished drawing, before the first step | Print in, about 1 s. Story, about 10 s, with the waiting state held long enough to read | Order paid |
-| Where did the charge go? | The step before the timeout | Timeout, 1.5 s to read. Open Payments, 2.5 s to read the queue. Return, retry, paid. About 14 s in all | Order paid, at the top level |
+| Hero | Finished drawing, before the first step | Print in, about 1 s. Story to the timeout. Into Payments, its whole story, and back. Retry, paid. About 25 s | Order paid |
+| Mermaid and Relay | Mermaid's drawing | Hold about 1.5 s. Parts move and change, about 1.5 s | Relay's drawing |
+| Open a part | The step before the timeout | Timeout, 1.5 s to read. Open Payments, 2.5 s to read the queue. Return, retry, paid. About 14 s in all | Order paid, at the top level |
 | Big system | Finished drawing | Print in by rank, about 1.2 s | Finished drawing |
 | Agent session | Plain flowchart beside an empty session | One diagram change for each file edit | Finished file and its diagram |
 
@@ -75,23 +79,23 @@ No section captures scrolling.
 
 ## Build
 
-Use Astro, React islands, Tailwind and GSAP at the versions both sites pin, in `apps/landing` with its own lockfile. Relay's packages gain no dependency. Diagrams compile at build time through the public API. The browser compiler is about 570 KB gzip, so load it only when the reader first focuses the editor in section 4. Prepared edits are compiled at build time and need no compiler.
+Use Astro, React islands, Tailwind and GSAP at the versions both sites pin, in `apps/landing` with its own lockfile. Relay's packages gain no dependency. Diagrams compile at build time through the public API. The browser compiler is about 570 KB gzip, so load it only when the reader first focuses the editor in section 5. Prepared edits are compiled at build time and need no compiler.
 
-Copy the demo player from `openchart/site/src/demo`, as OpenChart did from OpenStudio, and record local differences. This is its third copy. Moving it into `@steamfield/ui` is the better home, but that changes another repository and needs its own decision.
+Demos are short scripts over Relay's own explorer, whose controls already pause, step and scrub. Only the visibility and takeover rules come from OpenChart's demo player. The Mermaid drawing in sections 2 and 6 is real Mermaid output in its default theme, saved by a script so it can be regenerated.
 
 Work outside `apps/landing`:
 
 1. **Explorer.** Add a public call that opens a path without moving focus or scrolling. Today every navigation focuses its destination and can scroll it into view, which is right for a reader and wrong for a demo that plays by itself.
 2. **Player and explorer controls.** Replace the single-sided borders with spacing or full outlines. They break [DESIGN.md](../DESIGN.md#switchboard-handoff) and will be on show in every demo.
-3. **Playground.** Check whether a draft can be handed over from another page. If not, section 6 links to an empty playground and has no paste box.
+3. **Playground.** Check whether a draft can be handed over from another page. If not, section 7 links to an empty playground and has no paste box.
 
-Highlighting a part's links in section 3 and moving parts between two layouts in section 4 stay in the page. An interactive legend is out until testing shows readers need it.
+Highlighting a part's links in section 4 and moving parts between two layouts in sections 2 and 5 stay in the page. An interactive legend is out until testing shows readers need it.
 
 ## Order of work
 
-- [ ] **Slice 1.** The checkout example, then the hero and “Where did the charge go?” at desktop and phone width with final motion. Includes the explorer call and the borders. Stop for the owner's review.
-- [ ] **Slice 2.** Big system, and the writing section.
-- [ ] **Slice 3.** Hosts and start. Copy pass.
+- [ ] **Slice 1.** The checkout example, then the hero and “Open a part to see inside it” at desktop and phone width with final motion. Includes the explorer call and the borders. Stop for the owner's review.
+- [ ] **Slice 2.** Mermaid and Relay, large systems, writing, hosts and start.
+- [ ] **Slice 3.** Copy pass.
 - [ ] **Slice 4.** Side-by-side motion review against both reference sites, recorded at the same widths. Fix what falls short.
 
 ## Acceptance

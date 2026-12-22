@@ -1,0 +1,33 @@
+/** Finds the page's diagrams and reads what they show. */
+import { expect, type Locator, type Page } from "@playwright/test";
+
+/** A whole demo takes about 20 seconds of real playback. */
+export const DEMO_TIMEOUT = 45_000;
+
+export const hero = (page: Page) => page.locator("[data-hero]");
+export const tour = (page: Page) => page.locator("[data-tour-diagram]");
+export const viewTitle = (demo: Locator) =>
+  demo.getByRole("navigation", { name: "Diagram views" }).getByRole("heading");
+export const caption = (demo: Locator, text: string) =>
+  demo.getByRole("heading", { name: text, exact: true });
+
+export const captions = {
+  order: "A customer places an order",
+  timeout: "The bank doesn’t answer, so the order waits",
+  queued: "The charge waits in the retry queue",
+  paid: "The order closes and the receipt goes out",
+};
+
+/** Scrolls straight to an element, the way a reader's scrollbar would. */
+export async function jumpTo(target: Locator): Promise<void> {
+  await target.evaluate((element) =>
+    element.scrollIntoView({ block: "start", behavior: "instant" }),
+  );
+}
+
+/** Waits for a demo to play to its end, by what it shows. */
+export async function expectPaid(demo: Locator): Promise<void> {
+  await expect(demo.getByText("Complete · Step 5 of 5")).toBeVisible({ timeout: DEMO_TIMEOUT });
+  await expect(caption(demo, captions.paid)).toBeVisible();
+  await expect(viewTitle(demo)).toHaveText("Checkout");
+}

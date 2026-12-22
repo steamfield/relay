@@ -1,0 +1,46 @@
+/** Measurements of the laid-out page that locators can't express. */
+import type { Locator, Page } from "@playwright/test";
+
+/** The smallest type drawn in a diagram, in CSS pixels after any scaling. */
+export function smallestText(diagram: Locator): Promise<number> {
+  return diagram.locator(".relay-map svg:visible").evaluate((svg) => {
+    const scale = (svg as SVGSVGElement).getScreenCTM()?.a ?? 0;
+    return Math.min(
+      ...[...svg.querySelectorAll("text")].map(
+        (text) => scale * Number.parseFloat(getComputedStyle(text).fontSize),
+      ),
+    );
+  });
+}
+
+/** How far any element reaches past the right edge, leaving out boxes that scroll by themselves. */
+export function pastTheEdge(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const clipped = (element: Element) => {
+      for (let at = element.parentElement; at && at !== document.body; at = at.parentElement)
+        if (getComputedStyle(at).overflowX !== "visible") return true;
+      return false;
+    };
+    const edge = document.documentElement.clientWidth;
+    const reaches = [...document.body.querySelectorAll("*")]
+      .filter((element) => element.checkVisibility({ visibilityProperty: true }))
+      .filter((element) => element.getBoundingClientRect().width > 0 && !clipped(element))
+      .map((element) => Math.floor(element.getBoundingClientRect().right - edge));
+    return Math.max(0, ...reaches);
+  });
+}
+
+type LayoutShift = PerformanceEntry & { value: number; hadRecentInput: boolean };
+
+/** Records layout shift from before the first paint. Call before `goto`. */
+export async function watchShift(page: Page): Promise<() => Promise<number>> {
+  await page.addInitScript(() => {
+    const total = { value: 0 };
+    Object.assign(window, { shift: total });
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as LayoutShift[])
+        if (!entry.hadRecentInput) total.value += entry.value;
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  return () => page.evaluate(() => (window as unknown as { shift: { value: number } }).shift.value);
+}

@@ -1,0 +1,15 @@
+---
+/** The end of the page: the name and the way to try it. */
+import { site } from "../site";
+import Mark from "./Mark.astro";
+---
+
+<footer class="page text-muted mt-28 flex flex-wrap items-center gap-x-8 gap-y-3 py-10 text-sm">
+  <span class="text-ink flex items-center gap-2 font-semibold">
+    <Mark />
+    {site.name}
+  </span>
+  <a href={site.playground} class="hover:text-ink transition-colors">
+    Playground
+  </a>
+</footer>

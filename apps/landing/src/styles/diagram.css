@@ -1,0 +1,44 @@
+/*
+ * How a published diagram sits on this page. Relay's stylesheet is unlayered, so these are too.
+ */
+.relay-figure {
+  margin-block: 0;
+  background: transparent;
+}
+
+.relay-figure[data-theme="auto"] .relay-map > svg > rect:first-child {
+  fill: transparent;
+}
+
+/* Scripts are on their way: hold back the parts the live diagram folds away, so mounting moves nothing. */
+.js [data-diagram]:not([data-static]) [data-relay-root]:not([data-relay-active]) {
+  :is(figcaption, .relay-preview),
+  .relay-figure ~ .relay-figure {
+    display: none;
+  }
+}
+
+/* The print-in starts from a blank sheet. The gate lifts itself if scripts never arrive. */
+:root[data-motion-ready] [data-press]:not([data-pressed]) .relay-map > svg {
+  opacity: 0;
+}
+
+/* The list of messages repeats what the drawing shows. The walkthrough under it still has them. */
+[data-diagram] .relay-deliveries {
+  display: none;
+}
+
+/*
+ * On a phone Relay puts its controls above the drawing. A visitor has to see the drawing first. Its
+ * height changes with each step there, so mount.ts measures the tallest and holds it.
+ */
+@container relay (max-width: 640px) {
+  [data-diagram] .relay-map {
+    order: -4;
+    min-height: var(--tallest-map, 150px);
+  }
+
+  [data-diagram] .relay-controls .relay-dock {
+    position: static;
+  }
+}

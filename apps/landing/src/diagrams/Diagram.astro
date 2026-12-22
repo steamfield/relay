@@ -1,0 +1,26 @@
+---
+/**
+ * A published diagram. The drawing is complete without scripts. A section's script mounts it with
+ * `mountDiagram`, which reads the step times from `data-times`.
+ */
+import type { HTMLAttributes } from "astro/types";
+import type { PublishedDiagram } from "./publish";
+
+interface Props extends HTMLAttributes<"div"> {
+  diagram: PublishedDiagram;
+  /** Starts blank and waits for the section's script to print it in. */
+  press?: boolean;
+}
+const { diagram, press = false, class: className, ...rest } = Astro.props;
+---
+
+<div
+  data-diagram
+  data-press={press ? "" : undefined}
+  data-times={JSON.stringify(diagram.times)}
+  class:list={["relative min-w-0", className]}
+  {...rest}
+>
+  <Fragment set:html={diagram.html} />
+  <slot />
+</div>

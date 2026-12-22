@@ -1,0 +1,59 @@
+---
+/**
+ * The first screen: what Relay does, and the checkout story playing beside it, with a look inside
+ * Payments on the way. The story plays once by itself; every control on it works the whole time.
+ */
+import checkout from "../../diagrams/checkout.md?raw";
+import Pointer from "../../demo/Pointer.astro";
+import Diagram from "../../diagrams/Diagram.astro";
+import { publish } from "../../diagrams/publish";
+import Headline from "../../layouts/Headline.astro";
+import { site } from "../../site";
+
+const diagram = await publish(checkout, { id: "hero", width: 832 });
+---
+
+<section
+  aria-labelledby="hero-title"
+  class="page drawing:pt-3 drawing:grid-cols-1 drawing:gap-y-3 grid items-start gap-x-10 gap-y-5 pt-3 md:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_52rem] xl:pt-14"
+>
+  {/* Between the two breakpoints the text lies flat, so the whole drawing fits under it. */}
+  <div class="drawing:max-xl:grid drawing:max-xl:grid-cols-[27rem_1fr] drawing:max-xl:items-center drawing:max-xl:gap-x-12">
+    <Headline
+      id="hero-title"
+      level="h1"
+      now
+      sentences={["Better system diagrams, written in Mermaid."]}
+      class="drawing:max-xl:text-[2.375rem] text-[2.375rem] leading-[1.02] sm:text-5xl xl:text-[3.5rem]"
+    />
+    <p class="drawing:max-xl:row-span-2 drawing:max-xl:mt-0 drawing:max-xl:text-base mt-4 max-w-[34rem] text-base sm:mt-5 sm:text-lg xl:mt-7">
+      Mermaid made diagrams easy to write, for people and for agents. Relay keeps the syntax and
+      draws them better. You can also animate what happens, one step at a time, and put a diagram
+      inside any part.
+    </p>
+    <p class="drawing:max-xl:mt-3 mt-5 flex flex-wrap items-center gap-x-6 gap-y-4 text-[0.9375rem] sm:text-base">
+      <a
+        href={site.playground}
+        class="border-edge bg-canvas text-ink rounded-part plate-store pressable inline-flex h-11 items-center border px-4 font-semibold sm:px-5"
+      >
+        Open the playground
+      </a>
+      <a
+        href="#tour"
+        class="text-ink decoration-line hover:decoration-ink font-medium underline underline-offset-4 transition-colors"
+      >
+        See how it works
+      </a>
+    </p>
+  </div>
+
+  <Diagram diagram={diagram} press data-hero class="min-h-[62rem] drawing:min-h-[47.5rem]">
+    <Pointer />
+  </Diagram>
+</section>
+
+<script>
+  import { startHero } from "./hero";
+
+  startHero();
+</script>

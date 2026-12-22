@@ -1,0 +1,79 @@
+---
+/**
+ * The page's main demonstration: a payment fails, and the diagram opens the part that failed to show
+ * why. It plays once by itself. The four moments beside it jump to any point.
+ */
+import checkout from "../../diagrams/checkout.md?raw";
+import Pointer from "../../demo/Pointer.astro";
+import Diagram from "../../diagrams/Diagram.astro";
+import { publish } from "../../diagrams/publish";
+import Headline from "../../layouts/Headline.astro";
+import { moments } from "./moments";
+
+const diagram = await publish(checkout, { id: "tour", width: 896 });
+---
+
+<section
+  id="tour"
+  aria-labelledby="tour-title"
+  class="page scroll-mt-8 pt-24 lg:pt-36"
+  data-tour
+  data-reveal
+>
+  <div class="grid gap-x-12 gap-y-6 lg:grid-cols-[1.4fr_1fr] lg:items-end">
+    <Headline
+      id="tour-title"
+      sentences={["Open a part to see inside it"]}
+      class="text-4xl leading-[1.05] sm:text-5xl xl:text-6xl"
+    />
+    <p class="max-w-[34rem] sm:text-lg">
+      In this checkout the bank stops answering, and the main diagram shows Payments waiting.
+      Payments has a diagram of its own, which shows why: the charge is in the retry queue.
+    </p>
+  </div>
+
+  <div class="mt-10 grid gap-x-12 gap-y-8 lg:mt-14 xl:grid-cols-[minmax(0,1fr)_56rem]">
+    <div class="xl:pt-16">
+      <div class="relative isolate">
+        <div data-marker class="bg-wash rounded-part invisible absolute -z-10"></div>
+        <ol class="grid gap-1 sm:grid-cols-2 sm:gap-x-6 xl:grid-cols-1" data-moments>
+          {moments.map(({ title, detail }, index) => (
+            <li>
+              <button
+                type="button"
+                data-moment={index}
+                class="group rounded-part relative w-full cursor-pointer px-4 py-3 text-left transition-colors duration-300"
+              >
+                <span class="text-ink block font-semibold">{title}</span>
+                <span class="text-muted group-aria-[current=step]:text-soft mt-0.5 block text-[0.9375rem] leading-snug transition-colors duration-300">
+                  {detail}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <button
+        type="button"
+        data-replay
+        data-demo-control
+        class="border-edge bg-canvas text-ink rounded-part plate-later pressable invisible mt-5 ml-4 inline-flex h-11 cursor-pointer items-center border px-4 text-[0.9375rem] font-semibold"
+      >
+        Play it again
+      </button>
+    </div>
+    <Diagram
+      diagram={diagram}
+      data-tour-diagram
+      class="order-first min-h-[62rem] drawing:min-h-[47.5rem] xl:order-none"
+    >
+      <Pointer />
+    </Diagram>
+  </div>
+</section>
+
+<script>
+  import { startTour } from "./tour";
+
+  startTour();
+</script>

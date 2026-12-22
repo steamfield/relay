@@ -1,0 +1,30 @@
+---
+/** Name, the one link worth leaving for, and the theme button. */
+import { site } from "../site";
+import Mark from "./Mark.astro";
+---
+
+<header class="page flex h-16 items-center gap-5">
+  <a href="/" class="text-ink mr-auto flex items-center gap-2.5 text-lg font-bold tracking-tight">
+    <Mark />
+    {site.name}
+  </a>
+  <a
+    href={site.playground}
+    class="text-ink hover:text-action text-[0.9375rem] font-medium transition-colors"
+  >
+    Playground
+  </a>
+  <button
+    type="button"
+    data-theme-toggle
+    aria-pressed="false"
+    class="text-soft hover:text-ink rounded-part invisible grid size-11 cursor-pointer place-items-center transition-colors"
+  >
+    <svg viewBox="0 0 16 16" aria-hidden="true" class="size-[1.125rem]">
+      <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle>
+      <path d="M8 1.75a6.25 6.25 0 0 1 0 12.5Z" fill="currentColor"></path>
+    </svg>
+    <span class="sr-only">Dark theme</span>
+  </button>
+</header>
