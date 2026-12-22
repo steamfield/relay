@@ -1,10 +1,18 @@
-/** Switches between the places one file can be shown, and turns on the two live diagrams. */
+/**
+ * Switches between the places one file can be shown, going through them once by itself, and turns on
+ * the two live diagrams.
+ */
 import { createTabs } from "@steamfield/ui/tabs";
 import { mountDiagram } from "../../demo/mount";
+import { createDemo } from "../../demo/run";
 import { find } from "../../dom/find";
 import { createMarker } from "../../motion/marker";
 import { type MotionTools, withMotion } from "../../motion/tools";
+import { hosts } from "./hosts-list";
 import { printPanel } from "./print";
+
+/** Seconds to look at each place before the next one shows. */
+const LOOK = 1.8;
 
 /** Mounts the live diagrams. Returns the function that pauses whatever the reader left playing. */
 function mountLive(section: HTMLElement): () => void {
@@ -22,6 +30,7 @@ export function startHosts(): void {
   const panels = [...section.querySelectorAll<HTMLElement>("[data-host]")];
   const marker = createMarker(find(section, "[data-marker]"));
   const pauseAll = mountLive(section);
+  const tabOf = (id: string) => find(section, `[data-value="${id}"]`);
   let tools: MotionTools | undefined;
   let printing: gsap.core.Timeline | undefined;
 
@@ -34,7 +43,7 @@ export function startHosts(): void {
     finishPrinting();
     pauseAll();
     for (const panel of panels) panel.toggleAttribute("data-chosen", panel.dataset.host === id);
-    marker.moveTo(find(section, `[data-value="${id}"]`));
+    marker.moveTo(tabOf(id));
     const chosen = find(section, "[data-chosen]");
     if (tools) printing = printPanel(tools, chosen);
   }
@@ -45,10 +54,25 @@ export function startHosts(): void {
   for (const type of ["pointerdown", "keydown"])
     for (const panel of panels) panel.addEventListener(type, finishPrinting, { capture: true });
 
+  const [first, ...others] = hosts.map(({ id }) => id);
+  const demo = createDemo({
+    label: "hosts",
+    host: section,
+    async script({ wait }) {
+      for (const id of [...others, first]) {
+        await wait(LOOK);
+        if (id) tabOf(id).click();
+      }
+    },
+    finish: () => first && tabOf(first).click(),
+  });
+
   withMotion("the hosts section", (loaded) => {
     tools = loaded;
     const settle = marker.enliven(loaded);
+    const disable = demo.enable(loaded);
     return () => {
+      disable();
       finishPrinting();
       settle();
       tools = undefined;

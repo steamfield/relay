@@ -71,6 +71,21 @@ test("the switch turns the parts around while they move, and every part ends in 
   expect(await places(page, "relay")).toEqual(drawn.relay);
 });
 
+test("both choices pressed before a frame is drawn still end on the last one", {
+  tag: "@desktop",
+}, async ({ page }) => {
+  await page.goto("/");
+  await jumpTo(demo(page));
+  await expectMoving(page);
+  await expectOnly(page, "relay");
+  await demo(page).evaluate((host) => {
+    for (const name of ["mermaid", "relay"])
+      host.querySelector<HTMLInputElement>(`[value=${name}]`)?.click();
+  });
+  await expectOnly(page, "relay");
+  await expect(page.locator("[data-drawn-by=mermaid]")).toBeHidden();
+});
+
 test("a window resized during the movement carries on to the drawing for its new width", {
   tag: "@desktop",
 }, async ({ page }) => {

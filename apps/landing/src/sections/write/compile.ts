@@ -28,12 +28,14 @@ export async function compile(markdown: string, id: string): Promise<Compiled> {
     width: WIDTH,
   });
   const diagnostics = result.ok ? result.value.diagnostics : result.diagnostics;
-  const error = diagnostics.find(({ severity }) => severity === "error");
-  if (error) {
-    const { message, repair, range } = error;
+  const root = result.ok ? result.value.roots[0] : undefined;
+  // A plain flowchart Relay can't read is only a warning, because the page keeps Mermaid's drawing.
+  const problem =
+    diagnostics.find(({ severity }) => severity === "error") ?? (root ? undefined : diagnostics[0]);
+  if (problem) {
+    const { message, repair, range } = problem;
     return { ok: false, problem: { line: range?.line, message, repair } };
   }
-  const root = result.ok ? result.value.roots[0] : undefined;
   if (!root) {
     const message = "There is no diagram in the file.";
     return { ok: false, problem: { message, repair: "Add a flowchart in a mermaid block." } };

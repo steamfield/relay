@@ -6,8 +6,6 @@ import type { gsap as Gsap } from "gsap";
 import type { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
 import type { Flip } from "gsap/Flip";
 import type { MotionPathPlugin } from "gsap/MotionPathPlugin";
-import type { ScrollTrigger } from "gsap/ScrollTrigger";
-import { startPageHeightRefresh } from "./page-height-refresh";
 import { MOTION_OK_QUERY, prefersReducedMotion } from "./reduced";
 
 export type MotionTools = {
@@ -15,24 +13,19 @@ export type MotionTools = {
   DrawSVGPlugin: typeof DrawSVGPlugin;
   Flip: typeof Flip;
   MotionPathPlugin: typeof MotionPathPlugin;
-  ScrollTrigger: typeof ScrollTrigger;
 };
 
 let loading: Promise<MotionTools> | undefined;
 
 async function load(): Promise<MotionTools> {
-  const [{ gsap }, { DrawSVGPlugin }, { Flip }, { MotionPathPlugin }, { ScrollTrigger }] =
-    await Promise.all([
-      import("gsap"),
-      import("gsap/DrawSVGPlugin"),
-      import("gsap/Flip"),
-      import("gsap/MotionPathPlugin"),
-      import("gsap/ScrollTrigger"),
-    ]);
-  gsap.registerPlugin(DrawSVGPlugin, Flip, MotionPathPlugin, ScrollTrigger);
-  const tools = { gsap, DrawSVGPlugin, Flip, MotionPathPlugin, ScrollTrigger };
-  startPageHeightRefresh(tools);
-  return tools;
+  const [{ gsap }, { DrawSVGPlugin }, { Flip }, { MotionPathPlugin }] = await Promise.all([
+    import("gsap"),
+    import("gsap/DrawSVGPlugin"),
+    import("gsap/Flip"),
+    import("gsap/MotionPathPlugin"),
+  ]);
+  gsap.registerPlugin(DrawSVGPlugin, Flip, MotionPathPlugin);
+  return { gsap, DrawSVGPlugin, Flip, MotionPathPlugin };
 }
 
 /**

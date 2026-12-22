@@ -128,5 +128,7 @@ Depends on: phase 2
 - React was dropped. The writing section is plain TypeScript like the rest.
 - The pilot's recovery pages were stale since the offset color, hidden by a skip when `npm run pilot:tools` hasn't run. Rebuilt.
 - Explorer gained `open(path)` and publishing gained `width`, each with tests that were seen failing first.
+- Phase 2 review: five findings, all fixed with a test each. The shared e2e `test` now fails on console warnings too, which is how GSAP reports a bad tween.
+- Phase 3, side by side at 1440 px with the built OpenChart and OpenStudio sites: Relay's page held 17 ms a frame on every screen, theirs peaked at 100 to 233 ms in places. "Where it works" was the one section that waited for a choice, so it now goes through its four places once. ScrollTrigger was unused and is gone.
 
 ## Follow-ups

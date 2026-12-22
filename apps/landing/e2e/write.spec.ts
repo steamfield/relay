@@ -3,7 +3,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { test as unguarded } from "@playwright/test";
 import { caption, captions, DEMO_TIMEOUT, jumpTo } from "./support/diagram";
-import { watchShift } from "./support/measure";
+import { heightSettles, watchShift } from "./support/measure";
 import { expect, test } from "./support/test";
 
 const PAGE = "/";
@@ -187,6 +187,52 @@ test.describe("the reader's edits", () => {
     await file(page).fill(FINISHED.replace("[Receipts]", "[Emails]"));
     await expect(names(page).filter({ hasText: "Emails" })).toHaveCount(1);
     await expect(lineNote(page)).toHaveCount(0);
+  });
+
+  test("a flowchart Relay can't read is explained by its line", async ({ page }) => {
+    await page.goto(PAGE);
+    await file(page).fill("```mermaid\nflowchart LR\n  a-->b\n```");
+    await expect(lineNote(page)).toHaveText("Line 3: Use spaces around connectors.");
+  });
+
+  test("a drawing that arrives after a newer choice is dropped", async ({ page }) => {
+    let release = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.goto(PAGE);
+    await expect(caption(stage(page), captions.paid)).toBeVisible();
+    await stage(page).evaluate((host) =>
+      new MutationObserver(() => {
+        if (host.textContent?.includes("Card")) host.dataset.drewOldEdit = "";
+      }).observe(host, { childList: true, subtree: true }),
+    );
+    await page.route("**/*.js", async (route) => {
+      await released;
+      await route.continue();
+    });
+    await file(page).fill(FINISHED.replace("bank[Bank]", "bank[Card network]"));
+    await expect(demo(page).getByText("Loading the compiler.")).toBeVisible();
+    await revision(page, "Parts").click();
+    release();
+    // This edit is compiled after the dropped one, so its drawing says the wait is over.
+    await file(page).fill(FINISHED.replace("[Receipts]", "[Emails]"));
+    await expect(names(page).filter({ hasText: "Emails" })).toHaveCount(1);
+    await expect(stage(page)).not.toHaveAttribute("data-drew-old-edit");
+  });
+
+  test("a window made narrow and wide again leaves no extra room", {
+    tag: "@desktop",
+  }, async ({ page }) => {
+    await page.goto(PAGE);
+    await heightSettles(page);
+    const height = () => stage(page).evaluate((host: HTMLElement) => host.offsetHeight);
+    const before = await height();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(height).not.toBe(before);
+    await heightSettles(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect.poll(height).toBe(before);
   });
 
   test("Copy file puts the whole file on the clipboard and says so", async ({ page, context }) => {

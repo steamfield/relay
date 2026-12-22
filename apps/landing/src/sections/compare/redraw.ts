@@ -52,7 +52,9 @@ function travel(
   place: Placement,
   way: "leave" | "arrive",
 ): gsap.core.Timeline {
-  const timeline = tools.gsap.timeline({ defaults: TRAVEL });
+  const timeline = tools.gsap.timeline({
+    defaults: { duration: TRAVEL.duration, ease: TRAVEL.ease },
+  });
   for (const shape of shapes) {
     const rest = { ...restOf(tools, shape), ...STILL_SIZE };
     const away = { ...poseIn(place(boxOf(shape)), shape, rest), transformOrigin: "0 0" };

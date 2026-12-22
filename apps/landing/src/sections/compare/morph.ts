@@ -79,6 +79,8 @@ export function createMorph(
       movement ??= build(tools, scene(), destination === "relay" ? 1 : 0, finish);
       destination = drawing;
       head(movement, destination);
+      // GSAP reports no end for a movement turned around before its first frame.
+      if (movement.timeline.progress() === (drawing === "relay" ? 1 : 0)) finish();
     },
     hold: () => movement?.timeline.pause(),
     resume: () => movement && head(movement, destination),

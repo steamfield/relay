@@ -1,6 +1,6 @@
 /** The four places one file can be shown, and the way to the playground that ends the page. */
 import type { Page } from "@playwright/test";
-import { caption, captions, viewTitle } from "./support/diagram";
+import { caption, captions, jumpTo, viewTitle } from "./support/diagram";
 import { heightSettles } from "./support/measure";
 import { expect, test } from "./support/test";
 
@@ -24,6 +24,25 @@ async function expectOnly(page: Page, name: string, line: string): Promise<void>
   await expect(page.getByRole("tabpanel")).toHaveCount(1);
   await expect(place(page, name).getByText(line)).toBeVisible();
 }
+
+test("goes through the four places by itself and ends on the docs site", async ({ page }) => {
+  await page.goto("/");
+  await jumpTo(page.getByRole("tablist", { name: "Places" }));
+  await expectOnly(page, "VS Code", keeps.editor);
+  await expectOnly(page, "GitHub", keeps.github);
+  await expectOnly(page, "SVG file", keeps.svg);
+  await expectOnly(page, "Docs site", keeps.docs);
+  await expect(page.locator("[data-hosts]")).toHaveAttribute("data-demo", "done");
+});
+
+test("a place the reader chooses stays", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/");
+  await tab(page, "GitHub").click();
+  await expectOnly(page, "GitHub", keeps.github);
+  await page.clock.runFor(10_000);
+  await expectOnly(page, "GitHub", keeps.github);
+});
 
 test("a docs site shows a diagram that opens", async ({ page }) => {
   await page.goto("/");

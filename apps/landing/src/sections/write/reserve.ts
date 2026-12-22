@@ -9,6 +9,8 @@ type Heights = { map: number; whole: number };
 /** Goes through a drawing's story in an unused copy. A drawing without one is measured as it is. */
 function measure(copy: HTMLElement, { html, steps }: Drawing): Heights {
   copy.innerHTML = html;
+  // The stage still holds the height for its last width, which the copy would inherit.
+  copy.style.setProperty(MAP_HEIGHT, "0px");
   const figure = copy.querySelector<HTMLElement>("figure");
   if (!figure || steps.length === 0) return { map: 0, whole: copy.offsetHeight };
   const mounted = mount(figure);
