@@ -77,13 +77,13 @@ test('a story steps forward on the published article', async (t) => {
 
 test('the platform page starts its diagram without a reported failure', async (t) => {
   const page = await open(t, 'platform.html')
-  await page.getByRole('button', { name: 'Explore system' }).waitFor()
+  await page.getByRole('button', { name: 'Views' }).waitFor()
   assert.equal(await page.locator('p[role=status]').textContent(), '')
 })
 
 test('a nested system opens on the published shop page', async (t) => {
   const page = await open(t, 'shop.html')
-  await page.getByRole('button', { name: 'Explore system' }).click()
+  await page.getByRole('button', { name: 'Views' }).click()
   await page.getByRole('navigation', { name: 'Diagram views' }).getByRole('button', { name: 'Payments', exact: true }).click()
   await page.getByRole('heading', { name: 'Payments', level: 3 }).waitFor()
   assert.equal(await page.locator('p[role=status]').textContent(), '')

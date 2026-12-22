@@ -212,7 +212,7 @@ get('save').onclick = () => {
   const selectedStep = records[active].element.querySelector('.relay-steps [aria-current=step]')
   const step =
     selectedStep && scene.story
-      ? scene.story.steps[[...selectedStep.parentNode.querySelectorAll('[data-number]')].indexOf(selectedStep)]
+      ? scene.story.steps[[...records[active].element.querySelectorAll('.relay-stop')].indexOf(selectedStep)]
           ?.id
       : undefined
   const variant = [...records[active].element.querySelectorAll('.relay-map svg[data-layout]')].find(

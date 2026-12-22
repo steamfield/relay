@@ -28,7 +28,7 @@ export function navigation(root: HTMLElement, views: Views, go: (path: string) =
       outline.querySelector<HTMLButtonElement>('[aria-current]')?.focus({ preventScroll: true })
   })
   toggle.className = 'relay-views'
-  toggle.setAttribute('aria-label', 'Explore system')
+  toggle.setAttribute('aria-label', 'Views')
   const choices = new Map<string, HTMLButtonElement>()
   const branches = new Map<string, (open: boolean) => void>()
   const announce = document.createElement('span')

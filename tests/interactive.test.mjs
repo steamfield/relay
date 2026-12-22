@@ -225,6 +225,36 @@ test('phone step controls are reachable before the drawing and the first platfor
   }
 })
 
+test('dragging along the story moves through it, and the keyboard can still set the time', async (t) => {
+  const page = await mount(t, 'shop')
+  await page.evaluate(() => {
+    window.c = Relay.mount(figure).value
+  })
+  const time = () => page.evaluate(() => c.snapshot().time)
+  const near = async (expected) => {
+    const actual = await time()
+    assert.ok(Math.abs(actual - expected) < 10, `expected about ${expected} ms, got ${actual}`)
+  }
+  // The link into "Pending" runs from the step's start, 3200 ms, to its outcome, 3900 ms.
+  const from = await page.getByRole('button', { name: 'Charge', exact: true }).boundingBox()
+  const to = await page.getByRole('button', { name: 'Pending', exact: true }).boundingBox()
+  const start = from.x + from.width
+  const moveTo = (share) => page.mouse.move(start + share * (to.x - start), to.y + to.height / 2)
+  await moveTo(0.25)
+  await page.mouse.down()
+  await near(3375)
+  await moveTo(0.75)
+  await near(3725)
+  await page.mouse.up()
+  await moveTo(0.25)
+  await near(3725)
+
+  await page.getByRole('slider', { name: 'Playback time' }).press('Home')
+  assert.equal(await time(), 0)
+  await page.keyboard.press('ArrowRight')
+  assert.equal(await time(), 1)
+})
+
 test('a request does not disclose the future reply or report delivery before arrival', async (t) => {
   const page = await mount(t, 'shop')
   const history = await page.evaluate(() => {

@@ -240,7 +240,7 @@ test('detached mounts dismiss the outline outside the reader and keep the cursor
   // Reduced motion settles any scrubbed position, so scrub with motion on.
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.evaluate((md) => show(md), examples.shop)
-  const toggle = page.getByRole('button', { name: 'Explore system', exact: true })
+  const toggle = page.getByRole('button', { name: 'Views', exact: true })
   await toggle.click()
   assert.equal(await toggle.getAttribute('aria-expanded'), 'true')
   await page.locator('main h1').click()
@@ -312,7 +312,7 @@ test('changing theme inside a nested view keeps Back, the sibling route and ever
   await page.evaluate((md) => show(md, { theme: 'dark' }), examples.shop)
   assert.deepEqual(await state(), [...retries.slice(0, 3), 'dark'])
 
-  await page.getByRole('button', { name: 'Explore system', exact: true }).click()
+  await page.getByRole('button', { name: 'Views', exact: true }).click()
   await press('Orders')
   await page.evaluate((md) => show(md, { theme: 'light' }), examples.shop)
   const back = page.locator('.relay-path > button').first()

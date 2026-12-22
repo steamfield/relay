@@ -111,7 +111,7 @@ test('the whole parent map scales toward Orders and the camera reverses on retur
     assert.ok(middle[0][2] > first[0][2] * 1.35 && end[0][2] > middle[0][2])
     await page.locator('.relay-camera').waitFor({ state: 'detached' })
   }
-  assert.deepEqual(await state(page), ['shop', 'Shop platform', 'Explore Orders', 'Explore system'])
+  assert.deepEqual(await state(page), ['shop', 'Shop platform', 'Explore Orders', 'Views'])
 })
 
 test('phone touch, keyboard, resize and print retain the right level and restore static content', async (t) => {
@@ -125,7 +125,7 @@ test('phone touch, keyboard, resize and print retain the right level and restore
     'Payment client',
     'Back to Orders',
   ])
-  assert.ok(await page.getByRole('button', { name: 'Explore system' }).isVisible())
+  assert.ok(await page.getByRole('button', { name: 'Views' }).isVisible())
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360)
   await page.emulateMedia({ media: 'print' })
   const titles = () => page.locator('figure:visible figcaption strong').allTextContents()
@@ -197,7 +197,7 @@ test('an interrupted entrance is skipped, while operating an entering view commi
   const path = await page.evaluate(() => {
     const trigger = (name) => section.querySelector('[aria-label="' + name + '"]').click()
     trigger('Explore Payments')
-    trigger('Explore system')
+    trigger('Views')
     ;[...section.querySelectorAll('nav li button')].find((b) => b.textContent === 'Orders').click()
     const skipped = [explorer.current(), section.querySelector('nav button').ariaLabel]
     trigger('Back to Shop')
@@ -207,14 +207,14 @@ test('an interrupted entrance is skipped, while operating an entering view commi
   })
   assert.deepEqual(path, [['shop.orders', 'Back to Shop'], 'shop.payments.retry', 'Back to Payments'])
   await page.locator('.relay-camera').waitFor({ state: 'detached' })
-  await click(page, 'Explore system')
+  await click(page, 'Views')
   await click(page, 'Orders')
   assert.deepEqual(await state(page), ['shop.orders', 'Orders', 'Orders', 'Back to Retries'])
   await click(page, 'Back to Retries')
   assert.deepEqual(await state(page), [
     'shop.payments.retry',
     'Retries',
-    'Explore system',
+    'Views',
     'Back to Payments',
   ])
   await click(page, 'Shop')
@@ -375,7 +375,7 @@ test('a wide Platform can shrink into a scrollable phone map and preserves both 
 
 test('the disclosure opens separately from navigation and a poster round trip preserves Play from start', async (t) => {
   const page = await setup(t, 'shop')
-  await click(page, 'Explore system')
+  await click(page, 'Views')
   const disclosure = page.getByRole('button', { name: 'Children of Payments' })
   await disclosure.press('Enter')
   assert.deepEqual(await page.locator('.relay-outline button:visible').allTextContents(), [
@@ -387,10 +387,10 @@ test('the disclosure opens separately from navigation and a poster round trip pr
   ])
   assert.equal(await page.evaluate(() => explorer.current()), 'shop')
   await disclosure.press('Escape')
-  assert.equal(await page.evaluate(() => document.activeElement.ariaLabel), 'Explore system')
-  await click(page, 'Explore system')
+  assert.equal(await page.evaluate(() => document.activeElement.ariaLabel), 'Views')
+  await click(page, 'Views')
   await click(page, 'Payments')
-  await click(page, 'Explore system')
+  await click(page, 'Views')
   assert.deepEqual(await page.locator('.relay-outline button:visible').allTextContents(), [
     '−',
     'Shop',
@@ -408,6 +408,6 @@ test('the disclosure opens separately from navigation and a poster round trip pr
       document.activeElement.ariaLabel,
       section.querySelector('.relay-play').textContent,
     ]),
-    ['shop', 0, 'Explore system', 'Play from start'],
+    ['shop', 0, 'Views', 'Play from start'],
   )
 })

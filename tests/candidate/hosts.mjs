@@ -92,7 +92,7 @@ export function readFigures(container) {
 
 /** Moves a connected diagram to one of its views through the outline. */
 export async function visit(block, title) {
-  await block.getByRole('button', { name: 'Explore system' }).click()
+  await block.getByRole('button', { name: 'Views' }).click()
   await block.locator('.relay-outline').getByRole('button', { name: title, exact: true }).click()
   await block.getByRole('heading', { name: title, level: 3 }).waitFor()
 }

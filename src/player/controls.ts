@@ -3,6 +3,7 @@ import { sample } from '../story/sample.js'
 import { summary } from '../render/summary.js'
 import { clock, type Cursor } from './clock.js'
 import { deliveries } from './controls/deliveries.js'
+import { track } from './controls/track.js'
 import type { Controls } from './types.js'
 
 export { reducedCheckpoint } from './clock.js'
@@ -13,7 +14,13 @@ const readable = (id: string) => id[0].toUpperCase() + id.slice(1).replaceAll('_
 const markup = `
   <div class="relay-dock">
     <div class="relay-caption">
-      <span class="relay-position"></span>
+      <div class="relay-status">
+        <span class="relay-position"></span>
+        <div class="relay-scrub">
+          <input aria-label="Playback time in milliseconds" type="range" min="0" step="1">
+          <output aria-live="off"></output>
+        </div>
+      </div>
       <div class="relay-headings"></div>
     </div>
     <div class="relay-transport">
@@ -27,10 +34,6 @@ const markup = `
       <div class="relay-holds"></div>
       <div class="relay-deliveries"></div>
     </div>
-  </div>
-  <div class="relay-scrub">
-    <input aria-label="Playback time in milliseconds" type="range" min="0" step="1">
-    <output aria-live="off"></output>
   </div>
   <div class="relay-steps" role="group">
     <button type="button" aria-label="Previous step" title="Previous step">
@@ -63,13 +66,13 @@ export const controls: Controls = (host, view, paint, options) => {
   elapsed.style.minWidth = seconds(story.total).length * 2 + 6 + 'ch'
 
   // All captions occupy the same grid cell. The longest one reserves its own space on resize.
-  const entries = story.steps.map((step, index) => {
+  const entries = story.steps.map((step) => {
     const button = document.createElement('button')
     button.type = 'button'
     button.textContent = readable(step.id)
     button.setAttribute('aria-label', button.textContent)
     button.title = step.caption
-    button.dataset.number = String(index + 1).padStart(2, '0')
+    button.className = 'relay-stop'
     button.addEventListener('click', () => choose(step), { signal })
     steps.insertBefore(button, next)
     const heading = document.createElement('h2')
@@ -78,6 +81,8 @@ export const controls: Controls = (host, view, paint, options) => {
     const list = deliveries(view, labels, step, (t) => player.inspect(t), signal)
     return { button, heading, list }
   })
+
+  const line = track(steps, story, (time) => player.seek(time), signal)
 
   let previous = ''
   let playing = false
@@ -92,7 +97,7 @@ export const controls: Controls = (host, view, paint, options) => {
     playing = cursor.playing
     const timeText = seconds(time) + ' / ' + seconds(story.total) + ' s'
     slider.value = String(Math.floor(time))
-    slider.style.setProperty('--progress', (time / story.total) * 100 + '%')
+    line(poster ? story.poster : time)
     elapsed.textContent = timeText
     const state = poster ? 'Preview' : playing ? 'Playing' : time === story.total ? 'Complete' : 'Paused'
     const key = [frame.step, state, frame.outcomes.length, reduced].join(':')

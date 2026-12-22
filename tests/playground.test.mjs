@@ -317,7 +317,7 @@ test('a theme change during a scoped edit stays on the visible sibling view', as
   await get('edit').click()
   await wait()
   await press('Attempt')
-  await press('Explore system')
+  await press('Views')
   await press('Orders')
   const state = () =>
     page.evaluate(() => [

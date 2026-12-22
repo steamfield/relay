@@ -25,7 +25,7 @@
   border: none;
   color: inherit;
   background: transparent;
-  border-radius: 6px;
+  border-radius: 4px;
   cursor: pointer;
   font:
     550 14px/1.35 system-ui,
@@ -58,7 +58,7 @@
   overflow-wrap: anywhere;
 }
 [data-relay-active] .relay-path > button {
-  border: 1px solid var(--line);
+  border: 1.25px solid var(--edge);
   flex: none;
 }
 [data-relay-active] .relay-path button:is(:hover, [aria-expanded='true'].relay-views) {
@@ -109,9 +109,9 @@
   box-sizing: border-box;
   padding: 8px;
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  box-shadow: 0 5px 24px #14211a1c;
+  border: 1.25px solid var(--edge);
+  border-radius: 4px;
+  box-shadow: 6px 6px 0 var(--line);
   max-height: 58vh;
   overflow: auto;
 }
