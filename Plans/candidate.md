@@ -109,6 +109,7 @@ Every build runs in the clean project from `exportSource`, never in the caller's
 ### Phase 1: One command builds a reproducible candidate (MVP)
 
 Demo: `npm run candidate && npm run candidate:verify`, then open the unzipped example site.
+Scaffold: af5bca76b78f6d378c2efc2d66885311eeb4581c
 Test cases, in `tests/manifest.test.mjs` (lane a), `tests/packaging.test.mjs` (lane d), `tests/site.test.mjs` (lane b), `tests/guides.test.mjs` (lane c) and `tests/candidate/build.test.mjs`, which needs every lane and runs at the end of `npm run verify`:
 
 - Two builds of one revision give identical manifests and identical bytes for every artifact.
@@ -128,10 +129,10 @@ Test cases, in `tests/manifest.test.mjs` (lane a), `tests/packaging.test.mjs` (l
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | scripts/candidate/assemble.mjs, scripts/candidate/manifest.mjs, scripts/candidate/source.mjs, scripts/candidate/open.mjs, scripts/candidate/freeze.mjs, tests/manifest-regressions.test.mjs | contracts, scripts/consumer.mjs | tests/manifest.test.mjs | opus | pending | | manifest tests pass |
-| d | M | scripts/candidate/library.mjs, scripts/candidate/notices.mjs, apps/vscode/build.mjs, scripts/web/build.mjs, tests/packaging-regressions.test.mjs | contracts, scripts/consumer.mjs | tests/packaging.test.mjs | codex gpt-6.3-astra | pending | | packaging tests pass |
-| b | M | apps/site/build.mjs, apps/site/page.mjs, apps/site/mount.mjs, apps/site/site.css, tests/site-regressions.test.mjs | contracts, evidence/018/site.mjs, scripts/web/embed.mjs | tests/site.test.mjs | codex gpt-6.3-astra | pending | | site tests pass |
-| c | M | docs/, tests/guides-regressions.test.mjs | contracts, Language.md, evidence/020/README.md | tests/guides.test.mjs | opus | pending | | guide tests pass |
+| a | M | scripts/candidate/assemble.mjs, scripts/candidate/manifest.mjs, scripts/candidate/source.mjs, scripts/candidate/open.mjs, scripts/candidate/freeze.mjs, tests/manifest-regressions.test.mjs | contracts, scripts/consumer.mjs | tests/manifest.test.mjs | opus | running | deliver/candidate-1a | manifest tests pass |
+| d | M | scripts/candidate/library.mjs, scripts/candidate/notices.mjs, apps/vscode/build.mjs, scripts/web/build.mjs, tests/packaging-regressions.test.mjs | contracts, scripts/consumer.mjs | tests/packaging.test.mjs | codex gpt-6.3-astra | merged | deliver/candidate-1d | packaging tests pass |
+| b | M | apps/site/build.mjs, apps/site/page.mjs, apps/site/mount.mjs, apps/site/site.css, tests/site-regressions.test.mjs | contracts, evidence/018/site.mjs, scripts/web/embed.mjs | tests/site.test.mjs | codex gpt-6.3-astra | running | deliver/candidate-1b | site tests pass |
+| c | M | docs/, tests/guides-regressions.test.mjs | contracts, Language.md, evidence/020/README.md | tests/guides.test.mjs | opus | running | deliver/candidate-1c | guide tests pass |
 
 #### Lane a brief
 
@@ -194,7 +195,44 @@ Depends on: phase 1
 | b | M | tests/candidate/walkthrough.test.mjs, tests/candidate/exports.test.mjs, tests/candidate/hosts.mjs | contracts, tests/vscode.test.mjs, tests/playground.test.mjs | | opus | pending | | both documents round-trip through every host |
 | c | M | scripts/candidate/desktop/ | contracts, evidence/023/desktop.mjs | | codex gpt-6.3-astra | pending | | installed VSIX lifecycle recorded in both trust modes |
 
-Test cases to brief: exact source, boundaries, selected still, theme, message direction, ownership, transcript and diagnostics agree across hosts; reopening shows the authored poster; Foreman `resume` and Retries `attempt` export the selected outcome while an exporter that always returns the poster fails; a detached child gives `E_REFERENCE`; an invalid edit arrives during a navigation transition; one player payload fails; scripts disabled; extension removed and stock preview intact.
+Phase 2 lanes write checks against an existing candidate, opened with `openCandidate(process.env.RELAY_CANDIDATE ?? '.qa/candidate')`. They import nothing from `src/`, `dist/` or `apps/`; library code comes from the installed archive. A check that fails because the product is wrong is reported with a minimal reproduction, never adjusted to pass. The landing session fixes the product in the owning module.
+
+The scaffold adds `npm run candidate:check`, `tests/candidate/install.mjs` (installs `library` into a temporary project with npm set to `--offline`, from a cache filled by the build) and `tests/candidate/serve.mjs` (serves an unpacked directory under a base path with a given content policy).
+
+#### Lane a brief
+
+- Goal: prove a maintainer can use the packed library and static web build in clean environments with no network.
+- Interface: `tests/candidate/consumer.test.mjs` and `tests/candidate/policy.test.mjs`, using the scaffold helpers.
+- Behavior: every export in the packed `package.json` imports in Node without browser globals, except the ones documented as browser-only; every export used from TypeScript in strict mode with `nodenext` and with `bundler` resolution type-checks; a browser bundle of `player`, `explorer` and `bootstrap` runs; removing and remounting a player leaves no duplicate controls or running animation; a precompiled figure works in a page with scripts disabled. The web build opens at `/` and at a nested base path under the policy in `scripts/web/server.mjs`, renders the mixed article in Read and an edit in Playground, and makes no request outside its base path. Node below the `engines` range is refused by npm with `engine-strict`.
+- Entry points: all 17 exports, the web app's `index.html`, `embed.html` and worker.
+- Invalid inputs: a stricter policy without `worker-src`, `style-src` without `'unsafe-inline'`. Record what the reader sees; it must be a readable page or a named error.
+- Mutations: drop an export from a copy of the archive; add a source-only import; rewrite one asset address to be root-absolute; add a remote font to the web build's CSS.
+- Out of scope: cross-host comparison, exports, VS Code.
+- Done when: `node --test tests/candidate/consumer.test.mjs tests/candidate/policy.test.mjs` passes against a built candidate.
+
+#### Lane b brief
+
+- Goal: prove one document means the same thing in Read, Playground, the extension host and a remark build, and that a selected outcome exports as selected.
+- Interface: `tests/candidate/hosts.mjs` exposes one adapter per host. Each returns, per diagram, `{ path, range, poster, theme, relations, transcript, owners, diagnostics }` read from what that host shows. `walkthrough.test.mjs` compares them; `exports.test.mjs` covers SVG export.
+- Behavior: follow `Apps.md` "Walkthrough for acceptance" for the mixed article, Shop and the Foreman story. Carry the Markdown through Read, a scoped Playground edit, Apply, Download, the extension host, a reopen in Read and a remark build, and compare exact source bytes at each step. Foreman: select `held`, export; then `resume`, continue playback, export, and check the resumed worker, both answer hops and a renamed label in the SVG text and description. Reopening shows `held`. Shop: cursor at the root while `attempt` is selected in Retries; the panel export shows Retries and the editor export shows Shop. A detached child gives `E_REFERENCE`; Copy system reopens with four views.
+- Entry points: panel export and editor export; Read's download and Playground's download; Apply and Copy system.
+- Invalid inputs: an invalid edit that arrives during a navigation transition; one damaged player payload; a stale save after an intervening edit; scripts disabled.
+- Mutations: an exporter that always returns the poster; an adapter that drops the last transcript step; CRLF normalized on download.
+- Decisions already made: the extension host runs through the narrow VS Code fixture used in `tests/vscode.test.mjs`, loading `host.cjs` from the unpacked VSIX. Lane c covers the real desktop.
+- Out of scope: the desktop application, performance, accessibility review.
+- Done when: `node --test tests/candidate/walkthrough.test.mjs tests/candidate/exports.test.mjs` passes against a built candidate.
+
+#### Lane c brief
+
+- Goal: record how the installed VSIX behaves in the real desktop application through its whole life.
+- Interface: `node scripts/candidate/desktop/run.mjs [candidate directory]` runs both trust modes in throwaway profiles and prints one JSON line per check. Reuse the approach in `evidence/023/desktop.mjs`; copy what is needed, since evidence files stay unchanged.
+- Behavior: a clean profile and extension cache; install; Restricted Mode, then a trusted workspace; preview, edit, nested navigation, theme change, export; disable and reload the window with a panel open; enable again; uninstall; confirm the standard Markdown preview still renders its Mermaid diagrams at each stage. Run the application and its extension host under `sandbox-exec` with a profile that denies network except loopback, and prove the denial by having the driver extension attempt an outside connection and fail.
+- Entry points: `run.mjs`, the driver extension, the sandbox profile, one module per stage.
+- Invalid inputs: VS Code not installed, the sandbox refusing to start, a wrong candidate directory. Each ends with a named error and no leftover profile or process.
+- Mutations: leave the panel behind after disabling; allow outside network in the profile; install a VSIX whose worker file is missing.
+- Decisions already made: use the installed VS Code with separate `--user-data-dir` and `--extensions-dir`. Never touch Riley's profile, settings or open windows. Nested Electron sandboxing may need `--no-sandbox` under `sandbox-exec`; record it if so.
+- Out of scope: marketplace publishing, other platforms, remote workspaces.
+- Done when: both modes finish with every check passing and no `Code` process started by the run remains.
 
 ### Phase 3: Pilot materials are ready to run
 
@@ -205,11 +243,46 @@ The scaffold adds `pilot/index.html`, `scripts/pilot/server.mjs`, and `pilot/too
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | pilot/ballots/, tests/pilot-ballots.test.mjs | contracts, experiments/008/render.mjs, Quality-bar.md | | codex gpt-6.3-astra | pending | | three unbranded graphs at both widths in three renderers |
-| b | M | pilot/recovery/, tests/pilot-recovery.test.mjs | contracts, experiments/008/protocol.md, Scenarios.md | | opus | pending | | six matched variants and a practice story verified in three tools |
-| c | M | pilot/tasks/, pilot/README.md, tests/pilot-tasks.test.mjs | contracts, RFCs/026-pilot.md, Quality-bar.md | | opus | pending | | scripts, sheets, answer keys and scoring cover R1 to R6 |
+| a | M | pilot/ballots/, pilot/moderator/ballots.json, tests/pilot-ballots.test.mjs | contracts, experiments/008/render.mjs, Quality-bar.md | | codex gpt-6.3-astra | pending | | three unbranded graphs at both widths in three renderers |
+| b | M | pilot/recovery/, pilot/facts/, tests/pilot-recovery.test.mjs | contracts, experiments/008/protocol.md, Scenarios.md | | opus | pending | | six matched variants and a practice story verified in three tools |
+| c | M | pilot/tasks/, pilot/README.md, pilot/moderator/answers.md, tests/pilot-tasks.test.mjs | contracts, RFCs/026-pilot.md, Quality-bar.md | | opus | pending | | scripts, sheets, answer keys and scoring cover R1 to R6 |
 
-Test cases to brief: identical facts, widths and accompanying text across tools; event times and answers match the compiled story; no page reveals an answer, a renderer name or the R2 solution; the first-paste task starts from a plain graph; the Shop journey uses one continuous timer; scoring thresholds match RFC 026.
+The scaffold also fixes the shared shape: `pilot/facts/<story>.json` holds each story's facts, expected answers and event times; nothing under a participant-facing directory may contain an answer or a tool name. `pilot/moderator/` holds keys and is never served by `scripts/pilot/server.mjs`.
+
+#### Lane a brief
+
+- Goal: R1 ballots showing the same three plain graphs in three renderers at 360 and 1120 px, with nothing that identifies a renderer.
+- Interface: `node pilot/ballots/render.mjs [--only graph.width]` writes `pilot/ballots/images/<opaque id>.png` and `pilot/moderator/ballots.json`, which maps IDs to renderer, graph and width. `pilot/ballots/index.html?ballot=N` shows one author's randomized order.
+- Behavior: checkout, rr and billing from the canonical sources with story lines removed. Default settings for every tool, the same page width, background, margin and scale. Five fixed ballots with balanced orders. Rankings allow ties.
+- Entry points: rendering, the ballot page, the printed ballot.
+- Invalid inputs: an unknown ballot number, a renderer that fails. Both stop with a visible message.
+- Mutations: put a tool name in a file name; give one tool a different width; use the same order for all five ballots.
+- Decisions already made: Riley approves one sample image before the full set is rendered. Render `checkout` at 360 px in all three tools, report the paths and stop there; the landing session renders the rest after approval.
+- Out of scope: scoring, collecting answers.
+- Done when: `node --test tests/pilot-ballots.test.mjs` passes on the sample.
+
+#### Lane b brief
+
+- Goal: three unseen recovery variants for rr and for Foreman, plus a practice story, each with the same facts in Relay, ordered Mermaid and Cinegram.
+- Interface: `pilot/recovery/<variant>/{relay.md,mermaid.mmd,cinegram.dgm,text.md}` with facts in `pilot/facts/`. `node pilot/recovery/build.mjs` produces the pages.
+- Behavior: variants change the participants, recipients and outcome but keep the number of steps, transfers and total time within 10%. Accompanying text is identical across tools. Event times come from the compiled Relay story and must match Cinegram's compiled timeline within 50 ms. Where Mermaid cannot show a state, the shared text states it.
+- Entry points: every variant in every tool at 680 and 328 px content width.
+- Invalid inputs: a variant whose tools disagree on a fact, a time or a label stops the build by name.
+- Mutations: change a recipient in one tool only; shift one Cinegram event by 500 ms; name the answer in the page title.
+- Out of scope: the R3 stories themselves, timing real readers.
+- Done when: `node --test tests/pilot-recovery.test.mjs` passes for all seven stories.
+
+#### Lane c brief
+
+- Goal: a moderator who has never seen Relay can run and score R1 to R6 from the files alone.
+- Interface: `pilot/README.md`, `pilot/tasks/r1.md` to `r6.md`, `pilot/tasks/first-paste.md`, `pilot/tasks/results.csv` with a header row only, `pilot/moderator/answers.md`, and `node pilot/tasks/score.mjs results.csv`.
+- Behavior: scripts follow RFC 026 and Quality-bar.md exactly, including order, exclusions, timers, timeouts and thresholds. The scorer reports each criterion as met, missed or incomplete with its count, treats a tie as no win, counts a timeout as failure at 45 seconds, and reports excluded trials separately. The R6 journey uses one 90-second timer.
+- Entry points: every row type in `results.csv`; the moderator's and participant's sheets.
+- Invalid inputs: an unknown task, a missing participant, a duplicate row, a time that is not a number, a candidate ID that differs between rows. Each names the row.
+- Mutations: accept three of five where four are required; count a tie as a win; include an excluded trial in the median.
+- Decisions already made: agent rehearsals carry `rehearsal` in the cohort column and can never satisfy a threshold. No names or contact details are recorded.
+- Out of scope: recruiting, running sessions.
+- Done when: `node --test tests/pilot-tasks.test.mjs` passes.
 
 ### Phase 4: The candidate is frozen
 
@@ -224,6 +297,7 @@ Freeze the pilot digests, fixtures, environments, fonts and screenshot baselines
 
 ## Log
 
+- Lane 1d accepted: `reader` and the demo examples load inside `buildWeb`, because the step process imports the module before the library is compiled. The VSIX includes notices by default, also from the command line.
 - 2026-12-22. Plan critique returned eight findings and all were applied: manifest coverage and freeze step, clean source export, per-root mounting, build isolation from browser tests, notices from metafiles, pilot tooling, a site lockfile, and lane a split into a and d.
 - 2026-12-22. Phase 5 merged to main at `65a5663` after agent QA and a recheck. 236 tests passed on the landing worktree before any change.
 
