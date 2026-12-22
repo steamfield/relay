@@ -70,7 +70,7 @@ export const controls: Controls = (host, view, paint, options) => {
     button.setAttribute('aria-label', button.textContent)
     button.title = step.caption
     button.dataset.number = String(index + 1).padStart(2, '0')
-    button.addEventListener('click', () => player.run(step), { signal })
+    button.addEventListener('click', () => choose(step), { signal })
     steps.insertBefore(button, next)
     const heading = document.createElement('h2')
     heading.textContent = step.caption
@@ -142,9 +142,13 @@ export const controls: Controls = (host, view, paint, options) => {
   const player = clock(position, story, options, update)
   const resize = new ResizeObserver(revealLatest)
   resize.observe(messages)
+  function choose(step: (typeof story.steps)[number]) {
+    player.run(step)
+    host.dispatchEvent(new CustomEvent('relay-select', { bubbles: true, detail: { step: step.id } }))
+  }
   function adjacent(delta: number) {
     const step = story.steps[current + delta]
-    if (step) player.run(step)
+    if (step) choose(step)
   }
   prev.addEventListener('click', () => adjacent(-1), { signal })
   next.addEventListener('click', () => adjacent(1), { signal })

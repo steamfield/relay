@@ -2,17 +2,17 @@
 
 A JavaScript library in development for system diagrams in Markdown. An ordinary flowchart should look ready for a landing page. Optional comments describe how the system behaves over time. The reader can inspect a specific outcome without watching the full sequence.
 
-**Status** · Phase 4 interactive package ready for local QA, 15 December 2026. Relay is the working name. Switchboard is the [selected direction](mocks/README.md).
+**Status** · Phase 5 ready for local QA, 15 December 2026. Relay is the working name. Switchboard is the [selected direction](mocks/README.md).
 
-[Zoom into Platform](http://localhost:4321/#platform) · [Play Shop](http://localhost:4321/#shop) · [Inspect Foreman](http://localhost:4321/#foreman) · [Walkthrough](evidence/017/interactive.mp4) · [QA guide and installation](evidence/017/README.md)
+[Playground](http://localhost:4322/relay/#playground) · [Read](http://localhost:4322/relay/#read) · [Embedded example](http://localhost:4322/relay/embed.html) · [VS Code extension](evidence/023/relay-diagrams-0.1.0.vsix) · [QA guide](evidence/020/README.md)
 
-### Phase 4 · Interactive output
+### Phase 5 · Reader and apps
 
-Use Node 24 or newer. Run `npm ci`, then `npm start`. Refresh any old tab on port 4321. Click Orders, then Payment client in Platform. Use Back twice. In Shop, choose Paid to animate just that step. Try opening Payments during playback and returning to the same instant.
+Run `npm ci` with Node 24 or newer, then `npm start`. In Playground select **Paid**, then open **Payments**. In Read inspect the receipt article, edit the Mailer diagram and download the revised file. Install the local VSIX in VS Code and run **Relay: Open Side Preview** on [Shop](Examples/shop.md).
 
-The [delivery record](Plans/interactive.md) covers 017–019. A clean install passed 192 tests and the packed consumer check. The package is private. The [Phase 3 gallery](evidence/016/README.md) is available separately with `npm run start:static` while the interactive server is stopped.
+The [delivery record](Plans/hosts.md) covers 020–023. Both the working tree and a clean install passed 224 tests, the bundle checks and the packed consumer test. The [Phase 4 interactive preview](evidence/017/README.md) remains available with `npm run start:interactive` on port 4321. The [Phase 3 gallery](evidence/016/README.md) can use that port separately with `npm run start:static`.
 
-**Next checkpoint** · Review interaction parity with the proof before starting 020. [Validation and publication](evidence/018/README.md) now provide positioned diagnostics for people and AI agents. The [recovery plan](Plans/03-motion/06e-validation.md) carries these results into the reader and app integrations.
+**After owner QA** · [Freeze one candidate](RFCs/024-candidate.md) across the library, site, app and VSIX. Run [quality and accessibility checks](RFCs/025-assurance.md) and the [participant pilot](RFCs/026-pilot.md) against that revision. Resolve any failures before [distribution and rollback rehearsal](RFCs/027-release.md). Obsidian and VitePress are optional after v1.
 
 ### Integrated feasibility preview
 
@@ -28,7 +28,7 @@ The [delivery record](Plans/interactive.md) covers 017–019. A clean install pa
 | Prepare the reader comparison | [18 presentation checks](evidence/008/study/README.md) across three stories, three modes and two widths | Collect reader, author and navigation observations |
 | Confirm provisional foundation decisions | [Technical recommendations](evidence/009/README.md#recommended-boundaries) | Complete 008 and 009 before accepting 010 |
 
-**Proceed recorded on 15 December 2026.** The owner approved starting Phase 3 after reviewing the zoom revision. The owner subsequently approved Phase 4 to restore the interactive experience. This covers implementation of 010–019 while 008 and 009 remain open. It does not supply participant results or final design acceptance.
+**Proceed recorded on 15 December 2026.** The owner approved starting Phase 3 after reviewing the zoom revision. The owner subsequently approved Phase 4 to restore the interactive experience. After the Phase 4 checkpoint commit `1372253`, the owner approved Phase 5. This covers implementation through 023 while 008 and 009 remain open. It does not supply participant results or final design acceptance.
 
 #### Phase 1 links
 
@@ -63,7 +63,7 @@ The [design handoff](Plans/01-design/01-claude-mocks.md) is complete. The [proof
 
 **Read each row by its direct prerequisites.** Rank gives the earliest execution order. After the product owner chooses Proceed, a row can start when its listed RFCs are Done and external inputs are available. The project checkpoint applies even to otherwise independent work. None means no prior RFC. IDs remain stable when the schedule changes.
 
-Use Ready, Active, Waiting, Blocked, Done or Later. Awaiting review means implementation is ready for QA with acceptance still open. The owner approvals above cover implementation through 019. Review Phase 4 before starting 020. Claim a ready row by replacing Unassigned with the owner and changing its state to Active. On a blocker, name the missing input in the final column. On completion link the [evidence record](RFCs/README.md#closing-an-rfc) there and release any newly ready rows. This README owns current status.
+Use Ready, Active, Waiting, Blocked, Done or Later. Awaiting review means implementation is ready for QA with acceptance still open. The owner approvals above cover implementation through 023. Review Phase 5 before starting 024. Claim a ready row by replacing Unassigned with the owner and changing its state to Active. On a blocker, name the missing input in the final column. On completion link the [evidence record](RFCs/README.md#closing-an-rfc) there and release any newly ready rows. This README owns current status.
 
 ### Research and integrated proof
 
@@ -98,10 +98,10 @@ Use Ready, Active, Waiting, Blocked, Done or Later. Awaiting review means implem
 | 6 | [017 · Add playback and step inspection](RFCs/017-player.md) | 016 | Awaiting review | Astra | [Playback, zoom walkthrough and QA guide](evidence/017/README.md) |
 | 6 | [018 · Build documents and publish through remark](RFCs/018-publish.md) | 014, 016 | Awaiting review | Astra | [Publication, validation and agent diagnostics](evidence/018/README.md) |
 | 7 | [019 · Navigate connected diagrams](RFCs/019-explorer.md) | 014, 017 | Awaiting review | Astra | [Navigation, interruption and phone traces](evidence/019/README.md) |
-| 8 | [020 · Expose the embeddable Markdown reader](RFCs/020-reader.md) | 018, 019 | Waiting | Unassigned | Mounted articles and shared revision handling |
-| 9 | [021 · Build the browser Read view](RFCs/021-read.md) | 020 | Waiting | Unassigned | Local file and document session |
-| 9 | [022 · Build Playground and export](RFCs/022-playground.md) | 020 | Waiting | Unassigned | Paste, repair, copy and export |
-| 9 | [023 · Package the VS Code extension](RFCs/023-vscode.md) | 020 | Waiting | Unassigned | Installable desktop preview and diagnostics |
+| 8 | [020 · Expose the embeddable Markdown reader](RFCs/020-reader.md) | 018, 019 | Awaiting review | Astra | [Embedded reader, revision races and limits](evidence/020/README.md) |
+| 9 | [021 · Build the browser Read view](RFCs/021-read.md) | 020 | Awaiting review | Astra | [Local documents and editing](evidence/021/README.md) |
+| 9 | [022 · Build Playground and export](RFCs/022-playground.md) | 020 | Awaiting review | Astra | [Live editing, repair and export](evidence/022/README.md) |
+| 9 | [023 · Package the VS Code extension](RFCs/023-vscode.md) | 020 | Awaiting review | Astra | [Packaged build and desktop profiles](evidence/023/README.md) |
 
 ### Release candidate and acceptance
 

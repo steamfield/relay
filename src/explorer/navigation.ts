@@ -66,7 +66,7 @@ export function navigation(root: HTMLElement, views: Views, go: (path: string) =
     toggle.setAttribute('aria-expanded', String(open))
   }
   function dismiss(e: Event) {
-    if (!bar.contains(e.target as Node)) show(false)
+    if (!e.composedPath().includes(bar)) show(false)
   }
   bar.onkeydown = (e) => {
     if (e.key === 'Escape' && !outline.hidden) {
@@ -78,7 +78,7 @@ export function navigation(root: HTMLElement, views: Views, go: (path: string) =
   outline.append(tree(''))
   bar.append(previous, crumbs, toggle, outline, announce)
   if (views.size > 1) root.prepend(bar)
-  const host = root.getRootNode()
+  const host = root.ownerDocument
   host.addEventListener('focusin', dismiss)
   host.addEventListener('click', dismiss)
   return {

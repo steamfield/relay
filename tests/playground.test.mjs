@@ -1,0 +1,310 @@
+import { after, before, test } from 'node:test'
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright-core'
+import { readFile } from 'node:fs/promises'
+import { webServer } from '../scripts/web/server.mjs'
+import { examples } from '../scripts/demo/examples.mjs'
+import { compileDocument } from 'relay-diagrams/markdown'
+import { prepareDocument } from 'relay-diagrams/publish'
+import { renderSvg } from 'relay-diagrams/render'
+import { classify, copyText, scope, proposal, preserveLines } from '../apps/web/playground/source.mjs'
+
+const server = webServer()
+let browser, url
+before(async () => {
+  await new Promise((r) => server.listen(0, '127.0.0.1', r))
+  url = 'http://127.0.0.1:' + server.address().port + '/relay/'
+  browser = await chromium.launch()
+})
+after(async () => {
+  server.close()
+  await browser?.close()
+})
+
+async function app(t, width = 1280) {
+  const page = await browser.newPage({
+    viewport: { width, height: 820 },
+    permissions: ['clipboard-write', 'clipboard-read'],
+  })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  t.after(async () => {
+    await page.close()
+    assert.deepEqual(errors, [])
+  })
+  page.setDefaultTimeout(7500)
+  await page.goto(url)
+  const get = (name) => page.locator('[data-pg=' + name + ']')
+  const wait = (state) =>
+    page.locator('.pg-foot [data-state=' + (state || 'ready') + ']').waitFor({ state: 'attached' })
+  await wait()
+  const put = async (source, state) => {
+    await get('input').fill(source)
+    await wait(state)
+  }
+  const copied = async (name) => {
+    await get(name).click()
+    await page.locator('[data-pg=notice]').waitFor()
+    return page.evaluate(() => navigator.clipboard.readText())
+  }
+  return { page, get, wait, put, copied }
+}
+
+test('a scoped change preserves surrounding bytes, quote indentation, tilde delimiters and CRLF', () => {
+  const pair = '> ~~~mermaid\r\n> flowchart LR\r\n>   a --> b\r\n> ~~~'
+  const source = 'A 🌱\r\n\r\n' + pair + '\r\n\r\n' + pair + '\r\nDone.\r\n'
+  const scoped = scope(source, 1)
+  assert.equal(
+    proposal('flowchart LR\n  a --> z', scoped).value.source,
+    'A 🌱\r\n\r\n' + pair + '\r\n\r\n' + pair.replace('a --> b', 'a --> z') + '\r\nDone.\r\n',
+  )
+  assert.equal(proposal('flowchart LR\n~~~\nstolen', scoped).ok, false)
+  assert.equal(
+    preserveLines(source, source.replaceAll('\r', '').replace('Done', 'Updated')),
+    source.replace('Done', 'Updated'),
+  )
+  const literal = '~~~md\n' + examples.checkout + '\n~~~'
+  for (const input of [literal, 'flowchart LR\nA --> B\n\nThis is prose.', 'Text\n' + examples.shop])
+    assert.deepEqual(classify(input), { kind: 'Markdown', source: input, prefix: '' })
+})
+
+test('portable system copy retains original spacing and detached child needs its parent', async () => {
+  const markdown = examples.shop.replaceAll('\n', '\r\n')
+  const article = (await prepareDocument(markdown, { instanceId: 'shop' })).value
+  article.document = compileDocument(markdown).value
+  const [root] = article.roots
+  const view = root.views.find((v) => v.scene.path === 'shop.payments.retry')
+  const system = copyText(article, { root, view }, true)
+  assert.equal(system, markdown.slice(markdown.indexOf('```mermaid'), markdown.lastIndexOf('```') + 3))
+  assert.deepEqual(
+    compileDocument(system).value.roots[0].views.map((v) => v.path),
+    root.views.map((v) => v.scene.path),
+  )
+  const detached = copyText(article, { root, view }, false)
+  assert.equal(detached, markdown.slice(view.range.start, view.range.end))
+  assert.equal(compileDocument(detached).value.diagnostics[0].code, 'E_REFERENCE')
+})
+
+test('bare graph exports a portable single fence, marker is idempotent and literal samples remain code', async (t) => {
+  const { page, get, put, copied } = await app(t)
+  const body = 'flowchart LR\n  a[Cart] --> b[Pay]'
+  const expected = '```mermaid\n' + body + '\n%%@relay 1\n```'
+  await put(body)
+  assert.equal(await copied('copy'), expected)
+  assert.equal(await get('input').inputValue(), body)
+  await put(expected)
+  assert.equal(await copied('copy'), expected)
+  await put('~~~~md\n' + expected + '\n~~~~')
+  assert.equal(
+    await get('article')
+      .innerText()
+      .then((t) => t.trim()),
+    expected,
+  )
+  assert.equal(await get('svg').isDisabled(), true)
+  assert.equal(new URL(page.url()).hash, '#playground')
+})
+
+test('Foreman exports the renamed selected outcome after playback advances and offers offline explanation', async (t) => {
+  const { page, get, put, wait } = await app(t)
+  await page.selectOption('#examples', 'foreman')
+  await wait()
+  await page.getByRole('button', { name: 'Resume', exact: true }).click()
+  const renamed = examples.foreman.replace('site-commands', 'site-inbox')
+  await put(renamed)
+  assert.match(await get('still').innerText(), /resume · light/)
+  assert.equal(await page.locator('.pg-article .relay-play').innerText(), 'Continue')
+  await page.locator('.pg-article .relay-play').click()
+  await page.waitForFunction(
+    () => document.querySelector('.pg-article input[type=range]').valueAsNumber > 12400,
+  )
+  const [file] = await Promise.all([page.waitForEvent('download'), get('svg').click()])
+  const scene = (await prepareDocument(renamed)).value.roots[0].views[0].scene
+  const layout = file.suggestedFilename().includes('compact') ? 'compact' : 'wide'
+  assert.equal(
+    await readFile(await file.path(), 'utf8'),
+    renderSvg(scene, { step: 'resume', theme: 'light', layout }).value,
+  )
+  await page.context().setOffline(true)
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: null }))
+  await get('explain').click()
+  const explanation = await get('manual').inputValue()
+  assert.match(explanation, /Claude Code → Foreman daemon · Answer/)
+  assert.match(explanation, /Foreman daemon → site-inbox · Resume/)
+  for (const step of scene.transcript) assert.ok(explanation.includes(step.outcome))
+})
+
+test('blocked exports, exact source jumps, agent report and a verified repair survive another edit', async (t) => {
+  const { page, get, put, wait } = await app(t)
+  await put(examples.foreman)
+  const wrong = examples.foreman.replace('%%@state commands', '%%@state missing')
+  await put(wrong, 'error')
+  assert.equal(await get('svg').isDisabled(), true)
+  assert.match(await get('article').innerText(), /Previous version/)
+  await get('issues')
+    .getByRole('button', { name: /^Line / })
+    .first()
+    .click()
+  assert.equal(await get('input').evaluate((e) => e.value.slice(e.selectionStart, e.selectionEnd)), 'missing')
+  await get('issues').getByRole('button', { name: 'Copy diagnostic JSON' }).click()
+  await get('notice').waitFor()
+  const report = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()))
+  assert.equal(report.status, 'invalid')
+  assert.equal(report.diagnostics[0].actual, 'missing')
+  await put(examples.foreman.replace('  %%@relay 1\n', ''), 'error')
+  await get('issues')
+    .getByRole('button', { name: /Insert %%@relay/ })
+    .click()
+  await wait()
+  assert.equal(await get('input').inputValue(), examples.foreman)
+  assert.equal(await get('svg').isDisabled(), false)
+  assert.equal(await get('issues').isVisible(), false)
+})
+
+test('phone panel switch preserves editor selection and an explicit nested edit only changes its fence', async (t) => {
+  const { page, get, wait } = await app(t, 360)
+  await page.selectOption('#examples', 'shop')
+  await wait()
+  await get('previewTab').click()
+  await page.getByRole('button', { name: 'Explore Payments', exact: true }).click()
+  await get('single')
+    .getByText(/Requires parent/)
+    .waitFor()
+  await get('edit').click()
+  await wait()
+  const expected = compileDocument(examples.shop).value.blocks.find((b) =>
+    b.body.includes('%%@view shop.payments\n'),
+  )
+  const body = await get('input').inputValue()
+  assert.equal(body, expected.body)
+  await get('input').fill(body.replace('Charge API', 'Card API'))
+  await wait()
+  await get('input').evaluate((e) => e.setSelectionRange(8, 12))
+  await get('previewTab').click()
+  assert.match(await get('still').innerText(), /shop.payments/)
+  await get('sourceTab').click()
+  assert.deepEqual(
+    await get('input').evaluate((e) => [e.selectionStart, e.selectionEnd, e === document.activeElement]),
+    [8, 12, true],
+  )
+  await get('apply').click()
+  await wait()
+  await get('sourceTab').click()
+  assert.equal(await get('input').inputValue(), examples.shop.replace('Charge API', 'Card API'))
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360)
+})
+
+test('a second invalid edit retains only the paused prior visual until repair', async (t) => {
+  const { get, put } = await app(t)
+  await put(examples.foreman)
+  for (const name of ['broken', 'changed']) {
+    await put(examples.foreman.replace('%%@state commands', '%%@state ' + name), 'error')
+    assert.match(await get('article').innerText(), /Previous version/)
+    assert.equal(await get('article').locator('.relay-stale [inert]').isVisible(), true)
+    assert.equal(await get('copy').isDisabled(), true)
+    assert.equal(await get('svg').isDisabled(), true)
+  }
+  await put(examples.foreman)
+  assert.doesNotMatch(await get('article').innerText(), /Previous version/)
+  assert.equal(await get('svg').isEnabled(), true)
+})
+
+test('Contents targets the second matching fence and Apply changes only that occurrence', async (t) => {
+  const { page, get, wait, put } = await app(t)
+  const fence = '```mermaid\nflowchart LR\na[Left] --> b[Right]\n```'
+  const doc = '# A\n\n' + fence + '\n\n# B\n\n' + fence + '\n'
+  await put(doc)
+  await get('jump').selectOption({ label: 'Line 10 · diagram' })
+  await get('edit').click()
+  await wait()
+  await put('flowchart LR\na[Left] --> b[Updated]')
+  await get('apply').click()
+  await wait()
+  assert.equal(
+    await get('input').inputValue(),
+    '# A\n\n' + fence + '\n\n# B\n\n' + fence.replace('Right', 'Updated') + '\n',
+  )
+})
+
+test('a scoped repair fixes one of two broken fences, preserving the unrelated error', async (t) => {
+  const { page, get, wait } = await app(t)
+  const source =
+    examples.foreman.replace('  %%@relay 1\n', '') +
+    '\n\n' +
+    examples.foreman.replace('%%@state commands', '%%@state missing')
+  await page
+    .locator('#file')
+    .setInputFiles({ name: 'errors.md', mimeType: 'text/markdown', buffer: Buffer.from(source) })
+  await page.locator('#issues').getByRole('button', { name: 'Edit diagram' }).first().click()
+  await wait('error')
+  assert.doesNotMatch(await get('issues').innerText(), /Unknown node missing/)
+  await get('issues')
+    .getByRole('button', { name: /Insert %%@relay/ })
+    .click()
+  await wait()
+  await get('apply').click()
+  await page.getByText('errors.md · Edited', { exact: true }).waitFor()
+  assert.match(await page.locator('#issues').innerText(), /Unknown node missing/)
+  assert.doesNotMatch(await page.locator('#issues').innerText(), /Relay command without a marker/)
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download revised Markdown' }).click(),
+  ])
+  assert.equal(
+    await readFile(await file.path(), 'utf8'),
+    examples.foreman + '\n\n' + examples.foreman.replace('%%@state commands', '%%@state missing'),
+  )
+})
+
+test('opening the second identical nested system targets its own Payments view', async (t) => {
+  const { page, get, wait } = await app(t)
+  const source = examples.shop + '\n\n' + examples.shop
+  await page
+    .locator('#file')
+    .setInputFiles({ name: 'twins.md', mimeType: 'text/markdown', buffer: Buffer.from(source) })
+  await page.getByText('twins.md', { exact: true }).waitFor()
+  await page.locator('#article').getByRole('button', { name: 'Explore Payments', exact: true }).nth(1).click()
+  await page.locator('#article .read-source button').nth(1).click()
+  await wait()
+  assert.match(await get('input').inputValue(), /%%@view shop.payments\n/)
+  assert.match(await get('still').innerText(), /shop.payments/)
+  const displayed = await get('article')
+    .locator('[data-relay-block]')
+    .evaluateAll((elements) => elements.map((el) => el.querySelector('.relay-crumbs strong')?.textContent))
+  assert.deepEqual(displayed, ['Shop', 'Payments'])
+})
+
+test('rr and Billing announce the actual responsive SVG variant before export', async (t) => {
+  const { page, get, wait } = await app(t)
+  for (const key of ['rr', 'billing']) {
+    await page.selectOption('#examples', key)
+    await wait()
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    )
+    const layout = await get('article')
+      .locator('.relay-map svg[data-layout]:visible')
+      .first()
+      .getAttribute('data-layout')
+    const still = await get('still').innerText()
+    const [file] = await Promise.all([page.waitForEvent('download'), get('svg').click()])
+    assert.equal(still.split(' · ').at(-1), layout)
+    assert.ok(file.suggestedFilename().endsWith('-' + layout + '.svg'))
+  }
+})
+
+test('an unsupported bare graph still downloads as fenced Markdown and cannot replace a scoped diagram', async (t) => {
+  const { page, get, put, wait } = await app(t)
+  const unsupported = 'flowchart LR\na --> b & c'
+  await get('edit').click()
+  await wait()
+  await put(unsupported, 'error')
+  assert.equal(await get('apply').isDisabled(), true)
+  page.once('dialog', (d) => d.accept())
+  await get('cancel').click()
+  await wait()
+  await put(unsupported)
+  assert.equal(await get('svg').isDisabled(), true)
+  const [file] = await Promise.all([page.waitForEvent('download'), get('save').click()])
+  assert.equal(await readFile(await file.path(), 'utf8'), '```mermaid\n' + unsupported + '\n```')
+})

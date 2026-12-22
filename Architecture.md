@@ -6,6 +6,12 @@ The [quality bar](Quality-bar.md) takes precedence over layout engine convenienc
 
 The [project tracker](README.md#project-tracker) governs scheduling. The [engineering guide](RFCs/README.md#module-handoffs) assigns ownership and handoffs. The [integrated proof](RFCs/009-proof.md) tests the proposed design before [010](RFCs/010-foundation.md) records the technical decisions.
 
+## Phase 5 implementation
+
+The [reader](evidence/020/README.md) selects Markdown blocks before loading layout. It uses the same positioned document and publication pipeline as remark. The standalone prose renderer escapes authored HTML and uses image descriptions in place of external requests. The reader returns HTML separately from editable source metadata. The [precompiled bootstrap](src/reader/bootstrap.ts) has no parser or graph engine.
+
+The [web app](apps/web/app.mjs) uses a dedicated local worker per session. Every update supersedes pending work. The reader retains unchanged mounted roots and identifies a targeted view by its original block position within the document. Distinct document IDs isolate replacements. The host verifies revision, range and unedited bytes again before Apply. Explicit step choices control export independently of the playhead. The [VS Code extension](apps/vscode/README.md) compiles in a local worker and sends generated figures to a restricted panel. Source jumps and save operations remain in the extension host.
+
 ## Phase 4 implementation
 
 The [publication entry](evidence/018/README.md) resolves the whole document before preparing views. The remark adapter inserts only generated subtrees. The validation entry reports source positions and repair suggestions without layout. The local preview compiles in a worker. The host owns source revisions and rejects stale results.
@@ -16,7 +22,7 @@ The [player](evidence/017/README.md) samples the existing scene and draws on mea
 
 The [local package](evidence/010/README.md) separates single-graph compilation from Markdown selection. The root entry exposes `compile` for a fence body and `prepare` for an already resolved view. The Markdown entry resolves roots, boundaries and diagnostics before layout. Both paths produce the same immutable version 1 scene with wide and compact geometry, measured labels, step checkpoints and a transcript. The [contracts](src/contract.ts) and [executable checks](tests/contracts.test.mjs) track the current shape.
 
-The render entry consumes a checked scene without importing ELK or a Markdown parser. The caller supplies a page-unique ID for a figure and loads the figure stylesheet once. The figure includes a responsive poster and text. Only stories carry inert scene data. A standalone SVG can select a settled step. See the [working example](evidence/016/README.md#public-api-example). The reader interface below remains a proposal. The Phase 4 package examples describe the current player and publishing APIs. The [validation plan](Plans/03-motion/06e-validation.md) extends the current positioned diagnostics to authoring tools and builds.
+The render entry consumes a checked scene without importing ELK or a Markdown parser. The caller supplies a page-unique ID for a figure and loads the figure stylesheet once. The figure includes a responsive poster and text. Only stories carry inert scene data. A standalone SVG can select a settled step. See the [working example](evidence/016/README.md#public-api-example). The Phase 4 package examples describe the player and publishing APIs. The [validation plan](Plans/03-motion/06e-validation.md) extends the current positioned diagnostics to authoring tools and builds.
 
 ## First working build
 
@@ -56,7 +62,7 @@ Names describe a proposed API. No package name has been reserved.
 | Browser | `mount(figure, { autoplay, loop })` | Enhance an existing story figure. On success, provide a controller with `play()`, `pause()`, `replay()`, `select(stepId)` and `destroy()`. Both options default false. |
 | Browser | `mountExplorer(root, options)` | Enhance a resolved set of views, including static maps. Own the visit stack and the current player. Return a controller with `destroy()`. |
 | Reader | `await renderMarkdown(markdown, { instanceId })` | Sanitized article HTML, original block ranges, prepared figure references and per-block diagnostics. Invalid document input fails as a whole. |
-| Reader | `mountReader(element, documentResult)` | Mount the article, connected roots and independent players. Return a controller with `destroy()`. Read-only by default. Editors own the source and revisions. |
+| Reader | `mountReader(element, options)` | Start an article session. Use `await reader.update(markdown, {documentId})`, `current()`, `article()`, `cancelPending()` and `destroy()`. Use `mountArticle(element)` for precompiled HTML. |
 | Markdown | `remarkRelay({ plainFlowcharts })` | Async transform following [selection rules](Language.md). Default false. Preserve original document positions. |
 
 Use a discriminated result for public operations. Success returns the value. Failure returns diagnostics with code, message, source range when available and remediation. An unexpected dependency exception becomes a contextual error with its cause retained for the host. The build integration raises a file-positioned build error. The Markdown transform emits static figures and groups connected runs under a scoped root with their view index. The site bootstrap mounts a single figure or a connected root once. The root owns navigation and mounts only the current story player. The host sets autoplay and loop policy independently of source. A running controller reports runtime failures to the host and restores static content. Reject wrong types, unknown options, non-finite values and invalid step IDs before altering a working figure. Calling `destroy` twice is safe. Other commands after teardown return a lifecycle diagnostic.

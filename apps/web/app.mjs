@@ -1,0 +1,205 @@
+import './app.css'
+import { mountPlayground } from './playground/index.mjs'
+import { examples } from './examples.mjs'
+import { mountRead } from './read/index.mjs'
+import { openFile } from './read/files.mjs'
+
+const get = (id) => document.getElementById(id)
+const worker = () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
+const theme = () => document.documentElement.dataset.theme
+const pages = ['read', 'playground']
+const positions = { read: 0, playground: 0 }
+let page
+let request
+let initialized = false
+let updating = false
+let count = 0
+const read = mountRead({ worker, theme, beginEdit, notify })
+const playground = mountPlayground(get('playground'), {
+  examples,
+  worker,
+  async onApply(proposed) {
+    if (!request || updating) return false
+    updating = true
+    try {
+      const ok = await read.apply(request, proposed)
+      if (ok) returnToRead()
+      return ok
+    } finally {
+      updating = false
+    }
+  },
+  onCancel() {
+    if (request && !updating) returnToRead()
+  },
+})
+
+function notify(message, error = false) {
+  get('notice').hidden = !message
+  get('notice').toggleAttribute('data-error', error)
+  get('notice-text').textContent = message
+}
+get('dismiss').onclick = () => notify('')
+
+function show(name) {
+  if (page) positions[page] = window.scrollY
+  page = name
+  for (const key of pages) {
+    get(key).hidden = page !== key
+    const link = document.querySelector('.shell a[href="#' + key + '"]')
+    if (key === page) link.setAttribute('aria-current', 'page')
+    else link.removeAttribute('aria-current')
+  }
+  document.title = 'Relay · ' + (name === 'read' ? 'Read' : 'Diagram playground')
+  if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name)
+  window.scrollTo(0, positions[name])
+}
+
+function startDraft(markdown) {
+  request = undefined
+  initialized = true
+  playground.open({ markdown, documentId: 'draft-' + ++count })
+}
+
+function beginEdit(target) {
+  if (
+    updating ||
+    (initialized && playground.dirty() && !confirm('Discard your Playground changes and edit this diagram?'))
+  )
+    return
+  read.cancelOpen()
+  notify('')
+  request = target
+  initialized = true
+  show('playground')
+  const { source: markdown, revision, documentId, blockIndex, path } = target
+  playground.open({ markdown, revision, documentId, blockIndex, path })
+}
+
+function returnToRead() {
+  show('read')
+  read.restore(request)
+  request = undefined
+  initialized = false
+}
+
+async function open(input) {
+  if (updating) return false
+  if (read.dirty() && !confirm('Replace your revised document? Download a copy first to keep your changes.'))
+    return false
+  if (request && playground.dirty() && !confirm('Discard the diagram edit and open another document?'))
+    return false
+  const ok = await read.open(input)
+  if (!ok) return false
+  if (request) {
+    request = undefined
+    initialized = false
+  }
+  show('read')
+  window.scrollTo(0, 0)
+  return true
+}
+
+function route() {
+  if (location.hash === '#read') {
+    show('read')
+    if (!read.active()) void open({ name: 'Receipt delivery.md', markdown: examples.walkthrough })
+  } else {
+    read.cancelOpen()
+    notify('')
+    show('playground')
+    if (!initialized) startDraft(examples.starter)
+  }
+}
+
+const titles = {
+  shop: 'Shop',
+  platform: 'Platform',
+  rr: 'rr',
+  foreman: 'Foreman',
+  billing: 'Billing',
+  checkout: 'Plain checkout',
+  walkthrough: 'Receipt delivery',
+}
+for (const [key, label] of Object.entries(titles)) get('examples').add(new Option(label, key))
+get('examples').onchange = (event) => {
+  const key = event.target.value
+  event.target.value = ''
+  if (!Object.hasOwn(examples, key) || updating) return
+  if (page === 'read') {
+    void open({ name: titles[key] + '.md', markdown: examples[key] })
+  } else if (!playground.dirty() || confirm('Discard this draft and open another example?')) {
+    read.cancelOpen()
+    notify('')
+    startDraft(examples[key])
+  }
+}
+
+get('theme').onclick = async () => {
+  if (updating) return
+  const dark = theme() !== 'dark'
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  get('theme').setAttribute('aria-pressed', String(dark))
+  get('theme').disabled = true
+  try {
+    await Promise.all([playground.setTheme(theme()), read.setTheme()])
+  } finally {
+    get('theme').disabled = false
+  }
+}
+
+get('open').onclick = () => get('file').click()
+get('file').onchange = (event) => {
+  const file = event.target.files[0]
+  event.target.value = ''
+  if (file) void open(openFile(file))
+}
+get('file').oncancel = () => notify('Open cancelled. Your document is unchanged.')
+const dialog = get('paste-dialog')
+get('paste').onclick = () => dialog.showModal()
+get('cancel').onclick = () => dialog.close()
+dialog.querySelector('form').onsubmit = async (event) => {
+  event.preventDefault()
+  const markdown = get('paste-source').value
+  dialog.close()
+  if (!markdown.trim()) return notify('Paste some Markdown before opening a document.', true)
+  if (await open({ markdown, name: 'Pasted document.md' })) get('paste-source').value = ''
+}
+
+window.addEventListener('dragover', (event) => {
+  if (!event.dataTransfer.types.includes('Files')) return
+  event.preventDefault()
+  event.dataTransfer.dropEffect = 'copy'
+  get('drop').hidden = false
+})
+window.addEventListener('dragleave', (event) => {
+  if (!event.relatedTarget) get('drop').hidden = true
+})
+window.addEventListener('drop', (event) => {
+  if (!event.dataTransfer.types.includes('Files')) return
+  event.preventDefault()
+  get('drop').hidden = true
+  if (event.dataTransfer.files.length !== 1) return notify('Drop one Markdown file at a time.', true)
+  void open(openFile(event.dataTransfer.files[0]))
+})
+window.addEventListener('beforeunload', (event) => {
+  if (read.dirty() || (initialized && playground.dirty())) {
+    event.preventDefault()
+    event.returnValue = true
+  }
+})
+window.addEventListener('pagehide', (event) => {
+  if (event.persisted) return
+  read.destroy()
+  playground.destroy()
+})
+for (const tab of document.querySelectorAll('.shell nav a')) {
+  tab.addEventListener('click', (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    if (tab.hash !== location.hash) history.pushState(null, '', tab.hash)
+    route()
+  })
+}
+window.addEventListener('hashchange', route)
+route()

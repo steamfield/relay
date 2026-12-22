@@ -20,6 +20,8 @@ try {
     join(cwd, 'consumer.ts'),
     `
     import {compile,renderFigure, type Diagnostic} from 'relay-diagrams'
+    import {mountReader,renderMarkdown,type Article} from 'relay-diagrams/reader'
+    import {mountArticle} from 'relay-diagrams/bootstrap'
     import {mount} from 'relay-diagrams/player'
     import {mountExplorer} from 'relay-diagrams/explorer'
     import {validateDocument} from 'relay-diagrams/validate'
@@ -46,7 +48,7 @@ try {
     import assert from 'node:assert/strict'
     import {compile,renderSvg} from 'relay-diagrams'
     import {compileDocument} from 'relay-diagrams/markdown'
-    for(const path of ['story','source','layout','payload','render','player','explorer','validate','publish']) await import('relay-diagrams/'+path)
+    for(const path of ['story','source','layout','payload','render','player','explorer','validate','publish','reader','bootstrap']) await import('relay-diagrams/'+path)
     assert.equal(typeof document,'undefined')
     const graph='flowchart LR\\n  a[Radio] --> b[Speaker]'
     const scene=await compile(graph)
@@ -57,8 +59,13 @@ try {
     const {prepareDocument}=await import('relay-diagrams/publish')
     const publication=await prepareDocument('~~~mermaid\\n'+graph+'\\n~~~',{plainFlowcharts:true})
     assert.match(publication.value.roots[0].html,/Radio.*Speaker/s)
+    const {renderMarkdown}=await import('relay-diagrams/reader')
+    const article=await renderMarkdown('# Consumer\\n\\n'+md.value.markdown)
+    assert.ok(article.value.html.includes('<h1>Consumer</h1>') && article.value.html.includes('<figure'))
     assert.ok(import.meta.resolve('relay-diagrams/interactive.css'))
-    console.log('Packed consumer imported every JS entry and rendered without browser globals.')
+    assert.ok(import.meta.resolve('relay-diagrams/reader.css'))
+    assert.ok(import.meta.resolve('relay-diagrams/reader-worker'))
+    console.log('Packed consumer imported the server-safe entries and rendered without browser globals.')
   `
   execFileSync(process.execPath, ['--input-type=module', '-e', program], { cwd, stdio: 'inherit' })
 } finally {

@@ -1,0 +1,93 @@
+import { mountArticle } from 'relay-diagrams/bootstrap'
+import 'relay-diagrams/figure.css'
+import 'relay-diagrams/interactive.css'
+import 'relay-diagrams/reader.css'
+import './panel.css'
+
+const api = acquireVsCodeApi()
+const target = document.getElementById('target')
+const errors = document.getElementById('errors')
+const article = document.querySelector('main')
+const save = document.getElementById('save')
+const source = document.getElementById('source')
+let mounted, previous, pending
+
+function selection(op) {
+  if (!mounted || pending) return
+  const active = mounted.current()
+  if (!active) return
+  const root = Number(active.element.dataset.relayBlock)
+  const path = active.path || previous.roots[root][0].path
+  const view = previous.roots[root].find((item) => item.path === path)
+  if (!view) return
+  target.textContent =
+    (path === 'diagram' ? view.title || 'Line ' + view.line : path) + ' · ' + (active.step || 'poster')
+  save.disabled = source.disabled = false
+  api.postMessage({ op, ticket: previous.ticket, root, path, step: active.step })
+}
+article.addEventListener('relay-change', () => selection('select'))
+save.addEventListener('click', () => selection('export'))
+source.addEventListener('click', () => selection('reveal'))
+
+function restore(message) {
+  const active = mounted?.current()
+  if (!active || previous.ticket.uri !== message.ticket?.uri) return {}
+  const rootIndex = Number(active.element.dataset.relayBlock)
+  const root = previous.roots[rootIndex][0]
+  const same = (views) => views[0].path === root.path && views[0].title === root.title
+  if (
+    !message.roots?.[rootIndex] ||
+    !same(message.roots[rootIndex]) ||
+    previous.roots.filter(same).length !== 1 ||
+    message.roots.filter(same).length !== 1
+  )
+    return {}
+  return { rootIndex, path: active.path || undefined, step: active.step }
+}
+
+function show(message) {
+  target.textContent =
+    message.message ?? (message.op === 'pending' ? 'Updating preview…' : 'No Relay diagrams')
+  save.disabled = source.disabled = true
+  pending = true
+  errors.replaceChildren()
+  if (message.op === 'pending' && !message.clear) {
+    previous?.roots?.forEach((_, i) => mounted?.current(i)?.player?.pause())
+    article.inert = true
+    return
+  }
+  const options = restore(message)
+  mounted?.destroy()
+  mounted = undefined
+  previous = undefined
+  article.replaceChildren()
+  article.inert = false
+  if (message.op !== 'render') {
+    if (message.empty) target.textContent = 'Open a Markdown file to continue.'
+    return
+  }
+  previous = message
+  for (const [index, item] of message.findings.entries()) {
+    const button = document.createElement('button')
+    button.textContent =
+      (item.range ? 'Line ' + item.range.line + ' · ' : '') + item.message + ' ' + item.repair
+    button.disabled = !item.range
+    button.onclick = () => api.postMessage({ op: 'problem', ticket: message.ticket, index })
+    errors.append(button)
+  }
+  if (!message.html) return
+  article.innerHTML = message.html
+  const result = mountArticle(article, options)
+  if (!result.ok) {
+    target.textContent = result.diagnostics[0].message
+    return
+  }
+  mounted = result.value
+  pending = false
+  selection('select')
+}
+window.addEventListener('message', (event) => {
+  if (['error', 'pending', 'render'].includes(event.data?.op)) show(event.data)
+})
+window.addEventListener('pagehide', () => mounted?.destroy())
+api.postMessage({ op: 'ready' })

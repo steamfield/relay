@@ -1,6 +1,6 @@
 # 06e · Explain and repair invalid Markdown
 
-**Phase 4 checkpoint** · The [published report contract](../../evidence/018/README.md#diagnostic-contract) and [local preview](../../evidence/017/README.md) are ready for QA. Keep cross-host recovery and human and agent repair trials open for Phase 5 and assurance. [RFC 018](../../RFCs/018-publish.md) owns the shared validation contract and build reporting. [RFC 020](../../RFCs/020-reader.md) owns live recovery. [Read](../../RFCs/021-read.md), [Playground](../../RFCs/022-playground.md) and [VS Code](../../RFCs/023-vscode.md) use the same results. Verify all surfaces in [025](../../RFCs/025-assurance.md). This is part of [P7](../../Product.md), including the authoring experience for AI agents.
+**Phase 5 checkpoint** · [Read](../../evidence/021/README.md), [Playground](../../evidence/022/README.md) and [VS Code](../../evidence/023/README.md) use the [shared report](../../evidence/018/README.md#diagnostic-contract). Check the full cross-host matrix and independent human and agent repair trials during assurance. [RFC 018](../../RFCs/018-publish.md) owns the shared validation contract and build reporting. [RFC 020](../../RFCs/020-reader.md) owns live recovery. [Read](../../RFCs/021-read.md), [Playground](../../RFCs/022-playground.md) and [VS Code](../../RFCs/023-vscode.md) use the same results. Verify all surfaces in [025](../../RFCs/025-assurance.md). This is part of [P7](../../Product.md), including the authoring experience for AI agents.
 
 ## Where validation begins
 

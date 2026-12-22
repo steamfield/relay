@@ -103,7 +103,10 @@ export async function assemble(markdown: unknown, opts: PublishOptions): Promise
   if (opts.signal?.aborted) return cancelled()
   const parsed = analyze(markdown, opts)
   if (!parsed.ok) return parsed
-  const doc = parsed.value
+  return assembleParsed(parsed.value, opts)
+}
+
+export async function assembleParsed(doc: Document, opts: PublishOptions): Promise<Result<Publication>> {
   const id = opts.instanceId ?? doc.revision
   const diagnostics = doc.diagnostics.map((d) => finding(doc, id, d))
   const roots: PreparedRoot[] = []

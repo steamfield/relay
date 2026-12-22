@@ -1,0 +1,106 @@
+const icon = (path) => `<svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor"
+ stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
+const copy = icon('M7 7 h10 v10 H7 z M3 13 V3 H13')
+const downloadIcon = icon('M10 2 v11 m-4 -4 4 4 4 -4 M3 13 v4 h14 v-4')
+const edit = icon('M3 17 l4-1 10-10 -3-3 L4 13 z M12 5 l3 3')
+const expand = icon('M3 8 V3 H8 M12 3 H17 V8 M17 12 V17 H12 M8 17 H3 V12')
+
+export const markup = `
+<div class="pg-switch" role="group" aria-label="Editor panels">
+  <button data-pg="sourceTab" aria-pressed="true">Source</button>
+  <button data-pg="previewTab" aria-pressed="false">Preview</button>
+</div>
+<section class="pg-edit" aria-label="Source">
+  <div class="pg-bar">
+    <strong>${icon('M6 5 l-5 5 5 5 M14 5 l5 5 -5 5 M12 2 l-4 16')}<span data-pg="kind">Markdown</span></strong>
+    <button data-pg="cancel" hidden>Cancel</button>
+    <button data-pg="apply" hidden class="pg-primary">Apply</button>
+    <button data-pg="save" title="Download Markdown" aria-label="Download Markdown">${downloadIcon}</button>
+    <button data-pg="copy">${copy}<span data-pg="copyLabel">Copy Markdown</span></button>
+  </div>
+  <div class="pg-code">
+    <div class="pg-lines" aria-hidden="true"><div data-pg="numbers"></div></div>
+    <div class="pg-buffer">
+      <pre aria-hidden="true" data-pg="colors"></pre>
+      <textarea aria-label="Diagram source" data-pg="input" wrap="off" spellcheck="false"
+        autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="Paste Markdown or a flowchart…"></textarea>
+    </div>
+  </div>
+  <div class="pg-issues" data-pg="issues" hidden></div>
+  <div class="pg-foot"><span role="status" data-pg="status"></span><span data-pg="position"></span></div>
+</section>
+<section class="pg-view" aria-label="Diagram preview">
+  <div class="pg-bar">
+    <strong>Preview</strong>
+    <button data-pg="edit">${edit}Edit this view</button>
+    <button data-pg="explain" aria-label="Copy explanation" title="Copy explanation">${icon('M5 4 h10 v12 H5 z M8 2 h4 v4 H8 z M8 9 h4 M8 12 h4')}</button>
+    <button data-pg="svg" class="pg-primary">${downloadIcon}Download SVG</button>
+    <button data-pg="expand" title="Expand preview" aria-label="Expand preview" aria-pressed="false">${expand}</button>
+  </div>
+  <div class="pg-export"><span data-pg="still"></span><select data-pg="jump" aria-label="Preview contents" hidden></select><button data-pg="single" hidden>Copy this view</button></div>
+  <div class="pg-article" data-pg="article"></div>
+</section>
+<div class="pg-notice" role="status" data-pg="notice" hidden></div>
+<dialog class="pg-fallback" data-pg="dialog" aria-label="Copy text">
+  <p>Clipboard unavailable. Select the text and copy it manually.</p>
+  <textarea aria-label="Text to copy" readonly data-pg="manual"></textarea><form method="dialog"><button>Close</button></form>
+</dialog>`
+
+export function button(text, callback) {
+  const el = document.createElement('button')
+  el.textContent = text
+  el.onclick = callback
+  return el
+}
+
+// The textarea remains the editable and accessible source. Decorations never parse author HTML.
+export function highlight({ numbers, input, colors }) {
+  const text = input.value
+  const count = (text.match(/\n/g)?.length ?? 0) + 1
+  // Keep very large documents editable without building a second document-sized DOM.
+  const plain = count > 5000 || text.length > 65536
+  input.classList.toggle('pg-plain', plain)
+  numbers.textContent = plain ? '' : Array.from({ length: count }, (_, i) => i + 1).join('\n')
+  colors.replaceChildren()
+  if (plain) return
+  const tokens =
+    /%%@[\w]+|^[ \t]*(?:`{3,}|~{3,}|#{1,6} ).*|"(?:[^"\n]*)"|\b(?:graph|flowchart|subgraph|end)\b|-->|==>|-\.->|->/gm
+  const fragment = document.createDocumentFragment()
+  let at = 0
+  for (const match of text.matchAll(tokens)) {
+    const value = match[0]
+    fragment.append(text.slice(at, match.index))
+    const token = document.createElement('span')
+    token.className = value.startsWith('"') ? 'pg-string' : 'pg-key'
+    token.textContent = value
+    fragment.append(token)
+    at = match.index + value.length
+  }
+  fragment.append(text.slice(at) + '\n')
+  colors.append(fragment)
+}
+
+export async function copyText(ui, text, announce) {
+  try {
+    await navigator.clipboard.writeText(text)
+    announce('Copied to clipboard')
+  } catch {
+    ui.manual.value = text
+    ui.dialog.showModal()
+    ui.manual.select()
+  }
+}
+
+export function download(text, type, filename, announce) {
+  const anchor = document.createElement('a')
+  try {
+    anchor.download = filename
+    anchor.href = URL.createObjectURL(new Blob([text], { type }))
+    anchor.click()
+    announce('Download requested · ' + filename)
+  } catch {
+    announce('Download failed. Check browser permissions and try the download again.')
+  } finally {
+    if (anchor.hasAttribute('href')) setTimeout(() => URL.revokeObjectURL(anchor.href), 30000)
+  }
+}

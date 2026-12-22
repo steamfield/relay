@@ -1,0 +1,174 @@
+.pg {
+  display: grid;
+  grid-template-columns: minmax(375px, 38%) minmax(0, 1fr);
+  height: calc(100dvh - var(--bar-height));
+  min-height: 320px;
+  --code: 13px/22px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --surface: color-mix(in srgb, var(--soft) 52%, var(--paper));
+}
+.pg-edit, .pg-view { display:flex; flex-direction:column; min-width:0; min-height:0 }
+.pg-edit { border-right:1px solid var(--line); background:var(--surface) }
+.pg-bar, .pg-foot, .pg-export, .pg-switch {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  padding:0 16px;
+  color:var(--muted);
+}
+.pg-bar { height:58px; flex-shrink:0; border-bottom:1px solid var(--line) }
+.pg-bar strong {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-right:auto;
+  color:var(--ink);
+  font-size:14px;
+  letter-spacing:-.25px;
+  font-weight:600;
+}
+.pg :is(.pg-bar,.pg-export,.pg-issues,.pg-switch,.pg-fallback) button {
+  display:inline-flex;
+  flex:none;
+  gap:6px;
+  align-items:center;
+  justify-content:center;
+  min-height:34px;
+  padding:0 9px;
+  font:550 13px/1.25 system-ui,sans-serif;
+  color:var(--ink);
+  border:1px solid transparent;
+  background:none;
+  border-radius:6px;
+  cursor:pointer;
+}
+.pg :is(.pg-bar,.pg-export,.pg-issues,.pg-switch,.pg-fallback) button:hover:enabled { background:var(--soft) }
+.pg :is(.pg-bar,.pg-export,.pg-issues,.pg-switch,.pg-fallback) button:focus-visible { outline:2px solid var(--blue); outline-offset:1px }
+.pg .pg-bar [data-pg=copy] { border:1px solid var(--line); background:var(--paper) }
+.pg .pg-bar button.pg-primary { background:#204dbd; color:white }
+.pg .pg-bar button.pg-primary:hover:enabled { background:#183f9d }
+.pg .pg-bar button:disabled { opacity:.5; cursor:default }
+.pg-foot,.pg-export {
+  min-height:38px;
+  justify-content:space-between;
+  font-size:12px;
+  font-variant-numeric:tabular-nums;
+}
+.pg-export { flex-wrap:wrap; gap:2px; padding:2px 18px }
+.pg-export select {font:inherit;color:var(--blue);background:var(--paper);border:none;max-width:120px;cursor:pointer}
+.pg-export span { overflow-wrap:anywhere }
+.pg .pg-export button,.pg .pg-issues button { padding:0; color:var(--blue); min-height:30px; font-size:12px }
+.pg-foot { border-top:1px solid var(--line) }
+.pg-foot [data-pg=position] {white-space:pre}
+.pg-foot [data-state]::before {
+  content:"";
+  display:inline-block;
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  margin-right:8px;
+  background:var(--muted);
+}
+.pg-foot [data-state=ready]::before { background:#218357 }
+.pg-foot [data-state=error]::before { background:var(--danger) }
+.pg-code { display:grid; grid-template-columns:46px 1fr; flex:1; overflow:hidden; min-height:0 }
+.pg-lines { text-align:right; overflow:hidden; user-select:none; color:var(--muted); opacity:.8 }
+.pg-lines div { padding:16px 8px 16px 0; font:var(--code); white-space:pre }
+.pg-buffer { position:relative; overflow:hidden }
+.pg-buffer pre, .pg-buffer textarea {
+  position:absolute;
+  inset:0;
+  margin:0;
+  padding:16px 12px 16px 8px;
+  font:var(--code);
+  font-variant-ligatures:none;
+  tab-size:2;
+  white-space:pre;
+  border:none;
+  color:var(--ink);
+  background:transparent;
+}
+.pg-buffer textarea {
+  resize:none;
+  width:100%;
+  height:100%;
+  overflow:auto;
+  outline:none;
+  color:transparent;
+  caret-color:var(--ink);
+}
+.pg-code:focus-within { box-shadow: inset 2px 0 var(--blue) }
+.pg-buffer textarea::selection { background:color-mix(in srgb,var(--blue) 22%, transparent); color:transparent }
+.pg-buffer pre { pointer-events:none; overflow:visible }
+.pg-buffer .pg-plain {color:var(--ink)}
+.pg-buffer .pg-plain::selection {color:var(--ink)}
+.pg-key { color:var(--blue) }
+.pg-string { color:#12664c }
+[data-theme=dark] .pg-string { color:#8ed7bf }
+.pg-article { overflow:auto; min-width:0; flex:1; padding: 12px clamp(16px,2vw,42px) 36px }
+.pg-issues {
+  padding:10px 16px;
+  border-top:1px solid var(--line);
+  font-size:13px;
+  max-height:36%;
+  overflow:auto;
+  overflow-wrap:anywhere;
+}
+.pg-issues div { color:var(--danger); margin-bottom:6px }
+.pg-issues button { display:block!important }
+.pg-issues pre { font:var(--code); margin:0; overflow:auto; color:var(--ink) }
+.pg-notice {
+  position:fixed;
+  bottom:24px;
+  left:50%;
+  transform:translateX(-50%);
+  padding:10px 16px;
+  border-radius:8px;
+  background:var(--ink);
+  color:var(--paper);
+  z-index:30;
+  max-width:95vw;
+  width:max-content;
+  pointer-events:none;
+  overflow-wrap:anywhere;
+  font-size:14px;
+}
+.pg-fallback { width:min(90vw,580px); background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:8px }
+.pg-fallback textarea { width:100%; height:35vh; font:var(--code); color:var(--ink); background:var(--soft) }
+.pg-fallback::backdrop { background:#101b184d }
+.pg-switch {display:none}
+@media(min-width:761px) {
+  .pg-wide {grid-template-columns:1fr}
+  .pg-wide .pg-edit {display:none}
+  .pg-wide .pg-article {width:min(100%,1280px);align-self:center}
+}
+@media(max-width:1020px) {
+  .pg-bar { padding:0 9px; gap:2px }
+  .pg-view .pg-bar strong {font-size:0}
+  .pg .pg-bar button { padding:0 7px }
+}
+@media(max-width:760px) {
+  .pg { grid-template-columns:100%; grid-template-rows: auto minmax(0,1fr) }
+  .pg-edit {border:none}
+  .pg-preview .pg-edit,.pg:not(.pg-preview) .pg-view,.pg .pg-bar [data-pg=expand],.pg-bar strong {display:none}
+  .pg-switch {display:flex; padding:8px 12px 0}
+  .pg-switch button { flex:1!important }
+  .pg-switch button[aria-pressed=true] { color:var(--blue); background:var(--soft) }
+  .pg-bar { justify-content:space-between; height:52px; padding:0 12px }
+  .pg-article { padding:6px 16px 30px }
+  .pg-export { padding:0 16px }
+  .pg .pg-bar button { font-size:12px; gap:4px; min-height:38px }
+  .pg-code { grid-template-columns:38px 1fr }
+}
+@media(max-width:380px) {
+  .pg-bar [data-pg=edit] svg, .pg-bar [data-pg=copy] svg, .pg-bar [data-pg=svg] svg {display:none}
+  .pg .pg-bar button {padding:0 5px}
+}
+@media(forced-colors:active) {
+  .pg-buffer pre {display:none}
+  .pg-buffer textarea {color:CanvasText}
+}
+@media print {
+  .pg {display:block; height:auto}
+  .pg-switch,.pg-edit,.pg-bar,.pg-export,.pg-notice {display:none}
+  .pg-view,.pg-article { display:block!important; height:auto; overflow:visible }
+}

@@ -1,0 +1,339 @@
+import { failure, success, type Result } from '../contract.js'
+import type { PreparedRoot, PreparedView } from '../publish/prepare.js'
+import { readOptions } from '../render/options.js'
+import { options } from '../publish/checks.js'
+import { enhance, type Instance, type Current } from './bootstrap.js'
+import { render, type Article, type ArticleOptions } from './render.js'
+
+type Theme = ArticleOptions['theme']
+export type ReaderOptions = Omit<ArticleOptions, 'signal'> & { worker?: () => Worker }
+export type Update = { blockIndex?: number; documentId?: string; path?: string; theme?: Theme }
+export interface Reader {
+  article(): Article | undefined
+  current(index?: number): (Current & { root: PreparedRoot; view: PreparedView }) | undefined
+  update(markdown: string, update?: Update): Promise<Result<Article>>
+  cancelPending(): void
+  destroy(): void
+}
+const readers = new WeakSet<HTMLElement>()
+let serial = 0
+const obsolete = () =>
+  failure('E_CANCELLED', 'A newer operation replaced this render.', 'Use the current document.')
+const closed = () => failure('E_LIFECYCLE', 'This reader has been destroyed.', 'Mount a new reader.')
+const invalid = () =>
+  failure('E_INPUT', 'Invalid reader settings.', 'Use a document ID, a view path and a supported theme.')
+
+function execution(factory?: () => Worker) {
+  let worker: Worker | undefined
+  let operation = 0
+  let cancel: (() => void) | undefined
+  function stop() {
+    operation++
+    cancel?.()
+    cancel = undefined
+    worker?.terminate()
+    worker = undefined
+  }
+  function run(
+    markdown: string,
+    opts: ReaderOptions,
+    pending: (html: string) => void,
+  ): Promise<Result<Article>> {
+    if (cancel) stop()
+    const token = ++operation
+    return new Promise((resolve) => {
+      const abort = new AbortController()
+      cancel = () => {
+        abort.abort()
+        resolve(obsolete())
+      }
+      const done = (result: Result<Article>) => {
+        if (token !== operation) return
+        cancel = undefined
+        if (worker) worker.onmessage = worker.onerror = worker.onmessageerror = null
+        resolve(result)
+      }
+      const error = (cause: unknown) => {
+        if (token !== operation) return
+        done(
+          failure(
+            'E_RUNTIME',
+            'Local diagram rendering failed.',
+            'Retry the document or reload the reader.',
+            { cause },
+          ),
+        )
+        stop()
+      }
+      try {
+        if (!factory) {
+          render(markdown, { ...opts, signal: abort.signal }, pending).then(done, error)
+          return
+        }
+        worker ??= factory()
+        worker.onmessage = ({ data }) => {
+          if (token !== operation || data?.operation !== token) return
+          if (typeof data.html === 'string') pending(data.html)
+          else if (typeof data.result?.ok === 'boolean') done(data.result)
+          else error(Error('Invalid reader response'))
+        }
+        worker.onerror = worker.onmessageerror = error
+        worker.postMessage({ operation: token, markdown, options: opts })
+      } catch (cause) {
+        error(cause)
+      }
+    })
+  }
+  return {
+    run,
+    stop,
+    interrupt() {
+      if (cancel) stop()
+    },
+  }
+}
+
+function identity(article: Article) {
+  return article.roots.map((root) => {
+    const first = root.views[0].range.start
+    const index = article.document.blocks.findIndex((b) => b.range.start === first)
+    const source = article.document.markdown.slice(first, root.views.at(-1)!.range.end)
+    return { index, source, path: root.path }
+  })
+}
+
+/** Match unchanged runs before considering a same-slot edit. Never pick among ambiguous duplicates. */
+function matches(previous: Article | undefined, next: Article) {
+  const old = previous ? identity(previous) : []
+  const fresh = identity(next)
+  const unique = (list: typeof old, source: string) => list.filter((r) => r.source === source).length === 1
+  const used = new Set<number>()
+  const result = fresh.map(({ index, source }) => {
+    let prior = old.findIndex((r) => r.source === source)
+    if (prior < 0) return -1
+    if (!unique(old, source) || !unique(fresh, source)) {
+      if (previous?.document.blocks.length !== next.document.blocks.length) return -1
+      prior = old.findIndex((r) => r.index === index && r.source === source)
+    }
+    if (prior >= 0) used.add(prior)
+    return prior
+  })
+  return fresh.map(({ index, path }, i) => {
+    if (result[i] >= 0) return { prior: result[i], same: true }
+    const prior =
+      previous?.document.blocks.length === next.document.blocks.length
+        ? old.findIndex((r) => r.index === index && r.path === path)
+        : -1
+    return { prior: used.has(prior) ? -1 : prior, same: false }
+  })
+}
+
+type Previous = { index: number; path: string; step?: string; diagram: HTMLElement }
+// A stale preview can survive consecutive edits to one bounded fence. It is
+// discarded as soon as another fence, its surrounding prose or document changes.
+function editedSlot(previous: Article | undefined, next: Article) {
+  if (!previous || previous.document.blocks.length !== next.document.blocks.length) return -1
+  const before = previous.document
+  const after = next.document
+  const index = after.blocks.findIndex((b, i) => before.blocks[i].body !== b.body)
+  if (index < 0) return before.markdown === after.markdown ? null : -1
+  const old = before.blocks[index],
+    block = after.blocks[index]
+  if (
+    !block.closed ||
+    !old.closed ||
+    block.marker !== old.marker ||
+    before.markdown.slice(0, old.range.start) !== after.markdown.slice(0, block.range.start) ||
+    before.markdown.slice(old.range.end) !== after.markdown.slice(block.range.end)
+  )
+    return -1
+  return index
+}
+export function mountReader(container: HTMLElement, input: ReaderOptions = {}): Result<Reader> {
+  if (typeof HTMLElement === 'undefined' || !(container instanceof HTMLElement)) return invalid()
+  if (readers.has(container))
+    return failure('E_LIFECYCLE', 'A reader already owns this element.', 'Destroy it before mounting again.')
+  const read = readOptions(input, ['instanceId', 'theme', 'plainFlowcharts', 'worker'])
+  if (!read.ok) return read
+  const { worker, ...opts } = read.value
+  if (worker !== undefined && typeof worker !== 'function') return invalid()
+  opts.instanceId ??= 'reader-' + ++serial
+  const checked = options(opts, true)
+  if (!checked.ok) return checked
+  readers.add(container)
+  const compiler = execution(worker)
+  let article: Article | undefined, documentId: string | undefined, theme: Theme
+  let instances: Instance[] = []
+  let stale: Previous | undefined
+  let active = 0,
+    generation = 0,
+    dead = false
+  function current(index = active) {
+    if (dead || !Number.isSafeInteger(index)) return
+    const root = article?.roots[index]
+    const selected = instances[index]?.current()
+    if (!root || !selected) return
+    const view = root.views.find((v) => v.scene.path === selected.path) ?? root.views[0]
+    return { ...selected, root, view, path: view.scene.path }
+  }
+  function notify() {
+    container.dispatchEvent(new Event('relay-change', { bubbles: true }))
+  }
+  function replace(
+    next: Article,
+    id: string,
+    style: Theme,
+    path?: string,
+    blockIndex?: number,
+  ): Result<Article> {
+    const previous = documentId === id ? article : undefined
+    const map = matches(previous, next)
+    const edited = editedSlot(previous, next) ?? stale?.index ?? -1
+    const priorStale = edited === stale?.index ? stale : undefined
+    const template = document.createElement('div')
+    template.innerHTML = next.html
+    const slots = [...template.querySelectorAll<HTMLElement>('[data-relay-block]')]
+    if (blockIndex !== undefined) {
+      const block = next.document.blocks[blockIndex]
+      if (!block) return failure('E_CONFLICT', 'The selected block is missing.', 'Reopen the current source.')
+      const target = next.roots.flatMap((r) => r.views).find((v) => v.range.start === block.range.start)
+      path = target?.scene.path
+    }
+    const destinations = next.roots.map((root) =>
+      root.views.some(
+        (v) =>
+          v.scene.path === path &&
+          (blockIndex === undefined || v.range.start === next.document.blocks[blockIndex].range.start),
+      ),
+    )
+    const requested = destinations.filter(Boolean).length === 1 ? destinations.indexOf(true) : -1
+    const keep = new Set<Instance>()
+    const mounted: Instance[] = []
+    const focused = document.activeElement
+    for (const [i, element] of slots.entries()) {
+      const { prior, same } = map[i]
+      const before = instances[prior]
+      const repaired =
+        priorStale && next.roots[i].views[0].range.start === next.document.blocks[edited].range.start
+      const saved = before?.current() ?? (repaired ? priorStale : undefined)
+      if (before && same && theme === style && (requested !== i || path === saved?.path)) {
+        keep.add(before)
+        mounted.push(before)
+        continue
+      }
+      const start = requested === i ? path : saved?.path
+      const result = enhance(
+        element,
+        { path: start || undefined, step: start === saved?.path ? saved?.step : undefined },
+        () => {
+          const index = instances.findIndex((item) => item.element === element)
+          if (index < 0) return
+          active = index
+          notify()
+        },
+      )
+      if (!result.ok) {
+        for (const item of mounted) if (!keep.has(item)) item.destroy()
+        return result
+      }
+      mounted.push(result.value)
+    }
+    stale = undefined
+    const notice = template.querySelector<HTMLElement>('[data-relay-error="' + edited + '"]')
+    if (previous && notice && next.document.blocks[edited]?.disposition === 'error') {
+      const before = previous.roots.findIndex(
+        (r) => r.views[0].range.start === previous.document.blocks[edited].range.start,
+      )
+      const last = instances[before]
+      if (last && !keep.has(last)) {
+        const { player, path, step, element } = last.current()
+        player?.pause()
+        const figure = element.querySelector<HTMLElement>('figure:not([data-relay-away])')
+        const diagram = figure?.querySelector<HTMLElement>('.relay-map')?.cloneNode(true) as
+          | HTMLElement
+          | undefined
+        if (diagram) {
+          for (const node of diagram.querySelectorAll('button,script')) node.remove()
+          for (const node of diagram.querySelectorAll('[id]')) node.removeAttribute('id')
+          diagram.inert = true
+          stale = { index: edited, path, step, diagram }
+        }
+      } else stale = priorStale
+      if (stale) {
+        const wrapper = document.createElement('div')
+        wrapper.className = 'relay-stale'
+        wrapper.innerHTML = '<strong>Previous version · Fix the source to update</strong>'
+        wrapper.append(stale.diagram)
+        notice.prepend(wrapper)
+      }
+    }
+    const priorActive = map.findIndex((m) => m.prior === active)
+    for (const item of instances) if (!keep.has(item)) item.destroy()
+    for (const [i, item] of mounted.entries())
+      if (keep.has(item)) {
+        item.element.dataset.relayBlock = String(i)
+        slots[i].replaceWith(item.element)
+      }
+    instances = mounted
+    active = requested >= 0 ? requested : priorActive >= 0 ? priorActive : 0
+    article = next
+    documentId = id
+    theme = style
+    container.replaceChildren(...template.childNodes)
+    if (focused instanceof HTMLElement && container.contains(focused)) focused.focus({ preventScroll: true })
+    notify()
+    return success(next)
+  }
+  async function update(markdown: string, update: Update = {}): Promise<Result<Article>> {
+    if (dead) return closed()
+    const token = ++generation
+    const args = readOptions(update, ['documentId', 'path', 'theme', 'blockIndex'])
+    if (!args.ok) {
+      compiler.stop()
+      return args
+    }
+    const { documentId: id = 'default', theme: style = opts.theme, path, blockIndex } = args.value
+    if (
+      typeof markdown !== 'string' ||
+      typeof id !== 'string' ||
+      !id ||
+      (blockIndex !== undefined && (!Number.isSafeInteger(blockIndex) || blockIndex < 0)) ||
+      (path !== undefined && (typeof path !== 'string' || !/^[A-Za-z]\w*(\.[A-Za-z]\w*)*$/.test(path)))
+    ) {
+      compiler.stop()
+      return invalid()
+    }
+    const result = await compiler.run(markdown, { ...opts, theme: style }, (html) => {
+      if (!article && token === generation) container.innerHTML = html
+    })
+    if (token !== generation) return obsolete()
+    if (!result.ok) {
+      if (!article) container.replaceChildren()
+      return result
+    }
+    return replace(result.value, id, style, path, blockIndex)
+  }
+  return success({
+    article: () => article,
+    current,
+    update,
+    cancelPending() {
+      if (dead) return
+      generation++
+      compiler.interrupt()
+      if (!article) container.replaceChildren()
+    },
+    destroy() {
+      if (dead) return
+      dead = true
+      generation++
+      compiler.stop()
+      for (const item of instances) item.destroy()
+      instances = []
+      article = undefined
+      stale = undefined
+      container.replaceChildren()
+      readers.delete(container)
+    },
+  })
+}

@@ -2,7 +2,7 @@
 
 15 December 2026 · Awaiting local QA · [Open Platform](http://localhost:4321/#platform) · [Watch the walkthrough](interactive.mp4) · [Publication](../018/README.md) · [Explorer](../019/README.md)
 
-Refresh any Phase 3 tab on port 4321. The new default preview uses the package player, explorer and Markdown compiler. The [Phase 2.1 reference](http://localhost:4319/#platform) runs separately. To restart Phase 4, use Node 24 or later and run `npm ci` once, then `npm start` from the project root. The older static gallery uses the same port if started separately.
+Refresh any Phase 3 tab on port 4321. The Phase 4 preview uses the package player, explorer and Markdown compiler. The [Phase 2.1 reference](http://localhost:4319/#platform) runs separately. To restart Phase 4, use Node 24 or later and run `npm ci` once, then `npm run start:interactive` from the project root. The older static gallery uses the same port if started separately.
 
 ## What to try
 
@@ -48,7 +48,7 @@ npm run verify
 node evidence/017/parity.mjs
 node evidence/019/journey.mjs
 node evidence/017/frames.mjs
-node scripts/bundles.mjs --record
+node scripts/bundles.mjs
 node evidence/017/record.mjs
 ```
 

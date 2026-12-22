@@ -1,0 +1,64 @@
+[
+  {
+    "engine": "chromium",
+    "version": "153.0.8010.12",
+    "cold": {
+      "ms": 241,
+      "status": "valid",
+      "roots": 1,
+      "bytes": 2290
+    },
+    "warm": {
+      "ms": 87,
+      "status": "valid",
+      "roots": 1,
+      "bytes": 2293
+    },
+    "full": {
+      "ms": 1503,
+      "status": "valid",
+      "roots": 50,
+      "bytes": 2097152
+    },
+    "mounted": 50,
+    "repaired": {
+      "ms": 50,
+      "status": "none",
+      "roots": 0,
+      "bytes": 18
+    },
+    "superseded": "E_CANCELLED",
+    "visible": "Current document"
+  },
+  {
+    "engine": "webkit",
+    "version": "26.6",
+    "cold": {
+      "ms": 195,
+      "status": "valid",
+      "roots": 1,
+      "bytes": 2290
+    },
+    "warm": {
+      "ms": 76,
+      "status": "valid",
+      "roots": 1,
+      "bytes": 2293
+    },
+    "full": {
+      "ms": 1291,
+      "status": "valid",
+      "roots": 50,
+      "bytes": 2097152
+    },
+    "mounted": 50,
+    "repaired": {
+      "ms": 824,
+      "status": "none",
+      "roots": 0,
+      "bytes": 18
+    },
+    "superseded": "E_CANCELLED",
+    "visible": "Current document"
+  }
+]

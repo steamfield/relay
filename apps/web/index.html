@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Relay · Diagram playground</title>
+    <link rel="stylesheet" href="./app.css" />
+  </head>
+  <body>
+    <header class="shell">
+      <div class="brand">
+        <svg width="28" height="28" viewBox="0 0 32 30" aria-hidden="true">
+          <path
+            d="M4 15h5c6 0 5-10 12-10h7M4 15h5c6 0 5 10 12 10h7"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+          />
+          <g fill="currentColor">
+            <circle cx="5" cy="15" r="4.5" />
+            <circle cx="26" cy="5" r="4.5" />
+            <circle cx="26" cy="25" r="4.5" />
+          </g></svg
+        ><span>Relay</span>
+      </div>
+      <nav aria-label="Workspace">
+        <a href="#playground">Playground</a>
+        <a href="#read">Read</a>
+      </nav>
+      <div class="shell-tools">
+        <label class="action" title="Choose an example">
+          <svg viewBox="0 0 24 24"><path d="M3 5h7v6H3zM14 5h7v6h-7zM3 15h7v5H3zM14 15h7v5h-7z" /></svg>
+          <span>Examples</span><svg class="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+          <select id="examples" aria-label="Examples">
+            <option hidden value="">Choose an example</option>
+          </select>
+        </label>
+        <button class="action" id="theme" aria-label="Dark mode" aria-pressed="false" title="Change theme">
+          <svg viewBox="0 0 24 24"><path d="M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z" /></svg>
+        </button>
+        <button class="action outlined" id="open" aria-label="Open Markdown" title="Open Markdown">
+          <svg viewBox="0 0 24 24"><path d="M3 18V5h7l2 2h8v3M3 19l3-8h16l-3 8Z" /></svg
+          ><span>Open Markdown</span>
+        </button>
+        <input type="file" hidden id="file" accept=".md,.markdown,text/markdown,text/plain" />
+      </div>
+    </header>
+    <noscript>Enable JavaScript to open a local Markdown file or edit diagrams.</noscript>
+    <div id="notice" hidden>
+      <span role="alert" id="notice-text"></span>
+      <button class="action" id="dismiss" aria-label="Dismiss message">×</button>
+    </div>
+    <main>
+      <section id="playground" aria-label="Playground"></section>
+      <section id="read" aria-label="Read" hidden>
+        <div class="read-tools">
+          <label class="action" id="contents" title="Jump to a heading or diagram" hidden>
+            <svg viewBox="0 0 24 24"><path d="M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13" /></svg>
+            Contents<select id="jump" aria-label="Contents"></select>
+          </label>
+          <span id="filename"></span>
+          <button id="paste" class="action">Paste Markdown</button>
+          <button id="download" class="action outlined" hidden>Download revised Markdown</button>
+        </div>
+        <div id="issues"></div>
+        <div id="article"></div>
+      </section>
+    </main>
+    <div id="drop" hidden>Drop a Markdown file to read it here</div>
+    <dialog id="paste-dialog" aria-labelledby="paste-title">
+      <form>
+        <h2 id="paste-title">Paste Markdown</h2>
+        <p>Read a document with inline diagrams. Its contents stay in this tab.</p>
+        <textarea
+          id="paste-source"
+          spellcheck="false"
+          aria-label="Markdown document"
+          placeholder="# My document"
+          rows="12"
+          autofocus
+        ></textarea>
+        <div>
+          <button type="button" class="action" id="cancel">Cancel</button>
+          <button class="action primary">Read document</button>
+        </div>
+      </form>
+    </dialog>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

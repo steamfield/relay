@@ -1,0 +1,365 @@
+import { mountReader } from 'relay-diagrams/reader'
+import { renderSvg } from 'relay-diagrams/render'
+import { scopeReport, scope, proposal, copyText, normalize, preserveLines } from './source.mjs'
+import { markup, highlight, copyText as copyClipboard, download } from './ui.mjs'
+import { diagnostics } from './diagnostics.mjs'
+import './style.css'
+
+export function mountPlayground(container, { onApply, onCancel, worker }) {
+  container.classList.add('pg')
+  container.innerHTML = markup
+  const ui = Object.fromEntries([...container.querySelectorAll('[data-pg]')].map((el) => [el.dataset.pg, el]))
+  const mounted = mountReader(ui.article, { instanceId: 'playground', plainFlowcharts: true, worker })
+  if (!mounted.ok) {
+    container.textContent = mounted.diagnostics[0].message
+    throw new Error(container.textContent)
+  }
+  const reader = mounted.value
+  const input = ui.input
+  let draft,
+    host,
+    saved,
+    session = 0,
+    sequence = 0,
+    timer,
+    toast,
+    pending,
+    applying,
+    destroyed
+  let theme = document.documentElement.dataset.theme ?? 'light'
+  const phone = matchMedia('(max-width: 760px)')
+  const announce = (message) => {
+    clearTimeout(toast)
+    ui.notice.hidden = false
+    ui.notice.textContent = message
+    toast = setTimeout(() => (ui.notice.hidden = true), 3600)
+  }
+  const copy = (text) => copyClipboard(ui, text, announce)
+  const sync = () => {
+    ui.numbers.style.transform = 'translateY(' + -input.scrollTop + 'px)'
+    ui.colors.style.transform = 'translate(' + -input.scrollLeft + 'px,' + -input.scrollTop + 'px)'
+  }
+  function position() {
+    const text = input.value.slice(0, input.selectionStart)
+    ui.position.textContent =
+      'Ln ' + text.split('\n').length + '   Col ' + (text.length - text.lastIndexOf('\n'))
+  }
+  function pane(preview) {
+    container.classList.toggle('pg-preview', preview)
+    ui.previewTab.setAttribute('aria-pressed', String(preview))
+    ui.sourceTab.setAttribute('aria-pressed', String(!preview))
+    if (preview && draft?.article && draft.scrollToTarget && active()) {
+      active().element.scrollIntoView({ block: 'start' })
+      draft.scrollToTarget = false
+    }
+    if (!preview) {
+      input.focus({ preventScroll: true })
+      sync()
+    }
+  }
+  ui.previewTab.onclick = () => pane(true)
+  ui.sourceTab.onclick = () => pane(false)
+  ui.expand.onclick = () => {
+    const expanded = container.classList.toggle('pg-wide')
+    ui.expand.setAttribute('aria-pressed', String(expanded))
+    ui.expand.ariaLabel = ui.expand.title = expanded ? 'Show source' : 'Expand preview'
+  }
+  function jump({ start, end }) {
+    pane(false)
+    input.setSelectionRange(start, end)
+    input.scrollTop = Math.max(
+      0,
+      (input.value.slice(0, start).split('\n').length - 3) * parseFloat(getComputedStyle(input).lineHeight),
+    )
+    input.scrollLeft = Math.max(0, (start - input.value.lastIndexOf('\n', start - 1) - 10) * 8)
+  }
+  function repair({ start, end, expected, insert, revision }) {
+    if (
+      pending ||
+      draft.article?.document.revision !== revision ||
+      input.value.slice(start, end) !== expected
+    )
+      return announce('Source changed. Review the latest suggestion.')
+    jump({ start, end: start })
+    input.setRangeText(insert, start, start, 'end')
+    change()
+  }
+
+  function active() {
+    if (!draft?.target || !draft.article) return reader.current()
+    const start = draft.article.document.blocks[draft.target.index]?.range.start
+    const index = draft.article.roots.findIndex((root) => root.views.some((v) => v.range.start === start))
+    return reader.current(index)
+  }
+  function selected() {
+    if (pending || !draft?.report?.valid || draft.error) return
+    const current = active()
+    if (!current) return
+    const { root, view, element, step } = current
+    const scene = view.scene
+    const svg = [...element.querySelectorAll('.relay-map svg[data-layout]')].find(
+      (el) => el.getBoundingClientRect().width,
+    )
+    const layout = svg?.dataset.layout ?? 'wide'
+    const poster = scene.story?.steps.find((item) => item.settleAt === scene.story.poster)?.id
+    const label = step || (poster ? poster + ' (poster)' : 'Static')
+    return {
+      ...current,
+      scene,
+      layout,
+      label,
+      connected: root.views.length > 1,
+      child: view !== root.views[0] && view.id !== root.views[0].id,
+    }
+  }
+
+  function actions() {
+    const current = selected()
+    const invalid = pending || !draft?.report?.valid || !!draft?.error
+    for (const control of [ui.svg, ui.copy, ui.edit, ui.single, ui.explain]) control.disabled = !current
+    ui.apply.disabled = invalid || applying || !draft?.target
+    ui.save.disabled = invalid
+    ui.apply.hidden = ui.cancel.hidden = !draft?.target
+    ui.save.hidden = !!draft?.target
+    ui.jump.disabled = !!pending
+    if (pending) return
+    ui.edit.hidden = !!draft?.target || !(current?.connected || draft?.article?.roots.length > 1)
+    ui.single.hidden = !current?.connected
+    ui.single.textContent = current?.child ? 'Copy view · Requires parent views' : 'Copy this view'
+    ui.copyLabel.textContent = current?.connected ? 'Copy system' : 'Copy Markdown'
+    if (current) {
+      const { scene, layout, label } = current
+      ui.still.textContent = [scene.path, label, theme, layout].filter(Boolean).join(' · ')
+    } else if (!pending) ui.still.textContent = invalid ? 'Resolve errors to export' : 'No diagram selected'
+  }
+
+  async function render(version, path) {
+    const parsed = proposal(draft.raw, draft.target)
+    if (parsed.ok) Object.assign(draft, parsed.value)
+    const result = parsed.ok
+      ? await reader.update(draft.source, {
+          documentId: 'draft-' + session,
+          theme,
+          ...(path && { path }),
+          ...(draft.target && { blockIndex: draft.target.index }),
+        })
+      : parsed
+    if (version !== sequence || destroyed) return
+    pending = false
+    draft.article = result.value
+    draft.error = result.ok
+      ? null
+      : {
+          version: 1,
+          status: 'invalid',
+          valid: false,
+          diagnostics: result.diagnostics.map(({ cause, ...item }) => item),
+        }
+    const report = draft.error ?? scopeReport(draft.article, draft.target)
+    draft.report = report
+    const valid = report.valid
+    if (!result.ok) {
+      ui.article.hidden = true
+      reader.current()?.player?.pause()
+    } else ui.article.hidden = false
+    ui.jump.replaceChildren()
+    ui.jump.hidden = !!draft.target || !result.ok || draft.article.roots.length < 2
+    if (!ui.jump.hidden) {
+      const entries = [...ui.article.querySelectorAll('[data-relay-block],h1,h2,h3,h4,h5,h6')].filter(
+        (el) => !el.parentElement.closest('[data-relay-block]'),
+      )
+      ui.jump.add(new Option('Contents', ''))
+      for (const [index, element] of entries.entries()) {
+        const root = draft.article.roots[element.dataset.relayBlock]
+        const label = root
+          ? 'Line ' + root.views[0].range.line + ' · ' + (root.views[0].scene.title || root.path)
+          : element.textContent
+        ui.jump.add(new Option(label, index))
+      }
+      ui.jump.onchange = () => {
+        const el = entries[ui.jump.value]
+        if (!el) return
+        el.tabIndex = -1
+        el.focus({ preventScroll: true })
+        el.scrollIntoView({ block: 'start' })
+        ui.jump.value = ''
+      }
+    }
+    ui.status.textContent = valid
+      ? report.status === 'none'
+        ? 'Markdown only'
+        : 'Up to date'
+      : 'Check source'
+    ui.status.dataset.state = valid ? 'ready' : 'error'
+    ui.kind.textContent = draft.target ? 'View' : (draft.kind ?? 'Markdown')
+    diagnostics(ui, draft, { copy, jump, repair })
+    actions()
+    if (draft.article && draft.scrollToTarget && active() && ui.article.clientWidth) {
+      active().element.scrollIntoView({ block: 'start' })
+      draft.scrollToTarget = false
+    }
+  }
+
+  function schedule(immediate, path) {
+    clearTimeout(timer)
+    if (pending) reader.cancelPending()
+    const version = ++sequence
+    pending = true
+    ui.status.textContent = 'Updating…'
+    ui.status.dataset.state = 'busy'
+    actions()
+    if (immediate) return render(version, path)
+    timer = setTimeout(() => render(version), 155)
+  }
+
+  function change() {
+    ui.notice.hidden = true
+    draft.raw = preserveLines(draft.raw, input.value)
+    highlight(ui)
+    sync()
+    position()
+    schedule(false)
+  }
+  input.oninput = change
+  input.onscroll = sync
+  input.onselect = input.onkeyup = input.onclick = position
+  input.onpaste = (event) => {
+    const text = event.clipboardData?.getData('text/plain')
+    if (text && input.selectionStart === 0 && input.selectionEnd === input.value.length) {
+      // The browser normalizes newlines before input. Capture the original clipboard bytes first.
+      draft.raw = text
+      if (!draft.target) session++
+    }
+  }
+  function start(raw, target, path, preview) {
+    draft = { raw, target, scrollToTarget: !!target }
+    input.value = raw
+    input.setSelectionRange(0, 0)
+    input.scrollTop = input.scrollLeft = 0
+    ui.issues.hidden = true
+    ui.notice.hidden = true
+    highlight(ui)
+    position()
+    sync()
+    if (container.classList.contains('pg-wide')) ui.expand.click()
+    if (phone.matches) pane(preview)
+    if (target) input.focus({ preventScroll: true })
+    return schedule(true, path)
+  }
+  function open(request) {
+    const target = request.blockIndex == null ? undefined : scope(request.markdown, request.blockIndex)
+    if (request.blockIndex != null && !target) {
+      announce('This block is unavailable. Reopen the current source.')
+      return false
+    }
+    session++
+    host = { ...request, original: target?.body ?? request.markdown }
+    saved = null
+    ui.article.scrollTop = 0
+    return start(host.original, target, request.path, !target)
+  }
+
+  ui.edit.onclick = () => {
+    const selectedView = selected()
+    if (!selectedView) return
+    const { article } = draft
+    const index = article.document.blocks.findIndex((b) => b.range.start === selectedView.view.range.start)
+    const target = scope(article.document.markdown, index)
+    if (!target) return announce('Unable to isolate this view. Edit the whole document.')
+    saved = { raw: draft.raw, selection: [input.selectionStart, input.selectionEnd], scroll: input.scrollTop }
+    start(target.body, target, selectedView.scene.path, false)
+    input.focus()
+  }
+  function restore(raw) {
+    const { selection, scroll } = saved
+    saved = null
+    start(raw, undefined, reader.current()?.view.scene.path, true)
+    input.setSelectionRange(...selection)
+    input.scrollTop = scroll
+  }
+  ui.cancel.onclick = () => {
+    if (draft.raw !== draft.target.body && !confirm('Discard changes to this view?')) return
+    if (saved) return restore(saved.raw)
+    draft.raw = host.original
+    onCancel()
+  }
+  ui.apply.onclick = async () => {
+    if (ui.apply.disabled) return
+    if (saved) return restore(draft.source)
+    applying = true
+    const version = sequence
+    input.readOnly = true
+    ui.cancel.disabled = true
+    actions()
+    try {
+      const { documentId, revision, blockIndex } = host
+      const accepted = await onApply({ markdown: draft.source, documentId, revision, blockIndex })
+      if (version !== sequence) return
+      if (accepted) host.original = draft.raw
+      else announce('This document changed. Return to Read and reopen the current block.')
+    } finally {
+      applying = false
+      input.readOnly = false
+      ui.cancel.disabled = false
+      actions()
+    }
+  }
+
+  ui.copy.onclick = () => {
+    const current = selected()
+    copy(copyText(draft.article, current, current.connected))
+  }
+  ui.single.onclick = () => copy(copyText(draft.article, selected(), false))
+  ui.save.onclick = () =>
+    download(
+      draft.prefix && selected() ? copyText(draft.article, selected(), false) : draft.source,
+      'text/markdown;charset=utf-8',
+      'relay.md',
+      announce,
+    )
+  function exportStill(explain) {
+    const { scene, layout, step, label } = selected()
+    const result = renderSvg(scene, { layout, theme, step })
+    if (!result.ok) return announce(result.diagnostics[0].message)
+    if (explain) {
+      const xml = new DOMParser().parseFromString(result.value, 'image/svg+xml')
+      const selectedOutcome = [scene.path, label, xml.querySelector('desc')?.textContent].filter(Boolean)
+      const ordered = scene.transcript.map((item, i) =>
+        [`${i + 1}. ${item.caption}`, ...item.events, item.outcome].join('\n'),
+      )
+      return copy([...selectedOutcome, ...ordered].join('\n\n'))
+    }
+    const filename = [scene.path || 'diagram', step || 'poster', theme, layout].join('-') + '.svg'
+    download(result.value, 'image/svg+xml', filename, announce)
+  }
+  ui.svg.onclick = () => exportStill(false)
+  ui.explain.onclick = () => exportStill(true)
+  ui.article.addEventListener('relay-change', actions)
+  const redraw = () =>
+    queueMicrotask(() => {
+      if (!destroyed) actions()
+    })
+  ui.article.addEventListener('relay-draw', redraw, true)
+  const resize = new ResizeObserver(actions)
+  resize.observe(ui.article)
+  return {
+    open,
+    dirty: () =>
+      !!draft &&
+      ((saved?.raw ?? draft.raw) !== host.original || (!!saved && draft.raw !== draft.target.body)),
+    setTheme(next) {
+      theme = next
+      if (draft) return schedule(true)
+    },
+    destroy() {
+      destroyed = true
+      clearTimeout(timer)
+      clearTimeout(toast)
+      resize.disconnect()
+      ui.article.removeEventListener('relay-draw', redraw, true)
+      ui.article.removeEventListener('relay-change', actions)
+      reader.destroy()
+      container.replaceChildren()
+    },
+  }
+}

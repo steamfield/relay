@@ -39,6 +39,7 @@ function focusView(scene: Diagram, step: string, svg: SVGSVGElement) {
 /** The player retains one live SVG. Its original poster is detached for print and teardown. */
 export function painter(figure: HTMLElement, stage: HTMLElement, map: HTMLElement, scene: Diagram) {
   const wide = windowFor(scene, scene.layouts.wide)
+  const narrow = windowFor(scene, scene.layouts.compact)
   const theme = figure.dataset.theme === 'dark' ? 'dark' : 'light'
   const toggle = document.createElement('button')
   toggle.type = 'button'
@@ -66,10 +67,11 @@ export function painter(figure: HTMLElement, stage: HTMLElement, map: HTMLElemen
     ].join(':')
     if (next !== key) {
       key = next
-      const beside = scene.layouts.wide.height > 490 && width >= wide.width + 354
+      const drawingWidth = layout === 'wide' ? wide.width : narrow.width
+      const beside = scene.layouts[layout].height > 490 && width > 640 && width >= drawingWidth + 354
       stage.classList.toggle('relay-beside', beside)
       stage.classList.toggle('relay-tall', !beside && scene.layouts[layout].height > 490)
-      if (beside) stage.style.setProperty('--relay-drawing-width', wide.width + 'px')
+      if (beside) stage.style.setProperty('--relay-drawing-width', drawingWidth + 'px')
       const template = document.createElement('template')
       template.innerHTML = drawing(scene, visible, layout, theme, figure.id)
       const svg = template.content.firstElementChild as SVGSVGElement
@@ -96,11 +98,18 @@ export function painter(figure: HTMLElement, stage: HTMLElement, map: HTMLElemen
     redraw()
   }
   let width = figure.clientWidth
+  let scheduled = 0
   const observer = new ResizeObserver(() => {
     if (width === figure.clientWidth) return
-    width = figure.clientWidth
-    key = ''
-    redraw()
+    // Changing the drawing can change the observed height. Finish the
+    // current resize delivery before laying out its replacement.
+    if (!scheduled)
+      scheduled = requestAnimationFrame(() => {
+        scheduled = 0
+        width = figure.clientWidth
+        key = ''
+        redraw()
+      })
   })
   observer.observe(figure)
   return {
@@ -108,6 +117,7 @@ export function painter(figure: HTMLElement, stage: HTMLElement, map: HTMLElemen
     destroy() {
       previous = undefined
       observer.disconnect()
+      if (scheduled) cancelAnimationFrame(scheduled)
       toggle.onclick = null
     },
   }

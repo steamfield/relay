@@ -8,7 +8,7 @@ The [execution review](Review.md) records the independent checks of all RFCs aft
 
 The [working proof of concept](../Plans/Proof-of-concept.md) comes before the remaining RFCs. Follow [POC-1 through POC-4](../README.md#working-proof-of-concept) under `proof/poc/`. They borrow behavior from later modules without starting their production implementations. Stop for the product owner to choose Proceed, Revise or Stop. A proceed decision opens the remaining study and integrated proof work. It cannot substitute for either result at 010.
 
-**15 December 2026** · The owner approved early implementation of 010–016 after the Phase 2.1 review. See the [Phase 3 delivery record](../Plans/static.md). Keep the prerequisites below for final acceptance. The owner then approved early implementation of 017–019 for interaction parity. See the [Phase 4 delivery record](../Plans/interactive.md). Pause for QA before starting 020.
+**15 December 2026** · The owner approved early implementation of 010–016 after the Phase 2.1 review. See the [Phase 3 delivery record](../Plans/static.md). Keep the prerequisites below for final acceptance. The owner then approved early implementation of 017–019 for interaction parity. See the [Phase 4 delivery record](../Plans/interactive.md). The owner approved implementation of 020–023 after checkpoint `1372253`. See the [Phase 5 delivery record](../Plans/hosts.md). Pause for QA before starting 024.
 
 ## Scheduling
 

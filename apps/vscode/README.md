@@ -1,0 +1,9 @@
+# Relay Diagrams for VS Code
+
+Open a Markdown file and run **Relay: Open Side Preview** from the Command Palette. The panel follows your active Markdown buffer, including unsaved edits. Plain flowcharts and marked Relay stories render locally. Use **Markdown: Open Preview to the Side** for VS Code's standard Markdown viewer, including ordinary Mermaid sequences. Relay leaves that viewer unchanged.
+
+Run **Relay: Insert Relay Diagram** to insert a working example. Select a problem to reveal its source. A lightbulb offers a replacement when Relay can verify a single-token change. You still choose whether to apply it. Undo works normally.
+
+Use **Export SVG** in the panel to save the displayed view. From a Markdown editor, **Relay: Export Diagram as SVG** instead uses the fence under the cursor. Check the target and settled step before saving. Playing the animation does not change an explicit selection. The resulting file is a standalone SVG.
+
+This local build targets VS Code desktop 1.150.0 or later. It bundles the reader and compiler. No workspace dependency, remote rendering service or workspace trust is required. Reloading the editor discards view history.

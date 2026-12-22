@@ -17,6 +17,9 @@ for (const name of [
   'explorer',
   'publish',
   'validate',
+  'bootstrap',
+  'reader',
+  'reader-worker',
 ]) {
   const bundle = await build({
     entryPoints: ['relay-diagrams' + (name === 'core' ? '' : '/' + name)],
@@ -33,11 +36,11 @@ for (const name of [
   report[name] = { bytes: bytes.length, gzip: gzipSync(bytes).length, files }
   for (const file of files) {
     assert.doesNotMatch(file, /^(proof|experiments|evidence|mocks)\//)
-    if (!['layout', 'core', 'publish'].includes(name))
+    if (!['layout', 'core', 'publish', 'reader', 'reader-worker'].includes(name))
       assert.doesNotMatch(file, /elkjs|dist\/layout\//, `${name} imports the layout engine through ${file}`)
-    if (!['markdown', 'publish', 'validate'].includes(name))
+    if (!['markdown', 'publish', 'validate', 'reader', 'reader-worker'].includes(name))
       assert.doesNotMatch(file, /markdown-it|remark-parse|dist\/markdown\//)
-    if (['player', 'explorer'].includes(name)) {
+    if (['player', 'explorer', 'bootstrap'].includes(name)) {
       assert.doesNotMatch(
         file,
         /dist\/(source|core|publish)\/|node_modules\/(?!@steamfield\/ui\/dist\/(playback|internal)\/)/,
@@ -46,8 +49,8 @@ for (const name of [
     if (['payload', 'story', 'render'].includes(name))
       assert.doesNotMatch(file, /dist\/(source|core)\/|node_modules\//)
   }
-  if (['player', 'explorer'].includes(name)) assert.ok(report[name].gzip < 35 * 1024, name + ' exceeds 35 KiB')
+  if (['player', 'explorer', 'bootstrap'].includes(name)) assert.ok(report[name].gzip < 35 * 1024, name + ' exceeds 35 KiB')
   console.log(name, bytes.length, 'bytes,', report[name].gzip, 'gzip')
 }
 if (process.argv.includes('--record'))
-  writeFileSync('evidence/017/imports.json', JSON.stringify(report, null, 2) + '\n')
+  writeFileSync('evidence/020/imports.json', JSON.stringify(report, null, 2) + '\n')

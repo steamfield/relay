@@ -1,0 +1,117 @@
+/** Enhance trusted, precompiled figures. This entry has no Markdown or layout dependency. */
+import { failure, success, type Result } from '../contract.js'
+import { mount, type Controller } from '../player/public.js'
+import { mountExplorer } from '../explorer/index.js'
+import { readOptions } from '../render/options.js'
+
+export interface Selection {
+  path?: string
+  step?: string
+}
+export interface Current {
+  element: HTMLElement
+  path: string
+  step?: string
+  player?: Controller
+}
+export interface Mounted {
+  current(index?: number): Current | undefined
+  destroy(): void
+}
+
+export function enhance(element: HTMLElement, selection: Selection, change: () => void) {
+  const figure = element.matches('figure,[data-relay-root]')
+    ? element
+    : element.querySelector<HTMLElement>(':scope > [data-relay-root], :scope > figure')
+  if (!figure) return failure('E_PAYLOAD', 'Missing diagram.', 'Rebuild the article.')
+  const result = figure.hasAttribute('data-relay-root')
+    ? mountExplorer(figure, { path: selection.path })
+    : mount(figure)
+  if (!result.ok) return result
+  const controller = result.value
+  const path = () => ('current' in controller ? controller.current() : 'diagram')
+  const player = () => ('player' in controller ? controller.player() : controller)
+  const steps = new Map<string, string>()
+  if (selection.step && (!selection.path || selection.path === path()) && player()?.select(selection.step).ok)
+    steps.set(path(), selection.step)
+  const events = new AbortController()
+  for (const type of ['click', 'focusin', 'relay-view', 'relay-select']) {
+    element.addEventListener(
+      type,
+      (event) => {
+        if (type === 'relay-select' && event instanceof CustomEvent && typeof event.detail?.step === 'string')
+          steps.set(path(), event.detail.step)
+        change()
+      },
+      { signal: events.signal },
+    )
+  }
+  return success({
+    element,
+    current: (): Current => ({ element, path: path(), step: steps.get(path()), player: player() }),
+    destroy() {
+      events.abort()
+      controller.destroy()
+    },
+  })
+}
+
+export type Instance = Extract<ReturnType<typeof enhance>, { ok: true }>['value']
+type Start = Selection & { rootIndex?: number; selections?: Selection[] }
+const mounted = new WeakSet<HTMLElement>()
+export function mountArticle(container: HTMLElement, options: Start = {}): Result<Mounted> {
+  if (typeof HTMLElement === 'undefined' || !(container instanceof HTMLElement))
+    return failure(
+      'E_INPUT',
+      'Expected an article element.',
+      'Pass the parent containing the prepared figures.',
+    )
+  if (mounted.has(container))
+    return failure('E_LIFECYCLE', 'This article is mounted.', 'Destroy the previous session first.')
+  const checked = readOptions(options, ['path', 'rootIndex', 'step', 'selections'])
+  if (!checked.ok) return checked
+  const { rootIndex = 0, selections, path, step } = checked.value
+  const entries = [
+    ...container.querySelectorAll<HTMLElement>('[data-relay-block], [data-relay-root], figure.relay-figure'),
+  ].filter((e) => !e.parentElement?.closest('[data-relay-root],[data-relay-block]'))
+  if (
+    !Number.isSafeInteger(rootIndex) ||
+    rootIndex < 0 ||
+    rootIndex >= Math.max(1, entries.length) ||
+    (selections !== undefined && !Array.isArray(selections))
+  )
+    return failure('E_INPUT', 'Invalid article selection.', 'Choose an existing root.')
+  let active = rootIndex
+  const instances: Instance[] = []
+  function destroy() {
+    for (const instance of instances.splice(0)) instance.destroy()
+    mounted.delete(container)
+  }
+  mounted.add(container)
+  for (const [i, element] of entries.entries()) {
+    const selected = readOptions<Selection>(selections?.[i] ?? (i === rootIndex ? { path, step } : {}), [
+      'path',
+      'step',
+    ])
+    if (
+      !selected.ok ||
+      [selected.value.path, selected.value.step].some((x) => x !== undefined && typeof x !== 'string')
+    ) {
+      destroy()
+      return failure('E_INPUT', 'Invalid view or step.', 'Use its identifier.')
+    }
+    const result = enhance(element, selected.value, () => {
+      active = i
+      container.dispatchEvent(new Event('relay-change', { bubbles: true }))
+    })
+    if (!result.ok) {
+      destroy()
+      return result
+    }
+    instances.push(result.value)
+  }
+  return success({
+    current: (index = active) => (Number.isSafeInteger(index) ? instances[index]?.current() : undefined),
+    destroy,
+  })
+}

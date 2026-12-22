@@ -1,0 +1,60 @@
+body {
+  background: var(--vscode-editor-background);
+  color: var(--vscode-editor-foreground);
+  padding: 0 14px 24px;
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+  background: var(--vscode-editor-background);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--vscode-panel-border);
+  margin-bottom: 18px;
+}
+#target {
+  flex: 1 1 96px;
+  overflow-wrap: anywhere;
+}
+header button,
+#errors button {
+  font: inherit;
+  cursor: pointer;
+  padding: 6px 9px;
+  border: 1px solid var(--vscode-contrastBorder, transparent);
+  border-radius: 4px;
+  background: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-button-secondaryForeground);
+}
+header button:hover,
+#errors button:hover {
+  background: var(--vscode-button-secondaryHoverBackground);
+}
+header button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+#errors button {
+  display: block;
+  line-height: 1.5;
+  text-align: left;
+  border-left: 3px solid var(--vscode-errorForeground);
+  margin-bottom: 8px;
+}
+.relay-article {
+  font: 1.05rem/1.58 var(--vscode-font-family);
+}
+.relay-article a {
+  color: var(--vscode-textLink-foreground);
+}
+main[inert] {
+  opacity: 0.55;
+}
+body :focus-visible {
+  outline: 2px solid var(--vscode-focusBorder);
+  outline-offset: 2px;
+}

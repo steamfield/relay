@@ -1,0 +1,193 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { chromium } from 'playwright-core'
+import { webServer } from '../scripts/web/server.mjs'
+import { compileDocument } from 'relay-diagrams/markdown'
+import { maxBytes, matchesEdit, openFile } from '../apps/web/read/files.mjs'
+
+const fixture = await readFile('Examples/relay-walkthrough.md', 'utf8')
+const source = fixture.replaceAll('\n', '\r\n')
+const revised = source.replace('[Mailer]', '[Courier]')
+const upload = (text, name = 'sample.md') => ({ name, mimeType: 'text/markdown', buffer: Buffer.from(text) })
+
+test('Read rejects unreadable files before decoding and preserves bytes on valid UTF-8', async () => {
+  const error = async (file) => (await openFile(file)).error
+  assert.equal(await error(null), 'Select one local Markdown file.')
+  assert.equal(
+    await error(new File([], 'empty.md')),
+    'This file is empty. Choose a Markdown document with some text.',
+  )
+  assert.equal(
+    await error(new File(['a'.repeat(maxBytes + 1)], 'long.md')),
+    'This file exceeds 2 MiB. Choose a smaller document.',
+  )
+  assert.equal(
+    await error(new File([new Uint8Array([0xff])], 'bad.md')),
+    'The file is not UTF-8 text. Save it as UTF-8 and try again.',
+  )
+  assert.equal(
+    await error(new File(['hello\0'], 'bad.md')),
+    'This file contains binary data. Choose a UTF-8 Markdown file.',
+  )
+  const markdown = '\uFEFF' + source
+  assert.deepEqual(await openFile(new File([markdown], 'good.md')), { name: 'good.md', markdown })
+})
+
+test('the same revision and exact targeted body are both required when returning from Playground', () => {
+  const document = compileDocument(source).value
+  const session = { documentId: 'a', document }
+  const request = {
+    documentId: 'a',
+    source,
+    blockIndex: 1,
+    revision: document.revision,
+    range: document.blocks[1].range,
+  }
+  const proposed = { documentId: 'a', revision: document.revision, blockIndex: 1, markdown: revised }
+  assert.equal(matchesEdit(session, request, proposed), true)
+  for (const changed of [
+    { documentId: 'other' },
+    { blockIndex: 2 },
+    { revision: 'old' },
+    { markdown: undefined },
+    { markdown: revised.replace('checkout[Checkout]', 'checkout[Wrong]') },
+    { markdown: revised.replace('The article ends here.', 'Tampered') },
+    { markdown: revised.replaceAll('\r\n', '\n') },
+  ])
+    assert.equal(matchesEdit(session, request, { ...proposed, ...changed }), false, JSON.stringify(changed))
+})
+
+async function setup(t, width = 1120) {
+  const server = webServer()
+  await new Promise((r) => server.listen(0, '127.0.0.1', r))
+  t.after(() => server.close())
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width, height: 800 } })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  t.after(() => assert.deepEqual(errors, []))
+  page.setDefaultTimeout(10000)
+  await page.goto('http://127.0.0.1:' + server.address().port + '/relay/#read')
+  await page.locator('#article .read-source').first().waitFor()
+  return page
+}
+
+test('open, edit and download exactly the second fence, restore focus and protect unsaved revisions', async (t) => {
+  const page = await setup(t)
+  await page.locator('#file').setInputFiles(upload(source))
+  await page.getByText('sample.md', { exact: true }).waitFor()
+  assert.deepEqual(await page.locator('#article .read-source summary').allTextContents(), [
+    'Source · Lines 5–9',
+    'Source · Lines 15–33',
+    'Source · Lines 41–48',
+  ])
+  const second = page.locator('#article .read-source').nth(1)
+  await second.locator('summary').click()
+  assert.match(await second.locator('pre').innerText(), /worker\[Mailer\]/)
+  await second.locator('button').click()
+  const editor = page.getByLabel('Diagram source')
+  await editor.fill((await editor.inputValue()).replace('[Mailer]', '[Courier]'))
+  await page.getByRole('button', { name: 'Apply', exact: true }).click()
+  await page.getByText('sample.md · Edited', { exact: true }).waitFor()
+  assert.equal(await second.locator('button').evaluate((el) => el.matches(':focus')), true)
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download revised Markdown' }).click()
+  const file = await download
+  assert.equal(file.suggestedFilename(), 'sample.revised.md')
+  assert.equal(await readFile(await file.path(), 'utf8'), revised)
+  page.once('dialog', (d) => d.dismiss())
+  await page.locator('#examples').selectOption('shop')
+  assert.equal(await page.locator('#filename').innerText(), 'sample.md · Edited')
+})
+
+test('phone Read protects a live article from failed opens and keeps imported prose local', async (t) => {
+  const page = await setup(t, 360)
+  const urls = []
+  page.on('request', (r) => urls.push(r.url()))
+  await page.locator('#file').setInputFiles(upload([0xff]))
+  await page.getByText(/The file is not UTF-8 text/).waitFor()
+  assert.equal(await page.locator('#article h1').first().innerText(), 'How a receipt reaches the customer')
+  await page.getByRole('button', { name: 'Paste Markdown' }).click()
+  await page
+    .getByLabel('Markdown document')
+    .fill('# Local-only-571\n\n![cat](https://example.org/cat.png)\n\n<script>alert(1)</script>')
+  await page.getByRole('button', { name: 'Read document' }).click()
+  await page.getByText('Local-only-571', { exact: true }).first().waitFor({ state: 'attached' })
+  await page
+    .getByText(/No Relay diagrams found/)
+    .first()
+    .waitFor()
+  assert.equal(await page.locator('#article h1').innerText(), 'Local-only-571')
+  assert.equal(await page.locator('#article img,#article script').count(), 0)
+  assert.deepEqual(
+    await page.evaluate(() => [
+      document.documentElement.scrollWidth,
+      localStorage.length,
+      sessionStorage.length,
+    ]),
+    [360, 0, 0],
+  )
+  assert.ok(urls.every((url) => url.startsWith('http://127.0.0.1:') && !url.includes('Local-only-571')))
+  assert.ok(page.url().endsWith('/relay/#read'))
+})
+
+test('dropped document supersedes a pending file and an invalid story shows a copyable source line', async (t) => {
+  const page = await setup(t)
+  await page.evaluate(() => {
+    const read = File.prototype.arrayBuffer
+    File.prototype.arrayBuffer = function () {
+      if (this.name !== 'slow.md') return read.call(this)
+      return new Promise((resolve) => {
+        window.resumeFile = () => resolve(read.call(this))
+      })
+    }
+  })
+  await page.locator('#file').setInputFiles(upload('# Old article', 'slow.md'))
+  await page.waitForFunction(() => !!window.resumeFile)
+  await page.evaluate(
+    (text) => {
+      const dataTransfer = new DataTransfer()
+      dataTransfer.items.add(new File([text], 'delivery.md', { type: 'text/markdown' }))
+      window.dispatchEvent(new DragEvent('drop', { dataTransfer }))
+    },
+    fixture.replace('%%@send worker -> provider "Busy"', '%%@send worker -> missing "Busy"'),
+  )
+  await page.getByText('delivery.md', { exact: true }).waitFor()
+  await page.evaluate(() => window.resumeFile())
+  assert.match(
+    await page.locator('#issues').innerText(),
+    /Line 26, column 21 · Unknown node missing[\s\S]*%%@send worker -> missing "Busy"/,
+  )
+  assert.equal(await page.locator('#article h1').innerText(), 'How a receipt reaches the customer')
+  assert.deepEqual(await page.locator('#article .read-source summary').allTextContents(), [
+    'Source · Lines 5–9',
+    'Source · Lines 41–48',
+  ])
+  assert.equal(await page.locator('#article p').last().innerText(), 'The article ends here.')
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
+  await page.locator('#issues button').filter({ hasText: 'Copy explanation' }).first().click()
+  const manual = page.locator('#issues textarea')
+  assert.match(await manual.inputValue(), /Line 26, column 21 · Unknown node missing/)
+})
+
+test('nested source inspection follows the visible view and cancel restores the same keyboard anchor', async (t) => {
+  const page = await setup(t)
+  await page.locator('#examples').selectOption('shop')
+  await page.getByRole('button', { name: 'Explore Payments', exact: true }).click()
+  await page.getByText('Source · Lines 32–42', { exact: true }).waitFor()
+  await page.locator('#article .read-source summary').click()
+  assert.match(await page.locator('#article .read-source pre').innerText(), /%%@view shop.payments\n/)
+  await page.locator('#article .read-source button').click()
+  assert.match(await page.getByLabel('Diagram source').inputValue(), /%%@view shop.payments\n/)
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+  assert.deepEqual(
+    await page.evaluate(() => [
+      location.hash,
+      document.activeElement.textContent,
+      document.querySelector('#article .relay-crumbs strong').textContent,
+    ]),
+    ['#read', 'Edit diagram', 'Payments'],
+  )
+})

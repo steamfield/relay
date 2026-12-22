@@ -22,15 +22,21 @@
     "./explorer": "./dist/explorer/index.js",
     "./publish": "./dist/publish/index.js",
     "./validate": "./dist/publish/validation.js",
-    "./interactive.css": "./dist/player/interactive.css"
+    "./interactive.css": "./dist/player/interactive.css",
+    "./reader": "./dist/reader/index.js",
+    "./bootstrap": "./dist/reader/bootstrap.js",
+    "./reader.css": "./dist/reader/reader.css",
+    "./reader-worker": "./dist/reader/worker.js"
   },
   "scripts": {
     "build": "tsc && node scripts/styles.mjs",
     "check": "tsc --noEmit",
-    "test": "npm run build && node --test tests/*.test.mjs",
+    "test": "npm run build:web && node --test tests/*.test.mjs",
     "verify": "npm test && node scripts/bundles.mjs && node scripts/consumer.mjs",
-    "start": "npm run build && node scripts/demo/server.mjs",
-    "start:static": "npm run build && node scripts/preview.mjs"
+    "start": "npm run build:web && node scripts/web/server.mjs",
+    "start:static": "npm run build && node scripts/preview.mjs",
+    "start:interactive": "npm run build && node scripts/demo/server.mjs",
+    "build:web": "npm run build && node scripts/web/build.mjs"
   },
   "dependencies": {
     "@steamfield/ui": "0.7.0",

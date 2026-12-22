@@ -1,0 +1,54 @@
+{
+  "name": "relay-diagrams",
+  "displayName": "Relay Diagrams",
+  "description": "Read, inspect and export animated diagrams in Markdown beside the editor.",
+  "publisher": "relay-local",
+  "version": "0.1.0",
+  "engines": {
+    "vscode": "^1.150.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "main": "./host.cjs",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "relay.openSidePreview",
+        "title": "Open Side Preview",
+        "category": "Relay",
+        "icon": "$(open-preview)",
+        "enablement": "editorLangId == markdown"
+      },
+      {
+        "command": "relay.insertDiagram",
+        "title": "Insert Relay Diagram",
+        "category": "Relay",
+        "enablement": "editorLangId == markdown && !editorReadonly"
+      },
+      {
+        "command": "relay.exportSvg",
+        "title": "Export Diagram as SVG",
+        "category": "Relay"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "relay.openSidePreview",
+          "when": "editorLangId == markdown",
+          "group": "navigation@5"
+        }
+      ]
+    }
+  }
+}

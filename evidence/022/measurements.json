@@ -1,0 +1,16 @@
+{
+  "chromium": "153.0.8010.12",
+  "startToFirstShopMs": 329,
+  "editToRenamedForemanMs": 245,
+  "file": "diagram-resume-light-compact.svg",
+  "errors": [],
+  "requests": [
+    "/relay/",
+    "/relay/app.css",
+    "/relay/app.js",
+    "/relay/chunk-GG66XSYP.js",
+    "/relay/worker.js",
+    "/relay/worker-chunk-7SA225HO.js",
+    "/relay/worker-prepare-HGQIXJSH.js"
+  ]
+}

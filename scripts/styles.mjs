@@ -41,3 +41,5 @@ await writeFile(
   'dist/player/interactive.css',
   (await Promise.all(interactive.map((path) => readFile('src/' + path, 'utf8')))).join('\n'),
 )
+
+await writeFile('dist/reader/reader.css', await readFile('src/reader/reader.css'))

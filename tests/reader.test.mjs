@@ -1,0 +1,292 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { build } from 'esbuild'
+import { chromium } from 'playwright-core'
+import { renderMarkdown, mountReader } from 'relay-diagrams/reader'
+import { mountArticle } from 'relay-diagrams/bootstrap'
+import { examples } from '../scripts/demo/examples.mjs'
+import { webServer } from '../scripts/web/server.mjs'
+const mixed = readFileSync('Examples/relay-walkthrough.md', 'utf8')
+const bad = mixed.replace('worker -> provider', 'worker -> missing')
+const plain = '~~~mermaid\nflowchart LR\na --> b\n~~~'
+const bundle = await build({
+  stdin: {
+    contents: "export * from 'relay-diagrams/reader'; export * from 'relay-diagrams/bootstrap'",
+    resolveDir: process.cwd(),
+  },
+  bundle: true,
+  format: 'iife',
+  globalName: 'Relay',
+  write: false,
+})
+
+async function harness(t, embed = false) {
+  const server = webServer()
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => server.close())
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  const page = await browser.newPage({ reducedMotion: 'reduce' })
+  page.setDefaultTimeout(5500)
+  const requests = [],
+    errors = []
+  page.on('request', (req) => requests.push(new URL(req.url()).pathname))
+  page.on('pageerror', (error) => errors.push(error.message))
+  t.after(() => assert.deepEqual(errors, []))
+  const url = 'http://127.0.0.1:' + server.address().port + '/relay/'
+  if (embed) {
+    await page.goto(url + 'embed.html')
+    return { page, requests }
+  }
+  await page.route(url + 'test.html', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<main></main><aside></aside>' }),
+  )
+  await page.goto(url + 'test.html')
+  await page.addScriptTag({ content: bundle.outputFiles[0].text })
+  await page.evaluate(() => {
+    window.target = document.querySelector('main')
+    window.reader = Relay.mountReader(target, {
+      instanceId: 'proof',
+      worker: () => new Worker('./worker.js', { type: 'module' }),
+    }).value
+    window.show = async (text, opts) => {
+      const r = await reader.update(text, opts)
+      return r.ok ? r.value.report.status : r.diagnostics[0].code
+    }
+  })
+  return { page, requests }
+}
+
+test('reader rejects unknown policies and preserves literal content without active markup', async () => {
+  for (const input of [null, '', false, '\ud800', {}])
+    assert.equal((await renderMarkdown(input)).diagnostics[0].code, 'E_INPUT')
+  for (const opts of [
+    null,
+    { theme: 'unknown' },
+    { plainFlowcharts: 0 },
+    { host: 'remark' },
+    { strict: true },
+  ])
+    assert.equal((await renderMarkdown(mixed, opts)).diagnostics[0].code, 'E_INPUT')
+  assert.equal(mountReader(null).diagnostics[0].code, 'E_INPUT')
+  assert.equal(mountArticle(null).diagnostics[0].code, 'E_INPUT')
+  const signal = AbortSignal.abort()
+  assert.equal((await renderMarkdown(mixed, { signal })).diagnostics[0].code, 'E_CANCELLED')
+  const source = [
+    '# Notes',
+    '<svg onload="alert(1)"><script>hello</script></svg>',
+    '![Alt](https://example.org/image)',
+    '[Local](../private.md) and [Remote](https://example.org/)',
+    'a | b\n--|--\nx | y',
+    '> - *First*',
+    '~~~~md\n' + plain + '\n~~~~',
+  ].join('\n\n')
+  const { html, report } = (await renderMarkdown(source)).value
+  assert.equal(report.status, 'none')
+  assert.doesNotMatch(html, /<(?:img|svg|script|figure)|href="\.\./)
+  assert.match(html, /&lt;svg.*&lt;script&gt;hello/)
+  assert.match(html, /Alt[\s\S]*<span>Local<\/span>.*rel="noopener noreferrer"/)
+  assert.match(html, /<table>[\s\S]*<td>y<\/td>[\s\S]*<blockquote>[\s\S]*<em>First<\/em>/)
+  assert.match(html, /~~~mermaid/)
+})
+
+test('a precompiled site opens nested views without requesting an authoring module', async (t) => {
+  const { page, requests } = await harness(t, true)
+  await page.getByRole('button', { name: 'Explore Payments', exact: true }).first().click()
+  assert.equal(await page.locator('[data-relay-active]').getAttribute('data-relay-path'), 'shop.payments')
+  assert.deepEqual(requests.sort(), ['/relay/embed.html', '/relay/embed.js', '/relay/reader.css'])
+})
+
+test('prose and oversized input avoid layout, then two valid worker renders match the server', async (t) => {
+  const { page, requests } = await harness(t)
+  const show = (md) => page.evaluate((text) => show(text), md)
+  assert.equal(await show('Notes\n\n![private](https://invalid.example/file.png)'), 'none')
+  assert.equal(await show('x'.repeat(2097153)), 'E_LIMIT')
+  assert.equal(await show(Array(51).fill(plain).join('\n')), 'E_LIMIT')
+  assert.equal(
+    await show('~~~mermaid\n' + 'flowchart LR\na --> b\n%%'.padEnd(32769, 'x') + '\n~~~'),
+    'E_LIMIT',
+  )
+  assert.equal(await page.locator('main').innerText(), 'Notes\n\nprivate')
+  assert.deepEqual(
+    requests.filter((p) => p.includes('prepare') || p.includes('file.png')),
+    [],
+  )
+  for (const md of [mixed, examples.shop]) {
+    assert.equal(await show(md), 'valid')
+    assert.equal(
+      await page.evaluate(() => reader.article().html),
+      (await renderMarkdown(md, { instanceId: 'proof' })).value.html,
+    )
+  }
+  assert.ok(requests.some((p) => p.includes('worker-prepare')))
+})
+
+test('damaging and repairing the middle story leaves the other reader and the later player intact', async (t) => {
+  const { page } = await harness(t)
+  await page.evaluate(async (md) => {
+    window.second = Relay.mountReader(document.querySelector('aside')).value
+    await Promise.all([reader.update(md), second.update(md)])
+    reader.current(2).player.select('saved')
+  }, mixed)
+  await page.locator('aside').getByRole('button', { name: 'Retry', exact: true }).click()
+  const state = () =>
+    page.evaluate(() => [
+      reader.current(reader.article().roots.length - 1).player.snapshot().step,
+      second.current(1).step,
+      second.current(2).player.snapshot().poster,
+    ])
+  assert.deepEqual(await state(), ['saved', 'retry', true])
+  for (const md of [bad, bad.replace('missing', 'missingX')]) {
+    assert.equal(await page.evaluate((text) => show(text), md), 'invalid')
+    assert.match(await page.locator('main [data-relay-error]').innerText(), /Line 26 · Unknown node missing/)
+    assert.equal(
+      await page.locator('main .relay-stale > strong').innerText(),
+      'Previous version · Fix the source to update',
+    )
+    assert.deepEqual(await state(), ['saved', 'retry', true])
+    const text = await page.locator('main').innerText()
+    assert.match(text, /receipt\.delivered[\s\S]*sequenceDiagram/)
+  }
+  assert.equal(await page.evaluate((text) => show(text), mixed), 'valid')
+  assert.deepEqual(await state(), ['saved', 'retry', true])
+  assert.equal(await page.locator('main .relay-stale').count(), 0)
+})
+
+test('a superseded completion, closed session or unrelated document cannot restore prior contents', async (t) => {
+  const { page } = await harness(t)
+  const result = await page.evaluate(async (md) => {
+    const requests = []
+    const session = Relay.mountReader(document.querySelector('aside'), {
+      worker: () => ({
+        postMessage({ operation }) {
+          requests.push((article) => this.onmessage({ data: { operation, result: article } }))
+        },
+        terminate() {},
+      }),
+    }).value
+    const old = session.update(md)
+    const latest = session.update('Current', { documentId: 'new' })
+    requests[1](await Relay.renderMarkdown('Current'))
+    const newer = await latest
+    requests[0](await Relay.renderMarkdown(md))
+    const visible = document.querySelector('aside').textContent.trim()
+    const obsolete = await old
+    const queued = session.update('Another')
+    session.destroy()
+    session.destroy()
+    requests[2](await Relay.renderMarkdown('Another'))
+    const closed = await session.update('Too late')
+    return [
+      newer.value.report.status,
+      visible,
+      obsolete.diagnostics[0].code,
+      (await queued).diagnostics[0].code,
+      closed.diagnostics[0].code,
+      document.querySelector('aside').textContent,
+    ]
+  }, mixed)
+  assert.deepEqual(result, ['none', 'Current', 'E_CANCELLED', 'E_CANCELLED', 'E_LIFECYCLE', ''])
+})
+
+test('identical roots navigate independently, surviving a changed sibling and a failed child', async (t) => {
+  const { page } = await harness(t)
+  const result = await page.evaluate(async (md) => {
+    await show(md)
+    target.querySelector('[data-relay-block="1"] [aria-label="Explore Payments"]').click()
+    const paths = () => [reader.current(0).path, reader.current(1).path]
+    const initial = paths()
+    const invalid = await show(md.replace('%%@view shop.orders', '%%@view shop.unknown'))
+    const next = paths()
+    const fresh = await show(md)
+    const restored = paths()
+    await show(md, { documentId: 'different' })
+    return [initial, invalid, next, fresh, restored, paths()]
+  }, examples.duo)
+  const separate = ['shop', 'shop.payments']
+  assert.deepEqual(result, [separate, 'invalid', separate, 'valid', separate, ['shop', 'shop']])
+})
+
+test('a broken precompiled payload leaves all static content available and can be remounted', async (t) => {
+  const { page } = await harness(t)
+  const result = await page.evaluate(async (md) => {
+    target.innerHTML = (await Relay.renderMarkdown(md)).value.html
+    const script = target.querySelector('script[data-relay-scene]')
+    const json = script.textContent
+    script.textContent = 'bad'
+    const rejected = Relay.mountArticle(target)
+    const staticText =
+      target.innerText.includes('When delivery is delayed') && !target.querySelector('.relay-play')
+    script.textContent = json
+    const pass = Relay.mountArticle(target)
+    const duplicate = Relay.mountArticle(target)
+    pass.value.destroy()
+    pass.value.destroy()
+    return [
+      rejected.diagnostics[0].code,
+      staticText,
+      pass.ok,
+      duplicate.diagnostics[0].code,
+      pass.value.current(),
+      !!target.querySelector('.relay-play'),
+    ]
+  }, mixed)
+  assert.deepEqual(result, ['E_PAYLOAD', true, true, 'E_LIFECYCLE', undefined, false])
+})
+
+test('detached mounts dismiss the outline outside the reader and keep explicit export intent on theme change', async (t) => {
+  const { page } = await harness(t)
+  await page.evaluate((md) => show(md), examples.shop)
+  const toggle = page.getByRole('button', { name: 'Explore system', exact: true })
+  await toggle.click()
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true')
+  await page.locator('main h1').click()
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
+  await page.getByRole('button', { name: 'Paid', exact: true }).click()
+  const result = await page.evaluate(async (md) => {
+    const cursor = reader.current()
+    cursor.player.seek(100)
+    const before = reader.current().step
+    await show(md, { theme: 'dark' })
+    return [
+      before,
+      reader.current().step,
+      reader.current().player.snapshot().time,
+      reader.current().element.querySelector('figure').dataset.theme,
+    ]
+  }, examples.shop)
+  assert.deepEqual(result, ['paid', 'paid', 8500, 'dark'])
+})
+
+test('an explicit source block distinguishes identically named nested destinations', async (t) => {
+  const { page } = await harness(t)
+  const selected = await page.evaluate(async (markdown) => {
+    const first = await show(markdown, { blockIndex: 5, path: 'shop.payments' })
+    if (first !== 'valid') return first
+    const initial = [reader.current(0).path, reader.current(1).path, reader.current().view.range.line]
+    const again = await show(markdown, { blockIndex: 5, theme: 'dark' })
+    return [initial, again, reader.current(0).path, reader.current(1).path, reader.current().view.range.line]
+  }, examples.duo)
+  const line = (await renderMarkdown(examples.duo)).value.document.blocks[5].range.line
+  assert.deepEqual(selected, [['shop', 'shop.payments', line], 'valid', 'shop', 'shop.payments', line])
+})
+
+test('editing a single unnamed view restores the explicit step and pauses at its outcome', async (t) => {
+  const { page } = await harness(t)
+  await page.evaluate((md) => show(md, { blockIndex: 0 }), examples.foreman)
+  await page.getByRole('button', { name: 'Resume', exact: true }).click()
+  const actual = await page.evaluate(
+    async (md) => {
+      await show(md, { blockIndex: 0 })
+      const current = reader.current()
+      return [
+        current.step,
+        current.player.snapshot().time,
+        current.view.scene.nodes.some((n) => n.label === 'Edited'),
+      ]
+    },
+    examples.foreman.replace('[Claude Code]', '[Edited]'),
+  )
+  assert.deepEqual(actual, ['resume', 12300, true])
+})
