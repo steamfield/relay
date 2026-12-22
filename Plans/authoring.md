@@ -171,10 +171,31 @@ Test cases:
 
 Lane a is `review: lane`: it is public API.
 
+#### Lane a brief
+
+Build `partAt(document, offset)` and `renamePart(document, part, next)`.
+
+- What a name means. A part is a node or a named group in one view. The same part shows up again as an outside neighbor in the view inside a part it's linked to, at any depth, and as a `%%@same` copy. Its family is every such copy reached from it, in either direction, that is spelled with the same ID. So renaming from any copy changes all of them, and a borrowed copy given a different ID keeps its own name and can be renamed alone.
+- What changes. For each family member: its declaration, every mention in links, and every command argument that refers to it. Then each view path and each `%%@same` path that passes through the part. Nothing else: step IDs, titles, captions and labels stay, even when spelled the same. A root view's ID isn't a part.
+- Record mentions in the scanner. `scanChain` keeps one `idRange` per node, so mentions after the first are lost. Command arguments already have `argumentRanges`. Keep the new data off the nodes, where it could reach the published output, and check that published bytes don't change.
+- `src/author/mentions.ts` lists every mention of every part of a run with its Markdown range, as data. `partAt` and `renamePart` both read it. `partAt` answers for a cursor anywhere in a mention, including its end, for a segment of a view path or a `%%@same` path, and returns `undefined` for a root ID, a step ID, a label, a comment or prose.
+- `block.locate` returns the range of the whole fence when it can't map a position. Editing there would destroy the fence, so check the text at every range is the old ID and refuse the rename otherwise.
+- Verify after editing. Compile the edited Markdown with the same host and compare the whole run with the old one, with the new ID substituted: views, paths, parts, labels, `outside`, `inside`, `same`, links and steps. Every other block has to be byte-identical. A part with no label is drawn with its ID, so its label may follow the rename. Anything else that differs is a refusal.
+- Errors, never partial text: an unknown part, `E_REFERENCE`; a malformed or reserved ID, the parser's own error; an ID taken in any view the family appears in, `E_CONFLICT` with `related` at the holder; a rename that would turn a local part into a neighbor or the reverse, `E_CONFLICT` naming the view; a run with an error in it, that error, since the parts inside a broken view can't be found. An error in another run doesn't block. The same ID again succeeds with no edits.
+- `edits` are in source order and don't overlap, so VS Code can apply them as they are. `markdown` is the result of applying them.
+- Entry points: `src/author/index.ts` exports both; `tests/candidate/consumer.test.mjs` pins the exports and has a type sample.
+- Mutations: rename only the first mention in a chain; skip `%%@same` paths; skip view paths two levels down; drop the comparison after editing; follow a copy that has a different ID; match by text instead of by part.
+- Out of scope: roots, steps, VS Code, renaming across files.
+
 ### Phase 4: the same tools in VS Code
 
 Demo: open shop.md in VS Code, press F2 on a part, run Relay: Show All Views
 Depends on: phase 3
+Test cases:
+- vscode: rename from a mention returns edits for the unsaved buffer; prepare-rename refuses on prose; a refused rename shows the reason and changes nothing; an edit made while it runs cancels it.
+- vscode: Show All Views draws the active document, follows its edits, and says so when there are no diagrams.
+- vscode: `relay.columnWidth` moves the width the warnings are judged at.
+- guides: every diagram in `docs/large-systems.md` compiles, and the commands and settings it names exist.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
