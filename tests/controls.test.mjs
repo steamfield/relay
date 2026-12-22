@@ -112,6 +112,17 @@ test('step buttons replay three deliveries, yield to another step and continue a
   assert.deepEqual(await status(page), [3200, 'Pause', 'Pending', ['payments>bank']])
 })
 
+test('a preview shows the time of the moment it draws, and still plays from the start', async (t) => {
+  const page = await stage(t, 'shop')
+  const slider = page.getByRole('slider', { name: 'Playback time' })
+  const clock = page.locator('output')
+  assert.equal(await clock.textContent(), '3.90 / 10.00 s')
+  assert.equal(await slider.inputValue(), '3900')
+  await press(page, 'Play from start')
+  await page.evaluate(() => advance(300))
+  assert.equal(await clock.textContent(), '0.30 / 10.00 s')
+})
+
 test('Foreman keyboard selection reaches each outcome and keeps focus through completion', async (t) => {
   const page = await stage(t, 'foreman')
   await press(page, 'Held')

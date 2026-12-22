@@ -36,7 +36,7 @@ function enableButtons(section: HTMLElement, desk: Desk, demo: Demo): void {
     });
   });
   const copy = find<HTMLButtonElement>(section, "[data-copy]");
-  offerCopy(copy, find(section, "[data-copy-status]"), desk.editor.text);
+  offerCopy(copy, find(section, "[data-copy-status]"), desk.editor);
   copy.classList.remove("invisible");
   desk.editor.allowTyping(true);
 }
@@ -75,6 +75,8 @@ export function startWrite(): void {
   const demo = createDemo({
     label: "writing",
     host: find(section, "[data-write-demo]"),
+    // Beside the file on a wide screen and under it on a narrow one, where both have to show.
+    watch: find(section, "[data-write-stage]"),
     script(actions, tools) {
       giveTo.agent();
       return playSession(actions, tools, desk);

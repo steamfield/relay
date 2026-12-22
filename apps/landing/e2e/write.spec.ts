@@ -244,7 +244,23 @@ test.describe("the reader's edits", () => {
   });
 });
 
-// The browser logs the blocked download as an error, which the shared `test` would refuse.
+// The page logs what these two run into, which the shared `test` would refuse.
+unguarded(
+  "Copy file selects the file where the browser refuses the clipboard",
+  {
+    tag: "@desktop",
+  },
+  async ({ page }) => {
+    await page.addInitScript(() => {
+      navigator.clipboard.writeText = () => Promise.reject(new Error("Refused"));
+    });
+    await page.goto(PAGE);
+    await page.getByRole("button", { name: "Copy file" }).click();
+    await expect(demo(page).getByText(/^Copying is blocked here/)).toBeVisible();
+    expect(await page.evaluate(() => getSelection()?.toString())).toBe(FINISHED);
+  },
+);
+
 unguarded("says so when the compiler can't load", { tag: "@desktop" }, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(PAGE);

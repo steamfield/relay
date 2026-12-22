@@ -30,9 +30,31 @@
   opacity: 0;
 }
 
+/* When only this section's script fails to arrive, its drawing shows by itself. */
+:root[data-motion-ready]
+  [data-press]:not([data-pressed])
+  [data-relay-root]:not([data-relay-active])
+  .relay-map
+  > svg {
+  animation: show 0s 4s forwards;
+}
+
+@keyframes show {
+  to {
+    opacity: 1;
+  }
+}
+
 /* The list of messages repeats what the drawing shows. The walkthrough under it still has them. */
 [data-diagram] .relay-deliveries {
   display: none;
+}
+
+/* A view opens in the room its parent had, so the controls under it stay where they are. */
+@container relay (min-width: 641px) {
+  [data-diagram]:not([data-scale-diagram]) .relay-map {
+    min-height: var(--tallest-view, 150px);
+  }
 }
 
 /*

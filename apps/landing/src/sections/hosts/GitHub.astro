@@ -12,17 +12,11 @@ import { mermaidDrawing } from "../../diagrams/mermaid";
       <p data-surroundings class="text-ink text-3xl font-bold tracking-tight">
         Checkout
       </p>
-      <div
-        role="region"
-        aria-label="Mermaid’s drawing"
-        tabindex="0"
-        data-sheet
-        class="mt-5 overflow-x-auto py-2"
-      >
+      <div data-sheet class="mt-5 py-2">
         <div
           role="img"
           aria-label="Shop leads to Orders. Orders leads to Payments, Orders DB and Receipts. Payments leads to Bank."
-          class="mx-auto max-w-[46.5rem] min-w-[40rem]"
+          class="mx-auto max-w-[46.5rem]"
         >
           <div class="dark:hidden" set:html={mermaidDrawing("hosts-mermaid-light")} />
           <div class="hidden dark:block" set:html={mermaidDrawing("hosts-mermaid-dark", "dark")} />

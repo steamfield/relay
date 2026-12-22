@@ -90,14 +90,16 @@ export const controls: Controls = (host, view, paint, options) => {
   let target: string | undefined
   function update(cursor: Cursor) {
     const { poster, reduced, time } = cursor
-    const frame = sample(view, poster ? story.poster : time)
+    // A preview shows a moment of the story before any of it has played, so it is labeled with that moment.
+    const shown = poster ? story.poster : time
+    const frame = sample(view, shown)
     if (reduced) frame.flights = []
     paint(frame, cursor)
     if (signal.aborted) return
     playing = cursor.playing
-    const timeText = seconds(time) + ' / ' + seconds(story.total) + ' s'
-    slider.value = String(Math.floor(time))
-    line(poster ? story.poster : time)
+    const timeText = seconds(shown) + ' / ' + seconds(story.total) + ' s'
+    slider.value = String(Math.floor(shown))
+    line(shown)
     elapsed.textContent = timeText
     const state = poster ? 'Preview' : playing ? 'Playing' : time === story.total ? 'Complete' : 'Paused'
     const key = [frame.step, state, frame.outcomes.length, reduced].join(':')

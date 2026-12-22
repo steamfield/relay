@@ -3,6 +3,7 @@ import { mountDiagram } from "../../demo/mount";
 import { createDemo } from "../../demo/run";
 import { storyActions } from "../../demo/story";
 import { visit } from "../../demo/visit";
+import { bringIntoView } from "../../dom/bring-into-view";
 import { find } from "../../dom/find";
 import { createMarker } from "../../motion/marker";
 import { withMotion } from "../../motion/tools";
@@ -51,10 +52,11 @@ export function startTour(): void {
       mark(-1);
       await story.playThrough("timeout");
       mark(0);
-      await story.wait(0.7);
+      await story.wait(0.5);
       await visit(story, tools, {
         host,
         from: PARENT,
+        at: "timeout",
         into: INSIDE,
         first: "queued",
         last: "queued",
@@ -73,9 +75,13 @@ export function startTour(): void {
     button.addEventListener("click", () => {
       demo.stop();
       goTo(index);
+      bringIntoView(host);
     });
   });
-  replay.addEventListener("click", demo.replay);
+  replay.addEventListener("click", () => {
+    demo.replay();
+    bringIntoView(host);
+  });
   mark(LAST);
 
   withMotion("the tour", (tools) => {

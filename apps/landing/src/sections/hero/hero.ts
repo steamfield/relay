@@ -10,6 +10,9 @@ import { withMotion } from "../../motion/tools";
 
 const PARENT = "checkout";
 
+/** Relay's buttons that play a finished story again. */
+const REPLAY = ".relay-play, .relay-restart";
+
 export function startHero(): void {
   const host = find(document, "[data-hero]");
   const show = () => {
@@ -32,10 +35,11 @@ export function startHero(): void {
       story.open(PARENT);
       story.cueTo("order");
       await story.playThrough("timeout");
-      await story.wait(0.7);
+      await story.wait(0.5);
       await visit(story, tools, {
         host,
         from: PARENT,
+        at: "timeout",
         into: "checkout.payments",
         first: "queued",
         last: "end",
@@ -48,6 +52,14 @@ export function startHero(): void {
     },
   });
 
+  /** Relay's own Replay knows only the checkout's story. Here it plays the whole demonstration. */
+  function replayAll(event: MouseEvent) {
+    if (!(event.target instanceof Element) || !event.target.closest(REPLAY)) return;
+    if (explorer.current() !== PARENT || !explorer.player()?.snapshot().complete) return;
+    event.stopPropagation();
+    demo.replay();
+  }
+
   withMotion(
     "the hero",
     (tools) => {
@@ -56,7 +68,9 @@ export function startHero(): void {
       if (drawing && demo.status() === "waiting") printing = press(tools, drawing).play();
       show();
       const disable = demo.enable(tools);
+      host.addEventListener("click", replayAll, { capture: true });
       return () => {
+        host.removeEventListener("click", replayAll, { capture: true });
         printing?.progress(1).kill();
         printing = undefined;
         disable();

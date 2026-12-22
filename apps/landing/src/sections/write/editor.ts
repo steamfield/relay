@@ -10,6 +10,8 @@ type Mark = "added" | "error";
 
 export type Editor = {
   text: () => string;
+  /** Selects the whole file. */
+  select: () => void;
   /** Replaces the file and marks what the draft added, with its start or its typed end in view. */
   show: (draft: Draft, options?: { typing: boolean }) => void;
   /** Lets the reader type, or holds the file still while it is typed for them. */
@@ -87,6 +89,10 @@ export function createEditor(root: HTMLElement): Editor {
   box.addEventListener("input", () => print(box.value.split("\n")));
   return {
     text: () => box.value,
+    select() {
+      box.focus({ preventScroll: true });
+      box.select();
+    },
     show({ lines, added }, { typing } = { typing: false }) {
       typed.remove();
       box.value = lines.join("\n");

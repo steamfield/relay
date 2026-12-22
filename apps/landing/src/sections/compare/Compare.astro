@@ -65,24 +65,21 @@ const line = "block pl-[4ch] -indent-[4ch]";
         </div>
       </fieldset>
 
-      <div data-stage class="relative mt-5 overflow-clip">
+      <div data-stage class="@container relative mt-5 overflow-clip">
         {/* Mermaid's default theme is drawn for white paper, so it gets that in dark mode too.
-          On a narrow screen it keeps a readable size and scrolls, and the paper ends where it does. */}
+          On a narrow screen the paper ends where the drawing does. */}
         <div
           data-sheet
-          class="border-line rounded-part gated:group-not-data-drawing/compare:visible group-data-moving/compare:visible group-data-[drawing=mermaid]/compare:visible invisible absolute inset-x-0 top-0 h-[17.625rem] border bg-white drawing:h-full"
+          class="border-line rounded-part gated:group-not-data-drawing/compare:visible group-data-moving/compare:visible group-data-[drawing=mermaid]/compare:visible invisible absolute inset-x-0 top-0 h-[calc((100cqw-1.5rem)*0.3645+3rem)] border bg-white drawing:h-full"
         ></div>
         <div
           data-drawn-by="mermaid"
-          role="region"
-          aria-label="Mermaid’s drawing"
-          tabindex="0"
-          class="gated:group-not-data-drawing/compare:visible group-data-moving/compare:visible group-data-moving/compare:overflow-x-hidden group-data-[drawing=mermaid]/compare:visible invisible absolute inset-0 overflow-x-auto overflow-y-hidden px-3 py-6 drawing:grid drawing:place-items-center"
+          class="gated:group-not-data-drawing/compare:visible group-data-moving/compare:visible group-data-[drawing=mermaid]/compare:visible invisible absolute inset-0 px-3 py-6 drawing:grid drawing:place-items-center"
         >
           <div
             role="img"
             aria-label="A flowchart of six plain boxes. Shop leads to Orders. Orders leads to Payments, Orders DB and Receipts. Payments leads to Bank."
-            class="mx-auto w-[40rem] drawing:w-full group-data-moving/compare:[&>svg]:overflow-visible drawing:max-w-[46.5rem]"
+            class="mx-auto w-full group-data-moving/compare:[&>svg]:overflow-visible drawing:max-w-[46.5rem]"
             set:html={mermaidDrawing("compare-mermaid")}
           />
         </div>

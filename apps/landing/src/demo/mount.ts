@@ -8,32 +8,49 @@ export type MountedDiagram = { explorer: Explorer; times: StepTimes };
 
 type Heights = { diagram: number; maps: number[] };
 
+/** The tallest drawing among the views that play, so their controls stay put when one opens. */
+const VIEW_HEIGHT = "--tallest-view";
+
 const figuresOf = (root: Element) => [...root.querySelectorAll<HTMLElement>(":scope > figure")];
 
-function holdMaps(root: Element, maps: readonly number[]): void {
+function holdMaps(root: HTMLElement, maps: readonly number[]): void {
+  root.style.setProperty(VIEW_HEIGHT, `${Math.max(0, ...maps)}px`);
   figuresOf(root).forEach((figure, index) => {
     if (maps[index]) figure.style.setProperty(MAP_HEIGHT, `${maps[index]}px`);
     else figure.style.removeProperty(MAP_HEIGHT);
   });
 }
 
-/** Goes through every view and step of an unused copy, and returns the tallest each gets. */
-function measureViews(copy: HTMLElement, times: StepTimes): Heights {
-  const heights: Heights = { diagram: 0, maps: [] };
+/** Opens every view of an unused copy in turn, with a way to measure over that view's story. */
+function throughViews(
+  copy: HTMLElement,
+  times: StepTimes,
+  look: (figure: number, tallestOf: (element: HTMLElement | null) => number) => void,
+): void {
   for (const [path, steps] of Object.entries(times)) {
     const mounted = mountExplorer(copy, { path });
-    if (!mounted.ok) return heights;
+    if (!mounted.ok) return;
     const player = mounted.value.player();
     const open = figuresOf(copy).findIndex((figure) => !figure.hasAttribute("data-relay-away"));
-    const map = figuresOf(copy)[open]?.querySelector<HTMLElement>(".relay-map");
-    const moments = sizeMoments(steps);
-    const seek = (time: number) => player?.seek(time);
-    // The drawing first: once its tallest is held, the notes under it add to that.
-    heights.maps[open] = tallest(map, moments, seek);
-    holdMaps(copy, heights.maps);
-    heights.diagram = Math.max(heights.diagram, tallest(copy, moments, seek));
+    look(open, (element) =>
+      tallest(element, sizeMoments(steps), (time: number) => player?.seek(time)),
+    );
     mounted.value.destroy();
   }
+}
+
+/** Returns the tallest every drawing gets, and the tallest the whole diagram gets around them. */
+function measureViews(copy: HTMLElement, times: StepTimes): Heights {
+  const heights: Heights = { diagram: 0, maps: [] };
+  throughViews(copy, times, (figure, tallestOf) => {
+    const map = figuresOf(copy)[figure]?.querySelector<HTMLElement>(".relay-map") ?? null;
+    heights.maps[figure] = tallestOf(map);
+  });
+  // The drawings first: once their tallest is held, the notes under them add to that.
+  holdMaps(copy, heights.maps);
+  throughViews(copy, times, (_, tallestOf) => {
+    heights.diagram = Math.max(heights.diagram, tallestOf(copy));
+  });
   return heights;
 }
 

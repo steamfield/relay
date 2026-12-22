@@ -19,12 +19,17 @@ export type StoryActions = Actions & {
   open: (path: string) => void;
   /** Puts the open view at the start of a step. */
   cueTo: (step: string) => void;
-  /** Plays the open view until a step has settled, or to its end. */
+  /** Puts the open view where a step has settled, with its rest still to come. */
+  settleAt: (step: string) => void;
+  /**
+   * Plays the open view until a step has settled, or to its end. The story runs on into that step's
+   * rest, so a script that waits longer than the rest sees the next step start.
+   */
   playThrough: (step: string | "end") => Promise<void>;
 };
 
 /**
- * Plays a story until `until`, resting on each finished step for less time than a reader would get.
+ * Plays a story until `until` and leaves it playing there, resting on each finished step for less time than a reader would get.
  *
  * @param until A time in the story, in milliseconds. `Infinity` is its end.
  */
@@ -39,7 +44,6 @@ export function playStory(
     const { time, complete } = player.snapshot();
     if (complete || time >= until) {
       gsap.ticker.remove(watch);
-      if (!complete) player.pause();
       finished();
       return;
     }
@@ -64,20 +68,47 @@ export function storyActions(
   { explorer, times }: MountedDiagram,
   tools: MotionTools,
 ): StoryActions {
+  /** The story still running under whatever the script does next. */
+  let running: Player | null = null;
+
+  /** Plays an animation while the story runs on, and holds both together. */
+  const animate: Actions["animate"] = (animation) =>
+    actions.perform((finished) => {
+      animation.eventCallback("onComplete", finished).play();
+      return {
+        hold() {
+          animation.pause();
+          running?.pause();
+        },
+        resume() {
+          animation.resume();
+          running?.play();
+        },
+        cancel: () => animation.kill(),
+      };
+    });
+
   return {
     ...actions,
+    animate,
+    wait: (seconds) => animate(tools.gsap.delayedCall(seconds, () => {}).pause()),
     open(path) {
+      running = null;
       const opened = explorer.open(path);
       if (!opened.ok) throw new Error(opened.diagnostics[0]?.message ?? `"${path}" didn't open.`);
     },
     cueTo: (step) => explorer.player()?.seek(stepTime(times, explorer.current(), step).start),
+    settleAt: (step) => explorer.player()?.seek(stepTime(times, explorer.current(), step).settleAt),
     playThrough: (step) =>
       actions.perform((finished) => {
         const view = explorer.current();
         const player = explorer.player();
         if (!player) throw new Error(`The view "${view}" has no story to play.`);
         const until = step === "end" ? Infinity : stepTime(times, view, step).settleAt;
-        return playStory(tools, player, times[view] ?? [], until, finished);
+        return playStory(tools, player, times[view] ?? [], until, () => {
+          running = player.snapshot().complete ? null : player;
+          finished();
+        });
       }),
   };
 }

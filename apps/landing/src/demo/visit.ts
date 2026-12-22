@@ -5,8 +5,9 @@ import type { StoryActions } from "./story";
 
 export type Visit = {
   host: HTMLElement;
-  /** The view the visit starts from and comes back to. */
+  /** The view the visit starts from and comes back to, and the step it left at. */
   from: string;
+  at: string;
   /** The view inside the part, and the stretch of its story to play. */
   into: string;
   first: string;
@@ -17,9 +18,9 @@ export type Visit = {
 
 /** @throws {Error} When the diagram has nothing to press, or no such view. */
 export async function visit(
-  { open, cueTo, playThrough, wait, animate }: StoryActions,
+  { open, cueTo, settleAt, playThrough, wait, animate }: StoryActions,
   tools: MotionTools,
-  { host, from, into, first, last, onOpen, onReturn }: Visit,
+  { host, from, at, into, first, last, onOpen, onReturn }: Visit,
 ): Promise<void> {
   const pointer = createPointer(tools, host);
 
@@ -37,10 +38,10 @@ export async function visit(
     await wait(0.4);
     cueTo(first);
     await playThrough(last);
-    await wait(0.8);
+    await wait(0.7);
     await pressThenOpen(".relay-path > button:not([hidden])", from);
+    settleAt(at);
     onReturn?.();
-    await wait(0.4);
   } finally {
     // The reader may have taken over while the pointer was on its way.
     pointer.hide();

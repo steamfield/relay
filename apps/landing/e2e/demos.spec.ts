@@ -1,5 +1,6 @@
 /** The demos play by themselves, give way to the reader, and leave the page alone. */
 import type { Page } from "@playwright/test";
+import { test as unguarded } from "@playwright/test";
 import {
   caption,
   captions,
@@ -10,7 +11,7 @@ import {
   tour,
   viewTitle,
 } from "./support/diagram";
-import { heightSettles, watchShift } from "./support/measure";
+import { heightSettles, watchPlayButton, watchShift } from "./support/measure";
 import { expect, test } from "./support/test";
 
 const watchAgain = (page: Page) =>
@@ -20,6 +21,7 @@ test.describe.configure({ timeout: 90_000 });
 
 test("the tour opens Payments, shows the waiting charge, and returns to finish the order", async ({
   page,
+  isMobile,
 }) => {
   const shift = await watchShift(page);
   await page.goto("/");
@@ -27,6 +29,9 @@ test("the tour opens Payments, shows the waiting charge, and returns to finish t
   await link.focus();
   await jumpTo(tour(page));
   const scrolled = await page.evaluate(() => window.scrollY);
+
+  await expect(tour(page).getByRole("button", { name: "Pause" })).toBeVisible();
+  const played = await watchPlayButton(tour(page));
 
   await expect(caption(tour(page), captions.timeout)).toBeVisible({ timeout: DEMO_TIMEOUT });
   await expect(viewTitle(tour(page))).toHaveText("Payments", { timeout: DEMO_TIMEOUT });
@@ -39,6 +44,10 @@ test("the tour opens Payments, shows the waiting charge, and returns to finish t
   await expect(caption(tour(page), captions.timeout)).toBeVisible();
   await expectPaid(tour(page));
 
+  const { labels, tops } = await played();
+  expect(labels).not.toContain("Continue");
+  // A phone's drawing is taller than its screen, so there each view keeps its own height.
+  if (!isMobile) expect(tops).toHaveLength(1);
   await expect(link).toBeFocused();
   expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
   expect(await shift()).toBeLessThan(0.02);
@@ -57,6 +66,10 @@ test.describe("on any screen", { tag: "@desktop" }, () => {
     await expect(viewTitle(hero(page))).toHaveText("Payments", { timeout: DEMO_TIMEOUT });
     await expectPaid(hero(page));
     await expect(tour(page).getByRole("button", { name: "Pause" })).toHaveCount(0);
+
+    await hero(page).getByRole("button", { name: "Replay" }).click();
+    await expect(caption(hero(page), captions.order)).toBeVisible();
+    await expect(viewTitle(hero(page))).toHaveText("Payments", { timeout: DEMO_TIMEOUT });
   });
 
   test("opening a part moves nothing below the diagram, also after the window is resized", async ({
@@ -155,6 +168,18 @@ test("dragging along the story by touch stops the script there", async ({ page, 
 test.describe("with reduced motion", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
 
+  test("a moment chosen while the diagram is out of sight brings the diagram back", {
+    tag: "@desktop",
+  }, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const moment = page.getByRole("button", { name: /^The order closes/ });
+    await moment.evaluate((button) => button.scrollIntoView({ block: "start" }));
+    await expect(tour(page).locator(".relay-map svg:visible")).not.toBeInViewport();
+    await moment.click();
+    await expect(tour(page).locator(".relay-map svg:visible")).toBeInViewport({ ratio: 0.5 });
+  });
+
   test("nothing starts, and every step and part still works", async ({ page }) => {
     await page.goto("/");
     for (const demo of [hero(page), tour(page)]) {
@@ -169,3 +194,14 @@ test.describe("with reduced motion", () => {
     await expect(watchAgain(page)).toBeHidden();
   });
 });
+
+// The browser logs the blocked download as an error, which the shared `test` would refuse.
+unguarded(
+  "the hero's drawing shows when its script never arrives",
+  { tag: "@desktop" },
+  async ({ page }) => {
+    await page.route(/\/Hero\.astro.*\.js$/, (route) => route.abort());
+    await page.goto("/");
+    await expect(hero(page).locator(".relay-map svg:visible").first()).toHaveCSS("opacity", "1");
+  },
+);

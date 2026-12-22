@@ -63,3 +63,26 @@ export function heightSettles(page: Page, ms = 300): Promise<void> {
     ms,
   );
 }
+
+type Playback = { labels: string[]; tops: number[] };
+
+/** Records every label the diagram's play button gets, and every height on the page it sits at. */
+export async function watchPlayButton(diagram: Locator): Promise<() => Promise<Playback>> {
+  const seen = await diagram.evaluateHandle((host) => {
+    const labels = new Set<string>();
+    const tops = new Set<number>();
+    const look = () => {
+      const button = [...host.querySelectorAll(".relay-play")].find(
+        (candidate) => candidate.getClientRects().length > 0,
+      );
+      if (button) {
+        labels.add(button.textContent ?? "");
+        tops.add(Math.round(button.getBoundingClientRect().top + scrollY));
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+    return { labels, tops };
+  });
+  return () => seen.evaluate(({ labels, tops }) => ({ labels: [...labels], tops: [...tops] }));
+}

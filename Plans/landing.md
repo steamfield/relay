@@ -130,5 +130,6 @@ Depends on: phase 2
 - Explorer gained `open(path)` and publishing gained `width`, each with tests that were seen failing first.
 - Phase 2 review: five findings, all fixed with a test each. The shared e2e `test` now fails on console warnings too, which is how GSAP reports a bad tween.
 - Phase 3, side by side at 1440 px with the built OpenChart and OpenStudio sites: Relay's page held 17 ms a frame on every screen, theirs peaked at 100 to 233 ms in places. "Where it works" was the one section that waited for a choice, so it now goes through its four places once. ScrollTrigger was unused and is gone.
+- Hands-on test by Codex Astra: ten findings, nine fixed. The hero's Replay plays the whole demonstration; playback runs on through a script's rests, so nothing says Paused; a view opens in its parent's height, so the controls stay put; a moment chosen in the tour brings an offscreen diagram back; Mermaid's drawings fit a phone; the writing demo waits until its drawing is in view; a hero whose script never arrives shows its drawing. Relay's own preview now shows the time of the moment it draws. Partly addressed: the large system still scrolls inside its box on a phone, with a line that says so, because fitting 23 parts would put the text under 12 px.
 
 ## Follow-ups

@@ -29,6 +29,8 @@ export type DemoOptions = {
   /** Names the demo in a logged error. */
   label: string;
   host: HTMLElement;
+  /** What has to be in view for the demo to play, when that isn't the whole host. */
+  watch?: HTMLElement;
   script: (actions: Actions, tools: MotionTools) => Promise<void>;
   /** Shows the finished state, after a failed script or when motion is turned off partway. */
   finish: () => void;
@@ -46,7 +48,14 @@ export type Demo = {
 
 class Stopped extends Error {}
 
-export function createDemo({ label, host, script, finish, onStatus }: DemoOptions): Demo {
+export function createDemo({
+  label,
+  host,
+  watch = host,
+  script,
+  finish,
+  onStatus,
+}: DemoOptions): Demo {
   let tools: MotionTools | undefined;
   let status: DemoStatus = "waiting";
   let stage: Stage = { ready: false, offscreen: true, hidden: false };
@@ -116,7 +125,7 @@ export function createDemo({ label, host, script, finish, onStatus }: DemoOption
   }
 
   takeTurns({
-    host,
+    host: watch,
     wants: () =>
       tools !== undefined && status !== "done" && stage.ready && !stage.offscreen && !stage.hidden,
     hold(next) {
@@ -128,7 +137,7 @@ export function createDemo({ label, host, script, finish, onStatus }: DemoOption
       if (!held && status === "waiting" && tools) start(tools);
     },
   });
-  watchStage(host, (next) => {
+  watchStage(watch, (next) => {
     stage = next;
     settleTurns();
   });
