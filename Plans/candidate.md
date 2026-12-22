@@ -132,7 +132,7 @@ Test cases, in `tests/manifest.test.mjs` (lane a), `tests/packaging.test.mjs` (l
 | a | M | scripts/candidate/assemble.mjs, scripts/candidate/manifest.mjs, scripts/candidate/source.mjs, scripts/candidate/open.mjs, scripts/candidate/freeze.mjs, tests/manifest-regressions.test.mjs | contracts, scripts/consumer.mjs | tests/manifest.test.mjs | opus | running | deliver/candidate-1a | manifest tests pass |
 | d | M | scripts/candidate/library.mjs, scripts/candidate/notices.mjs, apps/vscode/build.mjs, scripts/web/build.mjs, tests/packaging-regressions.test.mjs | contracts, scripts/consumer.mjs | tests/packaging.test.mjs | codex gpt-6.3-astra | merged | deliver/candidate-1d | packaging tests pass |
 | b | M | apps/site/build.mjs, apps/site/page.mjs, apps/site/mount.mjs, apps/site/site.css, tests/site-regressions.test.mjs | contracts, evidence/018/site.mjs, scripts/web/embed.mjs | tests/site.test.mjs | codex gpt-6.3-astra | merged | deliver/candidate-1b | site tests pass |
-| c | M | docs/, tests/guides-regressions.test.mjs | contracts, Language.md, evidence/020/README.md | tests/guides.test.mjs | opus | running | deliver/candidate-1c | guide tests pass |
+| c | M | docs/, tests/guides-regressions.test.mjs | contracts, Language.md, evidence/020/README.md | tests/guides.test.mjs | opus | merged | deliver/candidate-1c | guide tests pass |
 
 #### Lane a brief
 
@@ -297,6 +297,8 @@ Freeze the pilot digests, fixtures, environments, fonts and screenshot baselines
 
 ## Log
 
+- Lane 1c accepted: one page means 9pt source on A4 or Letter; the guides name each other without links, because a link would break in the package README.
+- Lane 1b accepted: page titles come from headings, untitled stories are named by their nodes. The landing session made the page follow the system theme, since figures turned dark on a white page.
 - Lane 1d accepted: `reader` and the demo examples load inside `buildWeb`, because the step process imports the module before the library is compiled. The VSIX includes notices by default, also from the command line.
 - 2026-12-22. Plan critique returned eight findings and all were applied: manifest coverage and freeze step, clean source export, per-root mounting, build isolation from browser tests, notices from metafiles, pilot tooling, a site lockfile, and lane a split into a and d.
 - 2026-12-22. Phase 5 merged to main at `65a5663` after agent QA and a recheck. 236 tests passed on the landing worktree before any change.
