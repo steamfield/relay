@@ -195,7 +195,7 @@ Scaffold: 6fe1bf8942ab3244683935e412186d08caa4fded
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | tests/candidate/consumer.test.mjs, tests/candidate/policy.test.mjs | contracts, scripts/consumer.mjs | | opus | merged | deliver/candidate-2a | clean Node, browser and TypeScript consumers pass offline |
-| b | M | tests/candidate/walkthrough.test.mjs, tests/candidate/exports.test.mjs, tests/candidate/hosts.mjs | contracts, tests/vscode.test.mjs, tests/playground.test.mjs | | opus | running | deliver/candidate-2b | both documents round-trip through every host |
+| b | M | tests/candidate/walkthrough.test.mjs, tests/candidate/exports.test.mjs, tests/candidate/hosts.mjs | contracts, tests/vscode.test.mjs, tests/playground.test.mjs | | opus | merged | deliver/candidate-2b | both documents round-trip through every host |
 | c | M | scripts/candidate/desktop/ | contracts, evidence/023/desktop.mjs | | codex gpt-6.3-astra | merged | deliver/candidate-2c | installed VSIX lifecycle recorded in both trust modes |
 
 Phase 2 lanes write checks against an existing candidate, opened with `openCandidate(process.env.RELAY_CANDIDATE ?? '.qa/candidate')`. They import nothing from `src/`, `dist/` or `apps/`; library code comes from the installed archive. A check that fails because the product is wrong is reported with a minimal reproduction, never adjusted to pass. The landing session fixes the product in the owning module.
@@ -301,6 +301,7 @@ Freeze the pilot digests, fixtures, environments, fonts and screenshot baselines
 
 ## Log
 
+- Lane 2b accepted, no product defects. Read shows no diagnostic codes, a strict remark build publishes nothing for a broken document, and remark gives no source lines for nested views, so those three are compared without them. The landing session moved the VS Code stand-in to `tests/candidate/editor.mjs`.
 - Lane 3b accepted: `check-lane` flags `fit(` and `xit(` inside the unmodified Mermaid bundle that Cinegram ships, which are not test calls. Relay and Cinegram open one step after the target; Mermaid loops from page load and has no fixed opening. Tool names remain in page source but not in anything visible. Build tests need `npm run pilot:tools` and are reported as skipped without it. The landing session changed `recovery.md` to use the fixed question and page names in `pilot/facts/`.
 - Lane 3c accepted: results are recorded in `evidence/026/results.csv`, because `pilot/` is part of the candidate. A repeated legibility complaint counts as a miss, and R2 fan-out, R4, cross-host and reviewer checks need one pass each. The Playground opens on the solved Shop story, so the moderator clears it off-screen before the first paste. The install guide had no static route for a plain HTML page, which R4 needs; the landing session added one.
 - Lane 2c accepted: VS Code runs with `--no-sandbox` because Electron's nested sandbox crashes under `sandbox-exec`, dialogs use the built-in workbench versions, and a temporary driver extension reports trust and enablement. The native file dialog is therefore not exercised.
