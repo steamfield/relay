@@ -44,7 +44,8 @@ export function enhance(
   const path = () => ('current' in controller ? controller.current() : 'diagram')
   const player = () => ('player' in controller ? controller.player() : controller)
   const steps = new Map(position?.steps)
-  if (selection.step && (!selection.path || selection.path === path()) && player()?.select(selection.step).ok)
+  // A restored position already holds the cursor, which can differ from the step chosen for export.
+  if (!position && selection.step && (!selection.path || selection.path === path()) && player()?.select(selection.step).ok)
     steps.set(path(), selection.step)
   const events = new AbortController()
   for (const type of ['click', 'focusin', 'relay-view', 'relay-select']) {

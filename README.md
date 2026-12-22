@@ -10,7 +10,7 @@ A JavaScript library in development for system diagrams in Markdown. An ordinary
 
 Run `npm ci` with Node 24 or newer, then `npm start`. In Playground select **Paid**, then open **Payments**. In Read inspect the receipt article, edit the Mailer diagram and download the revised file. Install the local VSIX in VS Code and run **Relay: Open Side Preview** on [Shop](Examples/shop.md).
 
-The [delivery record](Plans/hosts.md) covers 020–023. The working tree passes 233 tests, the bundle checks and the packed consumer test. The [Phase 4 interactive preview](evidence/017/README.md) remains available with `npm run start:interactive` on port 4321. The [Phase 3 gallery](evidence/016/README.md) can use that port separately with `npm run start:static`.
+The [delivery record](Plans/hosts.md) covers 020–023. The working tree passes 236 tests, the bundle checks and the packed consumer test. The [Phase 4 interactive preview](evidence/017/README.md) remains available with `npm run start:interactive` on port 4321. The [Phase 3 gallery](evidence/016/README.md) can use that port separately with `npm run start:static`.
 
 **After owner QA** · [Freeze one candidate](RFCs/024-candidate.md) across the library, site, app and VSIX. Run [quality and accessibility checks](RFCs/025-assurance.md) and the [participant pilot](RFCs/026-pilot.md) against that revision. Resolve any failures before [distribution and rollback rehearsal](RFCs/027-release.md). Obsidian and VitePress are optional after v1.
 

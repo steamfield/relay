@@ -201,7 +201,9 @@ function connect(
     const trigger = returnTo === null ? nav.toggle : returnTo ? buttons?.buttons.get(returnTo) : null
     const focus = trigger && !trigger.hidden ? trigger : nav.heading
     focus.focus({ preventScroll: true })
-    if (root.getBoundingClientRect().top < 0 && focus === nav.heading)
+    // Hosts reserve room for a sticky bar with scroll padding.
+    const covered = parseFloat(getComputedStyle(root.ownerDocument.documentElement).scrollPaddingTop) || 0
+    if (root.getBoundingClientRect().top < covered && focus === nav.heading)
       root.scrollIntoView({ block: 'start', behavior: 'instant' })
     if (focus !== nav.heading)
       focus.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })

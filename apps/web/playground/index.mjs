@@ -133,7 +133,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, worker
     } else if (!pending) ui.still.textContent = invalid ? 'Resolve errors to export' : 'No diagram selected'
   }
 
-  async function render(version, path) {
+  async function render(version, path, target = draft.target) {
     const parsed = proposal(draft.raw, draft.target)
     if (parsed.ok) Object.assign(draft, parsed.value)
     const result = parsed.ok
@@ -141,7 +141,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, worker
           documentId: 'draft-' + session,
           theme,
           ...(path && { path }),
-          ...(draft.target && { blockIndex: draft.target.index }),
+          ...(target && { blockIndex: target.index }),
         })
       : parsed
     if (version !== sequence || destroyed) return
@@ -200,7 +200,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, worker
     }
   }
 
-  function schedule(immediate, path) {
+  function schedule(immediate, path, target) {
     clearTimeout(timer)
     if (pending) reader.cancelPending()
     const version = ++sequence
@@ -208,7 +208,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, worker
     ui.status.textContent = 'Updating…'
     ui.status.dataset.state = 'busy'
     actions()
-    if (immediate) return render(version, path)
+    if (immediate) return render(version, path, target)
     timer = setTimeout(() => render(version), 155)
   }
 
@@ -350,7 +350,8 @@ export function mountPlayground(container, { onApply, onCancel, onChange, worker
       ((saved?.raw ?? draft.raw) !== host.original || (!!saved && draft.raw !== draft.target.body)),
     setTheme(next) {
       theme = next
-      if (draft) return schedule(true)
+      // Recoloring keeps the visible view. Unfinished work still has to reach the edited one.
+      if (draft) return schedule(true, undefined, pending ? draft.target : null)
     },
     destroy() {
       destroyed = true

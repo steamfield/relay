@@ -47,9 +47,9 @@ For generated pages, call `await renderMarkdown(markdown, {instanceId})` from th
 
 ## Evidence
 
-[Reader tests](../../tests/reader.test.mjs) compare Node and browser article HTML, exercise independent copies, broken branches and stale completions, and verify precompiled requests. Separate browser tests cover [Read](../../tests/read.test.mjs), [Playground](../../tests/playground.test.mjs) and [desktop command behavior](../../tests/vscode.test.mjs). Local working and clean-copy verification passed 224 tests before the [first QA report](qa/README.md). The working tree passes 233 with its fixes, package import checks and the isolated npm consumer. An isolated build with the operation guards and stale preview removed failed both relevant reader tests. Restoring the built source passed both.
+[Reader tests](../../tests/reader.test.mjs) compare Node and browser article HTML, exercise independent copies, broken branches and stale completions, and verify precompiled requests. Separate browser tests cover [Read](../../tests/read.test.mjs), [Playground](../../tests/playground.test.mjs) and [desktop command behavior](../../tests/vscode.test.mjs). Local working and clean-copy verification passed 224 tests before the [first QA report](qa/README.md). The working tree passes 236 with its fixes, package import checks and the isolated npm consumer. An isolated build with the operation guards and stale preview removed failed both relevant reader tests. Restoring the built source passed both.
 
-The [import report](imports.json) measures the complete bundle of each standalone entry. Bootstrap is 23,486 bytes gzip. The app splits authoring assets and loads the layout engine lazily. The prose-only and over-limit checks recorded no layout fetch. A worker handling the same article a second time still accepts edits after ELK initialization.
+The [import report](imports.json) measures the complete bundle of each standalone entry. Bootstrap is 23,533 bytes gzip. The app splits authoring assets and loads the layout engine lazily. The prose-only and over-limit checks recorded no layout fetch. A worker handling the same article a second time still accepts edits after ELK initialization.
 
 The [boundary run](measure.json) mounted 50 simple two-node graphs padded to exactly 32 KiB each in a 2 MiB article. Chromium and WebKit completed the mounted article in approximately 1.3 seconds each on this machine. First Shop updates took about 270 and 240 ms. A subsequent edit took about 90 and 80 ms. Replacing the document mid-update took about 45 ms in Chromium and 900 ms in WebKit. These are single local observations. They exclude user typing delay and do not model 50 complex layouts. A replacement during the large update cancelled the obsolete request and left only the replacement visible.
 
@@ -74,6 +74,8 @@ node apps/vscode/build.mjs
 | Figures appeared only when all had compiled | Read shows a new document with its first figure. Visible figures compile first. If rendering then fails, the previous article returns. |
 | Renaming one label left the caption unchanged | Authored prose is preserved. The walkthrough names both places. The doubled full stop in copied descriptions is gone. |
 | Subscribers broke at its last letter | A narrow column widens for a whole word when its rank has room. Two compact layouts changed, Podcast and [transfer](../013/matrix.json). |
+
+The [recheck](qa/recheck/README.md) of `0b25ccf` signed off with conditions. Its four findings are also fixed with regression tests. A theme change during a scoped edit keeps the visible sibling view. A scrubbed cursor stays put, separate from the export step. Navigation scrolls clear of a visible notice. A first document that fails leaves no filename. These last fixes had no independent recheck.
 
 ## Remaining checks
 

@@ -58,7 +58,7 @@ test('the same revision and exact targeted body are both required when returning
     assert.equal(matchesEdit(session, request, { ...proposed, ...changed }), false, JSON.stringify(changed))
 })
 
-async function setup(t, width = 1120) {
+async function setup(t, width = 1120, start = 'read') {
   const server = webServer()
   await new Promise((r) => server.listen(0, '127.0.0.1', r))
   t.after(() => server.close())
@@ -69,8 +69,9 @@ async function setup(t, width = 1120) {
   page.on('pageerror', (e) => errors.push(e.message))
   t.after(() => assert.deepEqual(errors, []))
   page.setDefaultTimeout(10000)
-  await page.goto('http://127.0.0.1:' + server.address().port + '/relay/#read')
-  await page.locator('#article .read-source').first().waitFor()
+  await page.goto('http://127.0.0.1:' + server.address().port + '/relay/#' + start)
+  if (start === 'read') await page.locator('#article .read-source').first().waitFor()
+  else await page.locator('.pg-foot [data-state=ready]').waitFor({ state: 'attached' })
   return page
 }
 
@@ -273,9 +274,8 @@ test('a long document appears with its first diagram and a later failed open lea
   assert.ok(await page.getByText(/The file is not UTF-8 text/).isVisible())
 })
 
-test('a document that fails after its first diagram returns the previous article', async (t) => {
-  const page = await setup(t)
-  await page.evaluate(() => {
+const failAfterFirst = (page) =>
+  page.evaluate(() => {
     const post = Worker.prototype.postMessage
     Worker.prototype.postMessage = function (...args) {
       window.latest = this
@@ -285,10 +285,46 @@ test('a document that fails after its first diagram returns the previous article
       window.failed ??= latest.dispatchEvent(new ErrorEvent('error'))
     })
   })
-  const long = '# Broken\n\n' + ('~~~mermaid\nflowchart LR\n a --> b\n~~~\n\n').repeat(20)
-  await page.locator('#file').setInputFiles(upload(long, 'broken.md'))
+const broken = '# Broken\n\n' + ('~~~mermaid\nflowchart LR\n a --> b\n~~~\n\n').repeat(20)
+
+test('a document that fails after its first diagram returns the previous article', async (t) => {
+  const page = await setup(t)
+  await failAfterFirst(page)
+  await page.locator('#file').setInputFiles(upload(broken, 'broken.md'))
   await page.getByText(/Local diagram rendering failed/).waitFor()
   assert.equal(await page.locator('#article h1').innerText(), 'How a receipt reaches the customer')
   assert.equal(await page.locator('#filename').innerText(), 'Receipt delivery.md')
   assert.equal(await page.locator('#article .read-source').count(), 3)
+})
+
+test('a first document that fails leaves neither an article nor its filename', async (t) => {
+  const page = await setup(t, 1120, 'playground')
+  await failAfterFirst(page)
+  await dropFile(page, broken, 'broken.md')
+  await page.getByText(/Local diagram rendering failed/).waitFor()
+  assert.equal(await page.locator('#article').innerText(), '')
+  assert.equal(await page.locator('#filename').textContent(), '')
+})
+
+test('a visible error leaves nested navigation reachable on phone and desktop', async (t) => {
+  for (const width of [360, 1120]) {
+    const page = await setup(t, width)
+    await page.setViewportSize({ width, height: 640 })
+    await page.locator('#examples').selectOption('shop')
+    await page.getByText('Shop.md', { exact: true }).waitFor()
+    await page.waitForFunction(() => document.querySelectorAll('#article .read-source').length === 1)
+    const enter = page.getByRole('button', { name: 'Explore Payments', exact: true }).first()
+    await enter.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    await dropFile(page, Buffer.from([0xff]), 'bad.md')
+    await page.getByText(/The file is not UTF-8 text/).waitFor()
+    await enter.evaluate((el) => el.click())
+    const reachable = await page.locator('.relay-path > button:visible').evaluateAll((buttons) =>
+      buttons.map((el) => {
+        const box = el.getBoundingClientRect()
+        return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+      }),
+    )
+    assert.deepEqual(reachable, [true, true], width + ' px')
+    assert.ok(await page.getByText(/The file is not UTF-8 text/).isVisible())
+  }
 })

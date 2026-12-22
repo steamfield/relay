@@ -44,8 +44,14 @@ function notify(message, error = false) {
   get('notice').hidden = !message
   get('notice').toggleAttribute('data-error', error)
   get('notice-text').textContent = message
+  clearNotice()
+}
+// The notice sticks to the top. Keep it clear of anything the page scrolls to.
+function clearNotice() {
+  document.documentElement.style.scrollPaddingTop = get('notice').offsetHeight + 'px'
 }
 get('dismiss').onclick = () => notify('')
+window.addEventListener('resize', clearNotice)
 
 function show(name) {
   if (page) positions[page] = window.scrollY

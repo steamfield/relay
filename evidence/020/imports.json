@@ -374,8 +374,8 @@
     ]
   },
   "explorer": {
-    "bytes": 59007,
-    "gzip": 22772,
+    "bytes": 59095,
+    "gzip": 22818,
     "files": [
       "dist/contract.js",
       "dist/payload/check.js",
@@ -873,8 +873,8 @@
     ]
   },
   "bootstrap": {
-    "bytes": 61256,
-    "gzip": 23486,
+    "bytes": 61348,
+    "gzip": 23533,
     "files": [
       "dist/contract.js",
       "dist/payload/check.js",
@@ -915,8 +915,8 @@
     ]
   },
   "reader": {
-    "bytes": 1868696,
-    "gzip": 585699,
+    "bytes": 1868790,
+    "gzip": 585747,
     "files": [
       "dist/contract.js",
       "dist/source/syntax.mjs",

@@ -308,3 +308,27 @@ test('an unsupported bare graph still downloads as fenced Markdown and cannot re
   const [file] = await Promise.all([page.waitForEvent('download'), get('save').click()])
   assert.equal(await readFile(await file.path(), 'utf8'), '```mermaid\n' + unsupported + '\n```')
 })
+
+test('a theme change during a scoped edit stays on the visible sibling view', async (t) => {
+  const { page, wait, get } = await app(t)
+  const press = (name) => page.locator('.pg-article').getByRole('button', { name, exact: true }).first().click()
+  await press('Explore Payments')
+  await press('Explore Retries')
+  await get('edit').click()
+  await wait()
+  await press('Attempt')
+  await press('Explore system')
+  await press('Orders')
+  const state = () =>
+    page.evaluate(() => [
+      document.querySelector('.pg-article [data-relay-active]').dataset.relayPath,
+      document.querySelector('.pg-article .relay-path > button').getAttribute('aria-label'),
+      /%%@view shop.payments.retry\b/.test(document.querySelector('[data-pg=input]').value),
+    ])
+  const before = await state()
+  assert.deepEqual(before, ['shop.orders', 'Back to Retries', true])
+  await page.locator('#theme').click()
+  await page.locator('.pg-article figure[data-theme=dark]').first().waitFor({ state: 'attached' })
+  await wait()
+  assert.deepEqual(await state(), before)
+})

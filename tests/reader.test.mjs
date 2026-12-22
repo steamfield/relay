@@ -235,8 +235,10 @@ test('a broken precompiled payload leaves all static content available and can b
   assert.deepEqual(result, ['E_PAYLOAD', true, true, 'E_LIFECYCLE', undefined, false])
 })
 
-test('detached mounts dismiss the outline outside the reader and keep explicit export intent on theme change', async (t) => {
+test('detached mounts dismiss the outline outside the reader and keep the cursor and explicit export step on theme change', async (t) => {
   const { page } = await harness(t)
+  // Reduced motion settles any scrubbed position, so scrub with motion on.
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.evaluate((md) => show(md), examples.shop)
   const toggle = page.getByRole('button', { name: 'Explore system', exact: true })
   await toggle.click()
@@ -256,7 +258,7 @@ test('detached mounts dismiss the outline outside the reader and keep explicit e
       reader.current().element.querySelector('figure').dataset.theme,
     ]
   }, examples.shop)
-  assert.deepEqual(result, ['paid', 'paid', 8500, 'dark'])
+  assert.deepEqual(result, ['paid', 'paid', 100, 'dark'])
 })
 
 test('an explicit source block distinguishes identically named nested destinations', async (t) => {

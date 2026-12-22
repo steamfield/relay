@@ -227,6 +227,7 @@ export function mountRead({ worker, beginEdit, notify, theme }) {
         reader.destroy()
         session = prior
         host.replaceChildren(...(prior ? [prior.stage] : []))
+        get('filename').textContent = ''
         if (prior) {
           display(prior.reader.article())
           await setTheme()
