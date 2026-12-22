@@ -1,0 +1,17 @@
+{
+  "5971b596fc60f1df": {
+    "renderer": "mermaid",
+    "graph": "checkout",
+    "width": 360
+  },
+  "8c484fe2dfef300c": {
+    "renderer": "beautiful-mermaid",
+    "graph": "checkout",
+    "width": 360
+  },
+  "a0bc75bb9ec2813a": {
+    "renderer": "relay",
+    "graph": "checkout",
+    "width": 360
+  }
+}

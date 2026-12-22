@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare drawings</title>
+<style>
+body { margin: 2rem 16px; font: 16px/1.5 system-ui, sans-serif; color: #181818; background: white }
+main { max-width: 1088px; margin: auto }
+section { margin: 3rem auto }
+figure { margin: 1.5rem 0; break-inside: avoid }
+figcaption { font-weight: bold; margin-bottom: .5rem }
+img { display: block; max-width: 100%; height: auto }
+h2 { break-after: avoid }
+@media print {
+  section + section { break-before: page }
+  img { max-height: 80vh; object-fit: contain }
+  p { break-inside: avoid }
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Compare drawings</h1>
+<noscript>Enable JavaScript to open your ballot.</noscript>
+</main>
+<script src="orders.js"></script>
+<script>
+const main = document.querySelector('main')
+const numbers = new URLSearchParams(location.search).getAll('ballot')
+
+function comparison({ graph, width, ids }) {
+  const section = document.createElement('section')
+  section.style.maxWidth = (width - 32) + 'px'
+  const heading = document.createElement('h2')
+  heading.textContent = graph + ' · ' + width + ' px'
+  section.append(heading)
+  ids.forEach((id, index) => {
+    const figure = document.createElement('figure')
+    const caption = document.createElement('figcaption')
+    caption.textContent = 'ABC'[index]
+    const image = new Image()
+    image.alt = graph + ' drawing ' + caption.textContent
+    image.width = width - 32
+    image.onerror = () => { main.textContent = 'A drawing could not load. Ask the moderator to reopen the ballot.' }
+    image.src = 'images/' + id + '.png'
+    figure.append(caption, image)
+    section.append(figure)
+  })
+  const prompt = document.createElement('p')
+  prompt.textContent = 'Rank A, B and C by how willing you are to publish each drawing unchanged. Give 1 to your first choice. Ties are allowed.\nA ____   B ____   C ____\nWhy did you rank them this way?'
+  prompt.style.whiteSpace = 'pre-wrap'
+  section.append(prompt)
+  return section
+}
+
+if (numbers.length !== 1 || !/^[1-5]$/.test(numbers[0])) {
+  main.textContent = 'Unknown ballot. Ask the moderator for a ballot number from 1 to 5.'
+} else {
+  document.querySelector('h1').textContent += ' · Ballot ' + numbers[0]
+  main.append(...orders[Number(numbers[0]) - 1].map(comparison))
+}
+</script>
+</body>
+</html>
