@@ -194,7 +194,7 @@ Scaffold: 6fe1bf8942ab3244683935e412186d08caa4fded
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | tests/candidate/consumer.test.mjs, tests/candidate/policy.test.mjs | contracts, scripts/consumer.mjs | | opus | running | deliver/candidate-2a | clean Node, browser and TypeScript consumers pass offline |
+| a | M | tests/candidate/consumer.test.mjs, tests/candidate/policy.test.mjs | contracts, scripts/consumer.mjs | | opus | merged | deliver/candidate-2a | clean Node, browser and TypeScript consumers pass offline |
 | b | M | tests/candidate/walkthrough.test.mjs, tests/candidate/exports.test.mjs, tests/candidate/hosts.mjs | contracts, tests/vscode.test.mjs, tests/playground.test.mjs | | opus | running | deliver/candidate-2b | both documents round-trip through every host |
 | c | M | scripts/candidate/desktop/ | contracts, evidence/023/desktop.mjs | | codex gpt-6.3-astra | running | deliver/candidate-2c | installed VSIX lifecycle recorded in both trust modes |
 
@@ -249,7 +249,7 @@ The scaffold adds `pilot/index.html`, `scripts/pilot/server.mjs`, and `pilot/too
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | pilot/ballots/, pilot/moderator/ballots.json, tests/pilot-ballots.test.mjs | contracts, experiments/008/render.mjs, Quality-bar.md | | codex gpt-6.3-astra | merged | deliver/candidate-3a | three unbranded graphs at both widths in three renderers |
 | b | M | pilot/recovery/, pilot/facts/, tests/pilot-recovery.test.mjs | contracts, experiments/008/protocol.md, Scenarios.md | | opus | running | deliver/candidate-3b | six matched variants and a practice story verified in three tools |
-| c | M | pilot/tasks/, pilot/README.md, pilot/moderator/answers.md, tests/pilot-tasks.test.mjs | contracts, RFCs/026-pilot.md, Quality-bar.md | | opus | pending | | scripts, sheets, answer keys and scoring cover R1 to R6 |
+| c | M | pilot/tasks/, pilot/README.md, pilot/moderator/answers.md, tests/pilot-tasks.test.mjs | contracts, RFCs/026-pilot.md, Quality-bar.md | | opus | running | deliver/candidate-3c | scripts, sheets, answer keys and scoring cover R1 to R6 |
 
 The scaffold also fixes the shared shape: `pilot/facts/<story>.json` holds each story's facts, expected answers and event times; nothing under a participant-facing directory may contain an answer or a tool name. `pilot/moderator/` holds keys and is never served by `scripts/pilot/server.mjs`.
 
@@ -301,6 +301,7 @@ Freeze the pilot digests, fixtures, environments, fonts and screenshot baselines
 
 ## Log
 
+- Lane 2a accepted: Chromium only, an older Node is simulated through `process.version`, and `consumer.test.mjs` stays one 366-line file because half of it is fixture programs. No product defects found. Without `worker-src` the reader still works, because `script-src` covers workers.
 - Lane 3a accepted with the sample only (checkout at 360 px). Captions are left out of every drawing. Phase 3 cannot be tagged until Riley approves the sample and the other five comparisons are rendered.
 - Phase 1 review: one blocker (the leak test skipped user and host names, the guide and the manifest) and five follow-ups, all fixed before the tag. The offline install contract for phase 2 changed as a result.
 - Lane 1a review: one blocker (a build deleted any directory holding a `manifest.json`) and three follow-ups fixed on the lane branch, each with a failing test first. Rejected: tests for the rename rollback and for verifying the frozen copy, because neither failure can be reached without passing file operations in only for the test.
