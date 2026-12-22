@@ -12,7 +12,7 @@ Run `npm ci` with Node 24 or newer, then `npm start`. In Playground select **Pai
 
 The [delivery record](Plans/hosts.md) covers 020–023. The working tree passes 236 tests, the bundle checks and the packed consumer test. The [Phase 4 interactive preview](evidence/017/README.md) remains available with `npm run start:interactive` on port 4321. The [Phase 3 gallery](evidence/016/README.md) can use that port separately with `npm run start:static`.
 
-**After owner QA** · [Freeze one candidate](RFCs/024-candidate.md) across the library, site, app and VSIX. Run [quality and accessibility checks](RFCs/025-assurance.md) and the [participant pilot](RFCs/026-pilot.md) against that revision. Resolve any failures before [distribution and rollback rehearsal](RFCs/027-release.md). Obsidian and VitePress are optional after v1.
+**Current** · [Candidate 516076b44fe0](evidence/024/README.md) is frozen across the library, site, app and VSIX. Next, run [quality and accessibility checks](RFCs/025-assurance.md) and the [participant pilot](RFCs/026-pilot.md) against that revision. Resolve any failures before [distribution and rollback rehearsal](RFCs/027-release.md). Obsidian and VitePress are optional after v1.
 
 ### Integrated feasibility preview
 
@@ -107,7 +107,7 @@ Use Ready, Active, Waiting, Blocked, Done or Later. Awaiting review means implem
 
 | Rank | Technical RFC | Requires | State | Owner | Exit evidence |
 | --- | --- | --- | --- | --- | --- |
-| 10 | [024 · Integrate and freeze a release candidate](RFCs/024-candidate.md) | 021, 022, 023 | Waiting | Unassigned | One revision across library, site, app and VSIX |
+| 10 | [024 · Integrate and freeze a release candidate](RFCs/024-candidate.md) | 021, 022, 023 | Awaiting review | Claude | [Frozen candidate 516076b44fe0](evidence/024/README.md) |
 | 11 | [025 · Verify quality, accessibility and cost](RFCs/025-assurance.md) | 024 | Waiting | Unassigned | Browser, visual, privacy and performance record |
 | 11 | [026 · Run the product acceptance pilot](RFCs/026-pilot.md) | 024 | Waiting | Unassigned | R1 through R6 results on frozen artifacts |
 | 12 | [027 · Prepare distribution and rollback](RFCs/027-release.md) | 025, 026 | Waiting | Unassigned | Verified packages, guides and rollback rehearsal |
