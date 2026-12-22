@@ -3,7 +3,7 @@
 Skill: deliver. Profile: deliver. On resume, re-read shared/lane-dag.md before anything else.
 plan_graph: /Users/riley/.claude/plugins/cache/claude-essentials/ce/6.3.2/shared/scripts/plan_graph.py
 Started: 2026-12-22. Timebox: none. Landing branch: deliver/landing.
-Gate: `npm test && npm --prefix apps/landing run verify` (about 150s). Filtered tests: `npm --prefix apps/landing run e2e -- <file>` or `npm --prefix apps/landing run test -- <file>`. Typecheck: `npm --prefix apps/landing run check`.
+Gate: `npm test && npm --prefix apps/landing run verify` (about 150s). Filtered tests: `PORT_E2E=<lane port> npm --prefix apps/landing run e2e -- <file>` (it tests the build, so build first) or `npm --prefix apps/landing run test -- <file>`. Typecheck: `npm --prefix apps/landing run check`.
 Runner: plain commands.
 Worktree setup: `npm ci && npm run build:web && npm --prefix apps/landing ci`.
 
@@ -46,6 +46,7 @@ Error model: a diagram that doesn't compile fails the build with its diagnostic.
 
 ### Phase 1: the checkout story plays and opens itself (MVP)
 
+Tag: landing-phase-1
 Demo: `npm --prefix apps/landing run dev`
 Test cases:
 - Untouched, the hero reaches "The order closes" and the tour ends at the top level on the same step.
@@ -63,7 +64,7 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | apps/landing/, src/explorer/, src/player/, src/publish/, src/core/, src/reader/, tests/ | contracts | | opus | pending | | phase tests pass; run inline |
+| a | M | apps/landing/, src/explorer/, src/player/, src/publish/, src/core/, src/reader/, tests/ | contracts | | opus | merged | | phase tests pass; run inline |
 
 ### Phase 2: the rest of the page
 

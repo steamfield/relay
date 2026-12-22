@@ -4,7 +4,7 @@
  */
 import type { MotionTools } from "./tools";
 
-/** How far apart parts start, in seconds, by how far right they sit. */
+/** How far apart the first and last parts start, in seconds. */
 const SPREAD = 0.55;
 
 function drawable(element: SVGGeometryElement): boolean {
@@ -12,8 +12,12 @@ function drawable(element: SVGGeometryElement): boolean {
   return !element.hasAttribute("stroke-dasharray");
 }
 
-/** Prints one part: outline, color plate, then whatever is written on it. */
-function pressPart({ gsap }: MotionTools, part: SVGGElement, from: number): gsap.core.Timeline {
+/** Prints one part after `from` seconds: outline, color plate, then whatever is written on it. */
+export function pressPart(
+  { gsap }: MotionTools,
+  part: SVGGElement,
+  from: number,
+): gsap.core.Timeline {
   const outlines = [...part.querySelectorAll<SVGGeometryElement>("[stroke]:not(g)")].filter(
     (element) => element.closest("g[stroke]") === null && drawable(element),
   );
@@ -29,13 +33,23 @@ function pressPart({ gsap }: MotionTools, part: SVGGElement, from: number): gsap
   return timeline;
 }
 
-/** Builds the print-in for one drawing, paused at its blank first frame. */
-export function press(tools: MotionTools, svg: SVGSVGElement): gsap.core.Timeline {
+/**
+ * Builds the print-in for one drawing, paused at its blank first frame.
+ *
+ * @param order Which parts start first: `left` for a drawing that reads across, `top` for one that
+ *   reads down.
+ */
+export function press(
+  tools: MotionTools,
+  svg: SVGSVGElement,
+  order: "left" | "top" = "left",
+): gsap.core.Timeline {
   const { gsap } = tools;
   const timeline = gsap.timeline({ paused: true });
-  const { left, width } = svg.getBoundingClientRect();
+  const sheet = svg.getBoundingClientRect();
+  const length = Math.max(order === "left" ? sheet.width : sheet.height, 1);
   const startOf = (element: Element) =>
-    ((element.getBoundingClientRect().left - left) / Math.max(width, 1)) * SPREAD;
+    ((element.getBoundingClientRect()[order] - sheet[order]) / length) * SPREAD;
 
   for (const link of svg.querySelectorAll<SVGPathElement>("[data-route] path")) {
     const at = 0.25 + startOf(link);
