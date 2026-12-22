@@ -302,6 +302,7 @@ Freeze the pilot digests, fixtures, environments, fonts and screenshot baselines
 
 ## Log
 
+- Riley on the ballot sample: box text should be centered, and Relay looks about the same as the others, not better. Names are now centered in drawings whose boxes hold only names; story boxes keep a left edge shared with icons and statuses. The sample is not approved, so the other five comparisons stay unrendered and phase 3 stays untagged.
 - Phase 3 review: four blockers and two follow-ups, all fixed. Recovery answer keys no longer need facts the question does not ask for. The scorer refuses reused or foreign variants, mixed widths and a blank familiarity, and a replacement's earlier tasks are recorded as `prerequisite`. The install guide shows how to remove and add playback. `foreman-1` asks about the skipped task instead of the held question, which R3 already covers. The study server reports unreadable files.
 - Phase 2 review: three blockers and three follow-ups, all fixed. An interrupted desktop run closes VS Code and removes its profile, the sandbox refuses hostname lookups and the probe checks one, and the guide test proves playback starts. `candidate:desktop` takes a directory, a reopened document is compared byte for byte, and npm failures name the project.
 - Phase 2 gate: 434 + 3 tests, 44 candidate checks, and the desktop run in both trust modes passed. One existing reader test read the issues before the document finished compiling and failed once; it now waits for the notice to clear.

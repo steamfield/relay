@@ -5,7 +5,7 @@ import { validateScene } from '../payload/index.js'
 import { describe } from './description.js'
 import { escape, text, light, dark, type Ink } from './ink.js'
 import { windowFor } from './window.js'
-import { plate } from './parts.js'
+import { onlyName, plate } from './parts.js'
 import { routes } from './routes.js'
 
 export type SvgOptions = { layout?: 'wide' | 'compact'; theme?: 'light' | 'dark'; step?: string }
@@ -51,13 +51,17 @@ export function drawing(
     }
     height += 8
   }
+  const boxOf = (n: { id: string }) => geometry.boxes.find((b) => b.id === n.id)!
+  // Icons and statuses need a shared left edge, so names are centered only when every box holds just a name.
+  const centered = view.nodes.every((n) => onlyName(n, boxOf(n)))
   const parts = view.nodes
     .map((n) =>
       plate(
         n,
-        geometry.boxes.find((b) => b.id === n.id)!,
+        boxOf(n),
         frame.facts,
         p,
+        centered,
       ),
     )
     .join('')

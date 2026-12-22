@@ -116,8 +116,17 @@ function content(n: Part, b: Content, facts: Facts, p: Ink, center: boolean) {
   return body
 }
 
+/** Tells whether a box shows its name and nothing else, at every step. */
+export function onlyName(n: Part, b: Box) {
+  const { subtitle, rows, details, ownerLines } = b.content ?? b
+  return (
+    n.kind === 'service' &&
+    ![n.status, n.inside, ownerLines, subtitle.length, rows.length, details.length].some(Boolean)
+  )
+}
+
 /** A settled plate keeps the exact same bounds as every other step. */
-export function plate(n: Part, b: Box, facts: Facts, ink: Ink) {
+export function plate(n: Part, b: Box, facts: Facts, ink: Ink, centered: boolean) {
   const fact = facts[n.id]
   const p = n.rows.length
     ? inverse
@@ -136,7 +145,7 @@ export function plate(n: Part, b: Box, facts: Facts, ink: Ink) {
     `<g data-node="${escape(n.id)}" data-palette="${p === ink ? 'base' : 'fixed'}" data-state="${fact.state}" transform="translate(${b.x} ${b.y})">` +
     outline(n, b, p, !!fact.owner) +
     `<g transform="${offset}" ${halo}>` +
-    content(n, inner, facts, p, n.shape === 'diamond' && !b.content) +
+    content(n, inner, facts, p, centered || (n.shape === 'diamond' && !b.content)) +
     '</g></g>'
   )
 }

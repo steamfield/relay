@@ -114,3 +114,18 @@ test('an authored summary with its own full stop is not punctuated twice', async
   const description = value(renderSvg(scene, { step: 'resume' })).match(/<desc[^>]*>([\s\S]*?)<\/desc>/)[1]
   assert.doesNotMatch(description, /\.\./)
 })
+
+test('names are centered when a drawing has nothing else in its boxes', async () => {
+  const titles = async (source, layout) =>
+    [...value(renderSvg(value(await compile(source)), { layout })).matchAll(/<text x="([\d.]+)"[^>]*font-size="15"[^>]*>/g)].map(
+      ([tag, x]) => [Number(x), tag.includes('text-anchor="middle"')],
+    )
+  for (const layout of ['wide', 'compact']) {
+    const plain = await titles(cases['plain-billing'], layout)
+    assert.ok(plain.length >= 8)
+    assert.ok(plain.every(([, middle]) => middle), layout)
+    const story = await titles(cases.checkout, layout)
+    assert.equal(story.length, 3)
+    assert.ok(story.every(([, middle]) => !middle), layout)
+  }
+})
