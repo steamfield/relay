@@ -3,6 +3,8 @@
 (allow default)
 (deny network*)
 (allow network* (local unix-socket) (remote unix-socket))
+; The system resolver is a Unix socket, so it has to be refused by name.
+(deny network-outbound (literal "/private/var/run/mDNSResponder"))
 (allow network-bind (local ip "localhost:*"))
 (allow network-inbound (local ip "localhost:*"))
 (allow network-outbound (remote ip "localhost:*"))

@@ -1,6 +1,7 @@
 /** Owns a single disposable installation, its desktop process group and driver channel. */
 import { execFileSync, spawn } from 'node:child_process'
 import { constants } from 'node:fs'
+import { once } from 'node:events'
 import { access, cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -147,7 +148,12 @@ function start(root, flags) {
   )
 }
 
-async function desktop(root, flags, check) {
+async function rejectWhenAborted(signal) {
+  if (!signal.aborted) await once(signal, 'abort')
+  throw signal.reason
+}
+
+async function desktop(root, flags, signal, check) {
   const child = start(root, flags)
   let startup = ''
   child.stderr.on('data', (chunk) => {
@@ -158,7 +164,7 @@ async function desktop(root, flags, check) {
     failure = error
   })
   let browser
-  try {
+  async function connectAndCheck() {
     const endpoint = await until('sandbox-exec DevTools', () => {
       if (failure) throw failure
       if (child.exitCode !== null || child.signalCode) throw Error('VS Code exited under sandbox-exec')
@@ -179,6 +185,9 @@ async function desktop(root, flags, check) {
       request: (command) => request(root, command),
       side: (selector) => side(page, selector),
     })
+  }
+  try {
+    await Promise.race([connectAndCheck(), rejectWhenAborted(signal)])
   } catch (cause) {
     throw Error(`VS Code under sandbox-exec -f ${profile} failed. ${cause.message}\n${startup}`, { cause })
   } finally {
@@ -192,9 +201,10 @@ async function desktop(root, flags, check) {
 
 /**
  * Runs one trust mode with its own CLI, cache and desktop windows.
- * @throws {Error} When VS Code is missing, sandbox startup fails, a check fails or cleanup fails.
+ * @param signal - Closes VS Code and removes the profile when aborted.
+ * @throws {Error} When VS Code is missing, the run is aborted, sandbox startup fails, a check fails or cleanup fails.
  */
-export async function withProfile(trusted, check) {
+export async function withProfile(trusted, signal, check) {
   for (const path of [code, cli]) {
     await access(path, constants.X_OK).catch((cause) => {
       throw Error(`VS Code executable unavailable at ${path}`, { cause })
@@ -211,7 +221,13 @@ export async function withProfile(trusted, check) {
         timeout: 30000,
         stdio: 'pipe',
       }).trim()
-    await check(run, (stage) => desktop(root, flags, stage))
+    await check(
+      (...args) => {
+        signal.throwIfAborted()
+        return run(...args)
+      },
+      (stage) => desktop(root, flags, signal, stage),
+    )
   } finally {
     await rm(root, { recursive: true, force: true, maxRetries: 3 })
   }

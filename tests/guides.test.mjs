@@ -95,8 +95,9 @@ test('the pages built from the install guide show the story without scripts and 
     writeFileSync(join(consumer, 'page.mjs'), example)
     execFileSync(process.execPath, ['page.mjs'], { cwd: consumer, stdio: 'pipe' })
   }
-  const script = fences(install, /^js$/).find((text) => text.includes('mountArticle'))
-  writeFileSync(join(consumer, 'figures.js'), script)
+  const scripts = fences(install, /^js$/).filter((text) => text.includes('mountArticle'))
+  assert.equal(scripts.length, 2, 'starting playback, then removing and adding it')
+  writeFileSync(join(consumer, 'figures.js'), scripts.join('\n'))
   await build({
     entryPoints: [join(consumer, 'figures.js')],
     bundle: true,
@@ -115,9 +116,19 @@ test('the pages built from the install guide show the story without scripts and 
     assert.ok(await still.locator('figure svg').first().isVisible(), `${name} drawing`)
     assert.ok(await still.getByText('Checkout submits the order').first().isVisible(), `${name} written step`)
     const live = await browser.newPage()
+    const errors = []
+    live.on('pageerror', (error) => errors.push(error.message))
     await live.goto(site.url + name)
-    await live.locator('.relay-play').click()
-    assert.equal(await live.locator('[role=status]').last().textContent(), '', `${name} reports no error`)
+    await live.getByRole('button', { name: 'Play from start' }).click()
+    await live.getByRole('button', { name: 'Pause' }).waitFor()
+    await live.evaluate(() => playback.remove())
+    assert.equal(await live.locator('.relay-controls').count(), 0, `${name} without a player`)
+    assert.ok(await live.getByText('Checkout submits the order').first().isVisible(), `${name} text without a player`)
+    await live.evaluate(() => playback.add())
+    assert.equal(await live.locator('.relay-controls').count(), 1, `${name} with one player again`)
+    await live.getByRole('button', { name: 'Play from start' }).click()
+    await live.getByRole('button', { name: 'Pause' }).waitFor()
+    assert.deepEqual(errors, [], name)
   }
 })
 

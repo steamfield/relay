@@ -188,7 +188,7 @@ Test cases, in `tests/manifest.test.mjs` (lane a), `tests/packaging.test.mjs` (l
 
 ### Phase 2: The packaged outputs work together
 
-Demo: `npm run candidate:check`, which runs every check below against `.qa/candidate`.
+Demo: `npm run candidate:check`, then `npm run candidate:desktop [-- <directory>]` on a Mac with VS Code. Both default to `.qa/candidate`.
 Depends on: phase 1
 Scaffold: 6fe1bf8942ab3244683935e412186d08caa4fded
 Tag: candidate-phase-2

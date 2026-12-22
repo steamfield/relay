@@ -11,7 +11,7 @@ const id = 'relay-local.relay-diagrams'
 
 async function verify(desktop, stage, trusted, enabled, report) {
   const status = await desktop.request('status')
-  assert.deepEqual(status, { trusted, enabled, panels: [], network: 'EPERM' }, stage + ' host state')
+  assert.deepEqual(status, { trusted, enabled, panels: [], network: { connection: 'EPERM', lookup: 'ENOTFOUND' } }, stage + ' host state')
   report(stage, status)
   await markdown(desktop, stage, report)
 }
@@ -31,12 +31,13 @@ async function exercise(desktop, trusted, report) {
 
 /**
  * Exercises the installed VSIX through removal.
- * @throws {Error} When any stage or profile operation fails.
+ * @param signal - Stops the run, closes VS Code and removes its profile when aborted.
+ * @throws {Error} When any stage or profile operation fails, or the run is aborted.
  */
-export async function lifecycle(extension, trusted) {
+export async function lifecycle(extension, trusted, signal) {
   const report = (test, result) => console.log(JSON.stringify({ trusted, test, result }))
   try {
-    await withProfile(trusted, async (run, launch) => {
+    await withProfile(trusted, signal, async (run, launch) => {
       assert.equal(run('--list-extensions'), '')
       await launch(async (desktop) => {
         if (trusted) await desktop.page.getByRole('button', { name: /Yes, I trust the authors/i }).click()

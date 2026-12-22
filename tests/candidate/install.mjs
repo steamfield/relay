@@ -10,7 +10,7 @@ const site = resolve(import.meta.dirname, '../../apps/site')
  * Returns a temporary project with the library installed. The site's lockfile supplies the exact
  * dependency versions, because npm cannot resolve new ones offline.
  *
- * @throws When npm cannot install from its cache.
+ * @throws {Error} When npm cannot install from its cache. The message names the project and the archive.
  */
 export function installLibrary(library) {
   const project = mkdtempSync(join(tmpdir(), 'relay-consumer-'))
@@ -18,8 +18,13 @@ export function installLibrary(library) {
   try {
     for (const file of ['package.json', 'package-lock.json']) copyFileSync(join(site, file), join(project, file))
     const quiet = ['--offline', '--ignore-scripts', '--no-audit', '--no-fund']
-    execFileSync('npm', ['ci', ...quiet], { cwd: project, stdio: 'pipe' })
-    execFileSync('npm', ['install', '--no-save', ...quiet, library], { cwd: project, stdio: 'pipe' })
+    for (const step of [['ci'], ['install', '--no-save', library]]) {
+      try {
+        execFileSync('npm', [...step, ...quiet], { cwd: project, stdio: 'pipe' })
+      } catch (cause) {
+        throw new Error(`Cannot run npm ${step.join(' ')} in the consumer project for ${library}. ${cause.message}`, { cause })
+      }
+    }
     return { project, close }
   } catch (error) {
     close()

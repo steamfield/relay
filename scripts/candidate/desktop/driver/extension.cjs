@@ -4,10 +4,17 @@ const { commands, workspace, window } = vscode
 const fs = require('node:fs/promises')
 const { join } = require('node:path')
 const { connect } = require('node:net')
+const { lookup } = require('node:dns/promises')
 const root = process.env.RELAY_DESKTOP_TEST
 const id = 'relay-local.relay-diagrams'
 
-function probe() {
+async function probe() {
+  const address = await lookup('example.com').catch((error) => error)
+  if (!(address instanceof Error)) throw new Error('A hostname lookup left the sandbox')
+  return { connection: await probeConnection(), lookup: address.code }
+}
+
+function probeConnection() {
   return new Promise((resolve, reject) => {
     // TEST-NET-1 avoids contacting a real service if the profile regresses.
     const socket = connect(49357, '192.0.2.1')

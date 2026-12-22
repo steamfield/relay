@@ -88,6 +88,20 @@ test('Foreman holds one question while two peers work, in the dark theme of ever
   })
 })
 
+/** Renames one label from Read's own editor and returns the downloaded document. */
+async function renameInRead(t, markdown, view, [from, to]) {
+  const { page, read } = await openWeb(t, session)
+  await read.open(markdown)
+  const block = read.article.locator('[data-relay-block]', { hasText: from.slice(1, -1) })
+  if (view) await visit(block, view)
+  await block.locator('xpath=following-sibling::*[1]').getByRole('button', { name: 'Edit diagram' }).click()
+  const editor = page.getByLabel('Diagram source')
+  await editor.fill((await editor.inputValue()).replace(from, to))
+  await page.getByRole('button', { name: 'Apply', exact: true }).click()
+  await page.getByText('article.md · Edited', { exact: true }).waitFor()
+  return read.download()
+}
+
 for (const { name, source, view, first, second } of [
   { name: 'the mixed article', source: mixed, first: ['[Mailer]', '[Courier]'], second: ['[Courier]', '[Night courier]'] },
   { name: 'Shop, edited inside Retries', source: shop, view: 'Retries', first: ['[Retry worker]', '[Retry runner]'], second: ['[Retry runner]', '[Night runner]'] },
@@ -95,16 +109,7 @@ for (const { name, source, view, first, second } of [
 ])
   test(`${name} keeps every other byte from Read through Playground, the extension, Read and remark`, async (t) => {
     const original = windows(source)
-    const { page, read } = await openWeb(t, session)
-    await read.open(original)
-    const block = read.article.locator('[data-relay-block]', { hasText: first[0].slice(1, -1) })
-    if (view) await visit(block, view)
-    await block.locator('xpath=following-sibling::*[1]').getByRole('button', { name: 'Edit diagram' }).click()
-    const editor = page.getByLabel('Diagram source')
-    await editor.fill((await editor.inputValue()).replace(...first))
-    await page.getByRole('button', { name: 'Apply', exact: true }).click()
-    await page.getByText('article.md · Edited', { exact: true }).waitFor()
-    const applied = await read.download()
+    const applied = await renameInRead(t, original, view, first)
     assert.deepEqual(applied, { name: 'article.revised.md', text: original.replace(...first) })
 
     const extension = await openExtension(t, session, applied.text)
@@ -113,6 +118,10 @@ for (const { name, source, view, first, second } of [
     await extension.edit(applied.text.replace(...second))
     const saved = extension.document.getText()
     assert.deepEqual(extension.seen.saved, [])
+
+    // Undoing the second rename in Read shows that reopening changed no other byte.
+    const undone = await renameInRead(t, saved, view, second.toReversed())
+    assert.equal(undone.text, applied.text)
 
     const renamed = second[1].slice(1, -1)
     const reopened = await sameInEveryHost(t, saved)

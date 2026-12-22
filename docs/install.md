@@ -184,7 +184,19 @@ npm install --save-dev esbuild@0.25.5
 npx esbuild figures.js --bundle --format=esm --target=es2023 --outdir=public
 ```
 
-Pages that never enable playback need only `relay-diagrams/figure.css`. Before removing `main` from a live page, call `figures.value.destroy()`. If one figure is damaged, `mountArticle` starts none of them and returns the error. The drawings and text stay readable.
+Pages that never enable playback need only `relay-diagrams/figure.css`. If one figure is damaged, `mountArticle` starts none of them and returns the error. The drawings and text stay readable.
+
+### Remove playback and add it again
+
+`destroy()` stops playback and leaves the drawing and text in place. Call it before removing `main` from a live page. Calling `mountArticle` again starts afresh. Add this to `figures.js` to do both from the browser console with `playback.remove()` and `playback.add()`:
+
+```js
+let current = figures
+globalThis.playback = {
+  remove: () => current.ok && current.value.destroy(),
+  add: () => (current = mountArticle(document.querySelector('main'))),
+}
+```
 
 ## Embed the reader
 
