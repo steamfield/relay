@@ -157,6 +157,8 @@ test('dropped document supersedes a pending file and an invalid story shows a co
   )
   await page.getByText('delivery.md', { exact: true }).waitFor()
   await page.evaluate(() => window.resumeFile())
+  // The name appears when compiling starts. The notice clears when it ends.
+  await page.locator('#notice').waitFor({ state: 'hidden' })
   assert.match(
     await page.locator('#issues').innerText(),
     /Line 26, column 21 · Unknown node missing[\s\S]*%%@send worker -> missing "Busy"/,
