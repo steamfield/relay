@@ -1,0 +1,162 @@
+---
+/**
+ * The file beside its drawing. An agent answers one request with three edits, and the drawing changes
+ * after each. Then the file is the reader's: they can type in it, pick a revision, or copy it.
+ */
+import Diagram from "../../diagrams/Diagram.astro";
+import Headline from "../../layouts/Headline.astro";
+import { compile } from "./compile";
+import { draftAt, request, revisions } from "./revisions";
+import { LINE, tokensOf } from "./syntax";
+
+const LAST = revisions.length - 1;
+const file = draftAt(LAST);
+const drawings = await Promise.all(
+  revisions.map(async ({ title }, index) => {
+    const result = await compile(draftAt(index).lines.join("\n"), `write-${index}`);
+    if (!result.ok)
+      throw new Error(
+        `"${title}" failed to compile. ${result.problem.message} ${result.problem.repair}`,
+      );
+    return result.drawing;
+  }),
+);
+---
+
+<section
+  id="write"
+  aria-labelledby="write-title"
+  class="page scroll-mt-8 pt-24 lg:pt-36"
+  data-write
+  data-reveal
+>
+  <div class="grid gap-x-12 gap-y-6 lg:grid-cols-[1.4fr_1fr] lg:items-end">
+    <Headline
+      id="write-title"
+      sentences={["Write it yourself, or ask an agent"]}
+      class="text-4xl leading-[1.05] sm:text-5xl xl:text-6xl"
+    />
+    <p class="max-w-[34rem] sm:text-lg">
+      A Relay diagram is a Mermaid flowchart with a few extra lines. Each line says one thing about
+      the system: what a part is, what gets sent, or how a step ends.
+    </p>
+  </div>
+
+  <div
+    class="mt-10 grid gap-x-8 gap-y-8 lg:mt-14 xl:grid-cols-[minmax(0,1fr)_48rem]"
+    data-write-demo
+  >
+    <div class="flex min-w-0 flex-col">
+      <div class="flex min-h-11 items-center justify-between gap-x-6">
+        <p class="text-ink font-medium text-pretty">
+          <span class="text-muted block text-sm font-normal">Request to the agent</span>“{request}”
+        </p>
+        <button
+          type="button"
+          data-write-replay
+          data-demo-control
+          class="text-ink decoration-line hover:decoration-ink invisible min-h-11 shrink-0 cursor-pointer text-[0.9375rem] font-medium underline underline-offset-4 transition-colors"
+        >
+          Watch again
+        </button>
+      </div>
+
+      <ol class="mt-5 flex max-w-[26rem] items-center">
+        {revisions.map(({ title }, index) => (
+          <li class="flex items-center not-first:flex-1">
+            {index > 0 && (
+              <span aria-hidden="true" class="text-edge mx-1.5 flex min-w-4 flex-1 items-center">
+                <span class="-mr-px h-[1.5px] flex-1 bg-current" />
+                <svg viewBox="0 0 8 9" class="h-[9px] w-2 fill-current">
+                  <path d="M0 0 8 4.5 0 9Z" />
+                </svg>
+              </span>
+            )}
+            <button
+              type="button"
+              disabled
+              data-revision={index}
+              aria-current={index === LAST ? "step" : undefined}
+              aria-describedby={`write-detail-${index}`}
+              class="border-edge bg-canvas text-muted aria-[current=step]:text-ink enabled:hover:text-ink rounded-part ease-press min-h-11 cursor-pointer border px-3.5 text-[0.9375rem] font-semibold transition-[box-shadow,color] duration-300 aria-[current=step]:shadow-[4px_4px_0_var(--color-action)]"
+            >
+              {title}
+            </button>
+          </li>
+        ))}
+      </ol>
+      <div class="mt-3.5 grid text-[0.9375rem] leading-snug">
+        {revisions.map(({ detail }, index) => (
+          <p
+            id={`write-detail-${index}`}
+            data-revision-detail
+            data-current={index === LAST ? "" : undefined}
+            class="invisible col-start-1 row-start-1 data-current:visible"
+          >
+            {detail}
+          </p>
+        ))}
+      </div>
+
+      <div class="border-edge bg-canvas rounded-part plate-store has-[textarea:focus-visible]:outline-action mt-4 mr-1.5 flex h-[16rem] flex-col sm:h-[14rem] border outline-offset-2 has-[textarea:focus-visible]:outline-2 xl:h-auto xl:max-h-[36rem] xl:min-h-[24rem] xl:flex-1 xl:contain-size">
+        <div class="flex min-h-11 items-center gap-x-3 pr-1 pl-3 text-sm">
+          <label for="write-file" class="text-ink mr-auto font-semibold">
+            checkout.md
+          </label>
+          <span role="status" data-copy-status class="text-muted text-right leading-tight"></span>
+          <button
+            type="button"
+            data-copy
+            class="text-ink hover:bg-wash rounded-part invisible min-h-9 shrink-0 cursor-pointer px-2.5 font-medium transition-colors"
+          >
+            Copy file
+          </button>
+        </div>
+        <div data-file-scroll class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+          <div class="relative min-h-full font-mono text-[0.8125rem] leading-[1.55] wrap-break-word [counter-reset:line]">
+            <div aria-hidden="true" data-file-sheet class="pb-3">
+              {file.lines.map((line) => (
+                <div class={LINE} data-text={line}>
+                  {tokensOf(line).map(({ text, className }) => (
+                    <span class={className} set:text={text} />
+                  ))}
+                </div>
+              ))}
+            </div>
+            <textarea
+              id="write-file"
+              data-file-text
+              readonly
+              spellcheck="false"
+              autocapitalize="off"
+              autocomplete="off"
+              class="caret-ink absolute inset-0 block size-full resize-none overflow-hidden bg-transparent pr-3 pb-3 pl-11 text-transparent outline-none"
+              set:text={file.lines.join("\n")}
+            />
+          </div>
+        </div>
+        <div role="status">
+          <p data-note hidden class="bg-waiting px-3 py-2.5 text-sm leading-snug text-[#121816]">
+            <strong data-note-title class="block font-semibold"></strong>
+            <span data-note-detail></span>
+          </p>
+        </div>
+      </div>
+    </div>
+    <Diagram
+      diagram={{ html: drawings[LAST]?.html ?? "", times: {} }}
+      press
+      data-write-stage
+      class="min-h-[43rem] [&_.relay-map]:min-h-(--tallest-map)! [&_.relay-map]:content-center [.js_&_figure>.relay-preview]:hidden [.js_&_figure>figcaption]:sr-only"
+    />
+  </div>
+  {drawings.map(({ html, moments }) => (
+    <template data-drawing={JSON.stringify(moments)} set:html={html} />
+  ))}
+</section>
+
+<script>
+  import { startWrite } from "./write";
+
+  startWrite();
+</script>
