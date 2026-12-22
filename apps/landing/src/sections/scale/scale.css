@@ -24,7 +24,7 @@
 
   /* The print-in moves the same opacity, so the fade waits until it is over. */
   @media (prefers-reduced-motion: no-preference) {
-    [data-scale-diagram][data-demo="done"] .relay-map > svg > :is(g, text) {
+    [data-scale-diagram][data-demo="done"] .relay-map > svg > g {
       transition: opacity 150ms;
     }
   }
@@ -33,14 +33,5 @@
   [data-scale-diagram] .relay-relations,
   .js [data-scale-diagram] figcaption {
     @apply sr-only;
-  }
-
-  /* A large drawing scrolls inside a box of one height where its wide layout doesn't fit. */
-  @container diagram (max-width: 64rem) {
-    [data-scale-diagram] .relay-map {
-      max-height: 68vh;
-      border: 1px solid var(--color-line);
-      border-radius: var(--radius-part);
-    }
   }
 }

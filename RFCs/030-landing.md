@@ -31,7 +31,7 @@ Write headings and body text plainly. Say what the thing does, and leave out slo
 
 One small checkout system carries the hero, the main demonstration and the editing section. Write it for this page. Neither existing example fits: Platform is 963 by 1,186 px, needs 682 px on a phone and has no steps to play. Shop has the right story, but it is a 1,044 by 136 px strip that turns into a 193 px column in a hero-sized space.
 
-The new example needs a readable layout in an 880 px column and in a 288 px phone slot, one authored story (charge, timeout, wait, retry, paid), and Payments with a retry queue inside it. Check both layouts before building anything around it. Platform appears once, later, to show scale. The two must not share part names that mean different things.
+The new example needs a readable layout in an 880 px column and in a 288 px phone slot, one authored story (charge, timeout, wait, retry, paid), and Payments with a retry queue inside it. Check both layouts before building anything around it. A second example, the online shop, appears once, later, to show scale: an overview of ten parts with 14 diagrams inside it, two levels deep. Every drawing in it fits its column at every width. Give each box one plain job, and move the detail one level down.
 
 ## Sections
 
@@ -40,14 +40,14 @@ The new example needs a readable layout in an 880 px column and in a 288 px phon
 | 1 | **Hero.** Copy left, checkout diagram right, with links to the playground and the main demonstration | The diagram prints in. The charge times out and the order waits. The diagram zooms into Payments, plays the retry there and zooms back out, and the order closes | Pause, move along the story, pick a step, or open Payments |
 | 2 | **The same file in Mermaid and in Relay** | Mermaid's own drawing of the checkout file shows first. Its parts move to where Relay puts them and take on Relay's shapes and color | Switch between the two drawings, and read the file they share |
 | 3 | **Open a part to see inside it.** The main demonstration | The story reaches the timeout. The diagram opens Payments and shows the charge waiting in the retry queue. It comes back to the same moment and the order closes | Everything in the hero, plus the path, Back and the outline. Any part with something inside opens at once |
-| 4 | **Large systems** | Platform prints in, then settles. No tour | Open Orders, then Payment client. Pointing at a part lights its links |
+| 4 | **Large systems** | The overview prints in, then settles. No tour | Open eight of its ten parts, and six more inside those. Pointing at a part lights its links |
 | 5 | **Write it yourself, or have an agent write it** | An agent adds the failure story to the checkout file, and the diagram changes after each edit | Step through the session, type in the same file, or apply a prepared edit. Copy the finished file |
 | 6 | **Where it runs** | Nothing | Switch between GitHub, a docs site, an exported SVG and VS Code for one file. Each says what it keeps: playback and opening, a still, or plain Mermaid |
 | 7 | **Start** | Nothing | Open the playground, or copy the install command once the package is published |
 
 ## Motion
 
-The signature is the press. A part's outline draws first, then its flat color lands slightly out of register. Use it for the hero entrance, for Platform in section 4 and for new parts in section 5.
+The signature is the press. A part's outline draws first, then its flat color lands slightly out of register. Use it for the hero entrance, for the online shop in section 4 and for new parts in section 5.
 
 | Layer | Tool | Used for |
 | --- | --- | --- |

@@ -13,6 +13,11 @@ export function smallestText(diagram: Locator): Promise<number> {
   });
 }
 
+/** How much of a diagram's open view its box cuts off, so a reader would have to scroll sideways. */
+export function hiddenWidth(diagram: Locator): Promise<number> {
+  return diagram.locator(".relay-map:visible").evaluate((box) => box.scrollWidth - box.clientWidth);
+}
+
 /** How far any element reaches past the right edge, leaving out boxes that scroll by themselves. */
 export function pastTheEdge(page: Page): Promise<number> {
   return page.evaluate(() => {

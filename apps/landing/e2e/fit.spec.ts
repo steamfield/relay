@@ -1,6 +1,6 @@
 /** The page fits every width we support, and its diagrams stay readable there. */
 import { caption, captions, hero, tour } from "./support/diagram";
-import { pastTheEdge, smallestText } from "./support/measure";
+import { hiddenWidth, pastTheEdge, smallestText } from "./support/measure";
 import { expect, test } from "./support/test";
 
 const SIZES = [
@@ -26,5 +26,6 @@ for (const { wholeHero, ...size } of SIZES) {
     expect(await pastTheEdge(page)).toBe(0);
     expect(await smallestText(hero(page))).toBeGreaterThanOrEqual(12);
     expect(await smallestText(tour(page))).toBeGreaterThanOrEqual(12);
+    expect(await hiddenWidth(page.locator("[data-scale-diagram]"))).toBe(0);
   });
 }

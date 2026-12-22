@@ -31,7 +31,8 @@ export function startScale(): void {
     async script({ animate }, tools) {
       const drawing = visibleDrawing(host);
       if (!drawing) throw new Error("The large system has no drawing on screen to print.");
-      const printing = press(tools, drawing, "top");
+      const { width, height } = drawing.getBoundingClientRect();
+      const printing = press(tools, drawing, width > height ? "left" : "top");
       printing.timeScale(printing.duration() / PRINT_SECONDS);
       show();
       try {

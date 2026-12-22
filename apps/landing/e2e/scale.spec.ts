@@ -42,11 +42,11 @@ function unfinished(svg: Locator): Promise<number> {
   });
 }
 
-/** Every part and link of the shop. */
-const WHOLE = [23, 25];
+/** Every part and link of the overview. */
+const WHOLE = [10, 10];
 const AROUND_ORDERS = {
-  parts: ["db", "events", "gateway", "orders", "payments"],
-  links: ["gateway>orders", "orders>db", "orders>events", "orders>payments"],
+  parts: ["edge", "events", "orders", "stripe"],
+  links: ["edge>orders", "orders>events", "orders>stripe"],
 };
 
 test("prints in when it is seen and ends complete, moving nothing below it", async ({ page }) => {
@@ -58,7 +58,7 @@ test("prints in when it is seen and ends complete, moving nothing below it", asy
 
   await jumpTo(scale(page));
   await expect.poll(() => unfinished(drawing(page))).toBe(0);
-  await expect(part(page, "replica")).toContainText("Orders replica");
+  await expect(part(page, "reporting")).toContainText("Reporting");
   expect(await footerTop(page)).toBe(before);
 });
 
@@ -71,27 +71,22 @@ test.describe("with reduced motion", () => {
     await page.goto("/");
     await openPart(page, "Orders").hover();
     await expect.poll(() => standingOut(page)).toEqual(AROUND_ORDERS);
-    const link = drawing(page).locator('[data-route="orders>db"] path');
+    const link = drawing(page).locator('[data-route="orders>stripe"] path');
     await expect(link).toHaveCSS("stroke", "rgb(34, 84, 181)");
     await page.getByRole("heading", { name: "It works for large systems too" }).hover();
     await expect.poll(() => strongCount(page)).toEqual(WHOLE);
   });
 
-  test("a link's label lights with its link", { tag: "@desktop" }, async ({ page }) => {
-    await page.goto("/");
-    await part(page, "notify").hover();
-    await expect(drawing(page).getByText("retry", { exact: true })).toHaveCSS("opacity", "1");
-    await expect(drawing(page).getByText("replication")).toHaveCSS("opacity", "0.2");
-  });
-
-  test("focusing the control on Orders lights the same, and moving on clears it", {
+  test("focusing a part's control lights it too, and moving on clears it", {
     tag: "@desktop",
   }, async ({ page }) => {
     await page.goto("/");
     await scale(page).getByRole("region", { name: "System diagram" }).focus();
     await page.keyboard.press("Tab");
-    await expect(openPart(page, "Orders")).toBeFocused();
-    await expect.poll(() => standingOut(page)).toEqual(AROUND_ORDERS);
+    await expect(openPart(page, "Website")).toBeFocused();
+    await expect
+      .poll(() => standingOut(page))
+      .toEqual({ parts: ["edge", "web"], links: ["web>edge"] });
     await page.keyboard.press("Shift+Tab");
     await expect.poll(() => strongCount(page)).toEqual(WHOLE);
   });
@@ -106,46 +101,36 @@ test.describe("on a small touch screen", { tag: "@desktop" }, () => {
 
   test("a tap lights a part, and a tap elsewhere clears it", async ({ page }) => {
     await page.goto("/");
-    await part(page, "cdn").tap();
+    await part(page, "events").tap();
     await expect
       .poll(() => standingOut(page))
       .toEqual({
-        parts: ["cdn", "gateway", "mobile", "web"],
-        links: ["cdn>gateway", "mobile>cdn", "web>cdn"],
+        parts: ["background", "catalog", "events", "orders", "reporting"],
+        links: ["catalog>events", "events>background", "events>reporting", "orders>events"],
       });
     await page.getByRole("heading", { name: "It works for large systems too" }).tap();
     await expect.poll(() => strongCount(page)).toEqual(WHOLE);
   });
-
-  test("a drawing wider than the phone scrolls inside its own labeled box", async ({ page }) => {
-    await page.goto("/");
-    const box = scale(page).getByRole("region", { name: "System diagram" });
-    await box.focus();
-    await expect(box).toBeFocused();
-    const from = await box.evaluate((it) => it.scrollLeft);
-    await page.keyboard.press("ArrowRight");
-    await expect.poll(() => box.evaluate((it) => it.scrollLeft)).toBeGreaterThan(from);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
-  });
 });
 
-test("Orders opens, then Payment client, and Back returns twice with nothing left lit", async ({
+test("Background work opens, then Fulfilment, and Back returns twice with nothing left lit", async ({
   page,
 }) => {
   await page.goto("/");
   await jumpTo(scale(page));
-  await openPart(page, "Orders").click();
-  await expect(viewTitle(scale(page))).toHaveText("Orders");
-  await expect.poll(() => strongCount(page)).toEqual([10, 10]);
-  await openPart(page, "Payment client").click();
-  await expect(viewTitle(scale(page))).toHaveText("Payment client");
-  await expect.poll(() => strongCount(page)).toEqual([6, 5]);
+  await openPart(page, "Background work").click();
+  await expect(viewTitle(scale(page))).toHaveText("Background work");
+  await expect(viewTitle(scale(page))).toBeInViewport();
+  await expect.poll(() => strongCount(page)).toEqual([9, 10]);
+  await openPart(page, "Fulfilment").click();
+  await expect(viewTitle(scale(page))).toHaveText("Fulfilment");
+  await expect.poll(() => strongCount(page)).toEqual([8, 7]);
 
   // By keyboard, Back lands on the control of the part it left, which must not light by itself.
-  await scale(page).getByRole("button", { name: "Back to Orders" }).press("Enter");
-  await expect(viewTitle(scale(page))).toHaveText("Orders");
-  await scale(page).getByRole("button", { name: "Back to Shop platform" }).press("Enter");
-  await expect(viewTitle(scale(page))).toHaveText("Shop platform");
+  await scale(page).getByRole("button", { name: "Back to Background work" }).press("Enter");
+  await expect(viewTitle(scale(page))).toHaveText("Background work");
+  await scale(page).getByRole("button", { name: "Back to Online shop" }).press("Enter");
+  await expect(viewTitle(scale(page))).toHaveText("Online shop");
   // The camera outlasts the highlight's fade, so nothing can still be on its way.
   await expect(scale(page).locator(".relay-camera")).toHaveCount(0);
   await expect.poll(() => strongCount(page)).toEqual(WHOLE);

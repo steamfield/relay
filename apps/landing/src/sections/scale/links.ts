@@ -5,33 +5,7 @@
 
 const MARKS = ["data-lit", "data-quiet"] as const;
 
-/** Points measured along a link when looking for the one a label sits on. */
-const SAMPLES = 60;
-
 const partsOf = (route: string) => route.split(">");
-
-function distanceTo(path: SVGPathElement, x: number, y: number): number {
-  const length = path.getTotalLength();
-  let nearest = Infinity;
-  for (let step = 0; step <= SAMPLES; step++) {
-    const point = path.getPointAtLength((length * step) / SAMPLES);
-    nearest = Math.min(nearest, Math.hypot(point.x - x, point.y - y));
-  }
-  return nearest;
-}
-
-/** The link a label belongs to. Relay draws the label on its link but doesn't name the link. */
-function routeOf(label: SVGTextElement, svg: Element): string {
-  const x = Number(label.getAttribute("x"));
-  const y = Number(label.getAttribute("y"));
-  let nearest = { route: "", distance: Infinity };
-  for (const link of svg.querySelectorAll<SVGGElement>("[data-route]")) {
-    const path = link.querySelector("path");
-    const distance = path ? distanceTo(path, x, y) : Infinity;
-    if (distance < nearest.distance) nearest = { route: link.dataset.route ?? "", distance };
-  }
-  return nearest.route;
-}
 
 /** Takes every mark off the drawings inside `root`. */
 export function clearLinks(root: Element): void {
@@ -53,8 +27,6 @@ export function lightLinks(figure: Element, part: string): void {
       mark(link, connected);
       if (connected) for (const end of ends) near.add(end);
     }
-    for (const label of svg.querySelectorAll<SVGTextElement>(":scope > text"))
-      mark(label, partsOf(routeOf(label, svg)).includes(part));
     for (const group of svg.querySelectorAll("[data-group]")) mark(group, false);
     for (const node of svg.querySelectorAll<SVGGElement>("[data-node]")) {
       const id = node.dataset.node ?? "";
