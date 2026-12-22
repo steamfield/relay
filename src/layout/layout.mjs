@@ -1,5 +1,6 @@
 /** Fit an authored view into a measured article slot without scaling its type. */
 import { LayoutError } from './error.js'
+import { fitOf } from './fit.js'
 import { labelWidth, wordWidth } from './type.mjs'
 import { measure, naturalWidth, textWidth } from './measure.mjs'
 import { solve } from './engine.mjs'
@@ -180,8 +181,22 @@ function orient(view, geometry, across) {
 // Prepared drawings record at most this many placement attempts.
 const maxSolves = 5
 
+/** What a rejected left-to-right attempt would have needed, for the author to act on. */
+function sidewaysAttempt(view, geometry, plan) {
+  const nodes = new Map(view.nodes.map((n) => [n.id, n]))
+  return {
+    width: geometry.width,
+    parts: geometry.boxes.map(({ id, x, w }) => ({
+      id,
+      x,
+      w,
+      natural: naturalWidth(nodes.get(id), nodes, plan.compact, plan.tight, plan.snug, plan.split),
+    })),
+  }
+}
+
 /**
- * Lay out all visible faces and directional connections in CSS pixel space.
+ * Lay out all visible faces and directional connections in CSS pixel space, and say how they fit.
  * @throws {LayoutError} When input is outside the working range or cannot fit safely.
  */
 export async function layout(view, width) {
@@ -197,7 +212,12 @@ export async function layout(view, width) {
   const dense = !view.story && !view.path?.includes('.') && view.nodes.length >= 18
   let solves = 0,
     overflow,
-    failure
+    failure,
+    sideways
+  const fitted = (geometry, across) => ({
+    geometry,
+    fit: fitOf({ direction: view.direction, across, dense, width, drawn: geometry.width, sideways }),
+  })
   for (const plan of plans(view, rows, width, dense)) {
     if (solves === maxSolves) break
     try {
@@ -210,22 +230,23 @@ export async function layout(view, width) {
       geometry.routes = view.edges.map((e) => links.get(e.from + '>' + e.to))
       orient(view, geometry, policy.across)
       const result = finish(view, geometry, solves)
-      if (result.width <= width) return result
+      if (result.width <= width) return fitted(result, !!plan.across)
+      if (plan.across && !(sideways?.width <= result.width)) sideways = sidewaysAttempt(view, result, plan)
       if (!overflow || result.width < overflow.width) overflow = result
     } catch (error) {
       if (!(error instanceof LayoutError)) throw error
       failure = error
     }
   }
-  if (overflow && dense) return { ...overflow, solves }
+  if (overflow && dense) return fitted({ ...overflow, solves }, false)
   if (failure && dense) throw failure
   try {
     const geometry = stack(view, rows?.flat() ?? view.nodes, width)
     orient(view, geometry, false)
-    return finish(view, geometry, solves)
+    return fitted(finish(view, geometry, solves), false)
   } catch (error) {
     if (!(error instanceof LayoutError)) throw error
-    if (overflow) return { ...overflow, solves }
+    if (overflow) return fitted({ ...overflow, solves }, false)
     throw failure?.cause ? failure : error
   }
 }

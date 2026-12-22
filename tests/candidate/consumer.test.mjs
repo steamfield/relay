@@ -20,6 +20,7 @@ const entries = {
   './story': ['frameAt', 'outcome'],
   './layout': ['layout'],
   './markdown': ['compileDocument', 'editBlock', 'editToken', 'tokenAt'],
+  './author': ['checkMarkdown', 'describe', 'summarize'],
   './payload': ['decodeIndex', 'decodeScene', 'encodeIndex', 'encodeScene', 'validateScene'],
   './render': ['renderFigure', 'renderSvg'],
   './figure.css': 'file',
@@ -61,6 +62,7 @@ import { parse, type ParsedView } from 'relay-diagrams/source'
 import { frameAt, type Frame } from 'relay-diagrams/story'
 import { layout } from 'relay-diagrams/layout'
 import { compileDocument, type Document } from 'relay-diagrams/markdown'
+import { checkMarkdown, type Summary } from 'relay-diagrams/author'
 import { encodeScene, type ViewIndex } from 'relay-diagrams/payload'
 import { renderSvg, type SvgOptions } from 'relay-diagrams/render'
 import { mount, type Controller } from 'relay-diagrams/player'
@@ -87,6 +89,7 @@ export const parsed: Result<ParsedView> = parse('flowchart LR')
 export const document: Result<Document> = compileDocument('text', { host: 'remark' })
 export const publication: Promise<Result<Publication>> = prepareDocument('text', { instanceId: 'typed' })
 export const report: Result<ValidationReport> = validateDocument('text')
+export const summary: Promise<Result<Summary>> = checkMarkdown('text')
 export const plugin = remarkRelay
 export const scope = (index: ViewIndex): string => index.scope
 export const player = (element: HTMLElement): Result<Controller> => mount(element, { loop: true })

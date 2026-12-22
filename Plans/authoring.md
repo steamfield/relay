@@ -1,0 +1,151 @@
+# Plan: Authoring large systems
+
+Skill: deliver. Profile: deliver. On resume, re-read shared/lane-dag.md before anything else.
+plan_graph: /Users/riley/.claude/plugins/cache/claude-essentials/ce/6.3.2/shared/scripts/plan_graph.py
+Started: 2026-12-22. Timebox: none. Landing branch: deliver/authoring (cut from deliver/landing at 3cf0ece, which is not merged to main yet).
+Gate: `npm run verify && npm --prefix apps/landing run verify` (about 240s). Filtered tests: `npm run build && node --test tests/<file>.test.mjs`. Typecheck: `npm run check`.
+Runner: plain commands.
+Worktree setup: `npm ci --prefer-offline && npm run build`.
+
+## Spec
+
+[RFC 031](../RFCs/031-authoring.md). Authors of large nested diagrams, agents first, can check, see, fix and rename a whole file, through library functions that VS Code uses now and a published command will use next.
+
+In scope:
+- `W_FOLD` and `W_WIDE` in every publication's diagnostics.
+- `relay-diagrams/author`: `checkMarkdown`, `describe`, `renderSheet`, `partAt`, `renamePart`, and `npm run diagrams` for work in this repository.
+- `%%@same`.
+- VS Code: Rename Symbol on part IDs, Relay: Show All Views, and the `relay.columnWidth` setting.
+- The landing page's shop uses `%%@same`, fails its build on `W_FOLD`, and drops the empty space under short views.
+
+- The repository's agent instructions and internal docs describe the project as it is now.
+
+Out of scope: the RFC's "Not doing" list. The published command and the MCP server moved to [agent-tools.md](agent-tools.md) on Riley's instruction after phase 1 was built. The hand-written command is parked on the local branch `park/relay-cli`.
+
+Assumptions:
+- The width that matters for `W_FOLD` is the publish width: 1088 unless the caller passes one.
+- Unmarked flowcharts, which a reader may render without being asked, never get `W_FOLD`.
+- `%%@same` may only point at a view earlier in the same run. That keeps references acyclic and resolvable in one pass.
+- `%%@same` adds an optional `same` path to a node in the published view index, which stays version 1. Figures and the explorer that reads them ship together, and nothing has been published yet.
+- `W_FOLD` and `W_WIDE` are raised only for views that were published, since the reader prints every finding on a fence it couldn't draw.
+- Renaming covers nodes and named groups. It doesn't cover a root view's ID or step IDs.
+
+Error model:
+- Library functions return `Result`, as everywhere else. Nothing throws across a public boundary.
+- `renamePart` returns edited Markdown only when it compiles to the same views, where every part keeps its identity: same place, label, `outside`, `inside` and `same`, apart from the new ID. Otherwise it returns an error and no text. `PartName.root` is the position of the run in the document, so two runs with one root ID stay apart.
+- `npm run diagrams` exits 1 when the file has errors. It is a script for this repository, so a mistake in its arguments may throw.
+- New codes: `W_FOLD`; `W_WIDE`; `W_SAME` (the label here differs from the original's); `E_REFERENCE` for a `%%@same` target that is missing, later, or itself a borrowed part, naming the original where there is one; `E_CONFLICT` for `%%@same` on a direct neighbor (it is already that part) and for a rename onto a taken ID.
+
+## Contracts
+
+    src/
+      layout/fit.ts            decides whether a wide drawing turned, and what width it needed; pure
+      layout/layout.mjs        also reports the narrowest left-to-right attempt it rejected
+      layout/place.ts          lays a view out and says how it fits; layout/index.ts keeps the public half
+      core/prepare.ts          prepare(view) as today; prepareFitted(view, width) also returns the fit
+      publish/fit.ts           turns a fit into the W_FOLD or W_WIDE finding
+      markdown/same.mjs        resolves %%@same against earlier views of a run
+      author/summary.ts        checks Markdown and sums it up as data
+      author/describe.ts       writes a summary as text; pure
+      author/sheet.ts          lays prepared views out on one HTML page and says how large it is; pure
+      author/mentions.ts       lists every place in a document that means one part; pure
+      author/rename.ts         checks a new ID, applies the edits, verifies the result
+      author/index.ts          the public entry; the lane that adds a function exports it here
+    scripts/author.mjs         `npm run diagrams`: reads a file, prints its summary, writes its pictures
+
+```ts
+/** layout/fit.ts */
+export type Fit =
+  | { kind: 'fits' }
+  /** Reads down although its source says LR or RL. `needs` is absent when no attempt could be routed. */
+  | { kind: 'turned'; needs?: number; savings: { id: string; saves: number }[] }
+  /** Too many parts for any left-to-right attempt. */
+  | { kind: 'crowded' }
+  /** Wider than its column, in any direction. */
+  | { kind: 'wide'; width: number }
+/** publish/prepare.ts: PreparedView gains */ fit: Fit
+/** author/sheet.ts */
+export function renderSheet(roots: PreparedRoot[], options?: { layout?: 'wide' | 'compact'; theme?: 'light' | 'dark' }): Result<Sheet>
+export interface Sheet { html: string; pictures: { name: string; html: string; width: number; height: number }[] }
+/** author/rename.ts */
+/** `root` is the index of the run in the document, since two runs in one file can use the same paths. */
+export interface PartName { root: number; view: string; id: string }
+export function partAt(document: Document, offset: number): (PartName & { range: Span }) | undefined
+export function renamePart(document: Document, part: PartName, next: string): Result<{ markdown: string; edits: { range: Span; text: string }[] }>
+```
+
+## Phases
+
+### Phase 1: say what was drawn (MVP)
+
+Demo: `npm run diagrams -- apps/landing/src/diagrams/shop.md --width 960`
+Test cases:
+- layout: an LR chain one step too long reports turned, the width it needs and its widest parts; publishing at that width keeps it left to right.
+- layout: an LR drawing that fits, a TB drawing, and a phone-only turn report nothing.
+- layout: an LR root of 18 parts reports crowded; a drawing no plan can fit reports its width; an LR drawing whose attempts can't be routed reports turned with no width.
+- publish: W_FOLD points at the view's declaration, carries its path, and leaves the report valid and a strict build passing.
+- publish: a turned child whose parent failed to lay out adds no W_FOLD to the notice a reader sees.
+- publish: an unmarked LR flowchart that turns gets no warning; the reader's article HTML is the same with and without one.
+- author: a nested document reads as a tree with own-part totals, sizes and the warning with its line; the same facts come back as data; errors are listed where they are; a document with no diagram says so.
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | src/layout/, src/core/prepare.ts, src/publish/, src/author/, scripts/author.mjs, package.json, tests/fit.test.mjs, tests/author.test.mjs, tests/candidate/ | contracts | | inline | pending | | the phase's tests pass |
+
+### Phase 2: see every view, and name a part once
+
+Demo: `npm run diagrams -- apps/landing/src/diagrams/shop.md --out /tmp/shop`, then open the pictures
+Depends on: phase 1
+Test cases:
+- sheet: every view of every root appears once, in order, under its title and path, with its size and any warning; two runs with one root ID get different picture names; labels with markup are escaped; wide and phone.
+- script: with a real browser, one PNG per view at the view's own size, beside the page.
+- same: a part marked as the root's Stripe is outside, isn't counted inside its view, and publishes a figure the explorer mounts; the same source without the command counts it.
+- same: in a root view, onto a missing part, a later view, a view that failed, a borrowed part, and a direct neighbor, each give their one error at the argument; a different label gives W_SAME; opening a view on a borrowed part is refused as for any outside part.
+- same: two hosts agree, and Mermaid-visible graph text is unchanged.
+- landing: opening a short view shortens the section and Back restores it, with the height eased; with reduced motion it changes at once.
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | src/author/sheet.ts, src/author/index.ts, scripts/author.mjs, tests/sheet.test.mjs, tests/candidate/consumer.test.mjs | contracts, src/author/summary.ts, src/render/svg.ts | tests/sheet.test.mjs | opus | pending | | sheet tests pass |
+| b | M | src/source/, src/markdown/, src/payload/views.ts, tests/same.test.mjs, Language.md | contracts, src/publish/prepare.ts | tests/same.test.mjs | opus | pending | | same tests pass |
+| c | S | apps/landing/src/sections/scale/, apps/landing/src/demo/, apps/landing/src/styles/diagram.css, apps/landing/src/diagrams/Diagram.astro, apps/landing/e2e/scale.spec.ts | apps/landing/src/motion/tools.ts | | opus | pending | | scale tests pass |
+
+Lane b is `review: lane`: it changes the published format.
+
+### Phase 3: rename a part everywhere, and current docs
+
+Demo: rename `payclient` in the shop with `renamePart` and diff the file; read AGENTS.md
+Depends on: phase 2
+Test cases:
+- rename: a part with a view inside it, drawn as an outside neighbor two levels down and borrowed with same, changes in every one of those places and nowhere else, byte for byte.
+- rename: from a boundary copy or a borrowed copy, the original and every copy change.
+- rename: links, chains, kind, subtitle, rows, send, owner and state all follow; a step with the same spelling, titles, captions and labels don't.
+- rename: a group with a view inside it.
+- rename: CRLF, a fence inside a quote, one in a list with tabs.
+- rename: onto an ID taken in any view it appears in, onto one that would turn a local part into a neighbor, a reserved word and a malformed ID are each refused.
+- rename: a second run with the same root ID stays as it is.
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | src/author/mentions.ts, src/author/rename.ts, src/author/index.ts, src/source/, tests/rename.test.mjs, tests/candidate/consumer.test.mjs | contracts, src/markdown/ | tests/rename.test.mjs | opus | pending | | rename tests pass |
+| b | M | AGENTS.md, CLAUDE.md, .claude/, README.md, Architecture.md, Apps.md, Product.md, Plans/README.md, RFCs/README.md, docs/, scripts/styles.mjs, tests/guides.test.mjs | the whole repository | | inline | pending | | every command and path the docs name exists |
+
+Lane a is `review: lane`: it is public API.
+
+### Phase 4: the same tools in VS Code
+
+Demo: open shop.md in VS Code, press F2 on a part, run Relay: Show All Views
+Depends on: phase 3
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | apps/vscode/, docs/install.md, tests/vscode.test.mjs | contracts | | inline | pending | | vscode tests pass |
+| b | S | apps/landing/src/diagrams/, apps/landing/src/sections/scale/Scale.astro | contracts | | inline | pending | | the shop borrows Stripe and its build fails on W_FOLD |
+
+## Log
+
+- Plan critique: ten findings, all accepted. The design changes were a rename that compares identities, `crowded` and `wide` outcomes beside `turned`, one picture per view, a run ID in `PartName`, warnings only for published views, and a column width named in every warning. Lanes 2b and 3a are marked `review: lane` for the published format and the public API.
+
+- Scope change from Riley during phase 1: the command and the MCP server are follow-up work. Merge to main is approved once this plan is production ready.
+
+## Follow-ups

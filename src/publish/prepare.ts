@@ -1,5 +1,6 @@
 import { failure, success, type Diagram, type Result, type Span } from '../contract.js'
-import { prepare } from '../core/prepare.js'
+import { prepareFitted } from '../core/prepare.js'
+import type { Fit } from '../layout/fit.js'
 import type { Document, Root } from '../markdown/index.js'
 import { encodeIndex, type ViewIndex } from '../payload/index.js'
 import { renderFigure } from '../render/index.js'
@@ -12,11 +13,14 @@ import {
   type PublishOptions,
   type ValidationReport,
 } from './checks.js'
+import { fitWarning } from './fit.js'
 
 export interface PreparedView {
   id: string
   range: Span
   scene: Diagram
+  /** How the wide drawing sits in the column it was composed for. */
+  fit: Fit
 }
 export interface PreparedRoot {
   id: string
@@ -40,22 +44,26 @@ function cancelled() {
   return failure('E_CANCELLED', 'This document build was cancelled.', 'Prepare the latest revision.')
 }
 
+/** The column a site gets unless it says otherwise. */
+export const DEFAULT_WIDTH = 1088
+
 /** Compile one view at a time. Remove failed destinations before measuring their parent. */
 async function buildRoot(doc: Document, root: Root, opts: PublishOptions, errors: Finding[]) {
   const document = opts.instanceId ?? doc.revision
   const scope = opts.instanceId ? opts.instanceId + '-' + root.id : root.id
-  const scenes = new Map<string, Diagram>()
+  const width = opts.width ?? DEFAULT_WIDTH
+  const scenes = new Map<string, { scene: Diagram; fit: Fit }>()
   for (const view of [...root.views].reverse()) {
     if (opts.signal?.aborted) return
     const prune = <T extends { inside: number; id: string }>(part: T) =>
       part.inside && !scenes.has(view.path + '.' + part.id) ? { ...part, inside: 0 } : part
-    const scene = await prepare(
+    const prepared = await prepareFitted(
       { ...view, nodes: view.nodes.map(prune), groups: view.groups.map(prune) },
-      opts.width,
+      width,
     )
-    if (scene.ok) scenes.set(view.path, scene.value)
+    if (prepared.ok) scenes.set(view.path, prepared.value)
     else
-      for (const d of scene.diagnostics)
+      for (const d of prepared.diagnostics)
         errors.push(finding(doc, document, { ...d, range: d.range ?? view.range }, 'layout'))
   }
 
@@ -64,8 +72,9 @@ async function buildRoot(doc: Document, root: Root, opts: PublishOptions, errors
   const index: ViewIndex = { version: 1, scope, views: [] }
   const emitted = new Set<string>()
   for (const [i, view] of root.views.entries()) {
-    const scene = scenes.get(view.path)
-    if (!scene || (i && !emitted.has(view.path.slice(0, view.path.lastIndexOf('.'))))) continue
+    const prepared = scenes.get(view.path)
+    if (!prepared || (i && !emitted.has(view.path.slice(0, view.path.lastIndexOf('.'))))) continue
+    const { scene, fit } = prepared
     const id = root.index ? scope + '-v' + views.length : scope
     const html = renderFigure(scene, { instanceId: id, theme: opts.theme })
     if (!html.ok) {
@@ -74,6 +83,9 @@ async function buildRoot(doc: Document, root: Root, opts: PublishOptions, errors
       return
     }
     emitted.add(view.path)
+    // A view nobody can see gets no advice about its shape. A reader would find it on the empty fence.
+    const warning = fitWarning(view, fit, width)
+    if (warning) errors.push(finding(doc, document, warning, 'layout'))
     if (root.index) {
       const entry = root.index.views[i]
       index.views.push({
@@ -83,7 +95,7 @@ async function buildRoot(doc: Document, root: Root, opts: PublishOptions, errors
         groups: entry.groups.map((g, j) => ({ ...g, inside: scene.groups[j].inside })),
       })
     }
-    views.push({ id, range: view.range, scene })
+    views.push({ id, range: view.range, scene, fit })
     figures.push(html.value)
   }
   if (!views.length) return

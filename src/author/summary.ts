@@ -1,0 +1,79 @@
+/** Checks a Markdown document and sums up what Relay drew, for an author who can't see it. */
+import { success, type Diagram, type Result } from '../contract.js'
+import type { Fit } from '../layout/fit.js'
+import { DEFAULT_WIDTH, prepareDocument, type PreparedView, type Publication } from '../publish/prepare.js'
+import type { Finding } from '../publish/checks.js'
+import { windowFor } from '../render/window.js'
+
+/** The widest drawing that fits a phone inside its page margins. */
+const PHONE_WIDTH = 328
+
+export interface DrawnSize {
+  width: number
+  height: number
+}
+export interface ViewSummary {
+  path: string
+  title: string
+  /** Where its fence starts. */
+  line: number
+  /** The parts that belong to this view. A part drawn here that lives elsewhere isn't one of them. */
+  parts: number
+  wide: DrawnSize
+  fit: Fit
+  phone: DrawnSize & { scrolls: boolean }
+}
+export interface Summary {
+  version: 1
+  /** The column width, in pixels, that the wide drawings were composed for. */
+  column: number
+  /** False when the document has an error, or no Relay diagram at all. */
+  valid: boolean
+  message: string
+  /** Each inner list is one connected set of views, outermost first. */
+  diagrams: ViewSummary[][]
+  /** Parts in all views, each counted where it belongs. */
+  parts: number
+  findings: Omit<Finding, 'cause' | 'document' | 'revision'>[]
+}
+
+function sizeOf(scene: Diagram, layout: 'wide' | 'compact'): DrawnSize {
+  const geometry = scene.layouts[layout]
+  return { width: Math.ceil(windowFor(scene, geometry).width), height: Math.ceil(geometry.height) }
+}
+
+function summarizeView({ scene, range, fit }: PreparedView): ViewSummary {
+  const phone = sizeOf(scene, 'compact')
+  return {
+    path: scene.path,
+    title: scene.title,
+    line: range.line,
+    parts: scene.nodes.filter((node) => !node.outside).length,
+    wide: sizeOf(scene, 'wide'),
+    fit,
+    phone: { ...phone, scrolls: phone.width > PHONE_WIDTH },
+  }
+}
+
+/** Sums up a document that has already been prepared. */
+export function summarize({ roots, report }: Publication, column: number): Summary {
+  const diagrams = roots.map((root) => root.views.map(summarizeView))
+  return {
+    version: 1,
+    column,
+    valid: report.status === 'valid',
+    message: report.message,
+    diagrams,
+    parts: diagrams.flat().reduce((total, view) => total + view.parts, 0),
+    findings: report.diagnostics.map(({ document, revision, ...finding }) => finding),
+  }
+}
+
+/**
+ * Prepares every Relay diagram in a document and sums it up. A document with errors still succeeds,
+ * with the errors among its findings. Only input that can't be read as a document fails.
+ */
+export async function checkMarkdown(markdown: string, column = DEFAULT_WIDTH): Promise<Result<Summary>> {
+  const prepared = await prepareDocument(markdown, { width: column })
+  return prepared.ok ? success(summarize(prepared.value, column)) : prepared
+}

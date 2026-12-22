@@ -1,0 +1,65 @@
+/** Tells an author that a drawing lost its direction or outgrew its column, and what to change. */
+import type { Diagnostic, View } from '../contract.js'
+import type { Fit, Saving } from '../layout/fit.js'
+import type { ParsedView } from '../source/index.js'
+
+/** Roughly how much narrower a part gets for each character taken off its longest line. */
+const CHARACTER = 8
+
+/** How many parts a warning suggests shortening. */
+const SUGGESTIONS = 3
+
+function shorten(view: View, savings: Saving[], extra: number) {
+  const step = 'take a step out of its longest path.'
+  if (!savings.length) return 'To save ' + extra + ' px, ' + step
+  const names = new Map(view.nodes.map((n) => [n.id, n.label]))
+  const parts = savings.slice(0, SUGGESTIONS).map(({ id, saves }) => names.get(id) + ' (up to ' + saves + ' px)')
+  return (
+    'To save ' +
+    extra +
+    ' px, shorten a name or subtitle, at about ' +
+    CHARACTER +
+    ' px a character: ' +
+    parts.join(', ') +
+    '. Or ' +
+    step
+  )
+}
+
+/** Returns the warning for a view, or nothing when it fits or its author never opted in to Relay. */
+export function fitWarning(view: ParsedView, fit: Fit, width: number): Diagnostic | undefined {
+  if (fit.kind === 'fits' || !view.actions.some(({ name }) => name === 'relay')) return
+  const title = view.title || 'This diagram'
+  const sideways = view.direction === 'RL' ? 'right to left' : 'left to right'
+  const warning = (code: string, message: string, repair: string): Diagnostic => ({
+    code,
+    severity: 'warning',
+    message,
+    repair,
+    range: view.pathRange ?? view.range,
+  })
+  if (fit.kind === 'wide')
+    return warning(
+      'W_WIDE',
+      title + ' is ' + fit.width + ' px wide and its column has ' + width + ', so readers have to scroll.',
+      'Move some of its parts into a diagram of their own.',
+    )
+  const turned = title + ' is written ' + sideways + ' but drawn top to bottom.'
+  if (fit.kind === 'crowded')
+    return warning(
+      'W_FOLD',
+      turned + ' It has ' + view.nodes.length + ' parts, too many for one row of columns.',
+      'Move some of them into diagrams of their own, or write it as flowchart TB.',
+    )
+  if (fit.needs === undefined)
+    return warning(
+      'W_FOLD',
+      turned + ' Nothing ' + sideways + ' worked in a ' + width + ' px column.',
+      'Give it a wider column, take out a link or a part, or write it as flowchart TB.',
+    )
+  return warning(
+    'W_FOLD',
+    turned + ' It needs ' + fit.needs + ' px and its column has ' + width + '.',
+    shorten(view, fit.savings, fit.needs - width),
+  )
+}
