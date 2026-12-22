@@ -1,0 +1,198 @@
+---
+/**
+ * One file in the four places it can be shown, and what each place keeps of it. The four share one
+ * grid cell, so the tallest holds the height. Without scripts they follow each other down the page.
+ */
+import checkout from "../../diagrams/checkout.md?raw";
+import Diagram from "../../diagrams/Diagram.astro";
+import { publish } from "../../diagrams/publish";
+import Headline from "../../layouts/Headline.astro";
+import { type HostId, hosts } from "./hosts-list";
+import { exportStep, mermaidDrawing } from "./stills";
+
+const docs = await publish(checkout, { id: "hosts-docs", width: 832 });
+const editor = await publish(checkout, { id: "hosts-editor", width: 480 });
+const stills = await exportStep(checkout, "timeout", 832);
+const lines = checkout.trimEnd().split("\n");
+const pages = ["Shop", "Orders", "Checkout", "Receipts"];
+const [first] = hosts;
+const surface: Record<HostId, string> = {
+  docs: "bg-canvas",
+  editor: "bg-canvas",
+  github: "bg-wash",
+  svg: "bg-wash",
+};
+const wide = "hidden w-full max-w-[72rem] [&>svg]:w-full";
+/** Which of the exported files shows: the one for this theme that fits this width. */
+const shown = {
+  wide: {
+    light: `${wide} @min-[52rem]:block dark:hidden`,
+    dark: `${wide} dark:@min-[52rem]:block`,
+  },
+  compact: {
+    light: "@min-[52rem]:hidden dark:hidden",
+    dark: "hidden dark:@max-[52rem]:block",
+  },
+};
+---
+
+<section
+  id="hosts"
+  aria-labelledby="hosts-title"
+  class="page scroll-mt-8 pt-24 lg:pt-36"
+  data-hosts
+  data-reveal
+>
+  <div class="grid gap-x-12 gap-y-6 lg:grid-cols-[1.4fr_1fr] lg:items-end">
+    <Headline
+      id="hosts-title"
+      sentences={["Where it works"]}
+      class="text-4xl leading-[1.05] sm:text-5xl xl:text-6xl"
+    />
+    <p class="max-w-[34rem] sm:text-lg">
+      The diagram stays in your Markdown file. Each place shows as much of it as it can.
+    </p>
+  </div>
+
+  <div class="relative isolate mt-10 hidden lg:mt-14 [.js_&]:block">
+    {/* The chosen tab's color, slipped down and right like the current step's in a diagram. */}
+    <div class="absolute top-1 left-1 -z-10 size-full">
+      <div data-marker class="bg-action rounded-part invisible absolute"></div>
+    </div>
+    <div role="tablist" aria-label="Places" class="flex gap-2 sm:gap-4">
+      {hosts.map(({ id, name }) => (
+        <button
+          type="button"
+          role="tab"
+          data-value={id}
+          aria-selected={id === first?.id ? "true" : "false"}
+          class="border-edge bg-canvas text-muted hover:text-ink aria-selected:text-ink rounded-part h-11 flex-auto cursor-pointer border px-1.5 text-sm font-semibold transition-colors sm:flex-none sm:px-5 sm:text-base"
+        >
+          {name}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <div class="mt-6 grid gap-y-5 [.js_&]:grid-rows-[auto_1fr]">
+    {hosts.map(({ id, name, keeps }) => (
+      <div
+        role="tabpanel"
+        aria-labelledby={`host-${id}`}
+        tabindex="0"
+        data-host={id}
+        data-chosen={id === first?.id ? "" : undefined}
+        class="rounded-part grid min-w-0 gap-y-5 not-first:mt-14 [.js_&]:col-start-1 [.js_&]:row-span-2 [.js_&]:row-start-1 [.js_&]:mt-0 [.js_&]:grid-rows-subgrid [.js_&]:not-data-chosen:invisible [.js_&]:not-data-chosen:**:invisible!"
+      >
+        <div>
+          <h3 id={`host-${id}`} class="mb-1 text-2xl font-bold [.js_&]:sr-only">
+            {name}
+          </h3>
+          <p class="max-w-[46rem] sm:text-lg">{keeps}</p>
+        </div>
+
+        <div
+          class:list={["border-edge rounded-part grid min-w-0 overflow-hidden border", surface[id]]}
+        >
+          {id === "docs" && (
+            <div class="grid min-w-0 xl:grid-cols-[15rem_minmax(0,1fr)]">
+              <div aria-hidden="true" data-surroundings class="hidden px-8 py-10 xl:block">
+                <p class="text-ink font-bold">Shop docs</p>
+                <ul class="mt-5 -ml-3 grid gap-1 text-[0.9375rem]">
+                  {pages.map((page) => (
+                    <li
+                      class:list={[
+                        "rounded-part px-3 py-1.5",
+                        page === "Checkout" ? "bg-wash text-ink font-semibold" : "text-muted",
+                      ]}
+                    >
+                      {page}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div class="min-w-0 px-4 py-6 sm:px-8 xl:py-10">
+                <p data-surroundings class="text-ink text-3xl font-bold tracking-tight">
+                  Checkout
+                </p>
+                <Diagram diagram={docs} data-live="docs site" class="mt-4" />
+              </div>
+            </div>
+          )}
+          {id === "editor" && (
+            <div class="grid min-w-0 grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-1">
+              <div class="bg-wash relative h-56 min-w-0 lg:h-auto" data-surroundings>
+                <div class="absolute inset-0 flex flex-col">
+                  <p class="text-ink px-5 py-3 text-sm font-semibold">checkout.md</p>
+                  <div
+                    role="region"
+                    aria-label="The source of checkout.md"
+                    tabindex="0"
+                    class="min-h-0 flex-1 overflow-auto pb-5 font-mono text-[0.8125rem] leading-relaxed focus-visible:-outline-offset-2"
+                  >
+                    <pre class="w-max pr-5"><code>{lines.map((line, index) => (
+                      <span class="block"><span aria-hidden="true" class="text-muted inline-block w-12 pr-4 text-right select-none">{index + 1}</span>{line}{"\n"}</span>
+                    ))}</code></pre>
+                  </div>
+                </div>
+              </div>
+              <div class="min-w-0 px-4 pt-3 pb-6 sm:px-8">
+                <p data-surroundings class="text-ink text-sm font-semibold">
+                  Relay Preview
+                </p>
+                <Diagram diagram={editor} data-live="VS Code" class="mt-3" />
+              </div>
+            </div>
+          )}
+          {id === "github" && (
+            <div class="grid min-w-0 content-start px-4 py-8 sm:px-8 lg:content-center">
+              <div class="mx-auto w-full max-w-[58rem] min-w-0">
+                <p data-surroundings class="text-muted text-[0.9375rem]">
+                  shop / docs / <span class="text-ink font-semibold">checkout.md</span>
+                </p>
+                <div class="border-edge bg-canvas rounded-part mt-4 border px-4 py-6 sm:px-8 sm:py-8">
+                  <p data-surroundings class="text-ink text-3xl font-bold tracking-tight">
+                    Checkout
+                  </p>
+                  <div
+                    role="region"
+                    aria-label="Mermaid’s drawing"
+                    tabindex="0"
+                    data-sheet
+                    class="mt-5 overflow-x-auto bg-white p-4 sm:p-6"
+                  >
+                    <div
+                      role="img"
+                      aria-label="Shop leads to Orders. Orders leads to Payments, Orders DB and Receipts. Payments leads to Bank."
+                      class="mx-auto max-w-[46.5rem] min-w-[40rem]"
+                      set:html={mermaidDrawing}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+          {id === "svg" && (
+            <div class="@container grid min-w-0 content-start justify-items-center gap-5 px-4 py-8 sm:p-10 lg:content-center">
+              {stills.map(({ layout, theme, svg }) => (
+                <div
+                  class:list={["[&>svg]:h-auto [&>svg]:max-w-full", shown[layout][theme]]}
+                  set:html={svg}
+                />
+              ))}
+              <p data-surroundings class="text-ink text-[0.9375rem] font-semibold">
+                checkout.svg
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    ))}
+  </div>
+</section>
+
+<script>
+  import { startHosts } from "./hosts";
+
+  startHosts();
+</script>

@@ -1,0 +1,27 @@
+/** The places one Relay file can be shown, in tab order, and what each of them keeps of it. */
+export type HostId = "docs" | "editor" | "github" | "svg";
+export type Host = { id: HostId; name: string; keeps: string };
+
+export const hosts: readonly Host[] = [
+  {
+    id: "docs",
+    name: "Docs site",
+    keeps: "Keeps everything. The steps play, and Payments opens to show what is inside it.",
+  },
+  {
+    id: "editor",
+    name: "VS Code",
+    keeps:
+      "Keeps everything, beside the file. With Relay’s extension the drawing follows your edits.",
+  },
+  {
+    id: "github",
+    name: "GitHub",
+    keeps: "Keeps the parts and links, drawn by Mermaid. The steps, states and colors don’t show.",
+  },
+  {
+    id: "svg",
+    name: "SVG file",
+    keeps: "Keeps one diagram at one step, as a picture. It needs no scripts.",
+  },
+];
