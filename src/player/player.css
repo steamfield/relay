@@ -22,7 +22,7 @@
   gap:20px; align-items:start
 }
 .relay-beside .relay-controls {position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto}
-.relay-walkthrough {margin-top:22px;border-top:1px solid var(--line);color:var(--muted)}
+.relay-walkthrough {margin-top:22px;color:var(--muted)}
 .relay-walkthrough summary {width:fit-content;cursor:pointer;font-size:14px;font-weight:550;padding:12px 0}
 .relay-walkthrough figcaption {color:var(--ink)}
 .relay-scope {font:550 13px system-ui; color:var(--blue);cursor:pointer;align-self:center;

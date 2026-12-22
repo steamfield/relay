@@ -8,7 +8,7 @@ export interface Article extends Publication {
   html: string
   document: Document
 }
-export type ArticleOptions = Pick<PublishOptions, 'instanceId' | 'plainFlowcharts' | 'theme' | 'signal'>
+export type ArticleOptions = Pick<PublishOptions, 'instanceId' | 'plainFlowcharts' | 'theme' | 'width' | 'signal'>
 
 export async function renderMarkdown(
   markdown: unknown,
@@ -52,7 +52,7 @@ export async function render(
   if (!valid.ok) return valid
   const opts = valid.value
   if (opts.host !== undefined || opts.strict !== undefined)
-    return failure('E_INPUT', 'Invalid reader settings.', 'Use instanceId, theme, plainFlowcharts or signal.')
+    return failure('E_INPUT', 'Invalid reader settings.', 'Use instanceId, theme, width, plainFlowcharts or signal.')
   const cancelled = () =>
     failure('E_CANCELLED', 'Article rendering cancelled.', 'Render the latest document.')
   if (opts.signal?.aborted) return cancelled()

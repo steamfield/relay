@@ -20,6 +20,8 @@ export type History = {
 export interface Explorer {
   destroy(): void
   current(): string
+  /** Show a view without moving keyboard focus or scrolling, for a host that drives the diagram itself. */
+  open(path: string): Result<void>
   player(): Controller | undefined
 }
 export type Session = Explorer & { history(): History }
@@ -151,25 +153,26 @@ function connect(
     trail.length = 0
     active.delete(root)
   }
-  function back(index = trail.length - 1) {
+  function back(index = trail.length - 1, quiet = false) {
     if (dead || index < 0) return
     const { view, trigger } = trail.splice(index)[0]
-    switchTo(view, trigger ?? null)
+    switchTo(view, trigger ?? null, quiet)
   }
-  function visit(path: string, trigger?: string) {
+  function visit(path: string, trigger?: string, quiet = false) {
     const next = views.get(path)
     if (dead || !next) return
     if (view === next) {
+      if (quiet) return
       nav.update(view, trail.at(-1)?.view)
       nav.toggle.focus({ preventScroll: true })
       return
     }
     if (view.path.startsWith(path + '.')) {
       const index = trail.findLastIndex((item) => item.view === next)
-      if (index >= 0) return back(index)
+      if (index >= 0) return back(index, quiet)
       while (trail.at(-1)?.view.path.startsWith(path + '.')) trail.pop()
     } else if (trigger || !cancel) trail.push({ view, trigger })
-    switchTo(next)
+    switchTo(next, undefined, quiet)
   }
   function save() {
     if (view.story) player?.pause()
@@ -181,7 +184,18 @@ function connect(
       full: !!view.figure.querySelector('.relay-scope[aria-pressed=true]'),
     })
   }
-  function switchTo(next: View, returnTo?: string | null) {
+  function moveFocus(returnTo?: string | null) {
+    const trigger = returnTo === null ? nav.toggle : returnTo ? buttons?.buttons.get(returnTo) : null
+    const focus = trigger && !trigger.hidden ? trigger : nav.heading
+    focus.focus({ preventScroll: true })
+    // Hosts reserve room for a sticky bar with scroll padding.
+    const covered = parseFloat(getComputedStyle(root.ownerDocument.documentElement).scrollPaddingTop) || 0
+    if (root.getBoundingClientRect().top < covered && focus === nav.heading)
+      root.scrollIntoView({ block: 'start', behavior: 'instant' })
+    if (focus !== nav.heading)
+      focus.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
+  }
+  function switchTo(next: View, returnTo?: string | null, quiet = false) {
     const from = view
     const inward = parent(next.path) === from.path
     const outward = parent(from.path) === next.path
@@ -198,15 +212,7 @@ function connect(
       root.dispatchEvent(new CustomEvent('relay-error', { detail: mounted.diagnostics }))
       return
     }
-    const trigger = returnTo === null ? nav.toggle : returnTo ? buttons?.buttons.get(returnTo) : null
-    const focus = trigger && !trigger.hidden ? trigger : nav.heading
-    focus.focus({ preventScroll: true })
-    // Hosts reserve room for a sticky bar with scroll padding.
-    const covered = parseFloat(getComputedStyle(root.ownerDocument.documentElement).scrollPaddingTop) || 0
-    if (root.getBoundingClientRect().top < covered && focus === nav.heading)
-      root.scrollIntoView({ block: 'start', behavior: 'instant' })
-    if (focus !== nav.heading)
-      focus.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
+    if (!quiet) moveFocus(returnTo)
     if (!motion.matches) {
       const after = zoom ? capture(root, map, outward ? last(from.path) : undefined) : undefined
       cancel = transition(root, view.figure, before, after, outward, finish)
@@ -251,6 +257,14 @@ function connect(
     return success({
       destroy,
       current: () => view.path,
+      open(path: string) {
+        if (dead)
+          return failure('E_LIFECYCLE', 'This explorer has been removed.', 'Use the current explorer.')
+        if (!views.has(path))
+          return failure('E_REFERENCE', 'Unknown view.', 'Choose a path from this diagram.')
+        visit(path, parent(path) === view.path ? last(path) : undefined, true)
+        return success(undefined)
+      },
       player: () => player,
       history() {
         save()

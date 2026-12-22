@@ -276,6 +276,10 @@ test('malformed input, budget overruns, forged signals and option accessors are 
     null,
     [],
     { theme: 'violet' },
+    { width: 479 },
+    { width: 1089 },
+    { width: '960' },
+    { width: 640.5 },
     { host: 'x' },
     { bogus: true },
     { plainFlowcharts: 1 },
@@ -306,4 +310,17 @@ test('a nested quoted diagram becomes a figure in place, before other Mermaid tr
     .use(remarkRehype)
     .use(stringify)
   await assert.rejects(before.process(marked), /before other code transforms/)
+})
+
+test('a wide drawing is composed for the column it will sit in', async () => {
+  const widths = async (options) =>
+    value(await prepareDocument(shop, { strict: true, ...options })).roots[0].views.map(
+      ({ scene }) => scene.layouts.wide.width,
+    )
+  const usual = await widths()
+  assert.ok(usual.every((width) => width === 1088))
+  assert.deepEqual(
+    await widths({ width: 832 }),
+    usual.map(() => 832),
+  )
 })

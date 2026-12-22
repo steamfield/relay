@@ -156,6 +156,42 @@ test('a group opens by its header and a retained missing path falls back to that
   await target.press('Space')
   assert.deepEqual(await state(page), ['shop.orders', 'Orders', 'Orders', 'Back to Shop'])
 })
+test('a host opens views without moving focus or scroll, and Back still returns to the opened part', async (t) => {
+  const page = await setup(t, 'platform', 1120, 'reduce')
+  const place = () =>
+    page.evaluate(() => [explorer.current(), document.activeElement.id, Math.round(window.scrollY)])
+  await page.evaluate(() => {
+    // The browser would otherwise shift the page itself when the diagram above it changes height.
+    document.documentElement.style.overflowAnchor = 'none'
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<button id="elsewhere">Elsewhere</button><div style="height:3000px"></div>',
+    )
+    elsewhere.focus({ preventScroll: true })
+    window.scrollTo(0, 400)
+  })
+  const open = (path) =>
+    page.evaluate((path) => {
+      const result = explorer.open(path)
+      return result.ok || result.diagnostics[0].code
+    }, path)
+  assert.equal(await open('shop.orders'), true)
+  assert.deepEqual(await place(), ['shop.orders', 'elsewhere', 400])
+  await click(page, 'Back to Shop platform')
+  assert.equal((await state(page))[2], 'Explore Orders')
+
+  assert.equal(await open('shop.orders'), true)
+  await page.evaluate(() => {
+    elsewhere.focus({ preventScroll: true })
+    window.scrollTo(0, 400)
+  })
+  assert.equal(await open('shop'), true)
+  assert.deepEqual(await place(), ['shop', 'elsewhere', 400])
+  assert.equal(await open('shop.nowhere'), 'E_REFERENCE')
+  assert.equal(await page.evaluate(() => explorer.current()), 'shop')
+  await page.evaluate(() => explorer.destroy())
+  assert.equal(await open('shop.orders'), 'E_LIFECYCLE')
+})
 test('an interrupted entrance is skipped, while operating an entering view commits it', async (t) => {
   const page = await setup(t, 'shop', 1120, 'no-preference')
   const path = await page.evaluate(() => {

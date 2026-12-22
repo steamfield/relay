@@ -15,7 +15,7 @@ async function phoneLayout(parsed: View, wide: Awaited<ReturnType<typeof layout>
 }
 
 /** Finalize a resolved graph after boundary identities and child counts are available. */
-export async function prepare(parsed: View): Promise<Result<Diagram>> {
+export async function prepare(parsed: View, width = 1088): Promise<Result<Diagram>> {
   if (
     !Array.isArray(parsed?.nodes) ||
     !parsed.nodes.length ||
@@ -27,15 +27,15 @@ export async function prepare(parsed: View): Promise<Result<Diagram>> {
     const projected = toView(parsed)
     if (!projected.ok) return projected
     const view = projected.value
-    const wide = await layout(parsed, 1088)
+    const wide = await layout(parsed, width)
     if (!wide.ok) return wide
     const compact = await phoneLayout(parsed, wide)
     if (!compact.ok) return compact
     // Keep two layouts on the wire. When trim alone cannot fit a 320px phone with
     // 16px margins, try a narrower composition before accepting local scrolling.
-    const width = windowFor(view, compact.value).width
+    const drawn = windowFor(view, compact.value).width
     let phone = compact.value
-    if (width > 288 && width <= 328) {
+    if (drawn > 288 && drawn <= 328) {
       const narrower = await layout(parsed, 288)
       if (narrower.ok && windowFor(view, narrower.value).width <= 288) phone = narrower.value
       else if (!narrower.ok && narrower.diagnostics.some((d) => d.cause)) return narrower

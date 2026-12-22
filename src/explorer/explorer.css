@@ -47,7 +47,6 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  border-block-end: 1px solid var(--line);
   padding-block: 10px;
   margin-block-end: 12px;
   position: relative;
@@ -130,9 +129,7 @@
 }
 .relay-outline li ul {
   grid-column: 1/-1;
-  border-inline-start: 1px solid var(--line);
-  margin-inline-start: 15px;
-  padding-inline-start: 10px;
+  padding-inline-start: 25px;
 }
 [data-relay-active] .relay-outline button {
   text-align: left;

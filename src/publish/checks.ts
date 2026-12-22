@@ -9,6 +9,8 @@ export interface ValidationOptions {
 export interface PublishOptions extends ValidationOptions {
   strict?: boolean
   theme?: 'auto' | 'light' | 'dark'
+  /** Column width in pixels that the wide drawing is composed for. 1088 by default. */
+  width?: number
   signal?: AbortSignal
 }
 
@@ -39,7 +41,7 @@ export function options(input: unknown, publish = false): Result<PublishOptions>
     )
       return invalid('Invalid document options.', 'Pass a plain object.')
     const keys = ['instanceId', 'host', 'plainFlowcharts']
-    if (publish) keys.push('signal', 'theme', 'strict')
+    if (publish) keys.push('signal', 'theme', 'strict', 'width')
     const copy = Object.create(null)
     for (const key of Reflect.ownKeys(input)) {
       const item = Object.getOwnPropertyDescriptor(input, key)
@@ -50,7 +52,7 @@ export function options(input: unknown, publish = false): Result<PublishOptions>
         )
       copy[key] = item.value
     }
-    const { instanceId, host, plainFlowcharts, strict, signal, theme } = copy
+    const { instanceId, host, plainFlowcharts, strict, signal, theme, width } = copy
     if (
       instanceId !== undefined &&
       (typeof instanceId !== 'string' || !/^[A-Za-z][\w-]{0,89}$/.test(instanceId))
@@ -71,6 +73,8 @@ export function options(input: unknown, publish = false): Result<PublishOptions>
     }
     if (theme !== undefined && !['dark', 'light', 'auto'].includes(theme))
       return invalid('Unknown figure theme.', 'Use dark, light or auto.')
+    if (width !== undefined && (!Number.isInteger(width) || width < 480 || width > 1088))
+      return invalid('Invalid column width.', 'Use a whole number of pixels from 480 to 1088.')
     return success(copy)
   } catch (cause) {
     return failure('E_INPUT', 'Cannot read document options.', 'Pass a plain data object.', { cause })

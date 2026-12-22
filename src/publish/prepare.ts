@@ -49,7 +49,10 @@ async function buildRoot(doc: Document, root: Root, opts: PublishOptions, errors
     if (opts.signal?.aborted) return
     const prune = <T extends { inside: number; id: string }>(part: T) =>
       part.inside && !scenes.has(view.path + '.' + part.id) ? { ...part, inside: 0 } : part
-    const scene = await prepare({ ...view, nodes: view.nodes.map(prune), groups: view.groups.map(prune) })
+    const scene = await prepare(
+      { ...view, nodes: view.nodes.map(prune), groups: view.groups.map(prune) },
+      opts.width,
+    )
     if (scene.ok) scenes.set(view.path, scene.value)
     else
       for (const d of scene.diagnostics)
