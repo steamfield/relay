@@ -14,7 +14,7 @@
       "wren",
       "heron"
     ],
-    "outcome": "Both hosts were locked, so Maps agent waits on the laptop with a retry pending."
+    "outcome": "Maps agent waits on the laptop."
   },
   "target": "probe",
   "opensAfter": "release",

@@ -14,7 +14,7 @@
       "Foreman daemon",
       "Mobile lead"
     ],
-    "outcome": "camera-roll failed with a broken build while sign-in and push-alerts keep running."
+    "outcome": "sign-in and push-alerts keep running."
   },
   "target": "failure",
   "opensAfter": "reassign",

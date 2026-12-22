@@ -33,8 +33,14 @@ export const cohorts = {
   rehearsal: 'agent',
 }
 
-/** Reasons that take a trial out of the count. A failed trial is never excluded for failing. */
-export const exclusions = ['exposed', 'familiar', 'unmatched']
+/**
+ * Reasons that take a trial out of the count. A failed trial is never excluded for failing.
+ * `prerequisite` marks an earlier task that a replacement had to do before the one they were brought in for.
+ */
+export const exclusions = ['exposed', 'familiar', 'unmatched', 'prerequisite']
+
+/** How well a reader knew a recovery tool before the session. */
+export const familiarities = ['none', 'some', 'regular']
 
 /** `waited` is a correct answer given only after the story came round again. */
 export const outcomes = ['pass', 'fail', 'timeout', 'waited']
@@ -78,6 +84,7 @@ export const tasks = {
     cohort: 'readers',
     stories: ['rr', 'foreman'],
     methods: ['relay', 'mermaid', 'cinegram'],
+    variants: { rr: ['rr-1', 'rr-2', 'rr-3'], foreman: ['foreman-1', 'foreman-2', 'foreman-3'] },
     people: PANEL_SIZE,
     limit: 45,
   },

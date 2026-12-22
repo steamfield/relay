@@ -88,7 +88,7 @@ Accept any wording that has these facts. Both answers must be right.
 
 ## Recovery answers
 
-`pilot/facts/` has one file per variant, with its events, their times and the expected answers. Accept any wording that names the right event, everyone involved and the outcome. Leaving one of them out is a `fail`.
+`pilot/facts/` has one file per variant, with its events, their times and the expected answers. Accept any wording that names the right event, everyone involved and the outcome. Leaving one of them out is a `fail`. Extra detail, such as why it happened, is never required.
 
 ## R5 cross-host results
 

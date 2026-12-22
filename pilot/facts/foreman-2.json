@@ -14,7 +14,7 @@
       "Foreman daemon",
       "Search lead"
     ],
-    "outcome": "ranking-rules waits for a review while index-build and filter-panel keep running."
+    "outcome": "ranking-rules waits for a review."
   },
   "target": "report",
   "opensAfter": "merge",

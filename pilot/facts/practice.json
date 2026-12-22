@@ -14,7 +14,7 @@
       "Courier desk",
       "South van"
     ],
-    "outcome": "North van was full, so Courier desk booked South van."
+    "outcome": "South van took the bouquet."
   },
   "target": "book",
   "opensAfter": "deliver",

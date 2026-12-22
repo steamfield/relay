@@ -27,11 +27,26 @@ export function participantFile(path) {
   return types[extname(file)] && file
 }
 
-/** Creates the study server without starting it. */
+/** Reads a file, or returns nothing when it does not exist. */
+async function readExisting(file) {
+  try {
+    return await readFile(file)
+  } catch (error) {
+    if (!['ENOENT', 'EISDIR', 'ENOTDIR'].includes(error.code)) throw error
+  }
+}
+
+/** Creates the study server without starting it. A file that exists but cannot be read is logged and answered with 500. */
 export function pilotServer() {
   return createServer(async (request, response) => {
     const file = participantFile(new URL(request.url, 'http://localhost').pathname)
-    const content = file && (await readFile(file).catch(() => undefined))
+    let content
+    try {
+      content = file && (await readExisting(file))
+    } catch (error) {
+      console.error(`Cannot serve ${file}.`, error)
+      return response.writeHead(500).end('This page could not be read. Ask the moderator.')
+    }
     if (!content) return response.writeHead(404).end('Not part of the study.')
     response.writeHead(200, { 'Content-Type': types[extname(file)], 'Cache-Control': 'no-store' }).end(content)
   })

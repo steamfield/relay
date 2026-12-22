@@ -42,11 +42,13 @@ const ballots = (story, width, ranks = {}) =>
     rank_beautiful: 2,
     ...ranks,
   })
+const toolOrder = ['relay', 'mermaid', 'cinegram']
 const recovery = (story, method, seconds) =>
   five.map((number, index) =>
     trial('readers', `reader-${number}`, 'recovery', story, {
       method,
-      variant: `${story}-${(number % 3) + 1}`,
+      variant: `${story}-${((number + toolOrder.indexOf(method)) % 3) + 1}`,
+      familiarity: 'none',
       seconds: seconds[index],
     }),
   )
@@ -183,6 +185,7 @@ test('an excluded trial is listed but changes no count or median', () => {
     method: 'relay',
     variant: 'rr-1',
     seconds: 44,
+    familiarity: 'some',
     excluded: 'familiar',
   })
   const rows = [excluded, ...recoveryRound('rr')]
@@ -241,7 +244,39 @@ test('ballots refuse a missing rank and a width outside the protocol', () => {
 test('recovery rows refuse an unknown tool and a missing variant', () => {
   const rows = recovery('rr', 'relay', five)
   assert.throws(() => score(sheet(change(rows, 1, { method: 'visio' }))), /Row 3: unknown method "visio"/)
-  assert.throws(() => score(sheet(change(rows, 1, { variant: '' }))), /Row 3: variant is missing/)
+  assert.throws(() => score(sheet(change(rows, 1, { variant: '' }))), /Row 3: unknown variant "" for rr/)
+})
+
+test('recovery rows refuse a trial that breaks the matched design', () => {
+  const [relay, mermaid] = [recovery('rr', 'relay', five)[0], recovery('rr', 'mermaid', five)[0]]
+  const scoreWith = (cells) => () => score(sheet([relay, { ...mermaid, ...cells }]))
+  assert.doesNotThrow(scoreWith({}))
+  assert.throws(scoreWith({ variant: 'foreman-1' }), /Row 3: unknown variant "foreman-1" for rr\. Use one of: rr-1, rr-2, rr-3/)
+  assert.throws(scoreWith({ variant: relay.variant }), /Row 3: reader-1 already saw rr-2 in row 2/)
+  assert.throws(scoreWith({ width: 360 }), /Row 3: width 360 differs from 1120 in row 2/)
+  assert.throws(scoreWith({ familiarity: '' }), /Row 3: unknown familiarity ""/)
+  assert.doesNotThrow(scoreWith({ width: 360, excluded: 'unmatched' }))
+})
+
+test('a replacement can repeat the tasks that come first without adding to their count', () => {
+  const again = { excluded: 'prerequisite', seconds: 10 }
+  const authors = [
+    ...firstPaste(),
+    ...change(panel('authors', 'author', 'R2', 'checkout', { seconds: 400 }), 0, { excluded: 'exposed' }),
+    trial('authors', 'author-6', 'R5', 'checkout', again),
+    trial('authors', 'author-6', 'R2', 'checkout', { seconds: 300 }),
+  ]
+  for (const task of ['R5', 'R2']) assert.match(lineFor(authors, `${task} checkout:`), /^met .*\[5 passed, 5 of 5/)
+
+  const relay = change(recovery('rr', 'relay', five), 0, { excluded: 'familiar' })
+  const readers = [
+    ...panel('readers', 'reader', 'R3', 'rr', { seconds: 30 }),
+    ...relay,
+    trial('readers', 'reader-6', 'R3', 'rr', again),
+    { ...relay[0], participant: 'reader-6', excluded: '' },
+  ]
+  assert.match(lineFor(readers, 'R3 rr:'), /^met .*\[5 passed, 5 of 5/)
+  assert.match(lineFor(readers, 'recovery rr: event found'), /^met .*\[5 passed, 5 of 5/)
 })
 
 test('a second attempt cannot replace a counted one, even on another width or variant', () => {

@@ -7,17 +7,17 @@
     "mermaid": "4-a",
     "cinegram": "4-c"
   },
-  "question": "A worker stopped to ask something. Which worker asked, who did the question reach, and what were the other two workers doing at that point?",
+  "question": "A worker was told to stop before it finished. Which worker was it, who decided that and who passed it on, and how did the worker's task end?",
   "expected": {
     "participants": [
       "user-guide",
       "Foreman daemon",
       "Release lead"
     ],
-    "outcome": "user-guide waits for an answer while api-schema and load-tests keep running."
+    "outcome": "The task was skipped."
   },
-  "target": "held",
-  "opensAfter": "resume",
+  "target": "resume",
+  "opensAfter": "finish",
   "total": 14900,
   "participants": {
     "lead": "Release lead",
@@ -28,20 +28,20 @@
   },
   "groups": {},
   "steps": [
-    { "id": "start", "caption": "Release lead starts three tasks through Foreman", "start": 0, "settled": 700, "end": 3200 },
-    { "id": "assign", "caption": "Foreman dispatches three independent tasks", "start": 3200, "settled": 3900, "end": 6400 },
-    { "id": "held", "caption": "One worker asks a question while the other two continue", "start": 6400, "settled": 7800, "end": 10900 },
-    { "id": "resume", "caption": "Release lead answers and Foreman passes the answer on", "start": 10900, "settled": 12300, "end": 14900 }
+    { "id": "start", "caption": "Release lead starts three tasks and Foreman dispatches them", "start": 0, "settled": 1400, "end": 4000 },
+    { "id": "held", "caption": "One worker asks a question while the other two continue", "start": 4000, "settled": 5400, "end": 8500 },
+    { "id": "resume", "caption": "Release lead answers and Foreman passes the answer on", "start": 8500, "settled": 9900, "end": 12500 },
+    { "id": "finish", "caption": "Two workers finish their tasks", "start": 12500, "settled": 12500, "end": 14900 }
   ],
   "transfers": [
     { "step": "start", "turn": 1, "from": "lead", "to": "board", "label": "Start", "refused": false, "depart": 0, "arrive": 700 },
-    { "step": "assign", "turn": 2, "from": "board", "to": "guide", "label": "Task", "refused": false, "depart": 3200, "arrive": 3900 },
-    { "step": "assign", "turn": 2, "from": "board", "to": "schema", "label": "Task", "refused": false, "depart": 3200, "arrive": 3900 },
-    { "step": "assign", "turn": 2, "from": "board", "to": "load", "label": "Task", "refused": false, "depart": 3200, "arrive": 3900 },
-    { "step": "held", "turn": 3, "from": "guide", "to": "board", "label": "Ask", "refused": false, "depart": 6400, "arrive": 7100 },
-    { "step": "held", "turn": 4, "from": "board", "to": "lead", "label": "Question", "refused": false, "depart": 7100, "arrive": 7800 },
-    { "step": "resume", "turn": 5, "from": "lead", "to": "board", "label": "Skip it", "refused": false, "depart": 10900, "arrive": 11600 },
-    { "step": "resume", "turn": 6, "from": "board", "to": "guide", "label": "Stop", "refused": false, "depart": 11600, "arrive": 12300 }
+    { "step": "start", "turn": 2, "from": "board", "to": "guide", "label": "Task", "refused": false, "depart": 700, "arrive": 1400 },
+    { "step": "start", "turn": 2, "from": "board", "to": "schema", "label": "Task", "refused": false, "depart": 700, "arrive": 1400 },
+    { "step": "start", "turn": 2, "from": "board", "to": "load", "label": "Task", "refused": false, "depart": 700, "arrive": 1400 },
+    { "step": "held", "turn": 3, "from": "guide", "to": "board", "label": "Ask", "refused": false, "depart": 4000, "arrive": 4700 },
+    { "step": "held", "turn": 4, "from": "board", "to": "lead", "label": "Question", "refused": false, "depart": 4700, "arrive": 5400 },
+    { "step": "resume", "turn": 5, "from": "lead", "to": "board", "label": "Skip it", "refused": false, "depart": 8500, "arrive": 9200 },
+    { "step": "resume", "turn": 6, "from": "board", "to": "guide", "label": "Stop", "refused": false, "depart": 9200, "arrive": 9900 }
   ],
   "states": [
     { "at": 0, "node": "lead", "state": "idle", "detail": "" },
@@ -51,15 +51,18 @@
     { "at": 0, "node": "load", "state": "idle", "detail": "" },
     { "at": 700, "node": "lead", "state": "running", "detail": "Supervising" },
     { "at": 700, "node": "board", "state": "running", "detail": "Three tasks" },
-    { "at": 3900, "node": "guide", "state": "running", "detail": "Write guide" },
-    { "at": 3900, "node": "schema", "state": "running", "detail": "Update schema" },
-    { "at": 3900, "node": "load", "state": "running", "detail": "Measure load" },
-    { "at": 7100, "node": "board", "state": "running", "detail": "Question held" },
-    { "at": 7100, "node": "guide", "state": "waiting", "detail": "Needs an answer" },
-    { "at": 7800, "node": "lead", "state": "running", "detail": "Review question" },
-    { "at": 11600, "node": "lead", "state": "running", "detail": "Supervising" },
-    { "at": 11600, "node": "board", "state": "running", "detail": "Answer received" },
-    { "at": 12300, "node": "board", "state": "running", "detail": "Two tasks" },
-    { "at": 12300, "node": "guide", "state": "done", "detail": "Skipped" }
+    { "at": 1400, "node": "guide", "state": "running", "detail": "Write guide" },
+    { "at": 1400, "node": "schema", "state": "running", "detail": "Update schema" },
+    { "at": 1400, "node": "load", "state": "running", "detail": "Measure load" },
+    { "at": 4700, "node": "board", "state": "running", "detail": "Question held" },
+    { "at": 4700, "node": "guide", "state": "waiting", "detail": "Needs an answer" },
+    { "at": 5400, "node": "lead", "state": "running", "detail": "Review question" },
+    { "at": 9200, "node": "lead", "state": "running", "detail": "Supervising" },
+    { "at": 9200, "node": "board", "state": "running", "detail": "Answer received" },
+    { "at": 9900, "node": "board", "state": "running", "detail": "Two tasks" },
+    { "at": 9900, "node": "guide", "state": "done", "detail": "Skipped" },
+    { "at": 12500, "node": "board", "state": "done", "detail": "Tasks closed" },
+    { "at": 12500, "node": "schema", "state": "done", "detail": "" },
+    { "at": 12500, "node": "load", "state": "done", "detail": "" }
   ]
 }

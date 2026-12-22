@@ -13,7 +13,7 @@
       "fjord",
       "Kotlin agent"
     ],
-    "outcome": "The run timed out, so Kotlin agent failed and fjord became free."
+    "outcome": "Kotlin agent failed and fjord became free."
   },
   "target": "return",
   "opensAfter": "take",

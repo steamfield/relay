@@ -19,7 +19,7 @@ Do this with the screen turned away, because the Playground opens on a finished 
 3. Stop it when a correct diagram is showing. Check it against the [answer](../moderator/answers.md#r5-first-paste). The clock measures the product, so don't wait for them to speak.
 4. At 30 seconds without a correct diagram, record `timeout`. Then help, so they can start R2.
 
-Leave the page open and go straight to [R2](r2.md). If they opened an example, mark their R2 row `exposed`.
+Leave the page open and go straight to [R2](r2.md). If they opened an example, mark their R2 row `exposed`. This result still counts, and [the README](../README.md#exclude-and-replace) says how to replace them.
 
 ## Threshold
 

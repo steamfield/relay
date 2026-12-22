@@ -63,7 +63,7 @@ Add one row per trial. R1 takes one row per comparison, so six per author.
 | `rank_relay`, `rank_mermaid`, `rank_beautiful` | R1 only: 1, 2 or 3. Tied drawings share a rank. |
 | `complaint` | R1 only: a short label when the author finds Relay's drawing hard to read, such as `small text`. Use the same label for the same complaint. |
 | `excluded` | Empty, or the reason the trial cannot count (below) |
-| `familiarity` | Recovery only: how well they know this tool: `none`, `some` or `regular` |
+| `familiarity` | Recovery only, always filled in: how well they know this tool: `none`, `some` or `regular` |
 | `device` | Computer or phone, and browser |
 | `first_action` | The first thing they clicked, tapped or typed |
 | `answer` | What they said or made |
@@ -78,8 +78,13 @@ Quote any note that contains a comma, and keep it on one line. Spreadsheets do t
 | `exposed` | They saw a solution to this exercise before attempting it |
 | `familiar` | They already knew this recovery story or its answer |
 | `unmatched` | The page, width or tool shown was not the one planned |
+| `prerequisite` | A replacement did this task only to be ready for a later one |
 
-Keep the excluded row. Run the trial again with someone who hasn't seen the material, using the next free ID, such as `author-6`. They take the excluded person's place in the schedule. A wrong answer or a timeout is a result, so never exclude it.
+Keep the excluded row. Run the trial again with someone who hasn't seen the material, using the next free ID, such as `author-6`. They take the excluded person's place in the schedule, including the ballot, widths and variants.
+
+Some tasks need an earlier one first. A replacement for R2 does the first paste before it, and a replacement for recovery does both R3 stories. If the earlier task already has its five results, record the replacement's row for it as `prerequisite`.
+
+A wrong answer or a timeout is a result, so never exclude it.
 
 ## Score
 

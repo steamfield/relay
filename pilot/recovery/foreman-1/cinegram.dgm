@@ -9,8 +9,8 @@ flowchart LR
   board --> schema[api-schema]
   board --> load[load-tests]
 
-scenario "Story 4" { speed: 1.0, autoplay: false, poster: 12300ms }
-  step start "Release lead starts three tasks through Foreman" {
+scenario "Story 4" { speed: 1.0, autoplay: false, poster: 12500ms }
+  step start "Release lead starts three tasks and Foreman dispatches them" {
     seq {
       set lead { badge: "Idle", state: idle }
       set board { badge: "Idle", state: idle }
@@ -20,19 +20,23 @@ scenario "Story 4" { speed: 1.0, autoplay: false, poster: 12300ms }
       flow lead -> board { label: "Start", dur: 700ms }
       set lead { badge: "Supervising", state: running }
       set board { badge: "Three tasks", state: running }
-      wait 2500ms
-    }
-  }
-  step assign "Foreman dispatches three independent tasks" {
-    flow board -> guide { label: "Task", dur: 700ms }
-    flow board -> schema { label: "Task", dur: 700ms }
-    flow board -> load { label: "Task", dur: 700ms }
-    seq {
       wait 700ms
       set guide { badge: "Write guide", state: running }
       set schema { badge: "Update schema", state: running }
       set load { badge: "Measure load", state: running }
-      wait 2500ms
+      wait 2600ms
+    }
+    seq {
+      wait 700ms
+      flow board -> guide { label: "Task", dur: 700ms }
+    }
+    seq {
+      wait 700ms
+      flow board -> schema { label: "Task", dur: 700ms }
+    }
+    seq {
+      wait 700ms
+      flow board -> load { label: "Task", dur: 700ms }
     }
   }
   step held "One worker asks a question while the other two continue" {
@@ -54,5 +58,13 @@ scenario "Story 4" { speed: 1.0, autoplay: false, poster: 12300ms }
       set board { badge: "Two tasks", state: running }
       set guide { badge: "Skipped", state: done }
       wait 2600ms
+    }
+  }
+  step finish "Two workers finish their tasks" {
+    seq {
+      set board { badge: "Tasks closed", state: done }
+      set schema { badge: "Done", state: done }
+      set load { badge: "Done", state: done }
+      wait 2400ms
     }
   }

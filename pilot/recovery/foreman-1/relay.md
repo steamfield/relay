@@ -11,14 +11,13 @@ flowchart LR
   %%@kind schema worker
   %%@kind load worker
   %%@rows board guide schema load
-  %%@poster resume
+  %%@poster finish
 
-  %%@step start "Release lead starts three tasks through Foreman" for 3200ms
+  %%@step start "Release lead starts three tasks and Foreman dispatches them" for 4000ms
   %%@send lead -> board "Start"
   %%@state board running "Three tasks"
   %%@state lead running "Supervising"
-
-  %%@step assign "Foreman dispatches three independent tasks" for 3200ms
+  %%@then
   %%@send board -> guide "Task"
   %%@send board -> schema "Task"
   %%@send board -> load "Task"
@@ -42,4 +41,9 @@ flowchart LR
   %%@send board -> guide "Stop"
   %%@state guide done "Skipped"
   %%@state board running "Two tasks"
+
+  %%@step finish "Two workers finish their tasks" for 2400ms
+  %%@state schema done
+  %%@state load done
+  %%@state board done "Tasks closed"
 ```

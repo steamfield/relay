@@ -14,7 +14,7 @@
       "cedar",
       "oak"
     ],
-    "outcome": "cedar was locked by Login agent, so Docs agent took oak and is running there."
+    "outcome": "Docs agent took oak and is running there."
   },
   "target": "next",
   "opensAfter": "arrive",

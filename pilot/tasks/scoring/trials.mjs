@@ -1,5 +1,5 @@
 /** Checks results rows against the protocol and turns them into trials that can be scored. */
-import { cohorts, exclusions, outcomes, tasks } from './protocol.mjs'
+import { cohorts, exclusions, familiarities, outcomes, tasks } from './protocol.mjs'
 
 const CANDIDATE_ID = /^[0-9a-f]{12}$/
 const SECONDS = /^\d+(\.\d+)?$/
@@ -35,7 +35,11 @@ function placementProblems(row, task) {
     problems.push(`width "${row.width}" must be ${task.widths ? task.widths.join(' or ') : 'a whole number of CSS pixels'}.`)
   if (task.methods && !task.methods.includes(row.method))
     problems.push(`unknown method "${row.method}" for ${row.task}. Use one of: ${oneOf(task.methods)}.`)
-  if (task.methods && !row.variant) problems.push('variant is missing. Copy its name from pilot/facts/.')
+  const variants = task.stories.includes(row.story) && task.variants?.[row.story]
+  if (variants && !variants.includes(row.variant))
+    problems.push(`unknown variant "${row.variant}" for ${row.story}. Use one of: ${oneOf(variants)}.`)
+  if (task.variants && !familiarities.includes(row.familiarity))
+    problems.push(`unknown familiarity "${row.familiarity}". Use one of: ${oneOf(familiarities)}.`)
   if (row.excluded && !exclusions.includes(row.excluded))
     problems.push(`unknown exclusion "${row.excluded}". Use one of: ${oneOf(exclusions)}. A failed trial stays in the count.`)
   return problems
@@ -90,6 +94,27 @@ function slotOf({ cohort, task, story, width, method }) {
     .join(' ')
 }
 
+/** Finds readers who met a variant twice, or whose tools were shown at different widths within a story. */
+function matchingProblems(trials) {
+  const problems = []
+  const variantRows = new Map()
+  const widths = new Map()
+  for (const trial of trials.filter(({ task }) => tasks[task].variants)) {
+    const reader = `${trial.participant} ${trial.story}`
+    const seen = variantRows.get(`${reader} ${trial.variant}`)
+    if (seen && seen.method !== trial.method)
+      problems.push(`Row ${trial.row}: ${trial.participant} already saw ${trial.variant} in row ${seen.row}. Give each tool a different variant.`)
+    else variantRows.set(`${reader} ${trial.variant}`, trial)
+    if (trial.excluded) continue
+
+    const first = widths.get(reader)
+    if (first && first.width !== trial.width)
+      problems.push(`Row ${trial.row}: width ${trial.width} differs from ${first.width} in row ${first.row}. Use one width for all of ${trial.participant}'s ${trial.story} trials.`)
+    else widths.set(reader, trial)
+  }
+  return problems
+}
+
 /** Finds repeated trials, and trials beyond the number of people a comparison takes. */
 function repeatProblems(trials) {
   const problems = []
@@ -126,7 +151,7 @@ export function readTrials(rows) {
   if (problems.length) throw new Error(problems.join('\n'))
 
   const trials = rows.map(toTrial)
-  const repeats = repeatProblems(trials)
+  const repeats = [...repeatProblems(trials), ...matchingProblems(trials)]
   if (repeats.length) throw new Error(repeats.join('\n'))
   return trials
 }
