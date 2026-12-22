@@ -17,75 +17,96 @@ The bar is the OpenChart and OpenStudio landing pages. Match their motion, their
 
 A diagram in a README shows the parts of a system. It doesn't show what happens when the card times out, and it either hides the inside of each service or draws everything at once. Relay adds both to the Mermaid file the reader already has: steps you can play, and parts you can open.
 
-Two sections carry that argument, so they get the most space and the most work. **Open a part** is the one to remember. **Play a failure** is second.
+The strongest moment is the two together. A payment times out, the diagram opens Payments, the charge is sitting in a retry queue, and coming back out lands on the exact moment you left. The explorer already keeps that place. The page is built around it.
+
+First-screen copy, to be tested before slice 1 is approved:
+
+> **Open the parts of a system. Play what happens between them.**
+>
+> Relay turns the Mermaid flowcharts in your Markdown into diagrams you can play and open. Everywhere else, the file still reads as Mermaid.
+
+## The example
+
+One small checkout system carries the hero, the main demonstration and the editing section. Write it for this page. Neither existing example fits: Platform is 963 by 1,186 px, needs 682 px on a phone and has no steps to play. Shop has the right story, but it is a 1,044 by 136 px strip that turns into a 193 px column in a hero-sized space.
+
+The new example needs a readable layout in an 880 px column and in a 288 px phone slot, one authored story (charge, timeout, wait, retry, paid), and Payments with a retry queue inside it. Check both layouts before building anything around it. Platform appears once, later, to show scale. The two must not share part names that mean different things.
 
 ## Sections
 
-| Order | Section | What the reader does | What moves |
+| Order | Section | What plays by itself | What the reader can do |
 | --- | --- | --- | --- |
-| 1 | **Hero.** Headline and lede left, live platform diagram right | Points at a part to light its links and neighbors. Picks a legend entry to find every part of that kind. Opens Orders without leaving the hero | Outlines draw, then each color plate slides 6 px out of register. The request then runs once down the main path |
-| 2 | **Open a part** | Clicks into Orders, then Payment client. Returns by the path or the outline. Keyboard and touch work the same way | The existing camera: the map scales into the part and its interior resolves in place. A scripted pointer shows two levels once |
-| 3 | **Play a failure** | Watches the shop timeout play through to the paid order without touching anything. Can pause, scrub or replay any step | Messages travel, parts turn amber, the refusal stops at the bank. The step list follows |
-| 4 | **Edit the file** | Types in a real Mermaid file beside its diagram, or uses one of three prepared edits: add a queue, make a link dotted, add a step | Parts that survive the edit slide to their new places. New ones print in |
-| 5 | **Your agent can write it** | Plays, steps through or skips a session where an agent adds a failure story to an existing flowchart | `AgentDemo` from `@steamfield/ui` on the left. The diagram on the right changes after each file edit |
-| 6 | **Where it runs** | Switches between README, static HTML, SVG and VS Code for the same file. Drags the frame from desktop to phone width | The frame resizes and the diagram takes its compact layout. Tabs use a sliding indicator |
-| 7 | **Start** | Copies the install command, or pastes a flowchart and opens it in the playground | Copy confirmation only |
-
-Section 2 comes before section 3 because opening a part needs no explanation. Section 3 then ends with a part the reader can open mid-story, which joins the two ideas: Payments is waiting, and inside it the charge sits in a retry queue.
-
-Working headline: “Follow a request through your system.” Final copy goes through the writing pass, after the sections work.
+| 1 | **Hero.** Copy left, checkout diagram right, with links to the playground and docs | The diagram prints in. The charge times out, the order waits, the retry goes through and the order closes | Pause, scrub, pick a step, or open Payments |
+| 2 | **Where did the charge go?** The main demonstration, at full width | The story reaches the timeout. The diagram opens Payments and shows the charge waiting in the retry queue. It comes back to the same moment and the order closes | Everything in the hero, plus the path, Back and the outline. Any part with something inside opens at once |
+| 3 | **The same on a big system** | Platform prints in, then settles. No tour | Open Orders, then Payment client. Pointing at a part lights its links |
+| 4 | **Write it, or have your agent write it** | An agent adds the failure story to the checkout file, and the diagram changes after each edit | Step through the session, type in the same file, or apply a prepared edit. Copy the finished file |
+| 5 | **Where it runs** | Nothing | Switch between GitHub, a docs site, an exported SVG and VS Code for one file. Each says what it keeps: playback and opening, a still, or plain Mermaid |
+| 6 | **Start** | Nothing | Open the playground, read the docs, or copy the install command once the package is published |
 
 ## Motion
 
-The signature is the press. A part's outline draws first, then its flat color lands slightly out of register. Use it for the hero entrance, for new parts in section 4, and at page scale for the sheet behind section 3. Use nothing else as decoration.
+The signature is the press. A part's outline draws first, then its flat color lands slightly out of register. Use it for the hero entrance, for Platform in section 3 and for new parts in section 4.
 
 | Layer | Tool | Used for |
 | --- | --- | --- |
-| Inside a diagram | Relay's player and explorer | Messages, states, camera |
+| Inside a diagram | Relay's player and explorer, at their existing speeds | Messages, states, camera |
 | Section entrances | `@steamfield/ui/reveal` with `revealGateScript` | One quiet entrance per section. Headings and body text never hide after they paint |
-| Agent session | `@steamfield/ui/react/agent-demo` | Section 5 |
-| Pointer demos, layout changes, frame resize | GSAP through the `withMotion` wrapper both sites use | Sections 1, 2, 4 and 6 |
+| Agent session | `@steamfield/ui/react/agent-demo` | Section 4 |
+| Print-in and layout changes | GSAP through the `withMotion` wrapper both sites use | Sections 1, 3 and 4 |
 
-Scripted demonstrations follow the rule both reference sites use:
+| Demo | Starts from | Beats | Ends on |
+| --- | --- | --- | --- |
+| Hero | Finished drawing, before the first step | Print in, about 1 s. Story, about 10 s, with the waiting state held long enough to read | Order paid |
+| Where did the charge go? | The step before the timeout | Timeout, 1.5 s to read. Open Payments, 2.5 s to read the queue. Return, retry, paid. About 14 s in all | Order paid, at the top level |
+| Big system | Finished drawing | Print in by rank, about 1.2 s | Finished drawing |
+| Agent session | Plain flowchart beside an empty session | One diagram change for each file edit | Finished file and its diagram |
 
-- A demo never waits for the reader to choose something. It plays once by itself, start to finish, when half of it is in view. It holds while it is offscreen or the tab is hidden.
-- The reader's first pointer, key or touch input on it stops the script for good and leaves the controls live from that point.
-- Pause and Replay are always visible. Only one demo runs at a time.
-- Under reduced motion nothing starts, and each section shows its finished state with working controls.
-- The server's HTML is a frame of the script at the live size, so starting it moves nothing on the page.
+These times are starting points. Tune them by eye in slice 1.
 
-No section captures scrolling. The reader already has a timeline to scrub and a map to enter, and a third thing that takes over the wheel would compete with both.
+### Who is in control
+
+- A demo never waits for the reader to choose something. It plays once by itself, start to finish, when half of it is in view and its section entrance is over. It holds while it is offscreen or the tab is hidden.
+- The reader's first press or key on a demo stops the script and does what they pressed, from where the script was. Starting a touch scroll doesn't count.
+- One demo runs at a time. When two are in view, the one with more of it on screen plays and the other holds.
+- A demo never moves keyboard focus and never scrolls the page.
+- Reserve the tallest view's height before a demo starts, so opening a part moves nothing below it.
+- Pause and Replay stay visible while motion is allowed. Under reduced motion nothing starts, each section shows its finished state, and Relay's step buttons and openable parts still work.
+
+No section captures scrolling.
 
 ## Build
 
-Use Astro, React islands, Tailwind and GSAP at the versions both sites pin, in `apps/landing` with its own lockfile. Relay's packages gain no dependency. Diagrams compile at build time through the public API. The browser compiler is about 570 KB gzip, so load it only when the reader first focuses the editor in section 4. The three prepared edits are compiled at build time and need no compiler.
+Use Astro, React islands, Tailwind and GSAP at the versions both sites pin, in `apps/landing` with its own lockfile. Relay's packages gain no dependency. Diagrams compile at build time through the public API. The browser compiler is about 570 KB gzip, so load it only when the reader first focuses the editor in section 4. Prepared edits are compiled at build time and need no compiler.
 
 Copy the demo player from `openchart/site/src/demo`, as OpenChart did from OpenStudio, and record local differences. This is its third copy. Moving it into `@steamfield/ui` is the better home, but that changes another repository and needs its own decision.
 
-Three things the library doesn't do today:
+Work outside `apps/landing`:
 
-1. Highlight a part's links and neighbors on hover and focus, and every part of a kind from the legend. Build it in the page first, on the existing `data-node`, `data-route` and `data-legend` markup. Move it into the explorer if it proves useful there.
-2. Move parts between two compiled layouts. Keep this in the page.
-3. Let a scripted pointer drive the explorer. The explorer has no public call to open a path, so the script presses its real buttons. That also keeps the demonstration honest.
+1. **Explorer.** Add a public call that opens a path without moving focus or scrolling. Today every navigation focuses its destination and can scroll it into view, which is right for a reader and wrong for a demo that plays by itself.
+2. **Player and explorer controls.** Replace the single-sided borders with spacing or full outlines. They break [DESIGN.md](../DESIGN.md#switchboard-handoff) and will be on show in every demo.
+3. **Playground.** Check whether a draft can be handed over from another page. If not, section 6 links to an empty playground and has no paste box.
+
+Highlighting a part's links in section 3 and moving parts between two layouts in section 4 stay in the page. An interactive legend is out until testing shows readers need it.
 
 ## Order of work
 
-- [ ] **Slice 1.** Hero and “Open a part” at desktop and phone width, with final motion. Stop for the owner's review. These two decide whether the page works, and later sections copy their patterns.
-- [ ] **Slice 2.** “Play a failure” and “Edit the file”.
-- [ ] **Slice 3.** Agent session, hosts and start. Copy pass.
+- [ ] **Slice 1.** The checkout example, then the hero and “Where did the charge go?” at desktop and phone width with final motion. Includes the explorer call and the borders. Stop for the owner's review.
+- [ ] **Slice 2.** Big system, and the writing section.
+- [ ] **Slice 3.** Hosts and start. Copy pass.
 - [ ] **Slice 4.** Side-by-side motion review against both reference sites, recorded at the same widths. Fix what falls short.
 
 ## Acceptance
 
-- At 1440 by 900, 1024 by 768 and 375 by 812, part of the hero diagram shows without scrolling.
-- Every demonstration can be operated by pointer, touch and keyboard. A reader who touches nothing still sees each finished result.
-- With scripts off, all seven sections show their diagrams and text.
-- Layout shift stays under 0.02 through the whole page, including when demos start.
+- At 1440 by 900 and 1024 by 768, the whole hero diagram shows without scrolling. At 375 by 812 and 360 by 640, the first screen has the headline, one action and a readable part of the diagram.
+- No diagram text renders below 12 px, including in a 288 px slot. Checkout never needs sideways scrolling.
+- A reader who touches nothing sees every demo reach its result. Every demo can also be operated by pointer, touch and keyboard.
+- Tests cover a fast scroll past a demo, a press while the camera is moving, a background tab, Replay, and turning on reduced motion partway. In none of them does a demo take focus or scroll the page.
+- With scripts off, every section shows its diagram and text.
+- Layout shift stays under 0.02 through the whole page, including when demos start and parts open.
 - The hero entrance and the camera hold 60 frames per second on a mid-range phone. Measure on a device.
 - Light, dark and reduced motion each pass axe with no violations at desktop and phone width.
-- Five people who haven't seen Relay use the page for a minute. At least four can say that parts open and that a diagram can play.
+- Five people who haven't seen Relay try the page, at least two of them non-technical and two on a phone. At least four can do each of these without help: say what Relay adds to a Mermaid flowchart after the first screen, say where the failed charge waited and what closed the order, open Payments and get back, and find where to try their own diagram. Keep them out of the [release pilot](026-pilot.md).
 
-## Decisions for the owner
+## Decisions
 
-1. **Section 3's ending.** Decided: one story that plays by itself. No choice of outcomes, because a demo that waits for a choice looks paused.
-2. **Name, logo and domain.** The page can be built without them. It can't go public without them.
+- **One story, playing by itself.** The owner ruled out a choice of outcomes on 22 December 2026, because a demo that waits for a choice looks paused. A product review suggested holding on the timeout until the reader opens Payments. The same rule applies, so the demo opens Payments itself.
+- **Still open: name, logo and domain.** The page can be built without them. It can't go public without them.
