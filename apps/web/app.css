@@ -89,7 +89,7 @@ body { margin: 0 }
 .read-tools { gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap }
 #filename { color: var(--muted); margin-right: auto; font-size: 14px; overflow-wrap: anywhere }
 #contents { margin-left: -10px }
-#notice { justify-content: center; background: var(--soft); gap: 12px; padding: 6px 16px; overflow-wrap: anywhere }
+#notice { position: sticky; top: 0; z-index: 10; justify-content: center; background: var(--soft); gap: 12px; padding: 6px 16px; overflow-wrap: anywhere }
 #notice[data-error] { color: var(--danger) }
 #notice[data-error] ~ main { margin-top: 0 }
 #issues:not(:empty) { margin-top: 16px }

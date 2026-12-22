@@ -125,6 +125,7 @@ export function mountRead({ worker, beginEdit, notify, theme }) {
   let candidate
   let refresh
   let busy = false
+  let opening = false
   const host = get('article')
   host.addEventListener('relay-change', () => refresh?.())
 
@@ -153,57 +154,107 @@ export function mountRead({ worker, beginEdit, notify, theme }) {
     refresh = navigation(session.reader, article.document, session.stage, edit)
   }
 
+  // Reports whether a document was still waiting to appear.
   function cancelOpen() {
+    const waiting = opening
+    opening = false
     operation++
     candidate?.destroy()
     candidate = undefined
+    return waiting
+  }
+  function retire(old) {
+    old?.reader.destroy()
+    if (old?.prior) retire(old.prior)
   }
 
   // Stage a replacement separately. Failed decoding, malformed new files and
-  // cancellation must all leave the existing player's history untouched.
-  async function open(input) {
+  // cancellation must all leave the existing player's history untouched. The new
+  // document appears with its first diagram and fills in while the reader scrolls.
+  async function open(input, present) {
     if (busy) return false
     cancelOpen()
     const turn = operation
+    opening = true
     notify('Opening Markdown…')
-    const { name, markdown, error } = await input
-    if (turn !== operation) return false
-    if (error) {
-      notify(error, true)
+    const fail = (message) => {
+      if (turn !== operation) return false
+      opening = false
+      notify(message, true)
       return false
     }
+    const { name, markdown, error } = await input
+    if (turn !== operation) return false
+    if (error) return fail(error)
     const stage = node('div')
     const documentId = 'read-' + turn
     const mounted = mountReader(stage, { instanceId: documentId, worker, plainFlowcharts: true })
-    if (!mounted.ok) {
-      notify(mounted.diagnostics[0].message, true)
-      return false
+    if (!mounted.ok) return fail(mounted.diagnostics[0].message)
+    const reader = (candidate = mounted.value)
+    const shown = () => session?.stage === stage
+    const live = () => shown() || turn === operation
+    function appear() {
+      if (shown() || !live()) return
+      // Keep the last finished document until this one is complete.
+      let prior = session
+      if (prior && !prior.document) {
+        const unfinished = prior
+        prior = prior.prior
+        unfinished.reader.destroy()
+      }
+      session = { reader, stage, name, documentId, dirty: false, prior }
+      prior?.reader.current()?.player?.pause()
+      candidate = undefined
+      opening = false
+      refresh = undefined
+      host.replaceChildren(stage)
+      get('issues').replaceChildren()
+      get('filename').textContent = name
+      get('contents').hidden = get('download').hidden = true
+      present()
     }
-    candidate = mounted.value
-    const style = theme()
-    let result = await candidate.update(markdown, { documentId, theme: style })
-    if (turn !== operation) return false
-    if (style !== theme() && result.ok)
-      result = await candidate.update(markdown, { documentId, theme: theme() })
-    if (turn !== operation) return false
+    stage.addEventListener('relay-progress', appear)
+    let result, style
+    do {
+      style = theme()
+      result = await reader.update(markdown, { documentId, theme: style })
+      if (!live()) return false
+    } while (result.ok && style !== theme())
     if (!result.ok) {
-      cancelOpen()
-      notify(result.diagnostics[0].message + ' ' + result.diagnostics[0].repair, true)
-      return false
+      const { message, repair } = result.diagnostics[0]
+      if (shown()) {
+        const { prior } = session
+        reader.destroy()
+        session = prior
+        host.replaceChildren(...(prior ? [prior.stage] : []))
+        if (prior) {
+          display(prior.reader.article())
+          await setTheme()
+        }
+      } else {
+        candidate = undefined
+        reader.destroy()
+      }
+      return fail(message + ' ' + repair)
     }
-    session?.reader.destroy()
-    session = { reader: candidate, stage, name, documentId, dirty: false }
-    candidate = undefined
-    host.replaceChildren(stage)
+    appear()
+    retire(session.prior)
+    session.prior = undefined
     display(result.value)
-    notify('')
+    if (turn === operation) notify('')
     return true
+  }
+  async function setTheme() {
+    if (session?.document && !busy) await update(session.document.markdown, false)
   }
 
   async function update(markdown, dirty) {
+    const target = session
     busy = true
     try {
       const result = await session.reader.update(markdown, { documentId: session.documentId, theme: theme() })
+      // An open that was already running can replace this document meanwhile.
+      if (session !== target) return false
       if (!result.ok) {
         notify(result.diagnostics[0].message, true)
         return false
@@ -231,9 +282,7 @@ export function mountRead({ worker, beginEdit, notify, theme }) {
     cancelOpen,
     active: () => !!session,
     dirty: () => !!session?.dirty,
-    async setTheme() {
-      if (session && !busy) await update(session.document.markdown, false)
-    },
+    setTheme,
     async apply(request, proposed) {
       if (busy || !matchesEdit(session, request, proposed)) {
         notify('This document changed. Return to Read and reopen the diagram before applying changes.', true)
@@ -253,7 +302,7 @@ export function mountRead({ worker, beginEdit, notify, theme }) {
     },
     destroy() {
       cancelOpen()
-      session?.reader.destroy()
+      retire(session)
     },
   }
 }

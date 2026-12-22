@@ -1,7 +1,8 @@
 /** Enhance trusted, precompiled figures. This entry has no Markdown or layout dependency. */
 import { failure, success, type Result } from '../contract.js'
-import { mount, type Controller } from '../player/public.js'
-import { mountExplorer } from '../explorer/index.js'
+import { attach } from '../player/index.js'
+import type { Checkpoint, Controller } from '../player/types.js'
+import { attachExplorer, type History } from '../explorer/index.js'
 import { readOptions } from '../render/options.js'
 
 export interface Selection {
@@ -14,24 +15,35 @@ export interface Current {
   step?: string
   player?: Controller
 }
+/** The whole reading position of one root, for a copy rebuilt from the same source. */
+export interface Position {
+  steps: Map<string, string>
+  history?: History
+  checkpoint?: Checkpoint
+}
 export interface Mounted {
   current(index?: number): Current | undefined
   destroy(): void
 }
 
-export function enhance(element: HTMLElement, selection: Selection, change: () => void) {
+export function enhance(
+  element: HTMLElement,
+  selection: Selection,
+  change: () => void,
+  position?: Position,
+) {
   const figure = element.matches('figure,[data-relay-root]')
     ? element
     : element.querySelector<HTMLElement>(':scope > [data-relay-root], :scope > figure')
   if (!figure) return failure('E_PAYLOAD', 'Missing diagram.', 'Rebuild the article.')
   const result = figure.hasAttribute('data-relay-root')
-    ? mountExplorer(figure, { path: selection.path })
-    : mount(figure)
+    ? attachExplorer(figure, { path: selection.path }, position?.history)
+    : attach(figure, { checkpoint: position?.checkpoint })
   if (!result.ok) return result
   const controller = result.value
   const path = () => ('current' in controller ? controller.current() : 'diagram')
   const player = () => ('player' in controller ? controller.player() : controller)
-  const steps = new Map<string, string>()
+  const steps = new Map(position?.steps)
   if (selection.step && (!selection.path || selection.path === path()) && player()?.select(selection.step).ok)
     steps.set(path(), selection.step)
   const events = new AbortController()
@@ -49,6 +61,11 @@ export function enhance(element: HTMLElement, selection: Selection, change: () =
   return success({
     element,
     current: (): Current => ({ element, path: path(), step: steps.get(path()), player: player() }),
+    position(): Position {
+      if ('history' in controller) return { steps: new Map(steps), history: controller.history() }
+      controller.pause()
+      return { steps: new Map(steps), checkpoint: controller.snapshot() }
+    },
     destroy() {
       events.abort()
       controller.destroy()

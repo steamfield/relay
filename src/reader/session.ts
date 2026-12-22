@@ -3,7 +3,7 @@ import type { PreparedRoot, PreparedView } from '../publish/prepare.js'
 import { readOptions } from '../render/options.js'
 import { options } from '../publish/checks.js'
 import { enhance, type Instance, type Current } from './bootstrap.js'
-import { render, type Article, type ArticleOptions } from './render.js'
+import { render, type Article, type ArticleOptions, type Pending } from './render.js'
 
 type Theme = ArticleOptions['theme']
 export type ReaderOptions = Omit<ArticleOptions, 'signal'> & { worker?: () => Worker }
@@ -27,6 +27,7 @@ function execution(factory?: () => Worker) {
   let worker: Worker | undefined
   let operation = 0
   let cancel: (() => void) | undefined
+  let visible: readonly number[] = []
   function stop() {
     operation++
     cancel?.()
@@ -37,10 +38,11 @@ function execution(factory?: () => Worker) {
   function run(
     markdown: string,
     opts: ReaderOptions,
-    pending: (html: string) => void,
+    pending?: Omit<Pending, 'visible'>,
   ): Promise<Result<Article>> {
     if (cancel) stop()
     const token = ++operation
+    visible = []
     return new Promise((resolve) => {
       const abort = new AbortController()
       cancel = () => {
@@ -67,18 +69,23 @@ function execution(factory?: () => Worker) {
       }
       try {
         if (!factory) {
-          render(markdown, { ...opts, signal: abort.signal }, pending).then(done, error)
+          render(
+            markdown,
+            { ...opts, signal: abort.signal },
+            pending && { ...pending, visible: () => visible },
+          ).then(done, error)
           return
         }
         worker ??= factory()
         worker.onmessage = ({ data }) => {
           if (token !== operation || data?.operation !== token) return
-          if (typeof data.html === 'string') pending(data.html)
+          if (typeof data.html === 'string') pending?.outline(data.html)
+          else if (data.ready) pending?.ready(data.ready.index, data.ready.root)
           else if (typeof data.result?.ok === 'boolean') done(data.result)
           else error(Error('Invalid reader response'))
         }
         worker.onerror = worker.onmessageerror = error
-        worker.postMessage({ operation: token, markdown, options: opts })
+        worker.postMessage({ operation: token, markdown, options: opts, progressive: !!pending })
       } catch (cause) {
         error(cause)
       }
@@ -87,6 +94,11 @@ function execution(factory?: () => Worker) {
   return {
     run,
     stop,
+    /** Compile what the reader can see before the rest of the article. */
+    prefer(roots: readonly number[]) {
+      visible = roots
+      if (cancel) worker?.postMessage({ operation, visible: roots })
+    },
     interrupt() {
       if (cancel) stop()
     },
@@ -168,6 +180,57 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
   let active = 0,
     generation = 0,
     dead = false
+  // A first render fills its placeholders one root at a time. These players carry over to the
+  // finished article, so a reader never loses a diagram they have already started using.
+  const early = new Map<string, Instance>()
+  const seen = new Set<number>()
+  let watcher: IntersectionObserver | undefined
+  let used: HTMLElement | undefined
+  function clear() {
+    watcher?.disconnect()
+    for (const item of early.values()) item.destroy()
+    early.clear()
+    seen.clear()
+    used = undefined
+    container.replaceChildren()
+  }
+  function outline(html: string) {
+    clear()
+    container.innerHTML = html
+    watcher = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        const index = Number((target as HTMLElement).dataset.relayPending)
+        if (isIntersecting) seen.add(index)
+        else seen.delete(index)
+      }
+      compiler.prefer([...seen].sort((a, b) => a - b))
+    })
+    for (const slot of container.querySelectorAll('[data-relay-pending]')) watcher.observe(slot)
+  }
+  function ready(index: number, root: PreparedRoot) {
+    const slot = container.querySelector('[data-relay-pending="' + index + '"]')
+    if (!slot) return
+    const element = document.createElement('div')
+    element.dataset.relayBlock = String(index)
+    element.innerHTML = root.html
+    const result = enhance(element, {}, () => changed(element))
+    // The finished article reports a figure that cannot start.
+    if (!result.ok) return
+    watcher?.unobserve(slot)
+    seen.delete(index)
+    slot.replaceWith(element)
+    early.set(root.id, result.value)
+    container.dispatchEvent(new Event('relay-progress', { bubbles: true }))
+  }
+  function changed(element: HTMLElement) {
+    const index = instances.findIndex((item) => item.element === element)
+    if (index < 0) {
+      used = element
+      return
+    }
+    active = index
+    notify()
+  }
   function current(index = active) {
     if (dead || !Number.isSafeInteger(index)) return
     const root = article?.roots[index]
@@ -211,6 +274,12 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
     const mounted: Instance[] = []
     const focused = document.activeElement
     for (const [i, element] of slots.entries()) {
+      const started = early.get(next.roots[i].id)
+      if (started) {
+        keep.add(started)
+        mounted.push(started)
+        continue
+      }
       const { prior, same } = map[i]
       const before = instances[prior]
       const repaired =
@@ -225,12 +294,8 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
       const result = enhance(
         element,
         { path: start || undefined, step: start === saved?.path ? saved?.step : undefined },
-        () => {
-          const index = instances.findIndex((item) => item.element === element)
-          if (index < 0) return
-          active = index
-          notify()
-        },
+        () => changed(element),
+        before && same && start === saved?.path ? before.position() : undefined,
       )
       if (!result.ok) {
         for (const item of mounted) if (!keep.has(item)) item.destroy()
@@ -267,7 +332,13 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
         notice.prepend(wrapper)
       }
     }
-    const priorActive = map.findIndex((m) => m.prior === active)
+    const priorActive = used
+      ? mounted.findIndex((item) => item.element === used)
+      : map.findIndex((m) => m.prior === active)
+    // Moving an element resets its scroll offset.
+    const scrolled = [...keep].flatMap((item) =>
+      [...item.element.querySelectorAll('.relay-map')].map((el) => [el, el.scrollLeft, el.scrollTop] as const),
+    )
     for (const item of instances) if (!keep.has(item)) item.destroy()
     for (const [i, item] of mounted.entries())
       if (keep.has(item)) {
@@ -280,6 +351,11 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
     documentId = id
     theme = style
     container.replaceChildren(...template.childNodes)
+    for (const [el, left, top] of scrolled) el.scrollTo({ left, top, behavior: 'instant' })
+    watcher?.disconnect()
+    early.clear()
+    seen.clear()
+    used = undefined
     if (focused instanceof HTMLElement && container.contains(focused)) focused.focus({ preventScroll: true })
     notify()
     return success(next)
@@ -303,15 +379,24 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
       compiler.stop()
       return invalid()
     }
-    const result = await compiler.run(markdown, { ...opts, theme: style }, (html) => {
-      if (!article && token === generation) container.innerHTML = html
-    })
-    if (token !== generation) return obsolete()
-    if (!result.ok) {
-      if (!article) container.replaceChildren()
-      return result
-    }
-    return replace(result.value, id, style, path, blockIndex)
+    if (!article) clear()
+    // A requested destination opens once, in the finished article.
+    const direct = path !== undefined || blockIndex !== undefined
+    const live = () => token === generation
+    const result = await compiler.run(
+      markdown,
+      { ...opts, theme: style },
+      article
+        ? undefined
+        : {
+            outline: (html) => live() && outline(html),
+            ready: (index, root) => live() && !direct && ready(index, root),
+          },
+    )
+    if (!live()) return obsolete()
+    const replaced = result.ok ? replace(result.value, id, style, path, blockIndex) : result
+    if (!replaced.ok && !article) clear()
+    return replaced
   }
   return success({
     article: () => article,
@@ -321,7 +406,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
       if (dead) return
       generation++
       compiler.interrupt()
-      if (!article) container.replaceChildren()
+      if (!article) clear()
     },
     destroy() {
       if (dead) return
@@ -332,7 +417,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
       instances = []
       article = undefined
       stale = undefined
-      container.replaceChildren()
+      clear()
       readers.delete(container)
     },
   })

@@ -191,3 +191,104 @@ test('nested source inspection follows the visible view and cancel restores the 
     ['#read', 'Edit diagram', 'Payments'],
   )
 })
+
+const dropFile = (page, bytes, name) =>
+  page.evaluate(
+    ([data, filename]) => {
+      const dataTransfer = new DataTransfer()
+      dataTransfer.items.add(new File([new Uint8Array(data)], filename, { type: 'text/markdown' }))
+      window.dispatchEvent(new DragEvent('drop', { dataTransfer }))
+    },
+    [[...Buffer.from(bytes)], name],
+  )
+
+for (const method of ['picker', 'drop'])
+  test('an edit typed while a ' + method + ' file is still opening is kept and can be applied', async (t) => {
+    const page = await setup(t)
+    const dialogs = []
+    page.on('dialog', (d) => {
+      dialogs.push(d.message())
+      void d.accept()
+    })
+    await page.evaluate(() => {
+      const read = File.prototype.arrayBuffer
+      File.prototype.arrayBuffer = function () {
+        return new Promise((resolve) => {
+          window.resumeFile = () => resolve(read.call(this))
+        })
+      }
+    })
+    await page.locator('#article .read-source button').nth(1).click()
+    if (method === 'picker') await page.locator('#file').setInputFiles(upload('# Replacement', 'large.md'))
+    else await dropFile(page, '# Replacement', 'large.md')
+    await page.waitForFunction(() => !!window.resumeFile)
+    const editor = page.getByLabel('Diagram source')
+    await editor.fill((await editor.inputValue()).replace('[Mailer]', '[Courier]'))
+    await page.evaluate(() => window.resumeFile())
+    await page.getByText(/Stopped opening the other document/).waitFor()
+    await page.getByRole('button', { name: 'Apply', exact: true }).click()
+    await page.getByText('Receipt delivery.md · Edited', { exact: true }).waitFor()
+    assert.match(await page.locator('#article .read-source pre').nth(1).textContent(), /worker\[Courier\]/)
+    assert.equal(await page.getByText('Replacement', { exact: true }).count(), 0)
+    assert.deepEqual(dialogs, [])
+  })
+
+test('a failed drop explains itself where the reader has scrolled and keeps the article', async (t) => {
+  const page = await setup(t, 360)
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.evaluate(() => window.scrollTo(0, 900))
+  await dropFile(page, Buffer.from([0xff]), 'bad.md')
+  const alert = page.getByText(/The file is not UTF-8 text/)
+  await alert.waitFor()
+  const { top, bottom, hit } = await alert.evaluate((el) => {
+    const box = el.getBoundingClientRect()
+    const point = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+    return { top: box.top, bottom: box.bottom, hit: el.contains(point) }
+  })
+  assert.ok(top >= 0 && bottom <= 640 && hit, JSON.stringify({ top, bottom, hit }))
+  assert.equal(await page.locator('#article h1').innerText(), 'How a receipt reaches the customer')
+})
+
+test('a long document appears with its first diagram and a later failed open leaves it loading', async (t) => {
+  const page = await setup(t)
+  const count = 40
+  const long = '# Long\n\n' + ('~~~mermaid\nflowchart LR\n a[Alpha] --> b[Beta]\n~~~\n\n').repeat(count)
+  await page.evaluate(() => {
+    window.partial = null
+    document.getElementById('article').addEventListener('relay-progress', () => {
+      const pending = document.querySelectorAll('#article [data-relay-pending]').length
+      window.partial ??= { pending, title: document.querySelector('#article h1').textContent }
+    })
+  })
+  await page.locator('#file').setInputFiles(upload(long, 'long.md'))
+  await page.waitForFunction(() => !!window.partial)
+  const partial = await page.evaluate(() => window.partial)
+  assert.equal(partial.title, 'Long')
+  assert.ok(partial.pending > count / 2, partial.pending + ' still loading')
+  await dropFile(page, Buffer.from([0xff]), 'bad.md')
+  await page.getByText(/The file is not UTF-8 text/).waitFor()
+  await page.waitForFunction((n) => document.querySelectorAll('#article .read-source').length === n, count)
+  assert.equal(await page.locator('#article [data-relay-pending]').count(), 0)
+  assert.equal(await page.locator('#filename').innerText(), 'long.md')
+  assert.ok(await page.getByText(/The file is not UTF-8 text/).isVisible())
+})
+
+test('a document that fails after its first diagram returns the previous article', async (t) => {
+  const page = await setup(t)
+  await page.evaluate(() => {
+    const post = Worker.prototype.postMessage
+    Worker.prototype.postMessage = function (...args) {
+      window.latest = this
+      return post.apply(this, args)
+    }
+    document.getElementById('article').addEventListener('relay-progress', () => {
+      window.failed ??= latest.dispatchEvent(new ErrorEvent('error'))
+    })
+  })
+  const long = '# Broken\n\n' + ('~~~mermaid\nflowchart LR\n a --> b\n~~~\n\n').repeat(20)
+  await page.locator('#file').setInputFiles(upload(long, 'broken.md'))
+  await page.getByText(/Local diagram rendering failed/).waitFor()
+  assert.equal(await page.locator('#article h1').innerText(), 'How a receipt reaches the customer')
+  assert.equal(await page.locator('#filename').innerText(), 'Receipt delivery.md')
+  assert.equal(await page.locator('#article .read-source').count(), 3)
+})

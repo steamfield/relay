@@ -18,7 +18,8 @@ export function describe(view: Diagram, frame: Frame) {
   const record = view.transcript.find((entry) => entry.id === frame.step)
   const title = view.title || frame.caption || [...labels.values()].slice(0, 3).join(' · ')
   const description = [view.summary, inventory, record?.caption, ...(record?.events ?? []), record?.outcome]
-    .filter(Boolean)
-    .join('. ')
+    .flatMap((part) => part || [])
+    // Authored summaries usually carry their own punctuation.
+    .reduce((text, part) => text + (/[.!?…]$/.test(text) ? ' ' : '. ') + part)
   return { title, inventory, description, record }
 }

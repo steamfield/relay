@@ -46,6 +46,8 @@ The first edit after layout exposed a conflict between ELK and the worker messag
 
 Product review found four issues. An unrelated broken block prevented Apply. Identical systems opened the wrong nested preview. Unsupported graph downloads could throw. The initial SVG label could disagree with the rendered layout. Scope diagnostics to the edited block and newly introduced problems, address the exact source block, preserve the wrapped fallback and refresh the layout after drawing. A separate regression verified standalone step selection across edits. All seven focused recheck cases passed. The full suite passed locally and in a clean copy.
 
+22 December 2026. Agent QA [withheld sign-off](../evidence/020/qa/README.md) over an edit lost while another file was opening, lost history on theme change, an offscreen error and late figures. All findings are [fixed with regression tests](../evidence/020/README.md#fixes-after-the-first-qa-report).
+
 ## Follow-ups
 
-Pause for owner QA before 024. Verify prioritization in long articles, physical devices, screen readers, Firefox, native dialog behavior and other host profiles. Complete outstanding acceptance evidence and run the pilot against the frozen candidate.
+Pause for owner QA before 024. Verify physical devices, screen readers, Firefox, native dialog behavior and other host profiles. Complete outstanding acceptance evidence and run the pilot against the frozen candidate.

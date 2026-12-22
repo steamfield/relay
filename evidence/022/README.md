@@ -6,7 +6,7 @@
 
 Open [Playground](http://localhost:4322/relay/#playground). Select Payments in [Shop](shop.png). Copy system includes all adjacent fences. Copy view keeps a child unchanged and warns that it needs its parents. Edit this view isolates the normalized fence body. Apply writes that body back to the draft using the original prefixes and line endings. In Read, Apply updates the document in memory. Download the revised Markdown to keep a separate copy.
 
-Choose Foreman and select Resume. Change the label `site-commands` in the graph to `site-inbox`. The [paused selection](resume.png) and [saved SVG](resume.svg) show the resumed worker. Continue playback and export again. The explicit selection still controls the saved outcome. Copy explanation includes both hops, the selected facts and the ordered transcript.
+Choose Foreman and select Resume. Change the label `site-commands` to `site-inbox` in the graph and in the resume step's caption. The [paused selection](resume.png) and [saved SVG](resume.svg) show the resumed worker. Continue playback and export again. The explicit selection still controls the saved outcome. Copy explanation includes both hops, the selected facts and the ordered transcript.
 
 Change a state command to reference a missing worker. [Jump to the error](repair.png), inspect the token and copy JSON. The prior version remains inert. The editor offers a checked marker insertion where that alone repairs a missing marker. Other repairs remain manual. On a narrow screen, switch between [Source](mobile-source.png) and [Preview](mobile-preview.png).
 

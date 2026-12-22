@@ -290,3 +290,72 @@ test('editing a single unnamed view restores the explicit step and pauses at its
   )
   assert.deepEqual(actual, ['resume', 12300, true])
 })
+
+test('changing theme inside a nested view keeps Back, the sibling route and every selected outcome', async (t) => {
+  const { page } = await harness(t)
+  await page.evaluate((md) => show(md), examples.shop)
+  const press = (name) => page.getByRole('button', { name, exact: true }).click()
+  await press('Paid')
+  await page.evaluate(() => reader.current().player.seek(4000))
+  await page.getByRole('button', { name: 'Explore Payments', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Explore Retries', exact: true }).first().click()
+  await press('Attempt')
+  const state = () =>
+    page.evaluate(() => {
+      const { path, step, player, element } = reader.current()
+      const theme = element.querySelector('figure').dataset.theme
+      return [path, step, player?.snapshot().time, theme]
+    })
+  const retries = await state()
+  await page.evaluate((md) => show(md, { theme: 'dark' }), examples.shop)
+  assert.deepEqual(await state(), [...retries.slice(0, 3), 'dark'])
+
+  await page.getByRole('button', { name: 'Explore system', exact: true }).click()
+  await press('Orders')
+  await page.evaluate((md) => show(md, { theme: 'light' }), examples.shop)
+  const back = page.locator('.relay-path > button').first()
+  const labels = []
+  for (let i = 0; i < 3; i++) {
+    labels.push(await back.getAttribute('aria-label'))
+    await back.click()
+  }
+  assert.deepEqual(labels, ['Back to Retries', 'Back to Payments', 'Back to Shop'])
+  assert.deepEqual(await state(), ['shop', 'paid', 4000, 'light'])
+  assert.equal(await back.isHidden(), true)
+})
+
+test('visible diagrams compile first and a player used early carries into the finished article', async (t) => {
+  const { page } = await harness(t)
+  const count = 40
+  const article = [examples.foreman, ...Array(count - 1).fill(plain + '\n\nText')].join('\n\n')
+  const result = await page.evaluate(async (md) => {
+    const order = []
+    let first
+    target.addEventListener('relay-progress', () => {
+      const ready = [...target.querySelectorAll('[data-relay-block]')].map((el) => Number(el.dataset.relayBlock))
+      order.push(ready.find((index) => !order.includes(index)))
+      if (first) return
+      first = target.querySelector('[data-relay-block="0"]')
+      first.querySelector('.relay-steps [aria-label="Resume"]').click()
+      target.querySelector('[data-relay-pending="39"]').scrollIntoView()
+    })
+    const status = await show(md)
+    return {
+      status,
+      order,
+      kept: target.querySelector('[data-relay-block="0"]') === first,
+      step: reader.current(0).step,
+      active: reader.current().element === first,
+      pending: target.querySelectorAll('[data-relay-pending]').length,
+      html: reader.article().html,
+    }
+  }, article)
+  assert.equal(result.status, 'valid')
+  assert.equal(result.order.length, count)
+  assert.equal(result.order[0], 0)
+  // A few roots finish before the browser reports the scroll. Finished figures then fill the
+  // viewport and can push the last placeholders below it, so only compare against the middle.
+  assert.ok(result.order.findIndex((i) => i >= 30) < result.order.indexOf(20), 'order ' + result.order)
+  assert.deepEqual([result.kept, result.step, result.active, result.pending], [true, 'resume', true, 0])
+  assert.equal(result.html, (await renderMarkdown(article, { instanceId: 'proof' })).value.html)
+})

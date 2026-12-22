@@ -30,6 +30,12 @@ export interface Publication {
   report: ValidationReport
 }
 
+/** Lets an interactive host choose which root compiles next and show each one as it finishes. */
+export interface Progress {
+  next(remaining: readonly number[]): Promise<number>
+  ready(index: number, root: PreparedRoot): void
+}
+
 function cancelled() {
   return failure('E_CANCELLED', 'This document build was cancelled.', 'Prepare the latest revision.')
 }
@@ -106,17 +112,28 @@ export async function assemble(markdown: unknown, opts: PublishOptions): Promise
   return assembleParsed(parsed.value, opts)
 }
 
-export async function assembleParsed(doc: Document, opts: PublishOptions): Promise<Result<Publication>> {
+export async function assembleParsed(
+  doc: Document,
+  opts: PublishOptions,
+  progress?: Progress,
+): Promise<Result<Publication>> {
   const id = opts.instanceId ?? doc.revision
   const diagnostics = doc.diagnostics.map((d) => finding(doc, id, d))
-  const roots: PreparedRoot[] = []
   if (opts.strict && diagnostics.some((d) => d.severity === 'error'))
-    return success({ roots, diagnostics, report: report(doc, id, diagnostics) })
-  for (const root of doc.roots) {
-    const result = await buildRoot(doc, root, opts, diagnostics)
+    return success({ roots: [], diagnostics, report: report(doc, id, diagnostics) })
+  const built: (PreparedRoot | undefined)[] = []
+  const queue = doc.roots.map((_, index) => index)
+  while (queue.length) {
+    const index = progress ? await progress.next(queue) : queue[0]
     if (opts.signal?.aborted) return cancelled()
-    if (result) roots.push(result)
+    queue.splice(queue.indexOf(index), 1)
+    const result = await buildRoot(doc, doc.roots[index], opts, diagnostics)
+    if (opts.signal?.aborted) return cancelled()
+    built[index] = result
+    if (result) progress?.ready(index, result)
   }
+  // Completion order never affects the published order.
+  const roots = doc.roots.flatMap((_, index) => built[index] ?? [])
   diagnostics.sort((a, b) => (a.range?.start ?? 0) - (b.range?.start ?? 0))
   return success({ roots, diagnostics, report: report(doc, id, diagnostics) })
 }

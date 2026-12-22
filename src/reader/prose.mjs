@@ -29,7 +29,7 @@ export function prose(doc, roots, diagnostics, pending = false) {
         j
           ? ''
           : pending
-            ? '<div role="status" class="relay-pending">Preparing diagram…</div>'
+            ? '<div role="status" class="relay-pending" data-relay-pending="' + index + '">Preparing diagram…</div>'
             : '<div data-relay-block="' + index + '">' + root.html + '</div>',
       )
     }

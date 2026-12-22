@@ -10,15 +10,32 @@ import { capture, transition } from './camera.js'
 type ExplorerOptions = Options & { path?: string }
 type Visit = { view: View; trigger?: string }
 type Position = { left: number; top: number; width: number; full: boolean }
+/** Everything a rebuilt copy of the same hierarchy needs to continue this visit. */
+export type History = {
+  path: string
+  trail: { path: string; trigger?: string }[]
+  checkpoints: Map<string, Checkpoint>
+  positions: Map<string, Position>
+}
 export interface Explorer {
   destroy(): void
   current(): string
   player(): Controller | undefined
 }
+export type Session = Explorer & { history(): History }
 const active = new WeakSet<HTMLElement>()
 
 /** Enhance one published hierarchy. Failure leaves every static view in source order. */
 export function mountExplorer(root: HTMLElement, options: ExplorerOptions = {}): Result<Explorer> {
+  return attachExplorer(root, options)
+}
+
+/** Reader entry. A history is only valid for figures compiled from identical source. */
+export function attachExplorer(
+  root: HTMLElement,
+  options: ExplorerOptions,
+  history?: History,
+): Result<Session> {
   if (
     typeof HTMLElement === 'undefined' ||
     !(root instanceof HTMLElement) ||
@@ -46,15 +63,20 @@ export function mountExplorer(root: HTMLElement, options: ExplorerOptions = {}):
     )
   const found = resolve(root)
   if (!found.ok) return found
-  return connect(root, found.value, { autoplay, loop, path })
+  return connect(root, found.value, { autoplay, loop, path }, history)
 }
 
-function connect(root: HTMLElement, views: Views, options: ExplorerOptions): Result<Explorer> {
+function connect(
+  root: HTMLElement,
+  views: Views,
+  options: ExplorerOptions,
+  history?: History,
+): Result<Session> {
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const trail: Visit[] = []
-  const checkpoints = new Map<string, Checkpoint>()
-  const positions = new Map<string, Position>()
-  const requested = options.path
+  const checkpoints = new Map(history?.checkpoints)
+  const positions = new Map(history?.positions)
+  const requested = history?.path ?? options.path
   let view = views.values().next().value!
   if (requested) {
     for (const candidate of views.values()) {
@@ -66,7 +88,8 @@ function connect(root: HTMLElement, views: Views, options: ExplorerOptions): Res
     }
   }
   // A retained path opens as a fresh visit. Its ancestry still provides a way out on phones.
-  for (let path = parent(view.path); path; path = parent(path)) trail.unshift({ view: views.get(path)! })
+  if (history) trail.push(...history.trail.map(({ path, trigger }) => ({ view: views.get(path)!, trigger })))
+  else for (let path = parent(view.path); path; path = parent(path)) trail.unshift({ view: views.get(path)! })
   let player: Controller | undefined
   let buttons: ReturnType<typeof targets> | undefined
   let map: HTMLElement
@@ -148,20 +171,23 @@ function connect(root: HTMLElement, views: Views, options: ExplorerOptions): Res
     } else if (trigger || !cancel) trail.push({ view, trigger })
     switchTo(next)
   }
+  function save() {
+    if (view.story) player?.pause()
+    if (player && view.story) checkpoints.set(view.path, player.snapshot())
+    positions.set(view.path, {
+      left: map.scrollLeft,
+      top: map.scrollTop,
+      width: map.clientWidth,
+      full: !!view.figure.querySelector('.relay-scope[aria-pressed=true]'),
+    })
+  }
   function switchTo(next: View, returnTo?: string | null) {
     const from = view
     const inward = parent(next.path) === from.path
     const outward = parent(from.path) === next.path
     cancel?.()
     cancel = undefined
-    if (from.story) player?.pause()
-    if (player && from.story) checkpoints.set(from.path, player.snapshot())
-    positions.set(from.path, {
-      left: map.scrollLeft,
-      top: map.scrollTop,
-      width: map.clientWidth,
-      full: !!from.figure.querySelector('.relay-scope[aria-pressed=true]'),
-    })
+    save()
     const zoom = !motion.matches && (inward || outward)
     const before = zoom ? capture(root, map, inward ? last(next.path) : undefined) : undefined
     detach()
@@ -220,7 +246,20 @@ function connect(root: HTMLElement, views: Views, options: ExplorerOptions): Res
     motion.addEventListener('change', settle)
     root.addEventListener('relay-error', destroy)
     for (const type of ['click', 'input', 'focusin']) root.addEventListener(type, used, true)
-    return success({ destroy, current: () => view.path, player: () => player })
+    return success({
+      destroy,
+      current: () => view.path,
+      player: () => player,
+      history() {
+        save()
+        return {
+          path: view.path,
+          trail: trail.map(({ view, trigger }) => ({ path: view.path, trigger })),
+          checkpoints: new Map(checkpoints),
+          positions: new Map(positions),
+        }
+      },
+    })
   } catch (cause) {
     destroy()
     return failure('E_PAYLOAD', 'Could not open this diagram.', 'Check the generated figures and index.', {

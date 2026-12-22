@@ -46,8 +46,8 @@
     ]
   },
   "render": {
-    "bytes": 27049,
-    "gzip": 11178,
+    "bytes": 27090,
+    "gzip": 11225,
     "files": [
       "dist/contract.js",
       "dist/render/options.js",
@@ -75,8 +75,8 @@
     ]
   },
   "layout": {
-    "bytes": 1529278,
-    "gzip": 466265,
+    "bytes": 1529573,
+    "gzip": 466426,
     "files": [
       "dist/contract.js",
       "dist/layout/error.js",
@@ -277,8 +277,8 @@
     ]
   },
   "core": {
-    "bytes": 1578813,
-    "gzip": 484904,
+    "bytes": 1579150,
+    "gzip": 485116,
     "files": [
       "dist/contract.js",
       "dist/render/window.js",
@@ -336,8 +336,8 @@
     ]
   },
   "player": {
-    "bytes": 44477,
-    "gzip": 17818,
+    "bytes": 44518,
+    "gzip": 17859,
     "files": [
       "dist/contract.js",
       "dist/payload/check.js",
@@ -374,8 +374,8 @@
     ]
   },
   "explorer": {
-    "bytes": 58647,
-    "gzip": 22610,
+    "bytes": 59007,
+    "gzip": 22772,
     "files": [
       "dist/contract.js",
       "dist/payload/check.js",
@@ -411,12 +411,13 @@
       "dist/explorer/targets.js",
       "dist/explorer/navigation.js",
       "dist/explorer/camera.js",
-      "dist/explorer/index.js"
+      "dist/explorer/index.js",
+      "dist/explorer/public.js"
     ]
   },
   "publish": {
-    "bytes": 2032201,
-    "gzip": 625725,
+    "bytes": 2032703,
+    "gzip": 626014,
     "files": [
       "dist/contract.js",
       "dist/source/syntax.mjs",
@@ -872,8 +873,8 @@
     ]
   },
   "bootstrap": {
-    "bytes": 60835,
-    "gzip": 23298,
+    "bytes": 61256,
+    "gzip": 23486,
     "files": [
       "dist/contract.js",
       "dist/payload/check.js",
@@ -906,7 +907,6 @@
       "dist/player/motion.js",
       "dist/player/draw.js",
       "dist/player/index.js",
-      "dist/player/public.js",
       "dist/explorer/targets.js",
       "dist/explorer/navigation.js",
       "dist/explorer/camera.js",
@@ -915,8 +915,8 @@
     ]
   },
   "reader": {
-    "bytes": 1866077,
-    "gzip": 584634,
+    "bytes": 1868696,
+    "gzip": 585699,
     "files": [
       "dist/contract.js",
       "dist/source/syntax.mjs",
@@ -1145,7 +1145,6 @@
       "dist/player/motion.js",
       "dist/player/draw.js",
       "dist/player/index.js",
-      "dist/player/public.js",
       "dist/explorer/targets.js",
       "dist/explorer/navigation.js",
       "dist/explorer/camera.js",
@@ -1156,8 +1155,8 @@
     ]
   },
   "reader-worker": {
-    "bytes": 1824047,
-    "gzip": 569638,
+    "bytes": 1825082,
+    "gzip": 570044,
     "files": [
       "dist/contract.js",
       "dist/source/syntax.mjs",

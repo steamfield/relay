@@ -5,7 +5,7 @@ import { markup, highlight, copyText as copyClipboard, download } from './ui.mjs
 import { diagnostics } from './diagnostics.mjs'
 import './style.css'
 
-export function mountPlayground(container, { onApply, onCancel, worker }) {
+export function mountPlayground(container, { onApply, onCancel, onChange, worker }) {
   container.classList.add('pg')
   container.innerHTML = markup
   const ui = Object.fromEntries([...container.querySelectorAll('[data-pg]')].map((el) => [el.dataset.pg, el]))
@@ -219,6 +219,7 @@ export function mountPlayground(container, { onApply, onCancel, worker }) {
     sync()
     position()
     schedule(false)
+    onChange?.()
   }
   input.oninput = change
   input.onscroll = sync

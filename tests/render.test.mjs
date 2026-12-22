@@ -107,3 +107,10 @@ test('hostile text is inert and an XML file has no external dependencies', async
   assert.match(markup, /&lt;\/script&gt;/)
   assert.match(markup, /\\u003c\/script\\u003e/)
 })
+
+test('an authored summary with its own full stop is not punctuated twice', async () => {
+  const scene = value(await compile(cases.foreman))
+  assert.match(scene.summary, /\.$/)
+  const description = value(renderSvg(scene, { step: 'resume' })).match(/<desc[^>]*>([\s\S]*?)<\/desc>/)[1]
+  assert.doesNotMatch(description, /\.\./)
+})

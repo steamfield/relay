@@ -56,6 +56,12 @@ function wrap(text, face, width) {
   return lines
 }
 
+/** Narrowest plate that keeps every word of the name on one line. Identifiers may break at separators. */
+export function wordWidth(node) {
+  const words = node.label.normalize('NFC').split(/(?<=[-_./])| /u)
+  return Math.ceil(Math.max(...words.map((word) => advance(word, title))) + lineGuard) + titleInset(node)
+}
+
 /** Ownership receives the same grapheme-safe wrapping and weight as board names. */
 export function ownerText(label, width) {
   return wrap(label, bold, width)

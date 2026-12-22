@@ -32,6 +32,12 @@ const playground = mountPlayground(get('playground'), {
   onCancel() {
     if (request && !updating) returnToRead()
   },
+  // Typing after a replacement began means this edit is wanted. Asking later could
+  // interrupt a keystroke and discard it.
+  onChange() {
+    if (request && read.cancelOpen())
+      notify('Stopped opening the other document to keep this edit. Apply or cancel it, then open the file again.')
+  },
 })
 
 function notify(message, error = false) {
@@ -89,15 +95,14 @@ async function open(input) {
     return false
   if (request && playground.dirty() && !confirm('Discard the diagram edit and open another document?'))
     return false
-  const ok = await read.open(input)
-  if (!ok) return false
-  if (request) {
-    request = undefined
-    initialized = false
-  }
-  show('read')
-  window.scrollTo(0, 0)
-  return true
+  return read.open(input, () => {
+    if (request) {
+      request = undefined
+      initialized = false
+    }
+    show('read')
+    window.scrollTo(0, 0)
+  })
 }
 
 function route() {

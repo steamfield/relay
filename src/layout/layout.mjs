@@ -1,6 +1,6 @@
 /** Fit an authored view into a measured article slot without scaling its type. */
 import { LayoutError } from './error.js'
-import { labelWidth } from './type.mjs'
+import { labelWidth, wordWidth } from './type.mjs'
 import { measure, naturalWidth, textWidth } from './measure.mjs'
 import { solve } from './engine.mjs'
 import { project } from './project.mjs'
@@ -47,7 +47,11 @@ function shape(view, slot, rows, { compact, across, cap = Infinity }, cache) {
                 : 96,
       ),
     )
-    const width = Math.min(uniform, limit)
+    // A column can grow for a whole word while its peers still fit beside it.
+    const peers = rows?.find((peer) => peer.includes(row[0])).length ?? 1
+    const room = Math.floor((slot - 42 * (peers - 1)) / peers)
+    const words = Math.max(...row.map((n) => (n.shape === 'diamond' ? 0 : wordWidth(n))))
+    const width = Math.min(uniform, words <= room ? Math.max(limit, words) : limit)
     expected += width
     const measured = row.map((n) => {
       layer.set(n.id, r)

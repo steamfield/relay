@@ -276,3 +276,12 @@ test('an unresolved role, member status or connector cannot be measured as a val
     })
   }
 })
+
+test('a narrow column widens for a whole word when its rank has room', async () => {
+  const view = graph(
+    'readers[Subscribers] --> edge(Podcast player)\nedge --> audio[(Episodes)]\nedge --> progress[Listening history]',
+  )
+  const geometry = unwrap(await layout(view, 288))
+  assert.deepEqual(geometry.boxes.find((b) => b.id === 'readers').lines, ['Subscribers'])
+  assert.ok(geometry.width <= 288)
+})
