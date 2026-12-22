@@ -1,9 +1,10 @@
 /** Shows Mermaid's drawing, then turns it into Relay's once by itself. */
 import { createDemo, type Demo } from "../../demo/run";
+import { visibleDrawing } from "../../diagrams/drawing";
+import { find } from "../../dom/find";
 import { prefersReducedMotion } from "../../motion/reduced";
 import { type MotionTools, withMotion } from "../../motion/tools";
 import { createMorph, type Morph } from "./morph";
-import { requireIn } from "./parts";
 import type { Scene } from "./redraw";
 import { createSwitch } from "./switch";
 
@@ -11,12 +12,11 @@ import { createSwitch } from "./switch";
 const FIRST_LOOK = 1.5;
 
 function findScene(stage: HTMLElement): Scene {
-  const layouts = [...stage.querySelectorAll<SVGSVGElement>("[data-layout]")];
-  const relay = layouts.find((layout) => layout.getClientRects().length > 0);
+  const relay = visibleDrawing(stage);
   if (!relay) throw new Error("Neither of Relay's layouts is showing.");
   return {
-    sheet: requireIn(stage, "[data-sheet]"),
-    mermaid: requireIn(stage, "[data-drawn-by=mermaid] svg"),
+    sheet: find(stage, "[data-sheet]"),
+    mermaid: find<SVGSVGElement>(stage, "[data-drawn-by=mermaid] svg"),
     relay,
   };
 }
@@ -26,14 +26,14 @@ function findScene(stage: HTMLElement): Scene {
  * @throws {Error} When the section or one of its pieces is missing.
  */
 export function startCompare(): void {
-  const section = requireIn<HTMLElement>(document, "[data-compare]");
-  const stage = requireIn<HTMLElement>(section, "[data-stage]");
+  const section = find(document, "[data-compare]");
+  const stage = find(section, "[data-stage]");
   const drawings = createSwitch(section);
   let morph: Morph | undefined;
 
   const demo: Demo = createDemo({
     label: "Mermaid and Relay",
-    host: requireIn(section, "[data-compare-demo]"),
+    host: find(section, "[data-compare-demo]"),
     async script({ wait, perform }) {
       await wait(FIRST_LOOK);
       await perform((finished) => {

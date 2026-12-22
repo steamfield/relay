@@ -3,6 +3,7 @@ import { mountDiagram } from "../../demo/mount";
 import { createDemo } from "../../demo/run";
 import { storyActions } from "../../demo/story";
 import { visit } from "../../demo/visit";
+import { find } from "../../dom/find";
 import { createMarker } from "../../motion/marker";
 import { withMotion } from "../../motion/tools";
 import { moments } from "./moments";
@@ -11,16 +12,10 @@ const PARENT = "checkout";
 const INSIDE = "checkout.payments";
 const LAST = moments.length - 1;
 
-function requireElement<T extends Element>(scope: ParentNode, selector: string): T {
-  const found = scope.querySelector<T>(selector);
-  if (!found) throw new Error(`The tour has no ${selector}.`);
-  return found;
-}
-
 export function startTour(): void {
-  const section = requireElement<HTMLElement>(document, "[data-tour]");
-  const host = requireElement<HTMLElement>(section, "[data-tour-diagram]");
-  const replay = requireElement<HTMLButtonElement>(section, "[data-replay]");
+  const section = find(document, "[data-tour]");
+  const host = find(section, "[data-tour-diagram]");
+  const replay = find<HTMLButtonElement>(section, "[data-replay]");
   const buttons = [...section.querySelectorAll<HTMLButtonElement>("[data-moment]")];
   const mounted = mountDiagram(host, "the tour");
   if (!mounted) {
@@ -28,7 +23,7 @@ export function startTour(): void {
     return;
   }
   const { explorer } = mounted;
-  const marker = createMarker(requireElement(section, "[data-marker]"));
+  const marker = createMarker(find(section, "[data-marker]"));
 
   function mark(index: number) {
     buttons.forEach((button, at) => {

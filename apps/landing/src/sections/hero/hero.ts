@@ -3,14 +3,15 @@ import { mountDiagram } from "../../demo/mount";
 import { createDemo } from "../../demo/run";
 import { storyActions } from "../../demo/story";
 import { visit } from "../../demo/visit";
+import { visibleDrawing } from "../../diagrams/drawing";
+import { find } from "../../dom/find";
 import { press } from "../../motion/press";
 import { withMotion } from "../../motion/tools";
 
 const PARENT = "checkout";
 
 export function startHero(): void {
-  const host = document.querySelector<HTMLElement>("[data-hero]");
-  if (!host) return;
+  const host = find(document, "[data-hero]");
   const show = () => {
     host.dataset.pressed = "";
   };
@@ -50,7 +51,7 @@ export function startHero(): void {
   withMotion(
     "the hero",
     (tools) => {
-      const drawing = host.querySelector<SVGSVGElement>(".relay-map > svg");
+      const drawing = visibleDrawing(host);
       // The drawing prints as the page opens. Only the story waits until enough of it is in view.
       if (drawing && demo.status() === "waiting") printing = press(tools, drawing).play();
       show();

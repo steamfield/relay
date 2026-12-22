@@ -1,11 +1,15 @@
 /** What a script can do to a mounted diagram: open a view, and play its story to a step. */
+
+import type { Explorer } from "relay-diagrams/explorer";
+import { type StepTime, stepTime } from "../diagrams/times";
 import type { MotionTools } from "../motion/tools";
 import type { MountedDiagram } from "./mount";
-import type { Actions } from "./run";
-import { stepTime } from "./times";
+import type { Actions, Beat } from "./run";
 
 /** How long a demo rests on a finished step, in milliseconds. A reader's own playback rests longer. */
 const REST = 900;
+
+type Player = NonNullable<ReturnType<Explorer["player"]>>;
 
 export type StoryActions = Actions & {
   /**
@@ -19,10 +23,46 @@ export type StoryActions = Actions & {
   playThrough: (step: string | "end") => Promise<void>;
 };
 
+/**
+ * Plays a story until `until`, resting on each finished step for less time than a reader would get.
+ *
+ * @param until A time in the story, in milliseconds. `Infinity` is its end.
+ */
+export function playStory(
+  { gsap }: MotionTools,
+  player: Player,
+  steps: readonly StepTime[],
+  until: number,
+  finished: () => void,
+): Beat {
+  const watch = () => {
+    const { time, complete } = player.snapshot();
+    if (complete || time >= until) {
+      gsap.ticker.remove(watch);
+      if (!complete) player.pause();
+      finished();
+      return;
+    }
+    const step = steps.findLast(({ start }) => start <= time);
+    if (!step || time < step.settleAt + REST) return;
+    player.seek(step.end);
+    // At the end of the story, playing on would start it again.
+    if (!player.snapshot().complete) player.play();
+  };
+  gsap.ticker.add(watch);
+  player.play();
+  return {
+    hold: () => player.pause(),
+    resume: () => player.play(),
+    // The story keeps going for the reader who took over, unless they pressed Pause.
+    cancel: () => gsap.ticker.remove(watch),
+  };
+}
+
 export function storyActions(
   actions: Actions,
   { explorer, times }: MountedDiagram,
-  { gsap }: MotionTools,
+  tools: MotionTools,
 ): StoryActions {
   return {
     ...actions,
@@ -33,33 +73,11 @@ export function storyActions(
     cueTo: (step) => explorer.player()?.seek(stepTime(times, explorer.current(), step).start),
     playThrough: (step) =>
       actions.perform((finished) => {
+        const view = explorer.current();
         const player = explorer.player();
-        if (!player) throw new Error(`The view "${explorer.current()}" has no story to play.`);
-        const steps = times[explorer.current()] ?? [];
-        const until =
-          step === "end" ? Infinity : stepTime(times, explorer.current(), step).settleAt;
-        const watch = () => {
-          const { time, complete } = player.snapshot();
-          if (complete || time >= until) {
-            gsap.ticker.remove(watch);
-            if (!complete) player.pause();
-            finished();
-            return;
-          }
-          const step = steps.findLast(({ start }) => start <= time);
-          if (!step || time < step.settleAt + REST) return;
-          player.seek(step.end);
-          // At the end of the story, playing on would start it again.
-          if (!player.snapshot().complete) player.play();
-        };
-        gsap.ticker.add(watch);
-        player.play();
-        return {
-          hold: () => player.pause(),
-          resume: () => player.play(),
-          // The story keeps going for the reader who took over, unless they pressed Pause.
-          cancel: () => gsap.ticker.remove(watch),
-        };
+        if (!player) throw new Error(`The view "${view}" has no story to play.`);
+        const until = step === "end" ? Infinity : stepTime(times, view, step).settleAt;
+        return playStory(tools, player, times[view] ?? [], until, finished);
       }),
   };
 }

@@ -13,7 +13,8 @@ npm run verify                  # types, lint, unit tests, build, browser tests
 | `src/sections/<name>` | One section of the page: its markup, copy and script. |
 | `src/demo` | What any self-playing diagram needs: when it may play, how a script drives it, and how the reader takes over. |
 | `src/motion` | GSAP loading and the shared entrance. Nothing here loads under reduced motion. |
-| `src/diagrams` | The example systems and the component that publishes them. |
+| `src/diagrams` | The example systems, the component that publishes them, and what reads their source and drawings. |
+| `src/dom` | Finding elements and watching their width, for every section. |
 | `src/styles` | Tailwind's theme and utilities, and the few rules that reach inside Relay's own markup. |
 
 ## Tests

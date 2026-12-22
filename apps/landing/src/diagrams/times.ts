@@ -8,6 +8,12 @@ export type StepTime = {
 };
 export type StepTimes = Record<string, StepTime[]>;
 
+/** Reads the step times out of a compiled view. One without a story has none. */
+export function timesOf({ story }: { story: { steps: readonly StepTime[] } | null }): StepTime[] {
+  const steps = story?.steps ?? [];
+  return steps.map(({ id, start, settleAt, end }) => ({ id, start, settleAt, end }));
+}
+
 /**
  * Finds one step's times.
  * @throws {Error} When the example no longer has that step.

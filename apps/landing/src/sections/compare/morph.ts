@@ -2,6 +2,7 @@
  * Moves the page from one drawing to the other and back. The same timeline runs both ways, so a
  * change of mind partway turns the parts around where they are.
  */
+import { watchWidth } from "../../dom/width";
 import type { MotionTools } from "../../motion/tools";
 import { redraw, type Scene } from "./redraw";
 
@@ -27,16 +28,6 @@ export type MorphOptions = {
 };
 
 type Movement = { timeline: gsap.core.Timeline; context: gsap.Context };
-
-/** Calls `onChange` when the element gets wider or narrower, for the life of the page. */
-function watchWidth(element: HTMLElement, onChange: () => void): void {
-  let width = element.clientWidth;
-  new ResizeObserver(() => {
-    if (element.clientWidth === width) return;
-    width = element.clientWidth;
-    onChange();
-  }).observe(element);
-}
 
 /** Measures the drawings as they are now, and stands the parts partway between them. */
 function build(tools: MotionTools, scene: Scene, progress: number, onEnd: () => void): Movement {

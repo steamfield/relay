@@ -1,6 +1,6 @@
 /** Which drawing is on show: the switch, the readable drawing and the listing all follow it. */
+import { find } from "../../dom/find";
 import type { Drawing, Morph } from "./morph";
-import { requireIn } from "./parts";
 
 export type DrawingSwitch = {
   /** Shows a drawing: with the movement when there is one, otherwise at once. */
@@ -29,7 +29,7 @@ export function createSwitch(section: HTMLElement): DrawingSwitch {
 
   for (const choice of choices)
     choice.addEventListener("change", () => show(choice.value === "mermaid" ? "mermaid" : "relay"));
-  requireIn(section, "[data-switch]").classList.remove("invisible");
+  find(section, "[data-switch]").classList.remove("invisible");
 
   return {
     show,

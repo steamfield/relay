@@ -1,13 +1,10 @@
 /** Turns a published diagram on, and holds its tallest view's height so nothing below it moves. */
 import { type Explorer, mountExplorer } from "relay-diagrams/explorer";
-import type { StepTimes } from "./times";
+import { MAP_HEIGHT, sizeMoments, tallest } from "../diagrams/heights";
+import type { StepTimes } from "../diagrams/times";
+import { RESIZE_SETTLES_AFTER, watchWidth } from "../dom/width";
 
 export type MountedDiagram = { explorer: Explorer; times: StepTimes };
-
-const MAP_HEIGHT = "--tallest-map";
-
-/** How long a new width must hold before the diagram is measured again, in milliseconds. */
-const RESIZE_SETTLES_AFTER = 150;
 
 type Heights = { diagram: number; maps: number[] };
 
@@ -29,22 +26,12 @@ function measureViews(copy: HTMLElement, times: StepTimes): Heights {
     const player = mounted.value.player();
     const open = figuresOf(copy).findIndex((figure) => !figure.hasAttribute("data-relay-away"));
     const map = figuresOf(copy)[open]?.querySelector<HTMLElement>(".relay-map");
-    // A step can be taller as it starts than once its messages have arrived.
-    const moments = steps.flatMap(({ start, settleAt }) => [start + 1, settleAt]);
-    const tallest = (element: HTMLElement | null | undefined) => {
-      const read = () => element?.offsetHeight ?? 0;
-      if (moments.length === 0) return read();
-      return Math.max(
-        ...moments.map((time) => {
-          player?.seek(time);
-          return read();
-        }),
-      );
-    };
+    const moments = sizeMoments(steps);
+    const seek = (time: number) => player?.seek(time);
     // The drawing first: once its tallest is held, the notes under it add to that.
-    heights.maps[open] = tallest(map);
+    heights.maps[open] = tallest(map, moments, seek);
     holdMaps(copy, heights.maps);
-    heights.diagram = Math.max(heights.diagram, tallest(copy));
+    heights.diagram = Math.max(heights.diagram, tallest(copy, moments, seek));
     mounted.value.destroy();
   }
   return heights;
@@ -52,10 +39,7 @@ function measureViews(copy: HTMLElement, times: StepTimes): Heights {
 
 /** Holds the tallest height at the current width, and again whenever the width changes. */
 function reserve(host: HTMLElement, root: HTMLElement, unused: Node, times: StepTimes): void {
-  let width = 0;
   const hold = () => {
-    if (host.clientWidth === width) return;
-    width = host.clientWidth;
     // Measured on a copy, so the reader's own view and place in the story stay as they are.
     const copy = unused.cloneNode(true) as HTMLElement;
     copy.classList.add("invisible", "absolute", "inset-x-0", "top-0");
@@ -66,11 +50,7 @@ function reserve(host: HTMLElement, root: HTMLElement, unused: Node, times: Step
     host.style.minHeight = `${diagram}px`;
   };
   hold();
-  let settling: ReturnType<typeof setTimeout> | undefined;
-  new ResizeObserver(() => {
-    clearTimeout(settling);
-    settling = setTimeout(hold, RESIZE_SETTLES_AFTER);
-  }).observe(host);
+  watchWidth(host, hold, RESIZE_SETTLES_AFTER);
 }
 
 /**

@@ -1,4 +1,5 @@
 /** Finds the same six parts and five links in both drawings. */
+import { find } from "../../dom/find";
 
 /** One part as Mermaid draws it: a shape with a label on it. */
 export type MermaidPart = {
@@ -28,22 +29,12 @@ export type Part = { mermaid: MermaidPart; relay: RelayPart };
 /** What joins and explains the parts of Relay's drawing. */
 export type RelayLinks = { lines: SVGPathElement[]; notes: SVGGraphicsElement[] };
 
-/**
- * Finds one element.
- * @throws {Error} When nothing in `scope` matches.
- */
-export function requireIn<T extends Element>(scope: ParentNode, selector: string): T {
-  const found = scope.querySelector<T>(selector);
-  if (!found) throw new Error(`The comparison has no ${selector}.`);
-  return found;
-}
-
 function relayPart(whole: SVGGElement): RelayPart {
-  const writing = requireIn<SVGGElement>(whole, ":scope > g:last-child");
-  const name = requireIn<SVGTextElement>(writing, "text");
+  const writing = find<SVGGElement>(whole, ":scope > g:last-child");
+  const name = find<SVGTextElement>(writing, "text");
   return {
     whole,
-    outline: requireIn(whole, ".face"),
+    outline: find(whole, ".face"),
     shapes: [
       ...whole.querySelectorAll<SVGGraphicsElement>(
         ":scope > :not(g), :scope > .shell > :not(.slab)",
@@ -58,12 +49,12 @@ function relayPart(whole: SVGGElement): RelayPart {
 }
 
 function mermaidPart(drawing: SVGSVGElement, id: string): MermaidPart {
-  const whole = requireIn<SVGGElement>(drawing, `[id*="-flowchart-${id}-"]`);
+  const whole = find<SVGGElement>(drawing, `[id*="-flowchart-${id}-"]`);
   return {
     whole,
-    shape: requireIn(whole, ".label-container"),
-    label: requireIn(whole, ".label"),
-    words: requireIn(whole, ".nodeLabel p"),
+    shape: find(whole, ".label-container"),
+    label: find(whole, ".label"),
+    words: find(whole, ".nodeLabel p"),
   };
 }
 

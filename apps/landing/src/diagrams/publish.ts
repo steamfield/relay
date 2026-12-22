@@ -1,6 +1,6 @@
 /** Compiles a Markdown example into the figures a section shows. Runs only at build time. */
 import { prepareDocument } from "relay-diagrams/publish";
-import type { StepTimes } from "../demo/times";
+import { type StepTimes, timesOf } from "./times";
 
 export type PublishedDiagram = {
   /** The figures, as Relay publishes them. */
@@ -33,9 +33,6 @@ export async function publish(
   const root = result.value.roots[0];
   if (!root) throw new Error(`The "${id}" example has no Relay diagram in it.`);
   const times: StepTimes = {};
-  for (const { scene } of root.views) {
-    const steps = scene.story?.steps ?? [];
-    times[scene.path] = steps.map(({ id, start, settleAt, end }) => ({ id, start, settleAt, end }));
-  }
+  for (const { scene } of root.views) times[scene.path] = timesOf(scene);
   return { html: root.html, times };
 }

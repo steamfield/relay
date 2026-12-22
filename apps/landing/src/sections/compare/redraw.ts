@@ -5,6 +5,8 @@
  * place of Relay's while Relay's starts out standing where Mermaid's is, so the two cover each other
  * the whole way and the change from one to the other looks like one part being redrawn.
  */
+import { isDashed } from "../../diagrams/drawing";
+import { slip } from "../../motion/press";
 import type { MotionTools } from "../../motion/tools";
 import {
   boxOf,
@@ -29,26 +31,23 @@ const CHANGE = { after: 0.36, duration: 0.08 };
 const LINKS_DRAW = { at: 1, duration: 0.4 };
 const NOTES = { at: 1.25, duration: 0.25 };
 const DETAILS = { before: 0.12, duration: 0.25 };
-const SLIP = { duration: 0.5, ease: "back.out(2.4)" };
 
 const STILL_SIZE = { scaleX: 1, scaleY: 1, transformOrigin: "0 0" };
 
-type Tools = Pick<MotionTools, "gsap">;
-
-function restOf({ gsap }: Tools, shape: SVGGraphicsElement): Pose {
+function restOf({ gsap }: MotionTools, shape: SVGGraphicsElement): Pose {
   const at = (axis: "x" | "y") => Number(gsap.getProperty(shape, axis));
   return { x: at("x"), y: at("y"), scaleX: 1, scaleY: 1 };
 }
 
 /** Keeps a line as thick as it is at rest while its shape is stretched. */
-function holdStroke({ gsap }: Tools, shape: SVGGraphicsElement): void {
+function holdStroke({ gsap }: MotionTools, shape: SVGGraphicsElement): void {
   const width = Number.parseFloat(getComputedStyle(shape).strokeWidth) * scaleOf(shape);
   gsap.set(shape, { vectorEffect: "non-scaling-stroke", strokeWidth: width });
 }
 
 /** Moves shapes between where they rest and where `place` puts them. */
 function travel(
-  tools: Tools,
+  tools: MotionTools,
   shapes: readonly SVGGraphicsElement[],
   place: Placement,
   way: "leave" | "arrive",
@@ -63,16 +62,7 @@ function travel(
   return timeline;
 }
 
-/** Prints a part's flat color once it has landed: hidden under the part, then slipped to one side. */
-function slip(tools: Tools, plate: SVGGraphicsElement): gsap.core.Timeline {
-  const { x, y } = restOf(tools, plate);
-  return tools.gsap
-    .timeline()
-    .from(plate, { opacity: 0, duration: 0.12 }, 0)
-    .fromTo(plate, { x: 0, y: 0 }, { x, y, ...SLIP }, 0);
-}
-
-function redrawPart(tools: Tools, { mermaid, relay }: Part): gsap.core.Timeline {
+function redrawPart(tools: MotionTools, { mermaid, relay }: Part): gsap.core.Timeline {
   const from = boxOf(mermaid.shape);
   const to = boxOf(relay.outline);
   const oldWords = wordsIn(mermaid.words);
@@ -101,16 +91,11 @@ function redrawPart(tools: Tools, { mermaid, relay }: Part): gsap.core.Timeline 
   return timeline;
 }
 
-function isDashed(link: SVGPathElement): boolean {
-  return link.hasAttribute("stroke-dasharray");
-}
-
 /** Draws Relay's links once the parts they join have landed. */
-function drawLinks({ gsap }: Tools, relay: SVGSVGElement): gsap.core.Timeline {
+function drawLinks({ gsap }: MotionTools, relay: SVGSVGElement): gsap.core.Timeline {
   const { lines, notes } = relayLinks(relay);
   const timeline = gsap.timeline();
   for (const line of lines) {
-    // A dashed link's pattern is its dash array, which drawing would overwrite.
     const start = isDashed(line) ? { opacity: 0 } : { drawSVG: "0% 0%" };
     timeline.from(line, { ...start, duration: LINKS_DRAW.duration, ease: "power2.inOut" }, 0);
   }
@@ -125,7 +110,7 @@ function drawLinks({ gsap }: Tools, relay: SVGSVGElement): gsap.core.Timeline {
  * Measures both drawings as they are now and builds the movement, paused at Mermaid's. Run it inside
  * a GSAP context and revert that at either end, which leaves both drawings as they were published.
  */
-export function redraw(tools: Tools, { sheet, mermaid, relay }: Scene): gsap.core.Timeline {
+export function redraw(tools: MotionTools, { sheet, mermaid, relay }: Scene): gsap.core.Timeline {
   const timeline = tools.gsap.timeline({ paused: true });
   timeline.to(
     mermaidLinks(mermaid),
