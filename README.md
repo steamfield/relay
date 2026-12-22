@@ -118,6 +118,7 @@ Use Ready, Active, Waiting, Blocked, Done or Later. Awaiting review means implem
 | --- | --- | --- | --- | --- | --- |
 | 13 | [028 · Evaluate Obsidian Reading View](RFCs/028-obsidian.md) | 027 | Later | Unassigned | Post-v1 support decision for notes |
 | 13 | [029 · Evaluate VitePress and markdown-it](RFCs/029-vitepress.md) | 027 | Later | Unassigned | Post-v1 support decision for sites |
+| – | [030 · Landing page](RFCs/030-landing.md) | 019, 020 | Draft | Unassigned | One page where every demonstration is Relay running live |
 
 ## Product and design references
 
