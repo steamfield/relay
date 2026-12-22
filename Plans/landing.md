@@ -71,6 +71,7 @@ Test cases:
 Demo: `npm --prefix apps/landing run dev`
 Depends on: phase 1
 Scaffold: ca9498a
+Tag: landing-phase-2
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
