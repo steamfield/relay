@@ -13,7 +13,8 @@ const install = read('docs/install.md')
 const fences = (markdown, info) =>
   [...markdown.matchAll(/^```([^\n]*)\n([\s\S]*?)^```$/gm)].filter((m) => m[1] === info).map((m) => m[2])
 
-const browserExamples = fences(install, 'js')
+// An example without imports continues the one before it. `guides.test.mjs` runs that one in a browser.
+const browserExamples = fences(install, 'js').filter((source) => source.startsWith('import '))
 
 test('the install guide has a browser example for published pages and one for the reader', () => {
   assert.deepEqual(
