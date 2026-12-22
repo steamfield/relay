@@ -1,0 +1,70 @@
+---
+/**
+ * A large system in one drawing: 23 parts, with diagrams two levels deep. It prints in once.
+ * Pointing at a part shows what it connects to, and Orders and Payment client open.
+ */
+import platform from "../../../../../Examples/platform.md?raw";
+import Diagram from "../../diagrams/Diagram.astro";
+import { publish } from "../../diagrams/publish";
+import Headline from "../../layouts/Headline.astro";
+
+const diagram = await publish(platform, { id: "scale", width: 1088 });
+
+/** Where the wide drawing doesn't fit, every view scrolls inside a box of one height. */
+const box = [
+  "@max-[64rem]/diagram:**:[.relay-map]:max-h-[68vh]",
+  "@max-[64rem]/diagram:**:[.relay-map]:rounded-part",
+  "@max-[64rem]/diagram:**:[.relay-map]:border",
+  "@max-[64rem]/diagram:**:[.relay-map]:border-line",
+];
+
+/**
+ * The caption lists every part and link in words, for readers who can't see the drawing. Without
+ * scripts its title still shows, because no title bar names each view.
+ */
+const caption = ["**:[.relay-relations]:sr-only!", "in-[.js]:**:[figcaption]:sr-only!"];
+
+/** `links.ts` sets these two attributes. Relay's own colors are unlayered, so ours must insist. */
+const links = [
+  "**:data-quiet:opacity-20",
+  "**:[[data-route][data-lit]_path]:stroke-action!",
+  "**:[[data-terminal][data-lit]_path]:fill-action!",
+  "**:[[data-node][data-lit]_:is(.face,.shell>:last-child)]:stroke-action!",
+  "**:[[data-node][data-lit]_:is(.face,.shell>:last-child)]:stroke-2",
+  // The print-in moves the same opacity, so the fade waits until it is over.
+  "motion-safe:data-[demo=done]:**:[[data-node],[data-route],[data-terminal],[data-group],svg>text]:transition-opacity",
+];
+---
+
+<section aria-labelledby="scale-title" class="page pt-24 lg:pt-36" data-reveal>
+  <div class="grid gap-x-12 gap-y-6 lg:grid-cols-[1.4fr_1fr] lg:items-end">
+    <Headline
+      id="scale-title"
+      sentences={["It works for large systems too"]}
+      class="text-4xl leading-[1.05] sm:text-5xl xl:text-6xl"
+    />
+    <p class="max-w-[34rem] sm:text-lg">
+      This shop has 23 parts. Orders has a diagram inside it, and Payment client, inside Orders, has
+      one of its own. Point at a part to see what it connects to.
+    </p>
+  </div>
+
+  {/* At 1024 px the drawing needs the page's margins to stay in one piece. */}
+  <Diagram
+    diagram={diagram}
+    press
+    data-scale-diagram
+    class:list={[
+      "mt-10 lg:max-xl:-mx-8 lg:max-xl:**:[.relay-path]:px-8 lg:mt-14 **:[.relay-map]:cursor-default",
+      box,
+      caption,
+      links,
+    ]}
+  />
+</section>
+
+<script>
+  import { startScale } from "./scale";
+
+  startScale();
+</script>
