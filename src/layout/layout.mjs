@@ -20,7 +20,7 @@ function ranks(view) {
   return layers
 }
 
-function shape(view, slot, rows, { compact, across, cap = Infinity }, cache) {
+function shape(view, slot, rows, { compact, across, tight, snug, cap = Infinity }, cache) {
   const nodes = new Map(view.nodes.map((n) => [n.id, n]))
   const byRow = across && rows
   const layer = new Map()
@@ -29,8 +29,8 @@ function shape(view, slot, rows, { compact, across, cap = Infinity }, cache) {
     const widths = row.map((n) => {
       const group = view.groups.find((group) => group.nodes.includes(n.id))
       // Allow the heading to occupy a clear interval between adjacent entering ports.
-      const heading = group ? textWidth(group.label) + 4 : 0
-      return Math.max(heading, naturalWidth(n, nodes, compact))
+      const heading = group ? textWidth(group.label) + (snug ? 2 : 4) : 0
+      return Math.max(heading, naturalWidth(n, nodes, compact, tight, snug))
     })
     const uniform = Math.max(...widths)
     const limit = Math.max(
@@ -44,19 +44,23 @@ function shape(view, slot, rows, { compact, across, cap = Infinity }, cache) {
               ? 124
               : n.inside
                 ? 116
-                : 96,
+                : tight
+                  ? 84
+                  : 96,
       ),
     )
     // A column can grow for a whole word while its peers still fit beside it.
     const peers = rows?.find((peer) => peer.includes(row[0])).length ?? 1
     const room = Math.floor((slot - 42 * (peers - 1)) / peers)
-    const words = Math.max(...row.map((n) => (n.shape === 'diamond' ? 0 : wordWidth(n))))
+    const words = Math.max(...row.map((n) => (n.shape === 'diamond' ? 0 : wordWidth(n, snug))))
     const width = Math.min(uniform, words <= room ? Math.max(limit, words) : limit)
+    if (tight && words > width)
+      throw new LayoutError('A narrow column would split a word.', 'Widen the diagram or shorten the name.')
     expected += width
     const measured = row.map((n) => {
       layer.set(n.id, r)
-      const key = n.id + ':' + width
-      if (!cache.has(key)) cache.set(key, measure(n, nodes, width))
+      const key = n.id + ':' + width + (snug ? ':snug' : '')
+      if (!cache.has(key)) cache.set(key, measure(n, nodes, width, snug))
       return { ...cache.get(key) }
     })
     // Keep a full half-pitch clear above the first port and below the last.
@@ -83,10 +87,16 @@ function shape(view, slot, rows, { compact, across, cap = Infinity }, cache) {
   })
   const fixed = !!byRow && !view.groups.length
   const ordered = !!byRow
-  const minGap = Math.max(compact ? 56 : 76, ...view.edges.map((e) => (e.label ? labelWidth(e.label) + 44 : 0)))
+  const minGap = Math.max(
+    tight ? 36 : compact ? 56 : 76,
+    ...view.edges.map((e) => (e.label ? labelWidth(e.label) + 44 : 0)),
+  )
   const perGap = byRow ? Math.floor((slot - expected) / Math.max(1, rows.length - 1)) : 140
-  const gap = across ? Math.max(minGap, Math.min(view.groups.length ? 260 : 144, perGap)) : compact ? 44 : 54
-  return { boxes, policy: { fixed, layer, ordered, across, gap, compact } }
+  // Stories need room for messages between ranks. Plain drawings read better with their boxes close.
+  const widest = view.story ? (view.groups.length ? 260 : 144) : view.groups.length ? 140 : 88
+  let gap = tight ? 34 : compact || !view.story ? 44 : 54
+  if (across) gap = tight ? minGap : Math.max(minGap, Math.min(widest, perGap))
+  return { boxes, policy: { fixed, layer, ordered, across, gap, compact, tight, plain: !view.story } }
 }
 
 function plans(view, rows, width, dense) {
@@ -99,6 +109,17 @@ function plans(view, rows, width, dense) {
       medium,
       { ...medium, weighted: false },
       { ...wide, reserve: true },
+    ]
+  }
+  // Without messages to place, a phone can keep the authored direction or put branches side by side.
+  if (width < 500 && !view.story && rows) {
+    const sideways = { across: true, compact: true, tight: true, cap: 110 }
+    const down = { compact: true, tight: true, cap: Math.floor((width - 42) / 2) }
+    return [
+      ...(['LR', 'RL'].includes(view.direction) ? [sideways, { ...sideways, snug: true }] : []),
+      down,
+      { ...down, cap: 100 },
+      { ...down, layered: true, bound: 2 },
     ]
   }
   if (
@@ -126,8 +147,8 @@ function arrangeEdges(view, plan) {
   return view.edges
 }
 
-function orient(view, geometry) {
-  const horizontal = view.direction === 'RL' && geometry.width >= 500
+function orient(view, geometry, across) {
+  const horizontal = view.direction === 'RL' && across
   if (!horizontal && view.direction !== 'BT') return
   const axis = horizontal ? 'x' : 'y'
   const span = horizontal ? 'w' : 'h'
@@ -170,7 +191,7 @@ export async function layout(view, width) {
       const geometry = project(ordered, boxes, graph, width)
       const links = new Map(geometry.routes.map((r) => [r.key, r]))
       geometry.routes = view.edges.map((e) => links.get(e.from + '>' + e.to))
-      orient(view, geometry)
+      orient(view, geometry, policy.across)
       const result = finish(view, geometry, solves)
       if (result.width <= width) return result
       if (!overflow || result.width < overflow.width) overflow = result
@@ -183,7 +204,7 @@ export async function layout(view, width) {
   if (failure && dense) throw failure
   try {
     const geometry = stack(view, rows?.flat() ?? view.nodes, width)
-    orient(view, geometry)
+    orient(view, geometry, false)
     return finish(view, geometry, solves)
   } catch (error) {
     if (!(error instanceof LayoutError)) throw error

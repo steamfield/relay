@@ -1,5 +1,5 @@
 /** Reserve measured room for ownership, component outlines and changing status lines. */
-import { measureBox, preferredWidth, labelWidth, ownerText } from './type.mjs'
+import { measureBox, preferredWidth, nameWidth, labelWidth, ownerText } from './type.mjs'
 import { LayoutError } from './error.js'
 
 /** Estimate 13px bold text with the same per-glyph envelope as the edge labels. */
@@ -14,12 +14,14 @@ function ownerLabels(node, nodes) {
 }
 
 /** Choose a width before measuring the actual wrapped height. */
-export function naturalWidth(node, nodes, compact) {
+export function naturalWidth(node, nodes, compact, tight, snug) {
   const owner = Math.max(
     0,
     ...ownerLabels(node, nodes).map((o) => textWidth(o.label) + (node.kind === 'service' ? 50 : 28)),
   )
-  const name = Math.ceil(labelWidth(node.label) * 1.25) + (node.kind === 'service' ? 28 : 52)
+  const name = tight
+    ? nameWidth(node, snug)
+    : Math.ceil(labelWidth(node.label) * 1.25) + (node.kind === 'service' ? 28 : 52)
   const subtitle = textWidth(node.subtitle) + 28
   const details = Math.max(0, ...node.details.map((d) => textWidth(d) + 28))
   if (node.shape === 'diamond') return Math.min(260, Math.max(node.status || node.inside ? 240 : 180, name + 50))
@@ -32,7 +34,7 @@ export function naturalWidth(node, nodes, compact) {
       name,
       subtitle,
       details,
-      node.status ? 124 : 96,
+      node.status ? 124 : tight ? 84 : 96,
       node.inside ? textWidth(node.inside + ' inside') + 56 : 0,
     ),
   )
@@ -42,7 +44,7 @@ export function naturalWidth(node, nodes, compact) {
  * Size the complete state envelope once, including ownership independent of work state.
  * @throws {LayoutError} When the available slot cannot contain the part.
  */
-export function measure(node, nodes, width) {
+export function measure(node, nodes, width, snug) {
   if (width < 84) throw new LayoutError('No room for ' + node.label + '.', 'Widen the diagram or split the graph.')
   const decision = node.shape === 'diamond'
   const cap = node.shape === 'cylinder' ? 11 : 0
@@ -51,7 +53,7 @@ export function measure(node, nodes, width) {
     return { ...content, w: width, h: 2 * content.h + 12, content }
   }
   const inset = decision ? Math.floor(width * 0.32) : 0
-  const box = measureBox(node, nodes, width - inset)
+  const box = measureBox(node, nodes, width - inset, snug)
   const plain = !node.status && !node.subtitle && !node.inside && !node.rows.length && !node.owners?.length
   box.w = width
   box.h = Math.max(box.h, 48) + cap

@@ -20,13 +20,19 @@ function status(state: State, x: number, y: number, p: Ink) {
   )
 }
 
-function outline(n: Part, box: Box, p: Ink, held: boolean) {
+function outline(n: Part, box: Box, p: Ink, held: boolean, plain: boolean) {
   const { w, h } = box
   const stroke = held ? p.ink : n.outside ? p.muted : p.stroke
-  const line = `class="face" fill="${n.outside && p !== waiting ? p.outside : p.face}" stroke="${stroke}" stroke-width="${held ? 2.3 : n.inside ? 2 : 1.25}" ${n.outside ? 'stroke-dasharray="5 4"' : ''}`
+  // Without a story, a fill separates storage and decisions from the parts that do the work.
+  const kept = plain && (n.shape === 'cylinder' || n.shape === 'diamond')
+  const fill = n.outside && p !== waiting ? p.outside : kept ? p.tint : p.face
+  const line = `class="face" fill="${fill}" stroke="${stroke}" stroke-width="${held ? 2.3 : n.inside ? 2 : 1.25}" ${n.outside ? 'stroke-dasharray="5 4"' : ''}`
   if (n.shape === 'diamond') return `<path ${line} d="M0 ${h / 2}L${w / 2} 0L${w} ${h / 2}L${w / 2} ${h}Z"/>`
   if (n.shape === 'cylinder')
-    return `<path ${line} d="M0 7C0 -2 ${w} -2 ${w} 7V${h - 7}c0 9 -${w} 9 -${w} 0Z M0 7c0 9 ${w} 9 ${w} 0"/>`
+    return (
+      `<path ${line} d="M0 7C0 -2 ${w} -2 ${w} 7V${h - 7}c0 9 -${w} 9 -${w} 0Z"/>` +
+      `<path fill="none" stroke="${stroke}" stroke-width="${held ? 2.3 : n.inside ? 2 : 1.25}" d="M0 7c0 9 ${w} 9 ${w} 0"/>`
+    )
   let face = `<rect ${line} width="${w}" height="${h}" rx="${n.shape === 'round' ? 14 : 4}"/>`
   if (n.kind === 'external') {
     let d = ''
@@ -126,7 +132,7 @@ export function onlyName(n: Part, b: Box) {
 }
 
 /** A settled plate keeps the exact same bounds as every other step. */
-export function plate(n: Part, b: Box, facts: Facts, ink: Ink, centered: boolean) {
+export function plate(n: Part, b: Box, facts: Facts, ink: Ink, centered: boolean, plain: boolean) {
   const fact = facts[n.id]
   const p = n.rows.length
     ? inverse
@@ -143,7 +149,7 @@ export function plate(n: Part, b: Box, facts: Facts, ink: Ink, centered: boolean
       : ''
   return (
     `<g data-node="${escape(n.id)}" data-palette="${p === ink ? 'base' : 'fixed'}" data-state="${fact.state}" transform="translate(${b.x} ${b.y})">` +
-    outline(n, b, p, !!fact.owner) +
+    outline(n, b, p, !!fact.owner, plain) +
     `<g transform="${offset}" ${halo}>` +
     content(n, inner, facts, p, centered || (n.shape === 'diamond' && !b.content)) +
     '</g></g>'

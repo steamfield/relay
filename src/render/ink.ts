@@ -2,6 +2,7 @@
 export const light = {
   paper: '#ffffff',
   face: '#ffffff',
+  tint: '#e4ece8',
   ink: '#121816',
   muted: '#52605b',
   line: '#63726c',
@@ -19,6 +20,7 @@ export type Ink = typeof light
 export const dark: Ink = {
   paper: '#141b19',
   face: '#1b2824',
+  tint: '#30433c',
   ink: '#edf3f0',
   muted: '#bac9c2',
   line: '#96a8a1',

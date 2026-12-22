@@ -33,6 +33,8 @@ export function routes(view: Diagram, geometry: Route[], frame: Frame, p: Ink) {
       ?.timed.flatMap((phase) => phase.transfers)
       .map((t) => [t.key, t]),
   )
+  // Without packets to follow, the line and its arrowhead already show where a link starts and ends.
+  const plain = !view.story
   const footnotes: { lines: string[]; color: string }[] = []
   let wires = '',
     labels = '',
@@ -44,8 +46,8 @@ export function routes(view: Diagram, geometry: Route[], frame: Frame, p: Ink) {
     const held =
       frame.facts[edge.to].owner === edge.from ||
       (frame.facts[edge.from].owner === edge.to && !edges.has(edge.to + '>' + edge.from))
-    const color = t ? (t.tone ? p.attention : p.action) : held || edge.heavy ? p.ink : p.line
-    const weight = held || edge.heavy ? 3 : t ? 2.5 : 1.5
+    const color = t ? (t.tone ? p.attention : p.action) : held || edge.heavy ? p.ink : plain ? p.stroke : p.line
+    const weight = held ? 3 : edge.heavy ? 2 : t ? 2.5 : 1.5
     const d = path(points)
     const dash = edge.style === 'dotted' ? 'stroke-dasharray="4 5" stroke-linecap="round"' : ''
     wires += `<g data-route="${escape(key)}" fill="none"><path d="${d}" stroke="${p.paper}" stroke-width="6"/><path d="${d}" stroke="${color}" stroke-width="${weight}" ${dash}/></g>`
@@ -73,7 +75,7 @@ export function routes(view: Diagram, geometry: Route[], frame: Frame, p: Ink) {
     let head = 'M0 0L-8 -4.5V4.5Z'
     if (t?.tone === 'blocked') head = 'M-2 -6H-4V6H-2Z M-5 0L-13 -4.5V4.5Z'
     if (t?.tone === 'attention') head += ' M-11 0V10H-16L-14 8L-16 6H-9.5V0Z'
-    marks += `<g fill="${color}" data-terminal="${escape(key)}" data-outcome="${flying.has(key) ? 'in-transit' : t ? t.tone || 'delivered' : held ? 'held' : 'rest'}"><circle cx="${start.x}" cy="${start.y}" r="2.75"/><path transform="translate(${end.x} ${end.y}) rotate(${angle})" d="${head}"/></g>`
+    marks += `<g fill="${color}" data-terminal="${escape(key)}" data-outcome="${flying.has(key) ? 'in-transit' : t ? t.tone || 'delivered' : held ? 'held' : 'rest'}">${plain ? '' : `<circle cx="${start.x}" cy="${start.y}" r="2.75"/>`}<path transform="translate(${end.x} ${end.y}) rotate(${angle})" d="${head}"/></g>`
   }
   return { wires, labels, marks, footnotes }
 }

@@ -8,20 +8,22 @@ import { LayoutError } from './error.js'
 
 const elk = new ELK()
 
-function options({ across, compact, layered, ordered, gap, bound }) {
+function options({ across, compact, layered, ordered, gap, bound, tight, snug }) {
+  const margin = tight ? 6 : 10
+  const lane = tight ? '10' : '12'
   return {
     'elk.algorithm': 'layered',
     'elk.direction': across ? 'RIGHT' : 'DOWN',
     'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
     'elk.edgeRouting': 'ORTHOGONAL',
-    'elk.padding': '[top=12,left=10,bottom=12,right=10]',
+    'elk.padding': `[top=12,left=${margin},bottom=12,right=${margin}]`,
     'elk.spacing.nodeNode': compact ? '18' : '28',
     'elk.spacing.edgeNode': '14',
     'elk.spacing.edgeEdge': '12',
     'elk.spacing.portPort': '16',
     'elk.layered.spacing.nodeNodeBetweenLayers': String(gap),
-    'elk.layered.spacing.edgeNodeBetweenLayers': '20',
-    'elk.layered.spacing.edgeEdgeBetweenLayers': '12',
+    'elk.layered.spacing.edgeNodeBetweenLayers': snug ? '12' : tight ? '16' : '20',
+    'elk.layered.spacing.edgeEdgeBetweenLayers': lane,
     'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
     'elk.layered.crossingMinimization.forceNodeModelOrder': String(ordered),
     'elk.layered.crossingMinimization.greedySwitchHierarchical.type': 'TWO_SIDED',
@@ -37,7 +39,7 @@ function options({ across, compact, layered, ordered, gap, bound }) {
   }
 }
 
-function directedGraph(boxes, edges, across) {
+function directedGraph(boxes, edges, across, plain) {
   const ports = new Map(boxes.map((b) => [b.id, []]))
   function port(node, id, side) {
     ports.get(node).push({ id, width: 0, height: 0, layoutOptions: { 'elk.port.side': side } })
@@ -47,7 +49,7 @@ function directedGraph(boxes, edges, across) {
     id: 'e' + i,
     sources: [port(from, 'out' + i, across ? 'EAST' : 'SOUTH')],
     targets: [port(to, 'in' + i, across ? 'WEST' : 'NORTH')],
-    labels: label ? [{ text: label, width: labelWidth(label) + 6, height: 20 }] : [],
+    labels: label ? [{ text: label, width: labelWidth(label) + 6, height: plain ? 2 : 20 }] : [],
   }))
   const children = boxes.map(({ id, w, h }, i) => ({
     id: 'n' + i,
@@ -59,10 +61,11 @@ function directedGraph(boxes, edges, across) {
   return { id: 'diagram', children, edges: links }
 }
 
-function nest(graph, groups, boxes, reserve) {
+function nest(graph, groups, boxes, { reserve, tight }) {
+  const side = tight ? 10 : 14
   const member = new Set()
   const clusters = groups.map((group, i) => {
-    const inset = reserve ? textWidth(heading(group)) + 24 : 14
+    const inset = reserve ? textWidth(heading(group)) + 24 : side
     const children = group.nodes.map((id) => {
       const node = graph.children[boxes.findIndex((box) => box.id === id)]
       member.add(node.id)
@@ -72,7 +75,7 @@ function nest(graph, groups, boxes, reserve) {
       id: 'g' + i,
       children,
       layoutOptions: {
-        'elk.padding': '[top=36,left=' + inset + ',bottom=14,right=14]',
+        'elk.padding': '[top=36,left=' + inset + ',bottom=14,right=' + side + ']',
       },
     }
   })
@@ -84,9 +87,9 @@ function nest(graph, groups, boxes, reserve) {
  * @throws {LayoutError} When the engine cannot resolve all requested connections.
  */
 export async function solve(view, boxes, policy) {
-  const { fixed, layer, across, reserve } = policy
-  const graph = fixed ? connect(boxes, view.edges, layer) : directedGraph(boxes, view.edges, across)
-  nest(graph, view.groups, boxes, reserve)
+  const { fixed, layer, across } = policy
+  const graph = fixed ? connect(boxes, view.edges, layer) : directedGraph(boxes, view.edges, across, policy.plain)
+  nest(graph, view.groups, boxes, policy)
   graph.layoutOptions = options(policy)
   try {
     return await elk.layout(graph)

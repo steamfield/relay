@@ -129,3 +129,15 @@ test('names are centered when a drawing has nothing else in its boxes', async ()
     assert.ok(story.every(([, middle]) => !middle), layout)
   }
 })
+
+test('a plain drawing fills stores and decisions and drops the source dots a story uses', async () => {
+  const draw = async (source) => value(renderSvg(value(await compile(source))))
+  const fills = (svg) => [...svg.matchAll(/class="face" fill="([^"]+)"/g)].map(([, fill]) => fill)
+  const source = 'flowchart LR\na[Orders API] --> b[(Order store)]\na --> c{Paid}'
+  const plain = await draw(source)
+  assert.deepEqual(fills(plain), ['#ffffff', '#e4ece8', '#e4ece8'])
+  assert.doesNotMatch(plain, /<circle/)
+  const story = await draw(cases.checkout)
+  assert.ok(!fills(story).includes('#e4ece8'))
+  assert.match(story, /<circle/)
+})

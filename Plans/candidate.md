@@ -302,6 +302,7 @@ Freeze the pilot digests, fixtures, environments, fonts and screenshot baselines
 
 ## Log
 
+- Riley approved the revised plain design from the rr sample at 360 px. Plain drawings on phones keep the authored direction or put branches side by side instead of collapsing into one column, lines are lighter with no source dot, and stores and decisions have a light fill. A blind Codex critique ranked Relay first in all six comparisons. That is one automated judge, not the author study.
 - Riley on the ballot sample: box text should be centered, and Relay looks about the same as the others, not better. Names are now centered in drawings whose boxes hold only names; story boxes keep a left edge shared with icons and statuses. The sample is not approved, so the other five comparisons stay unrendered and phase 3 stays untagged.
 - Phase 3 review: four blockers and two follow-ups, all fixed. Recovery answer keys no longer need facts the question does not ask for. The scorer refuses reused or foreign variants, mixed widths and a blank familiarity, and a replacement's earlier tasks are recorded as `prerequisite`. The install guide shows how to remove and add playback. `foreman-1` asks about the skipped task instead of the held question, which R3 already covers. The study server reports unreadable files.
 - Phase 2 review: three blockers and three follow-ups, all fixed. An interrupted desktop run closes VS Code and removes its profile, the sandbox refuses hostname lookups and the probe checks one, and the guide test proves playback starts. `candidate:desktop` takes a directory, a reopened document is compared byte for byte, and npm failures name the project.
@@ -323,5 +324,6 @@ Freeze the pilot digests, fixtures, environments, fonts and screenshot baselines
 
 ## Follow-ups
 
+- Riley asked for an overall better design system (type, color, component shapes, spacing). Agreed as separate work with its own RFC after this candidate.
 - "Idempotency keys" breaks mid-word in the compact Payment client. Two columns do not fit at 288 px.
 - WebKit takes about 0.9 s to replace a document while it is still updating.

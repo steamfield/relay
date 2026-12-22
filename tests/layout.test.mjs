@@ -125,6 +125,43 @@ for (const [name, view] of Object.entries(reference))
     })
   }
 
+const plain = Object.fromEntries(
+  [
+    ['rr', 0],
+    ['foreman', 1],
+    ['billing', 2],
+  ].map(([name, at]) => {
+    const source = [...readFileSync(new URL('../Scenarios.md', import.meta.url), 'utf8').matchAll(/^```mermaid\n([\s\S]*?)^```/gm)][at][1]
+    return [name, unwrap(parse(source.replace(/^\s*%%@.*$/gm, '').trim()))]
+  }),
+)
+
+for (const [name, view] of Object.entries(plain))
+  for (const width of [1088, 688, 328, 288]) {
+    test(name + ' without its story fits and keeps every route traceable at ' + width, async () => {
+      assert.ok(!view.story)
+      const geometry = unwrap(await layout(view, width))
+      assert.ok(geometry.solves <= 5)
+      assert.equal(geometry.width, width)
+      clear(view, geometry)
+    })
+  }
+
+test('plain phone drawings keep the authored direction and set branches side by side', async () => {
+  for (const width of [328, 288]) {
+    const hosts = unwrap(await layout(plain.rr, width))
+    for (const { from, to } of plain.rr.edges) {
+      const [a, b] = [from, to].map((id) => hosts.boxes.find((box) => box.id === id))
+      assert.ok(b.x > a.x + a.w, from + ' to ' + to + ' at ' + width)
+    }
+    const bill = unwrap(await layout(plain.billing, width))
+    const [archive, audit] = ['Archive', 'Audit service'].map((label) =>
+      bill.boxes.find((box) => box.id === plain.billing.nodes.find((n) => n.label === label).id),
+    )
+    assert.ok(archive.x + archive.w < audit.x && archive.y < audit.y + audit.h && audit.y < archive.y + archive.h)
+  }
+})
+
 test('a direct entrance into a group clears the heading on phones', async () => {
   const view = graph('subgraph cluster[Services]\nb --> c\nend\na --> b')
   const g = unwrap(await layout(view, 288))

@@ -56,13 +56,7 @@ export function drawing(
   const centered = view.nodes.every((n) => onlyName(n, boxOf(n)))
   const parts = view.nodes
     .map((n) =>
-      plate(
-        n,
-        boxOf(n),
-        frame.facts,
-        p,
-        centered,
-      ),
+      plate(n, boxOf(n), frame.facts, p, centered, !view.story),
     )
     .join('')
   return (

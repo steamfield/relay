@@ -57,9 +57,14 @@ function wrap(text, face, width) {
 }
 
 /** Narrowest plate that keeps every word of the name on one line. Identifiers may break at separators. */
-export function wordWidth(node) {
+export function wordWidth(node, snug) {
   const words = node.label.normalize('NFC').split(/(?<=[-_./])| /u)
-  return Math.ceil(Math.max(...words.map((word) => advance(word, title))) + lineGuard) + titleInset(node)
+  return Math.ceil(Math.max(...words.map((word) => advance(word, title))) + lineGuard) + titleInset(node, snug)
+}
+
+/** Width of a plate whose whole name fits on one line. */
+export function nameWidth(node, snug) {
+  return Math.ceil(advance(node.label, title) + lineGuard) + titleInset(node, snug)
 }
 
 /** Ownership receives the same grapheme-safe wrapping and weight as board names. */
@@ -67,8 +72,8 @@ export function ownerText(label, width) {
   return wrap(label, bold, width)
 }
 
-function titleInset(node) {
-  return node.kind === 'service' ? 28 : 52
+function titleInset(node, snug) {
+  return (node.kind === 'service' ? 28 : 52) - (snug ? 8 : 0)
 }
 
 function footerWidth(node) {
@@ -102,12 +107,12 @@ function boardRows(node, nodes, w, top) {
  * Wrap the plate and place the board rows relative to its top edge.
  * @throws {LayoutError} When a glyph or the fixed status or count area cannot fit.
  */
-export function measureBox(node, nodes, w) {
+export function measureBox(node, nodes, w, snug) {
   const board = node.rows.length > 0
   if (w < footerWidth(node) || (node.status && w < 120)) {
     throw new LayoutError('The plate has too little room for its status or count.', 'Widen the diagram.')
   }
-  const lines = wrap(node.label, title, w - titleInset(node))
+  const lines = wrap(node.label, title, w - titleInset(node, snug))
   const subtitle = wrap(node.subtitle, small, w - 28)
   const last = 25 + 20 * (lines.length - 1) + 18 * subtitle.length + (node.status ? 23 : 0)
   const rows = boardRows(node, nodes, w, last + 14)

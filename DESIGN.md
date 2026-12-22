@@ -17,7 +17,7 @@ The diagram should feel like a technical illustration set into the page. Use the
 | Figure | One bounded reading area. Use the page surface and whitespace without a frame. Keep the drawing dominant. | Width follows the containing column. Controls and prose can wrap independently of SVG geometry. |
 | Group | A complete hairline outline with a short name inset into the top edge. Keep the ground clear. A group means ownership or location. | Reserve heading height before placing children. Route external links through clear perimeter space. Never treat a group title as a node. |
 | Node | Align an optional role glyph with a sentence-case name. Set the optional subtitle below the name in secondary ink. Reserve a fixed row for status and a separate detail line only where the story uses them. | Measure the longest state for that node once. Grow its height before packing. No movement when “Done” becomes “Waiting”. |
-| Route | A source dot and a directional terminal connect boundary ports. Preserve authored dotted routes even in active states. Give the destination a distinct arrowhead. Leave air at terminals. | Keep labels clear of elbows and arrowheads. Route around unrelated nodes and headings. Use a side channel for an extended return path. |
+| Route | A directional terminal marks the destination. A story adds a source dot at the sending port. A plain drawing leaves it out and uses a darker resting line. Preserve authored dotted routes even in active states. Give the destination a distinct arrowhead. Leave air at terminals. | Keep labels clear of elbows and arrowheads. Route around unrelated nodes and headings. Use a side channel for an extended return path. |
 | Route label | Set a short protocol or action in secondary ink. Knock out the line behind it using the surrounding surface color. | Move the label along an open segment or reserve a larger gap. Never hide it behind a packet. |
 | Moving transfer | One filled point per active link and a stronger directional path. Give replies a reversed terminal. | Mask the base arrow during a reply. Leave a static directional cue after arrival. Keep simultaneous sends visually synchronized. A held path remains in heavy ink with an independent lock cue. |
 | Caption and index | Pair a visible step number and current caption with a named, ordered list. Mark the selected step by weight and a filled row in the walkthrough. | Wrap long names and captions. Keep controls in one predictable place. Preserve the full index in reading order. |
@@ -37,8 +37,8 @@ Start with a quiet rectangle for an unnamed service. Do not infer roles from nam
 | Host | Machine face with an open or closed shackle and an ownership line when using locks | m4-mini |
 | Status summary | A high-contrast board with named rows for selected neighbors, state marks and a reserved area for its own detail. Align ports to rows where geometry permits. | Foreman daemon or statement queue |
 | Queue | Three aligned slots. Never suggest a live depth without data. | Monthly statement queue |
-| Store | Cylinder cap on the upper edge, with text below the cap | Order store |
-| Decision | Diamond silhouette with an inset text area and labeled exit paths | Available? |
+| Store | Cylinder cap on the upper edge, with text below the cap. Light fill in a plain drawing | Order store |
+| Decision | Diamond silhouette with an inset text area and labeled exit paths. Light fill in a plain drawing | Available? |
 
 Use purpose-drawn 16 px glyphs on a common grid with 1.5 px strokes. Keep them optically centered. Status indicators occupy a different position from role glyphs. A role never changes when state changes. Decorative paths stay out of the accessibility tree.
 
@@ -113,7 +113,7 @@ Use a humanist sans with open counters for names and captions. Use monospace onl
 | Spacing | 4, 8, 12, 16, 24, 32, 48 |
 | Node padding and corner radius | 12 inset, 2 radius by default |
 | Group inset and title clearance | 16 inset, 12 below heading |
-| Route stroke and clearance | 1.25 resting, 3 for static emphasis or active ownership, 8 from unrelated content |
+| Route stroke and clearance | 1.5 resting, 2 for static emphasis, 3 for active ownership, 8 from unrelated content |
 | Packet and terminal | 7 diameter, 8 long arrowhead |
 | Control target and focus | 44 by 44 minimum target, 2 outline with 3 offset |
 
@@ -135,7 +135,7 @@ Use 16 px port pitch and 12 px route lanes as starting points. Increase the sour
 
 **Keep cause and effect together.** Test a 360 by 640 px viewport with the origin above the fold and destination below it, then reverse the direction. Where both endpoints do not fit, keep a compact, figure-bound summary in view. It names sender, message, receiver and current outcome. Preserve each hop's result in order until the next step. Allow the reader to inspect the complete step without scrolling after a moving point. For simultaneous transfers, group identical sends and name every recipient. If the summary would obscure the map, switch to a reflowing step view with the map available above. Never force page scrolling or reduce type to fit.
 
-At 360 px, rearrange the ranks vertically and give long routes a side channel. Preserve logical order and arrow direction. A compact group can stack its members. Use the full column for a long name before wrapping it. At 720 px choose the widest arrangement meeting the same type and clearance floors. Avoid a fixed viewport breakpoint that fails in a narrow article on a large monitor.
+At 360 px, keep a plain drawing in its authored direction when it fits, otherwise turn it downward with branches side by side. For a story, or when neither fits, rearrange the ranks vertically and give long routes a side channel. Preserve logical order and arrow direction. A compact group can stack its members. Use the full column for a long name before wrapping it. At 720 px choose the widest arrangement meeting the same type and clearance floors. Avoid a fixed viewport breakpoint that fails in a narrow article on a large monitor.
 
 Never solve a collision by shrinking meaningful text below 12 rendered CSS px, silently clipping it or replacing the only copy with an ellipsis. Wrap words, then break long identifiers at grapheme boundaries. Increase height. If a general graph still cannot fit, offer a labeled, keyboard-scrollable drawing region and a reflowing text equivalent. The three reference cases must fit at 360 px without horizontal scrolling. No page-level overflow at 320 px or 200% zoom.
 
