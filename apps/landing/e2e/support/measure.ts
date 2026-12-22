@@ -44,3 +44,22 @@ export async function watchShift(page: Page): Promise<() => Promise<number>> {
   });
   return () => page.evaluate(() => (window as unknown as { shift: { value: number } }).shift.value);
 }
+
+/** Resolves once the page's height has stayed the same for `ms`, so a late layout pass is over. */
+export function heightSettles(page: Page, ms = 300): Promise<void> {
+  return page.evaluate(
+    (quiet) =>
+      new Promise<void>((resolve) => {
+        let timer = setTimeout(resolve, quiet);
+        const observer = new ResizeObserver(() => {
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            observer.disconnect();
+            resolve();
+          }, quiet);
+        });
+        observer.observe(document.body);
+      }),
+    ms,
+  );
+}

@@ -18,7 +18,7 @@ const { diagram, press = false, class: className, ...rest } = Astro.props;
   data-diagram
   data-press={press ? "" : undefined}
   data-times={JSON.stringify(diagram.times)}
-  class:list={["relative min-w-0", className]}
+  class:list={["@container/diagram relative min-w-0", className]}
   {...rest}
 >
   <Fragment set:html={diagram.html} />

@@ -36,7 +36,7 @@ function gateOn(): boolean {
 }
 
 /** Resolves once the section is revealed, or once the gate comes off and no reveal will follow. */
-function whenRevealed(section: Element, signal: AbortSignal): Promise<void> {
+function whenRevealed(section: Element): Promise<void> {
   return new Promise((resolve) => {
     const settled = () => section.hasAttribute("data-revealed") || !gateOn();
     if (settled()) return resolve();
@@ -50,7 +50,6 @@ function whenRevealed(section: Element, signal: AbortSignal): Promise<void> {
       attributes: true,
       attributeFilter: ["data-motion-ready"],
     });
-    signal.addEventListener("abort", () => observer.disconnect(), { once: true });
   });
 }
 
@@ -61,10 +60,10 @@ function nextFrame(): Promise<void> {
   );
 }
 
-async function whenEntranceEnded(host: Element, signal: AbortSignal): Promise<void> {
+async function whenEntranceEnded(host: Element): Promise<void> {
   const section = host.closest("[data-reveal]");
   if (!section) return;
-  await whenRevealed(section, signal);
+  await whenRevealed(section);
   if (!gateOn()) return;
   // The transitions start on the style pass after the attribute lands.
   await nextFrame();
@@ -75,15 +74,12 @@ async function whenEntranceEnded(host: Element, signal: AbortSignal): Promise<vo
   await Promise.all(entrances.map((animation) => animation.finished.catch(() => undefined)));
 }
 
-/** Reports the stage whenever it changes. Returns the function that stops watching. */
-export function watchStage(host: HTMLElement, onChange: (stage: Stage) => void): () => void {
-  const watching = new AbortController();
-  const { signal } = watching;
+/** Reports the stage whenever it changes, for the life of the page. */
+export function watchStage(host: HTMLElement, onChange: (stage: Stage) => void): void {
   let seen = false;
   let entered = false;
   let offscreen = true;
   const report = () => {
-    if (signal.aborted) return;
     onChange({
       ready: seen && entered,
       offscreen,
@@ -91,7 +87,7 @@ export function watchStage(host: HTMLElement, onChange: (stage: Stage) => void):
     });
   };
 
-  whenEntranceEnded(host, signal).then(() => {
+  whenEntranceEnded(host).then(() => {
     entered = true;
     report();
   });
@@ -106,9 +102,5 @@ export function watchStage(host: HTMLElement, onChange: (stage: Stage) => void):
     { threshold: THRESHOLDS },
   );
   observer.observe(host);
-  document.addEventListener("visibilitychange", report, { signal });
-  return () => {
-    watching.abort();
-    observer.disconnect();
-  };
+  document.addEventListener("visibilitychange", report);
 }

@@ -1,10 +1,10 @@
 /** Opens a part the way a reader would: press it, watch its story, press Back. */
-import type { Pointer } from "./pointer";
-import type { Actions } from "./run";
+import type { MotionTools } from "../motion/tools";
+import { createPointer } from "./pointer";
+import type { StoryActions } from "./story";
 
 export type Visit = {
   host: HTMLElement;
-  pointer: Pointer;
   /** The view the visit starts from and comes back to. */
   from: string;
   /** The view inside the part, and the stretch of its story to play. */
@@ -15,25 +15,34 @@ export type Visit = {
   onReturn?: () => void;
 };
 
-export async function visit(actions: Actions, options: Visit): Promise<void> {
-  const { host, pointer, from, into, first, last, onOpen, onReturn } = options;
-  const { open, cueTo, playThrough, wait } = actions;
+/** @throws {Error} When the diagram has nothing to press, or no such view. */
+export async function visit(
+  { open, cueTo, playThrough, wait, animate }: StoryActions,
+  tools: MotionTools,
+  { host, from, into, first, last, onOpen, onReturn }: Visit,
+): Promise<void> {
+  const pointer = createPointer(tools, host);
 
   async function pressThenOpen(control: string, path: string) {
     const target = host.querySelector(control);
     if (!target) throw new Error(`Nothing on screen matches ${control}.`);
-    await actions.animate(pointer.press(target));
+    await animate(pointer.press(target));
     open(path);
     pointer.hide();
   }
 
-  await pressThenOpen(".relay-enter:not([hidden])", into);
-  onOpen?.();
-  await wait(0.9);
-  cueTo(first);
-  await playThrough(last);
-  await wait(1.8);
-  await pressThenOpen(".relay-path > button:not([hidden])", from);
-  onReturn?.();
-  await wait(1);
+  try {
+    await pressThenOpen(".relay-enter:not([hidden])", into);
+    onOpen?.();
+    await wait(0.9);
+    cueTo(first);
+    await playThrough(last);
+    await wait(1.8);
+    await pressThenOpen(".relay-path > button:not([hidden])", from);
+    onReturn?.();
+    await wait(1);
+  } finally {
+    // The reader may have taken over while the pointer was on its way.
+    pointer.hide();
+  }
 }

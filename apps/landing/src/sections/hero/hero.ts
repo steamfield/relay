@@ -1,10 +1,12 @@
 /** Prints the checkout diagram in, then plays its story once, going inside Payments and back. */
 import { mountDiagram } from "../../demo/mount";
-import { createPointer } from "../../demo/pointer";
 import { createDemo } from "../../demo/run";
+import { storyActions } from "../../demo/story";
 import { visit } from "../../demo/visit";
 import { press } from "../../motion/press";
 import { withMotion } from "../../motion/tools";
+
+const PARENT = "checkout";
 
 export function startHero(): void {
   const host = document.querySelector<HTMLElement>("[data-hero]");
@@ -12,55 +14,51 @@ export function startHero(): void {
   const show = () => {
     host.dataset.pressed = "";
   };
-  const mounted = mountDiagram(host);
+  const mounted = mountDiagram(host, "the hero");
   if (!mounted) {
     show();
     return;
   }
-  const { explorer, times } = mounted;
+  const { explorer } = mounted;
+  let printing: gsap.core.Timeline | undefined;
+
+  const demo = createDemo({
+    label: "hero",
+    host,
+    async script(actions, tools) {
+      const story = storyActions(actions, mounted, tools);
+      await story.wait(printing ? printing.duration() - printing.time() + 0.7 : 0);
+      story.open(PARENT);
+      story.cueTo("order");
+      await story.playThrough("timeout");
+      await story.wait(1.3);
+      await visit(story, tools, {
+        host,
+        from: PARENT,
+        into: "checkout.payments",
+        first: "queued",
+        last: "end",
+      });
+      await story.playThrough("end");
+    },
+    finish() {
+      explorer.open(PARENT);
+      explorer.player()?.select("paid");
+    },
+  });
 
   withMotion(
     "the hero",
     (tools) => {
       const drawing = host.querySelector<SVGSVGElement>(".relay-map > svg");
-      const printing = drawing ? press(tools, drawing) : tools.gsap.timeline();
       // The drawing prints as the page opens. Only the story waits until enough of it is in view.
+      if (drawing && demo.status() === "waiting") printing = press(tools, drawing).play();
       show();
-      printing.play();
-      const pointer = createPointer(tools, host);
-      const demo = createDemo({
-        label: "hero",
-        host,
-        explorer,
-        times,
-        tools,
-        async script(actions) {
-          const { wait, cueTo, playThrough } = actions;
-          await wait(printing.duration() - printing.time() + 0.7);
-          cueTo("order");
-          await playThrough("timeout");
-          await wait(1.3);
-          await visit(actions, {
-            host,
-            pointer,
-            from: "checkout",
-            into: "checkout.payments",
-            first: "queued",
-            last: "end",
-          });
-          await playThrough("end");
-        },
-        finish() {
-          explorer.open("checkout");
-          explorer.player()?.select("paid");
-        },
-        onStatus(status) {
-          if (status === "done") pointer.hide();
-        },
-      });
+      const disable = demo.enable(tools);
       return () => {
-        printing.progress(1).kill();
-        demo.destroy();
+        printing?.progress(1).kill();
+        printing = undefined;
+        disable();
       };
     },
     show,

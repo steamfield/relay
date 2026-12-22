@@ -22,7 +22,6 @@
   "css": { "parser": { "tailwindDirectives": true } },
   "linter": {
     "enabled": true,
-    "domains": { "react": "recommended" },
     "rules": {
       "preset": "recommended",
       "a11y": { "preset": "recommended" },

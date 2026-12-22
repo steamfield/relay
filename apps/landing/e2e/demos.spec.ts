@@ -9,7 +9,7 @@ import {
   tour,
   viewTitle,
 } from "./support/diagram";
-import { watchShift } from "./support/measure";
+import { heightSettles, watchShift } from "./support/measure";
 import { expect, test } from "./support/test";
 
 test.describe.configure({ timeout: 90_000 });
@@ -55,10 +55,14 @@ test.describe("on any screen", { tag: "@desktop" }, () => {
     await expect(tour(page).getByRole("button", { name: "Pause" })).toHaveCount(0);
   });
 
-  test("opening a part moves nothing below the diagram", async ({ page }) => {
+  test("opening a part moves nothing below the diagram, also after the window is resized", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(caption(tour(page), captions.paid)).toBeAttached();
     // Between a phone and a desktop the drawing outgrows the space the stylesheet holds for it.
     await page.setViewportSize({ width: 600, height: 900 });
-    await page.goto("/");
+    await heightSettles(page);
     const below = () =>
       page.getByRole("contentinfo").evaluate((it) => it.getBoundingClientRect().top + scrollY);
     await tour(page).getByRole("button", { name: "Paid", exact: true }).click();
@@ -89,10 +93,11 @@ test.describe("on any screen", { tag: "@desktop" }, () => {
     await expect(viewTitle(tour(page))).toHaveText("Payments");
     await expect(caption(tour(page), captions.queued)).toBeVisible();
 
-    await page.getByRole("button", { name: "Play it again" }).click();
-    await jumpTo(tour(page));
+    const startOver = page.getByRole("button", { name: "Start over" });
+    await startOver.press("Enter");
     await expect(viewTitle(tour(page))).toHaveText("Checkout");
     await expect(tour(page).getByRole("button", { name: "Pause" })).toBeVisible();
+    await expect(startOver).toBeFocused();
   });
 
   test("turning on reduced motion partway finishes the tour at once", async ({ page }) => {
@@ -103,6 +108,44 @@ test.describe("on any screen", { tag: "@desktop" }, () => {
     await expect(viewTitle(tour(page))).toHaveText("Checkout");
     await expect(caption(tour(page), captions.paid)).toBeVisible();
   });
+});
+
+test("a choice made before the animations load is kept", async ({ page }) => {
+  let load = () => {};
+  const loading = new Promise<void>((resolve) => {
+    load = resolve;
+  });
+  await page.route(/\/_astro\/(gsap|Flip|index)[^/]*\.js$/i, async (route) => {
+    await loading;
+    await route.continue();
+  });
+  await page.goto("/");
+  await jumpTo(tour(page));
+  await page.getByRole("button", { name: /^Payments opens/ }).click();
+  load();
+  // The button appears once the animations are in, which is when the tour would have started.
+  await expect(page.getByRole("button", { name: "Start over" })).toBeVisible();
+  await expect(tour(page)).toHaveAttribute("data-demo", "done");
+  await expect(viewTitle(tour(page))).toHaveText("Payments");
+});
+
+test("dragging along the story by touch stops the script there", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "A mouse press already takes over.");
+  await page.goto("/");
+  await jumpTo(tour(page));
+  await expect(tour(page).getByRole("button", { name: "Pause" })).toBeVisible();
+  const stop = await tour(page).getByRole("button", { name: "Retry", exact: true }).boundingBox();
+  if (!stop) throw new Error("The Retry step is not on screen.");
+  const touch = await page.context().newCDPSession(page);
+  const at = (x: number) => [{ x, y: stop.y + stop.height / 2 }];
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: at(stop.x - 14),
+  });
+  await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(stop.x - 6) });
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect(tour(page)).toHaveAttribute("data-demo", "done");
+  await expect(tour(page).getByRole("button", { name: "Continue" })).toBeVisible();
 });
 
 test.describe("with reduced motion", () => {
@@ -119,6 +162,6 @@ test.describe("with reduced motion", () => {
       await demo.getByRole("button", { name: "Order", exact: true }).click();
       await expect(caption(demo, captions.order)).toBeVisible();
     }
-    await expect(page.getByRole("button", { name: "Play it again" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Start over" })).toBeHidden();
   });
 });

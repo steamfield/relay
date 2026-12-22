@@ -1,59 +1,53 @@
 /**
- * Plays one section's demonstration by itself: a short script over the real diagram.
+ * Plays one section's demonstration by itself, from a short script.
  *
  * A script holds while it is offscreen, in a background tab, or while another demo has the turn.
- * The reader's first press or key ends it where it is, and the press goes on to the diagram.
+ * The reader's first press or key ends it where it is, and the press goes on to what was pressed.
+ * That holds from the moment the demo is created, before GSAP has loaded.
  */
-import type { Explorer } from "relay-diagrams/explorer";
 import type { MotionTools } from "../motion/tools";
 import { watchReaderInput } from "./reader-input";
 import { type Stage, watchStage } from "./stage";
-import { type StepTimes, stepTime } from "./times";
 import { settleTurns, takeTurns } from "./turns";
 
 /** `waiting` to be seen, `playing`, or `done`: finished, or stopped by the reader. */
 export type DemoStatus = "waiting" | "playing" | "done";
 
-/** What a script can do. Every promise rejects with `Stopped` when the demo ends early. */
+/** One stretch of a script while it runs. */
+export type Beat = { hold: () => void; resume: () => void; cancel: () => void };
+
+/** What any script can do. Every promise rejects when the demo ends early, which ends the script. */
 export type Actions = {
-  /** Shows a view, without focus or scrolling. */
-  open: (path: string) => void;
-  /** Puts the open view at the start of a step. */
-  cueTo: (step: string) => void;
-  /** Plays the open view until a step has settled, or to its end. */
-  playThrough: (step: string | "end") => Promise<void>;
   wait: (seconds: number) => Promise<void>;
   /** Plays a GSAP animation to its end. */
   animate: (animation: gsap.core.Animation) => Promise<void>;
+  /** Runs something else that can be held and cancelled. `start` calls `finished` when it is over. */
+  perform: (start: (finished: () => void) => Beat) => Promise<void>;
 };
 
 export type DemoOptions = {
   /** Names the demo in a logged error. */
   label: string;
   host: HTMLElement;
-  explorer: Explorer;
-  times: StepTimes;
-  tools: MotionTools;
-  script: (actions: Actions) => Promise<void>;
-  /** Puts the diagram in its finished state, after a failed script or when motion is turned off. */
+  script: (actions: Actions, tools: MotionTools) => Promise<void>;
+  /** Shows the finished state, after a failed script or when motion is turned off partway. */
   finish: () => void;
   onStatus?: (status: DemoStatus) => void;
 };
 
 export type Demo = {
+  status: () => DemoStatus;
+  /** Lets the demo play. Returns the function that finishes it and holds it back again. */
+  enable: (tools: MotionTools) => () => void;
   replay: () => void;
-  /** Ends the script and leaves the diagram as it is. */
+  /** Ends the script and leaves everything as it is. */
   stop: () => void;
-  /** Ends the script, finishes the diagram and stops watching the page. */
-  destroy: () => void;
 };
 
 class Stopped extends Error {}
 
-type Beat = { hold: () => void; resume: () => void; cancel: () => void };
-
-export function createDemo(options: DemoOptions): Demo {
-  const { label, host, explorer, times, tools, script, finish, onStatus } = options;
+export function createDemo({ label, host, script, finish, onStatus }: DemoOptions): Demo {
+  let tools: MotionTools | undefined;
   let status: DemoStatus = "waiting";
   let stage: Stage = { ready: false, offscreen: true, hidden: false };
   let held = true;
@@ -66,9 +60,8 @@ export function createDemo(options: DemoOptions): Demo {
     onStatus?.(next);
   }
 
-  /** Runs one cancellable stretch of the script, held whenever the demo is. */
-  function perform(start: (finished: () => void) => Beat): Promise<void> {
-    return new Promise((resolve, reject) => {
+  const perform: Actions["perform"] = (start) =>
+    new Promise((resolve, reject) => {
       const started = start(() => {
         beat = undefined;
         resolve();
@@ -82,9 +75,8 @@ export function createDemo(options: DemoOptions): Demo {
       };
       if (held) beat.hold();
     });
-  }
 
-  const animate = (animation: gsap.core.Animation) =>
+  const animate: Actions["animate"] = (animation) =>
     perform((finished) => {
       animation.eventCallback("onComplete", finished);
       animation.play();
@@ -95,40 +87,11 @@ export function createDemo(options: DemoOptions): Demo {
       };
     });
 
-  const playThrough = (step: string) =>
-    perform((finished) => {
-      const player = explorer.player();
-      if (!player) throw new Error(`The view "${explorer.current()}" has no story to play.`);
-      const until = step === "end" ? Infinity : stepTime(times, explorer.current(), step).settleAt;
-      const watch = () => {
-        const { time, complete } = player.snapshot();
-        if (!complete && time < until) return;
-        tools.gsap.ticker.remove(watch);
-        if (!complete) player.pause();
-        finished();
-      };
-      tools.gsap.ticker.add(watch);
-      player.play();
-      return {
-        hold: () => player.pause(),
-        resume: () => player.play(),
-        // The story keeps going for the reader who took over, unless they pressed Pause.
-        cancel: () => tools.gsap.ticker.remove(watch),
-      };
-    });
-
-  const actions: Actions = {
-    open: (path) => explorer.open(path),
-    cueTo: (step) => explorer.player()?.seek(stepTime(times, explorer.current(), step).start),
-    playThrough,
-    wait: (seconds) => animate(tools.gsap.delayedCall(seconds, () => {}).pause()),
-    animate,
-  };
-
-  function start() {
+  function start(loaded: MotionTools) {
     const current = ++run;
     setStatus("playing");
-    script(actions).then(
+    const wait = (seconds: number) => animate(loaded.gsap.delayedCall(seconds, () => {}).pause());
+    script({ wait, animate, perform }, loaded).then(
       () => {
         if (current === run) end();
       },
@@ -143,6 +106,7 @@ export function createDemo(options: DemoOptions): Demo {
   }
 
   function end() {
+    if (status === "done") return;
     run++;
     const interrupted = beat;
     beat = undefined;
@@ -151,43 +115,43 @@ export function createDemo(options: DemoOptions): Demo {
     settleTurns();
   }
 
-  const leaveTurns = takeTurns({
+  takeTurns({
     host,
-    wants: () => status !== "done" && stage.ready && !stage.offscreen && !stage.hidden,
+    wants: () =>
+      tools !== undefined && status !== "done" && stage.ready && !stage.offscreen && !stage.hidden,
     hold(next) {
       if (next !== held) {
         held = next;
         if (held) beat?.hold();
         else beat?.resume();
       }
-      if (!held && status === "waiting") start();
+      if (!held && status === "waiting" && tools) start(tools);
     },
   });
-  const stopWatching = watchStage(host, (next) => {
+  watchStage(host, (next) => {
     stage = next;
     settleTurns();
   });
-  const stopInput = watchReaderInput(host, () => {
-    if (status !== "done") end();
-  });
+  watchReaderInput(host, end);
   setStatus("waiting");
 
   return {
+    status: () => status,
+    enable(loaded) {
+      tools = loaded;
+      settleTurns();
+      return () => {
+        tools = undefined;
+        if (status === "done") return;
+        end();
+        finish();
+      };
+    },
     replay() {
-      if (status !== "done") end();
+      end();
       setStatus("waiting");
       settleTurns();
     },
-    stop() {
-      if (status !== "done") end();
-    },
-    destroy() {
-      const unfinished = status !== "done";
-      stopWatching();
-      stopInput();
-      end();
-      leaveTurns();
-      if (unfinished) finish();
-    },
+    stop: end,
   };
 }

@@ -23,11 +23,7 @@ export function settleTurns(): void {
   for (const player of players) player.hold(player !== best);
 }
 
-/** Adds a demo. Returns the function that removes it. */
-export function takeTurns(player: Player): () => void {
+/** Adds a demo, for the life of the page. */
+export function takeTurns(player: Player): void {
   players.add(player);
-  return () => {
-    players.delete(player);
-    settleTurns();
-  };
 }

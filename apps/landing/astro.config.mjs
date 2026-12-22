@@ -1,5 +1,4 @@
 import { fileURLToPath } from "node:url";
-import react from "@astrojs/react";
 import tailwind from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 import { relayTheme } from "./src/styles/relay-theme.ts";
@@ -11,7 +10,6 @@ export default defineConfig({
   trailingSlash: "always",
   build: { format: "directory" },
   cacheDir: "./.astro-cache",
-  integrations: [react()],
   vite: {
     cacheDir: "./.vite-cache",
     plugins: [relayTheme(), tailwind()],

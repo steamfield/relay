@@ -10,8 +10,13 @@
   fill: transparent;
 }
 
-/* Scripts are on their way: hold back the parts the live diagram folds away, so mounting moves nothing. */
+/*
+ * Scripts are on their way: hold back the parts the live diagram folds away and leave room for its
+ * title bar, so mounting moves nothing.
+ */
 .js [data-diagram]:not([data-static]) [data-relay-root]:not([data-relay-active]) {
+  padding-top: 70px;
+
   :is(figcaption, .relay-preview),
   .relay-figure ~ .relay-figure {
     display: none;
@@ -40,5 +45,11 @@
 
   [data-diagram] .relay-controls .relay-dock {
     position: static;
+  }
+}
+
+@container diagram (max-width: 640px) {
+  .js [data-diagram]:not([data-static]) [data-relay-root]:not([data-relay-active]) {
+    padding-top: 62px;
   }
 }
