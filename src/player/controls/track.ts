@@ -43,6 +43,8 @@ export function track(host: HTMLElement, story: Story, seek: (time: number) => v
     (event) => {
       if (event.button || !(event.target as Element).closest('.relay-link')) return
       dragging = event.pointerId
+      // A touch drag ends without a click, so say that the reader has taken hold of the story.
+      host.dispatchEvent(new CustomEvent('relay-seek', { bubbles: true }))
       host.setPointerCapture(event.pointerId)
       move(event)
     },

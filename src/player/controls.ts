@@ -144,7 +144,8 @@ export const controls: Controls = (host, view, paint, options) => {
     const root = host.getRootNode() as ShadowRoot | Document
     if (!messages.contains(root.activeElement)) messages.scrollTop = messages.scrollHeight
   }
-  const player = clock(position, story, options, update)
+  // Playback holds when the drawing and its controls have both left the screen, whichever comes first on it.
+  const player = clock(host.closest<HTMLElement>('.relay-stage') ?? host, story, options, update)
   const resize = new ResizeObserver(revealLatest)
   resize.observe(messages)
   function choose(step: (typeof story.steps)[number]) {

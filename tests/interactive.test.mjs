@@ -255,6 +255,24 @@ test('dragging along the story moves through it, and the keyboard can still set 
   assert.equal(await time(), 1)
 })
 
+test('the story plays while only the drawing is on screen, and holds once that leaves too', async (t) => {
+  const page = await mount(t, 'shop')
+  await page.addStyleTag({ content: '.relay-controls { margin-top: 1200px } body { padding-bottom: 2000px }' })
+  await page.evaluate(() => {
+    window.c = Relay.mount(figure).value
+    c.play()
+    scrollTo(0, 0)
+  })
+  await page.waitForFunction(() => c.snapshot().time > 300)
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+  // The observer reports on the next frames. After that the time must stand still.
+  const settled = () =>
+    page.evaluate(() => new Promise((done) => setTimeout(() => done(c.snapshot().time), 250)))
+  const held = await settled()
+  assert.equal(await settled(), held)
+  assert.ok(held < 10000, 'the story must not have run to its end')
+})
+
 test('a request does not disclose the future reply or report delivery before arrival', async (t) => {
   const page = await mount(t, 'shop')
   const history = await page.evaluate(() => {
