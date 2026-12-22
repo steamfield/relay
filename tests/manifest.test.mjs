@@ -20,7 +20,8 @@ const git = (cwd, ...args) =>
 /** A small installed project with the files the manifest reads. Each test gets its own checkout of it. */
 let template
 let temporary
-const originalTemporary = process.env.TMPDIR
+const changedEnvironment = ['TMPDIR', 'NODE_DISABLE_COMPILE_CACHE']
+const originalEnvironment = changedEnvironment.map((name) => process.env[name])
 before(() => {
   template = mkdtempSync(join(tmpdir(), 'relay-template-'))
   temporary = mkdtempSync(join(tmpdir(), 'relay-temporary-'))
@@ -51,10 +52,14 @@ before(() => {
   execFileSync('npm', ['install', '--package-lock-only', '--offline', '--no-audit', '--no-fund'], { cwd: template })
   // Every temporary directory the code creates lands here, so a test can see one that was left behind.
   process.env.TMPDIR = temporary
+  // npm would otherwise keep its own compile cache there.
+  process.env.NODE_DISABLE_COMPILE_CACHE = '1'
 })
 after(() => {
-  if (originalTemporary === undefined) delete process.env.TMPDIR
-  else process.env.TMPDIR = originalTemporary
+  for (const [index, name] of changedEnvironment.entries()) {
+    if (originalEnvironment[index] === undefined) delete process.env[name]
+    else process.env[name] = originalEnvironment[index]
+  }
   rmSync(template, { recursive: true, force: true })
   rmSync(temporary, { recursive: true, force: true })
 })
