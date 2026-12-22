@@ -1,7 +1,7 @@
-/** The four places one file can be shown, and the way to the playground that ends the page. */
+/** The four places one file can be shown. */
 import type { Page } from "@playwright/test";
 import { caption, captions, jumpTo, viewTitle } from "./support/diagram";
-import { heightSettles } from "./support/measure";
+import { footerTop, heightSettles } from "./support/measure";
 import { expect, test } from "./support/test";
 
 const keeps = {
@@ -94,13 +94,11 @@ test("changing the place moves nothing below it", async ({ page }) => {
   await page.goto("/");
   await expect(caption(place(page, "Docs site"), captions.paid)).toBeAttached();
   await heightSettles(page);
-  const below = () =>
-    page.getByRole("contentinfo").evaluate((it) => it.getBoundingClientRect().top + scrollY);
-  const before = await below();
+  const before = await footerTop(page);
   for (const name of ["VS Code", "GitHub", "SVG file", "Docs site"]) {
     await tab(page, name).click();
     await expect(place(page, name)).toBeVisible();
-    expect(await below(), name).toBe(before);
+    expect(await footerTop(page), name).toBe(before);
   }
 });
 
@@ -113,15 +111,6 @@ test.describe("on any screen", { tag: "@desktop" }, () => {
     await tab(page, "GitHub").click();
     await tab(page, "Docs site").click();
     await expect(docs.getByRole("button", { name: "Continue" })).toBeVisible();
-  });
-
-  test("the last button opens the playground", async ({ page }) => {
-    await page.goto("/");
-    await page
-      .getByRole("region", { name: "Try it with your own diagram" })
-      .getByRole("link", { name: "Open the playground" })
-      .click();
-    await expect(page).toHaveURL(/\/playground\/#playground$/);
   });
 
   test.describe("with reduced motion", () => {

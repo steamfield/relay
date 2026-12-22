@@ -2,47 +2,52 @@
 import { createDemo, type Demo } from "../../demo/run";
 import { find } from "../../dom/find";
 import { withMotion } from "../../motion/tools";
-import { offerCopy } from "./copy";
-import { createDesk, type Desk } from "./desk";
+import { offerCopy } from "./file/copy";
 import { openEmpty, playSession } from "./session";
+import { createWorkspace, type Workspace } from "./workspace";
 
 /** Passes the file between the agent and the reader. The reader has it first. */
-function takeTurnsWith(desk: Desk) {
+function takeTurnsWith(workspace: Workspace) {
   let readersFile = true;
   return {
     agent() {
       readersFile = false;
-      desk.editor.allowTyping(false);
-      desk.tidy();
-      openEmpty(desk);
+      workspace.editor.allowTyping(false);
+      workspace.tidy();
+      openEmpty(workspace);
     },
     /** An edit the reader interrupts is finished for them, so the file they get always draws. */
     reader() {
       if (readersFile) return;
       readersFile = true;
-      desk.editor.allowTyping(true);
-      desk.complete();
+      workspace.editor.allowTyping(true);
+      workspace.complete();
     },
   };
 }
 
 /** Turns on the buttons that work with or without motion. */
-function enableButtons(section: HTMLElement, desk: Desk, demo: Demo): void {
+function enableButtons(section: HTMLElement, workspace: Workspace, demo: Demo): void {
   section.querySelectorAll<HTMLButtonElement>("[data-revision]").forEach((button, index) => {
     button.disabled = false;
     button.addEventListener("click", () => {
       demo.stop();
-      desk.choose(index);
+      workspace.choose(index);
     });
   });
   const copy = find<HTMLButtonElement>(section, "[data-copy]");
-  offerCopy(copy, find(section, "[data-copy-status]"), desk.editor);
+  offerCopy(copy, find(section, "[data-copy-status]"), workspace.editor);
   copy.classList.remove("invisible");
-  desk.editor.allowTyping(true);
+  workspace.editor.allowTyping(true);
 }
 
 /** Lets the session play while motion is allowed. */
-function animate(section: HTMLElement, desk: Desk, demo: Demo, openForAgent: () => void): void {
+function animate(
+  section: HTMLElement,
+  workspace: Workspace,
+  demo: Demo,
+  openForAgent: () => void,
+): void {
   const stage = find(section, "[data-write-stage]");
   const replay = find(section, "[data-write-replay]");
   replay.addEventListener("click", demo.replay);
@@ -52,14 +57,14 @@ function animate(section: HTMLElement, desk: Desk, demo: Demo, openForAgent: () 
   withMotion(
     "the writing section",
     (tools) => {
-      desk.moveWith(tools);
+      workspace.moveWith(tools);
       if (demo.status() === "waiting") openForAgent();
       show();
       const disable = demo.enable(tools);
       replay.classList.remove("invisible");
       return () => {
         replay.classList.add("invisible");
-        desk.moveWith(undefined);
+        workspace.moveWith(undefined);
         disable();
       };
     },
@@ -73,8 +78,8 @@ function animate(section: HTMLElement, desk: Desk, demo: Demo, openForAgent: () 
  */
 export function startWrite(): void {
   const section = find(document, "[data-write]");
-  const desk = createDesk(section);
-  const giveTo = takeTurnsWith(desk);
+  const workspace = createWorkspace(section);
+  const giveTo = takeTurnsWith(workspace);
   const demo = createDemo({
     label: "writing",
     host: find(section, "[data-write-demo]"),
@@ -82,13 +87,13 @@ export function startWrite(): void {
     watch: find(section, "[data-write-stage]"),
     script(actions, tools) {
       giveTo.agent();
-      return playSession(actions, tools, desk);
+      return playSession(actions, tools, workspace);
     },
-    finish: desk.finish,
+    finish: workspace.finish,
     onStatus(status) {
       if (status === "done") giveTo.reader();
     },
   });
-  enableButtons(section, desk, demo);
-  animate(section, desk, demo, giveTo.agent);
+  enableButtons(section, workspace, demo);
+  animate(section, workspace, demo, giveTo.agent);
 }

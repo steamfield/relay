@@ -1,4 +1,4 @@
-/** The page works in both themes, without scripts, and for people using assistive technology. */
+/** The page works without scripts and for people using assistive technology. */
 import AxeBuilder from "@axe-core/playwright";
 import { caption, captions, hero, tour } from "./support/diagram";
 import { expect, test } from "./support/test";
@@ -14,46 +14,6 @@ for (const colorScheme of ["light", "dark"] as const) {
     expect(violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)])).toEqual([]);
   });
 }
-
-test.describe("on any screen", { tag: "@desktop" }, () => {
-  test("the theme button recolors the diagrams with the page and is remembered", async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme: "light" });
-    await page.goto("/");
-    const colors = () =>
-      page.evaluate(() => {
-        const fill = (selector: string) =>
-          getComputedStyle(document.querySelector(`[data-hero] ${selector}`) as Element).fill;
-        return {
-          page: getComputedStyle(document.body).backgroundColor,
-          part: fill('[data-node="shop"] .face'),
-          text: fill('[data-node="shop"] text'),
-        };
-      });
-    const light = {
-      page: "rgb(255, 255, 255)",
-      part: "rgb(255, 255, 255)",
-      text: "rgb(18, 24, 22)",
-    };
-    const dark = { page: "rgb(20, 27, 25)", part: "rgb(27, 40, 36)", text: "rgb(237, 243, 240)" };
-    await expect.poll(colors).toEqual(light);
-    await page.getByRole("button", { name: "Dark theme" }).click();
-    await expect.poll(colors).toEqual(dark);
-    await page.reload();
-    await expect.poll(colors).toEqual(dark);
-    // The reader's choice also wins over a system set to dark.
-    await page.emulateMedia({ colorScheme: "dark" });
-    await page.getByRole("button", { name: "Dark theme" }).click();
-    await expect.poll(colors).toEqual(light);
-  });
-
-  test("the playground link opens a working playground", async ({ page }) => {
-    await page.goto("/");
-    await page.getByRole("link", { name: "Open the playground" }).first().click();
-    await expect(page).toHaveTitle(/playground/i);
-  });
-});
 
 test.describe("without scripts", () => {
   test.use({ javaScriptEnabled: false });

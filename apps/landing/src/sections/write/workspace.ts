@@ -1,21 +1,20 @@
 /** Keeps the file, its drawing, the note under it and the revision buttons showing the same thing. */
+import { reserveDrawings, type StoryDrawing } from "../../demo/reserve";
 import { find } from "../../dom/find";
 import type { MotionTools } from "../../motion/tools";
-import type { Drawing } from "./compile";
-import { createEditor, type Editor } from "./editor";
-import { editLive } from "./live";
-import { createNote } from "./note";
-import { reserve } from "./reserve";
+import { createDrawingView, type DrawingView } from "./drawing/drawing-view";
+import { createEditor, type Editor } from "./file/editor";
+import { compileLive } from "./file/live-compile";
+import { createProblemNote } from "./file/problem-note";
+import { createRevisionButtons } from "./revision-buttons";
 import { draftAt, revisions } from "./revisions";
-import { createStage, type Stage } from "./stage";
-import { createSteps } from "./steps";
 
 const LAST = revisions.length - 1;
 
-export type Desk = {
+export type Workspace = {
   editor: Editor;
-  stage: Stage;
-  drawings: readonly Drawing[];
+  view: DrawingView;
+  drawings: readonly StoryDrawing[];
   /** Marks the revision being worked on, or none. */
   mark: (index: number | undefined) => void;
   /** Drops what the reader was in the middle of, before the session takes the file over. */
@@ -31,7 +30,7 @@ export type Desk = {
 };
 
 /** Reads the drawings the build made for the three revisions. */
-function publishedDrawings(section: ParentNode): Drawing[] {
+function publishedDrawings(section: ParentNode): StoryDrawing[] {
   return [...section.querySelectorAll<HTMLTemplateElement>("[data-drawing]")].map((template) => ({
     html: template.innerHTML,
     steps: JSON.parse(template.dataset.drawing ?? "[]"),
@@ -39,22 +38,22 @@ function publishedDrawings(section: ParentNode): Drawing[] {
 }
 
 /** Sets up the section on its last revision, which is what the page was published with. */
-export function createDesk(section: HTMLElement): Desk {
-  const stageBox = find(section, "[data-write-stage]");
-  const showStep = createSteps(section);
+export function createWorkspace(section: HTMLElement): Workspace {
+  const box = find(section, "[data-write-stage]");
+  const showRevision = createRevisionButtons(section);
   const drawings = publishedDrawings(section);
   const editor = createEditor(section);
-  const stage = createStage(stageBox, drawings[LAST]?.html ?? "");
-  const note = createNote(find(section, "[data-note]"));
+  const view = createDrawingView(box, drawings[LAST]?.html ?? "");
+  const note = createProblemNote(find(section, "[data-note]"));
   let tools: MotionTools | undefined;
   let current: number | undefined = LAST;
 
-  const draw = (html: string) => stage.show(html, { tools })?.play();
-  const live = editLive({ editor, note, onDrawing: draw });
+  const draw = (html: string) => view.show(html, { tools })?.play();
+  const live = compileLive({ editor, note, onDrawing: draw });
 
   function mark(index: number | undefined) {
     current = index;
-    showStep(index);
+    showRevision(index);
   }
 
   function choose(index: number) {
@@ -66,10 +65,10 @@ export function createDesk(section: HTMLElement): Desk {
   }
 
   editor.onEdit(() => mark(undefined));
-  reserve(stageBox, drawings);
+  reserveDrawings(box, drawings);
   return {
     editor,
-    stage,
+    view,
     drawings,
     mark,
     tidy: live.cancel,
@@ -77,7 +76,7 @@ export function createDesk(section: HTMLElement): Desk {
     complete: () => choose(current ?? LAST),
     finish() {
       choose(LAST);
-      stage.player()?.seek(Number.MAX_SAFE_INTEGER);
+      view.player()?.seek(Number.MAX_SAFE_INTEGER);
     },
     moveWith(loaded) {
       tools = loaded;

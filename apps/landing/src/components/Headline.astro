@@ -1,0 +1,29 @@
+---
+/**
+ * A heading whose words rise into place one after another. `now` is for the first screen, where the
+ * entrance starts with the page. Elsewhere it waits for the section's reveal.
+ */
+interface Props {
+  id: string;
+  level?: "h1" | "h2";
+  text: string;
+  now?: boolean;
+  class?: string;
+}
+const { id, level: Level = "h2", text, now = false, class: className } = Astro.props;
+const entrance = now ? "gated:animate-rise" : "unseen:translate-y-[105%] seen:animate-rise";
+---
+
+<Level id={id} class:list={["font-extrabold tracking-[-0.03em]", className]}>
+  {text.split(" ").map((word, order) => (
+    <Fragment>
+      <span class="-mb-[0.14em] inline-block overflow-clip pb-[0.14em]">
+        <span
+          class:list={["inline-block", entrance]}
+          style={`animation-delay: ${order * 45}ms`}
+          set:text={word}
+        />
+      </span>{" "}
+    </Fragment>
+  ))}
+</Level>

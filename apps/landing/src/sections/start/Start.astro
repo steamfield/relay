@@ -1,27 +1,18 @@
 ---
 /** The end of the page: the one thing left to do is try it. */
-import Headline from "../../layouts/Headline.astro";
+import Button from "../../components/Button.astro";
+import SectionHeading from "../../components/SectionHeading.astro";
 import { site } from "../../site";
 ---
 
 <section id="start" aria-labelledby="start-title" class="page pt-24 lg:pt-36" data-reveal>
-  <div class="grid gap-x-12 gap-y-6 lg:grid-cols-[1.4fr_1fr]">
-    <Headline
-      id="start-title"
-      sentences={["Try it with your own diagram"]}
-      class="max-w-[12ch] text-4xl leading-[1.05] sm:text-5xl xl:text-6xl"
-    />
-    <div>
-      <p class="max-w-[34rem] sm:text-lg">
-        Paste a Mermaid flowchart into the playground and see it drawn. It runs in your browser, so
-        the diagram stays on your computer.
-      </p>
-      <a
-        href={site.playground}
-        class="border-edge bg-canvas text-ink rounded-part plate-store pressable mt-8 inline-flex h-14 items-center border px-7 text-lg font-semibold"
-      >
-        Open the playground
-      </a>
-    </div>
-  </div>
+  <SectionHeading id="start-title" title="Try it with your own diagram" alignTop>
+    <p>
+      Paste a Mermaid flowchart into the playground and see it drawn. It runs in your browser, so
+      the diagram stays on your computer.
+    </p>
+    <Button href={site.playground} plate="store" size="large" class="mt-8">
+      Open the playground
+    </Button>
+  </SectionHeading>
 </section>

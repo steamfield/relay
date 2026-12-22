@@ -1,7 +1,7 @@
 /** Redraws the diagram from what the reader types, and says what is wrong when it can't be drawn. */
 import type { Compiled } from "./compile";
 import type { Editor } from "./editor";
-import type { Note } from "./note";
+import type { ProblemNote } from "./problem-note";
 
 /** How long the reader must pause before the file is drawn again, in milliseconds. */
 const PAUSE = 400;
@@ -14,14 +14,14 @@ const UNLOADED = {
   repair: "Check your connection, then type again.",
 };
 
-export type LiveEditing = {
+export type LiveCompile = {
   /** Forgets an edit that hasn't been drawn yet, and what was said about the last one. */
   cancel: () => void;
 };
 
 type Options = {
   editor: Editor;
-  note: Note;
+  note: ProblemNote;
   /** Called with each edit's drawing. */
   onDrawing: (html: string) => void;
 };
@@ -50,7 +50,7 @@ function show(result: Compiled, { editor, note, onDrawing }: Options): void {
 }
 
 /** Starts listening. The compiler loads when the reader first enters the file. */
-export function editLive(options: Options): LiveEditing {
+export function compileLive(options: Options): LiveCompile {
   const { editor, note } = options;
   let edit = 0;
   let pause: ReturnType<typeof setTimeout> | undefined;

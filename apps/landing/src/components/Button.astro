@@ -1,0 +1,36 @@
+---
+/**
+ * Something to press: a link when it has an `href`, otherwise a button. With a `plate` it is an
+ * outlined control on that flat color, and without one it is underlined text.
+ */
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends Omit<HTMLAttributes<"a">, "type"> {
+  plate?: keyof typeof plates;
+  /** Only a control with a plate has sizes. */
+  size?: keyof typeof sizes;
+}
+
+const plates = { store: "plate-store", later: "plate-later" };
+const sizes = { medium: "h-11 px-4 text-label sm:px-5 sm:text-base", large: "h-14 px-7 text-lg" };
+
+const { plate, size = "medium", href, class: className, ...rest } = Astro.props;
+const look = plate
+  ? [
+      "border-edge bg-canvas text-ink rounded-part pressable border font-semibold",
+      plates[plate],
+      sizes[size],
+    ]
+  : "text-ink decoration-line hover:decoration-ink min-h-11 font-medium underline underline-offset-4 transition-colors";
+const classes = ["inline-flex cursor-pointer items-center", look, className];
+---
+
+{href ? (
+  <a href={href} class:list={classes} {...rest}>
+    <slot />
+  </a>
+) : (
+  <button type="button" class:list={classes} {...rest}>
+    <slot />
+  </button>
+)}

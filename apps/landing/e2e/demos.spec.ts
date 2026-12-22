@@ -11,7 +11,7 @@ import {
   tour,
   viewTitle,
 } from "./support/diagram";
-import { heightSettles, watchPlayButton, watchShift } from "./support/measure";
+import { footerTop, heightSettles, watchPlayButton, watchShift } from "./support/measure";
 import { expect, test } from "./support/test";
 
 const watchAgain = (page: Page) =>
@@ -111,14 +111,12 @@ test.describe("on any screen", { tag: "@desktop" }, () => {
     // Between a phone and a desktop the drawing outgrows the space the stylesheet holds for it.
     await page.setViewportSize({ width: 600, height: 900 });
     await heightSettles(page);
-    const below = () =>
-      page.getByRole("contentinfo").evaluate((it) => it.getBoundingClientRect().top + scrollY);
     await tour(page).getByRole("button", { name: "Paid", exact: true }).click();
-    const before = await below();
+    const before = await footerTop(page);
     await tour(page).getByRole("button", { name: "Explore Payments" }).first().click();
     await expect(viewTitle(tour(page))).toHaveText("Payments");
     await expect(tour(page).locator(".relay-camera")).toHaveCount(0);
-    expect(await below()).toBe(before);
+    expect(await footerTop(page)).toBe(before);
   });
 
   test("a press while the camera moves stops the tour where the reader is", async ({ page }) => {

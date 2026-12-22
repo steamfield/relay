@@ -1,121 +1,81 @@
 @reference "./global.css";
 
 /*
- * How a published diagram sits on this page. Relay's stylesheet is unlayered, so these are too.
+ * How any published diagram sits on this page. Relay's own rules are in the layer under this one.
  */
-.relay-figure {
-  margin-block: 0;
-  background: transparent;
-}
+@layer components {
+  .relay-figure {
+    margin-block: 0;
+    background: transparent;
+  }
 
-.relay-figure[data-theme="auto"] .relay-map > svg > rect:first-child {
-  fill: transparent;
-}
+  .relay-figure[data-theme="auto"] .relay-map > svg > rect:first-child {
+    fill: transparent;
+  }
 
-/*
- * Scripts are on their way: hold back the parts the live diagram folds away and leave room for its
- * title bar, so mounting moves nothing.
- */
-.js [data-diagram]:not([data-static]) [data-relay-root]:not([data-relay-active]) {
-  padding-top: 70px;
+  /*
+   * Scripts are on their way: hold back the parts the live diagram folds away and leave room for its
+   * title bar, so mounting moves nothing.
+   */
+  .js [data-diagram]:not([data-static]) [data-relay-root]:not([data-relay-active]) {
+    padding-top: 70px;
 
-  :is(figcaption, .relay-preview),
-  .relay-figure ~ .relay-figure {
+    :is(figcaption, .relay-preview),
+    .relay-figure ~ .relay-figure {
+      display: none;
+    }
+  }
+
+  /* The print-in starts from a blank sheet. The gate lifts itself if scripts never arrive. */
+  :root[data-motion-ready] [data-press]:not([data-pressed]) .relay-map > svg {
+    opacity: 0;
+  }
+
+  /* When only this section's script fails to arrive, its drawing shows by itself. */
+  :root[data-motion-ready]
+    [data-press]:not([data-pressed])
+    [data-relay-root]:not([data-relay-active])
+    .relay-map
+    > svg {
+    animation: show 0s 4s forwards;
+  }
+
+  @keyframes show {
+    to {
+      opacity: 1;
+    }
+  }
+
+  /* The list of messages repeats what the drawing shows. The walkthrough under it still has them. */
+  [data-diagram] .relay-deliveries {
     display: none;
   }
-}
 
-/* The print-in starts from a blank sheet. The gate lifts itself if scripts never arrive. */
-:root[data-motion-ready] [data-press]:not([data-pressed]) .relay-map > svg {
-  opacity: 0;
-}
-
-/* When only this section's script fails to arrive, its drawing shows by itself. */
-:root[data-motion-ready]
-  [data-press]:not([data-pressed])
-  [data-relay-root]:not([data-relay-active])
-  .relay-map
-  > svg {
-  animation: show 0s 4s forwards;
-}
-
-@keyframes show {
-  to {
-    opacity: 1;
-  }
-}
-
-/* The list of messages repeats what the drawing shows. The walkthrough under it still has them. */
-[data-diagram] .relay-deliveries {
-  display: none;
-}
-
-/* A view opens in the room its parent had, so the controls under it stay where they are. */
-@container relay (min-width: 641px) {
-  [data-diagram]:not([data-scale-diagram]) .relay-map {
-    min-height: var(--tallest-view, 150px);
-  }
-}
-
-/*
- * On a phone Relay puts its controls above the drawing. A visitor has to see the drawing first. Its
- * height changes with each step there, so mount.ts measures the tallest and holds it.
- */
-@container relay (max-width: 640px) {
-  [data-diagram] .relay-map {
-    order: -4;
-    min-height: var(--tallest-map, 150px);
+  /* A view opens in the room its parent had, so the controls under it stay where they are. */
+  @container relay (min-width: 641px) {
+    [data-diagram]:not([data-own-heights]) .relay-map {
+      min-height: var(--tallest-view, 150px);
+    }
   }
 
-  [data-diagram] .relay-controls .relay-dock {
-    position: static;
-  }
-}
+  /*
+   * On a phone Relay puts its controls above the drawing. A visitor has to see the drawing first. Its
+   * height changes with each step there, so `demo/reserve.ts` measures the tallest and holds it.
+   */
+  @container relay (max-width: 640px) {
+    [data-diagram] .relay-map {
+      order: -4;
+      min-height: var(--tallest-map, 150px);
+    }
 
-@container diagram (max-width: 640px) {
-  .js [data-diagram]:not([data-static]) [data-relay-root]:not([data-relay-active]) {
-    padding-top: 62px;
-  }
-}
-
-/* `scale/links.ts` sets these two marks while the reader points at a part. */
-[data-diagram] {
-  [data-quiet] {
-    opacity: 0.2;
+    [data-diagram] .relay-controls .relay-dock {
+      position: static;
+    }
   }
 
-  [data-route][data-lit] path {
-    stroke: var(--color-action);
-  }
-
-  [data-terminal][data-lit] path {
-    fill: var(--color-action);
-  }
-
-  [data-node][data-lit] :is(.face, .shell > :last-child) {
-    stroke: var(--color-action);
-    stroke-width: 2;
-  }
-}
-
-/* The print-in moves the same opacity, so the fade waits until it is over. */
-@media (prefers-reduced-motion: no-preference) {
-  [data-scale-diagram][data-demo="done"] .relay-map > svg > :is(g, text) {
-    transition: opacity 150ms;
-  }
-}
-
-/* This list names every part and link of a drawing with no story. It is for screen readers here. */
-[data-scale-diagram] .relay-relations,
-.js [data-scale-diagram] figcaption {
-  @apply sr-only;
-}
-
-/* A large drawing scrolls inside a box of one height where its wide layout doesn't fit. */
-@container diagram (max-width: 64rem) {
-  [data-scale-diagram] .relay-map {
-    max-height: 68vh;
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-part);
+  @container diagram (max-width: 640px) {
+    .js [data-diagram]:not([data-static]) [data-relay-root]:not([data-relay-active]) {
+      padding-top: 62px;
+    }
   }
 }

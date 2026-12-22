@@ -2,7 +2,7 @@
  * The page's signature entrance: a diagram is printed. Links draw, each part's outline draws, then
  * its flat color slips out of register the way a misaligned plate would.
  */
-import { isDashed } from "../diagrams/drawing";
+import { drawLine } from "./draw-line";
 import type { MotionTools } from "./tools";
 
 /** How far apart the first and last parts start, in seconds. */
@@ -18,9 +18,7 @@ export function slip({ gsap }: MotionTools, plate: Element): gsap.core.Timeline 
 
 /** Prints one part after `from` seconds: outline, color plate, then whatever is written on it. */
 export function pressPart(tools: MotionTools, part: SVGGElement, from: number): gsap.core.Timeline {
-  const outlines = [...part.querySelectorAll<SVGGeometryElement>("[stroke]:not(g)")].filter(
-    (element) => element.closest("g[stroke]") === null && !isDashed(element),
-  );
+  const outlines = part.querySelectorAll("[stroke]:not(g, g[stroke] *, [stroke-dasharray])");
   const plate = part.querySelector(".slab");
   const print = part.querySelectorAll("text, g > path[transform]:not(.slab)");
   const timeline = tools.gsap.timeline({ delay: from });
@@ -50,11 +48,8 @@ export function press(
   const startOf = (element: Element) =>
     ((element.getBoundingClientRect()[order] - sheet[order]) / length) * SPREAD;
 
-  for (const link of svg.querySelectorAll<SVGPathElement>("[data-route] path")) {
-    const at = 0.25 + startOf(link);
-    if (isDashed(link)) timeline.from(link, { opacity: 0, duration: 0.4 }, at);
-    else timeline.from(link, { drawSVG: "0% 0%", duration: 0.5, ease: "power2.inOut" }, at);
-  }
+  for (const link of svg.querySelectorAll("[data-route] path"))
+    timeline.add(drawLine(tools, link, 0.5), 0.25 + startOf(link));
   for (const part of svg.querySelectorAll<SVGGElement>("[data-node]"))
     timeline.add(pressPart(tools, part, startOf(part)), 0);
   const rest = svg.querySelectorAll(":scope > text, [data-terminal], [data-group], [data-legend]");

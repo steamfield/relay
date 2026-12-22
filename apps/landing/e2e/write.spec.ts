@@ -6,8 +6,6 @@ import { caption, captions, DEMO_TIMEOUT, jumpTo } from "./support/diagram";
 import { heightSettles, watchShift } from "./support/measure";
 import { expect, test } from "./support/test";
 
-const PAGE = "/";
-
 const FINISHED = `# Checkout
 
 \`\`\`mermaid
@@ -63,9 +61,8 @@ const stage = (page: Page) => page.locator("[data-write-stage]");
 const file = (page: Page) => page.getByRole("textbox", { name: "checkout.md" });
 const revision = (page: Page, name: string) =>
   demo(page).getByRole("button", { name, exact: true }).first();
-/** The names drawn on the parts. The drawing itself is hidden from assistive technology. */
-const names = (page: Page) =>
-  stage(page).locator("[data-node]:visible text[font-weight='650'][font-size='15']");
+/** The parts drawn on the stage. The drawing itself is hidden from assistive technology. */
+const parts = (page: Page) => stage(page).locator("[data-node]:visible");
 const lineNote = (page: Page) => demo(page).getByText(/^Line \d+:/);
 
 /** Where each part sits on the stage, to the nearest pixel. */
@@ -88,10 +85,10 @@ test.describe("the agent's session", { tag: "@desktop" }, () => {
     page,
   }) => {
     const shift = await watchShift(page);
-    await page.goto(PAGE);
+    await page.goto("/");
     await jumpTo(demo(page));
     await expect(revision(page, "Flowchart")).toHaveAttribute("aria-current", "step");
-    await expect(names(page)).toHaveText([
+    await expect(parts(page)).toContainText([
       "Shop",
       "Orders",
       "Payments",
@@ -114,7 +111,7 @@ test.describe("the agent's session", { tag: "@desktop" }, () => {
   test("a press while the agent types finishes that edit and hands over the file", async ({
     page,
   }) => {
-    await page.goto(PAGE);
+    await page.goto("/");
     await jumpTo(demo(page));
     await expect(file(page)).toHaveValue(/%%@step order/, { timeout: DEMO_TIMEOUT });
     await expect(file(page)).not.toHaveValue(FINISHED, { timeout: 1 });
@@ -128,7 +125,7 @@ test.describe("the agent's session", { tag: "@desktop" }, () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto(PAGE);
+    await page.goto("/");
     await revision(page, "Parts").click();
     const expected = await places(stage(page));
     expect(Object.keys(expected)).toEqual(["shop", "orders", "payments", "bank", "db", "mail"]);
@@ -151,7 +148,7 @@ test.describe("the agent's session", { tag: "@desktop" }, () => {
     page.on("response", (response) => {
       if (/\.js$/.test(response.url())) sizes.push(response.body().then((body) => body.length));
     });
-    await page.goto(PAGE);
+    await page.goto("/");
     await jumpTo(demo(page));
     await expect(stage(page).getByRole("button", { name: "Pause" })).toBeVisible({
       timeout: DEMO_TIMEOUT,
@@ -173,7 +170,7 @@ test.describe("on a phone, where the drawing is below the file", { tag: "@deskto
 
   test("the session waits for the drawing to be seen", async ({ page }) => {
     await page.clock.install();
-    await page.goto(PAGE);
+    await page.goto("/");
     await expect(page.locator("[data-write]").getByText("Watch again")).toBeAttached();
     await jumpTo(page.locator("[data-write]"));
     await expect(file(page)).toBeInViewport();
@@ -185,7 +182,7 @@ test.describe("on a phone, where the drawing is below the file", { tag: "@deskto
   });
 
   test("Watch again brings the drawing into view and plays", async ({ page }) => {
-    await page.goto(PAGE);
+    await page.goto("/");
     await jumpTo(page.locator("[data-write]"));
     await revision(page, "Parts").click();
     await expect(drawing(page)).not.toBeInViewport({ ratio: 0.5 });
@@ -200,16 +197,16 @@ test.describe("the reader's edits", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
 
   test("renaming a part in the file renames it in the drawing", async ({ page }) => {
-    await page.goto(PAGE);
+    await page.goto("/");
     await expect(caption(stage(page), captions.paid)).toBeVisible();
     await file(page).fill(FINISHED.replace("bank[Bank]", "bank[Card network]"));
-    await expect(names(page).filter({ hasText: "Card" })).toHaveCount(1);
-    await expect(names(page).filter({ hasText: "Bank" })).toHaveCount(0);
+    await expect(parts(page).filter({ hasText: "Card" })).toHaveCount(1);
+    await expect(parts(page).filter({ hasText: "Bank" })).toHaveCount(0);
     await expect(revision(page, "Story")).not.toHaveAttribute("aria-current", "step");
   });
 
   test("a broken line is named and keeps the drawing until it is fixed", async ({ page }) => {
-    await page.goto(PAGE);
+    await page.goto("/");
     await file(page).fill(FINISHED.replace("shop -> orders", "shop -> warehouse"));
     await expect(lineNote(page)).toHaveText(/^Line 17: .*warehouse/);
     await expect(
@@ -217,12 +214,12 @@ test.describe("the reader's edits", () => {
     ).toBeVisible();
     await expect(caption(stage(page), captions.paid)).toBeVisible();
     await file(page).fill(FINISHED.replace("[Receipts]", "[Emails]"));
-    await expect(names(page).filter({ hasText: "Emails" })).toHaveCount(1);
+    await expect(parts(page).filter({ hasText: "Emails" })).toHaveCount(1);
     await expect(lineNote(page)).toHaveCount(0);
   });
 
   test("a flowchart Relay can't read is explained by its line", async ({ page }) => {
-    await page.goto(PAGE);
+    await page.goto("/");
     await file(page).fill("```mermaid\nflowchart LR\n  a-->b\n```");
     await expect(lineNote(page)).toHaveText("Line 3: Use spaces around connectors.");
   });
@@ -232,7 +229,7 @@ test.describe("the reader's edits", () => {
     const released = new Promise<void>((resolve) => {
       release = resolve;
     });
-    await page.goto(PAGE);
+    await page.goto("/");
     await expect(caption(stage(page), captions.paid)).toBeVisible();
     await stage(page).evaluate((host) =>
       new MutationObserver(() => {
@@ -249,14 +246,14 @@ test.describe("the reader's edits", () => {
     release();
     // This edit is compiled after the dropped one, so its drawing says the wait is over.
     await file(page).fill(FINISHED.replace("[Receipts]", "[Emails]"));
-    await expect(names(page).filter({ hasText: "Emails" })).toHaveCount(1);
+    await expect(parts(page).filter({ hasText: "Emails" })).toHaveCount(1);
     await expect(stage(page)).not.toHaveAttribute("data-drew-old-edit");
   });
 
   test("a window made narrow and wide again leaves no extra room", {
     tag: "@desktop",
   }, async ({ page }) => {
-    await page.goto(PAGE);
+    await page.goto("/");
     await heightSettles(page);
     const height = () => stage(page).evaluate((host: HTMLElement) => host.offsetHeight);
     const before = await height();
@@ -269,7 +266,7 @@ test.describe("the reader's edits", () => {
 
   test("Copy file puts the whole file on the clipboard and says so", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.goto(PAGE);
+    await page.goto("/");
     await page.getByRole("button", { name: "Copy file" }).click();
     await expect(demo(page).getByText("Copied")).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(FINISHED);
@@ -286,7 +283,7 @@ unguarded(
     await page.addInitScript(() => {
       navigator.clipboard.writeText = () => Promise.reject(new Error("Refused"));
     });
-    await page.goto(PAGE);
+    await page.goto("/");
     await page.getByRole("button", { name: "Copy file" }).click();
     await expect(demo(page).getByText(/^Copying is blocked here/)).toBeVisible();
     expect(await page.evaluate(() => getSelection()?.toString())).toBe(FINISHED);
@@ -295,7 +292,7 @@ unguarded(
 
 unguarded("says so when the compiler can't load", { tag: "@desktop" }, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto(PAGE);
+  await page.goto("/");
   await expect(page.getByRole("button", { name: "Copy file" })).toBeVisible();
   await page.route("**/*.js", (route) => route.abort());
   await file(page).fill("# Empty");
@@ -308,11 +305,10 @@ test.describe("without scripts", { tag: "@desktop" }, () => {
   test("the finished file and its drawing are there, with no buttons that do nothing", async ({
     page,
   }) => {
-    await page.goto(PAGE);
+    await page.goto("/");
     await expect(file(page)).toHaveValue(FINISHED);
-    await expect(names(page)).toHaveCount(6);
+    await expect(parts(page)).toHaveCount(6);
     await expect(stage(page).getByText(captions.timeout)).toBeVisible();
     await expect(page.getByRole("button", { name: "Copy file" })).toBeHidden();
-    await expect(page.getByRole("button", { name: "Watch again" })).toBeHidden();
   });
 });

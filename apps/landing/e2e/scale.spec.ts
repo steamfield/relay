@@ -1,10 +1,8 @@
 /** The large system prints in, shows what a part connects to, and opens two levels deep. */
 import type { Locator, Page } from "@playwright/test";
 import { jumpTo, viewTitle } from "./support/diagram";
-import { heightSettles } from "./support/measure";
+import { footerTop, heightSettles } from "./support/measure";
 import { expect, test } from "./support/test";
-
-const URL = "/";
 
 const scale = (page: Page) => page.locator("[data-scale-diagram]");
 const drawing = (page: Page) => scale(page).locator(".relay-map > svg:visible");
@@ -52,18 +50,16 @@ const AROUND_ORDERS = {
 };
 
 test("prints in when it is seen and ends complete, moving nothing below it", async ({ page }) => {
-  await page.goto(URL);
+  await page.goto("/");
   await expect(openPart(page, "Orders")).toBeAttached();
   await heightSettles(page);
-  const below = () =>
-    page.getByRole("contentinfo").evaluate((it) => it.getBoundingClientRect().top + scrollY);
-  const before = await below();
+  const before = await footerTop(page);
   expect(await unfinished(drawing(page))).toBeGreaterThan(0);
 
   await jumpTo(scale(page));
   await expect.poll(() => unfinished(drawing(page))).toBe(0);
   await expect(part(page, "replica")).toContainText("Orders replica");
-  expect(await below()).toBe(before);
+  expect(await footerTop(page)).toBe(before);
 });
 
 test.describe("with reduced motion", () => {
@@ -72,7 +68,7 @@ test.describe("with reduced motion", () => {
   test("pointing at Orders lights its links and neighbors, and leaving clears them", {
     tag: "@desktop",
   }, async ({ page }) => {
-    await page.goto(URL);
+    await page.goto("/");
     await openPart(page, "Orders").hover();
     await expect.poll(() => standingOut(page)).toEqual(AROUND_ORDERS);
     const link = drawing(page).locator('[data-route="orders>db"] path');
@@ -82,7 +78,7 @@ test.describe("with reduced motion", () => {
   });
 
   test("a link's label lights with its link", { tag: "@desktop" }, async ({ page }) => {
-    await page.goto(URL);
+    await page.goto("/");
     await part(page, "notify").hover();
     await expect(drawing(page).getByText("retry", { exact: true })).toHaveCSS("opacity", "1");
     await expect(drawing(page).getByText("replication")).toHaveCSS("opacity", "0.2");
@@ -91,7 +87,7 @@ test.describe("with reduced motion", () => {
   test("focusing the control on Orders lights the same, and moving on clears it", {
     tag: "@desktop",
   }, async ({ page }) => {
-    await page.goto(URL);
+    await page.goto("/");
     await scale(page).getByRole("region", { name: "System diagram" }).focus();
     await page.keyboard.press("Tab");
     await expect(openPart(page, "Orders")).toBeFocused();
@@ -109,7 +105,7 @@ test.describe("on a small touch screen", { tag: "@desktop" }, () => {
   });
 
   test("a tap lights a part, and a tap elsewhere clears it", async ({ page }) => {
-    await page.goto(URL);
+    await page.goto("/");
     await part(page, "cdn").tap();
     await expect
       .poll(() => standingOut(page))
@@ -122,7 +118,7 @@ test.describe("on a small touch screen", { tag: "@desktop" }, () => {
   });
 
   test("a drawing wider than the phone scrolls inside its own labeled box", async ({ page }) => {
-    await page.goto(URL);
+    await page.goto("/");
     const box = scale(page).getByRole("region", { name: "System diagram" });
     await box.focus();
     await expect(box).toBeFocused();
@@ -136,7 +132,7 @@ test.describe("on a small touch screen", { tag: "@desktop" }, () => {
 test("Orders opens, then Payment client, and Back returns twice with nothing left lit", async ({
   page,
 }) => {
-  await page.goto(URL);
+  await page.goto("/");
   await jumpTo(scale(page));
   await openPart(page, "Orders").click();
   await expect(viewTitle(scale(page))).toHaveText("Orders");

@@ -1,8 +1,8 @@
 /** The drawing beside the file: shows one, and moves from it to the next. */
 import { enhance, type Instance } from "relay-diagrams/bootstrap";
-import { visibleDrawing } from "../../diagrams/drawing";
-import { press } from "../../motion/press";
-import type { MotionTools } from "../../motion/tools";
+import { visibleDrawing } from "../../../diagrams/drawing";
+import { press } from "../../../motion/press";
+import type { MotionTools } from "../../../motion/tools";
 import { glide, type Placement, placementOf } from "./glide";
 
 type Player = NonNullable<ReturnType<Instance["current"]>["player"]>;
@@ -14,9 +14,9 @@ type Change = {
   fromStart?: boolean;
 };
 
-export type Stage = {
+export type DrawingView = {
   /**
-   * Puts a drawing on the stage, unless it is there already.
+   * Puts a drawing in the view, unless it is there already.
    *
    * @returns The movement into it, paused at its start, when there is something to move.
    */
@@ -30,9 +30,9 @@ export type Stage = {
  * Takes over the drawing the page was published with. A drawing Relay refuses to bring to life stays
  * static.
  *
- * @param published The drawing the stage starts with.
+ * @param published The drawing the view starts with.
  */
-export function createStage(host: HTMLElement, published: string): Stage {
+export function createDrawingView(host: HTMLElement, published: string): DrawingView {
   let shown: string | undefined = published;
   let mounted: Instance | undefined;
   let movement: gsap.core.Timeline | undefined;

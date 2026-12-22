@@ -30,6 +30,13 @@ export function pastTheEdge(page: Page): Promise<number> {
   });
 }
 
+/** How far down the page its footer starts, which changes when anything above it changes height. */
+export function footerTop(page: Page): Promise<number> {
+  return page
+    .getByRole("contentinfo")
+    .evaluate((footer) => footer.getBoundingClientRect().top + scrollY);
+}
+
 type LayoutShift = PerformanceEntry & { value: number; hadRecentInput: boolean };
 
 /** Records layout shift from before the first paint. Call before `goto`. */

@@ -3,16 +3,32 @@
  * shares. Everything else is utility classes in the markup. Colors are Relay's own ink, so a diagram
  * and the page around it are printed from the same plates.
  */
-@layer theme, base, sf, components, utilities;
+@layer theme, base, sf, relay, components, utilities;
 @import "tailwindcss";
 @import "@steamfield/ui/reveal/styles.css";
 
 @custom-variant dark (&:is(.dark *));
+/* The page's scripts are running. */
+@custom-variant scripted (.js &);
 /* The reader's browser runs scripts and allows motion, so an entrance may start hidden. */
 @custom-variant gated (:root[data-motion-ready] &);
 /* The section around it is still waiting for its entrance, or has had it. */
 @custom-variant unseen (:root[data-motion-ready] [data-reveal]:not([data-revealed]) &);
 @custom-variant seen (:root[data-motion-ready] [data-revealed] &);
+/* The comparison shows Mermaid's drawing: chosen, on its way in or out, or about to be. */
+@custom-variant mermaid-shown {
+  :root[data-motion-ready] [data-compare]:not([data-drawing]) &,
+  [data-compare]:is([data-moving], [data-drawing="mermaid"]) & {
+    @slot;
+  }
+}
+/* It shows only Mermaid's, so Relay's is out of sight. */
+@custom-variant relay-hidden {
+  :root[data-motion-ready] [data-compare]:not([data-drawing]) &,
+  [data-compare][data-drawing="mermaid"]:not([data-moving]) & {
+    @slot;
+  }
+}
 
 @theme static {
   --font-sans: "Commissioner Variable", ui-sans-serif, system-ui, sans-serif;
@@ -30,9 +46,18 @@
   --color-edge: light-dark(#36443e, #a9bbb2);
   --color-action: light-dark(#2254b5, #95baff);
   --color-waiting: #f4b740;
+  /* The waiting color is as light in both themes, so what is written on it stays dark. */
+  --color-on-waiting: #121816;
   --plate-store: light-dark(#8fdfe6, #1d6b74);
   --plate-later: light-dark(#ffb0d5, #8c3768);
   --plate-route: light-dark(#8b9dff, #7482f0);
+
+  /* Controls and side notes, a step under the page's own 17 px. */
+  --text-label: 0.9375rem;
+  /* The Markdown and its line numbers. */
+  --text-code: 0.8125rem;
+  /* The widest a paragraph gets. */
+  --container-copy: 34rem;
 
   --radius-part: 4px;
   --ease-press: cubic-bezier(0.16, 1, 0.3, 1);
@@ -83,10 +108,15 @@
   @apply mx-auto w-full max-w-[90rem] px-4 sm:px-6 lg:px-8;
 }
 
-/* A flat color printed under an outlined shape, slipped down and right like Relay's own parts. */
+/*
+ * A flat color printed under an outlined shape, slipped down and right like Relay's own parts. It
+ * slips 6 px, or as many as the modifier says: `plate-action/4`.
+ */
 @utility plate-* {
-  --slab: --value(--plate-*);
-  box-shadow: 6px 6px 0 var(--slab);
+  --slab: --value(--plate-*, --color-*);
+  --slip: 6px;
+  --slip: calc(--modifier(integer) * 1px);
+  box-shadow: var(--slip) var(--slip) 0 var(--slab);
 }
 
 /* A pressed control lands on its plate. */

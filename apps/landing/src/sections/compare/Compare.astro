@@ -3,10 +3,10 @@
  * The page's argument in one place: the checkout file, Mermaid's own drawing of it, and Relay's. It
  * goes from the first to the second once by itself, and the switch goes back and forth.
  */
+import SectionHeading from "../../components/SectionHeading.astro";
 import checkout from "../../diagrams/checkout.md?raw";
 import { mermaidDrawing } from "../../diagrams/mermaid";
 import { publish } from "../../diagrams/publish";
-import Headline from "../../layouts/Headline.astro";
 import { listFirstDiagram } from "./listing";
 import { relayStill } from "./still";
 
@@ -24,21 +24,16 @@ const line = "block pl-[4ch] -indent-[4ch]";
 <section
   id="compare"
   aria-labelledby="compare-title"
-  class="group/compare page scroll-mt-8 pt-24 lg:pt-36"
+  class="group/compare page pt-24 lg:pt-36"
   data-compare
   data-reveal
 >
-  <div class="grid gap-x-12 gap-y-6 lg:grid-cols-[1.4fr_1fr] lg:items-end">
-    <Headline
-      id="compare-title"
-      sentences={["The same file, drawn by Mermaid and by Relay"]}
-      class="text-4xl leading-[1.05] sm:text-5xl xl:text-6xl"
-    />
-    <p class="max-w-[34rem] sm:text-lg">
+  <SectionHeading id="compare-title" title="The same file, drawn by Mermaid and by Relay">
+    <p>
       Both drawings come from the same lines of Markdown. Mermaid skips the lines it doesn’t know,
       so the file keeps working everywhere Mermaid does.
     </p>
-  </div>
+  </SectionHeading>
 
   <div class="mt-10 grid gap-x-12 gap-y-10 lg:mt-14 xl:grid-cols-[minmax(0,1fr)_51rem]">
     <div data-compare-demo class="min-w-0 xl:sticky xl:top-8 xl:order-last xl:self-start">
@@ -50,7 +45,7 @@ const line = "block pl-[4ch] -indent-[4ch]";
             class="bg-ink ease-press rounded-[3px] absolute inset-y-0 left-0 -z-10 w-1/2 group-data-[drawing=relay]/compare:translate-x-full motion-safe:transition-[translate] motion-safe:duration-500"
           ></div>
           {choices.map(({ value, name }) => (
-            <label class="text-ink has-checked:text-canvas relative grid h-11 min-w-28 cursor-pointer place-items-center px-5 text-[0.9375rem] font-semibold transition-colors duration-300">
+            <label class="text-ink has-checked:text-canvas relative grid h-11 min-w-28 cursor-pointer place-items-center px-5 text-label font-semibold transition-colors duration-300">
               <input
                 type="radio"
                 name="drawn-by"
@@ -70,11 +65,11 @@ const line = "block pl-[4ch] -indent-[4ch]";
           On a narrow screen the paper ends where the drawing does. */}
         <div
           data-sheet
-          class="border-line rounded-part gated:group-not-data-drawing/compare:visible group-data-moving/compare:visible group-data-[drawing=mermaid]/compare:visible invisible absolute inset-x-0 top-0 h-[calc((100cqw-1.5rem)*0.3645+3rem)] border bg-white drawing:h-full"
+          class="border-line rounded-part mermaid-shown:visible invisible absolute inset-x-0 top-0 h-[calc((100cqw-1.5rem)*0.3645+3rem)] border bg-white drawing:h-full"
         ></div>
         <div
           data-drawn-by="mermaid"
-          class="gated:group-not-data-drawing/compare:visible group-data-moving/compare:visible group-data-[drawing=mermaid]/compare:visible invisible absolute inset-0 px-3 py-6 drawing:grid drawing:place-items-center"
+          class="mermaid-shown:visible invisible absolute inset-0 px-3 py-6 drawing:grid drawing:place-items-center"
         >
           <div
             role="img"
@@ -87,11 +82,11 @@ const line = "block pl-[4ch] -indent-[4ch]";
           data-drawn-by="relay"
           role="img"
           aria-label="The same system after an order. Shop leads to Orders, which is closed. Payments is paid and has a diagram of three parts inside. Orders DB keeps the order, Receipts has sent one in the background, and Bank belongs to someone else."
-          class="group-data-[drawing=mermaid]/compare:group-not-data-moving/compare:invisible gated:group-not-data-drawing/compare:invisible relative py-6"
+          class="relay-hidden:invisible relative py-6"
         >
-          <div class="relay-figure bg-transparent!" data-theme="auto">
+          <div class="relay-figure bg-transparent" data-theme="auto">
             <div
-              class="relay-map overflow-visible! group-data-moving/compare:[&>svg]:overflow-visible [&>svg>rect:first-child]:fill-transparent!"
+              class="relay-map overflow-visible group-data-moving/compare:[&>svg]:overflow-visible [&>svg>rect:first-child]:fill-transparent"
               data-fit={relay.fit}
               set:html={relay.svgs}
             />
@@ -104,10 +99,10 @@ const line = "block pl-[4ch] -indent-[4ch]";
       <figcaption class="text-ink flex min-h-11 items-center font-semibold">
         The Markdown behind both drawings
       </figcaption>
-      <div class="drawing:max-xl:grid-cols-[18rem_minmax(0,1fr)] mt-5 grid gap-x-12 gap-y-5 font-mono text-[0.8125rem] leading-5">
+      <div class="drawing:max-xl:grid-cols-[18rem_minmax(0,1fr)] mt-5 grid gap-x-12 gap-y-5 font-mono text-code leading-5">
         <pre class="text-ink whitespace-pre-wrap"><code>{["```mermaid", ...listing.mermaid].map((text) => <span class={line} set:text={text} />)}</code></pre>
         <div class="min-w-0">
-          <p class="text-soft font-sans text-[0.9375rem]">
+          <p class="text-soft font-sans text-label">
             Relay reads these lines too. Mermaid skips them.
           </p>
           <pre class="bg-wash group-data-[drawing=mermaid]/compare:text-muted text-ink mt-2 py-3 pr-3 whitespace-pre-wrap transition-colors duration-500"><code>{listing.relay.map(({ command, rest }) => <span class={line}><span class="text-action group-data-[drawing=mermaid]/compare:text-muted transition-colors duration-500" set:text={command} /><Fragment set:text={rest} /></span>)}</code></pre>

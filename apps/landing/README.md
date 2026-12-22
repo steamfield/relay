@@ -10,12 +10,17 @@ npm run verify                  # types, lint, unit tests, build, browser tests
 
 | Folder | Holds |
 | --- | --- |
+| `src/pages` | The two pages. `index.astro` is the order of the sections. |
+| `src/layouts` | The document around a page: head, theme and motion gates, header and footer. |
 | `src/sections/<name>` | One section of the page: its markup, copy and script. |
-| `src/demo` | What any self-playing diagram needs: when it may play, how a script drives it, and how the reader takes over. |
-| `src/motion` | GSAP loading and the shared entrance. Nothing here loads under reduced motion. |
+| `src/components` | Markup the sections share: headings, buttons and the logo. |
+| `src/demo` | What any self-playing diagram needs: when it may play, how a script drives it, the room it holds, and how the reader takes over. |
+| `src/motion` | GSAP loading, and the movements more than one section uses. GSAP never loads under reduced motion. |
 | `src/diagrams` | The example systems, the component that publishes them, and what reads their source and drawings. |
-| `src/dom` | Finding elements and watching their width, for every section. |
-| `src/styles` | Tailwind's theme and utilities, and the few rules that reach inside Relay's own markup. |
+| `src/dom` | Small helpers for the page itself: finding elements, their width, whether they are in view, reduced motion. |
+| `src/styles` | Tailwind's theme, variants and utilities, and the few rules that reach inside Relay's own markup. |
+
+Style with utility classes. Relay's stylesheets sit in a cascade layer under the page's own, so a utility wins over them without `!`. A value used twice becomes a token in `global.css`. CSS files are for markup Relay generates, and inline styles for values a script measures.
 
 ## Tests
 

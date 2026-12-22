@@ -10,13 +10,19 @@ interface Props extends HTMLAttributes<"div"> {
   diagram: PublishedDiagram;
   /** Starts blank and waits for the section's script to print it in. */
   press?: boolean;
+  /**
+   * Lets each view be as tall as it is. Otherwise all of them get the tallest one's height, so the
+   * controls under a view stay where they are when another one opens.
+   */
+  ownHeights?: boolean;
 }
-const { diagram, press = false, class: className, ...rest } = Astro.props;
+const { diagram, press = false, ownHeights = false, class: className, ...rest } = Astro.props;
 ---
 
 <div
   data-diagram
   data-press={press ? "" : undefined}
+  data-own-heights={ownHeights ? "" : undefined}
   data-times={JSON.stringify(diagram.times)}
   class:list={["@container/diagram relative min-w-0", className]}
   {...rest}

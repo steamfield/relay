@@ -1,19 +1,20 @@
 /** The agent's session: each edit is typed into the file, and then the drawing changes to match. */
+
+import type { StoryDrawing } from "../../demo/reserve";
 import type { Actions, Beat } from "../../demo/run";
 import { playStory } from "../../demo/story";
 import type { MotionTools } from "../../motion/tools";
-import type { Drawing } from "./compile";
-import type { Editor } from "./editor";
+import type { DrawingView } from "./drawing/drawing-view";
+import type { Editor } from "./file/editor";
 import { draftAt, revisions } from "./revisions";
-import type { Stage } from "./stage";
 
 /** Typing speed, in characters a second: quick, but slow enough to see which lines arrive. */
 const TYPING = 320;
 
 type Session = {
   editor: Editor;
-  stage: Stage;
-  drawings: readonly Drawing[];
+  view: DrawingView;
+  drawings: readonly StoryDrawing[];
   /** Marks the edit being made. None is before the first one. */
   mark: (index: number | undefined) => void;
 };
@@ -41,18 +42,18 @@ function moveToEnd(movement: gsap.core.Timeline, finished: () => void): Beat {
   };
 }
 
-/** Goes back to a file with no diagram in it and a blank stage, where the session begins. */
-export function openEmpty({ editor, stage, mark }: Omit<Session, "drawings">): void {
+/** Goes back to a file with no diagram in it and no drawing, where the session begins. */
+export function openEmpty({ editor, view, mark }: Omit<Session, "drawings">): void {
   mark(undefined);
   editor.show(draftAt(0, 0), { typing: true });
-  stage.clear();
+  view.clear();
 }
 
 /** From the empty file, makes the three edits and plays the finished story once. */
 export async function playSession(
   { wait, animate, perform }: Actions,
   tools: MotionTools,
-  { editor, stage, drawings, mark }: Session,
+  { editor, view, drawings, mark }: Session,
 ): Promise<void> {
   await wait(0.5);
   for (const [index, { html }] of drawings.entries()) {
@@ -60,13 +61,13 @@ export async function playSession(
     await animate(typing(tools, editor, index));
     await wait(0.3);
     await perform((finished) => {
-      const movement = stage.show(html, { tools, fromStart: true });
+      const movement = view.show(html, { tools, fromStart: true });
       if (!movement) throw new Error("The new drawing never reached the screen.");
       return moveToEnd(movement, finished);
     });
     await wait(0.9);
   }
-  const player = stage.player();
+  const player = view.player();
   if (!player) throw new Error("The finished file has no story to play.");
   await perform((finished) =>
     playStory(tools, player, drawings.at(-1)?.steps ?? [], Infinity, finished),

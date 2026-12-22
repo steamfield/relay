@@ -1,5 +1,5 @@
 /**
- * Points Relay's automatic dark rules at the page's theme class.
+ * Fits Relay's stylesheets into the page: under its own styles in the cascade, and following its theme.
  *
  * Relay's `auto` figures follow the system preference. This page has a theme button, so each of
  * those rules has to follow `<html class="dark">` as well, and stand down for a reader who chose
@@ -34,7 +34,10 @@ export function followPageTheme(css: string): string {
   return output + css.slice(copied);
 }
 
-/** Applies `followPageTheme` to the stylesheets Relay publishes. */
+/**
+ * Applies `followPageTheme` to the stylesheets Relay publishes and puts them in the `relay` layer, so
+ * the page's own rules and utilities win without outweighing Relay's selectors.
+ */
 export function relayTheme(): Plugin {
   return {
     name: "relay-theme",
@@ -42,7 +45,7 @@ export function relayTheme(): Plugin {
     transform(code, id) {
       if (!/\/dist\/(render\/figure|player\/interactive)\.css$/.test(id.split("?")[0] ?? ""))
         return;
-      return { code: followPageTheme(code), map: null };
+      return { code: `@layer relay {\n${followPageTheme(code)}\n}`, map: null };
     },
   };
 }

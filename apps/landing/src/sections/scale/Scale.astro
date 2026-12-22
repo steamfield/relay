@@ -3,32 +3,29 @@
  * A large system in one drawing: 23 parts, with diagrams two levels deep. It prints in once.
  * Pointing at a part shows what it connects to, and Orders and Payment client open.
  */
+import SectionHeading from "../../components/SectionHeading.astro";
+import "./scale.css";
 import platform from "../../../../../Examples/platform.md?raw";
 import Diagram from "../../diagrams/Diagram.astro";
 import { publish } from "../../diagrams/publish";
-import Headline from "../../layouts/Headline.astro";
 
 const diagram = await publish(platform, { id: "scale", width: 1088 });
 ---
 
 <section aria-labelledby="scale-title" class="page pt-24 lg:pt-36" data-reveal>
-  <div class="grid gap-x-12 gap-y-6 lg:grid-cols-[1.4fr_1fr] lg:items-end">
-    <Headline
-      id="scale-title"
-      sentences={["It works for large systems too"]}
-      class="text-4xl leading-[1.05] sm:text-5xl xl:text-6xl"
-    />
-    <p class="max-w-[34rem] sm:text-lg">
+  <SectionHeading id="scale-title" title="It works for large systems too">
+    <p>
       This shop has 23 parts. Orders has a diagram inside it, and Payment client, inside Orders, has
       one of its own. Choose a part to see what it connects to.
       <span class="lg:hidden">Drag the drawing to see the rest of it.</span>
     </p>
-  </div>
+  </SectionHeading>
 
   {/* At 1024 px the drawing needs the page's margins to stay in one piece. */}
   <Diagram
     diagram={diagram}
     press
+    ownHeights
     data-scale-diagram
     class="mt-10 lg:mt-14 lg:max-xl:-mx-8 lg:max-xl:**:[.relay-path]:px-8"
   />

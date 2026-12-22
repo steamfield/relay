@@ -5,7 +5,7 @@
  * place of Relay's while Relay's starts out standing where Mermaid's is, so the two cover each other
  * the whole way and the change from one to the other looks like one part being redrawn.
  */
-import { isDashed } from "../../diagrams/drawing";
+import { drawLine } from "../../motion/draw-line";
 import { slip } from "../../motion/press";
 import type { MotionTools } from "../../motion/tools";
 import {
@@ -94,13 +94,10 @@ function redrawPart(tools: MotionTools, { mermaid, relay }: Part): gsap.core.Tim
 }
 
 /** Draws Relay's links once the parts they join have landed. */
-function drawLinks({ gsap }: MotionTools, relay: SVGSVGElement): gsap.core.Timeline {
+function drawLinks(tools: MotionTools, relay: SVGSVGElement): gsap.core.Timeline {
   const { lines, notes } = relayLinks(relay);
-  const timeline = gsap.timeline();
-  for (const line of lines) {
-    const start = isDashed(line) ? { opacity: 0 } : { drawSVG: "0% 0%" };
-    timeline.from(line, { ...start, duration: LINKS_DRAW.duration, ease: "power2.inOut" }, 0);
-  }
+  const timeline = tools.gsap.timeline();
+  for (const line of lines) timeline.add(drawLine(tools, line, LINKS_DRAW.duration), 0);
   return timeline.from(
     notes,
     { opacity: 0, duration: NOTES.duration, stagger: 0.015 },

@@ -3,7 +3,7 @@
  * One file in the four places it can be shown, and what each place keeps of it. The four share one
  * grid cell, so the tallest holds the height. Without scripts they follow each other down the page.
  */
-import Headline from "../../layouts/Headline.astro";
+import SectionHeading from "../../components/SectionHeading.astro";
 import DocsSite from "./DocsSite.astro";
 import Editor from "./Editor.astro";
 import GitHub from "./GitHub.astro";
@@ -22,22 +22,15 @@ const surface: Record<HostId, string> = {
 <section
   id="hosts"
   aria-labelledby="hosts-title"
-  class="page scroll-mt-8 pt-24 lg:pt-36"
+  class="page pt-24 lg:pt-36"
   data-hosts
   data-reveal
 >
-  <div class="grid gap-x-12 gap-y-6 lg:grid-cols-[1.4fr_1fr] lg:items-end">
-    <Headline
-      id="hosts-title"
-      sentences={["Where it works"]}
-      class="text-4xl leading-[1.05] sm:text-5xl xl:text-6xl"
-    />
-    <p class="max-w-[34rem] sm:text-lg">
-      The diagram stays in your Markdown file. Each place shows as much of it as it can.
-    </p>
-  </div>
+  <SectionHeading id="hosts-title" title="Where it works">
+    <p>The diagram stays in your Markdown file. Each place shows as much of it as it can.</p>
+  </SectionHeading>
 
-  <div class="relative isolate mt-10 hidden lg:mt-14 [.js_&]:block">
+  <div class="relative isolate mt-10 hidden lg:mt-14 scripted:block">
     {/* The chosen tab's color, slipped down and right like the current step's in a diagram. */}
     <div class="absolute top-1 left-1 -z-10 size-full">
       <div data-marker class="bg-action rounded-part invisible absolute"></div>
@@ -57,7 +50,8 @@ const surface: Record<HostId, string> = {
     </div>
   </div>
 
-  <div class="mt-6 grid gap-y-5 [.js_&]:grid-rows-[auto_1fr]">
+  {/* Relay shows its current caption with an inline style, which only an important rule outranks. */}
+  <div class="mt-6 grid gap-y-5 scripted:grid-rows-[auto_1fr]">
     {hosts.map(({ id, name, keeps }) => (
       <div
         role="tabpanel"
@@ -65,10 +59,10 @@ const surface: Record<HostId, string> = {
         tabindex="0"
         data-host={id}
         data-chosen={id === first?.id ? "" : undefined}
-        class="rounded-part grid min-w-0 gap-y-5 not-first:mt-14 [.js_&]:col-start-1 [.js_&]:row-span-2 [.js_&]:row-start-1 [.js_&]:mt-0 [.js_&]:grid-rows-subgrid [.js_&]:not-data-chosen:invisible [.js_&]:not-data-chosen:**:invisible!"
+        class="rounded-part grid min-w-0 gap-y-5 not-first:mt-14 scripted:col-start-1 scripted:row-span-2 scripted:row-start-1 scripted:mt-0 scripted:grid-rows-subgrid scripted:not-data-chosen:invisible scripted:not-data-chosen:**:invisible!"
       >
         <div>
-          <h3 id={`host-${id}`} class="mb-1 text-2xl font-bold [.js_&]:sr-only">
+          <h3 id={`host-${id}`} class="mb-1 text-2xl font-bold scripted:sr-only">
             {name}
           </h3>
           <p class="max-w-[46rem] sm:text-lg">{keeps}</p>

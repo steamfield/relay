@@ -3,16 +3,13 @@
  * motion, and undoes everything a section set up if they turn that on later.
  */
 import type { gsap as Gsap } from "gsap";
-import type { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
 import type { Flip } from "gsap/Flip";
-import type { MotionPathPlugin } from "gsap/MotionPathPlugin";
 import { MOTION_OK_QUERY, prefersReducedMotion } from "../dom/reduced-motion";
 
 export type MotionTools = {
+  /** With DrawSVG and MotionPath registered, which work through the values given to a tween. */
   gsap: typeof Gsap;
-  DrawSVGPlugin: typeof DrawSVGPlugin;
   Flip: typeof Flip;
-  MotionPathPlugin: typeof MotionPathPlugin;
 };
 
 let loading: Promise<MotionTools> | undefined;
@@ -25,7 +22,7 @@ async function load(): Promise<MotionTools> {
     import("gsap/MotionPathPlugin"),
   ]);
   gsap.registerPlugin(DrawSVGPlugin, Flip, MotionPathPlugin);
-  return { gsap, DrawSVGPlugin, Flip, MotionPathPlugin };
+  return { gsap, Flip };
 }
 
 /**

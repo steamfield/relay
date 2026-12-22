@@ -53,7 +53,7 @@ The signature is the press. A part's outline draws first, then its flat color la
 | --- | --- | --- |
 | Inside a diagram | Relay's player and explorer, at their existing speeds | Messages, states, camera |
 | Section entrances | `@steamfield/ui/reveal` with `revealGateScript` | One quiet entrance per section. Headings and body text never hide after they paint |
-| Agent session | `@steamfield/ui/react/agent-demo` | Section 5 |
+| Agent session | A script of its own on the shared demo engine, `src/demo` | Section 5 |
 | Print-in and layout changes | GSAP through the `withMotion` wrapper both sites use | Sections 1, 2, 4 and 5 |
 
 | Demo | Starts from | Beats | Ends on |
@@ -79,7 +79,7 @@ No section captures scrolling.
 
 ## Build
 
-Use Astro, React islands, Tailwind and GSAP at the versions both sites pin, in `apps/landing` with its own lockfile. Relay's packages gain no dependency. Diagrams compile at build time through the public API. The browser compiler is about 570 KB gzip, so load it only when the reader first focuses the editor in section 5. Prepared edits are compiled at build time and need no compiler.
+Use Astro, Tailwind and GSAP at the versions both sites pin, in `apps/landing` with its own lockfile. Relay's packages gain no dependency. Diagrams compile at build time through the public API. The browser compiler is about 570 KB gzip, so load it only when the reader first focuses the editor in section 5. Prepared edits are compiled at build time and need no compiler.
 
 Demos are short scripts over Relay's own explorer, whose controls already pause, step and scrub. Only the visibility and takeover rules come from OpenChart's demo player. The Mermaid drawing in sections 2 and 6 is real Mermaid output in its default theme, saved by a script so it can be regenerated.
 

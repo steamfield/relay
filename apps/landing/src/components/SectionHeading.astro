@@ -1,0 +1,19 @@
+---
+/** How a section opens: what it says on the left, and the rest of the argument beside it. */
+import Headline from "./Headline.astro";
+
+interface Props {
+  id: string;
+  title: string;
+  /** Lines the two columns up at the top, for a second column taller than the title. */
+  alignTop?: boolean;
+}
+const { id, title, alignTop = false } = Astro.props;
+---
+
+<div class:list={["grid gap-x-12 gap-y-6 lg:grid-cols-[1.4fr_1fr]", !alignTop && "lg:items-end"]}>
+  <Headline id={id} text={title} class="text-4xl leading-[1.05] sm:text-5xl xl:text-6xl" />
+  <div class="max-w-copy sm:text-lg">
+    <slot />
+  </div>
+</div>

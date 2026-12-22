@@ -1,4 +1,5 @@
 /** Moves the drawn pointer to a control and presses it, for show. The script does what a press would. */
+import { find } from "../dom/find";
 import type { MotionTools } from "../motion/tools";
 
 export type Pointer = {
@@ -13,8 +14,7 @@ export type Pointer = {
  */
 export function createPointer(tools: MotionTools, host: HTMLElement): Pointer {
   const { gsap } = tools;
-  const arrow = host.querySelector<HTMLElement>("[data-pointer]");
-  if (!arrow) throw new Error("The demo has no pointer to move.");
+  const arrow = find(host, "[data-pointer]");
 
   let shown = false;
   const position = () => ({
@@ -27,7 +27,7 @@ export function createPointer(tools: MotionTools, host: HTMLElement): Pointer {
     const ripple = document.createElement("span");
     ripple.className =
       "absolute top-0 left-0 -mt-5 -ml-5 size-10 rounded-full border-2 border-action";
-    arrow?.append(ripple);
+    arrow.append(ripple);
     gsap.fromTo(
       ripple,
       { scale: 0.2, opacity: 1 },

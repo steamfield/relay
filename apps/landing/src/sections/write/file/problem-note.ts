@@ -1,8 +1,9 @@
 /** The message under the file: why it can't be drawn, or what the reader is waiting for. */
-import { find } from "../../dom/find";
-import type { Problem } from "./compile";
 
-export type Note = {
+import type { Problem } from "../../../diagrams/problem";
+import { find } from "../../../dom/find";
+
+export type ProblemNote = {
   /** Says what is wrong and how to put it right. The drawing keeps its last working version. */
   problem: (problem: Problem) => void;
   say: (message: string) => void;
@@ -10,7 +11,7 @@ export type Note = {
 };
 
 /** Takes over the note's empty box. */
-export function createNote(box: HTMLElement): Note {
+export function createProblemNote(box: HTMLElement): ProblemNote {
   const title = find(box, "[data-note-title]");
   const detail = find(box, "[data-note-detail]");
 

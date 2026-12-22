@@ -2,9 +2,9 @@
  * Moves one drawing into the next. A part in both glides from its old place and grows to its new size,
  * a new part or color is printed, and links that changed are drawn again once the parts have landed.
  */
-import { isDashed } from "../../diagrams/drawing";
-import { pressPart, slip } from "../../motion/press";
-import type { MotionTools } from "../../motion/tools";
+import { drawLine } from "../../../motion/draw-line";
+import { pressPart, slip } from "../../../motion/press";
+import type { MotionTools } from "../../../motion/tools";
 
 type Part = {
   face: DOMRect;
@@ -115,13 +115,10 @@ function glidePart(tools: MotionTools, part: SVGGElement, before: Part): gsap.co
 }
 
 /** Draws again the links that changed, with their arrowheads. */
-function redrawLinks({ gsap }: MotionTools, before: Placement, svg: SVGSVGElement) {
-  const timeline = gsap.timeline();
+function redrawLinks(tools: MotionTools, before: Placement, svg: SVGSVGElement) {
+  const timeline = tools.gsap.timeline();
   const changed = [...linksOf(svg)].filter((link) => !before.links.has(lineOf(link)));
-  for (const link of changed) {
-    if (isDashed(link)) timeline.from(link, { opacity: 0, duration: 0.35 }, 0);
-    else timeline.from(link, { drawSVG: "0% 0%", duration: 0.45, ease: "power2.inOut" }, 0);
-  }
+  for (const link of changed) timeline.add(drawLine(tools, link, 0.45), 0);
   const keys = changed.map((link) => link.closest<SVGElement>("[data-route]")?.dataset.route);
   const ends = [...svg.querySelectorAll<SVGGElement>("[data-terminal]")].filter((end) =>
     keys.includes(end.dataset.terminal),

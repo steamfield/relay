@@ -24,7 +24,7 @@ const { title = site.title } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     {/* Fixes the layer order before any stylesheet loads, whichever bundle comes first. */}
     <style is:inline>
-      @layer theme, base, sf, components, utilities;
+      @layer theme, base, sf, relay, components, utilities;
     </style>
     <title>{title}</title>
     <meta name="description" content={site.description} />

@@ -3,21 +3,20 @@
  * The file beside its drawing. An agent answers one request with three edits, and the drawing changes
  * after each. Then the file is the reader's: they can type in it, pick a revision, or copy it.
  */
+import Button from "../../components/Button.astro";
+import SectionHeading from "../../components/SectionHeading.astro";
 import Diagram from "../../diagrams/Diagram.astro";
-import Headline from "../../layouts/Headline.astro";
-import { compile } from "./compile";
+import { compileError } from "../../diagrams/problem";
+import { compile } from "./file/compile";
 import { draftAt, request, revisions } from "./revisions";
-import { LINE, tokensOf } from "./syntax";
+import { LINE, tokensOf } from "./file/syntax";
 
 const LAST = revisions.length - 1;
 const file = draftAt(LAST);
 const drawings = await Promise.all(
   revisions.map(async ({ title }, index) => {
     const result = await compile(draftAt(index).lines.join("\n"), `write-${index}`);
-    if (!result.ok)
-      throw new Error(
-        `"${title}" failed to compile. ${result.problem.message} ${result.problem.repair}`,
-      );
+    if (!result.ok) throw compileError(`The "${title}" revision`, result.problem);
     return result.drawing;
   }),
 );
@@ -26,21 +25,16 @@ const drawings = await Promise.all(
 <section
   id="write"
   aria-labelledby="write-title"
-  class="page scroll-mt-8 pt-24 lg:pt-36"
+  class="page pt-24 lg:pt-36"
   data-write
   data-reveal
 >
-  <div class="grid gap-x-12 gap-y-6 lg:grid-cols-[1.4fr_1fr] lg:items-end">
-    <Headline
-      id="write-title"
-      sentences={["Write it yourself, or ask an agent"]}
-      class="text-4xl leading-[1.05] sm:text-5xl xl:text-6xl"
-    />
-    <p class="max-w-[34rem] sm:text-lg">
+  <SectionHeading id="write-title" title="Write it yourself, or ask an agent">
+    <p>
       A Relay diagram is a Mermaid flowchart with a few extra lines. Each line says one thing about
       the system: what a part is, what gets sent, or how a step ends.
     </p>
-  </div>
+  </SectionHeading>
 
   <div
     class="mt-10 grid gap-x-8 gap-y-8 lg:mt-14 xl:grid-cols-[minmax(0,1fr)_48rem]"
@@ -51,14 +45,9 @@ const drawings = await Promise.all(
         <p class="text-ink font-medium text-pretty">
           <span class="text-muted block text-sm font-normal">Request to the agent</span>“{request}”
         </p>
-        <button
-          type="button"
-          data-write-replay
-          data-demo-control
-          class="text-ink decoration-line hover:decoration-ink invisible min-h-11 shrink-0 cursor-pointer text-[0.9375rem] font-medium underline underline-offset-4 transition-colors"
-        >
+        <Button data-write-replay data-demo-control class="text-label invisible shrink-0">
           Watch again
-        </button>
+        </Button>
       </div>
 
       <ol class="mt-5 flex max-w-[26rem] items-center">
@@ -78,14 +67,14 @@ const drawings = await Promise.all(
               data-revision={index}
               aria-current={index === LAST ? "step" : undefined}
               aria-describedby={`write-detail-${index}`}
-              class="border-edge bg-canvas text-muted aria-[current=step]:text-ink enabled:hover:text-ink rounded-part ease-press min-h-11 cursor-pointer border px-3.5 text-[0.9375rem] font-semibold transition-[box-shadow,color] duration-300 aria-[current=step]:shadow-[4px_4px_0_var(--color-action)]"
+              class="border-edge bg-canvas text-muted aria-[current=step]:text-ink enabled:hover:text-ink rounded-part ease-press min-h-11 cursor-pointer border px-3.5 text-label font-semibold transition-[box-shadow,color] duration-300 aria-[current=step]:plate-action/4"
             >
               {title}
             </button>
           </li>
         ))}
       </ol>
-      <div class="mt-3.5 grid text-[0.9375rem] leading-snug">
+      <div class="mt-3.5 grid text-label leading-snug">
         {revisions.map(({ detail }, index) => (
           <p
             id={`write-detail-${index}`}
@@ -113,7 +102,7 @@ const drawings = await Promise.all(
           </button>
         </div>
         <div data-file-scroll class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
-          <div class="relative min-h-full font-mono text-[0.8125rem] leading-[1.55] wrap-break-word [counter-reset:line]">
+          <div class="relative min-h-full font-mono text-code leading-[1.55] wrap-break-word [counter-reset:line]">
             <div aria-hidden="true" data-file-sheet class="pb-3">
               {file.lines.map((line) => (
                 <div class={LINE} data-text={line}>
@@ -136,7 +125,7 @@ const drawings = await Promise.all(
           </div>
         </div>
         <div role="status">
-          <p data-note hidden class="bg-waiting px-3 py-2.5 text-sm leading-snug text-[#121816]">
+          <p data-note hidden class="bg-waiting text-on-waiting px-3 py-2.5 text-sm leading-snug">
             <strong data-note-title class="block font-semibold"></strong>
             <span data-note-detail></span>
           </p>
@@ -147,7 +136,7 @@ const drawings = await Promise.all(
       diagram={{ html: drawings[LAST]?.html ?? "", times: {} }}
       press
       data-write-stage
-      class="min-h-[43rem] [&_.relay-map]:min-h-(--tallest-map)! [&_.relay-map]:content-center [.js_&_figure>.relay-preview]:hidden [.js_&_figure>figcaption]:sr-only"
+      class="min-h-[43rem] [&_.relay-map]:min-h-(--tallest-map) [&_.relay-map]:content-center scripted:[&_figure>.relay-preview]:hidden scripted:[&_figure>figcaption]:sr-only"
     />
   </div>
   {drawings.map(({ html, steps }) => (

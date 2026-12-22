@@ -1,7 +1,7 @@
 ---
 /** Name, the one link worth leaving for, and the theme button. */
 import { site } from "../site";
-import Mark from "./Mark.astro";
+import Mark from "../components/Mark.astro";
 ---
 
 <header class="page flex h-16 items-center gap-5">
@@ -11,7 +11,7 @@ import Mark from "./Mark.astro";
   </a>
   <a
     href={site.playground}
-    class="text-ink hover:text-action text-[0.9375rem] font-medium transition-colors"
+    class="text-ink hover:text-action text-label font-medium transition-colors"
   >
     Playground
   </a>

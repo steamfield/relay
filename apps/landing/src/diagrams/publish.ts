@@ -1,5 +1,6 @@
 /** Compiles a Markdown example into the figures a section shows. Runs only at build time. */
 import { prepareDocument } from "relay-diagrams/publish";
+import { compileError, problemOf } from "./problem";
 import { type StepTimes, timesOf } from "./times";
 
 export type PublishedDiagram = {
@@ -26,10 +27,7 @@ export async function publish(
     strict: true,
     width,
   });
-  if (!result.ok) {
-    const [first] = result.diagnostics;
-    throw new Error(`The "${id}" diagram failed to compile. ${first?.message} ${first?.repair}`);
-  }
+  if (!result.ok) throw compileError(`The "${id}" diagram`, result.diagnostics.map(problemOf)[0]);
   const root = result.value.roots[0];
   if (!root) throw new Error(`The "${id}" example has no Relay diagram in it.`);
   const times: StepTimes = {};

@@ -16,7 +16,7 @@ const lines = checkout.trimEnd().split("\n");
         role="region"
         aria-label="The source of checkout.md"
         tabindex="0"
-        class="min-h-0 flex-1 overflow-auto pb-5 font-mono text-[0.8125rem] leading-relaxed focus-visible:-outline-offset-2"
+        class="min-h-0 flex-1 overflow-auto pb-5 font-mono text-code leading-relaxed focus-visible:-outline-offset-2"
       >
         <pre class="w-max pr-5"><code>{lines.map((line, index) => (
           <span class="block"><span aria-hidden="true" class="text-muted inline-block w-12 pr-4 text-right select-none">{index + 1}</span>{line}{"\n"}</span>
