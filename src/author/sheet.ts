@@ -1,0 +1,177 @@
+/** Lays the drawings of a prepared document out on one page, and each one alone at its own size. */
+import { failure, success, type Result } from "../contract.js";
+import { DEFAULT_WIDTH, options as publishOptions } from "../publish/checks.js";
+import type { PreparedRoot, PreparedView } from "../publish/prepare.js";
+import { dark, escape, light } from "../render/ink.js";
+import { renderSvg } from "../render/index.js";
+import { readOptions } from "../render/options.js";
+import { facts, totals } from "./describe.js";
+import { partsIn, summarizeView, type ViewSummary } from "./summary.js";
+
+export interface SheetOptions {
+  layout?: "wide" | "compact";
+  theme?: "light" | "dark";
+  /** The column width, in pixels, that the roots were prepared for. 1088 by default. */
+  column?: number;
+}
+/** One drawing with its legend. Its size is in CSS pixels. */
+export interface Picture {
+  /** A file name no other picture on the sheet has, even where case doesn't count. */
+  name: string;
+  /** A page that holds only this drawing, with no margin. */
+  html: string;
+  width: number;
+  height: number;
+}
+export interface Sheet {
+  html: string;
+  /** One for each view, in the order they appear on the page. */
+  pictures: Picture[];
+}
+interface Drawing {
+  svg: string;
+  width: number;
+  height: number;
+}
+
+function readSheetOptions(input: SheetOptions): Result<Required<SheetOptions>> {
+  const read = readOptions(input, ["layout", "theme", "column"]);
+  if (!read.ok) return read;
+  const {
+    layout = "wide",
+    theme = "light",
+    column = DEFAULT_WIDTH,
+  } = read.value;
+  if (
+    !["wide", "compact"].includes(layout) ||
+    !["light", "dark"].includes(theme)
+  )
+    return failure(
+      "E_INPUT",
+      "Unknown sheet layout or theme.",
+      "Use wide or compact and light or dark.",
+    );
+  const width = publishOptions({ width: column }, true);
+  return width.ok ? success({ layout, theme, column }) : width;
+}
+
+function draw(
+  { scene }: PreparedView,
+  { layout, theme }: Required<SheetOptions>,
+): Result<Drawing> {
+  const svg = renderSvg(scene, { layout, theme });
+  if (!svg.ok) return svg;
+  // Only the renderer knows how much room the legend and the notes took.
+  const [, width, height] =
+    /^<svg [^>]*? width="([\d.]+)" height="([\d.]+)"/.exec(svg.value)!;
+  return success({
+    svg: svg.value,
+    width: Math.ceil(Number(width)),
+    height: Math.ceil(Number(height)),
+  });
+}
+
+/** Numbers only the paths that repeat. An ID can't hold a hyphen, so a number never makes a new clash. */
+function pictureNames(views: ViewSummary[]): string[] {
+  const used = new Map<string, number>();
+  return views.map(({ path }) => {
+    const key = path.toLowerCase();
+    const count = (used.get(key) ?? 0) + 1;
+    used.set(key, count);
+    return path + (count > 1 ? "-" + count : "") + ".png";
+  });
+}
+
+function page(
+  title: string,
+  theme: "light" | "dark",
+  styles: string,
+  body: string,
+): string {
+  const { paper, ink } = theme === "dark" ? dark : light;
+  return (
+    '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width">' +
+    `<title>${escape(title)}</title>` +
+    `<style>body{margin:0;background:${paper};color:${ink}}${styles}</style></head><body>${body}</body></html>`
+  );
+}
+
+const sheetStyles = (theme: "light" | "dark") =>
+  "body{padding:32px;font:15px/1.5 system-ui,sans-serif}" +
+  "h1{margin:0;font-size:18px}h2,h3{margin:0;font-size:16px}p{margin:0 0 12px}" +
+  "section{display:flex;flex-wrap:wrap;gap:40px;margin-top:40px}article{max-width:100%}" +
+  `article p{color:${(theme === "dark" ? dark : light).muted}}` +
+  "figure{margin:0;overflow-x:auto}img{display:block}";
+
+/**
+ * Writes a view's words above its drawing. The drawing is an image because every SVG names its title
+ * and description with the same IDs, and an image keeps those to itself.
+ */
+function entry(
+  view: ViewSummary,
+  { svg, width, height }: Drawing,
+  layout: "wide" | "compact",
+  outermost: boolean,
+) {
+  const title = escape(view.title || "Untitled diagram");
+  const level = outermost ? "h2" : "h3";
+  const source = "data:image/svg+xml," + encodeURIComponent(svg);
+  return (
+    `<article><${level}>${title}</${level}><p>${escape(facts(view, layout).join(" · "))}</p>` +
+    `<figure><img alt="${title}" width="${width}" height="${height}" src="${escape(source)}"></figure></article>`
+  );
+}
+
+/**
+ * Returns every view of a prepared document on one HTML page, and a picture of each. The page has no
+ * scripts and asks for nothing from outside. Its sizes are those `describe` prints, which leave out
+ * the legend; a picture's own size includes it.
+ */
+export function renderSheet(
+  roots: PreparedRoot[],
+  options: SheetOptions = {},
+): Result<Sheet> {
+  const read = readSheetOptions(options);
+  if (!read.ok) return read;
+  if (!Array.isArray(roots))
+    return failure(
+      "E_INPUT",
+      "Expected a list of prepared diagrams.",
+      "Pass the roots of a prepared document.",
+    );
+  const { layout, theme, column } = read.value;
+
+  const drawings: Drawing[] = [];
+  for (const view of roots.flatMap((root) => root.views)) {
+    const drawn = draw(view, read.value);
+    if (!drawn.ok) return drawn;
+    drawings.push(drawn.value);
+  }
+
+  const diagrams = roots.map((root) => root.views.map(summarizeView));
+  const views = diagrams.flat();
+  const names = pictureNames(views);
+  const pictures = drawings.map(({ svg, width, height }, i) => ({
+    name: names[i],
+    html: page(views[i].title || names[i], theme, "svg{display:block}", svg),
+    width,
+    height,
+  }));
+
+  const remaining = drawings.values();
+  const sections = diagrams.map(
+    (run) =>
+      `<section>${run.map((view, i) => entry(view, remaining.next().value!, layout, i === 0)).join("")}</section>`,
+  );
+  const heading = views.length
+    ? totals({ diagrams, parts: partsIn(diagrams), column }, layout)
+    : "There are no diagrams to show.";
+  const html = page(
+    "Relay diagrams",
+    theme,
+    sheetStyles(theme),
+    `<h1>${heading}</h1>${sections.join("")}`,
+  );
+  return success({ html, pictures });
+}

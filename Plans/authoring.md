@@ -107,7 +107,7 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/author/sheet.ts, src/author/describe.ts, src/author/index.ts, scripts/author.mjs, tests/sheet.test.mjs, tests/candidate/consumer.test.mjs | contracts, src/author/summary.ts, src/render/svg.ts | tests/sheet.test.mjs | opus | running | authoring-2a | sheet tests pass |
+| a | M | src/author/sheet.ts, src/author/describe.ts, src/author/index.ts, scripts/author.mjs, tests/sheet.test.mjs, tests/candidate/consumer.test.mjs | contracts, src/author/summary.ts, src/render/svg.ts | tests/sheet.test.mjs | opus | merged | authoring-2a | sheet tests pass |
 | b | M | src/source/, src/markdown/, src/payload/views.ts, src/publish/prepare.ts, tests/same.test.mjs, Language.md | contracts, src/publish/prepare.ts | tests/same.test.mjs | opus | running | authoring-2b | same tests pass |
 | c | S | apps/landing/src/sections/scale/, apps/landing/src/demo/, apps/landing/src/styles/diagram.css, apps/landing/src/diagrams/Diagram.astro, apps/landing/e2e/scale.spec.ts | apps/landing/src/motion/tools.ts | | opus | running | authoring-2c | scale tests pass |
 
@@ -209,5 +209,6 @@ Test cases:
 - Scope change from Riley during phase 1: the command and the MCP server are follow-up work. Merge to main is approved once this plan is production ready.
 - Phase 1 review: five findings, all fixed with a test that was seen failing. The width in `W_FOLD` is now confirmed by laying the view out again. A name is only blamed for width it can give back. Link labels are named when they take the room. Read hides both warnings. A publication carries the width it was made for. 414 random graphs and the example documents lay out exactly as before.
 - Lane 3b started early, while the review ran: AGENTS.md, CLAUDE.md, .claude/ and the README are committed. `docs/large-systems.md` describes phase 2 to 4 features and is checked again in phase 4.
+- Lane 2a merged. Accepted choices: drawings are images, so their repeated IDs can't clash; repeated picture names get `-2`; captions show the sizes `describe` prints, without the legend; `--phone` needs `--out`. `summarizeView` is shared so the page needs no placeholder report.
 
 ## Follow-ups

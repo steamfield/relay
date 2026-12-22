@@ -2,38 +2,57 @@
  * Uses the packed library the way a maintainer would: installed offline into an empty project,
  * imported in Node, type-checked, bundled for a browser and read with scripts turned off.
  */
-import test, { after, before } from 'node:test'
-import assert from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'node:child_process'
-import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
-import { chromium } from 'playwright-core'
-import { openCandidate } from '../../scripts/candidate/open.mjs'
-import { installLibrary } from './install.mjs'
-import { serve } from './serve.mjs'
+import test, { after, before } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import {
+  appendFileSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { chromium } from "playwright-core";
+import { openCandidate } from "../../scripts/candidate/open.mjs";
+import { installLibrary } from "./install.mjs";
+import { serve } from "./serve.mjs";
 
 /** Every public entry with the values it exports. A `file` entry is one Node resolves but cannot run. */
 const entries = {
-  '.': ['compile', 'frameAt', 'outcome', 'prepare', 'renderFigure', 'renderSvg'],
-  './source': ['parse', 'toView'],
-  './story': ['frameAt', 'outcome'],
-  './layout': ['layout'],
-  './markdown': ['compileDocument', 'editBlock', 'editToken', 'tokenAt'],
-  './author': ['checkMarkdown', 'describe', 'summarize'],
-  './payload': ['decodeIndex', 'decodeScene', 'encodeIndex', 'encodeScene', 'validateScene'],
-  './render': ['renderFigure', 'renderSvg'],
-  './figure.css': 'file',
-  './player': ['mount'],
-  './explorer': ['mountExplorer'],
-  './publish': ['prepareDocument', 'remarkRelay', 'validateDocument'],
-  './validate': ['validateDocument'],
-  './interactive.css': 'file',
-  './reader': ['mountReader', 'renderMarkdown'],
-  './bootstrap': ['enhance', 'mountArticle'],
-  './reader.css': 'file',
-  './reader-worker': 'file',
-}
+  ".": [
+    "compile",
+    "frameAt",
+    "outcome",
+    "prepare",
+    "renderFigure",
+    "renderSvg",
+  ],
+  "./source": ["parse", "toView"],
+  "./story": ["frameAt", "outcome"],
+  "./layout": ["layout"],
+  "./markdown": ["compileDocument", "editBlock", "editToken", "tokenAt"],
+  "./author": ["checkMarkdown", "describe", "renderSheet", "summarize"],
+  "./payload": [
+    "decodeIndex",
+    "decodeScene",
+    "encodeIndex",
+    "encodeScene",
+    "validateScene",
+  ],
+  "./render": ["renderFigure", "renderSvg"],
+  "./figure.css": "file",
+  "./player": ["mount"],
+  "./explorer": ["mountExplorer"],
+  "./publish": ["prepareDocument", "remarkRelay", "validateDocument"],
+  "./validate": ["validateDocument"],
+  "./interactive.css": "file",
+  "./reader": ["mountReader", "renderMarkdown"],
+  "./bootstrap": ["enhance", "mountArticle"],
+  "./reader.css": "file",
+  "./reader-worker": "file",
+};
 
 const importProgram = `
 import { existsSync } from 'node:fs'
@@ -50,7 +69,7 @@ for (const [entry, expected] of Object.entries(JSON.parse(process.argv[2]))) {
 }
 const browserGlobals = ['window', 'document', 'HTMLElement'].filter((name) => name in globalThis)
 console.log(JSON.stringify({ outcomes, browserGlobals }))
-`
+`;
 
 const typedConsumer = `
 import 'relay-diagrams/figure.css'
@@ -62,7 +81,7 @@ import { parse, type ParsedView } from 'relay-diagrams/source'
 import { frameAt, type Frame } from 'relay-diagrams/story'
 import { layout } from 'relay-diagrams/layout'
 import { compileDocument, type Document } from 'relay-diagrams/markdown'
-import { checkMarkdown, type Summary } from 'relay-diagrams/author'
+import { checkMarkdown, renderSheet, type Sheet, type Summary } from 'relay-diagrams/author'
 import { encodeScene, type ViewIndex } from 'relay-diagrams/payload'
 import { renderSvg, type SvgOptions } from 'relay-diagrams/render'
 import { mount, type Controller } from 'relay-diagrams/player'
@@ -90,6 +109,7 @@ export const document: Result<Document> = compileDocument('text', { host: 'remar
 export const publication: Promise<Result<Publication>> = prepareDocument('text', { instanceId: 'typed' })
 export const report: Result<ValidationReport> = validateDocument('text')
 export const summary: Promise<Result<Summary>> = checkMarkdown('text')
+export const sheet = ({ roots }: Publication): Result<Sheet> => renderSheet(roots, { layout: 'compact', column: 640 })
 export const plugin = remarkRelay
 export const scope = (index: ViewIndex): string => index.scope
 export const player = (element: HTMLElement): Result<Controller> => mount(element, { loop: true })
@@ -98,9 +118,9 @@ export const reader = (element: HTMLElement): Result<Reader> => mountReader(elem
 export const article = (element: HTMLElement): Result<Mounted> => mountArticle(element)
 // Declarations that fell back to any would accept every line above.
 type IsAny<T> = 0 extends 1 & T ? true : false
-type AllTyped = true extends IsAny<Diagram> | IsAny<SvgOptions['theme']> | IsAny<Controller> ? never : true
+type AllTyped = true extends IsAny<Diagram> | IsAny<SvgOptions['theme']> | IsAny<Controller> | IsAny<Sheet> ? never : true
 export const allTyped: AllTyped = true
-`
+`;
 
 const pageProgram = `
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -132,7 +152,7 @@ const article = valueOf(await renderMarkdown(markdown, { instanceId: 'article' }
 if (!article.report.valid) throw new Error(article.report.diagnostics[0].message)
 writeFileSync('public/article.html', page(article.html))
 writeFileSync('public/reader.html', page(''))
-`
+`;
 
 const browserEntry = `
 import 'relay-diagrams/figure.css'
@@ -144,226 +164,336 @@ import { mountArticle } from 'relay-diagrams/bootstrap'
 import { mountReader } from 'relay-diagrams/reader'
 const worker = () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
 window.relay = { mount, mountExplorer, mountArticle, mountReader, worker }
-`
+`;
 
-const root = resolve(import.meta.dirname, '../..')
-let candidate, installed, site, browser
+const root = resolve(import.meta.dirname, "../..");
+let candidate, installed, site, browser;
 
 before(async () => {
-  candidate = await openCandidate(process.env.RELAY_CANDIDATE ?? '.qa/candidate')
-  installed = installLibrary(candidate.library)
-  buildPages(installed.project)
-  site = await serve({ directory: join(installed.project, 'public') })
-  browser = await chromium.launch()
-})
+  candidate = await openCandidate(
+    process.env.RELAY_CANDIDATE ?? ".qa/candidate",
+  );
+  installed = installLibrary(candidate.library);
+  buildPages(installed.project);
+  site = await serve({ directory: join(installed.project, "public") });
+  browser = await chromium.launch();
+});
 after(async () => {
-  await browser?.close()
-  await site?.close()
-  installed?.close()
-  await candidate?.close()
-})
+  await browser?.close();
+  await site?.close();
+  installed?.close();
+  await candidate?.close();
+});
 
 function runInProject(project, name, source, ...args) {
-  writeFileSync(join(project, name), source)
-  return execFileSync(process.execPath, [name, ...args], { cwd: project, encoding: 'utf8' })
+  writeFileSync(join(project, name), source);
+  return execFileSync(process.execPath, [name, ...args], {
+    cwd: project,
+    encoding: "utf8",
+  });
 }
 
 const importEntries = (project) =>
-  JSON.parse(runInProject(project, 'import-entries.mjs', importProgram, JSON.stringify(entries)))
+  JSON.parse(
+    runInProject(
+      project,
+      "import-entries.mjs",
+      importProgram,
+      JSON.stringify(entries),
+    ),
+  );
 
 /** Follows the install guide's bundling commands, with esbuild from the consumer's own project. */
 function buildPages(project) {
-  runInProject(project, 'build-pages.mjs', pageProgram)
-  writeFileSync(join(project, 'page.js'), browserEntry)
+  runInProject(project, "build-pages.mjs", pageProgram);
+  writeFileSync(join(project, "page.js"), browserEntry);
   const bundle = (...args) =>
     execFileSync(
-      join(project, 'node_modules/.bin/esbuild'),
-      [...args, '--bundle', '--splitting', '--format=esm', '--target=es2023', '--outdir=public', '--log-level=error'],
-      { cwd: project, stdio: 'pipe' },
-    )
-  bundle('page.js')
-  bundle('worker=relay-diagrams/reader-worker', '--conditions=worker', '--chunk-names=worker-[name]-[hash]')
+      join(project, "node_modules/.bin/esbuild"),
+      [
+        ...args,
+        "--bundle",
+        "--splitting",
+        "--format=esm",
+        "--target=es2023",
+        "--outdir=public",
+        "--log-level=error",
+      ],
+      { cwd: project, stdio: "pipe" },
+    );
+  bundle("page.js");
+  bundle(
+    "worker=relay-diagrams/reader-worker",
+    "--conditions=worker",
+    "--chunk-names=worker-[name]-[hash]",
+  );
 }
 
 /** Installs a copy of the archive after `damage` has edited its unpacked `package` directory. */
 function installDamaged(t, damage) {
-  const directory = mkdtempSync(join(tmpdir(), 'relay-damaged-'))
-  t.after(() => rmSync(directory, { recursive: true, force: true }))
-  execFileSync('tar', ['-xzf', candidate.library, '-C', directory])
-  damage(join(directory, 'package'))
-  const archive = join(directory, 'damaged.tgz')
-  execFileSync('tar', ['-czf', archive, '-C', directory, 'package'])
-  const copy = installLibrary(archive)
-  t.after(copy.close)
-  return copy.project
+  const directory = mkdtempSync(join(tmpdir(), "relay-damaged-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  execFileSync("tar", ["-xzf", candidate.library, "-C", directory]);
+  damage(join(directory, "package"));
+  const archive = join(directory, "damaged.tgz");
+  execFileSync("tar", ["-czf", archive, "-C", directory, "package"]);
+  const copy = installLibrary(archive);
+  t.after(copy.close);
+  return copy.project;
 }
 
 /** Counts animation frames that are requested but have not run, so a leaked playback loop is visible. */
 function trackFrames() {
-  const pending = new Set()
-  const { requestAnimationFrame: request, cancelAnimationFrame: cancel } = window
+  const pending = new Set();
+  const { requestAnimationFrame: request, cancelAnimationFrame: cancel } =
+    window;
   window.requestAnimationFrame = (callback) => {
     const id = request((time) => {
-      pending.delete(id)
-      callback(time)
-    })
-    pending.add(id)
-    return id
-  }
+      pending.delete(id);
+      callback(time);
+    });
+    pending.add(id);
+    return id;
+  };
   window.cancelAnimationFrame = (id) => {
-    pending.delete(id)
-    cancel(id)
-  }
-  window.pendingFrames = () => pending.size
+    pending.delete(id);
+    cancel(id);
+  };
+  window.pendingFrames = () => pending.size;
 }
 
 async function openPage(t, name, options = {}) {
-  const context = await browser.newContext({ viewport: { width: 1120, height: 900 }, ...options })
-  const page = await context.newPage()
-  const errors = []
-  page.on('pageerror', (error) => errors.push(error.message))
-  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()))
+  const context = await browser.newContext({
+    viewport: { width: 1120, height: 900 },
+    ...options,
+  });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on(
+    "console",
+    (message) => message.type() === "error" && errors.push(message.text()),
+  );
   t.after(async () => {
-    await context.close()
-    assert.deepEqual(errors, [])
-  })
-  page.setDefaultTimeout(10_000)
-  await page.addInitScript(trackFrames)
-  await page.goto(site.url + name)
-  return page
+    await context.close();
+    assert.deepEqual(errors, []);
+  });
+  page.setDefaultTimeout(10_000);
+  await page.addInitScript(trackFrames);
+  await page.goto(site.url + name);
+  return page;
 }
 
-test('the archive declares exactly the documented entries and each one loads in Node', () => {
+test("the archive declares exactly the documented entries and each one loads in Node", () => {
   const { exports } = JSON.parse(
-    readFileSync(join(installed.project, 'node_modules/relay-diagrams/package.json'), 'utf8'),
-  )
-  assert.deepEqual(Object.keys(exports).sort(), Object.keys(entries).sort())
-  assert.deepEqual(importEntries(installed.project), { outcomes: entries, browserGlobals: [] })
-})
+    readFileSync(
+      join(installed.project, "node_modules/relay-diagrams/package.json"),
+      "utf8",
+    ),
+  );
+  assert.deepEqual(Object.keys(exports).sort(), Object.keys(entries).sort());
+  assert.deepEqual(importEntries(installed.project), {
+    outcomes: entries,
+    browserGlobals: [],
+  });
+});
 
-test('an archive missing an export fails for that entry only', (t) => {
+test("an archive missing an export fails for that entry only", (t) => {
   const project = installDamaged(t, (directory) => {
-    const file = join(directory, 'package.json')
-    const manifest = JSON.parse(readFileSync(file, 'utf8'))
-    delete manifest.exports['./story']
-    writeFileSync(file, JSON.stringify(manifest))
-  })
-  const { './story': story, ...others } = importEntries(project).outcomes
-  assert.match(story, /^ERR_PACKAGE_PATH_NOT_EXPORTED: .*'\.\/story'/)
-  const { './story': _, ...expected } = entries
-  assert.deepEqual(others, expected)
-})
+    const file = join(directory, "package.json");
+    const manifest = JSON.parse(readFileSync(file, "utf8"));
+    delete manifest.exports["./story"];
+    writeFileSync(file, JSON.stringify(manifest));
+  });
+  const { "./story": story, ...others } = importEntries(project).outcomes;
+  assert.match(story, /^ERR_PACKAGE_PATH_NOT_EXPORTED: .*'\.\/story'/);
+  const { "./story": _, ...expected } = entries;
+  assert.deepEqual(others, expected);
+});
 
-test('an archive importing a file that exists only in the source tree fails to load', (t) => {
+test("an archive importing a file that exists only in the source tree fails to load", (t) => {
   const project = installDamaged(t, (directory) =>
-    appendFileSync(join(directory, 'dist/publish/validation.js'), "\nimport '../../src/publish/validation.ts'\n"),
-  )
-  assert.match(importEntries(project).outcomes['./validate'], /^ERR_MODULE_NOT_FOUND: .*src\/publish\/validation\.ts/)
-})
+    appendFileSync(
+      join(directory, "dist/publish/validation.js"),
+      "\nimport '../../src/publish/validation.ts'\n",
+    ),
+  );
+  assert.match(
+    importEntries(project).outcomes["./validate"],
+    /^ERR_MODULE_NOT_FOUND: .*src\/publish\/validation\.ts/,
+  );
+});
 
 for (const [resolution, module] of [
-  ['nodenext', 'nodenext'],
-  ['bundler', 'esnext'],
+  ["nodenext", "nodenext"],
+  ["bundler", "esnext"],
 ])
   test(`every export type-checks in strict mode with ${resolution} resolution`, () => {
-    writeFileSync(join(installed.project, 'consumer.ts'), typedConsumer)
+    writeFileSync(join(installed.project, "consumer.ts"), typedConsumer);
     const { status, stdout, stderr } = spawnSync(
       process.execPath,
       [
-        join(root, 'node_modules/typescript/bin/tsc'),
-        '--strict', '--noEmit', '--target', 'es2023', '--lib', 'es2023,dom,dom.iterable',
-        '--module', module, '--moduleResolution', resolution, 'consumer.ts',
+        join(root, "node_modules/typescript/bin/tsc"),
+        "--strict",
+        "--noEmit",
+        "--target",
+        "es2023",
+        "--lib",
+        "es2023,dom,dom.iterable",
+        "--module",
+        module,
+        "--moduleResolution",
+        resolution,
+        "consumer.ts",
       ],
-      { cwd: installed.project, encoding: 'utf8' },
-    )
-    assert.deepEqual({ status, stdout, stderr }, { status: 0, stdout: '', stderr: '' })
-  })
+      { cwd: installed.project, encoding: "utf8" },
+    );
+    assert.deepEqual(
+      { status, stdout, stderr },
+      { status: 0, stdout: "", stderr: "" },
+    );
+  });
 
-test('the bundled player leaves one set of controls and no running animation after a remount', async (t) => {
-  const page = await openPage(t, 'figure.html')
+test("the bundled player leaves one set of controls and no running animation after a remount", async (t) => {
+  const page = await openPage(t, "figure.html");
   await page.evaluate(() => {
-    window.figure = document.querySelector('figure')
-    window.published = figure.outerHTML
-    window.player = relay.mount(figure).value
-    player.play()
-  })
-  await page.waitForFunction(() => player.snapshot().time > 0)
+    window.figure = document.querySelector("figure");
+    window.published = figure.outerHTML;
+    window.player = relay.mount(figure).value;
+    player.play();
+  });
+  await page.waitForFunction(() => player.snapshot().time > 0);
   const [whilePlaying, afterRemoval, afterRemount] = await page.evaluate(() => {
-    const playing = pendingFrames()
-    player.destroy()
-    const removed = { restored: figure.outerHTML === published, frames: pendingFrames() }
-    const remounted = { ok: relay.mount(figure).ok, frames: pendingFrames() }
-    return [playing, removed, remounted]
-  })
-  assert.ok(whilePlaying > 0, 'playback must schedule frames for the next checks to mean anything')
-  assert.deepEqual(afterRemoval, { restored: true, frames: 0 })
-  assert.deepEqual(afterRemount, { ok: true, frames: 0 })
-  assert.equal(await page.getByRole('group', { name: 'Playback' }).count(), 1)
-  assert.equal(await page.getByRole('button', { name: 'Play from start' }).count(), 1)
-})
+    const playing = pendingFrames();
+    player.destroy();
+    const removed = {
+      restored: figure.outerHTML === published,
+      frames: pendingFrames(),
+    };
+    const remounted = { ok: relay.mount(figure).ok, frames: pendingFrames() };
+    return [playing, removed, remounted];
+  });
+  assert.ok(
+    whilePlaying > 0,
+    "playback must schedule frames for the next checks to mean anything",
+  );
+  assert.deepEqual(afterRemoval, { restored: true, frames: 0 });
+  assert.deepEqual(afterRemount, { ok: true, frames: 0 });
+  assert.equal(await page.getByRole("group", { name: "Playback" }).count(), 1);
+  assert.equal(
+    await page.getByRole("button", { name: "Play from start" }).count(),
+    1,
+  );
+});
 
-test('the bundled explorer opens the nested view and returns to static figures when removed', async (t) => {
-  const page = await openPage(t, 'article.html')
+test("the bundled explorer opens the nested view and returns to static figures when removed", async (t) => {
+  const page = await openPage(t, "article.html");
   await page.evaluate(() => {
-    window.section = document.querySelector('[data-relay-root]')
-    window.published = section.outerHTML
-    window.explorer = relay.mountExplorer(section).value
-  })
-  await page.locator('.relay-map:visible').getByRole('button', { name: 'Explore Orders API', exact: true }).click()
-  await page.waitForFunction(() => explorer.current() === 'shop.api')
-  await page.evaluate(() => explorer.destroy())
-  assert.equal(await page.evaluate(() => section.outerHTML === published), true)
-})
+    window.section = document.querySelector("[data-relay-root]");
+    window.published = section.outerHTML;
+    window.explorer = relay.mountExplorer(section).value;
+  });
+  await page
+    .locator(".relay-map:visible")
+    .getByRole("button", { name: "Explore Orders API", exact: true })
+    .click();
+  await page.waitForFunction(() => explorer.current() === "shop.api");
+  await page.evaluate(() => explorer.destroy());
+  assert.equal(
+    await page.evaluate(() => section.outerHTML === published),
+    true,
+  );
+});
 
-test('the bundled bootstrap starts a published article and plays its first step', async (t) => {
-  const page = await openPage(t, 'article.html')
-  assert.equal(await page.evaluate(() => relay.mountArticle(document.querySelector('main')).ok), true)
-  await page.getByRole('button', { name: 'Submit', exact: true }).click()
-  await page.getByText('Paused · Step 1 of 2', { exact: true }).waitFor()
-})
+test("the bundled bootstrap starts a published article and plays its first step", async (t) => {
+  const page = await openPage(t, "article.html");
+  assert.equal(
+    await page.evaluate(
+      () => relay.mountArticle(document.querySelector("main")).ok,
+    ),
+    true,
+  );
+  await page.getByRole("button", { name: "Submit", exact: true }).click();
+  await page.getByText("Paused · Step 1 of 2", { exact: true }).waitFor();
+});
 
-test('the bundled reader compiles Markdown in the packaged worker', async (t) => {
-  const page = await openPage(t, 'reader.html')
+test("the bundled reader compiles Markdown in the packaged worker", async (t) => {
+  const page = await openPage(t, "reader.html");
   const outcome = await page.evaluate(async () => {
-    const { worker } = relay
-    const reader = relay.mountReader(document.querySelector('main'), { worker, plainFlowcharts: true }).value
-    const loaded = await reader.update('# Fresh\n\n~~~mermaid\nflowchart LR\n  radio[Radio] --> speaker[Speaker]\n~~~')
-    return loaded.ok || loaded.diagnostics
-  })
-  assert.equal(outcome, true)
-  await page.getByRole('heading', { name: 'Fresh', exact: true }).waitFor()
-  await page.locator('.relay-map svg:visible').getByText('Speaker', { exact: true }).waitFor()
-})
+    const { worker } = relay;
+    const reader = relay.mountReader(document.querySelector("main"), {
+      worker,
+      plainFlowcharts: true,
+    }).value;
+    const loaded = await reader.update(
+      "# Fresh\n\n~~~mermaid\nflowchart LR\n  radio[Radio] --> speaker[Speaker]\n~~~",
+    );
+    return loaded.ok || loaded.diagnostics;
+  });
+  assert.equal(outcome, true);
+  await page.getByRole("heading", { name: "Fresh", exact: true }).waitFor();
+  await page
+    .locator(".relay-map svg:visible")
+    .getByText("Speaker", { exact: true })
+    .waitFor();
+});
 
-test('a published article is complete with scripts disabled', async (t) => {
-  const page = await openPage(t, 'article.html', { javaScriptEnabled: false })
-  await page.getByRole('heading', { name: 'Orders', exact: true }).waitFor()
-  const maps = page.locator('.relay-map svg:visible')
-  assert.equal(await maps.count(), 2)
-  for (const [index, label] of ['Orders API', 'Order writer'].entries())
-    assert.equal(await maps.nth(index).getByText(label, { exact: true }).isVisible(), true, label)
-  const text = await page.locator('main').innerText()
-  for (const written of ['Checkout submits the order', 'The API confirms the order', 'After the diagram.'])
-    assert.ok(text.includes(written), written)
-  assert.equal(await page.getByRole('button').count(), 0)
-})
+test("a published article is complete with scripts disabled", async (t) => {
+  const page = await openPage(t, "article.html", { javaScriptEnabled: false });
+  await page.getByRole("heading", { name: "Orders", exact: true }).waitFor();
+  const maps = page.locator(".relay-map svg:visible");
+  assert.equal(await maps.count(), 2);
+  for (const [index, label] of ["Orders API", "Order writer"].entries())
+    assert.equal(
+      await maps.nth(index).getByText(label, { exact: true }).isVisible(),
+      true,
+      label,
+    );
+  const text = await page.locator("main").innerText();
+  for (const written of [
+    "Checkout submits the order",
+    "The API confirms the order",
+    "After the diagram.",
+  ])
+    assert.ok(text.includes(written), written);
+  assert.equal(await page.getByRole("button").count(), 0);
+});
 
-test('npm refuses the library on a Node version below its engines range', (t) => {
+test("npm refuses the library on a Node version below its engines range", (t) => {
   // npm reads process.version, so a preload stands in for an older Node that is not installed here.
   // Version 23 satisfies every dependency, which leaves the library's own range as the only reason.
-  const directory = mkdtempSync(join(tmpdir(), 'relay-old-node-'))
-  t.after(() => rmSync(directory, { recursive: true, force: true }))
-  const preload = join(directory, 'node23.cjs')
-  writeFileSync(preload, "Object.defineProperty(process, 'version', { value: 'v23.11.0' })\n")
+  const directory = mkdtempSync(join(tmpdir(), "relay-old-node-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const preload = join(directory, "node23.cjs");
+  writeFileSync(
+    preload,
+    "Object.defineProperty(process, 'version', { value: 'v23.11.0' })\n",
+  );
   const install = (environment) =>
-    spawnSync('npm', ['install', '--no-save', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', '--engine-strict', candidate.library], {
-      cwd: installed.project,
-      encoding: 'utf8',
-      env: { ...process.env, ...environment },
-    })
-  const supported = install({})
-  assert.equal(supported.status, 0, supported.stderr)
-  const refused = install({ NODE_OPTIONS: `--require=${preload}` })
-  assert.notEqual(refused.status, 0)
-  assert.match(refused.stderr, /EBADENGINE[\s\S]*relay-diagrams@0\.1\.0-alpha\.0[\s\S]*"node":">=24"[\s\S]*"node":"v23\.11\.0"/)
-})
+    spawnSync(
+      "npm",
+      [
+        "install",
+        "--no-save",
+        "--offline",
+        "--ignore-scripts",
+        "--no-audit",
+        "--no-fund",
+        "--engine-strict",
+        candidate.library,
+      ],
+      {
+        cwd: installed.project,
+        encoding: "utf8",
+        env: { ...process.env, ...environment },
+      },
+    );
+  const supported = install({});
+  assert.equal(supported.status, 0, supported.stderr);
+  const refused = install({ NODE_OPTIONS: `--require=${preload}` });
+  assert.notEqual(refused.status, 0);
+  assert.match(
+    refused.stderr,
+    /EBADENGINE[\s\S]*relay-diagrams@0\.1\.0-alpha\.0[\s\S]*"node":">=24"[\s\S]*"node":"v23\.11\.0"/,
+  );
+});
