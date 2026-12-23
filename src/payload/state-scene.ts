@@ -26,10 +26,10 @@ const node = record({
 
 const statePart: Rule<Part> = (input, at) => {
   const part = node(input, at)
+  check(part.shape === (part.mark ? shapes[part.mark] : 'round'), at + '.shape')
   if (part.mark) {
-    check(part.shape === shapes[part.mark], at + '.shape')
     check(part.label === markNames[part.mark], at + '.label')
-    check(!part.subtitle && !part.href && !part.inside, at)
+    check(!part.subtitle && !part.href && !part.inside && !part.outside, at)
   }
   return part
 }

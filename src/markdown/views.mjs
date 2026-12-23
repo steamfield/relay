@@ -23,9 +23,11 @@ function inheritedParts(parent, target, view) {
   for (const item of [...parent.nodes, ...parent.groups]) {
     if (outside.has(item.id) || self.has(item.id)) inherited.set(item.id, item)
   }
+  // A choice can share its ID with a neighbor, and is still this view's own.
+  for (const node of view.nodes) if (node.mark) inherited.delete(node.id)
   for (const node of view.nodes) {
     if (self.has(node.id)) node.self = true
-    else node.outside = outside.has(node.id)
+    else node.outside = inherited.has(node.id)
   }
   return inherited
 }
@@ -76,6 +78,8 @@ function destination(parent, { id, range }) {
       'This participant already belongs to the view above.',
       'Open a new participant in this sequence.',
     )
+  if (target.mark)
+    return missing('Only a state can hold another diagram.', 'Open a state in ' + parent.title + '.')
   if (target.shape === 'note') {
     const message = 'A note isn’t a part of the system, so nothing is inside it.'
     return { problem: issue('E_CONFLICT', message, 'Open another part.', range, target.range) }

@@ -1,7 +1,7 @@
 /** State names, subtitles and descriptions have to survive publication for readers of both drawings. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { decodeScene, encodeScene, validateScene } from 'relay-diagrams/payload'
+import { decodeIndex, decodeScene, encodeIndex, encodeScene, validateScene } from 'relay-diagrams/payload'
 import { value } from './fixtures.mjs'
 import { scene } from './state-fixtures.mjs'
 
@@ -28,4 +28,70 @@ test('a choice cannot announce itself as an end', () => {
   order.nodes[3].label = 'End'
   const { diagnostics } = validateScene(order)
   assert.deepEqual(diagnostics.map((d) => [d.code, d.location]), [['E_PAYLOAD', '$.nodes[3].label']])
+})
+
+for (const [name, place, change] of [
+  ['a state in the shape of a cylinder', '$.nodes[0].shape', (s) => (s.nodes[0].shape = 'cylinder')],
+  ['a choice from another view', '$.nodes[3]', (s) => (s.nodes[3].outside = true)],
+  ['a state that is the part its view opens', '$.nodes[0].self', (s) => {
+    s.path = 'shop.orders'
+    s.nodes[0].self = true
+  }],
+  ['steps, which no state diagram can play yet', '$.story', (s) => {
+    const idle = { state: 'idle', detail: '', owner: null }
+    const checkpoint = Object.fromEntries(s.nodes.map(({ id }) => [id, idle]))
+    const phase = { depart: 0, arrive: 0, transfers: [], writes: [] }
+    s.story = {
+      total: 1500,
+      poster: 0,
+      steps: [{ id: 'pay', caption: 'Pay', start: 0, settleAt: 0, end: 1500, checkpoint, timed: [phase] }],
+    }
+    s.focus = [{ nodes: [], routes: [], steps: ['pay'] }]
+    s.transcript = [{ id: 'pay', caption: 'Pay', events: [], outcome: '' }]
+  }],
+])
+  test('a scene refuses ' + name, () => {
+    const order = structuredClone(scene)
+    change(order)
+    const { diagnostics } = validateScene(order)
+    assert.equal(diagnostics[0].code, 'E_PAYLOAD')
+    assert.ok(diagnostics[0].location.startsWith(place), diagnostics[0].location)
+  })
+
+const state = (id, extra) => ({ id, inside: null, outside: false, ...extra })
+const link = (from, to) => ({ id: from + '>' + to, from, to })
+const view = (i, path, nodes, edges) => ({
+  figureId: 'orders-v' + i, path, title: 'Orders', type: 'state', nodes, edges, groups: [],
+})
+const begin = 'start of diagram'
+/** Placed opens a state diagram of its own. Both have a start, and the inner choice is called like a neighbor. */
+const nested = () => ({
+  version: 1,
+  scope: 'orders',
+  views: [
+    view(0, 'orders', [state(begin, { mark: true }), state('placed', { inside: { type: 'state', count: 1 } }), state('paid')],
+      [link(begin, 'placed'), link('placed', 'paid')]),
+    view(1, 'orders.placed', [state(begin, { mark: true }), state('cart'), state('paid', { mark: true })],
+      [link(begin, 'cart'), link('cart', 'paid')]),
+  ],
+})
+
+test('marks belong to their own diagram, even when the one around it has the same IDs beside the opened state', () => {
+  const index = nested()
+  assert.deepEqual(value(decodeIndex(value(encodeIndex(index)))), nested())
+  index.views[1].nodes[0].outside = true
+  assert.equal(encodeIndex(index).ok, false)
+})
+
+test('a mark can’t be borrowed, and can’t be a borrowed part', () => {
+  const borrow = (nodes) => {
+    const index = nested()
+    const cart = state('cart', { inside: { type: 'state', count: 1 } })
+    index.views[1].nodes[1] = cart
+    index.views.push(view(2, 'orders.placed.cart', [state('item'), ...nodes], []))
+    return encodeIndex(index)
+  }
+  value(borrow([]))
+  assert.equal(borrow([state('begin', { outside: true, same: 'orders.' + begin })]).ok, false)
+  assert.equal(borrow([state('begin', { outside: true, same: 'orders.paid', mark: true })]).ok, false)
 })

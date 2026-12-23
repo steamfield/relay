@@ -6,6 +6,8 @@ interface Grouped {
   groups: Pick<Group, 'id' | 'nodes' | 'parent'>[]
   edges: Pick<Edge, 'from' | 'to'>[]
 }
+/** In a state diagram, a part can be a mark. An index only says that it is one. */
+type Marked = { nodes: { id: string; mark?: unknown }[] }
 
 /** The groups around a part or a group, from the inside out, without itself. */
 export function groupsAround(groups: Grouped['groups'], id: string): string[] {
@@ -26,9 +28,10 @@ export function partsWithin(groups: Grouped['groups'], id: string): string[] {
 
 /**
  * The parts and groups outside a part or a group that have a link to it. A link to something inside it counts,
- * and so does a link to a group around it, except from within that group.
+ * and so does a link to a group around it, except from within that group. A mark, such as a start, is never a
+ * neighbor: every state diagram has its own, under the same ID.
  */
-export function neighborsOf({ groups, edges }: Grouped, id: string): Set<string> {
+export function neighborsOf({ nodes, groups, edges }: Grouped & Marked, id: string): Set<string> {
   const isWithin = (end: string, place: string) => end === place || groupsAround(groups, end).includes(place)
   const around = groupsAround(groups, id)
   const reaches = (end: string, other: string) =>
@@ -38,6 +41,7 @@ export function neighborsOf({ groups, edges }: Grouped, id: string): Set<string>
     if (reaches(from, to)) outside.add(to)
     if (reaches(to, from)) outside.add(from)
   }
+  for (const node of nodes) if (node.mark) outside.delete(node.id)
   return outside
 }
 

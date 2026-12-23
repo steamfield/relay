@@ -581,6 +581,8 @@ Test cases:
 - Goal: a state diagram takes part in views, embedded diagrams, borrowing and renaming.
 - Behavior:
   - `shareParts(outer, inner)` is true between a flowchart and a sequence, and between two diagrams of the same type. Only then does an ID in the inner diagram that names a neighbor of the opened part mean that neighbor. `inheritedParts` in `markdown/views.mjs` and the boundary check of the index in `payload/views.ts` both call it. Without it a table called `customer` would turn into the shop's Customer part.
+  - Notes count with marks, not with states, in the scene (`shape: 'note'`) and in the index (`note: true`). `graph()` counts everything without `mark` as a state today, a state's entry refuses `note`, and `stateScene` allows only the shape `round` for a state.
+  - Marks never mean a neighbor. `neighborsOf` and `inheritedParts` leave them out since phase 1, because every state diagram calls its start `start of diagram`.
   - In a group with regions, `%%@view shop.orders.Active` opens the composite state. A region or a mark can't open: `E_REFERENCE`, "Only a state can hold another diagram."
   - `outerSource` hides commands inside a flowchart's embedded blocks with `flowchartTokens`. `stateTokens` has the same `EmbedOpen` and `EmbedEnd`, so the loop can serve both. It returns early for anything but a flowchart today.
   - `tests/diagram-types.mjs` gets a field, `shares`, with the types whose neighbors it can draw. The other types borrow `neighbor` with `%%@same` or leave it out. That's the one change in the test's code.

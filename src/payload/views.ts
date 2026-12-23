@@ -190,7 +190,7 @@ function isOriginal(target: string, earlier: Map<string, Entry>, index: ViewInde
   if (!home || !earlier.size) return false
   if (!index.views.some((view) => view.path === home)) return home.startsWith(`${index.views[0].path}.`)
   const id = lastId(target)
-  return !!earlier.get(home)?.nodes.some((node) => node.id === id && !node.outside && !node.self)
+  return !!earlier.get(home)?.nodes.some((node) => node.id === id && !node.outside && !node.self && !node.mark)
 }
 
 /** Parents must precede children. A valid prefix chain therefore cannot form a cycle. */
@@ -214,12 +214,12 @@ export const indexRule: Rule<ViewIndex> = (input, at) => {
     for (const node of view.nodes) {
       const borrowed = node.same !== undefined
       check(
-        node.outside === (borrowed || outside.has(node.id)),
+        node.outside === (borrowed || (!node.mark && outside.has(node.id))),
         here + '.nodes',
         'Incorrect boundary classification.',
       )
       check(
-        !borrowed || (!outside.has(node.id) && isOriginal(node.same!, visited, index)),
+        !borrowed || (!node.mark && !outside.has(node.id) && isOriginal(node.same!, visited, index)),
         here + '.nodes',
         'Invalid borrowed part.',
       )
