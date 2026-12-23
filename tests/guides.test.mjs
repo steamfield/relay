@@ -101,7 +101,7 @@ test('the author guide does not give away the pilot authoring task', () => {
 
 test('the author guide is short enough for one page', () => {
   const words = guide.split(/\s+/).length
-  assert.ok(words <= 1300, `${words} words`)
+  assert.ok(words <= 2000, `${words} words`)
 })
 
 test('both guides name only diagnostics that Relay can report', () => {

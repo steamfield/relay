@@ -960,6 +960,8 @@ Test cases:
 - Goal: someone can write each type from the guides alone, and each owning document says what is now true.
 - Behavior:
   - `docs/author-guide.md` gets a section for each type: when to use it, one small example, one that uses what people ask for, and what Relay leaves out. The section on states ends with a story of three steps. It says that `;` ends a text in a state diagram.
+  - The guide's limit goes from 1,300 to 2,000 words, for three more types. Use fewer if you can.
+  - The examples in `Language.md` that were fenced as `text` until their type could be drawn become `mermaid`.
   - It says `accTitle` and `accDescr` work everywhere, in place of the sentence that a flowchart refuses them.
   - `docs/large-systems.md` says when an ID inside means the neighbor outside, and when to write `%%@same`.
   - `docs/install.md` lists the types, limits, and that only sequences and state stories load code.
