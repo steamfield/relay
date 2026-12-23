@@ -1,11 +1,11 @@
+/** Matches published views to their figures and positions buttons over the parts that open. */
+import { join, spelledPath } from '../paths.js'
 import { failure, success, type Story, type Result } from '../contract.js'
 import { decodeIndex, decodeScene, type ViewIndex } from '../payload/index.js'
 
 type Entry = ViewIndex['views'][number]
 export type View = Entry & { figure: HTMLElement; story: Story | null }
 export type Views = Map<string, View>
-export const parent = (path: string) => path.split('.').slice(0, -1).join('.')
-export const last = (path: string) => path.split('.').at(-1)!
 
 /** Validate the complete static run before hiding even one figure. */
 export function resolve(root: HTMLElement): Result<Views> {
@@ -28,7 +28,7 @@ export function resolve(root: HTMLElement): Result<Views> {
   const result: Views = new Map()
   for (const [i, entry] of views.entries()) {
     const figure = figures[i]
-    const missing = () => bad('Missing, duplicate or foreign targets in ' + entry.path + '.')
+    const missing = () => bad('Missing, duplicate or foreign targets in ' + spelledPath(entry.path) + '.')
     if (
       figure.dataset.metrics !== 'system-1' ||
       !['auto', 'dark', 'light'].includes(figure.dataset.theme ?? '') ||
@@ -110,7 +110,7 @@ export function targets(map: HTMLElement, view: View, views: Views, open: (id: s
   const buttons = new Map<string, HTMLButtonElement>()
   for (const { id, inside } of [...view.nodes, ...view.groups]) {
     if (!inside) continue
-    const destination = views.get(view.path + '.' + id)!
+    const destination = views.get(join(view.path, id))!
     const button = document.createElement('button')
     button.type = 'button'
     button.className = 'relay-enter'
@@ -143,7 +143,8 @@ export function targets(map: HTMLElement, view: View, views: Views, open: (id: s
     const bounds = svg?.getBoundingClientRect()
     const origin = map.getBoundingClientRect()
     for (const [id, button] of buttons) {
-      const face = svg?.querySelector('[data-node="' + id + '"] .face, [data-group="' + id + '"] text')
+      const name = CSS.escape(id)
+      const face = svg?.querySelector(`[data-node="${name}"] .face, [data-group="${name}"] text`)
       const box = face?.getBoundingClientRect()
       button.hidden =
         !box?.width ||

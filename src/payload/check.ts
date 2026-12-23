@@ -1,5 +1,6 @@
 /** Small closed schemas for the data consumed by a precompiled page. */
 import { failure, freeze, success, type Result } from '../contract.js'
+import { idsIn, join, segment } from '../paths.js'
 
 export class Invalid extends Error {
   constructor(
@@ -119,15 +120,39 @@ export function text(max: number, empty = false): Rule<string> {
   }
 }
 
-/** Local names contain no separators, so route and path keys remain unambiguous. */
+const maxId = 32768
+
+function isId(raw: unknown): raw is string {
+  return (
+    typeof raw === 'string' &&
+    raw.length > 0 &&
+    raw.length <= maxId &&
+    raw.isWellFormed() &&
+    !/\p{Cc}/u.test(raw)
+  )
+}
+
+/** A part can have any nonempty ID without control characters. */
 export const id: Rule<string> = (raw, at) => {
-  check(typeof raw === 'string' && raw.length <= 32768 && /^[A-Za-z]\w*$/.test(raw), at)
+  check(isId(raw), at)
   return raw
 }
 
-/** A view path consists solely of dot-separated local names. */
+/** A stored path must round-trip exactly, including the case of each escape. */
+export function isPath(raw: unknown): raw is string {
+  if (typeof raw !== 'string' || raw.length > 3 * maxId) return false
+  try {
+    const [root, ...parts] = idsIn(raw)
+    return isId(root) && parts.every(isId) && parts.reduce(join, segment(root)) === raw
+  } catch (cause) {
+    if (cause instanceof URIError) return false
+    throw cause
+  }
+}
+
+/** Accepts only the canonical stored spelling of a view path. */
 export const path: Rule<string> = (raw, at) => {
-  check(typeof raw === 'string' && raw.length <= 32768 && /^[A-Za-z]\w*(?:\.[A-Za-z]\w*)*$/.test(raw), at)
+  check(isPath(raw), at)
   return raw
 }
 

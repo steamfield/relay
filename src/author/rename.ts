@@ -1,6 +1,8 @@
 /** Renames a part everywhere a document means it, or explains why that would change something else. */
 import { failure, success, type Diagnostic, type Result, type Span } from '../contract.js'
 import { compileDocument, type Block, type Document, type Root } from '../markdown/index.js'
+import { idsIn, join, parentOf, segment, spelledId, spelledPath } from '../paths.js'
+import { isPath } from '../payload/check.js'
 import { graphId } from '../source/names.mjs'
 import { isWritten, linkId } from '../links.js'
 import type { ParsedView } from '../source/index.js'
@@ -25,9 +27,8 @@ interface Spelling {
 }
 
 const AS_WRITTEN: Spelling = { id: (_, id) => id, path: (path) => path }
-/** A view declaration that names anything but a root, whether or not its path is valid. */
-const DECLARES_ROOT = /^[ \t]*%%@view[ \t]+[^.\s]+(?=\s|$)/m
-const DECLARES_INSIDE = /^[ \t]*%%@view(?=\s|$)(?![ \t]+[^.\s]+(?:\s|$))/m
+const DECLARES_ROOT = /^[ \t]*%%@view[ \t]+(?:"(?:[^"\\\n]|\\["\\])+"|[\w-]+)(?=\s|$)/m
+const DECLARES_VIEW = /^[ \t]*%%@view(?=\s|$)/m
 
 /**
  * Returns the fences of a run, including the ones its `views` leave out. A fence that lost its view
@@ -39,7 +40,7 @@ function fencesOf(document: Document, run: Root): Block[] {
   const following = root.pathRange ? document.blocks.slice(first + 1) : []
   const end = following.findIndex((block) => !block.adjacent || DECLARES_ROOT.test(block.body))
   const touching = end < 0 ? following : following.slice(0, end)
-  return [document.blocks[first], ...touching.filter((block) => DECLARES_INSIDE.test(block.body))]
+  return [document.blocks[first], ...touching.filter((block) => DECLARES_VIEW.test(block.body))]
 }
 
 const errorsIn = ({ diagnostics }: Document, { range }: { range: Span }) =>
@@ -66,14 +67,19 @@ function badId(document: Document, view: ParsedView, { id, range }: Mention, nex
 }
 
 function spellingAfter(family: Mention[], next: string): Spelling {
-  const renamed = new Set(family.map(({ view, id }) => view + '.' + id))
+  const renamed = new Set(family.map(({ view, id }) => join(view, id)))
   return {
-    id: (view, id) => (renamed.has(view + '.' + id) ? next : id),
-    path: (path) =>
-      path
-        .split('.')
-        .map((id, index, segments) => (renamed.has(segments.slice(0, index + 1).join('.')) ? next : id))
-        .join('.'),
+    id: (view, id) => (renamed.has(join(view, id)) ? next : id),
+    path(path) {
+      const [root, ...parts] = idsIn(path)
+      let original = segment(root)
+      let edited = original
+      for (const id of parts) {
+        original = join(original, id)
+        edited = join(edited, renamed.has(original) ? next : id)
+      }
+      return edited
+    },
   }
 }
 
@@ -86,14 +92,20 @@ function meaningOf(view: ParsedView, spelling: Spelling): string {
   const id = (name: string) => spelling.id(view.path, name)
   const idOrNull = (name: string | null) => name && id(name)
   const links = new Map(
-    view.edges.map((edge) => [edge.id, isWritten(edge.id) ? edge.id : linkId(id(edge.from), id(edge.to))]),
+    view.edges.map((edge) => {
+      if (isWritten(edge.id)) return [edge.id, edge.id]
+      // Keep the ordinal of a repeated link when either endpoint changes.
+      const suffix = edge.id.slice(linkId(edge.from, edge.to).length)
+      return [edge.id, linkId(id(edge.from), id(edge.to)) + suffix]
+    }),
   )
   const steps = view.story?.steps.map((step) => ({
     ...step,
-    checkpoint: Object.entries(step.checkpoint).map(([name, fact]) => [
-      id(name),
-      { ...fact, owner: idOrNull(fact.owner) },
-    ]),
+    // Numeric object keys move to the front, so compare checkpoints in graph order.
+    checkpoint: view.nodes.map(({ id: name }) => {
+      const fact = step.checkpoint[name]
+      return [id(name), { ...fact, owner: idOrNull(fact.owner) }]
+    }),
     timed: step.timed.map((phase) => ({
       ...phase,
       transfers: phase.transfers.map((sent) => ({
@@ -168,10 +180,10 @@ function changedView(
   const block = document.blocks.findIndex((candidate) => candidate.range.start === view.range.start)
   const [problem] = errorsIn(edited, edited.blocks[block])
   if (problem?.code === 'E_LIMIT') return failure(problem.code, problem.message, problem.repair, { range })
-  const parent = run.views.find(({ path }) => path === view.path.slice(0, view.path.lastIndexOf('.')))
+  const parent = run.views.find(({ path }) => path === parentOf(view.path))
   return failure(
     'E_CONFLICT',
-    `The ID ${next} already means another part in or around ${view.path}.`,
+    `The ID ${next} already means another part in or around ${spelledPath(view.path)}.`,
     'Choose an ID that neither this view nor the one around it uses.',
     { range, related: (holderOf(view, next) ?? holderOf(parent, next))?.range },
   )
@@ -211,7 +223,7 @@ export function renamePart(document: Document, part: PartName, next: string): Re
   const unknown = () =>
     failure(
       'E_REFERENCE',
-      `There is no part ${part.id} in ${part.view}.`,
+      `There is no part ${part.id} in ${isPath(part.view) ? spelledPath(part.view) : part.view}.`,
       'Choose a node or a named group of a view.',
     )
   const run = document.roots[part.root]
@@ -234,11 +246,9 @@ export function renamePart(document: Document, part: PartName, next: string): Re
       'E_INPUT',
       `A mention of ${part.id} has no exact source range.`,
       'Edit the Markdown directly.',
-      {
-        range: inexact.range,
-      },
+      { range: inexact.range },
     )
-  const edits = family.map(({ range }) => ({ range, text: next }))
+  const edits = family.map(({ range, command }) => ({ range, text: command ? spelledId(next) : next }))
   const verified = verify(document, run, family, next, applied(markdown, edits))
   return verified.ok ? success({ markdown: verified.value, edits }) : verified
 }

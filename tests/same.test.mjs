@@ -312,7 +312,8 @@ const hostile = [
       stripe(index).same = 'shopx'
     },
   ],
-  ['that is not a path', malformedValue, (index) => (stripe(index).same = '__proto__.stripe')],
+  ['from an unknown __proto__ root', origin, (index) => (stripe(index).same = '__proto__.stripe')],
+  ['that is not a path', malformedValue, (index) => (stripe(index).same = 'shop.%')],
   ['that is not text', malformedValue, (index) => (stripe(index).same = ['shop.stripe'])],
 ]
 for (const [name, message, change] of hostile)

@@ -1,11 +1,12 @@
 /** Words for what Relay drew: a summary as text, and the phrases a page of drawings shares with it. */
+import { idsIn, spelledPath } from '../paths.js'
 import type { Summary, ViewSummary } from './summary.js'
 
 const plural = (count: number, word: string) => count + ' ' + word + (count === 1 ? '' : 's')
 const size = ({ width, height }: { width: number; height: number }) => width + ' x ' + height
 
 /** A diagram without a view declaration has no path of its own. */
-const nameOf = ({ path, line }: ViewSummary) => (path === 'diagram' ? 'line ' + line : path)
+const nameOf = ({ path, line }: ViewSummary) => (path === 'diagram' ? 'line ' + line : spelledPath(path))
 
 function note({ fit }: ViewSummary): string {
   if (fit.kind === 'turned')
@@ -32,7 +33,7 @@ export function totals(
 }
 
 function row(view: ViewSummary): string[] {
-  const indent = '  '.repeat(view.path.split('.').length)
+  const indent = '  '.repeat(idsIn(view.path).length)
   return [indent + nameOf(view), plural(view.parts, 'part'), size(view.wide), phoneSize(view), note(view)]
 }
 

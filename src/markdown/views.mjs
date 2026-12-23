@@ -1,21 +1,8 @@
 /** Resolve connected interiors within one continuous run of sibling fences. */
+import { join, segment, spelledPath } from '../paths.js'
 import { issue } from '../source/diagnostic.mjs'
 import { childDeclaration } from '../source/selection.mjs'
 import { borrow } from './same.mjs'
-
-function segment(view, index) {
-  const parts = view.path.split('.')
-  const offset = parts.slice(0, index).reduce((n, name) => n + name.length + 1, 0)
-  const { start, line, column } = view.pathRange
-  const length = parts[index].length
-  return {
-    start: start + offset,
-    end: start + offset + length,
-    line,
-    column: column + offset,
-    endColumn: column + offset + length,
-  }
-}
 
 function neighbors(view, destination) {
   const members = new Set(destination.nodes ?? [destination.id])
@@ -28,34 +15,37 @@ function neighbors(view, destination) {
 }
 
 function resolve(run, view) {
-  const parts = view.path.split('.')
+  const parts = view.pathSegments
+  let path = segment(parts[0].id)
   let parent
   for (let i = 0; i < parts.length - 1; i++) {
-    const path = parts.slice(0, i + 1).join('.')
+    if (i) path = join(path, parts[i].id)
     const failed = run?.failed.get(path)
     parent = run?.views.get(path)
     if (!parent) {
       return {
         problem: issue(
           'E_REFERENCE',
-          failed ? 'Parent view ' + path + ' is unavailable.' : 'Missing parent view ' + path + '.',
+          failed
+            ? 'Parent view ' + spelledPath(path) + ' is unavailable.'
+            : 'Missing parent view ' + spelledPath(path) + '.',
           failed
             ? 'Repair the parent diagram first.'
             : 'Place the child directly after its parent in the same run.',
-          segment(view, i),
+          parts[i].range,
           failed?.range,
         ),
       }
     }
   }
-  const target = [...parent.nodes, ...parent.groups].find((item) => item.id === parts.at(-1))
+  const target = [...parent.nodes, ...parent.groups].find((item) => item.id === parts.at(-1).id)
   if (!target || target.outside) {
     return {
       problem: issue(
         'E_REFERENCE',
         target ? 'Cannot open a boundary part.' : 'This part is missing from ' + parent.title + '.',
         'Choose an internal node or group in the parent.',
-        segment(view, parts.length - 1),
+        parts.at(-1).range,
         target?.range,
       ),
     }
@@ -69,7 +59,7 @@ function attach(run, view, report) {
     return report(
       issue(
         'E_CONFLICT',
-        'Duplicate destination ' + view.path + '.',
+        'Duplicate destination ' + spelledPath(view.path) + '.',
         'Keep one interior per part.',
         view.pathRange,
         prior.pathRange,

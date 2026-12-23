@@ -1,9 +1,12 @@
+/** Mounts connected figures and keeps each view's playback and navigation history. */
+import { isPath } from '../payload/check.js'
 import { failure, success, type Result } from '../contract.js'
 import { attach } from '../player/index.js'
 import { reducedCheckpoint } from '../player/controls.js'
 import type { Options, Checkpoint, Controller } from '../player/types.js'
 import { readOptions } from '../render/options.js'
-import { resolve, parent, last, targets, type View, type Views } from './targets.js'
+import { join, lastId, parentOf } from '../paths.js'
+import { resolve, targets, type View, type Views } from './targets.js'
 import { navigation } from './navigation.js'
 import { capture, transition } from './camera.js'
 
@@ -56,7 +59,7 @@ export function attachExplorer(
   if (
     typeof autoplay !== 'boolean' ||
     typeof loop !== 'boolean' ||
-    (path !== undefined && (typeof path !== 'string' || !/^[A-Za-z]\w*(\.[A-Za-z]\w*)*$/.test(path)))
+    (path !== undefined && !isPath(path))
   )
     return failure(
       'E_INPUT',
@@ -83,7 +86,7 @@ function connect(
   if (requested) {
     for (const candidate of views.values()) {
       if (
-        (candidate.path === requested || requested.startsWith(candidate.path + '.')) &&
+        (candidate.path === requested || requested.startsWith(`${candidate.path}.`)) &&
         candidate.path.length >= view.path.length
       )
         view = candidate
@@ -91,7 +94,10 @@ function connect(
   }
   // A retained path opens as a fresh visit. Its ancestry still provides a way out on phones.
   if (history) trail.push(...history.trail.map(({ path, trigger }) => ({ view: views.get(path)!, trigger })))
-  else for (let path = parent(view.path); path; path = parent(path)) trail.unshift({ view: views.get(path)! })
+  else {
+    for (let path = parentOf(view.path); path; path = parentOf(path))
+      trail.unshift({ view: views.get(path)! })
+  }
   let player: Controller | undefined
   let buttons: ReturnType<typeof targets> | undefined
   let map: HTMLElement
@@ -167,10 +173,10 @@ function connect(
       nav.toggle.focus({ preventScroll: true })
       return
     }
-    if (view.path.startsWith(path + '.')) {
+    if (view.path.startsWith(`${path}.`)) {
       const index = trail.findLastIndex((item) => item.view === next)
       if (index >= 0) return back(index, quiet)
-      while (trail.at(-1)?.view.path.startsWith(path + '.')) trail.pop()
+      while (trail.at(-1)?.view.path.startsWith(`${path}.`)) trail.pop()
     } else if (trigger || !cancel) trail.push({ view, trigger })
     switchTo(next, undefined, quiet)
   }
@@ -197,13 +203,13 @@ function connect(
   }
   function switchTo(next: View, returnTo?: string | null, quiet = false) {
     const from = view
-    const inward = parent(next.path) === from.path
-    const outward = parent(from.path) === next.path
+    const inward = parentOf(next.path) === from.path
+    const outward = parentOf(from.path) === next.path
     cancel?.()
     cancel = undefined
     save()
     const zoom = !motion.matches && (inward || outward)
-    const before = zoom ? capture(root, map, inward ? last(next.path) : undefined) : undefined
+    const before = zoom ? capture(root, map, inward ? lastId(next.path) : undefined) : undefined
     detach()
     view = next
     const mounted = show(false)
@@ -214,14 +220,14 @@ function connect(
     }
     if (!quiet) moveFocus(returnTo)
     if (!motion.matches) {
-      const after = zoom ? capture(root, map, outward ? last(from.path) : undefined) : undefined
+      const after = zoom ? capture(root, map, outward ? lastId(from.path) : undefined) : undefined
       cancel = transition(root, view.figure, before, after, outward, finish)
     } else finish()
     root.dispatchEvent(new CustomEvent('relay-view', { bubbles: true, detail: { path: view.path } }))
   }
   function show(initial: boolean) {
     const { path, figure } = view
-    const open = (id: string) => visit(path + '.' + id, id)
+    const open = (id: string) => visit(join(path, id), id)
     root.dataset.relayPath = path
     for (const other of views.values()) other.figure.toggleAttribute('data-relay-away', other !== view)
     location = nav.update(view, trail.at(-1)?.view)
@@ -262,7 +268,7 @@ function connect(
           return failure('E_LIFECYCLE', 'This explorer has been removed.', 'Use the current explorer.')
         if (!views.has(path))
           return failure('E_REFERENCE', 'Unknown view.', 'Choose a path from this diagram.')
-        visit(path, parent(path) === view.path ? last(path) : undefined, true)
+        visit(path, parentOf(path) === view.path ? lastId(path) : undefined, true)
         return success(undefined)
       },
       player: () => player,

@@ -63,14 +63,15 @@ function draw({ scene }: PreparedView, { layout, theme }: Required<SheetOptions>
   })
 }
 
-/** Numbers only the paths that repeat. An ID can't hold a hyphen, so a number never makes a new clash. */
+/** Numbers only names already taken, including ones a part such as api-2 can claim. */
 function pictureNames(views: ViewSummary[]): string[] {
-  const used = new Map<string, number>()
+  const used = new Set<string>()
   return views.map(({ path }) => {
-    const key = path.toLowerCase()
-    const count = (used.get(key) ?? 0) + 1
-    used.set(key, count)
-    return path + (count > 1 ? '-' + count : '') + '.png'
+    let name = path
+    let count = 1
+    while (used.has(name.toLowerCase())) name = path + '-' + ++count
+    used.add(name.toLowerCase())
+    return name + '.png'
   })
 }
 

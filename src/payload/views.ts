@@ -1,6 +1,7 @@
 /** Structural identities belong to exactly one ordered, document-local run. */
 import { check, id, list, number, oneOf, optional, path, record, text, unique, type Rule } from './check.js'
 import type { Part, Group, Edge } from '../contract.js'
+import { join, lastId, parentOf } from '../paths.js'
 import { linkId } from '../links.js'
 
 interface Entry {
@@ -94,11 +95,10 @@ function boundary(parent: Entry, target: string, at: string) {
  * A view that failed to lay out isn't in the index, so a path into it can't be checked further.
  */
 function isOriginal(target: string, earlier: Map<string, Entry>, index: ViewIndex) {
-  const dot = target.lastIndexOf('.')
-  if (dot === -1 || !earlier.size) return false
-  const home = target.slice(0, dot)
-  if (!index.views.some((view) => view.path === home)) return home.startsWith(index.views[0].path + '.')
-  const id = target.slice(dot + 1)
+  const home = parentOf(target)
+  if (!home || !earlier.size) return false
+  if (!index.views.some((view) => view.path === home)) return home.startsWith(`${index.views[0].path}.`)
+  const id = lastId(target)
   return !!earlier.get(home)?.nodes.some((node) => node.id === id && !node.outside)
 }
 
@@ -112,13 +112,13 @@ export const indexRule: Rule<ViewIndex> = (input, at) => {
     const here = '$.views[' + i + ']'
     graph(view, here)
     check(view.figureId === index.scope + '-v' + i, here + '.figureId', 'Foreign or reordered figure.')
-    const dot = view.path.lastIndexOf('.')
-    check((i === 0) === (dot === -1) && !visited.has(view.path), here + '.path', 'Invalid view path.')
+    const home = parentOf(view.path)
+    check((i === 0) === !home && !visited.has(view.path), here + '.path', 'Invalid view path.')
     const outside = new Set<string>()
-    if (dot >= 0) {
-      const parent = visited.get(view.path.slice(0, dot))
+    if (home) {
+      const parent = visited.get(home)
       check(parent, here + '.path', 'Missing earlier parent.')
-      for (const id of boundary(parent, view.path.slice(dot + 1), here + '.path')) outside.add(id)
+      for (const id of boundary(parent, lastId(view.path), here + '.path')) outside.add(id)
     }
     for (const node of view.nodes) {
       const borrowed = node.same !== undefined
@@ -141,7 +141,7 @@ export const indexRule: Rule<ViewIndex> = (input, at) => {
   for (const view of index.views) {
     for (const target of [...view.groups, ...view.nodes])
       check(
-        target.inside === (counts.get(view.path + '.' + target.id) ?? 0),
+        target.inside === (counts.get(join(view.path, target.id)) ?? 0),
         '$.views',
         'Incorrect interior count.',
       )

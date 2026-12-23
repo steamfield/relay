@@ -411,3 +411,13 @@ test('the disclosure opens separately from navigation and a poster round trip pr
     ['shop', 0, 'Views', 'Play from start'],
   )
 })
+
+test('a quote in a part ID survives starting inside it, going back and opening it again', async (t) => {
+  const source = block('API"x[Orders]', 'shop "Shop"') + '\n\n' + block('x --> y', 'shop."API\\"x"')
+  articles.quoted = value(await prepareDocument(source, { strict: true })).roots[0].html
+  const page = await setup(t, 'quoted', 1120, 'reduce', { path: 'shop.API%22x' })
+  assert.equal(await page.evaluate(() => explorer.current()), 'shop.API%22x')
+  await click(page, 'Back to Shop')
+  await mapTarget(page, 'Orders').click()
+  assert.equal(await page.evaluate(() => explorer.current()), 'shop.API%22x')
+})
