@@ -49,7 +49,7 @@ A part with more than ten rows shows the first ten and "6 more", and the text ve
 
 | Mermaid | Relay |
 | --- | --- |
-| State, with a description | Rounded part, description as the subtitle |
+| State, with a description | Rounded part. A single description is its name, as in Mermaid. With a name of its own, or several, they are the subtitle |
 | `[*]` | A filled dot for the start and a ringed dot for the end. One each per level |
 | Transition, with its text | Link with a label |
 | Composite state | Group, up to four deep. It can also be opened, like any group |

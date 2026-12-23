@@ -11,7 +11,7 @@ Manifests: apps/landing/package.json, apps/landing/package-lock.json, apps/vscod
 
 This is run 3 of six for [RFC 032](../RFCs/032-mermaid.md), step 6. It turns [the structure plan](structure-diagrams.md) into lanes. That plan owns the decisions, and the product design is approved. This file owns the order, the contracts and the tests. [DESIGN.md](../DESIGN.md) owns the look.
 
-The base is `main` after [run 2](mermaid-sequence-flowcharts.md) merges. This plan was written against bf740e6. A few fixes in `src/layout/` were still coming then, so check the names it takes from `column.ts`, `column-lanes.ts` and `engine.mjs` before the first scaffold.
+The base is run 2's final commit, fcfe075, or `main` once [run 2](mermaid-sequence-flowcharts.md) is merged there.
 
 ## Spec
 
@@ -87,7 +87,7 @@ State diagrams:
 | `stateDiagram`, `stateDiagram-v2` | The same drawing for both |
 | `a`, `a --> b`, `a --> b : text` | States and links |
 | `state "Name" as a` | The name. The first one wins |
-| `a : text` | The subtitle. Several are joined with a space. On a composite state it's the heading, as in Mermaid |
+| `a : text` | The name, when it's the state's only description and there is no `state "Name" as a`. Otherwise descriptions are the subtitle, joined with a space. On a composite state it's the heading, as in Mermaid |
 | `state X` alone | Mermaid declares nothing here. `W_IGNORED` at the name |
 | `[*]` | A start mark where a link leaves it, an end mark where one arrives. One of each per level and region |
 | `<<choice>>`, `<<fork>>`, `<<join>>`, and `[[…]]` | Marks |
@@ -170,6 +170,7 @@ All the types below land in `src/contract.ts` in the scaffold of phase 1, except
         state-commands.ts                resolves %%@send against a state graph (phase 3)
         still-commands.ts                refuses story commands for ER and class (phase 4)
       story/states.ts                    where things are at an instant; the marks a send runs through (phase 3)
+      story/state-account.ts             the transcript and focus of a state story (phase 3)
       layout/structure.ts                picks and runs the plans for the three types
       layout/marks.ts                    sizes of marks, and a bar's length after routing
       layout/strip.ts                    the phone column with link text beside it
@@ -294,9 +295,16 @@ export function whereabouts(view: View, frame: Frame): Whereabouts
 export function follow(view: View, send: Transfer, now: string[]): Transfer[][]
 // parts.ts
 export function shareParts(outer: DiagramType, inner: DiagramType): boolean
+// player/playable.ts, phase 3. Both get the frame, because idle facts don't say where something is.
+summary?: (view: Diagram, facts: Facts, frame: Frame) => string
+// payload/scene.ts, phase 3, on SceneType. What each step of the transcript says, and what else a story must obey.
+account?: (view: View) => Pick<Diagram, 'focus' | 'transcript'>
+checkStory?: (view: Diagram) => void
 ```
 
 Registration, all in a scaffold: `diagramType` in `preamble.ts`, `scan` in `scanner.mjs`, `place` in `layout/place.ts`, `types` in `render/svg.ts`, the scenes in `payload/index.ts`, `mostInside`, `opened`, `entry` and `contentsOf` in `payload/views.ts`, `loaders` in `player/playable.ts`, `register` calls in `reader/session.ts`, and `scripts/bundles.mjs`. The bundle script finds the first entry by excluding `player/sequence.js` by name. It has to exclude `player/state.js` too, measure it, and refuse `dist/(render|payload)/(state|tables|rows|relation|structure)` and `dist/story/states` in the player, the explorer and the bootstrap.
+
+`story/account.ts` and `payload/story.ts` are in the bootstrap, so neither may import `story/states.ts`. The state's transcript is built by `story/state-account.ts`. `core/prepare.ts` picks it by type, and a page gets it through `stateScene.account`, in the file that loads by type. `checkStory` compares the transcript with the scene's own `account`, or the usual one.
 
 ### Limits
 
@@ -309,7 +317,7 @@ Registration, all in a scaffold: `diagramType` in `preamble.ts`, `scan` in `scan
 | Levels | 4 | 4 | 4 | 4 |
 | Rows in a part | none | none | 40, 10 drawn | 40, 10 drawn |
 
-A name and a link's text can have 80 characters, a row's name and type 80 each, a comment 200, words at an end 40, a note 200. A state's subtitle can have 80 and wraps. The 40 of the other types stays, so this limit is read by type. Steps, captions and sends follow the flowchart. An author can write four phases in a step, and Relay can add up to eight more for starts and splits, so the published cap for a state is 12 phases.
+A name and a link's text can have 80 characters, a row's name and type 80 each, a comment 200, words at an end 40, a note 200. A state's subtitle can have 80 and wraps. The 40 of the other types stays, so this limit is read by type. Steps, captions and sends follow the flowchart. An author can write four phases in a step, and Relay can add up to eight more for starts and splits, so the published cap for a state is 12 phases. A phase can hold 12 sends in a state diagram, because a fork sends to all its targets at once, and a checkpoint 40 entries (24 states and 16 marks and notes). Both are 6 and 24 for the other types, and move from `phaseLimits` and `table()` into the limits of each type. A step whose added sends pass a limit is `E_LIMIT` at the author's `%%@send`, found when the story is built, never when it is published.
 
 The caps in `payload/limits.ts` are per type, so a tampered flowchart can't use another type's limits.
 
@@ -382,7 +390,7 @@ The scaffold adds the parser, the types, the words in `state-words.ts`, the stub
 
 Test cases:
 - Every valid case of Mermaid's gives its states, links and composite states, and every refused one its range. The exceptions are listed.
-- `state "Name" as a` names a state. `a : text` is its subtitle, and a second line of it is added.
+- `state "Name" as a` names a state, and `a : text` is then its subtitle. Alone, `a : text` is the name. With two of them and no name, `a` is the name and both are the subtitle.
 - A start, an end, a choice, a fork and a join are drawn at their size, and their names are heard and not seen.
 - A state called `start`, and one called `root_start`, stand beside the real start.
 - `[*]` in a composite state is a mark in that group.
@@ -403,7 +411,7 @@ Test cases:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/source/mermaid/state.ts, src/source/mermaid/state-marks.ts, src/source/mermaid/reading.ts, src/source/mermaid/parse.ts, src/source/mermaid/preamble.ts, src/source/scanner.mjs, src/source/selection.mjs, src/source/graph.mjs, src/source/parse.ts, src/source/commands.mjs, Language.md, tests/state-source-regressions.test.mjs | contracts, src/source/mermaid/flowchart.ts, src/source/mermaid/labels.ts | tests/state-source.test.mjs, tests/state-cases.test.mjs, tests/source.test.mjs, tests/mermaid.test.mjs | codex | pending | | source tests pass |
-| b | M | src/layout/structure.ts, src/layout/marks.ts, src/layout/strip.ts, src/layout/place.ts, src/layout/input.ts, src/layout/measure.mjs, src/core/prepare.ts, tests/state-layout-regressions.test.mjs | contracts, src/layout/column.ts, src/layout/tree.ts | tests/state-layout.test.mjs, tests/layout.test.mjs, tests/fit.test.mjs | opus | pending | | layout tests pass, other drawings unchanged |
+| b | M | src/layout/structure.ts, src/layout/marks.ts, src/layout/strip.ts, src/layout/place.ts, src/layout/input.ts, src/layout/measure.mjs, src/layout/engine.mjs, src/layout/project.mjs, src/layout/clearance.ts, src/layout/tree.ts, src/core/prepare.ts, tests/state-layout-regressions.test.mjs | contracts, src/layout/column.ts | tests/state-layout.test.mjs, tests/layout.test.mjs, tests/fit.test.mjs | opus | pending | | layout tests pass, other drawings unchanged |
 | c | M | src/render/state.ts, src/render/state-marks.ts, src/render/state-legend.ts, src/render/structure-text.ts, src/render/description.ts, src/render/drawing.ts, src/render/figure.ts, DESIGN.md, tests/state-render-regressions.test.mjs | contracts, src/render/parts.ts, src/render/routes.ts | tests/state-render.test.mjs, tests/render.test.mjs | opus | pending | | render tests pass, compared with the mock |
 | d | S | src/payload/, tests/state-payload-regressions.test.mjs | contracts, src/outline.ts | tests/state-payload.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | codex | pending | | payload tests pass |
 
@@ -425,7 +433,7 @@ Test cases:
   - `accTitle` and `accDescr` are read here, with the limits a sequence has.
 - Entry points: `scan`, `select`, `childDeclaration`, `parse`, `toView` (it copies a fixed list of fields), `project`, `refuseOtherDiagram` (it names this type as one Relay doesn't draw), `commandsAfterGraph`, `inside()` in `selection.mjs` (its repair names the two old types).
 - Invalid inputs: only a header; `state A {` with no end; `[*] --> [*]`; a link from a state to the composite state it's in; an ID with dots, quotes or an emoji; `STATEDIAGRAM`; CRLF.
-- Mutations: a state called `root_start` that swallows the start; a subtitle used as the name; a composite state's heading drawn as a part.
+- Mutations: a state called `root_start` that swallows the start; a subtitle used as the name of a state that has one; a composite state's heading drawn as a part.
 - Out of scope: regions, notes, colors, embeds, stories.
 - Done when: the listed tests pass, `npm run check` is clean, and Language.md has the state syntax of this phase.
 
@@ -447,13 +455,17 @@ Test cases:
   - A choice with two ways out where one goes to a state with no other link in, and that state fits in 128 px, puts that state beside it, as the mock does with Refunded. Otherwise the column.
   - A group's outline goes around the lanes and text of its own links. A link that crosses it passes at a right angle.
   - What doesn't fit 328 gets as wide as it needs. `phoneLayout` asks for one width, and doesn't try 480 or 688.
+- Changes to shared layout code, each behind an option only `structure.ts` passes, so a flowchart runs the same path:
+  - `options()` in `engine.mjs` builds a fixed set and drops anything else. It gets `wrap`, an aspect ratio.
+  - `project()` in `project.mjs` accepts the routes wrapping makes. `orient` is private, so export it if `structure.ts` needs it.
+  - `verify` in `clearance.ts` refuses text on any link, its own included. The strip's text centered on its own link is allowed, and still clears every other link and part.
+  - `validateSequence` in `input.ts` refuses every `type` but a sequence. A state passes without a `sequence`, and a state with one is refused.
 - Entry points: `place`, `validateGraph` (caps, kinds and ends by type), `prepareFitted`, `phoneLayout`, `onePhoneWidth`, `fitOf`, `finish`, `orient`, `messages`.
 - Invalid inputs: one state; a start alone with one state; 30 states in one chain; a mark with 12 links; two links between the same states in both directions; a link from a state to itself; a name of 80 characters without a space.
 - Mutations: a bar's length taken before routing; the flowchart's minimum of 84 by 48 used for a dot; `layoutStructure` called for a flowchart; the text of a lane link beside another state.
 - Decisions already made: whole pixels, and only `advances.json` measures text. The flowchart's `column.ts` isn't changed.
 - Out of scope: regions, notes, a story's extra words.
 - Done when: the listed tests pass, and every flowchart in the docs, examples and landing page keeps its geometry.
-- Review: lane. The strip carries all three types on a phone.
 
 #### Lane 1c brief
 
@@ -478,11 +490,13 @@ Test cases:
 - Behavior:
   - `stateScene` extends `sceneFields` with `mark`. A mark has no subtitle, status, rows, owners, href or inside. `stateLimits` go in `limits.ts`.
   - `checkGeometry` uses `onOutline` for a link's ends. A dot is a circle, a choice a diamond and a bar a rectangle, so give each its shape and add nothing to `outline.ts`.
+  - Two rules treat every `type` as a sequence. `views.ts` lets only a flowchart's link end on a group, and `geometry.ts` skips the check of a link's ends. Make both ask for a sequence. The mock's Shipping, with links to and from the composite state, goes through compile and decode in the tests.
   - `views.ts`: the type in `opened`, `mostInside` and `entry`, and marks not counted by `contentsOf`. An entry needs to know which parts are marks, so it publishes `mark: true`, and `drawsAll` still counts them.
   - The five pinned documents don't change.
 - Invalid inputs: a flowchart with `mark`; a mark with a subtitle; an index that counts marks; `count` over the limit; an unknown mark.
 - Mutations: the flowchart's rule accepting `mark`; a limit read from the wrong type.
 - Done when: the listed tests pass, and the bootstrap is under 35,000 bytes gzip.
+- Review: lane. It is the published format.
 
 ### Phase 2: Everything else a state diagram can hold, and every type inside every other
 
@@ -544,7 +558,6 @@ Test cases:
 - Invalid inputs: four regions in the fourth level; a region with one state; a note of 200 characters on a state 84 wide; a note on each of ten states.
 - Mutations: a port on the box around state and note, so a link stops at nothing; regions side by side when the drawing goes down.
 - Done when: the listed tests pass, and the regions mock's source is drawn across at 1088 px and in one column at 328.
-- Review: lane. Regions are the one arrangement the engine doesn't do.
 
 #### Lane 2c brief
 
@@ -579,7 +592,7 @@ Test cases:
 Demo: [the state mock](../mocks/032/state.html) plays inside the shop's Orders part, wide and on a phone. "Now" moves from Placed to Paid to Packing. In the regions source both regions say "Now", and the join says "1 of 2 here".
 Depends on: phase 2
 
-The scaffold implements `whereabouts` and `follow` in `story/states.ts`, because lanes a, b and c all call them, with their tests in `tests/states-at.test.mjs`. It stubs `player/state.ts`, adds the loader and the `register` call, and writes `tests/state-play-fixtures.mjs`: the two mocks' sources with the literal whereabouts at the end of each step.
+The scaffold gives `Playable.summary` its frame, `SceneType` its `account` and `checkStory`, and the limits their fields for sends and checkpoints. It implements `whereabouts` and `follow` in `story/states.ts`, because lanes a, b and c all call them, with their tests in `tests/states-at.test.mjs`. It stubs `player/state.ts`, adds the loader and the `register` call, and writes `tests/state-play-fixtures.mjs`: the two mocks' sources with the literal whereabouts at the end of each step.
 
 Test cases:
 - Before the first step nothing is current. After a send, its target is, and what it left isn't.
@@ -591,6 +604,7 @@ Test cases:
 - Leaving a composite state, by its own link or one from inside, ends everything in it.
 - A fork makes all its targets current in the same send. Two sends from one state in one phase are an error.
 - A join counts "1 of 2 here" and then "2 of 2 here". Leaving it early is an error that says who is missing. The composite state around it stays current until the join is left.
+- After a join outside its composite state is left, the composite state isn't current. A second visit counts from zero. Arrivals in the other order, or both in one phase, end the same. Cancelling out of one region takes back the other's arrival.
 - A step that ends on a choice is an error. `%%@then` after it isn't.
 - `start`, `end`, `Shipping.start` and `Active.1.start` name the marks, and a state called `start` wins.
 - `%%@state` is an error that shows the `%%@send` to write.
@@ -599,6 +613,7 @@ Test cases:
 - Stepping back, dragging the slider, reduced motion, print and no scripts show the same place as playing.
 - Nothing in the drawing moves between two steps.
 - A page with a state story loads one more file, under 9 KiB. A page without one doesn't, and a page where that file fails keeps its still.
+- On a page with both, either file can fail and the other story still plays. The error names the type that failed.
 - A published story that sends from where nothing is, or leaves a join early, is refused.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
@@ -615,10 +630,12 @@ Test cases:
   - `follow` adds the sends nobody writes: from a composite state's start to the state it leads to, one per region at the same time, and from a fork to all its targets. Each round is a phase of its own, so the dot is seen to run through it. A start that leads to a fork goes on. One that leads to a choice stops there and needs a send.
   - `whereabouts` reads the sends of all steps up to an instant. A send that hasn't arrived has left its state already, so between two states nothing says "Now". This is the only place with the rules for leaving, entering and joining.
   - Leaving: a send from a state to one outside a composite state ends that state and everything in it, except when it goes to a join. Then only the sender ends until the join is left.
-  - A join's `of` is the number of links into it. The same link twice counts once.
+  - A join's `of` is the number of links into it. Arrivals are a set of links, so their order and two in one phase make no difference. The same link twice counts once.
+  - Leaving a join takes all its arrivals. It ends every composite state an arrival came from that doesn't contain the join, with all its regions, and sets the count to zero. So Active can be entered again and its join waits for two again.
+  - When a composite state ends another way, by a send from one of its other states, its arrivals at a join outside go with it, and the count drops.
   - `parseCommands` builds the sends for a flowchart and allows a reply against an arrow. For a state diagram `state-commands.ts` finds the link first: exactly from `a` to `b`, and by text when there are several. The third argument picks a link. It isn't a message, so `Transfer.label` stays empty, as in a sequence. When there is one link and the text differs from its own, the error shows the right text.
   - An added phase takes 700 ms like any other. Twelve in a step at most. Past that, `E_LIMIT` at the step.
-  - `account.ts` writes the transcript: "Placed → Paid · card approved", then "Now: Paid". It says "running" and "idle" nowhere.
+  - `state-account.ts` writes the transcript: "Placed → Paid · card approved", then "Now: Paid". It says "running" and "idle" nowhere.
   - `focus` for a phone is the states that are current at the start and the end of a step and what is between them.
 - Entry points: `parseCommands`, `argumentsFor`, `project`, `timeline`, `account`, `neighborhood`, `sample`, `still`, `scan`, `stateTargets`.
 - Invalid inputs: a send to a note; a send from an end; a send to the composite state something is in; a self link; a story whose first send leaves a join; a region left while the other has finished.
@@ -634,10 +651,11 @@ Test cases:
   - A current state prints `action` 6 px out of register, with a line of 1.75 and "Now": a dot of 4.5 at the width minus 48, the word at minus 38, weight 650. A colored state keeps its author's color, and `action` prints the slab and the line.
   - A composite state that is current has its outline in `action` at 1.75. A join prints blue with "1 of 2 here" beside it. An end that was reached has a blue ring.
   - Links taken in this step are blue, with the starts they ran through.
-  - `player/state.ts` exports a `Playable` with `draw`, `scene`, `summary` and `focus`. `summary` writes "Now: …" in place of what waits and what is held.
+  - `player/state.ts` exports a `Playable` with `draw`, `scene`, `summary` and `focus`. `summary` writes "Now: …" from the frame, in place of what waits and what is held.
   - On a phone the drawing is cropped to the step, as a flowchart's is. What is current is never dimmed.
   - A still inside a page keeps the poster step's state. Without `%%@poster` it's the first step, as in a flowchart.
   - `scripts/bundles.mjs` measures the new file.
+  - `loadPlayers` stops at the first file that fails, so a missing sequence file would also stop a state story. Load each type on its own, keep what loaded, and name the types that didn't in the error.
 - Entry points: `loaders`, `register`, `drawsAll`, `enhance`, `painter`, `focusView`, `animate`, `pulses`, `summary` in `figure.ts` and in `controls.ts`.
 - Invalid inputs: a step with three states current at 328 px; a story on a page whose loader failed; a team color as pale as paper.
 - Mutations: "Now" on the composite state and on the state in it; `focusView` cutting off the heading of a current composite state.
@@ -646,10 +664,11 @@ Test cases:
 #### Lane 3c brief
 
 - Goal: a published state story is checked by playing it.
-- Behavior: every send goes the way of its link, `writes` are empty, checkpoints are idle, and each send leaves from where something is, by `whereabouts`. The sends `follow` adds must be there, in the phase after. Up to 12 phases. The rule that every focus covers its routes stays.
-- Invalid inputs: a missing send into a region; a reversed send; a write; 13 phases; a transcript that names another state.
+- Behavior: every send goes the way of its link, `writes` are empty, checkpoints are idle, and each send leaves from where something is, by `whereabouts`. The sends `follow` adds must be there, in the phase after. Up to 12 phases, with 12 sends in each. These rules are `stateScene.checkStory`. The rule that every focus covers its routes stays.
+- Invalid inputs: a missing send into a region; a reversed send; a write; 13 phases; 13 sends in a phase; a checkpoint for 24 states and 16 marks, which is valid; a transcript that names another state.
 - Mutations: checking only the first step; accepting a flowchart's reply.
 - Done when: the listed tests pass, with `story/states.ts` in the file loaded by type and not in the bootstrap.
+- Review: lane. It is the published format.
 
 #### Lane 3d brief
 
@@ -671,7 +690,7 @@ Test cases:
 - All ways to write a cardinality, as marks and in words, give one of four crow's feet with its words at the right end.
 - Fields from two blocks are one list. A field with two keys has both marks, and the names in that table still line up.
 - A type that doesn't fit beside its name goes on the next row. So does a name over the width.
-- Twelve fields draw ten and "2 more", and the text version has twelve. Eleven draw all eleven, because "1 more" takes the same row.
+- Ten fields are all drawn. Eleven draw ten and "1 more", and the text version has eleven.
 - A comment is only in the text version.
 - The shop is drawn in three columns at 1088 px, no higher than 620, and in one column at 328 px.
 - `direction TB` and `LR` are used when they fit, and `W_FOLD` says when they don't.
@@ -727,7 +746,6 @@ Test cases:
 - Mutations: words measured without their mark; the arrow in the text left out of its width; rows measured with the flowchart's `rows`.
 - Decisions already made: the bound on a rank is never under four with more than 40 links.
 - Done when: the listed tests pass, and the largest store is laid out for both widths in 1 s of CPU.
-- Review: lane. Words that touch are the first thing a reader sees, and random graphs find them.
 
 #### Lane 4c brief
 
@@ -746,10 +764,11 @@ Test cases:
 #### Lane 4d brief
 
 - Goal: an ER view can be checked, indexed and kept out of the player.
-- Behavior: `erScene` with `sections`, `endWords`, `sections` on a box, `ends` and `reads` on a route, and `story` always null. Drawn rows are the first ten of the part's, or all eleven, and `more` is the rest. Words at an end are on the drawing and 24 px from it at most. `reach` in `outline.ts` has the new ends from the scaffold. The index gets the type and its count. `scripts/bundles.mjs` refuses the new modules in the player, the explorer and the bootstrap.
+- Behavior: `erScene` with `sections`, `endWords`, `sections` on a box, `ends` and `reads` on a route, and `story` always null. Drawn rows are the first ten of the part's, and `more` is the rest. Words at an end are on the drawing and 24 px from it at most. `reach` in `outline.ts` has the new ends from the scaffold. The index gets the type and its count. `scripts/bundles.mjs` refuses the new modules in the player, the explorer and the bootstrap.
 - Invalid inputs: a flowchart with `sections`; an ER view with a story; a crow's foot in a state diagram; a row that isn't in the part; `more` that hides a row without saying so.
 - Mutations: `End` checked against one list for all types.
 - Done when: the listed tests pass, and the bootstrap has grown by less than 200 bytes.
+- Review: lane. It is the published format.
 
 ### Phase 5: Class diagrams
 
@@ -780,7 +799,8 @@ Test cases:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/source/, src/author/, src/markdown/, Language.md, tests/diagram-types.mjs, tests/class-source-regressions.test.mjs | contracts, src/table-words.ts | tests/class-source.test.mjs, tests/class-cases.test.mjs, tests/any-inside-any.test.mjs, tests/rename.test.mjs | codex | pending | | source tests pass |
 | b | M | src/layout/, tests/class-layout-regressions.test.mjs | contracts, src/table-words.ts | tests/class-layout.test.mjs, tests/er-layout.test.mjs, tests/layout.test.mjs | codex | pending | | layout tests pass, other drawings unchanged |
-| c | M | src/render/, src/payload/, DESIGN.md, tests/class-render-regressions.test.mjs | contracts, src/table-words.ts | tests/class-render.test.mjs, tests/class-payload.test.mjs, tests/render.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | opus | pending | | render and payload tests pass, compared with the mock |
+| c | M | src/render/, DESIGN.md, tests/class-render-regressions.test.mjs | contracts, src/table-words.ts | tests/class-render.test.mjs, tests/render.test.mjs | opus | pending | | render tests pass, compared with the mock |
+| d | S | src/payload/, tests/class-payload-regressions.test.mjs | contracts, src/table-words.ts | tests/class-payload.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | codex | pending | | payload tests pass |
 
 #### Lane 5a brief
 
@@ -816,16 +836,24 @@ Test cases:
 
 #### Lane 5c brief
 
-- Goal: a class diagram's drawing, text version and checks.
+- Goal: a class diagram's drawing and text version.
 - Behavior:
   - Paths for the triangle, the diamonds and the open arrow are in `mocks/032/tools/rows.mjs`. A hollow mark is filled with paper. The line stops at 13 for the triangle, 20 for a diamond and 8 for the open arrow.
   - The plate is `tint` without an outline. It's the only thing between fields and methods.
   - Legend, in this order and only what's in use: "what it can do", the visibility marks, italic, underline, then a mark whose words the author replaced, drawn with its end on the right.
   - Text version: "PaymentMethod, interface. It can: pay(amount), gives Receipt, each kind does it its own way." Visibility by word: "private: number, String". Links are sentences: "Card acts as PaymentMethod.", "At least one OrderLine is part of one Order."
-  - `classScene` is `erScene` with visibility, both sections, notes and lollipops. An ER view with methods is refused.
 - Invalid inputs: all twelve legend entries at 288 px; a member with `&lt;` in it; a class whose name is only a generic type.
 - Mutations: a rule between fields and methods; an underline that reads as a link; a filled triangle.
 - Done when: the listed tests pass and the pictures match the mock in both themes.
+
+#### Lane 5d brief
+
+- Goal: a published class view is checked as strictly as an ER view.
+- Behavior: `classScene` is `erScene` with visibility, both sections, notes and lollipops. The drawn rows of both sections are ten at most, methods keep at least three, and each `more` is the rest of its own section.
+- Invalid inputs: an ER view with methods; a class view with keys or a story; a lollipop with rows; `more` on the wrong section.
+- Mutations: one limit of ten for each section in place of both together.
+- Done when: the listed tests pass, and the bootstrap has grown by less than 200 bytes.
+- Review: lane. It is the published format.
 
 ### Phase 6: Guides, apps and the landing page
 
@@ -866,7 +894,7 @@ Test cases:
 
 - Goal: the apps know three more types.
 - Behavior:
-  - `classify` in `apps/web/playground/source.mjs` accepts an unmarked body when `diagramType` says `sequence`. Accept any type but a flowchart. `relayRow` puts the Relay line after the header of a sequence and at the end of everything else.
+  - `classify` in `apps/web/playground/source.mjs` accepts an unmarked body when `diagramType` says `sequence`. Accept any type but a flowchart. `markerEdit` already puts the Relay line after the header of a sequence and at the end of everything else, and `copyText` takes the compiler. Check both for the new types.
   - `apps/web/examples.mjs` gets one example for each type.
   - `apps/web/read` and the reader's worker need no list of types. Check that they have none.
   - VS Code: the grammar and commands don't change. Check the preview's bundle, the rename message for a mark and the diagnostics.
@@ -918,7 +946,7 @@ The first fourteen change what a reader sees or hears.
 8. A note on a composite state goes in the group under its heading. Outside, it would seem to belong to what's next to it.
 9. An ID inside a diagram means the neighbor outside only between flowcharts and sequences, or two diagrams of one type. A state, a table and a class aren't parts of a system, so the same word there is a coincidence. `%%@same` still borrows any part anywhere.
 10. "8 states", "6 tables", "6 classes": the words a reader would use. "4 inside" stays for flowcharts.
-11. Eleven rows are all drawn. "1 more" would take the row it hides.
+11. More than ten rows draw the first ten and how many more, as the approved plan says, with no exception for eleven.
 12. In a long class, methods keep at least three of the ten rows, because what a class can do matters as much as what it holds.
 13. The text version says "any number of Order", with the name as written. A plural would be a guess in any language.
 14. The end Mermaid writes as `u` in an ER diagram is drawn plain, with a warning. Any word there would be a guess.
@@ -928,12 +956,12 @@ The first fourteen change what a reader sees or hears.
 18. The limits of 30 count states, tables and classes. Marks and notes have a limit of their own, so adding a note never refuses a diagram for its number of states.
 19. Subtitles can have 80 characters in a state diagram. Four of Mermaid's own cases pass 40.
 
-Open, for Riley:
-- `paid : Order paid` draws `paid` as the name with "Order paid" under it, as the approved plan says. Mermaid shows only "Order paid". People who write it that way mean it as the name, and someone who isn't an engineer would see an ID in large type. The suggestion is to use the text as the name when a state has no `state "…" as` and just one description, and keep a second line as the subtitle. It changes one function in lane 1a, and the plan goes on with the approved rule until there is an answer.
+20. `paid : Order paid` draws "Order paid" as the state's name, as Mermaid does, when the state has no `state "…" as` and just that one description. With a second description, or a name of its own, descriptions are the subtitle. This changes the approved table: someone who isn't an engineer would otherwise see an ID in large type.
 
 ## Log
 
 - 23 December: written on `plan/mermaid-run-3` from the approved plan and mocks, against bf740e6. The parsers, ELK and the sizes of the parsers were tried outside the repository. The phone strip was only estimated by arithmetic (widths and lanes, no routes), so lane 1b has to confirm it first. No product code changed, and the repository's tests weren't run.
+- 23 December: Codex's critique had eight findings. All were applied, except that methods keep at least three of the ten rows (decision 12): a long class that showed only its fields wouldn't say what it does.
 
 ## Follow-ups
 
