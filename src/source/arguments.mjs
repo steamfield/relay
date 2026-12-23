@@ -1,5 +1,6 @@
 /** Tokenize one command and bind validators to its original argument spans. */
-import { identifier, plain, fail } from './syntax.mjs'
+import { plain, fail } from './syntax.mjs'
+import { readPath, segment, spelledId } from '../paths.js'
 const commands = new Set('relay view summary kind subtitle rows same poster step send then owner state'.split(' '))
 const allowed = {
   kind: ['service', 'client', 'worker', 'queue', 'host', 'gateway', 'external'],
@@ -21,7 +22,7 @@ export function argumentsFor(row, name, range, span, nodes, version, mentions) {
   const args = []
   let cursor = 3 + name.length
   while (cursor < row.length) {
-    const arg = /^[ \t]+("(?:[^"\\]|\\["\\])*"|[^" \t]+)(?=[ \t]|$)/.exec(row.slice(cursor))
+    const arg = /^[ \t]+((?:"(?:[^"\\]|\\["\\])*"|[^" \t])+)(?=[ \t]|$)/.exec(row.slice(cursor))
     if (!arg) {
       const badStart = cursor + /^[ \t]*/.exec(row.slice(cursor))[0].length
       fail(
@@ -33,7 +34,7 @@ export function argumentsFor(row, name, range, span, nodes, version, mentions) {
     }
     const text = arg[1]
     const at = cursor + arg[0].length - text.length
-    args.push({ text, range: span(at, text.length) })
+    args.push({ text, at, range: span(at, text.length) })
     cursor += arg[0].length
   }
   const count = (min, max = min) => {
@@ -43,18 +44,34 @@ export function argumentsFor(row, name, range, span, nodes, version, mentions) {
   const token = (index) => args[index]?.range ?? range
   const quoted = (index, limit) => {
     const raw = value(index)
-    if (!raw?.startsWith('"')) syntax('Use a double-quoted string.')
+    if (!/^"(?:[^"\\]|\\["\\])*"$/.test(raw ?? '')) syntax('Use a double-quoted string.')
     return plain(raw.slice(1, -1).replace(/\\(["\\])/g, '$1'), token(index), limit)
   }
+  // Reads an ID or a path, and keeps the action's argument as the value it stands for.
+  const names = (index) => {
+    const written = value(index) ?? ''
+    const found = readPath(written)
+    if (!found)
+      fail(
+        'E_SYNTAX',
+        token(index),
+        'Invalid ID.',
+        'Use letters, digits, underscores and hyphens, or put the ID in double quotes, such as "api.v2".',
+      )
+    action.args[index] = found.map(({ id }) => segment(id)).join('.')
+    return found.map(({ id, start, end }) => ({ id, range: span(args[index].at + start, end - start) }))
+  }
   const ref = (index) => {
-    const name = identifier(value(index), token(index))
+    const [{ id: name }, ...more] = names(index)
+    if (more.length) fail('E_SYNTAX', token(index), 'Invalid ID.', 'Name one part, without a path.')
+    action.args[index] = name
     if (!nodes.has(name))
       rejectChoice(
         'E_REFERENCE',
         token(index),
         'Unknown node ' + name + '.',
-        'Use one of: ' + [...nodes.keys()].join(', ') + '.',
-        [...nodes.keys()],
+        'Use one of: ' + [...nodes.keys()].map(spelledId).join(', ') + '.',
+        [...nodes.keys()].map(spelledId),
       )
     mentions.push({ id: name, range: token(index) })
     return name
@@ -84,5 +101,5 @@ export function argumentsFor(row, name, range, span, nodes, version, mentions) {
   }
   const newPhase = () => ({ range, sends: new Map(), states: new Map(), owners: new Map() })
   const action = { name, args: args.map((arg) => arg.text), range, argumentRanges: args.map((arg) => arg.range) }
-  return { syntax, count, value, token, quoted, ref, enumValue, unique, newPhase, action }
+  return { syntax, count, value, token, quoted, ref, names, enumValue, unique, newPhase, action }
 }

@@ -3,6 +3,7 @@ import {
   failure,
   success,
   freeze,
+  type Diagnostic,
   type Span,
   type Part,
   type Group,
@@ -12,18 +13,30 @@ import {
 } from '../contract.js'
 import { select, childDeclaration } from './selection.mjs'
 export type Positioned<T> = T & { range: Span; labelRange?: Span }
+/** A name in the source. The range covers its quotes. */
+export interface NamedRange {
+  id: string
+  range: Span
+}
 export interface Action {
   name: string
+  /** As written, except that an ID has no quotes and a path is stored the way `paths.ts` joins it. */
   args: string[]
+  /** The IDs along the path of a `same`. */
+  segments?: NamedRange[]
   range: Span
   argumentRanges: Span[]
 }
 export interface ParsedView extends View {
   range: Span
   pathRange?: Span
+  /** The IDs along the path, when the source declares one. */
+  pathSegments?: NamedRange[]
+  /** What the drawing leaves out of the source. */
+  warnings: Diagnostic[]
   actions: Action[]
   /** Every place the graph or a command names a node or group of this view, in source order. */
-  mentions: { id: string; range: Span }[]
+  mentions: NamedRange[]
   /** `same` is the path of the original when this part is borrowed from an earlier view. */
   nodes: (Positioned<Part> & { same?: string })[]
   groups: Positioned<Group>[]

@@ -100,6 +100,7 @@ On the wire, `edges[].id` is optional. The encoder leaves it out when it equals 
 
 Demo: `npm run diagrams -- Examples/shop.md --out .qa/phase1` draws the same pictures as before. A typo shows Mermaid's message at the exact token.
 Scaffold: b2ef4e08b64ce82da677deb6923e02cfb8e1ea92
+Tag: mermaid-foundation-phase-1
 Test cases:
 - Published bytes: `Examples/*.md` and the landing page's `shop.md` and `checkout.md` give the recorded hashes. Passes before and after the phase.
 - A prepared drawing whose link has the ID `pay` keeps it through encode and decode, in the route key, the transfer and `data-route`. An ID equal to `from>to` isn't in the JSON.
@@ -194,8 +195,8 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/layout/, tests/layout.test.mjs | contracts | tests/repeated-links.test.mjs | opus | pending | | repeated and self links draw clear at every width |
-| b | M | src/source/, src/markdown/document.ts, tests/source.test.mjs, tests/mermaid.test.mjs, tests/markdown.test.mjs | contracts | tests/mermaid-cases.test.mjs | opus | pending | | table test passes with a recorded count |
+| a | M | src/layout/, tests/layout.test.mjs | contracts | tests/repeated-links.test.mjs, tests/geometry.mjs | opus | pending | | repeated and self links draw clear at every width |
+| b | M | src/source/, src/markdown/document.ts, tests/source.test.mjs, tests/mermaid.test.mjs, tests/markdown.test.mjs, tests/publish.test.mjs, tests/review.test.mjs | contracts | tests/mermaid-cases.test.mjs, tests/mermaid/ | opus | pending | | table test passes with a recorded count |
 | c | M | src/author/, src/markdown/views.mjs, src/markdown/same.mjs, src/payload/check.ts, src/payload/views.ts, src/publish/prepare.ts, src/publish/checks.ts, src/explorer/targets.ts, src/explorer/navigation.ts, src/explorer/index.ts, src/reader/session.ts, tests/payload.test.mjs, tests/rename.test.mjs, tests/same.test.mjs, tests/explorer.test.mjs | contracts | tests/quoted-ids.test.mjs | opus | pending | | quoted IDs work through rename, paths and the explorer |
 
 #### Contracts, set by the scaffold of phase 2
@@ -224,7 +225,7 @@ interface ParsedView { pathSegments?: NamedRange[]; warnings: Diagnostic[] }
 interface Action { segments?: NamedRange[] }              // on `same` only
 ```
 
-The scaffold implements `paths.ts`, because lanes b and c both use it. In an action, `args` holds resolved values: an ID without its quotes, and a stored path for `view` and `same`. A mention's range covers the token as written, quotes included. The graph itself never quotes an ID.
+The scaffold implements `paths.ts`, `source/mermaid/ids.ts` (Mermaid's reason for refusing an ID) and the parser's side of quoted IDs: any ID in the graph, `ref`, `view` and `same` in quotes, `segments` and `pathSegments`, because lane c's tests start from source. It also lifts the refusals of repeated links and self-links in `payload/views.ts` and `layout/input.ts`. In an action, `args` holds resolved values: an ID without its quotes, and a stored path for `view` and `same`. A mention's range covers the token as written, quotes included. The graph itself never quotes an ID.
 
 #### Lane 2a brief
 
@@ -235,7 +236,7 @@ The scaffold implements `paths.ts`, because lanes b and c both use it. In an act
   - `solve()` puts both ports of a self-link on one side. ELK wraps the whole part when they're on opposite sides. `connect()` does the same with fixed positions, so `portsAt` has to count both ends when it spaces ports and when `shape()` reserves height for them.
   - In `stack()`, only the first link between two neighbors in one direction runs straight down. The rest take a side lane. A self-link is a loop in a side lane with two separate ports on its part. `interval()`, `allocate()` and `endpoint()` treat start and end as different parts today.
   - Labels on repeated links and on a loop get their own clear space. `labelBranches` and `verify` in `clearance.ts` hold for them too.
-  - The refusals in `layout/input.ts` go. The scaffold drops the ones in `payload/views.ts`. IDs stay unique, and a link's ends still have to exist. The rule for an ID in `layout/input.ts` uses the one in `payload/check.ts`, or takes any nonempty string without control characters, up to its limit.
+  - The scaffold dropped the refusals in `layout/input.ts` and `payload/views.ts`. IDs stay unique, and a link's ends still have to exist.
 - Entry points: `ranks`, `shape`, `solve`, `directedGraph`, `connect`, `portsAt`, `distribute`, `allocate`, `endpoint`, `paths`, `labelBranches`, `verify`, `orient` (RL and BT), `messages.ts` (a send on a loop) and `terminals.mjs`.
 - Invalid inputs: a graph that is one part and a loop; two loops on one part; a loop on a diamond, a cylinder, a status board, a part in a group and a part that opens; three links with labels between neighbors in a group; `a-->b` with `b-->a` twice each. A drawing that can't fit gives the existing `E_LAYOUT` error naming the link, never overlapping lines.
 - Mutations: both loop ports on opposite sides; the second direct link running straight down; `ranks()` counting the loop.
@@ -252,10 +253,10 @@ The scaffold implements `paths.ts`, because lanes b and c both use it. In an act
   - Accept: any spacing, `;`, `&`, a link that continues on the next line, text in the middle of a link, quoted link labels, a header without a direction (Mermaid's default, top to bottom), any node ID Mermaid accepts, written link IDs, repeated links and self-links.
   - `labels.ts` decodes entity codes (`#35;`, `#quot;`, `&amp;`) once and drops Markdown emphasis marks from a Markdown string. `<br/>` and other tags stay refused in this phase. Decoded text is still checked: no control characters, and `<` or `>` made by an entity is plain text, not markup.
   - Front matter `title:` is the view's title when `%%@view` gives none. Every other key, and `%%{init: …}%%`, gives one `W_IGNORED` per kind for the diagram, at its first place, and the drawing goes ahead. Broken front matter is an error at its place.
-  - `%%@send a -> b via e1 "Pay"`: `via` comes before the message. `e1` has to be a link between the two parts, in either direction, or it's `E_REFERENCE` with the IDs that would work in `expected`. A message `"via"` in quotes is still a message. Two sends at once need different links, not different parts.
+  - `%%@send a -> b via e1 "Pay"`: `via` comes before the message. `e1` has to be the written ID of a link between the two parts, in either direction, or it's `E_REFERENCE` with the written IDs that would work in `expected`. When neither link has one, the repair shows how to name it: `b e1@--> c`. A generated ID never works after `via`. A message `"via"` in quotes is still a message. Two sends at once need different links, not different parts.
   - Commands take an ID bare or in quotes. Bare allows letters, digits, `_` and `-`. Anything else needs quotes, and the error shows the quoted spelling. Quotes around a plain ID are fine.
   - `%%@view` and `%%@same` read paths with `readPath`, in the parser and in `childDeclaration()`.
-  - `graphId` asks `flowchartLanguage.isValidId`, so rename and the graph have one rule. Mermaid's reason goes in the message.
+  - The scaffold already reads quoted IDs. What's left is an unquoted ID that needs quotes: the repair shows it spelled right, `"pay/v2"`. A part called `-` can't be told from `-` in `%%@owner a -` once its quotes are gone, so keep the two apart.
   - `compatibility()` in `selection.mjs` stops refusing `@` where Mermaid 13 accepts it.
   - `document.ts` reports a view's warnings beside its other diagnostics.
 - Entry points: `scan`, `readFlowchart`, `argumentsFor` (`ref`, `quoted`, `value`), `parseCommands` (`view`, `same`, `send`, `rows`, `owner`, `poster`), `childDeclaration`, `select` (its test for an unmarked flowchart has to see past front matter and an `init` line), `project`, `standalone`.
@@ -271,7 +272,7 @@ The scaffold implements `paths.ts`, because lanes b and c both use it. In an act
 - Interface: `paths.ts` and the phase 2 contracts. `encoded` and `isWritten` from `links.ts`.
 - Behavior:
   - Every place that joins or splits a path uses `paths.ts`. No other file has `split('.')`, `lastIndexOf('.')` or `+ '.' +` on a path.
-  - `payload/check.ts`: `id` takes any well-formed text without control characters, up to its limit. `path` takes only what `segment()` can produce, so there's one spelling for each path. `table()` keeps an ID such as `__proto__` as an own key.
+  - `payload/check.ts`: `id` takes any well-formed text without control characters, up to its limit. A stored path can be three times as long as the source it came from, so give `path` that much room. `path` takes only what `segment()` can produce, so there's one spelling for each path. `table()` keeps an ID such as `__proto__` as an own key.
   - Selectors that hold an ID use `CSS.escape`, or compare `dataset`.
   - `explorer/index.ts` and `reader/session.ts` accept a stored path in their options and in `open()`, and `current()` returns one.
   - Rename picks the spelling by place: bare in the graph, quoted where a command or a path needs it. A new name Mermaid refuses in the graph is refused with Mermaid's reason. `mentions.ts` finds names from the segments the parser gives, and `isExact` accepts a name with or without quotes.

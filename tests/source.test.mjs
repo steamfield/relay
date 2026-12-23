@@ -260,7 +260,6 @@ for (const [what, statement, at] of [
   ['text away from the arrow', 'a --> |pay| b', '--> |pay|'],
   ['quotes on a link', 'a -->|"pay"| b', '"pay"'],
   ['a named link', 'a e1@--> b', 'e1@'],
-  ['an ID with a dash', 'api-gateway --> b', 'api-gateway'],
   ['a directive in the middle of a line', 'a %%{init: {}}%%', '%%{init:'],
   ['a class after a label', 'a[Pay]:::red --> b', ':::red'],
   ['quotes in another shape', 'a("Pay")', 'Pay'],

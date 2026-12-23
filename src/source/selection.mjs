@@ -2,6 +2,8 @@
 import { scan } from './scanner.mjs'
 import { issue } from './diagnostic.mjs'
 import { project } from './graph.mjs'
+import { isReserved } from './syntax.mjs'
+import { readPath, segment } from '../paths.js'
 
 const orphan = /^[ \t]*%%@(view|step|send|then|state|kind|poster|owner|summary|rows|subtitle|same)(?=\s|$)/m
 const unportable = 'Use a plain graph label, or quote a rectangular label as a["team@dev"].'
@@ -20,7 +22,7 @@ function compatibility(graph, block) {
   const unsupported = (range) =>
     issue('E_UNSUPPORTED', 'This label is outside portable Mermaid syntax.', unportable, block.locate(range))
   for (const node of graph.nodes) {
-    if (node.label.includes('@') && block.body[node.labelRange.start - 1] !== '"')
+    if (node.labelRange && node.label.includes('@') && block.body[node.labelRange.start - 1] !== '"')
       return unsupported(node.labelRange)
   }
   for (const edge of graph.edges) {
@@ -110,8 +112,11 @@ export function childDeclaration(block) {
   }))
   if (!/^%%@relay[ \t]+1$/.test(commands[0]?.text)) return
   if (commands.filter((c) => /^%%@view(?=\s|$)/.test(c.text)).length !== 1) return
-  const path = commands[1]?.text.match(/^%%@view[ \t]+([A-Za-z]\w*(?:\.[A-Za-z]\w*)+)$/)?.[1]
-  if (!path || path.split('.').some((p) => ['end', 'subgraph', 'graph', 'flowchart', 'direction'].includes(p)))
-    return
-  return { path, pathRange: span(block, block.body.indexOf(path, commands[1].start), path.length) }
+  const written = commands[1]?.text.match(/^%%@view[ \t]+(.+)$/)?.[1] ?? ''
+  const names = readPath(written)
+  if (!names || names.length < 2 || names.some(({ id }) => isReserved(id))) return
+  return {
+    path: names.map(({ id }) => segment(id)).join('.'),
+    pathRange: span(block, block.body.indexOf(written, commands[1].start), written.length),
+  }
 }

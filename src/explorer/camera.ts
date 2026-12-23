@@ -4,7 +4,8 @@ import { visibleSvg } from './targets.js'
 export function capture(root: HTMLElement, map: HTMLElement, id?: string) {
   const svg = visibleSvg(map)
   if (!svg) return
-  const part = id && svg.querySelector('[data-node="' + id + '"], [data-group="' + id + '"]')
+  const name = id && CSS.escape(id)
+  const part = name && svg.querySelector('[data-node="' + name + '"], [data-group="' + name + '"]')
   const face = part && part.querySelector('.face')
   const copy = svg.cloneNode(true) as SVGSVGElement
   for (const element of [

@@ -25,7 +25,7 @@ export function parseCommands(rows, nodes, edges, mentions) {
   }
 
   for (const { row, name, range, span } of rows) {
-    const { syntax, count, value, token, quoted, ref, enumValue, unique, newPhase, action } = argumentsFor(
+    const { syntax, count, value, token, quoted, ref, names, enumValue, unique, newPhase, action } = argumentsFor(
       row,
       name,
       range,
@@ -104,8 +104,8 @@ export function parseCommands(rows, nodes, edges, mentions) {
       if (name === 'view') {
         if (metadata.length) syntax('Put view immediately after the marker.')
         count(1, 2)
-        const path = value(0).split('.')
-        for (const segment of path) identifier(segment, token(0))
+        const path = names(0)
+        action.segments = path
         if (path.length === 1) {
           count(2)
           quoted(1, 80)
@@ -122,8 +122,8 @@ export function parseCommands(rows, nodes, edges, mentions) {
         key += ':' + target
         if (name === 'subtitle') quoted(1, 40)
         else if (name === 'same') {
-          const path = value(1).split('.')
-          for (const segment of path) identifier(segment, token(1))
+          const path = names(1)
+          action.segments = path
           if (path.length === 1)
             fail(
               'E_SYNTAX',

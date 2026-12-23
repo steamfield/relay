@@ -74,11 +74,7 @@ export function graph(view: Pick<Entry, 'nodes' | 'edges' | 'groups'>, at: strin
     view.edges.map((e) => e.id),
     at + '.edges',
   )
-  unique(
-    view.edges.map((e) => linkId(e.from, e.to)),
-    at + '.edges',
-  )
-  for (const { from, to } of view.edges) check(from !== to && nodes.has(from) && nodes.has(to), at + '.edges')
+  for (const { from, to } of view.edges) check(nodes.has(from) && nodes.has(to), at + '.edges')
 }
 
 function boundary(parent: Entry, target: string, at: string) {

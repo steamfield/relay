@@ -94,19 +94,23 @@ export function project(graph, block) {
     labelRange: labelRange && locate(labelRange),
   }))
   const story = timeline(graph)
+  const named = (names) => names.map(({ id, range }) => ({ id, range: locate(range) }))
   return {
     path: declaration?.args[0] ?? 'diagram',
     title: quoted(declaration?.args[1]),
     summary: quoted(summary?.args[0]),
     range,
     pathRange: declaration && locate(declaration.argumentRanges[0]),
-    actions: graph.actions.map(({ name, args, range, argumentRanges }) => ({
+    pathSegments: declaration && named(declaration.segments),
+    warnings: [],
+    actions: graph.actions.map(({ name, args, range, argumentRanges, segments }) => ({
       name,
       args,
       range: locate(range),
       argumentRanges: argumentRanges.map(locate),
+      ...(name === 'same' && { segments: named(segments) }),
     })),
-    mentions: graph.mentions.map(({ id, range }) => ({ id, range: locate(range) })),
+    mentions: named(graph.mentions),
     direction: graph.direction,
     groups,
     edges,

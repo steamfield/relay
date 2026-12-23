@@ -1,6 +1,5 @@
 /** Check the placement inventory before building any engine objects. */
 import type { View } from '../contract.js'
-import { linkId } from '../links.js'
 import { LayoutError } from './error.js'
 
 function invalid(what: string): never {
@@ -15,7 +14,7 @@ function text(value: string, max: number) {
 }
 
 function id(value: string) {
-  return typeof value === 'string' && /^[A-Za-z]\w*$/.test(value)
+  return typeof value === 'string' && !!value && value.isWellFormed() && !/\p{Cc}/u.test(value)
 }
 
 /** @throws {LayoutError} If the graph is malformed or exceeds the renderer bounds. */
@@ -86,7 +85,6 @@ export function validateGraph(view: View) {
     if ((parent?.id ?? null) !== n.group) invalid('group membership')
   }
   const links = new Set<string>()
-  const pairs = new Set<string>()
   for (const edge of view.edges) {
     if (
       !edge ||
@@ -96,7 +94,6 @@ export function validateGraph(view: View) {
       /\p{Cc}/u.test(edge.id) ||
       !ids.has(edge.from) ||
       !ids.has(edge.to) ||
-      edge.from === edge.to ||
       !['solid', 'dotted'].includes(edge.style) ||
       !['normal', 'thick'].includes(edge.weight) ||
       typeof edge.heavy !== 'boolean' ||
@@ -104,7 +101,6 @@ export function validateGraph(view: View) {
     )
       invalid('edge')
     links.add(edge.id)
-    pairs.add(linkId(edge.from, edge.to))
   }
-  if (links.size !== view.edges.length || pairs.size !== view.edges.length) invalid('duplicate edge')
+  if (links.size !== view.edges.length) invalid('duplicate edge')
 }

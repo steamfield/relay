@@ -2,7 +2,7 @@
 import type { FlowNodeStmt } from '@mermaid-js/diagram-flowchart/language'
 import type { Part, Span } from '../../contract.js'
 import { isKeyword, graphId } from '../names.mjs'
-import { fail, id, plain } from '../syntax.mjs'
+import { fail, plain } from '../syntax.mjs'
 import type { Locate, Range } from './parse.js'
 
 /** A part or a group as the graph names it. */
@@ -15,7 +15,6 @@ export interface Named {
 }
 
 const titleLimit = 80
-const wholeId = new RegExp('^' + id + '$')
 /** Mermaid's names for the shapes Relay draws, with the brackets each is written in. */
 const outlines = new Map<string, { shape: Part['shape']; open: string; close: string }>([
   ['square', { shape: 'square', open: '[', close: ']' }],
@@ -27,17 +26,10 @@ const outlines = new Map<string, { shape: Part['shape']; open: string; close: st
 /**
  * Reads the ID of a part or a group.
  *
- * @throws An error with a `diagnostic` when the ID is a keyword or uses characters Relay doesn't take yet.
+ * @throws An error with a `diagnostic` when the ID is a keyword.
  */
 export function readId(source: string, range: Range, kind: 'node' | 'group', locate: Locate): string {
   const name = source.slice(range.start, range.end)
-  if (!wholeId.test(name))
-    fail(
-      'E_UNSUPPORTED',
-      locate(range),
-      'Relay can’t use this ID yet.',
-      'Use letters, digits or underscores, starting with a letter. Keep any other text as the label.',
-    )
   return graphId(name, locate(range), kind, source)
 }
 
