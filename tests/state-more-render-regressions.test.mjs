@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
+import { compile, renderFigure, renderSvg } from 'relay-diagrams'
 import { outcome } from 'relay-diagrams/story'
 import { describe, relations } from '../dist/render/description.js'
 import { drawing } from '../dist/render/drawing.js'
@@ -161,3 +162,32 @@ test('states with one name in two regions are told apart by the state around the
     assert.match(text, /On its way \(Shipping, due\) goes to Invoice sent\./)
   }
 })
+
+test('a diagram without groups says each note after its state', async () => {
+  const input = value(await compile('stateDiagram-v2\n  A --> B\n  note right of A : Verify first'))
+  assert.match(value(renderSvg(input)), />A \(Note: Verify first\)\. B\. A goes to B\.<\/desc>/)
+  await page.setContent(value(renderFigure(input, { instanceId: 'notes' })))
+  assert.equal(
+    await page.locator('.relay-relations').evaluate((el) => el.innerHTML),
+    '<ul><li>A<ul><li>Note: Verify first</li></ul></li><li>B</li></ul><p>A goes to B.</p>',
+  )
+})
+
+for (const word of ['Processing', 'payment_provider_unavailable'])
+  test('a narrow drawing without marks is as wide as the legend needs for ' + word, async () => {
+    const input = value(await compile(`stateDiagram-v2
+  direction TB
+  A:::hot --> B
+  classDef hot fill:#123abc
+  %%@relay 1
+  %%@legend hot "${word}"`))
+    await page.setContent(value(renderFigure(input, { instanceId: 'legend' })))
+    for (const layout of ['wide', 'compact']) {
+      const svg = page.locator(`svg[data-layout="${layout}"]`)
+      assert.deepEqual(await svg.locator('[data-legend] text').allTextContents(), [word])
+      const [left, , width] = (await svg.getAttribute('viewBox')).split(' ').map(Number)
+      // Relay's envelope gives these words 77.5 and 215.5 px, after a swatch of 40 and a margin of 14.
+      const end = { Processing: 131.5, payment_provider_unavailable: 269.5 }[word]
+      assert.ok(width >= end && width <= 328 && left >= 0, [left, width].join())
+    }
+  })

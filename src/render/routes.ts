@@ -5,7 +5,7 @@ import { labelLine } from '../outline.js'
 import type { Frame } from '../story/sample.js'
 import { gap, mark, marksFor } from './ends.js'
 import { escape, text } from './ink.js'
-import { job } from './parts.js'
+import { job } from './grounds.js'
 import { fill, own, stroke, type Color, type Plates } from './plates.js'
 
 function inset(a: Point, b: Point, distance: number) {
@@ -33,13 +33,16 @@ export function deferred(view: Diagram, edge: Edge) {
   return edge.style === 'dotted' && ends.some((n) => job(n) === 'later') && ends.every((n) => n.shape !== 'note')
 }
 
-function linkText(edge: Edge, label: NonNullable<Route['label']>, p: Plates['ordinary']) {
+function linkText(edge: Edge, label: NonNullable<Route['label']>, p: Plates['ordinary'], taken?: Color) {
   const { x, y, lines = [edge.label] } = label
   const outline =
     `text-anchor="middle" paint-order="stroke" ${stroke(p.paper)} stroke-width="4" stroke-linejoin="round"`
-  const ink = own(edge.paint?.text, p.muted)
+  const ink = taken ?? own(edge.paint?.text, p.muted)
   return lines.map((line, i) => text(line, x, y + i * labelLine, ink, 600, 12, outline)).join('')
 }
+
+/** Where the mark at one end of a link goes. Null leaves out the dot where it starts. */
+type Seat = (part: string, at: Point, starts: boolean) => Point | null
 
 function wire(
   view: Diagram,
@@ -49,6 +52,7 @@ function wire(
   held: boolean,
   flying: boolean,
   p: Plates['ordinary'],
+  seat: Seat,
 ) {
   const resting = deferred(view, edge) ? p.laterLine : view.story ? p.line : p.stroke
   const color = t ? (t.tone ? p.attention : p.action)
@@ -63,9 +67,9 @@ function wire(
     `<path d="${d}" ${stroke(color)} stroke-width="${weight}" ${dash}/></g>`
   const first = points[0]
   const last = points.at(-1)!
-  const start = t?.reverse ? last : first
+  const start = t?.reverse ? last : seat(edge.from, first, true)
   const dot =
-    view.story && (t?.reverse ? to : from) === 'none'
+    view.story && start && (t?.reverse ? to : from) === 'none'
       ? `<circle cx="${start.x}" cy="${start.y}" r="2.75"/>`
       : ''
   const outcome = flying ? 'in-transit' : t ? t.tone || 'delivered' : held ? 'held' : 'rest'
@@ -73,13 +77,13 @@ function wire(
     `<g ${fill(color)} data-terminal="${key}" data-outcome="${outcome}">` +
     dot +
     mark(from, first, points[1], color, p.paper) +
-    mark(to, last, points.at(-2)!, color, p.paper) +
+    mark(to, seat(edge.to, last, false)!, points.at(-2)!, color, p.paper) +
     '</g>'
   return { color, line, ends }
 }
 
 /** Keep ownership on its physical edge, even when a separate reply link exists. */
-export function routes(view: Diagram, geometry: Route[], frame: Frame, p: Plates['ordinary']) {
+export function routes(view: Diagram, geometry: Route[], frame: Frame, p: Plates['ordinary'], seat: Seat = (_, at) => at) {
   const edges = new Map(view.edges.map((e) => [e.id, e]))
   const holds = new Set<string>()
   for (const [resource, { owner }] of Object.entries(frame.facts)) {
@@ -104,7 +108,7 @@ export function routes(view: Diagram, geometry: Route[], frame: Frame, p: Plates
   for (const { key, points, label, messages } of geometry) {
     const edge = edges.get(key)!
     const t = latest.get(key)
-    const { line, ends, color } = wire(view, edge, points, t, holds.has(key), flying.has(key), p)
+    const { line, ends, color } = wire(view, edge, points, t, holds.has(key), flying.has(key), p, seat)
     wires += line
     marks += ends
     const final = last.get(key)
@@ -114,7 +118,7 @@ export function routes(view: Diagram, geometry: Route[], frame: Frame, p: Plates
         : undefined
     if (note?.y) labels += text(note.lines[0], note.x, note.y, color, 600, 12, 'text-anchor="middle"')
     else if (note) footnotes.push({ lines: note.lines, color })
-    if (label) labels += linkText(edge, label, p)
+    if (label) labels += linkText(edge, label, p, view.type && t && color)
   }
   return { wires, labels, marks, footnotes }
 }

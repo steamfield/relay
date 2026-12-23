@@ -7,6 +7,7 @@ import { outcome } from '../story/index.js'
 import { describe, relations } from './description.js'
 import { escape, type Palette } from './ink.js'
 import { windowFor } from './window.js'
+import { nowLine } from './state-now.js'
 import { summary } from './summary.js'
 import { drawing } from './drawing.js'
 import { forDrawing, types } from './svg.js'
@@ -68,7 +69,7 @@ export function figure(
       .join('')
     const threshold = Math.ceil(windowFor(view, view.layouts.wide).width / 64) * 64
     const preview = record
-      ? `<div class="relay-preview"><strong>Step ${view.transcript.indexOf(record) + 1} of ${view.transcript.length} · ${escape(record.caption)}</strong>${summary(view, poster.value.facts)}</div>`
+      ? `<div class="relay-preview"><strong>Step ${view.transcript.indexOf(record) + 1} of ${view.transcript.length} · ${escape(record.caption)}</strong>${view.type === 'state' ? nowLine(view, poster.value) : summary(view, poster.value.facts)}</div>`
       : ''
     const data = encoded.value
       ? `<script type="application/json" data-relay-scene>${encoded.value}</script>`

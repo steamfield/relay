@@ -4,7 +4,7 @@ import { partsWithin } from '../groups.js'
 import { messageLine } from '../outline.js'
 import { messageHead } from './ends.js'
 import { escape, text } from './ink.js'
-import { ground, job, offset } from './parts.js'
+import { ground, job, offset } from './grounds.js'
 import { fill, own, stroke, type Color, type Plates } from './plates.js'
 import { deferred } from './routes.js'
 
@@ -117,20 +117,24 @@ function roomOf(character: string) {
   return /[\p{Lu}\d]/u.test(character) ? 10 : 7.5
 }
 
+const roomFor = (words: string) => [...words].reduce((sum, character) => sum + roomOf(character), 0)
+
+/** The least width of a legend that keeps every word of an author's label whole. */
+export const wordsWidth = (label: string) => Math.max(...label.split(' ').map(roomFor)) + 68
+
 /** Breaks between words, and inside one that is wider than the room. */
 function wrap(words: string, room: number) {
   const lines: string[] = []
   let line = ''
-  const size = (value: string) => [...value].reduce((sum, character) => sum + roomOf(character), 0)
   for (const word of words.split(' ')) {
-    if (line && size(line + ' ' + word) > room) {
+    if (line && roomFor(line + ' ' + word) > room) {
       lines.push(line)
       line = ''
     }
     line += (line && ' ') + word
-    while (size(line) > room) {
+    while (roomFor(line) > room) {
       const characters = [...line]
-      while (size(characters.join('')) > room) characters.pop()
+      while (roomFor(characters.join('')) > room) characters.pop()
       lines.push(characters.join(''))
       line = line.slice(characters.join('').length)
     }

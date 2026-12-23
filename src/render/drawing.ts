@@ -1,38 +1,13 @@
 /** Lays out one still on its paper: the diagram, whatever its type, and the legend under it. */
-import { heading, type Diagram } from '../contract.js'
-import { groupsAround } from '../groups.js'
+import type { Diagram } from '../contract.js'
 import type { Frame } from '../story/index.js'
-import { dark, escape, light, text } from './ink.js'
+import { dark, light, text } from './ink.js'
 import { legend, type BoxKey } from './legend.js'
-import { ground, offset, onlyName, plate } from './parts.js'
-import { fill, own, platesFor, stroke, type Plates } from './plates.js'
+import { enclosures } from './grounds.js'
+import { onlyName, plate } from './parts.js'
+import { fill, platesFor, type Plates } from './plates.js'
 import { routes } from './routes.js'
 import { windowFor } from './window.js'
-
-/** Draws the groups of a view, the outer ones first. */
-export function enclosures(view: Diagram, layout: 'wide' | 'compact', p: Plates['ordinary']) {
-  const nested = view.type === 'state' || view.groups.some((group) => group.parent)
-  const areas = view.layouts[layout].groups
-  const groups = new Map(view.groups.map((g) => [g.id, g]))
-  const level = (id: string) => groupsAround(view.groups, id).length
-  const slip = nested && layout === 'compact' ? 6 : 9
-  // A link can put a group inside one whose header comes later. Paint all grounds before inner outlines.
-  const ordered = nested ? areas.toSorted((a, b) => level(a.id) - level(b.id)) : areas
-  return ordered.map((g) => {
-    const group = groups.get(g.id)!
-    const shape = `x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="7"`
-    const line = stroke(own(group.paint?.line, p.border))
-    const frame = group.parent && !group.paint?.fill
-      ? `<rect fill="none" ${line} ${shape}/>`
-      : offset('rect', shape, slip, own(group.paint?.fill, p[ground(group, view)]), undefined, line)
-    const [weight, size] = group.region ? [400, 13] : [650, nested ? 14 : 13]
-    return (
-      `<g data-group="${escape(g.id)}">${frame}` +
-      text(heading(group), g.headingX, g.headingY, own(group.paint?.text, p.heading), weight, size) +
-      '</g>'
-    )
-  }).join('')
-}
 
 /**
  * Draws the inside of one type of diagram, and says where it ends. `x` is the left edge of what the page shows.

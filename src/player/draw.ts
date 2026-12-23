@@ -8,15 +8,22 @@ import { drawings, playerFor } from './playable.js'
 import { windowFor } from '../render/window.js'
 import { animate } from './motion.js'
 
-/** Crop only unused top and bottom bands. Never change route coordinates during a step. */
-function focusView(scene: Diagram, step: string, svg: SVGSVGElement) {
+/**
+ * Crop only unused top and bottom bands. Never change route coordinates during a step.
+ *
+ * @param more - Parts and groups to keep besides the step's own, and heights to include.
+ */
+export function focusView(
+  scene: Diagram, step: string, svg: SVGSVGElement, more: { parts: string[]; extents: number[] } = { parts: [], extents: [] },
+) {
   const focus = scene.focus.find((f) => f.steps.includes(step))!
   const g = scene.layouts.compact
-  const nodes = new Set(focus.nodes)
+  const nodes = new Set([...focus.nodes, ...more.parts])
   // A board mirrors the state of its workers. Retain it with the rows it explains.
   for (const n of scene.nodes) if (n.rows.some((id) => nodes.has(id))) nodes.add(n.id)
   const routes = new Set(focus.routes)
   const extents = g.boxes.filter((b) => nodes.has(b.id)).flatMap((b) => [b.y, b.y + b.h])
+  extents.push(...more.extents)
   for (const route of g.routes) {
     if (!routes.has(route.key)) continue
     for (const pt of route.points) extents.push(pt.y)
@@ -28,7 +35,7 @@ function focusView(scene: Diagram, step: string, svg: SVGSVGElement) {
     if (note?.y) extents.push(note.y - 15)
   }
   for (const group of g.groups) {
-    if (partsWithin(scene.groups, group.id).some((id) => nodes.has(id)))
+    if (nodes.has(group.id) || partsWithin(scene.groups, group.id).some((id) => nodes.has(id)))
       extents.push(group.headingY - 15, group.headingY + 5)
   }
   const from = Math.max(0, Math.min(...extents) - 10)
@@ -63,9 +70,11 @@ export function painter(figure: HTMLElement, stage: HTMLElement, map: HTMLElemen
     previous = [frame, mode]
     const width = figure.clientWidth
     const phone = width < 480
-    const layout = width < wide.width || (phone && type.focus) ? 'compact' : 'wide'
+    // The rows of a sequence have a phone drawing of their own at any size.
+    const rows = phone && !!scene.sequence
+    const layout = width < wide.width || rows ? 'compact' : 'wide'
     const compact = phone && layout === 'compact' && frame.step !== null &&
-      (!!type.focus || scene.layouts.compact.height > 440)
+      (rows || scene.layouts.compact.height > 440)
     const visible = mode.reduced ? { ...frame, flights: [] } : frame
     const next = [
       frame.step,
@@ -88,7 +97,7 @@ export function painter(figure: HTMLElement, stage: HTMLElement, map: HTMLElemen
       const svg = template.content.firstElementChild as SVGSVGElement
       toggle.hidden = !compact
       if (compact) {
-        if (type.focus) toggle.textContent = type.focus(scene, visible, svg, full)
+        if (type.focus) toggle.textContent = type.focus(scene, visible, svg, full, focusView)
         else {
           const count = full ? scene.nodes.length : focusView(scene, frame.step!, svg)
           toggle.textContent =
