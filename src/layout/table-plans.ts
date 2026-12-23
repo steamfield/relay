@@ -26,8 +26,11 @@ interface Plan {
 /** Bounding a rank takes the engine seconds with more links than this, and then it seldom fits. */
 const mostLinksToBound = 40
 const usualBound = 4
-/** Links that pass tables in a group make it wider, so fewer tables in a rank can still fit. */
-const groupBounds = [usualBound, 3, 2]
+/**
+ * Links that pass tables in a group make it wider, so fewer tables in a rank can still fit. A published drawing can
+ * take five runs of the engine, and with these two a view never takes more.
+ */
+const groupBounds = [usualBound, 2]
 
 /** The arrangements in the order a reader would want them. The direction an author wrote comes first. */
 function plansFor(view: MeasuredView, width: number): Plan[] {
@@ -74,12 +77,15 @@ function attemptOf({ width, boxes }: Geometry): Attempt {
   return { width, parts, gap: 0, unlabeledGap: 0 }
 }
 
+/** An arrangement, or only what a drawing across was too wide by. */
+type Found = Omit<Arrangement, 'geometry'> & { geometry?: Geometry }
+
 /**
  * Lays out tables on a wide page.
  *
  * @returns The narrowest drawing when none fits, and none when no arrangement can draw this view.
  */
-export async function layoutTables(authored: View, width: number): Promise<Omit<Arrangement, 'geometry'> & { geometry?: Geometry }> {
+export async function layoutTables(authored: View, width: number): Promise<Found> {
   const view = withWords(authored)
   let narrowest: Arrangement | undefined
   let sideways: Attempt | undefined

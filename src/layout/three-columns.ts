@@ -72,7 +72,7 @@ export function shareOut(slabs: Slab[], links: Links): Slab[][] {
   return inColumns(slabs, facingRight(columnOf, links))
 }
 
-/** Puts each part one rank after the last one that leads to it. Links that go back to an earlier part count for nothing. */
+/** Puts each part one rank after the last one that leads to it. Links back to an earlier part count for nothing. */
 export function ranksOf(ids: string[], links: Links): Map<string, number> {
   const ranks = new Map<string, number>()
   const open = new Set<string>()

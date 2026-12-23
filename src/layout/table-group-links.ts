@@ -3,7 +3,7 @@ import { endsOf, type Edge, type Geometry, type Point, type Route } from '../con
 import { reach } from '../outline.js'
 import { endAreas, halfMark, linkText, textClear, wordsAt, writeLabel } from './end-words.js'
 import { LayoutError } from './error.js'
-import { inkOf, isWithin, near, placeLabel, type Ink } from './link-texts.js'
+import { headingsOf, inkOf, isWithin, near, placeLabel, type Ink } from './link-texts.js'
 import { ownGroup } from './nesting.js'
 import { piecesOf, type Area, type MeasuredEdge, type MeasuredView } from './own-group.js'
 
@@ -65,7 +65,8 @@ function wordOn(edge: MeasuredEdge, points: Point[], ink: Ink, inner: Area, arou
     const isBlocked = own.some(({ area }) =>
       near(area, inner, 0) && words.includes(area) ||
       [...others, ...ink.marks, ...ink.lines.map(({ piece }) => piece)].some((other) => near(area, other, textClear)))
-    if (isBlocked || !words.every((area) => isWithin(area, around)) || (words.length === 2 && near(words[0], words[1], textClear))) continue
+    if (isBlocked || !words.every((area) => isWithin(area, around))) continue
+    if (words.length === 2 && near(words[0], words[1], textClear)) continue
     if (!edge.label) return route
     const marks = own.filter(({ isMark }) => isMark).map(({ area }) => area)
     const text = placeLabel(route, (reads) => linkText(edge, reads),
@@ -91,7 +92,7 @@ export function addGroupLinks({ edges, groups }: MeasuredView, geometry: Omit<Ge
     const inner = outlines.get(edge.from === around ? edge.to : edge.from)!
     const outline = outlines.get(around)!
     const ink = inkOf(edges, geometry, waiting)
-    const obstacles = ink.areas.slice(0, geometry.boxes.length + geometry.groups.length).filter((area) => area !== inner)
+    const obstacles = [...geometry.boxes, ...headingsOf(geometry)].filter((area) => area !== inner)
     const route = firstOf(waysOut(inner, outline), (way) => {
       const points = edge.to === around ? way : way.toReversed()
       return isClear(edge, points, obstacles, ink) ? wordOn(edge, points, ink, inner, outline) : undefined

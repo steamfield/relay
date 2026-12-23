@@ -75,7 +75,8 @@ const evenly = (blocks: Block[]): Block[] =>
 /**
  * Sizes one gap. Upright stretches keep to its middle, where no words are.
  *
- * @param isTight - Let a stretch come nearer to a table where it passes no words, and to others, on a page that is too narrow.
+ * @param isTight - On a page that is too narrow, a stretch can come nearer to others, and to a table where it
+ * passes no words.
  */
 export function gapBeside(
   column: number,
@@ -103,7 +104,12 @@ export interface ColumnPlace {
 }
 
 /** Draws a link from its first-named table, through the gaps on its way. */
-export function routeThrough({ run, start, end, line }: Joined, edge: Edge, columns: ColumnPlace[], gaps: Gap[]): Route {
+export function routeThrough(
+  { run, start, end, line }: Joined,
+  edge: Edge,
+  columns: ColumnPlace[],
+  gaps: Gap[],
+): Route {
   const [a, b] = run.columns
   const rightOf = (column: number) => columns[column].x + columns[column].w
   const points: Point[] = [{ x: rightOf(a), y: start.y }]

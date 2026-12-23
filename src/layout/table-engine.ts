@@ -51,13 +51,20 @@ function stackedInGroups({ nodes, groups, edges }: MeasuredView, bound: number):
     return own.flatMap((to) => {
       const beside = own.filter((id) => ranks.get(id) === ranks.get(to))
       const from = beside[beside.indexOf(to) - bound]
-      return from ? [{ id: `${from} above ${to}`, from, to, label: '', style: 'solid', weight: 'normal', heavy: false }] : []
+      if (!from) return []
+      return [{ id: `${from} above ${to}`, from, to, label: '', style: 'solid', weight: 'normal', heavy: false }]
     })
   })
 }
 
 /** Tells the engine what is particular to tables. */
-function policyFor(view: MeasuredView, direction: Direction, tables: Map<string, Roomy>, isUnder: boolean): StructurePolicy {
+function policyFor(
+  view: MeasuredView,
+  direction: Direction,
+  tables: Map<string, Roomy>,
+  isUnder: boolean,
+): StructurePolicy {
+  const besideAt = isUnder || isAcross(direction) ? 'V_BOTTOM H_CENTER' : 'H_RIGHT V_CENTER'
   const groups = new Map(view.groups.map(({ id }) => [id, roomAtGroup(view, id, isAcross(direction))]))
   const ahead = Math.max(0, ...[...groups.values()].map((room) => room.ahead))
   return {
@@ -81,7 +88,7 @@ function policyFor(view: MeasuredView, direction: Direction, tables: Map<string,
     partOptions: (id) => ({
       'elk.portAlignment.default': 'CENTER',
       'elk.spacing.individual': 'elk.spacing.portPort:' + tables.get(id)!.pitch,
-      'elk.nodeLabels.placement': 'OUTSIDE ' + (isUnder || isAcross(direction) ? 'V_BOTTOM H_CENTER' : 'H_RIGHT V_CENTER'),
+      'elk.nodeLabels.placement': 'OUTSIDE ' + besideAt,
     }),
     groupOptions(id): Record<string, string> {
       const { pitch } = groups.get(id)!

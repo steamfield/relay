@@ -37,13 +37,21 @@ function runsOf({ edges }: MeasuredView, columns: Slab[][]): Run[] {
 const readsAtStart = (edge: MeasuredEdge, { left }: Run): Route['reads'] => (edge.from === left ? undefined : 'left')
 
 /** Draws the columns once, with the text of some links under them where they leave their table. */
-function drawColumns(view: MeasuredView, order: Slab[][], own: Map<string, Box>, runs: Run[], under: Map<number, TextSize>, isTight: boolean) {
+function drawColumns(
+  view: MeasuredView,
+  order: Slab[][],
+  own: Map<string, Box>,
+  runs: Run[],
+  under: Map<number, TextSize>,
+  isTight: boolean,
+) {
   const rises: TextUnder = new Map([...under].map(([i, { rise }]) => [i, rise]))
   const heights = new Map([...own].map(([id, { h }]) => [id, Math.max(h, portHeight(id, runs, rises))]))
   const columns = order.map((column) => column.map(({ id }) => ({ id, h: heights.get(id)! })))
   const stacks = placeStacks(columns, runs)
   const joined = placePorts(runs, stacks, heights, rises)
-  const gaps = columns.map((_, i) => gapBeside(i, joined, view.edges, under, { isLast: i === columns.length - 1, isTight }))
+  const gaps = columns.map((_, i) =>
+    gapBeside(i, joined, view.edges, under, { isLast: i === columns.length - 1, isTight }))
   const places: ColumnPlace[] = []
   let x = 0
   for (const [i, [{ id }]] of columns.entries()) {
@@ -61,7 +69,8 @@ function drawColumns(view: MeasuredView, order: Slab[][], own: Map<string, Box>,
   for (const { run, start } of joined) {
     const text = under.get(run.i)
     if (!text) continue
-    const at = { x: places[run.columns[0]].x + places[run.columns[0]].w + wordInset + text.w / 2, y: start.y + belowLine }
+    const { x, w } = places[run.columns[0]]
+    const at = { x: x + w + wordInset + text.w / 2, y: start.y + belowLine }
     writeLabel(routes[run.i], at, text, readsAtStart(view.edges[run.i], run))
   }
   return { width: x, height: 0, boxes, groups: [], routes }
@@ -78,7 +87,8 @@ function measureColumns(view: View, columns: Slab[][]) {
 }
 
 /** What stands in the columns, before links make it higher. */
-export const slabsOf = ({ nodes }: View): Slab[] => nodes.map((node) => ({ id: node.id, h: measureTable(node, tableWidth).h }))
+export const slabsOf = ({ nodes }: View): Slab[] =>
+  nodes.map((node) => ({ id: node.id, h: measureTable(node, tableWidth).h }))
 
 /**
  * Draws tables that already have their columns. Text without a free place on its link goes under it at the table on
@@ -102,8 +112,10 @@ export function drawTables(view: MeasuredView, columns: Slab[][], width: number)
       frame(view, geometry, Math.max(leastMargin, Math.min(margin, Math.floor((width - inner) / 2))))
       return geometry
     }
-    for (const [i, edge] of view.edges.entries())
-      if (missing.has(edge))
-        under.set(i, linkText(edge, readsAtStart(edge, runs[i]), wrapBeside(edge.label, wholeWords([edge], besideTable, widestWords))))
+    for (const [i, edge] of view.edges.entries()) {
+      if (!missing.has(edge)) continue
+      const lines = wrapBeside(edge.label, wholeWords([edge], besideTable, widestWords))
+      under.set(i, linkText(edge, readsAtStart(edge, runs[i]), lines))
+    }
   }
 }

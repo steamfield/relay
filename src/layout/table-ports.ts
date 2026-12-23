@@ -101,7 +101,12 @@ export interface Joined {
  * Places every end. A link is level when the heights of both of its tables allow it, and the others keep to a grid
  * that differs from column to column, so that no two of them share a line in a gap.
  */
-export function placePorts(runs: Run[], { tops, lines }: Stacks, heights: Map<string, number>, under: TextUnder): Joined[] {
+export function placePorts(
+  runs: Run[],
+  { tops, lines }: Stacks,
+  heights: Map<string, number>,
+  under: TextUnder,
+): Joined[] {
   const { sides, all } = portsOf(runs)
   const middle = (id: string) => tops.get(id)! + heights.get(id)! / 2
   const other = ({ table, run }: Port) => (table === run.left ? run.right : run.left)

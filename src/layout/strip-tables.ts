@@ -24,7 +24,7 @@ const directText = 140
 const [wordsUnder, wordsUnderHeading] = [27, 52]
 /** The usual width of the text beside tables, which leaves room for four lanes on the narrowest phone. */
 const usualText = 49
-/** How wide that text can get to keep long words whole. The usual width comes next, when that's too wide for the page. */
+/** How wide that text can get for long words. The usual width comes next, when that's too wide for the page. */
 export const tableTextWidths = [96, usualText]
 /** What a mark takes above and below its link. */
 const besideMark = 8
@@ -66,7 +66,8 @@ function laneReads({ edge, forward, own, start, end }: Lane): Route['reads'] {
 function textBeside(edge: MeasuredEdge, reads: Route['reads'], width: number): TextSize {
   const text = linkText(edge, reads, wrapBeside(edge.label, width))
   if (text.w <= width) return text
-  return linkText(edge, reads, wrapBeside(edge.label, wholeWords([{ ...edge, endWords: undefined }], width - arrowRoom, width)))
+  const narrower = wholeWords([{ ...edge, endWords: undefined }], width - arrowRoom, width)
+  return linkText(edge, reads, wrapBeside(edge.label, narrower))
 }
 
 /**

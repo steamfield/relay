@@ -48,7 +48,7 @@ function endsAt({ groups, edges }: MeasuredView, id: string) {
   return { leaving, arriving, toGroup, widest, rise }
 }
 
-/** What the links from a table to a group around it need between the two: beside it when they go across, and else under it. */
+/** What the links from a table to a group around it need between the two: beside it when `across`, and else under it. */
 function roomToGroup(edges: MeasuredEdge[], across: boolean): number {
   return Math.max(0, ...edges.map((edge) => {
     const { from, to } = edge.words ?? {}

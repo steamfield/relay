@@ -128,6 +128,14 @@ test('a table beside another one in its subgraph is linked to it straight down',
   assert.ok(points.length === 2 && points[0].x === points[1].x)
 })
 
+test('a wide store with links to its subgraph runs the engine at most five times, the most a page can carry', async () => {
+  // Too wide across, because of the chain, and too wide down, because of the ten.
+  const chain = ['A', 'B', 'C', 'Hub']
+  const nodes = [...chain, ...ten].map((id) => table(id, 'G', 3))
+  const links = [link('A', 'B'), link('B', 'C'), link('C', 'Hub'), ...ten.map((id) => link('Hub', id)), link('G', 'A', 'places')]
+  assert.equal((await draw(store(nodes, links, 'LR'), 1088)).solves, 5)
+})
+
 test('on a phone, a lane inside a subgraph passes before the words at the outline', async () => {
   const nodes = [table('A', 'G'), table('B', 'G', 1), table('C', 'G')]
   await draw(store(nodes, [link('B', 'G', 'places', 'maybe', 'some'), link('A', 'C', 'is for', 'any', 'one')]), 328)

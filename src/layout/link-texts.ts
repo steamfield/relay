@@ -1,6 +1,8 @@
 /** Places the text of links clear of everything else, and checks the finished text of a drawing. */
 import type { Edge, Geometry, Point, Route, View } from '../contract.js'
-import { aboveLine, ascent, belowLine, descent, endAreas, linkText, readsAlong, textClear, writeLabel } from './end-words.js'
+import {
+  aboveLine, ascent, belowLine, descent, endAreas, linkText, readsAlong, textClear, writeLabel,
+} from './end-words.js'
 import { LayoutError } from './error.js'
 import { piecesOf, type Area, type MeasuredEdge, type MeasuredView, type TextSize } from './own-group.js'
 import { textArea } from './type.mjs'
@@ -55,7 +57,8 @@ export interface Ink {
 
 /** Tells whether an area is inside another one. */
 export const isWithin = (area: Area, around: Area) =>
-  area.x >= around.x && area.y >= around.y && area.x + area.w <= around.x + around.w && area.y + area.h <= around.y + around.h
+  area.x >= around.x && area.y >= around.y &&
+  area.x + area.w <= around.x + around.w && area.y + area.h <= around.y + around.h
 
 /** Finds a free place for the text of one link, inside the group it stays in when it has one. */
 export function placeLabel(route: Route, text: Parameters<typeof spots>[1], ink: Ink, around?: Area) {
@@ -73,7 +76,8 @@ export function placeLabel(route: Route, text: Parameters<typeof spots>[1], ink:
 
 const linesOf = (routes: Route[]) =>
   routes.flatMap(({ key, points }) => piecesOf(points).map((piece) => ({ key, piece })))
-const headingsOf = ({ groups }: Pick<Geometry, 'groups'>): Area[] =>
+/** What the headings of the groups cover. */
+export const headingsOf = ({ groups }: Pick<Geometry, 'groups'>): Area[] =>
   groups.map(({ headingX, headingY, headingWidth }) => ({ x: headingX, y: headingY - 14, w: headingWidth, h: 19 }))
 
 /** What the text of a link covers, once it's written. */
@@ -120,7 +124,8 @@ export function frame({ edges }: MeasuredView, geometry: Unfinished, margin: num
   const areas = [
     ...boxes, ...groups,
     ...routes.flatMap(({ points }) => piecesOf(points)),
-    ...routes.flatMap((route, i) => [...endAreas(edges[i], route).map(({ area }) => area), ...labelArea(edges[i], route)]),
+    ...routes.flatMap((route, i) => endAreas(edges[i], route).map(({ area }) => area)),
+    ...routes.flatMap((route, i) => labelArea(edges[i], route)),
   ]
   // The areas of boxes move with them, so the size comes first.
   const right = Math.max(...areas.map(({ x, w }) => x + w))
