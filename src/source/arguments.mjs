@@ -1,5 +1,6 @@
 /** Tokenize one command and bind validators to its original argument spans. */
 import { plain, fail } from './syntax.mjs'
+import { encoded, isWritten } from '../links.js'
 import { readPath, segment, spelledId } from '../paths.js'
 const commands = new Set('relay view summary kind subtitle rows same poster step send then owner state'.split(' '))
 const allowed = {
@@ -11,6 +12,13 @@ const allowed = {
 /** Keep the machine-readable choices alongside the human repair. */
 function rejectChoice(code, range, message, repair, expected) {
   throw Object.assign(new Error(message), { diagnostic: { code, range, message, repair, expected } })
+}
+
+/** Spells a path that needs quotes. One with quotes of its own could mean several things, so it gives none. */
+function respelled(written) {
+  if (!written || written.includes('"')) return undefined
+  const names = written.split('.')
+  return names.every(Boolean) ? names.map(spelledId).join('.') : undefined
 }
 
 /** @throws Diagnostic on an unknown command, missing marker or malformed token. */
@@ -51,19 +59,29 @@ export function argumentsFor(row, name, range, span, nodes, version, mentions) {
   const names = (index) => {
     const written = value(index) ?? ''
     const found = readPath(written)
-    if (!found)
+    if (!found) {
+      const spelled = respelled(written)
       fail(
         'E_SYNTAX',
         token(index),
         'Invalid ID.',
-        'Use letters, digits, underscores and hyphens, or put the ID in double quotes, such as "api.v2".',
+        spelled
+          ? 'Put an ID with other characters in double quotes: ' + spelled + '.'
+          : 'Use letters, digits, underscores and hyphens, or put the ID in double quotes, such as "api.v2".',
       )
+    }
     action.args[index] = found.map(({ id }) => segment(id)).join('.')
     return found.map(({ id, start, end }) => ({ id, range: span(args[index].at + start, end - start) }))
   }
   const ref = (index) => {
     const [{ id: name }, ...more] = names(index)
-    if (more.length) fail('E_SYNTAX', token(index), 'Invalid ID.', 'Name one part, without a path.')
+    if (more.length) {
+      const dotted = value(index)
+      const repair = nodes.has(dotted)
+        ? 'Put an ID with other characters in double quotes: ' + spelledId(dotted) + '.'
+        : 'Name one part, without a path.'
+      fail('E_SYNTAX', token(index), 'Invalid ID.', repair)
+    }
     action.args[index] = name
     if (!nodes.has(name))
       rejectChoice(
@@ -75,6 +93,23 @@ export function argumentsFor(row, name, range, span, nodes, version, mentions) {
       )
     mentions.push({ id: name, range: token(index) })
     return name
+  }
+  // Picks the link a send names after `via`, by the ID its author gave it.
+  const namedLink = (index, between, repair) => {
+    const written = value(index) ?? ''
+    const [name, ...more] = readPath(written) ?? []
+    if (!name || more.length) {
+      const spelled = written && !written.includes('"') ? spelledId(written) : 'e1'
+      fail('E_SYNTAX', token(index), 'Expected the ID of a link.', 'Name the link after via, as in via ' + spelled + '.')
+    }
+    action.args[index] = name.id
+    const named = between.filter((edge) => isWritten(edge.id))
+    const link = named.find((edge) => edge.id === encoded(name.id))
+    if (link) return link
+    const message = 'No link between these parts is called ' + name.id + '.'
+    if (!named.length) fail('E_REFERENCE', token(index), message, repair)
+    const choices = named.map((edge) => spelledId(decodeURIComponent(edge.id)))
+    rejectChoice('E_REFERENCE', token(index), message, 'Use one of: ' + choices.join(', ') + '.', choices)
   }
   const enumValue = (index) => {
     if (!allowed[name].includes(value(index))) {
@@ -101,5 +136,5 @@ export function argumentsFor(row, name, range, span, nodes, version, mentions) {
   }
   const newPhase = () => ({ range, sends: new Map(), states: new Map(), owners: new Map() })
   const action = { name, args: args.map((arg) => arg.text), range, argumentRanges: args.map((arg) => arg.range) }
-  return { syntax, count, value, token, quoted, ref, names, enumValue, unique, newPhase, action }
+  return { syntax, count, value, token, quoted, ref, names, namedLink, enumValue, unique, newPhase, action }
 }

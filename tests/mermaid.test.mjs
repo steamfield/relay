@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { compileDocument } from 'relay-diagrams/markdown'
 import { parse } from 'relay-diagrams/source'
+import cases from './mermaid/flowchart-cases.json' with { type: 'json' }
+import specs from './mermaid/flowchart-v12-specs.json' with { type: 'json' }
 import { value } from './fixtures.mjs'
 
 /** The code and the text a problem points at. */
@@ -73,4 +75,9 @@ test('Windows line endings do not move an error', () => {
     [source.slice(range.start, range.end), range.line, range.column],
     ['{{Go}}', 3, 8],
   )
+})
+
+test('Relay reads as many of Mermaid’s own cases as it did before', () => {
+  // Raise this number when Relay draws more of Mermaid. It never goes down.
+  assert.equal([...cases, ...specs].filter(({ source }) => parse(source).ok).length, 109)
 })

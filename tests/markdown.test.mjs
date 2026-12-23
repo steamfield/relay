@@ -168,11 +168,11 @@ for (const host of ['markdown-it', 'remark']) {
       ['selected', 'selected', 'selected', 'preserve'],
     )
     for (const s of [
-      'a-->b',
-      'a[team@dev] --> n',
+      'a --- b',
+      'a{{team@dev}} --> n',
       'click --> n',
       'style["x"] --> b',
-      'subgraph s["App (US)"]\na\nend',
+      'subgraph API Gateway\na\nend',
     ]) {
       const body = 'graph LR\n' + s
       const plain = doc(fence(body))
@@ -296,5 +296,23 @@ test('failed destinations have no published index or selected disposition', () =
   assert.deepEqual(
     roots[0].index.views.map((v) => v.path),
     ['shop', 'shop.orders'],
+  )
+})
+
+test('an unmarked flowchart is found behind front matter and directives, and other types are left alone', () => {
+  const disposition = (body) => compileDocument('```mermaid\n' + body + '\n```\n').value.blocks[0].disposition
+  assert.equal(disposition('---\ntitle: Shop\n---\n%%{init: {\n"theme": "dark"\n}}%%\ngraph\na-->b'), 'selected')
+  assert.equal(disposition('---\ntitle: Shop\nflowchart LR\na'), 'error')
+  assert.equal(disposition('mindmap\n  root\n    graph'), 'preserve')
+})
+
+test('a title that a view inside a part can’t use is reported', () => {
+  const inside = '```mermaid\n---\ntitle: Desk\n---\nflowchart LR\nform\n%%@relay 1\n%%@view shop.web\n```\n'
+  const shop = '```mermaid\nflowchart LR\nweb[Website]\n%%@relay 1\n%%@view shop "Shop"\n```\n\n'
+  const { roots, diagnostics } = compileDocument(shop + inside).value
+  assert.equal(roots[0].views[1].title, 'Website')
+  assert.deepEqual(
+    diagnostics.map(({ code, severity }) => [code, severity]),
+    [['W_IGNORED', 'warning']],
   )
 })

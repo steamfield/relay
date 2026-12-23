@@ -1,24 +1,34 @@
 /** Walks a Mermaid flowchart into the records Relay's commands and views are built from. */
 import type {
   FlowChainStmt,
-  FlowModelEdge,
+  FlowEdge,
+  FlowHeader,
+  FlowModel,
+  FlowNodeStmt,
   FlowStatementNode,
   FlowSubgraph,
 } from '@mermaid-js/diagram-flowchart/language'
-import type { Edge, Part, Span, View } from '../../contract.js'
-import { linkId } from '../../links.js'
-import { fail, plain } from '../syntax.mjs'
+import type { Diagnostic, Edge, Part, Span, View } from '../../contract.js'
+import { encoded, linkId } from '../../links.js'
+import { fail } from '../syntax.mjs'
 import { readLink } from './connectors.js'
-import { locator, parseGraph, withoutComments, type Locate, type Range, type Tree } from './parse.js'
+import { readLabel } from './labels.js'
+import { codeOf, locator, parseGraph, type Locate, type Range, type Tree } from './parse.js'
 import { readId, readPart, refuseKeyword, type Named } from './parts.js'
-import { readDirection, refusePreamble } from './preamble.js'
+import { readDirection, readPreamble, refuseOtherDiagram } from './preamble.js'
 
 type Node = Named & Pick<Part, 'shape' | 'group'>
 type Group = Named & { nodes: string[] }
 /** What a flowchart says before any Relay command is read. */
 export interface Graph {
+  /** The title in the front matter, or an empty string. */
+  title: string
+  /** What the drawing leaves out. */
+  warnings: Diagnostic[]
   direction: View['direction']
   headerRange: Span
+  /** The header and each statement, in source order. A group is one statement. */
+  statements: Span[]
   nodes: Node[]
   groups: Group[]
   edges: (Omit<Edge, 'heavy'> & { range: Span; labelRange?: Span })[]
@@ -28,12 +38,14 @@ export interface Graph {
 /** A graph being read, statement by statement in source order. */
 interface Reading {
   source: string
-  /** The source with its comments blanked. */
+  /** The source with everything but the diagram blanked. */
   code: string
   /** How much of the source has been read. */
   end: number
   locate: Locate
-  links: Map<string, FlowModelEdge>
+  model: FlowModel
+  /** The IDs Mermaid made parts of. A word that names a link isn't one. */
+  parts: Set<string>
   nodes: Map<string, Node>
   groups: Map<string, Group>
   edges: Graph['edges']
@@ -54,35 +66,36 @@ function parseNamed(source: string, locate: Locate): Tree {
 }
 
 /**
- * Marks the source as read up to the end of `range`. Mermaid's tree leaves out a `;` and a directive in
- * the middle of a line, so anything left between two statements is refused here.
+ * Marks the source as read up to the end of `range`. Mermaid passes over a word such as a lone `click`
+ * without a trace in its tree, so anything left before `range` is refused here.
  */
 function advance(reading: Reading, range: Range) {
   const { code, end, locate } = reading
-  const skipped = code.slice(end, range.start)
-  const stray = /[^\s;]+|;/.exec(skipped)
-  const start = stray ? end + stray.index : range.start
-  const sameLine = end > 0 && range.end > range.start && !skipped.includes('\n')
-  if (stray || sameLine)
+  const stray = /[^\s;&]+/.exec(code.slice(end, range.start))
+  if (stray) {
+    const start = end + stray.index
     fail(
       'E_UNSUPPORTED',
-      locate({ start, end: stray ? start + stray[0].length : range.end }),
-      'Relay reads one statement per line.',
-      'Put each statement on its own line, with nothing after it.',
+      locate({ start, end: start + stray[0].length }),
+      'Mermaid leaves this text out of the drawing.',
+      'Remove it.',
     )
-  reading.end = range.end
+  }
+  reading.end = Math.max(end, range.end)
 }
 
 /** Adds one mention of a part, and checks it against the earlier ones. */
 function addPart(reading: Reading, part: Omit<Node, 'group'>, group?: Group) {
-  const { nodes, groups } = reading
+  const { nodes, groups, parts } = reading
   const { id, idRange, labelRange } = part
+  if (!parts.has(id))
+    fail('E_UNSUPPORTED', idRange, 'This is the ID of a link, not of a part.', 'Give the part another ID.')
   if (groups.has(id))
-    fail('E_REFERENCE', idRange, 'Group used as a node.', 'Connect to a member of the group.')
+    fail('E_UNSUPPORTED', idRange, 'Relay can’t link to a group yet.', 'Connect to a member of the group.')
   const previous = nodes.get(id)
   if (previous && group && previous.group !== group.id)
     fail(
-      'E_CONFLICT',
+      'E_UNSUPPORTED',
       idRange,
       'Node already occurs outside this group.',
       'Declare group members first and in one group.',
@@ -101,44 +114,41 @@ function addPart(reading: Reading, part: Omit<Node, 'group'>, group?: Group) {
   if (nodes.size > limits.nodes) fail('E_LIMIT', idRange, 'Too many nodes.', 'Split the explanation.')
 }
 
-function addLink(reading: Reading, link: Omit<Graph['edges'][number], 'id'>) {
-  const { edges } = reading
-  const { from, to, range } = link
-  const previous = edges.find((edge) => edge.from === from && edge.to === to)
-  if (from === to || previous)
-    fail(
-      'E_CONFLICT',
-      range,
-      'Self-link or duplicate directed link.',
-      'Connect different nodes once per direction.',
-      previous?.range,
-    )
-  edges.push({ id: linkId(from, to), ...link })
-  if (edges.length > limits.edges) fail('E_LIMIT', range, 'Too many links.', 'Split the explanation.')
+/** Adds the next link. A written ID stays its own, and the others count the links between the same parts. */
+function addLink(reading: Reading, statement: FlowEdge) {
+  const { source, locate, edges, model } = reading
+  const { from, to } = statement
+  // Mermaid lists the links in the order the tree has them.
+  const made = model.edges[edges.length]
+  const link = readLink(statement, made, source, locate)
+  const ordinal = edges.filter((edge) => edge.from === from && edge.to === to).length + 1
+  edges.push({ id: made.isUserDefinedId ? encoded(made.id) : linkId(from, to, ordinal), from, to, ...link })
+  if (edges.length > limits.edges) fail('E_LIMIT', link.range, 'Too many links.', 'Split the explanation.')
 }
 
+const placeOf = (child: FlowNodeStmt | FlowEdge) => (child.type === 'Node' ? child.range : child.linkRange)
+
 function readChain(reading: Reading, chain: FlowChainStmt, group?: Group) {
-  const { source, locate, links, mentions } = reading
-  const parts = chain.children.filter((child) => child.type === 'Node')
-  const edges = chain.children.filter((child) => child.type === 'Edge')
-  advance(reading, { start: parts[0].range.start, end: parts[parts.length - 1].range.end })
-  for (const [index, node] of parts.entries()) {
-    const before = parts[index - 1]
-    const between = before && { start: before.range.end, end: node.range.start }
-    const link = between && readLink(links.get(edges[index - 1]?.edgeId), source, between, locate)
-    const part = readPart(node, source, locate)
+  const { source, locate, mentions } = reading
+  // The tree puts a link after the parts on both sides of it. Source order finds the first problem first.
+  for (const child of chain.children.toSorted((a, b) => placeOf(a).start - placeOf(b).start)) {
+    advance(reading, placeOf(child))
+    if (child.type === 'Edge') {
+      addLink(reading, child)
+      continue
+    }
+    const part = readPart(child, source, locate)
     mentions.push({ id: part.id, range: part.idRange })
     addPart(reading, part, group)
-    if (link) addLink(reading, { from: before.name, to: part.id, ...link })
   }
 }
 
 /** Reads `subgraph id[Title]`, and refuses every other way to open a group. */
-function readGroupHeader({ source, locate }: Reading, statement: Range): Group {
-  const row = locate(statement)
-  const header = source.slice(row.start, row.end).trimEnd()
-  const named = /^(subgraph[ \t]+)([^\s[\]"]+)\[([^[\]]+)\]$/.exec(header)
-  if (!named) {
+function readGroupHeader({ source, code, locate }: Reading, { range, name, title }: FlowSubgraph): Group {
+  const before = title && /^(subgraph\s+)(\S+?)\s*\[\s*$/.exec(code.slice(range.start, title.range.start))
+  if (!title || before?.[2] !== name) {
+    const row = locate(range)
+    const header = source.slice(row.start, row.end).trimEnd()
     const rest = header.slice('subgraph'.length).trim()
     const start = rest ? row.start + header.lastIndexOf(rest) : row.start
     fail(
@@ -148,22 +158,23 @@ function readGroupHeader({ source, locate }: Reading, statement: Range): Group {
       'Use subgraph id[Title] with no nesting.',
     )
   }
-  const [, keyword, name, title] = named
-  const idAt = { start: row.start + keyword.length, end: row.start + keyword.length + name.length }
-  const id = readId(source, idAt, 'group', locate)
-  const labelRange = locate({ start: idAt.end + 1, end: idAt.end + 1 + title.length })
-  const label = plain(title, labelRange, limits.title)
-  const range = locate({ start: row.start, end: row.start + header.length })
-  return { id, label, nodes: [], idRange: locate(idAt), labelRange, range }
+  const idStart = range.start + before[1].length
+  const idAt = { start: idStart, end: idStart + name.length }
+  const id = readId(name, idAt, 'group', source, locate)
+  const { text, range: labelRange } = readLabel(title, limits.title, source, locate)
+  if (!text) fail('E_UNSUPPORTED', labelRange, 'Relay can’t draw a group without a title.', 'Write a title.')
+  const end = code.indexOf(']', title.range.end) + 1
+  const header = locate({ start: range.start, end })
+  return { id, label: text, nodes: [], idRange: locate(idAt), labelRange, range: header }
 }
 
 function readGroup(reading: Reading, statement: FlowSubgraph) {
   const { groups, nodes, mentions, locate } = reading
-  const group = readGroupHeader(reading, statement.range)
-  advance(reading, { start: group.range.start, end: group.range.end })
+  const group = readGroupHeader(reading, statement)
+  advance(reading, group.range)
   const previous = groups.get(group.id) ?? nodes.get(group.id)
   if (previous)
-    fail('E_CONFLICT', group.idRange, 'Group ID already used.', 'Rename this group.', previous.idRange)
+    fail('E_UNSUPPORTED', group.idRange, 'Group ID already used.', 'Rename this group.', previous.idRange)
   groups.set(group.id, group)
   mentions.push({ id: group.id, range: group.idRange })
   if (groups.size > limits.groups) fail('E_LIMIT', group.range, 'Too many groups.', 'Split the explanation.')
@@ -201,22 +212,24 @@ function readStatement(reading: Reading, statement: FlowStatementNode, group?: G
  */
 export function readFlowchart(source: string): Graph {
   const locate = locator(source)
-  refusePreamble(source, locate)
-  const { document, model } = parseNamed(source, locate)
+  refuseOtherDiagram(codeOf(source), locate)
+  const { document, model, code } = parseNamed(source, locate)
+  const { title, warnings } = readPreamble(source, locate)
   const reading: Reading = {
     source,
-    code: withoutComments(source),
+    code,
     end: 0,
     locate,
-    links: new Map(model.edges.map((edge) => [edge.id, edge])),
+    model,
+    parts: new Set(model.vertices.map(({ id }) => id)),
     nodes: new Map(),
     groups: new Map(),
     edges: [],
     mentions: [],
   }
-  const [header, ...statements] = document.children
+  const [header, ...statements] = document.children as [FlowHeader, ...FlowStatementNode[]]
   advance(reading, header.range)
-  const direction = readDirection(source, header.range, locate)
+  const direction = readDirection(header, locate)
   for (const statement of statements) readStatement(reading, statement)
   advance(reading, { start: source.length, end: source.length })
 
@@ -231,8 +244,11 @@ export function readFlowchart(source: string): Graph {
       'Give the node a shorter explicit label.',
     )
   return {
+    title,
+    warnings,
     direction,
     headerRange: locate(header.range),
+    statements: document.children.map(({ range }) => ({ ...locate(range), end: range.end })),
     nodes,
     groups: [...reading.groups.values()],
     edges: reading.edges,

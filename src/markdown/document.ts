@@ -110,6 +110,7 @@ export function compileDocument(markdown: unknown, options: Options = {}): Resul
       if (selection && ++count > 50)
         return failure('E_LIMIT', 'More than 50 selected fences.', 'Divide the document.', { range: block.range })
       records.push({ block, selection })
+      if (selection?.view) diagnostics.push(...selection.view.warnings)
       const { range, body, marker, closed, adjacent, mapping } = block
       const disposition = !selection
         ? 'preserve'

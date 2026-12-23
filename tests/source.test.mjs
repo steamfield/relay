@@ -183,23 +183,18 @@ test('unknown forms, conflicting writes and invalid inputs produce useful diagno
     assert.equal(toView(value).diagnostics[0].code, 'E_INPUT')
   }
   for (const invalid of [
-    'a-->b',
-    'a -->b',
-    'a[team@dev] --> b',
-    'a -->|a@b| b',
-    'a -->|"Label"| n',
+    'a[<svg>]',
     'a\n%%@relay 2',
     'a\n%%@relay 1\n%%@kind a bus',
     story + '%%@state a impossible',
     story + '%%@send a -> b "Hi" purple',
   ])
     problem(body(invalid), 'E_UNSUPPORTED')
-  assert.equal(result(body('a["team@dev"] --> b')).nodes[0].label, 'team@dev')
-  for (const invalid of ['subgraph s[App (US)]\na\nend', 'a -->', 'a[', 'a[<svg>]', 'a[""]', story + '%%@then', 'a\n%%@view x "x"'])
+  for (const label of ['team@dev', '"team@dev"', '"`team@dev`"'])
+    assert.equal(result(body('a[' + label + '] -->|a@b| b')).nodes[0].label, 'team@dev')
+  for (const invalid of ['subgraph s[App (US)]\na\nend', 'a -->', 'a[', 'a[""]', story + '%%@then', 'a\n%%@view x "x"'])
     problem(body(invalid), 'E_SYNTAX')
   for (const invalid of [
-    'a --> a',
-    'a --> b\na --> b',
     story + '%%@owner b -',
     story + '%%@send a -> b\n%%@send b -> a',
     story + '%%@send a -> b "Busy" blocked\n%%@owner b a',
@@ -250,19 +245,15 @@ const refusal = (statement) => {
 }
 
 for (const [what, statement, at] of [
-  ['a link that continues on the next line', 'a -->\nb --> c', '-->'],
-  ['a link over a comment', 'a -->\n%% note\nb', '-->'],
-  ['a link without spaces', 'a-->b', '-->'],
-  ['two statements on one line', 'a; b', ';'],
-  ['a semicolon at the end', 'a --> b;', ';'],
-  ['several parts at once', 'a --> b & c', '&'],
-  ['text in the middle of a link', 'a -- pay --> b', '-- pay -->'],
-  ['text away from the arrow', 'a --> |pay| b', '--> |pay|'],
-  ['quotes on a link', 'a -->|"pay"| b', '"pay"'],
-  ['a named link', 'a e1@--> b', 'e1@'],
-  ['a directive in the middle of a line', 'a %%{init: {}}%%', '%%{init:'],
+  ['a word Mermaid passes over', 'a\nclick\n', 'click'],
+  ['a directive that is never closed', 'a\n%%{init: {}\nb', '%%{'],
+  ['a line break in a label', 'a["Pay<br/>now"]', 'Pay<br/>now'],
+  ['a written line break', 'a["Pay\\nnow"]', 'Pay\\nnow'],
+  ['a link in a Markdown label', 'a["`[Pay](https://example.com)`"]', '[Pay](https://example.com)'],
+  ['a blank label', 'a[" "]', ' '],
+  ['a link’s ID used as a part', 'a e1@--> b\ne1 --> c', 'e1'],
+  ['a link to a group', 'subgraph s[Shop]\na\nend\nb --> s', 's'],
   ['a class after a label', 'a[Pay]:::red --> b', ':::red'],
-  ['quotes in another shape', 'a("Pay")', 'Pay'],
   ['a group without an ID', 'subgraph API Gateway\na\nend', 'API Gateway'],
   ['a diagram inside a part', 'a\nmermaid x {\nflowchart LR\nb\n}', 'mermaid x {'],
 ])
@@ -270,14 +261,10 @@ for (const [what, statement, at] of [
     assert.deepEqual(refusal(statement), ['E_UNSUPPORTED', at])
   })
 
-test('a header without a direction and a semicolon after one are refused where they are', () => {
-  for (const [source, at] of [
-    ['flowchart\na', 'flowchart'],
-    ['flowchart LR;\na', ';'],
-    ['---\ntitle: Shop\n---\nflowchart LR\na', '---'],
-    ['%%{init: {}}%%\nflowchart LR\na', '%%{init: {}}%%'],
-  ])
-    assert.equal(valueAt(source, problem(source, 'E_UNSUPPORTED').range), at)
+test('a header takes a semicolon, and one for another layout is refused', () => {
+  assert.equal(result('graph TD;a-->b').direction, 'TB')
+  for (const header of ['swimlane-beta LR', 'flowchart-elk LR'])
+    assert.equal(valueAt(header + '\na', problem(header + '\na', 'E_UNSUPPORTED').range), header)
   problem('flowchart LR', 'E_SYNTAX')
   problem('%% only a comment', 'E_SYNTAX')
 })
@@ -296,10 +283,72 @@ test('blank comments and blanks at the end of a line change nothing', () => {
   )
 })
 
-test('a label is the text as written, and an entity in it is refused at the label', () => {
-  assert.equal(result(body('a["Pay #1, 50% & more"] --> b')).nodes[0].label, 'Pay #1, 50% & more')
-  for (const label of ['#35;', 'x &amp; y', '#quot;hi#quot;'])
+test('a label is the text Mermaid shows, in every outline and in a group title', () => {
+  for (const [written, shown] of [
+    ['["Pay #1, 50% & more"]', 'Pay #1, 50% & more'],
+    ['("#lt;b#gt; #amp;lt;")', '<b> &lt;'],
+    ['{"2 * 3 * 4 < 30"}', '2 * 3 * 4 < 30'],
+    ['[("#unknown;")]', '#unknown;'],
+    ['["`***Pay*** snake_case \\*now\\* #ast;x#ast;`"]', 'Pay snake_case *now* *x*'],
+  ])
+    assert.equal(result(body('a' + written)).nodes[0].label, shown)
+  assert.equal(result(body('subgraph s ["App (US)"]\na\nend')).groups[0].label, 'App (US)')
+  for (const label of ['#0;', '#10;', 'x #7;'])
     assert.deepEqual(refusal('a["' + label + '"] --> b'), ['E_SYNTAX', label])
+})
+
+test('front matter with an empty title gives none, and a list is refused as one', () => {
+  const titled = (title) => '---\ntitle: ' + title + '\n---\nflowchart LR\na'
+  const empty = result(titled(''))
+  assert.deepEqual([empty.title, empty.warnings], ['', []])
+  assert.equal(result(titled('"Shop: orders"')).title, 'Shop: orders')
+  const list = titled('[a, b]')
+  assert.equal(valueAt(list, problem(list, 'E_UNSUPPORTED').range), '[a, b]')
+  const open = '---\ntitle: Shop\nflowchart LR\na'
+  assert.equal(valueAt(open, problem(open, 'E_SYNTAX').range), '---')
+  problem('flowchart LR\na\n---\ntitle: Shop\n---', 'E_SYNTAX')
+})
+
+test('a command shows how to quote the name it was given', () => {
+  const graph = 'a.b --> pay/v2\n%%@relay 1\n'
+  for (const [command, spelled] of [
+    ['%%@kind pay/v2 gateway', /: "pay\/v2"\.$/],
+    ['%%@kind a.b gateway', /: "a\.b"\.$/],
+    ['%%@view shop.pay/v2', /: shop\."pay\/v2"\.$/],
+  ])
+    assert.match(problem(body(graph + command), 'E_SYNTAX').repair, spelled)
+  assert.deepEqual(refusal(graph + '%%@view shop."pay'), ['E_SYNTAX', 'shop."pay'])
+  assert.equal(result(body(graph + '%%@view shop."a.b"')).path, 'shop.a%2Eb')
+})
+
+test('a hyphen releases a hold, and a part called - is never taken for one', () => {
+  const graph = 'a --> -\n%%@relay 1\n%%@step x "Go"\n%%@owner a '
+  assert.deepEqual(refusal(graph + '"-"'), ['E_UNSUPPORTED', '"-"'])
+  problem(body(graph + '-'), 'E_CONFLICT')
+})
+
+test('via needs the ID of a link, and the repair offers an unused one', () => {
+  const graph = 'e1 ==> b\n%%@relay 1\n%%@step x "Go"\n%%@send e1 -> b via'
+  assert.deepEqual(refusal(graph), ['E_SYNTAX', '%%@send e1 -> b via'])
+  assert.match(problem(body(graph + ' pay'), 'E_REFERENCE').repair, /: e1 e2@==> b\.$/)
+})
+
+test('a part with an emoji in its label or a comment before it keeps UTF-16 positions', () => {
+  const source = body('a["🚀"]; b["`**é**`"]\n%% 🚀\nc["🚀🚀"]-->d{{x}}')
+  const { range } = problem(source, 'E_UNSUPPORTED')
+  assert.deepEqual([valueAt(source, range), range.line, range.column], ['{{x}}', 4, 14])
+  assert.equal(problem(body('🚀 --> b'), 'E_SYNTAX').range.column, 1)
+})
+
+test('several statements on one line keep their own groups and places', () => {
+  const graph = result(body('subgraph s[Shop];a;end;b-->a\n%%@relay 1'))
+  assert.deepEqual(
+    graph.nodes.map(({ id, group, range }) => [id, group, range.column]),
+    [
+      ['a', 's', 18],
+      ['b', null, 24],
+    ],
+  )
 })
 
 test('an error at the end of the text points at the last character of the graph', () => {
@@ -345,4 +394,15 @@ test('every link has an ID made from its two parts', () => {
     result(body('a --> b --> a')).edges.map((e) => e.id),
     ['a>b', 'b>a'],
   )
+})
+
+test('a broken view inside a part with a dot in its name still says where it belongs', () => {
+  assert.equal(problem(body('a[\n%%@relay 1\n%%@view shop."a.b"'), 'E_SYNTAX').path, 'shop.a%2Eb')
+})
+
+test('a link back to the same part takes a send, and does not make the part its own row', () => {
+  const graph = 'a --> a\n%%@relay 1\n'
+  const [transfer] = result(body(graph + '%%@step x "Go"\n%%@send a -> a')).story.steps[0].timed[0].transfers
+  assert.deepEqual([transfer.key, transfer.reverse], ['a>a', false])
+  assert.deepEqual(refusal(graph + '%%@rows a a'), ['E_REFERENCE', 'a'])
 })

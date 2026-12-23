@@ -24,28 +24,27 @@ function rowsOf(source) {
 
 /**
  * Finds the `%%@` lines.
- * @throws A positioned diagnostic for a command inside the graph, or a graph line after a command.
+ * @throws A positioned diagnostic for a command inside the graph, or a statement after a command.
  */
-function commandsAfterGraph(source) {
-  const commands = []
-  let started = false
-  let inGroup = false
-  for (const { row, range, span } of rowsOf(source)) {
-    if (row.startsWith('%%@')) {
-      const name = /^%%@([^ \t]+)/.exec(row)?.[1]
-      if (!name) fail('E_SYNTAX', range, 'Missing Relay command name.', 'Put the command immediately after %%@.')
-      if (!started || inGroup)
-        fail('E_SYNTAX', range, 'Command before graph completion.', 'Put Relay commands after the graph.')
-      commands.push({ row, name, range, span })
-      continue
-    }
-    if (row.startsWith('%%')) continue
-    if (commands.length)
-      fail('E_SYNTAX', range, 'Graph resumes after commands.', 'Move the statement above %%@relay.')
-    started = true
-    if (/^subgraph(?:[ \t]|$)/.test(row)) inGroup = true
-    if (row === 'end') inGroup = false
-  }
+function commandsAfterGraph(source, { statements }) {
+  const commands = rowsOf(source).flatMap(({ row, range, span }) => {
+    if (!row.startsWith('%%@')) return []
+    const name = /^%%@([^ \t]+)/.exec(row)?.[1]
+    if (!name) fail('E_SYNTAX', range, 'Missing Relay command name.', 'Put the command immediately after %%@.')
+    return [{ row, name, range, span }]
+  })
+  if (!commands.length) return commands
+  const [{ range: first }] = commands
+  const before = statements.filter(({ start }) => start < first.start)
+  if (!before.length || before.at(-1).end > first.start)
+    fail('E_SYNTAX', first, 'Command before graph completion.', 'Put Relay commands after the graph.')
+  if (before.length < statements.length)
+    fail(
+      'E_SYNTAX',
+      statements[before.length],
+      'Graph resumes after commands.',
+      'Move the statement above %%@relay.',
+    )
   return commands
 }
 
@@ -54,8 +53,8 @@ export function scan(source) {
   const origin = { start: 0, end: 0, line: 1, column: 1, endColumn: 1 }
   if (typeof source !== 'string' || !source.trim())
     fail('E_INPUT', origin, 'Expected a graph string.', 'Provide a nonblank flowchart.')
-  const rows = commandsAfterGraph(source)
   const graph = readFlowchart(source)
+  const rows = commandsAfterGraph(source, graph)
   const nodes = new Map(graph.nodes.map((node) => [node.id, node]))
   return { ...graph, ...parseCommands(rows, nodes, graph.edges, graph.mentions) }
 }
