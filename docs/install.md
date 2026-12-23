@@ -1,6 +1,6 @@
 # Install Relay
 
-Relay turns `mermaid` flowcharts in Markdown into readable figures, with optional step-by-step playback. This is a local candidate. Nothing is published to npm, a website or an extension marketplace, so install from the files you were given:
+Relay turns `mermaid` flowcharts and sequence diagrams in Markdown into readable figures, with optional step-by-step playback. This is a local candidate. Nothing is published to npm, a website or an extension marketplace, so install from the files you were given:
 
 | File | Use it to |
 | --- | --- |
@@ -76,7 +76,7 @@ E_REFERENCE at 6:18 Unknown node apii. Use one of: app, api.
 
 ## Publish Markdown with remark
 
-Put `remarkRelay` before any other Mermaid plugin. By default it converts only fences with `%%@relay 1`, and leaves every other block as it is. See [ordinary flowcharts](#draw-ordinary-flowcharts) to convert those too.
+Put `remarkRelay` before any other Mermaid plugin. By default it converts only fences with `%%@relay 1`, and leaves every other block as it is. See [ordinary Mermaid](#draw-ordinary-mermaid) to convert those too.
 
 ```sh
 npm install remark-parse@11.0.0 remark-rehype@11.1.2 rehype-stringify@10.0.1 unified@11.0.5
@@ -126,11 +126,11 @@ writeFileSync(
 
 A broken diagram makes `process` throw, so the build fails instead of publishing it. Give each document on a page its own `instanceId`. If you sanitize HTML, do it before Relay's output is added, because removing its attributes or data breaks playback.
 
-### Draw ordinary flowcharts
+### Draw ordinary Mermaid
 
-Pass `plain: true` to `remarkRelay`, `prepareDocument` or `validateDocument`, and Relay also draws Mermaid flowcharts that have no Relay command in them. The default is `false`. The reader, `renderMarkdown`, Playground and the VS Code preview draw them unless you pass `plain: false`.
+Pass `plain: true` to `remarkRelay`, `prepareDocument` or `validateDocument`, and Relay also draws flowcharts and sequence diagrams that have no Relay command in them. The default is `false`. The reader, `renderMarkdown`, Playground and the VS Code preview draw them unless you pass `plain: false`.
 
-An unmarked flowchart that uses something Relay doesn't draw stays in place for your Mermaid plugin, with an `E_UNSUPPORTED` warning. Other diagram types stay too, without one. A flowchart with a syntax error or over a limit still fails the build.
+An unmarked diagram that uses something Relay doesn't draw stays in place for your Mermaid plugin, with an `E_UNSUPPORTED` warning. One over a [limit](#known-limits) stays too, with `E_LIMIT`. Other diagram types stay without a warning. A syntax error fails the build. So does a marked diagram that Relay can't draw or that is over a limit.
 
 ## Put a diagram in a plain HTML page
 
@@ -177,30 +177,35 @@ Both pages above work without a script. To add playback and navigation between v
 ```js
 import 'relay-diagrams/figure.css'
 import 'relay-diagrams/interactive.css'
-import { mountArticle } from 'relay-diagrams/bootstrap'
+import { loadPlayers, mountArticle } from 'relay-diagrams/bootstrap'
 
-const figures = mountArticle(document.querySelector('main'))
-if (!figures.ok) document.querySelector('[role=status]').textContent = figures.diagnostics[0].message
+const article = document.querySelector('main')
+const loaded = await loadPlayers(article)
+const figures = mountArticle(article)
+for (const result of [loaded, figures])
+  if (!result.ok) document.querySelector('[role=status]').textContent = result.diagnostics[0].message
 ```
 
-Bundle it. esbuild writes the imported CSS to `figures.css` beside the script:
+Wait for `loadPlayers` before you call `mountArticle`, or `mount` and `mountExplorer` if you start figures yourself. It loads the code that plays a sequence when the page has one, and nothing when it has only flowcharts. If that code can't load, sequences stay still and readable, and flowcharts play. The [reader](#embed-the-reader) doesn't need this call.
+
+Bundle it. esbuild writes the imported CSS to `figures.css` beside the script. `--splitting` puts the sequence code in a file of its own, so publish every file it writes:
 
 ```sh
 npm install --save-dev esbuild@0.25.5
-npx esbuild figures.js --bundle --format=esm --target=es2023 --outdir=public
+npx esbuild figures.js --bundle --splitting --format=esm --target=es2023 --outdir=public
 ```
 
 Pages that never enable playback need only `relay-diagrams/figure.css`. If one figure is damaged, `mountArticle` starts none of them and returns the error. The drawings and text stay readable.
 
 ### Remove playback and add it again
 
-`destroy()` stops playback and leaves the drawing and text in place. Call it before removing `main` from a live page. Calling `mountArticle` again starts afresh. Add this to `figures.js` to do both from the browser console with `playback.remove()` and `playback.add()`:
+`destroy()` stops playback and leaves the drawing and text in place. Call it before removing `main` from a live page. Calling `mountArticle` again starts afresh. If you replaced the figures, wait for `loadPlayers` again first. Add this to `figures.js` to do both from the browser console with `playback.remove()` and `playback.add()`:
 
 ```js
 let current = figures
 globalThis.playback = {
   remove: () => current.ok && current.value.destroy(),
-  add: () => (current = mountArticle(document.querySelector('main'))),
+  add: () => (current = mountArticle(article)),
 }
 ```
 
@@ -391,13 +396,15 @@ Keep the previous candidate's files until the new one has been checked.
 | Web build or example site | Replace the whole directory with the previous one | Delete the directory |
 | VS Code extension | `code --install-extension <previous.vsix> --force`, then reload | `code --uninstall-extension relay-local.relay-diagrams` |
 
-Rebuild pages, stylesheets and scripts together, since a script can refuse figures from another version with `E_PAYLOAD`. Your Markdown needs no change: without Relay, the fences are ordinary Mermaid flowcharts and the `%%@` lines are comments.
+Rebuild pages, stylesheets and scripts together, since a script can refuse figures from another version with `E_PAYLOAD`. Your Markdown needs no change: without Relay, the fences are ordinary Mermaid diagrams and the `%%@` lines are comments.
 
 ## Known limits
 
 - Relay has no project license yet, so this candidate grants no right to redistribute it. `THIRD-PARTY-NOTICES.txt` in each artifact covers its dependencies.
 - GitHub rendering is unverified. GitHub does not run Relay, so expect at most the plain Mermaid graph there.
 - Relay draws Mermaid 13 flowcharts and sequence diagrams. It ignores scripts and callbacks. A flowchart part can link to a web page, an email address or a path on the site.
-- A diagram can have 24 nodes, 40 links, six groups, 40 steps and 32 KiB of source. A document can have 50 selected diagrams and 2 MiB of text. Going over reports `E_LIMIT`.
+- A flowchart without a story can have 60 parts, 100 links and 16 groups. With one it can have 24 parts, 40 links, 6 groups and 40 steps. A sequence can have 12 participants, 60 messages and 60 steps.
+- A diagram can have 32 KiB of source. A document can have 50 selected diagrams and 2 MiB of text. Going over any limit reports `E_LIMIT`.
+- Relay draws from its own copy of Mermaid 13's parsers. Another Mermaid viewer needs Mermaid 13 for a diagram written inside a part with `mermaid id { … }`, and Mermaid 12 for a few shape names. `AUTHOR-GUIDE.md` lists them.
 - The reader escapes raw HTML, shows images as their alt text and does not open relative links. With remark, your own pipeline decides.
 - Screen readers, physical phones and tablets, and third-party HTML sanitizers have not been tested.

@@ -1,6 +1,6 @@
 # Relay
 
-Relay draws the Mermaid flowcharts in your Markdown. The drawings look finished without any styling. Comments in the same source animate what happens step by step, and a part can hold a diagram of its own.
+Relay draws the Mermaid flowcharts and sequence diagrams in your Markdown. The drawings look finished without any styling. Comments in the same source animate what happens step by step, and a part can hold a diagram of its own.
 
 ```mermaid
 flowchart LR
@@ -14,7 +14,7 @@ flowchart LR
   %%@state jobs done
 ```
 
-**Status, 23 December 2026.** The library, player, reader, Playground, VS Code extension and landing page work and are tested. Relay reads flowcharts with Mermaid 13's parser, draws [the ordinary syntax and a few shapes](Language.md#supported-graph-language), and takes a team's own colors. It doesn't draw other diagram types yet. Nothing is published: the npm package is private, and the name, logo and domain are undecided. Next are [quality and accessibility checks](RFCs/025-assurance.md), the [participant pilot](RFCs/026-pilot.md) and [distribution](RFCs/027-release.md), which need a new release candidate because the drawings and the public entries have changed since [516076b44fe0](evidence/024/README.md). [RFC 032](RFCs/032-mermaid.md) has the other diagram types. [Agent tools](Plans/agent-tools.md) plans a command, Playground links, a skill and an MCP server.
+**Status, 23 December 2026.** The library, player, reader, Playground, VS Code extension and landing page work and are tested. Relay reads flowcharts and sequence diagrams with Mermaid 13's parsers and draws nearly all of their syntax. [Language.md](Language.md#what-relay-refuses) lists what it refuses. A team can set its own colors, and an author can color parts in one diagram. Either type can open inside the other. It doesn't draw other diagram types yet. All of this Mermaid 13 work is on a branch and not yet merged to `main`. Nothing is published: the npm package is private, and the name, logo and domain are undecided. Next are [quality and accessibility checks](RFCs/025-assurance.md), the [participant pilot](RFCs/026-pilot.md) and [distribution](RFCs/027-release.md), which need a new release candidate because the drawings and the public entries have changed since [516076b44fe0](evidence/024/README.md). [RFC 032](RFCs/032-mermaid.md) has the diagram types still to come, state, ER and class first. [Agent tools](Plans/agent-tools.md) plans a command, Playground links, a skill and an MCP server.
 
 ## Try it
 
@@ -95,7 +95,7 @@ States are Ready, Active, Waiting, Blocked, Done and Later. "Awaiting review" me
 | [031 · Authoring large systems](RFCs/031-authoring.md) | 018, 023 | Done | Claude | [Delivery record](Plans/authoring.md) |
 | [Agent tools](Plans/agent-tools.md) | 031, then 027 to go public | Ready, planned after 032 | Unassigned | An agent with only the package draws a large system without warnings |
 | [Hosted MCP server](Plans/agent-tools-hosted.md) | Agent tools, a domain and a host | Blocked | Unassigned | A chat app draws a diagram with nothing installed |
-| [032 · Mermaid 13, the diagram types people use](RFCs/032-mermaid.md) | 031 | Active | Claude | Steps 1 to 3 are built: [parser, link IDs, color roles and shared pieces](Plans/mermaid-foundation.md). Sequence diagrams and the rest of flowcharts are next. [Flowcharts](Plans/mermaid-flowcharts.md), [colors](Plans/theming.md), [sequence](Plans/sequence.md), [state, ER and class](Plans/structure-diagrams.md), [Gantt](Plans/gantt.md) and [pictures](Plans/pictures.md) each have their own finish line |
+| [032 · Mermaid 13, the diagram types people use](RFCs/032-mermaid.md) | 031 | Active | Claude | Steps 1 to 5 are done on a branch, not yet merged: [parser, link IDs, color roles and shared pieces](Plans/mermaid-foundation.md), then [sequence diagrams and the rest of flowcharts](Plans/mermaid-sequence-flowcharts.md). [State, ER and class](Plans/structure-diagrams.md) are next, then [Gantt](Plans/gantt.md) and [pictures](Plans/pictures.md) |
 
 ### Optional follow-up after v1
 
