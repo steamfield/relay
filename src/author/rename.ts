@@ -73,6 +73,24 @@ function spellingAfter(family: Mention[], next: string): Spelling {
 }
 
 /**
+ * Names each group so it can be compared after a rename. A sequence box without a usable name has a number
+ * for an ID. Renaming the participant it shares a name with gives it that name, which changes nothing drawn.
+ */
+function groupNames(view: ParsedView, id: (name: string) => string) {
+  const parts = new Set(view.nodes.map((node) => id(node.id)))
+  const labels = view.groups.map(({ label }) => label)
+  const isUsable = (label: string) =>
+    label && !parts.has(label) && labels.filter((other) => other === label).length === 1
+  return new Map(
+    view.groups.map((group, index) => {
+      if (!group.generated) return [group.id, id(group.id)]
+      if (view.type !== 'sequence') return [group.id, group.id]
+      return [group.id, isUsable(group.label) ? group.label : 'box number ' + index]
+    }),
+  )
+}
+
+/**
  * Writes down everything a view means, with its names spelled the given way, so two views can be compared.
  * A part's `inside` and an inner view's title follow from another view's `outside` and label. They're left
  * out, so a difference is found in the view that causes it.
@@ -80,6 +98,7 @@ function spellingAfter(family: Mention[], next: string): Spelling {
 function meaningOf(view: ParsedView, spelling: Spelling): string {
   const id = (name: string) => spelling.id(view.path, name)
   const idOrNull = (name: string | null) => name && id(name)
+  const groups = groupNames(view, id)
   const links = new Map(
     view.edges.map((edge) => {
       if (isWritten(edge.id)) return [edge.id, edge.id]
@@ -120,16 +139,16 @@ function meaningOf(view: ParsedView, spelling: Spelling): string {
       id: id(node.id),
       // Without a label of its own, a part is drawn with its ID.
       label: labelRange ? node.label : id(node.label),
-      group: idOrNull(node.group),
+      group: node.group && groups.get(node.group),
       rows: node.rows.map(id),
       owners: node.owners.map(id),
       same: node.same && spelling.path(node.same),
     })),
-    groups: view.groups.map(({ range, labelRange, inside, ...group }) => ({
+    groups: view.groups.map(({ range, labelRange, inside, generated, ...group }) => ({
       ...group,
-      id: id(group.id),
-      label: range.start === labelRange?.start ? id(group.label) : group.label,
-      parent: group.parent && id(group.parent),
+      id: groups.get(group.id),
+      label: !generated && range.start === labelRange?.start ? id(group.label) : group.label,
+      parent: group.parent && groups.get(group.parent),
       nodes: group.nodes.map(id),
     })),
     edges: view.edges.map(({ range, labelRange, ...edge }) => ({

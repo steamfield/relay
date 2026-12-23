@@ -65,13 +65,19 @@ export function mentionsIn(run: Root): Mention[] {
     .sort((a, b) => a.range.start - b.range.start)
 }
 
-function badId(document: Document, view: ParsedView, { id, range }: Mention, next: unknown) {
+const ALIAS = /^(?:[ \t]*@\{|[ \t]+as[ \t])/
+
+function badId(document: Document, view: ParsedView, mentions: Mention[], next: unknown) {
+  const [{ id, range }] = mentions
   const kind = view.groups.some((group) => group.id === id) ? 'group' : 'node'
   const name = typeof next === 'string' ? next : ''
   const where = spelledPath(view.path)
   try {
     if (view.type === 'sequence') {
-      const reason = refusal(name, view.type, kind)
+      const aliased = mentions.some(
+        ({ syntax, range }) => syntax === 'sequence' && ALIAS.test(document.markdown.slice(range.end)),
+      )
+      const reason = refusal(name, view.type, kind, aliased)
       if (reason) return failure('E_SYNTAX', reason, 'Choose another name for ' + where + '.', { range })
     } else graphId(name, range, kind, document.markdown)
   } catch (error) {
@@ -89,9 +95,9 @@ function badId(document: Document, view: ParsedView, { id, range }: Mention, nex
 /** Check the name in every diagram that uses it before changing any of them. */
 export function checkMentions(document: Document, run: Root, family: Mention[], next: string) {
   for (const diagram of run.views) {
-    const mention = family.find(({ view }) => view === diagram.path)
-    if (!mention) continue
-    const refused = badId(document, diagram, mention, next)
+    const mentions = family.filter(({ view }) => view === diagram.path)
+    if (!mentions.length) continue
+    const refused = badId(document, diagram, mentions, next)
     if (refused) return refused
   }
   const inexact = family.find((mention) => !isExact(document.markdown, mention))

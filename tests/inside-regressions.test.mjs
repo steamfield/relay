@@ -40,3 +40,61 @@ test('a name that breaks an arrow is refused even before the participant sends a
     ['E_SYNTAX', 'desk'],
   ])
 })
+
+const named = (...lines) => ['```mermaid', 'sequenceDiagram', ...lines, '```', ''].join('\n')
+const rename = (markdown, id, next) =>
+  renamePart(value(compileDocument(markdown)), { root: 0, view: 'shop', id }, next)
+
+for (const [name, declaration] of [
+  ['an alias', 'participant payments as Payments'],
+  ['a type', 'participant payments@{ "type": "queue" }'],
+])
+  test('a participant with ' + name + ' can’t take a name with a space, and the error is about the name', () => {
+    const lines = ['%%@relay 1', '%%@view shop "Shop"', declaration, 'buyer->>payments: Pay']
+    const { ok, diagnostics } = rename(named(...lines), 'payments', 'Card payments')
+    assert.deepEqual([ok, diagnostics.map(({ code }) => code)], [false, ['E_SYNTAX']])
+    assert.match(diagnostics[0].message + diagnostics[0].repair, /\bshop\b/)
+  })
+
+const desk = (id, label = 'Desk') =>
+  named(
+    '%%@relay 1',
+    '%%@view shop "Shop"',
+    'box ' + label,
+    'participant ' + id,
+    'end',
+    'box Office',
+    'participant b',
+    'end',
+    id + '->>b: Go',
+  )
+test('a participant is renamed away from the name of its box, which keeps its heading', () => {
+  assert.equal(value(rename(desk('Desk'), 'Desk', 'clerk')).markdown, desk('clerk'))
+})
+
+test('a participant can’t take the name of a box, because nothing could name the box any more', () => {
+  const { ok, diagnostics } = rename(desk('clerk'), 'clerk', 'Office')
+  assert.deepEqual([ok, diagnostics.map(({ code }) => code)], [false, ['E_CONFLICT']])
+})
+
+const grouped = (sequenceLines) =>
+  ['```mermaid', 'flowchart LR', 'subgraph backend[Backend]', 'api --> db[(Orders)]', 'end', 'web --> api',
+    '%%@relay 1', '%%@view shop "Shop"', '```', ''].join('\n') +
+  named('%%@relay 1', '%%@view shop.backend', ...sequenceLines)
+
+test('a sequence inside a group can’t borrow a part as the group itself', () => {
+  const markdown = grouped(['%%@same backend shop.web', 'backend->>api: Go'])
+  const { diagnostics } = value(compileDocument(markdown))
+  assert.deepEqual(diagnostics.map(({ code, range }) => [code, markdown.slice(range.start, range.end)]), [
+    ['E_CONFLICT', 'shop.web'],
+  ])
+})
+
+test('a flowchart inside a sequence inside a group is told where the group itself comes from', () => {
+  const markdown =
+    grouped(['backend->>worker: Run']) +
+    ['```mermaid', 'flowchart LR', 'step --> team', '%%@relay 1', '%%@view shop.backend.worker',
+      '%%@same team shop.backend.backend', '```', ''].join('\n')
+  const { diagnostics } = value(compileDocument(markdown))
+  assert.deepEqual(diagnostics.map(({ code, repair }) => [code, repair]), [['E_REFERENCE', 'Use shop.backend.']])
+})

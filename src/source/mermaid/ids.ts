@@ -4,11 +4,17 @@ import type { DiagramType } from '../../contract.js'
 import { parseSequence } from './parse.js'
 
 /**
- * Returns why Mermaid would read a name as something else.
+ * Returns why Mermaid would read a name as something else. Before ` as ` or `@{`, a participant's name
+ * can't have a space, so say when it is `aliased`.
  *
  * @throws An error with a diagnostic when the sequence syntax is invalid.
  */
-export function refusal(id: string, type: DiagramType = 'flowchart', kind: 'node' | 'group' = 'node') {
+export function refusal(
+  id: string,
+  type: DiagramType = 'flowchart',
+  kind: 'node' | 'group' = 'node',
+  aliased = false,
+) {
   if (type === 'flowchart') return flowchartLanguage.isValidId(id, 'node')
   if (!id || !id.isWellFormed() || /\p{Cc}/u.test(id)) return 'Expected a name on one line.'
   if (kind === 'group') {
@@ -18,7 +24,7 @@ export function refusal(id: string, type: DiagramType = 'flowchart', kind: 'node
     return
   }
   // A name that works in a declaration can still start a note or change the arrow of a message.
-  const { document } = parseSequence(`sequenceDiagram\nparticipant ${id}\n${id}->>${id}: Check`)
+  const { document } = parseSequence(`sequenceDiagram\nparticipant ${id}${aliased ? ' as P' : ''}\n${id}->>${id}: Check`)
   const [, part, message] = document.children
   if (
     part?.type !== 'Participant' ||
