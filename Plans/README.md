@@ -12,11 +12,11 @@
 | [Authoring large systems](authoring.md) | 031 | Done |
 | [Agent tools](agent-tools.md) | A command, Playground links, a skill and a local MCP server, with [briefs](agent-tools-briefs.md) to try them | Ready, after the six diagram types in 032 |
 | [Hosted MCP server](agent-tools-hosted.md) | The same tools for chat apps, with nothing installed | Blocked on a domain and a host |
-| [Mermaid foundation](mermaid-foundation.md) | 032, steps 1 to 3 as one delivery | Done on a branch, not yet merged |
-| [Sequence diagrams and the whole flowchart syntax](mermaid-sequence-flowcharts.md) | 032, steps 4 and 5 as one delivery | Done on a branch, not yet merged |
-| [Mermaid 13 and flowcharts](mermaid-flowcharts.md) | 032, foundation and full flowchart syntax | Built, not yet merged |
-| [Sequence diagrams](sequence.md) | 032 | Built, not yet merged |
-| [Colors people can set](theming.md) | 032 | Built, not yet merged |
+| [Mermaid foundation](mermaid-foundation.md) | 032, steps 1 to 3 as one delivery | Done |
+| [Sequence diagrams and the whole flowchart syntax](mermaid-sequence-flowcharts.md) | 032, steps 4 and 5 as one delivery | Done |
+| [Mermaid 13 and flowcharts](mermaid-flowcharts.md) | 032, foundation and full flowchart syntax | Done |
+| [Sequence diagrams](sequence.md) | 032 | Done |
+| [Colors people can set](theming.md) | 032 | Done |
 | [State, ER and class diagrams](structure-diagrams.md) | 032 | Proposed |
 | [Gantt charts](gantt.md) | 032, with links from a task to the system it changes | Proposed |
 | [Charts and other types](pictures.md) | 032, drawn by Mermaid | Proposed |
