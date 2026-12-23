@@ -67,6 +67,22 @@
   font-size: 14px;
   margin-block: 0.4rem;
 }
+/* The link over a task that leads somewhere. Only its last line looks like one, whatever the page does to links. */
+.relay-map a[data-task] {
+  outline: none;
+  text-decoration: none;
+}
+.relay-map a[data-task]:hover .relay-changes {
+  text-decoration: underline;
+}
+.relay-map a[data-task]:focus-visible .relay-ring {
+  stroke: var(--relay-action);
+  stroke-width: 2px;
+}
+/* The same link in the text version. A browser's own blue can't be read on dark paper. */
+.relay-figure figcaption a[data-task] {
+  color: var(--relay-action);
+}
 /* A long plan on a phone. The drawing is cut into sections, and each frame fits its section open or closed. */
 .relay-sections {
   margin: auto;
@@ -100,6 +116,10 @@
 }
 .relay-section:has(> summary:focus-visible) {
   outline: 2px solid var(--relay-action);
+}
+/* The ring of the first task in a section reaches past the top of its frame. */
+.relay-sections svg:has(a:focus-visible) {
+  overflow: visible;
 }
 .relay-section[open] .relay-closed {
   display: none;
