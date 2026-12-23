@@ -5,6 +5,8 @@ import { renamePart } from 'relay-diagrams/author'
 import { compileDocument } from 'relay-diagrams/markdown'
 import { parse } from 'relay-diagrams/source'
 import { stateAccount } from '../dist/story/state-account.js'
+import { nowWords } from '../dist/story/state-names.js'
+import { whereabouts } from '../dist/story/states.js'
 import { value } from './fixtures.mjs'
 
 const play = (graph, ...commands) =>
@@ -161,4 +163,41 @@ test('a rename follows a composite state into the name of a region’s start', (
   const document = value(compileDocument(markdown, { strict: true }))
   const edit = value(renamePart(document, { root: 0, view: 'diagram', id: 'Active' }, 'Live.now'))
   assert.equal(edit.markdown, markdown.replace('state Active', 'state Live.now').replace('Active.1', '"Live.now".1'))
+})
+
+const split = 'state both <<fork>>\nPlaced --> both\nboth --> Paid\nboth --> Packing'
+for (const [name, graph, commands, at, repair] of [
+  ['the send that reached the choice, with the text its way out needs',
+    split + '\nstate which <<choice>>\nboth --> which\nPaid --> Sent\nwhich --> Out : one\nwhich --> Out : two',
+    ['%%@send Placed -> both', '%%@then', '%%@send Paid -> Sent'],
+    'both', 'Add %%@then and %%@send which -> Out "one", or another way out.'],
+  ['the send that entered the composite state of a start before the choice',
+    split + '\nstate Busy {\nstate which <<choice>>\n[*] --> which\nwhich --> Out\n}\nPaid --> Busy\nPacking --> Sent',
+    ['%%@send Placed -> both', '%%@then', '%%@send Paid -> Busy', '%%@send Packing -> Sent'],
+    'Busy', 'Add %%@then and %%@send which -> Out, or another way out.'],
+])
+  test('a step that ends on a choice points at ' + name, () => {
+    const found = problem(play(graph, ...commands))
+    assert.deepEqual([found.code, found.at, found.repair], ['E_CONFLICT', at, repair])
+  })
+
+for (const [name, graph, state, send] of [
+  ['a split', split, 'Paid', 'Placed -> both'],
+  ['a start inside a composite state', 'state Busy {\n[*] --> a\n}\nPlaced --> Busy', 'a', 'Placed -> Busy'],
+  ['a split that only leads to itself', 'state one <<fork>>\none --> one\none --> a\nb --> c', 'a', 'idle -> paid'],
+])
+  test('the repair for a state command never sends from ' + name, () => {
+    const { code, repair } = problem(play(graph, '%%@state ' + state + ' running'))
+    assert.equal(code, 'E_UNSUPPORTED')
+    assert.ok(repair.includes('%%@send ' + send + '.'), repair)
+  })
+
+test('nothing is said about a composite state or an end while the last thing in it is moving', async () => {
+  const graph = split + '\nstate Busy {\na --> b\n}\nPaid --> [*]\nPacking --> a'
+  const body = play(graph, '%%@send Placed -> both', '%%@then', '%%@send Paid -> end', '%%@then',
+    '%%@send Packing -> a', '%%@then', '%%@send a -> b')
+  const view = value(parse(body))
+  const { timed, id } = view.story.steps[0]
+  const said = timed.map(({ depart }) => nowWords(view, whereabouts(view, { step: id, t: depart + 1 })))
+  assert.deepEqual(said, ['', '', 'Now: Packing', '', ''])
 })

@@ -34,15 +34,16 @@ export const listed = (items: string[]) =>
 
 /**
  * Says where something is: "Now: On its way and Invoice due". It is empty between two states.
- * A composite state is only named when none of the states in it can be.
+ * A composite state is only named when none of the states in it can be, and nothing is moving inside it.
  */
-export function nowWords(view: View, { now, joins }: Whereabouts): string {
+export function nowWords(view: View, { now, joins, moving = [] }: Whereabouts): string {
   const names = stateNames(view)
   const current = view.nodes.filter(({ id }) => now.includes(id))
   const states = current.filter(({ mark }) => !mark).map(({ id }) => id)
   const ends = current.filter(({ mark }) => mark === 'end').map(({ id }) => id)
   const places = states.map((id) => names.get(id)!)
-  const told = new Set([...states, ...joins.map(({ id }) => id)])
+  const senders = view.edges.filter(({ id }) => moving.includes(id)).map(({ from }) => from)
+  const told = new Set([...states, ...senders, ...joins.map(({ id }) => id)])
   for (const { id } of view.groups) {
     const parts = partsWithin(view.groups, id)
     const holdsAnother = view.groups.some((g) => now.includes(g.id) && groupsAround(view.groups, g.id).includes(id))
@@ -53,5 +54,5 @@ export function nowWords(view: View, { now, joins }: Whereabouts): string {
   }
   if (places.length) return 'Now: ' + listed(places)
   if (joins.length) return 'Now: ' + joins.map(arrivedText).join(', ')
-  return ends.length ? 'Now: finished' : ''
+  return ends.length && !moving.length ? 'Now: finished' : ''
 }

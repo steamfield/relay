@@ -1,7 +1,7 @@
 /** Reads the commands of a state diagram, where a send takes one of the arrows and a mark has a name of its own. */
 import { oneLine, type Span } from '../contract.js'
 import { readPath, segment, spelledPath } from '../paths.js'
-import { stateSteps } from '../story/state-steps.js'
+import { quotedText, stateSteps, writtenSend } from '../story/state-steps.js'
 import { rejectChoice, type argumentsFor } from './arguments.mjs'
 import type { StateGraph } from './mermaid/state.js'
 import { fail } from './syntax.mjs'
@@ -12,7 +12,6 @@ type Steps = Parameters<typeof stateSteps>[1]
 type Ends = Map<string, string>
 
 const refused = ['take', 'kind', 'rows', 'owner']
-const quotedText = (text: string) => '"' + text.replace(/["\\]/g, '\\$&') + '"'
 
 function endsOf({ nodes, groups }: StateGraph): Ends {
   const isDot = ({ mark }: StateGraph['nodes'][number]) => mark === 'start' || mark === 'end'
@@ -59,16 +58,35 @@ function linkFor(
   fail('E_REFERENCE', token(2), 'Several arrows lead from ' + start + ' to ' + end + '.', repair)
 }
 
+/**
+ * Finds the arrow an author sends along so that something takes this one. A split, and a start with one way out
+ * of a composite state, go on by themselves, so the send is the one that gets there.
+ */
+function sentAlong(
+  graph: StateGraph, edge: StateGraph['edges'][number], seen = new Set<string>(),
+): StateGraph['edges'][number] | undefined {
+  const { from } = edge
+  const { mark, group } = graph.nodes.find(({ id }) => id === from) ?? {}
+  const isOnlyWay = graph.edges.filter((other) => other.from === from).length === 1
+  if (mark !== 'fork' && !(mark === 'start' && group && isOnlyWay)) return edge
+  if (seen.has(from)) return
+  seen.add(from)
+  const region = graph.groups.find(({ id, region }) => id === group && region)
+  const entered = mark === 'fork' ? from : (region?.parent ?? group)
+  for (const before of graph.edges.filter(({ to }) => to === entered)) {
+    const found = sentAlong(graph, before, seen)
+    if (found) return found
+  }
+}
+
 /** Shows the send that would reach the state named in a `%%@state` command. */
-function sendTo(row: string, { edges }: StateGraph, ends: Ends, spelled: (id: string) => string) {
+function sendTo(row: string, graph: StateGraph, ends: Ends, spelled: (id: string) => string) {
   const written = /^%%@state[ \t]+((?:"(?:[^"\\]|\\.)*"|[^" \t])+)/.exec(row)?.[1] ?? ''
   const target = ends.get(readPath(written)?.map(({ id }) => segment(id)).join('.') ?? '')
-  const edge = edges.find(({ from, to }) => to === target && from !== to)
+  const leading = graph.edges.filter(({ from, to }) => to === target && from !== to)
+  const edge = leading.map((each) => sentAlong(graph, each)).find((each) => each)
   if (!edge) return 'Move it with a send along an arrow, such as %%@send idle -> paid.'
-  const { from, to, label } = edge
-  const several = edges.filter((other) => other.from === from && other.to === to).length > 1
-  const text = several && label ? ' ' + quotedText(oneLine(label)) : ''
-  return 'Move it with %%@send ' + spelled(from) + ' -> ' + spelled(to) + text + '.'
+  return 'Move it with ' + writtenSend(graph, edge, spelled) + '.'
 }
 
 /** Binds the rules for commands to one state diagram. */

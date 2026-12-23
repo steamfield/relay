@@ -30,6 +30,8 @@ export interface Whereabouts {
   joins: { id: string; here: number; of: number }[]
   /** Links taken in this step so far, the ones being taken included. */
   taken: string[]
+  /** The ones being taken at this instant. Left out when nothing is on its way. */
+  moving?: string[]
 }
 
 /** Before the first step nothing is anywhere. */
@@ -81,7 +83,8 @@ export function depart(view: Graph, place: Place, sends: readonly Send[]): Place
     if (view.groups.some((group) => group.id === from)) end(view, next, from)
     next.now.delete(from)
     if (markOf(view, from) === 'join') {
-      const origins = [...next.arrived.get(from)?.values() ?? []]
+      // Another send of this phase may already have taken an arrival back, so ask the place before it.
+      const origins = [...place.arrived.get(from)?.values() ?? []]
       next.arrived.delete(from)
       for (const around of origins.flatMap((origin) => compositesAround(view, origin)))
         if (!isIn(view, from, around)) end(view, next, around)
@@ -206,6 +209,7 @@ function placed(view: Graph, { now, arrived }: Place): Omit<Whereabouts, 'taken'
 /** Follows every send of the story up to one instant. A frame outside a story is nowhere. */
 export function whereabouts(view: Graph & Pick<View, 'story'>, frame: Pick<Frame, 'step' | 't'>): Whereabouts {
   let place = nowhere
+  let moving: string[] = []
   const taken = new Set<string>()
   const last = view.story?.steps.findIndex(({ id }) => id === frame.step) ?? -1
   const story = view.story && { ...view.story, steps: view.story.steps.slice(0, last + 1) }
@@ -214,7 +218,10 @@ export function whereabouts(view: Graph & Pick<View, 'story'>, frame: Pick<Frame
     if (inStep) for (const { key } of phase.transfers) taken.add(key)
     const onItsWay = inStep && frame.t < phase.arrive
     place = onItsWay ? between : after
-    if (onItsWay) break
+    if (onItsWay) {
+      moving = phase.transfers.map(({ key }) => key)
+      break
+    }
   }
-  return { ...placed(view, place), taken: [...taken] }
+  return { ...placed(view, place), taken: [...taken], ...(moving.length && { moving }) }
 }

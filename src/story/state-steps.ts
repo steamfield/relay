@@ -1,10 +1,12 @@
 /** Plays the written sends of a state diagram, refuses the ones that can't happen, and adds what follows by itself. */
-import type { Transfer } from '../contract.js'
-import { partsWithin } from '../groups.js'
+import { oneLine, type Edge, type Transfer } from '../contract.js'
+import { groupsAround } from '../groups.js'
 import { stateStoryLimits } from '../payload/limits.js'
 import { reject, type Action, type Commands, type Heading } from './compile.js'
 import { listed } from './state-names.js'
-import { arrive, begin, canLeave, depart, follow, type Graph, type Place } from './states.js'
+import { arrive, begin, canLeave, depart, follow, type Graph as Followed, type Place } from './states.js'
+
+type Graph = Omit<Followed, 'edges'> & { edges: Pick<Edge, 'id' | 'from' | 'to' | 'label'>[] }
 
 interface Send {
   key: string
@@ -14,6 +16,9 @@ interface Send {
 }
 type Step = Heading & { phases: Commands[] }
 type Spelled = (id: string) => string
+
+/** Text as a command takes it. */
+export const quotedText = (text: string) => '"' + text.replace(/["\\]/g, '\\$&') + '"'
 
 const { phases: mostPhases, sends: mostSends } = stateStoryLimits.story
 
@@ -90,16 +95,37 @@ function addedPhase(sends: Transfer[], { range }: Action): Commands {
   return { sends: new Map(actions), states: new Map(), owners: new Map() }
 }
 
-/** @throws A positioned diagnostic when a step would end on a choice, which has no name to say. */
-function checkEnd(view: Graph, { now }: Place, sends: Send[], spelled: Spelled) {
-  const choice = view.nodes.find(({ id, mark }) => mark === 'choice' && now.has(id))?.id
-  if (choice === undefined) return
-  const cause = sends.findLast(({ to }) => partsWithin(view.groups, to).includes(choice)) ?? sends.at(-1)!
-  const ways = view.edges.filter((edge) => edge.from === choice).map((edge) => spelled(edge.to))
+/** The command that takes an arrow. The text is there when several arrows join the same two ends. */
+export function writtenSend({ edges }: Graph, { from, to, label }: Graph['edges'][number], spelled: Spelled) {
+  const several = edges.filter((edge) => edge.from === from && edge.to === to).length > 1
+  return `%%@send ${spelled(from)} -> ${spelled(to)}` + (several && label ? ' ' + quotedText(oneLine(label)) : '')
+}
+
+/** Finds the author's send that got something to a mark, going back through what Relay added after it. */
+function causeOf(view: Graph, id: string, sends: Send[], added: Transfer[][]): Send {
+  for (const round of added.toReversed()) id = round.find(({ to }) => to === id)?.from ?? id
+  const direct = sends.find(({ to }) => to === id)
+  if (direct) return direct
+  // It was a start, so a send entered a composite state around it.
+  for (const around of groupsAround(view.groups, id)) {
+    const entered = sends.find(({ to }) => to === around || groupsAround(view.groups, to).includes(around))
+    if (entered) return entered
+  }
+  return sends.at(-1)!
+}
+
+/**
+ * @param reached - The send that got something to each choice in this step.
+ * @throws A positioned diagnostic when the step would end on a choice, which has no name to say.
+ */
+function checkEnd(view: Graph, place: Place, reached: Map<string, Send>, spelled: Spelled) {
+  const [choice, cause] = [...reached].find(([id]) => place.now.has(id)) ?? []
+  if (choice === undefined || !cause) return
+  const way = view.edges.find((edge) => edge.from === choice)
   reject(
     'E_CONFLICT', cause.action.argumentRanges[2], 'A step can’t end on the choice ' + spelled(choice) + '.',
-    ways.length
-      ? 'Add %%@then and %%@send ' + spelled(choice) + ' -> ' + ways[0] + ', or another way out.'
+    way
+      ? 'Add %%@then and ' + writtenSend(view, way, spelled) + ', or another way out.'
       : 'Give the choice an arrow out in the diagram.',
   )
 }
@@ -114,7 +140,7 @@ export function stateSteps(view: Graph, steps: Step[], spelled: Spelled): Step[]
   let place: Place | undefined
   return steps.map((step) => {
     const phases: Commands[] = []
-    const written = step.phases.flatMap(sendsOf)
+    const reached = new Map<string, Send>()
     for (const phase of step.phases) {
       phases.push(phase)
       const sends = sendsOf(phase)
@@ -137,8 +163,12 @@ export function stateSteps(view: Graph, steps: Step[], spelled: Spelled): Step[]
           'Send fewer things at once, or split into fewer.',
         )
       place = next.place
+      for (const { id, mark } of view.nodes) {
+        const isNew = !before.now.has(id) || sends.some(({ from }) => from === id)
+        if (mark === 'choice' && place.now.has(id) && isNew) reached.set(id, causeOf(view, id, sends, next.phases))
+      }
     }
-    if (place && written.length) checkEnd(view, place, written, spelled)
+    if (place) checkEnd(view, place, reached, spelled)
     return { ...step, phases }
   })
 }

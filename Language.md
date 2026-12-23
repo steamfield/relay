@@ -398,7 +398,7 @@ Use the ID of a state, a composite state, a choice, a split or a join. A `[*]` h
 
 If one of your states is called `start` or `end`, the bare name means that state. An ID with other characters goes in quotes, as in `"api.v2".start`.
 
-Some things happen by themselves. Entering a composite state runs from its start to the first state, in every region at once. Entering a state inside it directly starts the other regions. A split (`<<fork>>`) goes on to everything after it. Each of these takes 700 ms of its own after your send. Everything else needs a send, including a start that leads to a choice or has several arrows out.
+Some things happen by themselves. Entering a composite state runs from its start to the first state, in every region at once. Entering a state inside it directly starts the other regions. A split (`<<fork>>`) goes on to everything after it. Each of these takes 700 ms of its own after your send. Everything else needs a send. A start with several arrows out waits for one, and so does a choice.
 
 An arrow from the composite state, or from a state inside it to one outside, ends everything in it. An arrow to a join outside is different. That region waits at the join, and the rest carries on until the join is left. A join opens when something has come in along every arrow that leads to it. Leaving it ends the composite states that those arrows came from.
 
