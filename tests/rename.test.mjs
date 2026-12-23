@@ -313,6 +313,7 @@ test('an error anywhere in the run stops a rename, and one in another run does n
   for (const other of [
     '\nBetween.\n\n' + unclosed,
     fence('page[Page', '%%@view site "Site"'),
+    fence('page[Page]', '%%@view site "Site"') + fence('text[Text', '%%@view site.page'),
     '```mermaid\nflowchart LR\na[A\n```\n',
   ])
     assert.equal(renamed(small('api') + other, 'shop', 'api', 'gateway'), small('gateway') + other)
