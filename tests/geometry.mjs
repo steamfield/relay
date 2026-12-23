@@ -23,9 +23,22 @@ export function clear(view, g, labels = []) {
     view.groups.map((g) => g.id),
   )
   const headings = g.groups.map((g) => ({ x: g.headingX, y: g.headingY - 14, w: g.headingWidth, h: 19, id: g.id }))
+  // Only a link to or from a region's contents can cross its outline.
+  const regions = view.groups.flatMap((group, i) => {
+    if (!group.region) return []
+    const members = new Set([group.id])
+    for (const id of members)
+      for (const child of view.groups) if (child.parent === id) members.add(child.id)
+    for (const part of view.nodes) if (members.has(part.group)) members.add(part.id)
+    return [{ outline: g.groups[i], members }]
+  })
   for (const b of g.boxes) {
     assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.w <= g.width && b.y + b.h <= g.height, b.id)
     for (const other of g.boxes) if (other !== b) assert.ok(bounds(b, other) > 0, b.id + ' overlaps ' + other.id)
+    for (const { outline: r, members } of regions) {
+      const inside = b.x > r.x && b.y > r.y && b.x + b.w < r.x + r.w && b.y + b.h < r.y + r.h
+      assert.ok(members.has(b.id) ? inside : bounds(b, r) > 0, b.id + ' misplaced in relation to ' + r.id)
+    }
   }
   for (const [i, group] of g.groups.entries()) {
     const h = headings[i]
@@ -63,6 +76,9 @@ export function clear(view, g, labels = []) {
         h = Math.abs(a.y - b.y)
       assert.ok((w === 0) !== (h === 0), 'non-orthogonal or empty segment')
       const line = { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w, h }
+      for (const { outline, members } of regions)
+        if (!members.has(from) && !members.has(to))
+          assert.ok(bounds(outline, line) > 0, route.key + ' touches ' + outline.id)
       samples.push(samples[j] + w + h)
       if (j === 0 || j === route.points.length - 2) assert.ok(w + h >= 12, 'no terminal clearance')
       for (const obstacle of [...g.boxes, ...headings]) {
