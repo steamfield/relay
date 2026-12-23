@@ -1,7 +1,7 @@
 /** Translates groups in groups to ELK's layered model, with ports on the groups that links end on. */
 import type { ElkExtendedEdge, ElkNode, ElkPort } from 'elkjs/lib/elk-api.js'
 import type { Box, Edge, Group, View } from '../contract.js'
-import { groupsAround } from '../groups.js'
+import { groupsAround, partsWithin } from '../groups.js'
 import { groupStyle, headingWidth, ownGroupLinks, type GroupStyle } from './nesting.js'
 import { spreadLinks, type MeasuredEdge, type MeasuredView } from './own-group.js'
 
@@ -17,6 +17,29 @@ interface TreePolicy {
   reserve?: boolean
   /** For the whole drawing. */
   options: Options
+  /** What the marks of a state diagram need. */
+  structure?: StructurePolicy
+}
+
+/** Where a link meets a mark: on the way ahead, on the way back, or on one of the two sides between them. */
+export type Tip = 'ahead' | 'behind' | 'right' | 'left'
+
+/** How the engine places a state diagram, whose marks are met at their tips. */
+export interface StructurePolicy {
+  /** The way the whole drawing goes. Nothing is turned over afterwards. */
+  direction: View['direction']
+  /** For the whole drawing, beside the usual ones. */
+  options: Options
+  /** Between two ranks, inside groups too. */
+  gap: number
+  /** Where a link meets a mark. Nothing for any other part, which links meet at the usual sides. */
+  tipOf(edge: Edge, end: 'from' | 'to'): Tip | undefined
+  /** The links into or out of this part share one place on it. */
+  isShared(id: string): boolean
+  /** What the engine needs to know about one part. */
+  partOptions(id: string): Options
+  /** The size of a link's text along and across the flow, in the engine's own terms. */
+  textSize(edge: MeasuredEdge, across: boolean): { width: number; height: number } | undefined
 }
 
 /** The sides that links leave and arrive at, by the way a graph reads. */
@@ -26,7 +49,16 @@ const portSides = {
   DOWN: ['SOUTH', 'NORTH'],
   UP: ['NORTH', 'SOUTH'],
 } as const
-type Reading = keyof typeof portSides
+export type Reading = keyof typeof portSides
+/** How each direction reads when nothing is turned over afterwards. */
+const readings = { LR: 'RIGHT', RL: 'LEFT', TB: 'DOWN', BT: 'UP' } as const
+
+/** The sides of a mark between the way ahead and the way back. */
+const tipSides = (reading: Reading, tip: Tip) => {
+  const [ahead, behind] = portSides[reading]
+  const [right, left] = reading === 'RIGHT' || reading === 'LEFT' ? ['SOUTH', 'NORTH'] : ['EAST', 'WEST']
+  return { ahead, behind, right, left }[tip]
+}
 
 /**
  * Inside a group the columns are closer than outside, with room for the marks at both ends of a link. A group
@@ -116,11 +148,20 @@ function withRoomForOwn(options: Options, group: Group, { groups, edges }: Measu
 }
 
 /** Gives every link that passes `belongs` a port at both ends. A link keeps its place in the view as its ID. */
-function connect(edges: MeasuredEdge[], belongs: (edge: Edge) => boolean, reading: Reading, plain: boolean) {
+function connect(
+  edges: MeasuredEdge[],
+  belongs: (edge: Edge) => boolean,
+  reading: Reading,
+  { plain, structure }: TreePolicy,
+) {
   const ports = new Map<string, ElkPort[]>()
   function port(owner: string, id: string, side: string) {
     if (!ports.has(owner)) ports.set(owner, [])
-    ports.get(owner)!.push({ id, width: 0, height: 0, layoutOptions: { 'elk.port.side': side } })
+    const taken = ports.get(owner)!
+    const isThere = ({ layoutOptions }: ElkPort) => layoutOptions!['elk.port.side'] === side
+    const shared = structure?.isShared(owner) && taken.find(isThere)
+    if (shared) return shared.id
+    taken.push({ id, width: 0, height: 0, layoutOptions: { 'elk.port.side': side } })
     return id
   }
   const [out, into] = portSides[reading]
@@ -129,12 +170,17 @@ function connect(edges: MeasuredEdge[], belongs: (edge: Edge) => boolean, readin
     const { from, to, label, text } = edge
     const loop = from === to
     const height = text && text.rise ? 20 + text.rise : plain ? 2 : 20
+    const [start, end] = [structure?.tipOf(edge, 'from'), structure?.tipOf(edge, 'to')]
+    const across = reading === 'RIGHT' || reading === 'LEFT'
+    const size = structure ? structure.textSize(edge, across) : text && { width: text.w + 6, height }
+    // Beside a state the way ahead is taken, so a link back to itself turns above it.
+    const turn = structure && across ? 'NORTH' : 'EAST'
     return [
       {
         id: 'e' + i,
-        sources: [port(from, 'out' + i, loop ? 'EAST' : out)],
-        targets: [port(to, 'in' + i, loop ? 'EAST' : into)],
-        labels: text ? [{ text: label, width: text.w + 6, height }] : [],
+        sources: [port(from, 'out' + i, start ? tipSides(reading, start) : loop ? turn : out)],
+        targets: [port(to, 'in' + i, end ? tipSides(reading, end) : loop ? turn : into)],
+        labels: size ? [{ text: label, ...size }] : [],
       },
     ]
   })
@@ -164,25 +210,32 @@ export async function solveTree(
     ...boxes.map(({ id }, i) => [id, 'n' + i] as const),
     ...groups.map(({ id }, i) => [id, 'g' + i] as const),
   ])
+  const order = new Map(boxes.map(({ id }, i) => [id, i]))
+  const places = new Map([...index].map(([id, name]) =>
+    [name, Math.min(...partsWithin(groups, id).map((part) => order.get(part)!))] as const))
   /** The nearest group around something that is laid out by itself. */
   const scopeOf = (id: string) => groupsAround(groups, id).find((around) => apart.has(around))
 
   /** Places what is in one scope: the whole drawing, or a group with its own direction. */
   async function placeScope(scope: Group | undefined): Promise<ElkNode> {
-    const reading = scope ? readingOf(scope.direction!, view, policy.across) : policy.across ? 'RIGHT' : 'DOWN'
+    const reading = policy.structure
+      ? readings[scope?.direction ?? policy.structure.direction]
+      : scope ? readingOf(scope.direction!, view, policy.across) : policy.across ? 'RIGHT' : 'DOWN'
     const inScope = ({ id, from }: Edge) => !own.has(id) && scopeOf(from) === scope?.id
-    const { links, ports } = connect(edges, inScope, reading, policy.plain)
+    const { links, ports } = connect(edges, inScope, reading, policy)
     /** The least that each group will take. */
     const widths = new Map<string, number>()
     const finished = new Map<string, Pick<ElkNode, 'children' | 'edges'>>()
     const part = ({ id, w, h }: Box): ElkNode => ({
       id: index.get(id)!, width: w, height: h, ports: ports.get(id) ?? [],
-      layoutOptions: fixedSides,
+      layoutOptions: { ...fixedSides, ...policy.structure?.partOptions(id) },
     })
     async function cluster(group: Group): Promise<ElkNode> {
       const id = index.get(group.id)!
       const upright = reading === 'DOWN' || reading === 'UP'
-      const entered = upright && edges.some((edge) => crosses(groups, group, edge))
+      // A state diagram's own links often end on a composite state, right where its heading would be.
+      const endsHere = (edge: Edge) => !!policy.structure && edge.to === group.id
+      const entered = upright && edges.some((edge) => crosses(groups, group, edge) || endsHere(edge))
       if (group !== scope && apart.has(group.id)) {
         const alone = await placeScope(group)
         const [{ width, height, children }] = alone.children!
@@ -197,7 +250,10 @@ export async function solveTree(
         id,
         children,
         ports: group === scope ? [] : (ports.get(group.id) ?? []),
-        layoutOptions: withRoomForOwn(layoutOptions, group, view, own),
+        layoutOptions: {
+          ...withRoomForOwn(layoutOptions, group, view, own),
+          ...(policy.structure && { 'elk.layered.spacing.nodeNodeBetweenLayers': String(policy.structure.gap) }),
+        },
       }
     }
     async function contents(around: Group | undefined): Promise<ElkNode[]> {
@@ -205,10 +261,15 @@ export async function solveTree(
       for (const group of groups) if (group.parent === around?.id) inner.push(await cluster(group))
       const parts = boxes.filter(({ id }) =>
         around ? around.nodes.includes(id) : !groups.some(({ nodes }) => nodes.includes(id)))
-      return [...inner, ...parts.map(part)]
+      const children = [...inner, ...parts.map(part)]
+      if (!policy.structure) return children
+      // The engine turns the links that go back in this order, so a group stands where its first part does.
+      const place = (child: ElkNode) => places.get(child.id)!
+      return children.sort((a, b) => place(a) - place(b))
     }
     const children = scope ? [await cluster(scope)] : await contents(undefined)
-    const layoutOptions = { ...policy.options, 'elk.direction': reading, ...(scope && noPadding) }
+    const options = { ...policy.options, ...policy.structure?.options }
+    const layoutOptions = { ...options, 'elk.direction': reading, ...(scope && noPadding) }
     const id = scope ? 'scope-' + index.get(scope.id) : 'diagram'
     const placed = await place({ id, children, edges: links, layoutOptions })
     graft(placed, finished)

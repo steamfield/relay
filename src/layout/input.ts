@@ -37,6 +37,26 @@ const sequence = {
   kinds: [...kinds, 'person'],
 }
 
+/** A mark takes its shape from what it is. */
+const markShapes = { start: 'circle', end: 'circle', choice: 'diamond', fork: 'square', join: 'square' }
+/** Marks are counted apart from the states. */
+const stillStates = { ...flowchart, parts: 30, marks: 20, links: 60, groups: 16, subtitle: 80, kinds: ['service'] }
+const animatedStates = { ...stillStates, parts: 24, marks: 16, links: 40, groups: 6 }
+
+/** How much a view can hold, by its type and whether it plays. */
+function limitsFor(view: View): typeof flowchart & { marks?: number; subtitle?: number } {
+  if (view?.type === 'sequence') return sequence
+  if (view?.type === 'state') return view.story ? animatedStates : stillStates
+  return view?.story ? animated : flowchart
+}
+
+/** Only a state diagram has marks, and a mark holds nothing. */
+function validateMark(view: View, { mark, shape, subtitle, inside, status, rows, owners }: View['nodes'][number]) {
+  if (mark === undefined) return
+  if (view.type !== 'state' || markShapes[mark] !== shape) invalid('mark')
+  if (subtitle || inside || status || rows.length || owners.length) invalid('mark')
+}
+
 function id(value: string) {
   return typeof value === 'string' && !!value && value.isWellFormed() && !/\p{Cc}/u.test(value)
 }
@@ -46,7 +66,7 @@ const deepest = 8
 
 /** A sequence names every message once, and nothing else has a sequence. */
 function validateSequence(view: View) {
-  if (view.type === undefined && view.sequence === undefined) return
+  if ([undefined, 'state'].includes(view.type) && view.sequence === undefined) return
   if (view.type !== 'sequence' || !Array.isArray(view.sequence?.items)) invalid('sequence')
   const links = new Set(view.edges.map((edge) => edge.id))
   function walk(items: SequenceItem[], depth: number) {
@@ -95,12 +115,13 @@ function validateLevels(groups: Group[]) {
 
 /** @throws {LayoutError} If the graph is malformed or exceeds the renderer bounds. */
 export function validateGraph(view: View) {
-  const allowed = view?.type === 'sequence' ? sequence : view?.story ? animated : flowchart
+  const allowed = limitsFor(view)
   if (
     !view ||
     !Array.isArray(view.nodes) ||
     !view.nodes.length ||
-    view.nodes.length > allowed.parts ||
+    view.nodes.filter((node) => !node?.mark).length > allowed.parts ||
+    view.nodes.filter((node) => node?.mark).length > (allowed.marks ?? view.nodes.length) ||
     !Array.isArray(view.groups) ||
     view.groups.length > allowed.groups ||
     !Array.isArray(view.edges) ||
@@ -116,7 +137,7 @@ export function validateGraph(view: View) {
       !id(n.id) ||
       !lines(n.label, 80) ||
       !n.label.trim() ||
-      !text(n.subtitle, 40) ||
+      !text(n.subtitle, allowed.subtitle ?? 40) ||
       !shapes.includes(n.shape) ||
       !allowed.kinds.includes(n.kind) ||
       typeof n.status !== 'boolean' ||
@@ -133,6 +154,7 @@ export function validateGraph(view: View) {
       !n.details.every((detail) => text(detail, 40))
     )
       invalid('part')
+    validateMark(view, n)
   }
   const groups = new Set<string>()
   const members = new Set<string>()

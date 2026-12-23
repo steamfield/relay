@@ -160,3 +160,41 @@ function measurePart(node, nodes, width, snug) {
   }
   return box
 }
+
+/** From the outline of a state to its name, on both sides. */
+const stateInset = 16
+/** What the name of a state gives up to the word "Now", in a story. */
+const nowRoom = 60
+/** The widest a state gets in a wide drawing. */
+const widestState = 240
+/** What measureBox keeps free beside a name, and beside a subtitle. */
+const plateInset = 28
+
+/** The width a state takes on a wide page: its name on one line, when that fits. */
+export function stateWidth(node, playing) {
+  const beside = 2 * stateInset + (playing ? nowRoom : 0)
+  const name = nameWidth(node) - plateInset + beside
+  const subtitle = node.subtitle ? textWidth(node.subtitle) + 2 * stateInset : 0
+  return Math.min(widestState, Math.max(minimumWidth, name, subtitle))
+}
+
+/** Sizes a state: 52 px high with a name of one line, and more for each further line of either text. */
+export function measureState(node, nodes, width, playing) {
+  const beside = 2 * stateInset + (playing ? nowRoom : 0)
+  const { lines } = measureBox(node, nodes, width - beside + plateInset)
+  const { subtitle } = measureBox(node, nodes, width - 2 * stateInset + plateInset)
+  const h = 52 + 20 * (lines.length - 1) + 18 * subtitle.length
+  return { id: node.id, w: width, h, lines, subtitle, titleY: 31, detailY: h, details: [], rows: [] }
+}
+
+/** The most lines of text on one link that a page can carry. */
+const mostTextLines = 5
+
+/**
+ * Wraps link text to a width, even when it is short. It grows wider only when it would take too many lines.
+ * Owners are written a size larger in the same weight, so their wrapping does for link text at that ratio.
+ */
+export function wrapBeside(text, width) {
+  const lines = ownerText(text, 1 + ((width - 1) * 13) / 12)
+  return lines.length > mostTextLines ? wrapBeside(text, width + 8) : lines
+}
