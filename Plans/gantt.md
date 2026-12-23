@@ -1,6 +1,6 @@
 # Plan: Gantt charts that open the system they change
 
-**Status:** proposed, 22 December 2026. Not started. Decisions are in [RFC 032](../RFCs/032-mermaid.md). Needs [the foundation, shared pieces and larger limits](mermaid-flowcharts.md), [color roles](theming.md#phase-1-color-roles-and-host-colors) and [sequence phase 2](sequence.md#phases), which lets any diagram type sit inside another.
+**Status:** proposed, 22 December 2026. The design is locked, 23 December 2026. No code yet. Decisions are in [RFC 032](../RFCs/032-mermaid.md). Needs [the foundation, shared pieces and larger limits](mermaid-flowcharts.md), [color roles](theming.md#phase-1-color-roles-and-host-colors) and [sequence phase 2](sequence.md#phases), which lets any diagram type sit inside another.
 
 ## TL;DR
 
@@ -49,8 +49,8 @@ Any Mermaid viewer draws it as a normal Gantt chart. The `shop` diagram is somew
 ### The reader
 
 1. They see the plan: three lines, two finished or under way, one date everything leads to.
-2. "Move to the new card provider" has the same mark as any part that opens. They click it, or tap it, or press Enter.
-3. The page goes to the shop diagram. Payments and Bank carry a small "Changes" tag. A line above the drawing says "Move to the new card provider · 11 to 22 January", with a button, "Return to Checkout rebuild".
+2. Under "Move to the new card provider" it says "Changes Payments and Card provider →" in blue, so they know what it touches before they click. They click anywhere on the task, or tap it, or press Enter.
+3. The page goes to the shop diagram. Payments and Card provider carry a small "Changes" tag. A line above the drawing says "Move to the new card provider changes Payments and Card provider, 11 to 22 January", with a button, "Return to Checkout rebuild".
 4. They can open Payments from there to see more, since it's the ordinary diagram. The line stays.
 5. The button, or the browser's Back, puts them on the same task, with keyboard focus on it.
 
@@ -76,20 +76,30 @@ If the parts are in different views, the page opens the closest one that holds t
 
 ## How it looks
 
-**One mock first, for Riley:** the plan above with ten tasks, wide and at phone width, and the shop as it looks on arrival. After a yes, dark, a long plan, and arriving at a story and at a state diagram.
+[DESIGN.md](../DESIGN.md#gantt-charts) has the rules and links every mock. What the mocks decided:
 
-- **Wide:** names on the left, bars on the right, dates along the top. Sections are Relay groups with a full outline.
+- **Wide:** names and dates on the left, bars on the right, dates along the top. Sections are Relay groups with a full outline.
 - **Phone:** each task gets a full-width line with its name and dates, and its bar below at full width. Names never have to fit inside a bar.
-- **Bars** use Relay's offset print. Done is filled quietly with a check, under way is action blue, and the rest are outlined. A milestone is a diamond. The legend lists the ones in use.
+- **Bars:** done is filled quietly with a check, under way is action blue out of register, and the rest are outlined. A milestone is a diamond, and the legend calls it "key date". The legend lists the ones in use.
 - **`crit`** gets a heavier outline and "critical" in the legend. Mermaid's bright red says something is broken, and nothing is.
-- **What waits for what:** a line for every `after` would cover the chart. On a phone the task's line says "after Retry failed charges". The wide chart leaves it to the text version for now.
-- **The "Changes" tag** on arrival has its own shape, in ink. A blue outline already means hover, the current step and the current state.
+- **What waits for what:** a line for every `after` would cover the chart. On a phone a task that hasn't started says "after Show delivery dates", because its strip is too far from the others to compare. Once a task has started, that no longer matters and "under way" or "done" takes its place. The wide chart leaves it to the text version.
+- **The "Changes" tag** on arrival has its own shape, in ink. It needs room: over a part's top right corner by default, above the part for a small sequence participant, and never over a name or an arrow. A blue outline already means hover, the current step and the current state.
 - **Vertical markers** are a labeled line across the chart. **Weekends and other excluded days** are a pale ground, if a day is at least 4 px wide.
+- **A long plan on a phone:** past 12 tasks, only sections with a task under way start open. The others are one line and one bar, and open in place. The mock's 26 tasks would otherwise be about five phone screens of plan.
 - **Colors** from an author or team work as in [other diagrams](theming.md).
+
+### Sections that open on a phone
+
+Use a native `<details>` for each section, with its own drawing, so it works without scripts and from the keyboard. Four things follow:
+
+- A phone plan is several drawings, and the explorer expects one for each width.
+- Returning to a task opens its section first, then focuses the task.
+- Print opens every section.
+- The sections that start open are chosen from `active` in the source when the page is built, and never from today's date.
 
 ### Today
 
-A published page can be read months after it was built, so a "today" line drawn at build time would be wrong. The page's script adds it when someone opens the page. Without scripts, in print and in exports there's no line. `todayMarker off` turns it off.
+A published page can be read months after it was built, so a "today" line drawn at build time would be wrong. The page's script adds it when someone opens the page. It needs the chart's first and last day and the left and right edge of the strips in the published data. The row for its name is always reserved, so nothing moves when it appears. A day outside the plan gets no line. If its name would touch an author's marker, the marker's name moves to a second row, which is also reserved. Without scripts, in print and in exports there's no line. `todayMarker off` turns it off.
 
 ## How it works
 
@@ -128,8 +138,9 @@ If phase 2 runs long, parts in different views and the message for two `shop` di
 
 ### Arriving and returning
 
-- **Arriving** pauses a story, turns on "Show full map" on a phone, and scrolls the first tagged part into view. Otherwise the phone's crop could hide the parts the reader came to see. Focus goes to the line above the drawing.
+- **Arriving** pauses a story, turns on "Show full map" on a phone, and scrolls the line above the drawing to the top of the screen, with focus on it. Otherwise the phone's crop could hide the parts the reader came to see. On a phone with a story, the controls sit between the line and the map, so a tagged part can be below the screen. The part names in the line are buttons that scroll to it.
 - **The tags** sit over the drawing, like the buttons that open parts, so playing a story doesn't erase them. If a step crops one out, the line above still names it.
+- **The story** keeps its step. One that never started still says "Preview" and "Play from start". One that was playing says "Paused" and "Continue".
 - **"← Back"** in the explorer stays inside the shop. Arriving doesn't add to its trail. The button in the line is the way to the plan, and it says where it goes.
 - **The browser's Back** returns too, because that's what people press after a page jumps. The explorer doesn't touch browser history today, so this is the first time it does, with one entry for each jump. VS Code has no Back, so there it's only the button.
 - **There's no zoom,** because the two drawings aren't one inside the other. The scroll is instant with reduced motion on.
@@ -149,7 +160,7 @@ If phase 2 runs long, parts in different views and the message for two `shop` di
 
 | Phase | Someone can | Done when |
 | --- | --- | --- |
-| 0. Mock | See it | Riley says yes |
+| 0. Mock | See it | Done, 23 December 2026 |
 | 1. Chart | Read any Gantt chart in Relay's style | All 11 examples and the 121 valid test cases draw, or name a limit. Someone has looked at each example |
 | 2. Links | Click a task and land on what it changes | The example above works both ways, by mouse, touch and keyboard, on a published page, in Read, VS Code and Playground. The landing page or a guide shows it |
 | 3. The way back | Open Payments and see "Planned: Move to the new card provider, 11 to 22 January" below the drawing | It's in the text version too, and a system with no plan looks the same as before |
@@ -169,7 +180,7 @@ If phase 2 runs long, parts in different views and the message for two `shop` di
 | We believe | Confidence | How to check |
 | --- | --- | --- |
 | Plans and system diagrams live in the same document often enough | Low | Ask people in the pilot. If they don't, links across files move up |
-| Going to the map with parts tagged is better than going straight inside the part | Medium | The mock shows both. The map gives a newcomer the surroundings |
+| Going to the map with parts tagged is better than going straight inside the part | High | We drew [the map](../mocks/032/gantt-arrive.html) and [the inside](../mocks/032/gantt-arrive-inside.html). Inside Payments, Payments itself has nowhere to carry a tag, so the reader sees one of the two changes. The map shows both and what surrounds them |
 | Authors will add the line | Medium | The agent guide can suggest it when a document has both |
 
 ## Tests
@@ -178,7 +189,9 @@ If phase 2 runs long, parts in different views and the message for two `shop` di
 - The link works with scripts off.
 - Parts in two different views open the one that holds both.
 - Editing only the plan, or only the shop, leaves working links. Deleting Payments makes the plan report an error.
-- On a phone, arriving at a tall story in the middle of a step shows the tagged parts.
+- On a phone, arriving at a tall story in the middle of a step shows the full map, and each name in the line scrolls to its tagged part.
+- On a phone, returning to a task in a closed section opens the section and focuses the task.
+- A tag never covers a part's name or an arrowhead, in all six types.
 - Renaming Payments updates `%%@changes` in the plan.
 - The example's text says "11 to 22 January".
 - A plan with `48h` over a clock change, one with `x` dates and the example publish the same dates from Tokyo and Chicago.

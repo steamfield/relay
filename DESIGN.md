@@ -170,6 +170,40 @@ Locked on 23 December 2026 for [RFC 032](RFCs/032-mermaid.md). Not built yet. Th
 - **Later messages and states** are drawn in gray from the start, so nothing moves.
 - **On a phone** a step shows only its own rows. The names stay pinned above, and the pinned name carries the state and its reason. A button shows every message. Four or five names sit in two staggered rows, with an icon above a name too long to share its line. Six or more sit in one row and scroll sideways with the drawing. There, a message whose other end may be out of sight names it below the arrow, "to Card provider". A state label that can't sit centered on its own line names its participant, "Customer waiting". The legend wraps to the column and doesn't scroll.
 
+### Gantt charts
+
+Locked on 23 December 2026 with the [ten-task plan](mocks/032/gantt.html), [dark](mocks/032/gantt-dark.html), [a long plan](mocks/032/gantt-long.html), and arriving at [the shop](mocks/032/gantt-arrive.html), [a story](mocks/032/gantt-arrive-story.html) and [states](mocks/032/gantt-arrive-state.html). Not built yet.
+
+- **A section** is a group: a full outline, an offset ground and its name inside. Each task has a paper strip on that ground, and the strip leads the eye from the name to the bar. There are no row lines or day lines.
+- **Wide:** the name and its dates on the left, the bar on the right, week or month dates along the top. Past 12 tasks the dates repeat at the bottom.
+- **Phone:** the name, a line with the dates, then the strip at full width. The line adds "done" or "under way", or for a task that hasn't started, what it comes after.
+- **Bars:** done is a quiet fill with a check. Under way is a blue outline with blue out of register, like the current state. Not started is a plain outline. Critical has a 3 px outline. A milestone is a filled diamond, "key date" in the legend, centered on its day. A bar is at least 8 px wide, and one too short for its check has it beside the bar.
+- **A task that changes a system** says so in blue under its name, "Changes Payments and Card provider →". Parts that aren't on the outermost map also name where they are, "Changes Paid and Refunded in Orders →". The stack icon stays for a task with a diagram inside it.
+- **Days off** are a pale band in the strips, and are left out under 4 px a day.
+- **Today** is a blue line with its name under the dates. An author's marker is a dashed ink line. Both pass behind the bars. On a phone they show only in the strips, so they never cross text.
+- **A long plan on a phone** opens the sections with a task under way. Every other section is one line and one bar: "5 tasks, all done, 4 January to 22 February". This starts past 12 tasks.
+- **Arriving** shows the map with a "Changes" tag on each part, in ink, over the part's top right corner. If the tag would cover a name or an arrow, it moves above the part or to its other corner. The tag has no legend entry, because it is a word.
+- **The way back** is a tinted, fully outlined line above the figure: "Move to the new card provider changes Payments and Card provider, 11 to 22 January", with a button, "Return to Checkout rebuild". The part names in it scroll to their part.
+
+### Charts Mermaid draws
+
+Locked on 23 December 2026 with a [pie](mocks/032/chart-pie.html), [dark](mocks/032/chart-pie-dark.html), and an [XY chart](mocks/032/chart-xy.html), [dark](mocks/032/chart-xy-dark.html). Mermaid 13.0.0 drew both. Not built yet. Mindmaps, timelines and Git graphs have no mock.
+
+- **The title** is the figure's heading, in the same place and size as for any other type. It isn't drawn inside the picture.
+- **Fills**, in order. The first three are job colors in a map, but in a chart they only tell one series from another:
+
+| | 1 | 2 | 3 | 4 | 5 | 6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Light | gateway | store | later | `#C9E08F` | tint | `#F4A6A0` |
+| Dark | `#4D59B8` | store | later | `#4C6420` | `#53655E` | `#8C3A35` |
+
+- **Seven to twelve** are the same six mixed half and half with paper. All twelve hold ink text at 4.5 to 1. Amber isn't used, because it means waiting.
+- **Outlines** go around every slice, bar and legend square, in stroke at 1.25 px. The fills alone don't reach 3 to 1 on paper.
+- **A line** in a chart takes stroke, then action, then laterLine. It never takes a fill color.
+- **Bars show their values** when the text is at least 12 px. Otherwise they are in the table.
+- **An XY chart's legend** is Relay's, under the chart, with the author's words. A pie keeps Mermaid's own legend, beside it when wide and below it on a phone.
+- **"See the numbers"** replaces "Read the walkthrough" on a chart, and opens a table with pale rows and no rules.
+
 ## State grammar
 
 | Semantic value | Visible word and shape | Color role | Persistence |

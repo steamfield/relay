@@ -25,6 +25,18 @@ const mocks = {
   'class-dark': ['./classes.mjs', 'inDark'],
   mixed: ['./chain.mjs', 'sample'],
   'mixed-dark': ['./chain.mjs', 'inDark'],
+  gantt: ['./plan.mjs', 'sample'],
+  'gantt-dark': ['./plan.mjs', 'inDark'],
+  'gantt-long': ['./plan.mjs', 'long'],
+  'gantt-arrive': ['./arrive.mjs', 'sample'],
+  'gantt-arrive-dark': ['./arrive.mjs', 'inDark'],
+  'gantt-arrive-inside': ['./arrive.mjs', 'inside'],
+  'gantt-arrive-story': ['./arrive.mjs', 'story'],
+  'gantt-arrive-state': ['./arrive.mjs', 'state'],
+  'chart-pie': ['./charts.mjs', 'pie'],
+  'chart-pie-dark': ['./charts.mjs', 'pieDark'],
+  'chart-xy': ['./charts.mjs', 'xy'],
+  'chart-xy-dark': ['./charts.mjs', 'xyDark'],
 }
 const folder = fileURLToPath(new URL('../', import.meta.url))
 const chosen = process.argv.slice(2)
