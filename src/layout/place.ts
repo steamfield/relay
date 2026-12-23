@@ -6,6 +6,7 @@ import { fitOf, type Arrangement, type Fit } from './fit.js'
 import { layout as arrange } from './layout.mjs'
 import { messages } from './messages.js'
 import { validateGraph } from './input.js'
+import { layoutSequence } from './sequence.js'
 
 export interface Placement {
   geometry: Geometry
@@ -17,6 +18,10 @@ export interface Placement {
 export async function place(view: View, width: number): Promise<Result<Placement>> {
   try {
     validateGraph(view)
+    if (view.type === 'sequence') {
+      const { geometry, fit } = layoutSequence(view, width)
+      return success({ geometry: freeze(geometry), fit: async () => fit })
+    }
     const drawn: Arrangement = await arrange(view, width)
     messages(view, drawn.geometry)
     return success({ geometry: freeze(drawn.geometry), fit: () => fitOf(view.direction, width, drawn, widen) })
