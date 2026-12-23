@@ -7,7 +7,8 @@ const stateLegend = 212
 
 /** Trim only provably blank margins in articles. Keep standalone export dimensions exact. */
 export function windowFor(view: View & Pick<Diagram, 'legend'>, geometry: Geometry) {
-  if (view.type === 'sequence') return { x: 0, width: geometry.width }
+  // The words at the ends of a link between tables can reach past every part, so that drawing isn't trimmed.
+  if (view.type && view.type !== 'state') return { x: 0, width: geometry.width }
   if (geometry.routes.some((r) => r.messages?.some((m) => !m.y))) return { x: 0, width: geometry.width }
   let left = geometry.width,
     right = 0
