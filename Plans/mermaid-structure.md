@@ -1069,6 +1069,7 @@ The first fourteen change what a reader sees or hears.
 - In 400 random dense state diagrams nothing overlapped, but 12 came out up to 20 px too wide for a phone, 4 were too wide at 1088 px, and 2 got the phone's column there.
 - An ordinary composite state can put the start of a loop in the middle of its row. Regions don't.
 - An ER diagram with groups never puts two groups side by side on a wide page, so a small store with two groups is one tall column. On a phone a word over about 75 px beside a lane still breaks.
+- On a phone, three or more links beside the classes with a word such as "belongs" at them make the drawing up to 28 px too wide, so it scrolls a little. That was so in 135 of 400 random class diagrams of 3 to 8 classes. None was too wide at 1088 px.
 
 Carried over from run 2, and not part of this run:
 - 70 labeled links between 19 parts of a flowchart take about 15 s for both widths.
