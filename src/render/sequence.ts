@@ -3,7 +3,6 @@ import { endsOf, insideText } from '../contract.js'
 import type { Box, Diagram, Edge, End, Geometry, Moment, Part, Point, Route, SequenceItem } from '../contract.js'
 import { messageLine, sheet } from '../outline.js'
 import { momentOf } from '../story/moment.js'
-import { sample } from '../story/sample.js'
 import type { Draw } from './drawing.js'
 import { gap, messageHead } from './ends.js'
 import { glyphs } from './glyphs.js'
@@ -13,6 +12,7 @@ import { job, offset, plate } from './parts.js'
 import { fill, stroke, type Color, type Plates } from './plates.js'
 import { deferred, path } from './routes.js'
 import { blocks, boxes, crosses, halo } from './sequence-blocks.js'
+import { quietInks, stateLabels, type Quiet } from './sequence-states.js'
 
 /** The circle where a message meets a line in the middle, Mermaid's `()`. */
 const centralRadius = 4.5
@@ -63,12 +63,14 @@ function small(n: Part, box: Box, plates: Plates) {
 function participants(view: Diagram, geometry: Geometry, moment: Moment, plates: Plates, created: Set<string>) {
   const { names, repeat, lines } = geometry.sequence!
   // The reason is on the line only, so the name says just the state.
-  const now = moment?.facts ?? sample(view, 0).facts
-  const facts = Object.fromEntries(Object.entries(now).map(([id, fact]) => [id, { ...fact, detail: '' }]))
+  const facts = Object.fromEntries(view.nodes.map(({ id }) => [
+    id, { state: moment?.facts[id].state ?? 'idle', detail: '', owner: null },
+  ]))
   const boxes = new Map(geometry.boxes.map((b) => [b.id, b]))
   const draw = (n: Part) => {
     const box = boxes.get(n.id)!
-    return names ? small(n, box, plates) : plate(n, box, facts, plates, false, false)
+    if (names) return small(n, box, plates)
+    return plate(moment ? n : { ...n, status: false }, box, facts, plates, false, false)
   }
   const row = view.nodes.map(draw).join('')
   if (repeat === undefined) return row
@@ -87,15 +89,24 @@ function back(at: Point, before: Point, distance: number): Point {
   return { x: at.x + Math.sign(before.x - at.x) * distance, y: at.y }
 }
 
+function messageInk(view: Diagram, edge: Edge, moment: Moment, p: Plates['ordinary'], quiet?: Quiet) {
+  if (quiet) return { ...quiet, width: 1.25, weight: 600, number: quiet.words, skipped: true }
+  if (moment?.current.includes(edge.id))
+    return { line: p.action, width: 2.5, words: p.action, weight: 700, number: p.action, skipped: false }
+  if (moment && !moment.past.includes(edge.id))
+    return { line: p.line, width: 1.5, words: p.muted, weight: 600, number: p.muted, skipped: false }
+  const line = deferred(view, edge) ? p.laterLine : p.stroke
+  return { line, width: 1.5, words: p.heading, weight: 600, number: p.muted, skipped: false }
+}
+
 function message(
-  view: Diagram,
+  { line: color, width, skipped }: ReturnType<typeof messageInk>,
   edge: Edge,
   { points }: Route,
   p: Plates['ordinary'],
   central: Central,
   crossed: (part: string, at: Point) => boolean,
 ) {
-  const color = deferred(view, edge) ? p.laterLine : p.stroke
   const { from, to } = endsOf(edge)
   const first = points[0]
   const last = points.at(-1)!
@@ -110,9 +121,9 @@ function message(
   const circle = ({ x, y }: Point, r: number, look: string) => `<circle cx="${x}" cy="${y}" r="${r}" ${look}/>`
   const ring = `${fill(p.face)} ${stroke(color)} stroke-width="1.5"`
   return (
-    `<g data-route="${key}"><path d="${d}" fill="none" ${stroke(color)} stroke-width="1.5"${dash}/></g>` +
+    `<g data-route="${key}"><path d="${d}" fill="none" ${stroke(color)} stroke-width="${width}"${dash}/></g>` +
     `<g data-terminal="${key}" data-outcome="rest">` +
-    (from === 'none' && !before ? circle(first, 2.75, fill(color)) : '') +
+    (from === 'none' && !before && !skipped ? circle(first, 2.75, fill(color)) : '') +
     messageHead(from, back(first, points[1], before), points[1], color, p.paper) +
     messageHead(to, back(last, points.at(-2)!, after), points.at(-2)!, color, p.paper) +
     (circled.from ? circle(first, centralRadius, ring) : '') +
@@ -121,21 +132,23 @@ function message(
   )
 }
 
-function labelText(edge: Edge, route: Route, number: string | undefined, p: Plates['ordinary'], on: Color) {
+function labelText(
+  edge: Edge, route: Route, number: string | undefined, ink: ReturnType<typeof messageInk>, on: Color,
+) {
   const { label, points } = route
   const style = `text-anchor="middle" ${halo(on)}`
   if (!label) {
     if (!number) return ''
     // A message without words has no label position. Put its number above its first segment.
-    return text(number, (points[0].x + points[1].x) / 2, points[0].y - 10, p.muted, 400, 13, style)
+    return text(number, (points[0].x + points[1].x) / 2, points[0].y - 10, ink.number, 400, 13, style)
   }
   const { x, y, lines = [edge.label] } = label
   return lines.map((line, i) => {
     const baseline = y + i * messageLine
-    if (i || !number) return text(line, x, baseline, p.heading, 600, 13, style)
+    if (i || !number) return text(line, x, baseline, ink.words, ink.weight, 13, style)
     return (
-      `<text x="${x}" y="${baseline}" font-size="13" font-weight="600" ${fill(p.heading)} ${style}>` +
-      `<tspan ${fill(p.muted)} font-weight="400">${escape(number)}  </tspan>${escape(line)}</text>`
+      `<text x="${x}" y="${baseline}" font-size="13" font-weight="${ink.weight}" ${fill(ink.words)} ${style}>` +
+      `<tspan ${fill(ink.number)} font-weight="400">${escape(number)}  </tspan>${escape(line)}</text>`
     )
   }).join('')
 }
@@ -160,7 +173,9 @@ function messagesIn(items: SequenceItem[]): Extract<SequenceItem, { type: 'messa
 export function sequence(view: Diagram, geometry: Geometry, moment: Moment, plates: Plates): string {
   const { lines, far = [] } = geometry.sequence!
   const p = plates.ordinary
-  const { areas, bars, headings, notes, beneath, created } = blocks(view, geometry, p)
+  const quiet = quietInks(view, p)
+  const { areas, bars, headings, notes, beneath, created, skipped, skippedEnds, states } =
+    blocks(view, geometry, p, moment, quiet)
   const lifelines = lines.map(({ x, top, bottom }) =>
     `<path d="M${x} ${top}V${bottom}" ${stroke(p.border)} stroke-width="1.25"/>`,
   ).join('')
@@ -173,12 +188,14 @@ export function sequence(view: Diagram, geometry: Geometry, moment: Moment, plat
   for (const { key, number, central } of messagesIn(view.sequence!.items)) {
     const edge = edges.get(key)!
     const route = routes.get(key)!
-    arrows += message(view, edge, route, p, central, crossed)
-    labels += labelText(edge, route, number, p, beneath.get(key)!)
+    const ink = messageInk(view, edge, moment, p, skipped.has(key) ? quiet : undefined)
+    arrows += message(ink, edge, route, p, central, crossed)
+    labels += labelText(edge, route, number, ink, beneath.get(key)!)
   }
   for (const { key, x, y, lines } of far) {
     const style = halo(beneath.get(key)!)
-    labels += lines.map((line, i) => text(line, x, y + i * messageLine, p.muted, 400, 13, style)).join('')
+    const ink = skipped.has(key) ? quiet.words : p.muted
+    labels += lines.map((line, i) => text(line, x, y + i * messageLine, ink, 400, 13, style)).join('')
   }
   return (
     areas +
@@ -189,7 +206,8 @@ export function sequence(view: Diagram, geometry: Geometry, moment: Moment, plat
     headings +
     labels +
     notes +
-    crosses(geometry.sequence!, beneathLast(view, beneath, p.paper), p) +
+    crosses(geometry.sequence!, beneathLast(view, beneath, p.paper), p, skippedEnds, quiet) +
+    stateLabels(states, geometry.sequence!.states, moment, p, quiet) +
     participants(view, geometry, moment, plates, created)
   )
 }

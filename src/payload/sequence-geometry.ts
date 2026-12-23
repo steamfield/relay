@@ -1,7 +1,7 @@
 /** Checks where a published sequence puts its lifelines, blocks, notes and bars, and where its messages end. */
-import type { Box, Geometry, Point, Rect, SequenceGeometry, View } from '../contract.js'
+import type { Box, Geometry, Point, Rect, SequenceGeometry, SequenceItem, View } from '../contract.js'
 import { messageLine, onOutline } from '../outline.js'
-import { endWords, farWords } from '../sequence-words.js'
+import { endWords, farWords, stateWords } from '../sequence-words.js'
 import { check, id, list, number, oneOf, optional, record, same, type Rule } from './check.js'
 import { keepsBreaks, lines, point, position, rect } from './geometry.js'
 import type { Inventory } from './sequence.js'
@@ -146,6 +146,26 @@ function checkFar(layout: Geometry, view: View, at: string) {
   }
 }
 
+/** A displaced phone label also names the participant whose line it belongs to. */
+function checkStates({ states, lines, names }: SequenceGeometry, view: View, at: string) {
+  const labels = new Map(states.map((label) => [label.id, label]))
+  function visit(items: SequenceItem[]) {
+    for (const item of items) {
+      if (item.type === 'ground') visit(item.items)
+      if (item.type === 'block') for (const branch of item.branches) visit(branch.items)
+      if (item.type !== 'state') continue
+      const label = labels.get(item.key)!
+      const line = lines.find((line) => line.part === item.part)!
+      const displaced = names && label.x + label.w / 2 !== line.x
+      const name = displaced ? view.nodes.find((node) => node.id === item.part)!.label : undefined
+      // A still without a story can carry the original short label even when it sits off center.
+      const short = !view.story && keepsBreaks(label.lines, stateWords(item.state, item.detail))
+      check(short || keepsBreaks(label.lines, stateWords(item.state, item.detail, name)), at)
+    }
+  }
+  visit(view.sequence!.items)
+}
+
 /**
  * Checks one drawing of a sequence against its items.
  *
@@ -165,15 +185,17 @@ export function checkSequenceGeometry(layout: Geometry, view: View, found: Inven
   checkAreas(bars, found.bars.keys(), layout, here + '.bars')
   checkBars(layout.sequence!, found, here + '.bars')
   checkAreas(states, found.states, layout, here + '.states')
+  checkStates(layout.sequence!, view, here + '.states')
   for (const { id, x, y, w, h, level, heading } of frames) {
     const branch = found.branches.get(id)!
     check(level === branch.level && keepsBreaks(heading.lines, branch.text), here + '.frames')
     check(within(heading.x, x, w) && within(heading.y, y, h), here + '.frames')
   }
   for (const note of notes) check(keepsBreaks(note.lines, found.notes.get(note.id)!), here + '.notes')
-  const steps = new Set(view.story?.steps.map((step) => step.id))
-  for (const { step, top, bottom } of rows)
-    check(steps.delete(step) && top <= bottom && bottom <= layout.height, here + '.rows')
+  const steps = layout.sequence!.names ? view.story?.steps ?? [] : []
+  check(rows.length === steps.length, here + '.rows')
+  for (const [i, { step, top, bottom }] of rows.entries())
+    check(step === steps[i].id && top < bottom && bottom <= layout.height, here + '.rows')
   checkFar(layout, view, here + '.far')
   checkEnds(layout, view, found, at)
 }

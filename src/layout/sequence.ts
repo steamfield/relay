@@ -17,6 +17,7 @@ import {
   type Columns,
   type Message,
 } from './sequence-columns.js'
+import { stepRows } from './sequence-states.js'
 import { ownerText } from './type.mjs'
 
 /** A column narrower than this is composed like a phone. */
@@ -65,13 +66,14 @@ export function layoutSequence(view: View, width: number): { geometry: Geometry;
     frames: [], grounds: [], notes: [], bars: [], states: [], rows: [],
   }
   const end = placeRows({
-    columns, messages, sequence, routes, lastMessage, active: new Map(),
+    view, columns, messages, sequence, routes, lastMessage, active: new Map(),
     y: bottom + (groups.length && names !== 'staggered' ? 28 : phone ? 12 : 8),
     place: (rows, message, level, next) => placeMessage(view, rows, message, level, next),
   }, view.sequence!.items)
   if (end > tallest) sequence.repeat = end
   const height = sequence.repeat ? end + repeatHeight : end
   const geometry = { width: columns.width, height, solves: 0, boxes, groups, routes, sequence }
+  if (phone && view.story) sequence.rows = stepRows(view, geometry, bottom)
   const fit: Fit = geometry.width > width ? { kind: 'wide', width: geometry.width } : { kind: 'fits' }
   return { geometry, fit }
 }

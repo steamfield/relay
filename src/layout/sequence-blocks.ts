@@ -1,10 +1,11 @@
 /** Measures the contents of a sequence block together, then places its branches in source order. */
 import type { Geometry, Rect, SequenceGeometry, SequenceItem, View } from '../contract.js'
 import { messageLine } from '../outline.js'
-import { branchWords, endWords } from '../sequence-words.js'
+import { branchWords, endWords, notTaken } from '../sequence-words.js'
 import { LayoutError } from './error.js'
 import { textWidth } from './measure.mjs'
 import { besideLoop, messageWidth, phoneWidth, textMargin, type Columns, type Message } from './sequence-columns.js'
+import { placeState, stateSpan } from './sequence-states.js'
 import { ownerText } from './type.mjs'
 
 type Block = Extract<SequenceItem, { type: 'block' }>
@@ -76,6 +77,7 @@ export function reserveMargins(view: View, items: SequenceItem[], columns: Colum
 
 /** The row cursor and the marks shared across branches, including bars that stay open between them. */
 export interface Rows {
+  view: View
   columns: Columns
   messages: Map<string, Message>
   sequence: SequenceGeometry
@@ -104,6 +106,10 @@ function itemSpan(rows: Rows, item: SequenceItem, level: number): Span | undefin
     const { left, right } = noteSpan(item, columns, level)
     return { left: left - 12, right: right + 12 }
   }
+  if (item.type === 'state') {
+    const { x, w } = stateSpan(rows, item, bounds(columns, level))
+    return { left: x - 12, right: x + w + 12 }
+  }
   if (item.type === 'create') {
     const box = columns.boxes.find((box) => box.id === item.part)!
     return { left: box.x - 8, right: box.x + box.w + 8 }
@@ -125,7 +131,8 @@ function blockSpan(rows: Rows, block: Block, level: number): Span {
   let heading = 0
   for (const [i, branch] of block.branches.entries()) {
     const prefix = branchWords(block.kind, i, block.branches.length, branch.text)
-    heading = Math.max(heading, textWidth(prefix + branch.text) + 2 * framePad)
+    const suffix = branch.taken === false ? notTaken : ''
+    heading = Math.max(heading, textWidth(prefix + branch.text + suffix) + 2 * framePad)
     for (const item of branch.items) {
       const span = itemSpan(rows, item, level + 1)
       if (!span) continue
@@ -150,6 +157,16 @@ function headingLines(text: string, prefix: string, room: number): string[] {
   return [first, ...ownerText(written.slice(first.length).trimStart(), room)]
 }
 
+/** Keep the explanation with the last words of the heading, including when the still hides it. */
+function reserveSuffix(lines: string[], prefix: string, room: number) {
+  const last = lines.at(-1)!
+  const lead = lines.length === 1 ? prefix : ''
+  if (textWidth(lead + last + notTaken) <= room) return
+  const available = room - textWidth(notTaken) - 2
+  const first = ownerText(last, Math.max(24, available - textWidth(lead)))[0]
+  lines.splice(-1, 1, first, ...ownerText(last.slice(first.length).trimStart(), available))
+}
+
 function blockRows(rows: Rows, block: Block, level: number) {
   const { left, right } = blockSpan(rows, block, level)
   const w = right - left
@@ -157,7 +174,9 @@ function blockRows(rows: Rows, block: Block, level: number) {
     const y = rows.y + (i ? 14 : 22)
     const prefix = branchWords(block.kind, i, block.branches.length, branch.text)
     const room = rows.columns.names ? Math.min(w, phoneWidth) : w
-    const lines = headingLines(branch.text, prefix, room - 2 * framePad)
+    const available = room - 2 * framePad
+    const lines = headingLines(branch.text, prefix, available)
+    if (branch.taken === false && lines.length) reserveSuffix(lines, prefix, available)
     const heading = { x: left + framePad, y: y + 21, lines }
     const frame = { id: branch.key, x: left, y, w, h: 0, level, heading }
     rows.sequence.frames.push(frame)
@@ -214,6 +233,9 @@ function walk(rows: Rows, items: SequenceItem[], level: number) {
         break
       case 'ground':
         groundRows(rows, item, level)
+        break
+      case 'state':
+        placeState(rows, item, bounds(rows.columns, level), items[i - 1]?.type === 'state')
         break
       case 'note':
         placeNote(rows, item, level)
