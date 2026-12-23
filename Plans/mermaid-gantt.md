@@ -726,6 +726,7 @@ export interface Places { id(task: number): Span; field(task: number, field: 'st
   - `readPlan` refuses an unknown field, a second version, a list over its limit, text over 80 characters, a path that isn't one, `left` not under `right`, and a prototype other than an object's.
   - The five pinned documents don't change.
 - Invalid inputs: a flowchart with `plan`; a plan without one; an index with an edge; `count` 61; `2027-02-30`; a time in a plan of days; `today` with one width missing; `__proto__` in the JSON.
+- Decisions already made: `Task.changes` and `PlanRow.changes` are checked now, because no later lane owns this folder. A key date in a plan with times is at its moment, not the middle of a day. Days off in a plan with times are written with times. A line break in a name is a blank in `PlanData`. `readPlan` gets text, so a prototype can only be a `__proto__` key.
 - Mutations: a task's dates checked for spelling but not against its bar; a gap between two sections accepted; `readPlan` that drops an unknown field instead of refusing it.
 - Done when: the listed tests pass, `node scripts/bundles.mjs` passes, and the bootstrap is at most 35,840 bytes gzip.
 - Review: lane. It is the published format.
