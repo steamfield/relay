@@ -1,5 +1,5 @@
 /** Plays a sequence. A page loads this file only when it has one. */
-import { heading, insideText, oneLine, type Diagram, type Facts, type State, type Route } from '../contract.js'
+import { heading, insideText, oneLine, type Diagram, type Facts, type State, type Route, type Transfer } from '../contract.js'
 import { messageLine } from '../outline.js'
 import { sequenceScene } from '../payload/sequence-scene.js'
 import { marks } from '../render/glyphs.js'
@@ -23,14 +23,17 @@ function names(scene: Diagram, facts: Facts) {
   }
   row.style.gridTemplateColumns = `repeat(${nodes.length + Number(stagger)},1fr)`
   // A box can leave the step's rows, and it has to stay in sight to open.
-  const opening = scene.groups.filter((group) => group.inside)
-  for (const group of opening) {
-    const cell = document.createElement('div')
+  const opening = scene.groups.filter((group) => group.inside).map((group) => {
     const members = nodes.flatMap(({ id }, i) => group.nodes.includes(id) ? [i + 1] : [])
-    const end = Math.max(...members) + 1 + Number(stagger)
+    return { group, start: Math.min(...members), last: Math.max(...members) }
+  })
+  for (const { group, start, last } of opening) {
+    const cell = document.createElement('div')
+    // Staggered names reach half a column further, unless the next box starts there.
+    const end = last + (stagger && !opening.some((next) => next.start === last + 1) ? 2 : 1)
     cell.className = 'relay-frame-name'
     cell.dataset.pin = group.id
-    cell.style.gridArea = `1 / ${Math.min(...members)} / 2 / ${end}`
+    cell.style.gridArea = `1 / ${start} / 2 / ${end}`
     cell.textContent = heading(group)
     row.append(cell)
   }
@@ -103,15 +106,21 @@ function crop(svg: SVGSVGElement, height: number, top: number, bottom: number) {
 }
 
 const motion: Motion = (scene, first, fly, arrival) => {
+  const edges = new Map(scene.edges.map((edge) => [edge.id, edge]))
   function roundTrip(key: string) {
-    const ends = scene.edges.find((edge) => edge.id === key)!.ends
+    const { ends } = edges.get(key)!
     return ends?.from === 'arrow' && ends.to === 'arrow'
   }
-  for (const t of first.outcomes) {
+  // A message to oneself has the same sender either way, so only its arrow says where it ends.
+  function sent(t: Transfer) {
+    const { from, to, ends } = edges.get(t.key)!
+    return from === to && ends && ends.from !== 'none' && ends.to === 'none' ? { ...t, reverse: true } : t
+  }
+  for (const t of first.outcomes.map(sent)) {
     const ring = arrival(roundTrip(t.key) ? { ...t, reverse: !t.reverse } : t)
     ring.setAttribute('r', '4')
   }
-  const paths = first.flights.map((t) => {
+  const paths = first.flights.map(sent).map((t) => {
     // The renderer colors the whole message. A solid trail would cover a dotted reply.
     const move = fly(t, false)
     if (!roundTrip(t.key))

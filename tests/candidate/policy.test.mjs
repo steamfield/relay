@@ -60,16 +60,16 @@ for (const base of ['/', nestedBase]) {
     await playgroundReady(page)
     await page.getByRole('link', { name: 'Read', exact: true }).click()
     const article = page.locator('#article')
-    await article.getByRole('button', { name: 'Edit diagram' }).nth(2).waitFor()
+    await article.getByRole('button', { name: 'Edit diagram' }).nth(3).waitFor()
     assert.deepEqual(await article.locator('h1, h2:not(figure *)').allInnerTexts(), [
       'How a receipt reaches the customer',
       'When delivery is delayed',
       'Check the result',
       'Related sequence',
     ])
-    assert.equal(await article.locator('figure:visible').count(), 3)
+    assert.equal(await article.locator('figure:visible').count(), 4)
     assert.equal(await article.getByText('receipt.delivered', { exact: true }).isVisible(), true)
-    assert.equal(await article.getByText('Mailer->>Provider: Receipt').isVisible(), true)
+    assert.equal(await article.locator('svg:visible').getByText('Accepted', { exact: true }).isVisible(), true)
 
     await article.getByRole('button', { name: 'Edit diagram' }).nth(1).click()
     const source = page.getByRole('textbox', { name: 'Diagram source' })

@@ -83,16 +83,17 @@ test('a scoped change preserves surrounding bytes, quote indentation, tilde deli
 test('portable system copy retains original spacing and detached child needs its parent', async () => {
   const markdown = examples.shop.replaceAll('\n', '\r\n')
   const article = (await prepareDocument(markdown, { instanceId: 'shop' })).value
+  const { value: compiler } = await loadCompiler()
   article.document = compileDocument(markdown).value
   const [root] = article.roots
   const view = root.views.find((v) => v.scene.path === 'shop.payments.retry')
-  const system = copyText(article, { root, view }, true)
+  const system = copyText(compiler, article, { root, view }, true)
   assert.equal(system, markdown.slice(markdown.indexOf('```mermaid'), markdown.lastIndexOf('```') + 3))
   assert.deepEqual(
     compileDocument(system).value.roots[0].views.map((v) => v.path),
     root.views.map((v) => v.scene.path),
   )
-  const detached = copyText(article, { root, view }, false)
+  const detached = copyText(compiler, article, { root, view }, false)
   assert.equal(detached, markdown.slice(view.range.start, view.range.end))
   assert.equal(compileDocument(detached).value.diagnostics[0].code, 'E_REFERENCE')
 })

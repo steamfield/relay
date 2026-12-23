@@ -16,7 +16,7 @@ export type DrawingSwitch = {
 
 /**
  * Connects the switches in `section`, which shows Relay's drawing until told otherwise. The section gets
- * `data-taken` when the reader picks a drawing.
+ * `data-taken` when the reader uses either switch.
  */
 export function createSwitch(section: HTMLElement): DrawingSwitch {
   const layers = [...section.querySelectorAll<HTMLElement>("[data-drawn-by]")];
@@ -41,10 +41,8 @@ export function createSwitch(section: HTMLElement): DrawingSwitch {
   }
 
   for (const choice of choices)
-    choice.addEventListener("change", () => {
-      section.dataset.taken = "";
-      show(choice.value === "mermaid" ? "mermaid" : "relay");
-    });
+    choice.addEventListener("change", () => show(choice.value === "mermaid" ? "mermaid" : "relay"));
+  section.addEventListener("change", () => section.toggleAttribute("data-taken", true));
   control.classList.remove("invisible");
   followSwitch(section, "compare-example", (value) => {
     example = value;

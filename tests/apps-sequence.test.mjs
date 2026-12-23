@@ -117,6 +117,19 @@ for (const [name, source] of [
     assert.equal(await get('input').inputValue(), source)
   })
 
+test('Playground copies a diagram that draws wherever sequenceDiagram is written in it', async (t) => {
+  const { get, put, copied } = await playground(t)
+  for (const source of [
+    'sequenceDiagram;A->>B: Hi',
+    'flowchart LR\nmermaid pay {\nsequenceDiagram\nA->>B: Hi\n}\npay --> done',
+    '---\ntitle: |\n  sequenceDiagram\n---\nflowchart LR\na --> b',
+  ]) {
+    await put(source)
+    const { roots, diagnostics } = value(await prepareDocument(await copied(get('copy')), { strict: true }))
+    assert.deepEqual([roots.length, diagnostics], [1, []], source)
+  }
+})
+
 test('Playground says Relay doesn’t draw a pasted pie chart yet and keeps its text', async (t) => {
   const { get } = await playground(t)
   const pie = 'pie title Pets\n  "Dogs" : 386\n  "Cats" : 85'

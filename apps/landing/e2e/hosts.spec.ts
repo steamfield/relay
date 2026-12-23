@@ -179,8 +179,12 @@ test("an SVG file shows the step where the order waits", async ({ page }) => {
   await expect(still(page).getByText("Handles card details", { exact: true })).toBeVisible();
 });
 
-test("a place the reader picks leaves no empty room below its drawing", async ({ page }) => {
+test("a place the reader picks while it shows by itself leaves no empty room below", async ({
+  page,
+}) => {
   await page.goto("/");
+  await jumpTo(page.getByRole("tablist", { name: "Places" }));
+  await expectOnly(page, "GitHub", keeps.github);
   await tab(page, "GitHub").click();
   await expect(mermaidDrawing(page)).toBeVisible();
   expect(await roomBelow(mermaidDrawing(page), place(page, "GitHub"))).toBeLessThan(120);

@@ -32,6 +32,11 @@ export function diagramType(source: string): DiagramType | undefined {
   if (/^sequenceDiagram(?=[\s;]|$)/.test(code)) return 'sequence'
 }
 
+/** Finds where Relay's line goes in a sequence: right after its header, before any message. */
+export function afterSequenceHeader(source: string): number {
+  return /^\s*sequenceDiagram[^\S\n]*;?/.exec(codeOf(source))![0].length
+}
+
 /**
  * Refuses the other diagram types. Mermaid's flowchart parser would call them a mistake.
  *

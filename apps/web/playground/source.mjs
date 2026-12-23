@@ -1,12 +1,12 @@
 /** Load the compiler on demand and keep failures in the editor’s diagnostic format. */
 export async function loadCompiler() {
   try {
-    const [markdown, { parse }, { diagramType }] = await Promise.all([
+    const [markdown, { parse }, { afterSequenceHeader, diagramType }] = await Promise.all([
       import('relay-diagrams/markdown'),
       import('relay-diagrams/source'),
       import('../../../dist/source/mermaid/preamble.js'),
     ])
-    return { ok: true, value: { ...markdown, parse, diagramType } }
+    return { ok: true, value: { ...markdown, parse, afterSequenceHeader, diagramType } }
   } catch (cause) {
     return {
       ok: false,
@@ -101,14 +101,22 @@ export function proposal(compiler, raw, target) {
   return { ok: true, value: { source: edit.value, prefix: '', kind: 'View' } }
 }
 
-// Relay's line follows a flowchart. In a sequence it follows the first line, because it can't come after a message.
-function relayRow({ body, mapping }) {
-  const header = body.split('\n').findIndex((line) => /^\s*sequenceDiagram\b/.test(line))
-  return mapping.at(header)
+// Relay's line follows a flowchart. In a sequence it follows the header, because it can't come after a message.
+function markerEdit({ body, mapping }, { afterSequenceHeader, diagramType }) {
+  const last = mapping.at(-1)
+  if (diagramType(body) !== 'sequence')
+    return { at: last.end + last.eol.length, text: last.prefix + '%%@relay 1' + last.eol }
+  const offset = afterSequenceHeader(body)
+  const row = mapping.findLast((line) => line.offset <= offset)
+  const rest = body.slice(offset).split('\n', 1)[0].trim()
+  return {
+    at: row.start + row.prefix.length + offset - row.offset - row.synthetic,
+    text: row.eol + row.prefix + '%%@relay 1' + (rest && row.eol + row.prefix),
+  }
 }
 
 // Keep outer container prefixes when copying a quoted run. Preserve every intervening separator.
-export function copyText(article, current, whole) {
+export function copyText(compiler, article, current, whole) {
   const { markdown, blocks } = article.document
   const { root, view } = current
   const start = (whole ? root.views[0] : view).fence.start
@@ -116,10 +124,10 @@ export function copyText(article, current, whole) {
   const block = blocks.find((b) => b.range.start === start)
   const first = start - block.range.column + 1
   const source = markdown.slice(first, end)
-  if (whole || /^[ \t]*%%@relay\b/m.test(block.body)) return source
-  const row = relayRow(block)
-  const cut = row.end + row.eol.length - first
-  return source.slice(0, cut) + row.prefix + '%%@relay 1' + row.eol + source.slice(cut)
+  // Only a diagram on its own can be drawn without Relay's line. Connected fences all have it.
+  if (/^[ \t]*%%@relay\b/m.test(block.body)) return source
+  const { at, text } = markerEdit(block, compiler)
+  return source.slice(0, at - first) + text + source.slice(at - first)
 }
 
 /** Map a document diagnostic into the visible editor, ignoring locations outside the draft. */

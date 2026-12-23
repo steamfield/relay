@@ -154,16 +154,18 @@ test('a phone hatches the pinned name of someone else’s part, also while it wa
   assert.deepEqual(cells, [['checkout', 'idle', false], ['payments', 'waiting', true], ['bank', 'idle', true]])
 })
 
-test('a message whose arrow is at its start travels, and is told, from its other end', async (t) => {
-  const page = await open(t, { html: await drawn('sequenceDiagram\n%%@relay 1\nA/|-B: Answer') })
-  const packet = (time) => page.evaluate((at) => {
-    player.seek(at)
-    return document.querySelector('[data-packet]').getBoundingClientRect().x
-  }, time)
-  assert.ok(await packet(600) < await packet(100))
-  assert.ok(await page.getByRole('heading', { name: 'B to A: Answer' }).isVisible())
-  assert.match(await page.locator('.relay-transcript').textContent(), /B → A · Answer/)
-})
+for (const [name, message, axis] of [['another', 'A/|-B: Answer', 'x'], ['oneself', 'A/|-A: Answer', 'y']])
+  test('a message to ' + name + ' with its arrow at the start travels towards that arrow', async (t) => {
+    const page = await open(t, { html: await drawn('sequenceDiagram\n%%@relay 1\n' + message) })
+    const places = await page.evaluate((axis) => [100, 600].map((at) => {
+      player.seek(at)
+      return document.querySelector('[data-packet]').getBoundingClientRect()[axis]
+    }), axis)
+    assert.ok(places[1] < places[0], places.join(', '))
+    if (name === 'oneself') return
+    assert.ok(await page.getByRole('heading', { name: 'B to A: Answer' }).isVisible())
+    assert.match(await page.locator('.relay-transcript').textContent(), /B → A · Answer/)
+  })
 
 test('a name in the small drawing shows that its participant waits', async (t) => {
   const page = await open(t, { html: await drawn(source), width: 570 })
@@ -225,3 +227,16 @@ queue --> worker
     await button(page, 'Back to Shop').waitFor()
   })
 }
+
+test('on a phone, boxes side by side each open from the whole of their name', async (t) => {
+  const inner = (path) => '```mermaid\nflowchart LR\nqueue --> worker\n%%@relay 1\n%%@view shop.' + path + '\n```'
+  const outer = '```mermaid\nsequenceDiagram\n%%@relay 1\n%%@view shop "Shop"\nbox Backend\nparticipant a\n' +
+    'participant b\nend\nbox Frontend\nparticipant c\nparticipant d\nend\nparticipant e\n' +
+    '%%@step go "Go"\na->>b: Go\nd->>e: Go\n```'
+  const { roots } = value(await prepareDocument([outer, inner('Backend'), inner('Frontend')].join('\n\n'), { strict: true }))
+  const page = await open(t, { html: roots[0].html, width: 360, reducedMotion: 'reduce' })
+  await page.evaluate(() => player.select('go'))
+  const back = await button(page, 'Explore Backend').boundingBox()
+  const front = await button(page, 'Explore Frontend').boundingBox()
+  assert.ok(back.x + back.width <= front.x, JSON.stringify([back, front]))
+})

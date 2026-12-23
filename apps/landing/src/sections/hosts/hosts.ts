@@ -47,10 +47,15 @@ export function startHosts(): void {
     printing = undefined;
   }
 
+  /** The reader's choice gets its own height, also when it is the place already on show. */
+  function take() {
+    if (!byItself) section.dataset.taken = "";
+  }
+
   function choose(id: string) {
     finishPrinting();
     pauseAll();
-    if (!byItself) section.dataset.taken = "";
+    take();
     for (const panel of panels) panel.toggleAttribute("data-chosen", panel.dataset.host === id);
     marker.moveTo(tabOf(id));
     const chosen = find(section, "[data-chosen]");
@@ -65,6 +70,7 @@ export function startHosts(): void {
   }
 
   createTabs(section, { onValueChange: choose });
+  find(section, '[role="tablist"]').addEventListener("click", take);
   marker.moveTo(find(section, '[role="tab"][aria-selected="true"]'));
   // A reader who starts using a drawing gets all of it at once.
   for (const type of ["pointerdown", "keydown"])

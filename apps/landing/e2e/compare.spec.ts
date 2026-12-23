@@ -179,6 +179,17 @@ test("Mermaid’s drawing leaves no empty room below it on a narrow screen", asy
   await expectOnly(page, "relay");
 });
 
+test("a sequence chosen while Mermaid’s drawing shows by itself leaves no empty room", async ({
+  page,
+}, { project }) => {
+  test.skip(project.name === "desktop", "On a wide page the drawings share their room.");
+  await page.goto("/");
+  await expectOnly(page, "mermaid");
+  await demo(page).getByRole("radio", { name: "Sequence" }).check();
+  const payment = page.getByRole("img", { name: /^Mermaid’s drawing of the payment/ });
+  expect(await roomBelow(payment, demo(page))).toBeLessThan(60);
+});
+
 test("the two switches have names of their own", { tag: "@desktop" }, async ({ page }) => {
   await page.goto("/");
   await expect(demo(page).getByRole("group", { name: "Example" }).getByRole("radio")).toHaveCount(

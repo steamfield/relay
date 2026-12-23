@@ -16,10 +16,10 @@ before(async () => {
 })
 after(() => session?.close())
 
-/** Reads the promises an author made in each Relay fence straight from its source. */
+/** Reads the promises an author made in each diagram Relay draws straight from its source. */
 function authored(markdown) {
   return fences(markdown)
-    .filter(({ text }) => text.includes('%%@relay 1'))
+    .filter(({ text }) => /%%@relay 1|^sequenceDiagram$/m.test(text))
     .map(({ text, range }) => {
       const steps = [...text.matchAll(/%%@step (\w+) "([^"]*)"/g)].map(([, id, caption]) => ({ id, caption }))
       const poster = text.match(/%%@poster (\w+)/)?.[1] ?? steps[0]?.id
@@ -55,7 +55,7 @@ async function sameInEveryHost(t, markdown, options) {
 }
 
 for (const [name, markdown, count] of [
-  ['the mixed article', mixed, 3],
+  ['the mixed article', mixed, 4],
   ['the nested Shop', shop, 4],
   ['the Foreman story', foreman, 1],
   ['the rr story with its lock owners', rr, 1],
@@ -92,7 +92,7 @@ test('Foreman holds one question while two peers work, in the dark theme of ever
 async function renameInRead(t, markdown, view, [from, to]) {
   const { page, read } = await openWeb(t, session)
   await read.open(markdown)
-  const block = read.article.locator('[data-relay-block]', { hasText: from.slice(1, -1) })
+  const block = read.article.locator('[data-relay-block]', { hasText: from.slice(1, -1) }).first()
   if (view) await visit(block, view)
   await block.locator('xpath=following-sibling::*[1]').getByRole('button', { name: 'Edit diagram' }).click()
   const editor = page.getByLabel('Diagram source')
@@ -127,8 +127,8 @@ for (const { name, source, view, first, second } of [
     const reopened = await sameInEveryHost(t, saved)
     assert.deepEqual(withoutCodes(await extension.diagrams()), reopened)
     assert.deepEqual(promises(reopened), authored(original))
-    assert.ok(reopened.some(({ relations }) => relations.includes(renamed)))
-    assert.ok(!JSON.stringify(reopened).includes(first[0].slice(1, -1) + ' →'))
+    const edited = reopened.find(({ relations }) => relations.includes(renamed))
+    assert.ok(!JSON.stringify(edited).includes(first[0].slice(1, -1) + ' →'))
   })
 
 test('Playground downloads a pasted Windows document byte for byte', async (t) => {
@@ -192,7 +192,7 @@ test('one broken story is reported at the same place everywhere and leaves its n
     [{ line: 15, endLine: 33 }, [[26, 21]]],
   ])
   assert.match(failed[0].diagnostics[0].message, /^Unknown node missing/)
-  assert.deepEqual(expected.filter(({ path }) => path).map(({ range }) => range.line), [5, 41])
+  assert.deepEqual(expected.filter(({ path }) => path).map(({ range }) => range.line), [5, 41, 58])
   assert.deepEqual(withoutCodes(await playground.diagrams()), expected)
   assert.deepEqual(withoutCodes(await extension.diagrams()), expected)
   // A strict build publishes nothing, so only the report can agree.

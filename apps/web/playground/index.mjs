@@ -165,6 +165,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, change
 
   function finish(result, compiler) {
     pending = false
+    draft.compiler = compiler
     draft.article = result.value
     draft.error = result.ok
       ? null
@@ -338,12 +339,12 @@ export function mountPlayground(container, { onApply, onCancel, onChange, change
 
   ui.copy.onclick = () => {
     const current = selected()
-    copy(copyText(draft.article, current, current.connected))
+    copy(copyText(draft.compiler, draft.article, current, current.connected))
   }
-  ui.single.onclick = () => copy(copyText(draft.article, selected(), false))
+  ui.single.onclick = () => copy(copyText(draft.compiler, draft.article, selected(), false))
   ui.save.onclick = () =>
     download(
-      draft.prefix && selected() ? copyText(draft.article, selected(), false) : draft.source,
+      draft.prefix && selected() ? copyText(draft.compiler, draft.article, selected(), false) : draft.source,
       'text/markdown;charset=utf-8',
       'relay.md',
       announce,
