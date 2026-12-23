@@ -16,7 +16,7 @@ import {
 import { sameInside, type Inside, type Part, type Group, type Edge, type View } from '../contract.js'
 import { join, lastId, parentOf } from '../paths.js'
 import type { Palette } from '../render/ink.js'
-import { flowchartLimits, groupLevels, sequenceLimits, type Limits } from './limits.js'
+import { flowchartLimits, groupLevels, sequenceLimits, stateLimits, type Limits } from './limits.js'
 import { palette } from './palette.js'
 import { groupsAround, neighborsOf, partsWithin } from '../groups.js'
 import { linkId } from '../links.js'
@@ -28,7 +28,7 @@ interface Entry {
   path: string
   title: string
   /** `same` is the path of the original, on a part borrowed from an earlier view. A `note` isn't a part of the system. */
-  nodes: (Pick<Part, 'id' | 'inside' | 'outside' | 'self'> & { same?: string; note?: true })[]
+  nodes: (Pick<Part, 'id' | 'inside' | 'outside' | 'self'> & { same?: string; note?: true; mark?: true })[]
   groups: Pick<Group, 'id' | 'nodes' | 'parent' | 'inside'>[]
   edges: Pick<Edge, 'id' | 'from' | 'to'>[]
 }
@@ -62,8 +62,12 @@ export function withoutDerivedIds<E extends Pick<Edge, 'id' | 'from' | 'to'>>(ed
   return edges.map(({ id, ...edge }) => (id === linkId(edge.from, edge.to) ? edge : { id, ...edge }))
 }
 
-const mostInside = { flowchart: flowchartLimits.parts, sequence: sequenceLimits.links }
-const opened = record({ type: oneOf('flowchart', 'sequence'), count: number(1, 100) })
+const mostInside = {
+  flowchart: flowchartLimits.parts,
+  sequence: sequenceLimits.links,
+  state: stateLimits.states,
+}
+const opened = record({ type: oneOf('flowchart', 'sequence', 'state'), count: number(1, 100) })
 /** What a part opens. A bare number counts the parts of a flowchart, and 0 is nothing. */
 export const inside: Rule<Inside | null> = (raw, at) => {
   if (raw === null || raw === 0) return null
@@ -82,12 +86,19 @@ export const compactInside = <T extends { inside: Inside | null }>(targets: T[])
 export const flag = oneOf(true, false)
 /** A mark that is left out when it doesn't apply. */
 export const mark = optional(oneOf(true))
-const entryFields = (limits: Limits) => ({
+const entryFields = (limits: Limits, type?: View['type']) => ({
   figureId: text(128),
   path,
   title: text(80),
   nodes: list(
-    record({ id, inside, outside: flag, self: mark, same: optional(path), note: mark }),
+    record({
+      id,
+      inside,
+      outside: flag,
+      self: mark,
+      same: optional(path),
+      ...(type === 'state' ? { mark } : { note: mark }),
+    }),
     limits.parts,
     1,
   ),
@@ -96,11 +107,13 @@ const entryFields = (limits: Limits) => ({
     limits.groups,
   ),
   edges: list(link({ from: id, to: id }), limits.links),
+  ...(type && { type: oneOf(type) }),
 })
 const entry = byType<Entry>(
   {
     flowchart: record(entryFields(flowchartLimits)),
-    sequence: record({ ...entryFields(sequenceLimits), type: oneOf('sequence') }),
+    state: record(entryFields(stateLimits, 'state')),
+    sequence: record(entryFields(sequenceLimits, 'sequence')),
   },
   'flowchart',
 )
@@ -118,7 +131,12 @@ function checkNesting(groups: Entry['groups'], at: string) {
 }
 
 /** Both wire formats carry the graph needed to resolve boundary and ownership relations. */
-export function graph(view: Pick<Entry, 'type' | 'nodes' | 'edges' | 'groups'>, at: string) {
+export function graph(view: Entry | View, at: string) {
+  if (view.type === 'state') {
+    const marks = view.nodes.filter((n) => n.mark).length
+    const states = view.nodes.length - marks
+    check(states > 0 && states <= stateLimits.states && marks <= stateLimits.marks, at + '.nodes')
+  }
   const nodes = unique(
     view.nodes.map((n) => n.id),
     at + '.nodes',
@@ -138,7 +156,7 @@ export function graph(view: Pick<Entry, 'type' | 'nodes' | 'edges' | 'groups'>, 
     at + '.edges',
   )
   // A message ends on a participant. A link can also end on a group, but not join one to itself.
-  const ends = view.type ? nodes : targets
+  const ends = view.type === 'sequence' ? nodes : targets
   for (const { from, to } of view.edges)
     check(ends.has(from) && ends.has(to) && (from !== to || nodes.has(from)), at + '.edges')
 }
@@ -146,7 +164,7 @@ export function graph(view: Pick<Entry, 'type' | 'nodes' | 'edges' | 'groups'>, 
 function boundary(parent: Entry, target: string, at: string) {
   const group = parent.groups.find((g) => g.id === target)
   const node = parent.nodes.find((n) => n.id === target)
-  check(group || (node && !node.outside && !node.self), at, 'Invalid view destination.')
+  check(group || (node && !node.outside && !node.self && !node.mark), at, 'Invalid view destination.')
   return neighborsOf(parent, target)
 }
 
@@ -159,7 +177,8 @@ function isOpened(parent: Entry, view: Entry, id: string) {
 /** What the part that opens a view has to say is in it. */
 function contentsOf({ type, nodes, edges }: Entry): Inside {
   if (type === 'sequence') return { type, count: edges.length }
-  return { type: 'flowchart', count: nodes.filter((node) => !node.outside && !node.note).length }
+  const count = nodes.filter((node) => !node.outside && !node.note && !node.mark).length
+  return { type: type ?? 'flowchart', count }
 }
 
 /**

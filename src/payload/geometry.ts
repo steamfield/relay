@@ -73,8 +73,9 @@ export function keepsBreaks(lines: string[], original: string) {
 
 /** @param small - Whether the drawing has room for names only, so a box may leave its subtitle out. */
 function checkContent(box: Content, part: Part, nodes: Map<string, Part>, at: string, small = false) {
-  check(box.id === part.id && box.titleY <= box.h && keepsBreaks(box.lines, part.label), at + '.lines')
-  check((small && !box.subtitle.length) || rendered(box.subtitle, part.subtitle), at + '.subtitle')
+  const named = part.mark ? !box.lines.length : keepsBreaks(box.lines, part.label)
+  check(box.id === part.id && box.titleY <= box.h && named, at + '.lines')
+  check((small && !box.subtitle.length) || keepsBreaks(box.subtitle, part.subtitle), at + '.subtitle')
   check(box.rows.length === part.rows.length, at + '.rows')
   for (const [i, row] of box.rows.entries()) {
     const neighbor = nodes.get(row.id)
@@ -160,7 +161,7 @@ export function checkGeometry(layout: Geometry, view: View, at: string) {
   const areas = new Map([...layout.groups, ...layout.boxes].map((area) => [area.id, area]))
   const meets = (point: Point, end: string) =>
     onOutline(nodes.get(end)?.shape ?? 'square', areas.get(end)!, point)
-  const lineHeight = view.type ? messageLine : labelLine
+  const lineHeight = view.type === 'sequence' ? messageLine : labelLine
   for (const [i, route] of layout.routes.entries()) {
     const { from, to, label: written } = edges.get(route.key)!
     check(!!route.label === !!written, at + '.routes')
@@ -201,7 +202,7 @@ export function checkGeometry(layout: Geometry, view: View, at: string) {
     checkDistances(route, layout, here)
     // A message ends on a lifeline or a bar, which the check on a sequence knows about.
     check(
-      view.type || (meets(route.points[0], from) && meets(route.points.at(-1)!, to)),
+      view.type === 'sequence' || (meets(route.points[0], from) && meets(route.points.at(-1)!, to)),
       here,
       'Route misses its target.',
     )
