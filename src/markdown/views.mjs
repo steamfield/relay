@@ -10,6 +10,8 @@ import { borrow } from './same.mjs'
 
 /** Why a generated ID cannot be used in a view path or a rename. */
 export function generatedNameProblem(view) {
+  if (view.type === 'gantt')
+    return { message: 'A section has no ID.', repair: 'Put the diagram inside one of its tasks.' }
   if (view.type === 'class')
     return { message: 'This namespace has no declaration of its own.', repair: 'Give it a namespace block.' }
   return view.type === 'sequence'
@@ -79,6 +81,8 @@ function destination(parent, { id, range }) {
     return missing('This end of a link can’t hold a diagram.', 'Open a class or namespace.')
   if (target.mark || target.region)
     return missing('Only a state can hold another diagram.', 'Open a state in ' + parent.title + '.')
+  if (parent.plan && target.shape && target.generated)
+    return missing('This task has no ID.', 'Give the task an ID before its start date.')
   if (target.generated) {
     const { message, repair } = generatedNameProblem(parent)
     return missing(message, repair)

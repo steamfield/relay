@@ -78,15 +78,21 @@ export function scan(source, type, outer = source) {
     graph.mentions.sort((a, b) => a.range.start - b.range.start)
     return { ...graph, ...commands }
   }
-  commandsAfterGraph(rows, graph)
+  const plan = graph.type === 'gantt'
+  if (plan && rows[0]?.range.start < graph.headerRange.start)
+    fail('E_SYNTAX', rows[0].range, 'Command before the chart.', 'Put Relay commands after gantt.')
+  if (!plan) commandsAfterGraph(rows, graph)
   const { edges, mentions, styles } = graph
   const states = graph.type === 'state' ? stateCommands(graph) : undefined
   const targets = stateTargets(graph)
   if (graph.type === 'class')
     for (const node of graph.nodes) if (node.shape !== 'square') targets.delete(node.id)
+  if (plan)
+    for (const node of graph.nodes) if (!node.declared) targets.delete(node.id)
   const commands = parseCommands(
     rows, targets, linkEnds(graph), edges, mentions, styles.classes, false, states,
-    graph.type === 'er' || graph.type === 'class' ? refuseStillCommand : undefined,
+    plan || graph.type === 'er' || graph.type === 'class' ? refuseStillCommand : undefined, plan,
   )
+  if (plan) mentions.sort((a, b) => a.range.start - b.range.start)
   return { ...graph, ...commands, ...(states && { steps: states.play(commands.steps) }) }
 }

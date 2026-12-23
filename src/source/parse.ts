@@ -43,7 +43,7 @@ export interface ParsedView extends View {
   /** Every place the graph or a command names a node or group of this view, in source order. */
   mentions: NamedRange[]
   /** `same` is the path of the original when this part is borrowed from an earlier view. */
-  nodes: (Positioned<Part> & { same?: string })[]
+  nodes: (Positioned<Part> & { same?: string; generated?: true })[]
   /** `generated` marks an ID the author never wrote, which nothing else can name. */
   groups: (Positioned<Group> & { generated?: true; idRange?: Span })[]
   edges: Positioned<Edge>[]
@@ -121,6 +121,7 @@ export function toView(parsed: View): Result<View> {
         summary,
         direction,
         ...(parsed.type && { type: parsed.type }),
+        ...(parsed.plan && { plan: parsed.plan }),
         ...(parsed.sequence && { sequence: parsed.sequence }),
         ...(parsed.anyDirection && { anyDirection: parsed.anyDirection }),
         ...(parsed.accessible && { accessible: parsed.accessible }),

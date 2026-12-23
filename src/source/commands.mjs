@@ -25,10 +25,11 @@ function refuseNote(part, range) {
  * @param classes - The classes a legend can explain, by name.
  * @param {ReturnType<typeof import('./state-commands.js').stateCommands>} [states] - State diagram sends.
  * @param {typeof import('./still-commands.js').refuseStillCommand} [refuse] - Commands this type can't use.
+ * @param plan - A Gantt chart can supply its own title and only names tasks with a written ID.
  * @throws A diagnostic at the first invalid command.
  */
 export function parseCommands(
-  rows, nodes, ends, edges, mentions, classes, sequence = false, states, refuse = states?.refuse,
+  rows, nodes, ends, edges, mentions, classes, sequence = false, states, refuse = states?.refuse, plan = false,
 ) {
   const steps = []
   const metadata = []
@@ -48,7 +49,7 @@ export function parseCommands(
   }
 
   for (const { row, name, range, span } of rows) {
-    refuse?.(row, name, span)
+    refuse?.(row, name, span, plan)
     const command = argumentsFor(
       row, name, range, span, name === 'send' ? ends : nodes, version, mentions, sequence,
     )
@@ -147,7 +148,7 @@ export function parseCommands(
         count(1, 2)
         const path = names(0)
         action.segments = path
-        if (path.length === 1) {
+        if (path.length === 1 && (!plan || action.args.length === 2)) {
           count(2)
           quoted(1, 80)
         } else count(1)
@@ -171,7 +172,7 @@ export function parseCommands(
         poster = { id: automatic ? value(0) : identifier(value(0), token(0)), range: token(0) }
       } else {
         count(2, name === 'rows' ? 7 : 2)
-        const target = ref(0)
+        const target = ref(0, plan)
         key += ':' + target
         if (nodes.get(target).mark || nodes.get(target).attached)
           fail('E_UNSUPPORTED', token(0), 'This command needs a state.', 'Choose a state instead of a mark or note.')

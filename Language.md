@@ -1,6 +1,6 @@
 # Diagram source
 
-Use a `mermaid` fenced code block in Markdown. Pass just its contents when using JavaScript. In a flowchart, [state diagram](#state-diagrams), [ER diagram](#er-diagrams) or [class diagram](#class-diagrams), optional instructions follow the graph. In a [sequence diagram](#sequence-diagrams), settings go before the first message. Write each instruction as a full-line comment. Relay owns the meaning of `%%@` in selected blocks. It does not change the Mermaid specification.
+Use a `mermaid` fenced code block in Markdown. Pass just its contents when using JavaScript. In a flowchart, [state diagram](#state-diagrams), [ER diagram](#er-diagrams) or [class diagram](#class-diagrams), optional instructions follow the graph. In a [sequence diagram](#sequence-diagrams), settings go before the first message. In a [Gantt chart](#gantt-charts), instructions can go anywhere after the header. Write each instruction as a full-line comment. Relay owns the meaning of `%%@` in selected blocks. It does not change the Mermaid specification.
 
 ## A complete example
 
@@ -498,6 +498,60 @@ A class or namespace can open another view. Put `%%@relay 1` and any `%%@view`, 
 
 A diagram can hold 30 classes, 60 links, 16 namespaces up to four levels deep and 20 notes and round ends combined. Each class can have 40 fields and methods combined. Names, types and link text can each have 80 Unicode code points, subtitles and counts 40 and notes 200. From 16 classes Relay gives `W_CROWDED`.
 
+## Gantt charts
+
+Start a [plan](Examples/plan.md) with `gantt`. A task has a name up to the first colon, then tags, an optional ID, a start and an end.
+
+```text
+gantt
+  title Checkout rebuild
+  excludes weekends
+  %%@relay 1
+  %%@view plan
+  section Payments
+  Retry failed charges :done, retries, 2027-01-04, 5d
+  Move to the new provider :active, crit, move, after retries, 10d
+  %%@subtitle move "Anna's team"
+  Switch the old one off :milestone, old, after move, 0d
+```
+
+One field after the tags gives the end. The task starts when the preceding task ends, even across sections. The first task needs a start. Two fields give the start and end. With three, the first is a unique ID. Give a task an ID to name it in a command or open a diagram inside it. Keep comments on their own lines so they stay out of the end field.
+
+| Form | Meaning |
+| --- | --- |
+| `section Payments` | Group the tasks that follow. Tasks before the first section stand alone. Empty sections disappear. Repeating a name starts a new section. |
+| `done`, `active`, `crit` | Finished, under way, critical. Separate tags with commas. With both `done` and `active`, the task is under way. |
+| `milestone`, `vert` | A key date halfway through a task, or a named line at the start. A line can set a date for another task. Only tasks can hold diagrams. |
+| `<br>` | A line break in a task name and a space in a section or marker name. |
+| `after a b`, `until a b` | Start when both tasks have finished, or end when the first starts. They can come later in the file. The text version lists what each task waits for. |
+| `click move href "/payments"` | A [web link](#web-links) on the task. Relay warns about callbacks and leaves them out. |
+| `accTitle:`, `accDescr:` | [Text for screen readers](#text-for-screen-readers). |
+
+### Dates in a plan
+
+Dates follow `dateFormat`, by default `YYYY-MM-DD`. The last format applies to the whole plan. Dates must match it exactly. Use `YYYY YY MMMM MMM MM M Do DD D` for dates, `HH H hh h mm m ss s SSS A a` for times and `Z ZZ` for offsets. Put literal words in square brackets. Use `x` for milliseconds since 1 January 1970 UTC or `X` for seconds. Relay calculates in UTC. A missing year means 2000 and gives one `W_DATE` warning. Times alone use a single day without a warning. Relay leaves the missing year or date out of the drawing.
+
+An end can be a date or a length such as `5d`, `2w`, `1M`, `1y`, `48h`, `30m`, `10s` or `100ms`. A written end date is the first day after the task unless the chart says `inclusiveEndDates`. Without times in the format, Relay rounds to the nearest day after scheduling all tasks.
+
+Use `excludes weekends`, weekday names or dates to skip days. The weekend is Saturday and Sunday unless `weekend friday` moves it to Friday and Saturday. An entry in `includes` takes precedence. A task that ends just before days off can leave the next task waiting until work resumes. In the example, Retry finishes on Friday 8 January and Move starts on Monday 11 January.
+
+Weeks start on Monday unless `weekday` names another day. Dates appear at the top, with or without `topAxis`. Relay chooses spacing and labels to fit, and warns about `axisFormat` and `tickInterval`. Use `todayMarker off` to hide today's line. Relay warns about styles on that line and unrecognized entries in `excludes`.
+
+### Commands in a plan
+
+Commands can name a later task. Put `%%@relay 1` first among the commands.
+
+| Command | Meaning |
+| --- | --- |
+| `%%@view plan` | Give the plan a path immediately after the marker. A quoted title here wins, then the chart's `title`, then the front matter title, then “Plan”. A plan inside a part takes the part's name. |
+| `%%@summary "What changes"` | Describe the plan in up to 300 characters. |
+| `%%@subtitle move "Anna's team"` | Add up to 40 characters under the task name. Quote an ID such as `"move.v2"`. |
+| `%%@legend` | Requires a named color. Gantt charts have none. |
+| `%%@step`, `%%@send`, `%%@then`, `%%@poster`, `%%@state` | A plan has no steps. |
+| `%%@kind`, `%%@rows`, `%%@owner`, `%%@take`, `%%@same`, `%%@changes` | Unavailable in a plan. |
+
+A plan can cover 100 years and hold 60 tasks, 12 sections, 100 links from `after` and 8 markers. Each task, section or marker name can have 80 Unicode code points.
+
 ## Story language
 
 Each line begins with `%%@` immediately followed by the command. Arguments are separated by spaces or tabs. Text goes in double quotes with `\"` and `\\` as the only escapes, on one line, without HTML, entity codes or Markdown marks. A simple graph needs no commands. In a flowchart with commands, `%%@relay 1` appears once after the graph and before any other command. Graph statements cannot resume. Ordinary comments and blank lines remain legal.
@@ -542,13 +596,13 @@ For the checkout example, `waiting` begins at 3200 ms. At 3899 ms the API is run
 
 ## Selecting Markdown blocks
 
-The default transform claims `mermaid` blocks with a standalone `%%@relay` command, including malformed versions so authors see the error. Before passing through any unmarked `mermaid` block, check for a standalone known Relay command such as `%%@view`, `%%@step` or `%%@send`. If present, return `E_SYNTAX` at the first such line with the suggested marker, even if the marker was misspelled. Match exact command names followed by whitespace or end of line. Ordinary prose comments and unknown comment prefixes alone remain untouched. This check precedes both selection modes. A site can also opt into plain `graph`, `flowchart`, `sequenceDiagram`, `stateDiagram`, `stateDiagram-v2`, `erDiagram`, `classDiagram` and `classDiagram-v2` blocks in `mermaid` fences with `plain: true`. In that mode, leave an unmarked diagram with unsupported syntax or one over a limit with the existing renderer and issue a positioned warning. Fail malformed selected source. A marked diagram always fails on unsupported syntax. Never send a marked story to another renderer as error recovery. Run the transform before the site's ordinary Mermaid renderer. The direct JS compiler always treats its input as selected.
+The default transform claims `mermaid` blocks with a standalone `%%@relay` command, including malformed versions so authors see the error. Before passing through any unmarked `mermaid` block, check for a standalone known Relay command such as `%%@view`, `%%@step` or `%%@send`. If present, return `E_SYNTAX` at the first such line with the suggested marker, even if the marker was misspelled. Match exact command names followed by whitespace or end of line. Ordinary prose comments and unknown comment prefixes alone remain untouched. This check precedes both selection modes. A site can also opt into plain `graph`, `flowchart`, `sequenceDiagram`, `stateDiagram`, `stateDiagram-v2`, `erDiagram`, `classDiagram`, `classDiagram-v2` and `gantt` blocks in `mermaid` fences with `plain: true`. In that mode, leave an unmarked diagram with unsupported syntax or one over a limit with the existing renderer and issue a positioned warning. Fail malformed selected source. A marked diagram always fails on unsupported syntax. Never send a marked story to another renderer as error recovery. Run the transform before the site's ordinary Mermaid renderer. The direct JS compiler always treats its input as selected.
 
 For example, consider a flowchart with animation settings on a link. In marker-only mode, leave the block alone if it has no marker. In plain opt-in mode warn and pass it to the ordinary renderer, or keep escaped source when none is installed. In a marked block or direct compile return `E_UNSUPPORTED`. A missing endpoint (`a -->`) is malformed and fails when selected. A marked diagram or direct compile over a limit fails with `E_LIMIT`. A recognized orphan command always takes precedence. Other diagram types without a marker pass through without a message.
 
 ### Selection by host
 
-Keep one source format. The standalone reader, Playground document view and dedicated Relay editor preview opt into supported plain flowcharts, sequences, state diagrams, ER diagrams and class diagrams. Remark builds use marker-only by default. The [VS Code side preview](Apps.md#3-work-in-vs-code) uses the standalone reader policy. Relay leaves the standard preview to its existing handlers. A reader without a Mermaid handler preserves unrelated diagrams as escaped code. A host with a handler passes them through once. Interactive previews isolate a selected error to its block. A site build fails on that error.
+Keep one source format. The standalone reader, Playground document view and dedicated Relay editor preview opt into supported plain flowcharts, sequences, state diagrams, ER diagrams, class diagrams and Gantt charts. Remark builds use marker-only by default. The [VS Code side preview](Apps.md#3-work-in-vs-code) uses the standalone reader policy. Relay leaves the standard preview to its existing handlers. A reader without a Mermaid handler preserves unrelated diagrams as escaped code. A host with a handler passes them through once. Interactive previews isolate a selected error to its block. A site build fails on that error.
 
 Only a real fenced Markdown code block with `mermaid` as its first info word qualifies. Use the host parser’s positions for backtick and tilde fences, nested lists and quotes. Ignore inline code, indented samples and apparent fences nested inside longer literal examples. In an interactive draft, flag an unclosed selected fence at its opening line and preserve the source through end of input. A build rejects that selected fence. Do not invent a closing delimiter.
 
@@ -595,11 +649,11 @@ Use one metadata line immediately after the marker in each participating fence. 
 | `%%@view shop.payments` | The interior of node or named group `payments` in Shop. Inherit its title. |
 | `%%@view shop.payments.retry` | Inside Payments, resolve `retry` against that diagram's local IDs. |
 
-Use existing ID and title rules for each segment and root title. One segment requires a title. Longer paths take no title. Dots separate segments. An ID with a dot of its own goes in quotes, as in `shop."api.v2"`. Views are metadata, independent of steps. Include `view` in missing-marker detection. A single-block compiler can parse a declaration and render the local diagram. Connecting views requires document context.
+Use existing ID and title rules for each segment and root title. One segment requires a title except in a Gantt chart. Longer paths take no title. Dots separate segments. An ID with a dot of its own goes in quotes, as in `shop."api.v2"`. Views are metadata, independent of steps. Include `view` in missing-marker detection. A single-block compiler can parse a declaration and render the local diagram. Connecting views requires document context.
 
 A root starts a run of sibling fences under one Markdown parent. Allow blank lines. End the run at another root, a block without a view declaration, prose or a change of Markdown parent. Never gather diagrams across an article by matching names. A child needs an earlier parent in that run. Show children in source order. The same root ID may be used in a separate run. Every path extends its parent by exactly one component, making containment acyclic even when the underlying graph has cycles. A group header can own a view while its members still have their own local identities. Ordinary `subgraph` syntax keeps its existing meaning.
 
-**Outside connections.** Two views share neighbors when they have the same diagram type or when one is a flowchart and the other a sequence. Between other types, use `%%@same` to share a part. In a child that shares neighbors, reusing the ID of a direct neighbor of the opened node identifies that neighbor at the boundary. For a group, take the union of neighbors outside its membership. Only draw neighbors present in the child source. All other IDs are local. Use a different ID for an unrelated part. For example, `db` in the Orders interior means the store connected to Orders in the parent. Write `localDb[(Orders)]` for a new internal store with the same name. In a flowchart, declare each node explicitly at most once within a block and use bare IDs for later references. Ignore labels for identity. A copy without a label of its own takes the name of its original. Never copy an edge, status or clock across views. A boundary part can connect again in the next interior. Exclude it from the interior count and from child destinations. Report `E_REFERENCE` on a view targeting a boundary. Qualify ambiguous visible names with role or group in the text equivalent.
+**Outside connections.** A plan never shares parts with another view, even another plan. For other diagrams, two views share neighbors when they have the same diagram type or when one is a flowchart and the other a sequence. Between other types, use `%%@same` to share a part. In a child that shares neighbors, reusing the ID of a direct neighbor of the opened node identifies that neighbor at the boundary. For a group, take the union of neighbors outside its membership. Only draw neighbors present in the child source. All other IDs are local. Use a different ID for an unrelated part. For example, `db` in the Orders interior means the store connected to Orders in the parent. Write `localDb[(Orders)]` for a new internal store with the same name. In a flowchart, declare each node explicitly at most once within a block and use bare IDs for later references. Ignore labels for identity. A copy without a label of its own takes the name of its original. Never copy an edge, status or clock across views. A boundary part can connect again in the next interior. Exclude it from the interior count and from child destinations. Report `E_REFERENCE` on a view targeting a boundary. Qualify ambiguous visible names with role or group in the text equivalent.
 
 **Borrowed parts.** A part that isn't a neighbor of the opened node can still live in an earlier view. `%%@same stripe shop.stripe` says that `stripe` in this view is the `stripe` drawn in `shop`. The path is the path of an earlier view in the same run, a dot and a part ID, and it must lead to the view where the part is local. The local ID may differ from the original's. A borrowed part is drawn like a boundary part, is excluded from the interior count and can't hold a view. IDs that merely match stay separate parts. The command changes nothing in the graph, so an ordinary Mermaid viewer shows the same drawing.
 

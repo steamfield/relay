@@ -9,7 +9,7 @@ import { readPath, segment } from '../paths.js'
 
 const maxDepth = 4
 const maxViews = 50
-const orphan = /^[ \t]*%%@(view|step|take|send|then|state|kind|poster|owner|summary|rows|subtitle|same|legend)(?=\s|$)/m
+const orphan = /^[ \t]*%%@(view|step|take|send|then|state|kind|poster|owner|summary|rows|subtitle|same|legend|changes)(?=\s|$)/m
 
 function span(block, start, size) {
   const before = block.body.slice(0, start)
@@ -42,7 +42,7 @@ function titledByParent(view) {
   const warning = issue(
     'W_IGNORED',
     'This view is titled by the part it opens.',
-    'Remove the title from the front matter.',
+    view.plan ? 'Remove the plan’s title.' : 'Remove the title from the front matter.',
     view.pathRange,
   )
   return { ...view, warnings: [...view.warnings, { ...warning, severity: 'warning' }] }
@@ -94,7 +94,7 @@ function inside(block, context, depth) {
       problem: issue(
         'E_UNSUPPORTED',
         'Relay can’t draw this kind of diagram.',
-        'Start with flowchart, sequenceDiagram, stateDiagram-v2, erDiagram or classDiagram.',
+        'Start with flowchart, sequenceDiagram, stateDiagram-v2, erDiagram, classDiagram or gantt.',
         span(block, first.index, first[0].length),
       ),
     }
@@ -170,6 +170,7 @@ function readView(block, type, outer, context, depth) {
   const { children, ...refused } = childrenOf(graph, block, context, depth)
   if (refused.problem) return refused
   if (depth || (context.mode !== 'direct' && view.path.includes('.'))) view = titledByParent(view)
+  if (view.plan) view.title ||= 'Plan'
   return { view, children }
 }
 
