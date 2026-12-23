@@ -8,8 +8,10 @@ const expand = icon('M3 8 V3 H8 M12 3 H17 V8 M17 12 V17 H12 M8 17 H3 V12')
 export const markup = `
 <div class="pg-switch" role="group" aria-label="Editor panels">
   <button data-pg="sourceTab" aria-pressed="true">Source</button>
+  <button data-pg="paletteTab" aria-pressed="false">Colors</button>
   <button data-pg="previewTab" aria-pressed="false">Preview</button>
 </div>
+<section class="pg-palette" data-pg="panel" aria-label="Colors" hidden></section>
 <section class="pg-edit" aria-label="Source">
   <div class="pg-bar">
     <strong>${icon('M6 5 l-5 5 5 5 M14 5 l5 5 -5 5 M12 2 l-4 16')}<span data-pg="kind">Markdown</span></strong>

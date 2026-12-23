@@ -43,17 +43,20 @@ export function preserveLines(previous, next) {
 }
 
 function classify(raw, { compileDocument }) {
-  if (/^\s*(?:flowchart|graph)[ \t]+(?:LR|RL|TB|TD|BT)[ \t]*(?:\r?\n|$)/.test(raw)) {
-    const direct = compileDocument(raw, { mode: 'direct' })
-    // Uncertain graph/prose mixtures remain intact. Never strip surrounding Markdown.
-    const line = normalize(raw).split('\n')[(direct.value?.diagnostics[0]?.range?.line ?? 1) - 1]
-    if (direct.ok && (direct.value.roots.length || /--|==>|-\.->|%%@/.test(line))) {
-      const eol = newline(raw)
-      const prefix = '```mermaid' + eol
-      return { source: prefix + raw + (/[\r\n]$/.test(raw) ? '' : eol) + '```', prefix, kind: 'Graph' }
-    }
-  }
-  return { source: raw, prefix: '', kind: 'Markdown' }
+  const markdown = { source: raw, prefix: '', kind: 'Markdown' }
+  const eol = newline(raw)
+  const prefix = '```mermaid' + eol
+  const source = prefix + raw + (/[\r\n]$/.test(raw) ? '' : eol) + '```'
+  // Plain mode asks Relay whether an unmarked fence belongs to it. An earlier closer belongs to Markdown.
+  const parsed = compileDocument(source, { mode: 'plain' })
+  const block = parsed.value?.blocks[0]
+  if (!block || block.range.end !== source.length || block.disposition === 'preserve') return markdown
+  // Leave mixed prose alone while still offering repairs on a broken link or command.
+  const issue = parsed.value.diagnostics.find((item) => item.severity === 'error')
+  const problem = issue ?? parsed.value.diagnostics[0]
+  const line = normalize(source).split('\n')[(problem?.range?.line ?? 1) - 1]
+  if (!parsed.value.roots.length && !/--|==>|-\.->|%%@/.test(line)) return markdown
+  return { source, prefix, kind: 'Graph' }
 }
 
 /** Select a closed block in the exact document the reader displayed. */

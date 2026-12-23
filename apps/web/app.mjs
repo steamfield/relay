@@ -18,6 +18,7 @@ const read = mountRead({ worker, theme, beginEdit, notify })
 const playground = mountPlayground(get('playground'), {
   examples,
   worker,
+  changeTheme,
   async onApply(proposed) {
     if (!request || updating) return false
     updating = true
@@ -147,8 +148,9 @@ get('examples').onchange = (event) => {
   }
 }
 
-get('theme').onclick = async () => {
-  if (updating) return
+get('theme').onclick = changeTheme
+async function changeTheme() {
+  if (updating || get('theme').disabled) return
   const dark = theme() !== 'dark'
   document.documentElement.dataset.theme = dark ? 'dark' : 'light'
   get('theme').setAttribute('aria-pressed', String(dark))
