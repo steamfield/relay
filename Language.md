@@ -546,11 +546,33 @@ Commands can name a later task. Put `%%@relay 1` first among the commands.
 | `%%@view plan` | Give the plan a path immediately after the marker. A quoted title here wins, then the chart's `title`, then the front matter title, then “Plan”. A plan inside a part takes the part's name. |
 | `%%@summary "What changes"` | Describe the plan in up to 300 characters. |
 | `%%@subtitle move "Anna's team"` | Add up to 40 characters under the task name. Quote an ID such as `"move.v2"`. |
+| `%%@changes move shop.payments shop.bank` | Say which parts of one system the task changes. |
 | `%%@legend` | Requires a named color. Gantt charts have none. |
 | `%%@step`, `%%@send`, `%%@then`, `%%@poster`, `%%@state` | A plan has no steps. |
-| `%%@kind`, `%%@rows`, `%%@owner`, `%%@take`, `%%@same`, `%%@changes` | Unavailable in a plan. |
+| `%%@kind`, `%%@rows`, `%%@owner`, `%%@take`, `%%@same` | Unavailable in a plan. |
 
 A plan can cover 100 years and hold 60 tasks, 12 sections, 100 links from `after` and 8 markers. Each task, section or marker name can have 80 Unicode code points.
+
+### What a task changes
+
+Give the plan a name with `%%@view plan`. A plan inside a part already has a path. Name the system with
+`%%@view shop "Online shop"` in the same document, before or after the plan. Write one `%%@changes` line
+per task, with its ID and one to six different paths. Other diagram types give `E_UNSUPPORTED`.
+
+Use `shop` for the whole system, `shop.payments` for a part or group, or `shop.payments.retries` for a
+part further in. Quote an ID containing a dot, as in `shop."api.v2"`. A borrowed part needs its original
+path. A part can hold a plan and still be a target. A task, a whole plan, a note, a mark or a state region
+can't be a target. Relay opens the nearest diagram containing all the parts and names each part there once.
+
+A missing path or malformed ID gives `E_SYNTAX`, a seventh path gives `E_LIMIT`, and a repeated path or
+second line for the same task gives `E_CONFLICT`. An unknown task gives `E_REFERENCE`. For a task without
+an ID, write its name in quotes, as in `%%@changes "Cut the build time" shop.orders`. The error suggests
+a replacement task line with an ID. Use that ID in the command.
+
+Once Relay has read the document, a missing plan name, missing or broken diagram, or invalid target gives
+`E_REFERENCE`. Two diagrams with the requested name or paths to different systems give `E_CONFLICT`.
+The same conflict applies if the task already opens a diagram or has a `click` address. In a preview these
+errors leave the plan visible without the affected link. A strict build stops.
 
 ## Story language
 

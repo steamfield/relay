@@ -3,10 +3,14 @@ import { readOptions } from './options.js'
 import { failure, success, type Diagram, type Result, type ViewTies } from '../contract.js'
 import { paletteStyle } from '../color/variables.js'
 import { validateScene, encodeScene } from '../payload/index.js'
+import { encodePlan } from '../payload/plan-wire.js'
 import { outcome } from '../story/index.js'
 import { describe, relations } from './description.js'
 import { escape, type Palette } from './ink.js'
 import { windowFor } from './window.js'
+import { planData } from './gantt-data.js'
+import { addressesOf } from './gantt-links.js'
+import { plans } from './gantt.js'
 import { sectioned } from './gantt-sections.js'
 import { nowLine } from './state-now.js'
 import { summary } from './summary.js'
@@ -28,6 +32,10 @@ function sequence(view: Diagram) {
   })
   return '<ol class="relay-transcript">' + steps.join('') + '</ol>'
 }
+
+/** Writes encoded data where a page's script finds it and the browser doesn't run it. Without data it writes nothing. */
+const inert = (name: 'scene' | 'plan', body: string) =>
+  body ? `<script type="application/json" data-relay-${name}>${body}</script>` : ''
 
 /** Emit fully readable HTML. Use prepareDocument or renderSheet for color warnings. */
 export function renderFigure(input: Diagram, options: FigureOptions): Result<string> {
@@ -52,7 +60,6 @@ export function figure(
   shared = false,
   ties?: ViewTies,
 ): Result<string> {
-  if (ties) throw new Error('not implemented')
   if (typeof id !== 'string' || !/^[A-Za-z][A-Za-z0-9_-]{0,127}$/.test(id))
     return failure(
       'E_INPUT',
@@ -68,22 +75,24 @@ export function figure(
   if (!poster.ok) return poster
   const encoded = view.story ? encodeScene(shared ? scene.value : view) : success('')
   if (!encoded.ok) return encoded
+  const plan = view.plan && planData(view)
+  const encodedPlan = plan ? encodePlan(plan) : success('')
+  if (!encodedPlan.ok) return encodedPlan
   try {
+    const addresses = addressesOf(ties)
     const { title, record } = describe(view, poster.value)
     const mode = theme === 'dark' ? 'dark' : 'light'
     const drawings = (['wide', 'compact'] as const)
       .map((layout) =>
         layout === 'compact' && view.layouts.compact.plan?.sections
-          ? sectioned(view, id, mode)
-          : drawing(types, view, poster.value, layout, mode, id))
+          ? sectioned(view, id, mode, addresses)
+          : drawing({ ...types, gantt: plans(addresses) }, view, poster.value, layout, mode, id))
       .join('')
     const threshold = Math.ceil(windowFor(view, view.layouts.wide).width / 64) * 64
     const preview = record
       ? `<div class="relay-preview"><strong>Step ${view.transcript.indexOf(record) + 1} of ${view.transcript.length} · ${escape(record.caption)}</strong>${view.type === 'state' ? nowLine(view, poster.value) : summary(view, poster.value.facts)}</div>`
       : ''
-    const data = encoded.value
-      ? `<script type="application/json" data-relay-scene>${encoded.value}</script>`
-      : ''
+    const data = inert('scene', encoded.value) + inert('plan', encodedPlan.value)
     // Tells a page which code it needs to play this, before it reads the data. A plan never plays, but has code too.
     const type = view.type && (view.story || view.plan) ? ` data-type="${view.type}"` : ''
     const style = view.palette && !shared ? ` style="${paletteStyle(view.palette)}"` : ''
@@ -95,7 +104,7 @@ export function figure(
         '<figcaption>' +
         (label ? `<strong>${escape(label)}</strong>` : '') +
         (view.summary ? `<p>${escape(view.summary)}</p>` : '') +
-        `${relations(view)}${sequence(view)}</figcaption>${data}</figure>`,
+        `${relations(view, addresses)}${sequence(view)}</figcaption>${data}</figure>`,
     )
   } catch (cause) {
     return failure('E_PAYLOAD', 'The prepared figure is inconsistent.', 'Recompile the graph.', { cause })

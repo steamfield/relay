@@ -79,6 +79,29 @@ export function changesWords({ parts, place }: Pick<Changes, 'parts' | 'place'>)
   return 'Changes ' + joined(parts.map(({ name }) => name)) + (place ? ' in ' + place : '')
 }
 
+/**
+ * Says the same with the part each deeper path is in: "Changes Retries, inside Payments, and Orders". The drawings
+ * name only the parts that get a tag, so this is for the text version.
+ */
+export function changesInFull(changes: Changes): string {
+  const { view, parts, place, paths } = changes
+  // The IDs below the view. A dot in an ID is escaped in a path.
+  const below = paths.map(({ path, name }) => ({ name, ids: path.slice(view.length + 1).split('.') }))
+  if (!below.some(({ ids }) => ids.length > 1)) return changesWords(changes)
+
+  const said = parts.flatMap((part) => {
+    const own = below.filter(({ ids }) => decodeURIComponent(ids[0]) === part.id)
+    const deeper = own.filter(({ ids }) => ids.length > 1).map(({ name }) => name)
+    return [
+      ...(deeper.length < own.length ? [part.name] : []),
+      ...(deeper.length ? [joined(deeper) + ', inside ' + part.name] : []),
+    ]
+  })
+  // The comma before "and" keeps a name after "inside" apart from the next one.
+  const list = said.length > 1 ? said.slice(0, -1).join(', ') + ', and ' + said.at(-1) : said.join()
+  return 'Changes ' + list + (place ? ' in ' + place : '')
+}
+
 /** Sums a section up: "5 tasks, all done, 4 January to 22 February". */
 export function sectionWords(tasks: Task[], plan: Plan): string {
   const done = tasks.every(({ status }) => status === 'done')

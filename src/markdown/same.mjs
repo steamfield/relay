@@ -4,7 +4,7 @@ import { join, lastId, parentOf, spelledId, spelledPath } from '../paths.js'
 import { issue } from '../source/diagnostic.mjs'
 
 /** Follow a copy back to the view where the part is local. */
-function original(run, view, node) {
+export function original(run, view, node) {
   if (!node.outside && !node.self) return { path: join(view.path, node.id), node }
   const path = node.same ?? join(parentOf(view.path), node.id)
   const home = run.views.get(parentOf(path))

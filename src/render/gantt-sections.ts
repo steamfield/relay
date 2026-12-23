@@ -2,6 +2,7 @@
 import type { Diagram, Geometry, PlanSection } from '../contract.js'
 import { stripGround, taskMark } from './gantt-bars.js'
 import { planLegend } from './gantt-legend.js'
+import type { TaskAddresses } from './gantt-links.js'
 import { aboveSections, dateRow, sectionName, taskRows } from './gantt.js'
 import { dark, escape, light, text } from './ink.js'
 import { platesFor, stroke, type Plates } from './plates.js'
@@ -37,7 +38,13 @@ function summed({ closed }: PlanSection, plan: NonNullable<Geometry['plan']>, p:
   )
 }
 
-function folding(view: Diagram, geometry: Geometry, section: PlanSection, p: Plates['ordinary']) {
+function folding(
+  view: Diagram,
+  geometry: Geometry,
+  section: PlanSection,
+  addresses: TaskAddresses,
+  p: Plates['ordinary'],
+) {
   const plan = geometry.plan!
   const { id, label, nodes } = view.groups.find((group) => group.id === section.group)!
   const area = geometry.groups.find((group) => group.id === id)!
@@ -54,15 +61,21 @@ function folding(view: Diagram, geometry: Geometry, section: PlanSection, p: Pla
     `<span class="relay-hidden">${escape([label, ...section.closed.when.lines].join(', '))}</span>` +
     cut(frame(area.y, nameEnd), name) +
     cut(frame(nameEnd, nameEnd + section.closed.height), summed(section, plan, p), 'class="relay-closed"') +
-    `</summary>${cut(frame(nameEnd, end), taskRows(view, geometry, nodes, p))}</details>`
+    `</summary>${cut(frame(nameEnd, end), taskRows(view, geometry, nodes, addresses, p))}</details>`
   )
 }
 
 /**
  * Writes the element that stands for the compact drawing when its geometry has `sections`.
  * @param id - The ID of the figure it belongs to.
+ * @param addresses - Where its tasks lead.
  */
-export function sectioned(view: Diagram, id: string, theme: 'light' | 'dark'): string {
+export function sectioned(
+  view: Diagram,
+  id: string,
+  theme: 'light' | 'dark',
+  addresses: TaskAddresses = new Map(),
+): string {
   const geometry = view.layouts.compact
   const { width, height } = geometry
   const plan = geometry.plan!
@@ -73,8 +86,8 @@ export function sectioned(view: Diagram, id: string, theme: 'light' | 'dark'): s
   const loose = view.nodes.filter((task) => !view.groups.some((group) => group.nodes.includes(task.id)))
   const parts = sections.map((section) =>
     section.group === null
-      ? cut(frame(section.top, section.bottom), taskRows(view, geometry, loose.map((task) => task.id), p))
-      : folding(view, geometry, section, p))
+      ? cut(frame(section.top, section.bottom), taskRows(view, geometry, loose.map((task) => task.id), addresses, p))
+      : folding(view, geometry, section, addresses, p))
   const key = planLegend(view, 'compact', plates, 0, height, width)
   const below = (plan.datesBelowY === undefined ? '' : dateRow(plan, plan.datesBelowY, p)) + key.markup
   const drawn =

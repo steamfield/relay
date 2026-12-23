@@ -333,11 +333,6 @@ for (const name of ['kind', 'rows', 'owner', 'take', 'same'])
     assert.equal(message, "This diagram can't use %%@" + name + '.')
   })
 
-test('%%@changes waits for a later version', () => {
-  const { message } = refused(relay + '%%@«changes» a shop.payments\n' + one, 'E_UNSUPPORTED')
-  assert.equal(message, "Relay can't link a task yet.")
-})
-
 // Refusals. Where a wrong field repeats an earlier text, a search for its letters finds the wrong place.
 
 const idHelp = 'Use the ID of a task in this chart: '

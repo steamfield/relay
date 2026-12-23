@@ -21,7 +21,7 @@ export const types: Record<string, Draw> = {
   state: states,
   er: tables,
   class: tables,
-  gantt: plans,
+  gantt: plans(),
 }
 
 /** Titles and describes a drawing that stands alone. A page leaves this to the figure, so the player doesn't carry it. */

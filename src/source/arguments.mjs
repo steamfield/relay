@@ -30,17 +30,20 @@ function respelled(written) {
 const oneSpelled = (written) => (written && !written.includes('"') ? spelledId(written) : undefined)
 
 /** @throws A diagnostic at a name that isn't a command. */
-export function refuseUnknown(name, span, sequence) {
-  if (name === 'changes')
-    fail('E_UNSUPPORTED', span(3, name.length), 'Relay can’t link a task yet.', 'Remove this command.')
+export function refuseUnknown(name, span, sequence, plan = false) {
+  if (name === 'changes') {
+    if (plan) return
+    fail('E_UNSUPPORTED', span(3, name.length),
+      'Only a task in a Gantt chart can say what it changes.', 'Remove this command.')
+  }
   if (!commands.has(name) && !(sequence && name === 'take'))
     fail('E_UNSUPPORTED', span(3, name.length), 'Unknown Relay command.', 'Use a documented Relay command.')
 }
 
 /** @throws Diagnostic on an unknown command, missing marker or malformed token. */
-export function argumentsFor(row, name, range, span, nodes, version, mentions, sequence = false) {
+export function argumentsFor(row, name, range, span, nodes, version, mentions, sequence = false, taskLine) {
   const syntax = (repair) => fail('E_SYNTAX', range, 'Malformed or misplaced ' + name + ' command.', repair)
-  refuseUnknown(name, span, sequence)
+  refuseUnknown(name, span, sequence, !!taskLine)
   if (name !== 'relay' && version === undefined) syntax('Put %%@relay 1 before Relay commands.')
   const args = []
   let cursor = 3 + name.length
@@ -101,7 +104,11 @@ export function argumentsFor(row, name, range, span, nodes, version, mentions, s
       fail('E_SYNTAX', token(index), 'Invalid ID.', repair)
     }
     action.args[index] = name
-    if (plan && !nodes.has(name)) unknownTask(token(index), name, [...nodes.keys()])
+    if (plan && !nodes.has(name)) {
+      const line = action.name === 'changes' && value(index).startsWith('"') && taskLine(name)
+      if (line) fail('E_REFERENCE', token(index), 'This task has no ID.', 'Write it as ' + line)
+      unknownTask(token(index), name, [...nodes.keys()])
+    }
     if (!nodes.has(name))
       rejectChoice(
         'E_REFERENCE',
@@ -161,6 +168,8 @@ export function argumentsFor(row, name, range, span, nodes, version, mentions, s
   }
   const unique = (map, key, at = range) => {
     const previous = map.get(key)
+    if (previous && name === 'changes')
+      fail('E_CONFLICT', at, 'This task already has a %%@changes.', 'Put all its parts on one line.', previous)
     if (previous)
       fail(
         'E_CONFLICT',

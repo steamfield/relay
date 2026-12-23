@@ -139,6 +139,13 @@ export function project(graph, block) {
       argumentRanges: argumentRanges.map(locate),
       ...(name === 'same' && { segments: named(segments) }),
     })),
+    ...(graph.requested?.length && {
+      requested: graph.requested.map(({ task, paths, range }) => ({
+        task: { id: task.id, range: locate(task.range) },
+        paths: paths.map(({ segments, range }) => ({ segments: named(segments), range: locate(range) })),
+        range: locate(range),
+      })),
+    }),
     mentions: named(graph.mentions),
     ...(graph.type && { type: graph.type }),
     ...(graph.plan && { plan: graph.plan }),

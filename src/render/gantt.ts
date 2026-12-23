@@ -4,6 +4,7 @@ import type { Box, Diagram, Geometry, Part, PlanGeometry, PlanRow } from '../con
 import type { Draw } from './drawing.js'
 import { isStacked, stripGround, taskMark, timeLines } from './gantt-bars.js'
 import { planLegend } from './gantt-legend.js'
+import { taskLink, type TaskAddresses } from './gantt-links.js'
 import { glyphs } from './glyphs.js'
 import { offset } from './grounds.js'
 import { escape, text } from './ink.js'
@@ -12,6 +13,8 @@ import { stroke, type Plates } from './plates.js'
 
 type Ink = Plates['ordinary']
 const lineHeight = 18
+/** Follows the last word of a task that leads somewhere. The blank keeps the two on one line. */
+const arrow = '\u00a0→'
 
 function column(words: string[], x: number, y: number, draw: (line: string, x: number, y: number) => string) {
   return words.map((line, i) => draw(line, x, y + i * lineHeight)).join('')
@@ -51,24 +54,46 @@ function opener(words: string, x: number, bottom: number, p: Ink) {
   return icon + text(words, x + 23, y, p.action, 650)
 }
 
-/** The words of a task, over a face the size of its row for the pointer, a button and the focus ring. */
-function taskWords(task: Part, box: Box, row: PlanRow, p: Ink) {
+/** Says what a task changes. Layout keeps room after the last word, so the arrow moves nothing. */
+function changesLines({ lines, x, y }: NonNullable<PlanRow['changes']>, leads: boolean, p: Ink) {
+  const words = leads ? [...lines.slice(0, -1), lines.at(-1) + arrow] : lines
+  return column(words, x, y, (line, x, y) =>
+    text(line, x, y, leads ? p.action : p.muted, 650, 13, 'class="relay-changes"'))
+}
+
+/** The focus ring of a linked row, which the stylesheet colors. It stands clear of the words, as wide as the gaps allow. */
+const ring = ({ x, y, w, h }: Box) =>
+  `<rect class="relay-ring" x="${x - 5}" y="${y - 4}" width="${w + 9}" height="${h + 8}" rx="4" fill="none" pointer-events="none"/>`
+
+/**
+ * The words of a task, over a face the size of its row for the pointer and a button. The link of a task that leads
+ * somewhere holds the face too, so a click on the strip or the bar under it follows the link.
+ */
+function taskWords(task: Part, box: Box, row: PlanRow, addresses: TaskAddresses, p: Ink) {
   const { name, subtitle, when, changes } = row
-  return (
-    `<g data-node="${escape(task.id)}">` +
-    `<rect class="face" x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" fill="none"/>` +
+  const leads = !!changes && addresses.has(task.id)
+  const words =
+    `<rect class="face" x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" fill="none"${leads ? ' pointer-events="all"' : ''}/>` +
     linked(task, column(name.lines, name.x, name.y, (line, x, y) => text(line, x, y, p.ink, 650, 15))) +
     (subtitle ? column(box.subtitle, subtitle.x, subtitle.y, (line, x, y) => text(line, x, y, p.muted)) : '') +
     column(when.lines, when.x, when.y, (line, x, y) =>
       text(line, x, y, p.muted, 400, 13, `text-anchor="${when.anchor}"`)) +
-    (changes ? column(changes.lines, changes.x, changes.y, (line, x, y) => text(line, x, y, p.action, 650)) : '') +
-    (task.inside ? opener(insideText(task.inside), name.x, box.y + box.h, p) : '') +
-    '</g>'
-  )
+    (changes ? changesLines(changes, leads, p) : '') +
+    (task.inside ? opener(insideText(task.inside), name.x, box.y + box.h, p) : '')
+  const said = !changes ? words
+    : leads ? taskLink(addresses, task.id, ring(box) + words, ' tabindex="-1"')
+    : `<g data-task="${escape(task.id)}">${words}</g>`
+  return `<g data-node="${escape(task.id)}">${said}</g>`
 }
 
 /** Draws some of a plan's tasks. The strips come first, so every line in them passes behind the bars. */
-export function taskRows(view: Diagram, { boxes, plan }: Geometry, ids: string[], p: Ink): string {
+export function taskRows(
+  view: Diagram,
+  { boxes, plan }: Geometry,
+  ids: string[],
+  addresses: TaskAddresses,
+  p: Ink,
+): string {
   const geometry = plan!
   const stacked = isStacked(geometry)
   const shown = view.nodes.flatMap((task, i) =>
@@ -78,12 +103,15 @@ export function taskRows(view: Diagram, { boxes, plan }: Geometry, ids: string[]
     shown.map(({ row }) => stripGround(row.strip, geometry, p)).join('') +
     (stacked ? '' : timeLines(geometry, last.y + last.h, p)) +
     shown.map(({ facts, row }) => taskMark(facts, row, p)).join('') +
-    shown.map(({ task, box, row }) => taskWords(task, box, row, p)).join('')
+    shown.map(({ task, box, row }) => taskWords(task, box, row, addresses, p)).join('')
   )
 }
 
-/** Draws a whole plan with every section open. Nothing in it plays, so there is only one picture. */
-export const plans: Draw = (view, _frame, layout, plates) => {
+/**
+ * Returns what draws a whole plan with every section open. Nothing in it plays, so there is only one picture.
+ * @param addresses - Where its tasks lead. A drawing without a figure has nowhere to lead.
+ */
+export const plans = (addresses: TaskAddresses = new Map()): Draw => (view, _frame, layout, plates) => {
   const geometry = view.layouts[layout]
   const plan = geometry.plan!
   const p = plates.ordinary
@@ -91,7 +119,7 @@ export const plans: Draw = (view, _frame, layout, plates) => {
     markup:
       sections(view, geometry, p) +
       aboveSections(plan, p) +
-      taskRows(view, geometry, view.nodes.map(({ id }) => id), p) +
+      taskRows(view, geometry, view.nodes.map(({ id }) => id), addresses, p) +
       (plan.datesBelowY === undefined ? '' : dateRow(plan, plan.datesBelowY, p)),
     height: geometry.height,
     legend: (left, top, width) => planLegend(view, layout, plates, left, top, width),
