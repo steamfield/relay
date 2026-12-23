@@ -1,4 +1,6 @@
 /** Concrete colors keep an exported file readable with styles and scripts disabled. */
+import { fill, type Color } from './plates.js'
+
 export const light = {
   paper: '#ffffff',
   face: '#ffffff',
@@ -92,8 +94,6 @@ export const dark: Ink = {
   waitingStroke: '#36443e',
   waitingHatch: '#c6ccc5',
 }
-export const inverse = { ...dark, face: '#121816', stroke: '#80948b', ink: '#ffffff', muted: '#d8e1df' }
-export const waiting = { ...light, face: '#f4b740', muted: '#402d0b', action: '#121816' }
 
 /** Escape a text node or double-quoted attribute, including XML control characters. */
 export function escape(value: string) {
@@ -110,10 +110,10 @@ export function text(
   value: string,
   x: number,
   y: number,
-  fill: string,
+  color: Color,
   weight = 400,
   size = 13,
   options = '',
 ) {
-  return `<text x="${x}" y="${y}" fill="${fill}" font-size="${size}" font-weight="${weight}" ${options}>${escape(value.normalize('NFC'))}</text>`
+  return `<text x="${x}" y="${y}" ${fill(color)} font-size="${size}" font-weight="${weight}" ${options}>${escape(value.normalize('NFC'))}</text>`
 }

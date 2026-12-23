@@ -3,15 +3,16 @@ import { heading, failure, success, type Diagram, type Result } from '../contrac
 import { outcome, type Frame } from '../story/index.js'
 import { validateScene } from '../payload/index.js'
 import { describe } from './description.js'
-import { escape, text, light, dark, type Ink } from './ink.js'
+import { escape, text, light, dark } from './ink.js'
 import { windowFor } from './window.js'
 import { legend } from './legend.js'
 import { ground, offset, onlyName, plate } from './parts.js'
+import { fill, platesFor, stroke, type Plates } from './plates.js'
 import { routes } from './routes.js'
 
 export type SvgOptions = { layout?: 'wide' | 'compact'; theme?: 'light' | 'dark'; step?: string }
 
-function enclosures(view: Diagram, layout: 'wide' | 'compact', p: Ink) {
+function enclosures(view: Diagram, layout: 'wide' | 'compact', p: Plates['ordinary']) {
   return view.layouts[layout].groups
     .map((g) => {
       const group = view.groups.find((member) => member.id === g.id)!
@@ -22,8 +23,8 @@ function enclosures(view: Diagram, layout: 'wide' | 'compact', p: Ink) {
           `x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="7"`,
           9,
           p[ground(group, view.nodes)],
-          'none',
-          `stroke="${p.border}"`,
+          undefined,
+          stroke(p.border),
         ) +
         text(heading(group), g.headingX, g.headingY, p.heading, 650) +
         '</g>'
@@ -43,7 +44,8 @@ export function drawing(
   const geometry = view.layouts[layout]
   const content = windowFor(view, geometry)
   const { x, width } = prefix ? content : { x: 0, width: geometry.width }
-  const p = (view.palette ?? { light, dark })[theme]
+  const plates = platesFor((view.palette ?? { light, dark })[theme])
+  const p = plates.ordinary
   const { title, description } = describe(view, frame)
   const accessible = prefix
     ? `id="${prefix}:${layout}" aria-hidden="true"`
@@ -61,20 +63,20 @@ export function drawing(
     }
     height += 8
   }
-  const key = legend(view, p, content.x, height, content.width)
+  const key = legend(view, plates, content.x, height, content.width)
   height += key.height
   const boxOf = (n: { id: string }) => geometry.boxes.find((b) => b.id === n.id)!
   // Icons and statuses need a shared left edge, so names are centered only when every box holds just a name.
   const centered = view.nodes.every((n) => onlyName(n, boxOf(n)))
   const parts = view.nodes
     .map((n) =>
-      plate(n, boxOf(n), frame.facts, p, centered, !view.story),
+      plate(n, boxOf(n), frame.facts, plates, centered, !view.story),
     )
     .join('')
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" ${accessible} data-layout="${layout}" width="${width}" height="${height}" viewBox="${x} 0 ${width} ${height}" font-family="system-ui, sans-serif" xml:space="preserve" ${prefix ? '' : 'style="font-kerning:none;font-variant-ligatures:none;white-space:pre"'} font-kerning="none" font-variant-ligatures="none" letter-spacing="0" word-spacing="0">` +
     header +
-    `<rect x="${x}" width="${width}" height="${height}" fill="${p.paper}"/>` +
+    `<rect x="${x}" width="${width}" height="${height}" ${fill(p.paper)}/>` +
     enclosures(view, layout, p) +
     links.wires +
     links.labels +
