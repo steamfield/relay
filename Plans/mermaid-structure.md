@@ -858,6 +858,10 @@ Settled in the scaffold:
 - The minus sign Relay draws is `−`, not the hyphen the author writes.
 - 20 notes and lollipops together, on top of 30 classes. `classLimits.parts` is the sum.
 - A class figure has no loader in `playable.ts`, as with ER.
+- In the index a lollipop has `note: true`, because it isn't counted either. `viewIndex` in `markdown/document.ts` writes it. Every class diagram numbers its lollipops from 1, so one with the same ID in the diagram around it is never the same one, in the source or in the index.
+- Fields draw up to ten rows less the three that methods keep, or less all the methods when there are fewer. Methods get the rest. The limit of 40 is for both sections together.
+- An attached note has its class's `group`. It belongs to a class only, and no link ends on a note. A lollipop has no subtitle. A diagram needs a class.
+- A link has an empty label when it has marks at both ends or ends on a lollipop, and the author wrote no text.
 - In `tests/class-fixtures.mjs` the numbers were checked against the mock's file.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
@@ -865,7 +869,7 @@ Settled in the scaffold:
 | a | M | src/source/, src/author/, src/markdown/, Language.md, tests/diagram-types.mjs, tests/class-source-regressions.test.mjs | contracts, src/table-words.ts | tests/class-source.test.mjs, tests/class-cases.test.mjs, tests/any-inside-any.test.mjs, tests/rename.test.mjs | codex | pending | | source tests pass |
 | b | M | src/layout/, tests/class-layout-regressions.test.mjs | contracts, src/table-words.ts | tests/class-layout.test.mjs, tests/er-layout.test.mjs, tests/layout.test.mjs | codex | pending | | layout tests pass, other drawings unchanged |
 | c | M | src/render/, DESIGN.md, tests/class-render-regressions.test.mjs | contracts, src/table-words.ts | tests/class-render.test.mjs, tests/render.test.mjs | opus | pending | | render tests pass, compared with the mock |
-| d | S | src/payload/, tests/class-payload-regressions.test.mjs | contracts, src/table-words.ts | tests/class-payload.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | codex | pending | | payload tests pass |
+| d | S | src/payload/, tests/class-payload-regressions.test.mjs | contracts, src/table-words.ts | tests/class-payload.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | codex | running | deliver/mermaid-run-3-5d | payload tests pass |
 
 #### Lane 5a brief
 
