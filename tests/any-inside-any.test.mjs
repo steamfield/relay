@@ -11,18 +11,30 @@ import { prepareDocument } from 'relay-diagrams/publish'
 import { types } from './diagram-types.mjs'
 import { value } from './fixtures.mjs'
 
-/** A fence with its settings written under the Relay line, wherever the type puts that. */
-const fence = (source, ...settings) =>
-  '```mermaid\n' + source.replace('%%@relay 1\n', ['%%@relay 1', ...settings, ''].join('\n')) + '```\n'
+/** A diagram with its settings written under the Relay line, wherever the type puts that. */
+const withSettings = (source, ...settings) =>
+  source.replace('%%@relay 1\n', ['%%@relay 1', ...settings, ''].join('\n'))
+const fence = (source, ...settings) => '```mermaid\n' + withSettings(source, ...settings) + '```\n'
 
 const pairs = types.flatMap((outer) =>
-  types.map((inner) => {
+  types.flatMap((inner) => {
     const { source, ...ids } = outer.outside
-    const markdown = [
-      fence(source, '%%@view shop "Shop"'),
-      fence(inner.inside(ids), '%%@view shop.' + ids.opens, '%%@same shelf shop.' + ids.elsewhere),
-    ].join('\n')
-    return { ...ids, title: `a ${inner.type} inside a ${outer.type}`, outer, inner, markdown }
+    const pair = { ...ids, outer, inner }
+    const title = `a ${inner.type} inside a ${outer.type}`
+    const root = '%%@view shop "Shop"'
+    const same = '%%@same shelf shop.' + ids.elsewhere
+    const body = inner.inside(ids)
+    const markdown = [fence(source, root), fence(body, '%%@view shop.' + ids.opens, same)].join('\n')
+    const cases = [{ ...pair, title: title + ' in separate fences', markdown }]
+    // Mermaid only accepts an embedded block in a flowchart.
+    if (outer.type === 'flowchart') {
+      const embed = `mermaid ${ids.opens}["${ids.name}"] {\n${withSettings(body, same)}}\n`
+      const host = source
+        .replace(`${ids.opens}[${ids.name}]`, ids.opens)
+        .replace('%%@relay', embed + '%%@relay')
+      cases.push({ ...pair, title: title + ' in one fence', markdown: fence(host, root) })
+    }
+    return cases
   }),
 )
 
