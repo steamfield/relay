@@ -312,3 +312,52 @@ test('a narrow column widens for a whole word when its rank has room', async () 
   assert.deepEqual(geometry.boxes.find((b) => b.id === 'readers').lines, ['Subscribers'])
   assert.ok(geometry.width <= 288)
 })
+
+test('a self-link keeps siblings of different sizes aligned in one column', async () => {
+  const view = structuredClone(graph('a[Shop] --> b[Bank]\na --> c[Customer support desk]'))
+  view.edges.push({ ...view.edges[0], id: 'retry', to: 'a' })
+  const g = unwrap(await layout(view, 1088))
+  clear(view, g)
+  const [bank, support] = ['b', 'c'].map((id) => g.boxes.find((box) => box.id === id))
+  assert.equal(bank.x, support.x)
+  assert.equal(bank.w, support.w)
+})
+
+function boardWithLoop(label) {
+  const view = structuredClone(graph(
+    'a[Board] --> b[Job]\na --> c[Queue]\n%%@relay 1\n%%@rows a b c\n' +
+      '%%@step run "Run"\n%%@state b waiting "Pending"',
+  ))
+  view.edges.push({ ...view.edges[0], id: 'retry', to: 'a', label })
+  return view
+}
+
+test('a phone keeps separate loop ports on a status board and a part that opens', async () => {
+  const view = boardWithLoop('retry')
+  view.nodes.find((n) => n.id === 'c').inside = 2
+  view.edges.push({ ...view.edges[1], id: 'check', from: 'c', label: 'check' })
+  const g = unwrap(await layout(view, 328))
+  assert.equal(g.width, 328)
+  clear(view, g)
+})
+
+test('a loop label too wide for the phone identifies its link', async () => {
+  const view = boardWithLoop('W'.repeat(40))
+  const [problem] = (await layout(view, 328)).diagnostics
+  assert.equal(problem.code, 'E_LAYOUT')
+  assert.equal(problem.message, 'The label on retry has no clear space.')
+  assert.deepEqual(problem.range, view.edges.at(-1).range)
+})
+
+test('a labeled loop beside three labeled links in a group fits a phone', async () => {
+  const view = structuredClone(graph('subgraph money[Money]\na[Shop] -->|charge| b[Bank]\nend\nb --> c[Ledger]'))
+  const [charge] = view.edges
+  view.edges.push(
+    { ...charge, id: 'refund', label: 'refund' },
+    { ...charge, id: 'check', label: 'check' },
+    { ...charge, id: 'retry', to: 'a', label: 'again' },
+  )
+  const g = unwrap(await layout(view, 328))
+  assert.equal(g.width, 328)
+  clear(view, g)
+})

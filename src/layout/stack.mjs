@@ -1,8 +1,8 @@
 import { heading } from '../contract.js'
 /** Single-column fallback with explicit side lanes for bypasses and reverse paths. */
-import { trace } from './routes.mjs'
+import { labelError, trace } from './routes.mjs'
 import { labelWidth } from './type.mjs'
-import { measure, textWidth } from './measure.mjs'
+import { measure, minimumWidth, textWidth } from './measure.mjs'
 import { LayoutError } from './error.js'
 
 function conflict(a, b) {
@@ -31,10 +31,12 @@ function distribute(edges, ordered) {
   for (const link of spans.toSorted((a, b) => b.end - b.start - (a.end - a.start))) {
     const target = ordered[link.end]
     const entersGroup = target.group && target.group !== ordered[link.start].group
-    if (link.end === link.start + 1 && link.forward && !entersGroup) {
+    const adjacent = link.forward && link.end === link.start + 1 && !entersGroup
+    if (adjacent && !direct.some((s) => s.start === link.start)) {
       direct.push(link)
       continue
     }
+    link.outsideLabel = adjacent || link.start === link.end
     const side = channelCost(sides[0], link) <= channelCost(sides[1], link) ? 0 : 1
     sides[side].push(link)
   }
@@ -53,12 +55,32 @@ function allocate(side, inset) {
   return lanes.length ? inset + 20 + 12 * (lanes.length - 1) + Math.max(0, ...labels) : inset
 }
 
-function endpoint(side, boxes, index, link, left) {
+function columnWidth(room, sides) {
+  if (room < minimumWidth) {
+    const labels = sides.flat().filter((s) => s.edge.label && s.outsideLabel)
+    const [widest] = labels.sort((a, b) => labelWidth(b.edge.label) - labelWidth(a.edge.label))
+    if (widest) throw labelError(widest.edge.id)
+  }
+  return Math.min(312, room)
+}
+
+function portsAt(side, index) {
+  const incident = side.flatMap((s) => [
+    ...(s.start === index ? [s] : []),
+    ...(s.end === index ? [s] : []),
+  ])
+  // A loop between arrivals and departures leaves its label clear of both sets of lanes.
+  const loop = (s) => Number(s.start === s.end)
+  incident.sort((a, b) => a.start - b.start || loop(b) - loop(a) || b.end - a.end)
+  return incident
+}
+
+function endpoint(side, boxes, link, left, start) {
+  const index = start ? link.start : link.end
   const box = boxes[index]
-  const incident = side.filter((s) => s.start === index || s.end === index)
-  // End earlier links above new departures. Long detours begin outside shorter ones.
-  incident.sort((a, b) => a.start - b.start || b.end - a.end)
-  const offset = incident.indexOf(link) - (incident.length - 1) / 2
+  const incident = portsAt(side, index)
+  const port = start ? incident.indexOf(link) : incident.lastIndexOf(link)
+  const offset = port - (incident.length - 1) / 2
   const pitch = Math.min(18, (box.h - 24) / Math.max(1, incident.length - 1))
   if (pitch < 12) throw new LayoutError('Connections crowd ' + box.id + '.', 'Reduce the number of branches.')
   return { x: left ? box.x : box.x + box.w, y: box.y + box.h / 2 + pitch * offset }
@@ -74,11 +96,12 @@ function paths({ sides, direct }, boxes, inset) {
   }
   for (const [index, side] of sides.entries()) {
     for (const link of side) {
-      const { start, end, forward, edge, lane } = link
-      const a = endpoint(side, boxes, forward ? start : end, link, !index)
-      const b = endpoint(side, boxes, forward ? end : start, link, !index)
+      const { forward, edge, lane } = link
+      const a = endpoint(side, boxes, link, !index, forward)
+      const b = endpoint(side, boxes, link, !index, !forward)
       const x = a.x + (index ? 1 : -1) * (20 + inset + 12 * lane)
       sections.set(edge, {
+        labelRight: index === 1 && link.outsideLabel,
         startPoint: a,
         endPoint: b,
         bendPoints: [
@@ -135,7 +158,7 @@ export function stack(view, ranked, width) {
   const plan = distribute(view.edges, ordered)
   const inset = view.groups.length ? 12 : 0
   const [left, right] = plan.sides.map((side) => allocate(side, inset))
-  const measureWidth = Math.min(312, width - left - right - 16)
+  const measureWidth = columnWidth(width - left - right - 16, plan.sides)
   const x = Math.floor((width - measureWidth + left - right) / 2)
   let y = 12
   const boxes = ordered.map((node, i) => {
@@ -143,9 +166,7 @@ export function stack(view, ranked, width) {
     const previous = ordered[i - 1]
     if (group && !group.nodes.includes(previous?.id)) y += 34
     const box = measure(node, nodes, measureWidth)
-    const ports = Math.max(
-      ...plan.sides.map((side) => side.filter((s) => s.start === i || s.end === i).length),
-    )
+    const ports = Math.max(...plan.sides.map((side) => portsAt(side, i).length))
     const extra = Math.max(0, 24 + 12 * (ports - 1) - box.h)
     if (!node.status && !node.subtitle && !node.inside && !node.rows.length && !node.owners.length)
       box.titleY += extra / 2

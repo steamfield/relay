@@ -5,6 +5,9 @@ import { LayoutError } from './error.js'
 /** Estimate 13px bold text with the same per-glyph envelope as the edge labels. */
 export const textWidth = (value) => Math.ceil((labelWidth(value) * 13) / 12)
 
+/** Smallest width that can hold a plain part, in CSS pixels. */
+export const minimumWidth = 84
+
 // Share of a diamond's width that its slanted sides take from the text.
 const slope = 0.32
 
@@ -51,7 +54,8 @@ export function naturalWidth(node, nodes, compact, tight, snug, split) {
  * @throws {LayoutError} When the available slot cannot contain the part.
  */
 export function measure(node, nodes, width, snug) {
-  if (width < 84) throw new LayoutError('No room for ' + node.label + '.', 'Widen the diagram or split the graph.')
+  if (width < minimumWidth)
+    throw new LayoutError('No room for ' + node.label + '.', 'Widen the diagram or split the graph.')
   const decision = node.shape === 'diamond'
   const cap = node.shape === 'cylinder' ? 11 : 0
   if (decision && (node.subtitle || node.status || node.inside || node.owners?.length || node.rows.length)) {
