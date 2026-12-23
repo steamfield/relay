@@ -954,7 +954,7 @@ Test cases:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | docs/, examples/, README.md, Product.md, Apps.md, Language.md, Architecture.md, Problem-statement.md, .claude/rules/diagrams.md, AGENTS.md, RFCs/032-mermaid.md, Plans/README.md, Plans/structure-diagrams.md, tests/structure-guides-regressions.test.mjs | contracts, DESIGN.md | tests/structure-guides.test.mjs, tests/docs.test.mjs, tests/guides.test.mjs | opus | pending | | every example draws |
-| b | M | apps/web/, apps/vscode/src/, apps/vscode/README.md, src/reader/, tests/apps-structure-regressions.test.mjs | contracts, apps/web/playground/source.mjs | tests/apps-structure.test.mjs, tests/playground.test.mjs, tests/read.test.mjs, tests/vscode.test.mjs, tests/site.test.mjs | codex | running | deliver/mermaid-run-3-6b | app tests pass, checked in a browser |
+| b | M | apps/web/, apps/vscode/src/, apps/vscode/README.md, src/reader/, tests/apps-structure-regressions.test.mjs | contracts, apps/web/playground/source.mjs | tests/apps-structure.test.mjs, tests/playground.test.mjs, tests/read.test.mjs, tests/vscode.test.mjs, tests/site.test.mjs | codex | merged | deliver/mermaid-run-3-6b | app tests pass, checked in a browser |
 | c | M | apps/landing/src/, apps/landing/README.md, apps/landing/e2e/scale.spec.ts | contracts, .claude/rules/landing.md | apps/landing/e2e/demos.spec.ts, apps/landing/e2e/access.spec.ts, apps/landing/e2e/fit.spec.ts | opus | pending | | the landing page's gate passes |
 
 #### Lane 6a brief
