@@ -184,5 +184,5 @@ test('a command names a part with other characters in quotes, and says so when t
 test('a label of thousands of open brackets is refused at once', () => {
   const started = performance.now()
   assert.equal(problem('flowchart LR\na["`' + '['.repeat(32000) + '`"]')[0], 'E_LIMIT')
-  assert.ok(performance.now() - started < 2000)
+  assert.ok(performance.now() - started < 500)
 })

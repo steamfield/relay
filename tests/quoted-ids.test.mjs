@@ -147,7 +147,7 @@ async function openPage(t, html) {
 
 test('IDs that JavaScript treats as special open and play like any other', async (t) => {
   const markdown =
-    fence('1[First] --> __proto__[Second]\n__proto__ --> constructor[Third]', '%%@view shop "Shop"', '%%@step go "Go"', '%%@send 1 -> __proto__ "Hi"', '%%@state __proto__ running "Reading"', '%%@step end "End"', '%%@state __proto__ done "Ready"') +
+    fence('1[First] --> __proto__[Second]\n__proto__ --> constructor[Third]', '%%@view shop "Shop"', '%%@step go "Go"', '%%@send 1 -> __proto__ "Hi"', '%%@state __proto__ running "Reading"', '%%@step last "Last"', '%%@state __proto__ done "Ready"') +
     fence('a[Inside]', '%%@view shop.__proto__')
   const [{ html, views }] = value(await prepareDocument(markdown, { strict: true })).roots
   const [{ scene }] = views
@@ -155,8 +155,8 @@ test('IDs that JavaScript treats as special open and play like any other', async
   assert.deepEqual(Object.keys(scene.story.steps[0].checkpoint).sort(), ['1', '__proto__', 'constructor'])
   const { page, errors } = await openPage(t, html)
   const section = page.locator('section')
-  await section.getByRole('button', { name: 'Previous step' }).click()
-  await section.locator('[data-node="__proto__"]').getByText('Reading').locator('visible=true').waitFor()
+  await section.getByRole('button', { name: 'Next step' }).click()
+  await section.locator('[data-node="__proto__"]').getByText('Ready').locator('visible=true').waitFor()
   await section.getByRole('button', { name: 'Explore Second', exact: true }).locator('visible=true').first().click()
   assert.equal(await page.evaluate(() => explorer.current()), 'shop.__proto__')
   assert.deepEqual(errors, [])
