@@ -1,5 +1,5 @@
 /** Check the placement inventory before building any engine objects. */
-import type { View } from '../contract.js'
+import type { SequenceItem, View } from '../contract.js'
 import { LayoutError } from './error.js'
 
 function invalid(what: string): never {
@@ -37,16 +37,25 @@ function id(value: string) {
   return typeof value === 'string' && !!value && value.isWellFormed() && !/\p{Cc}/u.test(value)
 }
 
+/** Blocks and grounds can hold each other this deep. The reader allows four blocks. */
+const deepest = 8
+
 /** A sequence names every message once, and nothing else has a sequence. */
 function validateSequence(view: View) {
   if (view.type === undefined && view.sequence === undefined) return
   if (view.type !== 'sequence' || !Array.isArray(view.sequence?.items)) invalid('sequence')
   const links = new Set(view.edges.map((edge) => edge.id))
-  for (const item of view.sequence.items) {
-    if (!item) invalid('message')
-    if (item.type !== 'message') continue
-    if (!links.delete(item.key) || !text(item.number ?? '', 40)) invalid('message')
+  function walk(items: SequenceItem[], depth: number) {
+    if (!Array.isArray(items) || depth > deepest) invalid('sequence')
+    for (const item of items) {
+      if (!item) invalid('message')
+      if (item.type === 'ground') walk(item.items, depth + 1)
+      else if (item.type === 'block') for (const branch of item.branches) walk(branch.items, depth + 1)
+      else if (item.type === 'message' && (!links.delete(item.key) || !text(item.number ?? '', 40)))
+        invalid('message')
+    }
   }
+  walk(view.sequence.items, 0)
   if (links.size) invalid('message')
 }
 
@@ -111,7 +120,7 @@ export function validateGraph(view: View) {
       ids.has(group.id) ||
       groups.has(group.id) ||
       !text(group.label, 80) ||
-      !group.label.trim() ||
+      (!group.label.trim() && view.type !== 'sequence') ||
       !Array.isArray(group.nodes) ||
       !group.nodes.length ||
       group.nodes.length > ids.size

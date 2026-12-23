@@ -156,8 +156,11 @@ export interface Geometry {
   sequence?: SequenceGeometry
 }
 export interface SequenceGeometry {
-  /** One per participant. `ended` draws the cross and the words. */
-  lines: { part: string; x: number; top: number; bottom: number; ended?: true }[]
+  /**
+   * One per participant, from the lower edge of its name. A part created on a phone hangs 9 px under its
+   * message, and its line starts at that message. `ended` draws a cross at `bottom`, with the words from there.
+   */
+  lines: { part: string; x: number; top: number; bottom: number; ended?: Point & { lines: string[] } }[]
   /** Top of the repeated names. They are decoration and never a target. */
   repeat?: number
   /** How names sit on a phone, where they are drawn small. Left out on a wide drawing. */
@@ -381,7 +384,7 @@ Depends on: phase 1
 
 The scaffold adds the new `Part.shape` values in `contract.ts`, `payload/scene.ts` and `outline.ts`'s types, and stubs `sequence-blocks.ts` twice and `outlines.ts`. It copies Mermaid's sequence cases into `tests/mermaid/` with their license, from `packages/diagram-sequence/src/v12-specs` at the 13.0.0 tag, and copies the 36 examples in the documentation at that tag into `sequence-docs.md`. `src/sequence-words.ts` has every word Relay adds: `branchWords`, `farWords`, `endWords` and `unnamedGroup`. Layout measures with them, drawing writes them and the text version says them, so no lane writes its own. `tests/sequence-blocks-fixtures.mjs` is the still mock with its `alt`, by hand, and wins over a brief that differs. `tests/sequence-blocks.test.mjs` goes from source to a scene and compiles all 36 documentation examples. It passes when the lanes have landed.
 
-Geometry of what is new: a frame's `heading` holds only the author's text, and layout wraps it with the words of `branchWords` before the first line. A box is a `Geometry.groups` entry around its names only. A bar's `id` is the key of the `busy` item that opens it. A created part's box is at its row, and its line's `top` is that box's lower edge.
+Geometry of what is new: a frame's `heading` holds only the author's text, and layout wraps it with the words of `branchWords` before the first line. A box is a `Geometry.groups` entry around its names only. A bar's `id` is the key of the `busy` item that opens it. On a wide drawing a created part's box is centered on its message, which ends at the box's side. On a phone the message ends on the part's own line, the box hangs 9 px under it, and the line starts at the message, as in the mock. `create` and `end` come before their message in the items, and `busy` after it. `end` puts its words 14 px right of the cross, or left of it where the last column of a phone has no room, wrapped by layout with `endWords`.
 
 Lanes a to c share no file with d. They would meet in `render/parts.ts` and `layout/measure.mjs`, which d owns and the sequence lanes only call.
 
@@ -410,8 +413,8 @@ Test cases:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/source/mermaid/sequence.ts, src/source/mermaid/sequence-text.ts, src/source/mermaid/sequence-blocks.ts, src/source/mermaid/parse.ts, tests/sequence-blocks-source-regressions.test.mjs, tests/sequence-cases.test.mjs | contracts, src/source/mermaid/labels.ts | tests/sequence-blocks-source.test.mjs, tests/sequence-cases.test.mjs, tests/sequence-source.test.mjs | opus | running | | every Mermaid case parses or names a limit |
-| b | M | src/layout/sequence.ts, src/layout/sequence-blocks.ts, tests/sequence-blocks-layout-regressions.test.mjs | contracts, src/layout/type.mjs | tests/sequence-blocks-layout.test.mjs, tests/sequence-layout.test.mjs | opus | pending | | layout tests pass |
-| c | M | src/render/sequence.ts, src/render/sequence-blocks.ts, src/render/legend.ts, src/render/description.ts, src/render/svg.ts, src/payload/sequence.ts, src/payload/sequence-geometry.ts, src/payload/geometry.ts, DESIGN.md, tests/sequence-blocks-render-regressions.test.mjs | contracts, src/render/parts.ts | tests/sequence-blocks-render.test.mjs, tests/sequence-blocks-payload.test.mjs, tests/sequence-render.test.mjs, tests/sequence-payload.test.mjs | opus | pending | | render tests pass, compared with the mocks |
+| b | M | src/layout/sequence.ts, src/layout/sequence-blocks.ts, src/layout/sequence-columns.ts, tests/sequence-blocks-layout-regressions.test.mjs, tests/sequence-layout-regressions.test.mjs | contracts, src/layout/type.mjs | tests/sequence-blocks-layout.test.mjs, tests/sequence-layout.test.mjs | opus | running | | layout tests pass |
+| c | M | src/render/sequence.ts, src/render/sequence-blocks.ts, src/render/legend.ts, src/render/description.ts, src/render/svg.ts, src/payload/sequence.ts, src/payload/sequence-geometry.ts, src/payload/geometry.ts, DESIGN.md, tests/sequence-blocks-render-regressions.test.mjs | contracts, src/render/parts.ts | tests/sequence-blocks-render.test.mjs, tests/sequence-blocks-payload.test.mjs, tests/sequence-render.test.mjs, tests/sequence-payload.test.mjs | opus | running | | render tests pass, compared with the mocks |
 | d | M | src/source/mermaid/flowchart.ts, src/source/mermaid/parts.ts, src/source/mermaid/shapes.ts, src/outline.ts, src/layout/measure.mjs, src/layout/type.mjs, src/layout/input.ts, src/layout/terminals.mjs, src/layout/layout.mjs, src/render/parts.ts, src/render/outlines.ts, Language.md, docs/author-guide.md, src/source/parse.ts, tests/shapes-regressions.test.mjs, tests/mermaid.test.mjs, tests/source.test.mjs, tests/markdown.test.mjs | contracts | tests/shapes.test.mjs, tests/outlines.test.mjs, tests/layout.test.mjs, tests/published.test.mjs | opus | running | | shape tests pass, compared with the mock |
 
 #### Lane 2a brief
@@ -438,11 +441,13 @@ Test cases:
 
 - Goal: rows and rectangles for everything 2a can produce, tested on literal views.
 - Behavior, from the mocks' generator:
-  - Branches are 14 apart, 22 before the first. The label is at +14, +21. Its heading takes 28, the bottom 20, and 6 follow the block. Nested frames are inset 12 wide and 6 on a phone. A frame reaches 74 past its outermost lines, and never outside the drawing. On a phone it fills the column.
+  - Branches are 14 apart, 22 before the first. The label is at +14, +21. Its heading takes 28, the bottom 20, and 6 follow the block. Nested frames are inset 12 wide and 6 on a phone. A frame reaches 74 past its outermost lines, or as far as a created part, the text beside a loop or a note in it needs, and never outside the drawing. A note beside the outermost column widens a wide drawing and wraps inside a phone's. On a phone it fills the column.
   - A note is `16 + 18n` high with 12 padding, a 12 fold and a 14 gap.
   - A bar is 8 wide. A nested one moves 4 to the right.
   - A created part sits at its row, and the row is as high as the part. An ended line stops at its last message.
-  - A box frame is 8 left, 14 right and 44 taller than its names. The names start 40 down, and the first row is 28 below them.
+  - A bar nobody closes ends with its line.
+  - A box on a staggered phone keeps its entry in `groups` and moves nothing, because the legend lists its members.
+  - A box frame is 8 left, 14 right and 44 taller than its names, less on a phone where that would leave the drawing or touch the next name. The names start 40 down, and the first row is 28 below them.
   - A long label wraps inside its frame.
 - Entry points: `layoutSequence` for both widths.
 - Invalid inputs: a block with only a note; a note wider than the drawing; a part created on the last row; a bar never closed; a box of one; a part created inside a block on a phone.
@@ -459,7 +464,7 @@ Test cases:
   - A `rect` ground has radius 4 and no outline. Notes use the note drawing from run 1 at 12 px or more.
   - A cross at the end of a line is 12 px with "Printer ends" 14 to its right. "busy" is in the legend when there is a bar.
   - In the text version a block is a nested list headed by its label, and notes are in order between messages. Links from `Sequence.links` come after.
-  - The published format changes in four places. A bar sits on its own participant's line, moved 4 for each open one. Only the message that creates a part ends on its outline. A line with a cross ends at that participant's last message. A box without a name has a `headingWidth` of 0.
+  - The published format changes in four places. A bar sits on its own participant's line, moved 4 for each open one, and is 8 wide. Only the message that creates a part ends on its outline. With small names it ends on the part's line, which then starts 9 above the part, and only a created part's line may. A line with a cross ends at that participant's last message. A box without a name has a `headingWidth` of 0.
   - A new number in the contract needs asking first.
 - Entry points: `drawing`, `describe`, `legend`, `renderSvg`, the sheet.
 - Invalid inputs: a label with markup in it; a link label with quotes; a block with no text in any branch.

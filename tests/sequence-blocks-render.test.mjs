@@ -277,7 +277,9 @@ for (const { routes, boxes, sequence } of Object.values(printer.layouts)) {
   const box = boxes[1]
   box.lines = ['Printer']
   box.y = sequence.names ? 83 : 96
-  Object.assign(sequence.lines[1], { top: box.y + box.h, bottom: sequence.names ? 290 : 320, ended: true })
+  Object.assign(sequence.lines[1], { top: box.y + box.h, bottom: sequence.names ? 290 : 320 })
+  const { x, bottom } = sequence.lines[1]
+  sequence.lines[1].ended = { x: x + 14, y: bottom + 4, lines: ['Printer ends'] }
   routes[0].points[1].x = box.x
   routes[0].distances[1] = box.x - routes[0].points[0].x
   routes[0].label.x = sequence.names ? 83 : 196

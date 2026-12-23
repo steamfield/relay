@@ -1,7 +1,7 @@
 /** Checks where a published sequence puts its lifelines, blocks, notes and bars, and where its messages end. */
 import type { Geometry, Point, Rect, SequenceGeometry, View } from '../contract.js'
 import { messageLine, onOutline } from '../outline.js'
-import { farWords } from '../sequence-words.js'
+import { endWords, farWords } from '../sequence-words.js'
 import { check, id, list, number, oneOf, optional, record, same, type Rule } from './check.js'
 import { keepsBreaks, lines, point, position, rect } from './geometry.js'
 import type { Inventory } from './sequence.js'
@@ -13,7 +13,7 @@ const area = { ...rect, ...point }
 /** Checks the numbers and text of a sequence's geometry by themselves. */
 export const sequenceGeometry: Rule<SequenceGeometry> = record({
   lines: list(
-    record({ part: id, x: position, top: position, bottom: position, ended: optional(oneOf(true)) }),
+    record({ part: id, x: position, top: position, bottom: position, ended: optional(record({ ...point, lines })) }),
     12,
     1,
   ),
@@ -53,6 +53,10 @@ function checkLines(layout: Geometry, view: View, found: Inventory, at: string) 
     const box = boxes.get(part)!
     check(within(x, box.x, box.w) && top === box.y + box.h && top <= bottom && bottom <= layout.height, at)
     check(!!ended === found.ended.has(part), at)
+    if (!ended) continue
+    const { label } = view.nodes.find((node) => node.id === part)!
+    check(keepsBreaks(ended.lines, endWords(label)), at)
+    check(ended.x <= layout.width && ended.y + messageLine * (ended.lines.length - 1) <= layout.height, at)
   }
 }
 

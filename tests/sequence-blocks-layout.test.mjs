@@ -59,6 +59,8 @@ const overlap = (a, b) => across(a, b) && a.y < b.y + b.h && b.y < a.y + a.h
 /** Checks what holds whatever the text: rows follow each other, and all is inside what it belongs to. */
 function assertSound(input, g) {
   const { frames, grounds, notes, bars, lines } = g.sequence
+  const made = JSON.stringify(input.sequence.items)
+  const createdItem = (part) => `"type":"create","part":"${part}"`
   for (const rect of [...g.boxes, ...g.groups, ...frames, ...grounds, ...notes, ...bars]) {
     assert.ok(area(rect).every(Number.isInteger), rect.id + ' is off the pixel grid')
     assert.ok(rect.x >= 0 && rect.y >= 0 && rect.w > 0 && rect.h > 0, rect.id)
@@ -66,7 +68,9 @@ function assertSound(input, g) {
   }
   for (const { part, top, bottom } of lines) {
     const box = byId(g.boxes, part)
-    assert.equal(top, box.y + box.h, part)
+    // A phone hangs a created part 9 px under its message, where its line starts.
+    const hangs = g.sequence.names && made.includes(createdItem(part))
+    assert.equal(top, hangs ? box.y - 9 : box.y + box.h, part)
     assert.ok(top <= bottom && bottom <= g.height, part)
   }
   const found = { block: 0, ground: 0, note: 0 }
@@ -125,8 +129,7 @@ function assertSound(input, g) {
       }
     }
   }
-  const made = JSON.stringify(input.sequence.items)
-  const first = g.boxes.filter((box) => !made.includes(`"type":"create","part":"${box.id}"`))
+  const first = g.boxes.filter((box) => !made.includes(createdItem(box.id)))
   walk(input.sequence.items, Math.max(0, ...[...first, ...g.groups].map((box) => box.y + box.h)))
   assert.deepEqual([frames.length, grounds.length, notes.length], [found.block, found.ground, found.note])
 }
@@ -309,12 +312,10 @@ test('a created part sits at the end of its message and its line starts below it
 test('on a phone a created part hangs below the text of its message', async () => {
   const items = printer.with(2, say('b', 'c', 'W'.repeat(14)))
   const g = await drawSound(scene(shop, items), 328)
-  const box = g.boxes[2]
-  const { label, points } = g.routes[1]
-  const { x, y } = points[1]
-  assert.ok(box.y > label.y + 16 * ((label.lines?.length ?? 1) - 1))
-  assert.ok(x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h)
-  assert.ok(x === box.x || y === box.y, 'the message ends on the outline')
+  const { points } = g.routes[1]
+  const { part, x, top } = g.sequence.lines[2]
+  assert.deepEqual([part, points[1]], ['c', { x, y: top }])
+  assert.equal(g.boxes[2].y, top + 9)
 })
 
 for (const width of [1088, 328]) {
@@ -353,10 +354,23 @@ test('the line of an ended participant stops at its last message', async () => {
   input.nodes[2].label = 'Card provider'
   const g = await drawSound(input)
   const [a, b, c] = g.sequence.lines
-  assert.deepEqual([c.bottom, c.ended], [170, true])
+  assert.deepEqual([c.bottom, c.ended], [170, { x: 622, y: 174, lines: ['Card provider ends'] }])
   assert.deepEqual([a.bottom, a.ended, b.bottom, b.ended], [g.height, undefined, g.height, undefined])
-  // "Card provider ends" starts 14 px to the right of the cross and is at least 100 px wide.
-  assert.ok(c.x + 14 + 100 <= g.width)
+  // "Card provider ends" is at least 100 px wide.
+  assert.ok(c.ended.x + 100 <= g.width)
+})
+
+test('on a phone the words beside a cross stay in the drawing and clear of the line', async () => {
+  const input = scene(shop, [say('a', 'c'), end('c'), say('c', 'a'), say('a', 'b')])
+  input.nodes[2].label = 'Card provider'
+  const g = await drawSound(input, 328)
+  const { x, bottom, ended } = g.sequence.lines[2]
+  assert.equal(ended.lines.join(' '), 'Card provider ends')
+  assert.ok(ended.y >= bottom && ended.x >= 8)
+  // No system font Relay measures for has an average letter under 5 px here.
+  const right = ended.x + 5 * Math.max(...ended.lines.map((line) => line.length))
+  assert.ok(ended.x >= x + 14 ? right <= 328 : right <= x)
+  assert.ok(ended.y + 16 * (ended.lines.length - 1) < g.routes[2].label.y - 12)
 })
 
 for (const [what, label] of [['a named box', 'Our systems'], ['a box without a name', '']])

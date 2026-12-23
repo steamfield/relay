@@ -93,15 +93,6 @@ for (const [problem, input] of [
   ['a person in a flowchart', { ...flowchart, nodes: [{ ...pay.nodes[0], kind: 'person' }, pay.nodes[1]] }],
   ['a message listed twice', { ...pay, sequence: { items: [...sequence.items, ...sequence.items] } }],
   ['a message left out', { ...pay, sequence: { items: [] } }],
-  [
-    'a note, until it can be placed',
-    {
-      ...pay,
-      sequence: {
-        items: [...sequence.items, { type: 'note', key: 'item-1', parts: ['p0'], side: 'over', text: 'Hi' }],
-      },
-    },
-  ],
 ]) {
   test(`layout refuses ${problem}`, async () => {
     const result = await layout(input, 1088)

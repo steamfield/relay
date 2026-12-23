@@ -82,7 +82,8 @@ refuses('a missing bar', busy, (s) => s.layouts.wide.sequence.bars.pop())
 refuses('a bar for an item that closes one', busy, (s) => (s.sequence.items[0].on = false))
 
 refuses('a lifeline that ends with no item to end it', scene, (s) => {
-  s.layouts.wide.sequence.lines[0].ended = true
+  const { x, bottom } = Object.assign(s.layouts.wide.sequence.lines[0], { bottom: 270 })
+  s.layouts.wide.sequence.lines[0].ended = { x: x + 14, y: bottom + 4, lines: ['Checkout ends'] }
 })
 refuses('a lifeline away from its name', scene, (s) => {
   const { routes, sequence } = s.layouts.wide
@@ -96,7 +97,11 @@ refuses('a lifeline away from its name', scene, (s) => {
 })
 const ended = changed((s) => {
   s.sequence.items.push({ type: 'end', key: 'item-1', part: 'bank' })
-  for (const { sequence } of layouts(s)) sequence.lines[2].ended = true
+  for (const { sequence, routes } of layouts(s)) {
+    const bottom = routes[4].points[0].y
+    const ended = { x: 180, y: bottom + 4, lines: ['Card provider', 'ends'] }
+    Object.assign(sequence.lines[2], { bottom, ended })
+  }
 })
 accepts('a lifeline can end early', ended)
 refuses('an ended lifeline without its cross', ended, (s) => delete s.layouts.wide.sequence.lines[2].ended)

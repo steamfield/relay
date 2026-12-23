@@ -29,10 +29,9 @@ function refuses(name, original, change) {
 const busy = (key, part, on) => ({ type: 'busy', key, part, on })
 const bar = (id, x, y, h) => ({ id, x, y, w: 8, h })
 
-// The central connection opens the first bar. A second participant can be busy at the same time.
+// A second participant can be busy at the same time.
 const active = changed(scene, (s) => {
   const [pay, charge, approved, paid, declined] = s.sequence.items
-  pay.central = 'to'
   s.sequence.items = [
     pay,
     busy('item-1', 'payments', true),
@@ -78,10 +77,10 @@ for (const [name, layout, i, x] of [
 refuses('a bar wider than eight pixels even when centered', active, (s) => {
   Object.assign(s.layouts.wide.sequence.bars[0], { x: 355, w: 10 })
 })
-refuses('a central connection missing its opening item’s bar', active, (s) => {
+refuses('an open bar that is not drawn', active, (s) => {
   s.layouts.compact.sequence.bars.shift()
 })
-refuses('two bars for the same central connection', active, (s) => {
+refuses('two bars for the same item', active, (s) => {
   const { bars } = s.layouts.wide.sequence
   bars.push({ ...bars[0] })
 })
@@ -99,9 +98,9 @@ const created = changed(scene, (s) => {
   wide.boxes[1].y = 96
   wide.sequence.lines[1].top = 144
   across(wide.routes[0], 112, 280, 120)
-  compact.boxes[1].y = 83
-  compact.sequence.lines[1].top = 129
-  across(compact.routes[0], 53, 113, 106)
+  // Small names hang under their message, which ends where the line starts.
+  compact.boxes[1].y = 115
+  compact.sequence.lines[1].top = 106
 })
 
 accepts('the first message reaches the new name and later messages meet its line', created)
@@ -110,6 +109,10 @@ refuses('a later message arriving on the created name’s other side', created, 
 })
 refuses('a reply leaving from the created name', created, (s) => {
   across(s.layouts.compact.routes[3], 113, 53, 106)
+})
+refuses('a line that starts above a name nobody created', scene, (s) => {
+  s.layouts.compact.boxes[1].y = 115
+  s.layouts.compact.sequence.lines[1].top = 106
 })
 refuses('a creation message ending below the new name on its line', created, (s) => {
   across(s.layouts.wide.routes[0], 112, 360, 150)
@@ -121,13 +124,20 @@ const ended = changed(branches, (s) => {
   approved.items.splice(1, 0, { type: 'end', key: 'item-4', part: 'checkout' })
   declined.items.unshift({ type: 'end', key: 'item-5', part: 'bank' })
   const { wide, compact } = s.layouts
-  Object.assign(wide.sequence.lines[0], { bottom: 314, ended: true })
-  Object.assign(wide.sequence.lines[2], { bottom: 426, ended: true })
-  Object.assign(compact.sequence.lines[0], { bottom: 288, ended: true })
-  Object.assign(compact.sequence.lines[2], { bottom: 396, ended: true })
+  const cross = (line, bottom, x, ...lines) => Object.assign(line, { bottom, ended: { x, y: bottom + 4, lines } })
+  cross(wide.sequence.lines[0], 314, 126, 'Checkout ends')
+  cross(wide.sequence.lines[2], 426, 622, 'Card provider', 'ends')
+  cross(compact.sequence.lines[0], 288, 67, 'Checkout ends')
+  cross(compact.sequence.lines[2], 396, 180, 'Card provider', 'ends')
 })
 
 accepts('crosses stop at the last message received or sent by each participant', ended)
+refuses('other words beside a cross', ended, (s) => {
+  s.layouts.wide.sequence.lines[0].ended.lines = ['Payments ends']
+})
+refuses('words beside a cross below the drawing', ended, (s) => {
+  s.layouts.compact.sequence.lines[2].ended.y = 440
+})
 refuses('an incoming line continuing to the last message of another participant', ended, (s) => {
   s.layouts.wide.sequence.lines[0].bottom = 426
 })

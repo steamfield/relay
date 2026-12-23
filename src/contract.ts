@@ -219,8 +219,11 @@ export interface Route {
 }
 /** Where the parts of a sequence that a flowchart doesn't have go. */
 export interface SequenceGeometry {
-  /** One per participant. `ended` draws the cross and the words. */
-  lines: { part: string; x: number; top: number; bottom: number; ended?: true }[]
+  /**
+   * One per participant, from the lower edge of its name. A part created on a phone hangs 9 px under its
+   * message, and its line starts at that message. `ended` draws a cross at `bottom`, with the words from there.
+   */
+  lines: { part: string; x: number; top: number; bottom: number; ended?: Point & { lines: string[] } }[]
   /** Top of the repeated names. They are decoration and never a target. */
   repeat?: number
   /** How names sit on a phone, where they are drawn small. Left out on a wide drawing. */
