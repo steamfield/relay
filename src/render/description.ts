@@ -1,12 +1,12 @@
 /** Describes the view and its current step for readers without the drawing. */
 import { endsOf, heading, insideText, oneLine } from '../contract.js'
-import type { Diagram, Edge, End, Part, SequenceItem } from '../contract.js'
+import type { Diagram, Edge, End, Group, Part, SequenceItem } from '../contract.js'
 import { groupsAround } from '../groups.js'
 import { branchWords, endWords, notTaken, stateWords, unnamedGroup } from '../sequence-words.js'
 import type { Frame } from '../story/sample.js'
 import { names } from '../story/account.js'
 import { escape } from './ink.js'
-import { linkSentences, stateNames } from './structure-text.js'
+import { atOnce, inRegion, linkSentences, stateNames } from './structure-text.js'
 
 function endpoints(edge: Edge, labels: Map<string, string>) {
   const { from, to } = endsOf(edge)
@@ -27,6 +27,8 @@ interface Entry {
   text: string
   link?: { label: string; href: string }
   items: Entry[]
+  /** Set on a composite state whose regions run at once, and on each region in it. */
+  role?: 'together' | 'region'
 }
 type Message = Extract<SequenceItem, { type: 'message' }>
 
@@ -84,9 +86,15 @@ function conversation(view: Diagram, labels: Map<string, string>): Entry[] {
 }
 
 /** Writes an entry on one line. What a branch holds goes in brackets, so its end can be heard. */
-function spoken({ text, link, items }: Entry): string {
+function spoken({ text, link, items, role }: Entry): string {
+  if (role === 'region') return text + ' ' + items.map(spoken).join(', ')
   const inside = items.length ? ' (' + items.map(spoken).reduce(sentence) + ')' : ''
   return text + (link ? `${link.label} (${link.href})` : '') + inside
+}
+
+/** What runs at once is said in sentences of its own. Further in, brackets show where it ends. */
+function outermost(entry: Entry) {
+  return entry.role === 'together' ? [entry.text, ...entry.items.map(spoken)].reduce(sentence) : spoken(entry)
 }
 
 function nestedList(entries: Entry[]): string {
@@ -110,11 +118,26 @@ function partName(n: Part, labels: Map<string, string>) {
 
 const namesOf = (view: Diagram) => (view.type === 'state' ? stateNames(view) : names(view))
 
-/** The parts that have a name to say. A mark is said by what it does, in the sentences about its links. */
-const named = (view: Diagram) => view.nodes.filter((n) => !n.mark)
+/**
+ * The parts that have a name to say. A mark is said by what it does, in the sentences about its links, and an
+ * attached note after what it belongs to.
+ */
+const named = (view: Diagram) => view.nodes.filter((n) => !n.mark && !n.attached)
+
+const notesOn = (view: Diagram, id: string) =>
+  view.nodes.filter((n) => n.attached === id).map((n) => entry('Note: ' + oneLine(n.label)))
 
 /** Whether each part is listed under its group. Any other drawing names all its parts, and then the groups. */
 const listsByGroup = (view: Diagram) => view.groups.some((g) => g.parent || view.type === 'state')
+
+function groupEntry(view: Diagram, labels: Map<string, string>, group: Group): Entry {
+  const items = [...notesOn(view, group.id), ...contents(view, labels, group.id)]
+  if (group.region) return { ...entry(inRegion(group.region), items), role: 'region' }
+  const label = labels.get(group.id)!
+  const region = view.groups.find((g) => g.region && g.parent === group.id)?.region
+  if (!region) return entry(heading({ ...group, label }), items)
+  return { ...entry(heading({ ...group, label: atOnce(label, region) }), items), role: 'together' }
+}
 
 /** Lists each part once, directly under the group it belongs to. */
 function contents(view: Diagram, labels: Map<string, string>, parent?: string): Entry[] {
@@ -122,15 +145,15 @@ function contents(view: Diagram, labels: Map<string, string>, parent?: string): 
   const parts = named(view).filter(here)
   const groups = view.groups.filter(here)
   return [
-    ...parts.map((n) => entry(partName(n, labels))),
-    ...groups.map((g) => entry(heading({ ...g, label: labels.get(g.id)! }), contents(view, labels, g.id))),
+    ...parts.map((n) => entry(partName(n, labels), notesOn(view, n.id))),
+    ...groups.map((g) => groupEntry(view, labels, g)),
   ]
 }
 
 /** The parts and groups of a view, each in one phrase. */
 function members(view: Diagram, labels: Map<string, string>) {
   const description = view.accessible?.description ?? ''
-  if (listsByGroup(view)) return [description, ...contents(view, labels).map(spoken)].filter(Boolean)
+  if (listsByGroup(view)) return [description, ...contents(view, labels).map(outermost)].filter(Boolean)
   const parts = named(view).map((n) => partName(n, labels))
   const groups = view.groups.map((g) => {
     const title = heading({ ...g, label: g.label || unnamedGroup })

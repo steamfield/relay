@@ -106,19 +106,19 @@ Locked on 23 December 2026 with the [sample](mocks/032/flowchart.html), [dark](m
 
 ### State diagrams
 
-Locked on 23 December 2026 with the [order mock](mocks/032/state.html), and [two things at once](mocks/032/state-regions.html) with its [dark](mocks/032/state-regions-dark.html) version. The still drawing of states, marks, composite states, links and the legend is built. The current state, the room for "Now", a waiting join, regions and notes are not built yet.
+Locked on 23 December 2026 with the [order mock](mocks/032/state.html), and [two things at once](mocks/032/state-regions.html) with its [dark](mocks/032/state-regions-dark.html) version. The still drawing is built: states, marks, composite states, regions, notes, links and the legend. The current state, the room for "Now" and a waiting join are not built yet.
 
 - **The current state** prints action blue out of register, as the current step does in the controls, with a blue outline, a dot and the word "Now". Amber keeps its one meaning, waiting.
 - **Room for "Now"** is reserved beside every state's name, so nothing moves.
-- **A state** has corners of 14, a 1.25 px line in stroke and its name 16 px from the left. It has no job color.
+- **A state** has corners of 14, a 1.25 px line in stroke and its name 16 px from the left. It has no job color, only an author's. One that opens a diagram says what is inside, "4 inside", in a row under its name.
 - **Start** is a filled dot 14 px across, **the end** a dot in an 18 px ring, and **a choice** a 30 px diamond in tint. The legend says "starts here", "ends here" and "one or the other", and lists only the marks in use.
-- **A state that holds others** is a group. While it is current its outline is action blue, and only the state inside says "Now", so the word always marks the exact place. The start inside it and the link into it are blue in the step that enters.
-- **Regions** each get their own complete outline, labeled "Together, 1 of 2" and "Together, 2 of 2", as branches at the same time do in a sequence. Nothing divides them. They are stacked when the drawing runs across, so each reads left to right, and stacked on a phone. Each region has its own "Now".
-- **A split and a join** are the same short bar across the flow, 6 px thick. It reaches 18 to 22 px past the outer links and never the width of the drawing, so it can't pass for a rule. The legend draws each with its links: "all of them start" and "waits for all of them".
+- **A state that holds others** is a group. Its ground is always the work color, 9 px off its outline and 6 on a phone. While it is current its outline is action blue, and only the state inside says "Now", so the word always marks the exact place. The start inside it and the link into it are blue in the step that enters.
+- **Regions** each get their own complete outline, labeled "Together, 1 of 2" and "Together, 2 of 2", as branches at the same time do in a sequence. Nothing divides them, and they have no ground of their own. The label is 13 px in regular weight, 12 px in and 19 px down. They are stacked when the drawing runs across, so each reads left to right, and stacked on a phone. Each region has its own "Now".
+- **A split and a join** are the same short bar across the flow, 6 px thick. It reaches 18 to 22 px past the outer links and never the width of the drawing, so it can't pass for a rule. The legend draws each with three short links, one in and two out for a split and the other way round for a join: "all of them start" and "waits for all of them".
 - **A join that is waiting** turns action blue and says "1 of 2 here", in room kept for it. The states that already left aren't current.
-- **Notes** sit above or beside their state, and beside it on a phone where there is room. Otherwise they go below it.
+- **Notes** sit above or beside their state, and beside it on a phone where there is room. Otherwise they go below it. A dotted 1.5 px line without ends joins the two. A note on a state that holds others is inside it, under the heading, and needs no line.
 - **Without a story** nothing is current, so no room is kept for "Now", and links use the darker resting line.
-- **The text version** says each link as a sentence, "Placed goes to Paid: card approved." It says a mark by what it does and never by name: "After Paid (card approved), one or the other: Shipping if in stock, Refunded if sold out."
+- **The text version** says each link as a sentence, "Placed goes to Paid: card approved." It says a mark by what it does and never by name: "After Paid (card approved), one or the other: Shipping if in stock, Refunded if sold out." Regions read "Shipping holds two things at once. In the first: On its way, At the door." A note follows its state: "Note: Can be returned for 30 days".
 
 ### ER diagrams
 

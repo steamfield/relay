@@ -11,7 +11,7 @@ import { windowFor } from './window.js'
 
 /** Draws the groups of a view, the outer ones first. */
 export function enclosures(view: Diagram, layout: 'wide' | 'compact', p: Plates['ordinary']) {
-  const nested = view.groups.some((group) => group.parent)
+  const nested = view.type === 'state' || view.groups.some((group) => group.parent)
   const areas = view.layouts[layout].groups
   const groups = new Map(view.groups.map((g) => [g.id, g]))
   const level = (id: string) => groupsAround(view.groups, id).length
@@ -25,9 +25,10 @@ export function enclosures(view: Diagram, layout: 'wide' | 'compact', p: Plates[
     const frame = group.parent && !group.paint?.fill
       ? `<rect fill="none" ${line} ${shape}/>`
       : offset('rect', shape, slip, own(group.paint?.fill, p[ground(group, view)]), undefined, line)
+    const [weight, size] = group.region ? [400, 13] : [650, nested ? 14 : 13]
     return (
       `<g data-group="${escape(g.id)}">${frame}` +
-      text(heading(group), g.headingX, g.headingY, own(group.paint?.text, p.heading), 650, nested ? 14 : 13) +
+      text(heading(group), g.headingX, g.headingY, own(group.paint?.text, p.heading), weight, size) +
       '</g>'
     )
   }).join('')

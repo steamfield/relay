@@ -170,7 +170,8 @@ export function boxEntries(view: Diagram, geometry: Geometry, plates: Plates, { 
 /** How the sequence renderer adds its boxes to the key. */
 export type BoxKey = (position: Position) => ReturnType<typeof boxEntries>
 
-function authorEntry(label: string, paint: Paint, p: Plates['ordinary'], story: boolean, available: number) {
+/** One swatch in an author's color, with what the author says it means. */
+export function authorEntry(label: string, paint: Paint, p: Plates['ordinary'], story: boolean, available: number) {
   const lines = wrap(label, Math.max(20, available - 40))
   const line = `${stroke(own(paint.line, p.stroke))} stroke-width="1.25"`
   const box = 'width="30" height="20" rx="3"'
