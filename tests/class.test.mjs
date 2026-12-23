@@ -18,7 +18,7 @@ test('the order code compiles to its classes, members and links, with a drawing 
   const { layouts, version, metrics, focus, transcript, ...compiled } = value(await compile(source))
   assert.deepEqual(compiled, view)
   assert.ok(layouts.wide.width <= 1088 && layouts.wide.height <= 620, 'wide')
-  assert.equal(layouts.compact.width, 328)
+  assert.equal(layouts.compact.width, 302)
   for (const { boxes, routes } of Object.values(layouts))
     assert.deepEqual([boxes, routes].map((drawn) => drawn.length), [view.nodes.length, view.edges.length])
 })

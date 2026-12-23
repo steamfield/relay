@@ -86,7 +86,7 @@ async function draw(view, width) {
 
 test('a word beside a phone table stays whole when the page has room for it', async () => {
   const g = await draw(store([table('A'), table('B'), table('C')], [link('A', 'C', 'belongs to')]), 328)
-  assert.equal(g.width, 328)
+  assert.ok(g.width <= 328)
   assert.deepEqual(g.routes[0].label.lines, ['belongs', 'to'])
 })
 

@@ -168,6 +168,12 @@ interface Contents {
   spare: number
 }
 
+/**
+ * Tables stand at the left, so room to their right would only make a small screen scroll. This is what the smallest
+ * screens have, and it's enough for the legend.
+ */
+const narrowestTables = 288
+
 /** Tables stand in the same kind of column as states, with other sizes and with words at the ends of links. */
 const isTables = ({ type }: View | MeasuredView) => type === 'er' || type === 'class'
 
@@ -328,7 +334,7 @@ function arrange(contents: Contents, width: number, textWidth: number, withBesid
       ...routes.flatMap(({ label }, i) => (label ? [label.x + textOf(view.edges[i])!.w / 2 + margin] : [])),
     ]
     const geometry = {
-      width: Math.max(width, Math.ceil(Math.max(...reaches))),
+      width: Math.max(hasTables ? Math.min(width, narrowestTables) : width, Math.ceil(Math.max(...reaches))),
       height: placed.height,
       boxes,
       groups: outlines,

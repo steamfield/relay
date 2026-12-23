@@ -956,7 +956,7 @@ Test cases:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/author/summary.ts, docs/, examples/, README.md, Product.md, Apps.md, Language.md, Architecture.md, Problem-statement.md, .claude/rules/diagrams.md, AGENTS.md, RFCs/032-mermaid.md, Plans/README.md, Plans/structure-diagrams.md, tests/structure-guides-regressions.test.mjs | contracts, DESIGN.md | tests/structure-guides.test.mjs, tests/docs.test.mjs, tests/guides.test.mjs | opus | merged | deliver/mermaid-run-3-6a | every example draws |
 | b | M | apps/web/, apps/vscode/src/, apps/vscode/README.md, src/reader/, tests/apps-structure-regressions.test.mjs | contracts, apps/web/playground/source.mjs | tests/apps-structure.test.mjs, tests/playground.test.mjs, tests/read.test.mjs, tests/vscode.test.mjs, tests/site.test.mjs | codex | merged | deliver/mermaid-run-3-6b | app tests pass, checked in a browser |
-| c | M | apps/landing/src/, apps/landing/README.md, apps/landing/e2e/scale.spec.ts | contracts, .claude/rules/landing.md | apps/landing/e2e/demos.spec.ts, apps/landing/e2e/access.spec.ts, apps/landing/e2e/fit.spec.ts | opus | running | deliver/mermaid-run-3-6c | the landing page's gate passes |
+| c | M | apps/landing/src/, apps/landing/README.md, apps/landing/e2e/scale.spec.ts | contracts, .claude/rules/landing.md | apps/landing/e2e/demos.spec.ts, apps/landing/e2e/access.spec.ts, apps/landing/e2e/fit.spec.ts | opus | merged | deliver/mermaid-run-3-6c | the landing page's gate passes |
 
 #### Lane 6a brief
 
@@ -1067,6 +1067,7 @@ The first fourteen change what a reader sees or hears.
 - 23 December: phase 5's review of drawing, and of the fixes to phase 4, by Codex: eight findings, all correct. Several fixes for ER diagrams had missed classes: a line break in a count, and a `%%` with no words in a class or a namespace. An empty table with a group's name still disappeared. The words at the end of a link could cross the outline of a group on their way to the one around it. An author's count was capitalized in the text. `W_FOLD` told authors to shorten a name when a field set the width. A group that reads to the left had its tables' own links on the left. A line left unfinished above a `%%{init}%%` was marked there.
 - 23 December: phase 5's review of reading and layout, by Opus: seven findings, all correct. A lollipop's name broke in the middle of a word. With `direction BT` a parent stood under its kinds when it was declared first. `std::string name`, a quoted colon and a generic with a comma inside another one were split in the wrong place, and `List<String>` now gets a repair with tildes. The folded drawing has its own module. The reviewer compiled 5,500 random class diagrams without a failure.
 - 23 December: lane a of phase 6 merged. `npm run diagrams` counts tables and classes by name, which needed `src/author/summary.ts`.
+- 23 December: lane c of phase 6 merged. The order's life on the landing page has no "arrives" and no start inside Shipping, which would make it 802 px high and not 281. A phone drawing of tables or classes is now as wide as it needs, and at least 288 px. It was always 328, so a 320 px screen scrolled.
 
 ## Follow-ups
 

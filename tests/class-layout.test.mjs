@@ -197,7 +197,7 @@ test('a visibility mark makes a class 15 px wider where there is room', async ()
 
 test('the order code stacks on a phone, 80 px apart where a link has no words at its ends', async () => {
   const g = await draw({ ...order, anyDirection: true }, 328)
-  assert.equal(g.width, 328)
+  assert.equal(g.width, 302)
   // The members' places in the mock follow from the rules. The gaps are 80 everywhere there.
   assert.deepEqual(g.boxes.map((b) => [b.id, b.x, b.w, b.h, b.sections]),
     phone.boxes.map((b) => [b.id, 4, 230, b.h, b.sections]))
