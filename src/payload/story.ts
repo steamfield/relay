@@ -1,6 +1,7 @@
 /** Verify entry checkpoints against the complete sequence of preceding timed changes. */
 import { account } from '../story/account.js'
-import type { Diagram, Fact, Part, Phase, Write } from '../contract.js'
+import { linkBetween } from '../links.js'
+import type { Diagram, Edge, Fact, Part, Phase, Write } from '../contract.js'
 import {
   check,
   id,
@@ -69,7 +70,7 @@ export const transcript = list(
   40,
 )
 
-function checkFocus(view: Diagram, routes: Set<string>, parts: Map<string, Part>) {
+function checkFocus(view: Diagram, routes: Map<string, Edge>, parts: Map<string, Part>) {
   const result = new Map<string, Diagram['focus'][number]>()
   for (const group of view.focus) {
     const nodes = unique(group.nodes, '$.focus.nodes')
@@ -78,8 +79,10 @@ function checkFocus(view: Diagram, routes: Set<string>, parts: Map<string, Part>
       group.nodes.every((id) => parts.has(id)),
       '$.focus.nodes',
     )
-    for (const key of group.routes)
-      check(routes.has(key) && key.split('>').every((id) => nodes.has(id)), '$.focus.routes')
+    for (const key of group.routes) {
+      const link = routes.get(key)
+      check(link && nodes.has(link.from) && nodes.has(link.to), '$.focus.routes')
+    }
     for (const id of group.steps) {
       check(!result.has(id), '$.focus.steps')
       result.set(id, group)
@@ -91,26 +94,27 @@ function checkFocus(view: Diagram, routes: Set<string>, parts: Map<string, Part>
 
 function holding(
   area: Diagram['focus'][number],
-  routes: Set<string>,
+  edges: Edge[],
   resource: string,
   caller: string,
   at: string,
 ) {
-  const key = routes.has(caller + '>' + resource) ? caller + '>' + resource : resource + '>' + caller
-  check(area.routes.includes(key), at, 'Ownership route is missing from focus.')
+  const link = linkBetween(edges, caller, resource)
+  check(link && area.routes.includes(link.id), at, 'Ownership route is missing from focus.')
 }
 
-function checkTransfers(phase: Phase, routes: Set<string>, area: Diagram['focus'][number], at: string) {
+function checkTransfers(phase: Phase, routes: Map<string, Edge>, area: Diagram['focus'][number], at: string) {
   unique(
     phase.transfers.map((t) => t.key),
     at,
   )
   for (const t of phase.transfers) {
-    const forward = t.from + '>' + t.to
-    const reverse = !routes.has(forward)
+    const link = routes.get(t.key)
     check(
-      t.reverse === reverse &&
-        t.key === (reverse ? t.to + '>' + t.from : forward) &&
+      link &&
+        t.reverse === (link.from !== t.from) &&
+        link.from === (t.reverse ? t.to : t.from) &&
+        link.to === (t.reverse ? t.from : t.to) &&
         area.routes.includes(t.key),
       at,
       'Transfer does not match its route.',
@@ -124,7 +128,7 @@ function apply(
   facts: Map<string, Fact>,
   parts: Map<string, Part>,
   area: Diagram['focus'][number],
-  routes: Set<string>,
+  edges: Edge[],
   at: string,
 ) {
   unique(
@@ -149,14 +153,15 @@ function apply(
         at,
         'A refusal cannot confer ownership.',
       )
-      if (next) holding(area, routes, id, next, at)
+      if (next) holding(area, edges, id, next, at)
       facts.set(id, { ...previous, owner: next })
     }
   }
 }
 
 /** @throws Invalid if a seek would observe different state from forward playback. */
-export function checkStory(view: Diagram, routes: Set<string>, parts: Map<string, Part>) {
+export function checkStory(view: Diagram, parts: Map<string, Part>) {
+  const routes = new Map(view.edges.map((edge) => [edge.id, edge]))
   const areas = checkFocus(view, routes, parts)
   const steps = view.story?.steps ?? []
   check(steps.length === view.transcript.length, '$.transcript')
@@ -177,7 +182,7 @@ export function checkStory(view: Diagram, routes: Set<string>, parts: Map<string
     )
     same(Object.keys(step.checkpoint), new Set(parts.keys()), at + '.checkpoint')
     for (const [id, fact] of facts) {
-      if (fact.owner) holding(area, routes, id, fact.owner, '$.focus.routes')
+      if (fact.owner) holding(area, view.edges, id, fact.owner, '$.focus.routes')
       if (fact.state === 'running' || fact.state === 'waiting')
         check(area.nodes.includes(id), '$.focus.nodes')
       const entry = step.checkpoint[id]
@@ -194,7 +199,7 @@ export function checkStory(view: Diagram, routes: Set<string>, parts: Map<string
       cursor += phase.transfers.length ? 700 : 0
       check(phase.arrive === cursor, here + '.arrive')
       checkTransfers(phase, routes, area, here + '.transfers')
-      apply(phase, facts, parts, area, routes, here + '.writes')
+      apply(phase, facts, parts, area, view.edges, here + '.writes')
     }
     check(step.settleAt === cursor && step.end - cursor >= 800, at + '.settleAt')
     cursor = step.end

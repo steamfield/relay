@@ -1,5 +1,6 @@
 /** Derive the text alternative and compact memberships from the same settled writes. */
 import type { Diagram, Facts, Step, View } from '../contract.js'
+import { linkBetween } from '../links.js'
 import { sample } from './sample.js'
 
 /** Disambiguate two parts sharing a visible name, even within the same group. */
@@ -55,8 +56,9 @@ function neighborhood(view: View, step: Step) {
     routes = new Set<string>()
   function hold(resource: string, owner: string) {
     nodes.add(resource).add(owner)
-    const forward = view.edges.some((e) => e.from === owner && e.to === resource)
-    routes.add(forward ? owner + '>' + resource : resource + '>' + owner)
+    // A resolved view always has this link. Without one, the scene check names the missing route.
+    const link = linkBetween(view.edges, owner, resource)
+    if (link) routes.add(link.id)
   }
   for (const [id, fact] of Object.entries(step.checkpoint)) {
     if (fact.owner) hold(id, fact.owner)

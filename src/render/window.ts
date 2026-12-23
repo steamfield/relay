@@ -17,7 +17,7 @@ export function windowFor(view: View, geometry: Geometry) {
       span(note.x - half, half * 2)
     }
     if (route.label) {
-      const label = view.edges.find((e) => e.from + '>' + e.to === route.key)!.label
+      const label = view.edges.find((e) => e.id === route.key)!.label
       const half = Array.from(label).length * 10
       span(route.label.x - half, 2 * half)
     }

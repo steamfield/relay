@@ -26,10 +26,13 @@ export interface ViewIndex {
 export function link<S extends Record<string, Rule<unknown>> & { from: Rule<string>; to: Rule<string> }>(
   fields: S,
 ) {
-  const rule = record({ id: optional(text(32768)), ...fields })
+  const key = text(32768)
+  const rule = record({ id: optional(key), ...fields })
   return (raw: unknown, at: string) => {
     const edge = rule(raw, at)
-    return { ...edge, id: (edge.id as string | undefined) ?? linkId(edge.from as string, edge.to as string) }
+    const id = (edge.id as string | undefined) ?? key(linkId(edge.from, edge.to), at + '.id')
+    check(!/\p{Cc}/u.test(id), at + '.id')
+    return { ...edge, id }
   }
 }
 
@@ -67,12 +70,15 @@ export function graph(view: Pick<Entry, 'nodes' | 'edges' | 'groups'>, at: strin
     [...members].every((n) => nodes.has(n)),
     at + '.groups',
   )
-  const routes = unique(
-    view.edges.map((e) => e.from + '>' + e.to),
+  unique(
+    view.edges.map((e) => e.id),
+    at + '.edges',
+  )
+  unique(
+    view.edges.map((e) => linkId(e.from, e.to)),
     at + '.edges',
   )
   for (const { from, to } of view.edges) check(from !== to && nodes.has(from) && nodes.has(to), at + '.edges')
-  return { nodes, routes }
 }
 
 function boundary(parent: Entry, target: string, at: string) {

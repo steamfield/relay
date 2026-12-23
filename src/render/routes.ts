@@ -1,3 +1,5 @@
+/** Draws the links, their messages and the current direction of each delivery. */
+import { linkBetween } from '../links.js'
 import type { Diagram, Edge, Point, Route } from '../contract.js'
 import type { Frame } from '../story/sample.js'
 import { escape, text, type Ink } from './ink.js'
@@ -29,7 +31,11 @@ export function deferred(view: Diagram, edge: Edge) {
 
 /** Keep ownership on its physical edge, even when a separate reply link exists. */
 export function routes(view: Diagram, geometry: Route[], frame: Frame, p: Ink) {
-  const edges = new Map(view.edges.map((e) => [e.from + '>' + e.to, e]))
+  const edges = new Map(view.edges.map((e) => [e.id, e]))
+  const holds = new Set<string>()
+  for (const [resource, { owner }] of Object.entries(frame.facts)) {
+    if (owner) holds.add(linkBetween(view.edges, owner, resource)!.id)
+  }
   const latest = new Map(frame.outcomes.map((t) => [t.key, t]))
   // Reverse the terminal at departure. Refusals and attention marks only appear on arrival.
   for (const flight of frame.flights) latest.set(flight.key, { ...flight, tone: '' })
@@ -52,9 +58,7 @@ export function routes(view: Diagram, geometry: Route[], frame: Frame, p: Ink) {
     const { key, points, label } = route
     const edge = edges.get(key)!,
       t = latest.get(key)
-    const held =
-      frame.facts[edge.to].owner === edge.from ||
-      (frame.facts[edge.from].owner === edge.to && !edges.has(edge.to + '>' + edge.from))
+    const held = holds.has(key)
     const resting = deferred(view, edge) ? p.laterLine : plain ? p.stroke : p.line
     const color = t ? (t.tone ? p.attention : p.action) : held || edge.heavy ? p.ink : resting
     const weight = held ? 3 : edge.heavy ? 2 : t ? 2.5 : 1.5

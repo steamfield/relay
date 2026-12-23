@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { timeline } from '../dist/story/compile.js'
 import { parse } from 'relay-diagrams/source'
 import { frameAt, outcome } from 'relay-diagrams/story'
 import { cases, document, value } from './fixtures.mjs'
@@ -146,4 +147,21 @@ test('invalid requests leave prior results intact and a question waits for its s
     first.facts.board.detail = 'stale'
   }, TypeError)
   assert.deepEqual(first, value(frameAt(view, 11600)))
+})
+
+test('a named link starts each delivery at the sending end', () => {
+  // The scanner cannot yet spell a named link, so supply the two resolved sends directly.
+  const view = value(parse('flowchart LR\na --> b'))
+  const edges = [{ ...view.edges[0], id: 'pay' }]
+  const phases = [['a', 'b'], ['b', 'a']].map(([from, to]) => ({
+    sends: new Map([['pay', { args: [from, '->', to] }]]),
+    states: new Map(),
+    owners: new Map(),
+  }))
+  const story = timeline({ ...view, edges, metadata: [], steps: [{ id: 'go', caption: 'Go', phases }] })
+  const departures = [0, 700].map((time) => {
+    const [flight] = value(frameAt({ ...view, edges, story }, time)).flights
+    return [flight.key, flight.reverse, flight.routeOffset]
+  })
+  assert.deepEqual(departures, [['pay', false, 0], ['pay', true, 1]])
 })

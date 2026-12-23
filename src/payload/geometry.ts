@@ -98,7 +98,7 @@ function terminal(point: Point, box: Box, part: Part, at: string) {
 /** @throws Invalid on missing targets, inconsistent text or invalid route samples. */
 export function checkGeometry(layout: Geometry, view: View, at: string) {
   const nodes = new Map(view.nodes.map((n) => [n.id, n]))
-  const edges = new Map(view.edges.map((e) => [e.from + '>' + e.to, e]))
+  const edges = new Map(view.edges.map((e) => [e.id, e]))
   same(
     layout.boxes.map((b) => b.id),
     new Set(nodes.keys()),
