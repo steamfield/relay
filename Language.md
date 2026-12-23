@@ -50,6 +50,8 @@ Relay reads a flowchart with Mermaid 13.0.0's own parser, so the graph has to be
 | `a ~~~ b`, `a ~~~~ b` | An invisible link. It places `b` after `a` on a wide page, or one column further, and draws nothing. A label on it is `W_IGNORED`. |
 | `a pay@--> b` | A link with an [ID of its own](#links-between-the-same-parts). |
 | `subgraph local[Your laptop]`, members, `end` | A named group, up to four levels deep. A group must contain at least one part, directly or in another group. `subgraph one` uses `one` for both ID and title. Mermaid assigns an ID to `subgraph Some title` or `subgraph "Two words"`. Give a group an explicit ID to keep it stable as groups move. |
+| `pay:::broken`, `class pay,bank broken` | Give one or more parts a [named color](#colors-and-the-legend). |
+| `click pay "/help/payments"` | Give a part a [web link](#web-links). |
 | `%% comment` | A comment on a line of its own. |
 
 Put statements on separate lines, or separate them with `;`. Case matters. Give a part one label or shape, and use its bare ID everywhere else: a second declaration is `E_CONFLICT`. Parts and groups share one set of IDs. Cycles between parts are fine.
@@ -136,11 +138,50 @@ flowchart LR
 
 A view inside a part is titled by that part, so a front matter title there is `W_IGNORED` too. `compile` returns a drawing without its warnings. Use `prepareDocument` or `validateDocument` to see them.
 
+### Colors and the legend
+
+Give a color a name, mark the parts that share it, then tell readers what it means.
+
+```mermaid
+flowchart LR
+  shop[Shop] --> pay[Payments]:::broken --> bank[Bank]
+  classDef broken fill:#f4a6a0
+```
+
+To explain the pink background, add these two lines below the graph.
+
+```text
+  %%@relay 1
+  %%@legend broken "Down right now"
+```
+
+Write `class pay,bank broken` to mark several parts at once. You can put the definition before or after the parts. For a ready-made color, use `:::red` or `:::green`. A [team swatch](docs/install.md#named-colors-for-authors) can replace either one. A `classDef` in this diagram takes precedence over both. If nobody defines the name, the drawing keeps its usual colors and the author gets a note.
+
+Choose each property separately. `fill` colors a part, `stroke` its outline and `color` its words. A group's fill and outline belong to the group alone. Use a color name such as `salmon` or a hex value such as `#f4a6a0`. A translucent color such as `#ff000080` blends with the page. An unreadable value, a variable, a gradient or a URL gives `E_SYNTAX`.
+
+1. Start with Relay's colors and any choices the team made for the site.
+2. Set a starting color for all parts with `classDef default fill:ivory,stroke:gray`.
+3. Apply named classes. With that default, Payments turns pink and keeps the gray outline.
+4. Set individual properties with `style pay stroke:maroon`. This changes only the outline. Within each of these levels, the last setting for a property wins.
+
+For links, `linkStyle default stroke:navy` sets the starting line and arrowhead color. A class can name a written link ID, as in `a pay@--> b` followed by `class pay slow` and `classDef slow stroke:purple`. A numbered rule like `linkStyle 0,2 stroke:teal` takes precedence on the first and third links. Count from zero in source order, including parallel links, every pair made by `&` and invisible links.
+
+In a story the fill shows at the edge of the part. A state such as waiting takes precedence while it lasts. If words or lines would be hard to see, Relay substitutes a readable color and reports `W_CONTRAST` for that mode.
+
+Put `%%@legend` after the marker and any `%%@view`, before the first step. Give each name one line with up to 60 characters of quoted text. The legend keeps the order you write, up to 24 entries. It shows the class color even when a `style` changes one part. A class without an explanation gets a note and no legend entry. An unknown name gives `E_REFERENCE`, a repeated one gives `E_CONFLICT`, and a longer label or list gives `E_LIMIT`.
+
+Relay leaves out fonts, sizes, animation, line widths, dash patterns and other style properties. Use `==>` for a heavy link and `-.->` for a dotted one. A `style` for a missing part leaves the part out. Each kind of omission gives one `W_IGNORED` at its first occurrence, listing the lines when it occurs more than once.
+
+### Web links
+
+Write `click pay "/help/payments"` or `click pay,bank href "https://example.org/help"`. The name becomes a link that works without scripts. If the part opens another diagram, opening it takes precedence and the web link stays in the text version. Relay uses the last address for each part and leaves out tooltips and window targets.
+
+Use `https:`, `http:`, `mailto:` or a relative address such as `../guide`, `/help`, `?page=2` or `#fees`. The limit is 2,048 characters. Relay checks character references too. A network path like `//example.org`, an address with spaces or control characters, or another scheme gives `E_UNSUPPORTED`. A missing part gives `E_REFERENCE`. Relay never runs callbacks such as `click pay call show()`. It lists them together in one `W_IGNORED`.
+
 ### What Relay refuses
 
 These are valid Mermaid that Relay doesn't draw. Each is `E_UNSUPPORTED`:
 
-- `classDef`, `class`, `:::`, `style`, `linkStyle` and `click`
 - a link from a group to itself
 - settings on a link, such as `e1@{ animate: true }`
 - `accTitle` and `accDescr`
@@ -206,7 +247,11 @@ Dotted lines show replies. A chain of messages keeps its ordinary weight. Use `a
 
 A `title:` or `title` line replaces the title in front matter. The last title wins. Use `accTitle:` and `accDescr:` for a screen reader. A description can span several lines inside `accDescr { … }`.
 
-For Relay settings, put `%%@relay 1` first, then an optional `%%@view`, then any `%%@summary`, `%%@kind`, `%%@subtitle` and `%%@same` settings. Put them all after the header and before the first message. Participant declarations can go between them.
+For Relay settings, put `%%@relay 1` first, then an optional `%%@view`, then any `%%@summary`, `%%@legend`, `%%@kind`, `%%@subtitle` and `%%@same` settings. Put them all after the header and before the first message. Participant declarations can go between them.
+
+Use `box red Bank` to color the area around a set of participants or `rect blue` behind a set of messages. Close each with `end`. A heading can also take a color such as `rgb(230, 240, 255)`. In a sequence, `%%@legend blue "In progress"` names the color word from a box or rect. Put it before the first message even if the color comes later.
+
+The text version lists named addresses from `link` and `links`. It uses the same [address rules](#web-links) as a flowchart and skips unsafe or unnamed entries with a warning.
 
 Sequences are still drawings. The message lines already give the order, so leave out `%%@send` and `%%@then`. Relay refuses playback commands, `%%@rows` and `%%@owner` in a sequence. A participant or a box with a unique name can open another diagram. Its name shows how many parts or messages are inside.
 
@@ -219,6 +264,7 @@ Each line begins with `%%@` immediately followed by the command. Arguments are s
 | `%%@relay 1` | Opt in to version 1. A valid graph followed by only the marker renders statically. Unknown or missing versions fail. |
 | `%%@view shop "Shop"` or `%%@view shop.orders` | Optional, once immediately after the marker. See [view declarations](#view-declarations). |
 | `%%@summary "One sentence"` | Optional plain-language overview, at most once. Always include a generated text inventory of relations as well. |
+| `%%@legend broken "Down right now"` | Explain a [class or sequence color](#colors-and-the-legend) once, in up to 60 characters. |
 | `%%@kind id worker` | Optional kind for a rectangular, rounded, stacked or bare node, once per node. Choose `service`, `client`, `worker`, `queue`, `host`, `gateway` or `external`. A kind controls design, never scheduling. |
 | `%%@subtitle id "Short context"` | One stable secondary line on any node, such as a command, role or deployment region. |
 | `%%@rows id a b c` | Add an ordered status summary to a rectangular, rounded or stacked node. Name one to six distinct direct neighbors of any kind, once per summary node. Each row mirrors the neighbor’s name and current state. The list is explicit so a large graph can highlight just the relevant peers. |
@@ -287,7 +333,7 @@ A warning leaves the drawing in place:
 
 | Condition | Code |
 | --- | --- |
-| Front matter, a directive, a title, a second group label or repeated group membership that Relay leaves out | `W_IGNORED` |
+| An ignored style, callback, front matter, directive, title, a second group label or repeated group membership that Relay leaves out | `W_IGNORED` |
 | A sideways drawing that had to turn, or one wider than its column | `W_FOLD`, `W_WIDE` |
 | A borrowed part, or an outside neighbor, with a label that differs from the original's | `W_SAME`, `W_BOUNDARY` |
 | A team's colors that are hard to read, or set for one mode only | `W_CONTRAST`, `W_COLORS` |

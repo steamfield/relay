@@ -1,5 +1,6 @@
 /** Reads the links a sequence gives its participants, which the text version lists. */
 import type { SequenceMenuStmt } from '@mermaid-js/diagram-sequence/language'
+import { isSafeAddress } from '../../address.js'
 import { oneLine } from '../../contract.js'
 import { fail } from '../syntax.mjs'
 import { readLines } from './labels.js'
@@ -11,20 +12,14 @@ import { textRange, warn } from './sequence-text.js'
 /** As much as a published sequence can hold. */
 const limits = { links: 60, name: 80, address: 2048 }
 
-/** Tells whether an address is http, https, mailto or relative. A blank could hide another scheme. */
-const isSafe = (href: string) =>
-  !!href &&
-  !/[\s\p{Cc}]/u.test(href) &&
-  (/^(?:https?|mailto):/i.test(href) || !/^[a-z][a-z\d+.-]*:/i.test(href))
-
 /** Reads one entry of a menu, or returns nothing when it has no name or an address Relay doesn't list. */
 function readMenuLink({ locate }: Reading, label: string, href: unknown, range: Range) {
-  if (typeof href !== 'string' || !isSafe(href)) return
+  if (typeof href !== 'string' || !isSafeAddress(href)) return
   // Mermaid has already turned #35; into &#35; in both.
   const decode = (text: string, limit: number) =>
     readLines({ text, markdown: false, range }, limit, locate).text
   const link = { label: oneLine(decode(label, limits.name)), href: decode(href, limits.address) }
-  if (link.label && isSafe(link.href)) return link
+  if (link.label && isSafeAddress(link.href)) return link
 }
 
 /** Reads `link` and `links` for the text version. `properties` and `details` have no place in it. */

@@ -255,7 +255,31 @@ Relay checks `ink`, `action`, `done` and `failed` as text on `paper`, at 4.5:1, 
 | Every view on one page | `renderSheet(roots, { colors })` | `warnings` |
 | VS Code | `"relay.colors": { "light": { "store": "#ffd6a5" } }` in settings | Above the preview |
 
-Colors are set for a site or an app. Relay doesn't read `classDef` or `style` in a diagram yet, and fonts and sizes are fixed, because it measures text before it draws.
+### Named colors for authors
+
+Give your team a name for a color they use often. With this setting, an author can write `pay[Payments]:::broken` in any flowchart and add `%%@legend broken "Down right now"` after `%%@relay 1`.
+
+```js run
+import { prepareDocument } from 'relay-diagrams/publish'
+
+const colors = {
+  swatches: {
+    broken: { light: '#f4a6a0', dark: '#8c3a35' },
+  },
+}
+const markdown = `~~~mermaid
+flowchart LR
+  shop[Shop] --> pay[Payments]:::broken
+  %%@relay 1
+  %%@legend broken "Down right now"
+~~~`
+const document = await prepareDocument(markdown, { colors })
+if (!document.ok) throw new Error(document.diagnostics[0].message)
+```
+
+Set up to 24 names under `colors.swatches`. Give each one both a light and a dark color. Use plain values and avoid the reserved names `__proto__`, `constructor` and `prototype`. A missing or invalid color gives `E_INPUT` at the field, for example `colors.swatches.broken.dark`.
+
+Relay includes `red` and `green`. Your team can replace either one. An author's `classDef` takes precedence in that diagram, and `style` can change one part. Fonts and sizes stay fixed because Relay measures text before drawing.
 
 ### Match a Tailwind site
 
@@ -373,7 +397,7 @@ Rebuild pages, stylesheets and scripts together, since a script can refuse figur
 
 - Relay has no project license yet, so this candidate grants no right to redistribute it. `THIRD-PARTY-NOTICES.txt` in each artifact covers its dependencies.
 - GitHub rendering is unverified. GitHub does not run Relay, so expect at most the plain Mermaid graph there.
-- Relay draws Mermaid 13 flowcharts, except for some shapes, nested groups, links to a group, longer links, and colors or click actions in the source. It draws no other diagram type.
+- Relay draws Mermaid 13 flowcharts and sequence diagrams. It ignores scripts and callbacks. A flowchart part can link to a web page, an email address or a path on the site.
 - A diagram can have 24 nodes, 40 links, six groups, 40 steps and 32 KiB of source. A document can have 50 selected diagrams and 2 MiB of text. Going over reports `E_LIMIT`.
 - The reader escapes raw HTML, shows images as their alt text and does not open relative links. With remark, your own pipeline decides.
 - Screen readers, physical phones and tablets, and third-party HTML sanitizers have not been tested.
