@@ -25,7 +25,7 @@
   overflow: auto;
   max-width: 100%;
   font-size: 14px;
-  background: color-mix(in srgb, currentColor 4%, transparent);
+  background: color-mix(in srgb, var(--relay-ink) 4%, transparent);
   border-radius: 7px;
   padding: 14px;
   line-height: 1.6;
@@ -33,29 +33,31 @@
 .relay-article :where(th, td) {
   text-align: left;
   padding: 5px 12px;
-  border-bottom: 1px solid #85948d66;
+  border-bottom: 1px solid color-mix(in srgb, var(--relay-border) 40%, transparent);
 }
 .relay-article blockquote {
-  border-left: 3px solid #85948d66;
+  border: 1px solid color-mix(in srgb, var(--relay-border) 40%, transparent);
   margin-inline: 0;
-  padding-left: 1em;
+  padding: 0 1em;
+  border-radius: 7px;
 }
 .relay-article a {
   color: inherit;
-  text-decoration-color: #4976d8;
+  text-decoration-color: var(--relay-action);
   text-underline-offset: 3px;
 }
 .relay-notice,
 .relay-pending,
 .relay-stale > strong {
   display: block;
-  border-inline-start: 3px solid #bd7134;
+  border: 1px solid var(--relay-attention);
+  border-radius: 7px;
   padding: 0.25rem 1rem;
   margin: 1rem 0;
-  background: color-mix(in srgb, #dc852e 7%, transparent);
+  background: color-mix(in srgb, var(--relay-attention) 7%, transparent);
 }
 .relay-pending {
-  border-color: #2254b5;
+  border-color: var(--relay-action);
   background: none;
 }
 .relay-stale [inert] {

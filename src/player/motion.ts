@@ -1,11 +1,21 @@
+/** Draws the moving marks over a frame and updates their positions. */
+import { variable } from '../color/variables.js'
 import type { Frame } from '../story/index.js'
 import type { Paint } from './types.js'
 import type { Diagram } from '../contract.js'
 
 type Mode = Parameters<Paint>[1]
 
-function mark(parent: SVGElement, name: 'circle' | 'path', attrs: Record<string, string | number>) {
+function mark(
+  parent: SVGElement,
+  name: 'circle' | 'path',
+  property: 'fill' | 'stroke',
+  token: 'action' | 'attention',
+  attrs: Record<string, string | number>,
+) {
   const node = document.createElementNS('http://www.w3.org/2000/svg', name)
+  node.setAttribute('data-' + property, token)
+  node.setAttribute(property, 'var(' + variable(token) + ')')
   for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value))
   parent.append(node)
   return node
@@ -15,15 +25,14 @@ function mark(parent: SVGElement, name: 'circle' | 'path', attrs: Record<string,
 function flight(svg: SVGSVGElement, route: SVGGElement, key: string, caution: boolean) {
   const path = route.querySelector('path')!
   const length = path.getTotalLength()
-  const color = caution ? 'var(--amber)' : 'var(--blue)'
-  const trace = mark(route, 'path', {
+  const token = caution ? 'attention' : 'action'
+  const trace = mark(route, 'path', 'stroke', token, {
     d: path.getAttribute('d')!,
-    stroke: color,
     fill: 'none',
     'stroke-width': 2.75,
   })
-  const halo = mark(svg, 'circle', { fill: color, opacity: 0.16 })
-  const dot = mark(svg, 'circle', { fill: color, 'data-packet': key })
+  const halo = mark(svg, 'circle', 'fill', token, { opacity: 0.16 })
+  const dot = mark(svg, 'circle', 'fill', token, { 'data-packet': key })
   return (offset: number, progress: number, reverse: boolean) => {
     const point = path.getPointAtLength(offset * length)
     trace.setAttribute('stroke-dasharray', progress * length + ' ' + length)
@@ -50,11 +59,10 @@ export function animate(svg: SVGSVGElement, scene: Diagram, layout: 'wide' | 'co
     return phase!.transfers.map((t) => {
       const points = scene.layouts[layout].routes.find((r) => r.key === t.key)!.points
       const { x, y } = t.reverse ? points[0] : points.at(-1)!
-      return mark(svg, 'circle', {
+      return mark(svg, 'circle', 'stroke', t.tone ? 'attention' : 'action', {
         cx: x,
         cy: y,
         fill: 'none',
-        stroke: t.tone ? 'var(--amber)' : 'var(--blue)',
         'stroke-width': 2,
         'data-arrival': t.key,
       })

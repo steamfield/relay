@@ -6,7 +6,7 @@
   row-gap: 8px;
   padding-block: 18px;
   min-width: 0;
-  color: var(--ink);
+  color: var(--relay-ink);
   font: 400 15px/1.45 system-ui,sans-serif;
   text-align: left;
   overflow-wrap: anywhere;
@@ -37,11 +37,11 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.relay-controls button:hover { background: var(--wash) }
-.relay-controls :is(button,input):focus-visible { outline: 3px solid #75a3fd; outline-offset: 1px }
+.relay-controls button:hover { background: var(--relay-wash) }
+.relay-controls :is(button,input):focus-visible { outline: 3px solid var(--relay-action); outline-offset: 1px }
 .relay-controls .relay-dock { display: contents }
 .relay-controls .relay-caption { min-width: 0; padding-right: 18px }
-.relay-controls .relay-position { font-size: 13px; font-weight: 550; color: var(--muted) }
+.relay-controls .relay-position { font-size: 13px; font-weight: 550; color: var(--relay-muted) }
 .relay-controls .relay-headings { display: grid }
 .relay-controls .relay-headings h2 {
   grid-area: 1 / 1;
@@ -53,13 +53,13 @@
 }
 .relay-controls .relay-transport { display: flex; align-items: center; gap: 8px }
 .relay-controls .relay-transport button { min-height: 42px }
-.relay-controls .relay-play { min-width: 160px; background: var(--ink); color: var(--paper); font-weight: 600 }
-.relay-controls .relay-play:hover { background: color-mix(in srgb,var(--ink) 88%,var(--paper)) }
+.relay-controls .relay-play { min-width: 160px; background: var(--relay-ink); color: var(--relay-paper); font-weight: 600 }
+.relay-controls .relay-play:hover { background: color-mix(in srgb,var(--relay-ink) 88%,var(--relay-paper)) }
 .relay-controls .relay-play svg { width: 14px; height: 14px; fill: currentColor; stroke: none }
-.relay-controls .relay-restart { border: 1.25px solid var(--edge) }
+.relay-controls .relay-restart { border: 1.25px solid var(--relay-stroke) }
 .relay-controls :is(.relay-steps,.relay-feedback) { grid-column: 1 / -1 }
 .relay-controls .relay-status { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 14px }
-.relay-controls output { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap }
+.relay-controls output { color: var(--relay-muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap }
 /* The slider is for the keyboard and screen readers. Pointers drag the links below. */
 .relay-controls .relay-scrub { position: relative }
 .relay-controls .relay-scrub input {
@@ -70,12 +70,14 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-.relay-controls:has(.relay-scrub input:focus-visible) .relay-steps { outline: 3px solid #75a3fd; outline-offset: 4px; border-radius: 4px }
+.relay-controls:has(.relay-scrub input:focus-visible) .relay-steps { outline: 3px solid var(--relay-action); outline-offset: 4px; border-radius: 4px }
 
 /* The story as a small diagram: each step is a part, with a link into it. */
 .relay-controls .relay-steps { display: flex; flex-wrap: wrap; align-items: center; row-gap: 10px; padding-right: 4px }
 .relay-controls .relay-hop { display: flex; flex: 1 1 auto; align-items: center; min-width: 0 }
 .relay-controls .relay-link {
+  --relay-progress-color: var(--relay-action);
+  --relay-track-color: var(--relay-stroke);
   position: relative;
   flex: 1 1 34px;
   min-width: 28px;
@@ -83,8 +85,10 @@
   cursor: ew-resize;
   touch-action: pan-y;
   background:
-    linear-gradient(var(--blue),var(--blue)) 0 50% / calc((100% - 7px) * var(--progress,0)) 2.5px no-repeat,
-    linear-gradient(var(--edge),var(--edge)) 0 50% / calc(100% - 7px) 1.5px no-repeat;
+    linear-gradient(var(--relay-progress-color),var(--relay-progress-color))
+      0 50% / calc((100% - 7px) * var(--progress,0)) 2.5px no-repeat,
+    linear-gradient(var(--relay-track-color),var(--relay-track-color))
+      0 50% / calc(100% - 7px) 1.5px no-repeat;
 }
 .relay-controls .relay-link::after {
   content: '';
@@ -93,10 +97,10 @@
   top: calc(50% - 4.5px);
   width: 8px;
   height: 9px;
-  background: var(--edge);
+  background: var(--relay-track-color);
   clip-path: polygon(0 0,100% 50%,0 100%);
 }
-.relay-controls .relay-link:has(+ [data-reached])::after { background: var(--blue) }
+.relay-controls .relay-link:has(+ [data-reached])::after { background: var(--relay-progress-color) }
 /* The message on its way, drawn as it is in the diagram. */
 .relay-controls .relay-link[data-moving]::before {
   content: '';
@@ -107,19 +111,19 @@
   height: 10px;
   margin: -5px;
   border-radius: 50%;
-  background: var(--blue);
-  box-shadow: 0 0 0 5px color-mix(in srgb,var(--blue) 16%,transparent);
+  background: var(--relay-progress-color);
+  box-shadow: 0 0 0 5px color-mix(in srgb,var(--relay-progress-color) 16%,transparent);
 }
 .relay-controls .relay-stop {
   flex: none;
   max-width: 100%;
-  background: var(--paper);
-  color: var(--muted);
-  border: 1.25px solid var(--edge);
+  background: var(--relay-paper);
+  color: var(--relay-muted);
+  border: 1.25px solid var(--relay-stroke);
 }
-.relay-controls .relay-stop[data-reached] { color: var(--ink) }
-.relay-controls .relay-stop[aria-current] { color: var(--ink); font-weight: 650; box-shadow: 4px 4px 0 var(--blue) }
-.relay-controls .relay-steps > button { padding-inline: 7px; color: var(--muted) }
+.relay-controls .relay-stop[data-reached] { color: var(--relay-ink) }
+.relay-controls .relay-stop[aria-current] { color: var(--relay-ink); font-weight: 650; box-shadow: 4px 4px 0 var(--relay-action) }
+.relay-controls .relay-steps > button { padding-inline: 7px; color: var(--relay-muted) }
 .relay-controls .relay-steps > button:last-child { margin-left: 0 }
 .relay-controls .relay-steps button[aria-disabled=true] { opacity: .45; cursor: default; background: none }
 .relay-controls .relay-feedback { grid-row: 4; margin-top: 6px; font-size: 13px }
@@ -134,10 +138,13 @@
   font-weight: 500;
   min-height: 32px;
 }
-.relay-controls .relay-deliveries button span:first-child { text-decoration: underline dotted #94a099; text-underline-offset: 3px }
-.relay-controls .relay-deliveries button:hover { color: var(--blue); background: transparent }
+.relay-controls .relay-deliveries button span:first-child {
+  text-decoration: underline dotted color-mix(in srgb, var(--relay-border) 81%, var(--relay-paper));
+  text-underline-offset: 3px;
+}
+.relay-controls .relay-deliveries button:hover { color: var(--relay-action); background: transparent }
 .relay-controls .relay-deliveries button:hover span:first-child { text-decoration-style: solid }
-.relay-controls .relay-deliveries button span + span { font-size: 12px; color: var(--muted); font-weight: 450 }
+.relay-controls .relay-deliveries button span + span { font-size: 12px; color: var(--relay-muted); font-weight: 450 }
 .relay-controls :is(.relay-jump,.relay-holds) { display: none }
 
 .relay-beside .relay-controls {
@@ -170,7 +177,7 @@
     z-index: 1;
     padding-block: 10px;
     margin-bottom: 0;
-    background: var(--paper);
+    background: var(--relay-paper);
   }
   .relay-controls .relay-caption { padding-right: 0; width: 100% }
   .relay-controls .relay-headings h2 { font-size: 16px }
@@ -184,7 +191,7 @@
   .relay-controls .relay-deliveries { gap: 6px 12px; max-height: min(84px,16vh); overflow: auto }
   .relay-controls .relay-deliveries button { font-size: 13px }
   .relay-controls .relay-holds { display: block; font-weight: 550 }
-  .relay-controls .relay-jump { display: inline-flex; color: var(--blue); border: 1px solid var(--line); font-size: 13px; padding-inline: 8px; min-height: 30px }
+  .relay-controls .relay-jump { display: inline-flex; color: var(--relay-action); border: 1px solid var(--relay-divider); font-size: 13px; padding-inline: 8px; min-height: 30px }
   .relay-controls .relay-jump::after { content: '›'; font-size: 16px }
 
 }
@@ -195,10 +202,19 @@
     top:0;
     z-index:1;
     padding:10px 0;
-    background:var(--paper);
+    background:var(--relay-paper);
   }
   .relay-tall .relay-deliveries {max-height:100px;overflow:auto}
   .relay-tall .relay-steps {max-height:84px;overflow:auto}
+}
+/* Forced colors remove gradients and shadows. Keep the track in system colors. */
+@media (forced-colors: active) {
+  .relay-controls .relay-link {
+    forced-color-adjust: none;
+    --relay-progress-color: Highlight;
+    --relay-track-color: ButtonText;
+  }
+  .relay-controls .relay-stop[aria-current] { text-decoration: underline }
 }
 @media (max-height:480px) {
   .relay-controls .relay-dock { position: static }
