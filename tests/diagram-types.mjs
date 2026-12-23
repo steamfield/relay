@@ -95,4 +95,34 @@ export const types = [
   %%@relay 1
 `,
   },
+  {
+    type: 'er',
+    shares: ['er'],
+    words: '2 tables',
+    outside: {
+      source: `erDiagram
+  invoice["Invoice"] {
+    int id PK
+  }
+  client ||--o{ invoice : gets
+  carton ||--|{ parcel : holds
+
+  %%@relay 1
+`,
+      opens: 'invoice',
+      name: 'Invoice',
+      neighbor: 'client',
+      elsewhere: 'carton',
+    },
+    inside: ({ neighbor }) => `erDiagram
+  ${neighbor} ||--o{ entry : has
+  entry {
+    int id PK
+  }
+  entry }o--|| rate : uses
+  rate ||--o{ shelf : "is kept on"
+
+  %%@relay 1
+`,
+  },
 ]
