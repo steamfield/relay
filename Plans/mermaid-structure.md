@@ -174,6 +174,8 @@ All the types below land in `src/contract.ts` in the scaffold of phase 1, except
       layout/structure.ts                picks and runs the plans for the three types
       layout/marks.ts                    sizes of marks, and a bar's length after routing
       layout/strip.ts                    the phone column with link text beside it
+      layout/strip-rows.ts               what stands in the column, and how high it gets
+      layout/strip-lanes.ts              the links beside the column, and the outlines around them
       layout/attached.ts                 a part and its notes as one box, and apart again (phase 2)
       layout/rows.ts                     measures sections of rows (phase 4)
       layout/three-columns.ts            shares tables out over three columns (phase 4)
@@ -412,7 +414,7 @@ Test cases:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/source/mermaid/state.ts, src/source/mermaid/state-marks.ts, src/source/mermaid/reading.ts, src/source/mermaid/parse.ts, src/source/mermaid/preamble.ts, src/source/scanner.mjs, src/source/selection.mjs, src/source/graph.mjs, src/source/parse.ts, src/source/commands.mjs, Language.md, tests/state-source-regressions.test.mjs | contracts, src/source/mermaid/flowchart.ts, src/source/mermaid/labels.ts | tests/state-source.test.mjs, tests/state-cases.test.mjs, tests/source.test.mjs, tests/mermaid.test.mjs | codex | merged | deliver/mermaid-run-3-1a | source tests pass |
-| b | M | src/layout/structure.ts, src/layout/marks.ts, src/layout/strip.ts, src/layout/place.ts, src/layout/input.ts, src/layout/measure.mjs, src/layout/engine.mjs, src/layout/project.mjs, src/layout/clearance.ts, src/layout/tree.ts, src/core/prepare.ts, tests/state-layout-regressions.test.mjs | contracts, src/layout/column.ts | tests/state-layout.test.mjs, tests/layout.test.mjs, tests/fit.test.mjs | opus | running | deliver/mermaid-run-3-1b | layout tests pass, other drawings unchanged |
+| b | M | src/layout/structure.ts, src/layout/marks.ts, src/layout/strip.ts, src/layout/place.ts, src/layout/input.ts, src/layout/measure.mjs, src/layout/engine.mjs, src/layout/project.mjs, src/layout/clearance.ts, src/layout/tree.ts, src/core/prepare.ts, tests/state-layout-regressions.test.mjs | contracts, src/layout/column.ts | tests/state-layout.test.mjs, tests/layout.test.mjs, tests/fit.test.mjs | opus | merged | deliver/mermaid-run-3-1b | layout tests pass, other drawings unchanged |
 | c | M | src/render/state.ts, src/render/state-marks.ts, src/render/state-legend.ts, src/render/structure-text.ts, src/render/description.ts, src/render/drawing.ts, src/render/figure.ts, DESIGN.md, tests/state-render-regressions.test.mjs | contracts, src/render/parts.ts, src/render/routes.ts | tests/state-render.test.mjs, tests/render.test.mjs | opus | merged | deliver/mermaid-run-3-1c | render tests pass, compared with the mock |
 | d | S | src/payload/, tests/state-payload-regressions.test.mjs | contracts, src/outline.ts | tests/state-payload.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | codex | merged | deliver/mermaid-run-3-1d | payload tests pass |
 
@@ -458,7 +460,7 @@ Test cases:
   - Every other link leaves the right side of its part. Its text starts 10 px from the part, above that first horizontal stretch, wrapped at 96 px and then 72. All lanes run to the right of the widest text, 8 px apart, the shortest link nearest. A part grows until its links and their text fit at its side.
   - A choice with two ways out where one goes to a state with no other link in, and that state fits in 128 px, puts that state beside it, as the mock does with Refunded. Otherwise the column.
   - A group's outline goes around the lanes and text of its own links. A link that crosses it passes at a right angle.
-  - What doesn't fit 328 gets as wide as it needs. `phoneLayout` asks for one width, and doesn't try 480 or 688.
+  - What doesn't fit 328 gets as wide as it needs. `phoneLayout` stops at 328, because the strip returns its narrowest column.
 - Changes to shared layout code, each behind an option only `structure.ts` passes, so a flowchart runs the same path:
   - `options()` in `engine.mjs` builds a fixed set and drops anything else. It gets `wrap`, an aspect ratio.
   - `project()` in `project.mjs` accepts the routes wrapping makes. `orient` is private, so export it if `structure.ts` needs it.
@@ -532,7 +534,7 @@ Test cases:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/source/mermaid/state.ts, src/source/mermaid/state-marks.ts, src/source/mermaid/state-notes.ts, src/source/mermaid/simple-styles.ts, src/source/mermaid/accessible.ts, src/source/mermaid/styles.ts, src/source/mermaid/clicks.ts, src/source/mermaid/flowchart.ts, src/source/mermaid/sequence.ts, Language.md, tests/state-more-source-regressions.test.mjs | contracts, src/source/mermaid/reading.ts | tests/state-more-source.test.mjs, tests/state-cases.test.mjs, tests/accessible.test.mjs, tests/mermaid-cases.test.mjs | codex | pending | | source tests pass, no state syntax is left out |
-| b | M | src/layout/structure.ts, src/layout/marks.ts, src/layout/strip.ts, src/layout/attached.ts, src/layout/regions.ts, tests/state-more-layout-regressions.test.mjs | contracts, src/layout/tree.ts, src/layout/nesting.ts | tests/state-more-layout.test.mjs, tests/state-layout.test.mjs | opus | pending | | layout tests pass |
+| b | M | src/layout/structure.ts, src/layout/marks.ts, src/layout/strip.ts, src/layout/strip-rows.ts, src/layout/strip-lanes.ts, src/layout/attached.ts, src/layout/regions.ts, tests/state-more-layout-regressions.test.mjs | contracts, src/layout/tree.ts, src/layout/nesting.ts | tests/state-more-layout.test.mjs, tests/state-layout.test.mjs | opus | pending | | layout tests pass |
 | c | S | src/render/, DESIGN.md, tests/state-more-render-regressions.test.mjs | contracts, src/groups.ts | tests/state-more-render.test.mjs, tests/state-render.test.mjs, tests/render.test.mjs | opus | pending | | drawings match the regions mock, light and dark |
 | d | M | src/source/mermaid/embeds.ts, src/source/mermaid/ids.ts, src/source/selection.mjs, src/markdown/, src/author/, src/payload/, tests/diagram-types.mjs, tests/any-inside-any.test.mjs, docs/large-systems.md, tests/state-inside-regressions.test.mjs | contracts, src/parts.ts | tests/state-inside.test.mjs, tests/embeds.test.mjs, tests/rename.test.mjs, tests/same.test.mjs, tests/inside-payload.test.mjs, tests/published.test.mjs | codex | pending | | every type opens from every other |
 
@@ -970,6 +972,7 @@ The first fourteen change what a reader sees or hears.
 
 - 23 December: written on `plan/mermaid-run-3` from the approved plan and mocks, against bf740e6. The parsers, ELK and the sizes of the parsers were tried outside the repository. The phone strip was only estimated by arithmetic (widths and lanes, no routes), so lane 1b has to confirm it first. No product code changed, and the repository's tests weren't run.
 - 23 December: Codex's critique had eight findings. All were applied, except that methods keep at least three of the ten rows (decision 12): a long class that showed only its fields wouldn't say what it does.
+- 23 December: all four lanes of phase 1 merged. The order's phone drawing is the mock's. The wide one is two rows, 1002 x 281, but folds after Paid and not after Shipping: ELK cuts only where one link passes, and no ratio or cutting strategy it has changes that. The strip was one file of 673 lines and is now three.
 
 ## Follow-ups
 
