@@ -75,13 +75,14 @@ From the tag `mermaid@13.0.0`, `packages/conformance/corpus/` and `packages/docs
 | `gantt-v12-specs.json`, 41 | 41 | 0 |
 | `gantt-docs.md`, 11 examples | 11 | 0 |
 
-"Valid" means the parser accepts it. Of the 121 valid cases in the two JSON files, 53 are drawn. The other 68 are the literal exceptions:
+"Valid" means the parser accepts it. Of the 121 valid cases in the two JSON files, 50 are drawn. The other 71 are the literal exceptions:
 
 | Why | How many | Which |
 | --- | --- | --- |
 | No tasks, so nothing to draw | 28 | `gantt-cases`: `empty`, `settings-only`, `every-weekday`, `setting-keyword-case`, `acc-keyword-case`, `cr-then-comment-in-acc-title`, `empty-without-line-break`, `blank-lines-only`. `gantt-v12-specs`: `parser/gantt.spec.js#1` to `#12`, `#47` to `#53`, and `v12-docs/gantt.md#7` |
 | Mermaid parses it and then refuses to schedule it: no start, too many fields, an invalid date, every day excluded | 36 | The table test asks the plugin's `layout` and expects both to refuse. Their names go in the list when it's written |
 | Relay refuses what Mermaid guesses | 4 | `gantt-cases/tag-after-a-field` (end `crit`), `gantt-cases/comments-and-directives` (end `1d %% trailing`), `gantt-cases/no-date-format` (start `2019-09-1`), `v12-docs/gantt.md#11` (end `1s   %% not yet official`) |
+| Relay's own rules refuse it: an ID used twice, an end before its start, a click on a task that isn't there | 3 | `gantt-cases/repeated-ids`, `gantt-cases/one-field-tasks`, `gantt-cases/click-unknown-ids` |
 
 All 11 documentation examples get the same dates from Relay's arithmetic as from Mermaid. Two of them, and two of the specs, have no year or no date, so Mermaid's own answer depends on the day it runs. The oracle runs with `TZ=UTC` and `now` at 1 January 2000, where the two agree.
 
@@ -599,7 +600,7 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/source/mermaid/gantt.ts, src/source/mermaid/parse.ts, src/source/mermaid/repairs.ts, src/source/mermaid/reading.ts, src/source/mermaid/ids.ts, src/source/scanner.mjs, src/source/commands.mjs, src/source/arguments.mjs, src/source/still-commands.ts, src/source/selection.mjs, src/source/graph.mjs, src/source/parse.ts, src/markdown/views.mjs, src/markdown/same.mjs, Language.md, tests/gantt-source-regressions.test.mjs | contracts, src/source/mermaid/er.ts | tests/gantt-source.test.mjs, tests/gantt-cases.test.mjs, tests/source.test.mjs | codex | pending | deliver/mermaid-run-4-1a | source tests pass |
+| a | M | src/source/mermaid/gantt.ts, src/source/mermaid/parse.ts, src/source/mermaid/repairs.ts, src/source/mermaid/reading.ts, src/source/mermaid/ids.ts, src/source/scanner.mjs, src/source/commands.mjs, src/source/arguments.mjs, src/source/still-commands.ts, src/source/selection.mjs, src/source/graph.mjs, src/source/parse.ts, src/markdown/views.mjs, src/markdown/same.mjs, Language.md, tests/gantt-source-regressions.test.mjs | contracts, src/source/mermaid/er.ts | tests/gantt-source.test.mjs, tests/gantt-cases.test.mjs, tests/source.test.mjs | codex | running | deliver/mermaid-run-4-1a | source tests pass |
 | b | S | src/source/gantt/, tests/gantt-dates-regressions.test.mjs | contracts, src/plan-dates.ts | tests/gantt-dates.test.mjs | opus | pending | deliver/mermaid-run-4-1b | same dates as Mermaid in three time zones |
 | c | M | src/layout/gantt.ts, src/layout/gantt-wide.ts, src/layout/gantt-phone.ts, src/layout/gantt-axis.ts, src/layout/gantt-bars.ts, src/layout/place.ts, src/layout/input.ts, src/core/prepare.ts, tests/gantt-layout-regressions.test.mjs | contracts, src/layout/rows.ts | tests/gantt-layout.test.mjs, tests/layout.test.mjs, tests/fit.test.mjs | opus | running | deliver/mermaid-run-4-1c | layout tests pass, other drawings unchanged |
 | d | M | src/render/gantt.ts, src/render/gantt-bars.ts, src/render/gantt-legend.ts, src/render/gantt-sections.ts, src/render/gantt-text.ts, src/render/description.ts, src/render/figure.ts, src/render/figure.css, src/render/window.ts, DESIGN.md, tests/gantt-render-regressions.test.mjs | contracts, src/render/tables.ts | tests/gantt-render.test.mjs, tests/gantt-sections.test.mjs, tests/render.test.mjs | opus | running | deliver/mermaid-run-4-1d | drawings match the mocks, light and dark |
@@ -616,6 +617,9 @@ Test cases:
   - Find the range of an ID, a start and an end inside `dataRange`, by counting commas in the source. A task with a fourth field has an empty `id` in the model, so check the fields before anything else.
   - Mermaid takes a duplicate ID and lets the last one win. Relay refuses it at the second.
   - `Plan.off` comes from lane b's `isOff`, asked for every day of the weeks and months the tasks touch, joined when they touch each other. Not under a format without a date.
+  - A task without an ID gets the one Mermaid makes up (`task1`), or the next free one when an author wrote that ID.
+  - `after` a marker gives a date and no link, because a marker is no task.
+  - No tasks is reported before a bad `dateFormat`, and a bad date in the first task before a bad `click`. `mentions` are sorted by place, because commands can stand between tasks.
   - Generated IDs (`task1`) are in no `mentions`. `mentions` holds every written ID: at the task, in `after` and `until`, in `click`, and in the commands.
   - The parser skips `%%@` lines anywhere, so `commandsAfterGraph` doesn't apply to a plan. The order of the commands among themselves does: `%%@relay` first, `%%@view` right after it.
   - Commands resolve against all tasks, including later ones.
@@ -663,7 +667,7 @@ export interface Places { id(task: number): Span; field(task: number, field: 'st
   - More than 10,000 days off for one task is "Every day is excluded". More than 100 years from the first start to the last end is `E_LIMIT` at the last end: "A plan can cover up to 100 years." Repair: "Check the year in this date."
 - Invalid inputs: `2027-02-30`; `5 d`; `-5d`; `1.5d`; an empty field; `after` with nothing; a task that waits for itself; a circle through `until`; `0d` on an ordinary task; a year of `0000`; a number of 400 digits.
 - Mutations: rounding after each task, which gives `12h, 12h` two days; `to` used where `next` belongs, so Cut over lands on 23 January; the local time zone used in one place, which only the runs in Chicago and Tokyo show; `excludes` checked on the first day of a task too.
-- Done when: `tests/gantt-dates.test.mjs` passes in the three zones. It starts Node once for each. For the 53 drawable cases, the documentation and 500 seeded random charts it compares with the plugin's public `layout`, called with a small fake context, `TZ=UTC` and `now` at 1 January 2000.
+- Done when: `tests/gantt-dates.test.mjs` passes in the three zones. It starts Node once for each. For the 50 drawable cases, the documentation and 500 seeded random charts it compares with the plugin's public `layout`, called with a small fake context, `TZ=UTC` and `now` at 1 January 2000.
 
 #### Lane 1c brief
 
