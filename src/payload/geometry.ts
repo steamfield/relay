@@ -31,7 +31,13 @@ export const geometryFields = (limits: Limits) => ({
   solves: number(0, 5),
   boxes: list(record({ ...content, ...point, content: optional(record(content)) }), limits.parts, 1),
   groups: list(
-    record({ ...rect, ...point, headingX: position, headingY: position, headingWidth: extent }),
+    record({
+      ...rect,
+      ...point,
+      headingX: position,
+      headingY: position,
+      headingWidth: limits.unnamedGroups ? position : extent,
+    }),
     limits.groups,
   ),
   routes: list(
@@ -133,9 +139,11 @@ export function checkGeometry(layout: Geometry, view: View, at: string) {
   )
   for (const box of [...layout.boxes, ...layout.groups])
     check(box.x + box.w <= layout.width && box.y + box.h <= layout.height, at, 'Outside the prepared layout.')
+  const named = new Set(view.groups.filter((group) => group.label).map((group) => group.id))
   for (const group of layout.groups)
     check(
-      group.headingX >= group.x &&
+      named.has(group.id) === group.headingWidth > 0 &&
+        group.headingX >= group.x &&
         group.headingX + group.headingWidth <= group.x + group.w &&
         group.headingY >= group.y &&
         group.headingY <= group.y + group.h,
