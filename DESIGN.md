@@ -57,6 +57,15 @@ Color comes from the shape or an authored kind, never from a name. A plain drawi
 
 Draw a legend under the map in the map's own shapes when a drawing has a colored or external part. List only what is present, and wrap to the width of the drawing.
 
+### Author colors
+
+Locked on 23 December 2026 with the [light](mocks/032/colors.html) and [dark](mocks/032/colors-dark.html) mocks. Not built yet. [The plan](Plans/theming.md) has the syntax.
+
+- An author's color prints like a job color: it fills the part in a plain drawing and shows only at the edge in a story. Amber stays the strongest color, and a state wins while it lasts.
+- It replaces the job color. The part keeps its shape and icon, so a red store still looks like a store.
+- The author's words get their own row in the legend, after Relay's entries, on a plain swatch.
+- The color itself is the same in light and dark. In a plain drawing the text on it takes whichever ink can be read there.
+
 ### What makes the cards feel specific
 
 In rr, give a free host a visibly open lock. On acquisition, close the shackle as the transfer lands and replace “Free” with “Locked by Agent 1”. Keep a heavy ink ownership path back to that caller until release. Separate the stronger traveling signal from the held relationship. Clear the lock strip on the authored release, even if the task finished earlier. Hosts stay free while results travel home. Keep waiting callers visibly associated with the laptop, including in compact mode.
@@ -80,6 +89,44 @@ Keep stable path labels such as “Yes” separate from message labels such as �
 
 A running peer can show a short stroke advancing along its status indicator while the clock runs. Keep it subordinate to a moving message. Never invent a percentage, a stream of packets, a retry countdown or live telemetry. Preserve the static Running text and icon when stopped. Pause, selection, print and reduced motion freeze or remove all activity cues.
 
+### More flowchart shapes, link ends and groups
+
+Locked on 23 December 2026 with the [sample](mocks/032/flowchart.html), [dark](mocks/032/flowchart-dark.html), [shapes and link ends](mocks/032/flowchart-shapes.html) and [groups](mocks/032/flowchart-groups.html) mocks. Not built yet.
+
+- **Shapes stay plain** unless they mean something Relay already colors. A cylinder keeps data. A cylinder on its side is a queue.
+- **Stacked parts** sit up and to the right, because job colors print down and to the right. A link ends at the outermost sheet.
+- **A subprocess and an end point** get a second complete outline inside the first. Nothing uses bars at the sides.
+- **Link ends** are ordinary ink with no legend entry.
+- **A note** is a pale sheet with a folded corner, the same in every type. Its link is dotted with no arrow.
+- **A part that opens** says what is inside, "5 messages".
+- **Groups inside groups:** only the outermost has the offset ground. All four levels keep their outline on a phone, 8 px apart. A link to a group ends at its outline.
+
+### State diagrams
+
+Locked on 23 December 2026 with the [order mock](mocks/032/state.html). Not built yet.
+
+- **The current state** prints action blue out of register, as the current step does in the controls, with a blue outline, a dot and the word "Now". Amber keeps its one meaning, waiting.
+- **Room for "Now"** is reserved beside every state's name, so nothing moves.
+- **Start** is a filled dot, **the end** a ringed dot, and **a choice** a small diamond. The legend says "starts here", "ends here" and "one or the other".
+
+### Sequence diagrams
+
+Locked on 23 December 2026 for [RFC 032](RFCs/032-mermaid.md). Not built yet. The mocks are [checkout mid-play](mocks/032/sequence-checkout.html), [dark](mocks/032/sequence-dark.html), [the still](mocks/032/sequence-still.html), [branches at the same time](mocks/032/sequence-together.html) and [a long one](mocks/032/sequence-long.html).
+
+- **Participants** are ordinary parts in a row at the top, each with a line running down. The same rules decide their color, icon and dashed outline as in a flowchart, so a plain service has no icon. A person has one. A tall drawing repeats the row at the bottom.
+- **Messages** are horizontal links with the text above the line. A dotted line is a reply, and the legend says so.
+- **State** is a label on the participant's line at the row where it changes, with a complete outline. During play the part at the top shows the state too, and the reason appears only on the line.
+- **A wait has no bar or other mark for its length.** The amber label starts it, the part stays amber while it lasts, and the arriving reply ends it. The label then keeps its words and loses its amber, so amber during play always means waiting now. In a still, every waiting label is amber.
+- **Blocks** give each branch its own complete outline, with a label in plain words, then the author's text unchanged: "Either Approved", "Or Declined", "Optional · a gift card was used". Nothing divides or brackets them. A block is as wide as the conversation in it, and its branches share that width. On a phone it fills the column.
+- **In a still** every outermost branch has the offset ground. A block inside a block has only its outline.
+- **The branch that plays** has the offset ground. The other fades and says "not this time".
+- **Branches that run at once** stay stacked, labeled "Together, 1 of 2" and "Together, 2 of 2". Their messages travel together, and a longer branch carries on alone.
+- **Arrow ends** keep the author's shape. An open arrow is pink and means "without waiting". A cross is ordinary ink and gets no legend entry, because Mermaid gives it no meaning.
+- **A plain bar on a line** means busy, and the legend says so. A line that stops gets a cross and words, "Printer ends".
+- **A group of participants** frames only their names, because a full-height frame would cross every block.
+- **Later messages and states** are drawn in gray from the start, so nothing moves.
+- **On a phone** a step shows only its own rows. The names stay pinned above, and the pinned name carries the state and its reason. A button shows every message. Four or five names sit in two staggered rows, with an icon above a name too long to share its line. Six or more sit in one row and scroll sideways with the drawing. There, a message whose other end may be out of sight names it below the arrow, "to Card provider". A state label that can't sit centered on its own line names its participant, "Customer waiting". The legend wraps to the column and doesn't scroll.
+
 ## State grammar
 
 | Semantic value | Visible word and shape | Color role | Persistence |
@@ -96,26 +143,35 @@ Use the status color on the indicator and word. Waiting alone receives a solid a
 
 Use semantic variables scoped to the figure, such as `--relay-surface` and `--relay-action`. Default to the preferred color scheme, with explicit light and dark host options. A theme change updates paint only. Custom color tokens inherit within one figure. Keep dimensions and fonts fixed for the first release so their metrics stay predictable.
 
-| Role | Light | Dark | Usage |
+These are the colors Relay ships and every approved mock uses. The names are the ones in `src/render/ink.ts`, and [the colors plan](Plans/theming.md#one-definition) makes them Tailwind theme tokens.
+
+| Token | Light | Dark | Usage |
 | --- | --- | --- | --- |
-| canvas | `#FFFFFF` | `#101614` | Drawing background |
-| surface | `#FFFFFF` | `#18201D` | Node face and control background |
-| plate / on-plate | `#121816` / `#FFFFFF` | `#F2F5F1` / `#101614` | Gateway and summary |
-| row | `#1E2A33` | `#DDE3DF` | Summary row background |
-| wait-fill / on-wait | `#F4B740` / `#121816` | `#F0BE70` / `#101614` | Waiting node or row |
-| lid / hatch | `#D5D9D3` / `#C6CCC5` | `#2E3A35` / `#3A4742` | Storage and external context |
-| group outline | `#7B8983` | `#71857C` | Complete outline |
-| store / ground | `#8FDFE6` / `#E0F5F7` | `#1D6B74` / `#17363A` | Offset print on stores, and on groups of them |
-| gateway / ground | `#8B9DFF` / `#E6E9FF` | `#7482F0` / `#22294A` | Offset print on gateways. The ground is the default for groups |
-| later / ground | `#FFB0D5` / `#FFE9F3` | `#8C3768` / `#3A2233` | Offset print on queues and workers, and on groups of them |
-| later line | `#A62A70` | `#FF9CCB` | Dotted links that touch a queue or worker |
-| ink | `#121816` | `#F2F5F1` | Titles and captions |
-| secondary | `#52605B` | `#B2BFB8` | Metadata, calm status text |
-| line | `#74817C` | `#82948A` | Meaningful borders, arrows and resting routes. Never small text. |
-| action | `#2254B5` | `#92B8FF` | Running, transfer, selection and focus |
-| wait | `#915400` | `#F0BE70` | Blocked or awaiting input |
-| success | `#12694F` | `#75DBAC` | Completed work |
-| failure | `#B13833` | `#FF9891` | Failed work |
+| paper | `#FFFFFF` | `#141B19` | Drawing background |
+| face | `#FFFFFF` | `#1B2824` | Part face and control background |
+| tint | `#E4ECE8` | `#30433C` | Decisions in a plain drawing, notes |
+| outside | `#F8FAF9` | `#202E29` | Face of a dashed outside neighbor |
+| hatch | `#C6CCC5` | `#3A4742` | Someone else's system |
+| ink | `#121816` | `#EDF3F0` | Titles and captions |
+| heading | `#3B4843` | `#D4E0DA` | Group headings, message and legend text |
+| muted | `#52605B` | `#BAC9C2` | Metadata, calm status text |
+| line | `#63726C` | `#96A8A1` | Resting routes in a story. Never small text |
+| stroke | `#36443E` | `#A9BBB2` | Part outlines, routes in a plain drawing |
+| border | `#7B8983` | `#71857C` | Group, block and lifeline outlines |
+| plate / on-plate | `#121816` / `#FFFFFF` | the same | Gateway and summary board |
+| row | `#1E2A33` | the same | Summary row background |
+| waiting / on-waiting | `#F4B740` / `#121816` | the same | Waiting part, label or row |
+| attention | `#915400` | `#FFD477` | The word and mark for a wait on an ordinary surface |
+| action | `#2254B5` | `#95BAFF` | Running, transfer, selection and focus |
+| done | `#12694F` | `#77D7B3` | Completed work |
+| failed | `#B13833` | `#FF9D9B` | Failed work |
+| store / storeGround | `#8FDFE6` / `#E0F5F7` | `#1D6B74` / `#17363A` | Offset print on stores, and on groups of them |
+| gateway / workGround | `#8B9DFF` / `#E6E9FF` | `#7482F0` / `#22294A` | Offset print on gateways. The ground is the default for groups and sequence blocks |
+| later / laterGround | `#FFB0D5` / `#FFE9F3` | `#8C3768` / `#3A2233` | Offset print on queues and workers, and on groups of them |
+| laterLine | `#A62A70` | `#FF9CCB` | Links marked "without waiting" |
+| softOn / actionOn | `#2F3B37` / `#1B4391` | `#D5E0DB` / `#D3E2FF` | Quiet and action text printed on a job color |
+| markRed | `#F4A6A0` | the same | Ready-made author color, `:::red` |
+| markGreen | `#C9E08F` | the same | Ready-made author color, `:::green` |
 
 Measure text against its actual surface, including the reversed board, amber plate, dark theme and hatching. Recheck actual composited pairs after any tint, opacity or host override. Aim for 4.5 to 1 for all text, 3 to 1 for essential non-text cues and clearly visible focus. See W3C guidance on [text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) and [non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html).
 

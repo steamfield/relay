@@ -41,7 +41,7 @@ sequenceDiagram
   %%@step charge "Payments asks the bank to charge the card"
   checkout->>payments: Pay for order
   payments->>bank: Charge $42
-  %%@state payments waiting "Asking the bank"
+  %%@state payments waiting "For the bank's answer"
 
   %%@step answer "The bank approves, and checkout can finish"
   alt Approved
@@ -102,24 +102,35 @@ What happens where steps and branches meet:
 
 **Riley approves a mock before any of this is built.** One mock first: the checkout sequence above, mid-play, wide and at phone width side by side, because the phone decides most of the design. After a yes, dark, the still, a `par` with uneven branches, and a long one with every block type.
 
-The mock answers these questions. My starting positions:
+**The first mock is approved**, 23 December 2026: [checkout, mid-play](../mocks/032/sequence-checkout.html). The set followed the same day, changed after a devil's advocate review: [dark](../mocks/032/sequence-dark.html), [still](../mocks/032/sequence-still.html), [together](../mocks/032/sequence-together.html) and [long](../mocks/032/sequence-long.html). [DESIGN.md](../DESIGN.md#sequence-diagrams) has the rules they locked.
 
-- **Participants** sit in a row at the top, drawn as Relay parts with their offset colors. They repeat at the bottom when the drawing is taller than 640 px. The repeat is decoration: it can't be clicked and screen readers skip it.
+The mocks answer these questions:
+
+- **Participants** sit in a row at the top, drawn as Relay parts with their offset colors. Icons follow the flowchart rule: a queue, worker, gateway, client, host or outside service has one, and a plain service doesn't. `actor` needs a new person icon. They repeat at the bottom when the drawing is taller than 640 px. The repeat is decoration: it can't be clicked and screen readers skip it.
 - **Messages** are horizontal links with the text above the line. The current one is action blue, as in flowcharts.
-- **A dotted line is a reply.** In a flowchart, a dotted link that touches a queue or worker is pink and means "without waiting". That rule is off in a sequence, where the reply is what someone waited for. Mermaid's open arrow, `-)`, is the one that means nobody waits, so it takes the pink. The legend says "reply" and "without waiting" when they appear.
-- **State** is written on the participant's line at the moment it changes, "Waiting · Asking the bank". The part at the top shows a state only during play. On the still it would show one moment while the lines below show all of them.
+- **A dotted line is a reply.** In a flowchart, a dotted link that touches a queue or worker is pink and means "without waiting". That rule is off in a sequence, where the reply is what someone waited for. Mermaid's open arrow, `-)`, is the one that means nobody waits, so it takes the pink. The legend says "reply" and "without waiting" when they appear. A cross, `-x`, stays in ordinary ink with no legend entry. Mermaid defines only its shape, and authors use it for more than lost messages.
+- **State** is written on the participant's line at the moment it changes, "Waiting · For the bank's answer". A wait has no bar for its length. The label turns from amber to a plain outline when the wait ends, and its row keeps the same size. Labels on neighboring lines get a row each, so two waits never overlap. Because the reader looks for the reply that ends the wait, the author guide should recommend a reason that names it. The part at the top shows a state only during play. On the still it would show one moment while the lines below show all of them. The reason is on the line only, or in the pinned name on a phone.
 - **The still** has the diagram's title and no "Step 1 of 4" heading, unless the author picks a moment with `%%@poster`.
-- **Blocks** are complete hairline outlines with the label set into the top edge, like groups. No side bars or brackets.
-- **Uneven `par` branches** are the hard one. Rows follow the source, so the second branch sits below the first, and playing both at once lights up two places on the drawing. The mock has to show that this reads as "at the same time" to someone who isn't an engineer. If it doesn't, the two branches go side by side when they share no participants, and otherwise play one after the other.
+- **Blocks** are complete hairline outlines one for each branch, with the label inside at the top left. No side bars, brackets or dividers. The label is plain words followed by the author's text unchanged, from the table below.
+- **Uneven `par` branches** stay stacked in source order and play together, lighting up two places. The labels say so without motion: "Together, 1 of 2" and "Together, 2 of 2". The side-by-side fallback isn't needed.
+
+| Block | Label with text | Label without |
+| --- | --- | --- |
+| `alt` | "Either …", then "Or …" | "Choice 1", "Choice 2", and "Otherwise" for the last |
+| `opt` | "Optional · …" | "Optional" |
+| `loop` | "Repeats · …" | "Repeats" |
+| `par` | "Together, 1 of 2 · …" | "Together, 1 of 2" |
+| `critical`, and its options | "Must happen · …", "If this happens · …" | The same words alone |
+| `break` | "May stop here · …" | "May stop here" |
 
 ### On a phone
 
 A flowchart part is at least 84 px wide on a phone, so five don't fit in 328. A sequence needs its own small participant and its own crop.
 
 - **Message text** gets a full-width line above its arrow, so columns don't have to be wide enough for it.
-- **Participants** are 60 px columns with the name only. With four or five, names sit in two staggered rows, so "Notifications" has room without breaking.
+- **Participants** are columns with the name and its icon. With four or five, names sit in two staggered rows about 100 px wide, and an icon moves above a name too long to share its line, so "Notifications" has room without breaking.
 - **During a step**, the drawing shows only the rows of that step, and a row of names in HTML stays pinned above it. That row also carries each participant's state and the button that opens it. The flowchart crop can't do this: it always keeps the boxes of the parts in the step, which here would mean everything from the top down to the current message.
-- **Six or more participants** scroll sideways with the names moving along. Hiding the ones not in the step would make the rest jump left and right between steps.
+- **Six or more participants** sit in one row of about 104 px columns and scroll sideways with the names moving along. A message that crosses more than one column keeps its text at the left end and names the other end below the arrow. The legend stays outside the scrolling part. Hiding the ones not in the step would make the rest jump left and right between steps.
 
 ## What each piece of Mermaid becomes
 
@@ -130,10 +141,10 @@ A flowchart part is at least 84 px wide on a phone, so five don't fit in 328. A 
 | 26 arrow types | Five ends (filled, open, cross, half, none) at either end, on a solid or dotted line |
 | Two-way message | Arrowheads at both ends. The dot goes from the first participant to the second and back |
 | Message to itself | A small loop to the right of the line |
-| `+`, `-`, `activate` | A narrow bar on the line |
-| `create`, `destroy` | The part is drawn on the row where it's created, and the line ends with a cross where it's destroyed |
+| `+`, `-`, `activate` | A narrow plain bar on the line, "busy" in the legend |
+| `create`, `destroy` | The part is drawn on the row where it's created, and the line ends with a cross and "Printer ends" where it's destroyed |
 | Notes | A note shape over the lines it names. Notes appear with the message above them |
-| `box` | A group, with its color if it has one |
+| `box` | A group around the names only, with its color if it has one. Where a phone staggers the names, the legend lists the group's members instead |
 | `rect` | A ground in its color, under the messages it holds |
 | `autonumber` | Numbers before the message text, with the start and step the author set |
 | `()` central connections | A small circle where the message meets the line |
@@ -149,6 +160,8 @@ A view path means the same thing whatever type is on either side of it.
 | --- | --- |
 | A flowchart part or group | A sequence diagram |
 | A sequence participant or `box` | A flowchart or another sequence |
+
+Each later type joins both columns when it lands. The rules below don't mention a type where they don't have to, and the test that opens one type from another is a table that every new type adds its row and column to.
 
 Three rules need care:
 
@@ -196,7 +209,7 @@ Past a limit, a marked sequence gives an error that names it. An unmarked one sh
 | --- | --- | --- |
 | 0. Mock | See what it will look like | Riley says yes to the first mock, then to the set |
 | 1. Still | Read any sequence diagram in Relay, wide and on a phone | All 36 documentation examples and every valid Mermaid test case draw, or name the limit they hit. Someone has looked at each documentation example |
-| 2. Together | Open a sequence from a flowchart and the reverse | The checkout example above works in both directions, with Back, rename and `%%@same` |
+| 2. Together | Open a sequence from a flowchart and the reverse | The checkout example above works in both directions, with Back, rename and `%%@same`. A three-level chain, flowchart to sequence to flowchart, does too |
 | 3. Play | Press Play on one with only `%%@relay 1`, or tell a story with steps | Checkout plays with the right branch. Pause, dragging, keyboard, reduced motion and the text version work as for flowcharts |
 | 4. Everywhere | Use it in Playground, VS Code and the landing page | The author guide has a sequence section. The landing page's Payments opens to a sequence |
 

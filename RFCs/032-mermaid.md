@@ -22,7 +22,7 @@ Riley asked for feature parity with Mermaid, sequence diagrams with the same exp
 1. **The five types that describe a system** get the Relay experience: flowchart, sequence, state, ER and class. That means Relay's design, readable on a phone, parts that open, checks for authors and rename, with steps that play wherever something happens in order.
 2. **Gantt charts** get Relay's design too, and a task can lead to the parts of the system it changes.
 3. **Five more common types display** in Relay's colors: pie, XY chart, mindmap, timeline and Git graph.
-4. **All eleven can be inside a part**, and the first six can also be opened from.
+4. **Types combine freely.** All eleven can be inside a part, and any part, participant, state, table, class or task of the first six can hold any of the eleven. That includes a chain such as a flowchart that opens to a sequence that opens to states. Back, the path, `%%@same`, rename and `check` work the same across every pair, and a table test covers all of them.
 5. **People's own colors work**, set once for a site or written in one diagram.
 6. **Nothing disappears without a word.** Anything Relay leaves out is a warning that names it. A type we haven't reached stays as source, as today.
 

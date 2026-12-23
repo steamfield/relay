@@ -59,7 +59,19 @@ publish(source, {
 
 If a team sets light and not dark, dark keeps Relay's colors, and a warning says which roles are missing.
 
-**Swatches** are named colors a team offers its authors. `api:::broken` then works in any diagram without a `classDef`.
+### One definition
+
+Today the same hex values are typed into `ink.ts`, `player.css`, `figure.css`, the landing page's Tailwind theme, Read and Playground. The token table in [DESIGN.md](../DESIGN.md#starting-tokens) had drifted from all of them.
+
+- **`ink.ts` stays the source.** Relay writes colors into SVGs with no stylesheet in sight, so the values have to exist in code.
+- **The build writes a Tailwind 4 theme from it,** `relay-diagrams/theme.css`: an `@theme` block with `--color-relay-*` for every token, using `light-dark()` as the landing page does. `scripts/styles.mjs` already generates a stylesheet from `ink.ts`, so it does this too.
+- **The landing page imports that theme** and drops its typed copies. Any Tailwind site gets utilities such as `bg-relay-store`.
+- **Relay's own stylesheets** read the same values as plain variables and don't need Tailwind. Relay's HTML goes into other people's pages, where a reset or utility classes could restyle the page around it, and [RFC 030](../RFCs/030-landing.md) keeps the packages free of the dependency.
+- **A test** fails when a color in the theme, the stylesheets or DESIGN.md's table differs from `ink.ts`.
+
+`theme.css` is a public export, so it needs a line in `tests/candidate/consumer.test.mjs`.
+
+**Swatches** are named colors a team offers its authors. Two come with Relay, `red` and `green`, from the token table. An author's `classDef red` replaces ours. `api:::broken` then works in any diagram without a `classDef`.
 
 **How colors reach the page.** Today an SVG has fixed colors, and dark mode is a stylesheet that looks for each light color by its value and swaps it. Two roles with the same value can't be told apart, which a custom palette will run into. The player also redraws in the browser from Relay's built-in palettes, so a team's colors would vanish on the first step. So:
 
@@ -75,7 +87,7 @@ If a team sets light and not dark, dark keeps Relay's colors, and a warning says
 
 **Where to set it:** `publish`, the remark plugin, the reader, `renderSvg`, `renderFigure`, the sheet, and a `relay.colors` setting in VS Code. Playground gets a panel with the ten roles, Relay's palette to go back to, and "Copy as options".
 
-**Done when** the landing page's shop runs in a second palette, light and dark, playing and still, with no Relay color left in it, and existing documents without `colors` look the same.
+**Done when** the landing page's shop runs in a second palette, light and dark, playing and still, with no Relay color left in it, its Tailwind theme comes from the generated file, and existing documents without `colors` look the same.
 
 ## Phase 2: Colors in the source
 
@@ -113,7 +125,7 @@ flowchart LR
 
 The legend shows that color with those words. A part with an author's color stops counting toward the job entries, so "keeps data" doesn't point at a store that's now red. A class without `%%@legend` isn't in the legend, and `check` mentions it.
 
-**A mock first,** for Riley: one plain diagram with two author colors among Relay's own, and one step of a story with the same colors, light and dark. It's the test of whether the two systems read as one.
+**The mock is approved**, 23 December 2026: [light](../mocks/032/colors.html) and [dark](../mocks/032/colors-dark.html). The author's entries get their own legend row on a plain swatch. In dark, white text on the mock's pale red is 1.7 to 1 and dark text is 9.3 to 1, so the ink swap decides whether the name can be read at all.
 
 **Done when** the styled examples in Mermaid's flowchart, state, ER and class documentation show the author's colors, and a red part in a story still turns amber when it waits.
 

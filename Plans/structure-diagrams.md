@@ -17,7 +17,7 @@ ER and class diagrams show structure, and nothing happens in them, so there's no
 
 All 19, 23 and 36 documentation examples of these types parse in Mermaid 13, and its test cases hold 141, 577 and 401 valid sources. As with flowcharts, those run as table tests.
 
-**Each type starts with a mock Riley approves,** one example at desktop and phone width.
+**Each type starts with a mock,** one example at desktop and phone width. Riley approved the direction on 23 December 2026 and no longer signs off each one. The mocks are still what the built drawing is compared with.
 
 ## What they share
 
@@ -32,7 +32,7 @@ Four pieces of layout are new:
 | Text at a link's ends | ER, class | A link has one label today. ELK gets two more, and the phone's side lanes make room for them |
 | Attached notes | State, class | A note is placed beside its part, or below it on a phone |
 
-Each has its own layout tests before a type uses it, and state marks are working at both widths before the state mock is shown.
+Each has its own layout tests before a type uses it.
 
 A part with more than ten rows shows the first ten and "6 more", and the text version has them all. Tall parts are what make these drawings unreadable on a phone.
 
@@ -54,7 +54,7 @@ A part with more than ten rows shows the first ten and "6 more", and the text ve
 
 A flowchart's story says what a part is doing: running, waiting, done. A state diagram's says where something is. Using the first for the second would put "Running" next to Paid and "Idle" next to everything else.
 
-So a state diagram has a current state, drawn in action blue, and the words are "Now: Paid". `%%@send idle -> paid "Card approved"` takes a transition and moves it. `%%@state` is an error that points to `%%@send`.
+So a state diagram has a current state, drawn in action blue with the word "Now", as [the mock](../mocks/032/state.html) shows, and the words are "Now: Paid". `%%@send idle -> paid "Card approved"` takes a transition and moves it. `%%@state` is an error that points to `%%@send`.
 
 | Situation | Rule |
 | --- | --- |
