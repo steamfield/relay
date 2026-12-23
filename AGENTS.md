@@ -35,11 +35,15 @@ Both gates run in CI (`.github/workflows/library.yml`). Install Chromium once wi
 ```
 src/
   contract.ts   the types every module shares: View, Diagram, Diagnostic, Result
-  source/       scans one fence: graph, %%@ commands, positioned errors. Pure
+  links.ts      names links and finds the one between two parts
+  paths.ts      joins, splits and spells view paths
+  outline.ts    sizes and outlines that layout, payload and render share
+  source/       reads one fence: the graph with Mermaid's parser (mermaid/), %%@ commands, positioned errors. Pure
   markdown/     finds fences in a document, joins connected views, edits source by exact range
   story/        steps to snapshots; samples any instant. No geometry, no timers
   layout/       measures text, places parts, routes links (ELK). Doesn't know the clock
   core/         compile and prepare: source, story and layout together
+  color/        a team's colors: checks them, works out the palette, warns about contrast
   payload/      validates and encodes what a published page carries. Strict: unknown fields are refused
   render/       escaped SVG and HTML from a prepared diagram
   player/       plays one figure in the browser. Never imports the compiler

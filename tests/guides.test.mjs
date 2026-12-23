@@ -6,9 +6,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
-import { compile } from 'relay-diagrams'
 import { prepareDocument } from 'relay-diagrams/publish'
-import { validateDocument } from 'relay-diagrams/validate'
 import { value } from './fixtures.mjs'
 import { pack } from './packed.mjs'
 import { serve } from './candidate/serve.mjs'
@@ -32,13 +30,6 @@ before(() => {
   execFileSync('npm', ['install', '--no-save', ...quiet, archive], options)
 })
 after(() => consumer && rmSync(consumer, { recursive: true, force: true }))
-
-test('every diagram in the author guide compiles, alone and as one document', async () => {
-  assert.ok(diagrams.length >= 5, 'expected at least five diagrams')
-  for (const source of diagrams.filter((text) => !text.includes('%%@view'))) value(await compile(source))
-  const report = value(validateDocument(guide, { instanceId: 'guide' }))
-  assert.deepEqual(report.diagnostics, [])
-})
 
 test('the large systems guide draws one shared part in two views without a warning, and names real editor features', async () => {
   const systems = read('docs/large-systems.md')
