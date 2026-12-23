@@ -39,7 +39,8 @@ export interface ParsedView extends View {
   mentions: NamedRange[]
   /** `same` is the path of the original when this part is borrowed from an earlier view. */
   nodes: (Positioned<Part> & { same?: string })[]
-  groups: Positioned<Group>[]
+  /** `generated` marks an ID the author never wrote, which nothing else can name. */
+  groups: (Positioned<Group> & { generated?: true })[]
   edges: Positioned<Edge>[]
 }
 
@@ -97,8 +98,9 @@ export function toView(parsed: View): Result<View> {
       range,
       labelRange,
       same,
+      generated,
       ...visible
-    }: T & { range?: Span; labelRange?: Span; same?: string }) {
+    }: T & { range?: Span; labelRange?: Span; same?: string; generated?: true }) {
       return visible as T
     }
     return success(

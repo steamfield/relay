@@ -409,10 +409,10 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/source/mermaid/sequence.ts, src/source/mermaid/sequence-text.ts, src/source/mermaid/sequence-blocks.ts, src/source/mermaid/parse.ts, tests/sequence-blocks-source-regressions.test.mjs | contracts, src/source/mermaid/labels.ts | tests/sequence-blocks-source.test.mjs, tests/sequence-cases.test.mjs, tests/sequence-source.test.mjs | opus | pending | | every Mermaid case parses or names a limit |
+| a | M | src/source/mermaid/sequence.ts, src/source/mermaid/sequence-text.ts, src/source/mermaid/sequence-blocks.ts, src/source/mermaid/parse.ts, tests/sequence-blocks-source-regressions.test.mjs, tests/sequence-cases.test.mjs | contracts, src/source/mermaid/labels.ts | tests/sequence-blocks-source.test.mjs, tests/sequence-cases.test.mjs, tests/sequence-source.test.mjs | opus | running | | every Mermaid case parses or names a limit |
 | b | M | src/layout/sequence.ts, src/layout/sequence-blocks.ts, tests/sequence-blocks-layout-regressions.test.mjs | contracts, src/layout/type.mjs | tests/sequence-blocks-layout.test.mjs, tests/sequence-layout.test.mjs | opus | pending | | layout tests pass |
 | c | M | src/render/sequence.ts, src/render/sequence-blocks.ts, src/render/legend.ts, src/render/description.ts, src/render/svg.ts, src/payload/sequence.ts, src/payload/sequence-geometry.ts, src/payload/geometry.ts, DESIGN.md, tests/sequence-blocks-render-regressions.test.mjs | contracts, src/render/parts.ts | tests/sequence-blocks-render.test.mjs, tests/sequence-blocks-payload.test.mjs, tests/sequence-render.test.mjs, tests/sequence-payload.test.mjs | opus | pending | | render tests pass, compared with the mocks |
-| d | M | src/source/mermaid/flowchart.ts, src/source/mermaid/parts.ts, src/source/mermaid/shapes.ts, src/outline.ts, src/layout/measure.mjs, src/layout/type.mjs, src/layout/input.ts, src/layout/terminals.mjs, src/layout/layout.mjs, src/render/parts.ts, src/render/outlines.ts, Language.md, docs/author-guide.md, src/source/parse.ts, tests/shapes-regressions.test.mjs, tests/mermaid.test.mjs, tests/source.test.mjs, tests/markdown.test.mjs | contracts | tests/shapes.test.mjs, tests/outlines.test.mjs, tests/layout.test.mjs, tests/published.test.mjs | opus | pending | | shape tests pass, compared with the mock |
+| d | M | src/source/mermaid/flowchart.ts, src/source/mermaid/parts.ts, src/source/mermaid/shapes.ts, src/outline.ts, src/layout/measure.mjs, src/layout/type.mjs, src/layout/input.ts, src/layout/terminals.mjs, src/layout/layout.mjs, src/render/parts.ts, src/render/outlines.ts, Language.md, docs/author-guide.md, src/source/parse.ts, tests/shapes-regressions.test.mjs, tests/mermaid.test.mjs, tests/source.test.mjs, tests/markdown.test.mjs | contracts | tests/shapes.test.mjs, tests/outlines.test.mjs, tests/layout.test.mjs, tests/published.test.mjs | opus | running | | shape tests pass, compared with the mock |
 
 #### Lane 2a brief
 
@@ -422,7 +422,7 @@ Test cases:
   - In the tree, the statements of a fragment's first branch are its direct children. Later branches are `Section` nodes. The first label has no range, so find it in the source after the keyword.
   - Mermaid checks some of this for us: a note over three parts, `deactivate` of an idle one, and a destroyed part with no message are errors. Keep its message and range. `SEQUENCE_AFTER_DESTROY` is a warning and stays one.
   - Mermaid says nothing when `activate Z` names nobody, or when `create participant D` has no message. Both are `E_REFERENCE` at the name.
-  - `()` can't be followed by `+`, because Mermaid refuses it. A central connection opens a bar by itself.
+  - `()` can't be followed by `+`, because Mermaid refuses it. It opens no bar. Mermaid starts one that nothing can end, `deactivate` after it is an error, and an unended bar isn't drawn there.
   - `box` colors and `rect` colors are read and checked. Until phase 4 draws them, each kind gives one `W_IGNORED`.
   - A box's ID is its name when no other box or participant has it. Mermaid takes a box with no name and two with the same one, and numbers them. Those get `box-1`, `box-2` and so on, skipping names in use, and are marked `generated` like a flowchart's unnamed group. The label stays what the author wrote, and is empty for an unnamed box. The text version calls that one "Unnamed group".
   - `link` and `links` go to `Sequence.links` when the address is http, https, mailto or relative. `properties` and `details` are `W_IGNORED`.
@@ -431,6 +431,7 @@ Test cases:
 - Mutations: the first branch lost; branch text taken from the model; depth counted with `rect` in it.
 - Decisions already made: the mapping table and the limits in the sequence plan.
 - Out of scope: `%%@take`, steps, drawing.
+- `tests/sequence-cases.test.mjs` lets a valid case end in `E_UNSUPPORTED`, because the tests came first. At the end, replace that with the list of cases that still do and why.
 - Done when: the listed tests pass. Log how many of Mermaid's cases draw, and the reason for each that doesn't.
 
 #### Lane 2b brief
@@ -458,7 +459,7 @@ Test cases:
   - A `rect` ground has radius 4 and no outline. Notes use the note drawing from run 1 at 12 px or more.
   - A cross at the end of a line is 12 px with "Printer ends" 14 to its right. "busy" is in the legend when there is a bar.
   - In the text version a block is a nested list headed by its label, and notes are in order between messages. Links from `Sequence.links` come after.
-  - The published format changes in four places. A bar sits on its own participant's line, moved 4 for each open one. Only the message that creates a part ends on its outline. A line with a cross ends at that participant's last message. A box without a name has a `headingWidth` of 0. A bar opened by `()` is an item with `on: true`, so it needs exactly one bar like the rest.
+  - The published format changes in four places. A bar sits on its own participant's line, moved 4 for each open one. Only the message that creates a part ends on its outline. A line with a cross ends at that participant's last message. A box without a name has a `headingWidth` of 0.
   - A new number in the contract needs asking first.
 - Entry points: `drawing`, `describe`, `legend`, `renderSvg`, the sheet.
 - Invalid inputs: a label with markup in it; a link label with quotes; a block with no text in any branch.

@@ -152,17 +152,9 @@ test('explicit bars nest with a plus on the receiver and a minus on the sender',
   assert.deepEqual(rows.filter(({ type }) => type === 'message').map(({ key }) => key), ['A>B', 'B>A'])
 })
 
-for (const [arrow, central, parts] of [
-  ['()->>', 'from', ['A']],
-  ['->>()', 'to', ['B']],
-  ['()->>()', 'both', ['A', 'B']],
-])
-  test(arrow + ' opens a bar at each central connection without a plus', () => {
-    const rows = items('A' + arrow + 'B: Call')
-    const messages = rows.filter(({ type }) => type === 'message')
-    assert.deepEqual(messages, [{ type: 'message', key: 'A>B', central }])
-    const opened = rows.filter((item) => item.type === 'busy' && item.on)
-    assert.deepEqual(opened.map(({ part }) => part).sort(), parts)
+for (const [arrow, central] of [['()->>', 'from'], ['->>()', 'to'], ['()->>()', 'both']])
+  test(arrow + ' marks the ends of a message and opens no bar', () => {
+    assert.deepEqual(items('A' + arrow + 'B: Call'), [{ type: 'message', key: 'A>B', central }])
   })
 
 test('a created actor keeps its name and a destroy marks its final exchange', () => {

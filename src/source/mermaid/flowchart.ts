@@ -18,7 +18,7 @@ import { readId, readPart, refuseKeyword, type Named } from './parts.js'
 import { readDirection, readPreamble, refuseOtherDiagram } from './preamble.js'
 
 type Node = ReturnType<typeof readPart> & Pick<Part, 'group'>
-type Group = Named & { nodes: string[] }
+type Group = Named & { nodes: string[]; generated?: true }
 /** What a flowchart says before any Relay command is read. */
 export interface Graph {
   /** The title in the front matter, or an empty string. */
