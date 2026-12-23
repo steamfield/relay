@@ -5,7 +5,7 @@ import type { Ink, Token } from './ink.js'
 /** A color to draw with, and the token it came from. */
 export interface Color {
   value: string
-  token: Token | 'own'
+  token: Token | 'own' | 'quiet'
   mode: keyof Shade
   shade?: Shade
 }

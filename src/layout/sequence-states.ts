@@ -1,6 +1,7 @@
 /** Reserves each change of state once and finds the rows a phone shows for each step. */
 import type { Geometry, SequenceGeometry, SequenceItem, View } from '../contract.js'
 import { messageLine } from '../outline.js'
+import { messageBounds, phoneFrameOffset, playedMarks } from '../payload/sequence-geometry.js'
 import { stateWords } from '../sequence-words.js'
 import { textWidth } from './measure.mjs'
 import type { Rows } from './sequence-blocks.js'
@@ -11,8 +12,6 @@ type StateItem = Extract<SequenceItem, { type: 'state' }>
 type Span = { left: number; right: number }
 const padding = 26 + 9
 const margin = 20
-/** Half an arrowhead, so a crop doesn't start partway through the message above it. */
-const headRoom = 6
 // The mock's mixed-weight labels use 82% of the bold font envelope for a single line of prose.
 // Wrapped labels, capitals in a run and non-Latin scripts need the full measure.
 const proseScale = 0.82
@@ -64,22 +63,12 @@ function include(area: Bounds, top: number, bottom: number) {
 /** A block opens on its first played step and closes on its last, even across parallel branches. */
 function includeFrames(items: SequenceItem[], marks: SequenceGeometry, steps: Map<string, number>, areas: Bounds[]) {
   const frames = new Map(marks.frames.map((frame) => [frame.id, frame]))
-  const notes = new Map(marks.notes.map((note) => [note.id, note]))
-  function visit(items: SequenceItem[], previous?: number): number[] {
+  function visit(items: SequenceItem[]): number[] {
     const indices: number[] = []
     for (const item of items) {
       const index = steps.get(item.key)
       if (index !== undefined) indices.push(index)
-      if (item.type === 'message') previous = index
-      if (item.type === 'note' && previous !== undefined) {
-        const note = notes.get(item.key)!
-        include(areas[previous], note.y, note.y + note.h)
-      }
-      if (item.type === 'ground') {
-        const inside = visit(item.items, previous)
-        indices.push(...inside)
-        previous = inside.at(-1) ?? previous
-      }
+      if (item.type === 'ground') indices.push(...visit(item.items))
       if (item.type !== 'block') continue
       const inside = item.branches.flatMap((branch) => visit(branch.items))
       if (!inside.length) continue
@@ -98,12 +87,12 @@ function includeFrames(items: SequenceItem[], marks: SequenceGeometry, steps: Ma
 function includeMessages({ routes, boxes, sequence }: Geometry, indices: Map<string, number>, areas: Bounds[]) {
   const { lines, far = [] } = sequence!
   const names = new Map(boxes.map((box) => [box.id, box]))
-  for (const { key, points, label } of routes) {
-    const index = indices.get(key)
+  for (const route of routes) {
+    const index = indices.get(route.key)
     if (index === undefined) continue
-    const top = Math.min(points[0].y, label ? label.y - 12 : Infinity)
-    const bottom = points.at(-1)!.y
-    include(areas[index], top, bottom)
+    const bounds = messageBounds(route, 0)
+    include(areas[index], bounds.top, bounds.bottom)
+    const bottom = route.points.at(-1)!.y
     for (const line of lines) {
       const name = names.get(line.part)!
       if (line.top === bottom && name.y > bottom) include(areas[index], name.y, name.y + name.h)
@@ -117,20 +106,32 @@ function includeMessages({ routes, boxes, sequence }: Geometry, indices: Map<str
   }
 }
 
+/** Shortens only the margins. A frame that spans the step can continue through either edge. */
+function crop({ routes, sequence, height }: Geometry, area: Bounds, names: number) {
+  let top = Math.max(names, area.top - margin)
+  let bottom = Math.min(height, area.bottom + margin)
+  function avoid(start: number, end: number) {
+    if (end < area.top) top = Math.max(top, end)
+    if (start > area.bottom) bottom = Math.min(bottom, start)
+  }
+  for (const route of routes) {
+    const bounds = messageBounds(route)
+    avoid(bounds.top, bounds.bottom)
+  }
+  const { notes, states, frames } = sequence!
+  for (const { y, h } of [...notes, ...states]) avoid(y - 1, y + h + 1)
+  for (const { y, h, level } of frames) avoid(y - 1, y + h + (level ? 1 : phoneFrameOffset))
+  return { top, bottom }
+}
+
 /** Crops the placed drawing to the marks of a step. A pause borrows its neighbor's rows. */
 export function stepRows(view: View, geometry: Geometry, names: number) {
   const { sequence, height } = geometry
   const steps = view.story!.steps
-  const indices = new Map<string, number>()
-  const areas = steps.map(({ timed }, i) => {
-    for (const phase of timed) {
-      for (const transfer of phase.transfers) indices.set(transfer.key, i)
-      for (const key of phase.states ?? []) indices.set(key, i)
-    }
-    return { top: Infinity, bottom: -Infinity }
-  })
+  const indices = playedMarks(view).steps
+  const areas = steps.map(() => ({ top: Infinity, bottom: -Infinity }))
   includeMessages(geometry, indices, areas)
-  for (const { id, y, h } of sequence!.states) {
+  for (const { id, y, h } of [...sequence!.states, ...sequence!.notes]) {
     const index = indices.get(id)
     if (index !== undefined) include(areas[index], y, y + h)
   }
@@ -140,9 +141,6 @@ export function stepRows(view: View, geometry: Geometry, names: number) {
   let previous = areas.find((area) => Number.isFinite(area.top)) ?? { top: names, bottom: height }
   return steps.map(({ id }, i) => {
     if (Number.isFinite(areas[i].top)) previous = areas[i]
-    const start = previous.top - margin
-    const cut = geometry.routes.find(({ points }) => Math.abs(points.at(-1)!.y - start) < headRoom)
-    const top = Math.max(names, cut ? cut.points.at(-1)!.y + headRoom : start)
-    return { step: id, top, bottom: Math.min(height, previous.bottom + margin) }
+    return { step: id, ...crop(geometry, previous, names) }
   })
 }

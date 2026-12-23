@@ -5,6 +5,7 @@
 import { heading } from '../contract.js'
 import type { Branch, Diagram, Geometry, Moment, Rect, SequenceGeometry, SequenceItem } from '../contract.js'
 import { fold, messageLine } from '../outline.js'
+import { phoneFrameOffset, playedMarks } from '../payload/sequence-geometry.js'
 import { branchWords, notTaken } from '../sequence-words.js'
 import { escape, text } from './ink.js'
 import { ground, offset } from './parts.js'
@@ -15,7 +16,7 @@ type Ink = Plates['ordinary']
 type Frame = SequenceGeometry['frames'][number]
 
 /** How far the color of a branch or a box slips out from under its outline. */
-const slip = { wide: 9, phone: 6 }
+const slip = { wide: 9, phone: phoneFrameOffset }
 /** A usual character at 13 px. The outline of a label covers what this leaves out. */
 const usualCharacter = 6.3
 const noteLine = 18
@@ -101,6 +102,7 @@ export function blocks(view: Diagram, { sequence }: Geometry, p: Ink, moment: Mo
   const grounds = byId(marks.grounds)
   const bars = byId(marks.bars)
   const notes = byId(marks.notes)
+  const preceding = moment && notes.size ? playedMarks(view).notes : undefined
   const drawn: Blocks = {
     areas: '', bars: '', headings: '', notes: '', beneath: new Map(), created: new Set(),
     skipped: new Set(), skippedEnds: new Set(), states: new Map(),
@@ -114,12 +116,11 @@ export function blocks(view: Diagram, { sequence }: Geometry, p: Ink, moment: Mo
     walk(items, inner, faded)
   }
 
-  function walk(items: SequenceItem[], on: Color, faded?: Quiet, later = false): boolean {
+  function walk(items: SequenceItem[], on: Color, faded?: Quiet) {
     for (const item of items) {
       switch (item.type) {
         case 'message':
           if (faded) drawn.skipped.add(item.key)
-          later = !!moment && !moment.current.includes(item.key) && !moment.past.includes(item.key)
           drawn.beneath.set(item.key, on)
           break
         case 'end':
@@ -134,14 +135,17 @@ export function blocks(view: Diagram, { sequence }: Geometry, p: Ink, moment: Mo
         case 'busy':
           if (item.on) drawn.bars += bar(bars.get(item.key)!, p, faded)
           break
-        case 'note':
+        case 'note': {
+          const key = preceding?.get(item.key)
+          const later = moment && key && !moment.current.includes(key) && !moment.past.includes(key)
           drawn.notes += note(notes.get(item.key)!, p, faded?.words ?? (later ? p.muted : p.ink), faded)
           break
+        }
         case 'ground': {
           // One ground in another goes back to paper, so both can be seen.
           const color = own(item.color, on.token === 'tint' ? p.paper : p.tint)
           if (!faded) drawn.areas += `<rect ${place(grounds.get(item.key)!)} rx="4" ${fill(color)}/>`
-          later = walk(item.items, faded ? on : item.color ? p.paper : color, faded, later)
+          walk(item.items, faded ? on : item.color ? p.paper : color, faded)
           break
         }
         case 'block':
@@ -151,7 +155,6 @@ export function blocks(view: Diagram, { sequence }: Geometry, p: Ink, moment: Mo
           }
       }
     }
-    return later
   }
   walk(view.sequence!.items, p.paper)
   return drawn

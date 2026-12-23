@@ -88,7 +88,22 @@
     break-inside: avoid;
   }
 }
+@media (prefers-color-scheme: dark) {
+  :is(.relay-figure, .relay-camera)[data-theme=auto] svg [data-fill=quiet] {
+    fill: var(--own-dark);
+  }
+  :is(.relay-figure, .relay-camera)[data-theme=auto] svg [data-stroke=quiet] {
+    stroke: var(--own-dark);
+  }
+}
 @media (forced-colors: active) {
+  :is(.relay-figure, .relay-camera) svg [data-fill=quiet],
+  :is(.relay-figure, .relay-camera) svg [data-fill=quiet] tspan {
+    fill: GrayText !important;
+  }
+  :is(.relay-figure, .relay-camera) svg [data-stroke=quiet] {
+    stroke: GrayText !important;
+  }
   :is(.relay-figure, .relay-camera) svg [data-fill=own] {
     fill: Canvas !important;
   }
