@@ -28,7 +28,7 @@ npm --prefix apps/landing run dev          # the landing page
 npm run diagrams -- Examples/shop.md       # what Relay drew in a file, and what to fix
 ```
 
-[Write a diagram](docs/author-guide.md), [install the library or the extension](docs/install.md), or see the [example documents](Examples/shop.md).
+[Write a diagram](docs/author-guide.md), [draw a large system](docs/large-systems.md), [install the library or the extension](docs/install.md), or see the [example documents](Examples/shop.md).
 
 ## Work on it
 
