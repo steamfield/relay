@@ -1,3 +1,5 @@
+/** Keeps the live drawing in sync with the current step and the space available. */
+import { labelLine } from '../outline.js'
 import type { Diagram } from '../contract.js'
 import type { Paint } from './types.js'
 import { drawing } from '../render/svg.js'
@@ -16,7 +18,10 @@ function focusView(scene: Diagram, step: string, svg: SVGSVGElement) {
   for (const route of g.routes) {
     if (!routes.has(route.key)) continue
     for (const pt of route.points) extents.push(pt.y)
-    if (route.label) extents.push(route.label.y - 15)
+    if (route.label) {
+      const { y, lines } = route.label
+      extents.push(y - labelLine, y + labelLine * ((lines?.length ?? 1) - 1))
+    }
     const note = route.messages?.find((m) => m.step === step)
     if (note?.y) extents.push(note.y - 15)
   }

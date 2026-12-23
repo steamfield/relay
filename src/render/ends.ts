@@ -1,0 +1,58 @@
+/** Draws a link's written ends and the marks that take their place during a delivery. */
+import { endsOf, type Edge, type End, type Point, type Transfer } from '../contract.js'
+import { fill, stroke, type Color } from './plates.js'
+
+type Mark = End | Exclude<Transfer['tone'], ''>
+
+/** Replaces the receiving end at departure. The default arrow follows a reply back along the link. */
+export function marksFor(edge: Edge, delivery?: Transfer): { from: Mark; to: Mark } {
+  const written = endsOf(edge)
+  if (!delivery) return written
+  const arrival = delivery.tone || 'arrow'
+  if (delivery.reverse) return { from: arrival, to: edge.ends?.to ?? 'none' }
+  return { from: written.from, to: arrival }
+}
+
+/** Distance in pixels from the part to the end of the stroke. Filled arrows cover the stroke. */
+export const gap: Record<Mark, number> = {
+  none: 0,
+  arrow: 0,
+  blocked: 0,
+  attention: 0,
+  open: 1,
+  circle: 9,
+  cross: 5,
+}
+
+const arrow = 'M0 0L-8 -4.5V4.5Z'
+const heads = {
+  arrow,
+  blocked: 'M-2 -6H-4V6H-2Z M-5 0L-13 -4.5V4.5Z',
+  attention: arrow + ' M-11 0V10H-16L-14 8L-16 6H-9.5V0Z',
+}
+
+/** Draws one mark pointing along the last segment towards the part. Filled heads inherit the group ink. */
+export function mark(kind: Mark, at: Point, before: Point, color: Color, paper: Color) {
+  if (kind === 'none') return ''
+  const angle = (Math.atan2(at.y - before.y, at.x - before.x) * 180) / Math.PI
+  const transform = `transform="translate(${at.x} ${at.y}) rotate(${angle})"`
+  switch (kind) {
+    case 'circle':
+      return (
+        `<circle data-end="circle" ${transform} cx="-5" r="4" ${fill(paper)} ` +
+        `${stroke(color)} stroke-width="1.6"/>`
+      )
+    case 'cross':
+      return (
+        `<path data-end="cross" ${transform} d="M-14 -5L-4 5M-14 5L-4 -5" fill="none" ` +
+        `${stroke(color)} stroke-width="2" stroke-linecap="round"/>`
+      )
+    case 'open':
+      return (
+        `<path data-end="open" ${transform} d="M-8 -5L0 0L-8 5" fill="none" ${stroke(color)} ` +
+        'stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"/>'
+      )
+    default:
+      return `<path ${transform} d="${heads[kind]}"/>`
+  }
+}
