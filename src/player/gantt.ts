@@ -7,7 +7,7 @@ import { readPlan } from '../payload/plan-data.js'
 import { arrive } from './gantt-arrive.js'
 import { leadsTo } from './gantt-lead.js'
 import { watch } from './gantt-return.js'
-import { rows } from './gantt-rows.js'
+import { rowOf, rows } from './gantt-rows.js'
 import { today } from './gantt-today.js'
 import { planOf, type Departure } from './gantt-visit.js'
 import type { Still } from './playable.js'
@@ -31,14 +31,17 @@ function followed(event: MouseEvent, figure: HTMLElement, path: string): Departu
   const link = (event.target as Element).closest('a[data-task][data-relay-to]')
   const target = link && document.getElementById(leadsTo(link) ?? '')
   if (!link || !target) return
-  const inDrawing = !!link.closest('.relay-map')
+  const task = link.getAttribute('data-task')!
+  const from = link.closest('.relay-map') ? 'drawing' : 'text'
+  // Measured on what gets the focus on the way back, so the task returns to the same height.
+  const left = rowOf(figure, { task, from }) ?? link
   return {
     figure,
     around: around(figure, target),
     path,
-    task: link.getAttribute('data-task')!,
-    from: inDrawing ? 'drawing' : 'text',
-    top: (link.querySelector('.face') ?? link).getBoundingClientRect().top,
+    task,
+    from,
+    top: left.getBoundingClientRect().top,
   }
 }
 

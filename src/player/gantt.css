@@ -1,10 +1,18 @@
 /* What a page's script adds to a plan, and the line above the system a reader arrived in. */
+/* Only a page that mounts connected diagrams makes the map the place its rows are measured from. */
+.relay-figure[data-type='gantt'] .relay-map {
+  position: relative;
+}
 /* As wide and high as the `.relay-ring` of its row. */
 .relay-row {
   position: absolute;
   border-radius: 4px;
   /* The pointer reaches the drawn link under it, so a hover underlines the words. */
   pointer-events: none;
+}
+/* A reader can take the address of a task away and bring it back. */
+.relay-row:is([hidden], :not([href])) {
+  display: none;
 }
 /* Not `:focus-visible`. No mouse can focus a row, and coming back with the mouse has to show it too. */
 .relay-map .relay-row:focus {
@@ -38,7 +46,16 @@
   padding: 10px 10px 10px 16px;
   border: 1px solid var(--relay-border);
   border-radius: 4px;
+  color: var(--relay-heading);
   background: var(--relay-tint);
+  line-height: 22px;
+}
+.relay-visit strong {
+  color: var(--relay-ink);
+}
+.relay-visit:focus-visible {
+  outline: 2px solid var(--relay-action);
+  outline-offset: -2px;
 }
 .relay-visit button {
   margin: 0;
@@ -58,6 +75,8 @@
   border: 1.25px solid var(--relay-stroke);
   color: var(--relay-ink);
   background: var(--relay-face);
+  font-size: 14px;
+  line-height: 20px;
 }
 .relay-visit button:focus-visible {
   outline: 2px solid var(--relay-action);
