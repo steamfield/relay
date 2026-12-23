@@ -1,6 +1,7 @@
 import type { Diagram } from '../contract.js'
-import { inverse, text, type Ink } from './ink.js'
+import { text } from './ink.js'
 import { job, offset } from './parts.js'
+import { fill, stroke, type Color, type Plates } from './plates.js'
 import { deferred } from './routes.js'
 
 // Fixed words need no measuring. Each width leaves room for a wide system font at 13 px.
@@ -36,29 +37,29 @@ function entries(view: Diagram): Entry[] {
   return special
 }
 
-function swatch(entry: Entry, p: Ink, story: boolean) {
-  const line = `stroke="${p.stroke}" stroke-width="1.25"`
-  const plate = 'width="30" height="20" rx="3"'
+function swatch(entry: Entry, { ordinary: p, plate }: Plates, story: boolean) {
+  const line = `${stroke(p.stroke)} stroke-width="1.25"`
+  const box = 'width="30" height="20" rx="3"'
   const drum = 'd="M0 4C0 -1 30 -1 30 4V17c0 5 -30 5 -30 0Z"'
-  const arrow = (color: string, style: string) =>
-    `<path d="M0 10H23" fill="none" stroke="${color}" ${style}/><path d="M30 10l-8 -4.5v9Z" fill="${color}"/>`
+  const arrow = (color: Color, style: string) =>
+    `<path d="M0 10H23" fill="none" ${stroke(color)} ${style}/><path d="M30 10l-8 -4.5v9Z" ${fill(color)}/>`
   switch (entry) {
     case 'gateway':
-      return `<g data-palette="fixed">${offset('rect', plate, 4, p.gateway, inverse.face, `stroke="${inverse.stroke}" stroke-width="1.25"`, true)}</g>`
+      return `<g>${offset('rect', box, 4, p.gateway, plate.face, `${stroke(plate.stroke)} stroke-width="1.25"`, true)}</g>`
     case 'later':
-      return offset('rect', plate, 4, p.later, p.face, line, story)
+      return offset('rect', box, 4, p.later, p.face, line, story)
     case 'store':
       return (
         offset('path', drum, 4, p.store, p.face, line, story) + `<path fill="none" ${line} d="M0 4c0 5 30 5 30 0"/>`
       )
     case 'decision':
-      return `<path class="face" fill="${story ? p.face : p.tint}" ${line} d="M0 10L15 0L30 10L15 20Z"/>`
+      return `<path class="face" ${fill(story ? p.face : p.tint)} ${line} d="M0 10L15 0L30 10L15 20Z"/>`
     case 'service':
-      return `<rect class="face" fill="${p.face}" ${line} ${plate}/>`
+      return `<rect class="face" ${fill(p.face)} ${line} ${box}/>`
     case 'external':
       return (
-        `<rect class="face" fill="${p.face}" ${line} ${plate}/>` +
-        `<path fill="none" stroke="${p.hatch}" d="M2 9L9 2M2 16L16 2M6 18L22 2M13 18L28 3M20 18L28 10"/>`
+        `<rect class="face" ${fill(p.face)} ${line} ${box}/>` +
+        `<path fill="none" ${stroke(p.hatch)} d="M2 9L9 2M2 16L16 2M6 18L22 2M13 18L28 3M20 18L28 10"/>`
       )
     case 'main':
       return arrow(p.ink, 'stroke-width="2"')
@@ -68,7 +69,7 @@ function swatch(entry: Entry, p: Ink, story: boolean) {
 }
 
 /** Draw the key below the map in the map's own shapes, wrapping to its width. */
-export function legend(view: Diagram, p: Ink, left: number, top: number, width: number) {
+export function legend(view: Diagram, plates: Plates, left: number, top: number, width: number) {
   const shown = entries(view)
   if (!shown.length) return { markup: '', height: 0 }
   const margin = 14
@@ -82,8 +83,8 @@ export function legend(view: Diagram, p: Ink, left: number, top: number, width: 
       x = margin
       y += 32
     }
-    markup += `<g transform="translate(${left + x} ${top + y})">${swatch(entry, p, !!view.story)}${text(label, 40, 15, p.heading)}</g>`
+    markup += `<g transform="translate(${left + x} ${top + y})">${swatch(entry, plates, !!view.story)}${text(label, 40, 15, plates.ordinary.heading)}</g>`
     x += size + 20
   }
-  return { markup: `<g data-legend="" data-palette="base">${markup}</g>`, height: y + 38 }
+  return { markup: `<g data-legend="">${markup}</g>`, height: y + 38 }
 }

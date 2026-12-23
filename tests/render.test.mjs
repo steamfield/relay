@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { compile, prepare, renderSvg, renderFigure, outcome } from 'relay-diagrams'
 import { compileDocument } from 'relay-diagrams/markdown'
@@ -185,10 +186,40 @@ test('waiting replaces the color of a part, and running or done keeps it', async
         ...value(renderSvg(story, { step }))
           .split('data-legend')[0]
           .matchAll(/data-node="(\w)"(.*?)(?=<g data-node|$)/gs),
-      ].map(([, id, part]) => [id, part.match(/class="slab"[^>]*fill="([^"]+)"/)?.[1] ?? null]),
+      ].map(([, id, part]) => [id, part.match(/class="slab"[^>]* fill="([^"]+)"/)?.[1] ?? null]),
     )
   assert.deepEqual(colors('wait'), { a: null, q: null, d: '#8fdfe6' })
   assert.deepEqual(colors('go'), { a: null, q: '#ffb0d5', d: null })
+})
+
+test('a gateway, a status board and a waiting part look the same in light and dark', async () => {
+  const story = value(
+    await compile(
+      'flowchart LR\na[Edge] --> b[API]\nd[Board] --> b\nd --> c[Bank]\n%%@relay 1\n%%@kind a gateway\n%%@kind c external\n%%@rows d b c\n%%@step one "Wait"\n%%@state a running "Up"\n%%@state b running\n%%@state c waiting "Busy"\n%%@step two "Stop"\n%%@state a failed "Down"\n%%@state b done\n%%@state c failed',
+    ),
+  )
+  // The slab lies on the page behind the part, so it does follow the theme.
+  const parts = (theme, step) =>
+    Object.fromEntries(
+      [
+        ...value(renderSvg(story, { theme, step }))
+          .split('data-legend')[0]
+          .matchAll(/data-node="(\w)"(.*?)(?=<g data-node|<g fill|$)/gs),
+      ].map(([, id, part]) => [id, part.replace(/<\w+ class="slab"[^>]*>/g, '')]),
+    )
+  const same = (step) => {
+    const [light, dark] = [parts('light', step), parts('dark', step)]
+    return Object.keys(light).filter((id) => light[id] === dark[id])
+  }
+  assert.deepEqual(same('one'), ['a', 'd', 'c'])
+  assert.deepEqual(same('two'), ['a', 'd'])
+})
+
+test('the built stylesheet names a color only where a variable falls back to it', () => {
+  const css = readFileSync(new URL(import.meta.resolve('relay-diagrams/figure.css')), 'utf8')
+  const fallbacks = /^  --relay-[\w-]+: var\(--relay-(?:light|dark)-[\w-]+, #[0-9a-f]{6}\);$/gm
+  assert.equal(css.match(fallbacks).length, 117)
+  assert.deepEqual(css.replace(fallbacks, '').match(/#[0-9a-f]{3,8}\b/gi), null)
 })
 
 test('a graph whose labels cannot fit a phone still compiles, with a wider drawing to scroll', async () => {

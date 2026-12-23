@@ -1,3 +1,6 @@
+/** Captures the two maps and moves between them as a view opens or closes. */
+import { modeVariable, variable } from '../color/variables.js'
+import { light, type Token } from '../render/ink.js'
 import { visibleSvg } from './targets.js'
 
 /** Save a still of the live frame before the old player releases its drawing. */
@@ -69,6 +72,15 @@ export function transition(
   }
   stage.className = 'relay-camera'
   stage.dataset.theme = figure.dataset.theme
+  // A standalone figure can supply a palette even when the section has none.
+  const paper = modeVariable('light', 'paper')
+  if (figure.style.getPropertyValue(paper) && !getComputedStyle(root).getPropertyValue(paper)) {
+    const colors = getComputedStyle(figure)
+    for (const token of Object.keys(light) as Token[]) {
+      const name = variable(token)
+      stage.style.setProperty(name, colors.getPropertyValue(name))
+    }
+  }
   stage.inert = true
   stage.setAttribute('aria-hidden', 'true')
   root.append(stage)

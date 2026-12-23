@@ -1,15 +1,16 @@
 import type { Box, Content, Facts, Group, Part, State } from '../contract.js'
 import { glyphs, marks } from './glyphs.js'
-import { escape, inverse, text, waiting, type Ink } from './ink.js'
+import { escape, text } from './ink.js'
+import { fill, stroke, type Color, type Plates, type Surface } from './plates.js'
 
-function icon(path: string, x: number, y: number, color: string, solid = false) {
-  return `<path transform="translate(${x} ${y})" d="${path}" fill="${solid ? color : 'none'}" stroke="${color}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>`
+function icon(path: string, x: number, y: number, color: Color, solid = false) {
+  return `<path transform="translate(${x} ${y})" d="${path}" ${solid ? fill(color) : 'fill="none"'} ${stroke(color)} stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>`
 }
 
-function status(state: State, x: number, y: number, p: Ink) {
+function status(state: State, x: number, y: number, p: Surface) {
   const color = {
     idle: p.muted,
-    waiting: p === inverse ? '#f4b740' : p.ink,
+    waiting: p.waiting,
     running: p.action,
     failed: p.failed,
     done: p.done,
@@ -41,34 +42,35 @@ export function offset(
   tag: string,
   geometry: string,
   by: number,
-  color: string,
-  face: string,
+  color: Color,
+  face: Color | undefined,
   line: string,
   edge = false,
 ) {
-  const back = `<${tag} class="face" fill="${face}" ${geometry}/>`
-  const slab = `<${tag} class="slab" transform="translate(${by} ${by})" fill="${color}" ${geometry}/>`
+  const back = `<${tag} class="face" ${face ? fill(face) : 'fill="none"'} ${geometry}/>`
+  const slab = `<${tag} class="slab" transform="translate(${by} ${by})" ${fill(color)} ${geometry}/>`
   return `<g class="shell">${edge ? slab + back : back + slab}<${tag} fill="none" ${line} ${geometry}/></g>`
 }
 
-function outline(n: Part, box: Box, p: Ink, held: boolean, plain: boolean, color?: string) {
+/** A story, or a plate, shows only the slipped edge of its color. */
+function outline(n: Part, box: Box, p: Surface, held: boolean, plain: boolean, edge: boolean, slab?: Color) {
   const { w, h } = box
-  const stroke = held ? p.ink : n.outside ? p.muted : p.stroke
+  const color = held ? p.ink : n.outside ? p.muted : p.stroke
+  const line = `${stroke(color)} stroke-width="${held ? 2.3 : n.inside ? 2 : 1.25}"`
   // Without a story, a fill separates decisions from the parts that do the work.
-  const fill =
-    n.outside && p !== waiting && !color ? p.outside : plain && n.shape === 'diamond' ? p.tint : p.face
-  const line = `stroke="${stroke}" stroke-width="${held ? 2.3 : n.inside ? 2 : 1.25}" ${n.outside ? 'stroke-dasharray="5 4"' : ''}`
+  const face = n.outside && !slab ? p.outside : plain && n.shape === 'diamond' ? p.tint : p.face
+  const border = `${line} ${n.outside ? 'stroke-dasharray="5 4"' : ''}`
   const shape = (tag: string, geometry: string) =>
-    color
-      ? offset(tag, geometry, 6, color, fill, line, !plain || p === inverse)
-      : `<${tag} class="face" fill="${fill}" ${line} ${geometry}/>`
+    slab
+      ? offset(tag, geometry, 6, slab, face, border, edge)
+      : `<${tag} class="face" ${fill(face)} ${border} ${geometry}/>`
   if (n.shape === 'diamond') return shape('path', `d="M0 ${h / 2}L${w / 2} 0L${w} ${h / 2}L${w / 2} ${h}Z"`)
   if (n.shape === 'cylinder')
     return (
       shape('path', `d="M0 7C0 -2 ${w} -2 ${w} 7V${h - 7}c0 9 -${w} 9 -${w} 0Z"`) +
-      `<path fill="none" stroke="${stroke}" stroke-width="${held ? 2.3 : n.inside ? 2 : 1.25}" d="M0 7c0 9 ${w} 9 ${w} 0"/>`
+      `<path fill="none" ${line} d="M0 7c0 9 ${w} 9 ${w} 0"/>`
     )
-  let face = shape('rect', `width="${w}" height="${h}" rx="${n.shape === 'round' ? 14 : 4}"`)
+  let body = shape('rect', `width="${w}" height="${h}" rx="${n.shape === 'round' ? 14 : 4}"`)
   if (n.kind === 'external') {
     let d = ''
     for (let i = 0; i < w + h; i += 7) {
@@ -76,16 +78,16 @@ function outline(n: Part, box: Box, p: Ink, held: boolean, plain: boolean, color
         end = Math.min(i - 2, w - 2)
       if (end > start) d += `M${start} ${i - start}L${end} ${i - end}`
     }
-    face += `<path fill="none" stroke="${p.hatch}" stroke-width=".8" d="${d}"/>`
+    body += `<path fill="none" ${stroke(p.hatch)} stroke-width=".8" d="${d}"/>`
   }
-  return face
+  return body
 }
 
 function lines(
   content: string[],
   x: number,
   y: number,
-  color: string,
+  color: Color,
   weight = 400,
   size = 13,
   options = '',
@@ -95,17 +97,18 @@ function lines(
     .join('')
 }
 
-function board(box: Content, facts: Facts) {
+function board(box: Content, facts: Facts, { ordinary, plate, waiting }: Plates) {
   const question = box.rows.some((row) => facts[row.id].state === 'waiting')
   function strip(y: number, height: number, highlight: boolean) {
-    return `<rect x="10" y="${y}" width="${box.w - 20}" height="${height}" rx="2" fill="${highlight ? waiting.face : '#1e2a33'}"/>`
+    return `<rect x="10" y="${y}" width="${box.w - 20}" height="${height}" rx="2" ${fill(highlight ? waiting.face : ordinary.row)}/>`
   }
   const rows = box.rows
     .map((row) => {
       const state = facts[row.id].state,
-        p = state === 'waiting' ? waiting : inverse
+        waits = state === 'waiting',
+        p = waits ? waiting : plate
       return (
-        strip(row.y, row.h, p === waiting) +
+        strip(row.y, row.h, waits) +
         lines(row.lines, 20, row.y + 19, p.ink, 650) +
         status(state, box.w - 88, row.y + 19, p)
       )
@@ -116,11 +119,11 @@ function board(box: Content, facts: Facts) {
   return (
     rows +
     strip(box.detailY - 19, 18 * Math.max(...box.details.map((d) => d.lines.length)) + 10, question) +
-    lines(detail.lines, 20, box.detailY, question ? waiting.ink : inverse.ink, 550)
+    lines(detail.lines, 20, box.detailY, question ? waiting.ink : plate.ink, 550)
   )
 }
 
-function content(n: Part, b: Content, facts: Facts, p: Ink, center: boolean) {
+function content(n: Part, b: Content, facts: Facts, plates: Plates, p: Surface, center: boolean) {
   const fact = facts[n.id],
     held = !!fact.owner
   const role = n.kind !== 'service'
@@ -137,7 +140,7 @@ function content(n: Part, b: Content, facts: Facts, p: Ink, center: boolean) {
   )
   body += lines(b.subtitle, 14, titleEnd + 18, p.muted)
   if (n.status) body += status(fact.state, 14, titleEnd + 18 * b.subtitle.length + 23, p)
-  if (b.rows.length) body += board(b, facts)
+  if (b.rows.length) body += board(b, facts, plates)
   else if (fact.detail)
     body += lines(b.details.find((d) => d.text === fact.detail)!.lines, 14, b.detailY, p.ink)
   if (b.ownerLines) {
@@ -166,30 +169,33 @@ export function onlyName(n: Part, b: Box) {
   )
 }
 
+/** A board stays a board while it waits. Anything else that waits turns amber, a gateway too. */
+function surfaceOf(n: Part, state: State): keyof Plates {
+  if (n.rows.length) return 'plate'
+  if (state === 'waiting') return 'waiting'
+  return n.kind === 'gateway' ? 'plate' : 'ordinary'
+}
+
 /** A settled plate keeps the exact same bounds as every other step. */
-export function plate(n: Part, b: Box, facts: Facts, ink: Ink, centered: boolean, plain: boolean) {
+export function plate(n: Part, b: Box, facts: Facts, plates: Plates, centered: boolean, plain: boolean) {
   const fact = facts[n.id]
-  const p = n.rows.length
-    ? inverse
-    : fact.state === 'waiting'
-      ? waiting
-      : n.kind === 'gateway'
-        ? inverse
-        : ink
-  const kind = p === waiting ? undefined : job(n)
+  const surface = surfaceOf(n, fact.state)
+  const { ordinary, [surface]: p } = plates
+  const kind = surface === 'waiting' ? undefined : job(n)
+  const flat = plain && surface === 'ordinary'
   // In a plain drawing secondary text crosses the color, so it takes the darker set there.
-  const on = kind && plain && p === ink ? { ...p, muted: p.softOn, action: p.actionOn } : p
+  const on = kind && flat ? { ...p, muted: ordinary.softOn, action: ordinary.actionOn } : p
   const inner = b.content ?? b
   const place = `translate(${(b.w - inner.w) / 2} ${(b.h - inner.h) / 2})`
   const halo =
     n.kind === 'external'
-      ? `paint-order="stroke" stroke="${p.face}" stroke-width="3" stroke-linejoin="round"`
+      ? `paint-order="stroke" ${stroke(p.face)} stroke-width="3" stroke-linejoin="round"`
       : ''
   return (
-    `<g data-node="${escape(n.id)}" data-palette="${p === ink ? 'base' : 'fixed'}" data-state="${fact.state}" transform="translate(${b.x} ${b.y})">` +
-    outline(n, b, p, !!fact.owner, plain, kind && ink[kind]) +
+    `<g data-node="${escape(n.id)}" data-state="${fact.state}" transform="translate(${b.x} ${b.y})">` +
+    outline(n, b, p, !!fact.owner, plain, !flat, kind && ordinary[kind]) +
     `<g transform="${place}" ${halo}>` +
-    content(n, inner, facts, on, centered || (n.shape === 'diamond' && !b.content)) +
+    content(n, inner, facts, plates, on, centered || (n.shape === 'diamond' && !b.content)) +
     '</g></g>'
   )
 }

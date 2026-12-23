@@ -2,8 +2,9 @@
 import { linkBetween } from '../links.js'
 import type { Diagram, Edge, Point, Route } from '../contract.js'
 import type { Frame } from '../story/sample.js'
-import { escape, text, type Ink } from './ink.js'
+import { escape, text } from './ink.js'
 import { job } from './parts.js'
+import { fill, stroke, type Color, type Plates } from './plates.js'
 
 function inset(a: Point, b: Point) {
   const x = b.x - a.x,
@@ -30,7 +31,7 @@ export function deferred(view: Diagram, edge: Edge) {
 }
 
 /** Keep ownership on its physical edge, even when a separate reply link exists. */
-export function routes(view: Diagram, geometry: Route[], frame: Frame, p: Ink) {
+export function routes(view: Diagram, geometry: Route[], frame: Frame, p: Plates['ordinary']) {
   const edges = new Map(view.edges.map((e) => [e.id, e]))
   const holds = new Set<string>()
   for (const [resource, { owner }] of Object.entries(frame.facts)) {
@@ -50,7 +51,7 @@ export function routes(view: Diagram, geometry: Route[], frame: Frame, p: Ink) {
   )
   // Without packets to follow, the line and its arrowhead already show where a link starts and ends.
   const plain = !view.story
-  const footnotes: { lines: string[]; color: string }[] = []
+  const footnotes: { lines: string[]; color: Color }[] = []
   let wires = '',
     labels = '',
     marks = ''
@@ -64,7 +65,7 @@ export function routes(view: Diagram, geometry: Route[], frame: Frame, p: Ink) {
     const weight = held ? 3 : edge.heavy ? 2 : t ? 2.5 : 1.5
     const d = path(points)
     const dash = edge.style === 'dotted' ? 'stroke-dasharray="4 5" stroke-linecap="round"' : ''
-    wires += `<g data-route="${escape(key)}" fill="none"><path d="${d}" stroke="${color}" stroke-width="${weight}" ${dash}/></g>`
+    wires += `<g data-route="${escape(key)}" fill="none"><path d="${d}" ${stroke(color)} stroke-width="${weight}" ${dash}/></g>`
     const final = last.get(key)
     const note =
       t && final?.label === t.label && final.reverse === t.reverse
@@ -80,7 +81,7 @@ export function routes(view: Diagram, geometry: Route[], frame: Frame, p: Ink) {
         p.muted,
         600,
         12,
-        `text-anchor="middle" paint-order="stroke" stroke="${p.paper}" stroke-width="4" stroke-linejoin="round"`,
+        `text-anchor="middle" paint-order="stroke" ${stroke(p.paper)} stroke-width="4" stroke-linejoin="round"`,
       )
     const start = t?.reverse ? points.at(-1)! : points[0]
     const end = t?.reverse ? points[0] : points.at(-1)!
@@ -89,7 +90,7 @@ export function routes(view: Diagram, geometry: Route[], frame: Frame, p: Ink) {
     let head = 'M0 0L-8 -4.5V4.5Z'
     if (t?.tone === 'blocked') head = 'M-2 -6H-4V6H-2Z M-5 0L-13 -4.5V4.5Z'
     if (t?.tone === 'attention') head += ' M-11 0V10H-16L-14 8L-16 6H-9.5V0Z'
-    marks += `<g fill="${color}" data-terminal="${escape(key)}" data-outcome="${flying.has(key) ? 'in-transit' : t ? t.tone || 'delivered' : held ? 'held' : 'rest'}">${plain ? '' : `<circle cx="${start.x}" cy="${start.y}" r="2.75"/>`}<path transform="translate(${end.x} ${end.y}) rotate(${angle})" d="${head}"/></g>`
+    marks += `<g ${fill(color)} data-terminal="${escape(key)}" data-outcome="${flying.has(key) ? 'in-transit' : t ? t.tone || 'delivered' : held ? 'held' : 'rest'}">${plain ? '' : `<circle cx="${start.x}" cy="${start.y}" r="2.75"/>`}<path transform="translate(${end.x} ${end.y}) rotate(${angle})" d="${head}"/></g>`
   }
   return { wires, labels, marks, footnotes }
 }

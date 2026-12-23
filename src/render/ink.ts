@@ -1,4 +1,6 @@
 /** Concrete colors keep an exported file readable with styles and scripts disabled. */
+import { fill, type Color } from './plates.js'
+
 export const light = {
   paper: '#ffffff',
   face: '#ffffff',
@@ -26,8 +28,31 @@ export const light = {
   // Text that has to stay readable on both a part's color and its face.
   softOn: '#2f3b37',
   actionOn: '#1b4391',
+  // A gateway, a status board and a waiting part look the same on a light and a dark page.
+  plate: '#121816',
+  onPlate: '#ffffff',
+  plateMuted: '#d8e1df',
+  plateStroke: '#80948b',
+  plateOutside: '#202e29',
+  plateHatch: '#3a4742',
+  plateAction: '#95baff',
+  plateDone: '#77d7b3',
+  plateFailed: '#ff9d9b',
+  row: '#1e2a33',
+  waiting: '#f4b740',
+  onWaiting: '#121816',
+  waitingMuted: '#402d0b',
+  waitingStroke: '#36443e',
+  waitingHatch: '#c6ccc5',
 }
 export type Ink = typeof light
+/** The name of a color, such as `store` or `laterLine`. */
+export type Token = keyof Ink
+/** Every color a drawing can use in each mode, as `#rrggbb` in lower case. */
+export interface Palette {
+  light: Ink
+  dark: Ink
+}
 export const dark: Ink = {
   paper: '#141b19',
   face: '#1b2824',
@@ -53,9 +78,22 @@ export const dark: Ink = {
   laterLine: '#ff9ccb',
   softOn: '#d5e0db',
   actionOn: '#d3e2ff',
+  plate: '#121816',
+  onPlate: '#ffffff',
+  plateMuted: '#d8e1df',
+  plateStroke: '#80948b',
+  plateOutside: '#202e29',
+  plateHatch: '#3a4742',
+  plateAction: '#95baff',
+  plateDone: '#77d7b3',
+  plateFailed: '#ff9d9b',
+  row: '#1e2a33',
+  waiting: '#f4b740',
+  onWaiting: '#121816',
+  waitingMuted: '#402d0b',
+  waitingStroke: '#36443e',
+  waitingHatch: '#c6ccc5',
 }
-export const inverse = { ...dark, face: '#121816', stroke: '#80948b', ink: '#ffffff', muted: '#d8e1df' }
-export const waiting = { ...light, face: '#f4b740', muted: '#402d0b', action: '#121816' }
 
 /** Escape a text node or double-quoted attribute, including XML control characters. */
 export function escape(value: string) {
@@ -72,10 +110,10 @@ export function text(
   value: string,
   x: number,
   y: number,
-  fill: string,
+  color: Color,
   weight = 400,
   size = 13,
   options = '',
 ) {
-  return `<text x="${x}" y="${y}" fill="${fill}" font-size="${size}" font-weight="${weight}" ${options}>${escape(value.normalize('NFC'))}</text>`
+  return `<text x="${x}" y="${y}" ${fill(color)} font-size="${size}" font-weight="${weight}" ${options}>${escape(value.normalize('NFC'))}</text>`
 }
