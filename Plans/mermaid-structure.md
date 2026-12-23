@@ -995,6 +995,7 @@ Test cases:
   - The text beside the drawing names the three in words a visitor knows: "an order's life", "what the shop remembers", "how the code fits together". No new section, no row of cards.
   - The scale section's buttons and links use paths, so check `links.ts`, `pointing.ts` and their tests.
   - `apps/landing/src/demo/players.ts` says "A sequence" for every player that fails to load. It names the type that failed.
+  - The shop's players load when a visitor scrolls near the shop, not with the page. The state player stays under 9 KiB gzip over all its files.
   - `mountDiagram` already awaits `loadPlayers`. Keep it so for a view that opens later.
   - `reserve.ts` holds a height while a drawing changes. A table view is far higher than a flowchart on a phone, so look at the jump.
 - Invalid inputs: scripts off; the state file blocked; a 320 px screen.
