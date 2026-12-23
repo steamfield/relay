@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { FLOW_SHAPE_NAMES } from '@mermaid-js/shared/parser/flow'
 import { parseFlowchart } from '@mermaid-js/diagram-flowchart/language'
+import { compile } from 'relay-diagrams'
+import { encodeScene } from 'relay-diagrams/payload'
 import { layout } from 'relay-diagrams/layout'
 import { parse } from 'relay-diagrams/source'
 import { value } from './fixtures.mjs'
@@ -37,4 +39,17 @@ test('a short word stays together inside the sloping sides of a hexagon on a pho
   const graph = value(parse('flowchart LR\ns{{Prepare}} --> q@{ shape: das, label: "Work" }'))
   const drawing = value(await layout(graph, 328))
   assert.deepEqual(drawing.boxes.find(({ id }) => id === 's').lines, ['Prepare'])
+})
+
+test('a page rejects a link in the empty corner above the rounded top of a document', async () => {
+  const scene = structuredClone(value(await compile('flowchart LR\na --> d@{ shape: doc }')))
+  const { boxes, routes } = scene.layouts.wide
+  const { x, y } = boxes[1]
+  const [route] = routes
+  const [start] = route.points
+  for (const [down, accepted] of [[4, true], [0, false]]) {
+    route.points = [start, { x, y: y + down }]
+    route.distances = [0, Math.hypot(x - start.x, y + down - start.y)]
+    assert.equal(encodeScene(scene).ok, accepted)
+  }
 })

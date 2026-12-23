@@ -77,8 +77,19 @@ export function inset(shape: Shape, { w, h }: Bounds, horizontal: boolean, far: 
     const r = shape === 'framed' ? 4 : h / 2
     return r - Math.sqrt(Math.max(0, r ** 2 - Math.max(0, r - near) ** 2))
   }
-  if (shape === 'pipe' && horizontal) return curve(along / h, 0, 1, 7, -2, -2, 7)
-  if (shape === 'document' && !horizontal && far) return curve(along / w, 0.32, 0.72, 4, -10, 18, 6)
+  if (shape === 'pipe') {
+    if (horizontal) return curve(along / h, 0, 1, 7, -2, -2, 7)
+    if (near >= 7) return 0
+    // A vertical link near the cap meets its cubic at x = 7 - 27t(1-t).
+    const t = (1 - Math.sqrt(Math.max(0, 1 - 4 * (7 - near) / 27))) / 2
+    return h * t * t * (3 - 2 * t)
+  }
+  if (shape === 'document') {
+    if (!horizontal && far) return curve(along / w, 0.32, 0.72, 4, -10, 18, 6)
+    // The two top corners are quadratic curves with control points at the box corners.
+    const corner = horizontal ? along : near
+    return corner < 4 ? (2 - Math.sqrt(Math.max(0, corner))) ** 2 : 0
+  }
   return 0
 }
 
