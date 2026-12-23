@@ -14,36 +14,33 @@ function malformed() {
   )
 }
 
-/** Never insert a host-provided identifier into markup without checking its grammar. */
-function targets(figure: HTMLElement, map: HTMLElement, scene?: Diagram) {
+type Targets = Record<'nodes' | 'groups' | 'edges', { id: string }[]>
+
+/**
+ * Tells whether a figure has its two drawings, and in each one every target of a view exactly once.
+ * It also checks the figure's ID, which goes into markup.
+ *
+ * @param view - Left out to check the drawings alone.
+ */
+export function drawsAll(figure: HTMLElement, map: HTMLElement, view?: Targets) {
   const copies = map.querySelectorAll(':scope > svg')
   if (copies.length !== 2 || !/^[A-Za-z][A-Za-z0-9_-]{0,127}$/.test(figure.id)) return false
-  for (const name of ['wide', 'compact']) {
+  return ['wide', 'compact'].every((name) => {
     const svg = map.querySelector(`:scope > svg[data-layout="${name}"]`)
     if (svg?.id !== figure.id + ':' + name) return false
-    if (!scene) continue
-    function matches(attribute: string, expected: string[]) {
-      const actual = [...svg!.querySelectorAll('g[data-' + attribute + ']')].map((n) =>
-        n.getAttribute('data-' + attribute),
-      )
-      return actual.length === expected.length && expected.every((id, i) => actual[i] === id)
+    // The legend can hold a group, so the order in a drawing isn't the order in the view.
+    const matches = (attribute: string, expected: { id: string }[]) => {
+      const drawn = [...svg.querySelectorAll(`g[data-${attribute}]`)].map((el) => el.getAttribute('data-' + attribute))
+      return drawn.length === expected.length && expected.every(({ id }) => drawn.includes(id))
     }
-    const links = scene.layouts[name as 'wide' | 'compact'].routes.map((r) => r.key)
-    if (
-      !matches(
-        'node',
-        scene.nodes.map((n) => n.id),
-      ) ||
-      !matches('route', links) ||
-      !matches('terminal', links) ||
-      !matches(
-        'group',
-        scene.layouts[name as 'wide' | 'compact'].groups.map((g) => g.id),
-      )
+    return (
+      !view ||
+      (matches('node', view.nodes) &&
+        matches('group', view.groups) &&
+        matches('route', view.edges) &&
+        matches('terminal', view.edges))
     )
-      return false
-  }
-  return true
+  })
 }
 
 function staticMap(figure: HTMLElement): Controller {
@@ -120,7 +117,7 @@ export function attach(figure: HTMLElement, options: Internal = {}): Result<Cont
   )
     return malformed()
   if (!scripts.length) {
-    if (preview || caption.querySelector('.relay-transcript') || !targets(figure, original)) return malformed()
+    if (preview || caption.querySelector('.relay-transcript') || !drawsAll(figure, original)) return malformed()
     mounted.add(figure)
     return success(staticMap(figure))
   }
@@ -132,7 +129,7 @@ export function attach(figure: HTMLElement, options: Internal = {}): Result<Cont
     return malformed()
   const decoded = decodeScene(scripts[0].textContent, figure.dataset.metrics)
   if (!decoded.ok) return decoded
-  if (!decoded.value.story || !targets(figure, original, decoded.value)) return malformed()
+  if (!decoded.value.story || !drawsAll(figure, original, decoded.value)) return malformed()
   const { palette } = options
   if (palette && decoded.value.palette) return malformed()
   const scene = palette ? { ...decoded.value, palette } : decoded.value

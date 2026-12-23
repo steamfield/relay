@@ -1,5 +1,6 @@
 /** Verify entry checkpoints against the complete sequence of preceding timed changes. */
 import { account } from '../story/account.js'
+import { partsWithin } from '../groups.js'
 import { linkBetween } from '../links.js'
 import type { Diagram, Edge, Fact, Part, Phase, Write } from '../contract.js'
 import {
@@ -79,9 +80,11 @@ function checkFocus(view: Diagram, routes: Map<string, Edge>, parts: Map<string,
       group.nodes.every((id) => parts.has(id)),
       '$.focus.nodes',
     )
+    // A group is in focus when every part in it is.
+    const covers = (end: string) => partsWithin(view.groups, end).every((id) => nodes.has(id))
     for (const key of group.routes) {
       const link = routes.get(key)
-      check(link && nodes.has(link.from) && nodes.has(link.to), '$.focus.routes')
+      check(link && covers(link.from) && covers(link.to), '$.focus.routes')
     }
     for (const id of group.steps) {
       check(!result.has(id), '$.focus.steps')

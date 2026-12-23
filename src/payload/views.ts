@@ -16,9 +16,9 @@ import {
 import { sameInside, type Inside, type Part, type Group, type Edge, type View } from '../contract.js'
 import { join, lastId, parentOf } from '../paths.js'
 import type { Palette } from '../render/ink.js'
-import { flowchartLimits, sequenceLimits, type Limits } from './limits.js'
+import { flowchartLimits, groupLevels, sequenceLimits, type Limits } from './limits.js'
 import { palette } from './palette.js'
-import { neighborsOf } from '../groups.js'
+import { groupsAround, neighborsOf, partsWithin } from '../groups.js'
 import { linkId } from '../links.js'
 
 interface Entry {
@@ -28,8 +28,8 @@ interface Entry {
   path: string
   title: string
   /** `same` is the path of the original, on a part borrowed from an earlier view. A `note` isn't a part of the system. */
-  nodes: (Pick<Part, 'id' | 'inside' | 'outside'> & { same?: string; note?: true })[]
-  groups: Pick<Group, 'id' | 'nodes' | 'inside'>[]
+  nodes: (Pick<Part, 'id' | 'inside' | 'outside' | 'self'> & { same?: string; note?: true })[]
+  groups: Pick<Group, 'id' | 'nodes' | 'parent' | 'inside'>[]
   edges: Pick<Edge, 'id' | 'from' | 'to'>[]
 }
 
@@ -80,16 +80,21 @@ export const compactInside = <T extends { inside: Inside | null }>(targets: T[])
   }))
 /** Boolean fields never coerce numbers or strings. */
 export const flag = oneOf(true, false)
+/** A mark that is left out when it doesn't apply. */
+export const mark = optional(oneOf(true))
 const entryFields = (limits: Limits) => ({
   figureId: text(128),
   path,
   title: text(80),
   nodes: list(
-    record({ id, inside, outside: flag, same: optional(path), note: optional(oneOf(true)) }),
+    record({ id, inside, outside: flag, self: mark, same: optional(path), note: mark }),
     limits.parts,
     1,
   ),
-  groups: list(record({ id, inside, nodes: list(id, limits.parts, 1) }), limits.groups),
+  groups: list(
+    record({ id, inside, nodes: list(id, limits.parts), ...(limits.nestedGroups && { parent: optional(id) }) }),
+    limits.groups,
+  ),
   edges: list(link({ from: id, to: id }), limits.links),
 })
 const entry = byType<Entry>(
@@ -101,8 +106,19 @@ const entry = byType<Entry>(
 )
 const schema = record({ version: oneOf(1), scope: text(124), palette: optional(palette), views: list(entry, 50, 1) })
 
+/** Groups form a tree of limited depth, and each holds a part at some level. */
+function checkNesting(groups: Entry['groups'], at: string) {
+  const ids = new Set(groups.map((group) => group.id))
+  for (const { id, parent } of groups) {
+    const around = groupsAround(groups, id)
+    check((parent === undefined || ids.has(parent)) && !around.includes(id), at)
+    check(around.length < groupLevels, at)
+    check(partsWithin(groups, id).length, at)
+  }
+}
+
 /** Both wire formats carry the graph needed to resolve boundary and ownership relations. */
-export function graph(view: Pick<Entry, 'nodes' | 'edges' | 'groups'>, at: string) {
+export function graph(view: Pick<Entry, 'type' | 'nodes' | 'edges' | 'groups'>, at: string) {
   const nodes = unique(
     view.nodes.map((n) => n.id),
     at + '.nodes',
@@ -111,23 +127,39 @@ export function graph(view: Pick<Entry, 'nodes' | 'edges' | 'groups'>, at: strin
     view.groups.flatMap((g) => g.nodes),
     at + '.groups',
   )
-  unique([...nodes, ...view.groups.map((g) => g.id)], at + '.groups')
+  const targets = unique([...nodes, ...view.groups.map((g) => g.id)], at + '.groups')
   check(
     [...members].every((n) => nodes.has(n)),
     at + '.groups',
   )
+  checkNesting(view.groups, at + '.groups')
   unique(
     view.edges.map((e) => e.id),
     at + '.edges',
   )
-  for (const { from, to } of view.edges) check(nodes.has(from) && nodes.has(to), at + '.edges')
+  // A message ends on a participant. A link can also end on a group, but not join one to itself.
+  const ends = view.type ? nodes : targets
+  for (const { from, to } of view.edges)
+    check(ends.has(from) && ends.has(to) && (from !== to || nodes.has(from)), at + '.edges')
 }
 
 function boundary(parent: Entry, target: string, at: string) {
   const group = parent.groups.find((g) => g.id === target)
   const node = parent.nodes.find((n) => n.id === target)
-  check(group || (node && !node.outside), at, 'Invalid view destination.')
+  check(group || (node && !node.outside && !node.self), at, 'Invalid view destination.')
   return neighborsOf(parent, target)
+}
+
+/** Whether a participant is what its view opens: that part, that group or anything in it. */
+function isOpened(parent: Entry, view: Entry, id: string) {
+  const target = lastId(view.path)
+  return id === target || groupsAround(parent.groups, id).includes(target)
+}
+
+/** What the part that opens a view has to say is in it. */
+function contentsOf({ type, nodes, edges }: Entry): Inside {
+  if (type === 'sequence') return { type, count: edges.length }
+  return { type: 'flowchart', count: nodes.filter((node) => !node.outside && !node.note).length }
 }
 
 /**
@@ -139,7 +171,7 @@ function isOriginal(target: string, earlier: Map<string, Entry>, index: ViewInde
   if (!home || !earlier.size) return false
   if (!index.views.some((view) => view.path === home)) return home.startsWith(`${index.views[0].path}.`)
   const id = lastId(target)
-  return !!earlier.get(home)?.nodes.some((node) => node.id === id && !node.outside)
+  return !!earlier.get(home)?.nodes.some((node) => node.id === id && !node.outside && !node.self)
 }
 
 /** Parents must precede children. A valid prefix chain therefore cannot form a cycle. */
@@ -155,8 +187,8 @@ export const indexRule: Rule<ViewIndex> = (input, at) => {
     const home = parentOf(view.path)
     check((i === 0) === !home && !visited.has(view.path), here + '.path', 'Invalid view path.')
     const outside = new Set<string>()
+    const parent = visited.get(home)
     if (home) {
-      const parent = visited.get(home)
       check(parent, here + '.path', 'Missing earlier parent.')
       for (const id of boundary(parent, lastId(view.path), here + '.path')) outside.add(id)
     }
@@ -172,10 +204,14 @@ export const indexRule: Rule<ViewIndex> = (input, at) => {
         here + '.nodes',
         'Invalid borrowed part.',
       )
+      check(
+        !node.self || (view.type === 'sequence' && !node.outside && parent && isOpened(parent, view, node.id)),
+        here + '.nodes',
+      )
     }
-    const count = view.nodes.filter((n) => !n.outside && !n.note).length
-    check(count || !home, here + '.nodes', 'An interior needs a local part.')
-    contents.set(view.path, view.type === 'sequence' ? { type: view.type, count: view.edges.length } : { type: 'flowchart', count })
+    const held = contentsOf(view)
+    check(held.count || !home, here + '.nodes', 'An interior needs a local part.')
+    contents.set(view.path, held)
     visited.set(view.path, view)
   }
   for (const view of index.views) {

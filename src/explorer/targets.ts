@@ -1,6 +1,7 @@
 /** Matches published views to their figures and positions buttons over the parts that open. */
 import { join, spelledPath } from '../paths.js'
-import { failure, insideText, sameInside, success, type Inside, type Story, type Result } from '../contract.js'
+import { failure, insideText, sameInside, success, type Story, type Result } from '../contract.js'
+import { drawsAll } from '../player/index.js'
 import { decodeIndex, decodeScene, type ViewIndex } from '../payload/index.js'
 
 type Entry = ViewIndex['views'][number]
@@ -8,6 +9,12 @@ export type View = Entry & { figure: HTMLElement; story: Story | null }
 export type Views = Map<string, View>
 /** All the destinations in a section and the palette they share. */
 export type Section = Pick<ViewIndex, 'palette'> & { views: Views }
+
+/** Whether a drawing has these words. The legend can break them over several lines, which leaves out a space. */
+function says(drawn: Element, words: string) {
+  const bare = (text: string) => text.replace(/\s/g, '')
+  return bare(drawn.textContent!).includes(bare(words))
+}
 
 /** Validate the complete static run before hiding even one figure. */
 export function resolve(root: HTMLElement): Result<Section> {
@@ -43,30 +50,14 @@ export function resolve(root: HTMLElement): Result<Section> {
       figure.querySelectorAll('.relay-map').length !== 1
     )
       return missing()
-    const maps = figure.querySelectorAll<SVGSVGElement>('.relay-map > svg')
-    if (maps.length !== 2) return missing()
-    for (const layout of ['wide', 'compact']) {
-      const svg = Array.from(maps).find((el) => el.dataset.layout === layout)
-      if (!svg || svg.id !== figure.id + ':' + layout) return missing()
-      const matches = (key: 'node' | 'group', parts: { id: string; inside: Inside | null }[]) => {
-        const elements = Array.from(svg.querySelectorAll<SVGGElement>('[data-' + key + ']'))
-        return (
-          elements.length === parts.length &&
-          parts.every(({ id, inside }) => {
-            const found = elements.filter((el) => el.dataset[key] === id)
-            if (found.length !== 1) return false
-            const target = found[0].querySelectorAll(key === 'node' ? '.face' : 'text')
-            return target.length === 1 && (!inside || found[0].textContent?.includes(insideText(inside)))
-          })
-        )
-      }
-      if (!matches('node', entry.nodes) || !matches('group', entry.groups)) return missing()
-      for (const key of ['route', 'terminal']) {
-        const actual = Array.from(svg.querySelectorAll('g[data-' + key + ']'), (el) =>
-          el.getAttribute('data-' + key),
-        )
-        const expected = entry.edges.map((edge) => edge.id)
-        if (actual.length !== expected.length || !expected.every((id) => actual.includes(id)))
+    const map = figure.querySelector<HTMLElement>('.relay-map')!
+    if (!drawsAll(figure, map, entry)) return missing()
+    for (const svg of map.querySelectorAll(':scope > svg')) {
+      for (const { id, inside } of [...entry.nodes, ...entry.groups]) {
+        const name = CSS.escape(id)
+        const drawn = svg.querySelector(`[data-node="${name}"], [data-group="${name}"]`)!
+        const faces = drawn.querySelectorAll('.face').length
+        if ((drawn.matches('[data-node]') && faces !== 1) || (inside && !says(drawn, insideText(inside))))
           return missing()
       }
     }

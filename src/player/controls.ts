@@ -132,7 +132,7 @@ export const controls: Controls = (host, view, paint, options) => {
     target = [...frame.outcomes, ...frame.flights]
       .reverse()
       .flatMap((t) => [t.from, t.to])
-      .find((id) => view.nodes.some((node) => node.id === id && node.inside))
+      .find((id) => [...view.nodes, ...view.groups].some((part) => part.id === id && part.inside))
     jump.hidden = !target || !options.open
     jump.textContent = target ? 'Explore ' + labels.get(target) : ''
     const label = poster ? 'Play from start' : playing ? 'Pause' : time === story.total ? 'Replay' : 'Continue'

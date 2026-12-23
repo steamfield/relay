@@ -56,7 +56,7 @@ The poster shows the API waiting and the store working. “Play from start” be
 | P8 | Read a whole Markdown file or pasted document with inline SVG diagrams in the web reader or an embedded reader. | Prose, unrelated code and multiple diagrams remain in place. A bad block affects only that block. |
 | P9 | Paste a graph, fence or document into Playground and get a local preview without setup. | Copy a marked fence, edit a single block in context and download a selected SVG or revised document without uploading the source. |
 | P10 | Open a Markdown buffer beside the source with **Relay: Open Side Preview** in the installable VS Code extension. | Unsaved edits, positioned diagnostics, repair, insertion and SVG export work beside ordinary Mermaid without requiring a project build. |
-| P11 | Open a component or named group as its own system diagram in the same Markdown document. | Navigate three levels by diagram or outline, jump to a sibling and return to the exact paused frame. Print and no-script views retain every explanation. Pass R6 in addition to cross-host checks. |
+| P11 | Open a component or named group as its own system diagram in the same Markdown document. Any type Relay draws opens inside any other. | Navigate three levels by diagram or outline, jump to a sibling and return to the exact paused frame. Print and no-script views retain every explanation. Pass R6 in addition to cross-host checks. |
 | P12 | Set a team's [colors](docs/install.md#use-your-own-colors) once for a site, an app or the editor. | Ten roles, for light and dark. Every drawing follows, playing or still, with connected views and exports included. A pair that is hard to read gives a warning and never blocks a build. |
 
 ## Reading and authoring
@@ -67,7 +67,7 @@ The poster shows the API waiting and the store working. “Play from start” be
 
 A reader who sees that Payments is waiting can open it, follow the timeout into Retries, then return to the same point in the shop's story. Entering a component zooms the entire map toward it. Its connections move with it as the interior comes into focus. Back reverses the journey. The shared outline lets readers jump branches directly. A static system should offer the same exploration without introducing playback controls.
 
-The [nested diagram requirements](specs/2026-12-14-nested-diagrams.md) and [06d](Plans/03-motion/06d-nested-diagrams.md) are part of v1. Each adjacent `%%@view` fence carries its own graph and optional story. In a Mermaid-only host each graph can stand alone. The [platform](Examples/platform.md) tests composition and the [shop](Examples/shop.md) tests a reader moving between independent stories.
+The [nested diagram requirements](specs/2026-12-14-nested-diagrams.md) and [06d](Plans/03-motion/06d-nested-diagrams.md) are part of v1. Each adjacent `%%@view` fence carries its own graph and optional story. In a Mermaid-only host each graph can stand alone. A flowchart part can open a sequence, and a participant or a box can open a flowchart. The part says what is inside: “3 inside” for parts, “6 messages” for a sequence. A participant with the opened part's ID is drawn as that part. The [platform](Examples/platform.md) tests composition and the [shop](Examples/shop.md) tests a reader moving between independent stories.
 
 ## Publishing choices
 
