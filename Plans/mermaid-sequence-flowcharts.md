@@ -251,6 +251,7 @@ Every phase depends on the one before, so ownership only has to be disjoint insi
 ### Phase 1: A still sequence, wide and on a phone
 
 Scaffold: 6817b10
+Tag: mermaid-run-2-phase-1
 
 Demo: put the shop's messages from [the still mock](../mocks/032/sequence-still.html), without its blocks, in a fence. `npm run diagrams -- demo.md --out out --phone` draws it both ways with one line per message. Remove `%%@relay 1` and open the same file in Read: it still draws.
 
