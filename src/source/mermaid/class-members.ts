@@ -1,7 +1,7 @@
 /** Turns the fields and methods of one class into rows, preserving the order within each section. */
 import type { ClassMember, ClassMemberNode, ClassNode } from '@mermaid-js/diagram-class/language'
 import { parseGenericTypes, REFERENCES } from '@mermaid-js/shared/parser/generic-types'
-import type { Row, Section } from '../../contract.js'
+import { oneLine, type Row, type Section } from '../../contract.js'
 import { mostRows } from '../../payload/limits.js'
 import { fail } from '../syntax.mjs'
 import type { Locate } from './parse.js'
@@ -20,7 +20,7 @@ function field(text: string) {
 
 function row(member: ClassMember, node: ClassMemberNode, locate: Locate): Row {
   const { name, parameters, returnType, classifier, kind } = member
-  const read = (text: string) => readText(parseGenericTypes(text, REFERENCES), node.range, locate).text
+  const read = (text: string) => oneLine(readText(parseGenericTypes(text, REFERENCES), node.range, locate).text)
   if (!name.trim()) return { name: read(node.text) }
   const parts = kind === 'method'
     ? { name: name + '(' + parameters + ')', type: returnType.replace(/^(?:->|:)/, '') }

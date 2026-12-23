@@ -49,22 +49,17 @@ export function afterSequenceHeader(source: string): number {
 export function refuseOtherDiagram(code: string, locate: Locate) {
   const start = code.search(/\S/)
   const [first] = code.slice(start).split('\n', 1)
-  const state = /^statediagram(?:-v2)?\b/i.exec(first)
-  if (state)
-    fail(
-      'E_SYNTAX',
-      locate({ start, end: start + state[0].length }),
-      'Expected a state diagram header.',
-      'Write stateDiagram or stateDiagram-v2 with a capital D.',
-    )
-  const sequence = /^sequencediagram\b/i.exec(first)
-  if (sequence)
-    fail(
-      'E_SYNTAX',
-      locate({ start, end: start + sequence[0].length }),
-      'Expected sequenceDiagram.',
-      'Write sequenceDiagram with a capital D.',
-    )
+  for (const [header, message, name] of [
+    [/^statediagram(?:-v2)?\b/i, 'Expected a state diagram header.', 'stateDiagram or stateDiagram-v2'],
+    [/^sequencediagram\b/i, 'Expected sequenceDiagram.', 'sequenceDiagram'],
+    [/^erdiagram\b/i, 'Expected erDiagram.', 'erDiagram'],
+    [/^classdiagram(?:-v2)?\b/i, 'Expected classDiagram.', 'classDiagram'],
+  ] as const) {
+    const written = header.exec(first)
+    if (!written) continue
+    const range = locate({ start, end: start + written[0].length })
+    fail('E_SYNTAX', range, message, 'Write ' + name + ' with a capital D.')
+  }
   if (otherDiagram.test(first))
     fail(
       'E_UNSUPPORTED',

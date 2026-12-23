@@ -81,3 +81,29 @@ test('a lollipop needs a visible name', () => {
     ['E_UNSUPPORTED', '`   `'],
   ])
 })
+
+test('a line break in a member becomes a space', () => {
+  const [{ sections }] = value(parse('classDiagram\nclass A {\n+go(a<br>b) c\n}')).nodes
+  assert.doesNotMatch(JSON.stringify(sections), /\\n/)
+  assert.match(JSON.stringify(sections), /a b/)
+})
+
+for (const [body, at, repair] of [
+  ['A -->\n%% later', '>', 'Put the name of a class here.'],
+  ['A -> B', 'B', 'Write a relationship as A --> B or A <|-- B.'],
+  ['class A[Order line]', 'Order', 'Put the words in quotes.'],
+  ['note "Paid', '"', 'Add a closing quote.'],
+])
+  test(JSON.stringify(body) + ' is refused with a repair that fits', () => {
+    const source = 'classDiagram\n' + body
+    const { diagnostics } = parse(source)
+    assert.deepEqual(
+      diagnostics.map((given) => [given.code, source.slice(given.range.start, given.range.end), given.repair]),
+      [['E_SYNTAX', at, repair]],
+    )
+  })
+
+test('classdiagram is pointed at the capital letter it needs', () => {
+  const [{ range, repair }] = parse('classdiagram\nA --> B').diagnostics
+  assert.deepEqual([range.start, range.end, repair], [0, 12, 'Write classDiagram with a capital D.'])
+})

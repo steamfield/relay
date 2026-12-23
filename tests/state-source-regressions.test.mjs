@@ -53,3 +53,8 @@ for (const after of ['c : Is it paid?', 'state c {\nx\n}'])
     const warnings = value(parse(source)).warnings.map(({ code, range }) => [code, source.slice(range.start, range.end)])
     assert.deepEqual(warnings, [['W_IGNORED', '<<choice>>']])
   })
+
+test('an unfinished transition is reported on its own line, not at the comment below', () => {
+  const [{ code, range }] = parse('stateDiagram-v2\na -->\n%% later').diagnostics
+  assert.deepEqual([code, range.line], ['E_SYNTAX', 2])
+})

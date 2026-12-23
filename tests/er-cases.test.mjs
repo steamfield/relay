@@ -42,6 +42,9 @@ const exceptions = {
   ],
 }
 
+/** A `%%` with no words after it, which Mermaid refuses. er-source-regressions.test.mjs covers it. */
+const readByRelay = 'er-cases/preprocessing 13'
+
 /** Mermaid's model keeps these two as entities. No case has another one, or a line break. */
 const shown = (text) => text.replace('&amp;', '&').replace('&#35;', '#').trim()
 
@@ -118,6 +121,7 @@ const drawn = []
 for (const { id, source } of [...cases, ...specs, ...examples]) {
   const { model, diagnostics } = parseEr(source)
   const error = diagnostics.find(({ severity }) => severity === 'error')
+  if (id === readByRelay) continue
   if (error)
     test('Mermaid’s ' + id + ' is refused where Mermaid refuses it', () => {
       const { code, start, end } = refusal(source)

@@ -45,17 +45,23 @@ function field({ source, locate, fields }: Reading, attribute: ErAttribute, inde
   const { range, nameRange } = fields.get(attribute.id)!
   checkCount(index + 1, mostRows, 'fields in one table', locate(range))
   const typeRange = { start: range.start, end: range.start + attribute.type.length }
-  const type = readText(attribute.type, typeRange, locate).text
-  const name = readText(attribute.name, nameRange, locate).text
+  // A row is one line, and its comment is a sentence in the text version.
+  const lineOf = (text: string, at: Range, most?: number) => oneLine(readText(text, at, locate, most).text)
+  const type = lineOf(attribute.type, typeRange)
+  const name = lineOf(attribute.name, nameRange)
   const written = attribute.keys.map((key) => key.toUpperCase())
   const keys = Object.entries(keyNames).flatMap(([key, meaning]) => written.includes(key) ? [meaning] : [])
-  const comment = attribute.comment && readText(attribute.comment, {
+  const comment = attribute.comment && lineOf(attribute.comment, {
     start: source.indexOf('"', nameRange.end) + 1, end: range.end - 1,
-  }, locate, 200).text
+  }, 200)
   return { name, type, ...(keys.length && { keys }), ...(comment && { comment }) }
 }
 
-function recordTable({ tables, aliases, fields }: Reading, node: ErEntityNode) {
+/** Mermaid leaves a table out without a word when a group has the same name. */
+function recordTable({ tables, aliases, fields, model, locate }: Reading, node: ErEntityNode) {
+  const isTable = node.alias || node.children?.length
+  if (isTable && model.subgraphs.some(({ name }) => name === node.name))
+    fail('E_UNSUPPORTED', locate(node.nameRange), 'A table and a group have the same ID.', 'Rename one of them.')
   if (!tables.has(node.name)) tables.set(node.name, node)
   if (node.alias && node.aliasRange && !aliases.has(node.name)) aliases.set(node.name, node.aliasRange)
   for (const child of node.children ?? []) fields.set(child.id, child)
@@ -107,6 +113,8 @@ function readLink({ source, graph: { edges }, model, locate, warnings }: Reading
     ...(left !== 'none' && { from: endWords[left] }),
     ...(right !== 'none' && { to: endWords[right] }),
   }
+  if (from === to && model.subgraphs.some(({ name }) => name === from))
+    fail('E_UNSUPPORTED', range, 'A group can’t link to itself.', 'Link to a table in the group instead.')
   const label = readText(node.label, insideQuotes(source, node.labelRange), locate)
   edges.push({
     id, number: edges.length, from, to, range, style: relationship.identifying ? 'solid' : 'dotted',

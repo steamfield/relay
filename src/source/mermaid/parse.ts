@@ -86,14 +86,15 @@ export function locator(source: string): Locate {
   }
 }
 
+/** Blanks each line with nothing after its `%%`, which Mermaid 13 reads as a part called `%%`. */
+const withoutBareComments = (source: string) => source.replace(/^([ \t]*)%%(?=[ \t]*\r?$)/gm, '$1  ')
+
 /**
- * Rewrites two harmless things Mermaid 13 trips over, without moving any other character: a line with
- * nothing after its `%%`, which it reads as a part called `%%`, and blanks after a group's title, which
- * it refuses. Those blanks go to the start of the next line.
+ * Rewrites two harmless things Mermaid 13 trips over, without moving any other character: a comment without
+ * words, and blanks after a group's title, which it refuses. Those blanks go to the start of the next line.
  */
 function forgiving(source: string) {
-  return source
-    .replace(/^([ \t]*)%%$/gm, '$1  ')
+  return withoutBareComments(source)
     .replace(/^([ \t]*subgraph[ \t][^\n]*?\])([^\S\r\n]+)(\r?\n)/gm, '$1$3$2')
 }
 
@@ -114,10 +115,13 @@ export function codeOf(source: string) {
   return code + text.slice(code.length)
 }
 
-/** Leaves out the blanks around an error. One with nothing else moves to the last character before it. */
+/**
+ * Leaves out the blanks around an error. One with nothing else, or with the comment below an unfinished
+ * line, moves to the last character before it.
+ */
 function visible(source: string, code: string, { start, end }: Range): Range {
   const text = source.slice(start, end)
-  if (text.trim()) return { start: end - text.trimStart().length, end: start + text.trimEnd().length }
+  if (/^\s*(?!%%(?!\{))\S/.test(text)) return { start: end - text.trimStart().length, end: start + text.trimEnd().length }
   const last = code.slice(0, start).trimEnd().length
   return { start: Math.max(0, last - 1), end: last }
 }
@@ -226,8 +230,24 @@ function stateRepair({ code }: Problem, found: string) {
 export function parseState(source: string) {
   const locate = locator(source)
   const { ast, model, diagnostics } = parseStates(source)
-  checkSyntax(source, source, locate, diagnostics, stateRepair)
+  checkSyntax(source, codeOf(source), locate, diagnostics, stateRepair)
   return { document: ast, model, locate }
+}
+
+function erRepair(problem: Problem, found: string) {
+  const { code, message, expected = [] } = problem
+  if (code === 'UNCLOSED_BLOCK') return 'Add } after the last field.'
+  if (expected.includes('`]`')) return 'Put the name in quotes, as in a["Customer order"].'
+  if (message.includes('`subgraph <id> [title]`'))
+    return 'Put the title of a group in brackets, as in subgraph g["Goods"].'
+  if (found.startsWith('"') && expected.some((text) => text.startsWith('a label')))
+    return 'Add a closing quote.'
+  if (message.includes('write a relationship as') || /^[-=.]/.test(found))
+    return 'Write a relationship as a ||--o{ b : has.'
+  if (expected.includes('an attribute type or name'))
+    return 'Write a field as int id, with no spaces in the type, as in decimal(10,2) price.'
+  if (expected.includes('an entity name')) return 'Correct this line, or start it with the name of a table.'
+  return repairFor(problem, found)
 }
 
 /**
@@ -236,8 +256,8 @@ export function parseState(source: string) {
  */
 export function parseEr(source: string) {
   const locate = locator(source)
-  const { ast, model, symbols, diagnostics } = parseTables(source)
-  checkSyntax(source, source, locate, diagnostics, repairFor)
+  const { ast, model, symbols, diagnostics } = parseTables(withoutBareComments(source))
+  checkSyntax(source, codeOf(source), locate, diagnostics, erRepair)
   return { document: ast, model, symbols, locate }
 }
 
@@ -245,6 +265,14 @@ function classRepair({ code, expected }: Problem) {
   if (code === 'UNCLOSED_BODY' || code === 'UNCLOSED_NAMESPACE') return 'Add } to close the block.'
   if (code === 'UNKNOWN_CLASS') return 'Declare the class before giving it an annotation.'
   if (expected?.includes('a namespace')) return 'Put it after the namespace.'
+  if (code === 'UNCLOSED_STRING') return 'Add a closing quote.'
+  if (code === 'UNEXPECTED') {
+    if (expected?.includes('a quoted string')) return 'Put the words in quotes.'
+    if (expected?.includes('a class name')) return 'Put the name of a class here.'
+    if (expected?.some((text) => text.startsWith('a relationship')))
+      return 'Write a relationship as A --> B or A <|-- B.'
+    if (expected?.some((text) => text.startsWith('a style'))) return 'Add a style such as fill:#f9f.'
+  }
   return 'Correct or remove this class diagram statement.'
 }
 
@@ -255,6 +283,6 @@ function classRepair({ code, expected }: Problem) {
 export function parseClass(source: string) {
   const locate = locator(source)
   const { ast, model, symbols, diagnostics } = parseClasses(source)
-  checkSyntax(source, source, locate, diagnostics, classRepair)
+  checkSyntax(source, codeOf(source), locate, diagnostics, classRepair)
   return { document: ast, model, symbols, locate }
 }
