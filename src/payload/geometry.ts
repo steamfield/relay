@@ -45,8 +45,20 @@ function rendered(lines: string[], original: string) {
   return lines.join('').replace(/\s/g, '') === original.normalize('NFC').replace(/\s/g, '')
 }
 
+/** Whether prepared lines are the original text with every break its author wrote. Wrapping can only add breaks. */
+function keepsBreaks(lines: string[], original: string) {
+  let next = 0
+  return (
+    original.split('\n').every((written) => {
+      const first = next
+      while (next < lines.length && !rendered(lines.slice(first, next), written)) next++
+      return rendered(lines.slice(first, next), written)
+    }) && next === lines.length
+  )
+}
+
 function checkContent(box: Content, part: Part, nodes: Map<string, Part>, at: string) {
-  check(box.id === part.id && box.titleY <= box.h && rendered(box.lines, part.label), at + '.lines')
+  check(box.id === part.id && box.titleY <= box.h && keepsBreaks(box.lines, part.label), at + '.lines')
   check(rendered(box.subtitle, part.subtitle), at + '.subtitle')
   check(box.rows.length === part.rows.length, at + '.rows')
   for (const [i, row] of box.rows.entries()) {
@@ -137,7 +149,8 @@ export function checkGeometry(layout: Geometry, view: View, at: string) {
     if (route.label) {
       const { x, y, lines = [] } = route.label
       check(x <= layout.width && y + labelLine * Math.max(0, lines.length - 1) <= layout.height, at + '.routes')
-      check(!lines.length || rendered(lines, edges.get(route.key)!.label), at + '.routes')
+      const written = edges.get(route.key)!.label
+      check(keepsBreaks(lines.length ? lines : [written], written), at + '.routes')
     }
     const here = at + '.routes[' + i + ']'
     const notes = new Map(route.messages?.map((note) => [note.step, note]))

@@ -394,6 +394,38 @@ test('pasted flowcharts accept Mermaid headers, front matter and directives', as
   }
 })
 
+test('a flowchart Relay can’t draw is still a graph, and prose about one is not', async () => {
+  const compiler = (await loadCompiler()).value
+  const kind = (raw) => proposal(compiler, raw).value.kind
+  for (const raw of [
+    'flowchart LR\n  a --> b\n  classDef x fill:#f00',
+    'flowchart LR\nsubgraph one\na\nend',
+    '---\ntitle: Pay\n---\n%% note\ngraph TD\na[Start',
+  ])
+    assert.equal(kind(raw), 'Graph', raw)
+  for (const raw of ['graph theory is fun', 'Flowchart LR\nis how you start one', '# Pay\n\nflowchart LR'])
+    assert.equal(kind(raw), 'Markdown', raw)
+})
+
+test('a color edit keeps the step of every diagram, not just the last one used', async (t) => {
+  const { page, put, wait, get } = await app(t)
+  const fence = (name) =>
+    ['```mermaid', 'flowchart LR', 'a --> b', '%%@relay 1', `%%@view ${name} "${name}"`, '%%@step one "First"', '%%@send a -> b', '%%@step two "Second"', '%%@send b -> a', '```', ''].join('\n')
+  await put(fence('left') + '\nSome prose.\n\n' + fence('right'))
+  const blocks = get('article').locator('[data-relay-block]')
+  await blocks.nth(0).getByRole('button', { name: 'Next step' }).click()
+  await blocks.nth(1).getByRole('button', { name: 'Next step' }).click()
+  await blocks.nth(1).getByRole('button', { name: 'Previous step' }).click()
+  const steps = () => blocks.evaluateAll((all) => all.map((block) => /Step \d of \d/.exec(block.innerText)?.[0]))
+  const before = await steps()
+  assert.equal(before[0], 'Step 2 of 2')
+  await page.getByRole('button', { name: 'Colors', exact: true }).click()
+  await page.getByRole('textbox', { name: 'Background', exact: true }).fill('#eef0ff')
+  await wait()
+  assert.equal(await blocks.first().locator('svg[data-layout]:visible [data-fill=paper]').first().getAttribute('fill'), '#eef0ff')
+  assert.deepEqual(await steps(), before)
+})
+
 test('a color edit keeps the open step and puts the same background in the SVG', async (t) => {
   const { page, get, wait } = await app(t)
   const press = (name) => page.getByRole('button', { name, exact: true }).first().click()

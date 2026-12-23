@@ -39,7 +39,7 @@ function behind(front, sheets) {
 /** Sizes a note, which holds nothing but its text. */
 function measureNote(node, nodes, width) {
   const box = measureBox(node, nodes, width)
-  const rest = 18 * (box.lines.length - 1)
+  const rest = 18 * (box.lines.length - 1 + box.subtitle.length)
   return { ...box, titleY: 21, h: 34 + rest }
 }
 

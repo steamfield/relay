@@ -7,9 +7,9 @@ import { options, type CheckedOptions } from '../publish/options.js'
 import { enhance, type Instance, type Current } from './bootstrap.js'
 import type { Article, ArticleOptions, Pending } from './render.js'
 
-type Theme = ArticleOptions['theme']
 export type ReaderOptions = Omit<ArticleOptions, 'signal'> & { worker?: () => Worker }
-export type Update = { blockIndex?: number; documentId?: string; path?: string; theme?: Theme }
+/** `theme` and `colors` last for one update. Without them it uses the ones the reader was mounted with. */
+export type Update = Pick<ArticleOptions, 'colors' | 'theme'> & { blockIndex?: number; documentId?: string; path?: string }
 export interface Reader {
   article(): Article | undefined
   current(index?: number): (Current & { root: PreparedRoot; view: PreparedView }) | undefined
@@ -182,7 +182,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
   const opts = checked.value
   readers.add(container)
   const compiler = execution(worker)
-  let article: Article | undefined, documentId: string | undefined, theme: Theme
+  let article: Article | undefined, documentId: string | undefined, look: string | undefined
   let instances: Instance[] = []
   let stale: Previous | undefined
   let active = 0,
@@ -253,7 +253,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
   function replace(
     next: Article,
     id: string,
-    style: Theme,
+    style: string,
     path?: string,
     blockIndex?: number,
   ): Result<Article> {
@@ -293,7 +293,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
       const repaired =
         priorStale && next.roots[i].views[0].range.start === next.document.blocks[edited].range.start
       const saved = before?.current() ?? (repaired ? priorStale : undefined)
-      if (before && same && theme === style && (requested !== i || path === saved?.path)) {
+      if (before && same && look === style && (requested !== i || path === saved?.path)) {
         keep.add(before)
         mounted.push(before)
         continue
@@ -357,7 +357,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
     active = requested >= 0 ? requested : priorActive >= 0 ? priorActive : 0
     article = next
     documentId = id
-    theme = style
+    look = style
     container.replaceChildren(...template.childNodes)
     for (const [el, left, top] of scrolled) el.scrollTo({ left, top, behavior: 'instant' })
     watcher?.disconnect()
@@ -371,15 +371,15 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
   async function update(markdown: string, update: Update = {}): Promise<Result<Article>> {
     if (dead) return closed()
     const token = ++generation
-    const args = readOptions(update, ['documentId', 'path', 'theme', 'blockIndex'])
+    const args = readOptions(update, ['documentId', 'path', 'theme', 'colors', 'blockIndex'])
     if (!args.ok) {
       compiler.stop()
       return args
     }
-    const { documentId: id = 'default', theme: style = opts.theme, path, blockIndex } = args.value
+    const { documentId: id = 'default', theme = opts.theme, colors, path, blockIndex } = args.value
     if (
       typeof markdown !== 'string' ||
-      (style !== undefined && !['auto', 'light', 'dark'].includes(style)) ||
+      (theme !== undefined && !['auto', 'light', 'dark'].includes(theme)) ||
       typeof id !== 'string' ||
       !id ||
       (blockIndex !== undefined && (!Number.isSafeInteger(blockIndex) || blockIndex < 0)) ||
@@ -388,13 +388,19 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
       compiler.stop()
       return invalid()
     }
+    const chosen = colors === undefined ? success(opts) : options({ colors }, true)
+    if (!chosen.ok) {
+      compiler.stop()
+      return chosen
+    }
+    const { palette, warnings } = chosen.value
     if (!article) clear()
     // A requested destination opens once, in the finished article.
     const direct = path !== undefined || blockIndex !== undefined
     const live = () => token === generation
     const result = await compiler.run(
       markdown,
-      { ...opts, theme: style },
+      { ...opts, theme, palette, warnings },
       article
         ? undefined
         : {
@@ -403,7 +409,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
           },
     )
     if (!live()) return obsolete()
-    const replaced = result.ok ? replace(result.value, id, style, path, blockIndex) : result
+    const replaced = result.ok ? replace(result.value, id, JSON.stringify([theme, palette]), path, blockIndex) : result
     if (!replaced.ok && !article) clear()
     return replaced
   }

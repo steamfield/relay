@@ -199,10 +199,15 @@ function surfaceOf(n: Part, state: State): keyof Plates {
   return n.kind === 'gateway' ? 'plate' : 'ordinary'
 }
 
-/** Prints a note, which has text and nothing else. */
+/** Prints a note: its text, then its subtitle. */
 function note(n: Part, b: Box, plates: Plates) {
   const outside = n.outside ? 'stroke-dasharray="5 4"' : ''
-  return noteOutline(b, plates, outside) + lines(b.lines, 12, b.titleY, plates.ordinary.ink)
+  const { ink, muted } = plates.ordinary
+  return (
+    noteOutline(b, plates, outside) +
+    lines(b.lines, 12, b.titleY, ink) +
+    lines(b.subtitle, 12, b.titleY + 18 * b.lines.length, muted)
+  )
 }
 
 /** A settled plate keeps the exact same bounds as every other step. */

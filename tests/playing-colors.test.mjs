@@ -175,3 +175,10 @@ test('Relay’s styles for the player, the explorer and the reader have no color
     assert.deepEqual(source.match(/--(?!relay-|progress)[\w-]+/g), null, file)
   }
 })
+
+test('the links and notices of an article take a site’s colors', async () => {
+  const colors = { light: { action: '#123456' }, dark: { action: '#abcdef' } }
+  const { html } = value(await renderMarkdown('[Docs](https://example.org/)', { colors }))
+  assert.match(html, /^<article [^>]*style="[^"]*--relay-light-action:#123456;[^"]*--relay-dark-action:#abcdef/)
+  assert.doesNotMatch(value(await renderMarkdown('[Docs](https://example.org/)')).html, /style=/)
+})

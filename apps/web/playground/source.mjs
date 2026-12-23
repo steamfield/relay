@@ -51,11 +51,12 @@ function classify(raw, { compileDocument }) {
   const parsed = compileDocument(source, { mode: 'plain' })
   const block = parsed.value?.blocks[0]
   if (!block || block.range.end !== source.length || block.disposition === 'preserve') return markdown
-  // Leave mixed prose alone while still offering repairs on a broken link or command.
+  // Mermaid can't read prose either, so prose is a syntax error on a line without any marks of a graph.
   const issue = parsed.value.diagnostics.find((item) => item.severity === 'error')
   const problem = issue ?? parsed.value.diagnostics[0]
   const line = normalize(source).split('\n')[(problem?.range?.line ?? 1) - 1]
-  if (!parsed.value.roots.length && !/--|==>|-\.->|%%@/.test(line)) return markdown
+  const prose = problem?.code === 'E_SYNTAX' && !/--|==>|-\.->|%%@|^\s*\S+[[({]/.test(line)
+  if (!parsed.value.roots.length && prose) return markdown
   return { source, prefix, kind: 'Graph' }
 }
 

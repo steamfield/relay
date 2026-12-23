@@ -175,6 +175,9 @@ for (const direction of ['RL', 'TB', 'BT'])
       const g = value(await layout(drawn, width))
       clear(drawn, g)
       loopsBesideTheirPart(drawn, g)
+      const [a, b] = ['a', 'b'].map((id) => g.boxes.find((box) => box.id === id))
+      const [first, second] = direction === 'TB' ? [a, b] : [b, a]
+      assert.ok(direction === 'RL' ? first.x + first.w < second.x : first.y + first.h < second.y, 'at ' + width)
     }
   })
 

@@ -1,6 +1,8 @@
 /** Fit directional endpoints to the painted outline rather than the layout rectangle. */
 import { labelBranches } from './decisions.mjs'
 import { verify } from './clearance.js'
+import { LayoutError } from './error.js'
+import { onOutline } from '../outline.js'
 
 function distances(points) {
   const cumulative = [0]
@@ -35,14 +37,71 @@ function simplify(points) {
   return out
 }
 
+/** A step in a link this small reads as a mistake. */
+const kink = 8
+/** The least space between two links on one side of a part, and from a link to the end of that side. */
+const portGap = 12
+
+/**
+ * Moves an end along its side so that the link meets it without a small step just before.
+ *
+ * @param points - The link's points, from the end to move. It loses the step when there is room to.
+ * @param others - Where the other links meet the same part.
+ */
+function straighten(points, box, shape, others) {
+  const [end, corner, step, next] = points
+  if (!next || box.rows.length) return
+  const [along, side] = end.x === corner.x ? ['x', 'w'] : ['y', 'h']
+  if (corner[along] === step[along] || step[along] !== next[along]) return
+  const at = { ...end, [along]: step[along] }
+  const inside = at[along] - box[along]
+  const across = along === 'x' ? 'y' : 'x'
+  if (
+    Math.abs(step[along] - end[along]) > kink ||
+    Math.min(inside, box[side] - inside) < portGap ||
+    others.some((other) => other[across] === at[across] && Math.abs(other[along] - at[along]) < portGap) ||
+    !onOutline(shape === 'diamond' ? 'square' : shape, box, at)
+  )
+    return
+  points.splice(0, 3, at)
+}
+
+/** Takes small steps out of the links that have room for it. */
+function straightened(view, geometry) {
+  const boxes = new Map(geometry.boxes.map((box) => [box.id, box]))
+  const shapes = new Map(view.nodes.map(({ id, shape }) => [id, shape]))
+  const routes = geometry.routes.map((route) => ({ ...route, points: [...route.points] }))
+  for (const [i, { points }] of routes.entries()) {
+    const { from, to } = view.edges[i]
+    const ends = routes.flatMap((route) => (route.points === points ? [] : [route.points[0], route.points.at(-1)]))
+    straighten(points, boxes.get(from), shapes.get(from), ends)
+    points.reverse()
+    straighten(points, boxes.get(to), shapes.get(to), ends)
+    points.reverse()
+  }
+  return { ...geometry, routes }
+}
+
 /** Prepare one independent, serializable result per layout. */
 export function finish(view, geometry, solves) {
+  for (const route of geometry.routes) route.points = simplify(route.points)
+  const straight = straightened(view, structuredClone(geometry))
+  if (straight.routes.every(({ points }, i) => points.length === geometry.routes[i].points.length))
+    return attach(view, geometry, solves)
+  try {
+    return attach(view, straight, solves)
+  } catch (error) {
+    if (!(error instanceof LayoutError)) throw error
+    return attach(view, geometry, solves)
+  }
+}
+
+function attach(view, geometry, solves) {
   const decisions = new Map(
     view.nodes.filter((n) => n.shape === 'diamond').map((n) => [n.id, geometry.boxes.find((b) => b.id === n.id)]),
   )
   for (const [i, route] of geometry.routes.entries()) {
     const { from, to } = view.edges[i]
-    route.points = simplify(route.points)
     if (decisions.has(from)) diamond(route.points[0], decisions.get(from))
     if (decisions.has(to)) diamond(route.points.at(-1), decisions.get(to))
     route.distances = distances(route.points)

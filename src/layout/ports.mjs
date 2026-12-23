@@ -14,13 +14,15 @@ const labelPitch = 32
 /** Space around the text of a loop, up to the next link. */
 const loopText = 14
 
+const marked = (end) => end === 'circle' || end === 'cross'
+
 function endsAt(id, edges, input, across) {
   const ports = []
-  for (const [i, { from, to, label, text }] of edges.entries()) {
+  for (const [i, { from, to, label, text, ends }] of edges.entries()) {
     if (from === to) {
       if (from === id && !input) ports.push({ id: 'out' + i, peer: id, text }, { id: 'in' + i, peer: id, text })
     } else if (across && (input ? to : from) === id) {
-      ports.push({ id: (input ? 'in' : 'out') + i, peer: input ? from : to, label, text })
+      ports.push({ id: (input ? 'in' : 'out') + i, peer: input ? from : to, label, text, marked: marked(input ? ends?.to : ends?.from) })
     }
   }
   const repeated = ports.some((p) => p.label && ports.some((q) => p !== q && p.peer === q.peer))
@@ -31,11 +33,14 @@ function endsAt(id, edges, input, across) {
   return { ports, pitch }
 }
 
-/** Reserve a half pitch at either end for fixed ports. ELK leaves a full pitch at each end. */
+/**
+ * Reserve a half pitch at either end for fixed ports. ELK leaves a full pitch at each end. It can put plain
+ * links closer than that, but circles and crosses would touch.
+ */
 function portHeight(id, edges, fixed, across) {
   function height(input) {
     const { ports, pitch } = endsAt(id, edges, input, across)
-    if (!fixed && pitch === normalPitch) return 0
+    if (!fixed && pitch === normalPitch && !ports.some((p) => p.marked)) return 0
     return pitch * (fixed ? ports.length : ports.length + 1)
   }
   return Math.max(height(true), height(false))

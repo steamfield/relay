@@ -1,5 +1,6 @@
 /** Verify the geometry after mirroring, diamond attachment and branch label placement. */
-import type { Geometry, Point, View } from '../contract.js'
+import { endsOf, type Geometry, type Point, type View } from '../contract.js'
+import { reach } from '../outline.js'
 import { LayoutError } from './error.js'
 import { sizeOf, textArea } from './type.mjs'
 
@@ -45,12 +46,17 @@ export function verify(view: View, geometry: Geometry) {
     const { points, key } = route
     if (points.length < 2) conflict(key, 'its endpoints')
     const { from, to } = view.edges[i]
+    const ends = endsOf(view.edges[i])
+    const atStart = Math.max(12, reach[ends.from])
+    const atEnd = Math.max(12, reach[ends.to])
+    const straight = points.length === 2 ? reach[ends.from] + reach[ends.to] + 2 : 0
     const unrelated = obstacles.filter((o) => o.id !== from && o.id !== to)
     for (const [j, b] of points.slice(1).entries()) {
       const a = points[j]
       const w = Math.abs(a.x - b.x),
         h = Math.abs(a.y - b.y)
-      if ((j === 0 || j === points.length - 2) && w + h < 12) conflict(key, 'its terminal')
+      const least = Math.max(straight, j === 0 ? atStart : 0, j === points.length - 2 ? atEnd : 0)
+      if (w + h < least) conflict(key, 'its terminal')
       const segment = { key, w, h, x: Math.min(a.x, b.x), y: Math.min(a.y, b.y) }
       for (const obstacle of unrelated) if (intersects(segment, obstacle, 8)) conflict(key, obstacle.id)
       for (const other of segments) if (sharesLane(segment, other)) conflict(key, other.key)

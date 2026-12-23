@@ -21,7 +21,12 @@ function marks({ scene, svg }, layout = 'wide') {
   const at = (point) =>
     [...group.matchAll(/<\w+([^>]*)transform="translate\(([\d.-]+) ([\d.-]+)\)([^>]*)>/g)]
       .filter(([, , x, y]) => Math.hypot(x - point.x, y - point.y) < 0.01)
-      .map(([, before, , , after]) => /data-end="(\w+)"/.exec(before + after)?.[1] ?? 'arrow')
+      .map(([, before, , , after]) => {
+        const written = /data-end="(\w+)"/.exec(before + after)?.[1]
+        // A delivery that was turned away has a bar in front of its arrowhead, and one to look at a hook.
+        const parts = (/ d="([^"]*)"/.exec(before + after)?.[1].match(/M/g) ?? []).length
+        return written ?? { 1: 'arrow', 2: parts === 2 && after.includes('V10') ? 'attention' : 'blocked' }[parts]
+      })
   return [at(points[0]), at(points.at(-1))]
 }
 const words = async (source) => value(renderFigure(value(await compile(source)), { instanceId: 'x' })).match(/relay-relations">([^<]*)/)[1]
@@ -74,13 +79,16 @@ test('a delivery shows its own mark where it arrives, and the written end comes 
     '%%@send shop -> bank "Pay"',
     '%%@step answer "Answer"',
     '%%@send bank -> shop "Busy" blocked',
+    '%%@step warn "Warn"',
+    '%%@send shop -> bank "Late" attention',
     '%%@step rest "Rest"',
     '%%@state bank done',
   )
   const scene = value(await compile(source))
   const at = (step) => marks({ scene, svg: value(renderSvg(scene, { step })) })
   assert.deepEqual(at('ask'), [['circle'], ['arrow']])
-  assert.deepEqual(at('answer'), [['arrow'], ['cross']])
+  assert.deepEqual(at('answer'), [['blocked'], ['cross']])
+  assert.deepEqual(at('warn'), [['circle'], ['attention']])
   assert.deepEqual(at('rest'), [['circle'], ['cross']])
 })
 
@@ -107,4 +115,31 @@ test('an open arrowhead draws, though no flowchart can ask for one', async () =>
   const scene = structuredClone(value(await compile('flowchart LR\na --> b')))
   scene.edges[0].ends = { from: 'none', to: 'open' }
   assert.deepEqual(marks({ scene, svg: value(renderSvg(scene)) }), [[], ['open']])
+})
+
+test('marks at both ends of a link never touch, inside a group and with several links', async () => {
+  const links = ['x--x', 'o--o', 'x--x', '<-->'].map((arrow) => 'a ' + arrow + ' b').join('\n')
+  for (const direction of ['LR', 'TB']) {
+    const scene = value(await compile('flowchart ' + direction + '\nsubgraph g[Team]\na[Shop]\nb[Bank]\n' + links + '\nend'))
+    for (const [name, { routes }] of Object.entries(scene.layouts)) {
+      for (const { key, distances } of routes) assert.ok(distances.at(-1) >= 30, [direction, name, key, distances.at(-1)].join(' '))
+      const starts = routes.map(({ points }) => points[0])
+      for (const [i, a] of starts.entries())
+        for (const b of starts.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= 12, direction + ' ' + name)
+    }
+  }
+})
+
+test('a link has no small step just before the part it meets', async () => {
+  const source = `flowchart LR
+  customer[Customer] -->|Calls| front-desk[Front desk]
+  customer -->|Emails| front-desk
+  front-desk --> wait{Can it<br/>wait?}
+  wait -->|No| on-call[Engineer<br/>on call]
+  wait -->|Yes| visits[(Booked<br/>visits)]
+  front-desk --- visits`
+  const { routes } = value(await compile(source)).layouts.compact
+  for (const { key, points } of routes)
+    for (const [i, b] of points.slice(1).entries())
+      assert.ok(Math.hypot(b.x - points[i].x, b.y - points[i].y) > 8, key)
 })

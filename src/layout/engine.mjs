@@ -62,7 +62,10 @@ function directedGraph(boxes, edges, across, plain) {
   return { id: 'diagram', children, edges: links }
 }
 
-function nest(graph, groups, boxes, { reserve, tight }) {
+/** ELK puts the parts in a group 20 px apart, which has no room for a mark at both ends of a link. */
+const markedGap = { 'elk.layered.spacing.nodeNodeBetweenLayers': '44', 'elk.layered.spacing.edgeNodeBetweenLayers': '16' }
+
+function nest(graph, { groups, edges }, boxes, { reserve, tight }) {
   const side = tight ? 10 : 14
   const member = new Set()
   const clusters = groups.map((group, i) => {
@@ -76,6 +79,7 @@ function nest(graph, groups, boxes, { reserve, tight }) {
       id: 'g' + i,
       children,
       layoutOptions: {
+        ...(edges.some((e) => e.ends && [e.from, e.to].every((id) => group.nodes.includes(id))) && markedGap),
         'elk.spacing.nodeSelfLoop': loopSpacing,
         'elk.padding': '[top=36,left=' + inset + ',bottom=14,right=' + side + ']',
       },
@@ -91,7 +95,7 @@ function nest(graph, groups, boxes, { reserve, tight }) {
 export async function solve(view, boxes, policy) {
   const { fixed, layer, across } = policy
   const graph = fixed ? connect(boxes, view.edges, layer) : directedGraph(boxes, view.edges, across, policy.plain)
-  nest(graph, view.groups, boxes, policy)
+  nest(graph, view, boxes, policy)
   graph.layoutOptions = options(policy)
   try {
     return await elk.layout(graph)

@@ -132,3 +132,10 @@ test('a note is not counted as a part inside another part', async () => {
   const only = value(await child('web -.- ' + note)).report
   assert.equal(only.status, 'invalid')
 })
+
+test('a note shows its subtitle under its text, with room for it', async () => {
+  const note = 'flowchart LR\nn@{ shape: note, label: "Archive" } --- a\n%%@relay 1'
+  const [without, scene] = await Promise.all([note, note + '\n%%@subtitle n "Keep 30 days"'].map(async (s) => value(await compile(s))))
+  assert.match(value(renderSvg(scene)), />Keep 30 days</)
+  assert.equal(scene.layouts.wide.boxes[0].h, without.layouts.wide.boxes[0].h + 18)
+})

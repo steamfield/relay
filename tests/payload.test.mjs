@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { encodeScene, decodeScene, validateScene, encodeIndex, decodeIndex } from 'relay-diagrams/payload'
 import { chromium } from 'playwright-core'
 import { build } from 'esbuild'
-import { prepare, renderFigure, renderSvg } from 'relay-diagrams'
+import { compile, prepare, renderFigure, renderSvg } from 'relay-diagrams'
 import { compileDocument } from 'relay-diagrams/markdown'
 import { parse } from 'relay-diagrams/source'
 import { value } from './fixtures.mjs'
@@ -385,4 +385,30 @@ test('the explorer opens a figure whose named link matches its index', async (t)
     return mounted.ok ? mounted.value.current() : mounted.diagnostics
   })
   assert.equal(opened, 'shop')
+})
+
+test('a part on a loop is refused as its own owner or row', async () => {
+  const view = structuredClone(value(parse('flowchart LR\na --> a\na --> b\n%%@relay 1\n%%@step go "Go"\n%%@state a done')))
+  for (const list of ['owners', 'rows']) {
+    const changed = structuredClone(view)
+    changed.nodes[0][list] = ['a']
+    assert.deepEqual(await prepare(changed), invalid('$.nodes[0]', 'Expected a direct neighbor.'), list)
+  }
+})
+
+test('prepared text keeps every break its author wrote, up to five lines on a link', async () => {
+  const scene = value(await compile('flowchart LR\na[Front<br/>desk] -->|Line<br/>two| b'))
+  const refused = (change) => {
+    const copy = structuredClone(scene)
+    change(copy)
+    return !encodeScene(copy).ok
+  }
+  assert.equal(refused(() => {}), false)
+  assert.ok(refused(({ layouts }) => delete layouts.wide.routes[0].label.lines))
+  assert.ok(refused(({ layouts }) => (layouts.wide.routes[0].label.lines = ['Linetwo', ''])))
+  assert.ok(refused(({ layouts }) => (layouts.wide.boxes[0].lines = ['Frontdesk'])))
+  assert.ok(refused(({ edges, layouts }) => {
+    edges[0].label = 'a\nb\nc\nd\ne\nf'
+    for (const { routes } of Object.values(layouts)) routes[0].label.lines = ['ab', 'c', 'd', 'e', 'f']
+  }))
 })

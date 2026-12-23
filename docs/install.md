@@ -305,6 +305,8 @@ npx esbuild reader.js --bundle --splitting --format=esm --target=es2023 --outdir
 npx esbuild worker=relay-diagrams/reader-worker --bundle --splitting --format=esm --target=es2023 --conditions=worker --chunk-names='worker-[name]-[hash]' --outdir=public
 ```
 
+To change colors or the theme later, pass `colors` or `theme` to `reader.update` with the same Markdown. The reader keeps every open part and step.
+
 Omit the `worker` option to render on the main thread, which can pause the page on long documents. A broken diagram shows its error in place and the rest of the document still opens. `destroy()` stops playback, listeners and the worker.
 
 ## Host the web build

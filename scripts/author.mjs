@@ -48,7 +48,7 @@ if (!file) throw new Error('Name a Markdown file. ' + USAGE)
 if (values.phone && !values.out) throw new Error('--phone needs a folder for its pictures. ' + USAGE)
 
 const column = Number(values.width)
-const publication = valueOf(await prepareDocument(await readFile(file, 'utf8'), { width: column }))
+const publication = valueOf(await prepareDocument(await readFile(file, 'utf8'), { width: column, plain: true }))
 const summary = summarize(publication)
 console.log(describe(file, summary))
 if (!summary.valid) process.exitCode = 1

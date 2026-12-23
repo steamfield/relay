@@ -1,5 +1,5 @@
 /** Coordinate source edits, preview navigation and exports. */
-import { preview } from './preview.ts'
+import { mountReader } from '../../../dist/reader/session.js'
 import { mountColors } from './colors.ts'
 import { spelledPath } from '../../../dist/paths.js'
 import { renderSvg } from 'relay-diagrams/render'
@@ -14,7 +14,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, change
   container.classList.add('pg')
   container.innerHTML = markup
   const ui = Object.fromEntries([...container.querySelectorAll('[data-pg]')].map((el) => [el.dataset.pg, el]))
-  const reader = preview(ui.article, worker)
+  const { value: reader } = mountReader(ui.article, { instanceId: 'playground', plain: true, worker })
   const input = ui.input
   let draft,
     host,
@@ -154,9 +154,10 @@ export function mountPlayground(container, { onApply, onCancel, onChange, change
       ? await reader.update(draft.source, {
           documentId: 'draft-' + session,
           theme,
+          ...(Object.keys(palette.colors).length && { colors: palette.colors }),
           ...(path && { path }),
           ...(target && { blockIndex: target.index }),
-        }, palette.colors)
+        })
       : parsed
     if (version === sequence && !destroyed) finish(result, loaded.value)
   }
