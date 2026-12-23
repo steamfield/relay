@@ -2,7 +2,6 @@
 import { id, plain, fail } from './syntax.mjs'
 import { parseCommands } from './commands.mjs'
 import { scanChain, graphId } from './chain.mjs'
-const groupKeywords = new Set(['default', 'interpolate'])
 function commandLine(line) {
   return /^[ \t]*%%@([^ \t\r\n]+)(?=[ \t\r\n]|$)/.exec(line)
 }
@@ -17,6 +16,7 @@ export function scan(source) {
   const edges = []
   const commandRows = []
   const links = new Map()
+  const mentions = []
   let direction
   let group
   let groupRange
@@ -89,7 +89,7 @@ export function scan(source) {
         )
       const idPosition = row.indexOf(match[1], 8)
       const nameRange = range(idPosition, match[1].length)
-      const name = graphId(match[1], nameRange, groupKeywords, source)
+      const name = graphId(match[1], nameRange, 'group', source)
       const prior = groups.get(name) ?? nodes.get(name)
       if (prior) fail('E_CONFLICT', nameRange, 'Group ID already used.', 'Rename this group.', prior.idRange)
       const labelRange = range(idPosition + name.length + 1, match[2].length)
@@ -103,6 +103,7 @@ export function scan(source) {
       }
       groupRange = range()
       groups.set(name, group)
+      mentions.push({ id: name, range: nameRange })
       if (groups.size > 6) fail('E_LIMIT', range(), 'Too many groups.', 'Split the explanation.')
       continue
     }
@@ -118,7 +119,7 @@ export function scan(source) {
       )
     }
 
-    scanChain(row, range, group, { nodes, groups, links, edges, source })
+    scanChain(row, range, group, { nodes, groups, links, edges, mentions, source })
   }
   if (group) fail('E_SYNTAX', groupRange, 'Group has no end.', 'Add end after its members.')
   if (!nodes.size) fail('E_SYNTAX', headerRange ?? origin, 'Graph has no nodes.', 'Declare a node.')
@@ -130,8 +131,16 @@ export function scan(source) {
         'The node title exceeds 80 code points.',
         'Give the node a shorter explicit label.',
       )
-  const story = parseCommands(commandRows, nodes, links)
-  return { direction, headerRange, nodes: [...nodes.values()], groups: [...groups.values()], edges, ...story }
+  const story = parseCommands(commandRows, nodes, links, mentions)
+  return {
+    direction,
+    headerRange,
+    nodes: [...nodes.values()],
+    groups: [...groups.values()],
+    edges,
+    mentions,
+    ...story,
+  }
 }
 
 // Capture the original coordinates before the scanner moves to the next line.
