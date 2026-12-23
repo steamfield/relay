@@ -1,5 +1,5 @@
 /** Groups a sequence's chosen messages and state changes into steps for the shared clock. */
-import { oneLine, type Edge, type Sequence, type Span } from '../contract.js'
+import { oneLine, type Edge, type Sequence, type Span, type Story } from '../contract.js'
 import { reject, type Action, type Commands, type Heading } from './compile.js'
 import { pathThrough, type Headings } from './rounds.js'
 
@@ -17,6 +17,17 @@ export function automaticCaption(messages: Pick<Edge, 'from' | 'to' | 'label'>[]
     oneLine(names.get(from)! + ' to ' + names.get(to)! + (label ? ': ' + label : '')),
   )
   return sentences.length === 1 ? sentences[0] : sentences.join('. ') + '.'
+}
+
+/** Makes the captions of an automatic story again, for participants that took their names from another view. */
+export function recaptioned(story: Story, { nodes, edges }: Pick<Conversation, 'nodes' | 'edges'>): Story {
+  const names = new Map(nodes.map(({ id, label }) => [id, label]))
+  const links = new Map(edges.map((edge) => [edge.id, edge]))
+  const steps = story.steps.map((step) => {
+    const messages = step.timed.flatMap(({ transfers }) => transfers.map(({ key }) => links.get(key)!))
+    return { ...step, caption: automaticCaption(messages, names) }
+  })
+  return { ...story, steps }
 }
 
 function phase(messages: Message[]): Commands {
