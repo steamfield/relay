@@ -84,11 +84,11 @@ function beginEdit(target) {
   request = target
   initialized = true
   show('playground')
-  const { source: markdown, revision, documentId, blockIndex, path } = target
-  playground.open({ markdown, revision, documentId, blockIndex, path })
+  playground.open(target)
 }
 
 function returnToRead() {
+  playground.close()
   show('read')
   read.restore(request)
   request = undefined
@@ -103,6 +103,7 @@ async function open(input) {
     return false
   return read.open(input, () => {
     if (request) {
+      playground.close()
       request = undefined
       initialized = false
     }

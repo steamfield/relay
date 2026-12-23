@@ -1,7 +1,7 @@
 import { editorRange, markerRepair, normalize } from './source.mjs'
 import { button } from './ui.mjs'
 
-export function diagnostics(ui, draft, { copy, jump, repair }) {
+export function diagnostics(ui, draft, { copy, jump, repair, compiler }) {
   const { issues } = ui
   const { report, raw } = draft
   const findings = report?.diagnostics ?? []
@@ -30,7 +30,7 @@ export function diagnostics(ui, draft, { copy, jump, repair }) {
     if (related) box.append(button('Related location', () => jump(related)))
     if (item.expected?.length && !item.repair.includes(item.expected.join(', ')))
       box.append(' Expected ' + item.expected.slice(0, 10).join(', ') + '.')
-    const suggestion = markerRepair(draft, item)
+    const suggestion = markerRepair(compiler, draft, item)
     if (suggestion)
       box.append(button('Insert %%@relay 1 before ' + suggestion.expected, () => repair(suggestion)))
     issues.append(box)

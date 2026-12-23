@@ -3,8 +3,7 @@ import { randomBytes } from 'node:crypto'
 import { compiler } from './compiler.mjs'
 import { basename } from 'node:path'
 import { renderSvg } from 'relay-diagrams/render'
-import { validateDocument } from 'relay-diagrams/validate'
-import { matches, panelTarget, cursorTarget, revised } from './protocol.mjs'
+import { matches, panelTarget, cursorTarget } from './protocol.mjs'
 import { renamer } from './rename.mjs'
 import { drawing, onDrawingChange, theme } from './settings.mjs'
 import { allViews } from './views.mjs'
@@ -251,6 +250,8 @@ export function activate(context) {
   const diagnostics = languages.createDiagnosticCollection('relay')
   const temporary = compiler(context, notice)
   const rename = renamer(context, notice)
+  const suggestions = compiler(context, notice)
+  const repairs = compiler(context, notice)
   let active,
     views,
     operation = 0
@@ -274,6 +275,8 @@ export function activate(context) {
         views?.panel.dispose()
         rename.dispose()
         temporary.cancel()
+        suggestions.cancel()
+        repairs.cancel()
         diagnostics.dispose()
       },
     },
@@ -331,17 +334,34 @@ export function activate(context) {
       const result = editor && active?.current(editor.document)
       if (!result || !matches(result.ticket, key) || !Number.isSafeInteger(index)) return
       const item = result.findings[index]
-      if (typeof replacement !== 'string' || repairChoice(editor.document, item) !== replacement) return
+      if (!item?.expected?.includes(replacement) || typeof replacement !== 'string') return
+      const checked = await repairs.request(editor.document, result.ticket, { op: 'repair', items: [item] })
+      if (editor !== window.activeTextEditor || active?.current(editor.document) !== result) return
+      if (choices(checked)[0] !== replacement) return
       if (!(await editor.edit((edit) => edit.replace(span(editor.document, item.range), replacement))))
         void window.showWarningMessage('The document changed. Check Problems before retrying.')
     }),
     languages.registerCodeActionsProvider('markdown', {
-      provideCodeActions(doc, range) {
+      async provideCodeActions(doc, range, context, token) {
         const result = active?.current(doc)
-        if (!result) return []
-        return result.findings.flatMap((item, index) => {
-          if (!item.range || !range.intersection(span(doc, item.range))) return []
-          const value = repairChoice(doc, item)
+        if (!result || token?.isCancellationRequested) return []
+        const candidates = result.findings.flatMap((item, index) =>
+          item.actual && item.expected?.length && item.range && range.intersection(span(doc, item.range))
+            ? [{ item, index }]
+            : [],
+        )
+        if (!candidates.length) return []
+        const items = candidates.map(({ item }) => item)
+        let checked
+        try {
+          checked = await suggestions.request(doc, result.ticket, { op: 'repair', items }, token)
+        } catch (error) {
+          if (!token?.isCancellationRequested && active?.current(doc) === result) notice(error)
+          return []
+        }
+        if (token?.isCancellationRequested || active?.current(doc) !== result) return []
+        return choices(checked).flatMap((value, i) => {
+          const { item, index } = candidates[i]
           if (!value) return []
           const action = new vscode.CodeAction(
             'Replace ' + item.actual + ' with ' + value,
@@ -358,18 +378,9 @@ export function activate(context) {
     }),
   )
 }
-// Re-check the complete proposal at invocation. Never auto-choose between valid alternatives.
-function repairChoice(doc, item) {
-  const text = doc.getText()
-  if (!item?.expected?.length || item.expected.length > 12 || text.length > 131072) return
-  let choice
-  for (const value of item.expected) {
-    const proposal = revised(text, item, value)
-    if (!proposal) continue
-    const check = validateDocument(proposal, { plainFlowcharts: true })
-    if (!check.ok || check.value.status !== 'valid') continue
-    if (choice !== undefined) return
-    choice = value
-  }
-  return choice
+
+/** A cancelled check has no choices. A failed check needs an explanation. */
+function choices(checked) {
+  if (checked?.error) notice(new Error(checked.error, { cause: checked.cause }))
+  return checked?.choices ?? []
 }

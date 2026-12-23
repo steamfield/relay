@@ -1,4 +1,20 @@
-import { compileDocument, editBlock } from 'relay-diagrams/markdown'
+/** Load the compiler on demand and keep failures in the editor’s diagnostic format. */
+export async function loadCompiler() {
+  try {
+    return { ok: true, value: await import('relay-diagrams/markdown') }
+  } catch (cause) {
+    return {
+      ok: false,
+      diagnostics: [{
+        code: 'E_RUNTIME',
+        severity: 'error',
+        message: 'Could not load the diagram editor.',
+        repair: 'Keep a copy of your text and reload the page to retry.',
+        cause,
+      }],
+    }
+  }
+}
 
 export const normalize = (text) => text.replace(/\r\n?/g, '\n')
 const newline = (text) => text.match(/\r\n?|\n/)?.[0] ?? '\n'
@@ -26,7 +42,7 @@ export function preserveLines(previous, next) {
   )
 }
 
-export function classify(raw) {
+function classify(raw, { compileDocument }) {
   if (/^\s*(?:flowchart|graph)[ \t]+(?:LR|RL|TB|TD|BT)[ \t]*(?:\r?\n|$)/.test(raw)) {
     const direct = compileDocument(raw, { mode: 'direct' })
     // Uncertain graph/prose mixtures remain intact. Never strip surrounding Markdown.
@@ -40,18 +56,18 @@ export function classify(raw) {
   return { source: raw, prefix: '', kind: 'Markdown' }
 }
 
-export function scope(markdown, index) {
-  const doc = compileDocument(markdown)
-  if (!doc.ok) return
-  const block = doc.value.blocks[index]
+/** Select a closed block in the exact document the reader displayed. */
+export function scope(doc, index) {
+  const block = doc.blocks[index]
   if (!block?.closed || !block.mapping.length) return
-  return { doc: doc.value, index, body: block.body }
+  return { doc, index, body: block.body }
 }
 
-export function proposal(raw, target) {
-  if (!target) return { ok: true, value: classify(raw) }
+/** Build the complete Markdown revision for this draft. */
+export function proposal(compiler, raw, target) {
+  if (!target) return { ok: true, value: classify(raw, compiler) }
   const { doc, index } = target
-  const edit = editBlock(doc.markdown, doc, index, raw)
+  const edit = compiler.editBlock(doc.markdown, doc, index, raw)
   if (!edit.ok) return edit
   return { ok: true, value: { source: edit.value, prefix: '', kind: 'View' } }
 }
@@ -86,8 +102,8 @@ export function editorRange(draft, range) {
   return { start, end: start + range.end - range.start }
 }
 
-// A missing marker is deterministic. Never apply a spelling guess or an unverified range.
-export function markerRepair(draft, item) {
+/** Offer a missing marker only after verifying the complete edit. */
+export function markerRepair(compiler, draft, item) {
   if (item.message !== 'Relay command without a marker.' || !item.range) return
   const span = editorRange(draft, item.range)
   if (!span) return
@@ -99,9 +115,9 @@ export function markerRepair(draft, item) {
   const expected = raw.slice(span.start, span.end)
   if (!expected.startsWith('%%@')) return
   const next = raw.slice(0, span.start) + insert + raw.slice(span.start)
-  const check = proposal(preserveLines(draft.raw, next), draft.target)
+  const check = proposal(compiler, preserveLines(draft.raw, next), draft.target)
   if (!check.ok) return
-  const doc = compileDocument(check.value.source)
+  const doc = compiler.compileDocument(check.value.source)
   if (!doc.ok || affected(draft.target, doc.value, doc.value.diagnostics).some((d) => d.severity === 'error'))
     return
   return { expected, ...span, insert, revision: draft.article.document.revision }

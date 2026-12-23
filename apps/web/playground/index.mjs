@@ -1,6 +1,7 @@
-import { mountReader } from 'relay-diagrams/reader'
+// The reader entry also re-exports renderMarkdown, which esbuild puts in a shared startup chunk.
+import { mountReader } from '../../../dist/reader/session.js'
 import { renderSvg } from 'relay-diagrams/render'
-import { scopeReport, scope, proposal, copyText, normalize, preserveLines } from './source.mjs'
+import { loadCompiler, scopeReport, scope, proposal, copyText, normalize, preserveLines } from './source.mjs'
 import { markup, highlight, copyText as copyClipboard, download } from './ui.mjs'
 import { diagnostics } from './diagnostics.mjs'
 import './style.css'
@@ -134,7 +135,13 @@ export function mountPlayground(container, { onApply, onCancel, onChange, worker
   }
 
   async function render(version, path, target = draft.target) {
-    const parsed = proposal(draft.raw, draft.target)
+    const loaded = await loadCompiler()
+    if (version !== sequence || destroyed) return
+    if (!loaded.ok) {
+      if (phone.matches) pane(false)
+      return finish(loaded)
+    }
+    const parsed = proposal(loaded.value, draft.raw, draft.target)
     if (parsed.ok) Object.assign(draft, parsed.value)
     const result = parsed.ok
       ? await reader.update(draft.source, {
@@ -144,7 +151,10 @@ export function mountPlayground(container, { onApply, onCancel, onChange, worker
           ...(target && { blockIndex: target.index }),
         })
       : parsed
-    if (version !== sequence || destroyed) return
+    if (version === sequence && !destroyed) finish(result, loaded.value)
+  }
+
+  function finish(result, compiler) {
     pending = false
     draft.article = result.value
     draft.error = result.ok
@@ -192,7 +202,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, worker
       : 'Check source'
     ui.status.dataset.state = valid ? 'ready' : 'error'
     ui.kind.textContent = draft.target ? 'View' : (draft.kind ?? 'Markdown')
-    diagnostics(ui, draft, { copy, jump, repair })
+    diagnostics(ui, draft, { copy, jump, repair, compiler })
     actions()
     if (draft.article && draft.scrollToTarget && active() && ui.article.clientWidth) {
       active().element.scrollIntoView({ block: 'start' })
@@ -200,10 +210,16 @@ export function mountPlayground(container, { onApply, onCancel, onChange, worker
     }
   }
 
-  function schedule(immediate, path, target) {
+  function cancelPending() {
+    sequence++
     clearTimeout(timer)
     if (pending) reader.cancelPending()
-    const version = ++sequence
+    pending = false
+  }
+
+  function schedule(immediate, path, target) {
+    cancelPending()
+    const version = sequence
     pending = true
     ui.status.textContent = 'Updating…'
     ui.status.dataset.state = 'busy'
@@ -248,7 +264,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, worker
     return schedule(true, path)
   }
   function open(request) {
-    const target = request.blockIndex == null ? undefined : scope(request.markdown, request.blockIndex)
+    const target = request.blockIndex == null ? undefined : scope(request.document, request.blockIndex)
     if (request.blockIndex != null && !target) {
       announce('This block is unavailable. Reopen the current source.')
       return false
@@ -265,7 +281,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, worker
     if (!selectedView) return
     const { article } = draft
     const index = article.document.blocks.findIndex((b) => b.range.start === selectedView.view.range.start)
-    const target = scope(article.document.markdown, index)
+    const target = scope(article.document, index)
     if (!target) return announce('Unable to isolate this view. Edit the whole document.')
     saved = { raw: draft.raw, selection: [input.selectionStart, input.selectionEnd], scroll: input.scrollTop }
     start(target.body, target, selectedView.scene.path, false)
@@ -281,7 +297,6 @@ export function mountPlayground(container, { onApply, onCancel, onChange, worker
   ui.cancel.onclick = () => {
     if (draft.raw !== draft.target.body && !confirm('Discard changes to this view?')) return
     if (saved) return restore(saved.raw)
-    draft.raw = host.original
     onCancel()
   }
   ui.apply.onclick = async () => {
@@ -345,6 +360,10 @@ export function mountPlayground(container, { onApply, onCancel, onChange, worker
   resize.observe(ui.article)
   return {
     open,
+    close() {
+      cancelPending()
+      draft = host = undefined
+    },
     dirty: () =>
       !!draft &&
       ((saved?.raw ?? draft.raw) !== host.original || (!!saved && draft.raw !== draft.target.body)),
@@ -355,7 +374,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, worker
     },
     destroy() {
       destroyed = true
-      clearTimeout(timer)
+      cancelPending()
       clearTimeout(toast)
       resize.disconnect()
       ui.article.removeEventListener('relay-draw', redraw, true)

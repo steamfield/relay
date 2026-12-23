@@ -176,6 +176,12 @@ function launch(t, { markdown, cursor = 0, columnWidth = 1088 }) {
     Range: function (start, end) {
       return { start, end }
     },
+    CodeActionKind: { QuickFix: 'quickfix' },
+    CodeAction: class {
+      constructor(title, kind) {
+        Object.assign(this, { title, kind })
+      }
+    },
     DiagnosticSeverity: { Error: 0, Warning: 1 },
     Diagnostic: class {
       constructor(range, message, severity) {
@@ -189,7 +195,18 @@ function launch(t, { markdown, cursor = 0, columnWidth = 1088 }) {
       }
     },
     window: {
-      activeTextEditor: { document, selection: { active: cursor } },
+      activeTextEditor: {
+        document,
+        selection: { active: cursor },
+        async edit(change) {
+          change({
+            replace({ start, end }, value) {
+              editor.edit(document.text.slice(0, start) + value + document.text.slice(end))
+            },
+          })
+          return true
+        },
+      },
       activeColorTheme: { kind: 1 },
       createWebviewPanel: (type) => (editor.panels[type] = fakePanel()),
       onDidChangeActiveColorTheme: noop,
@@ -219,7 +236,7 @@ function launch(t, { markdown, cursor = 0, columnWidth = 1088 }) {
         set: (_, problems) => (editor.problems = problems),
         clear: () => (editor.problems = []),
       }),
-      registerCodeActionsProvider: noop,
+      registerCodeActionsProvider: (_, provider) => ((editor.fixes = provider), noop()),
       registerRenameProvider: (_, provider) => ((editor.rename = provider), noop()),
     },
     commands: {
@@ -227,6 +244,7 @@ function launch(t, { markdown, cursor = 0, columnWidth = 1088 }) {
     },
   }
   const context = { extensionPath, extensionUri: 'extension', subscriptions: [] }
+  editor.context = context
   t.after(() => {
     for (const item of context.subscriptions.reverse()) item.dispose()
   })
@@ -401,4 +419,95 @@ test('a rename is dropped when the text changes while it runs', { timeout: 20000
   const renaming = editor.rename.provideRenameEdits(editor.document, positionOf('stripe[Stripe]'), 'payments')
   editor.edit('A new first line.\n' + system)
   await assert.rejects(renaming, /The document changed/)
+})
+
+const typo = [
+  '~~~mermaid',
+  'flowchart LR',
+  'a --> b',
+  '%%@relay 1',
+  '%%@step start "Start"',
+  '%%@send a -> missing "Go"',
+  '~~~',
+].join('\n')
+
+async function quickFixes(t, markdown = typo) {
+  const editor = launch(t, { markdown })
+  await editor.commands.get('relay.openSidePreview')()
+  const panel = editor.panels['relay.preview']
+  const drawn = panel.until((message) => message.op === 'render')
+  await panel.receive({ op: 'ready' })
+  const { ticket } = await drawn
+  const range = { intersection: (span) => span }
+  const actions = (token) => editor.fixes.provideCodeActions(editor.document, range, {}, token)
+  const apply = editor.commands.get('relay.applyRepair')
+  return { editor, ticket, actions, apply }
+}
+
+test('Quick Fix offers and applies the only replacement that repairs the document', async (t) => {
+  const { editor, ticket, actions, apply } = await quickFixes(t)
+  const fixes = await actions()
+  assert.deepEqual(fixes.map((fix) => [fix.title, fix.kind]), [['Replace missing with b', 'quickfix']])
+  const { command } = fixes[0]
+  assert.equal(command.command, 'relay.applyRepair')
+  assert.deepEqual(command.arguments, [ticket, 0, 'b'])
+  await apply(ticket, 0, 'a')
+  assert.equal(editor.document.text, typo)
+  await apply(...command.arguments)
+  assert.equal(editor.document.text, typo.replace('missing', 'b'))
+})
+
+test('Quick Fix refuses two valid replacements even if a command names one', async (t) => {
+  const ambiguous = typo.replace('a --> b', 'a --> b\na --> c')
+  const { editor, ticket, actions, apply } = await quickFixes(t, ambiguous)
+  assert.deepEqual(await actions(), [])
+  await apply(ticket, 0, 'b')
+  assert.equal(editor.document.text, ambiguous)
+})
+
+test('Quick Fix drops suggestions when the document changes during validation', async (t) => {
+  const { editor, actions } = await quickFixes(t)
+  const pending = actions()
+  editor.edit('Another line.\n' + typo)
+  assert.deepEqual(await pending, [])
+})
+
+test('Quick Fix checks the document again before making the edit', async (t) => {
+  const { editor, ticket, apply } = await quickFixes(t)
+  const pending = apply(ticket, 0, 'b')
+  editor.edit(typo + '\nNew text.')
+  await pending
+  assert.equal(editor.document.version, 2)
+  assert.equal(editor.document.text, typo + '\nNew text.')
+})
+
+test('a cancelled Quick Fix returns no suggestions and a later request still works', async (t) => {
+  const { actions } = await quickFixes(t)
+  const token = {
+    isCancellationRequested: false,
+    onCancellationRequested(listener) {
+      this.cancel = listener
+      return { dispose() {} }
+    },
+  }
+  const pending = actions(token)
+  token.isCancellationRequested = true
+  token.cancel?.()
+  assert.deepEqual(await pending, [])
+  assert.deepEqual((await actions()).map((fix) => fix.title), ['Replace missing with b'])
+})
+
+test('a repair worker exit reports the failure and the next Quick Fix can retry', async (t) => {
+  const { editor, actions } = await quickFixes(t)
+  const errors = []
+  const logged = t.mock.method(console, 'error', () => {})
+  globalThis.relayEditorTest.window.showErrorMessage = (message) => errors.push(message)
+  editor.context.extensionPath = mkdtempSync(join(dir, 'exit-'))
+  const worker = join(editor.context.extensionPath, 'worker.cjs')
+  writeFileSync(worker, "require('node:worker_threads').parentPort.close()")
+  assert.deepEqual(await actions(), [])
+  assert.deepEqual(errors, ['Relay could not complete the operation. Check the Extension Host log and try again.'])
+  assert.match(logged.mock.calls[0].arguments[1].message, /Relay compiler exited with code 0/)
+  editor.context.extensionPath = extensionPath
+  assert.deepEqual((await actions()).map((fix) => fix.title), ['Replace missing with b'])
 })

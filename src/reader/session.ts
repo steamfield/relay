@@ -3,7 +3,7 @@ import type { PreparedRoot, PreparedView } from '../publish/prepare.js'
 import { readOptions } from '../render/options.js'
 import { options } from '../publish/options.js'
 import { enhance, type Instance, type Current } from './bootstrap.js'
-import { render, type Article, type ArticleOptions, type Pending } from './render.js'
+import type { Article, ArticleOptions, Pending } from './render.js'
 
 type Theme = ArticleOptions['theme']
 export type ReaderOptions = Omit<ArticleOptions, 'signal'> & { worker?: () => Worker }
@@ -69,11 +69,16 @@ function execution(factory?: () => Worker) {
       }
       try {
         if (!factory) {
-          render(
-            markdown,
-            { ...opts, signal: abort.signal },
-            pending && { ...pending, visible: () => visible },
-          ).then(done, error)
+          import('./render.js')
+            .then(({ render }) => {
+              if (token !== operation) return obsolete()
+              return render(
+                markdown,
+                { ...opts, signal: abort.signal },
+                pending && { ...pending, visible: () => visible },
+              )
+            })
+            .then(done, error)
           return
         }
         worker ??= factory()

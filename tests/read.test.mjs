@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core'
 import { webServer } from '../scripts/web/server.mjs'
 import { compileDocument } from 'relay-diagrams/markdown'
 import { prepareDocument } from 'relay-diagrams/publish'
-import { maxBytes, matchesEdit, openFile } from '../apps/web/read/files.mjs'
+import { maxBytes, matchesEdit, openDocument, openFile } from '../apps/web/read/files.mjs'
 
 const fixture = await readFile('Examples/relay-walkthrough.md', 'utf8')
 const source = fixture.replaceAll('\n', '\r\n')
@@ -35,9 +35,9 @@ test('Read rejects unreadable files before decoding and preserves bytes on valid
   assert.deepEqual(await openFile(new File([markdown], 'good.md')), { name: 'good.md', markdown })
 })
 
-test('the same revision and exact targeted body are both required when returning from Playground', () => {
+test('the same revision and exact targeted body are both required when returning from Playground', async () => {
   const document = compileDocument(source).value
-  const session = { documentId: 'a', document }
+  const session = { documentId: 'a', document, ...(await openDocument({ markdown: source })) }
   const request = {
     documentId: 'a',
     source,
@@ -59,7 +59,7 @@ test('the same revision and exact targeted body are both required when returning
     assert.equal(matchesEdit(session, request, { ...proposed, ...changed }), false, JSON.stringify(changed))
 })
 
-async function setup(t, width = 1120, start = 'read') {
+async function setup(t, width = 1120, start = 'read', hold) {
   const server = webServer()
   await new Promise((r) => server.listen(0, '127.0.0.1', r))
   t.after(() => server.close())
@@ -70,7 +70,16 @@ async function setup(t, width = 1120, start = 'read') {
   page.on('pageerror', (e) => errors.push(e.message))
   t.after(() => assert.deepEqual(errors, []))
   page.setDefaultTimeout(10000)
-  await page.goto('http://127.0.0.1:' + server.address().port + '/relay/#' + start)
+  const url = 'http://127.0.0.1:' + server.address().port + '/relay/#' + start
+  if (hold) {
+    await page.route('**/markdown-*.js', async (route) => {
+      await hold.promise
+      await route.continue()
+    })
+    await Promise.all([page.waitForRequest('**/markdown-*.js'), page.goto(url)])
+    return page
+  }
+  await page.goto(url)
   if (start === 'read') await page.locator('#article .read-source').first().waitFor()
   else await page.locator('.pg-foot [data-state=ready]').waitFor({ state: 'attached' })
   return page
@@ -341,4 +350,18 @@ test('a visible error leaves nested navigation reachable on phone and desktop', 
     assert.deepEqual(reachable, [true, true], width + ' px')
     assert.ok(await page.getByText(/The file is not UTF-8 text/).isVisible())
   }
+})
+
+test('opening another document during the first compiler load skips the earlier article', async (t) => {
+  const hold = Promise.withResolvers()
+  const page = await setup(t, 1120, 'read', hold)
+  const workers = []
+  page.on('worker', (worker) => workers.push(new URL(worker.url()).pathname))
+  await page.locator('#examples').selectOption('shop')
+  await page.locator('#theme').click()
+  hold.resolve()
+  await page.getByText('Shop.md', { exact: true }).waitFor()
+  await page.locator('#notice').waitFor({ state: 'hidden' })
+  assert.equal(await page.locator('#article figure').first().getAttribute('data-theme'), 'dark')
+  assert.deepEqual(workers, ['/relay/worker.js'])
 })

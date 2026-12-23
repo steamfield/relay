@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { build } from 'esbuild'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -111,6 +112,38 @@ test('a bundle input outside the project is refused', async (t) => {
     /\.\.\/elsewhere\/node_modules\/other\/index\.js/,
   )
 })
+
+// Check emitted inputs, including shared chunks. The module graph also lists unused re-exports.
+for (const [entry, options] of [
+  ['apps/web/app.mjs', {
+    format: 'esm', splitting: true, loader: { '.md': 'text' },
+    external: ['node:fs'], // The static build reads the examples at build time.
+  }],
+  ['apps/vscode/src/host.mjs', {
+    format: 'cjs', platform: 'node', external: ['vscode'],
+    alias: Object.fromEntries(Object.entries(manifest.exports).map(([key, path]) => [
+      key.replace('.', 'relay-diagrams'), join(project, path),
+    ])),
+  }],
+]) {
+  test(entry + ' starts with SVG export and without either compiler', async () => {
+    const { metafile } = await build({
+      entryPoints: [entry], outdir: 'out', write: false, bundle: true, minify: true,
+      target: 'es2023', metafile: true, ...options,
+    })
+    const outputs = metafile.outputs
+    const startup = new Set([Object.values(outputs).find((file) => file.entryPoint === entry)])
+    for (const file of startup) {
+      for (const link of file.imports)
+        if (!link.external && link.kind !== 'dynamic-import') startup.add(outputs[link.path])
+    }
+    const inputs = [...startup].flatMap((file) => Object.keys(file.inputs))
+    assert.ok(inputs.includes('dist/render/svg.js'))
+    const parser = /node_modules\/(@mermaid-js|markdown-it|remark-parse)\//
+    assert.deepEqual(inputs.filter((path) => parser.test(path)), [])
+    assert.deepEqual(inputs.filter((path) => /^dist\/(markdown|source)\//.test(path)), [])
+  })
+}
 
 test('the web build fills the chosen directory and is the same every time', async (t) => {
   const [first, second] = [directory(t, { 'stale.js': 'stale' }), directory(t)]

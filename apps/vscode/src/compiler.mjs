@@ -12,7 +12,7 @@ export function compiler(context, notice) {
     worker = undefined
   }
   /** Run one of the worker's jobs on a document. A newer request resolves this one with nothing. */
-  function request(doc, ticket, job) {
+  function request(doc, ticket, job, token) {
     if (pending) cancel()
     if (!worker) {
       const thread = (worker = new Worker(join(context.extensionPath, 'worker.cjs')))
@@ -30,10 +30,14 @@ export function compiler(context, notice) {
       thread.on('messageerror', fail)
       thread.on('exit', (code) => fail(new Error('Relay compiler exited with code ' + code)))
     }
+    let subscription
     return new Promise((resolve, reject) => {
-      pending = { ticket, resolve, reject }
+      const task = (pending = { ticket, resolve, reject })
+      subscription = token?.onCancellationRequested(() => {
+        if (pending === task) cancel()
+      })
       worker.postMessage({ ...job, ticket, text: doc.getText() })
-    })
+    }).finally(() => subscription?.dispose())
   }
   return { request, cancel }
 }

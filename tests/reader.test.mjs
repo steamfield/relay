@@ -361,3 +361,49 @@ test('visible diagrams compile first and a player used early carries into the fi
   assert.deepEqual([result.kept, result.step, result.active, result.pending], [true, 'resume', true, 0])
   assert.equal(result.html, (await renderMarkdown(article, { instanceId: 'proof' })).value.html)
 })
+
+test('a delayed local renderer respects cancellation, destruction and a newer update', { timeout: 15000 }, async (t) => {
+  const { page, requests } = await harness(t)
+  const split = await build({
+    stdin: { contents: "export { mountReader } from 'relay-diagrams/reader'", resolveDir: process.cwd() },
+    bundle: true, format: 'esm', splitting: true, outdir: 'split', write: false,
+  })
+  const release = Promise.withResolvers()
+  await page.route('**/split/*.js', async (route) => {
+    const name = new URL(route.request().url()).pathname.split('/').at(-1)
+    if (name.startsWith('render-')) await release.promise
+    const file = split.outputFiles.find((file) => file.path.endsWith('/' + name))
+    await route.fulfill({ contentType: 'text/javascript', body: file.text })
+  })
+  await page.evaluate(async () => {
+    const { mountReader } = await import('./split/stdin.js')
+    const worker = mountReader(document.createElement('div'), {
+      worker: () => new Worker('./worker.js', { type: 'module' }),
+    }).value
+    await worker.update('In a worker')
+    worker.destroy()
+    window.local = mountReader(document.querySelector('aside')).value
+  })
+  assert.deepEqual(requests.filter((path) => path.includes('/split/render-')), [])
+  const loading = page.waitForRequest('**/split/render-*.js')
+  await page.evaluate(() => {
+    window.first = local.update('Cancelled')
+  })
+  await loading
+  const codes = await page.evaluate(async () => {
+    local.cancelPending()
+    const cancelled = await first
+    const destroyed = local.update('Destroyed')
+    local.destroy()
+    const closed = await destroyed
+    const { mountReader } = await import('./split/stdin.js')
+    const next = mountReader(document.querySelector('aside')).value
+    const obsolete = next.update('Old')
+    window.latest = next.update('Current')
+    return [cancelled, closed, await obsolete].map((r) => r.diagnostics[0].code)
+  })
+  assert.deepEqual(codes, ['E_CANCELLED', 'E_CANCELLED', 'E_CANCELLED'])
+  release.resolve()
+  assert.equal(await page.evaluate(async () => (await latest).ok), true)
+  assert.equal(await page.locator('aside').innerText(), 'Current')
+})
