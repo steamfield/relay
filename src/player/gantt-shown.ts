@@ -10,11 +10,15 @@ export const shownDrawing = (map: HTMLElement) =>
 
 /**
  * The outline of a part, a state, a table or a group in the open view, or its name where that is pinned to the top
- * of a wide sequence. It can have no size, when a story shows only the current step.
+ * of a wide sequence. A box whose name doesn't fit there gives its swatch in the legend, which can be a drawing of
+ * its own. It can have no size, when a story shows only the current step.
  */
 export function partIn(map: HTMLElement, id: string): Element | undefined {
   const name = CSS.escape(id)
   const pinned = map.querySelector(`[data-pin="${name}"]`)
-  const drawn = shownDrawing(map)?.querySelector(`[data-node="${name}"], [data-group="${name}"]`)
+  const layout = shownDrawing(map)?.dataset.layout
+  const drawn = map.querySelector(
+    `:scope > [data-layout="${layout}"] :is([data-node="${name}"], [data-group="${name}"])`,
+  )
   return pinned ?? drawn?.querySelector(drawn.matches('[data-node]') ? '.face' : 'rect, path') ?? undefined
 }
