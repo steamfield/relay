@@ -1,6 +1,6 @@
 # Agent tools: a command, Playground links, a skill and an MCP server
 
-**Status:** draft for Riley, 22 December 2026, reviewed once against the code. Not started. Builds on [RFC 031](../RFCs/031-authoring.md), which supplies the functions these tools call.
+**Status:** decisions settled 22 December 2026, reviewed once against the code. Not started. Builds on [RFC 031](../RFCs/031-authoring.md), which supplies the functions these tools call.
 
 ## TL;DR
 
@@ -223,7 +223,7 @@ Encoding and decoding live in a new entry, `relay-diagrams/link`, built on `Comp
 
 Playground has no public address yet, and it's served from different paths in development and on the landing page. The base URL is a build constant that `RELAY_PLAYGROUND_URL` overrides, so phase 2 can be built and tested against a local server.
 
-This changes a v1 rule. [Apps.md](../Apps.md) says "No silent sharing, source-bearing URLs". The privacy reason behind it still holds: anyone with the link can read the diagram, and chat apps keep it. In a repository, a link is made only when the person asks. In a chat, `draw_diagram` always includes one, because the diagram is already in that conversation. Analytics on the page must drop the fragment.
+V1 had a rule against links that carry source. It's gone, but the privacy reason behind it still holds: anyone with the link can read the diagram, and chat apps keep it. In a repository, a link is made only when the person asks. In a chat, `draw_diagram` always includes one, because the diagram is already in that conversation. Analytics on the page must drop the fragment.
 
 ## 3. The skill
 
@@ -317,8 +317,10 @@ There is no usage telemetry in this plan, so we won't know adoption beyond npm d
 | Chat apps cut or rewrite long links | People get broken links | Test the shop's link in Slack, Gmail, Claude and ChatGPT in phase 2, then set the warning length from what survives |
 | The public server is used as free compute | Cost | The limits above |
 
-## Decisions for Riley
+## Decisions
 
-1. **One package with a bundled command, or compiled binaries like foreman?** I recommend one package.
-2. **Is it fine to drop the "no source-bearing URLs" rule in Apps.md?** Links would hold the diagrams only, be made on request in a repository, and always come with a drawing in a chat. Phase 2 depends on it.
-3. **Which domain, and who hosts the server?** The domain is needed before phase 2 is published, the host before 4b is public. Neither blocks building.
+Riley's answers, 22 December 2026:
+
+1. **The command ships in the npm package**, because that's easier to distribute. No compiled binaries.
+2. **Links may carry a diagram's source.** The v1 rule against it is gone from [Apps.md](../Apps.md).
+3. **Nothing is published or deployed yet.** The npm release, the domain and the server's host wait. Everything except 4b is built and tried from a packed archive until then.
