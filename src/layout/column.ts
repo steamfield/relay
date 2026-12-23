@@ -29,7 +29,7 @@ import { LayoutError } from './error.js'
 import { headingArea, placeHeading } from './headings.js'
 import { measure, naturalWidth } from './measure.mjs'
 import { groupStyle, headingWidth, ownGroup, type GroupStyle } from './nesting.js'
-import { piecesOf, straightOut, type Area, type MeasuredEdge, type MeasuredView } from './own-group.js'
+import { piecesOf, spreadLinks, straightOut, type Area, type MeasuredEdge, type MeasuredView } from './own-group.js'
 import { morePlaces, trace } from './routes.mjs'
 import { endpoint, grow, leastPitch, portsAt } from './stack.mjs'
 import { tallest, trim } from './trim.mjs'
@@ -191,12 +191,14 @@ function arrange(view: MeasuredView, ranked: Part[], width: number, packing: Pac
   const items = inOrder(view, ranked)
   const places = placesOf(items)
   const own = edges.filter((edge) => ownGroup(groups, edge) !== undefined)
+  const spread = spreadLinks(groups, own)
   const spans = edges.filter((edge) => !own.includes(edge)).map((edge) => spanOf(edge, places))
   const plan = distribute(spans, items, packing.onRight)
   const reaches = plan.sides.map((side) => allocate(side, (place) => items[place].type !== 'part', packing))
   const depths = groups.map(({ id }) => groupsAround(groups, id).length)
   const outlined = plan.sides.map((side) => reachToOutlines(side, items, groups, style, packing.loose))
-  const columns = columnsFor(view, width, style, depths, reaches, outlined, ownRoom(own), !!packing.split)
+  const rooms = ownRoom(own, spread.size > 0)
+  const columns = columnsFor(view, width, style, depths, reaches, outlined, rooms, !!packing.split)
   const { boxes, at, height } = rowsFor(view, items, plan, own, columns, style, packing.apart ?? 0)
   const outlines = outlinesOf(view, places, plan.sides, at, columns, depths, style)
   const routes = routesOf(plan, items, boxes, at, columns, outlines, style)
@@ -208,7 +210,7 @@ function arrange(view: MeasuredView, ranked: Part[], width: number, packing: Pac
     const group = ownGroup(groups, edge)!
     const inner = areas.get(edge.from === group ? edge.to : edge.from)!
     const others = [...boxes.filter((box) => box && box !== inner), ...headings]
-    const points = straightOut(edge, inner, { ...outlines.get(group)!, id: group }, others, pieces)
+    const points = straightOut(edge, inner, { ...outlines.get(group)!, id: group }, others, pieces, spread.has(edge))
     routes.set(edge.id, points)
     pieces.push(...piecesOf(points))
   }
