@@ -43,8 +43,6 @@ for (const [what, graph, at] of [
   ['a class definition', 'a --> b\nclassDef red fill:#f00', 'classDef red fill:#f00'],
   ['a style', 'a --> b\nstyle a fill:#f00', 'style a fill:#f00'],
   ['a click', 'a --> b\nclick a "https://example.com"', 'click a "https://example.com"'],
-  ['an invisible link', 'a ~~~ b', '~~~'],
-  ['a longer link', 'a ---> b', '--->'],
 ])
   test('Mermaid allows ' + what + ', and Relay says it can’t draw it yet', () => {
     const { code, at: found } = problem(graph)

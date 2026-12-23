@@ -173,7 +173,7 @@ for (const host of ['markdown-it', 'remark']) {
       assert.equal(graph.blocks[0].disposition, 'selected')
     }
     for (const s of [
-      'a ~~~ b',
+      'accTitle: Billing',
       'click --> n',
       'style["x"] --> b',
     ]) {
