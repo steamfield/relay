@@ -120,7 +120,7 @@ function addLink(reading: Reading, statement: FlowEdge) {
   const { from, to } = statement
   // Mermaid lists the links in the order the tree has them.
   const made = model.edges[edges.length]
-  const link = readLink(statement, made, source, locate)
+  const link = readLink(statement, source, locate)
   const ordinal = edges.filter((edge) => edge.from === from && edge.to === to).length + 1
   edges.push({ id: made.isUserDefinedId ? encoded(made.id) : linkId(from, to, ordinal), from, to, ...link })
   if (edges.length > limits.edges) fail('E_LIMIT', link.range, 'Too many links.', 'Split the explanation.')

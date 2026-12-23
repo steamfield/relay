@@ -1,5 +1,5 @@
 /** Reads a Mermaid link: its line, its ends and its text. */
-import type { FlowEdge, FlowModelEdge } from '@mermaid-js/diagram-flowchart/language'
+import type { FlowEdge } from '@mermaid-js/diagram-flowchart/language'
 import type { Edge, End, Span } from '../../contract.js'
 import { fail } from '../syntax.mjs'
 import { readLabel } from './labels.js'
@@ -47,7 +47,6 @@ export function connectorOf(link: string, afterLabel: string): Connector | undef
  */
 export function readLink(
   edge: FlowEdge,
-  _model: FlowModelEdge,
   source: string,
   locate: Locate,
 ): Connector & { label: string; range: Span; labelRange?: Span } {

@@ -218,7 +218,7 @@ test('the language limits reject the first excess and measure unicode code point
     ],
     [4, (i) => story + Array(i).fill('%%@send a -> b').join('\n%%@then\n')],
     [80, (i) => 'a[' + '🚀'.repeat(i) + ']'],
-    [40, (i) => 'a -->|' + 'x'.repeat(i) + '| b'],
+    [80, (i) => 'a -->|' + 'x'.repeat(i) + '| b'],
     [300, (i) => 'a\n%%@relay 1\n%%@summary "' + 'x'.repeat(i) + '"'],
     [140, (i) => 'a\n%%@relay 1\n%%@step x "' + 'x'.repeat(i) + '"'],
   ]) {

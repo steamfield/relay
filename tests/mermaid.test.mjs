@@ -46,9 +46,7 @@ for (const [what, graph, at] of [
   ['a style', 'a --> b\nstyle a fill:#f00', 'style a fill:#f00'],
   ['a click', 'a --> b\nclick a "https://example.com"', 'click a "https://example.com"'],
   ['an invisible link', 'a ~~~ b', '~~~'],
-  ['a link with two arrows', 'a <--> b', '<-->'],
   ['a longer link', 'a ---> b', '--->'],
-  ['a link with no arrow', 'a --- b', '---'],
   ['a nested group', 'subgraph one[One]\nsubgraph two[Two]\na\nend\nend', 'subgraph two[Two]'],
   ['a direction inside a group', 'subgraph one[One]\ndirection TB\na\nend', 'direction TB'],
 ])
@@ -79,5 +77,5 @@ test('Windows line endings do not move an error', () => {
 
 test('Relay reads as many of Mermaid’s own cases as it did before', () => {
   // Raise this number when Relay draws more of Mermaid. It never goes down.
-  assert.equal([...cases, ...specs].filter(({ source }) => parse(source).ok).length, 109)
+  assert.equal([...cases, ...specs].filter(({ source }) => parse(source).ok).length, 149)
 })

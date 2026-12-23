@@ -168,7 +168,7 @@ for (const host of ['markdown-it', 'remark']) {
       ['selected', 'selected', 'selected', 'preserve'],
     )
     for (const s of [
-      'a --- b',
+      'a ~~~ b',
       'a{{team@dev}} --> n',
       'click --> n',
       'style["x"] --> b',
