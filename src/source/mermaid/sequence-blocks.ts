@@ -57,11 +57,19 @@ export function nextKey(reading: Pick<Reading, 'graph' | 'keys' | 'locate'>, sta
   return key
 }
 
-function headingText(reading: Reading, statement: Range) {
+/** When a # follows the keyword, Mermaid puts an empty heading after the comment. */
+function warnCutHeading(reading: Reading, statement: Range) {
   const { source, locate, headings, notices } = reading
+  const heading = headings.get(statement.start)
+  const written = heading && heading.end > heading.start ? heading : keywordRange(reading, statement)
+  warnCutText(source, written, notices, locate)
+}
+
+function headingText(reading: Reading, statement: Range) {
+  const { source, locate, headings } = reading
   const range = headings.get(statement.start)
+  warnCutHeading(reading, statement)
   if (!range) return ''
-  warnCutText(source, range, notices, locate)
   return labelIn(source, range, limits.heading, locate).text
 }
 
@@ -118,16 +126,17 @@ function headingColor({ source, locate, graph }: Reading, { start, end }: Range)
   return paint
 }
 
-/** Warns about a hex color after `box` or `rect`, which never reaches Mermaid's tree. */
+/** Warns about a hex color after `box` or `rect`, which never reaches Mermaid's tree, and tells whether it did. */
 function warnLostColor({ source, locate, notices }: Reading, { start }: Range) {
   const written = /^\w+[ \t]+(#[\da-f]{3,8})\b/i.exec(source.slice(start, start + 40))
-  if (!written) return
+  if (!written) return false
   const end = start + written[0].length
   warn(
     notices, 'hex color', locate({ start: end - written[1].length, end }),
     'Mermaid reads # as the start of a comment, so it drops the rest of this line.',
     'Use a color name or rgb().',
   )
+  return true
 }
 
 /** Reads the ground a `rect` puts under its messages. */
@@ -215,7 +224,7 @@ export function refuseUnsettled({ awaiting: [waiting] }: Pick<Reading, 'awaiting
 function boxLabelRange(reading: Reading, { range, color }: SequenceBoxStmt): Range | undefined {
   const { source, headings } = reading
   const heading = headings.get(range.start)
-  warnLostColor(reading, range)
+  if (!warnLostColor(reading, range)) warnCutHeading(reading, range)
   if (!heading) return
   const written = color ?? /^transparent(?=\s|$)/.exec(source.slice(heading.start, heading.end))?.[0]
   if (!written) return heading

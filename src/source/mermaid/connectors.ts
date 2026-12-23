@@ -1,7 +1,7 @@
 /** Reads a Mermaid link: its line, its ends and its text. */
 import type { FlowEdge } from '@mermaid-js/diagram-flowchart/language'
-import type { Diagnostic, Edge, End, Span } from '../../contract.js'
-import { issue } from '../diagnostic.mjs'
+import type { Edge, End, Span } from '../../contract.js'
+import { onLines, type Notice } from '../notices.js'
 import { fail } from '../syntax.mjs'
 import { readLinkText } from './labels.js'
 import type { Locate } from './parse.js'
@@ -78,11 +78,8 @@ export function readLink(
 }
 
 /** Lists the lines with labels that have no visible link to carry them. */
-export function spacerWarnings(labels: Span[]): Diagnostic[] {
+export function spacerWarnings(labels: Span[]): Notice[] {
   if (!labels.length) return []
-  const lines = [...new Set(labels.map(({ line }) => line))]
-  const where = (lines.length === 1 ? 'line ' : 'lines ') + lines.join(', ')
-  const message = 'Relay leaves out labels on invisible links on ' + where + '.'
-  const repair = 'Use a visible link to show the label.'
-  return [{ ...issue('W_IGNORED', message, repair, labels[0]), severity: 'warning' }]
+  const message = onLines('Relay leaves out labels on invisible links')
+  return [{ code: 'W_IGNORED', places: labels, message, repair: 'Use a visible link to show the label.' }]
 }

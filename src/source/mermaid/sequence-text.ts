@@ -2,9 +2,9 @@
 import { ampEntities } from '@mermaid-js/core/parser-kit/support'
 import { parseYaml, type YamlPair } from '@mermaid-js/core/preprocess'
 import type { SequenceParticipantStmt } from '@mermaid-js/diagram-sequence/language'
-import type { Diagnostic, Span } from '../../contract.js'
+import type { Span } from '../../contract.js'
 import { spelledId } from '../../paths.js'
-import { issue } from '../diagnostic.mjs'
+import { inOrder, thenLines, type Notice } from '../notices.js'
 import { fail } from '../syntax.mjs'
 import { readLines } from './labels.js'
 import type { Locate, Range, SequenceTree } from './parse.js'
@@ -21,10 +21,12 @@ function trimmed(source: string, { start, end }: Range): Range {
   return { start: first, end: first + written.slice(prefix.length).trimEnd().length }
 }
 
-/** Finds a message or note's text after its colon, without the blanks around it. */
+/** Finds what follows the colon of a message, note or menu, without the blanks around it. */
 export function textRange(source: string, statement: Range): Range {
-  const start = source.indexOf(':', statement.start) + 1
-  return trimmed(source, { start, end: statement.end })
+  const colon = source.indexOf(':', statement.start) + 1
+  const written = source.slice(colon, statement.end)
+  const start = statement.end - written.trimStart().length
+  return { start, end: start + written.trim().length }
 }
 
 /**
@@ -69,31 +71,33 @@ function scalarRange(value: NonNullable<YamlPair['value']>) {
 }
 
 /** One warning per kind, with a repair at the first occurrence. */
-export type Notices = Map<string, { warning: Diagnostic; lines: Set<number> }>
+export type Notices = Map<string, Notice>
 
-/** Adds a warning, or only its line when there is one of the same kind already. */
+/** Adds a warning, or only its place when there is one of the same kind already. */
 export function warn(notices: Notices, key: string, range: Span, message: string, repair: string) {
   const earlier = notices.get(key)
-  if (earlier) {
-    earlier.lines.add(range.line)
-    return
-  }
-  const warning: Diagnostic = { ...issue('W_IGNORED', message, repair, range), severity: 'warning' }
-  notices.set(key, { warning, lines: new Set([range.line]) })
+  if (earlier) earlier.places.push(range)
+  else notices.set(key, { code: 'W_IGNORED', places: [range], message: thenLines(message), repair })
 }
 
 /**
  * Warns when a `#` right before a word cut the text off, as in "Order #42". Mermaid reads it as a comment.
  * One followed by a space is a comment the author meant.
  */
-export function warnCutText(source: string, { end }: Range, notices: Notices, locate: Locate) {
+export function warnCutText(
+  source: string,
+  { end }: Range,
+  notices: Notices,
+  locate: Locate,
+  repair = 'Write #35; for a #.',
+) {
   const cut = /^[ \t]*(#(?=[\p{L}\p{N}]).*)/u.exec(source.slice(end))
   if (!cut) return
   const last = end + cut[0].trimEnd().length
   warn(
-    notices, 'cut text', locate({ start: end + cut[0].length - cut[1].length, end: last }),
+    notices, 'cut text: ' + repair, locate({ start: end + cut[0].length - cut[1].length, end: last }),
     'Mermaid reads # as the start of a comment, so it drops the rest of this line.',
-    'Write #35; for a #.',
+    repair,
   )
 }
 
@@ -113,13 +117,7 @@ export function addMermaidWarnings(warnings: Model['warnings'], notices: Notices
 }
 
 /** Lists each kind of thing Relay leaves out or Mermaid warns about, in source order. */
-export function noticeWarnings(notices: Notices) {
-  const inOrder = [...notices.values()].sort((a, b) => a.warning.range!.start - b.warning.range!.start)
-  return inOrder.map(({ warning, lines }) => {
-    if (lines.size === 1) return warning
-    return { ...warning, message: warning.message + ' Lines ' + [...lines].join(', ') + '.' }
-  })
-}
+export const noticeWarnings = (notices: Notices) => inOrder(notices.values())
 
 function checkName(statement: SequenceParticipantStmt, notices: Notices, locate: Locate) {
   const reversed = /^(.+?)\s+as\s+(.+)$/i.exec(statement.name)
@@ -133,7 +131,10 @@ function checkName(statement: SequenceParticipantStmt, notices: Notices, locate:
 
 function checkSettings(source: string, pairs: YamlPair[], unknown: boolean, notices: Notices, locate: Locate) {
   for (const { key, keyRange, value } of pairs) {
-    if (key === 'alias') continue
+    if (key === 'alias') {
+      if (value) warnCutText(source, value.range, notices, locate, 'Put the name in double quotes.')
+      continue
+    }
     if (key !== 'type') {
       warn(
         notices, 'setting:' + key, locate(keyRange),

@@ -1,6 +1,7 @@
 /** Cases where a sequence name differs from the text Mermaid gives the parser. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { compileDocument } from 'relay-diagrams/markdown'
 import { parse } from 'relay-diagrams/source'
 import { value } from './fixtures.mjs'
 
@@ -50,3 +51,54 @@ for (const [setting, limit] of [['title', 80], ['accTitle', 80], ['accDescr', 30
     const [{ code, range }] = parse(source(limit + 1)).diagnostics
     assert.deepEqual([code, range.line], ['E_LIMIT', 2])
   })
+
+test('a # that cuts a title, a heading, a box or a menu address warns at the text it takes', () => {
+  for (const [body, line, cut] of [
+    ['title: Ticket #42\na->>b: Hi', 2, '#42'],
+    ['box green Team #42\nparticipant a\nend', 2, '#42'],
+    ['box #42 Team\nparticipant a\nend', 2, '#42 Team'],
+    ['loop #2 tries\na->>b: Hi\nend', 2, '#2 tries'],
+    ['alt Paid\na->>b: Hi\nelse #2 failed\na->>b: No\nend', 4, '#2 failed'],
+    ['a->>b: Hi\nlink a: Docs @ https://example.org/pay#faq', 3, '#faq'],
+  ]) {
+    const source = 'sequenceDiagram\n' + body
+    const { warnings } = value(parse(source))
+    assert.deepEqual(
+      warnings.map(({ code, range }) => [code, range.line, source.slice(range.start, range.end)]),
+      [['W_IGNORED', line, cut]],
+      body,
+    )
+    assert.match(warnings[0].repair, /#35;/)
+  }
+})
+
+test('a # that cuts an alias in settings asks for quotes, where an entity code would be a comment too', () => {
+  const source = 'sequenceDiagram\nparticipant a@{ alias: Shop #42 }\na->>b: Hi'
+  const [{ range, repair }, ...others] = value(parse(source)).warnings
+  assert.deepEqual([range.line, range.column, others], [2, 29, []])
+  assert.match(repair, /double quotes/)
+  const quoted = value(parse(source.replace('Shop #42', '"Shop #42"')))
+  assert.deepEqual([quoted.nodes[0].label, quoted.warnings], ['Shop #42', []])
+})
+
+test('only the first wrap: or nowrap: is a setting, and a second one is text', () => {
+  const { edges, sequence } = value(
+    parse('sequenceDiagram\na->>b: wrap: nowrap: timeout\na->>b::nowrap:wrap: later\nNote over a: wrap: nowrap: slow'),
+  )
+  assert.deepEqual(edges.map(({ label }) => label), ['nowrap: timeout', 'wrap: later'])
+  assert.equal(sequence.items[2].text, 'nowrap: slow')
+})
+
+test('a tab inside a name is refused at the name, and an unmarked fence stays with its host', () => {
+  for (const [body, line, column] of [
+    ['A\tB->>C: hi', 3, 1],
+    ['participant A\tB', 3, 13],
+    ['C->>C: hi\nNote over A\tB: hi', 4, 11],
+  ]) {
+    const [{ code, range }] = parse('sequenceDiagram\n%%@relay 1\n' + body).diagnostics
+    assert.deepEqual([code, range.line, range.column, range.endColumn], ['E_UNSUPPORTED', line, column, column + 3])
+  }
+  const { roots, diagnostics } = value(compileDocument('```mermaid\nsequenceDiagram\nA\tB->>C: hi\n```'))
+  assert.deepEqual([roots.length, diagnostics.map(({ code, severity }) => [code, severity])],
+    [0, [['E_UNSUPPORTED', 'warning']]])
+})

@@ -123,9 +123,11 @@ export function spellMention(markdown: string, { range: { start, end }, syntax }
 }
 
 /** Tells whether a mention's range holds its ID. A place that couldn't be mapped has the range of its fence. */
-function isExact(markdown: string, { id, range }: Mention) {
+function isExact(markdown: string, { id, range, syntax }: Mention) {
   const written = markdown.slice(range.start, range.end)
   if (written === id) return true
+  // A name in a sequence can be written with entity codes, but it stays on one line and a fence never does.
+  if (syntax === 'sequence') return !/[\r\n]/.test(written)
   const names = readPath(written)
   return names?.length === 1 && names[0].id === id
 }

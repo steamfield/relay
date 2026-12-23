@@ -7,7 +7,7 @@ import { readLines } from './labels.js'
 import type { Range } from './parse.js'
 import type { Reading } from './sequence.js'
 import { keywordRange } from './sequence-blocks.js'
-import { textRange, warn } from './sequence-text.js'
+import { textRange, warn, warnCutText } from './sequence-text.js'
 
 /** As much as a published sequence can hold. */
 const limits = { links: 60, name: 80, address: 2048 }
@@ -32,6 +32,7 @@ export function readMenu(reading: Reading, statement: SequenceMenuStmt) {
     warn(notices, type, keyword, message, 'Remove it, or keep it for Mermaid.')
     return
   }
+  warnCutText(source, range, notices, locate)
   const written = text ? textRange(source, range) : range
   // Mermaid makes a name out of the address when `link` has no name before an @.
   const nameless = type === 'Link' && text.indexOf('@') < 1

@@ -1,8 +1,8 @@
 /** Resolves the written group headers and members against Mermaid’s group model. */
 import type { FlowModel, FlowSubgraph } from '@mermaid-js/diagram-flowchart/language'
-import type { Diagnostic, Group, Span } from '../../contract.js'
+import type { Group, Span } from '../../contract.js'
 import { groupsAround, partsWithin } from '../../groups.js'
-import { issue } from '../diagnostic.mjs'
+import { onLines, type Notice } from '../notices.js'
 import { fail } from '../syntax.mjs'
 import { readLabel } from './labels.js'
 import type { Locate } from './parse.js'
@@ -54,11 +54,8 @@ export interface GroupMentions {
   members: { id: string; range: Span; group: string }[]
 }
 
-function ignored(ranges: Span[], message: string, repair: string): Diagnostic[] {
-  if (!ranges.length) return []
-  const lines = [...new Set(ranges.map(({ line }) => line))]
-  const where = (lines.length === 1 ? 'line ' : 'lines ') + lines.join(', ')
-  return [{ ...issue('W_IGNORED', message + ' on ' + where + '.', repair, ranges[0]), severity: 'warning' }]
+function ignored(places: Span[], words: string, repair: string): Notice[] {
+  return places.length ? [{ code: 'W_IGNORED', places, message: onLines(words), repair }] : []
 }
 
 /** A reference can put another group inside this one, but never a group that already encloses it. */
@@ -95,7 +92,7 @@ export function resolveGroups(
   groups: FlowGroup[],
   nodes: { id: string; group: string | null }[],
   { members, labels }: GroupMentions,
-): Diagnostic[] {
+): Notice[] {
   parents(model, groups)
   for (const group of groups) {
     const direct = model.subgraphs.find((g) => g.id === group.id)!.nodes

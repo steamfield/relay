@@ -141,3 +141,16 @@ test('an unmarked fence with an unsafe address stays source with a warning', () 
   assert.deepEqual(diagnostics.map(({ code, severity, range }) => [code, severity, ...at(source, range)]),
     [['E_UNSUPPORTED', 'warning', 'javascript:go', 4, 10]])
 })
+
+test('the warning for a callback points at its name, past the word call', () => {
+  for (const [statement, name, column] of [
+    ['click a call a()', 'a', 14],
+    ['click a call call()', 'call', 14],
+    ['click a,b call all(1) "Go"', 'all', 16],
+    ['click a callback', 'callback', 9],
+  ]) {
+    const source = graph(statement)
+    const [{ range }] = value(parse(source)).warnings
+    assert.deepEqual(at(source, range), [name, 3, column], statement)
+  }
+})
