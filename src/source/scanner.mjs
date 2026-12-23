@@ -76,12 +76,12 @@ function sequenceCommands(commands, { edges, headerRange }) {
 }
 
 /** @throws A positioned diagnostic for the first malformed statement or broken reference. */
-export function scan(source, type) {
+export function scan(source, type, outer = source) {
   const origin = { start: 0, end: 0, line: 1, column: 1, endColumn: 1 }
   if (typeof source !== 'string' || !source.trim())
     fail('E_INPUT', origin, 'Expected a graph string.', 'Provide a nonblank flowchart.')
   const graph = (type ?? diagramType(source)) === 'sequence' ? readSequence(source) : readFlowchart(source)
-  const rows = commandRows(source)
+  const rows = commandRows(outer)
   if (graph.sequence) sequenceCommands(rows, graph)
   else commandsAfterGraph(rows, graph)
   const { edges, mentions, styles } = graph
