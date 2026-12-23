@@ -60,7 +60,9 @@ function rendered(lines: string[], original: string) {
 }
 
 /** Whether prepared lines are the original text with every break its author wrote. Wrapping can only add breaks. */
-export function keepsBreaks(lines: string[], original: string) {
+export function keepsBreaks(written: string[], original: string) {
+  // Joined again for every line, so blanks go first.
+  const lines = written.map((line) => line.replace(/\s/g, ''))
   let next = 0
   return (
     original.split('\n').every((written) => {

@@ -48,3 +48,49 @@ test('a type on a line of its own must sit below its field name', () => {
   store.layouts.compact.boxes[0].sections[0].rows[0].typeY = 40
   refused(store, '$.layouts.compact.boxes[0].sections[0].rows[0].typeY')
 })
+
+const change = (edit) => {
+  const store = structuredClone(scene)
+  edit(store.layouts)
+  return store
+}
+const customer = ({ wide }) => wide.boxes[0].sections[0].rows
+
+for (const [name, edit] of [
+  ['across from the line', ({ compact }) => {
+    Object.assign(compact.routes[0].ends.to, { x: 240, y: 485, lines: ['any', 'number'] })
+  }],
+  ['above the lower table', ({ compact }) => {
+    Object.assign(compact.routes[1].ends.to, { y: 201, lines: ['any', 'number'] })
+  }],
+])
+  test('words in two lines ' + name + ' are as near to their link as their last line', () => {
+    const store = change(edit)
+    assert.deepEqual(value(validateScene(store)), store)
+  })
+
+const rows = '$.layouts.wide.boxes[0].sections[0].rows'
+for (const [name, place, edit] of [
+  ['in another order', rows + '[1].y', (rows) => ([rows[0].y, rows[1].y] = [rows[1].y, rows[0].y])],
+  ['on one line', rows + '[1].y', (rows) => (rows[1].y = rows[0].y)],
+  ['over the name of the table', rows + '[0].y', (rows) => (rows[0].y = 0)],
+  ['with a type on the next field', rows + '[1].y', (rows) => (rows[0].typeY = 75)],
+  ['with a type on the second line of a name', rows + '[0].typeY', (rows) => {
+    Object.assign(rows[0], { lines: ['i', 'd'], typeY: 54 })
+  }],
+  ['past the end of the table', rows, (rows) => (rows[3].lines = [...'joined_on'])],
+])
+  test('fields drawn ' + name + ' are refused', () => refused(change((layouts) => edit(customer(layouts))), place))
+
+for (const [way, i] of [['up', 1], ['left', 0]])
+  test('a link that never goes ' + way + ' can’t be said to', () => {
+    refused(change(({ wide }) => (wide.routes[i].reads = way)), `$.layouts.wide.routes[${i}].reads`)
+  })
+
+for (const [name, words] of [
+  ['run back over', { anchor: 'end' }], ['start on', { x: 225, y: 64 }],
+])
+  test('words that ' + name + ' the table at their end are refused', () => {
+    const store = change(({ wide }) => Object.assign(wide.routes[0].ends.from, words))
+    refused(store, '$.layouts.wide.routes[0].ends.from')
+  })

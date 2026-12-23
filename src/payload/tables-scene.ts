@@ -1,5 +1,5 @@
 /** Checks the tables and links of an ER diagram against both drawings. A page never loads these checks. */
-import type { Box, Diagram, Edge, Geometry, Part, PlacedRow, Route, Row } from '../contract.js'
+import type { Box, Diagram, Edge, EndText, Geometry, Part, PlacedRow, Point, Route, Row } from '../contract.js'
 import { labelLine } from '../outline.js'
 import { drawnRows, endWords } from '../table-words.js'
 import { check, id, lines, list, number, oneOf, optional, record, text, type Rule } from './check.js'
@@ -85,11 +85,19 @@ const geometry = record({
   routes: list(route, erLimits.links),
 })
 
-function checkRow(row: PlacedRow, field: Row, height: number, at: string) {
-  check(row.y <= height, at + '.y')
-  check(keepsBreaks(row.lines, field.name), at + '.lines')
-  if (row.typeY !== undefined) check(row.typeY > row.y && row.typeY <= height, at + '.typeY')
-  check(row.type && field.type && keepsBreaks(row.type, field.type), at + '.type')
+/** From one line of a wrapped name or type to the next. */
+const rowLine = 18
+const lastLine = (y: number, lines: string[]) => y + (lines.length - 1) * rowLine
+
+/** @returns The lowest baseline of the row, which the next one has to be below. */
+function checkRow(row: PlacedRow, field: Row, above: number, at: string) {
+  const { y, lines, typeY, type } = row
+  check(y > above, at + '.y')
+  check(keepsBreaks(lines, field.name), at + '.lines')
+  check(type && field.type && keepsBreaks(type, field.type), at + '.type')
+  const nameEnd = lastLine(y, lines)
+  if (typeY !== undefined) check(typeY > nameEnd, at + '.typeY')
+  return Math.max(nameEnd, lastLine(typeY ?? y, type!))
 }
 
 function checkSections(box: Box, part: Part, at: string) {
@@ -99,17 +107,29 @@ function checkSections(box: Box, part: Part, at: string) {
     const fields = sections[i].rows
     const here = at + '[' + i + ']'
     check(section.rows.length === Math.min(fields.length, drawnRows), here + '.rows')
-    for (const [j, row] of section.rows.entries())
-      checkRow(row, fields[j], box.h, here + '.rows[' + j + ']')
+    let lowest = box.titleY
+    for (const [j, row] of section.rows.entries()) lowest = checkRow(row, fields[j], lowest, here + '.rows[' + j + ']')
+    check(lowest <= box.h, here + '.rows')
     check((section.more?.count ?? 0) === fields.length - section.rows.length, here + '.more')
-    if (section.more) check(section.more.y <= box.h, here + '.more.y')
+    if (section.more) check(section.more.y > lowest && section.more.y <= box.h, here + '.more.y')
   }
 }
 
 const maxEndDistance = 24
+const lowestLine = ({ y, lines }: EndText) => y + (lines.length - 1) * labelLine
 
-function checkRoute(route: Route, edge: Edge, layout: Geometry, at: string) {
-  check(!route.reads || edge.label, at + '.reads')
+/** Words keep off the table their link ends on: beside it and running away from it, or above or below it. */
+function isBeside(words: EndText, { x, y, w, h }: Box) {
+  const beside = words.anchor === 'start' ? words.x >= x + w : words.x <= x
+  return beside || lowestLine(words) <= y || words.y >= y + h
+}
+
+/** Whether a link goes up or left anywhere, so an arrow that says so can be beside its text. */
+const goes = (points: Point[], way: NonNullable<Route['reads']>) => points.some((point, i) =>
+  i > 0 && (way === 'up' ? point.y < points[i - 1].y : point.x < points[i - 1].x))
+
+function checkRoute(route: Route, edge: Edge, layout: Geometry, boxes: Map<string, Box>, at: string) {
+  check(!route.reads || (edge.label && goes(route.points, route.reads)), at + '.reads')
   check(!!route.ends === !!edge.endWords, at + '.ends')
   for (const side of sides) {
     const placed = route.ends?.[side]
@@ -117,11 +137,14 @@ function checkRoute(route: Route, edge: Edge, layout: Geometry, at: string) {
     const here = at + '.ends.' + side
     check(!!placed === !!written, here)
     if (!placed) continue
-    const { x, y, lines } = placed
-    check(written && keepsBreaks(lines, written), here + '.lines')
-    check(x <= layout.width && y + (lines.length - 1) * labelLine <= layout.height, here)
+    check(written && keepsBreaks(placed.lines, written), here + '.lines')
+    const lowest = lowestLine(placed)
+    check(placed.x <= layout.width && lowest <= layout.height, here)
     const end = side === 'from' ? route.points[0] : route.points.at(-1)!
-    check(Math.hypot(x - end.x, y - end.y) <= maxEndDistance, here)
+    const nearest = Math.min(...[placed.y, lowest].map((y) => Math.hypot(placed.x - end.x, y - end.y)))
+    check(nearest <= maxEndDistance, here)
+    const table = boxes.get(edge[side])
+    check(!table || isBeside(placed, table), here)
   }
 }
 
@@ -130,10 +153,11 @@ function checkDrawings({ nodes, edges, layouts }: Diagram) {
   const links = new Map(edges.map((edge) => [edge.id, edge]))
   for (const [name, layout] of Object.entries(layouts)) {
     const at = '$.layouts.' + name
+    const boxes = new Map(layout.boxes.map((box) => [box.id, box]))
     for (const [i, box] of layout.boxes.entries())
       checkSections(box, parts.get(box.id)!, at + '.boxes[' + i + '].sections')
     for (const [i, route] of layout.routes.entries())
-      checkRoute(route, links.get(route.key)!, layout, at + '.routes[' + i + ']')
+      checkRoute(route, links.get(route.key)!, layout, boxes, at + '.routes[' + i + ']')
   }
 }
 
