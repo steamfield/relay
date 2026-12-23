@@ -310,7 +310,9 @@ test("a sequence chosen while the player downloads stays chosen when Stripe open
   const requested = page.waitForRequest(player, { timeout: 10_000 });
   const example = start(page);
   try {
-    await Promise.all([page.goto("/", { waitUntil: "commit" }), requested]);
+    await page.goto("/", { waitUntil: "commit" });
+    await jumpTo(shop(page));
+    await requested;
     await expect(choice(example, "Sequence")).toBeVisible();
     await choice(example, "Sequence").check();
   } finally {
@@ -328,6 +330,7 @@ test("with reduced motion the sequence waits for the reader and both switches wo
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.install();
   await page.goto("/");
+  await jumpTo(shop(page));
   await openStripe(page);
   const playback = shop(page).getByRole("group", { name: "Playback" });
   await expect(caption(playback, charge)).toBeVisible();
