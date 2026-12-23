@@ -3,6 +3,7 @@ import { morePlaces, trace } from './routes.mjs'
 import { headingArea, placeHeading } from './headings.js'
 import { groupStyle, ownGroup, usesGroupTree } from './nesting.js'
 import { piecesOf, spreadLinks, straightOut } from './own-group.js'
+import { isFold, joinPieces, piecesOfLink, regionsCrossed, wideRegionStyle } from './regions.js'
 import { trim } from './trim.mjs'
 import { LayoutError } from './error.js'
 
@@ -22,13 +23,17 @@ function snap(point, next, group) {
   point[axis] = next[axis] < group[axis] + group[size] / 2 ? group[axis] : group[axis] + group[size]
 }
 
+const contains = (outer, inner) =>
+  outer.x <= inner.x && outer.y <= inner.y && outer.x + outer.w >= inner.x + inner.w && outer.y + outer.h >= inner.y + inner.h
+
 /**
  * Read link sections relative to their engine containers and translate once.
  * @param places - Where to try the text along upright links, as shares of their length.
  * @param tree - The engine placed the groups as a tree.
+ * @param notesFor - Places the notes of a state diagram, from its parts, its groups and its links.
  * @throws {LayoutError} When an edge or group cannot be represented safely.
  */
-export function project(view, boxes, graph, slot, places, tree = usesGroupTree(view)) {
+export function project(view, boxes, graph, slot, places, tree = usesGroupTree(view), notesFor) {
   const width = Math.max(slot, Math.ceil(graph.width))
   const height = Math.ceil(graph.height)
   const placed = new Map()
@@ -52,31 +57,40 @@ export function project(view, boxes, graph, slot, places, tree = usesGroupTree(v
   const links = view.edges.map((link, i) => {
     if (tree && ownGroup(view.groups, link) !== undefined) return
     const { from, to } = link
-    const edge = paths.get('e' + i)
-    if (edge?.sections?.length !== 1)
-      throw new LayoutError('Missing route from ' + from + ' to ' + to + '.', 'Simplify the connections.')
-    const { x, y } = placed.get(edge.container) ?? origin
-    const translate = (point) => ({ x: Math.round(point.x + x), y: Math.round(point.y + y) })
-    const { startPoint, bendPoints = [], endPoint } = edge.sections[0]
-    const points = [startPoint, ...bendPoints, endPoint].map(translate)
+    const pieces = piecesOfLink(view.groups, link, i).map((id) => {
+      const edge = paths.get(id)
+      if (edge?.sections?.length !== 1)
+        throw new LayoutError('Missing route from ' + from + ' to ' + to + '.', 'Simplify the connections.')
+      const { x, y } = placed.get(edge.container) ?? origin
+      const translate = (point) => ({ x: Math.round(point.x + x), y: Math.round(point.y + y) })
+      const { startPoint, bendPoints = [], endPoint } = edge.sections[0]
+      return [startPoint, ...bendPoints, endPoint].map(translate)
+    })
+    const points = pieces.length > 1 ? joinPieces(pieces, regionsCrossed(view.groups, link).leaves.length) : pieces[0]
     if (outlines.includes(byId.get(from))) snap(points[0], points[1], byId.get(from))
     if (outlines.includes(byId.get(to))) snap(points.at(-1), points.at(-2), byId.get(to))
     return points
   })
   const passing = links.filter(Boolean)
-  const groups = outlines.map((outline, i) => placeHeading(view.groups[i], outline, passing, groupStyle(view, false)))
+  const groups = outlines.flatMap((outline, i) => {
+    const group = view.groups[i]
+    return isFold(group) ? [] : placeHeading(group, outline, passing, wideRegionStyle(group, groupStyle(view, false)))
+  })
   const headings = groups.map(headingArea)
   const pieces = passing.flatMap(piecesOf)
+  const notes = notesFor?.(positions, groups, pieces) ?? []
   const spread = spreadLinks(view.groups, view.edges.filter((_, i) => !links[i]))
   for (const [i, link] of view.edges.entries()) {
     if (links[i]) continue
     const group = ownGroup(view.groups, link)
     const inner = byId.get(link.from === group ? link.to : link.from)
-    const others = [...positions.filter((box) => box !== inner), ...headings]
+    // A link out of a region can't go through another one.
+    const regions = outlines.filter((area, i) => view.groups[i].region && !isFold(area) && !contains(area, inner))
+    const others = [...positions.filter((box) => box !== inner), ...notes, ...headings, ...regions]
     links[i] = straightOut(link, inner, byId.get(group), others, pieces, spread.has(link))
     pieces.push(...piecesOf(links[i]))
   }
-  const plates = [...positions, ...headings]
+  const plates = [...positions, ...notes, ...headings]
   const routes = trace(view.edges, links.map(section), 0, plates, width, height, places ?? (tree ? morePlaces : undefined), tree ? groups : [])
-  return trim({ width, height, boxes: positions, groups, routes }, view.edges)
+  return trim({ width, height, boxes: [...positions, ...notes], groups, routes }, view.edges)
 }

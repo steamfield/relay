@@ -3,13 +3,14 @@ import type { Box, Group, Point } from '../contract.js'
 import { LayoutError } from './error.js'
 import { headingWidth, type GroupStyle } from './nesting.js'
 import type { Area, MeasuredView } from './own-group.js'
+import { regionStyle } from './regions.js'
 import {
   corner, isDot, margin, middleOf, portPitch, textClear, textGap, textLift, textOf, type Beside, type End,
   type Lane, type Placed, type Row,
 } from './strip-rows.js'
 
 /** Between two lanes, and from a lane to what it passes. */
-const lanePitch = 8
+export const lanePitch = 8
 
 /** Something a lane has to pass on its right. */
 interface Obstacle {
@@ -87,10 +88,12 @@ export function spreadLanes({ view, placed, lanes, besides, column, style, isEnt
   }
   /** Notes what a row, its links and their text take up. */
   function addRow(place: number, right: number) {
-    const { box, ends } = rows[place]
+    const { box, ends, notes = [] } = rows[place]
     const { textX, reach } = endAreas(rows[place], tops[place], right)
     const of = place
     if (box) obstacles.push({ of, top: tops[place], bottom: tops[place] + box.h, right: reach })
+    if (box) for (const { x, y, w, h } of notes)
+      obstacles.push({ top: tops[place] + y, bottom: tops[place] + y + h, right: x + w })
     for (const { lane, text, offset } of ends) {
       const line = tops[place] + offset
       obstacles.push({ of, top: line, bottom: line, right: reach + (lane.own ? portPitch : 0) })
@@ -123,25 +126,36 @@ export function spreadLanes({ view, placed, lanes, besides, column, style, isEnt
   }
   const levelsIn = (id: string): number =>
     1 + Math.max(0, ...view.groups.filter(({ parent }) => parent === id).map((group) => levelsIn(group.id)))
-  function outline(group: Group) {
+  const leftOf = (group: Group) => column.x - margin * levelsIn(group.id)
+  function rightOf(group: Group) {
     const { top, bottom } = extents.get(group.id)!
     const isInside = (area: { top: number; bottom: number }) => area.top >= top && area.bottom <= bottom
-    const x = column.x - margin * levelsIn(group.id)
-    const heading = isEntered(group) ? middle + textGap : x + style.headingX
-    const right = Math.ceil(Math.max(
+    const heading = isEntered(group) ? middle + textGap : leftOf(group) + style.headingX
+    return Math.ceil(Math.max(
       column.x + column.w + margin * levelsIn(group.id),
-      heading + headingWidth(group, style) + textGap,
+      heading + headingWidth(group, regionStyle(group, style)) + textGap,
       ...obstacles.filter(isInside).map((area) => area.right + margin),
       ...done.filter((lane) => isInside(rangeOf(lane))).map((lane) => lane.x + halfText(lane) + margin),
     ))
+  }
+  function outline(group: Group, right: number) {
+    const { top, bottom } = extents.get(group.id)!
+    const x = leftOf(group)
     spread.groups.set(group.id, { id: group.id, x, y: top, w: right - x, h: bottom - top })
     obstacles.push({ top, bottom, right })
     for (const [place, row] of rows.entries()) if (groupAt(row) === group) addRow(place, right)
   }
   const inward = lanes.filter(({ own }) => !own).toSorted((a, b) => a.end - a.start - (b.end - b.start))
-  /** Places what is in one group, or outside all of them, after the groups in there. */
+  /** Places what is in one group, or outside all of them, after the groups in there. Regions are equally wide. */
   function settle(scope: Group | undefined) {
-    for (const group of view.groups) if (group.parent === scope?.id) settle(group)
+    const inner = view.groups.filter(({ parent }) => parent === scope?.id)
+    for (const group of inner) {
+      settle(group)
+      if (!group.region) outline(group, rightOf(group))
+    }
+    const regions = inner.filter(({ region }) => region)
+    const right = Math.max(...regions.map(rightOf))
+    for (const region of regions) outline(region, right)
     for (const [place, { item, box }] of rows.entries())
       if (item.type === 'part' && (item.node.group ?? undefined) === scope?.id) {
         const { x, w } = boxes.get(box!.id)!
@@ -152,7 +166,6 @@ export function spreadLanes({ view, placed, lanes, besides, column, style, isEnt
       if ((state.group ?? undefined) === scope?.id) obstacles.push({ of: state.id, top: y, bottom: y + h, right: x + w })
     }
     for (const lane of inward) if (lane.scope === scope?.id) placeLane(lane)
-    if (scope) outline(scope)
   }
   settle(undefined)
   return spread

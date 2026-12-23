@@ -169,21 +169,31 @@ const nowRoom = 60
 const widestState = 240
 /** What measureBox keeps free beside a name, and beside a subtitle. */
 const plateInset = 28
+/** The line under the name of a state that says what it opens. Its baseline is 15 px above the bottom. */
+const insideLine = 28
+
+/** The least width of a state that says what it opens, with the arrow after it. Nothing for any other. */
+export const openingWidth = (node) => (node.inside ? textWidth(insideText(node.inside)) + 56 : 0)
 
 /** The width a state takes on a wide page: its name on one line, when that fits. */
 export function stateWidth(node, playing) {
   const beside = 2 * stateInset + (playing ? nowRoom : 0)
   const name = nameWidth(node) - plateInset + beside
   const subtitle = node.subtitle ? textWidth(node.subtitle) + 2 * stateInset : 0
-  return Math.min(widestState, Math.max(minimumWidth, name, subtitle))
+  return Math.min(widestState, Math.max(minimumWidth, name, subtitle, openingWidth(node)))
 }
 
-/** Sizes a state: 52 px high with a name of one line, and more for each further line of either text. */
-export function measureState(node, nodes, width, playing) {
+/**
+ * Sizes a state: 52 px high with a name of one line, and more for each further line of either text, and for
+ * what it opens.
+ */
+export function measureState(state, nodes, width, playing) {
+  // A name can be narrower than what the state opens, which has a line of its own.
+  const node = { ...state, inside: null }
   const beside = 2 * stateInset + (playing ? nowRoom : 0)
   const { lines } = measureBox(node, nodes, width - beside + plateInset)
   const { subtitle } = measureBox(node, nodes, width - 2 * stateInset + plateInset)
-  const h = 52 + 20 * (lines.length - 1) + 18 * subtitle.length
+  const h = 52 + 20 * (lines.length - 1) + 18 * subtitle.length + (state.inside ? insideLine : 0)
   return { id: node.id, w: width, h, lines, subtitle, titleY: 31, detailY: h, details: [], rows: [] }
 }
 
