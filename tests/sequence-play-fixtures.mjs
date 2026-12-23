@@ -232,7 +232,7 @@ export function automaticScene(count) {
       sequence: {
         ...layout.sequence,
         lines: layout.sequence.lines.slice(0, 2).map((line) => ({ ...line, bottom: height })),
-        rows: phoneRows ? steps.map((step, i) => ({ step: step.id, top: y(i) - 42, bottom: y(i) + 20 })) : [],
+        rows: phoneRows ? steps.map(({ id }, i) => ({ step: id, top: y(i) - 42, bottom: y(i) + (i === count - 1 ? 26 : 20) })) : [],
       },
     }
   }
