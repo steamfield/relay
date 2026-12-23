@@ -1,8 +1,67 @@
 /**
- * What a page loads for a Gantt chart. It takes no value from a module the first download already has, because
- * the bundler would then split that download in one more place, and it has a limit in bytes.
+ * What a page loads for a Gantt chart. This file and the ones it imports take values only from modules the
+ * bootstrap doesn't carry, or the bundler splits the first download. That is why `sessions` comes in as an argument.
  */
+import type { PlanData } from '../contract.js'
+import { readPlan } from '../payload/plan-data.js'
+import { arrive } from './gantt-arrive.js'
+import { leadsTo } from './gantt-lead.js'
+import { watch } from './gantt-return.js'
+import { rows } from './gantt-rows.js'
+import { today } from './gantt-today.js'
+import { planOf, type Departure } from './gantt-visit.js'
 import type { Still } from './playable.js'
 
-/** Adds what a Gantt chart does on a page. The chart is complete without it, so it adds nothing yet. */
-export const gantt: Still = () => () => {}
+function dataOf(figure: HTMLElement): PlanData | undefined {
+  const read = readPlan(figure.querySelector(':scope > [data-relay-plan]')?.textContent ?? '')
+  return read.ok ? read.value : undefined
+}
+
+/** The elements around both, the closest first. */
+function around(figure: Element, target: Element): Element[] {
+  const found: Element[] = []
+  for (let element = figure.parentElement; element; element = element.parentElement)
+    if (element.contains(target)) found.push(element)
+  return found
+}
+
+/** Reads which task a click followed, or gives nothing when the click is the browser's. */
+function followed(event: MouseEvent, figure: HTMLElement, path: string): Departure | undefined {
+  if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  const link = (event.target as Element).closest('a[data-task][data-relay-to]')
+  const target = link && document.getElementById(leadsTo(link) ?? '')
+  if (!link || !target) return
+  const inDrawing = !!link.closest('.relay-map')
+  return {
+    figure,
+    around: around(figure, target),
+    path,
+    task: link.getAttribute('data-task')!,
+    from: inDrawing ? 'drawing' : 'text',
+    top: (link.querySelector('.face') ?? link).getBoundingClientRect().top,
+  }
+}
+
+/** Makes the tasks of a plan lead to what they change, and draws today's line. Without readable data it does nothing. */
+export const gantt: Still = (figure, sessions) => {
+  const data = dataOf(figure)
+  if (!data) return () => {}
+  function follow(event: MouseEvent) {
+    const departure = followed(event, figure, data!.path)
+    if (departure && arrive(departure, data!, sessions)) event.preventDefault()
+  }
+  const stops = [
+    rows(figure, data),
+    today(figure, data),
+    watch(sessions, (departure) => {
+      const plan = planOf(departure)
+      const now = plan && dataOf(plan)
+      if (now) arrive({ ...departure, figure: plan }, now, sessions, true)
+    }),
+  ]
+  figure.addEventListener('click', follow)
+  return () => {
+    figure.removeEventListener('click', follow)
+    for (const stop of stops) stop()
+  }
+}

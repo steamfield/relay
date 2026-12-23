@@ -9,6 +9,8 @@ type Place = Omit<Rect, 'id'>
 
 /** From the baseline of a name up to the top of its letters. */
 const capHeight = 10
+/** From the baseline of today's name down to its line. */
+const underName = 6
 
 /** Whether each name stands above its strip, as on a phone, instead of beside it. */
 export const isStacked = ({ rows }: PlanGeometry) => rows[0].when.anchor === 'start'
@@ -40,7 +42,8 @@ export function taskMark(
 }
 
 /**
- * Draws the line of each marker, and an empty place for today's, which a page's script fills in.
+ * Draws the line of each marker, and an empty place for today's, which says where it starts and ends. A page's
+ * script fills it in.
  *
  * @param top - Where the lines start. Without it each starts beside its own name, so it crosses none above.
  */
@@ -53,7 +56,8 @@ export function timeLines(
   const lines = markers
     .map(({ x, label }) => `<path d="M${x} ${top ?? label.y - capHeight}V${bottom}" fill="none" ${stroke(p.stroke)} stroke-width="1.5" stroke-dasharray="5 4"/>`)
     .join('')
-  return lines + (todayY === undefined ? '' : '<g data-today="line"></g>')
+  if (todayY === undefined) return lines
+  return lines + `<g data-today="line" data-top="${top ?? todayY + underName}" data-bottom="${bottom}"></g>`
 }
 
 /** Draws the paper a bar stands on, with its days off. When names are above the strips, so are the time lines. */

@@ -29,7 +29,7 @@ export function dateRow({ dates }: PlanGeometry, y: number, p: Ink): string {
 export function aboveSections(plan: PlanGeometry, p: Ink): string {
   const names = plan.markers.map(({ label: { x, y, text: name, anchor } }) =>
     text(name, x, y, p.heading, 650, 13, `text-anchor="${anchor}"`))
-  const today = plan.todayY === undefined ? '' : '<g data-today="name"></g>'
+  const today = plan.todayY === undefined ? '' : `<g data-today="name" data-y="${plan.todayY}"></g>`
   return dateRow(plan, plan.datesY, p) + names.join('') + today
 }
 

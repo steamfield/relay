@@ -1,1 +1,78 @@
-/* What a page's script adds to a Gantt chart. */
+/* What a page's script adds to a plan, and the line above the system a reader arrived in. */
+.relay-row {
+  position: absolute;
+  border-radius: 4px;
+  /* The pointer reaches the drawn link under it, so a hover underlines the words. */
+  pointer-events: none;
+}
+/* Not `:focus-visible`. No mouse can focus a row, and coming back with the mouse has to show it too. */
+.relay-map .relay-row:focus {
+  outline: 2px solid var(--relay-action);
+  outline-offset: 3px;
+}
+/* A task whose target isn't on the page. */
+.relay-figure .relay-map a[data-task]:not([href]) .relay-changes {
+  fill: var(--relay-muted);
+  text-decoration: none;
+}
+.relay-figure figcaption a[data-task]:not([href]) {
+  color: inherit;
+  text-decoration: none;
+}
+[data-today] text {
+  fill: var(--relay-action);
+  font-size: 13px;
+  font-weight: 650;
+}
+[data-today] path {
+  stroke: var(--relay-action);
+  stroke-width: 1.5px;
+}
+.relay-visit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 16px;
+  padding: 10px 10px 10px 16px;
+  border: 1px solid var(--relay-border);
+  border-radius: 4px;
+  background: var(--relay-tint);
+}
+.relay-visit button {
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  color: var(--relay-action);
+  background: none;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.relay-visit .relay-return {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.25px solid var(--relay-stroke);
+  color: var(--relay-ink);
+  background: var(--relay-face);
+}
+.relay-visit button:focus-visible {
+  outline: 2px solid var(--relay-action);
+  outline-offset: 2px;
+}
+@container relay-explorer (max-width: 640px) {
+  .relay-visit {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px;
+  }
+}
+@media print {
+  .relay-row,
+  .relay-visit,
+  [data-today] {
+    display: none;
+  }
+}

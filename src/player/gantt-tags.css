@@ -1,0 +1,14 @@
+/* The "Changes" tag over a part, in ink with a pointed left edge. */
+.relay-tag {
+  position: absolute;
+  box-sizing: border-box;
+  width: 82px;
+  height: 22px;
+  color: var(--relay-paper);
+  pointer-events: none;
+}
+@media print {
+  .relay-tag {
+    display: none;
+  }
+}
