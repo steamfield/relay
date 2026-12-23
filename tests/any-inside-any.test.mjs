@@ -22,16 +22,18 @@ const pairs = types.flatMap((outer) =>
     const pair = { ...ids, outer, inner }
     const title = `a ${inner.type} inside a ${outer.type}`
     const root = '%%@view shop "Shop"'
-    const same = '%%@same shelf shop.' + ids.elsewhere
-    const body = inner.inside(ids)
-    const markdown = [fence(source, root), fence(body, '%%@view shop.' + ids.opens, same)].join('\n')
+    const shares = inner.shares.includes(outer.type)
+    const same = ['%%@same shelf shop.' + ids.elsewhere]
+    if (!shares) same.push(`%%@same ${ids.neighbor} shop.${ids.neighbor}`)
+    // The opened part has no place in a diagram that doesn't share its parts.
+    const body = inner.inside(shares ? ids : { ...ids, opens: 'clerk' })
+    const markdown = [fence(source, root), fence(body, '%%@view shop.' + ids.opens, ...same)].join('\n')
     const cases = [{ ...pair, title: title + ' in separate fences', markdown }]
-    // Mermaid only accepts an embedded block in a flowchart.
-    if (outer.type === 'flowchart') {
-      const embed = `mermaid ${ids.opens}["${ids.name}"] {\n${withSettings(body, same)}}\n`
+    if (ids.named) {
+      const embed = `mermaid ${ids.opens}["${ids.name}"] {\n${withSettings(body, ...same)}}\n`
       // The host gets its own settings first, because the body has a Relay line too.
       const host = withSettings(source, root)
-        .replace(`${ids.opens}[${ids.name}]`, ids.opens)
+        .replace(ids.named, ids.opens)
         .replace('%%@relay', embed + '%%@relay')
       cases.push({ ...pair, title: title + ' in one fence', markdown: fence(host) })
     }

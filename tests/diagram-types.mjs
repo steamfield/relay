@@ -4,10 +4,14 @@
  *
  * Every source has the line `%%@relay 1`. The tests write `%%@view` and `%%@same` under it, so it goes where
  * the type takes its settings.
+ *
+ * `shares` lists the types that can hold this one and give it their neighbors, by ID. Inside any other type
+ * the same ID is a part of its own, so there the tests borrow the neighbor with `%%@same`.
  */
 export const types = [
   {
     type: 'flowchart',
+    shares: ['flowchart', 'sequence'],
     /** What the opener shows when `inside` is in it. The borrowed part isn't counted. */
     words: '2 inside',
     /** The diagram a reader starts from, where `opens` is an ID that has a diagram inside. */
@@ -20,6 +24,8 @@ export const types = [
 `,
       opens: 'desk',
       name: 'Till',
+      /** How the source names `opens`. Only in a type where Mermaid accepts an embedded block. */
+      named: 'desk[Till]',
       /** An ID with a link to `opens`, so the diagram inside can draw it as a neighbor. */
       neighbor: 'shopper',
       /** An ID with no link to `opens`, so the diagram inside has to borrow it. */
@@ -35,6 +41,7 @@ export const types = [
   },
   {
     type: 'sequence',
+    shares: ['flowchart', 'sequence'],
     words: '3 messages',
     outside: {
       source: `sequenceDiagram
@@ -57,6 +64,35 @@ export const types = [
   ${neighbor}->>${opens}: Pay
   ${opens}->>shelf: Take one
   ${opens}-->>${neighbor}: Receipt
+`,
+  },
+  {
+    type: 'state',
+    shares: ['state'],
+    /** The start isn't counted either. */
+    words: '2 states',
+    outside: {
+      source: `stateDiagram-v2
+  state "Packing" as packing
+  [*] --> waiting
+  waiting --> packing
+  returned --> repaid
+
+  %%@relay 1
+`,
+      opens: 'packing',
+      name: 'Packing',
+      named: 'state "Packing" as packing',
+      neighbor: 'waiting',
+      elsewhere: 'returned',
+    },
+    inside: ({ neighbor }) => `stateDiagram-v2
+  ${neighbor} --> picking
+  [*] --> picking
+  picking --> boxed
+  boxed --> shelf
+
+  %%@relay 1
 `,
   },
 ]
