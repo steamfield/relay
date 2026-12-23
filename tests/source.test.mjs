@@ -45,7 +45,10 @@ test('each reference fixture preserves graph spelling, directed links, groups an
         v.edges.map((e) => [e.from, e.to, e.style, e.weight, e.label]),
       ]
       assert.deepEqual(facts(graph), facts(plain), file)
-      for (const item of [...graph.nodes, ...graph.groups]) assert.equal(valueAt(source, item.range), item.id)
+      for (const item of [...graph.nodes, ...graph.groups]) {
+        const isDot = item.mark === 'start' || item.mark === 'end'
+        assert.equal(valueAt(source, item.range), isDot ? '[*]' : item.id)
+      }
       for (const item of [...graph.nodes, ...graph.groups, ...graph.edges])
         if (item.labelRange) assert.equal(valueAt(source, item.labelRange).trim(), item.label)
       assert.deepEqual(
