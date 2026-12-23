@@ -10,6 +10,7 @@ import { legend } from './legend.js'
 import { ground, offset, onlyName, plate } from './parts.js'
 import { fill, platesFor, stroke, type Plates } from './plates.js'
 import { routes } from './routes.js'
+import { sequence } from './sequence.js'
 
 export type SvgOptions = { layout?: 'wide' | 'compact'; theme?: 'light' | 'dark'; step?: string; colors?: Colors }
 
@@ -34,6 +35,40 @@ function enclosures(view: Diagram, layout: 'wide' | 'compact', p: Plates['ordina
     .join('')
 }
 
+function flowchart(view: Diagram, frame: Frame, layout: 'wide' | 'compact', plates: Plates, x: number) {
+  const geometry = view.layouts[layout]
+  const p = plates.ordinary
+  const links = routes(view, geometry.routes, frame, p)
+  let height = geometry.height
+  let notes = ''
+  for (const note of links.footnotes) {
+    for (const line of note.lines) {
+      notes += text(line, x + 14, height + 17, note.color, 600)
+      height += 19
+    }
+    height += 8
+  }
+  const boxOf = (n: { id: string }) => geometry.boxes.find((b) => b.id === n.id)!
+  // Icons and statuses need a shared left edge, so names are centered only when every box holds just a name.
+  const centered = view.nodes.every((n) => onlyName(n, boxOf(n)))
+  const parts = view.nodes
+    .map((n) =>
+      plate(n, boxOf(n), frame.facts, plates, centered, !view.story),
+    )
+    .join('')
+  const markup = enclosures(view, layout, p) + links.wires + links.labels + parts + links.marks + notes
+  return { markup, height }
+}
+
+// The map keeps just two direct SVG children for the player and explorer.
+function pinnedKey(key: ReturnType<typeof legend>, width: number) {
+  return (
+    `<div aria-hidden="true" data-layout="compact" style="position:sticky;left:0;width:${width}px">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" direction="ltr" width="${width}" height="${key.height}">` +
+    key.markup + '</svg></div>'
+  )
+}
+
 /** Serialize one settled drawing. Inline copies delegate description to the figure. */
 export function drawing(
   view: Diagram,
@@ -54,38 +89,24 @@ export function drawing(
   const header = prefix
     ? ''
     : `<title id="relay-title">${escape(title)}</title><desc id="relay-desc">${escape(description)}</desc>`
-  const links = routes(view, geometry.routes, frame, p)
-  let height = geometry.height
-  let notes = ''
-  for (const note of links.footnotes) {
-    for (const line of note.lines) {
-      notes += text(line, x + 14, height + 17, note.color, 600)
-      height += 19
-    }
-    height += 8
-  }
-  const key = legend(view, plates, content.x, height, content.width)
-  height += key.height
-  const boxOf = (n: { id: string }) => geometry.boxes.find((b) => b.id === n.id)!
-  // Icons and statuses need a shared left edge, so names are centered only when every box holds just a name.
-  const centered = view.nodes.every((n) => onlyName(n, boxOf(n)))
-  const parts = view.nodes
-    .map((n) =>
-      plate(n, boxOf(n), frame.facts, plates, centered, !view.story),
-    )
-    .join('')
+  const isSequence = view.type === 'sequence'
+  const { markup, height: bottom } = isSequence
+    ? { markup: sequence(view, geometry, null, plates), height: geometry.height }
+    : flowchart(view, frame, layout, plates, x)
+  const phone = !!geometry.sequence?.names
+  const pinned = prefix && geometry.sequence?.names === 'scroll'
+  const keyWidth = phone ? 328 : content.width
+  const key = legend(view, plates, content.x, pinned ? 0 : bottom, keyWidth, phone)
+  const height = bottom + (pinned ? 0 : key.height)
+  const direction = isSequence ? 'direction="ltr" ' : ''
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" ${accessible} data-layout="${layout}" width="${width}" height="${height}" viewBox="${x} 0 ${width} ${height}" font-family="system-ui, sans-serif" xml:space="preserve" ${prefix ? '' : 'style="font-kerning:none;font-variant-ligatures:none;white-space:pre"'} font-kerning="none" font-variant-ligatures="none" letter-spacing="0" word-spacing="0">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" ${accessible} ${direction}data-layout="${layout}" width="${width}" height="${height}" viewBox="${x} 0 ${width} ${height}" font-family="system-ui, sans-serif" xml:space="preserve" ${prefix ? '' : 'style="font-kerning:none;font-variant-ligatures:none;white-space:pre"'} font-kerning="none" font-variant-ligatures="none" letter-spacing="0" word-spacing="0">` +
     header +
     `<rect x="${x}" width="${width}" height="${height}" ${fill(p.paper)}/>` +
-    enclosures(view, layout, p) +
-    links.wires +
-    links.labels +
-    parts +
-    links.marks +
-    notes +
-    key.markup +
-    '</svg>'
+    markup +
+    (pinned ? '' : key.markup) +
+    '</svg>' +
+    (pinned && key.height ? pinnedKey(key, keyWidth) : '')
   )
 }
 

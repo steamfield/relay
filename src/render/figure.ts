@@ -72,10 +72,11 @@ export function figure(
       ? `<script type="application/json" data-relay-scene>${encoded.value}</script>`
       : ''
     const style = view.palette && !shared ? ` style="${paletteStyle(view.palette)}"` : ''
+    const region = view.type === 'sequence' ? escape(title) : 'System diagram'
     const label = view.title || (!record ? title : '')
     return success(
       `<figure class="relay-figure" id="${id}" data-theme="${theme}" data-metrics="${view.metrics}"${style}>${preview}` +
-        `<div class="relay-map" data-fit="${threshold}" tabindex="0" role="region" aria-label="System diagram">${drawings}</div>` +
+        `<div class="relay-map" data-fit="${threshold}" tabindex="0" role="region" aria-label="${region}">${drawings}</div>` +
         '<figcaption>' +
         (label ? `<strong>${escape(label)}</strong>` : '') +
         (view.summary ? `<p>${escape(view.summary)}</p>` : '') +
