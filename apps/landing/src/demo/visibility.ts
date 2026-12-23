@@ -7,7 +7,7 @@
  * (`data-motion-ready` on `<html>`) is off, so then there is no entrance to wait for.
  */
 
-import { enoughInView } from "../dom/in-view";
+import { enoughInView, shareToShow } from "../dom/in-view";
 
 /** What the demo's surroundings allow right now. */
 export type Stage = {
@@ -81,20 +81,27 @@ export function watchStage(host: HTMLElement, onChange: (stage: Stage) => void):
     entered = true;
     report();
   });
-  const observer = new IntersectionObserver(
-    (entries) => {
-      const latest = entries.at(-1);
-      if (!latest) return;
-      offscreen = !enoughInView(
-        latest.intersectionRect.height,
-        latest.boundingClientRect.height,
-        latest.rootBounds?.height ?? innerHeight,
-      );
-      if (!offscreen) seen = true;
-      report();
-    },
-    { threshold: THRESHOLDS },
-  );
-  observer.observe(host);
+  /** @param enough The share that has to show. A scroll can end right after it, before the next step. */
+  const observe = (enough: number) => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const latest = entries.at(-1);
+        if (!latest) return;
+        const { height } = latest.boundingClientRect;
+        const viewport = latest.rootBounds?.height ?? innerHeight;
+        offscreen = !enoughInView(latest.intersectionRect.height, height, viewport);
+        if (!offscreen) seen = true;
+        report();
+        // Just past the share, so that rounding can't leave the demo a hair short of it.
+        const next = height ? Math.min(1, shareToShow(height, viewport) + 0.001) : enough;
+        if (Math.abs(next - enough) < 0.001) return;
+        observer.disconnect();
+        observe(next);
+      },
+      { threshold: [...THRESHOLDS, enough] },
+    );
+    observer.observe(host);
+  };
+  observe(0.5);
   document.addEventListener("visibilitychange", report);
 }

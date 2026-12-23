@@ -136,3 +136,40 @@ test('a generic with angle brackets is pointed at tildes', () => {
   const [{ code, repair }] = parse('classDiagram\nclass A {\nList<String> names\n}').diagnostics
   assert.deepEqual([code, repair], ['E_UNSUPPORTED', 'Write List~String~ for List<String>.'])
 })
+
+test('a cssClass colors and renames every class in its list, with or without blanks around the commas', () => {
+  for (const list of ['Box,Big', 'Box, Big', ' Box , Big ']) {
+    const body = 'Box <|-- Big\ncssClass "' + list + '" hot\nclassDef hot fill:red'
+    const source = 'classDiagram\n' + body
+    assert.deepEqual([...value(parse(source)).styles.parts.keys()].sort(), ['Big', 'Box'], list)
+    const doc = value(compileDocument('```mermaid\n' + source + '\n%%@relay 1\n```\n', { strict: true }))
+    const { markdown } = value(renamePart(doc, { root: 0, view: 'diagram', id: 'Big' }, 'Crate'))
+    assert.ok(markdown.includes('cssClass "' + list.replace('Big', 'Crate') + '" hot'), markdown)
+  }
+})
+
+for (const member of ['+name: string', '+get(id: number): string'])
+  test('Foo : ' + member + ' is told to go inside braces', () => {
+    const [{ code, repair }] = parse('classDiagram\nclass Foo\nFoo : ' + member).diagnostics
+    assert.deepEqual([code, repair],
+      ['E_SYNTAX', 'Put a member with a colon inside braces, as in class Order { total: Money }.'])
+  })
+
+test('a field that holds a function is a field, and its type is the function', () => {
+  const [{ sections }] = value(parse('classDiagram\nclass C {\n+onChange: (x: number) => void\n+go(x) int\n}')).nodes
+  assert.deepEqual(sections, [
+    { kind: 'fields', rows: [{ name: 'onChange', type: '(x: number) => void', visibility: 'public' }] },
+    { kind: 'methods', rows: [{ name: 'go(x)', type: 'int', visibility: 'public' }] },
+  ])
+})
+
+for (const member of ['Class<?> type', 'List <String> names'])
+  test(member + ' is pointed at tildes', () => {
+    const [{ repair }] = parse('classDiagram\nclass A {\n' + member + '\n}').diagnostics
+    assert.equal(repair, 'Write List~String~ for List<String>.')
+  })
+
+test('a callback is ignored in Relay’s own words', () => {
+  const [{ message, repair }] = value(parse('classDiagram\nA --> B\nclick A call f()')).warnings
+  assert.deepEqual([message, repair], ['Relay ignores click callbacks.', 'Remove it, or keep it for Mermaid.'])
+})

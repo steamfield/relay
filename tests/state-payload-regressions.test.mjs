@@ -92,3 +92,25 @@ test('a state called like the choice beside the opened state is a state of its o
   outer.nodes[1].inside.count = 2
   assert.deepEqual(value(decodeIndex(value(encodeIndex(structuredClone(index))))), index)
 })
+
+/** Draws a link the other way, which leaves its distances right too. */
+function turn({ points, distances }) {
+  points.reverse()
+  const length = distances.at(-1)
+  distances.splice(0, distances.length, ...distances.map((d) => length - d).reverse())
+}
+
+test('a scene refuses a link out of an end, a link into a start and a mark at the wrong end of a link', () => {
+  const at = (mark) => scene.nodes.find((node) => node.mark === mark).id
+  for (const [mark, side] of [['end', 'to'], ['start', 'from']]) {
+    const i = scene.edges.findIndex((edge) => edge[side] === at(mark))
+    const turned = structuredClone(scene)
+    const { from, to } = turned.edges[i]
+    Object.assign(turned.edges[i], { from: to, to: from })
+    for (const { routes } of Object.values(turned.layouts)) turn(routes[i])
+    assert.deepEqual(validateScene(turned).diagnostics.map((d) => d.location), ['$.edges[' + i + ']'])
+  }
+  const marked = structuredClone(scene)
+  marked.edges[0].ends = { from: 'arrow', to: 'none' }
+  assert.deepEqual(validateScene(marked).diagnostics.map((d) => d.location), ['$.edges[0]'])
+})

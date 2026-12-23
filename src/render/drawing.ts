@@ -85,6 +85,8 @@ export function drawing(
     ? `id="${prefix}:${layout}" aria-hidden="true"`
     : `role="img" aria-labelledby="relay-title relay-desc"`
   const { markup, height: bottom, boxes, legend: ownLegend } = types[view.type ?? 'flowchart'](view, frame, layout, plates, x)
+  // The figure's text version has the links for the keyboard, and hides this copy from a screen reader.
+  const inside = prefix ? markup.replaceAll('<a href=', '<a tabindex="-1" href=') : markup
   const names = geometry.sequence?.names
   const pinned = prefix && names === 'scroll'
   const keyWidth = names ? 328 : content.width
@@ -96,7 +98,7 @@ export function drawing(
     `<svg xmlns="http://www.w3.org/2000/svg" ${accessible} ${direction}data-layout="${layout}" width="${width}" height="${height}" viewBox="${x} 0 ${width} ${height}" font-family="system-ui, sans-serif" xml:space="preserve" ${prefix ? '' : 'style="font-kerning:none;font-variant-ligatures:none;white-space:pre"'} font-kerning="none" font-variant-ligatures="none" letter-spacing="0" word-spacing="0">` +
     header +
     `<rect x="${x}" width="${width}" height="${height}" ${fill(p.paper)}/>` +
-    markup +
+    inside +
     (pinned ? '' : key.markup) +
     '</svg>' +
     (pinned && key.height ? pinnedKey(key, layout, keyWidth) : '')

@@ -27,7 +27,7 @@ export function deliveries(
       const { event, label, waiting } = message?.(view, batch[0], before) ?? { label: batch[0].label }
       const button = document.createElement('button')
       button.type = 'button'
-      button.title = 'Inspect delivery at ' + (arrive / 1000).toFixed(2) + ' s'
+      button.title = (event ? 'Show this move at ' : 'Inspect delivery at ') + (arrive / 1000).toFixed(2) + ' s'
       button.addEventListener('click', () => inspect(arrive), { signal })
       const route = document.createElement('span')
       route.textContent = event ??

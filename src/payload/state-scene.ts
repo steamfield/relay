@@ -75,7 +75,8 @@ function checkMembership(groups: Group[], nodes: Part[]) {
     check(!group || !split.has(group) || attached === group, at)
     if (!attached) continue
     const state = nodes.find((n) => n.id === attached)
-    check(!state || group === state.group, at)
+    // The note of a composite state is in it.
+    check(group === (state ? state.group : attached), at)
   }
 }
 
@@ -98,6 +99,10 @@ export const stateScene: SceneType = {
     for (const [i, node] of nodes.entries())
       if (node.attached) check(targets.has(node.attached), '$.nodes[' + i + '].attached')
     for (const node of nodes) if (node.mark) targets.add(node.id)
-    for (const edge of edges) check(targets.has(edge.from) && targets.has(edge.to), '$.edges')
+    const marks = new Map(nodes.map(({ id, mark }) => [id, mark]))
+    for (const [i, { from, to, ends }] of edges.entries()) {
+      check(targets.has(from) && targets.has(to), '$.edges')
+      check(marks.get(from) !== 'end' && marks.get(to) !== 'start' && !ends, '$.edges[' + i + ']')
+    }
   },
 }

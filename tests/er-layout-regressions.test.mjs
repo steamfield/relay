@@ -227,3 +227,10 @@ test('a link from a table to itself is on the right in a subgraph that reads to 
   const { boxes, routes } = await wideOf(['direction LR', 'subgraph G', 'direction RL', 'A ||--o{ A : has', 'end'])
   for (const point of [routes[0].points[0], routes[0].points.at(-1)]) assert.equal(point.x, boxes[0].x + boxes[0].w)
 })
+
+test('a subgraph that reads across is drawn the same in a diagram that reads up or down', async () => {
+  const group = ['subgraph G', 'direction LR', 'A', 'B', 'C', 'end', 'B ||--|| A : has', 'A ||--|| C : has']
+  const [up, down] = [await wideOf(['direction BT', ...group]), await wideOf(['direction TB', ...group])]
+  assert.deepEqual(up.boxes, down.boxes)
+  assert.ok(boxIn(up, 'A').x + boxIn(up, 'A').w < boxIn(up, 'B').x)
+})

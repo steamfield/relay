@@ -152,6 +152,11 @@ export function stateSteps(view: Graph, steps: Step[], spelled: Spelled): Step[]
       phases.push(phase)
       const sends = sendsOf(phase)
       if (!sends.length) continue
+      if (sends.length > mostSends)
+        reject(
+          'E_LIMIT', sends[mostSends].action.range, 'More than ' + mostSends + ' sends would travel at the same time.',
+          'Put some of them after %%@then.',
+        )
       const before = place ?? begin(view, sends[0].from)
       for (const send of sends) checkSender(view, before, send, spelled)
       checkTogether(view, before, sends, spelled)

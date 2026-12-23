@@ -96,6 +96,17 @@ test("prints in when it is seen and ends complete, moving nothing below it", asy
   expect(await footerTop(page)).toBe(before);
 });
 
+test.describe("on a small phone", () => {
+  // Here the diagram reaches half the screen only once its entrance has lifted it.
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test("prints in when a link leads straight to its section", async ({ page }) => {
+    await page.goto("/#scale-title");
+    await expect(drawing(page)).toBeAttached();
+    await expect.poll(() => unfinished(drawing(page))).toBe(0);
+  });
+});
+
 test("a short view eases to its own height without moving the diagram, and Back restores it", async ({
   page,
 }) => {

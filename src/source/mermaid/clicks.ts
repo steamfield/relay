@@ -35,18 +35,22 @@ export function* statementsIn(children: FlowStatementNode[]): Generator<FlowStat
   }
 }
 
+/** Finds each ID after the one before it. */
+export function placesOf(ids: string[], source: string, cursor: number): (Range & { id: string })[] {
+  return ids.map((id) => {
+    const start = source.indexOf(id, cursor)
+    cursor = start + id.length
+    return { id, start, end: cursor }
+  })
+}
+
 /** Finds each part, group or link that a `click`, `class` or `style` line names, in the order it names them. */
 export function targetsOf(
   statement: FlowStatementNode | { type: string; range: Range; refs: string[] }, source: string,
 ): (Range & { id: string })[] {
   if (statement.type !== 'Click' && statement.type !== 'Class' && statement.type !== 'Style') return []
   const ids = statement.type === 'Class' ? statement.refs.slice(0, -1) : statement.refs
-  let cursor = statement.range.start + statement.type.length
-  return ids.map((id) => {
-    const start = source.indexOf(id, cursor)
-    cursor = start + id.length
-    return { id, start, end: cursor }
-  })
+  return placesOf(ids, source, statement.range.start + statement.type.length)
 }
 
 /** Finds actual parts. Mermaid also makes a vertex for a `style` with a misspelled target. */

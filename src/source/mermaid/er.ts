@@ -211,7 +211,7 @@ export function readEr(source: string): ErGraph {
     if (kind === 'entity' || kind === 'subgraph') mention(graph, name, locate(range))
   const nodes = [...statementsIn(document.children)]
   readStatements(reading, nodes)
-  readSimpleStyles(graph, tableStyles(nodes, symbols, locate, 'class'), source, locate)
+  readSimpleStyles(graph, tableStyles(nodes, symbols, source, locate, 'class'), source, locate)
   tableWarnings(graph, reading.warnings, locate, 'tables', graph.nodes.length)
   return graph
 }

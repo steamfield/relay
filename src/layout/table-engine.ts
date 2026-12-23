@@ -4,6 +4,7 @@ import { groupsAround, partsWithin } from '../groups.js'
 import { noteLabel, noteSide, placeAtState, type WidePlan } from './attached.js'
 import { addWords, linkText, wordInset } from './end-words.js'
 import { solve } from './engine.mjs'
+import { inLinkOrder } from './link-order.js'
 import { frame, requireLabels } from './link-texts.js'
 import { meetOutlines } from './marks.js'
 import type { MeasuredEdge, MeasuredView } from './own-group.js'
@@ -64,12 +65,11 @@ function stackedInGroups({ nodes, groups, edges }: MeasuredView, bound: number):
  *
  * @returns The view for the engine, and the places of the links that were turned.
  */
-function facingAhead(authored: MeasuredView, direction: Direction) {
+function facingAhead(authored: MeasuredView, directionOf: (id: string) => Direction) {
   const { groups, edges } = authored
   // Up or to the left, what comes first in the source stands last. There a link keeps the way its author wrote it,
   // unless others go against it.
-  const ranks = direction === 'BT' || direction === 'RL' ? ranksOf(authored.nodes.map(({ id }) => id), edges) : undefined
-  const nodes = ranks ? authored.nodes.toSorted((a, b) => ranks.get(a.id)! - ranks.get(b.id)!) : authored.nodes
+  const nodes = inLinkOrder(authored, (id) => ['BT', 'RL'].includes(directionOf(id)))
   const view = { ...authored, nodes }
   const order = new Map(nodes.map(({ id }, i) => [id, i]))
   const isGroup = new Set(groups.map(({ id }) => id))
@@ -180,7 +180,7 @@ export async function placeTables(
   const directionOf = directionAt(view, direction)
   const isLevelAt = (id: string) => isAcross(directionOf(id))
   // The drawing is read by the place of each link in the view, so nothing after them is drawn.
-  const { ahead, turned } = facingAhead(view, direction)
+  const { ahead, turned } = facingAhead(view, directionOf)
   const bounded = bound ? { ...ahead, edges: [...ahead.edges, ...stackedInGroups(ahead, bound)] } : ahead
   const tables = new Map(ahead.nodes.map((node) => [node.id, withRoom(node, bounded, isLevelAt(node.id), isUnder)]))
   const roomy = [...tables.values()].map(({ box, room }): Box =>

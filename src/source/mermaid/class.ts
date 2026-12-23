@@ -13,7 +13,7 @@ import { address } from './clicks.js'
 import type { Graph } from './flowchart.js'
 import { parseClass, type Range } from './parse.js'
 import { checkCount, mention, readText, resolveMembership, tableGraph, tableWarnings } from './reading.js'
-import { readSimpleStyles, tableStyles } from './simple-styles.js'
+import { missedClasses, readSimpleStyles, tableStyles } from './simple-styles.js'
 
 /** A class diagram before Relay commands. Only classes have sections and only notes can be attached. */
 export interface ClassGraph extends Graph {
@@ -83,6 +83,9 @@ function namesIn(reading: Reading, nodes: ClassStatementNode[]) {
       if (written === name || written === '`' + name + '`') mention(graph, name, at)
     }
   }
+  for (const node of nodes)
+    if (node.type === 'CssClass')
+      for (const { id, ...range } of missedClasses(node, source)) mention(graph, id, locate(range))
 }
 
 function inside({ range: { start, end } }: ClassTextNode, source: string) {
@@ -239,7 +242,7 @@ export function readClass(source: string): ClassGraph {
   readClasses(reading)
   readStatements(reading, nodes)
   resolveMembership(graph)
-  readSimpleStyles(graph, tableStyles(nodes, symbols, locate, 'cssClass'), source, locate)
+  readSimpleStyles(graph, tableStyles(nodes, symbols, source, locate, 'cssClass'), source, locate)
   tableWarnings(graph, model.warnings, locate, 'classes', reading.classes.size)
   return graph
 }

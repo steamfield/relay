@@ -1,5 +1,5 @@
 /** What is different in a phone's column of tables: their size, and the words at both ends of every link. */
-import type { Point, Route } from '../contract.js'
+import type { Part, Point, Route } from '../contract.js'
 import type { Item } from './column-lanes.js'
 import {
   aboveLine, arrowRoom, belowLine, linkText, textClear, wholeWords, wordInset, wordPitch, wordsAt, wordsOf,
@@ -41,8 +41,14 @@ const underCorner = 14
 export const besideTables = (width: number, column: Area) =>
   width - column.x - column.w - wordInset - beforeLanes - laneMargin
 
-/** Places the column, and the links that run down through it. */
-export function tableColumn(left = edge) {
+/**
+ * Places the column, and the links that run down through it. The text of such a link and the small end of a lollipop
+ * are in the middle of the link, so wide ones move everything to the right.
+ */
+export function tableColumn(nodes: Part[], down: MeasuredEdge[], least = edge) {
+  const lollipops = nodes.filter(({ shape }) => shape === 'round').map((node) => measureTable(node, tableWidth).w)
+  const widest = Math.max(0, ...lollipops, ...down.map((link) => textOf(link)?.w ?? 0))
+  const left = least + Math.max(0, Math.ceil(widest / 2) - directAt)
   return { column: { x: left, y: 0, w: tableWidth, h: 0 }, middle: left + directAt }
 }
 

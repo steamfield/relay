@@ -81,16 +81,20 @@ interface Warning {
   repair?: string
 }
 
+/** What Relay leaves out for good, where Mermaid's own advice wouldn't help. */
+const leftOut = new Map([['CALLBACK_IGNORED', 'click callbacks'], ['SCALE_IGNORED', 'scale']])
+
 /** Combines Mermaid's warnings of each kind into one notice at its first occurrence. */
 export function notices(warnings: Warning[], locate: Locate) {
   const kinds = new Map<string, Notice>()
   for (const { code, message, range, repair } of warnings.toSorted((a, b) => a.range.start - b.range.start)) {
     const earlier = kinds.get(code)
     const at = locate(range)
+    const what = leftOut.get(code)
     if (earlier) earlier.places.push(at)
     else kinds.set(code, {
-      code: 'W_IGNORED', places: [at], message: thenLines(message),
-      repair: repair ?? 'Correct this statement or remove it.',
+      code: 'W_IGNORED', places: [at], message: thenLines(what ? 'Relay ignores ' + what + '.' : message),
+      repair: what ? 'Remove it, or keep it for Mermaid.' : repair ?? 'Correct this statement or remove it.',
     })
   }
   return [...kinds.values()]

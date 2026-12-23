@@ -48,3 +48,32 @@ for (const [where, before, after] of [['on its own', '', ''], ['in a namespace',
     const [animal, dog, cat] = ['Animal', 'Dog', 'Cat'].map((id) => view.layouts.wide.boxes.find((box) => box.id === id))
     assert.ok(animal.y + animal.h < dog.y && animal.y + animal.h < cat.y)
   })
+
+for (const direction of ['BT', 'RL'])
+  test('a kind outside a namespace points ' + direction + ' at its parent beside an unrelated class', async () => {
+    const view = value(await compile('classDiagram\ndirection ' + direction +
+      '\nnamespace Zoo {\nclass Animal\nclass Other\n}\nclass Dog\nDog --|> Animal'))
+    const [animal, dog] = ['Animal', 'Dog'].map((id) => view.layouts.wide.boxes.find((box) => box.id === id))
+    assert.ok(direction === 'BT' ? animal.y + animal.h < dog.y : animal.x + animal.w < dog.x)
+  })
+
+const inDrawing = ({ width, boxes, routes }, w) => {
+  for (const box of boxes) assert.ok(box.x >= 0 && box.x + box.w <= width, box.id)
+  for (const { label } of routes) if (label) assert.ok(label.x - w / 2 >= 0 && label.x + w / 2 <= width)
+}
+
+test('a long lollipop name fits on a phone, on its own and in a namespace', async () => {
+  for (const source of ['Order --() PaymentProcessor', 'namespace Shop {\nclass Order\n}\nOrder --() ' + 'Payment'.repeat(4)])
+    inDrawing(value(await compile('classDiagram\n' + source)).layouts.compact, 0)
+})
+
+test('a long word on a link between classes or tables stays in a phone drawing', async () => {
+  // Sixteen of these in a line are 213 px wide in Chromium.
+  for (const source of ['classDiagram\nA --> B : ', 'erDiagram\nA ||--|| B : '])
+    inDrawing(value(await compile(source + 'W'.repeat(80))).layouts.compact, 213)
+})
+
+for (const source of ['classDiagram\nclass A', 'erDiagram\nA'])
+  test(source.replace('\n', ' with ') + ' keeps room for a legend on a phone', async () => {
+    assert.equal(value(await compile(source)).layouts.compact.width, 288)
+  })

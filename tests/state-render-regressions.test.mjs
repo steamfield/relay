@@ -136,3 +136,27 @@ test('the words of the legend stay inside a drawing that is narrower than they a
     assert.ok(spare.every((room) => room >= 14), kind + ' leaves ' + spare)
   }
 })
+
+for (const [type, source] of [
+  ['flowchart', 'flowchart LR\nA --> B\nclick A "/a"'],
+  ['state', 'stateDiagram-v2\nA --> B\nclick A href "/a"'],
+  ['class', 'classDiagram\nA --> B\nlink A "/a"'],
+])
+  test('the keyboard visits a link in a ' + type + ' figure once, and still finds it in an SVG', async (t) => {
+    const browser = await chromium.launch()
+    t.after(() => browser.close())
+    const page = await browser.newPage()
+    const view = value(await compile(source))
+    const stops = async (html) => {
+      await page.setContent(html)
+      const seen = []
+      for (let i = 0; i < 6; i++) {
+        await page.keyboard.press('Tab')
+        seen.push(await page.evaluate(() => document.activeElement.closest('a') && !!document.activeElement.closest('svg')))
+      }
+      return seen.filter((inSvg) => inSvg !== null)
+    }
+    const inFigure = new Set(await stops(value(renderFigure(view, { instanceId: 'one' }))))
+    assert.deepEqual([...inFigure], [false])
+    assert.ok((await stops(value(renderSvg(view)))).includes(true))
+  })

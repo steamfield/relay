@@ -9,6 +9,7 @@ import { LayoutError } from './error.js'
 import type { Arrangement, Attempt } from './fit.js'
 import { foldIntoRows } from './folding.js'
 import { countLabel, countSide, countWidths } from './join-words.js'
+import { inLinkOrder } from './link-order.js'
 import { barPitch, markSize, meetOutlines, mostAtOneSide, tipsOf, type Tips } from './marks.js'
 import { measureState, nowRoom, stateWidth } from './measure.mjs'
 import { groupStyle } from './nesting.js'
@@ -214,7 +215,8 @@ export function inReadingOrder({ nodes, groups, edges }: View): View['nodes'] {
   const seen = new Set<string>()
   // The last start goes first, so what several of them lead to comes after all of them.
   const order = starts.toReversed().map((id) => reach(id, seen)).toReversed().flat().map((id) => byId.get(id)!)
-  return inRegionOrder(order, groups)
+  // The first of a group's parts can come before what leads into the group.
+  return inRegionOrder(groups.length ? inLinkOrder({ nodes: order, groups, edges }) : order, groups)
 }
 
 /** How often the engine runs to find how high the notes under a heading get. */

@@ -58,3 +58,22 @@ test('an unfinished transition is reported on its own line, not at the comment b
   const [{ code, range }] = parse('stateDiagram-v2\na -->\n%% later').diagnostics
   assert.deepEqual([code, range.line], ['E_SYNTAX', 2])
 })
+
+test('a style colors every state in its list, with or without blanks after the commas', () => {
+  for (const list of ['a,b,c', 'a, b, c', 'a , b , c']) {
+    const body = `stateDiagram-v2\na --> b\nb --> c\nstyle ${list} fill:#f00`
+    const { styles, mentions } = value(parse(body))
+    assert.deepEqual([...styles.parts.keys()], ['a', 'b', 'c'], list)
+    assert.deepEqual(mentions.slice(-3).map(({ range }) => body.slice(range.start, range.end)), ['a', 'b', 'c'])
+  }
+})
+
+test('a bare %% in a note is a comment like any other', () => {
+  const note = value(parse('stateDiagram-v2\na --> b\nnote right of a\none\n%%\ntwo\nend note')).nodes.at(-1)
+  assert.equal(note.label, 'one\ntwo')
+})
+
+test('a scale is ignored in Relay’s own words', () => {
+  const [{ message, repair }] = value(parse('stateDiagram-v2\na --> b\nscale 350 width')).warnings
+  assert.deepEqual([message, repair], ['Relay ignores scale.', 'Remove it, or keep it for Mermaid.'])
+})

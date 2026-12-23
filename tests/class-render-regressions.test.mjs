@@ -132,3 +132,9 @@ test('a count that an author wrote keeps its small first letter', async () => {
   const view = value(await compile('classDiagram\nA "n" --> "N" B\nA "1" --> "N" B'))
   assert.match(relations(view), /<p>n A knows about N B\. One A knows about N B\.<\/p>/)
 })
+
+test('the text version says which class is outside', async () => {
+  const view = shop(['Customer'])
+  Object.assign(view.nodes[0], { outside: true })
+  assert.match(spoken(view).description, /^Customer, outside\. /)
+})

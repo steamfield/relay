@@ -138,6 +138,8 @@ test('the list of moves uses the words of the text version and doesn’t speak o
     'Charging → waits for all of them', 'Charging and Packing → Shipping',
     'Start of Shipping → On its way', 'Start of Shipping → Invoice due',
   ])
+  for (const title of await page.locator('.relay-deliveries button').evaluateAll((moves) => moves.map((m) => m.title)))
+    assert.match(title, /^Show this move at \d+\.\d\d s$/)
 })
 
 test('the controls keep their height when the order is between two states', async (t) => {

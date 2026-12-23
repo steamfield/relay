@@ -157,7 +157,8 @@ function classEntry(view: Diagram, labels: Map<string, string>, n: Part): Entry 
   if (n.shape === 'note') return entry('Note: ' + oneLine(n.label))
   const sections = (n.sections ?? []).map(({ kind, rows }): Entry =>
     ({ ...entry(sectionLead[kind], rows.map((row) => entry(memberText(row, kind)))), role: 'section' }))
-  const name = [labels.get(n.id), n.subtitle, n.inside && insideText(n.inside)].filter(Boolean).join(', ')
+  const name = [labels.get(n.id), n.subtitle, n.outside && 'outside', n.inside && insideText(n.inside)]
+    .filter(Boolean).join(', ')
   return { ...entry(ended(name), [...sections, ...notesOn(view, n.id)]), role: 'class' }
 }
 

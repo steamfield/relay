@@ -314,12 +314,16 @@ test('an order with two regions and two notes survives publishing', () => {
 })
 
 test('a note can belong to a composite state', () => {
-  roundTrip(changed(scene, (s) => (s.nodes[16].attached = 'Shipping')))
+  roundTrip(changed(scene, (s) => {
+    Object.assign(s.nodes[16], { attached: 'Shipping', group: 'Shipping' })
+    s.groups[0].nodes.push(s.nodes[16].id)
+  }))
 })
 
 for (const [name, change] of [
   ['a note that belongs to nothing', (s) => delete s.nodes[16].attached],
   ['a note on a state that isn’t there', (s) => (s.nodes[16].attached = 'missing')],
+  ['a note of a composite state it isn’t in', (s) => (s.nodes[16].attached = 'Shipping')],
   ['a note on another note', (s) => (s.nodes[16].attached = 'note 2')],
   ['a note on a mark', (s) => (s.nodes[16].attached = 'check')],
   ['a state that belongs to another as a note does', (s) => (s.nodes[0].attached = 'delivered')],

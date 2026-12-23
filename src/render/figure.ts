@@ -77,7 +77,7 @@ export function figure(
     // Tells a page which code it needs to play this, before it reads the data.
     const type = view.type && view.story ? ` data-type="${view.type}"` : ''
     const style = view.palette && !shared ? ` style="${paletteStyle(view.palette)}"` : ''
-    const region = view.type ? escape(title) : 'System diagram'
+    const region = view.type || view.accessible?.title ? escape(title) : 'System diagram'
     const label = view.title || (!record ? title : '')
     return success(
       `<figure class="relay-figure" id="${id}" data-theme="${theme}" data-metrics="${view.metrics}"${type}${style}>${preview}` +

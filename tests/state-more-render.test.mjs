@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
+import { renderFigure } from 'relay-diagrams/render'
 import { outcome } from 'relay-diagrams/story'
 import { contentsOf } from '../dist/parts.js'
 import { describe, relations } from '../dist/render/description.js'
@@ -327,6 +328,7 @@ for (const [kind, view, first, second] of [
     const accessible = { title: 'Order progress', description: 'Follow a purchase.' }
     const order = { ...view, title: 'Shop orders', accessible }
     assert.equal(describe(order, poster(order)).title, 'Order progress')
+    assert.match(value(renderFigure(order, { instanceId: 'order' })), /role="region" aria-label="Order progress"/)
     for (const text of accounts(order)) {
       assert.ok(text.startsWith('Follow a purchase.'), text)
       assert.ok(text.indexOf(first) > 0 && text.indexOf(second) > text.indexOf(first), text)

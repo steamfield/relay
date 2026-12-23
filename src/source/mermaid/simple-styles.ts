@@ -4,7 +4,7 @@ import type { ErSimpleNode, ErStatementNode } from '@mermaid-js/diagram-er/langu
 import type { StateSimpleStmt, StateStatementNode } from '@mermaid-js/diagram-state/language'
 import type { Authored } from '../../contract.js'
 import { fail } from '../syntax.mjs'
-import { address, ignore, ignoredWarnings, targetsOf, type Ignored } from './clicks.js'
+import { address, ignore, ignoredWarnings, placesOf, targetsOf, type Ignored } from './clicks.js'
 import type { Locate, Range } from './parse.js'
 import { mention } from './reading.js'
 import type { StateGraph } from './state.js'
@@ -18,10 +18,25 @@ type Statement = StateStatementNode | TableStyle | Assignment
 
 const colorsOfMarks = 'colors for starts, ends, choices, forks and joins'
 
-/** Mermaid keeps blanks after a comma in the list of IDs of a class. */
+/**
+ * Finds the IDs a statement names. After a comma and a blank, Mermaid keeps the blank in the list of a class, and
+ * leaves the rest of the list out of a style.
+ */
 function targets(statement: StateSimpleStmt | TableStyle, source: string) {
-  return targetsOf({ ...statement, refs: statement.refs.map((ref) => ref.trim()) }, source)
+  const { type, range } = statement
+  const refs = statement.refs.map((ref) => ref.trim())
+  const list = type === 'Style' && /^\S+\s+([^,\s"]+(?:\s*,\s*[^,\s"]+)+)/.exec(source.slice(range.start, range.end))
+  const written = list ? list[1].split(',').map((id) => id.trim()) : []
+  return targetsOf({ type, range, refs: written.length > refs.filter(Boolean).length ? written : refs }, source)
     .filter(({ id }) => id)
+}
+
+/** Finds the classes in a `cssClass` that Mermaid gives no symbol, because they have a blank beside them. */
+export function missedClasses({ refs, range }: ClassSimpleStmt, source: string) {
+  const written = refs.slice(0, -1)
+  const names = written.map((ref) => ref.trim().replace(/~.*/, ''))
+  return placesOf(names, source, source.indexOf('"', range.start) + 1)
+    .filter(({ id }, i) => id && written[i] !== written[i].trim())
 }
 
 /**
@@ -90,6 +105,7 @@ export function readSimpleStyles(
 export function tableStyles(
   nodes: (ErStatementNode | ClassStatementNode)[],
   symbols: readonly { kind: string; name: string; range: Range }[],
+  source: string,
   locate: Locate,
   colorKind: 'class' | 'cssClass',
 ) {
@@ -100,7 +116,7 @@ export function tableStyles(
     const inline = node.type === 'Entity' && node.classNames
     if (node.type !== 'Class' && node.type !== 'CssClass' && !inline) continue
     while (symbols[cursor]?.range.start < node.range.start) cursor++
-    const targets: string[] = []
+    const targets = node.type === 'CssClass' ? missedClasses(node, source).map(({ id }) => id) : []
     while (symbols[cursor]?.range.start < node.range.end) {
       const { kind, name, range } = symbols[cursor++]
       if (kind === colorKind) styles.push({ targets, name, range: locate(range) })

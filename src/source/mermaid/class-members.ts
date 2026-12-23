@@ -35,18 +35,22 @@ function angled(text: string) {
   return depth === 0 && lowest === 0 ? paired : parseGenericTypes(text, REFERENCES)
 }
 
+/** Mermaid takes a field whose type is a function, as in `onChange: (order) => void`, for a method. */
+const isMethod = ({ kind, name }: ClassMember) => kind === 'method' && !name.trimEnd().endsWith(':')
+
 function row(member: ClassMember, node: ClassMemberNode, locate: Locate): Row {
   const { name, parameters, returnType, classifier, kind } = member
   const read = (text: string) => {
-    if (/[\p{L}\p{N}_]<(?!br\b)\p{L}/iu.test(text))
+    if (/[\p{L}\p{N}_](?:<(?![bB][rR]\b)[\p{L}?]|[ \t]+<[\p{Lu}?])/u.test(text))
       fail('E_UNSUPPORTED', locate(node.range), 'Relay can’t read angle brackets in a member.',
         'Write List~String~ for List<String>.')
     return oneLine(readText(angled(text), node.range, locate).text)
   }
   if (!name.trim()) return { name: read(node.text) }
-  const parts = kind === 'method'
-    ? { name: name + '(' + parameters + ')', type: returnType.replace(/^(?:->|:)/, '') }
-    : field(name.trim())
+  const call = kind === 'method' ? name + '(' + parameters + ')' : name
+  const parts = isMethod(member)
+    ? { name: call, type: returnType.replace(/^(?:->|:)/, '') }
+    : field((kind === 'method' ? call + ' ' + returnType : name).trim())
   const title = read(parts.name)
   if (!title)
     fail('E_UNSUPPORTED', locate(node.range), 'A member needs a name.', 'Write a field or method name.')
@@ -75,7 +79,7 @@ export function classSections(
   for (const [i, member] of lines.entries()) {
     const node = members.get(member.ast)!
     checkCount(i + 1, mostRows, 'members in one class', locate(node.range))
-    const rows = member.kind === 'method' ? calls : fields
+    const rows = isMethod(member) ? calls : fields
     rows.push(row(member, node, locate))
   }
   const sections: Section[] = []

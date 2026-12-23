@@ -473,7 +473,7 @@ classDiagram
 
 Write `class Payment` to name a class. A link or a line such as `Payment : +refund() Receipt` also creates it. The last name in square brackets wins. Put an ID with spaces in backticks in the diagram and double quotes in commands and view paths. Write `Box~Item~` for `Box<Item>` and use `Box` as its ID. An annotation such as `<<interface>>` goes under the name. Separate lines add more annotations, joined with commas.
 
-Write a field as `Money amount` or `amount: Money`. A field that Relay can't split stays in one piece. Use parentheses for a method and put its return type after them. Start a line with `+` for public, `-` for private, `#` for protected or `~` for package access. End it with `$` for static (underlined) or `*` for abstract (italic). Fields come first, then methods. The drawing shows up to ten rows, saving room for at least three methods if there are that many. The text version lists every row.
+Write a field as `Money amount` or `amount: Money`. A line such as `Payment : Money amount` takes no second colon, so put `amount: Money` inside braces. A field that Relay can't split stays in one piece. Use parentheses for a method and put its return type after them. Start a line with `+` for public, `-` for private, `#` for protected or `~` for package access. End it with `$` for static (underlined) or `*` for abstract (italic). Fields come first, then methods. The drawing shows up to ten rows, saving room for at least three methods if there are that many. The text version lists every row.
 
 | Link | Read it as |
 | --- | --- |

@@ -4,6 +4,11 @@ import { prefersReducedMotion } from "./reduced-motion";
 /** Share of the element that has to show, or of the viewport for an element taller than it. */
 const SHARE = 0.5;
 
+/** The share of an element's own height that has to show. */
+export function shareToShow(height: number, viewport: number): number {
+  return (Math.min(height, viewport) * SHARE) / height;
+}
+
 /** @param visible How many pixels of the element's height are on screen. */
 export function enoughInView(visible: number, height: number, viewport: number): boolean {
   return visible > 0 && visible >= Math.min(height, viewport) * SHARE;

@@ -203,9 +203,9 @@ function arrange(contents: Contents, width: number, textWidth: number, withBesid
   const goesUp = (edge: MeasuredEdge) => !spanOf(edge, places).forward
   const hasTables = isTables(view)
   const left = depths.length ? groupMargin + margin * Math.max(...depths) : undefined
-  const { column, middle } = hasTables ? tableColumn(left) : stateColumn(view, down, left ?? margin)
+  if (hasTables) wordDirect(down, (edge) => view.type === 'er' && goesUp(edge))
+  const { column, middle } = hasTables ? tableColumn(view.nodes, down, left) : stateColumn(view, down, left ?? margin)
   if (hasTables) {
-    wordDirect(down, (edge) => view.type === 'er' && goesUp(edge))
     wordLanes(lanes, textWidth, besideTables(width, column), view.type === 'er')
   }
   const { w } = column

@@ -224,3 +224,14 @@ for (const [name, graph, long] of [
     const { code, line } = problem(body)
     assert.deepEqual([code, line], ['E_LIMIT', cause])
   })
+
+test('the thirteenth of the sends an author writes together is reported', () => {
+  const ids = (n, from = 0) => Array.from({ length: n }, (_, i) => 's' + (i + from))
+  const graph = ['state a <<fork>>', 'state b <<fork>>', 'z --> a', ...ids(11).map((id) => 'a --> ' + id), 'a --> b',
+    ...ids(2, 11).map((id) => 'b --> ' + id), ...ids(13).map((id) => id + ' --> y')].join('\n')
+  const sends = (n) => ids(n).map((id) => `%%@send ${id} -> y`)
+  const body = (n) => play(graph, '%%@send z -> a', '%%@step all "All"', ...sends(n))
+  value(parse(body(12)))
+  const { code, line, repair } = problem(body(13))
+  assert.deepEqual([code, line, repair], ['E_LIMIT', '%%@send s12 -> y', 'Put some of them after %%@then.'])
+})

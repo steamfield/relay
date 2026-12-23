@@ -172,3 +172,21 @@ test('a chain where every state can go back to the first is drawn in time', asyn
   const { user, system } = process.cpuUsage(start)
   assert.ok(user + system <= 3_000_000, (user + system) / 1000 + ' ms CPU')
 })
+
+const ahead = {
+  LR: (a, b) => a.x + a.w < b.x, RL: (a, b) => b.x + b.w < a.x,
+  TB: (a, b) => a.y + a.h < b.y, BT: (a, b) => b.y + b.h < a.y,
+}
+for (const [direction, leads] of Object.entries(ahead))
+  test(`a link into a composite state reads ${direction} beside a state that nothing leads to`, async () => {
+    const view = { ...machine([state('B'), state('A'), state('C')], [link('C', 'A')], [group('G', ['B', 'A'])]), direction }
+    const g = value(await layout(view, 1088))
+    assert.ok(leads(box(g, 'C'), box(g, 'A')))
+    assert.equal(route(g, 'C>A').points.length, 2)
+  })
+
+test('a state that leads into a composite state stands above it on a phone', async () => {
+  const view = machine([state('B'), state('A'), state('C')], [link('C', 'A')], [group('G', ['B', 'A'])])
+  const g = value(await layout(view, 328))
+  assert.ok(ahead.TB(box(g, 'C'), g.groups[0]))
+})
