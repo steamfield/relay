@@ -398,7 +398,7 @@ test('a flowchart Relay can’t draw is still a graph, and prose about one is no
   const compiler = (await loadCompiler()).value
   const kind = (raw) => proposal(compiler, raw).value.kind
   for (const raw of [
-    'flowchart LR\n  a --> b\n  classDef x fill:#f00',
+    'flowchart LR\n  a --> b\n  accTitle: Pay',
     'flowchart LR\nsubgraph one\na\nend',
     '---\ntitle: Pay\n---\n%% note\ngraph TD\na[Start',
   ])

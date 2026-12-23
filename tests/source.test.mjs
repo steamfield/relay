@@ -249,7 +249,6 @@ for (const [what, statement, at] of [
   ['a link in a Markdown label', 'a["`[Pay](https://example.com)`"]', '[Pay](https://example.com)'],
   ['a blank label', 'a[" "]', ' '],
   ['a link’s ID used as a part', 'a e1@--> b\ne1 --> c', 'e1'],
-  ['a class after a label', 'a[Pay]:::red --> b', ':::red'],
   ['a diagram inside a part', 'a\nmermaid x {\nflowchart LR\nb\n}', 'mermaid x {'],
 ])
   test(what + ' waits for a later version instead of being misread', () => {
@@ -329,9 +328,9 @@ test('via needs the ID of a link, and the repair offers an unused one', () => {
 })
 
 test('a part with an emoji in its label or a comment before it keeps UTF-16 positions', () => {
-  const source = body('a["🚀"]; b["`**é**`"]\n%% 🚀\nc["🚀🚀"]-->d:::x')
+  const source = body('a["🚀"]; b["`**é**`"]\n%% 🚀\nc["🚀🚀"]-->d;accTitle: Pay')
   const { range } = problem(source, 'E_UNSUPPORTED')
-  assert.deepEqual([valueAt(source, range), range.line, range.column], [':::x', 4, 14])
+  assert.deepEqual([valueAt(source, range), range.line, range.column], ['accTitle: Pay', 4, 15])
   assert.equal(problem(body('🚀 --> b'), 'E_SYNTAX').range.column, 1)
 })
 

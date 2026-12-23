@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { build } from 'esbuild'
+import { chromium } from 'playwright-core'
 import remarkParse from 'remark-parse'
 import remarkRehype from 'remark-rehype'
 import rehypeStringify from 'rehype-stringify'
@@ -131,4 +133,162 @@ test('VS Code offers the ten roles for light and dark', () => {
   for (const mode of ['light', 'dark'])
     assert.deepEqual(Object.keys(setting.properties[mode].properties).sort(), Object.keys(colors[mode]).sort())
   assert.ok(Object.keys(light).includes('store'))
+})
+
+const shade = { light: '#f4a6a0', dark: '#8c3a35' }
+const swatchOptions = (swatches) => ({ colors: { swatches } })
+
+function refusedSwatch(result, location) {
+  assert.equal(result.ok, false)
+  assert.equal(result.diagnostics.length, 1)
+  const [error] = result.diagnostics
+  assert.deepEqual([error.code, error.severity, error.location], ['E_INPUT', 'error', location])
+  assert.ok(error.message && error.repair)
+}
+
+test('a team can offer 24 swatches in addition to Relay’s own', async () => {
+  const swatches = Object.fromEntries(Array.from({ length: 24 }, (_, i) => ['color' + i, shade]))
+  const { roots, diagnostics } = value(await prepareDocument(
+    '~~~mermaid\nflowchart LR\na --> b\n%%@relay 1\n~~~', swatchOptions(swatches),
+  ))
+  assert.equal(roots.length, 1)
+  assert.deepEqual(diagnostics, [])
+})
+
+test('a 25th swatch exceeds the team limit', async () => {
+  const swatches = Object.fromEntries(Array.from({ length: 25 }, (_, i) => ['color' + i, shade]))
+  const result = await prepareDocument('', swatchOptions(swatches))
+  refusedSwatch(result, 'colors.swatches')
+  assert.match(result.diagnostics[0].message + result.diagnostics[0].repair, /\b24\b/)
+})
+
+for (const [what, swatches, field] of [
+  ['a reserved name', { ['__proto__']: shade }, '__proto__'],
+  ['a missing light color', { broken: { dark: '#123' } }, 'broken.light'],
+  ['a missing dark color', { broken: { light: '#fff' } }, 'broken.dark'],
+  ['a third mode', { broken: { ...shade, sepia: '#ccc' } }, 'broken.sepia'],
+  ['a URL', { broken: { ...shade, light: 'url(#x)' } }, 'broken.light'],
+  ['a gradient', { broken: { ...shade, dark: 'linear-gradient(red,blue)' } }, 'broken.dark'],
+  ['a non-string color', { broken: { ...shade, light: 5 } }, 'broken.light'],
+]) {
+  test('a swatch with ' + what + ' is refused at its field', async () => {
+    refusedSwatch(await prepareDocument('', swatchOptions(swatches)), 'colors.swatches.' + field)
+  })
+}
+
+for (const field of ['broken', 'broken.dark']) {
+  test('checking swatches never reads a getter at ' + field, async () => {
+    let reads = 0
+    const swatches = { broken: { ...shade } }
+    const nested = field === 'broken.dark'
+    Object.defineProperty(nested ? swatches.broken : swatches, nested ? 'dark' : 'broken', {
+      enumerable: true,
+      get() {
+        reads++
+        return nested ? '#333' : shade
+      },
+    })
+    const result = await prepareDocument('', swatchOptions(swatches))
+    assert.equal(reads, 0)
+    refusedSwatch(result, 'colors.swatches.' + field)
+  })
+}
+
+const invalidSwatch = swatchOptions({ broken: { light: '#fff', dark: 'var(--brand)' } })
+
+for (const [name, draw] of [
+  ['renderSvg', (scene, options) => renderSvg(scene, options)],
+  ['renderFigure', (scene, options) => renderFigure(scene, { instanceId: 'pay', ...options })],
+]) {
+  test(name + ' accepts team swatches and locates a bad color even on an unstyled diagram', async () => {
+    const scene = value(await compile('flowchart LR\na --> b'))
+    refusedSwatch(draw(scene, invalidSwatch), 'colors.swatches.broken.dark')
+    assert.ok(value(draw(scene, swatchOptions({ broken: shade }))))
+  })
+}
+
+test('the sheet and Markdown reader report the same swatch location as publication', async () => {
+  for (const result of [
+    await prepareDocument('', invalidSwatch),
+    await renderMarkdown('', invalidSwatch),
+    renderSheet([], invalidSwatch),
+  ])
+    refusedSwatch(result, 'colors.swatches.broken.dark')
+})
+
+test('remark names the swatch and mode when a stylesheet variable is refused', async () => {
+  await assert.rejects(hosts['the remark plugin'](invalidSwatch), ({ ruleId, reason }) =>
+    ruleId === 'E_INPUT' && /broken/.test(reason) && /dark/.test(reason))
+})
+
+/** Read the checked options as they arrive at the worker supplied by a reader host. */
+async function readerPage(t) {
+  const bundle = await build({
+    stdin: { contents: "export { mountReader } from 'relay-diagrams/reader'", resolveDir: process.cwd() },
+    bundle: true, format: 'iife', globalName: 'Relay', write: false,
+  })
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  await page.addScriptTag({ content: bundle.outputFiles[0].text })
+  return page
+}
+
+test('mountReader rejects a bad swatch before it starts a reader', async (t) => {
+  const page = await readerPage(t)
+  const result = await page.evaluate((options) => {
+    const mounted = Relay.mountReader(document.createElement('main'), options)
+    if (!mounted.ok) return mounted
+    mounted.value.destroy()
+    return { ok: true }
+  }, invalidSwatch)
+  refusedSwatch(result, 'colors.swatches.broken.dark')
+})
+
+test('the reader worker gets the team’s checked colors over Relay’s red and green', async (t) => {
+  const page = await readerPage(t)
+  const checked = await page.evaluate(async () => {
+    const script = 'onmessage = ({data}) => postMessage(data.options.swatches)'
+    const url = URL.createObjectURL(new Blob([script], { type: 'text/javascript' }))
+    async function read(swatches) {
+      const worker = new Worker(url)
+      const received = new Promise((resolve, reject) => {
+        worker.addEventListener('message', ({ data }) => resolve(data), { once: true })
+        worker.addEventListener('error', reject, { once: true })
+      })
+      const result = Relay.mountReader(document.createElement('main'), {
+        colors: { swatches }, worker: () => worker,
+      })
+      try {
+        if (!result.ok) throw new Error(JSON.stringify(result.diagnostics))
+        const pending = result.value.update('Read me')
+        const options = await Promise.race([received, pending])
+        result.value.cancelPending()
+        await pending
+        return options
+      } finally {
+        result.value?.destroy()
+        worker.terminate()
+      }
+    }
+    try {
+      return [
+        await read({}),
+        await read({ red: { light: '#abc', dark: 'navy' }, broken: { light: 'red', dark: '#000' } }),
+      ]
+    } finally {
+      URL.revokeObjectURL(url)
+    }
+  })
+  assert.deepEqual(checked, [
+    {
+      red: { light: '#f4a6a0', dark: '#f4a6a0' },
+      green: { light: '#c9e08f', dark: '#c9e08f' },
+    },
+    {
+      red: { light: '#aabbcc', dark: '#000080' },
+      green: { light: '#c9e08f', dark: '#c9e08f' },
+      broken: { light: '#ff0000', dark: '#000000' },
+    },
+  ])
 })

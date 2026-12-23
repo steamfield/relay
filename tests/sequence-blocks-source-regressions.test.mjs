@@ -61,8 +61,8 @@ test('a note without text is left out with a warning, and its participant stays'
 
 for (const [heading, id, label, warnings] of [
   ['transparent Shop', 'Shop', 'Shop', 0],
-  ['red red team', 'red team', 'red team', 1],
-  ['blue', 'box-1', '', 1],
+  ['red red team', 'red team', 'red team', 0],
+  ['blue', 'box-1', '', 0],
   ['wrap: Orders #35;1<br/>and mail', 'Orders #1 and mail', 'Orders #1 and mail', 0],
 ])
   test('box ' + heading + ' is called ' + (label || 'nothing'), () => {
