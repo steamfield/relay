@@ -214,6 +214,7 @@ Test cases:
 - Lane 2c merged. The brief was wrong that `motion/tools.ts` has timing constants, so the ease has its own half second, close to Relay's zoom. `ownHeights` is for diagrams without a story.
 - Lane 2b merged after its review. When the original's view can't be drawn, the lane moved the borrowed part into the view that still showed it and laid the root out again. The reviewer found two untested ways that could lose the root. It was replaced: the part stays borrowed, and the index may name a view it doesn't hold. That removed the code three of the findings were about. Four repeated tests were dropped.
 - Lanes 4a (all but rename) and 4b were built while 3a ran. The landing build refuses a drawing that turned only where the section asks for it (`mustFit`), because the compare and editor examples turn on purpose. Rename in VS Code runs in a worker, so the layout engine never loads on the editor's own thread.
+- Phase 2 review: three findings, all fixed with tests that were seen failing. `renderSheet` returns `E_INPUT` for anything that isn't a list of roots. Pressing Back while a view eases open is tested. A view can't draw one part under two IDs, or borrow the part it opens.
 
 ## Follow-ups
 

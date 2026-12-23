@@ -62,12 +62,20 @@ function lookUp(run, view, target, range) {
   return { node }
 }
 
+/** The path of each part from elsewhere that this view already draws, as a neighbor of the opened part. */
+function drawnNeighbors(run, view, neighbors) {
+  const parent = run.views.get(parentOf(view.path))
+  const drawn = view.nodes.filter((node) => neighbors.has(node.id))
+  return new Map(drawn.map((node) => [original(run, parent, neighbors.get(node.id)).path, node]))
+}
+
 /**
  * Mark every borrowed part of a view with the path of its original.
  * Stops at the first command that can't be resolved, and returns it as `problem`.
  */
 export function borrow(run, view, neighbors) {
   const warnings = []
+  const drawn = drawnNeighbors(run, view, neighbors)
   for (const { name, args, argumentRanges } of view.actions) {
     if (name !== 'same') continue
     const [id, target] = args
@@ -86,6 +94,22 @@ export function borrow(run, view, neighbors) {
     const { node: source, problem } = lookUp(run, view, target, range)
     if (problem) return { problem }
     const node = view.nodes.find((candidate) => candidate.id === id)
+    const twin = drawn.get(target)
+    if (twin || target === view.path)
+      return {
+        problem: issue(
+          'E_CONFLICT',
+          twin
+            ? 'This view already draws ' + target + ' as ' + twin.id + '.'
+            : 'This view is the inside of ' + target + '.',
+          twin
+            ? 'Use ' + twin.id + ' for both, or another part.'
+            : 'Choose a part outside the one this view opens.',
+          range,
+          (twin ?? source).range,
+        ),
+      }
+    drawn.set(target, node)
     node.same = target
     if (node.labelRange && node.label !== source.label)
       warnings.push({

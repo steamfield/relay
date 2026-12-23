@@ -108,6 +108,28 @@ test("a short view eases to its own height without moving the diagram, and Back 
   expect(gap).toBeCloseTo(overview.gap, 0);
 });
 
+test("Back pressed while a view opens carries on from the height on screen", async ({ page }) => {
+  await page.goto("/");
+  await jumpTo(scale(page));
+  await expect.poll(() => unfinished(drawing(page))).toBe(0);
+  const overview = (await room(page)).height;
+  await openPart(page, "Reporting").click();
+
+  // Presses in the first frame that is well on its way, so a slow machine can't miss it.
+  const { before, after } = await scale(page).evaluate(async (host, enough) => {
+    const height = () => host.getBoundingClientRect().height;
+    // A real press arrives between frames, once the last one is on screen.
+    const nextFrame = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+    while (height() > enough) await nextFrame();
+    const before = height();
+    host.querySelector<HTMLElement>('button[aria-label="Back to Online shop"]')?.click();
+    return { before, after: height() };
+  }, overview - 60);
+  expect(after).toBeCloseTo(before, 0);
+  await heightSettles(page);
+  expect((await room(page)).height).toBeCloseTo(overview, 0);
+});
+
 test("an open view fits its new height after the window gets narrower", {
   tag: "@desktop",
 }, async ({ page }) => {

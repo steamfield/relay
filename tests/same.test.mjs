@@ -142,6 +142,15 @@ const refused = [
   ['its own view', work('%%@same stripe shop.work.mailer'), 'E_REFERENCE', 'shop.work.mailer', 'shop.work'],
   ['a group', work('%%@same stripe shop.ops'), 'E_REFERENCE', 'shop.ops', 'ops'],
   ['a direct neighbor', work('%%@same orders shop.orders'), 'E_CONFLICT', 'shop.orders', 'orders'],
+  ['the part it opens', work('%%@same stripe shop.work'), 'E_CONFLICT', 'shop.work', 'work'],
+  ['a neighbor drawn here', work('%%@same stripe shop.orders'), 'E_CONFLICT', 'shop.orders', 'orders'],
+  [
+    'a part borrowed here already',
+    work('%%@same stripe shop.stripe', '%%@same mailer shop.stripe'),
+    'E_CONFLICT',
+    'shop.stripe',
+    'stripe',
+  ],
 ]
 for (const [name, inner, code, token, related] of refused)
   test('a part cannot be borrowed from or as ' + name, () => {

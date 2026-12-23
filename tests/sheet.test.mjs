@@ -101,6 +101,8 @@ for (const [mistake, roots, options] of [
   ['an unknown option', [], { width: 640 }],
   ['a column no document can have', [], { column: 0 }],
   ['a publication instead of its roots', { roots: [] }, {}],
+  ['one root instead of a list', (await rootsOf(plain))[0].views, {}],
+  ['a view that was never prepared', [{ views: [{}] }], {}],
 ])
   test(`${mistake} is refused`, () => {
     const refused = renderSheet(roots, options)

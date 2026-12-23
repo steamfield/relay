@@ -44,6 +44,11 @@ function readSheetOptions(input: SheetOptions): Result<Required<SheetOptions>> {
   return width.ok ? success({ layout, theme, column }) : width
 }
 
+/** Whether this is a root of a publication, for callers without type checking. */
+function isPrepared(root: PreparedRoot | undefined): boolean {
+  return Array.isArray(root?.views) && root.views.every((view) => view?.scene && view.range && view.fit)
+}
+
 function draw({ scene }: PreparedView, { layout, theme }: Required<SheetOptions>): Result<Drawing> {
   const svg = renderSvg(scene, { layout, theme })
   if (!svg.ok) return svg
@@ -111,7 +116,7 @@ function entry(
 export function renderSheet(roots: PreparedRoot[], options: SheetOptions = {}): Result<Sheet> {
   const read = readSheetOptions(options)
   if (!read.ok) return read
-  if (!Array.isArray(roots))
+  if (!Array.isArray(roots) || !roots.every(isPrepared))
     return failure(
       'E_INPUT',
       'Expected a list of prepared diagrams.',
