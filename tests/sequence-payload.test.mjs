@@ -83,7 +83,8 @@ const detailed = changed(scene, (s) => {
     layout.height = 500
     g.lines[0].bottom = g.lines[1].bottom = 500
     boxes[2].y = y - boxes[2].h / 2
-    Object.assign(g.lines[2], { top: y + boxes[2].h / 2, bottom: declined.points[0].y, ended: true })
+    Object.assign(g.lines[2], { top: y + boxes[2].h / 2, bottom: declined.points[0].y })
+    g.lines[2].ended = { x: 180, y: g.lines[2].bottom + 4, lines: ['Card provider ends'] }
     g.bars = [{ id: 'item-1', x: x - 4, y: y - 12, w: 8, h: 70 }]
     move(charge, 0, x + 4)
     move(charge, 1, boxes[2].x)
@@ -252,7 +253,7 @@ function groupPart(s, i) {
   s.groups.push({ id, label: '', inside: 0, nodes: [s.nodes[i].id] })
   for (const layout of Object.values(s.layouts)) {
     const { x, y, w, h } = layout.boxes[i]
-    layout.groups.push({ id, x, y, w, h, headingX: x, headingY: y, headingWidth: w })
+    layout.groups.push({ id, x, y, w, h, headingX: x, headingY: y, headingWidth: 0 })
   }
 }
 

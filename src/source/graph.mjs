@@ -86,11 +86,12 @@ export function project(graph, block) {
     range: locate(range),
     labelRange: labelRange && locate(labelRange),
   }))
-  const groups = graph.groups.map(({ id, label, nodes, idRange, labelRange }) => ({
+  const groups = graph.groups.map(({ id, label, nodes, idRange, labelRange, generated }) => ({
     id,
     label,
     nodes,
     inside: 0,
+    ...(generated && { generated }),
     range: locate(idRange),
     labelRange: labelRange && locate(labelRange),
   }))

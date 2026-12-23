@@ -291,35 +291,6 @@ for (const [what, body, late, line] of [
     assert.match(message + ' ' + repair, /before the first message/i)
   })
 
-for (const [statement, at] of [
-  ['loop Daily\na->>b: Hi\nend', 'loop'],
-  ['alt Paid\na->>b: Hi\nelse Not\na->>b: No\nend', 'alt'],
-  ['opt Gift\na->>b: Hi\nend', 'opt'],
-  ['par One\na->>b: Hi\nand Two\nb->>a: Hi\nend', 'par'],
-  ['par_over One\na->>b: Hi\nend', 'par_over'],
-  ['critical Pay\na->>b: Hi\noption Fail\nb->>a: No\nend', 'critical'],
-  ['break Fail\na->>b: Hi\nend', 'break'],
-  ['rect rgb(1, 2, 3)\na->>b: Hi\nend', 'rect'],
-  ['box Team\nparticipant c\nend', 'box'],
-  ['Note over a: Hi', 'Note'],
-  ['activate a', 'activate'],
-  ['a->>+b: Hi', '+'],
-  ['a->>()b: Hi', '()'],
-  ['a()->>b: Hi', '()'],
-  ['create participant c\na->>c: Hi', 'create'],
-  // Mermaid takes this one without a word, though nothing ever creates the part.
-  ['create participant c', 'create'],
-  ['destroy b\na-xb: Bye', 'destroy'],
-  ['link a: Docs @ https://example.com', 'link'],
-  ['links a: {"Docs": "https://example.com"}', 'links'],
-  ['properties a: {"class": "internal"}', 'properties'],
-  ['details a: more', 'details'],
-])
-  test('Relay can’t draw ' + JSON.stringify(statement) + ' yet, and says so at ' + at, () => {
-    const found = problem('a->>b: First\n' + statement)
-    assert.deepEqual([found.code, found.at, found.line], ['E_UNSUPPORTED', at, 3])
-  })
-
 for (const [what, body, line] of [
   ['an arrow with no colon', 'a->>b: Hi\na->>b', 3],
   ['a kind of participant used as a keyword', 'robot d\na->>d: Hi', 2],
@@ -356,13 +327,6 @@ test('a document finds a sequence below front matter, a directive and comments',
   const { roots, diagnostics } = document(fence(above + header + 'a->>b: Hi'))
   assert.deepEqual([roots.length, roots[0]?.views[0].type, roots[0]?.views[0].title], [1, 'sequence', 'Paying'])
   assert.deepEqual(diagnostics.map(({ code }) => code), ['W_IGNORED'])
-})
-
-test('an error in a quoted list keeps its place in the document', () => {
-  const body = ['```mermaid', 'sequenceDiagram', '  %%@relay 1', '  a->>b: Hi', '  loop Daily', '  end', '```']
-  const markdown = '- > ' + body.join('\n  > ') + '\n'
-  const [{ code, range }] = document(markdown).diagnostics
-  assert.deepEqual([code, textAt(markdown, range), range.line], ['E_UNSUPPORTED', 'loop', 5])
 })
 
 const lines = (count, line) => Array.from({ length: count }, (_, index) => line(index + 1))

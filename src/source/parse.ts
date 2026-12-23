@@ -39,6 +39,7 @@ export interface ParsedView extends View {
   mentions: NamedRange[]
   /** `same` is the path of the original when this part is borrowed from an earlier view. */
   nodes: (Positioned<Part> & { same?: string })[]
+  /** `generated` marks an ID the author never wrote, which nothing else can name. */
   groups: (Positioned<Group> & { generated?: true; idRange?: Span })[]
   edges: Positioned<Edge>[]
 }
@@ -72,14 +73,8 @@ export function parse(source: unknown): Result<ParsedView> {
     const selection = select(block, 'direct')
     if (selection?.view) {
       const view = selection.view as ParsedView
-      // A generated group has a title in the source, but no mention of its ID.
-      if (!view.type) {
-        const written = new Set(view.mentions.map(({ id }) => id))
-        for (const group of view.groups) {
-          if (written.has(group.id)) group.idRange = group.range
-          else group.generated = true
-        }
-      }
+      // The group's position already covers its ID. A generated ID has no source range.
+      for (const group of view.groups) if (!view.type && !group.generated) group.idRange = group.range
       return success(freeze(view))
     }
     return { ok: false, diagnostics: [{ ...selection?.problem, ...childDeclaration(block) }] }
