@@ -87,15 +87,18 @@ const edge = (limits: Limits) =>
     paint: optional(paint),
   })
 const direction = oneOf('LR', 'RL', 'TB', 'BT')
-const group = (limits: Limits) =>
-  record({
-    id,
-    label: text(80, limits.unnamedGroups),
-    nodes: list(id, limits.parts),
-    ...(limits.nestedGroups && { parent: optional(id), direction: optional(direction) }),
-    inside,
-    paint: optional(paint),
-  })
+/** Fields shared by groups and composite states. */
+export const groupFields = (limits: Limits) => ({
+  id,
+  label: text(80, limits.unnamedGroups),
+  nodes: list(id, limits.parts),
+  ...(limits.nestedGroups && { parent: optional(id), direction: optional(direction) }),
+  inside,
+  paint: optional(paint),
+})
+
+/** The title and description written for screen readers. */
+export const accessible = optional(record({ title: optional(text(80)), description: optional(text(300)) }))
 /** What every type of diagram carries, inside the limits of one. */
 export const sceneFields = (
   limits: Limits,
@@ -115,7 +118,7 @@ export const sceneFields = (
     direction,
     nodes: list(part, limits.parts, 1),
     edges: list(edge(limits), limits.links),
-    groups: list(group(limits), limits.groups),
+    groups: list(record(groupFields(limits)), limits.groups),
     story,
     layouts: record({ wide: geometry, compact: geometry }),
     focus,
@@ -129,7 +132,10 @@ export interface SceneType {
   check?(view: Diagram): void
 }
 
-const flowchartRule = (limits: Limits) => record(sceneFields(limits, record(geometryFields(limits))))
+const flowchartRule = (limits: Limits) => record({
+  ...sceneFields(limits, record(geometryFields(limits))),
+  accessible,
+})
 const still = flowchartRule(flowchartLimits)
 const animated = flowchartRule({ ...flowchartLimits, ...storyGraph })
 

@@ -56,7 +56,8 @@ function lookUp(run, view, target, range) {
           'Use one of: ' + home.nodes.map((candidate) => spelledId(candidate.id)).join(', ') + '.',
         )
   }
-  if (node.mark) return reference(spelledPath(target) + ' isn’t a state.', 'Point to a state or another part.', node.range)
+  if (node.mark || node.attached)
+    return reference(spelledPath(target) + ' isn’t a state.', 'Point to a state or another part.', node.range)
   if (target === view.path)
     return {
       problem: issue(

@@ -33,9 +33,13 @@ flowchart LR
 
 ## Show how an inside connects to the outside
 
-Use a neighbor's ID again and Relay knows it's the same part. Orders is next to Background work in the first drawing, so `orders` in the second one is drawn dashed, as a part that lives elsewhere.
+A flowchart, a sequence or a state diagram can go inside any of the three. Use the ID of a part, a participant or a state in the path. A group, a named sequence box or a composite state can also open a diagram. Notes, start and end marks, choices, splits, joins and the numbered regions of a state can't.
 
-Stripe isn't next to Background work, so its ID alone would mean a new part. `%%@same stripe shop.stripe` says it's the Stripe from the first drawing. It's drawn dashed too, and isn't counted twice. The path has to lead to a part in an earlier diagram of the same set, where that part really lives.
+Follow the arrows in the first drawing. Anything linked directly to Background work, in either direction, is its neighbor. Orders has a link to Background work, so Relay draws `orders` in the second drawing with a dashed outline. It belongs to the first drawing. When you open a group, links to the parts inside it count too.
+
+An ID alone identifies a neighbor when both drawings are state diagrams, or when each is a flowchart or a sequence. If you put a state diagram inside a flowchart, a state called `orders` is a new state even if Orders is a neighbor. Use `%%@same orders shop.orders` to show that you mean the same part.
+
+Stripe has no link to Background work, so its ID alone would mean a new part. `%%@same stripe shop.stripe` says it's the Stripe from the first drawing. It's drawn dashed too, and isn't counted twice. The path has to lead to a part in an earlier diagram of the same set, where that part really lives.
 
 ## Show an exchange inside a part
 
@@ -47,7 +51,7 @@ To open a group, give it an ID with `subgraph backend[Backend]`. For a sequence 
 
 ## Keep a short exchange in the same fence
 
-In a flowchart you can write the diagram right where you name the part. Here, opening Orders shows the two messages that place an order and charge the card.
+In a flowchart or state diagram you can write the diagram right where you name the part. Here, opening Orders shows the two messages that place an order and charge the card.
 
 ```mermaid
 flowchart LR
@@ -62,9 +66,9 @@ flowchart LR
   %%@view shop "Online shop"
 ```
 
-Put the opening `{` at the end of the line and the closing `}` on its own line. You can start the diagram inside with `flowchart` or `sequenceDiagram`. The part gives it the title Orders and the path `shop.orders`. Leave out `%%@view` inside the braces. If the inner diagram uses Relay commands, give it its own `%%@relay 1` too.
+Put the opening `{` at the end of the line and the closing `}` on its own line. You can start the diagram inside with `flowchart`, `sequenceDiagram` or `stateDiagram-v2`. The part gives it the title Orders and the path `shop.orders`. Leave out `%%@view` inside the braces. If the inner diagram uses Relay commands, give it its own `%%@relay 1` too.
 
-Other Mermaid viewers need Mermaid 13 for the braces, and an older one can't draw the fence at all. Use separate fences when your file is read there too, when the diagrams get long, or when you want to open a group or a sequence participant. A flowchart can nest diagrams four levels deep. A connected set can hold up to 50 views, including the first drawing. Give each part just one diagram, either inside the braces or in a separate fence.
+Other Mermaid viewers need Mermaid 13 for the braces, and an older one can't draw the fence at all. Use separate fences when your file is read there too, when the diagrams get long, or when you want to open a group, a composite state or a sequence participant. You can nest diagrams in braces four levels deep. A connected set can hold up to 50 views, including the first drawing. Give each part just one diagram, either inside the braces or in a separate fence.
 
 ## Link straight to a part
 

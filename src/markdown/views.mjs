@@ -1,7 +1,7 @@
 /** Resolve connected interiors within one continuous run of sibling fences. */
 import { oneLine } from '../contract.js'
 import { neighborsOf, partsWithin } from '../groups.js'
-import { contentsOf } from '../parts.js'
+import { contentsOf, shareParts } from '../parts.js'
 import { join, lastId, segment, spelledPath } from '../paths.js'
 import { issue } from '../source/diagnostic.mjs'
 import { childDeclaration } from '../source/selection.mjs'
@@ -17,14 +17,15 @@ export function generatedNameProblem(view) {
 
 /** Identify the parts already drawn by the parent before resolving explicit references. */
 function inheritedParts(parent, target, view) {
+  const inherited = new Map()
+  if (!shareParts(parent.type ?? 'flowchart', view.type ?? 'flowchart')) return inherited
   const outside = neighborsOf(parent, target.id)
   const self = new Set(view.type === 'sequence' ? [target.id, ...partsWithin(parent.groups, target.id)] : [])
-  const inherited = new Map()
   for (const item of [...parent.nodes, ...parent.groups]) {
     if (outside.has(item.id) || self.has(item.id)) inherited.set(item.id, item)
   }
   // A choice can share its ID with a neighbor, and is still this view's own.
-  for (const node of view.nodes) if (node.mark) inherited.delete(node.id)
+  for (const node of view.nodes) if (node.mark || node.attached) inherited.delete(node.id)
   for (const node of view.nodes) {
     if (self.has(node.id)) node.self = true
     else node.outside = inherited.has(node.id)
@@ -69,6 +70,8 @@ function destination(parent, { id, range }) {
       target ? 'Cannot open a boundary part.' : 'This part is missing from ' + parent.title + '.',
       'Choose an internal node or group in the parent.',
     )
+  if (target.mark || target.region)
+    return missing('Only a state can hold another diagram.', 'Open a state in ' + parent.title + '.')
   if (target.generated) {
     const { message, repair } = generatedNameProblem(parent)
     return missing(message, repair)
@@ -78,8 +81,6 @@ function destination(parent, { id, range }) {
       'This participant already belongs to the view above.',
       'Open a new participant in this sequence.',
     )
-  if (target.mark)
-    return missing('Only a state can hold another diagram.', 'Open a state in ' + parent.title + '.')
   if (target.shape === 'note') {
     const message = 'A note isn’t a part of the system, so nothing is inside it.'
     return { problem: issue('E_CONFLICT', message, 'Open another part.', range, target.range) }

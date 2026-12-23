@@ -37,7 +37,7 @@ export interface Root {
   index?: ViewIndex
 }
 
-/** A named root or a flowchart with embedded diagrams owns an index. */
+/** A named root or a diagram with embedded diagrams owns an index. */
 function viewIndex(root: Root): ViewIndex {
   const scope = root.id
   const views = root.views.map(({ type, path, title, nodes, groups, edges }, ordinal) => ({

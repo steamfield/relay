@@ -15,6 +15,7 @@ import {
 } from './check.js'
 import { sameInside, type Inside, type Part, type Group, type Edge, type View } from '../contract.js'
 import { join, lastId, parentOf } from '../paths.js'
+import { shareParts } from '../parts.js'
 import type { Palette } from '../render/ink.js'
 import { flowchartLimits, groupLevels, sequenceLimits, stateLimits, type Limits } from './limits.js'
 import { palette } from './palette.js'
@@ -97,7 +98,8 @@ const entryFields = (limits: Limits, type?: View['type']) => ({
       outside: flag,
       self: mark,
       same: optional(path),
-      ...(type === 'state' ? { mark } : { note: mark }),
+      note: mark,
+      ...(type === 'state' && { mark }),
     }),
     limits.parts,
     1,
@@ -133,7 +135,7 @@ function checkNesting(groups: Entry['groups'], at: string) {
 /** Both wire formats carry the graph needed to resolve boundary and ownership relations. */
 export function graph(view: Entry | View, at: string) {
   if (view.type === 'state') {
-    const marks = view.nodes.filter((n) => n.mark).length
+    const marks = view.nodes.filter((n) => n.mark || ('shape' in n ? n.shape === 'note' : n.note)).length
     const states = view.nodes.length - marks
     check(states > 0 && states <= stateLimits.states && marks <= stateLimits.marks, at + '.nodes')
   }
@@ -161,11 +163,13 @@ export function graph(view: Entry | View, at: string) {
     check(ends.has(from) && ends.has(to) && (from !== to || nodes.has(from)), at + '.edges')
 }
 
-function boundary(parent: Entry, target: string, at: string) {
+function boundary(parent: Entry, view: Entry, at: string) {
+  const target = lastId(view.path)
   const group = parent.groups.find((g) => g.id === target)
   const node = parent.nodes.find((n) => n.id === target)
-  check(group || (node && !node.outside && !node.self && !node.mark), at, 'Invalid view destination.')
-  return neighborsOf(parent, target)
+  const local = node && !node.outside && !node.self && !node.mark && !node.note
+  check(group || local, at, 'Invalid view destination.')
+  if (shareParts(parent.type ?? 'flowchart', view.type ?? 'flowchart')) return neighborsOf(parent, target)
 }
 
 /** Whether a participant is what its view opens: that part, that group or anything in it. */
@@ -190,7 +194,9 @@ function isOriginal(target: string, earlier: Map<string, Entry>, index: ViewInde
   if (!home || !earlier.size) return false
   if (!index.views.some((view) => view.path === home)) return home.startsWith(`${index.views[0].path}.`)
   const id = lastId(target)
-  return !!earlier.get(home)?.nodes.some((node) => node.id === id && !node.outside && !node.self && !node.mark)
+  const view = earlier.get(home)
+  return view?.nodes.some((node) =>
+    node.id === id && !node.outside && !node.self && !node.mark && !(view.type === 'state' && node.note))
 }
 
 /** Parents must precede children. A valid prefix chain therefore cannot form a cycle. */
@@ -205,25 +211,25 @@ export const indexRule: Rule<ViewIndex> = (input, at) => {
     check(view.figureId === index.scope + '-v' + i, here + '.figureId', 'Foreign or reordered figure.')
     const home = parentOf(view.path)
     check((i === 0) === !home && !visited.has(view.path), here + '.path', 'Invalid view path.')
-    const outside = new Set<string>()
     const parent = visited.get(home)
-    if (home) {
-      check(parent, here + '.path', 'Missing earlier parent.')
-      for (const id of boundary(parent, lastId(view.path), here + '.path')) outside.add(id)
-    }
+    check(!home || parent, here + '.path', 'Missing earlier parent.')
+    const outside = parent && boundary(parent, view, here + '.path')
     for (const node of view.nodes) {
+      const note = view.type === 'state' && node.note
+      if (note) check(!node.mark && !node.outside, here + '.nodes')
       const borrowed = node.same !== undefined
+      const neighbor = !!outside?.has(node.id)
       check(
-        node.outside === (borrowed || (!node.mark && outside.has(node.id))),
+        node.outside === (borrowed || (!node.mark && !note && neighbor)),
         here + '.nodes',
         'Incorrect boundary classification.',
       )
       check(
-        !borrowed || (!node.mark && !outside.has(node.id) && isOriginal(node.same!, visited, index)),
+        !borrowed || (!node.mark && !neighbor && node.same !== view.path && isOriginal(node.same!, visited, index)),
         here + '.nodes',
         'Invalid borrowed part.',
       )
-      const opened = view.type === 'sequence' && !node.outside && parent && isOpened(parent, view, node.id)
+      const opened = view.type === 'sequence' && !node.outside && outside && isOpened(parent!, view, node.id)
       check(Boolean(node.self) === Boolean(opened), here + '.nodes', 'The opened part must say it is itself.')
     }
     const held = contentsOf(view)
