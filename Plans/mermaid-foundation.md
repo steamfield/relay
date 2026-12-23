@@ -197,7 +197,7 @@ Test cases:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/layout/, tests/layout.test.mjs | contracts | tests/repeated-links.test.mjs, tests/geometry.mjs | opus | running | deliver/mermaid-foundation-2a | repeated and self links draw clear at every width |
-| b | M | src/source/, src/markdown/document.ts, tests/source.test.mjs, tests/mermaid.test.mjs, tests/markdown.test.mjs, tests/publish.test.mjs, tests/review.test.mjs | contracts | tests/mermaid-cases.test.mjs, tests/mermaid/ | opus | running | deliver/mermaid-foundation-2b | table test passes with a recorded count |
+| b | M | src/source/, src/markdown/document.ts, tests/source.test.mjs, tests/mermaid.test.mjs, tests/markdown.test.mjs, tests/publish.test.mjs, tests/review.test.mjs | contracts | tests/mermaid-cases.test.mjs, tests/mermaid/ | opus | merged | deliver/mermaid-foundation-2b | table test passes with a recorded count |
 | c | M | src/author/, src/markdown/views.mjs, src/markdown/same.mjs, src/payload/check.ts, src/payload/views.ts, src/publish/prepare.ts, src/publish/checks.ts, src/explorer/targets.ts, src/explorer/navigation.ts, src/explorer/index.ts, src/reader/session.ts, tests/payload.test.mjs, tests/rename.test.mjs, tests/same.test.mjs, tests/explorer.test.mjs | contracts | tests/quoted-ids.test.mjs | opus | running | deliver/mermaid-foundation-2c | quoted IDs work through rename, paths and the explorer |
 
 #### Contracts, set by the scaffold of phase 2
@@ -306,9 +306,9 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/color/, tests/color-values.test.mjs | src/render/ink.ts | tests/palette.test.mjs | opus | running | deliver/mermaid-foundation-3a | palette tests pass |
+| a | M | src/color/, tests/color-values.test.mjs | src/render/ink.ts | tests/palette.test.mjs | opus | merged | deliver/mermaid-foundation-3a | palette tests pass |
 | b | M | src/render/, scripts/styles.mjs, DESIGN.md, tests/render.test.mjs | src/render/ink.ts | tests/color-roles.test.mjs, tests/theme.test.mjs, tests/published.test.mjs, tests/palettes.mjs | opus | running | deliver/mermaid-foundation-3b | role tests pass |
-| c | M | src/player/, src/explorer/camera.ts, src/explorer/explorer.css, src/reader/reader.css, tests/interactive.test.mjs, tests/controls.test.mjs | src/render/ink.ts, src/payload/palette.ts | tests/playing-colors.test.mjs | opus | running | deliver/mermaid-foundation-3c | a playing figure keeps its palette through every step and theme |
+| c | M | src/player/, src/explorer/camera.ts, src/explorer/explorer.css, src/reader/reader.css, tests/interactive.test.mjs, tests/controls.test.mjs | src/render/ink.ts, src/payload/palette.ts | tests/playing-colors.test.mjs | opus | merged | deliver/mermaid-foundation-3c | a playing figure keeps its palette through every step and theme |
 
 #### Contracts, set by the scaffold of phase 3
 
@@ -588,8 +588,13 @@ Test cases:
 
 - 23 December: phase 1 review, no blocking findings and three follow-ups, all fixed: two Quick Fix requests at once both get an answer, the repair for brackets in a plain label says to quote it, and finding a line no longer slows down with the length of the graph.
 - 23 December: the landing gate's `write.spec.ts:135` fails about half the time on this machine while other projects' tests load it. It fails as often on the commit before this work, so it doesn't block a tag.
+- 23 December: lane 2/b merged. 109 of Mermaid's 405 cases parse, up from 19. Valid Mermaid that Relay can't draw is now always `E_UNSUPPORTED`, so Mermaid can still draw it. Of the 268 valid cases left, 122 need shapes or classes, 46 need groups without `id[Title]` or nested ones, 43 need other link kinds.
+- 23 December: lanes 3/a and 3/c merged. A role that is set in one mode only leaves the plates of the other mode as they were.
 
 ## Follow-ups
+
+- `subgraph one`, a group with no title in brackets, is ordinary Mermaid and needs no new drawing. First thing in the flowchart half of run 2.
+- A part called `-` can't be a holder in `%%@owner`, because the story reads `-` as a release. The error says so.
 
 - On a phone, three links between neighbors in a group leave the group's outline and come back. It reads, but lanes inside the outline would look better.
 - `scripts/preview.mjs` splits a view path on dots. It's a local gallery of fixed examples with plain IDs.
