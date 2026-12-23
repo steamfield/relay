@@ -6,6 +6,8 @@ import colors from '../../Examples/colors.md'
 import inside from '../../Examples/inside.md'
 const { shop, platform, rr, foreman, billing } = source
 const starter = shop.slice(shop.indexOf('```mermaid'), shop.lastIndexOf('```') + 3)
+
+/** Markdown shared by the Playground and Read example menu. */
 export const examples = {
   starter,
   shop,
@@ -16,6 +18,43 @@ export const examples = {
   checkout: source['plain-checkout'],
   walkthrough,
   sequence,
+  state: `\`\`\`mermaid
+stateDiagram-v2
+  [*] --> Placed
+  Placed --> Paid : card approved
+  Paid --> Delivered : parcel arrives
+  Delivered --> [*]
+
+  %%@relay 1
+  %%@step pay "The bank approves the payment"
+  %%@send Placed -> Paid
+  %%@step deliver "The customer receives the parcel"
+  %%@send Paid -> Delivered
+\`\`\``,
+  er: `\`\`\`mermaid
+erDiagram
+  Customer {
+    string name
+    string email
+  }
+  Orders {
+    date placed
+    string status
+  }
+  Customer ||..o{ Orders : places
+\`\`\``,
+  class: `\`\`\`mermaid
+classDiagram
+  class Customer {
+    +String name
+    +placeOrder() Order
+  }
+  class Order {
+    -String number
+    +pay(method) Receipt
+  }
+  Customer --> Order : places
+\`\`\``,
   colors,
   inside,
 }

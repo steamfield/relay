@@ -87,10 +87,7 @@ function show(message) {
 async function mount(turn, options) {
   const loaded = await loadPlayers(article)
   if (turn !== generation) return
-  if (!loaded.ok) {
-    target.textContent = loaded.diagnostics[0].message
-    return
-  }
+  if (!loaded.ok) errors.append(loaded.diagnostics[0].message)
   const result = mountArticle(article, options)
   if (!result.ok) {
     target.textContent = result.diagnostics[0].message

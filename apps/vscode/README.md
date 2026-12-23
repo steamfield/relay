@@ -1,6 +1,6 @@
 # Relay Diagrams for VS Code
 
-Open a Markdown file and run **Relay: Open Side Preview** from the Command Palette. The panel follows your active Markdown buffer, including unsaved edits. Plain flowcharts and marked Relay stories render locally. Use **Markdown: Open Preview to the Side** for VS Code's standard Markdown viewer, including ordinary Mermaid sequences. Relay leaves that viewer unchanged.
+Open a Markdown file and run **Relay: Open Side Preview** from the Command Palette. The panel follows your active Markdown buffer, including unsaved edits. It draws Mermaid flowcharts, sequences, state diagrams, entity relationship (ER) diagrams and class diagrams locally. Use **Markdown: Open Preview to the Side** for VS Code's standard Markdown viewer. Relay leaves that viewer unchanged.
 
 Run **Relay: Insert Relay Diagram** to insert a working example. Select a problem to reveal its source. A lightbulb offers a replacement when Relay can verify a single-token change. You still choose whether to apply it. Undo works normally.
 
