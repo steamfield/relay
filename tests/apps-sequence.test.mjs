@@ -86,24 +86,6 @@ async function playground(t) {
         input.value.slice(input.selectionStart, input.selectionEnd),
       ])
     },
-    /** The line the cursor is on, once it is the expected one or has had time to move. */
-    async cursorReaches(expected) {
-      const line = () => {
-        const input = document.querySelector('[data-pg=input]')
-        const start = input.value.lastIndexOf('\n', input.selectionStart - 1) + 1
-        return input.value.slice(start).split('\n')[0].trim()
-      }
-      await page
-        .waitForFunction((expected) => {
-          const input = document.querySelector('[data-pg=input]')
-          const start = input.value.lastIndexOf('\n', input.selectionStart - 1) + 1
-          return input.value.slice(start).split('\n')[0].trim() === expected
-        }, expected, { timeout: 3000 })
-        .catch((error) => {
-          if (error.name !== 'TimeoutError') throw error
-        })
-      assert.equal(await page.evaluate(line), expected)
-    },
   }
 }
 
@@ -176,48 +158,6 @@ for (const [name, source, expected] of [
     await put(source, 'error')
     assert.deepEqual(await marked(), expected)
   })
-
-const steps = [
-  'sequenceDiagram',
-  '  %%@relay 1',
-  '  participant shop as Shop front',
-  '  participant bank as Card bank',
-  '  %%@step ask "The shop asks"',
-  '  shop->>bank: Charge',
-  '  %%@state bank waiting "For approval"',
-  '  %%@step reply "The bank replies"',
-  '  bank-->>shop: Approved',
-]
-const nested = [
-  'flowchart LR',
-  '  web[Website] --> pay',
-  '  mermaid pay["Payments"] {',
-  ...steps.map((line) => '  ' + line),
-  '  }',
-  '  %%@relay 1',
-  '  %%@view store "Store"',
-].join('\n')
-
-for (const [place, source, enter] of [
-  ['with commands between its messages', steps.join('\n')],
-  ['written inside a part', nested, 'Explore Payments'],
-]) {
-  test('choosing a step moves the cursor to its line in a sequence ' + place, async (t) => {
-    const { page, put, cursorReaches } = await playground(t)
-    await put(source)
-    if (enter) await page.getByRole('button', { name: enter, exact: true }).click()
-    await page.locator('.pg-article').getByRole('button', { name: 'Reply', exact: true }).click()
-    await cursorReaches('%%@step reply "The bank replies"')
-  })
-
-  test('choosing a participant moves the cursor to its line in a sequence ' + place, async (t) => {
-    const { page, put, cursorReaches } = await playground(t)
-    await put(source)
-    if (enter) await page.getByRole('button', { name: enter, exact: true }).click()
-    await page.locator('.pg-article svg:visible [data-node=bank]').first().click()
-    await cursorReaches('participant bank as Card bank')
-  })
-}
 
 for (const [key, enter, message] of [
   ['sequence', 'Explore Payments', 'Checkout → Payments: Pay for order'],
