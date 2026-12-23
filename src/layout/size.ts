@@ -34,11 +34,20 @@ export function withinReach(view: View): View {
   }
 }
 
-/** How many parts go in one rank, so that the largest fan in the graph doesn't take too many ranks. */
-export function rankBound({ nodes, edges }: View): number {
-  const fans = nodes.flatMap(({ id }) => [
+function largestFan({ nodes, groups, edges }: View): number {
+  const fans = [...nodes, ...groups].flatMap(({ id }) => [
     new Set(edges.filter(({ from }) => from === id).map(({ to }) => to)).size,
     new Set(edges.filter(({ to }) => to === id).map(({ from }) => from)).size,
   ])
-  return Math.max(usualRank, Math.ceil(Math.max(...fans) / mostFanRanks))
+  return Math.max(...fans)
+}
+
+/** How many parts go in one rank, so that the largest fan in the graph doesn't take too many ranks. */
+export function rankBound(view: View): number {
+  return Math.max(usualRank, Math.ceil(largestFan(view) / mostFanRanks))
+}
+
+/** Labels take layers of their own, so a wide fan of them needs the quicker plans even on a small graph. */
+export function hasWideLabeledFan(view: View): boolean {
+  return largestFan({ ...view, edges: view.edges.filter((edge) => edge.label) }) > mostFanRanks
 }

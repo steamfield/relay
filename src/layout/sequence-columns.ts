@@ -216,7 +216,8 @@ function openWidth(node: Part): number {
 
 /** The columns of a phone by the number of participants. A color slips 5 px out on the right. */
 function phonePlan(nodes: Part[]) {
-  const open = Math.max(...nodes.map(openWidth))
+  const openings = nodes.map(openWidth)
+  const open = Math.max(...openings)
   const count = nodes.length
   if (count <= 2) {
     const w = Math.max(100, open)
@@ -227,7 +228,14 @@ function phonePlan(nodes: Part[]) {
   if (count === 3) return { names: 'staggered', first: 62, step: 102, w: open } as const
   if (count === 4)
     return { names: 'staggered', first: open > 112 ? 60 : 58, step: 69, w: Math.max(112, open) } as const
-  if (count === 5 && open <= 100) return { names: 'staggered', first: 53, step: 55, w: 100 } as const
+  if (count === 5) {
+    // Give a two-digit message count its own width. The other names can give up a few pixels.
+    const widths = openings.map((need) => Math.max(open > 100 ? 96 : 100, need))
+    const first = widths[0] / 2 + 3
+    const step = Math.floor((phoneWidth - 5 - widths[4] / 2 - first) / 4)
+    const fits = widths.every((w, i) => i < 2 || (w + widths[i - 2]) / 2 + 6 <= 2 * step)
+    if (fits) return { names: 'staggered', first, step, w: widths } as const
+  }
   // A drawing that scrolls anyway has room for a word like "Notifications".
   const w = Math.max(nodes.every((node) => smallName(node, 88).whole) ? 88 : 100, open)
   return { names: 'scroll', first: w / 2 + 8, step: w + 16, w } as const
@@ -240,16 +248,17 @@ function phonePlan(nodes: Part[]) {
  */
 export function phoneColumns({ nodes }: View): Columns {
   const { names, first, step, w } = phonePlan(nodes)
-  const measured = nodes.map((node) => smallName(node, w))
+  const widths = Array.isArray(w) ? w : nodes.map(() => w)
+  const measured = nodes.map((node, i) => smallName(node, widths[i]))
   const h = Math.max(...measured.map((name) => name.h))
   const lower = names === 'staggered' ? h + 12 : 0
   const boxes = nodes.map(({ id }, i): Box => {
     const { lines, above, lid, foot } = measured[i]
     return {
       id,
-      x: first + step * i - w / 2,
+      x: first + step * i - widths[i] / 2,
       y: phoneTop + (i % 2) * lower,
-      w,
+      w: widths[i],
       h,
       titleY: lid / 2 + (above ? 36 : (h - foot) / 2 + 5 - 8 * (lines.length - 1)),
       lines,

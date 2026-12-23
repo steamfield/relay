@@ -131,3 +131,12 @@ for (const width of [NaN, 0, 328.5, 3000])
     assert.equal(code, 'E_LAYOUT')
     assert.match(message, /width/)
   })
+
+test('five names still fit a phone when one opens a sequence with ten messages', async () => {
+  const opens = part('A', { inside: { type: 'sequence', count: 10 } })
+  const input = conversation([opens, part('B'), part('C'), part('D'), part('E')])
+  const { width, sequence, boxes } = await draw(input, 328)
+  assert.deepEqual([width, sequence.names, boxes[0].w], [328, 'staggered', 108])
+  assert.ok(boxes.every(({ x, w }) => x >= 0 && x + w <= 323))
+  for (const [i, box] of boxes.slice(2).entries()) assert.ok(box.x > boxes[i].x + boxes[i].w)
+})

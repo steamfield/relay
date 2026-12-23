@@ -185,19 +185,24 @@ function routesOf(
   return routes
 }
 
-function arrange(view: MeasuredView, ranked: Part[], width: number, packing: Packing) {
+function arrange(
+  view: MeasuredView,
+  ranked: Part[],
+  width: number,
+  packing: Packing,
+  own: MeasuredEdge[],
+  spread: Set<MeasuredEdge>,
+  rooms: number[],
+) {
   const { groups, edges } = view
   const style = groupStyle(view, width < narrowestArticle)
   const items = inOrder(view, ranked)
   const places = placesOf(items)
-  const own = edges.filter((edge) => ownGroup(groups, edge) !== undefined)
-  const spread = spreadLinks(groups, own)
   const spans = edges.filter((edge) => !own.includes(edge)).map((edge) => spanOf(edge, places))
   const plan = distribute(spans, items, packing.onRight)
   const reaches = plan.sides.map((side) => allocate(side, (place) => items[place].type !== 'part', packing))
   const depths = groups.map(({ id }) => groupsAround(groups, id).length)
   const outlined = plan.sides.map((side) => reachToOutlines(side, items, groups, style, packing.loose))
-  const rooms = ownRoom(own, spread.size > 0)
   const columns = columnsFor(view, width, style, depths, reaches, outlined, rooms, !!packing.split)
   const { boxes, at, height } = rowsFor(view, items, plan, own, columns, style, packing.apart ?? 0)
   const outlines = outlinesOf(view, places, plan.sides, at, columns, depths, style)
@@ -261,13 +266,20 @@ export function column(
   const usual = packings.filter(({ spread, onRight }) => labeled || !(spread || onRight === 'text'))
   // Parts further from each other leave room for text of several lines to go one above the other.
   const ways = tall ? [...usual, ...usual.map((packing) => ({ ...packing, apart: tall + 5 }))] : usual
+  const own = view.edges.filter((edge) => ownGroup(view.groups, edge) !== undefined)
+  const spread = spreadLinks(view.groups, own)
+  const rooms = ownRoom(own, spread.size > 0)
+  // For a pair the bottom and the right suffice, without taking more room from the parts on a phone.
+  const pairs = spreadLinks(view.groups, own, 2)
   let failure
-  for (const way of ways) {
-    try {
-      return arrange(view, ranked, width, way)
-    } catch (error) {
-      if (!(error instanceof LayoutError)) throw error
-      failure ??= error
+  for (const sides of pairs.size > spread.size ? [spread, pairs] : [spread]) {
+    for (const way of ways) {
+      try {
+        return arrange(view, ranked, width, way, own, sides, rooms)
+      } catch (error) {
+        if (!(error instanceof LayoutError)) throw error
+        failure ??= error
+      }
     }
   }
   throw failure
