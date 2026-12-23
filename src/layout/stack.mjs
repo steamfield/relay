@@ -43,7 +43,8 @@ function distribute(edges, ordered) {
   return { sides, direct }
 }
 
-function allocate(side, inset) {
+/** Lanes sit 12 px apart with their labels outside the last one, unless each label gets a column of its own. */
+function allocate(side, inset, spread) {
   const lanes = []
   for (const span of side.toReversed()) {
     const available = lanes.findIndex((lines) => lines.every((l) => l.end < span.start || span.end < l.start))
@@ -51,8 +52,13 @@ function allocate(side, inset) {
     lanes[span.lane] ??= []
     lanes[span.lane].push(span)
   }
-  const labels = side.map(({ edge }) => (edge.label ? labelWidth(edge.label) + 14 : 0))
-  return lanes.length ? inset + 20 + 12 * (lanes.length - 1) + Math.max(0, ...labels) : inset
+  const room = (spans) => Math.max(0, ...spans.map(({ edge }) => (edge.label ? labelWidth(edge.label) + 14 : 0)))
+  let offset = 0
+  for (const [i, spans] of lanes.entries()) {
+    if (i) offset += 12 + (spread ? room(lanes[i - 1]) : 0)
+    for (const span of spans) span.offset = offset
+  }
+  return lanes.length ? inset + 20 + offset + room(spread ? lanes.at(-1) : side) : inset
 }
 
 function columnWidth(room, sides) {
@@ -71,7 +77,10 @@ function portsAt(side, index) {
   ])
   // A loop between arrivals and departures leaves its label clear of both sets of lanes.
   const loop = (s) => Number(s.start === s.end)
-  incident.sort((a, b) => a.start - b.start || loop(b) - loop(a) || b.end - a.end)
+  // Links between the same two parts arrive in the opposite order, so they run beside each other and never cross.
+  const beside = (a, b) =>
+    a.start < index && b.end === index && a.end === index ? side.indexOf(b) - side.indexOf(a) : 0
+  incident.sort((a, b) => a.start - b.start || loop(b) - loop(a) || b.end - a.end || beside(a, b))
   return incident
 }
 
@@ -86,7 +95,7 @@ function endpoint(side, boxes, link, left, start) {
   return { x: left ? box.x : box.x + box.w, y: box.y + box.h / 2 + pitch * offset }
 }
 
-function paths({ sides, direct }, boxes, inset) {
+function paths({ sides, direct }, boxes, inset, spread) {
   const sections = new Map()
   for (const { start, end, edge } of direct) {
     const a = boxes[start],
@@ -96,12 +105,12 @@ function paths({ sides, direct }, boxes, inset) {
   }
   for (const [index, side] of sides.entries()) {
     for (const link of side) {
-      const { forward, edge, lane } = link
+      const { forward, edge, offset } = link
       const a = endpoint(side, boxes, link, !index, forward)
       const b = endpoint(side, boxes, link, !index, !forward)
-      const x = a.x + (index ? 1 : -1) * (20 + inset + 12 * lane)
+      const x = a.x + (index ? 1 : -1) * (20 + inset + offset)
       sections.set(edge, {
-        labelRight: index === 1 && link.outsideLabel,
+        labelRight: index === 1 && (spread || link.outsideLabel),
         startPoint: a,
         endPoint: b,
         bendPoints: [
@@ -144,6 +153,20 @@ function groupOutline(group, boxes) {
  * @throws {LayoutError} When terminals, text or outlines would collide.
  */
 export function stack(view, ranked, width) {
+  try {
+    return arrange(view, ranked, width, false)
+  } catch (error) {
+    if (!(error instanceof LayoutError) || !view.edges.some((edge) => edge.label)) throw error
+    // Several labels in one side lane need more width, which few drawings can spare on a phone.
+    try {
+      return arrange(view, ranked, width, true)
+    } catch {
+      throw error
+    }
+  }
+}
+
+function arrange(view, ranked, width, spread) {
   // Keep a group contiguous even when an external peer belongs to an intermediate rank.
   const ordered = []
   const emitted = new Set()
@@ -157,7 +180,7 @@ export function stack(view, ranked, width) {
   const nodes = new Map(ordered.map((n) => [n.id, n]))
   const plan = distribute(view.edges, ordered)
   const inset = view.groups.length ? 12 : 0
-  const [left, right] = plan.sides.map((side) => allocate(side, inset))
+  const [left, right] = plan.sides.map((side) => allocate(side, inset, spread))
   const measureWidth = columnWidth(width - left - right - 16, plan.sides)
   const x = Math.floor((width - measureWidth + left - right) / 2)
   let y = 12
@@ -180,7 +203,7 @@ export function stack(view, ranked, width) {
   const height = y - 6
   const groups = view.groups.map((group) => groupOutline(group, boxes))
   const headings = groups.map((g) => ({ x: g.headingX, y: g.y, w: g.w - 24, h: 24 }))
-  const sections = paths(plan, boxes, inset)
+  const sections = paths(plan, boxes, inset, spread)
   const links = view.edges.map((edge) => ({ sections: [sections.get(edge)] }))
   const routes = trace(view.edges, links, 0, [...boxes, ...headings], width, height)
   return { width, height, boxes, groups, routes }
