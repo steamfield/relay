@@ -1,7 +1,9 @@
 /** Lists every place in one run of diagrams that names a part, and says which places mean the same part. */
-import { join, parentOf, readPath, segment } from '../paths.js'
-import type { NamedRange } from '../source/index.js'
-import type { Span } from '../contract.js'
+import { join, parentOf, readPath, segment, spelledId, spelledPath } from '../paths.js'
+import type { NamedRange, ParsedView } from '../source/index.js'
+import { failure, type Diagnostic, type DiagramType, type Span } from '../contract.js'
+import { refusal } from '../source/mermaid/ids.js'
+import { graphId } from '../source/names.mjs'
 import type { Document, Root } from '../markdown/index.js'
 
 /** `root` is the index of the run in the document, since two runs in one file can use the same paths. */
@@ -17,14 +19,14 @@ export interface Mention {
   id: string
   /** Shared by every copy of one part that is spelled the same: the path of the copy the others come from. */
   part: string
-  command: boolean
+  syntax: 'command' | DiagramType
   range: Span
 }
 
-/** Follows neighbors and borrowed copies to where the part comes from, as long as its ID stays the same. */
+/** Follows copies to where the part comes from, as long as its ID stays the same. */
 function sourceOf(views: Map<string, Root['views'][number]>, view: string, id: string): string {
   const node = views.get(view)?.nodes.find((candidate) => candidate.id === id)
-  if (!node?.outside) return join(view, id)
+  if (!node?.outside && !node?.self) return join(view, id)
   if (node.same === undefined) return sourceOf(views, parentOf(view), id)
   const home = parentOf(node.same)
   return node.same === join(home, id) ? sourceOf(views, home, id) : join(view, id)
@@ -33,8 +35,8 @@ function sourceOf(views: Map<string, Root['views'][number]>, view: string, id: s
 /** Returns every mention of every node and named group in a run, in source order. */
 export function mentionsIn(run: Root): Mention[] {
   const views = new Map(run.views.map((view) => [view.path, view]))
-  const mention = (view: string, { id, range }: NamedRange, command: boolean) => ({
-    command,
+  const mention = (view: string, { id, range }: NamedRange, command: boolean): Mention => ({
+    syntax: command ? 'command' : views.get(view)?.type ?? 'flowchart',
     view,
     id,
     part: sourceOf(views, view, id),
@@ -52,9 +54,10 @@ export function mentionsIn(run: Root): Mention[] {
   }
   return run.views
     .flatMap(({ path, pathSegments, mentions, actions }) => {
-      const commandsStart = actions[0]?.range.start ?? Infinity
+      const inCommand = ({ start, end }: Span) =>
+        actions.some(({ range }) => range.start <= start && end <= range.end)
       return [
-        ...mentions.map((name) => mention(path, name, name.range.start >= commandsStart)),
+        ...mentions.map((name) => mention(path, name, inCommand(name.range))),
         ...alongPath(pathSegments),
         ...actions.flatMap(({ segments }) => alongPath(segments)),
       ]
@@ -62,8 +65,59 @@ export function mentionsIn(run: Root): Mention[] {
     .sort((a, b) => a.range.start - b.range.start)
 }
 
+function badId(document: Document, view: ParsedView, { id, range }: Mention, next: unknown) {
+  const kind = view.groups.some((group) => group.id === id) ? 'group' : 'node'
+  const name = typeof next === 'string' ? next : ''
+  const where = spelledPath(view.path)
+  try {
+    if (view.type === 'sequence') {
+      const reason = refusal(name, view.type, kind)
+      if (reason) return failure('E_SYNTAX', reason, 'Choose another name for ' + where + '.', { range })
+    } else graphId(name, range, kind, document.markdown)
+  } catch (error) {
+    const { diagnostic } = error as { diagnostic?: Diagnostic }
+    if (!diagnostic) throw error
+    if (view.type === 'sequence') {
+      const message = 'The sequence ' + where + ' cannot use this name.'
+      return failure(diagnostic.code, message, 'Choose another participant or box name.', { range })
+    }
+    const message = 'The flowchart ' + where + ' cannot use this ID. ' + diagnostic.message
+    return failure(diagnostic.code, message, diagnostic.repair, { range })
+  }
+}
+
+/** Check the name in every diagram that uses it before changing any of them. */
+export function checkMentions(document: Document, run: Root, family: Mention[], next: string) {
+  for (const diagram of run.views) {
+    const mention = family.find(({ view }) => view === diagram.path)
+    if (!mention) continue
+    const refused = badId(document, diagram, mention, next)
+    if (refused) return refused
+  }
+  const inexact = family.find((mention) => !isExact(document.markdown, mention))
+  if (inexact)
+    return failure(
+      'E_INPUT',
+      `A mention of ${inexact.id} has no exact source range.`,
+      'Edit the Markdown directly.',
+      { range: inexact.range },
+    )
+}
+
+/**
+ * Spell a name in a command, a sequence or a flowchart.
+ * Beside a flowchart link, Mermaid reads an `o` or `x` as a circle or cross, and a dash or dot as more line.
+ */
+export function spellMention(markdown: string, { range: { start, end }, syntax }: Mention, next: string) {
+  if (syntax === 'command') return spelledId(next)
+  if (syntax === 'sequence') return next
+  const before = /[-=.~]/.test(markdown[start - 1] ?? '') && /^[ox<>=.~-]/.test(next)
+  const after = /[-=.~<]/.test(markdown[end] ?? '') && /[ox<=.~-]$/.test(next)
+  return (before ? ' ' : '') + next + (after ? ' ' : '')
+}
+
 /** Tells whether a mention's range holds its ID. A place that couldn't be mapped has the range of its fence. */
-export function isExact(markdown: string, { id, range }: Mention) {
+function isExact(markdown: string, { id, range }: Mention) {
   const written = markdown.slice(range.start, range.end)
   if (written === id) return true
   const names = readPath(written)

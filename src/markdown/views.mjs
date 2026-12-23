@@ -1,15 +1,32 @@
 /** Resolve connected interiors within one continuous run of sibling fences. */
 import { oneLine } from '../contract.js'
-import { neighborsOf } from '../groups.js'
+import { neighborsOf, partsWithin } from '../groups.js'
 import { contentsOf } from '../parts.js'
 import { join, segment, spelledPath } from '../paths.js'
 import { issue } from '../source/diagnostic.mjs'
 import { childDeclaration } from '../source/selection.mjs'
 import { borrow } from './same.mjs'
 
-function neighbors(view, destination) {
-  const outside = neighborsOf(view, destination.id)
-  return new Map(view.nodes.filter((node) => outside.has(node.id)).map((node) => [node.id, node]))
+/** Why a generated ID cannot be used in a view path or a rename. */
+export function generatedNameProblem(view) {
+  return view.type === 'sequence'
+    ? { message: 'This box has no unique name.', repair: 'Give the box its own name.' }
+    : { message: 'Mermaid chose this group’s ID.', repair: 'Give it an ID with subgraph id[Title].' }
+}
+
+/** Identify the parts already drawn by the parent before resolving explicit references. */
+function inheritedParts(parent, target, view) {
+  const outside = neighborsOf(parent, target.id)
+  const self = new Set(view.type === 'sequence' ? [target.id, ...partsWithin(parent.groups, target.id)] : [])
+  const inherited = new Map()
+  for (const item of [...parent.nodes, ...parent.groups]) {
+    if (outside.has(item.id) || self.has(item.id)) inherited.set(item.id, item)
+  }
+  for (const node of view.nodes) {
+    if (self.has(node.id)) node.self = true
+    else node.outside = outside.has(node.id)
+  }
+  return inherited
 }
 
 function resolve(run, view) {
@@ -36,25 +53,49 @@ function resolve(run, view) {
       }
     }
   }
-  const target = [...parent.nodes, ...parent.groups].find((item) => item.id === parts.at(-1).id)
-  if (!target || target.outside) {
-    return {
-      problem: issue(
-        'E_REFERENCE',
-        target ? 'Cannot open a boundary part.' : 'This part is missing from ' + parent.title + '.',
-        'Choose an internal node or group in the parent.',
-        parts.at(-1).range,
-        target?.range,
-      ),
-    }
+  return destination(parent, parts.at(-1))
+}
+
+function destination(parent, { id, range }) {
+  const target = [...parent.nodes, ...parent.groups].find((item) => item.id === id)
+  const missing = (message, repair) => ({
+    problem: issue('E_REFERENCE', message, repair, range, target?.range),
+  })
+  if (!target || target.outside)
+    return missing(
+      target ? 'Cannot open a boundary part.' : 'This part is missing from ' + parent.title + '.',
+      'Choose an internal node or group in the parent.',
+    )
+  if (target.generated) {
+    const { message, repair } = generatedNameProblem(parent)
+    return missing(message, repair)
   }
+  if (target.self)
+    return missing(
+      'This participant already belongs to the view above.',
+      'Open a new participant in this sequence.',
+    )
   if (target.shape === 'note') {
     const message = 'A note isn’t a part of the system, so nothing is inside it.'
-    return {
-      problem: issue('E_CONFLICT', message, 'Open another part.', parts.at(-1).range, target.range),
-    }
+    return { problem: issue('E_CONFLICT', message, 'Open another part.', range, target.range) }
   }
   return { parent, target }
+}
+
+function warnAboutLabels(view, inherited, report) {
+  for (const node of view.nodes) {
+    const original = node.outside && inherited.get(node.id)
+    if (original && node.labelRange && node.label !== original.label) {
+      const warning = issue(
+        'W_BOUNDARY',
+        'This ID refers to ' + oneLine(original.label) + ' in the parent.',
+        'Keep the ID for the same part or choose another ID for a new internal part.',
+        node.range,
+        original.range,
+      )
+      report({ ...warning, severity: 'warning' })
+    }
+  }
 }
 
 function attach(run, view, report) {
@@ -76,35 +117,21 @@ function attach(run, view, report) {
   }
   const { parent, target, problem } = resolve(run, view)
   if (problem) return unavailable(problem)
-  const external = neighbors(parent, target)
-  const borrowed = borrow(run, view, external)
+  const inherited = inheritedParts(parent, target, view)
+  const borrowed = borrow(run, view, inherited)
   if (borrowed.problem) return unavailable(borrowed.problem)
   borrowed.warnings.forEach(report)
-  for (const node of view.nodes) {
-    node.outside = external.has(node.id) || node.same !== undefined
-    const original = external.get(node.id)
-    if (original && node.labelRange && node.label !== original.label) {
-      const warning = issue(
-        'W_BOUNDARY',
-        'This ID refers to ' + oneLine(original.label) + ' in the parent.',
-        'Keep the ID for the same part or choose another ID for a new internal part.',
-        node.range,
-        original.range,
-      )
-      report({ ...warning, severity: 'warning' })
-    }
-  }
+  warnAboutLabels(view, inherited, report)
   const contents = contentsOf(view)
-  if (contents.count) target.inside = contents
-  else
-    return unavailable(
-      issue(
-        'E_REFERENCE',
-        'Only outside neighbors and notes appear in this view.',
-        'Add a part with its own ID.',
-        view.pathRange,
-      ),
-    )
+  if (!contents.count) {
+    const sequence = contents.type === 'sequence'
+    const message = sequence
+      ? 'This sequence has no messages.'
+      : 'Only outside neighbors and notes appear in this view.'
+    const repair = sequence ? 'Add a message between participants.' : 'Add a part with its own ID.'
+    return unavailable(issue('E_REFERENCE', message, repair, view.pathRange))
+  }
+  target.inside = contents
   view.title = oneLine(target.label)
   run.views.set(view.path, view)
   run.root.views.push(view)

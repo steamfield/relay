@@ -3,16 +3,16 @@ import { oneLine } from '../contract.js'
 import { join, lastId, parentOf, spelledId, spelledPath } from '../paths.js'
 import { issue } from '../source/diagnostic.mjs'
 
-/** Follow a boundary or borrowed copy back to the view where the part is local. */
+/** Follow a copy back to the view where the part is local. */
 function original(run, view, node) {
-  if (!node.outside) return { path: join(view.path, node.id), node }
+  if (!node.outside && !node.self) return { path: join(view.path, node.id), node }
   const path = node.same ?? join(parentOf(view.path), node.id)
   const home = run.views.get(parentOf(path))
   const id = lastId(path)
   return original(
     run,
     home,
-    home.nodes.find((candidate) => candidate.id === id),
+    [...home.nodes, ...home.groups].find((candidate) => candidate.id === id),
   )
 }
 
@@ -56,7 +56,17 @@ function lookUp(run, view, target, range) {
           'Use one of: ' + home.nodes.map((candidate) => spelledId(candidate.id)).join(', ') + '.',
         )
   }
-  if (node.outside) {
+  if (target === view.path)
+    return {
+      problem: issue(
+        'E_CONFLICT',
+        'This view is the inside of ' + spelledPath(target) + '.',
+        'Choose a part outside the one this view opens.',
+        range,
+        node.range,
+      ),
+    }
+  if (node.outside || node.self) {
     const source = original(run, home, node)
     return reference(
       spelledPath(target) + ' belongs to another view.',
@@ -67,55 +77,50 @@ function lookUp(run, view, target, range) {
   return { node }
 }
 
-/** The path of each part from elsewhere that this view already draws, as a neighbor of the opened part. */
-function drawnNeighbors(run, view, neighbors) {
+/** The original path of each part this view already draws from its parent. */
+function drawnParts(run, view, inherited) {
   const parent = run.views.get(parentOf(view.path))
-  const drawn = view.nodes.filter((node) => neighbors.has(node.id))
-  return new Map(drawn.map((node) => [original(run, parent, neighbors.get(node.id)).path, node]))
+  const drawn = view.nodes.filter((node) => inherited.has(node.id))
+  return new Map(drawn.map((node) => [original(run, parent, inherited.get(node.id)).path, node]))
+}
+
+function alreadyDrawn(id, target, inherited, drawn, range) {
+  const conflict = (message, repair, related) => issue('E_CONFLICT', message, repair, range, related)
+  const existing = inherited.get(id)
+  if (existing)
+    return conflict(
+      'The ID ' + spelledId(id) + ' already means ' + oneLine(existing.label) + ' in the parent.',
+      'Remove this command, or use another ID for a different part.',
+      existing.range,
+    )
+  const twin = drawn.get(target)
+  if (twin)
+    return conflict(
+      'This view already draws ' + spelledPath(target) + ' as ' + spelledId(twin.id) + '.',
+      'Use ' + spelledId(twin.id) + ' for both, or another part.',
+      twin.range,
+    )
 }
 
 /**
  * Mark every borrowed part of a view with the path of its original.
  * Stops at the first command that can't be resolved, and returns it as `problem`.
  */
-export function borrow(run, view, neighbors) {
+export function borrow(run, view, inherited) {
   const warnings = []
-  const drawn = drawnNeighbors(run, view, neighbors)
+  const drawn = drawnParts(run, view, inherited)
   for (const { name, args, argumentRanges } of view.actions) {
     if (name !== 'same') continue
     const [id, target] = args
     const range = argumentRanges[1]
-    const neighbor = neighbors.get(id)
-    if (neighbor)
-      return {
-        problem: issue(
-          'E_CONFLICT',
-          'The ID ' + spelledId(id) + ' already means ' + oneLine(neighbor.label) + ', a neighbor of the opened part.',
-          'Remove this command, or use another ID for a different part.',
-          range,
-          neighbor.range,
-        ),
-      }
     const { node: source, problem } = lookUp(run, view, target, range)
     if (problem) return { problem }
+    const conflict = alreadyDrawn(id, target, inherited, drawn, range)
+    if (conflict) return { problem: conflict }
     const node = view.nodes.find((candidate) => candidate.id === id)
-    const twin = drawn.get(target)
-    if (twin || target === view.path)
-      return {
-        problem: issue(
-          'E_CONFLICT',
-          twin
-            ? 'This view already draws ' + spelledPath(target) + ' as ' + spelledId(twin.id) + '.'
-            : 'This view is the inside of ' + spelledPath(target) + '.',
-          twin
-            ? 'Use ' + spelledId(twin.id) + ' for both, or another part.'
-            : 'Choose a part outside the one this view opens.',
-          range,
-          (twin ?? source).range,
-        ),
-      }
     drawn.set(target, node)
     node.same = target
+    node.outside = true
     if (node.labelRange && node.label !== source.label)
       warnings.push({
         ...issue(

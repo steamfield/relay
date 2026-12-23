@@ -8,6 +8,10 @@ const size = ({ width, height }: { width: number; height: number }) => width + '
 /** A diagram without a view declaration has no path of its own. */
 const nameOf = ({ path, line }: ViewSummary) => (path === 'diagram' ? 'line ' + line : spelledPath(path))
 
+function counts({ parts, messages }: ViewSummary) {
+  return plural(parts, 'part') + (messages === undefined ? '' : ', ' + plural(messages, 'message'))
+}
+
 function note({ fit }: ViewSummary): string {
   if (fit.kind === 'turned')
     return 'turned' + (fit.needs ? ', needs ' + (fit.atLeast ? 'over ' : '') + fit.needs : '')
@@ -20,7 +24,7 @@ const phoneSize = ({ phone }: ViewSummary) => 'phone ' + size(phone) + (phone.sc
 /** Returns what there is to say about one drawing of a view: its name, its parts, its size and how it fits. */
 export function facts(view: ViewSummary, layout: 'wide' | 'compact'): string[] {
   const drawn = layout === 'compact' ? [phoneSize(view)] : [size(view.wide), note(view)]
-  return [nameOf(view), plural(view.parts, 'part'), ...drawn].filter(Boolean)
+  return [nameOf(view), counts(view), ...drawn].filter(Boolean)
 }
 
 /** Returns how much a document draws, and the room it was drawn for. */
@@ -34,7 +38,7 @@ export function totals(
 
 function row(view: ViewSummary): string[] {
   const indent = '  '.repeat(idsIn(view.path).length)
-  return [indent + nameOf(view), plural(view.parts, 'part'), size(view.wide), phoneSize(view), note(view)]
+  return [indent + nameOf(view), counts(view), size(view.wide), phoneSize(view), note(view)]
 }
 
 function table(rows: string[][]): string[] {

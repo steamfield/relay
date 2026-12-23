@@ -1,7 +1,7 @@
 /** Checks a Markdown document and sums up what Relay drew, for an author who can't see it. */
 import { success, type Diagram, type Result } from '../contract.js'
 import type { Fit } from '../layout/fit.js'
-import { isOwnPart } from '../parts.js'
+import { contentsOf, isOwnPart } from '../parts.js'
 import { prepareDocument, type PreparedView, type Publication } from '../publish/prepare.js'
 import { DEFAULT_WIDTH, type Finding } from '../publish/checks.js'
 import { windowFor } from '../render/window.js'
@@ -22,6 +22,8 @@ export interface ViewSummary {
   line: number
   /** The parts that belong to this view. A part drawn here that lives elsewhere isn't one of them. */
   parts: number
+  /** Only a sequence has messages. */
+  messages?: number
   wide: DrawnSize
   fit: Fit
   phone: DrawnSize & { scrolls: boolean }
@@ -53,7 +55,8 @@ export function summarizeView({ scene, range, fit }: PreparedView): ViewSummary 
     path: scene.path,
     title: scene.title,
     line: range.line,
-    parts: scene.nodes.filter(isOwnPart).length,
+    parts: scene.nodes.filter((node) => isOwnPart(node) && !node.self).length,
+    ...(scene.type === 'sequence' && { messages: contentsOf(scene).count }),
     wide: sizeOf(scene, 'wide'),
     fit,
     phone: { ...phone, scrolls: phone.width > PHONE_WIDTH },
