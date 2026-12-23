@@ -204,10 +204,8 @@ export const indexRule: Rule<ViewIndex> = (input, at) => {
         here + '.nodes',
         'Invalid borrowed part.',
       )
-      check(
-        !node.self || (view.type === 'sequence' && !node.outside && parent && isOpened(parent, view, node.id)),
-        here + '.nodes',
-      )
+      const opened = view.type === 'sequence' && !node.outside && parent && isOpened(parent, view, node.id)
+      check(Boolean(node.self) === Boolean(opened), here + '.nodes', 'The opened part must say it is itself.')
     }
     const held = contentsOf(view)
     check(held.count || !home, here + '.nodes', 'An interior needs a local part.')

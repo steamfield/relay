@@ -216,3 +216,42 @@ test('the heading of a box includes what it opens when it is measured against th
   closed.groups[0].inside = null
   assert.equal((await draw(closed, 328)).groups[0].listed, undefined)
 })
+
+test('a flat group with its own direction is laid out that way', async () => {
+  const view = viewOf({ a: 'g', b: 'g', c: null }, { g: null }, [['a', 'b']], 'LR')
+  view.groups[0].direction = 'TB'
+  const { find } = await draw(view, 1088)
+  assert.ok(find('b').y >= bottom(find('a')))
+})
+
+for (const shape of ['circle', 'ring', 'pill', 'hexagon', 'stacked'])
+  test(`a ${shape} part has room for "1 message"`, async () => {
+    const inside = { type: 'sequence', count: 1 }
+    const graph = viewOf({ p: null }, {}, [])
+    Object.assign(graph.nodes[0], { shape, inside })
+    for (const width of [1088, 328]) await draw(graph, width)
+  })
+
+test('a stacked participant keeps room for what it opens when names get smaller', async () => {
+  const others = ['x', 'y', 'z'].map((id) => ({ ...sequence.nodes[0], id, label: id, inside: null }))
+  const p = { ...others[0], id: 'p', label: 'p', shape: 'stacked', inside: { type: 'sequence', count: 1 } }
+  const edges = others.map(({ id }) => ({ ...sequence.edges[0], id: 'p>' + id, from: 'p', to: id, label: 'Hello' }))
+  const items = edges.map(({ id }) => ({ type: 'message', key: id }))
+  const view = { ...sequence, nodes: [p, ...others], groups: [], edges, sequence: { items }, story: null }
+  await draw(view, 500)
+})
+
+test('text on a link keeps off the outlines of the groups it enters', async () => {
+  const view = viewOf(
+    { customer: null, shop: 'cluster', emails: 'background', mailer: 'background', orders: 'europe',
+      backups: 'cloud', status: null },
+    { cloud: null, europe: 'cloud', cluster: 'europe', background: 'cluster' },
+    [['customer', 'shop'], ['emails', 'mailer'], ['shop', 'emails'], ['shop', 'orders'], ['orders', 'backups'],
+      ['status', 'cluster', 'watches']],
+    'LR',
+  )
+  const { groups, routes } = await draw(view, 328)
+  const { label } = routes.at(-1)
+  for (const line of groups.flatMap((group) => [group.y, bottom(group)]))
+    assert.ok(label.y + 4 < line || label.y - 12 > line, `${line} runs through text at ${label.y}`)
+})

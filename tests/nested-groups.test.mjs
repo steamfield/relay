@@ -168,6 +168,7 @@ for (const [what, lines, directions] of [
   ['TB when it is written TD', 'subgraph g\ndirection TD\na\nend', { g: 'TB' }],
   ['the last one when it has two', 'subgraph g\ndirection TB\ndirection RL\na\nend', { g: 'RL' }],
   ['followed when a link ends on the group itself', 'subgraph g\ndirection TB\na\nend\nc --> g', { g: 'TB' }],
+  ['followed when a part in it links to the group', 'subgraph g\ndirection TB\na --> b\nb --> g\nend', { g: 'TB' }],
   [
     'ignored when a link crosses its edge',
     'subgraph g\ndirection TB\na --> b\nend\nc --> a',

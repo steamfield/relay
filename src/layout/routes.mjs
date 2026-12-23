@@ -46,17 +46,20 @@ function anchors(segment, { w: width, rise }, loop, labelRight, places) {
   return []
 }
 
-function placeLabel(route, edge, obstacles, width, height, labelRight, places) {
+function placeLabel(route, edge, obstacles, width, height, labelRight, places, avoid = []) {
   const segments = segmentsOf(route).sort((a, b) => b.w - a.w || b.h - a.h)
   for (const segment of segments) {
     for (const label of anchors(segment, edge.text, edge.from === edge.to, labelRight, places)) {
       const area = textArea(label, edge.text)
       if (area.x < 5 || area.y < 5 || area.x + area.w > width - 5 || area.y + area.h > height - 5) continue
       if (obstacles.some((o) => intersects(area, o, 5))) continue
+      if (avoid.some((line) => intersects(area, line, 2))) continue
       obstacles.push(area)
       return edge.text.rise ? { ...label, lines: edge.text.lines } : label
     }
   }
+  // A crowded drawing may have room only on the outline of a group.
+  if (avoid.length) return placeLabel(route, edge, obstacles, width, height, labelRight, places)
   throw labelError(route.key)
 }
 
@@ -69,6 +72,16 @@ export function labelError(key) {
   )
 }
 
+/** The four lines of an outline, which text inside or outside it can sit beside. */
+function sidesOf({ x, y, w, h }) {
+  return [
+    { x, y, w, h: 0 },
+    { x, y: y + h, w, h: 0 },
+    { x, y, w: 0, h },
+    { x: x + w, y, w: 0, h },
+  ]
+}
+
 function routeOf(edge, section, offset) {
   const { startPoint, endPoint, bendPoints = [] } = section
   const points = [startPoint, ...bendPoints, endPoint].map(({ x, y }) => ({ x: x + offset, y }))
@@ -78,9 +91,10 @@ function routeOf(edge, section, offset) {
 /**
  * Project authored paths in source order, leaving labels clear of occupied space.
  * @param places - Where to try the text along upright links, as shares of their length.
+ * @param groups - Outlines the text keeps off when it has another clear place.
  * @throws {LayoutError} When a route cuts through a plate or a label cannot fit.
  */
-export function trace(edges, paths, offset, boxes, width, height, places) {
+export function trace(edges, paths, offset, boxes, width, height, places, groups = []) {
   const routes = edges.map((edge, i) => routeOf(edge, paths[i].sections[0], offset))
   const segments = routes.flatMap(segmentsOf)
   for (const segment of segments) {
@@ -91,9 +105,11 @@ export function trace(edges, paths, offset, boxes, width, height, places) {
     }
   }
   const obstacles = [...boxes, ...segments]
+  const outlines = groups.flatMap(sidesOf)
   for (const [i, edge] of edges.entries()) {
     if (!edge.label) continue
-    routes[i].label = placeLabel(routes[i], edge, obstacles, width, height, paths[i].sections[0].labelRight, places)
+    const { labelRight } = paths[i].sections[0]
+    routes[i].label = placeLabel(routes[i], edge, obstacles, width, height, labelRight, places, outlines)
   }
   return routes
 }

@@ -1,7 +1,7 @@
 /** Reserve measured room for ownership, component outlines and changing status lines. */
 import { circular, frame, innerWidth, slopeWidth } from '../outline.js'
 import { insideText, oneLine } from '../contract.js'
-import { measureBox, preferredWidth, nameWidth, wordWidth, labelWidth, ownerText, sheetsOf } from './type.mjs'
+import { footerWidth, measureBox, preferredWidth, nameWidth, wordWidth, labelWidth, ownerText, sheetsOf } from './type.mjs'
 import { LayoutError } from './error.js'
 
 /** Estimate 13px bold text with the same per-glyph envelope as the edge labels. */
@@ -44,6 +44,11 @@ function measureNote(node, nodes, width) {
   return { ...box, titleY: 21, h: 34 + rest }
 }
 
+/** The room an outline with a curved or slanted side keeps for a status or for what the part opens. */
+function leastFooter(node) {
+  return node.status || node.inside ? Math.max(124, footerWidth(node)) : 0
+}
+
 /** Choose a width before measuring the actual wrapped height. */
 export function naturalWidth(node, nodes, compact, tight, snug, split) {
   if (node.shape === 'stacked')
@@ -66,14 +71,14 @@ export function naturalWidth(node, nodes, compact, tight, snug, split) {
     const min = node.shape === 'pill' ? (compact ? 96 : 140) : node.shape === 'ring' ? 72 : 64
     // A circle is as high as it is wide, so its name wraps between words before the circle grows.
     const label = circular(node.shape) ? wordWidth(node) : nameWidth(node)
-    const text = Math.max(label, owner, subtitle, details, node.status || node.inside ? 124 : 0)
+    const text = Math.max(label, owner, subtitle, details, leastFooter(node))
     let width = Math.max(min, Math.min(228, Math.ceil(text * Math.SQRT2) + ring))
     // Extra lines, including an owner's name, can need a larger diameter than the longest word.
     while (!fitsCurve(node, nodes, width)) width += 8
     return width
   }
   if (node.shape === 'hexagon' || node.shape === 'slanted') {
-    const text = Math.max(nameWidth(node), owner, subtitle, details, node.status || node.inside ? 124 : 0)
+    const text = Math.max(nameWidth(node), owner, subtitle, details, leastFooter(node))
     return Math.min(300, Math.max(compact ? 96 : 140, text + 2 * slopeWidth))
   }
   const base = Math.min(300, Math.max(preferredWidth(node, nodes), owner))

@@ -27,7 +27,8 @@ function focusView(scene: Diagram, step: string, svg: SVGSVGElement) {
     if (note?.y) extents.push(note.y - 15)
   }
   for (const group of g.groups) {
-    if (partsWithin(scene.groups, group.id).some((id) => nodes.has(id))) extents.push(group.headingY - 15)
+    if (partsWithin(scene.groups, group.id).some((id) => nodes.has(id)))
+      extents.push(group.headingY - 15, group.headingY + 5)
   }
   const from = Math.max(0, Math.min(...extents) - 10)
   const end = Math.min(g.height, Math.max(...extents) + 10)

@@ -220,7 +220,7 @@ function arrange(view: MeasuredView, ranked: Part[], width: number, packing: Pac
     return { sections: [{ startPoint, bendPoints, endPoint, labelRight: outside.get(id) }] }
   })
   const parts = view.nodes.map(({ id }) => areas.get(id) as Box)
-  const links = trace(edges, paths, 0, [...parts, ...headings], width, height, morePlaces)
+  const links = trace(edges, paths, 0, [...parts, ...headings], width, height, morePlaces, titled)
   return trim({ width, height, boxes: parts, groups: titled, routes: links }, edges)
 }
 

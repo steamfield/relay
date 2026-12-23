@@ -130,7 +130,7 @@ function titleInset(node, snug) {
 
 /** The least width of a part that says what it opens, with its arrow. */
 export function footerWidth(node) {
-  return node.inside ? Math.ceil(advance(insideText(node.inside), bold)) + 56 : 0
+  return node.inside ? Math.ceil(advance(insideText(node.inside), bold)) + 56 + sheetsOf(node) : 0
 }
 
 /** Preferred plate width before adapting the ranks to the article. */

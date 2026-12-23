@@ -74,12 +74,14 @@ function parents(model: FlowModel, groups: FlowGroup[]) {
       fail('E_LIMIT', group.idRange, 'Groups can nest four levels deep.', 'Move this group up a level.')
 }
 
-/** A link ending on the outline from outside does not cross it. */
+/** A link that ends on the outline does not cross it, from either side. */
 function directionOf(model: FlowModel, groups: FlowGroup[], id: string) {
   const dir = model.subgraphs.find((g) => g.id === id)!.dir
   if (!dir) return
   const within = (end: string) => groupsAround(groups, end).includes(id)
-  if (model.edges.some(({ start, end }) => within(start) !== within(end))) return
+  const crosses = ({ start, end }: FlowModel['edges'][number]) =>
+    start !== id && end !== id && within(start) !== within(end)
+  if (model.edges.some(crosses)) return
   if (dir === 'TD') return 'TB'
   if (dir === 'LR' || dir === 'RL' || dir === 'TB' || dir === 'BT') return dir
 }

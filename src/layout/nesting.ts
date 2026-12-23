@@ -27,10 +27,11 @@ const flat = { headingY: 19, size: 13, band: 28 }
 
 const isNested = ({ groups }: View) => groups.some((group) => group.parent !== undefined)
 
-/** Tells whether a view has groups in groups, or a link that ends on a group. */
+/** Tells whether a view has groups in groups, a group with its own direction, or a link that ends on a group. */
 export function usesGroupTree(view: View): boolean {
   const ids = new Set(view.groups.map(({ id }) => id))
-  return isNested(view) || view.edges.some(({ from, to }) => ids.has(from) || ids.has(to))
+  const turned = view.groups.some((group) => group.direction !== undefined)
+  return isNested(view) || turned || view.edges.some(({ from, to }) => ids.has(from) || ids.has(to))
 }
 
 /** The room and the heading that every group of a view gets, by whether it's drawn for a phone. */

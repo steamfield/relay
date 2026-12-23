@@ -271,6 +271,65 @@ test('on a phone, a step keeps the names of every group around its parts', async
   assert.deepEqual(cut, [true, true, false])
 })
 
+const upward = `\`\`\`mermaid
+flowchart BT
+subgraph first[First]
+a --> b --> c
+end
+subgraph second[Second]
+d --> e --> f
+end
+first --> second --> mail[Mail] & bank[Bank] & audit[Audit]
+%%@relay 1
+%%@view shop "Shop"
+%%@step go "First asks second"
+%%@send first -> second "Ask"
+\`\`\`
+
+\`\`\`mermaid
+flowchart LR
+form --> check
+%%@relay 1
+%%@view shop.first
+\`\`\`
+`
+
+test('on a phone, a group at the lower end of a send keeps its whole name and can be explored', async (t) => {
+  const { html } = value(await prepareDocument(upward)).roots[0]
+  const { page, start, current } = await openHtml(t, html)
+  await page.setViewportSize({ width: 360, height: 844 })
+  await start()
+  const clipped = await page.evaluate(() => {
+    const svg = [...document.querySelectorAll('.relay-stage .relay-map > svg')].find((el) => el.getClientRects().length)
+    const name = svg.querySelector('[data-group="first"] text').getBoundingClientRect()
+    return name.bottom > svg.getBoundingClientRect().bottom
+  })
+  assert.equal(clipped, false)
+  await page.getByRole('button', { name: 'Explore First', exact: true }).click()
+  assert.equal(await current(), 'shop.first')
+})
+
+test('an index that leaves out which participant is the opened part is refused', async () => {
+  const source = `\`\`\`mermaid
+flowchart LR
+p[Pay] --> b
+%%@relay 1
+%%@view cart "Cart"
+\`\`\`
+
+\`\`\`mermaid
+sequenceDiagram
+%%@relay 1
+%%@view cart.p
+p->>b: Hello
+\`\`\`
+`
+  const { html } = value(await prepareDocument(source)).roots[0]
+  const index = JSON.parse(/data-relay-index>(.*?)<\/script>/s.exec(html)[1])
+  value(encodeIndex(index))
+  refused(encodeIndex(changed(index, ({ views }) => delete views[1].nodes.find(({ id }) => id === 'p').self)))
+})
+
 const opens = changed(still, (s) => (s.groups[0].inside = { type: 'flowchart', count: 1 }))
 for (const [name, tamper] of [
   ['a second element claims a group', () => {

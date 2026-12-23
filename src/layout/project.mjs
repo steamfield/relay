@@ -75,6 +75,7 @@ export function project(view, boxes, graph, slot) {
     pieces.push(...piecesOf(links[i]))
   }
   const places = tree ? morePlaces : undefined
-  const routes = trace(view.edges, links.map(section), 0, [...positions, ...headings], width, height, places)
+  const plates = [...positions, ...headings]
+  const routes = trace(view.edges, links.map(section), 0, plates, width, height, places, tree ? groups : [])
   return trim({ width, height, boxes: positions, groups, routes }, view.edges)
 }
