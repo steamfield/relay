@@ -240,9 +240,9 @@ These are the colors Relay ships and every approved mock uses. The names are the
 | plateStroke | `#80948B` | the same | Outline of a plate |
 | plateOutside | `#202E29` | the same | Face of a plate that belongs to the diagram around this one |
 | plateHatch | `#3A4742` | the same | Hatching on a plate |
-| plateAction / plateDone / plateFailed | `#95BAFF` / `#77D7B3` / `#FF9D9B` | the same | Running, completed and failed work on a plate |
+| plateAction / plateDone / plateFailed / plateWaiting | `#95BAFF` / `#77D7B3` / `#FF9D9B` / `#F4B740` | the same | Running, completed, failed and waiting work on a plate |
 | row | `#1E2A33` | the same | Row of a status board |
-| waiting / onWaiting | `#F4B740` / `#121816` | the same | Waiting part or row, the names and marks on it, and the waiting mark on a plate |
+| waiting / onWaiting | `#F4B740` / `#121816` | the same | Waiting part or row, and the names and marks on it |
 | waitingMuted | `#402D0B` | the same | Metadata on a waiting part |
 | waitingStroke | `#36443E` | the same | Outline of a waiting part |
 | waitingHatch | `#C6CCC5` | the same | Hatching on a waiting part |
@@ -254,7 +254,8 @@ These are the colors Relay ships and every approved mock uses. The names are the
 | gateway / workGround | `#8B9DFF` / `#E6E9FF` | `#7482F0` / `#22294A` | Offset print on gateways. The ground is the default for groups and sequence blocks |
 | later / laterGround | `#FFB0D5` / `#FFE9F3` | `#8C3768` / `#3A2233` | Offset print on queues and workers, and on groups of them |
 | laterLine | `#A62A70` | `#FF9CCB` | Links marked "without waiting" |
-| softOn / actionOn | `#2F3B37` / `#1B4391` | `#D5E0DB` / `#D3E2FF` | Quiet and action text printed on a job color |
+| storeInk / storeMuted / storeAction | `#121816` / `#2F3B37` / `#1B4391` | `#EDF3F0` / `#D5E0DB` / `#D3E2FF` | Names, quiet text and action text printed on the store color |
+| laterInk / laterMuted / laterAction | `#121816` / `#2F3B37` / `#1B4391` | `#EDF3F0` / `#D5E0DB` / `#D3E2FF` | The same, on the color of queues and workers |
 | markRed | `#F4A6A0` | the same | Ready-made author color, `:::red` |
 | markGreen | `#C9E08F` | the same | Ready-made author color, `:::green` |
 

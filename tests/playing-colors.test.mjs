@@ -6,9 +6,10 @@ import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
 import { renderFigure } from 'relay-diagrams'
 import { prepareDocument } from 'relay-diagrams/publish'
+import { renderMarkdown } from 'relay-diagrams/reader'
 import { paletteStyle } from '../dist/color/variables.js'
 import { document, value } from './fixtures.mjs'
-import { relays, strange, toHex } from './palettes.mjs'
+import { dark, light, relays, strange, toHex } from './palettes.mjs'
 
 const sheet = (name) => readFileSync(new URL(import.meta.resolve('relay-diagrams/' + name + '.css')), 'utf8')
 const css = ['figure', 'interactive', 'reader'].map(sheet).join('\n')
@@ -136,6 +137,15 @@ test('a change of theme in the middle of a step changes the colors and keeps the
   assert.deepEqual(await now(), before)
 })
 
+test('the way back and the list of views sit on the drawing’s paper', async (t) => {
+  const page = await open(t, await shop())
+  const behind = await page.locator('section nav button').first().evaluate((el) => {
+    while (el && /^rgba.*, 0\)$/.test(getComputedStyle(el).backgroundColor)) el = el.parentElement
+    return el && getComputedStyle(el).backgroundColor
+  })
+  assert.equal(behind && toHex(behind), strange.dark.paper)
+})
+
 test('the camera takes the figure’s colors when the section has none', async (t) => {
   const page = await open(t, await shop({ section: false }), { motion: 'no-preference' })
   const inner = await page.evaluate(() => JSON.parse(document.querySelector('[data-relay-index]').textContent).views[1].path)
@@ -145,6 +155,16 @@ test('the camera takes the figure’s colors when the section has none', async (
     return camera && getComputedStyle(camera).getPropertyValue('--relay-store').trim()
   }, inner)
   assert.equal(store, strange.dark.store)
+})
+
+test('an article without a diagram follows the theme', async (t) => {
+  for (const [theme, colorScheme, expected] of [['auto', 'dark', dark], ['dark', 'light', dark], ['light', 'dark', light]]) {
+    const { html } = value(await renderMarkdown('[Docs](https://example.org/)', { theme }))
+    const page = await browser.newPage({ colorScheme })
+    t.after(() => page.close())
+    await page.setContent('<style>' + css + '</style>' + html)
+    assert.equal(await colorOf(page, 'a', 'textDecorationColor'), expected.action, theme)
+  }
 })
 
 test('Relay’s styles for the player, the explorer and the reader have no color of their own', () => {

@@ -2,6 +2,7 @@
 import { LayoutError } from './error.js'
 import { labelWidth, wordWidth } from './type.mjs'
 import { measure, naturalWidth, textWidth } from './measure.mjs'
+import { portHeight } from './ports.mjs'
 import { solve } from './engine.mjs'
 import { project } from './project.mjs'
 import { finish } from './terminals.mjs'
@@ -10,8 +11,9 @@ import { stack } from './stack.mjs'
 function ranks(view) {
   const remaining = new Set(view.nodes.map((n) => n.id))
   const layers = []
+  const links = view.edges.filter((e) => e.from !== e.to)
   while (remaining.size) {
-    const blocked = new Set(view.edges.filter((e) => remaining.has(e.from)).map((e) => e.to))
+    const blocked = new Set(links.filter((e) => remaining.has(e.from)).map((e) => e.to))
     const row = view.nodes.filter((n) => remaining.has(n.id) && !blocked.has(n.id))
     if (!row.length) return null
     layers.push(row)
@@ -46,6 +48,7 @@ const headingWidth = (group, snug) => (group ? textWidth(group.label) + (snug ? 
 function shape(view, slot, rows, { compact, across, tight, snug, split = compact && !tight, cap = Infinity }, cache) {
   const nodes = new Map(view.nodes.map((n) => [n.id, n]))
   const byRow = across && rows
+  const fixed = !!byRow && !view.groups.length
   const layer = new Map()
   let expected = 20
   const boxes = (byRow || view.nodes.map((n) => [n])).flatMap((row, r) => {
@@ -83,21 +86,7 @@ function shape(view, slot, rows, { compact, across, tight, snug, split = compact
       if (!cache.has(key)) cache.set(key, measure(n, nodes, width, snug))
       return { ...cache.get(key) }
     })
-    // Keep a full half-pitch clear above the first port and below the last.
-    const portHeight =
-      byRow && !view.groups.length
-        ? Math.max(
-            ...row.map(
-              (node) =>
-                16 *
-                Math.max(
-                  view.edges.filter((e) => e.from === node.id).length,
-                  view.edges.filter((e) => e.to === node.id).length,
-                ),
-            ),
-          )
-        : 0
-    const h = Math.max(portHeight, ...measured.map((b) => b.h))
+    const h = Math.max(...measured.map((b) => Math.max(b.h, portHeight(b.id, view.edges, fixed, across))))
     for (const b of measured) {
       if (!view.story && !b.rows.length && !b.subtitle.length && !row.find((n) => n.id === b.id).inside)
         b.titleY += (h - b.h) / 2
@@ -105,7 +94,6 @@ function shape(view, slot, rows, { compact, across, tight, snug, split = compact
     }
     return measured
   })
-  const fixed = !!byRow && !view.groups.length
   const ordered = !!byRow
   const gap = rankGap(view, byRow ? rows : null, slot - expected, { compact, across, tight })
   return { boxes, policy: { fixed, layer, ordered, across, gap, compact, tight, plain: !view.story } }

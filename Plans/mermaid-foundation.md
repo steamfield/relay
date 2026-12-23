@@ -186,6 +186,7 @@ Test cases:
 Demo: paste the flowchart plan's "ordinary" failures into Playground and get a drawing: `api-gateway-->db & cache;db-->db`.
 Depends on: phase 1
 Scaffold: b903799c304f5856bf1f96546b8c776cb37be6af
+Tag: mermaid-foundation-phase-2
 Test cases:
 - Mermaid's `flowchart-cases.json` and `flowchart-v12-specs.json` at the `@mermaid-js/core@13.0.0` commit, with their license, run as one table. Valid sources compile or give `E_LIMIT` or `E_UNSUPPORTED`. Invalid ones give an error with a range inside the source. The number that compile is recorded.
 - A story sends on the second of two links between the same parts, with `via`, and the dot moves along that one in the right direction. Two sends at once on two links between the same parts work. A send on a self-link moves forward along the loop.
@@ -196,7 +197,7 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/layout/, tests/layout.test.mjs | contracts | tests/repeated-links.test.mjs, tests/geometry.mjs | opus | running | deliver/mermaid-foundation-2a | repeated and self links draw clear at every width |
+| a | M | src/layout/, tests/layout.test.mjs | contracts | tests/repeated-links.test.mjs, tests/geometry.mjs | opus | merged | deliver/mermaid-foundation-2a | repeated and self links draw clear at every width |
 | b | M | src/source/, src/markdown/document.ts, tests/source.test.mjs, tests/mermaid.test.mjs, tests/markdown.test.mjs, tests/publish.test.mjs, tests/review.test.mjs | contracts | tests/mermaid-cases.test.mjs, tests/mermaid/ | opus | merged | deliver/mermaid-foundation-2b | table test passes with a recorded count |
 | c | M | src/author/, src/markdown/views.mjs, src/markdown/same.mjs, src/payload/check.ts, src/payload/views.ts, src/publish/prepare.ts, src/publish/checks.ts, src/explorer/targets.ts, src/explorer/navigation.ts, src/explorer/index.ts, src/reader/session.ts, tests/payload.test.mjs, tests/rename.test.mjs, tests/same.test.mjs, tests/explorer.test.mjs | contracts | tests/quoted-ids.test.mjs | opus | merged | deliver/mermaid-foundation-2c | quoted IDs work through rename, paths and the explorer |
 
@@ -457,6 +458,7 @@ The scaffold also exports `spelledPath` from `relay-diagrams/source`, with its l
 - Behavior:
   - `connectors.ts` reads each end from the source, because Mermaid's model drops the first of a mixed pair (`a o--x b` comes back as a cross only, one step longer). `ends` is left out for a plain arrow. An end is Mermaid's: `x` and `o` count only where Mermaid reads them as an end, so `a---oB` is whatever its parser says.
   - The marks and sizes are those in `mocks/032/flowchart-shapes.html`. The arrowhead stays exactly as it is, so published hashes hold. The line stops short of a circle and a cross. A circle is filled with `paper`. Ends take the link's color and carry its role in `data-fill` or `data-stroke`.
+  - Every mark is one element placed with `transform="translate(x y) rotate(a)"` at the end of the link, inside the link's `data-terminal` group. Marks other than today's arrowhead also have `data-end` with their kind. The tests find them that way.
   - At rest a link shows its written ends. Once a message has traveled it, the mark of that delivery (arrow, blocked or attention) shows where it arrived, whichever end that is, in place of the written one. The other end keeps its written mark. The small starting dot shows only where the written end is `none`.
   - In text: `a → b`, `a ← b`, `a ↔ b`, and `a — b` when neither end is an arrow. A circle or a cross is added in words: `a → b · circle at a`. A delivery keeps `→`.
   - Names in the walkthrough and the inventory go through `oneLine`. `names()` is where both get them.

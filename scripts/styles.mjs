@@ -24,7 +24,7 @@ const variables = (mode, colors) =>
     .map(([token, color]) => '  ' + variable(token) + ': var(' + modeVariable(mode, token) + ', ' + color + ');')
     .join('\n')
 const themed = (theme) =>
-  `.relay-figure[data-theme=${theme}], [data-relay-root]:has(.relay-figure[data-theme=${theme}]), .relay-article:has(.relay-figure[data-theme=${theme}])`
+  `:is(.relay-figure, .relay-article)[data-theme=${theme}], [data-relay-root]:has(.relay-figure[data-theme=${theme}]), .relay-article:has(.relay-figure[data-theme=${theme}])`
 const palette =
   `.relay-figure, [data-relay-root], .relay-article {\n${variables('light', light)}\n}\n` +
   `${themed('dark')} {\n${variables('dark', dark)}\n}\n` +

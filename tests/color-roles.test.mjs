@@ -5,6 +5,8 @@ import test, { after, before } from 'node:test'
 import { chromium } from 'playwright-core'
 import { compile, renderFigure, renderSvg } from 'relay-diagrams'
 import { decodeScene, encodeScene } from 'relay-diagrams/payload'
+import { finish } from '../dist/color/roles.js'
+import { contrast } from '../dist/color/value.js'
 import { cases, value } from './fixtures.mjs'
 import { dark, light, strange, toHex } from './palettes.mjs'
 
@@ -74,6 +76,33 @@ test('on an auto page every shape takes the color of its token in the page’s m
       for (const [token, computed] of found) assert.equal(toHex(computed), expected[token], mode + ' ' + token)
     }
   }
+})
+
+test('text on a part can be read when a team’s store is dark and its queue is pale, or the other way', async () => {
+  const scene = value(await compile('flowchart LR\na[(Orders)] --> b[Email queue]\n%%@relay 1\n%%@kind b queue'))
+  for (const [store, later] of [['#102a43', '#ffe08a'], ['#ffe08a', '#102a43']]) {
+    const set = { store, later }
+    const { palette } = value(finish({ light: set, dark: set }))
+    for (const theme of ['light', 'dark']) {
+      const svg = value(renderSvg({ ...scene, palette }, { theme, layout: 'wide' }))
+      for (const [id, behind] of [['a', store], ['b', later]]) {
+        const part = svg.split('data-node="' + id + '"')[1].split('data-node=')[0]
+        assert.ok(part.includes(behind), id + ' is printed in ' + behind)
+        const color = part.match(/<text [^>]*fill="(#\w+)"/)[1]
+        assert.ok(contrast(color, behind) >= 4.5, `${theme}: ${color} on ${behind}`)
+      }
+    }
+  }
+})
+
+test('a waiting status board says so in a color that can be read on it', async () => {
+  const waiting = '#5c3a00'
+  const { palette } = value(finish({ light: { waiting }, dark: { waiting } }))
+  const scene = value(await compile('flowchart LR\na[Desk] --> b[Queue]\n%%@relay 1\n%%@rows a b\n%%@step one "Wait"\n%%@send a -> b "Ask"\n%%@state a waiting'))
+  const svg = value(renderSvg({ ...scene, palette }, { step: 'one', layout: 'wide' }))
+  const board = svg.split('data-node="a"')[1].split('data-node=')[0]
+  const color = board.match(/<text [^>]*fill="(#\w+)"[^>]*>Waiting</)[1]
+  assert.ok(contrast(color, palette.light.plate) >= 4.5, color)
 })
 
 test('a figure with a palette shows it around the drawing too', async () => {

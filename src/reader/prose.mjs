@@ -20,7 +20,7 @@ const literal = rules.fence
 rules.fence = (tokens, i, options, env, renderer) =>
   env.fences.get(tokens[i].map[0] + 1) ?? literal(tokens, i, options, env, renderer)
 
-export function prose(doc, roots, diagnostics, pending = false) {
+export function prose(doc, roots, diagnostics, theme = 'auto', pending = false) {
   const fences = new Map()
   for (const [index, root] of roots.entries()) {
     for (const [j, view] of root.views.entries()) {
@@ -62,5 +62,5 @@ export function prose(doc, roots, diagnostics, pending = false) {
         '</code></pre></aside>',
     )
   }
-  return '<article class="relay-article">' + md.render(doc.markdown, { fences }) + '</article>'
+  return '<article class="relay-article" data-theme="' + theme + '">' + md.render(doc.markdown, { fences }) + '</article>'
 }

@@ -1,6 +1,7 @@
 [data-relay-active] {
   position: relative;
   color: var(--relay-ink);
+  background-color: var(--relay-paper);
   font:
     400 15px/1.5 system-ui,
     sans-serif;

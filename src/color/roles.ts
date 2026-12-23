@@ -103,6 +103,14 @@ export function finish(colors: Colors): Result<{ palette: Palette; warnings: Dia
   Object.assign(palette.light, shared)
   if (hasDark) Object.assign(palette.dark, shared)
   const warnings = [...checkContrast('light', palette.light), ...checkContrast('dark', palette.dark)]
+  const { waiting } = night.value
+  if (waiting && waiting !== palette.light.waiting)
+    warnings.push({
+      code: 'W_COLORS', severity: 'warning',
+      message: `Waiting parts are ${palette.light.waiting} in both modes, so dark.waiting ${waiting} ` +
+        'only colors words and marks on the page.',
+      repair: 'Set light.waiting to change the parts.',
+    })
   if (hasLight !== hasDark) {
     const missing = hasLight ? 'dark' : 'light'
     const names = Object.keys(hasLight ? day.value : night.value).join(', ')

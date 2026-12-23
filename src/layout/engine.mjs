@@ -7,6 +7,7 @@ import { textWidth } from './measure.mjs'
 import { LayoutError } from './error.js'
 
 const elk = new ELK()
+const loopSpacing = '22'
 
 function options({ across, compact, layered, ordered, gap, bound, tight, snug }) {
   const margin = tight ? 6 : 10
@@ -19,6 +20,7 @@ function options({ across, compact, layered, ordered, gap, bound, tight, snug })
     'elk.padding': `[top=12,left=${margin},bottom=12,right=${margin}]`,
     'elk.spacing.nodeNode': compact ? '18' : '28',
     'elk.spacing.edgeNode': '14',
+    'elk.spacing.nodeSelfLoop': loopSpacing,
     'elk.spacing.edgeEdge': '12',
     'elk.spacing.portPort': '16',
     'elk.layered.spacing.nodeNodeBetweenLayers': String(gap),
@@ -47,8 +49,8 @@ function directedGraph(boxes, edges, across, plain) {
   }
   const links = edges.map(({ from, to, label }, i) => ({
     id: 'e' + i,
-    sources: [port(from, 'out' + i, across ? 'EAST' : 'SOUTH')],
-    targets: [port(to, 'in' + i, across ? 'WEST' : 'NORTH')],
+    sources: [port(from, 'out' + i, from === to || across ? 'EAST' : 'SOUTH')],
+    targets: [port(to, 'in' + i, from === to ? 'EAST' : across ? 'WEST' : 'NORTH')],
     labels: label ? [{ text: label, width: labelWidth(label) + 6, height: plain ? 2 : 20 }] : [],
   }))
   const children = boxes.map(({ id, w, h }, i) => ({
@@ -75,6 +77,7 @@ function nest(graph, groups, boxes, { reserve, tight }) {
       id: 'g' + i,
       children,
       layoutOptions: {
+        'elk.spacing.nodeSelfLoop': loopSpacing,
         'elk.padding': '[top=36,left=' + inset + ',bottom=14,right=' + side + ']',
       },
     }

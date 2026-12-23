@@ -84,18 +84,36 @@ test('derived colors can be read where they are used', () => {
     for (const [text, on, least] of [
       ['laterLine', 'paper', 4.5],
       ['attention', 'paper', 4.5],
-      ['softOn', 'store', 4.5],
-      ['actionOn', 'store', 4.5],
+      ['storeInk', 'store', 4.5],
+      ['storeMuted', 'store', 4.5],
+      ['storeAction', 'store', 4.5],
+      ['laterInk', 'later', 4.5],
+      ['laterMuted', 'later', 4.5],
+      ['laterAction', 'later', 4.5],
       ['onPlate', 'plate', 4.5],
       ['plateMuted', 'plate', 4.5],
       ['plateAction', 'plate', 4.5],
       ['plateDone', 'row', 4.5],
       ['plateFailed', 'row', 4.5],
+      ['plateWaiting', 'row', 4.5],
       ['onWaiting', 'waiting', 4.5],
       ['waitingMuted', 'waiting', 4.5],
     ])
       assert.ok(ratio(p[text], p[on]) >= least, `${mode}: ${text} ${p[text]} on ${on} ${p[on]} is ${ratio(p[text], p[on]).toFixed(2)}`)
   }
+})
+
+test('a dark waiting color can still be read on a status board', () => {
+  const p = value(finish({ light: { waiting: '#5c3a00' }, dark: { waiting: '#5c3a00' } })).palette.light
+  for (const on of ['plate', 'row']) assert.ok(ratio(p.plateWaiting, p[on]) >= 4.5, on)
+  assert.equal(p.waiting, '#5c3a00')
+})
+
+test('a second waiting color for dark mode is reported, because the parts use the light one', () => {
+  const { palette, warnings } = value(finish({ light: { waiting: '#ffd166' }, dark: { waiting: '#aa7700' } }))
+  assert.equal(palette.dark.waiting, '#ffd166')
+  assert.deepEqual(warnings.map(({ code }) => code), ['W_COLORS'])
+  for (const part of ['waiting', '#ffd166', '#aa7700']) assert.ok(warnings[0].message.includes(part), part)
 })
 
 test('a pair that is hard to read is used anyway, with one warning that has the numbers', () => {

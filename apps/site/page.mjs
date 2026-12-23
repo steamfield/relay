@@ -39,7 +39,7 @@ export async function articlePage(name, markdown) {
   const title = String(article).match(/<h1>(.*?)<\/h1>/s)?.[1].replace(/<[^>]+>/g, '')
   if (!title) throw new Error('Expected an example heading.')
   const html = page(title, `<nav><a href="index.html">${heading}</a></nav>
-<main class="relay-article">${article}</main>`)
+<main class="relay-article" data-theme="auto">${article}</main>`)
   return { title, html }
 }
 

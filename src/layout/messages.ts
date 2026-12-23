@@ -30,7 +30,7 @@ function obstacles(view: View, geometry: Geometry) {
   return areas
 }
 
-function beside(geometry: Geometry, areas: Area[], points: Point[], w: number) {
+function beside(geometry: Geometry, areas: Area[], points: Point[], w: number, loop: boolean) {
   for (const [i, b] of points.slice(1).entries()) {
     const a = points[i],
       cx = (a.x + b.x) / 2,
@@ -38,7 +38,7 @@ function beside(geometry: Geometry, areas: Area[], points: Point[], w: number) {
     const places: Point[] = []
     if (a.y === b.y && Math.abs(a.x - b.x) > w + 36)
       places.push({ x: cx, y: a.y - 10 }, { x: cx, y: a.y + 20 })
-    if (a.x === b.x && Math.abs(a.y - b.y) > 42)
+    if (a.x === b.x && Math.abs(a.y - b.y) > (loop ? 12 : 42))
       places.push({ x: a.x + w / 2 + 11, y: cy + 4 }, { x: a.x - w / 2 - 11, y: cy + 4 })
     for (const { x, y } of places) {
       if (x - w / 2 < 6 || x + w / 2 > geometry.width - 6 || y < 16 || y + 6 > geometry.height) continue
@@ -65,7 +65,7 @@ export function messages(view: View, geometry: Geometry) {
     for (const t of active.values()) {
       if (!t.label) continue
       const route = geometry.routes.find((r) => r.key === t.key)!
-      const spot = beside(geometry, areas, route.points, labelWidth(t.label))
+      const spot = beside(geometry, areas, route.points, labelWidth(t.label), t.from === t.to)
       const note = spot
         ? { ...spot, lines: [t.label] }
         : {

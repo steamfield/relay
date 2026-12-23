@@ -72,7 +72,7 @@ export async function render(
       report: report(doc, id, diagnostics),
     }
     if (doc.roots.length) {
-      pending?.outline(prose(doc, doc.roots, diagnostics, true))
+      pending?.outline(prose(doc, doc.roots, diagnostics, opts.theme, true))
       const { assembleParsed } = await import('../publish/prepare.js')
       if (opts.signal?.aborted) return cancelled()
       const result = await assembleParsed(doc, opts, pending && schedule(pending))
@@ -82,7 +82,7 @@ export async function render(
     return success({
       ...publication,
       document: doc,
-      html: prose(doc, publication.roots, publication.diagnostics),
+      html: prose(doc, publication.roots, publication.diagnostics, opts.theme),
     })
   } catch (cause) {
     return failure('E_RUNTIME', 'Could not prepare the article.', 'Reload the local reader and retry.', {
