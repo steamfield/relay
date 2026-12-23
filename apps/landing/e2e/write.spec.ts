@@ -231,8 +231,8 @@ test.describe("the reader's edits", () => {
 
   test("a flowchart Relay can't read is explained by its line", async ({ page }) => {
     await page.goto("/");
-    await file(page).fill("```mermaid\nflowchart LR\n  a-->b\n```");
-    await expect(lineNote(page)).toHaveText("Line 3: Use spaces around connectors.");
+    await file(page).fill("```mermaid\nflowchart LR\n  a[Shop --> b\n```");
+    await expect(lineNote(page)).toHaveText("Line 3: Add ] to close it.");
   });
 
   test("a drawing that arrives after a newer choice is dropped", async ({ page }) => {
