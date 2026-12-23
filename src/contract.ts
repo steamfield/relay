@@ -66,6 +66,8 @@ export interface Phase {
   arrive: number
   transfers: Transfer[]
   writes: Write[]
+  /** Sequences only. The keys of the state labels that take effect when this phase arrives, in the order written. */
+  states?: string[]
 }
 export interface Step {
   id: string
@@ -77,6 +79,13 @@ export interface Step {
   timed: Phase[]
 }
 export interface Story {
+  /** The steps were made from the messages, so none of them has a name to put on a button. */
+  automatic?: true
+  /**
+   * Sequences only. Nobody chose a `%%@poster`, so before Play the drawing shows every message and branch, and
+   * no moment. `poster` is then the end of the first step, and nothing shows it.
+   */
+  whole?: true
   total: number
   poster: number
   steps: Step[]
@@ -157,6 +166,7 @@ export interface Part {
   inside: Inside | null
   status: boolean
   owners: string[]
+  /** Every reason a state gives, so a name has room for the longest. Empty in a sequence, whose lines have them. */
   details: string[]
   paint?: Paint
   /** An http, https, mailto or relative address that the name links to. */
@@ -209,6 +219,7 @@ export type BlockKind = 'alt' | 'opt' | 'loop' | 'par' | 'critical' | 'break'
 /**
  * One thing in a sequence, in source order. `key` is unique in the view: an edge ID for a message, else `item-1`, `item-2`.
  * Those count in the order things open in the source: a block, its first branch, what is in that branch, the next branch.
+ * The labels that `%%@state` writes are numbered after all of them.
  */
 export type SequenceItem =
   | { type: 'message'; key: string; number?: string; central?: 'from' | 'to' | 'both' }
@@ -222,6 +233,8 @@ export type SequenceItem =
 export interface Branch {
   key: string
   text: string
+  /** Whether the story plays it. Left out when there is no story. */
+  taken?: boolean
   items: SequenceItem[]
 }
 /** What a sequence adds to a view. Participants are the view's nodes, boxes its groups and messages its edges. */
@@ -305,7 +318,7 @@ export interface SequenceGeometry {
   bars: Rect[]
   /** `id` is the state item's key. */
   states: (Rect & { lines: string[] })[]
-  /** What a phone shows during each step. */
+  /** What a phone shows during each step, in the order of the steps. Empty on a wide drawing. */
   rows: { step: string; top: number; bottom: number }[]
 }
 export interface Geometry {
@@ -320,7 +333,16 @@ export interface Geometry {
   groups: (Rect & { headingX: number; headingY: number; headingWidth: number; listed?: true })[]
 }
 /** What a sequence draws. Null is the whole still. */
-export type Moment = { step: string; facts: Facts } | null
+export type Moment = {
+  step: string
+  facts: Facts
+  /** The messages of earlier steps. */
+  past: string[]
+  /** The messages of this step that have left, whether or not they have arrived. */
+  current: string[]
+  /** The state labels that have taken effect, in that order. A participant is in the state of its last one. */
+  states: string[]
+} | null
 export interface Diagram extends View {
   version: 1
   metrics: 'system-1'

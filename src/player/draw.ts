@@ -3,7 +3,8 @@ import { labelLine } from '../outline.js'
 import type { Diagram } from '../contract.js'
 import { partsWithin } from '../groups.js'
 import type { Paint } from './types.js'
-import { drawing, flowchart } from '../render/drawing.js'
+import { drawing } from '../render/drawing.js'
+import { drawings } from './playable.js'
 import { windowFor } from '../render/window.js'
 import { animate } from './motion.js'
 
@@ -79,7 +80,7 @@ export function painter(figure: HTMLElement, stage: HTMLElement, map: HTMLElemen
       stage.classList.toggle('relay-tall', !beside && scene.layouts[layout].height > 490)
       if (beside) stage.style.setProperty('--relay-drawing-width', drawingWidth + 'px')
       const template = document.createElement('template')
-      template.innerHTML = drawing({ flowchart }, scene, visible, layout, theme, figure.id)
+      template.innerHTML = drawing(drawings(), scene, visible, layout, theme, figure.id)
       const svg = template.content.firstElementChild as SVGSVGElement
       toggle.hidden = !compact
       if (compact) {

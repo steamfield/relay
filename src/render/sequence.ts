@@ -2,10 +2,13 @@
 import { endsOf, insideText } from '../contract.js'
 import type { Box, Diagram, Edge, End, Geometry, Moment, Part, Point, Route, SequenceItem } from '../contract.js'
 import { messageLine, sheet } from '../outline.js'
+import { momentOf } from '../story/moment.js'
 import { sample } from '../story/sample.js'
+import type { Draw } from './drawing.js'
 import { gap, messageHead } from './ends.js'
 import { glyphs } from './glyphs.js'
 import { escape, text } from './ink.js'
+import { boxEntries } from './legend.js'
 import { job, offset, plate } from './parts.js'
 import { fill, stroke, type Color, type Plates } from './plates.js'
 import { deferred, path } from './routes.js'
@@ -59,7 +62,9 @@ function small(n: Part, box: Box, plates: Plates) {
 
 function participants(view: Diagram, geometry: Geometry, moment: Moment, plates: Plates, created: Set<string>) {
   const { names, repeat, lines } = geometry.sequence!
-  const facts = moment?.facts ?? sample(view, 0).facts
+  // The reason is on the line only, so the name says just the state.
+  const now = moment?.facts ?? sample(view, 0).facts
+  const facts = Object.fromEntries(Object.entries(now).map(([id, fact]) => [id, { ...fact, detail: '' }]))
   const boxes = new Map(geometry.boxes.map((b) => [b.id, b]))
   const draw = (n: Part) => {
     const box = boxes.get(n.id)!
@@ -187,4 +192,14 @@ export function sequence(view: Diagram, geometry: Geometry, moment: Moment, plat
     crosses(geometry.sequence!, beneathLast(view, beneath, p.paper), p) +
     participants(view, geometry, moment, plates, created)
   )
+}
+
+/** Draws a sequence at one moment of its story, or the whole of it. */
+export const conversation: Draw = (view, frame, layout, plates) => {
+  const geometry = view.layouts[layout]
+  return {
+    markup: sequence(view, geometry, momentOf(view, frame), plates),
+    height: geometry.height,
+    boxes: (position) => boxEntries(view, geometry, plates, position),
+  }
 }

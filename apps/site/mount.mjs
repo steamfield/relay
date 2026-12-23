@@ -1,5 +1,5 @@
 /** Starts each figure independently and lists failures outside the article. */
-import { mountArticle } from 'relay-diagrams/bootstrap'
+import { loadPlayers, mountArticle } from 'relay-diagrams/bootstrap'
 
 function figureTitle(root) {
   const title = root.querySelector('figcaption > strong')
@@ -8,12 +8,18 @@ function figureTitle(root) {
   return root.querySelector('.relay-relations').textContent.split('. ')[0]
 }
 
-const failures = []
-for (const root of document.querySelectorAll('main > [data-relay-root], main > figure.relay-figure')) {
-  const wrapper = document.createElement('div')
-  root.replaceWith(wrapper)
-  wrapper.append(root)
-  const mounted = mountArticle(wrapper)
-  if (!mounted.ok) failures.push(`${figureTitle(root)}: ${mounted.diagnostics[0].message}`)
+async function start() {
+  const failures = []
+  const loaded = await loadPlayers(document.querySelector('main'))
+  if (!loaded.ok) failures.push(loaded.diagnostics[0].message)
+  for (const root of document.querySelectorAll('main > [data-relay-root], main > figure.relay-figure')) {
+    const wrapper = document.createElement('div')
+    root.replaceWith(wrapper)
+    wrapper.append(root)
+    const mounted = mountArticle(wrapper)
+    if (!mounted.ok) failures.push(`${figureTitle(root)}: ${mounted.diagnostics[0].message}`)
+  }
+  document.querySelector('p[role=status]').textContent = failures.join('\n')
 }
-document.querySelector('p[role=status]').textContent = failures.join('\n')
+
+start()

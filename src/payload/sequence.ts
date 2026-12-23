@@ -58,6 +58,7 @@ function itemsAt(depth: number, blocks: number, budget: { left: number }): Rule<
     const branch: Rule<Branch> = record({
       key: id,
       text: lines(200, true),
+      taken: optional(flag),
       items: itemsAt(depth + 1, blocks + 1, budget),
     })
     const item = byType<SequenceItem>({

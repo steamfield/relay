@@ -39,12 +39,14 @@ function describe(view: View, facts: Facts, labels: Map<string, string>) {
     .join('. ')
 }
 
-function events(step: Step, labels: Map<string, string>) {
+function events(view: View, step: Step, labels: Map<string, string>) {
+  // A message in a sequence always says what its line says, so the story doesn't repeat the words.
+  const words = new Map(view.sequence && view.edges.map((edge) => [edge.id, oneLine(edge.label)]))
   return step.timed.flatMap((phase) => {
     const records = phase.transfers.map((t) => {
       const verb =
         t.tone === 'blocked' ? 'Blocked' : t.tone === 'attention' ? 'Delivered for attention' : 'Delivered'
-      return [labels.get(t.from) + ' → ' + labels.get(t.to), t.label, verb].filter(Boolean).join(' · ')
+      return [labels.get(t.from) + ' → ' + labels.get(t.to), t.label || words.get(t.key), verb].filter(Boolean).join(' · ')
     })
     for (const [id, field, value, detail] of phase.writes) {
       const change =
@@ -102,7 +104,7 @@ export function account(view: View): Pick<Diagram, 'focus' | 'transcript'> {
     return {
       id: step.id,
       caption: step.caption,
-      events: events(step, labels),
+      events: events(view, step, labels),
       outcome: describe(view, facts, labels),
     }
   })

@@ -2,7 +2,7 @@
 import { account } from '../story/account.js'
 import { partsWithin } from '../groups.js'
 import { linkBetween } from '../links.js'
-import type { Diagram, Edge, Fact, Part, Phase, Write } from '../contract.js'
+import type { Diagram, Edge, Fact, Part, Phase, View, Write } from '../contract.js'
 import {
   check,
   id,
@@ -10,6 +10,7 @@ import {
   nullable,
   number,
   oneOf,
+  optional,
   record,
   same,
   table,
@@ -17,9 +18,9 @@ import {
   unique,
   type Rule,
 } from './check.js'
+import { phaseLimits, type Limits } from './limits.js'
 import { flag } from './views.js'
 
-const ms = number(0, 600000)
 const state = oneOf('idle', 'running', 'waiting', 'done', 'failed')
 const detail = text(40, true)
 const owner = nullable(id)
@@ -39,37 +40,49 @@ const transfer = record({
   tone: oneOf('', 'attention', 'blocked'),
   length: oneOf(1),
 })
-const phase = record({ depart: ms, arrive: ms, transfers: list(transfer, 6), writes: list(write, 48) })
-const step = record({
-  id,
-  caption: text(140),
-  start: ms,
-  settleAt: ms,
-  end: ms,
-  checkpoint: table(record({ state, detail, owner })),
-  timed: list(phase, 4, 1),
-})
-/** Static views carry no timeline. */
-export const story = nullable(record({ total: ms, poster: ms, steps: list(step, 40, 1) }))
-/** Neighborhoods share one prepared geometry and reference local targets. */
-export const focus = list(
-  record({
-    nodes: list(id, 24, 1),
-    routes: list(text(32768), 40),
-    steps: list(id, 40, 1),
-  }),
-  40,
-)
-/** A step has up to four phases, each allowing six transfers and 48 writes. */
-export const transcript = list(
-  record({
+const mark = optional(oneOf(true))
+
+/** The story of a view, with the neighborhoods and the text version made from it. */
+export function storyFields({ parts, links, story: most }: Limits, type?: View['type']) {
+  const ms = number(0, most.length)
+  const caption = text(most.madeCaption)
+  const { transfers, writes } = phaseLimits
+  const phase = record({
+    depart: ms,
+    arrive: ms,
+    transfers: list(transfer, transfers),
+    writes: list(write, writes),
+    ...(type === 'sequence' && { states: optional(list(id, writes, 1)) }),
+  })
+  const step = record({
     id,
-    caption: text(140),
-    events: list(text(65536), 216),
-    outcome: text(65536, true),
-  }),
-  40,
-)
+    caption,
+    start: ms,
+    settleAt: ms,
+    end: ms,
+    checkpoint: table(record({ state, detail, owner })),
+    timed: list(phase, most.phases, 1),
+  })
+  const marks = type === 'sequence' && { automatic: mark, whole: mark }
+  return {
+    // Static views carry no timeline.
+    story: nullable(record({ ...marks, total: ms, poster: ms, steps: list(step, most.steps, 1) })),
+    // Neighborhoods share one prepared geometry and reference local targets.
+    focus: list(
+      record({ nodes: list(id, parts, 1), routes: list(text(32768), links), steps: list(id, most.steps, 1) }),
+      most.steps,
+    ),
+    transcript: list(
+      record({
+        id,
+        caption,
+        events: list(text(65536), most.phases * (transfers + writes)),
+        outcome: text(65536, true),
+      }),
+      most.steps,
+    ),
+  }
+}
 
 function checkFocus(view: Diagram, routes: Map<string, Edge>, parts: Map<string, Part>) {
   const result = new Map<string, Diagram['focus'][number]>()
@@ -131,7 +144,7 @@ function apply(
   facts: Map<string, Fact>,
   parts: Map<string, Part>,
   area: Diagram['focus'][number],
-  edges: Edge[],
+  { edges, sequence }: Diagram,
   at: string,
 ) {
   unique(
@@ -143,7 +156,8 @@ function apply(
       previous = facts.get(id)
     check(part && previous && area.nodes.includes(id), at, 'Missing write target.')
     if (field === 'state') {
-      check(part.status && (!detail || part.details.includes(detail)), at, 'Unprepared state.')
+      // A sequence writes the reason on the participant's line, so its name has no room prepared for one.
+      check(part.status && (!detail || sequence || part.details.includes(detail)), at, 'Unprepared state.')
       facts.set(id, { ...previous, state: next, detail })
     } else {
       check(
@@ -202,7 +216,7 @@ export function checkStory(view: Diagram, parts: Map<string, Part>) {
       cursor += phase.transfers.length ? 700 : 0
       check(phase.arrive === cursor, here + '.arrive')
       checkTransfers(phase, routes, area, here + '.transfers')
-      apply(phase, facts, parts, area, view.edges, here + '.writes')
+      apply(phase, facts, parts, area, view, here + '.writes')
     }
     check(step.settleAt === cursor && step.end - cursor >= 800, at + '.settleAt')
     cursor = step.end

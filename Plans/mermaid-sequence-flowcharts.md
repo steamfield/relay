@@ -190,7 +190,8 @@ export interface Story {
   whole?: true
 }
 /** Phase 5. What a sequence draws. Null is the whole still. */
-export type Moment = { step: string; facts: Facts } | null
+export type Moment =
+  { step: string; facts: Facts; past: string[]; current: string[]; states: string[] } | null
 ```
 
 How the types behave:
@@ -240,12 +241,12 @@ The payload's caps are per type, read from `type`, so a tampered flowchart can't
 | What | At e4d7493 | Limit |
 | --- | --- | --- |
 | Bootstrap, gzip | 27.7 KB | 35 KiB, 35.8 KB |
-| Player | 21.6 KB | sequence adds at most 4 KB, colors and shapes together 3 KB |
+| Player | 21.6 KB | sequence is a file of its own from phase 5, at most 12 KB. Colors and shapes together 3 KB |
 | Validator | 143.9 KB | 250 KB. The sequence parser adds about 13.5 KB |
 | Layout of 60 parts, 100 links, 16 groups | about 28 s CPU for one width, at 60 parts and 90 links | 3 s CPU for both layouts |
 | Layout of the largest sequence | new | 100 ms for both layouts |
 
-If a player lane goes over, the sequence part becomes a second file that a page loads when it has a sequence. The limit isn't raised. One KB stays free for run 3's state marks. Since phase 3 the player has no sequence code at all, because no sequence plays before phase 5.
+A page loads the sequence's file only when it has a sequence. The bootstrap's limit isn't raised, and one KB of it stays free for run 3's state marks.
 
 ## Phases
 
@@ -756,14 +757,18 @@ Test cases:
 Demo: open the checkout sequence in Read. Press Play, drag, go Back a step, turn on reduced motion. Move `%%@take` to Declined and play the other ending. Then delete the steps and play the same file by messages. Draw a 60-part flowchart: `time npm run diagrams -- large.md`.
 Depends on: phase 4
 
-The scaffold adds `Story.automatic`, `Story.whole`, `Moment`, `State` items' geometry, stubs for `sequence-commands.ts`, `story/sequence.ts` and `player/sequence.ts`, and the sequence branch in `scanner.mjs` and `story/compile.ts`. It extends the phase 1 fixtures with a literal story, state boxes and step rows, so b and c don't wait for a. It also settles the still before the lanes split. `timeline()` sets `poster` to the first step when nobody wrote one, so a player can't tell that from a chosen first step. `Story.whole` says so. A whole still has no `.relay-preview` element. `player/index.ts` and `explorer/targets.ts` refuse a story without one today, and accept it only when the decoded story is `whole`. Mounting, leaving, printing and turning scripts off all show the whole still. Play starts at the first step. Lane d is the flowchart half. It would meet a in `payload/story.ts` and b in `render/window.ts`, and touches neither.
+The scaffold settles what the lanes share. The code is in place, with a comment on each field in `contract.ts`:
 
-```ts
-// source/sequence-commands.ts
-export type Placed = { action: Action; after: string | null; branch: string | null }  // keys of items
-// story/sequence.ts
-export function sequenceStory(view: SequenceGraph, placed: Placed[]): { story: Story; items: SequenceItem[]; skipped: string[] }
-```
+- `Branch.taken`, `Story.automatic`, `Story.whole`, `Phase.states`, and `Moment`, which `story/moment.ts` makes from a frame. `past` and `current` are messages, and `states` lists the labels that have taken effect.
+- State labels are items with keys numbered after all the others. `stateWords` and `notTaken` in `sequence-words.ts` are their words. The reason isn't in `Part.details`, because the name never shows it.
+- A frame whose `step` is null is the whole still. `still(view)` in `story/sample.ts` gives it for a view without a story and for a `whole` one. `outcome(view)` returns it, so `figure()` writes no preview line. `poster` is still the end of the first step.
+- Each type has its own story limits, in `payload/limits.ts`. The fields are read. The rules between them are for lane a.
+- `player/playable.ts` knows which types a page can play. A flowchart is always there. A sequence is `player/sequence.ts`, a file of its own. `loadPlayers(container)` loads it when a figure has `data-type="sequence"`, and hosts await it before they mount. Without it the figure stays a still, and its controller answers `E_UNSUPPORTED`. The reader registers the sequence directly.
+- `tests/sequence-play-fixtures.mjs` has the checkout story with both layouts, and `automaticScene(count)`. Both pass `validateScene`, so b and c need nothing from a.
+
+**Why a second file.** Measured before this phase, the code that draws and checks a sequence takes the bootstrap from 31.9 to 37.6 KB, over its 35.8. The plan allowed for this. It also gives runs 3 and 4 a place for their types. The bootstrap is now 33.8 KB, since two files compress a little worse than one, and the sequence 6.4 KB. Lane c can add 1 KB to the bootstrap. The sequence's file can reach 12 KB. `scripts/bundles.mjs` checks both.
+
+Lane d is the flowchart half. It owns `payload/limits.ts` and `payload/scene.ts`, and lane a owns the rest of the story's rules.
 
 Test cases:
 - Every test in the sequence plan's "Tests that matter most".
@@ -787,14 +792,14 @@ Test cases:
 - 60 parts, 100 links and 16 groups lay out inside the budget. The same graph with a story is `E_LIMIT` with a repair.
 - 25 parts give `W_CROWDED`. 24 don't.
 
-Left from phase 1: `payload/sequence-geometry.ts` doesn't check the words of a state label, since the words don't exist yet. `payload/geometry.ts` allows 40 `messages` for a route and the story limits are a flowchart's. The lane that owns the payload does all three.
+Left from phase 1: `payload/sequence-geometry.ts` doesn't check the words of a state label or that a phone has rows for every step. Lane b does both. The 40 `messages` of a route in `payload/geometry.ts` stay, because only a flowchart has them.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/source/sequence-commands.ts, src/source/arguments.mjs, src/source/scanner.mjs, src/story/, src/payload/story.ts, src/payload/sequence.ts, Language.md, tests/sequence-story-regressions.test.mjs | contracts, src/source/commands.mjs | tests/sequence-story.test.mjs, tests/story.test.mjs, tests/sequence-payload.test.mjs, tests/published.test.mjs | codex | pending | | story tests pass |
-| b | M | src/layout/sequence.ts, src/layout/sequence-blocks.ts, src/render/sequence.ts, src/render/sequence-blocks.ts, src/render/window.ts, src/render/figure.ts, src/render/description.ts, DESIGN.md, tests/sequence-moment-regressions.test.mjs | contracts, src/render/parts.ts | tests/sequence-moment.test.mjs, tests/sequence-render.test.mjs, tests/sequence-layout.test.mjs, tests/render.test.mjs | codex | pending | | drawings match the checkout mocks |
+| a | M | src/source/sequence-commands.ts, src/source/arguments.mjs, src/source/commands.mjs, src/source/scanner.mjs, src/source/graph.mjs, src/source/mermaid/sequence.ts, src/source/mermaid/sequence-blocks.ts, src/story/, src/payload/story.ts, src/payload/sequence.ts, Language.md, tests/sequence-story-regressions.test.mjs | contracts | tests/sequence-story.test.mjs, tests/story.test.mjs, tests/sequence-payload.test.mjs, tests/published.test.mjs | codex | pending | | story tests pass |
+| b | M | src/layout/sequence.ts, src/layout/sequence-blocks.ts, src/layout/sequence-columns.ts, src/layout/sequence-states.ts, src/render/sequence.ts, src/render/sequence-blocks.ts, src/render/sequence-states.ts, src/render/window.ts, src/render/figure.ts, src/render/description.ts, src/payload/sequence-geometry.ts, DESIGN.md, tests/sequence-moment-regressions.test.mjs | contracts, src/render/parts.ts | tests/sequence-moment.test.mjs, tests/sequence-render.test.mjs, tests/sequence-layout.test.mjs, tests/render.test.mjs | codex | pending | | drawings match the checkout mocks |
 | c | M | src/player/, src/explorer/, Product.md, tests/sequence-play-regressions.test.mjs | contracts, src/render/window.ts | tests/sequence-play.test.mjs, tests/interactive.test.mjs, tests/controls.test.mjs, tests/explorer.test.mjs | codex | pending | | browser tests pass, bundle inside its budget |
-| d | M | src/layout/layout.mjs, src/layout/engine.mjs, src/layout/input.ts, src/layout/ports.mjs, src/layout/fit.ts, src/core/prepare.ts, src/source/mermaid/flowchart.ts, src/payload/check.ts, src/payload/views.ts, src/payload/scene.ts, src/payload/geometry.ts, src/publish/fit.ts, docs/author-guide.md, tests/large-graphs-regressions.test.mjs | contracts, src/layout/stack.mjs | tests/large-graphs.test.mjs, tests/layout.test.mjs, tests/fit.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | codex | pending | | the largest graph lays out in 3 s CPU |
+| d | M | src/layout/layout.mjs, src/layout/engine.mjs, src/layout/input.ts, src/layout/ports.mjs, src/layout/fit.ts, src/core/prepare.ts, src/source/mermaid/flowchart.ts, src/payload/check.ts, src/payload/views.ts, src/payload/scene.ts, src/payload/limits.ts, src/payload/geometry.ts, src/publish/fit.ts, docs/author-guide.md, tests/large-graphs-regressions.test.mjs | contracts, src/layout/stack.mjs | tests/large-graphs.test.mjs, tests/layout.test.mjs, tests/fit.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | codex | pending | | the largest graph lays out in 3 s CPU |
 
 #### Lane 5a brief
 
@@ -826,8 +831,11 @@ Left from phase 1: `payload/sequence-geometry.ts` doesn't check the words of a s
   - A wait that never gets a reply stays amber to the end, because amber means waiting now.
   - The current message is blue, 2.5 px, its text at weight 700. Later ones are gray. Untaken ones are 1.25 px in the quiet inks of the mock: light `#b3bdb8` and `#6a7772`, dark `#4c5c55` and `#8fa39a`. Derive them from `line` and `paper` with `mix`, so a team's palette works. The words need 4.5 to 1.
   - The branch that plays has the ground. The others have only an outline.
-  - `rows` has the top and bottom of each step on a phone, with the text above its first message and the label of its block.
-  - A still ignores all this unless `%%@poster` picks a moment. The preview line "Step 1 of 4" is left out.
+  - `rows` has the top and bottom of each step on a phone. They start 20 px above the step's highest mark and end 20 px below its lowest, inside the drawing and never over the names. A block the step enters counts from the top of its outline. One it finishes counts to the bottom of its last branch, so the reader sees what didn't happen. The last step reaches the foot of the drawing. A step with no marks repeats the rows of the one before it, or of the one after it at the start. A wide drawing has no rows.
+  - Every message of the current step that has left is blue, and stays blue until the next step. Messages of earlier steps are ordinary ink.
+  - A state label that has taken effect and isn't the participant's last one, or isn't waiting, has a plain outline. On the whole still every waiting label is amber.
+  - A note looks like the message above it in its branch: gray before that message has left, quiet in a branch that isn't taken. Bars and crosses stay as they are, except in such a branch.
+  - A still ignores all this unless `%%@poster` picks a moment. The preview line "Step 1 of 4" is left out, which the scaffold does.
 - Entry points: `layoutSequence`, `sequence`, `windowFor`, `figure`, `describe`, `renderSvg` with a time.
 - Invalid inputs: two waits on neighboring lines in one row; a state on a created part; a step with only a state; a state reason of 40 characters on the last column at 328.
 - Mutations: a row that shrinks when the wait ends; amber kept after the reply; the still drawn as step one.
@@ -844,10 +852,13 @@ Left from phase 1: `payload/sequence-geometry.ts` doesn't check the words of a s
   - Pinned names are HTML above the crop: gap 4, padding 7 by 6 by 8, name 14 px, state 13, reason 12, a complete outline each. They hold the open button. They are one row for up to three, two staggered rows for four and five, and scroll with the drawing from six.
   - The crop is `rows`, not the boxes `focusView` uses. "Show all 5 messages" replaces "Show full map". With `beside` space, nothing is cropped.
   - The explorer opens a participant from the names row and returns focus to it.
-- Entry points: `mount`, `mountExplorer`, `targets`, `focusView`, `painter`, `flight`, `animate`, `controls`, `track`, `deliveries`, destroy, theme change, resize across 480 px during play, reduced motion during play, print.
+  - The legend of a cropped drawing stays under the crop, as in the mock.
+  - Before Play a whole still has no current step. The controls say how much there is, "2 steps" or "14 messages", show the first caption in quiet ink, and mark no step as current. The drawing isn't cropped and no names are pinned. Next plays the first step.
+  - What only a sequence needs goes in `player/sequence.ts`, behind fields of `Playable`. The bootstrap grows by at most 1 KB.
+- Entry points: `mount`, `loadPlayers`, `mountExplorer`, `targets`, `focusView`, `painter`, `flight`, `animate`, `controls`, `track`, `deliveries`, destroy, theme change, resize across 480 px during play, reduced motion during play, print.
 - Invalid inputs: a scene with rows missing for a step; a participant with an 80-character name; a page at 200% zoom; two sequences on a page.
 - Mutations: names that stay after the crop is turned off; a resize that restarts the step; a repeated name that can be clicked; the open button missing from the pinned name.
-- Decisions already made: budgets. If the player grows by more than 4 KB, `player/sequence.ts` becomes its own file, loaded when a page has a sequence. Say so before doing it, because the bundle and the packed files change.
+- Decisions already made: budgets, and the file the scaffold split off.
 - Out of scope: new controls for flowcharts.
 - Done when: the listed tests and `node scripts/bundles.mjs` pass, and you have recorded the checkout playing wide and at 360 px.
 
@@ -874,6 +885,8 @@ Left from phase 1: `payload/sequence-geometry.ts` doesn't check the words of a s
 
 Demo: on the landing page, open Payments and play the conversation with the bank. In Playground, paste any example from the docs. In VS Code, rename a participant.
 Depends on: phase 5
+
+Hosts now await `loadPlayers` before they mount. The example site does. The VS Code panel, the landing page and docs/install.md still have to.
 
 The scaffold adds the shared example, `Examples/checkout.md`, from the sequence plan, and its entry in `apps/web/examples.mjs`. Each phase already updated the doc that owns its behavior. This phase writes the guides and the live examples.
 

@@ -21,7 +21,7 @@ import {
 import { checkGeometry, geometryFields } from './geometry.js'
 import { flowchartLimits, type Limits } from './limits.js'
 import { paint, palette } from './palette.js'
-import { checkStory, story, focus, transcript } from './story.js'
+import { checkStory, storyFields } from './story.js'
 import { flag, graph, inside, link, mark } from './views.js'
 import { decode } from './wire.js'
 
@@ -95,23 +95,26 @@ const group = (limits: Limits) =>
     paint: optional(paint),
   })
 /** What every type of diagram carries, inside the limits of one. */
-export const sceneFields = (limits: Limits, geometry: Rule<Geometry>) => ({
-  version: oneOf(1),
-  metrics: oneOf('system-1'),
-  palette: optional(palette),
-  legend: optional(list(record({ label: text(60), paint }), 24, 1)),
-  path,
-  title: text(80, true),
-  summary: text(300, true),
-  direction,
-  nodes: list(node, limits.parts, 1),
-  edges: list(edge(limits), limits.links),
-  groups: list(group(limits), limits.groups),
-  story,
-  layouts: record({ wide: geometry, compact: geometry }),
-  focus,
-  transcript,
-})
+export const sceneFields = (limits: Limits, geometry: Rule<Geometry>, type?: Diagram['type']) => {
+  const { story, focus, transcript } = storyFields(limits, type)
+  return {
+    version: oneOf(1),
+    metrics: oneOf('system-1'),
+    palette: optional(palette),
+    legend: optional(list(record({ label: text(60), paint }), 24, 1)),
+    path,
+    title: text(80, true),
+    summary: text(300, true),
+    direction,
+    nodes: list(node, limits.parts, 1),
+    edges: list(edge(limits), limits.links),
+    groups: list(group(limits), limits.groups),
+    story,
+    layouts: record({ wide: geometry, compact: geometry }),
+    focus,
+    transcript,
+  }
+}
 
 /** How to check one type of diagram: its fields, then whatever they have to agree on. */
 export interface SceneType {

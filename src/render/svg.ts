@@ -7,22 +7,14 @@ import { validateScene } from '../payload/index.js'
 import { describe } from './description.js'
 import { drawing, flowchart, type Draw } from './drawing.js'
 import { escape, type Palette } from './ink.js'
-import { boxEntries } from './legend.js'
-import { sequence } from './sequence.js'
+import { conversation } from './sequence.js'
 
 export type SvgOptions = { layout?: 'wide' | 'compact'; theme?: 'light' | 'dark'; step?: string; colors?: Colors }
 
 /** How to draw every type. */
 export const types: Record<string, Draw> = {
   flowchart,
-  sequence(view, _frame, layout, plates) {
-    const geometry = view.layouts[layout]
-    return {
-      markup: sequence(view, geometry, null, plates),
-      height: geometry.height,
-      boxes: position => boxEntries(view, geometry, plates, position),
-    }
-  },
+  sequence: conversation,
 }
 
 /** Titles and describes a drawing that stands alone. A page leaves this to the figure, so the player doesn't carry it. */

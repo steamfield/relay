@@ -1,5 +1,5 @@
 /** The words Relay adds to a sequence, the same ones for measuring, drawing, checking and describing it. */
-import { endsOf, oneLine, type BlockKind, type View } from './contract.js'
+import { endsOf, oneLine, type BlockKind, type State, type View } from './contract.js'
 
 /**
  * Names the participant at the right end of a message, for a drawing that can scroll it out of sight.
@@ -37,6 +37,19 @@ export function branchWords(kind: BlockKind, index: number, count: number, text:
 /** What a line says where its participant is destroyed. */
 export function endWords(name: string): string {
   return oneLine(name) + ' ends'
+}
+
+/** What the heading of a branch ends with while a story plays another one. */
+export const notTaken = ' · not this time'
+
+/**
+ * Says what state a participant is in, on its line.
+ *
+ * @param name - The participant, for a label that can't sit on its own line. "Customer waiting" and not "Waiting".
+ */
+export function stateWords(state: State, detail: string, name?: string): string {
+  const lead = name ? oneLine(name) + ' ' + state : state[0].toUpperCase() + state.slice(1)
+  return detail ? lead + ' · ' + detail : lead
 }
 
 /** What to call a box that its author gave no name, in the text version. */

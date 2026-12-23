@@ -9,7 +9,23 @@ export interface Limits {
   unnamedGroups: boolean
   /** Whether a group can hold groups and have a direction of its own. */
   nestedGroups: boolean
+  story: StoryLimits
 }
+/** How long a story can be, and how much can happen in one step. */
+export interface StoryLimits {
+  steps: number
+  /** Phases one after another in a step. */
+  phases: number
+  /** Characters in the caption of a step someone wrote. */
+  caption: number
+  /** The same for a step made from messages, which joins what each of them says. */
+  madeCaption: number
+  /** The whole story in milliseconds. */
+  length: number
+}
+
+/** What can happen in one phase. */
+export const phaseLimits = { transfers: 6, writes: 48 }
 
 /** How many levels of groups a diagram can have, the outermost included. */
 export const groupLevels = 4
@@ -22,6 +38,7 @@ export const flowchartLimits: Limits = {
   labelLines: 5,
   unnamedGroups: false,
   nestedGroups: true,
+  story: { steps: 40, phases: 4, caption: 140, madeCaption: 140, length: 600_000 },
 }
 
 /** Participants, messages and boxes. A message of 80 characters can wrap to one on each line. */
@@ -32,4 +49,6 @@ export const sequenceLimits: Limits = {
   labelLines: 80,
   unnamedGroups: true,
   nestedGroups: false,
+  // Eight messages in a row, after one phase for the states written before the first.
+  story: { steps: 60, phases: 9, caption: 140, madeCaption: 1600, length: 900_000 },
 }

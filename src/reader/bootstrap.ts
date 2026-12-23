@@ -5,6 +5,8 @@ import type { Checkpoint, Controller } from '../player/types.js'
 import { attachExplorer, type History } from '../explorer/index.js'
 import { readOptions } from '../render/options.js'
 
+export { loadPlayers } from '../player/playable.js'
+
 export interface Selection {
   path?: string
   step?: string

@@ -2,7 +2,8 @@
 import { join, spelledPath } from '../paths.js'
 import { failure, insideText, sameInside, success, type Story, type Result } from '../contract.js'
 import { drawsAll } from '../player/index.js'
-import { decodeIndex, decodeScene, type ViewIndex } from '../payload/playing.js'
+import { canPlay, decodeScene } from '../player/playable.js'
+import { decodeIndex, type ViewIndex } from '../payload/playing.js'
 
 type Entry = ViewIndex['views'][number]
 export type View = Entry & { figure: HTMLElement; story: Story | null }
@@ -75,19 +76,24 @@ export function resolve(root: HTMLElement): Result<Section> {
     const transcript = figure.querySelector('figcaption .relay-transcript')
     if (data.length || transcript || preview) {
       if (
-        !preview ||
         !transcript ||
         data.length !== 1 ||
         data[0].parentElement !== figure ||
         !data[0].matches('script[type="application/json"]')
       )
         return missing()
+    }
+    // A view whose type isn't loaded opens as a still.
+    if (data.length && canPlay(figure)) {
       const decodedScene = decodeScene(data[0].textContent, figure.dataset.metrics)
       if (!decodedScene.ok) return decodedScene
       const scene = decodedScene.value
       if (palette && scene.palette) return bad('The section and a figure both set a palette.')
       if (
         !scene.story ||
+        !preview !== !!scene.story.whole ||
+        figure.dataset.type !== scene.type ||
+        scene.type !== entry.type ||
         scene.path !== entry.path ||
         ![...entry.nodes, ...entry.groups].every(({ id, inside }) =>
           [...scene.nodes, ...scene.groups].some((part) => part.id === id && sameInside(part.inside, inside)),

@@ -8,7 +8,7 @@ import { sequenceGeometry } from './sequence-geometry.js'
 
 export const sequenceScene: SceneType = {
   rule: record({
-    ...sceneFields(sequenceLimits, record({ ...geometryFields(sequenceLimits), sequence: sequenceGeometry })),
+    ...sceneFields(sequenceLimits, record({ ...geometryFields(sequenceLimits), sequence: sequenceGeometry }), 'sequence'),
     type: oneOf('sequence'),
     sequence: sequenceRule,
     accessible: optional(record({ title: optional(text(80)), description: optional(text(300)) })),

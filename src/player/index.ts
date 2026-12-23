@@ -1,8 +1,8 @@
 import { failure, success, type Diagram, type Result } from '../contract.js'
-import { decodeScene } from '../payload/playing.js'
 import { readOptions } from '../render/options.js'
 import { controls } from './controls.js'
 import { painter } from './draw.js'
+import { canPlay, decodeScene } from './playable.js'
 import type { Controller, Options, Internal } from './types.js'
 
 const mounted = new WeakSet<HTMLElement>()
@@ -72,10 +72,13 @@ function staticMap(figure: HTMLElement): Controller {
     observer.observe(map)
     center()
   }
-  const noop = () =>
-    mounted.has(figure) && !dead
+  const noop = () => {
+    if (!mounted.has(figure) || dead)
+      return failure('E_LIFECYCLE', 'This figure has been removed.', 'Use the current figure.')
+    return canPlay(figure)
       ? failure('E_INPUT', 'This diagram has no story.', 'Select a figure with steps.')
-      : failure('E_LIFECYCLE', 'This figure has been removed.', 'Use the current figure.')
+      : failure('E_UNSUPPORTED', 'The code that plays this diagram isn’t loaded.', 'Await loadPlayers before mounting.')
+  }
   let dead = false
   return {
     play: noop,
@@ -129,15 +132,19 @@ export function attach(figure: HTMLElement, options: Internal = {}): Result<Cont
     mounted.add(figure)
     return success(staticMap(figure))
   }
-  if (
-    scripts[0].getAttribute('type') !== 'application/json' ||
-    !preview ||
-    !caption.querySelector('.relay-transcript')
-  )
+  if (scripts[0].getAttribute('type') !== 'application/json' || !caption.querySelector('.relay-transcript'))
     return malformed()
+  if (!canPlay(figure)) {
+    if (!drawsAll(figure, original)) return malformed()
+    mounted.add(figure)
+    return success(staticMap(figure))
+  }
   const decoded = decodeScene(scripts[0].textContent, figure.dataset.metrics)
   if (!decoded.ok) return decoded
-  if (!decoded.value.story || !drawsAll(figure, original, decoded.value)) return malformed()
+  const { story, type } = decoded.value
+  // Only a story that starts on its whole still has no line about the moment it shows.
+  if (!story || !preview !== !!story.whole || figure.dataset.type !== type) return malformed()
+  if (!drawsAll(figure, original, decoded.value)) return malformed()
   const { palette } = options
   if (palette && decoded.value.palette) return malformed()
   const scene = palette ? { ...decoded.value, palette } : decoded.value
@@ -148,7 +155,7 @@ function enhance(
   figure: HTMLElement,
   original: HTMLElement,
   caption: HTMLElement,
-  preview: HTMLElement,
+  preview: HTMLElement | null,
   scene: Diagram,
   options: Internal,
 ): Result<Controller> {
@@ -179,7 +186,7 @@ function enhance(
   try {
     mounted.add(figure)
     original.replaceWith(stage)
-    preview.remove()
+    preview?.remove()
     caption.replaceWith(details)
     details.append(summary, caption)
     controller = controls(
@@ -228,7 +235,7 @@ function enhance(
     const media = matchMedia('print')
     function showPoster() {
       if (print.isConnected) return
-      print.append(preview, original, caption.cloneNode(true))
+      print.append(...(preview ? [preview] : []), original, caption.cloneNode(true))
       stage.before(print)
     }
     media.addEventListener('change', () => (media.matches ? showPoster() : print.remove()), { signal })
