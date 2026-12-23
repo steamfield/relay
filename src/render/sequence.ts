@@ -1,10 +1,10 @@
 /** Draws the participants and the messages between their lifelines in a sequence. */
-import { endsOf, insideText, type State } from '../contract.js'
-import type { Box, Diagram, Edge, End, Geometry, Moment, Part, Point, Route, SequenceItem } from '../contract.js'
+import { insideText, type State } from '../contract.js'
+import type { Box, Diagram, Edge, Geometry, LinkEnd, Moment, Part, Point, Route, SequenceItem } from '../contract.js'
 import { messageLine, sheet } from '../outline.js'
 import { momentOf } from '../story/moment.js'
 import type { Draw } from './drawing.js'
-import { gap, messageHead } from './ends.js'
+import { gap, messageHead, plainEnds } from './ends.js'
 import { glyphs, marks } from './glyphs.js'
 import { escape, text } from './ink.js'
 import { boxEntries } from './legend.js'
@@ -118,7 +118,7 @@ function message(
   central: Central,
   crossed: (part: string, at: Point) => boolean,
 ) {
-  const { from, to } = endsOf(edge)
+  const { from, to } = plainEnds(edge)
   const first = points[0]
   const last = points.at(-1)!
   const circled = { from: central === 'from' || central === 'both', to: central === 'to' || central === 'both' }
@@ -126,7 +126,7 @@ function message(
     crossed(edge[end], at) ? crossRoom : circled[end] ? centralRadius : 0
   const [before, after] = [room('from', first), room('to', last)]
   const dash = edge.style === 'dotted' ? ' stroke-dasharray="4 5" stroke-linecap="round"' : ''
-  const reach = (end: End) => (end === 'arrow' ? 7 : gap[end])
+  const reach = (end: LinkEnd) => (end === 'arrow' ? 7 : gap[end])
   const d = path(points, before + reach(from), after + reach(to), 6)
   const key = escape(edge.id)
   const circle = ({ x, y }: Point, r: number, look: string) => `<circle cx="${x}" cy="${y}" r="${r}" ${look}/>`

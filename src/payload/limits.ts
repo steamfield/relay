@@ -76,6 +76,19 @@ export const stateLimits = {
   story: { ...flowchartLimits.story, steps: 0 },
 }
 
+/** An ER diagram never plays. A link's text or a table's name can wrap to a character on each line. */
+export const erLimits: Limits = {
+  parts: 30,
+  links: 60,
+  groups: 16,
+  labelLines: 80,
+  unnamedGroups: false,
+  nestedGroups: true,
+  story: { ...flowchartLimits.story, steps: 0 },
+}
+/** Fields in one table. */
+export const mostRows = 40
+
 /** A story in a state diagram, which can hold less. An author writes four phases, and Relay adds up to eight. */
 export const stateStoryLimits = {
   ...stateLimits,

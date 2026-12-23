@@ -14,6 +14,13 @@ export const reach: Record<End, number> = {
   cross: 14,
   'half-top': 8,
   'half-bottom': 8,
+  one: 20,
+  maybe: 23,
+  any: 23,
+  some: 20,
+  triangle: 13,
+  diamond: 20,
+  'hollow-diamond': 20,
 }
 /** From one baseline of link text to the next. */
 export const labelLine = 15

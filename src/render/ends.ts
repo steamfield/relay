@@ -1,15 +1,21 @@
 /** Draws a link's written ends and the marks that take their place during a delivery. */
-import { endsOf, type Edge, type End, type Point, type Transfer } from '../contract.js'
+import { endsOf, type Edge, type LinkEnd, type Point, type Transfer } from '../contract.js'
 import { fill, stroke, type Color } from './plates.js'
 
-type Mark = End | Exclude<Transfer['tone'], ''>
+type Mark = LinkEnd | Exclude<Transfer['tone'], ''>
+
+/**
+ * The ends of a link outside ER and class diagrams. Those two draw their own, so a page with neither doesn't
+ * load them.
+ */
+export const plainEnds = (edge: Edge) => endsOf(edge) as { from: LinkEnd; to: LinkEnd }
 
 /** Replaces the receiving end at departure. The default arrow follows a reply back along the link. */
 export function marksFor(edge: Edge, delivery?: Transfer): { from: Mark; to: Mark } {
-  const written = endsOf(edge)
+  const written = plainEnds(edge)
   if (!delivery) return written
   const arrival = delivery.tone || 'arrow'
-  if (delivery.reverse) return { from: arrival, to: edge.ends?.to ?? 'none' }
+  if (delivery.reverse) return { from: arrival, to: edge.ends ? written.to : 'none' }
   return { from: written.from, to: arrival }
 }
 
@@ -62,7 +68,7 @@ export function mark(kind: Mark, at: Point, before: Point, color: Color, paper: 
 }
 
 /** A message points horizontally. Reflect its head so the upper half stays above a leftward arrow. */
-export function messageHead(kind: End, at: Point, before: Point, color: Color, paper: Color) {
+export function messageHead(kind: LinkEnd, at: Point, before: Point, color: Color, paper: Color) {
   if (kind !== 'arrow' && kind !== 'half-top' && kind !== 'half-bottom')
     return mark(kind, at, before, color, paper)
   const top = kind === 'half-bottom' ? 0 : -5

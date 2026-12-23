@@ -4,12 +4,13 @@ import { guarded } from './check.js'
 import { flowchartScene, sceneDecoder, sceneRule } from './scene.js'
 import { sequenceScene } from './sequence-scene.js'
 import { stateScene } from './state-scene.js'
+import { erScene } from './tables-scene.js'
 import { compactInside, indexRule, withoutDerivedIds } from './views.js'
 import { encode } from './wire.js'
 
 export { decodeIndex, type ViewIndex } from './playing.js'
 
-const scene = sceneRule({ flowchart: flowchartScene, sequence: sequenceScene, state: stateScene })
+const scene = sceneRule({ flowchart: flowchartScene, sequence: sequenceScene, state: stateScene, er: erScene })
 
 /** Return a checked, detached and immutable scene for direct in-memory rendering. */
 export function validateScene(input: unknown): Result<Diagram> {

@@ -69,10 +69,10 @@ for (const name of [
         file,
         /dist\/(source|core|publish)\/|node_modules\/(?!@steamfield\/ui\/dist\/(playback|internal)\/)/,
       )
-      // A page loads what draws and checks a sequence or a state diagram when it has one.
+      // A page loads what draws and checks a sequence or a state diagram when it has one, and nothing draws tables.
       assert.doesNotMatch(
         file,
-        /dist\/(render|payload)\/(sequence|state|structure)/,
+        /dist\/(render|payload)\/(sequence|state|structure|tables|rows|relation)/,
         `${name} carries another type of diagram through ${file}`,
       )
       assert.doesNotMatch(file, /dist\/story\/state/, `${name} carries the rules of state stories through ${file}`)

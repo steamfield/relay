@@ -330,6 +330,8 @@ function inOneColumn(authored: View, width: number): Arrangement {
 
 /** @throws {LayoutError} When no arrangement can draw this view. */
 export async function layoutStructure(authored: View, width: number): Promise<Arrangement> {
+  if (authored.type === 'er')
+    throw new LayoutError('Relay can’t place tables yet.', 'Use a flowchart, or keep this one for Mermaid.')
   if (width < narrowestArticle) return inOneColumn(authored, width)
   const textOf = ({ label }: Edge) => label && sizeOf(wrapLinkText(label, widestText))
   const edges = authored.edges.map((edge) => ({ ...edge, text: textOf(edge) }))

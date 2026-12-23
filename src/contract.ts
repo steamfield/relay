@@ -43,7 +43,7 @@ export function freeze<T>(value: T): T {
   return value
 }
 /** A flowchart is the default and is never written on the wire. */
-export type DiagramType = 'flowchart' | 'sequence' | 'state'
+export type DiagramType = 'flowchart' | 'sequence' | 'state' | 'er'
 export type State = 'idle' | 'running' | 'waiting' | 'done' | 'failed'
 export interface Fact {
   state: State
@@ -124,27 +124,50 @@ export interface Styles {
   grounds: Map<string, Authored>
   legend: { label: string; color: Authored }[]
 }
-/** What a part or a group opens. A flowchart counts its own parts, a sequence its messages, a state diagram its states. */
+/**
+ * What a part or a group opens. A flowchart counts its own parts, a sequence its messages, a state diagram its states, an ER
+ * diagram its tables.
+ */
 export interface Inside {
   type: DiagramType
   count: number
 }
-/** Says what opens: "3 inside", "6 messages" or "8 states". Measuring, drawing and the text version all use it. */
+/** Says what opens: "3 inside", "6 messages", "8 states" or "4 tables". Measuring, drawing and the text version all use it. */
 export function insideText({ type, count }: Inside) {
   if (type === 'sequence') return count + (count === 1 ? ' message' : ' messages')
   if (type === 'state') return count + (count === 1 ? ' state' : ' states')
+  if (type === 'er') return count + (count === 1 ? ' table' : ' tables')
   return count + ' inside'
 }
 /** Tells whether two parts open the same thing, or both nothing. */
 export const sameInside = (a: Inside | null, b: Inside | null) => a?.type === b?.type && a?.count === b?.count
 /** A small fixed drawing in a state diagram, which isn't a state. */
 export type Mark = 'start' | 'end' | 'choice' | 'fork' | 'join'
+/** What a table or a class lists under its name. */
+export interface Section {
+  kind: 'fields' | 'methods'
+  rows: Row[]
+}
+/** One field, or one method of a class. */
+export interface Row {
+  name: string
+  type?: string
+  /** In this order. */
+  keys?: ('primary' | 'foreign' | 'unique')[]
+  visibility?: 'public' | 'private' | 'protected' | 'package'
+  static?: true
+  abstract?: true
+  /** Only in the text version. */
+  comment?: string
+}
 export interface Part {
   id: string
   /** State diagrams. `label` is then its name for screen readers, and is never drawn. */
   mark?: Mark
   /** On a note, the state or composite state it belongs to. No link says so. */
   attached?: string
+  /** What a table or a class lists under its name. Left out when it lists nothing. */
+  sections?: Section[]
   /** A break in the name is a `\n`. */
   label: string
   shape:
@@ -179,8 +202,12 @@ export interface Part {
   /** An http, https, mailto or relative address that the name links to. */
   href?: string
 }
-/** What a link draws where it meets a part. `open` and the two halves are for messages in sequence diagrams. */
-export type End = 'none' | 'arrow' | 'open' | 'circle' | 'cross' | 'half-top' | 'half-bottom'
+/** The ends of links in ER and class diagrams: four crow's feet, then the marks of a class's relations. */
+export type RelationEnd = 'one' | 'maybe' | 'any' | 'some' | 'triangle' | 'diamond' | 'hollow-diamond'
+/** The ends every page can draw. `open` and the two halves are for messages in sequence diagrams. */
+export type LinkEnd = 'none' | 'arrow' | 'open' | 'circle' | 'cross' | 'half-top' | 'half-bottom'
+/** What a link draws where it meets a part. */
+export type End = LinkEnd | RelationEnd
 export interface Edge {
   /** Unique in its view. `from>to` unless the author named the link or there are several. */
   id: string
@@ -191,6 +218,8 @@ export interface Edge {
   label: string
   /** Left out for the usual ends: nothing at `from`, an arrow at `to`. */
   ends?: { from: End; to: End }
+  /** ER and class diagrams. The words at each end, already plain: "any number". */
+  endWords?: { from?: string; to?: string }
   style: 'solid' | 'dotted'
   weight: 'normal' | 'thick'
   heavy: boolean
@@ -303,8 +332,21 @@ export interface Content {
   ownerLines?: { id: string | null; lines: string[] }[]
   ownerY?: number
 }
+/** Where a row is drawn. Baselines are from the top of the part. */
+export interface PlacedRow {
+  y: number
+  lines: string[]
+  /** There when the type took a line of its own, under the name. */
+  typeY?: number
+  type?: string[]
+}
 export interface Box extends Content, Point {
   content?: Content
+  /**
+   * One for each of the part's sections, with a place for each row that is drawn. `more` is how many aren't, and
+   * the baseline of the words that say so.
+   */
+  sections?: { plate?: { y: number; h: number }; rows: PlacedRow[]; more?: { y: number; count: number } }[]
 }
 export interface Route {
   key: string
@@ -312,6 +354,10 @@ export interface Route {
   /** Where the text goes: the middle of its first baseline. `lines` is there only when it has several. */
   label: (Point & { lines?: string[] }) | null
   distances: number[]
+  /** Where the words at each end go: the middle of their first baseline. */
+  ends?: { from?: Point & { lines: string[] }; to?: Point & { lines: string[] } }
+  /** The first-named table is below or to the right, so an arrow beside the text says which way to read it. */
+  reads?: 'up' | 'left'
   messages?: (Point & { step: string; lines: string[]; width: number })[]
 }
 /** Where the parts of a sequence that a flowchart doesn't have go. */

@@ -9,6 +9,7 @@ import { drawing, flowchart, type Draw } from './drawing.js'
 import { escape, type Palette } from './ink.js'
 import { conversation } from './sequence.js'
 import { states } from './state.js'
+import { tables } from './tables.js'
 
 export type SvgOptions = { layout?: 'wide' | 'compact'; theme?: 'light' | 'dark'; step?: string; colors?: Colors }
 
@@ -17,6 +18,7 @@ export const types: Record<string, Draw> = {
   flowchart,
   sequence: conversation,
   state: states,
+  er: tables,
 }
 
 /** Titles and describes a drawing that stands alone. A page leaves this to the figure, so the player doesn't carry it. */

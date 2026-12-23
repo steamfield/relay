@@ -9,8 +9,8 @@ import { account } from '../story/account.js'
 import { stateAccount } from '../story/state-account.js'
 import { validateScene } from '../payload/index.js'
 
-/** Sequences, state diagrams and large flowcharts use one phone width, scrolling when needed. */
-const onePhoneWidth = (view: View) => view.type === 'sequence' || view.type === 'state' || isLarge(view)
+/** Sequences, state and ER diagrams, and large flowcharts use one phone width, scrolling when needed. */
+const onePhoneWidth = (view: View) => view.type === 'sequence' || view.type === 'state' || view.type === 'er' || isLarge(view)
 
 /** Fit a phone, or take the narrowest layout that works and let the drawing scroll in its own region. */
 async function phoneLayout(parsed: View, wide: Result<Placement>, width: number) {
