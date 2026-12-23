@@ -105,10 +105,27 @@ test('a link between a table and its subgraph has room for whole words on a wide
   assert.deepEqual(g.routes[0].ends.to.lines, ['any number'])
 })
 
+test('the text of a link between a table and its subgraph stays inside the subgraph', async () => {
+  const nodes = [table('A', 'G', 1), table('B', 'G', 1)]
+  await draw(store(nodes, [link('G', 'A', 'has', 'any', 'maybe'), link('A', 'B', 'is for', 'some', 'maybe')], 'LR'), 1088)
+})
+
 test('three links to one subgraph have room for their words on a wide page', async () => {
   const nodes = [table('A', 'G', 2), table('B', null, 2), table('C', null, 2), table('D', null, 2)]
   const g = await draw(store(nodes, ['B', 'C', 'D'].map((id) => link('G', id, 'places', 'maybe', 'any'))), 1088)
   assert.ok(new Set(g.boxes.slice(1).map(({ y }) => y)).size === 1, 'the tables stand in one row')
+})
+
+test('links between two subgraphs and between their tables have room for their words on a wide page', async () => {
+  const links = [link('G', 'H'), link('A', 'B'), { ...link('G', 'H', 'places'), id: 'again' }]
+  const g = await draw(store([table('A', 'G', 1), table('B', 'H', 1)], links), 1088)
+  assert.deepEqual(g.routes[0].ends.to.lines, ['any number'])
+})
+
+test('a table beside another one in its subgraph is linked to it straight down', async () => {
+  const g = await draw(store([table('A', 'G', 1), table('B', 'G', 1)], [link('G', 'A', 'is for', 'some', 'some')]), 1088)
+  const [{ points }] = g.routes
+  assert.ok(points.length === 2 && points[0].x === points[1].x)
 })
 
 test('on a phone, a lane inside a subgraph passes before the words at the outline', async () => {
