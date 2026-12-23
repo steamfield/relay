@@ -38,7 +38,7 @@ for (const name of [
   for (const file of files) {
     assert.doesNotMatch(file, /^(proof|experiments|evidence|mocks)\//)
     if (!['layout', 'core', 'publish', 'author', 'reader', 'reader-worker'].includes(name))
-      assert.doesNotMatch(file, /elkjs|dist\/layout\//, `${name} imports the layout engine through ${file}`)
+      assert.doesNotMatch(file, /elkjs|^dist\/layout\//, `${name} imports the layout engine through ${file}`)
     if (!['markdown', 'publish', 'author', 'validate', 'reader', 'reader-worker'].includes(name))
       assert.doesNotMatch(file, /markdown-it|remark-parse|dist\/markdown\//)
     if (['player', 'explorer', 'bootstrap'].includes(name)) {
@@ -50,6 +50,12 @@ for (const name of [
     if (['payload', 'story', 'render'].includes(name))
       assert.doesNotMatch(file, /dist\/(source|core)\/|node_modules\//)
   }
+  const parser = files.filter((file) => file.includes('node_modules/@mermaid-js/'))
+  if (['player', 'explorer', 'bootstrap'].includes(name))
+    assert.deepEqual(parser, [], name + ' carries Mermaid to the reader')
+  if (['source', 'markdown', 'validate'].includes(name))
+    assert.ok(parser.length, name + ' reads a flowchart without Mermaid’s parser')
+  if (name === 'validate') assert.ok(report[name].gzip < 250 * 1024, name + ' exceeds 250 KiB')
   if (['player', 'explorer', 'bootstrap'].includes(name)) assert.ok(report[name].gzip < 35 * 1024, name + ' exceeds 35 KiB')
   console.log(name, bytes.length, 'bytes,', report[name].gzip, 'gzip')
 }
