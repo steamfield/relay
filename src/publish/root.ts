@@ -11,6 +11,7 @@ import { paletteStyle } from '../color/variables.js'
 import type { CheckedOptions } from './options.js'
 import { DEFAULT_WIDTH, finding, type Finding } from './checks.js'
 import { fitWarning } from './fit.js'
+import { tiesText, type Ties } from './links.js'
 
 export interface PreparedView {
   id: string
@@ -29,6 +30,8 @@ export interface PreparedRoot {
   path: string
   views: PreparedView[]
   html: string
+  /** What a reader can see or follow of other diagrams, to compare two builds by. Left out for none. */
+  ties?: string
 }
 
 /** A root that has its layouts and its IDs, but no HTML yet. */
@@ -103,12 +106,19 @@ export async function arrange(
   return { root, id: scope, views, ...(root.index && { index }) }
 }
 
-/** Writes the HTML of an arranged root. A diagnostic has the range of the view that couldn't be written. */
-export function write({ root, id, views, index }: ArrangedRoot, opts: CheckedOptions): Result<PreparedRoot> {
+/**
+ * Writes the HTML of an arranged root. A diagnostic has the range of the view that couldn't be written.
+ * @param ties - Where its figures lead. Without them a task only says what it changes.
+ */
+export function write(
+  { root, id, views, index }: ArrangedRoot,
+  opts: CheckedOptions,
+  ties?: Ties,
+): Result<PreparedRoot> {
   const { palette, theme } = opts
   let html = ''
   for (const view of views) {
-    const drawn = figure(repainted(view.scene).scene, view.id, theme, palette, !!index)
+    const drawn = figure(repainted(view.scene).scene, view.id, theme, palette, !!index, ties?.get(view.scene.path))
     if (!drawn.ok) return at(view.range, drawn.diagnostics)
     html += drawn.value
   }
@@ -126,7 +136,7 @@ export function write({ root, id, views, index }: ArrangedRoot, opts: CheckedOpt
   const painted = palette
     ? views.map((view) => ({ ...view, scene: Object.freeze({ ...view.scene, palette }) }))
     : views
-  return success({ id, path: root.path, views: painted, html })
+  return success({ id, path: root.path, views: painted, html, ...(ties && { ties: tiesText(root, ties) }) })
 }
 
 function at(range: Span, diagnostics: Diagnostic[]): Result<never> {
