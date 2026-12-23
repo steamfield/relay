@@ -26,7 +26,7 @@ Relay's colors come from `relay-diagrams/theme.css` as utilities such as `bg-rel
 
 ## Examples
 
-Every example is a Markdown file in `src/diagrams`. `shop.md` has 91 parts in the shop's drawing and the 15 inside it, which the Scale section's copy repeats: `npm run diagrams -- apps/landing/src/diagrams/shop.md` in the root counts them. `checkout-colors.md` is `checkout.md` with a color and its legend, for the Hosts section, and a unit test holds the two together.
+Every example is a Markdown file in `src/diagrams`. `shop.md` has 109 parts in the shop's drawing and the 18 inside it, which the Scale section's copy repeats: `npm run diagrams -- apps/landing/src/diagrams/shop.md` in the root counts them. `checkout-colors.md` is `checkout.md` with a color and its legend, for the Hosts section, and a unit test holds the two together.
 
 The `*.mermaid.svg` files are Mermaid's own drawings, in its default and dark themes. After a change to an example, export its drawings again with `npm run mermaid`. It draws the checkout with the Mermaid that the pilot pins, 12.4.1, and the payment with 13.0.0.
 

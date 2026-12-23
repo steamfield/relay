@@ -1,4 +1,4 @@
-/** Loads the code that plays the types of diagram a page has. Flowcharts need nothing more. */
+/** Loads the code that plays the diagrams on a page. Only sequences and state stories need any. */
 import { loadPlayers } from "relay-diagrams/explorer";
 
 /**
@@ -9,5 +9,8 @@ import { loadPlayers } from "relay-diagrams/explorer";
  */
 export async function preparePlayers(container: Element, label: string): Promise<void> {
   const loaded = await loadPlayers(container);
-  if (!loaded.ok) console.error(`A sequence in ${label} can't be played.`, loaded.diagnostics);
+  if (loaded.ok) return;
+  // Relay's sentence names each type that failed.
+  const reason = loaded.diagnostics.map(({ message }) => message).join(" ");
+  console.error(`Part of ${label} can't be played. ${reason}`, loaded.diagnostics);
 }

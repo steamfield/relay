@@ -4,7 +4,7 @@ import type { StepTimes } from "../diagrams/times";
 import { find } from "../dom/find";
 import { easeHeight } from "./ease-height";
 import { preparePlayers } from "./players";
-import { reserveViews } from "./reserve";
+import { reserveStories, reserveViews } from "./reserve";
 
 export type MountedDiagram = { root: HTMLElement; explorer: Explorer; times: StepTimes };
 
@@ -31,6 +31,9 @@ export async function mountDiagram(
     return null;
   }
   if (host.dataset.ownHeights === undefined) reserveViews(host, { root, unused, times });
-  else easeHeight(host, label);
+  else {
+    reserveStories(host, { root, unused, times });
+    easeHeight(host, label);
+  }
   return { root, explorer: mounted.value, times };
 }

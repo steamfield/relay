@@ -197,6 +197,140 @@ flowchart LR
 ```
 
 ```mermaid
+classDiagram
+  class OrderLine {
+    -int quantity
+    -Money price
+    +total() Money
+  }
+  class Order {
+    -String number
+    -Status status
+    +add(line)
+    +pay(method) Receipt
+    +nextNumber()$ String
+  }
+  class PaymentMethod {
+    <<interface>>
+    +pay(amount)* Receipt
+    +refund(amount)* Receipt
+  }
+  class Card {
+    -String lastFour
+    -Date expires
+    +pay(amount) Receipt
+    +refund(amount) Receipt
+  }
+  class Customer {
+    +String name
+    #String email
+    +placeOrder() Order
+  }
+  class BusinessCustomer {
+    -String taxNumber
+    -Money creditLimit
+    +placeOrder() Order
+  }
+  OrderLine "1..*" --* "1" Order
+  Order ..> PaymentMethod
+  Card ..|> PaymentMethod
+  Customer "1" --> "0..*" Order : places
+  Card "0..*" --o "1" Customer
+  BusinessCustomer --|> Customer
+
+  %%@relay 1
+  %%@view shop.orders.http
+```
+
+```mermaid
+stateDiagram-v2
+  placed : Placed
+  paid : Paid
+  packing : Packing
+  way : On its way
+  delivered : Delivered
+  refunded : Refunded
+  state check <<choice>>
+  [*] --> placed
+  placed --> paid : card approved
+  paid --> check
+  check --> packing : in stock
+  check --> refunded : sold out
+  state Shipping {
+    packing --> way
+  }
+  Shipping --> delivered
+  delivered --> [*]
+  refunded --> [*]
+
+  %%@relay 1
+  %%@view shop.orders.writer
+  %%@step place "The order comes in"
+  %%@send start -> placed
+  %%@step pay "The card is approved, so the order is paid"
+  %%@send placed -> paid
+  %%@step pack "Everything is in stock, so it gets packed"
+  %%@send paid -> check
+  %%@then
+  %%@send check -> packing
+  %%@step deliver "The parcel leaves and arrives"
+  %%@send packing -> way
+  %%@then
+  %%@send Shipping -> delivered
+```
+
+```mermaid
+erDiagram
+  customer["Customer"] {
+    int id PK
+    string name
+    string email UK
+    date joined_on
+  }
+  address["Address"] {
+    int id PK
+    int customer_id FK
+    string street
+    string city
+    string postcode
+  }
+  order["Order"] {
+    int id PK
+    int customer_id FK
+    int address_id FK
+    datetime placed_at
+    string status
+  }
+  item["Order line"] {
+    int order_id PK, FK
+    int product_id PK, FK
+    int quantity
+    decimal price
+  }
+  product["Product"] {
+    int id PK
+    string name
+    decimal price
+    int in_stock
+  }
+  payment["Payment"] {
+    int id PK
+    int order_id FK, UK
+    decimal amount
+    datetime paid_at
+  }
+  customer ||..o{ order : places
+  customer ||..o{ address : has
+  order }o..|| address : "goes to"
+  order ||..o| payment : "is paid by"
+  order ||--|{ item : contains
+  item }o--|| product : "is for"
+
+  %%@relay 1
+  %%@view shop.orders.db
+```
+
+```mermaid
 sequenceDiagram
   %%@relay 1
   %%@view shop.stripe

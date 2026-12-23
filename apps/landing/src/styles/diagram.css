@@ -15,10 +15,12 @@
 
   /*
    * Scripts are on their way: hold back the parts the live diagram folds away and leave room for its
-   * title bar, so mounting moves nothing.
+   * title bar, so mounting moves nothing. A browser that kept the drawing in place while the bar goes
+   * in above it would scroll the page.
    */
   .js [data-diagram]:not([data-static]) [data-relay-root]:not([data-relay-active]) {
     padding-top: 70px;
+    overflow-anchor: none;
 
     :is(figcaption, .relay-preview),
     .relay-figure ~ .relay-figure {
@@ -31,9 +33,12 @@
     opacity: 0;
   }
 
-  /* When only this section's script fails to arrive, its drawing shows by itself. */
+  /*
+   * When only this section's script fails to arrive, its drawing shows by itself. `data-waiting` says
+   * that it did arrive, and mounts the diagram once the reader is near.
+   */
   :root[data-motion-ready]
-    [data-press]:not([data-pressed])
+    [data-press]:not([data-pressed], [data-waiting])
     [data-relay-root]:not([data-relay-active])
     .relay-map
     > svg {
