@@ -953,6 +953,7 @@ Each was checked at e4d7493. The plan above already allows for them.
 - 23 December: lanes 2/b and 2/c merged on my own check, against the mocks and all 36 documentation examples at both widths. Two fixes after the merge: the text version nests in its figure, and the words beside a cross stay clear of the message line on a phone.
 - 23 December: lane 2/d merged after its own review by Opus. All three blocking findings held and are fixed: a circle took the width of its column, its neighbors took its height, and the single column stretched it until the drawing was refused. Circles now take their size from their longest word. A queue is called a queue in the text version.
 - 23 December: phase 2 passed both gates. The first library run failed on one of Mermaid's cases: an empty group is valid Mermaid, so it's now `E_UNSUPPORTED` at its name, as the spec says.
+- 23 December: Codex Astra reviewed phase 2. All six findings held and are fixed: a `destroy` no message carried out crashed the layout, a long box name ran out of its frame (the legend has it now, through `listed` on a group's geometry), words beside a cross met the far end's name, one message that creates and ends a participant failed to draw, a box framed a participant that isn't in it, and a page could put a small created name on its message. Words beside a cross also move off an arrow that leaves on that side.
 
 ## Follow-ups
 

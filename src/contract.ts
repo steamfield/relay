@@ -269,7 +269,8 @@ export interface Geometry {
   solves: number
   boxes: Box[]
   routes: Route[]
-  groups: (Rect & { headingX: number; headingY: number; headingWidth: number })[]
+  /** `listed` is a box of a sequence whose name is wider than its frame, so the legend has it. */
+  groups: (Rect & { headingX: number; headingY: number; headingWidth: number; listed?: true })[]
 }
 /** What a sequence draws. Null is the whole still. */
 export type Moment = { step: string; facts: Facts } | null

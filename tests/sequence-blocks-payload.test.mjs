@@ -110,6 +110,10 @@ refuses('a later message arriving on the created name’s other side', created, 
 refuses('a reply leaving from the created name', created, (s) => {
   across(s.layouts.compact.routes[3], 113, 53, 106)
 })
+refuses('a small created name with no room for the head of its message', created, (s) => {
+  s.layouts.compact.boxes[1].y = 60
+  across(s.layouts.compact.routes[0], 53, 163, 106)
+})
 refuses('a line that starts above a name nobody created', scene, (s) => {
   s.layouts.compact.boxes[1].y = 115
   s.layouts.compact.sequence.lines[1].top = 106

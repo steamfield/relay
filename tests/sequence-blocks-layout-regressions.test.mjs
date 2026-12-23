@@ -1,6 +1,7 @@
 /** Room for sequence marks at the edges of a drawing or frame. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { compile, renderSvg } from 'relay-diagrams'
 import { layout } from 'relay-diagrams/layout'
 import { value } from './fixtures.mjs'
 import { view } from './sequence-fixtures.mjs'
@@ -72,4 +73,42 @@ test('text beside a loop on the last line clears the right edge of its frame', a
   const { label } = routes[0]
   const longest = Math.max(...(label.lines ?? [edge.label]).map((line) => line.length))
   assert.ok(label.x + 7 * longest <= frame.x + frame.w)
+})
+
+const drawn = async (source) => value(await compile('sequenceDiagram\n' + source))
+const six = [...'ABCDE'].map((id) => 'participant ' + id).join('\n') + '\nparticipant F as Payment processor\n'
+
+for (const [what, source, part] of [
+  ['its own last message', 'A->>B: Hi\ndestroy A\nA->>B: Bye', 'A'],
+  ['the name of the far end', six + 'destroy F\nD->>F: Close', 'F'],
+  ['the name of the far end, from the side it leaves on', six + 'destroy A\nA->>F: Close', 'A'],
+])
+  test('the words beside a cross are clear of ' + what, async () => {
+    const { layouts } = await drawn(source)
+    for (const { routes, sequence } of [layouts.wide, layouts.compact]) {
+      const { ended } = sequence.lines.find((line) => line.part === part)
+      const { points } = routes.at(-1)
+      const onLine = ended.x > Math.min(points[0].x, points[1].x) && ended.x < Math.max(points[0].x, points[1].x)
+      if (onLine) assert.ok(ended.y >= points[0].y + 18)
+      const last = sequence.far?.[0]
+      if (last && onLine) assert.ok(ended.y >= last.y + 16 * last.lines.length)
+    }
+  })
+
+test('a participant that one message creates and ends has its cross under its name', async () => {
+  const { layouts } = await drawn('participant A\ncreate participant B\ndestroy B\nA->>B: Hi')
+  for (const { boxes, sequence } of [layouts.wide, layouts.compact])
+    assert.equal(sequence.lines[1].bottom, boxes[1].y + boxes[1].h + 12)
+})
+
+test('a box whose name is wider than its frame has it in the legend, at both widths', async () => {
+  const name = 'Customer Authentication and Account Management'
+  const scene = await drawn(`participant A\nbox ${name}\nparticipant B\nend\nA->>B: Go`)
+  for (const { groups } of [scene.layouts.wide, scene.layouts.compact]) assert.equal(groups[0].listed, true)
+  const svg = value(renderSvg(scene))
+  const text = svg.replace(/<desc[^]*?<\/desc>/, '').replace(/<[^>]*>/g, '|')
+  assert.equal(text.split(name).length, 2)
+  assert.match(text, new RegExp(name + ': B'))
+  const short = await drawn('participant A\nbox Shop\nparticipant B\nend\nA->>B: Go')
+  assert.equal(short.layouts.wide.groups[0].listed, undefined)
 })

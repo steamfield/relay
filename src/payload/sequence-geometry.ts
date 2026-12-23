@@ -15,6 +15,9 @@ const barStep = 4
 /** From the message that creates a participant down to its name, where names are small. */
 const hang = 9
 
+/** From a name down to the cross of a participant that ends with the message that creates it. */
+const underName = 12
+
 /** Checks the numbers and text of a sequence's geometry by themselves. */
 export const sequenceGeometry: Rule<SequenceGeometry> = record({
   lines: list(
@@ -65,7 +68,8 @@ function checkLines(layout: Geometry, view: View, found: Inventory, at: string) 
     const { part, x, top, bottom, ended } = line
     const box = boxes.get(part)!
     check(within(x, box.x, box.w) && top <= bottom && bottom <= layout.height, at)
-    check(top === box.y + box.h || hangs(line, box, layout, found), at)
+    const hanging = found.created.has(part) && !!layout.sequence!.names
+    check(hanging ? hangs(line, box, layout, found) : top === box.y + box.h, at)
     check(!!ended === found.ended.has(part), at)
     if (!ended) continue
     checkCross(line, box, layout, view, found, at)
@@ -81,7 +85,7 @@ function checkCross({ part, bottom }: Line, box: Box, layout: Geometry, view: Vi
   check(last, at)
   const { y } = layout.routes.find((route) => route.key === last.id)!.points.at(-1)!
   // One message can create a participant and end it. Its name is in the way, so the line can go on to below that.
-  const lowest = found.created.get(part) === last.id ? Math.max(y, box.y + box.h) : y
+  const lowest = found.created.get(part) === last.id ? Math.max(y, box.y + box.h + underName) : y
   check(bottom >= y && bottom <= lowest, at, 'A line ends away from its last message.')
 }
 

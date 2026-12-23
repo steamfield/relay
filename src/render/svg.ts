@@ -104,7 +104,8 @@ export function drawing(
   const names = geometry.sequence?.names
   const pinned = prefix && names === 'scroll'
   const keyWidth = names ? 328 : content.width
-  const key = legend(view, plates, content.x, pinned ? 0 : bottom, keyWidth, names)
+  const unnamed = geometry.groups.filter(({ listed }) => listed).map(({ id }) => id)
+  const key = legend(view, plates, content.x, pinned ? 0 : bottom, keyWidth, names, unnamed)
   const height = bottom + (pinned ? 0 : key.height)
   const direction = isSequence ? 'direction="ltr" ' : ''
   return (

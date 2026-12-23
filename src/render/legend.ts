@@ -135,7 +135,7 @@ function wrap(words: string, room: number) {
   return [...lines, line]
 }
 
-/** Lists the members of a box, where its names are staggered and can't be framed. */
+/** Lists the members of a box whose names are staggered and can't be framed, or whose own name doesn't fit. */
 function boxEntry(view: Diagram, group: Group, { ordinary: p }: Plates, room: number) {
   const members = view.nodes.filter((n) => group.nodes.includes(n.id)).map((n) => oneLine(n.label)).join(', ')
   const lines = wrap(group.label ? group.label + ': ' + members : members, room - 40)
@@ -149,6 +149,7 @@ function boxEntry(view: Diagram, group: Group, { ordinary: p }: Plates, room: nu
  * Draw the key below the map in the map's own shapes, wrapping to its width.
  *
  * @param names - How a sequence shows its names on a phone. Left out for any other drawing.
+ * @param unnamed - The boxes of a sequence whose own name isn't on their frame.
  */
 export function legend(
   view: Diagram,
@@ -157,9 +158,10 @@ export function legend(
   top: number,
   width: number,
   names?: SequenceGeometry['names'],
+  unnamed: string[] = [],
 ) {
   const shown = entries(view)
-  const listed = names === 'staggered' ? view.groups : []
+  const listed = view.groups.filter(({ id }) => names === 'staggered' || unnamed.includes(id))
   if (!shown.length && !listed.length) return { markup: '', height: 0 }
   const sequence = view.type === 'sequence'
   const margin = names ? 2 : 14

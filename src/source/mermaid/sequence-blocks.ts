@@ -188,11 +188,14 @@ export function settleLifeChanges(reading: Reading, from: string, to: string) {
       'A participant can’t send the message that creates it.',
       'Create it with a message from another participant.',
     )
+  // Mermaid only checks the last `destroy` above a message, and forgets the ones before it.
+  const other = reading.awaiting.find(({ part }) => part !== from && part !== to)
+  refuseUnsettled({ awaiting: other ? [other] : [] })
   reading.awaiting = []
 }
 
-/** @throws A positioned diagnostic when no message follows the last `create` or `destroy`. */
-export function refuseUnsettled({ awaiting: [waiting] }: Reading) {
+/** @throws A positioned diagnostic when no message does what a `create` or `destroy` says. */
+export function refuseUnsettled({ awaiting: [waiting] }: Pick<Reading, 'awaiting'>) {
   if (!waiting) return
   const { part, range, created } = waiting
   const verb = created ? 'creates' : 'destroys'
@@ -251,4 +254,16 @@ export function nameBoxes({ groups, nodes, mentions }: SequenceGraph) {
     }
     for (const part of nodes) if (box.nodes.includes(part.id)) part.group = box.id
   }
+  gatherBoxes(nodes)
+}
+
+/** Moves the participants of a box next to its first one, so its frame has nobody else in it. */
+function gatherBoxes(nodes: SequenceGraph['nodes']) {
+  const boxed = (id: string) => nodes.filter(({ group }) => group === id)
+  const gathered = nodes.flatMap((node) => {
+    if (!node.group) return [node]
+    const members = boxed(node.group)
+    return node === members[0] ? members : []
+  })
+  nodes.splice(0, nodes.length, ...gathered)
 }

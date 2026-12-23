@@ -170,7 +170,7 @@ Locked on 23 December 2026 for [RFC 032](RFCs/032-mermaid.md). Still drawings an
 - **A ground** from `rect` is flat, with no outline or offset. One inside another goes back to paper, so both show.
 - **A note** is a flowchart's note at 13 px, on the lines it names.
 - **The text version** lists the conversation in order. A branch is a list of its own under its label, and links from the source come last.
-- **A group of participants** frames only their names, because a full-height frame would cross every block. Staggered names on a phone can't be framed, so the legend lists each box with its members.
+- **A group of participants** frames only their names, because a full-height frame would cross every block. Participants of one box stand together, where the first of them is. Staggered names on a phone can't be framed, so the legend lists each box with its members. It does the same for a box whose name is wider than its frame.
 - **Later messages and states** are drawn in gray from the start, so nothing moves.
 - **On a phone** a step shows only its own rows. The names stay pinned above, and the pinned name carries the state and its reason. A button shows every message. Four or five names sit in two staggered rows, with an icon above a name too long to share its line. Six or more sit in one row and scroll sideways with the drawing. There, a message whose other end may be out of sight names it below the arrow, "to Card provider". A state label that can't sit centered on its own line names its participant, "Customer waiting". The legend wraps to the column and doesn't scroll.
 

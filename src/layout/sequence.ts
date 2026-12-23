@@ -28,6 +28,12 @@ const loop = { width: 30, height: 22 }
 const textRise = 10
 /** From the left end of a line to text that starts there. */
 const textInset = 10
+/** From the middle of a cross to its words. */
+const textAfterCross = 14
+/** A message that ends on a bar stops this close to the middle of its line. */
+const barRoom = 16
+/** From the lower edge of a name down to a cross that would otherwise be on it. */
+const underName = 12
 
 type Far = NonNullable<SequenceGeometry['far']>[number]
 
@@ -119,24 +125,39 @@ function placeMessage(view: View, rows: Rows, message: Message, level: number, n
     lifeline.top = columns.names ? line : made.y + made.h
     rows.y = Math.max(rows.y, made.y + made.h - 6)
   }
+  let below = placed.far ? placed.far.y + messageLine * (placed.far.lines.length - 1) : 0
   for (const [part, key] of rows.lastMessage)
-    if (key === edge.id) endLine(view, rows, part, line, margin)
+    if (key === edge.id) below = endLine(view, rows, part, placed.route, below, margin)
 }
 
-function endLine(view: View, rows: Rows, part: string, y: number, margin: number) {
+/**
+ * Puts a cross on a line that ends, and its words beside it. They go under the message when its line runs on
+ * that side, or when a word would split there.
+ *
+ * @param below - The lowest baseline that text under this message has so far.
+ * @returns The same after these words.
+ */
+function endLine(view: View, rows: Rows, part: string, { points }: Route, below: number, margin: number) {
   const line = rows.sequence.lines.find((line) => line.part === part)!
+  const name = rows.columns.boxes.find((box) => box.id === part)!
+  const y = points.at(-1)!.y
   const words = endWords(view.nodes.find((node) => node.id === part)!.label)
-  const right = rows.columns.width - margin - line.x - 14
-  const left = line.x - 14 - margin
-  const before = rows.columns.names && right < textWidth(words) && left > right
-  const room = Math.min(phoneWidth, before ? left : right)
-  const lines = textWidth(words) <= room ? [words] : ownerText(words, room - 2)
-  const x = before ? line.x - 14 - textWidth(lines.join('\n')) : line.x + 14
-  line.bottom = y
-  // On the left the words go under the message, whose line runs there.
-  const baseline = y + (before ? 18 : 4)
+  const full = textWidth(words)
+  const right = rows.columns.width - margin - line.x - textAfterCross
+  const left = line.x - textAfterCross - margin
+  const taken = points.some((point) => point.x > line.x + barRoom)
+  const wraps = Math.max(...words.split(/[ \n]/).map((word) => textWidth(word))) + 2 <= right
+  const beside = !taken && (full <= right || (wraps && (!rows.columns.names || left <= right)))
+  // A participant can end with the message that creates it, and then its name is in the way.
+  line.bottom = name.y + name.h > y ? name.y + name.h + underName : y
+  const room = Math.min(phoneWidth, beside ? right : Math.max(left, right))
+  const lines = full <= room ? [words] : ownerText(words, room - 2)
+  const x = beside || left <= right ? line.x + textAfterCross : line.x - textAfterCross - textWidth(lines.join('\n'))
+  const baseline = beside ? line.bottom + 4 : Math.max(line.bottom + 18, below + messageLine)
   line.ended = { x, y: baseline, lines }
-  rows.y = Math.max(rows.y, baseline - 4 + messageLine * (lines.length - 1))
+  const last = baseline + messageLine * (lines.length - 1)
+  rows.y = Math.max(rows.y, last - 4)
+  return beside ? below : last
 }
 
 function selfMessage(message: Message, y: number, columns: Columns, from: number, frame?: Rect): Placed {

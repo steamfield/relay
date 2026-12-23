@@ -261,7 +261,10 @@ function smallName(node: Part, w: number) {
   return { lines, above, lid, whole: whole(space), h: Math.max(46, lid + (above ? 30 : 14) + 16 * lines.length) }
 }
 
-/** Frames just the names in each box. Staggered names use the legend instead and keep their positions. */
+/**
+ * Frames just the names in each box. The legend has the boxes of staggered names, and any box whose
+ * own name is wider than its frame.
+ */
 export function nameGroups({ groups }: View, columns: Columns) {
   const { boxes, names, width } = columns
   const staggered = names === 'staggered'
@@ -283,7 +286,9 @@ export function nameGroups({ groups }: View, columns: Columns) {
     const w = Math.min(right, last.x + last.w + 14) - x
     const y = staggered ? 0 : 12
     const h = staggered ? columns.bottom : first.h + 44
-    const headingWidth = label ? Math.min(w - 24, textWidth(label)) : 0
-    return { id, x, y, w, h, headingX: x + 14, headingY: y + 5, headingWidth }
+    const full = label ? textWidth(label) : 0
+    const headingWidth = Math.min(w - 24, full)
+    const listed = !staggered && full > headingWidth
+    return { id, x, y, w, h, headingX: x + 14, headingY: y + 5, headingWidth, ...(listed && { listed }) }
   })
 }

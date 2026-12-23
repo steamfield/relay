@@ -62,11 +62,13 @@ const printer = changed(scene, (s) => {
     const { boxes, routes, sequence } = layout
     const [box, line] = [boxes[1], sequence.lines[1]]
     const { points, distances } = routes[0]
-    box.y = points[0].y - box.h / 2
-    points[1].x = box.x
-    distances[1] = box.x - points[0].x
+    const [{ x, y }] = points
+    // A small name hangs under its message, which ends where the line starts.
+    box.y = sequence.names ? y + 9 : y - box.h / 2
+    points[1].x = sequence.names ? line.x : box.x
+    distances[1] = points[1].x - x
     const bottom = routes[4].points[0].y
-    Object.assign(line, { top: box.y + box.h, bottom, ended: { x: line.x + 14, y: bottom + 4, lines: ['Payments ends'] } })
+    Object.assign(line, { top: sequence.names ? y : box.y + box.h, bottom, ended: { x: line.x + 14, y: bottom + 4, lines: ['Payments ends'] } })
     sequence.repeat = layout.height
     layout.height += 48
   }
@@ -166,11 +168,11 @@ const brief = changed(printer, (s) => {
   const end = rest.find((item) => item.type === 'end')
   s.edges = [s.edges[0]]
   s.sequence.items = [create, end, pay]
-  for (const { routes, sequence } of layouts(s)) {
+  for (const { routes, boxes, sequence } of layouts(s)) {
     routes.length = 1
     const line = sequence.lines[1]
-    line.bottom = line.top
-    line.ended.y = line.top + 4
+    line.bottom = boxes[1].y + boxes[1].h + 12
+    line.ended.y = line.bottom + 4
   }
 })
 

@@ -146,7 +146,7 @@ export function crosses({ lines }: SequenceGeometry, on: (part: string) => Color
   }).join('')
 }
 
-/** Frames the names of each box, with its own name on the outline. Staggered names have theirs in the legend. */
+/** Frames the names of each box, with its own name on the outline when it fits. The legend has the others. */
 export function boxes(view: Diagram, { width, groups, sequence }: Geometry, p: Ink) {
   if (sequence!.names === 'staggered') return ''
   const boxed = new Map(view.groups.map((group) => [group.id, group]))
@@ -155,7 +155,7 @@ export function boxes(view: Diagram, { width, groups, sequence }: Geometry, p: I
     // On a phone a box can reach the edge of the drawing, which would cut its color off.
     const by = Math.min(slip.wide, width - area.x - area.w)
     const frame = offset('rect', `${place(area)} rx="7"`, by, p[ground(group, view.nodes)], undefined, stroke(p.border))
-    if (!group.label) return `<g data-group="${escape(area.id)}">${frame}</g>`
+    if (!group.label || area.listed) return `<g data-group="${escape(area.id)}">${frame}</g>`
     const { headingX: x, headingY: y, headingWidth } = area
     return (
       `<g data-group="${escape(area.id)}">${frame}` +

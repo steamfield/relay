@@ -82,12 +82,13 @@ const detailed = changed(scene, (s) => {
     const y = charge.points[0].y
     layout.height = 500
     g.lines[0].bottom = g.lines[1].bottom = 500
-    boxes[2].y = y - boxes[2].h / 2
-    Object.assign(g.lines[2], { top: y + boxes[2].h / 2, bottom: declined.points[0].y })
+    // Small names hang under their message, which ends where the line starts.
+    boxes[2].y = g.names ? y + 9 : y - boxes[2].h / 2
+    Object.assign(g.lines[2], { top: g.names ? y : y + boxes[2].h / 2, bottom: declined.points[0].y })
     g.lines[2].ended = { x: 180, y: g.lines[2].bottom + 4, lines: ['Card provider ends'] }
     g.bars = [{ id: 'item-1', x: x - 4, y: y - 12, w: 8, h: 70 }]
     move(charge, 0, x + 4)
-    move(charge, 1, boxes[2].x)
+    move(charge, 1, g.names ? g.lines[2].x : boxes[2].x)
     move(approved, 1, x + 4)
     g.grounds = [{ id: 'item-5', x: 0, y: 340, w: width, h: 144 }]
     g.frames = [{

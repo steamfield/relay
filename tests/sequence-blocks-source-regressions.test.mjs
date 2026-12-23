@@ -103,3 +103,14 @@ test('renaming a participant changes the block, note and bar that name it', () =
   const renamed = renamePart(document, { root: 0, view: 'diagram', id: 'shop' }, 'store')
   assert.equal(value(renamed).markdown, markdown('store'))
 })
+
+test('a destroy that no message carries out is an error at its name, even before another destroy', () => {
+  assert.deepEqual(problem('participant Z\ndestroy Z\ndestroy A\nA->>B: Bye'), ['E_REFERENCE', 3, 'Z'])
+  assert.equal(read('A->>B: Hi\ndestroy A\ndestroy B\nA->>B: Bye').sequence.items.length, 4)
+})
+
+test('participants of one box stand together, where its first one is', () => {
+  const { nodes, groups } = read('A->>B: Hi\nB->>D: Go\nbox Shop\nparticipant A as Agent\nparticipant C\nend')
+  assert.deepEqual(nodes.map(({ id }) => id), ['A', 'C', 'B', 'D'])
+  assert.deepEqual(groups[0].nodes, ['A', 'C'])
+})

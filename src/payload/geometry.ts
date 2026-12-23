@@ -1,7 +1,7 @@
 /** Check the compiler's chosen measurements without bringing font tables or ELK into the reader. */
 import type { Box, Content, Geometry, Part, Point, View } from '../contract.js'
 import { labelLine, messageLine, onOutline } from '../outline.js'
-import { check, id, list, nullable, number, optional, record, same, text } from './check.js'
+import { check, id, list, nullable, number, oneOf, optional, record, same, text } from './check.js'
 import type { Limits } from './limits.js'
 
 /** A place along one axis, in CSS pixels. */
@@ -37,6 +37,7 @@ export const geometryFields = (limits: Limits) => ({
       headingX: position,
       headingY: position,
       headingWidth: limits.unnamedGroups ? position : extent,
+      ...(limits.unnamedGroups && { listed: optional(oneOf(true)) }),
     }),
     limits.groups,
   ),
