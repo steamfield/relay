@@ -1,5 +1,5 @@
 /** Validate every target that a later player will resolve inside one figure. */
-import type { Diagram, Edge, Geometry } from '../contract.js'
+import type { Diagram, Edge, Geometry, Result } from '../contract.js'
 import { linkBetween } from '../links.js'
 import { parentOf } from '../paths.js'
 import {
@@ -18,12 +18,11 @@ import {
   type Rule,
 } from './check.js'
 import { checkGeometry, geometryFields } from './geometry.js'
-import { flowchartLimits, sequenceLimits, type Limits } from './limits.js'
+import { flowchartLimits, type Limits } from './limits.js'
 import { palette } from './palette.js'
-import { checkSequence, sequenceRule } from './sequence.js'
-import { sequenceGeometry } from './sequence-geometry.js'
 import { checkStory, story, focus, transcript } from './story.js'
 import { flag, graph, inside, link, mark } from './views.js'
+import { decode } from './wire.js'
 
 const node = record({
   id,
@@ -84,7 +83,7 @@ const group = (limits: Limits) =>
     inside,
   })
 /** What every type of diagram carries, inside the limits of one. */
-const sceneFields = (limits: Limits, geometry: Rule<Geometry>) => ({
+export const sceneFields = (limits: Limits, geometry: Rule<Geometry>) => ({
   version: oneOf(1),
   metrics: oneOf('system-1'),
   palette: optional(palette),
@@ -100,25 +99,43 @@ const sceneFields = (limits: Limits, geometry: Rule<Geometry>) => ({
   focus,
   transcript,
 })
-const schema = byType<Diagram>(
-  {
-    flowchart: record(sceneFields(flowchartLimits, record(geometryFields(flowchartLimits)))),
-    sequence: record({
-      ...sceneFields(
-        sequenceLimits,
-        record({ ...geometryFields(sequenceLimits), sequence: sequenceGeometry }),
-      ),
-      type: oneOf('sequence'),
-      sequence: sequenceRule,
-      accessible: optional(record({ title: optional(text(80)), description: optional(text(300)) })),
-    }),
-  },
-  'flowchart',
-)
 
-/** Only the validated copies reach the renderer. The caller retains its own input. */
-export const sceneRule: Rule<Diagram> = (input, at) => {
-  const view = schema(input, at)
+/** How to check one type of diagram: its fields, then whatever they have to agree on. */
+export interface SceneType {
+  rule: Rule<Diagram>
+  check?(view: Diagram): void
+}
+export const flowchartScene: SceneType = {
+  rule: record(sceneFields(flowchartLimits, record(geometryFields(flowchartLimits)))),
+}
+
+/**
+ * Checks a diagram of any of the given types. A page that plays only some types carries only their checks.
+ * Only the validated copies reach the renderer. The caller retains its own input.
+ */
+export function sceneRule(types: Record<string, SceneType>): Rule<Diagram> {
+  const rules = Object.entries(types).map(([name, { rule }]) => [name, rule])
+  const schema = byType<Diagram>(Object.fromEntries(rules), 'flowchart')
+  return (input, at) => {
+    const view = schema(input, at)
+    checkScene(view, at)
+    types[view.type ?? 'flowchart'].check?.(view)
+    return view
+  }
+}
+
+/** Reads one published diagram, bound to the metric profile of the host's existing static figure. */
+export const sceneDecoder =
+  (rule: Rule<Diagram>) =>
+  (text: unknown, expectedMetrics: unknown = 'system-1'): Result<Diagram> =>
+    decode((input, at) => {
+      const scene = rule(input, at)
+      check(scene.metrics === expectedMetrics, '$.metrics', 'Figure and scene metrics differ.')
+      return scene
+    }, text)
+
+/** What holds for a diagram of any type. */
+function checkScene(view: Diagram, at: string) {
   graph(view, at)
   const parts = new Map(view.nodes.map((n) => [n.id, n]))
   for (const [i, part] of view.nodes.entries()) {
@@ -136,6 +153,4 @@ export const sceneRule: Rule<Diagram> = (input, at) => {
   checkStory(view, parts)
   checkGeometry(view.layouts.wide, view, '$.layouts.wide')
   checkGeometry(view.layouts.compact, view, '$.layouts.compact')
-  if (view.type) checkSequence(view, view.layouts)
-  return view
 }

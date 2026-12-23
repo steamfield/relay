@@ -1,5 +1,5 @@
 import { failure, success, type Diagram, type Result } from '../contract.js'
-import { decodeScene } from '../payload/index.js'
+import { decodeScene } from '../payload/playing.js'
 import { readOptions } from '../render/options.js'
 import { controls } from './controls.js'
 import { painter } from './draw.js'

@@ -25,6 +25,8 @@ A flowchart is the default. Any other type is named in `View.type`, and has one 
 
 `source/mermaid/sequence.ts` reads a sequence and `sequence-text.ts` finds the text of its messages. `sequence-blocks.ts` reads blocks, notes, boxes and bars, and `sequence-menus.ts` its links. `layout/sequence.ts` places it with arithmetic, without ELK. `render/sequence.ts` draws it, and `payload/sequence.ts` checks what a page carries about it. `src/sequence-words.ts` has the words Relay adds, so all of them measure, draw and check the same text.
 
+A published page carries only the types it can play, which today means flowcharts. `payload/playing.ts` checks those and `render/drawing.ts` draws the type it's given. `payload/index.ts` and `render/svg.ts` add the sequence for everything that runs before publishing, and `scripts/bundles.mjs` fails when the player imports it.
+
 ## Colors
 
 `src/render/ink.ts` holds Relay's own colors, light and dark, and the build writes the figure's variables and `theme.css` from it. `src/color/` turns a team's ten roles into a palette with the same tokens. `value.ts` parses, blends and measures, `derive.ts` works out the shades that follow from each role, and `roles.ts` checks the option and collects the warnings.

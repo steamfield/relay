@@ -1,8 +1,9 @@
 /** Keeps the live drawing in sync with the current step and the space available. */
 import { labelLine } from '../outline.js'
 import type { Diagram } from '../contract.js'
+import { partsWithin } from '../groups.js'
 import type { Paint } from './types.js'
-import { drawing } from '../render/svg.js'
+import { drawing, flowchart } from '../render/drawing.js'
 import { windowFor } from '../render/window.js'
 import { animate } from './motion.js'
 
@@ -26,8 +27,7 @@ function focusView(scene: Diagram, step: string, svg: SVGSVGElement) {
     if (note?.y) extents.push(note.y - 15)
   }
   for (const group of g.groups) {
-    const members = scene.groups.find((other) => other.id === group.id)!.nodes
-    if (members.some((id) => nodes.has(id))) extents.push(group.headingY - 15)
+    if (partsWithin(scene.groups, group.id).some((id) => nodes.has(id))) extents.push(group.headingY - 15)
   }
   const from = Math.max(0, Math.min(...extents) - 10)
   const end = Math.min(g.height, Math.max(...extents) + 10)
@@ -78,7 +78,7 @@ export function painter(figure: HTMLElement, stage: HTMLElement, map: HTMLElemen
       stage.classList.toggle('relay-tall', !beside && scene.layouts[layout].height > 490)
       if (beside) stage.style.setProperty('--relay-drawing-width', drawingWidth + 'px')
       const template = document.createElement('template')
-      template.innerHTML = drawing(scene, visible, layout, theme, figure.id)
+      template.innerHTML = drawing({ flowchart }, scene, visible, layout, theme, figure.id)
       const svg = template.content.firstElementChild as SVGSVGElement
       toggle.hidden = !compact
       if (compact) {

@@ -8,7 +8,8 @@ import { describe, relations } from './description.js'
 import { escape, type Palette } from './ink.js'
 import { windowFor } from './window.js'
 import { summary } from './summary.js'
-import { drawing } from './svg.js'
+import { drawing } from './drawing.js'
+import { types } from './svg.js'
 
 export type FigureOptions = { instanceId: string; theme?: 'auto' | 'light' | 'dark'; colors?: Colors }
 
@@ -62,7 +63,7 @@ export function figure(
   try {
     const { title, record } = describe(view, poster.value)
     const drawings = (['wide', 'compact'] as const)
-      .map((layout) => drawing(view, poster.value, layout, theme === 'dark' ? 'dark' : 'light', id))
+      .map((layout) => drawing(types, view, poster.value, layout, theme === 'dark' ? 'dark' : 'light', id))
       .join('')
     const threshold = Math.ceil(windowFor(view, view.layouts.wide).width / 64) * 64
     const preview = record

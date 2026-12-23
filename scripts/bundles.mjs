@@ -46,6 +46,8 @@ for (const name of [
         file,
         /dist\/(source|core|publish)\/|node_modules\/(?!@steamfield\/ui\/dist\/(playback|internal)\/)/,
       )
+      // Only a flowchart can play, so a page doesn't carry what draws and checks a sequence.
+      assert.doesNotMatch(file, /dist\/(render|payload)\/sequence/, `${name} carries sequences through ${file}`)
     }
     if (['payload', 'story', 'render'].includes(name))
       assert.doesNotMatch(file, /dist\/(source|core)\/|node_modules\//)

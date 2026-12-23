@@ -30,7 +30,7 @@ export function deliveries(
         names.get(from) + ' → ' + batch.map((t) => names.get(t.to)).join(', ') + (label ? ' · ' + label : '')
       const status = document.createElement('span')
       button.append(route, status)
-      const changed = batch.length === 1 && [to, from].find((id) => before[id].state !== after[id].state)
+      const changed = batch.length === 1 && [to, from].find((id) => before[id]?.state !== after[id]?.state)
       function update(t: number) {
         button.hidden = t < depart
         const pending = t < arrive

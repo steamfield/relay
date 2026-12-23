@@ -2,7 +2,7 @@
 import { join, spelledPath } from '../paths.js'
 import { failure, insideText, sameInside, success, type Story, type Result } from '../contract.js'
 import { drawsAll } from '../player/index.js'
-import { decodeIndex, decodeScene, type ViewIndex } from '../payload/index.js'
+import { decodeIndex, decodeScene, type ViewIndex } from '../payload/playing.js'
 
 type Entry = ViewIndex['views'][number]
 export type View = Entry & { figure: HTMLElement; story: Story | null }
