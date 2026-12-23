@@ -1,6 +1,8 @@
 /** Splits the Relay commands from the graph, and joins what each half says. */
 import { fail } from './syntax.mjs'
 import { parseCommands } from './commands.mjs'
+import { diagramType } from './mermaid/preamble.js'
+import { readSequence } from './mermaid/sequence.js'
 import { readFlowchart } from './mermaid/flowchart.js'
 
 /** Lists each line that holds more than blanks, with a `span` for any part of it. */
@@ -24,16 +26,20 @@ function rowsOf(source) {
 
 /**
  * Finds the `%%@` lines.
- * @throws A positioned diagnostic for a command inside the graph, or a statement after a command.
+ * @throws A positioned diagnostic for a missing command name.
  */
-function commandsAfterGraph(source, { statements }) {
-  const commands = rowsOf(source).flatMap(({ row, range, span }) => {
+function commandRows(source) {
+  return rowsOf(source).flatMap(({ row, range, span }) => {
     if (!row.startsWith('%%@')) return []
     const name = /^%%@([^ \t]+)/.exec(row)?.[1]
     if (!name) fail('E_SYNTAX', range, 'Missing Relay command name.', 'Put the command immediately after %%@.')
     return [{ row, name, range, span }]
   })
-  if (!commands.length) return commands
+}
+
+/** Checks that all the commands follow the last flowchart statement. */
+function commandsAfterGraph(commands, { statements }) {
+  if (!commands.length) return
   const [{ range: first }] = commands
   const before = statements.filter(({ range }) => range.start < first.start)
   if (!before.length || before.at(-1).end > first.start)
@@ -45,16 +51,40 @@ function commandsAfterGraph(source, { statements }) {
       'Graph resumes after commands.',
       'Move the statement above %%@relay.',
     )
-  return commands
+}
+
+/** A sequence can mix settings and participant declarations up to its first message. */
+function sequenceCommands(commands, { edges, headerRange }) {
+  const firstMessage = edges[0]?.range.start ?? Infinity
+  for (const { name, range, span } of commands) {
+    const at = span(3, name.length)
+    if (['step', 'state', 'take', 'poster'].includes(name))
+      fail('E_UNSUPPORTED', at, 'Relay can’t play a sequence yet.', 'Remove this command.')
+    if (['send', 'then'].includes(name))
+      fail('E_UNSUPPORTED', at, 'The messages already give the order.', 'Use one message per line.')
+    if (['owner', 'rows'].includes(name))
+      fail('E_UNSUPPORTED', at, 'A sequence can’t use %%@' + name + '.', 'Remove the command.')
+    if (range.start < headerRange.start || range.start > firstMessage)
+      fail(
+        'E_SYNTAX',
+        range,
+        'Misplaced sequence setting.',
+        'Put Relay settings after sequenceDiagram and before the first message.',
+      )
+  }
 }
 
 /** @throws A positioned diagnostic for the first malformed statement or broken reference. */
-export function scan(source) {
+export function scan(source, type) {
   const origin = { start: 0, end: 0, line: 1, column: 1, endColumn: 1 }
   if (typeof source !== 'string' || !source.trim())
     fail('E_INPUT', origin, 'Expected a graph string.', 'Provide a nonblank flowchart.')
-  const graph = readFlowchart(source)
-  const rows = commandsAfterGraph(source, graph)
+  const graph = (type ?? diagramType(source)) === 'sequence' ? readSequence(source) : readFlowchart(source)
+  const rows = commandRows(source)
+  if (graph.sequence) sequenceCommands(rows, graph)
+  else commandsAfterGraph(rows, graph)
   const nodes = new Map(graph.nodes.map((node) => [node.id, node]))
-  return { ...graph, ...parseCommands(rows, nodes, graph.edges, graph.mentions) }
+  const commands = parseCommands(rows, nodes, graph.edges, graph.mentions)
+  if (graph.sequence) graph.mentions.sort((a, b) => a.range.start - b.range.start)
+  return { ...graph, ...commands }
 }

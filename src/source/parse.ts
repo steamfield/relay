@@ -107,6 +107,8 @@ export function toView(parsed: View): Result<View> {
         title,
         summary,
         direction,
+        ...(parsed.type && { type: parsed.type, sequence: parsed.sequence }),
+        ...(parsed.accessible && { accessible: parsed.accessible }),
         story,
         nodes: parsed.nodes.map(strip<Part>),
         groups: parsed.groups.map(strip<Group>),
