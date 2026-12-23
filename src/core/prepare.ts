@@ -20,7 +20,7 @@ async function phoneLayout(parsed: View, wide: Result<Placement>, width: number)
     const result = await place(phone, slot)
     if (result.ok || result.diagnostics.some((d) => d.cause)) return result
   }
-  return spaced && !onePhoneWidth(parsed) ? place(phone, width) : wide
+  return spaced ? place(phone, width) : wide
 }
 
 /** Finalize a resolved graph after boundary identities and child counts are available. */

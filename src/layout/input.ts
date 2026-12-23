@@ -165,7 +165,8 @@ export function validateGraph(view: View) {
   // A message goes from one participant to another, and never to a box around them.
   const ends = view.type === 'sequence' ? ids : new Set([...ids, ...groups])
   if (view.spacers !== undefined) {
-    if (view.type === 'sequence' || !Array.isArray(view.spacers)) invalid('spacers')
+    if (view.type === 'sequence' || !Array.isArray(view.spacers) || view.spacers.length > allowed.links)
+      invalid('spacers')
     for (const spacer of view.spacers)
       if (!spacer || !ends.has(spacer.from) || !ends.has(spacer.to) || ![1, 2, 3].includes(spacer.length))
         invalid('spacer')

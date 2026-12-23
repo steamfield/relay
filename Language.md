@@ -46,7 +46,7 @@ Relay reads a flowchart with Mermaid 13.0.0's own parser, so the graph has to be
 | `a --- b`, `a --o b`, `a --x b` | A link that ends with nothing, a circle or a cross. |
 | `a <--> b`, `a o--o b`, `a x--x b`, `a o--x b` | Marks at both ends, in any pair, also on dotted and thick links. The text under the drawing names each circle and cross. |
 | `a -->\|lookup\| b`, `a -- lookup --> b` | A link with text. |
-| `a ---> b`, `a ----> b` | A longer link. On a wide page it skips one column, or two. More dashes add nothing. `-..->` and `===>` work the same way. A phone ignores the extra length. |
+| `a ---> b`, `a ----> b` | A longer link. On a wide page it skips one column, or two. More dashes add nothing. `-..->` and `===>` work the same way. A phone ignores the extra length. So does a diagram of more than 24 parts whose links ask for more than ten extra columns altogether. |
 | `a ~~~ b`, `a ~~~~ b` | An invisible link. It places `b` after `a` on a wide page, or one column further, and draws nothing. A label on it is `W_IGNORED`. |
 | `a pay@--> b` | A link with an [ID of its own](#links-between-the-same-parts). |
 | `subgraph local[Your laptop]`, members, `end` | A named group, up to four levels deep. A group must contain at least one part, directly or in another group. `subgraph one` uses `one` for both ID and title. Mermaid assigns an ID to `subgraph Some title` or `subgraph "Two words"`. Give a group an explicit ID to keep it stable as groups move. |

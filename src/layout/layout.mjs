@@ -135,9 +135,8 @@ function plans(view, rows, width, dense, large) {
       const medium = { layered: true, compact: true, bound: 1, weighted: true }
       choices.push(medium, { ...medium, weighted: false })
     } else if (!view.groups.length) {
-      // Reserving space for headings repeats the first solve. A single fan also gains little from reordering.
-      const fan = rows?.length === 2 && rows.some((row) => row.length === 1)
-      return fan || !choices.length ? [wide] : choices
+      // Without groups, reserving space for headings repeats the first solve.
+      return choices.length ? choices : [wide]
     }
     return [...choices, { ...wide, reserve: true }]
   }
@@ -206,6 +205,20 @@ function orient(view, geometry, across) {
   for (const [i, r] of geometry.routes.entries()) {
     for (const point of r.points) point[axis] = size - point[axis]
     if (r.label) r.label[axis] = size - r.label[axis] + (horizontal ? 0 : 8 - view.edges[i].text.rise)
+  }
+}
+
+/** The most extra layers a large graph can ask for. Each takes a place in a layer, and the time grows with them. */
+const mostExtraLayers = 10
+
+/** Gives every link of a large graph the ordinary length, if the longer ones would take too long to place. */
+function withinReach(view) {
+  const longer = [...view.edges, ...(view.spacers ?? [])].map(({ length = 1 }) => length - 1)
+  if (longer.reduce((sum, layers) => sum + layers, 0) <= mostExtraLayers) return view
+  return {
+    ...view,
+    edges: view.edges.map(({ length, ...edge }) => edge),
+    ...(view.spacers && { spacers: view.spacers.map((spacer) => ({ ...spacer, length: 1 })) }),
   }
 }
 
@@ -303,11 +316,12 @@ const roomier = [
  * whether it reads across, and what the narrowest rejected left-to-right attempt measured.
  * @throws {LayoutError} When input is outside the working range or cannot fit safely.
  */
-export async function layout(authored, width) {
+export async function layout(graph, width) {
+  const large = graph.nodes.length > storyGraph.parts
+  const authored = large ? withinReach(graph) : graph
   const view = worded(authored, width < 500 ? narrowText[0] : wideText)
   const rows = ranks(view)
   const ranked = rows?.flat() ?? view.nodes
-  const large = view.nodes.length > storyGraph.parts
   const dense = large || (!view.story && !view.path?.includes('.') && view.nodes.length >= 18)
   const tree = usesGroupTree(view)
   // Small trees stack directly on a phone. Large ones may need a scrolling drawing if the stack fails.
