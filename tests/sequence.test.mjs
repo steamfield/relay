@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { compile, renderFigure } from 'relay-diagrams'
+import { decodeIndex } from 'relay-diagrams/payload'
 import { prepareDocument } from 'relay-diagrams/publish'
 import { renderMarkdown } from 'relay-diagrams/reader'
 import { value } from './fixtures.mjs'
@@ -44,4 +45,19 @@ test('Read draws a sequence without the Relay line', async () => {
   const article = value(await renderMarkdown(fence(source), { instanceId: 'doc', plain: true }))
   assert.match(article.html, /data-node="bank"/)
   assert.deepEqual(article.diagnostics, [])
+})
+
+test('a message keeps every line its author wrote, in both drawings', async () => {
+  const { layouts } = value(await compile('sequenceDiagram\na->>b: 1<br/>2<br/>3<br/>4<br/>5<br/>6<br/>7'))
+  const written = ['1', '2', '3', '4', '5', '6', '7']
+  assert.deepEqual([layouts.wide, layouts.compact].map((g) => g.routes[0].label.lines), [written, written])
+})
+
+test('a sequence that a part opens says its type in the index, and keeps its own limits', async () => {
+  const messages = Array.from({ length: 41 }, (_, i) => `form->>bank: Try ${i + 1}`).join('\n')
+  const outer = 'flowchart LR\nweb --> pay[Payments]\n%%@relay 1\n%%@view shop "Shop"\n'
+  const inner = 'sequenceDiagram\n%%@relay 1\n%%@view shop.pay\n' + messages + '\n'
+  const { roots } = value(await prepareDocument(fence(outer) + fence(inner), { strict: true }))
+  const [index] = roots.map(({ html }) => value(decodeIndex(/data-relay-index>([^<]+)/.exec(html)[1])))
+  assert.deepEqual(index.views.map(({ type, edges }) => [type, edges.length]), [[undefined, 1], ['sequence', 41]])
 })

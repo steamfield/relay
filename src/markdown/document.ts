@@ -40,8 +40,9 @@ export interface Root {
 /** Only a named root can own an index. Relative children compiled directly stay standalone. */
 function viewIndex(root: Root): ViewIndex {
   const scope = root.id
-  const views = root.views.map(({ path, title, nodes, groups, edges }, ordinal) => ({
+  const views = root.views.map(({ type, path, title, nodes, groups, edges }, ordinal) => ({
     figureId: scope + '-v' + ordinal,
+    ...(type && { type }),
     path,
     title,
     nodes: nodes.map(({ id, outside, inside, same, shape }) => ({

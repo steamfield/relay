@@ -22,11 +22,13 @@ const ends = ['none', 'arrow', 'open', 'circle', 'cross']
 const kinds = ['service', 'gateway', 'worker', 'queue', 'client', 'host', 'external']
 
 /** How much each type can hold, and the ends and kinds of part it has. */
-const flowchart = { parts: 24, groups: 6, links: 40, ends, kinds }
+const flowchart = { parts: 24, groups: 6, links: 40, lines: 5, ends, kinds }
 const sequence = {
   parts: 12,
   groups: 12,
   links: 60,
+  // A message has a row to itself, so it can break as often as its author likes.
+  lines: 80,
   ends: [...ends, 'half-top', 'half-bottom'],
   kinds: [...kinds, 'person'],
 }
@@ -130,7 +132,7 @@ export function validateGraph(view: View) {
       !['normal', 'thick'].includes(edge.weight) ||
       typeof edge.heavy !== 'boolean' ||
       !lines(edge.label, 80) ||
-      edge.label.split('\n').length > 5 ||
+      edge.label.split('\n').length > allowed.lines ||
       (edge.ends && (!allowed.ends.includes(edge.ends.from) || !allowed.ends.includes(edge.ends.to)))
     )
       invalid('edge')
