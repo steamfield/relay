@@ -85,12 +85,12 @@ export function endsAt(place: number, lanes: Lane[], besides: Beside[]): End[] {
   const inward = lanes.toSorted((a, b) => size(a) - size(b))
   const ups = inward.filter((lane) => lane.end === place && lane.start !== place)
     .map((lane) => end(lane, lane.forward ? 'to' : 'from', true))
-  const downs = inward.filter((lane) => lane.start === place && lane.end !== place && !leaves.has(lane.edge))
+  const downs = inward.filter((lane) => lane.start === place && lane.end !== place)
     .map((lane) => end(lane, lane.forward ? 'from' : 'to', false))
-  // What leaves a state beside a choice and goes up arrives like any other link.
   const here = inward.filter((lane) => lane.start === place && lane.end === place).flatMap((lane) =>
     lane.own ? [end(lane, lane.own === lane.edge.to ? 'from' : 'to', false)] : [end(lane, 'from', false), end(lane, 'to', true)])
-  return [...ups.filter(({ lane, side }) => !(leaves.has(lane.edge) && side === 'from')), ...here, ...downs.toReversed()]
+  // What leaves a state beside a choice starts there, not in the column.
+  return [...ups, ...here, ...downs.toReversed()].filter(({ lane, side }) => side === 'to' || !leaves.has(lane.edge))
 }
 
 /** Spaces the ends out from the first one, with room for the text above each link. */

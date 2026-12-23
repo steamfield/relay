@@ -138,14 +138,15 @@ function arrange(authored: View, width: number, textWidth: number, withBesides: 
   const items = inOrder(view, view.nodes.filter((node) => !besides.some(({ state }) => state === node)))
   const { places, direct, lanes } = distribute(view, items, besides)
   const depths = view.groups.map(({ id }) => groupsAround(view.groups, id).length + 1)
-  const widths = view.nodes.flatMap((node) => (node.mark ? [] : [stateWidth(node, !!view.story)]))
-  const w = 2 * Math.ceil(Math.min(widestState, Math.max(narrowestState, ...widths)) / 2)
+  // Text in the middle of the column has the column's own width, and a very long one makes the column wider.
+  for (const edge of direct.values()) edge.text = edge.label && sizeOf(wrapBeside(edge.label, narrowestState))
+  const down = [...direct.values()]
+  const states = view.nodes.flatMap((node) => (node.mark ? [] : [stateWidth(node, !!view.story)]))
+  const downTexts = down.map((edge) => textOf(edge)?.w ?? 0)
+  const w = 2 * Math.ceil(Math.max(narrowestState, Math.min(widestState, Math.max(...states)), ...downTexts) / 2)
   const column = { x: depths.length ? groupMargin + margin * Math.max(...depths) : margin, y: 0, w, h: 0 }
   const middle = column.x + w / 2
-  // Text in the middle of the column has the column's own width.
-  for (const edge of direct.values()) edge.text = edge.label && sizeOf(wrapBeside(edge.label, narrowestState))
   for (const lane of lanes) placeText(lane, items, places)
-  const down = [...direct.values()]
   const rows = items.map((item, place) => rowAt(item, endsAt(place, lanes, besides), view, w, down, style))
   for (const { choice, state, enters } of besides) {
     const row = rows[places.get(choice.id)!.top]

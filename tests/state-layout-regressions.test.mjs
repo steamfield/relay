@@ -142,3 +142,33 @@ for (const [what, inner, from, to] of [
         assert.ok(within && end.y >= y && end.y <= y + h && (beside || end.y === y || end.y === y + h), width + ' px')
       }
     })
+
+test('a state beside a choice can lead back up on a phone', async () => {
+  const parts = [state('A'), mark('c', 'choice'), state('B'), state('C')]
+  const view = machine(parts, [link('A', 'c'), link('c', 'B'), link('c', 'C'), link('C', 'A')])
+  for (const width of [328, 288]) {
+    const g = value(await layout(view, width))
+    clear(view, g)
+    assert.ok(g.width <= 328, width + ' px gave ' + g.width)
+  }
+  const g = value(await layout(view, 328))
+  assert.ok(box(g, 'C').x > box(g, 'B').x + box(g, 'B').w)
+})
+
+test('a long word on a link that runs down stays inside a phone drawing', async () => {
+  const g = value(await layout(machine(states(2), [link('S0', 'S1', 'W'.repeat(80))]), 328))
+  const { x, lines } = route(g, 'S0>S1').label
+  // A bold W at 12 px is at least 11 px wide.
+  assert.ok(x - (Math.max(...lines.map((line) => line.length)) * 11) / 2 >= 0)
+})
+
+test('a chain where every state can go back to the first is drawn in time', async () => {
+  const parts = states(30)
+  const next = parts.slice(1).flatMap(({ id }, i) => [link('S' + i, id, 'go'), link(id, 'S0', 'retry')])
+  next.splice(1, 1)
+  const view = machine(parts, next)
+  const start = process.cpuUsage()
+  for (const width of [1088, 328]) value(await layout(view, width))
+  const { user, system } = process.cpuUsage(start)
+  assert.ok(user + system <= 3_000_000, (user + system) / 1000 + ' ms CPU')
+})

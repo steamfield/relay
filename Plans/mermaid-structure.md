@@ -975,6 +975,7 @@ The first fourteen change what a reader sees or hears.
 - 23 December: Codex's critique had eight findings. All were applied, except that methods keep at least three of the ten rows (decision 12): a long class that showed only its fields wouldn't say what it does.
 - 23 December: all four lanes of phase 1 merged. The order's phone drawing is the mock's. The wide one is two rows, 1002 x 281, but folds after Paid and not after Shipping: ELK cuts only where one link passes, and no ratio or cutting strategy it has changes that. The strip was one file of 673 lines and is now three.
 - 23 December: phase 1's review of reading and the page format, by Opus: six findings, all correct. A diagram without a `direction` didn't compile, because `anyDirection` reached the page, and no test compiled one. Every valid case of Mermaid's is now compiled, not only read. A composite state that links to itself and a diagram with only marks are refused at the source. A bar takes a link from the group around it. `W_FOLD` names `direction TB`. A choice that a description turns into a state gives a warning.
+- 23 December: phase 1's review of layout and drawing, by Codex: six findings, all correct, one of them the missing `direction` again. A state beside a choice can lead back up. A choice that comes round to itself says "this point again". A chain of 30 states that all go back to the first took 7 s, so ranks aren't bounded once links pass more than 300 of them. A long word widens the phone's column, and the legend widens a narrow drawing.
 
 ## Follow-ups
 

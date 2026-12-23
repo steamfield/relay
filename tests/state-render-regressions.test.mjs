@@ -1,6 +1,8 @@
 /** Sentences for links that go through marks, and what a drawing must leave out. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { chromium } from 'playwright-core'
+import { compile } from 'relay-diagrams'
 import { renderFigure, renderSvg } from 'relay-diagrams/render'
 import { value } from './fixtures.mjs'
 import { scene } from './state-fixtures.mjs'
@@ -76,8 +78,14 @@ test('two choices that lead back to each other still get their sentences', () =>
     { cart: 'Cart', a: { mark: 'choice' }, b: { mark: 'choice' }, paid: 'Paid' },
     [['cart', 'a'], ['a', 'b', 'yes'], ['b', 'a', 'again'], ['b', 'paid', 'done']],
   ))
-  assert.match(text, /After Cart or Cart \(again\), it goes to Paid if yes\./)
-  assert.match(text, /After Cart \(yes\), one or the other: Paid if again, Paid if done\./)
+  assert.match(text, /After Cart, it goes to this point again or Paid if yes\./)
+  assert.match(text, /After Cart \(yes\), one or the other: this point again if again, Paid if done\./)
+})
+
+test('a choice that leads back to itself does not say it goes to another state', async () => {
+  const source = 'stateDiagram-v2\nstate c <<choice>>\nCart --> c\nc --> c : wait\nc --> Paid : ready'
+  const text = said(value(await compile(source)))
+  assert.match(text, /After Cart, one or the other: this point again if wait, Paid if ready\./)
 })
 
 test('a condition that already starts with "if" or "otherwise" does not get another', () => {
@@ -111,5 +119,20 @@ test('the name of a mark is never drawn, and the legend leaves out marks that ar
   for (const layout of ['wide', 'compact']) {
     const words = [...value(renderSvg(view, { layout })).matchAll(/<text [^>]*>([^<]*)</g)].map((m) => m[1])
     assert.deepEqual(words, ['Paid', 'Packing', 'starts here', 'all of them start'])
+  }
+})
+
+test('the words of the legend stay inside a drawing that is narrower than they are', async (t) => {
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  for (const kind of ['fork', 'join']) {
+    const links = kind === 'join' ? 'A --> bar\nB --> bar' : 'bar --> A\nbar --> B'
+    const figure = value(await compile(`stateDiagram-v2\nstate bar <<${kind}>>\n${links}`))
+    await page.setContent(value(renderFigure(figure, { instanceId: 'bar' })))
+    const spare = await page.$$eval('svg[data-layout]', (drawings) => drawings.map((svg) =>
+      svg.viewBox.baseVal.x + svg.viewBox.baseVal.width - svg.getBBox.call(svg.querySelector('[data-legend]')).width))
+    assert.equal(spare.length, 2)
+    assert.ok(spare.every((room) => room >= 14), kind + ' leaves ' + spare)
   }
 })

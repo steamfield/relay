@@ -207,6 +207,16 @@ async function arrange(view: MeasuredView, width: number, plan: Plan, solves: nu
   return finish(view, geometry, across, { isShared: tips.isShared }, solves)
 }
 
+/** From here on, bounding the ranks takes the engine seconds, and it seldom gets the drawing to fit. */
+const mostCrossings = 300
+
+/** How many ranks of a drawing that goes down its links pass in all, which is what bounding the ranks costs. */
+function crossings({ edges }: View, { boxes }: Geometry) {
+  const ranks = [...new Set(boxes.map(({ y }) => y))].sort((a, b) => a - b)
+  const rankOf = new Map(boxes.map(({ id, y }) => [id, ranks.indexOf(y)]))
+  return edges.reduce((sum, { from, to }) => sum + Math.abs((rankOf.get(to) ?? 0) - (rankOf.get(from) ?? 0)), 0)
+}
+
 /** What a drawing across was too wide by, for the author to act on. */
 function attemptOf(view: View, geometry: Geometry, wrapped: boolean): Attempt {
   const nodes = new Map(view.nodes.map((node) => [node.id, node]))
@@ -238,12 +248,15 @@ export async function layoutStructure(authored: View, width: number): Promise<Ar
   const view: MeasuredView = { ...authored, nodes: inReadingOrder(authored), edges }
   let narrowest: Arrangement | undefined
   let sideways: Attempt | undefined
+  let down: Geometry | undefined
   let solves = 0
   for (const plan of plansFor(authored)) {
+    if (plan.bound && down && crossings(view, down) > mostCrossings) break
     try {
       const geometry = await arrange(view, width, plan, ++solves)
       const across = isAcross(plan.direction)
       if (geometry.width <= width) return { geometry, across, dense: false, sideways }
+      if (!across) down = geometry
       if (across && !(sideways && sideways.width <= geometry.width)) sideways = attemptOf(view, geometry, !!plan.wrap)
       if (!narrowest || geometry.width < narrowest.geometry.width) narrowest = { geometry, across, dense: false }
     } catch (error) {

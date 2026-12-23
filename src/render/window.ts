@@ -1,6 +1,9 @@
 /** Finds the horizontal extent of a drawing on a page. */
 import type { View, Geometry } from '../contract.js'
 
+/** Room for the longest entry in a state diagram's legend, which is under the drawing. */
+const stateLegend = 212
+
 /** Trim only provably blank margins in articles. Keep standalone export dimensions exact. */
 export function windowFor(view: View, geometry: Geometry) {
   if (view.type === 'sequence') return { x: 0, width: geometry.width }
@@ -26,5 +29,8 @@ export function windowFor(view: View, geometry: Geometry) {
     }
   }
   const x = Math.max(0, Math.floor(left) - 10)
-  return { x, width: Math.min(geometry.width, Math.ceil(right) + 10) - x }
+  const width = Math.min(geometry.width, Math.ceil(right) + 10) - x
+  const least = view.type === 'state' && view.nodes.some((node) => node.mark) ? Math.min(stateLegend, geometry.width) : 0
+  if (width >= least) return { x, width }
+  return { x: Math.min(x, geometry.width - least), width: least }
 }

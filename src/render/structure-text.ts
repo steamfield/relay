@@ -48,12 +48,22 @@ function listed(items: string[], word: 'and' | 'or') {
 
 const inBrackets = (label: string) => (label ? ` (${oneLine(label)})` : '')
 
-/** Finds the nearest places on one side of a junction, looking through any junctions on the way. */
-function beyond(telling: Telling, id: string, side: Side): string[] {
+const again = 'this point again'
+
+/**
+ * Finds the nearest places on one side of a junction, looking through any junctions on the way.
+ *
+ * @param told - The junction the sentence is about. A way that leads back to it goes no further.
+ */
+function beyond(telling: Telling, id: string, side: Side, told: string): string[] {
   const visited = new Set([id])
   const places: string[] = []
   // A set also gives the items that are added while it is read.
   for (const next of visited) {
+    if (next === told) {
+      places.push(again)
+      continue
+    }
     if (!junctionAt(telling, next)) {
       places.push(place(telling, next))
       continue
@@ -73,7 +83,8 @@ function condition(label: string) {
 /** What a junction waits for or follows, such as "After Paid (card approved), ". */
 function before(telling: Telling, id: string, junction: Junction) {
   const sources = telling.edges.filter((edge) => edge.to === id).flatMap(({ from, label }) => {
-    const places = beyond(telling, from, 'from')
+    // What comes round again says so where it leaves.
+    const places = beyond(telling, from, 'from', id).filter((place) => place !== again)
     const word = junctionAt(telling, from) === 'join' ? 'and' : 'or'
     return places.length ? [listed(places, word) + inBrackets(label)] : []
   })
@@ -85,7 +96,7 @@ function before(telling: Telling, id: string, junction: Junction) {
 /** One sentence for all the links of a choice, a split or a join, so the mark needs no name. */
 function junctionSentence(telling: Telling, id: string, junction: Junction) {
   const targets = telling.edges.filter((edge) => edge.from === id).flatMap(({ to, label }) => {
-    const places = beyond(telling, to, 'to')
+    const places = beyond(telling, to, 'to', id)
     const word = junctionAt(telling, to) === 'choice' ? 'or' : 'and'
     const text = junction === 'choice' ? condition(label) : inBrackets(label)
     return places.length ? [listed(places, word) + text] : []
