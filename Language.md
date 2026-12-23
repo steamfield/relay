@@ -351,7 +351,7 @@ A state diagram can hold 30 states, 20 marks and notes combined, 60 links and 16
 
 Add steps to show something moving through its states. Each step says "Now" with the state it has reached, such as "Now: Paid". Write one `%%@send` for each arrow it takes.
 
-```text
+```mermaid
 stateDiagram-v2
   state check <<choice>>
   [*] --> Placed
