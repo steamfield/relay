@@ -40,7 +40,7 @@ const plateTokens: Record<Slot, Token> = {
   action: 'plateAction',
   done: 'plateDone',
   failed: 'plateFailed',
-  waiting: 'waiting',
+  waiting: 'plateWaiting',
 }
 // Amber already says what matters, so an outside part keeps it and every mark on it is dark.
 const waitingTokens: Record<Slot, Token> = {

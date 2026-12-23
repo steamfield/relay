@@ -183,8 +183,16 @@ export function plate(n: Part, b: Box, facts: Facts, plates: Plates, centered: b
   const { ordinary, [surface]: p } = plates
   const kind = surface === 'waiting' ? undefined : job(n)
   const flat = plain && surface === 'ordinary'
-  // In a plain drawing secondary text crosses the color, so it takes the darker set there.
-  const on = kind && flat ? { ...p, muted: ordinary.softOn, action: ordinary.actionOn } : p
+  // In a plain drawing the text crosses the color, so it takes the set that can be read there.
+  const on =
+    flat && (kind === 'store' || kind === 'later')
+      ? {
+          ...p,
+          ink: ordinary[`${kind}Ink` as const],
+          muted: ordinary[`${kind}Muted` as const],
+          action: ordinary[`${kind}Action` as const],
+        }
+      : p
   const inner = b.content ?? b
   const place = `translate(${(b.w - inner.w) / 2} ${(b.h - inner.h) / 2})`
   const halo =

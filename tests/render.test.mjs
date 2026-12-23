@@ -218,7 +218,7 @@ test('a gateway, a status board and a waiting part look the same in light and da
 test('the built stylesheet names a color only where a variable falls back to it', () => {
   const css = readFileSync(new URL(import.meta.resolve('relay-diagrams/figure.css')), 'utf8')
   const fallbacks = /^  --relay-[\w-]+: var\(--relay-(?:light|dark)-[\w-]+, #[0-9a-f]{6}\);$/gm
-  assert.equal(css.match(fallbacks).length, 117)
+  assert.equal(css.match(fallbacks).length, 132)
   assert.deepEqual(css.replace(fallbacks, '').match(/#[0-9a-f]{3,8}\b/gi), null)
 })
 

@@ -18,13 +18,13 @@ const shares = {
   light: {
     face: 0, tint: 0.10, outside: 0.026, muted: 0.29, heading: 0.19,
     stroke: 0.53, border: 0.16, hatch: 0.63, storeGround: 0.28, workGround: 0.22, laterGround: 0.28,
-    softOn: 0.14, actionOn: 0.20,
+    jobMuted: 0.14, jobAction: 0.20,
     laterLine: [-0.52, 1.57], attention: [-0.53, 0.81],
   },
   dark: {
     face: 0.048, tint: 0.16, outside: 0.073, muted: 0.215, heading: 0.10,
     stroke: 0.23, border: 0.27, hatch: 0.70, storeGround: 0.35, workGround: 0.20, laterGround: 0.32,
-    softOn: 0.10, actionOn: 0.58,
+    jobMuted: 0.10, jobAction: 0.58,
     laterLine: [0.68, 1.16], attention: [0.33, 0.76],
   },
 } as const
@@ -43,7 +43,7 @@ function readable(color: string, background: string, minimum = textRatio, other 
   let target = strongest(background, black, white)
   if (!passes(target)) {
     target = strongest(other, black, white)
-    // Opposite job colors can require different inks. Prioritize the store in that case.
+    // When no ink can be read on both, the first background wins.
     if (!passes(target)) return readable(color, background, minimum)
   }
   let low = 0
@@ -67,7 +67,6 @@ export function derive(mode: keyof Palette, set: Overrides): Ink {
     p.outside = mix(p.paper, p.ink, s.outside)
     p.muted = readable(mix(p.ink, p.paper, s.muted), p.face)
     p.heading = readable(mix(p.ink, p.paper, s.heading), p.paper)
-    p.softOn = mix(p.ink, p.paper, s.softOn)
   }
   if (set.line || set.ink || set.paper)
     p.stroke = readable(mix(p.line, p.ink, s.stroke), p.face, lineRatio)
@@ -82,10 +81,18 @@ export function derive(mode: keyof Palette, set: Overrides): Ink {
     p.laterLine = readable(shade(p.later, s.laterLine), p.paper)
   }
   if (set.waiting || set.paper) p.attention = readable(shade(p.waiting, s.attention), p.paper)
-  if (set.action) p.actionOn = mix(p.action, mode === 'light' ? black : white, s.actionOn)
-  if (set.store || set.later || set.ink || set.paper)
-    p.softOn = readable(p.softOn, p.store, textRatio, p.later)
-  if (set.store || set.later || set.action) p.actionOn = readable(p.actionOn, p.store, textRatio, p.later)
+  const muted = set.ink || set.paper ? mix(p.ink, p.paper, s.jobMuted) : p.storeMuted
+  const action = set.action ? mix(p.action, mode === 'light' ? black : white, s.jobAction) : p.storeAction
+  if (set.store || set.ink || set.paper || set.action) {
+    p.storeInk = readable(p.ink, p.store)
+    p.storeMuted = readable(muted, p.store)
+    p.storeAction = readable(action, p.store)
+  }
+  if (set.later || set.ink || set.paper || set.action) {
+    p.laterInk = readable(p.ink, p.later)
+    p.laterMuted = readable(muted, p.later)
+    p.laterAction = readable(action, p.later)
+  }
   return p
 }
 
@@ -110,6 +117,7 @@ export function plates(p: Ink, set: Overrides) {
     plateAction: surface || set.action ? boardText(shade(p.action, s.action)) : light.plateAction,
     plateDone: surface || set.done ? boardText(shade(p.done, s.done)) : light.plateDone,
     plateFailed: surface || set.failed ? boardText(shade(p.failed, s.failed)) : light.plateFailed,
+    plateWaiting: surface || set.waiting ? boardText(p.waiting) : light.plateWaiting,
     waiting: p.waiting,
     onWaiting: readable(onWaiting, p.waiting),
     waitingMuted: waiting
