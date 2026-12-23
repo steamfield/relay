@@ -3,9 +3,9 @@ import { heading, type Diagram } from '../contract.js'
 import { groupsAround } from '../groups.js'
 import type { Frame } from '../story/index.js'
 import { dark, escape, light, text } from './ink.js'
-import { legend } from './legend.js'
+import { legend, type BoxKey } from './legend.js'
 import { ground, offset, onlyName, plate } from './parts.js'
-import { fill, platesFor, stroke, type Plates } from './plates.js'
+import { fill, own, platesFor, stroke, type Plates } from './plates.js'
 import { routes } from './routes.js'
 import { windowFor } from './window.js'
 
@@ -20,12 +20,13 @@ function enclosures(view: Diagram, layout: 'wide' | 'compact', p: Plates['ordina
   return ordered.map((g) => {
     const group = groups.get(g.id)!
     const shape = `x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="7"`
-    const frame = group.parent
-      ? `<rect fill="none" ${stroke(p.border)} ${shape}/>`
-      : offset('rect', shape, slip, p[ground(group, view)], undefined, stroke(p.border))
+    const line = stroke(own(group.paint?.line, p.border))
+    const frame = group.parent && !group.paint?.fill
+      ? `<rect fill="none" ${line} ${shape}/>`
+      : offset('rect', shape, slip, own(group.paint?.fill, p[ground(group, view)]), undefined, line)
     return (
       `<g data-group="${escape(g.id)}">${frame}` +
-      text(heading(group), g.headingX, g.headingY, p.heading, 650, nested ? 14 : 13) +
+      text(heading(group), g.headingX, g.headingY, own(group.paint?.text, p.heading), 650, nested ? 14 : 13) +
       '</g>'
     )
   }).join('')
@@ -38,7 +39,7 @@ export type Draw = (
   layout: 'wide' | 'compact',
   plates: Plates,
   x: number,
-) => { markup: string; height: number }
+) => { markup: string; height: number; boxes?: BoxKey }
 
 export const flowchart: Draw = (view, frame, layout, plates, x) => {
   const geometry = view.layouts[layout]
@@ -93,18 +94,17 @@ export function drawing(
   const geometry = view.layouts[layout]
   const content = windowFor(view, geometry)
   const { x, width } = prefix ? content : { x: 0, width: geometry.width }
-  const plates = platesFor((view.palette ?? { light, dark })[theme])
+  const plates = platesFor((view.palette ?? { light, dark })[theme], theme)
   const p = plates.ordinary
   const accessible = prefix
     ? `id="${prefix}:${layout}" aria-hidden="true"`
     : `role="img" aria-labelledby="relay-title relay-desc"`
   const isSequence = view.type === 'sequence'
-  const { markup, height: bottom } = types[view.type ?? 'flowchart'](view, frame, layout, plates, x)
+  const { markup, height: bottom, boxes } = types[view.type ?? 'flowchart'](view, frame, layout, plates, x)
   const names = geometry.sequence?.names
   const pinned = prefix && names === 'scroll'
   const keyWidth = names ? 328 : content.width
-  const unnamed = geometry.groups.filter(({ listed }) => listed).map(({ id }) => id)
-  const key = legend(view, plates, content.x, pinned ? 0 : bottom, keyWidth, names, unnamed)
+  const key = legend(view, plates, content.x, pinned ? 0 : bottom, keyWidth, names, boxes)
   const height = bottom + (pinned ? 0 : key.height)
   const direction = isSequence ? 'direction="ltr" ' : ''
   return (

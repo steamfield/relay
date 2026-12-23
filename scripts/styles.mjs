@@ -18,6 +18,9 @@ const automatic = Object.keys(light).flatMap((token) =>
       `  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [data-${property}=${token}] {${property}: var(${variable(token)})}`,
   ),
 )
+const own = (theme) => ['fill', 'stroke'].map(property =>
+  `  :is(.relay-figure,.relay-camera)[data-theme=${theme}] svg [data-${property}=own][style] {${property}: var(--own-dark)}`,
+).join('\n')
 /** Gives every token its variable. A palette only sets the ones for each mode. */
 const variables = (mode, colors) =>
   Object.entries(colors)
@@ -36,7 +39,7 @@ await writeFile(
     widths.join('\n') +
     '\n' +
     base +
-    '\n@media (prefers-color-scheme: dark) {\n' +
+    '\n' + own('dark') + '\n@media (prefers-color-scheme: dark) {\n' + own('auto') + '\n' +
     automatic.join('\n') +
     '\n}\n',
 )

@@ -1,6 +1,8 @@
 /** Checks the items of a published sequence, and that they agree with its parts, messages and drawings. */
 import type { Branch, Diagram, Sequence, SequenceItem, View } from '../contract.js'
 import { byType, check, id, lines, list, oneOf, optional, record, same, text, unique, type Rule } from './check.js'
+import { address } from './scene.js'
+import { shade } from './palette.js'
 import { checkSequenceGeometry } from './sequence-geometry.js'
 
 /** Blocks and grounds around one item. Blocks have a lower limit of their own. */
@@ -10,12 +12,6 @@ const deepestBlock = 4
 const mostItems = 1000
 
 const flag = oneOf(true, false)
-/** A web, mail or relative address. Browsers drop blanks from an address, so one could hide its scheme. */
-const address: Rule<string> = (raw, at) => {
-  const href = text(2048)(raw, at)
-  check(!/\s/.test(href) && (/^(https?|mailto):/i.test(href) || !/^[a-z][a-z\d+.-]*:/i.test(href)), at)
-  return href
-}
 const note = record({
   type: oneOf('note'),
   key: id,
@@ -66,7 +62,12 @@ function itemsAt(depth: number, blocks: number, budget: { left: number }): Rule<
     })
     const item = byType<SequenceItem>({
       ...leaves,
-      ground: record({ type: oneOf('ground'), key: id, items: itemsAt(depth + 1, blocks, budget) }),
+      ground: record({
+        type: oneOf('ground'),
+        key: id,
+        color: optional(shade),
+        items: itemsAt(depth + 1, blocks, budget),
+      }),
       block: record({
         type: oneOf('block'),
         key: id,

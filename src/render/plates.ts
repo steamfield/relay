@@ -1,10 +1,13 @@
 /** The inks one drawing uses, for one mode. Each keeps its token, so a page can follow the theme and the team. */
+import type { Shade } from '../contract.js'
 import type { Ink, Token } from './ink.js'
 
 /** A color to draw with, and the token it came from. */
 export interface Color {
   value: string
-  token: Token
+  token: Token | 'own'
+  mode: keyof Shade
+  shade?: Shade
 }
 type Slot =
   | 'face'
@@ -58,17 +61,28 @@ const waitingTokens: Record<Slot, Token> = {
 }
 
 /** Returns the surfaces of a drawing in one mode of a palette. */
-export function platesFor(ink: Ink): Plates {
+export function platesFor(ink: Ink, mode: keyof Shade): Plates {
   const ordinary = Object.fromEntries(
-    Object.entries(ink).map(([token, value]) => [token, { value, token }]),
+    Object.entries(ink).map(([token, value]) => [token, { value, token, mode }]),
   ) as Plates['ordinary']
   const surface = (tokens: Record<Slot, Token>) =>
     Object.fromEntries(Object.entries(tokens).map(([slot, token]) => [slot, ordinary[token]])) as Surface
   return { ordinary, plate: surface(plateTokens), waiting: surface(waitingTokens) }
 }
 
+/** Uses the author's shade in the same mode as the rest of the drawing. */
+export function own(shade: Shade | undefined, fallback: Color): Color {
+  const { mode } = fallback
+  return shade ? { value: shade[mode], token: 'own', mode, shade } : fallback
+}
+
+function attribute(name: string, { value, token, shade }: Color) {
+  const style = shade ? ` style="--own:${shade.light};--own-dark:${shade.dark}"` : ''
+  return `${name}="${value}" data-${name}="${token}"${style}`
+}
+
 /** Writes a fill as a fixed color, for a file with no stylesheet, and as a token, for a page with one. */
-export const fill = ({ value, token }: Color) => `fill="${value}" data-fill="${token}"`
+export const fill = (color: Color) => attribute('fill', color)
 
 /** Writes a stroke the way `fill` writes a fill. */
-export const stroke = ({ value, token }: Color) => `stroke="${value}" data-stroke="${token}"`
+export const stroke = (color: Color) => attribute('stroke', color)

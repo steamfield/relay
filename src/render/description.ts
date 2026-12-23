@@ -139,7 +139,8 @@ function inventoryOf(view: Diagram, labels: Map<string, string>) {
 /** Include disconnected parts, directed relations and the displayed outcome. */
 export function describe(view: Diagram, frame: Frame) {
   const labels = names(view)
-  const inventory = inventoryOf(view, labels)
+  const links = view.nodes.filter(n => n.href).map(n => `${labels.get(n.id)} (${n.href})`)
+  const inventory = [inventoryOf(view, labels), ...links].reduce(sentence)
   const record = view.transcript.find((entry) => entry.id === frame.step)
   const title =
     view.accessible?.title || view.title || frame.caption ||
@@ -153,13 +154,17 @@ export function describe(view: Diagram, frame: Frame) {
 /** Writes the inventory for a page. The conversation of a sequence is a list, with a list in it for each branch. */
 export function relations(view: Diagram): string {
   const labels = names(view)
+  const addresses = view.nodes.flatMap(({ id, href }) =>
+    href ? [`<a href="${escape(href)}" rel="noopener noreferrer">${escape(labels.get(id)!)}</a>`] : [],
+  )
+  const extra = addresses.length ? `<p>${addresses.join(' · ')}</p>` : ''
   if (view.groups.some((g) => g.parent)) {
     const links = connections(view, labels).join('. ')
     const list = nestedList(contents(view, labels))
-    return `<div class="relay-relations">${list}${links ? `<p>${escape(links)}</p>` : ''}</div>`
+    return `<div class="relay-relations">${list}${links ? `<p>${escape(links)}</p>` : ''}${extra}</div>`
   }
-  if (!view.sequence) return `<p class="relay-relations">${escape(inventoryOf(view, labels))}</p>`
+  if (!view.sequence) return `<p class="relay-relations">${escape(inventoryOf(view, labels))}</p>${extra}`
   const entries = conversation(view, labels)
   const list = entries.length ? nestedList(entries) : ''
-  return `<div class="relay-relations"><p>${escape(members(view, labels).reduce(sentence))}</p>${list}</div>`
+  return `<div class="relay-relations"><p>${escape(members(view, labels).reduce(sentence))}</p>${list}${extra}</div>`
 }

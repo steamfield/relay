@@ -1,6 +1,9 @@
 /** Turns the colors an author wrote into ones that can be read where they are drawn. */
-import type { Diagnostic, Diagram, Paint, Shade } from '../contract.js'
-import { dark, light, type Palette } from '../render/ink.js'
+import type { Authored, Diagnostic, Diagram, Paint, Part, SequenceItem, Shade } from '../contract.js'
+import { dark, light, type Palette, type Token } from '../render/ink.js'
+import { ground, job } from '../render/parts.js'
+import { lineRatio, textRatio } from './derive.js'
+import { contrast, readColor } from './value.js'
 import { ownSwatches } from './roles.js'
 
 /** What an author's colors are drawn with and checked against. */
@@ -16,14 +19,102 @@ export const relayColors: HostColors = { palette: { light, dark }, swatches: own
 /** A still drawing fills a part with its color. In a story the color is at the edge, and text is on the face. */
 export type Place = 'plain' | 'story'
 
-/** Returns the colors to draw with, and each one that Relay replaced because it was too hard to read. */
+type Target = 'part' | 'group' | 'link'
+type Mode = keyof Palette
+type Swap = { property: 'text' | 'line'; mode: Mode }
+
+function inkOn(background: string, palette: Palette, mode: Mode) {
+  const other = mode === 'dark' ? 'light' : 'dark'
+  return [palette[mode].ink, palette[other].ink, palette.light.onPlate, '#000000', '#ffffff']
+    .find(ink => contrast(ink, background) >= textRatio)!
+}
+
+/** Returns the colors to draw with and each written color replaced because it was too hard to read. */
 export function readable(
   paint: Paint,
-  _of: 'part' | 'group' | 'link',
-  _place: Place,
-  _palette: Palette,
-): { paint: Paint; swaps: { property: 'text' | 'line'; mode: 'light' | 'dark' }[] } {
-  return { paint, swaps: [] }
+  of: Target,
+  place: Place,
+  palette: Palette,
+  surface?: Token,
+): { paint: Paint; swaps: Swap[] } {
+  const swaps: Swap[] = []
+  const line = paint.line && { ...paint.line }
+  const flat = of === 'group' || (of === 'part' && place === 'plain' && surface !== 'plate')
+  const behind = flat ? paint.fill : undefined
+  const text = paint.text ? { ...paint.text } : behind && { light: '', dark: '' }
+  for (const mode of ['light', 'dark'] as const) {
+    const p = palette[mode]
+    if (line && contrast(line[mode], p.paper) < lineRatio) {
+      line[mode] = contrast(p.line, p.paper) >= lineRatio ? p.line : inkOn(p.paper, palette, mode)
+      swaps.push({ property: 'line', mode })
+    }
+    if (!text) continue
+    const background = behind ? behind[mode] : p[surface ?? (of === 'link' ? 'paper' : 'face')]
+    if (paint.text && contrast(text[mode], background) >= textRatio) continue
+    text[mode] = inkOn(background, palette, mode)
+    if (paint.text) swaps.push({ property: 'text', mode })
+  }
+  return { paint: { ...paint, ...(line && { line }), ...(text && { text }) }, swaps }
+}
+
+function resolve(written: Authored, { palette, swatches }: HostColors, notes: Set<string>) {
+  const paint: Paint = {}
+  if (written.swatch && !written.fill) {
+    const { name } = written.swatch
+    if (Object.hasOwn(swatches, name)) paint.fill = swatches[name]
+    else notes.add(`No color is defined for the class “${name}”.`)
+  }
+  for (const property of ['fill', 'line', 'text'] as const) {
+    const value = written[property]
+    if (!value) continue
+    paint[property] = {
+      light: readColor(value.color, palette.light.paper)!,
+      dark: readColor(value.color, palette.dark.paper)!,
+    }
+  }
+  return paint
+}
+
+function partSurface(part: Part, place: Place): Token {
+  if (part.kind === 'gateway' || part.rows.length) return 'plate'
+  if (part.shape === 'note' || (place === 'plain' && part.shape === 'diamond')) return 'tint'
+  const kind = job(part)
+  if (place === 'plain' && kind) return kind
+  return part.outside ? 'outside' : 'face'
+}
+
+function paintGrounds(items: SequenceItem[], fill: (key: string) => Shade | undefined): SequenceItem[] {
+  const nested = <T extends { items: SequenceItem[] }>(item: T) =>
+    ({ ...item, items: paintGrounds(item.items, fill) })
+  return items.map(item => {
+    if (item.type === 'block') return { ...item, branches: item.branches.map(nested) }
+    if (item.type !== 'ground') return item
+    const { color, ...area } = nested(item)
+    const shade = fill(item.key)
+    return shade ? { ...area, color: shade } : area
+  })
+}
+
+function painter(colors: HostColors, place: Place) {
+  const warnings = new Map<string, Diagnostic>()
+  const notes = new Set<string>()
+  function paint(written: Authored | undefined, of: Target, surface?: Token) {
+    if (!written) return
+    const raw = resolve(written, colors, notes)
+    if (!Object.keys(raw).length) return
+    const { paint, swaps } = readable(raw, of, place, colors.palette, surface)
+    for (const { property, mode } of swaps) {
+      const { color, origin, range } = written[property]!
+      const where = place === 'plain' ? 'still drawing' : 'story'
+      warnings.set(`${origin}:${range.start}:${property}:${mode}`, {
+        code: 'W_CONTRAST', severity: 'warning', range,
+        message: `Relay replaced ${property} color ${color} in the ${mode} ${where} because it was hard to see.`,
+        repair: `Choose a color with at least ${property === 'line' ? lineRatio : textRatio}:1 contrast.`,
+      })
+    }
+    return paint
+  }
+  return { paint, warnings, notes }
 }
 
 /**
@@ -34,10 +125,37 @@ export function readable(
  */
 export function paintScene(
   scene: Diagram,
-  _colors: HostColors,
+  colors: HostColors,
 ): { scene: Diagram; warnings: Diagnostic[]; notes: string[] } {
-  const { styles, ...painted } = scene
-  return { scene: painted, warnings: [], notes: [] }
+  if (!scene.styles) return { scene, warnings: [], notes: [] }
+  const { styles, legend: previous, ...painted } = scene
+  const place = scene.story ? 'story' : 'plain'
+  const { paint, warnings, notes } = painter(colors, place)
+  function apply<T extends { paint?: Paint }>(target: T, color?: Paint) {
+    const { paint, ...rest } = target
+    return color ? { ...rest, paint: color } : rest
+  }
+  painted.nodes = scene.nodes.map(n => apply(n, paint(styles.parts.get(n.id), 'part', partSurface(n, place))))
+  painted.groups = scene.groups.map(g => apply(g, paint(styles.groups.get(g.id), 'group', ground(g, scene))))
+  painted.edges = scene.edges.map(e => apply(e, paint(styles.links.get(e.id), 'link')))
+  if (scene.sequence) {
+    const items = paintGrounds(scene.sequence.items, key => {
+      const written = styles.grounds.get(key)
+      return written && resolve(written, colors, notes).fill
+    })
+    painted.sequence = { ...scene.sequence, items }
+  }
+  const legend = styles.legend.flatMap(({ label, color }) => {
+    const sample = paint({ ...color, text: undefined }, 'part')
+    if (!sample) return []
+    const { text, ...swatch } = sample
+    return [{ label, paint: swatch }]
+  })
+  return {
+    scene: legend.length ? { ...painted, legend } : painted,
+    warnings: [...warnings.values()],
+    notes: [...notes],
+  }
 }
 
 /**
