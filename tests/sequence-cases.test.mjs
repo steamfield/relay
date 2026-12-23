@@ -27,9 +27,10 @@ function messageKeys(items) {
 }
 
 function refusal(source, parsed, error) {
+  assert.ok(error, 'Relay refuses a case Mermaid takes: ' + parsed.diagnostics[0].message)
   assert.equal(parsed.diagnostics.length, 1)
   const [{ code, severity, range, message, repair }] = parsed.diagnostics
-  assert.equal(severity, 'error')
+  assert.deepEqual([code, severity], ['E_SYNTAX', 'error'])
   assert.ok(message && repair)
   const { start, end, line, column } = range
   assert.ok(0 <= start && start < end && end <= source.length)
@@ -37,28 +38,17 @@ function refusal(source, parsed, error) {
   assert.equal(token, token.trim())
   assert.equal(line, source.slice(0, start).split('\n').length)
   assert.equal(column, start - source.lastIndexOf('\n', start - 1))
-  if (error) {
-    assert.equal(code, 'E_SYNTAX')
-    // In #98 Mermaid points just past the file. Relay marks the last visible character.
-    if (error.range.start === error.range.end) {
-      const last = source.trimEnd().length
-      assert.deepEqual([start, end], [last - 1, last])
-    } else assert.deepEqual([start, end], [error.range.start, error.range.end])
-    return
-  }
-  assert.ok(['E_LIMIT', 'E_UNSUPPORTED'].includes(code), code)
-  assert.ok(start >= source.indexOf('sequenceDiagram') + 'sequenceDiagram'.length)
-  assert.doesNotMatch(token, /[\r\n]/)
-  if (code === 'E_LIMIT') assert.match(message, /\d/)
-  else {
-    assert.ok(message.toLowerCase().includes(token.toLowerCase()), message + ' at ' + token)
-    if (/^\w/.test(token)) assert.doesNotMatch(source[start - 1], /\w/)
-    if (/\w$/.test(token)) assert.doesNotMatch(source[end] ?? '', /\w/)
-  }
+  // In #98 Mermaid points just past the file. Relay marks the last visible character.
+  if (error.range.start === error.range.end) {
+    const last = source.trimEnd().length
+    assert.deepEqual([start, end], [last - 1, last])
+  } else assert.deepEqual([start, end], [error.range.start, error.range.end])
 }
 
+// Relay reads every case Mermaid takes, so there is no list of exceptions.
+// The other 7 are Mermaid's own errors.
 for (const { id, source } of specs)
-  test('Mermaid’s ' + id + ' keeps participants and messages in order or names the problem', () => {
+  test('Mermaid’s ' + id + ' keeps participants and messages in order or gives its error', () => {
     const { model, diagnostics } = parseSequence(source)
     const error = diagnostics.find(({ severity }) => severity === 'error')
     const parsed = parse(source)

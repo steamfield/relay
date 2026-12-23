@@ -7,7 +7,9 @@ import { spelledId } from '../../paths.js'
 import { issue } from '../diagnostic.mjs'
 import { fail } from '../syntax.mjs'
 import { readLines } from './labels.js'
-import type { Locate, Range } from './parse.js'
+import type { Locate, Range, SequenceTree } from './parse.js'
+
+type Model = SequenceTree['model']
 
 const textLimit = 80
 
@@ -29,8 +31,19 @@ export function textRange(source: string, statement: Range): Range {
  * Decodes a name or message without changing the offsets used for edits.
  * @throws A positioned diagnostic for text Relay can't draw.
  */
-export function sequenceLabel(text: string, range: Range, locate: Locate) {
-  return readLines({ text: ampEntities(text), markdown: false, range }, textLimit, locate)
+export function sequenceLabel(text: string, range: Range, locate: Locate, limit = textLimit) {
+  return readLines({ text: ampEntities(text), markdown: false, range }, limit, locate)
+}
+
+/**
+ * Reads the text written in a range, without the blanks and any `wrap:` before it.
+ *
+ * @param limit - The most code points the text can have.
+ * @throws A positioned diagnostic for text Relay can't draw.
+ */
+export function labelIn(source: string, written: Range, limit: number, locate: Locate) {
+  const range = trimmed(source, written)
+  return sequenceLabel(source.slice(range.start, range.end), range, locate, limit)
 }
 
 /**
@@ -38,8 +51,7 @@ export function sequenceLabel(text: string, range: Range, locate: Locate) {
  * @throws A positioned diagnostic for text Relay can't draw.
  */
 export function messageText(source: string, statement: Range, locate: Locate) {
-  const range = textRange(source, statement)
-  return sequenceLabel(source.slice(range.start, range.end), range, locate)
+  return labelIn(source, textRange(source, statement), textLimit, locate)
 }
 
 /** Mermaid reads several lines as a YAML mapping, and a single line with its braces. */
@@ -59,7 +71,8 @@ function scalarRange(value: NonNullable<YamlPair['value']>) {
 /** One warning per kind, with a repair at the first occurrence. */
 export type Notices = Map<string, { warning: Diagnostic; lines: Set<number> }>
 
-function warn(notices: Notices, key: string, range: Span, message: string, repair: string) {
+/** Adds a warning, or only its line when there is one of the same kind already. */
+export function warn(notices: Notices, key: string, range: Span, message: string, repair: string) {
   const earlier = notices.get(key)
   if (earlier) {
     earlier.lines.add(range.line)
@@ -69,9 +82,25 @@ function warn(notices: Notices, key: string, range: Span, message: string, repai
   notices.set(key, { warning, lines: new Set([range.line]) })
 }
 
-/** Lists each kind of participant setting Relay leaves out, in source order. */
-export function participantWarnings(notices: Notices) {
-  return [...notices.values()].map(({ warning, lines }) => {
+/**
+ * Passes on what Mermaid warns about. An unknown participant type is left to `participantLabel`, which
+ * can point at the type itself.
+ */
+export function addMermaidWarnings(warnings: Model['warnings'], notices: Notices, locate: Locate) {
+  for (const { code, message, range } of warnings) {
+    if (code === 'SEQUENCE_PARTICIPANT_TYPE') continue
+    const repair =
+      code === 'SEQUENCE_AFTER_DESTROY'
+        ? 'Move it above destroy, or remove destroy.'
+        : 'Correct this statement, or keep it for Mermaid.'
+    warn(notices, code, locate(range), message, repair)
+  }
+}
+
+/** Lists each kind of thing Relay leaves out or Mermaid warns about, in source order. */
+export function noticeWarnings(notices: Notices) {
+  const inOrder = [...notices.values()].sort((a, b) => a.warning.range!.start - b.warning.range!.start)
+  return inOrder.map(({ warning, lines }) => {
     if (lines.size === 1) return warning
     return { ...warning, message: warning.message + ' Lines ' + [...lines].join(', ') + '.' }
   })
