@@ -33,17 +33,64 @@ flowchart LR
 
 ## Show how an inside connects to the outside
 
-A flowchart, a sequence or a state diagram can go inside any of the three. Use the ID of a part, a participant or a state in the path. A group, a named sequence box or a composite state can also open a diagram. Notes, start and end marks, choices, splits, joins and the numbered regions of a state can't.
+Any of the [five types](author-guide.md) can go inside any other. Use the ID of a part, a participant, a state, a table or a class in the path. A group, a named sequence box, a composite state or a namespace can also open a diagram. Notes, start and end marks, choices, splits, joins, the numbered regions of a state and the round ends of a class diagram can't.
 
 Follow the arrows in the first drawing. Anything linked directly to Background work, in either direction, is its neighbor. Orders has a link to Background work, so Relay draws `orders` in the second drawing with a dashed outline. It belongs to the first drawing. When you open a group, links to the parts inside it count too.
 
-An ID alone identifies a neighbor when both drawings are state diagrams, or when each is a flowchart or a sequence. If you put a state diagram inside a flowchart, a state called `orders` is a new state even if Orders is a neighbor. Use `%%@same orders shop.orders` to show that you mean the same part.
+An ID alone identifies a neighbor when both drawings have the same type, or when one is a flowchart and the other a sequence. Between any other two types the same word is a coincidence. If you put an ER diagram inside a flowchart, a table called `orders` is a new table even if Orders is a neighbor. That's usually what you want, because a table isn't a part of the system. When you do mean the part outside, write `%%@same orders shop.orders`.
 
-Stripe has no link to Background work, so its ID alone would mean a new part. `%%@same stripe shop.stripe` says it's the Stripe from the first drawing. It's drawn dashed too, and isn't counted twice. The path has to lead to a part in an earlier diagram of the same set, where that part really lives.
+You also need `%%@same` for a part that isn't a neighbor. Stripe has no link to Background work, so its ID alone would mean a new part. `%%@same stripe shop.stripe` says it's the Stripe from the first drawing. It's drawn dashed too, and isn't counted twice. The path has to lead to a part in an earlier diagram of the same set, where that part really lives.
+
+## Choose what goes inside
+
+Pick the type that answers the reader's next question about that part. A sequence shows what it says to its neighbors, a state diagram the stages of what it handles, an ER diagram the records it keeps and a class diagram its code. Here each part of an order system opens to a different type:
+
+```mermaid
+flowchart LR
+  api[Order API] --> writer[Order writer] --> store[(Order store)]
+
+  %%@relay 1
+  %%@view orders "Orders"
+```
+
+```mermaid
+classDiagram
+  Checkout ..> Order
+  class Order {
+    +pay(method) Receipt
+  }
+
+  %%@relay 1
+  %%@view orders.api
+```
+
+```mermaid
+stateDiagram-v2
+  [*] --> Placed
+  Placed --> Paid : card approved
+  Placed --> Cancelled : card refused
+
+  %%@relay 1
+  %%@view orders.writer
+```
+
+```mermaid
+erDiagram
+  Order {
+    int id PK
+    date placed_on
+  }
+  Order ||--|{ "Order line" : contains
+
+  %%@relay 1
+  %%@view orders.store
+```
+
+Readers see “2 classes” on Order API, “3 states” on Order writer and “2 tables” on Order store. A part with a flowchart in it says “3 inside”, and one with a sequence “2 messages”.
 
 ## Show an exchange inside a part
 
-A sequence can go inside a flowchart, and a flowchart can go inside a participant. For example, add a third fence after the two above. Start it with `sequenceDiagram`, then write `%%@relay 1` and `%%@view shop.orders` on separate lines. Add `web->>orders: Place order` and `orders->>stripe: Charge card`. Readers see “2 messages” on Orders.
+For a sequence, take the online shop from the top of this page and add a third fence after its two. Start it with `sequenceDiagram`, then write `%%@relay 1` and `%%@view shop.orders` on separate lines. Add `web->>orders: Place order` and `orders->>stripe: Charge card`. Readers see “2 messages” on Orders.
 
 In that sequence, `orders` is Orders itself. Website and Stripe are its neighbors. All three already appear in the first drawing, so the sequence adds no parts to the total. A sequence inside another drawing needs at least one message. A flowchart needs at least one part of its own.
 
@@ -66,9 +113,9 @@ flowchart LR
   %%@view shop "Online shop"
 ```
 
-Put the opening `{` at the end of the line and the closing `}` on its own line. You can start the diagram inside with `flowchart`, `sequenceDiagram` or `stateDiagram-v2`. The part gives it the title Orders and the path `shop.orders`. Leave out `%%@view` inside the braces. If the inner diagram uses Relay commands, give it its own `%%@relay 1` too.
+Put the opening `{` at the end of the line and the closing `}` on its own line. The diagram inside can be any of the five types. The part gives it the title Orders and the path `shop.orders`. Leave out `%%@view` inside the braces. If the inner diagram uses Relay commands, give it its own `%%@relay 1` too.
 
-Other Mermaid viewers need Mermaid 13 for the braces, and an older one can't draw the fence at all. Use separate fences when your file is read there too, when the diagrams get long, or when you want to open a group, a composite state or a sequence participant. You can nest diagrams in braces four levels deep. A connected set can hold up to 50 views, including the first drawing. Give each part just one diagram, either inside the braces or in a separate fence.
+Other Mermaid viewers need Mermaid 13 for the braces, and an older one can't draw the fence at all. Use separate fences when your file is read there too, when the diagrams get long, or when you want to open a group, a composite state, a participant, a table or a class. You can nest diagrams in braces four levels deep. A connected set can hold up to 50 views, including the first drawing. Give each part just one diagram, either inside the braces or in a separate fence.
 
 ## Link straight to a part
 
