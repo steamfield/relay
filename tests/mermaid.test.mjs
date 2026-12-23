@@ -39,8 +39,7 @@ test('only the first of several errors is reported', () => {
 })
 
 for (const [what, graph, at] of [
-  ['a flowchart title', 'a --> b
-accTitle: Pay', 'accTitle: Pay'],
+  ['a flowchart title', 'a --> b\naccTitle: Pay', 'accTitle: Pay'],
 ])
   test('Mermaid allows ' + what + ', and Relay says it can’t draw it yet', () => {
     const { code, at: found } = problem(graph)
