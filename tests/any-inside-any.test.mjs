@@ -29,10 +29,11 @@ const pairs = types.flatMap((outer) =>
     // Mermaid only accepts an embedded block in a flowchart.
     if (outer.type === 'flowchart') {
       const embed = `mermaid ${ids.opens}["${ids.name}"] {\n${withSettings(body, same)}}\n`
-      const host = source
+      // The host gets its own settings first, because the body has a Relay line too.
+      const host = withSettings(source, root)
         .replace(`${ids.opens}[${ids.name}]`, ids.opens)
         .replace('%%@relay', embed + '%%@relay')
-      cases.push({ ...pair, title: title + ' in one fence', markdown: fence(host, root) })
+      cases.push({ ...pair, title: title + ' in one fence', markdown: fence(host) })
     }
     return cases
   }),
