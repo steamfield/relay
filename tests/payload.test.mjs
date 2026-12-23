@@ -302,6 +302,37 @@ test('a reply can travel back along a named link even with a separate return lin
   assert.deepEqual(value(decodeScene(value(encodeScene(prepared)))), prepared)
 })
 
+test('a delivery cannot use a link that ends at another part', async () => {
+  const source = 'flowchart LR\na --> b\nb --> c\n%%@relay 1\n%%@step go "Go"\n%%@send a -> b "Pay"\n%%@state c running'
+  const prepared = structuredClone(value(await prepare(value(parse(source)))))
+  prepared.story.steps[0].timed[0].transfers[0].to = 'c'
+  assert.deepEqual(
+    validateScene(prepared),
+    invalid('$.story.steps[0].timed[0].transfers', 'Transfer does not match its route.'),
+  )
+})
+
+test('a named link with text of its own plays like any other', async () => {
+  const source = 'flowchart LR\na -->|hello| b\n%%@relay 1\n%%@step go "Go"\n%%@send a -> b "Pay"'
+  const parsed = value(parse(source))
+  const expected = value(await prepare(parsed)).layouts
+  const view = structuredClone(parsed)
+  view.edges[0].id = view.story.steps[0].timed[0].transfers[0].key = 'pay'
+  const prepared = value(await prepare(view))
+  for (const name of ['wide', 'compact']) {
+    const [plain] = expected[name].routes
+    assert.deepEqual(prepared.layouts[name].routes, [{ ...plain, key: 'pay' }])
+  }
+  assert.equal(renderSvg(prepared).ok, true)
+})
+
+test('a holder without a link to the resource is refused at the resource', async () => {
+  const source = 'flowchart LR\na --> b --> c\n%%@relay 1\n%%@step go "Go"\n%%@owner b a'
+  const view = structuredClone(value(parse(source)))
+  view.edges.shift()
+  assert.deepEqual(await prepare(view), invalid('$.nodes[1]', 'Expected a direct neighbor.'))
+})
+
 test('a hold highlights only the link from the owner when both directions exist', async () => {
   const source = 'flowchart LR\nb --> a\na --> b\n%%@relay 1\n%%@step go "Go"\n%%@owner b a'
   const view = structuredClone(value(parse(source)))

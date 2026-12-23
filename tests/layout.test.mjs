@@ -247,6 +247,16 @@ test('layout rejects two different links with one ID', async () => {
   }])
 })
 
+test('a layout error points at the link it is about, whatever the link is called', async () => {
+  const pairs = [0, 1, 2, 3].flatMap((to) => [1, 2, 3, 4].filter((from) => from > to).map((from) => [from, to]))
+  const links = pairs.map(([from, to]) => `n${from} -->|wwwwwwwwwwww| n${to}`)
+  const view = structuredClone(graph(links.join('\n')))
+  view.edges[0].id = 'pay'
+  const [problem] = (await layout(view, 500)).diagnostics
+  assert.equal(problem.message, 'The label on pay has no clear space.')
+  assert.deepEqual(problem.range, view.edges[0].range)
+})
+
 test('the layout entry rejects invalid slots and malformed inventories', async () => {
   for (const width of [null, undefined, NaN, Infinity, 287, 1121, '328', 320.8]) {
     assert.deepEqual(await layout({ ...rr, range: undefined }, width), {
