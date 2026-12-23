@@ -22,7 +22,7 @@ export interface GroupStyle {
 const wide: GroupStyle = { side: 24, top: 40, headingX: 12, headingY: 21, size: 14, band: 34 }
 /** Levels are closer together on a phone. */
 const phone: GroupStyle = { ...wide, side: 8, top: 32 }
-/** Drawings without groups in groups keep the smaller heading they always had. */
+/** Flowcharts without groups in groups keep the smaller heading they always had. */
 const flat = { headingY: 19, size: 13, band: 28 }
 
 const isNested = ({ groups }: View) => groups.some((group) => group.parent !== undefined)
@@ -36,7 +36,7 @@ export function usesGroupTree(view: View): boolean {
 
 /** The room and the heading that every group of a view gets, by whether it's drawn for a phone. */
 export function groupStyle(view: View, narrow: boolean): GroupStyle {
-  return { ...(narrow ? phone : wide), ...(!isNested(view) && flat) }
+  return { ...(narrow ? phone : wide), ...(!isNested(view) && view.type !== 'state' && flat) }
 }
 
 /** How wide a group's heading is in the size it's drawn. */

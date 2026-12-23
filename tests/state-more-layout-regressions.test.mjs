@@ -59,6 +59,15 @@ for (const width of [1088, 328]) {
   })
 }
 
+test('a composite state has room for the same heading inside another one and by itself', async () => {
+  const alone = group('Waiting for the customer', ['Pay'])
+  const nested = [group('Order', []), { ...alone, parent: 'Order' }]
+  for (const width of [1088, 328]) {
+    const [one, two] = [await draw(machine([state('Pay')], [], [alone]), width), await draw(machine([state('Pay')], [], nested), width)]
+    assert.equal(one.groups[0].headingWidth, two.groups[1].headingWidth)
+  }
+})
+
 test('a region with a way back still reads from its start', async () => {
   for (const [direction, axis, sign] of [['LR', 'x', 1], ['RL', 'x', -1], ['TB', 'y', 1], ['BT', 'y', -1]]) {
     const g = await draw(machine(

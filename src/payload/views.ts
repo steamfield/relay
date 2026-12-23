@@ -157,10 +157,11 @@ export function graph(view: Entry | View, at: string) {
     view.edges.map((e) => e.id),
     at + '.edges',
   )
-  // A message ends on a participant. A link can also end on a group, but not join one to itself.
+  // A message ends on a participant. A link can also end on a group, but only a state diagram joins one to
+  // itself.
   const ends = view.type === 'sequence' ? nodes : targets
   for (const { from, to } of view.edges)
-    check(ends.has(from) && ends.has(to) && (from !== to || nodes.has(from)), at + '.edges')
+    check(ends.has(from) && ends.has(to) && (from !== to || nodes.has(from) || view.type === 'state'), at + '.edges')
 }
 
 function boundary(parent: Entry, view: Entry, at: string) {

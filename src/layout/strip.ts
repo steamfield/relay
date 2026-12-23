@@ -11,7 +11,8 @@ import { markSize } from './marks.js'
 import { openingWidth, stateWidth, wrapBeside } from './measure.mjs'
 import { groupStyle, headingWidth, ownGroup, type GroupStyle } from './nesting.js'
 import { piecesOf, type Area, type MeasuredEdge, type MeasuredView } from './own-group.js'
-import { acrossRegions, regionStyle } from './regions.js'
+import { acrossRegions } from './region-links.js'
+import { regionStyle } from './regions.js'
 import { endPoints, lanePitch, spreadLanes } from './strip-lanes.js'
 import {
   corner, endsAt, gaps, isDot, margin, narrowestState, placeRows, portPitch, rowAt, stateBox, textClear, textGap,

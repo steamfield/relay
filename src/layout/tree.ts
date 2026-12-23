@@ -3,12 +3,11 @@ import type { ElkExtendedEdge, ElkLabel, ElkNode, ElkPort } from 'elkjs/lib/elk-
 import type { Box, Edge, Group, View } from '../contract.js'
 import { groupsAround, partsWithin } from '../groups.js'
 import { besideLink } from './attached.js'
+import { stackRows } from './folding.js'
 import { groupStyle, headingWidth, ownGroupLinks, type GroupStyle } from './nesting.js'
 import { spreadLinks, type MeasuredEdge, type MeasuredView } from './own-group.js'
-import {
-  acrossRegions, isFold, linksByScope, longBar, pieceId, placePorts, regionsOf, stackRegions, stackRows, wideRegionStyle,
-  type Crossings, type PlacedRegion, type ScopedLink,
-} from './regions.js'
+import { acrossRegions, linksByScope, longBar, pieceId, placePorts, type ScopedLink } from './region-links.js'
+import { isFold, regionsOf, stackRegions, wideRegionStyle, type Crossings, type PlacedRegion } from './regions.js'
 
 type Options = Record<string, string>
 

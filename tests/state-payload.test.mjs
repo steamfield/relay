@@ -139,7 +139,6 @@ rejects(scene, [
   ['the items of a sequence', '$', (s) => (s.sequence = { items: [] })],
   ['the direction left to layout', '$', (s) => (s.anyDirection = true)],
   ['a link to a state that is not there', '$.edges', (s) => (s.edges[1].to = 'missing')],
-  ['a link from a composite state to itself', '$.edges', (s) => (s.edges[2].from = 'Shipping')],
 ])
 
 // Every one of these still touches the square around its mark, or a part inside its composite state.
@@ -298,9 +297,6 @@ rejectsIndex(store, [
   }],
   ['a state diagram with nothing but marks', '$.views[1].nodes', (_, orders) => {
     Object.assign(orders, { nodes: orders.nodes.filter((n) => n.mark), groups: [], edges: [] })
-  }],
-  ['a link from a composite state to itself', '$.views[1].edges', (_, orders) => {
-    orders.edges[2].from = 'Shipping'
   }],
 ])
 
