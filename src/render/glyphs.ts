@@ -6,6 +6,7 @@ export const glyphs = {
   queue: 'M1 3H15 M1 8H11 M1 13H15 M13 6L15 8L13 10',
   gateway: 'M1 8H6L10 3H15 M6 8L10 13H15 M12 1L15 3L12 5 M12 11L15 13L12 15',
   external: 'M7 3H2V14H13V9 M8 2H14V8 M14 2L7 9',
+  person: 'M8 1.5a3 3 0 1 1 0 6a3 3 0 1 1 0 -6 M2 15v-1.5a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4V15Z',
   inside: 'M1 4L8 1L15 4L8 7Z M1 8L8 11L15 8 M1 12L8 15L15 12',
 }
 const circle = 'M1 6a5 5 0 1 1 10 0a5 5 0 1 1 -10 0'

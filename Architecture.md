@@ -19,6 +19,12 @@ Three small modules hold rules that several folders share:
 - `parts.ts` says which parts a view counts as its own. Neighbors from outside and notes aren't counted.
 - `outline.ts` has the sizes that layout, the payload check and the drawing must agree on, such as the sheets of a stack and where a link can meet a part.
 
+## Diagram types
+
+A flowchart is the default. Any other type is named in `View.type`, and has one optional field of its own beside the shared parts, links and groups. A sequence has `View.sequence`, with its messages and blocks in source order, and `Geometry.sequence`, with its lifelines and frames. A participant is a part and a message is a link, so opening a part, the traveling dot, click targets and team colors work the same in every type.
+
+`source/mermaid/sequence.ts` reads a sequence and `sequence-text.ts` finds the text of its messages. `layout/sequence.ts` places it with arithmetic, without ELK. `render/sequence.ts` draws it, and `payload/sequence.ts` checks what a page carries about it.
+
 ## Colors
 
 `src/render/ink.ts` holds Relay's own colors, light and dark, and the build writes the figure's variables and `theme.css` from it. `src/color/` turns a team's ten roles into a palette with the same tokens. `value.ts` parses, blends and measures, `derive.ts` works out the shades that follow from each role, and `roles.ts` checks the option and collects the warnings.

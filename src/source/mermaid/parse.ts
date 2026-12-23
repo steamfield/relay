@@ -2,6 +2,7 @@
 import { sourceView } from '@mermaid-js/core/parser-kit'
 import { preprocess } from '@mermaid-js/core/preprocess'
 import { parseFlowchart, type FlowDocument, type FlowModel } from '@mermaid-js/diagram-flowchart/language'
+import type { SequenceDocument, SequenceParseResult } from '@mermaid-js/diagram-sequence/language'
 import type { Span } from '../../contract.js'
 import { fail } from '../syntax.mjs'
 
@@ -18,6 +19,15 @@ export type Locate = (range: Range) => Span
 export interface Tree {
   document: FlowDocument
   model: FlowModel
+  /** The source with front matter, directives and comments blanked. */
+  code: string
+  locate: Locate
+}
+
+/** A sequence diagram Mermaid accepted. */
+export interface SequenceTree {
+  document: SequenceDocument
+  model: SequenceParseResult['model']
   /** The source with front matter, directives and comments blanked. */
   code: string
   locate: Locate
@@ -138,4 +148,13 @@ export function parseGraph(source: string): Tree {
     fail('E_SYNTAX', locate(range), message, repairFor(problem, source.slice(range.start, range.end)))
   }
   return { document: ast, model, code, locate }
+}
+
+/**
+ * Parses a sequence diagram with Mermaid 13.
+ *
+ * @throws An error with a `diagnostic` at the first problem Mermaid reports.
+ */
+export function parseSequence(source: string): SequenceTree {
+  throw new Error('not implemented: ' + source.length)
 }

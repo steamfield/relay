@@ -2,6 +2,7 @@
 import type { Box, Content, Geometry, Part, Point, View } from '../contract.js'
 import { labelLine, onOutline } from '../outline.js'
 import { check, id, list, nullable, number, optional, record, same, text } from './check.js'
+import { sequenceGeometry } from './sequence.js'
 
 const position = number(0, 65536, false)
 const extent = number(0.01, 65536, false)
@@ -21,6 +22,7 @@ const content = {
 }
 /** Physical coordinates use CSS pixels. Bound every dimension and point before arithmetic. */
 export const geometry = record({
+  sequence: optional(sequenceGeometry),
   width: extent,
   height: extent,
   solves: number(0, 5),
@@ -182,6 +184,7 @@ export function checkGeometry(layout: Geometry, view: View, at: string) {
     }
     check(!notes.size, at + '.messages')
     checkDistances(route, layout, here)
+    if (view.type) continue
     const { from, to } = edges.get(route.key)!
     terminal(route.points[0], boxes.get(from)!, nodes.get(from)!, here)
     terminal(route.points.at(-1)!, boxes.get(to)!, nodes.get(to)!, here)

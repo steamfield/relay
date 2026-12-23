@@ -1,7 +1,7 @@
 /** Reads what comes before a flowchart's statements: front matter, directives, the type and the direction. */
 import type { FlowHeader } from '@mermaid-js/diagram-flowchart/language'
 import { parseYaml, preprocess, type PreprocessResult, type YamlPair } from '@mermaid-js/core/preprocess'
-import type { Diagnostic, View } from '../../contract.js'
+import type { Diagnostic, DiagramType, View } from '../../contract.js'
 import { issue } from '../diagnostic.mjs'
 import { fail } from '../syntax.mjs'
 import { codeOf, type Locate, type Range } from './parse.js'
@@ -23,6 +23,11 @@ const flowchartHeader = /^(?:flowchart|graph)(?=[\s;<>^]|$)/
 export function isFlowchart(source: string) {
   const code = codeOf(source).trim()
   return code ? flowchartHeader.test(code) : /^[ \t]*(?:flowchart|graph)(?=[\s;]|$)/m.test(source)
+}
+
+/** Tells which diagram a source is, the way `isFlowchart` does. Nothing for a type Relay doesn't draw. */
+export function diagramType(source: string): DiagramType | undefined {
+  throw new Error('not implemented: ' + source.length)
 }
 
 /**

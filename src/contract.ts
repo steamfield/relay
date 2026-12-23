@@ -42,6 +42,8 @@ export function freeze<T>(value: T): T {
   }
   return value
 }
+/** A flowchart is the default and is never written on the wire. */
+export type DiagramType = 'flowchart' | 'sequence'
 export type State = 'idle' | 'running' | 'waiting' | 'done' | 'failed'
 export interface Fact {
   state: State
@@ -85,7 +87,7 @@ export interface Part {
   label: string
   shape: 'round' | 'square' | 'diamond' | 'cylinder' | 'stacked' | 'note'
   group: string | null
-  kind: 'service' | 'gateway' | 'client' | 'worker' | 'queue' | 'external' | 'host'
+  kind: 'service' | 'gateway' | 'client' | 'worker' | 'queue' | 'external' | 'host' | 'person'
   subtitle: string
   rows: string[]
   outside: boolean
@@ -94,8 +96,8 @@ export interface Part {
   owners: string[]
   details: string[]
 }
-/** What a link draws where it meets a part. `open` is for messages in sequence diagrams. */
-export type End = 'none' | 'arrow' | 'open' | 'circle' | 'cross'
+/** What a link draws where it meets a part. `open` and the two halves are for messages in sequence diagrams. */
+export type End = 'none' | 'arrow' | 'open' | 'circle' | 'cross' | 'half-top' | 'half-bottom'
 export interface Edge {
   /** Unique in its view. `from>to` unless the author named the link or there are several. */
   id: string
@@ -127,7 +129,35 @@ export interface Group {
 export function heading(group: Group) {
   return group.inside ? group.label + ' · ' + group.inside + ' inside' : group.label
 }
+export type BlockKind = 'alt' | 'opt' | 'loop' | 'par' | 'critical' | 'break'
+/** One thing in a sequence, in source order. `key` is unique in the view: an edge ID for a message, else `item-1`, `item-2`. */
+export type SequenceItem =
+  | { type: 'message'; key: string; number?: string; central?: 'from' | 'to' | 'both' }
+  | { type: 'note'; key: string; parts: string[]; side: 'left' | 'right' | 'over'; text: string }
+  | { type: 'busy'; key: string; part: string; on: boolean }
+  | { type: 'create' | 'end'; key: string; part: string }
+  | { type: 'state'; key: string; part: string; state: State; detail: string }
+  | { type: 'ground'; key: string; items: SequenceItem[] }
+  | { type: 'block'; key: string; kind: BlockKind; branches: Branch[] }
+/** One path through a block. */
+export interface Branch {
+  key: string
+  text: string
+  items: SequenceItem[]
+}
+/** What a sequence adds to a view. Participants are the view's nodes, boxes its groups and messages its edges. */
+export interface Sequence {
+  items: SequenceItem[]
+  /** From `link` and `links`, for the text version. */
+  links?: { part: string; label: string; href: string }[]
+}
 export interface View {
+  /** Left out for a flowchart. */
+  type?: Exclude<DiagramType, 'flowchart'>
+  /** There exactly when `type` is 'sequence'. */
+  sequence?: Sequence
+  /** For screen readers, from `accTitle` and `accDescr`. */
+  accessible?: { title?: string; description?: string }
   path: string
   title: string
   summary: string
@@ -170,7 +200,27 @@ export interface Route {
   distances: number[]
   messages?: (Point & { step: string; lines: string[]; width: number })[]
 }
+/** Where the parts of a sequence that a flowchart doesn't have go. */
+export interface SequenceGeometry {
+  /** One per participant. `ended` draws the cross and the words. */
+  lines: { part: string; x: number; top: number; bottom: number; ended?: true }[]
+  /** Top of the repeated names. They are decoration and never a target. */
+  repeat?: number
+  /** How names sit on a phone, where they are drawn small. Left out on a wide drawing. */
+  names?: 'row' | 'staggered' | 'scroll'
+  /** `id` is a branch's key. `level` starts at 0. */
+  frames: (Rect & { level: number; heading: Point & { lines: string[] } })[]
+  grounds: Rect[]
+  notes: (Rect & { lines: string[] })[]
+  bars: Rect[]
+  /** `id` is the state item's key. */
+  states: (Rect & { lines: string[] })[]
+  /** What a phone shows during each step. */
+  rows: { step: string; top: number; bottom: number }[]
+}
 export interface Geometry {
+  /** There exactly when the view is a sequence. */
+  sequence?: SequenceGeometry
   width: number
   height: number
   solves: number
@@ -178,6 +228,8 @@ export interface Geometry {
   routes: Route[]
   groups: (Rect & { headingX: number; headingY: number; headingWidth: number })[]
 }
+/** What a sequence draws. Null is the whole still. */
+export type Moment = { step: string; facts: Facts } | null
 export interface Diagram extends View {
   version: 1
   metrics: 'system-1'

@@ -22,11 +22,15 @@ export const gap: Record<Mark, number> = {
   open: 1,
   circle: 9,
   cross: 5,
+  'half-top': 0,
+  'half-bottom': 0,
 }
 
 const arrow = 'M0 0L-8 -4.5V4.5Z'
 const heads = {
   arrow,
+  'half-top': 'M0 0L-8 -4.5V0Z',
+  'half-bottom': 'M0 0L-8 4.5V0Z',
   blocked: 'M-2 -6H-4V6H-2Z M-5 0L-13 -4.5V4.5Z',
   attention: arrow + ' M-11 0V10H-16L-14 8L-16 6H-9.5V0Z',
 }

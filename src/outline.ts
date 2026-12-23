@@ -6,9 +6,19 @@ export const sheet = 5
 /** The folded corner of a note. */
 export const fold = 12
 /** How far each end of a link reaches along it, in pixels. */
-export const reach: Record<End, number> = { none: 0, arrow: 8, open: 8, circle: 9, cross: 14 }
+export const reach: Record<End, number> = {
+  none: 0,
+  arrow: 8,
+  open: 8,
+  circle: 9,
+  cross: 14,
+  'half-top': 8,
+  'half-bottom': 8,
+}
 /** From one baseline of link text to the next. */
 export const labelLine = 15
+/** The same for the text of a message, which is a size larger. */
+export const messageLine = 16
 
 /** The corners a stacked part leaves empty, as the size of each square: top left and bottom right. */
 const missing = 2 * sheet

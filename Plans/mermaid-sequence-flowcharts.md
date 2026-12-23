@@ -160,8 +160,8 @@ export interface SequenceGeometry {
   lines: { part: string; x: number; top: number; bottom: number; ended?: true }[]
   /** Top of the repeated names. They are decoration and never a target. */
   repeat?: number
-  /** How names sit on a phone. Left out for one ordinary row. */
-  names?: 'staggered' | 'scroll'
+  /** How names sit on a phone, where they are drawn small. Left out on a wide drawing. */
+  names?: 'row' | 'staggered' | 'scroll'
   /** `id` is a branch's key. `level` starts at 0. */
   frames: (Rect & { level: number; heading: Point & { lines: string[] } })[]
   grounds: Rect[]
@@ -250,7 +250,7 @@ Every phase depends on the one before, so ownership only has to be disjoint insi
 
 Demo: put the shop's messages from [the still mock](../mocks/032/sequence-still.html), without its blocks, in a fence. `npm run diagrams -- demo.md --out out --phone` draws it both ways with one line per message. Remove `%%@relay 1` and open the same file in Read: it still draws.
 
-Before the lanes start, the scaffold adds `@mermaid-js/diagram-sequence` 13.0.0 to `package.json` and the lockfile, the types, the stubs, and `tests/sequence-fixtures.mjs`: one literal `View` with its literal wide and phone `Geometry`, checked by hand against the mock. Lanes b, c and d test on those, so none waits for another. `tests/sequence.test.mjs` goes from Markdown to a figure, fails in the scaffold and passes when all four land. The scaffold also updates `Architecture.md`.
+Before the lanes start, the scaffold adds `@mermaid-js/diagram-sequence` 13.0.0 to `package.json` and the lockfile, the types, the stubs, and `tests/sequence-fixtures.mjs`: one literal `View` with its literal wide and phone `Geometry`, checked by hand against the mock. Where the brief and the fixture differ, the fixture wins. Lanes b, c and d test on those, so none waits for another. `tests/sequence.test.mjs` goes from Markdown to a figure, fails in the scaffold and passes when all four land. The scaffold also updates `Architecture.md`.
 
 Test cases:
 - Three participants and five messages draw in source order, with text above each line and names in one row.
@@ -307,11 +307,11 @@ Test cases:
 - Interface: `layoutSequence(view, width)`. `place()` calls it when `view.type` is `'sequence'`, with the same `Placement` around it. `messages()` isn't called.
 - Behavior, wide (`mocks/032/tools/sequence.mjs` has the numbers):
   - Names are 160 by 48, smaller when many columns need it, 156 and then 150 as in the mocks. Top margin 14, inset 14. Rows are 50 apart. The first row is 8 below the names.
-  - Message text is 13 px, baseline 10 above its line. The line stops where `ends.ts` says.
-  - A column gap is the widest message that crosses it, found left to right. A longer message shares its need over the gaps it spans. Past the column's limit, text wraps before the gap grows.
+  - Message text is 13 px at weight 600, baseline 10 above its line. Wrapped lines are `messageLine` (16, in `outline.ts`) apart, and the last one keeps that baseline, so the row grows. `label.x` is always the middle of the text, also when it starts at the left. A number and two spaces go before the text and count in its width. Route points end on the lifelines. Drawing stops the line short, where `ends.ts` says.
+  - A column gap is 248 between centers, as in the still mock, or more when the widest message that crosses it needs more, found left to right. The first and last names are 32 from the edges. When that is wider than the column, the 32 goes down to 14, then gaps shrink to what their text and names need, then names shrink. A drawing is never stretched to its column. A longer message shares its need over the gaps it spans. Past the column's limit, text wraps before the gap grows.
   - A loop to the same part is 30 wide and 22 high with a radius of 6. Its text starts 8 beyond.
   - A lifeline runs 26 past the last row. When the drawing is taller than 640, `repeat` is set.
-- Behavior, phone: 328 wide. Rows are 46 apart, and the first is 12 below the names. Up to three names are 100 by 46 at 13 px in one row. Four or five are 112 wide in two rows, 58 apart, with an icon above a name too long to share its line. Six or more sit in 104 px columns with 88 px names, the first at 52, and the drawing is wider than 328. Message text gets the full width above its line. In a scrolling drawing it starts at the left end plus 10, and "to Card provider" goes 18 below.
+- Behavior, phone: 328 wide. Rows are 46 apart, and the first is 12 below the names. Up to three names are 100 by 46 at 13 px in one row, with centers at 53, 163 and 273. A color slips 5 px, not 6. Four or five are 112 wide in two rows, 58 apart, with an icon above a name too long to share its line. Six or more sit in 104 px columns with 88 px names, the first at 52, and the drawing is wider than 328. Message text gets the full width above its line. In a scrolling drawing it starts at the left end plus 10, and "to Card provider" goes 18 below.
   - `prepareFitted` asks for one phone width. It doesn't try 480 and 688.
   - `fit` is `fits` or `wide`. A sequence is never turned.
 - Entry points: `layout`, `place`, `prepare`, `prepareFitted`, `phoneLayout`, `validateGraph` (caps per type), `fitOf`.
@@ -319,7 +319,7 @@ Test cases:
 - Mutations: a gap measured from the message's own columns only; the loop on the last column cut off; text measured in one line and drawn in two; the phone drawing scaled down.
 - Decisions already made: positions are whole pixels and come only from `advances.json`, so two builds give the same bytes.
 - Out of scope: blocks, notes, bars, states, step rows. Leave their arrays empty.
-- Done when: the listed tests pass, and the drawing has the mock's positions within 1 px for the mock's own text.
+- Done when: the listed tests pass, and the shop's messages give the fixture's numbers.
 
 #### Lane 1c brief
 

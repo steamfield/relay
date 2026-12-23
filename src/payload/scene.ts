@@ -4,6 +4,7 @@ import { linkBetween } from '../links.js'
 import { check, id, lines, list, nullable, oneOf, optional, path, record, text, unique, type Rule } from './check.js'
 import { checkGeometry, geometry } from './geometry.js'
 import { palette } from './palette.js'
+import { sequenceRule } from './sequence.js'
 import { checkStory, story, focus, transcript } from './story.js'
 import { flag, graph, inside, link } from './views.js'
 
@@ -12,7 +13,7 @@ const node = record({
   label: lines(80),
   shape: oneOf('square', 'round', 'diamond', 'cylinder', 'stacked', 'note'),
   group: nullable(id),
-  kind: oneOf('service', 'gateway', 'client', 'worker', 'queue', 'external', 'host'),
+  kind: oneOf('service', 'gateway', 'client', 'worker', 'queue', 'external', 'host', 'person'),
   subtitle: text(40, true),
   rows: list(id, 6),
   outside: flag,
@@ -21,7 +22,7 @@ const node = record({
   owners: list(id, 23),
   details: list(text(40), 160),
 })
-const end = oneOf('none', 'arrow', 'open', 'circle', 'cross')
+const end = oneOf('none', 'arrow', 'open', 'circle', 'cross', 'half-top', 'half-bottom')
 const bothEnds = record({ from: end, to: end })
 /** The usual ends are left out, so there is one way to publish them. */
 const ends: Rule<Edge['ends']> = (input, at) => {
@@ -44,6 +45,9 @@ const schema = record({
   version: oneOf(1),
   metrics: oneOf('system-1'),
   palette: optional(palette),
+  type: optional(oneOf('sequence')),
+  sequence: optional(sequenceRule),
+  accessible: optional(record({ title: optional(text(80)), description: optional(text(300)) })),
   path,
   title: text(80, true),
   summary: text(300, true),

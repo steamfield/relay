@@ -55,6 +55,7 @@
   "dependencies": {
     "@mermaid-js/core": "13.0.0",
     "@mermaid-js/diagram-flowchart": "13.0.0",
+    "@mermaid-js/diagram-sequence": "13.0.0",
     "@mermaid-js/shared": "13.0.0",
     "@steamfield/ui": "0.7.0",
     "elkjs": "0.12.2",
