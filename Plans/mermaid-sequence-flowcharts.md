@@ -378,6 +378,7 @@ Test cases:
 ### Phase 2: Everything a sequence can say, and every shape
 
 Scaffold: 6809d54
+Tag: mermaid-run-2-phase-2
 
 Demo: `npm run diagrams -- tests/mermaid/sequence-docs.md --out out --phone` draws all 36 sequences in Mermaid's documentation, or names a limit. A fence with all 14 outlines looks like [the shapes sheet](../mocks/032/flowchart-shapes.html). `subgraph one` draws.
 Depends on: phase 1
@@ -950,6 +951,7 @@ Each was checked at e4d7493. The plan above already allows for them.
 - 23 December: lane 2/a merged on my own check. All 124 valid cases of Mermaid's and its 36 examples are read. In Mermaid a `#` starts a comment, so `rect #ff0000` loses its color and a link loses `#pay`, both without a word. The author guide says so in phase 6, and phase 4 warns for the color.
 - 23 December: lanes 2/b and 2/c merged on my own check, against the mocks and all 36 documentation examples at both widths. Two fixes after the merge: the text version nests in its figure, and the words beside a cross stay clear of the message line on a phone.
 - 23 December: lane 2/d merged after its own review by Opus. All three blocking findings held and are fixed: a circle took the width of its column, its neighbors took its height, and the single column stretched it until the drawing was refused. Circles now take their size from their longest word. A queue is called a queue in the text version.
+- 23 December: phase 2 passed both gates. The first library run failed on one of Mermaid's cases: an empty group is valid Mermaid, so it's now `E_UNSUPPORTED` at its name, as the spec says.
 
 ## Follow-ups
 
