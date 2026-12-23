@@ -192,7 +192,7 @@ Locked on 23 December 2026 for [RFC 032](RFCs/032-mermaid.md). The mocks are [ch
 
 ### Gantt charts
 
-Locked on 23 December 2026 with the [ten-task plan](mocks/032/gantt.html), [dark](mocks/032/gantt-dark.html), [a long plan](mocks/032/gantt-long.html), and arriving at [the shop](mocks/032/gantt-arrive.html), [a story](mocks/032/gantt-arrive-story.html) and [states](mocks/032/gantt-arrive-state.html). The drawing, its legend, its text version, the sections that open on a phone and the look of a task that leads to a system are built. Today's line, arriving and the way back aren't.
+Locked on 23 December 2026 with the [ten-task plan](mocks/032/gantt.html), [dark](mocks/032/gantt-dark.html), [a long plan](mocks/032/gantt-long.html), and arriving at [the shop](mocks/032/gantt-arrive.html), [a story](mocks/032/gantt-arrive-story.html) and [states](mocks/032/gantt-arrive-state.html). All of it is built: the drawing, its legend, its text version, the sections that open on a phone, today's line, arriving at a system and the way back.
 
 - **A section** is a group: a full outline, an offset ground and its name inside. Each task has a paper strip on that ground, and the strip leads the eye from the name to the bar. There are no row lines or day lines.
 - **Wide:** the name and its dates on the left, the bar on the right, week or month dates along the top. Past 12 tasks the dates repeat at the bottom.
@@ -204,7 +204,7 @@ Locked on 23 December 2026 with the [ten-task plan](mocks/032/gantt.html), [dark
 - **A long plan on a phone** opens the sections with a task under way. Every other section is one line and one bar: "5 tasks, all done, 4 January to 22 February". This starts past 12 tasks. The whole heading opens and closes it, its chevron points down when closed and up when open, and the focus ring goes around the section.
 - **The legend** has only the marks in the drawing, in the order done, under way, not started, critical, key date, days off.
 - **The text version** starts with the dates of the whole plan, lists the tasks under their sections with their dates, state and what they come after, and ends with the marked days. "Changes Payments" is a link there too. For a part further in it also says where: "Changes Retries, inside Payments, and Orders."
-- **Arriving** shows the map with a "Changes" tag on each part, in ink, over the part's top right corner. If the tag would cover a name or an arrow, it moves above the part or to its other corner. The tag has no legend entry, because it is a word.
+- **Arriving** shows the map with a "Changes" tag on each part, in ink, over the part's top right corner. If the tag would cover a name, an arrowhead or another part, it moves above the part or to its other corner, and then along the part's edges. A tag stays with its part when a story plays or the width changes, and a step on a phone that leaves the part out hides its tag. In a diagram further out, the tag is on the part that leads to the change. A click on a tag opens the part under it. The tag has no legend entry, because it is a word.
 - **The way back** is a tinted, fully outlined line above the figure: "Move to the new card provider changes Payments and Card provider, 11 to 22 January", with a button, "Return to Checkout rebuild". The part names in it scroll to their part.
 
 ### Charts Mermaid draws
