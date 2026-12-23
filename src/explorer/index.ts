@@ -6,7 +6,7 @@ import { reducedCheckpoint } from '../player/controls.js'
 import type { Options, Checkpoint, Controller } from '../player/types.js'
 import { readOptions } from '../render/options.js'
 import { join, lastId, parentOf } from '../paths.js'
-import { resolve, targets, type View, type Views } from './targets.js'
+import { resolve, targets, type Section, type View } from './targets.js'
 import { navigation } from './navigation.js'
 import { capture, transition } from './camera.js'
 
@@ -73,7 +73,7 @@ export function attachExplorer(
 
 function connect(
   root: HTMLElement,
-  views: Views,
+  { views, palette }: Section,
   options: ExplorerOptions,
   history?: History,
 ): Result<Session> {
@@ -234,6 +234,7 @@ function connect(
     const mounted = attach(figure, {
       autoplay: initial && options.autoplay,
       loop: options.loop,
+      palette,
       checkpoint: checkpoints.get(path),
       open,
     })

@@ -1,6 +1,7 @@
 import { failure, success, type Result } from '../contract.js'
 import type { Document } from '../markdown/index.js'
-import { analyze, DEFAULT_WIDTH, finding, options, report, type PublishOptions } from '../publish/checks.js'
+import type { CheckedOptions } from '../publish/options.js'
+import { analyze, DEFAULT_WIDTH, findings, options, report, type PublishOptions } from '../publish/checks.js'
 import type { PreparedRoot, Progress, Publication } from '../publish/prepare.js'
 import { prose } from './prose.mjs'
 
@@ -8,13 +9,17 @@ export interface Article extends Publication {
   html: string
   document: Document
 }
-export type ArticleOptions = Pick<PublishOptions, 'instanceId' | 'plainFlowcharts' | 'theme' | 'width' | 'signal'>
+export type ArticleOptions = Pick<PublishOptions, 'instanceId' | 'plain' | 'colors' | 'theme' | 'width' | 'signal'>
 
 export async function renderMarkdown(
   markdown: unknown,
   input: ArticleOptions = {},
 ): Promise<Result<Article>> {
-  return render(markdown, input)
+  const valid = options(input, true)
+  if (!valid.ok) return valid
+  if ('host' in valid.value || 'strict' in valid.value)
+    return failure('E_INPUT', 'Invalid reader settings.', 'Use instanceId, theme, colors, width, plain or signal.')
+  return render(markdown, valid.value)
 }
 export interface Pending {
   outline(html: string): void
@@ -43,25 +48,21 @@ function schedule(pending: Pending): Progress {
     },
   }
 }
+/** Render with the settings checked at the start of this article or reader session. */
 export async function render(
   markdown: unknown,
-  input: ArticleOptions,
+  opts: CheckedOptions,
   pending?: Pending,
 ): Promise<Result<Article>> {
-  const valid = options(input, true)
-  if (!valid.ok) return valid
-  const opts = valid.value
-  if (opts.host !== undefined || opts.strict !== undefined)
-    return failure('E_INPUT', 'Invalid reader settings.', 'Use instanceId, theme, width, plainFlowcharts or signal.')
   const cancelled = () =>
     failure('E_CANCELLED', 'Article rendering cancelled.', 'Render the latest document.')
   if (opts.signal?.aborted) return cancelled()
-  opts.plainFlowcharts ??= true
+  opts.plain ??= true
   const parsed = analyze(markdown, opts)
   if (!parsed.ok) return parsed
   const doc = parsed.value
   const id = opts.instanceId ?? doc.revision
-  const diagnostics = doc.diagnostics.map((d) => finding(doc, id, d))
+  const diagnostics = findings(doc, id, opts.warnings)
   if (diagnostics.some((d) => d.code === 'E_LIMIT' && d.message.includes('32 KiB')))
     return { ok: false, diagnostics }
   try {

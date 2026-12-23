@@ -193,7 +193,7 @@ export function mountRead({ worker, beginEdit, notify, theme }) {
     if (error) return fail(error)
     const stage = node('div')
     const documentId = 'read-' + turn
-    const mounted = mountReader(stage, { instanceId: documentId, worker, plainFlowcharts: true })
+    const mounted = mountReader(stage, { instanceId: documentId, worker, plain: true })
     if (!mounted.ok) return fail(mounted.diagnostics[0].message)
     const reader = (candidate = mounted.value)
     const shown = () => session?.stage === stage

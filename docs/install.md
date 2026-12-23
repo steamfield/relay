@@ -51,6 +51,10 @@ writeFileSync('checkout.svg', svg.value)
 
 The SVG shows how the diagram looks once that step has finished. It needs no stylesheet or script.
 
+Pass the same `colors` option to `renderSvg`, `renderFigure`, `prepareDocument`, `remarkRelay`, `renderMarkdown`, `mountReader` or `renderSheet`. For example, `colors: { light: { store: '#ffd6a5' }, dark: { store: '#7a4a1a' } }` changes the color of stores. In VS Code, set `relay.colors` to the same object.
+
+`renderSvg` and `renderFigure` return only the markup on success. Check `prepareDocument` diagnostics or `renderSheet` warnings for colors that are hard to read.
+
 ### Read a failed compile
 
 This source sends to `apii`, which the graph does not declare:
@@ -76,7 +80,7 @@ E_REFERENCE at 6:18 Unknown node apii. Use one of: app, api.
 
 ## Publish Markdown with remark
 
-Put `remarkRelay` before any other Mermaid plugin. By default it converts only fences containing a Relay command. Pass `plainFlowcharts: true` to convert ordinary flowcharts too. Other Mermaid blocks stay as they are.
+Put `remarkRelay` before any other Mermaid plugin. By default it converts only fences containing a Relay command. Pass `plain: true` to convert ordinary flowcharts too. Other Mermaid blocks stay as they are.
 
 ```sh
 npm install remark-parse@11.0.0 remark-rehype@11.1.2 rehype-stringify@10.0.1 unified@11.0.5

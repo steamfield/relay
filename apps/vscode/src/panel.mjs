@@ -1,3 +1,4 @@
+import { spelledPath } from 'relay-diagrams/source'
 import { mountArticle } from 'relay-diagrams/bootstrap'
 import 'relay-diagrams/figure.css'
 import 'relay-diagrams/interactive.css'
@@ -21,7 +22,7 @@ function selection(op) {
   const view = previous.roots[root].find((item) => item.path === path)
   if (!view) return
   target.textContent =
-    (path === 'diagram' ? view.title || 'Line ' + view.line : path) + ' · ' + (active.step || 'poster')
+    (path === 'diagram' ? view.title || 'Line ' + view.line : spelledPath(path)) + ' · ' + (active.step || 'poster')
   save.disabled = source.disabled = false
   api.postMessage({ op, ticket: previous.ticket, root, path, step: active.step })
 }

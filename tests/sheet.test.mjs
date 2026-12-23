@@ -165,3 +165,19 @@ test('--phone without a folder is refused, since it would change nothing', async
   assert.deepEqual({ code, stdout }, { code: 1, stdout: '' })
   assert.match(stderr, /--phone needs a folder for its pictures\./)
 })
+
+test('the sheet reports color warnings once for all its pictures', async () => {
+  const colors = { light: { action: '#ffe680' } }
+  const sheet = value(renderSheet(await rootsOf(shop), { colors }))
+  assert.deepEqual(sheet.warnings.map(({ code }) => code), ['W_CONTRAST', 'W_COLORS'])
+})
+
+test('a sheet with team colors checks the scene before applying the palette', async () => {
+  const roots = await rootsOf(plain)
+  const view = roots[0].views[0]
+  let reads = 0
+  view.scene = { ...view.scene, get palette() { reads++ } }
+  const sheet = renderSheet(roots, { colors: { light: { store: '#ffd6a5' } } })
+  assert.equal(reads, 0)
+  assert.equal(sheet.diagnostics[0].code, 'E_PAYLOAD')
+})

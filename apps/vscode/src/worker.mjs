@@ -5,11 +5,22 @@ import { renderMarkdown } from 'relay-diagrams/reader'
 import { validateDocument } from 'relay-diagrams/validate'
 import { revised } from './protocol.mjs'
 
-const reading = { instanceId: 'editor', plainFlowcharts: true }
+const reading = { instanceId: 'editor', plain: true }
 const refusal = ({ message, repair }) => ({ refused: message + ' ' + repair })
 
-async function preview({ text, theme, width }) {
-  const result = await renderMarkdown(text, { ...reading, theme, width })
+/** An invalid setting belongs to the editor. The document can still be drawn in Relay's colors. */
+async function withColors(colors, draw) {
+  const result = await draw(colors)
+  if (result.ok || !result.diagnostics[0].location?.startsWith('colors')) return { result, warnings: [] }
+  const { message, repair, location, code } = result.diagnostics[0]
+  const warning = { code, location, severity: 'warning', message: 'Check relay.colors. ' + message, repair }
+  return { result: await draw(undefined), warnings: [warning] }
+}
+
+async function preview({ text, theme, width, colors }) {
+  const { result, warnings } = await withColors(colors, (colors) =>
+    renderMarkdown(text, { ...reading, theme, width, colors }),
+  )
   if (!result.ok) return { findings: result.diagnostics.map(({ cause, ...item }) => item) }
   const { html, roots, report, document } = result.value
   const views = roots.map((root) =>
@@ -18,18 +29,21 @@ async function preview({ text, theme, width }) {
       return { range, scene, declaration: parsed?.pathRange ?? range }
     }),
   )
-  return { html, views, findings: report.diagnostics }
+  return { html, views, findings: [...warnings, ...report.diagnostics] }
 }
 
-async function sheet({ text, theme, width }) {
+async function sheet({ text, theme, width, colors }) {
   const result = await renderMarkdown(text, { ...reading, theme, width })
   if (!result.ok) return refusal(result.diagnostics[0])
   const { roots, report } = result.value
   const findings = report.diagnostics
   // With nothing drawn, the page would say the document has no diagrams, which is false if one is broken.
   if (!roots.length && findings.length) return { findings }
-  const page = renderSheet(roots, { theme, column: width })
-  return page.ok ? { page: page.value.html, findings } : refusal(page.diagnostics[0])
+  const { result: page, warnings } = await withColors(colors, (colors) =>
+    renderSheet(roots, { theme, column: width, colors }),
+  )
+  if (!page.ok) return refusal(page.diagnostics[0])
+  return { page: page.value.html, findings: [...warnings, ...page.value.warnings, ...findings] }
 }
 
 /** The part under the cursor. Nothing outside a diagram, so another extension can rename there. */
@@ -60,7 +74,7 @@ function repairChoice(text, item) {
   for (const value of item.expected) {
     const proposal = revised(text, item, value)
     if (!proposal) continue
-    const check = validateDocument(proposal, { plainFlowcharts: true })
+    const check = validateDocument(proposal, { plain: true })
     if (!check.ok || check.value.status !== 'valid') continue
     if (choice !== undefined) return
     choice = value

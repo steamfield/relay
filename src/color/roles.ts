@@ -29,7 +29,7 @@ function options<T extends object>(input: T, path: string, allowed: (keyof T)[])
   if (read.ok) return read
   const repair = 'Use a plain object with values for ' + allowed.map(String).join(', ') + '.'
   if ('cause' in read.diagnostics[0])
-    return failure('E_INPUT', `Cannot read ${path}.`, repair, { cause: read.diagnostics[0].cause })
+    return failure('E_INPUT', `Cannot read ${path}.`, repair, { location: path, cause: read.diagnostics[0].cause })
   // readOptions gives a generic render error. Locate the refused field without running a getter.
   try {
     if (input && typeof input === 'object') {
@@ -37,13 +37,14 @@ function options<T extends object>(input: T, path: string, allowed: (keyof T)[])
         const field = Object.getOwnPropertyDescriptor(input, key)
         if (field && 'value' in field && allowed.includes(key as keyof T)) continue
         const written = field && 'value' in field ? describe(field.value) : 'an accessor'
-        return failure('E_INPUT', `Invalid option ${path}.${String(key)} with ${written}.`, repair)
+        const location = path + '.' + String(key)
+        return failure('E_INPUT', `Invalid option ${location} with ${written}.`, repair, { location })
       }
     }
   } catch (cause) {
-    return failure('E_INPUT', `Cannot read ${path}.`, repair, { cause })
+    return failure('E_INPUT', `Cannot read ${path}.`, repair, { location: path, cause })
   }
-  return failure('E_INPUT', `Invalid ${path} value ${describe(input)}.`, repair)
+  return failure('E_INPUT', `Invalid ${path} value ${describe(input)}.`, repair, { location: path })
 }
 
 function overrides(input: Overrides = {}, mode: keyof Palette): Result<Overrides> {
@@ -60,6 +61,7 @@ function overrides(input: Overrides = {}, mode: keyof Palette): Result<Overrides
       'E_INPUT',
       `Invalid color for ${mode}.${role} ${describe(written)}.`,
       role === 'paper' ? 'Use an opaque color for paper.' : 'Use hex, RGB, HSL or a CSS color name.',
+      { location: `colors.${mode}.${role}` },
     )
     parsed[role] = color
   }

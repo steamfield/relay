@@ -2,6 +2,8 @@
 import { check, id, list, number, oneOf, optional, path, record, text, unique, type Rule } from './check.js'
 import type { Part, Group, Edge } from '../contract.js'
 import { join, lastId, parentOf } from '../paths.js'
+import type { Palette } from '../render/ink.js'
+import { palette } from './palette.js'
 import { linkId } from '../links.js'
 
 interface Entry {
@@ -17,6 +19,7 @@ interface Entry {
 export interface ViewIndex {
   version: 1
   scope: string
+  palette?: Palette
   views: Entry[]
 }
 
@@ -54,7 +57,7 @@ const entry = record({
   groups: list(record({ id, inside, nodes: list(id, 24, 1) }), 6),
   edges: list(link({ from: id, to: id }), 40),
 })
-const schema = record({ version: oneOf(1), scope: text(124), views: list(entry, 50, 1) })
+const schema = record({ version: oneOf(1), scope: text(124), palette: optional(palette), views: list(entry, 50, 1) })
 
 /** Both wire formats carry the graph needed to resolve boundary and ownership relations. */
 export function graph(view: Pick<Entry, 'nodes' | 'edges' | 'groups'>, at: string) {

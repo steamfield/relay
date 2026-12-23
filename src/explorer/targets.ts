@@ -6,9 +6,11 @@ import { decodeIndex, decodeScene, type ViewIndex } from '../payload/index.js'
 type Entry = ViewIndex['views'][number]
 export type View = Entry & { figure: HTMLElement; story: Story | null }
 export type Views = Map<string, View>
+/** All the destinations in a section and the palette they share. */
+export type Section = Pick<ViewIndex, 'palette'> & { views: Views }
 
 /** Validate the complete static run before hiding even one figure. */
-export function resolve(root: HTMLElement): Result<Views> {
+export function resolve(root: HTMLElement): Result<Section> {
   const bad = (reason: string) =>
     failure('E_PAYLOAD', reason, 'Rebuild the connected figures and their index together.')
   const scripts = root.querySelectorAll('[data-relay-index]')
@@ -21,7 +23,7 @@ export function resolve(root: HTMLElement): Result<Views> {
     return bad('The diagram needs one local view index.')
   const decoded = decodeIndex(scripts[0].textContent)
   if (!decoded.ok) return decoded
-  const { scope, views } = decoded.value
+  const { scope, views, palette } = decoded.value
   const figures = root.querySelectorAll<HTMLElement>('.relay-figure')
   if (scope !== root.dataset.relayRoot || figures.length !== views.length)
     return bad('The figure set differs from the view index.')
@@ -84,6 +86,7 @@ export function resolve(root: HTMLElement): Result<Views> {
       const decodedScene = decodeScene(data[0].textContent, figure.dataset.metrics)
       if (!decodedScene.ok) return decodedScene
       const scene = decodedScene.value
+      if (palette && scene.palette) return bad('The section and a figure both set a palette.')
       if (
         !scene.story ||
         scene.path !== entry.path ||
@@ -96,7 +99,7 @@ export function resolve(root: HTMLElement): Result<Views> {
     }
     result.set(entry.path, { ...entry, figure, story })
   }
-  return success(result)
+  return success({ views: result, palette })
 }
 
 export function visibleSvg(map: HTMLElement) {

@@ -1,9 +1,10 @@
 /** Lays the drawings of a prepared document out on one page, and each one alone at its own size. */
-import { failure, success, type Result } from '../contract.js'
+import type { Colors } from '../color/roles.js'
+import { failure, success, type Diagnostic, type Result } from '../contract.js'
 import { DEFAULT_WIDTH, options as publishOptions } from '../publish/checks.js'
 import type { PreparedRoot, PreparedView } from '../publish/prepare.js'
-import { dark, escape, light } from '../render/ink.js'
-import { renderSvg } from '../render/index.js'
+import { dark, escape, light, type Ink, type Palette } from '../render/ink.js'
+import { still } from '../render/svg.js'
 import { readOptions } from '../render/options.js'
 import { facts, totals } from './describe.js'
 import { partsIn, summarizeView, type ViewSummary } from './summary.js'
@@ -12,6 +13,7 @@ import { partsIn, summarizeView, type ViewSummary } from './summary.js'
 export interface SheetOptions {
   layout?: 'wide' | 'compact'
   theme?: 'light' | 'dark'
+  colors?: Colors
   /** The column width, in pixels, that the roots were prepared for. 1088 by default. */
   column?: number
 }
@@ -26,6 +28,8 @@ export interface Picture {
 }
 /** Every drawing of a document on one page, and each one alone. */
 export interface Sheet {
+  /** Warnings for the team's colors, once for the whole sheet. */
+  warnings: Diagnostic[]
   html: string
   /** One for each view, in the order they appear on the page. */
   pictures: Picture[]
@@ -36,14 +40,18 @@ interface Drawing {
   height: number
 }
 
-function readSheetOptions(input: SheetOptions): Result<Required<SheetOptions>> {
-  const read = readOptions(input, ['layout', 'theme', 'column'])
+type Settings = Required<Omit<SheetOptions, 'colors'>> & { palette?: Palette; warnings: Diagnostic[] }
+
+function readSheetOptions(input: SheetOptions): Result<Settings> {
+  const read = readOptions(input, ['layout', 'theme', 'column', 'colors'])
   if (!read.ok) return read
   const { layout = 'wide', theme = 'light', column = DEFAULT_WIDTH } = read.value
   if (!['wide', 'compact'].includes(layout) || !['light', 'dark'].includes(theme))
     return failure('E_INPUT', 'Unknown sheet layout or theme.', 'Use wide or compact and light or dark.')
-  const width = publishOptions({ width: column }, true)
-  return width.ok ? success({ layout, theme, column }) : width
+  const checked = publishOptions({ width: column, colors: read.value.colors }, true)
+  if (!checked.ok) return checked
+  const { palette, warnings } = checked.value
+  return success({ layout, theme, column, palette, warnings })
 }
 
 /** Whether this is a root of a publication, for callers without type checking. */
@@ -51,8 +59,8 @@ function isPrepared(root: PreparedRoot | undefined): boolean {
   return Array.isArray(root?.views) && root.views.every((view) => view?.scene && view.range && view.fit)
 }
 
-function draw({ scene }: PreparedView, { layout, theme }: Required<SheetOptions>): Result<Drawing> {
-  const svg = renderSvg(scene, { layout, theme })
+function draw({ scene }: PreparedView, { layout, theme, palette }: Settings): Result<Drawing> {
+  const svg = still(scene, { layout, theme }, palette)
   if (!svg.ok) return svg
   // Only the renderer knows how much room the legend and the notes took.
   const [, width, height] = /^<svg [^>]*? width="([\d.]+)" height="([\d.]+)"/.exec(svg.value)!
@@ -79,8 +87,7 @@ function pictureNames(views: ViewSummary[]): string[] {
   })
 }
 
-function page(title: string, theme: 'light' | 'dark', styles: string, body: string): string {
-  const { paper, ink } = theme === 'dark' ? dark : light
+function page(title: string, { paper, ink }: Ink, styles: string, body: string): string {
   return (
     '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width">' +
@@ -89,11 +96,11 @@ function page(title: string, theme: 'light' | 'dark', styles: string, body: stri
   )
 }
 
-const sheetStyles = (theme: 'light' | 'dark') =>
+const sheetStyles = ({ muted }: Ink) =>
   'body{padding:32px;font:15px/1.5 system-ui,sans-serif}' +
   'h1{margin:0;font-size:18px}h2,h3{margin:0;font-size:16px}p{margin:0 0 12px}' +
   'section{display:flex;flex-wrap:wrap;gap:40px;margin-top:40px}article{max-width:100%}' +
-  `article p{color:${(theme === 'dark' ? dark : light).muted}}` +
+  `article p{color:${muted}}` +
   'figure{margin:0;overflow-x:auto}img{display:block}'
 
 /**
@@ -129,7 +136,8 @@ export function renderSheet(roots: PreparedRoot[], options: SheetOptions = {}): 
       'Expected a list of prepared diagrams.',
       'Pass the roots of a prepared document.',
     )
-  const { layout, theme, column } = read.value
+  const { layout, theme, column, palette, warnings } = read.value
+  const pageColors = (palette ?? { light, dark })[theme]
 
   const drawings: Drawing[] = []
   for (const view of roots.flatMap((root) => root.views)) {
@@ -143,7 +151,7 @@ export function renderSheet(roots: PreparedRoot[], options: SheetOptions = {}): 
   const names = pictureNames(views)
   const pictures = drawings.map(({ svg, width, height }, i) => ({
     name: names[i],
-    html: page(views[i].title || names[i], theme, 'svg{display:block}', svg),
+    html: page(views[i].title || names[i], pageColors, 'svg{display:block}', svg),
     width,
     height,
   }))
@@ -156,6 +164,6 @@ export function renderSheet(roots: PreparedRoot[], options: SheetOptions = {}): 
   const heading = views.length
     ? totals({ diagrams, parts: partsIn(diagrams), column }, layout)
     : 'There are no diagrams to show.'
-  const html = page('Relay diagrams', theme, sheetStyles(theme), `<h1>${heading}</h1>${sections.join('')}`)
-  return success({ html, pictures })
+  const html = page('Relay diagrams', pageColors, sheetStyles(pageColors), `<h1>${heading}</h1>${sections.join('')}`)
+  return success({ html, pictures, warnings })
 }

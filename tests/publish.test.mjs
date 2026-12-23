@@ -122,11 +122,11 @@ for (const host of ['remark', 'markdown-it']) {
 }
 
 test('strict builds and remark reject orphan commands at the original file token', async () => {
-  for (const plainFlowcharts of [true, false]) {
+  for (const plain of [true, false]) {
     for (const marker of ['', '%%@realy 1']) {
       const source = invalid.replace('%%@relay 1', marker)
       const file = new VFile({ path: 'draft.md', value: source })
-      await assert.rejects(processor({ plainFlowcharts }).process(file), (error) => {
+      await assert.rejects(processor({ plain }).process(file), (error) => {
         assert.deepEqual(
           [error.ruleId, error.file, error.line, error.column, error.fatal],
           ['E_SYNTAX', 'draft.md', 7, 5, true],
@@ -134,7 +134,7 @@ test('strict builds and remark reject orphan commands at the original file token
         assert.match(error.message, /Insert %%@relay 1/)
         return true
       })
-      assert.deepEqual(file.data.relay, value(validateDocument(source, { plainFlowcharts })))
+      assert.deepEqual(file.data.relay, value(validateDocument(source, { plain })))
       assert.equal(String(file), source)
     }
   }
@@ -172,7 +172,7 @@ test('plain selection, fallbacks, duplicate instances and host HTML policy survi
   const unsupported = fence('flowchart LR\na --> b\nclassDef red fill:red')
   const article = [mixed, plain, unsupported, '<script>alert(1)</script>', mixed].join('\n\n')
   const standard = await processor().process(article)
-  const opted = await processor({ plainFlowcharts: true }).process(article)
+  const opted = await processor({ plain: true }).process(article)
   for (const file of [standard, opted]) {
     const html = String(file)
     assert.match(html, /<p>The checkout page sends each order/)
@@ -182,7 +182,7 @@ test('plain selection, fallbacks, duplicate instances and host HTML policy survi
     assert.doesNotMatch(html, /alert\(1\)/)
     assert.deepEqual(
       [...html.matchAll(/<figure [^>]* id="([^"]+)"/g)].map((m) => m[1]),
-      value(await prepareDocument(article, { plainFlowcharts: file === opted })).roots.map((root) => root.id),
+      value(await prepareDocument(article, { plain: file === opted })).roots.map((root) => root.id),
     )
   }
   assert.match(String(standard), /<code class="language-mermaid">flowchart LR\na\(Caller\)/)
@@ -283,7 +283,7 @@ test('malformed input, budget overruns, forged signals and option accessors are 
     { width: 640.5 },
     { host: 'x' },
     { bogus: true },
-    { plainFlowcharts: 1 },
+    { plain: 1 },
     { signal: Object.create(AbortSignal.prototype) },
     { strict: 'yes' },
     { instanceId: 'evil" onclick' },
@@ -324,4 +324,24 @@ test('a wide drawing is composed for the column it will sit in', async () => {
     await widths({ width: 832 }),
     usual.map(() => 832),
   )
+})
+
+test('bad color settings point to the role without reading getters or printing long values', async () => {
+  let reads = 0
+  for (const light of [{ get store() { reads++ } }, { store: 'x'.repeat(10000) }]) {
+    const issue = checkFailure(await prepareDocument(marked, { colors: { light } }), 'E_INPUT')
+    assert.equal(issue.location, 'colors.light.store')
+    assert.ok(issue.message.length < 200)
+  }
+  assert.equal(reads, 0)
+  checkFailure(await prepareDocument(marked, { colors: new (class {})() }), 'E_INPUT')
+})
+
+test('an incomplete section palette is rejected at the missing token', async () => {
+  const colors = { dark: { store: '#7a4a1a' } }
+  const [root] = value(await prepareDocument(shop, { colors })).roots
+  const index = JSON.parse(root.html.match(/data-relay-index>([^<]+)/)[1])
+  delete index.palette.dark.store
+  const issue = checkFailure(decodeIndex(JSON.stringify(index)), 'E_PAYLOAD')
+  assert.equal(issue.location, '$.palette.dark.store')
 })

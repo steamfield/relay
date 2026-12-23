@@ -21,7 +21,7 @@ export async function compile(markdown: string, id: string): Promise<Compiled> {
   const result = await prepareDocument(markdown, {
     instanceId: id,
     theme: "auto",
-    plainFlowcharts: true,
+    plain: true,
     width: WIDTH,
   });
   const diagnostics = result.ok ? result.value.diagnostics : result.diagnostics;

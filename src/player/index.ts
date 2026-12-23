@@ -3,7 +3,9 @@ import { decodeScene } from '../payload/index.js'
 import { readOptions } from '../render/options.js'
 import { controls } from './controls.js'
 import { painter } from './draw.js'
-import type { Controller, Options, Internal } from './types.js'
+import type { Controller, Options, Internal as Playback } from './types.js'
+
+type Internal = Playback & { palette?: Diagram['palette'] }
 
 const mounted = new WeakSet<HTMLElement>()
 function malformed() {
@@ -94,6 +96,7 @@ export function mount(figure: HTMLElement, options: Options = {}): Result<Contro
   return attach(figure, read.value)
 }
 
+/** Start a player with the palette shared by its connected views. */
 export function attach(figure: HTMLElement, options: Internal = {}): Result<Controller> {
   if (
     typeof HTMLElement === 'undefined' ||
@@ -132,7 +135,10 @@ export function attach(figure: HTMLElement, options: Internal = {}): Result<Cont
   const decoded = decodeScene(scripts[0].textContent, figure.dataset.metrics)
   if (!decoded.ok) return decoded
   if (!decoded.value.story || !targets(figure, original, decoded.value)) return malformed()
-  return enhance(figure, original, caption, preview, decoded.value, options)
+  const { palette } = options
+  if (palette && decoded.value.palette) return malformed()
+  const scene = palette ? { ...decoded.value, palette } : decoded.value
+  return enhance(figure, original, caption, preview, scene, options)
 }
 
 function enhance(

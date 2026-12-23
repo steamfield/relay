@@ -331,7 +331,7 @@ test('the bundled reader compiles Markdown in the packaged worker', async (t) =>
   const page = await openPage(t, 'reader.html')
   const outcome = await page.evaluate(async () => {
     const { worker } = relay
-    const reader = relay.mountReader(document.querySelector('main'), { worker, plainFlowcharts: true }).value
+    const reader = relay.mountReader(document.querySelector('main'), { worker, plain: true }).value
     const loaded = await reader.update('# Fresh\n\n~~~mermaid\nflowchart LR\n  radio[Radio] --> speaker[Speaker]\n~~~')
     return loaded.ok || loaded.diagnostics
   })

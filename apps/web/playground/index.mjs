@@ -10,7 +10,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, worker
   container.classList.add('pg')
   container.innerHTML = markup
   const ui = Object.fromEntries([...container.querySelectorAll('[data-pg]')].map((el) => [el.dataset.pg, el]))
-  const mounted = mountReader(ui.article, { instanceId: 'playground', plainFlowcharts: true, worker })
+  const mounted = mountReader(ui.article, { instanceId: 'playground', plain: true, worker })
   if (!mounted.ok) {
     container.textContent = mounted.diagnostics[0].message
     throw new Error(container.textContent)

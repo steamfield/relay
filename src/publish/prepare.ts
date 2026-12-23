@@ -5,11 +5,14 @@ import { prepareFitted } from '../core/prepare.js'
 import type { Fit } from '../layout/fit.js'
 import type { Document, Root } from '../markdown/index.js'
 import { encodeIndex, type ViewIndex } from '../payload/index.js'
-import { renderFigure } from '../render/index.js'
+import { figure } from '../render/figure.js'
+import { paletteStyle } from '../color/variables.js'
+import type { CheckedOptions } from './options.js'
 import {
   analyze,
   DEFAULT_WIDTH,
   finding,
+  findings,
   options,
   report,
   type Finding,
@@ -50,7 +53,7 @@ function cancelled() {
 }
 
 /** Compile one view at a time. Remove failed destinations before measuring their parent. */
-async function buildRoot(doc: Document, root: Root, opts: PublishOptions, errors: Finding[]) {
+async function buildRoot(doc: Document, root: Root, opts: CheckedOptions, errors: Finding[]) {
   const document = opts.instanceId ?? doc.revision
   const scope = opts.instanceId ? opts.instanceId + '-' + root.id : root.id
   const width = opts.width ?? DEFAULT_WIDTH
@@ -72,13 +75,14 @@ async function buildRoot(doc: Document, root: Root, opts: PublishOptions, errors
   const views: PreparedView[] = []
   const figures: string[] = []
   const index: ViewIndex = { version: 1, scope, views: [] }
+  if (root.index && opts.palette) index.palette = opts.palette
   const emitted = new Set<string>()
   for (const [i, view] of root.views.entries()) {
     const prepared = scenes.get(view.path)
     if (!prepared || (i && !emitted.has(parentOf(view.path)))) continue
     const { scene, fit } = prepared
     const id = root.index ? scope + '-v' + views.length : scope
-    const html = renderFigure(scene, { instanceId: id, theme: opts.theme })
+    const html = figure(scene, id, opts.theme, opts.palette, !!root.index)
     if (!html.ok) {
       for (const d of html.diagnostics)
         errors.push(finding(doc, document, { ...d, range: view.range }, 'render'))
@@ -97,7 +101,8 @@ async function buildRoot(doc: Document, root: Root, opts: PublishOptions, errors
         groups: entry.groups.map((g, j) => ({ ...g, inside: scene.groups[j].inside })),
       })
     }
-    views.push({ id, range: view.range, scene, fit })
+    const drawing = opts.palette ? Object.freeze({ ...scene, palette: opts.palette }) : scene
+    views.push({ id, range: view.range, scene: drawing, fit })
     figures.push(html.value)
   }
   if (!views.length) return
@@ -109,10 +114,9 @@ async function buildRoot(doc: Document, root: Root, opts: PublishOptions, errors
         errors.push(finding(doc, document, { ...d, range: views[0].range }, 'render'))
       return
     }
+    const style = index.palette ? ` style="${paletteStyle(index.palette)}"` : ''
     html =
-      '<section data-relay-root="' +
-      scope +
-      '">' +
+      `<section data-relay-root="${scope}"${style}>` +
       html +
       '<script type="application/json" data-relay-index>' +
       encoded.value +
@@ -122,7 +126,7 @@ async function buildRoot(doc: Document, root: Root, opts: PublishOptions, errors
 }
 
 /** A strict build rejects malformed input before scheduling any layouts. */
-export async function assemble(markdown: unknown, opts: PublishOptions): Promise<Result<Publication>> {
+export async function assemble(markdown: unknown, opts: CheckedOptions): Promise<Result<Publication>> {
   if (opts.signal?.aborted) return cancelled()
   const parsed = analyze(markdown, opts)
   if (!parsed.ok) return parsed
@@ -131,12 +135,12 @@ export async function assemble(markdown: unknown, opts: PublishOptions): Promise
 
 export async function assembleParsed(
   doc: Document,
-  opts: PublishOptions,
+  opts: CheckedOptions,
   progress?: Progress,
 ): Promise<Result<Publication>> {
   const id = opts.instanceId ?? doc.revision
   const width = opts.width ?? DEFAULT_WIDTH
-  const diagnostics = doc.diagnostics.map((d) => finding(doc, id, d))
+  const diagnostics = findings(doc, id, opts.warnings)
   if (opts.strict && diagnostics.some((d) => d.severity === 'error'))
     return success({ width, roots: [], diagnostics, report: report(doc, id, diagnostics) })
   const built: (PreparedRoot | undefined)[] = []
