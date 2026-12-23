@@ -368,7 +368,7 @@ The phone column that flowcharts have (`column.ts`) refuses state diagrams. It d
 | 18 and 24 | 347 px | 363 px |
 | 30 and 60 | 387 px | 403 px |
 
-These graphs have text on every link and more links back than people write. What doesn't fit 328 scrolls by a few pixels, not by a second screen.
+These graphs have text on every link and more links back than people write. What doesn't fit 328 scrolls sideways, by 20 to 75 px in this table. The strip is arithmetic so far, not drawn.
 
 ## Phases
 
