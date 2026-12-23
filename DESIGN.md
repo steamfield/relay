@@ -126,15 +126,18 @@ Locked on 23 December 2026 with the [order mock](mocks/032/state.html), and [two
 
 ### ER diagrams
 
-Locked on 23 December 2026 with the [order store](mocks/032/er.html) and [dark](mocks/032/er-dark.html) mocks. Not built yet.
+Locked on 23 December 2026 with the [order store](mocks/032/er.html) and [dark](mocks/032/er-dark.html) mocks.
 
-- **A table** is a plain part with its name above its fields. It has no job color, because every table keeps data. Weight, space and columns separate the name from the fields. There are no rules, stripes or cells.
-- **A field** is one 22 px row: key marks, the name as written, and the type at the right in secondary ink. A field that tells records apart is semibold.
-- **Key marks** are small drawn icons, and two can share a row. The legend says "tells them apart" (primary key), "points to another table" (foreign key) and "no two the same" (unique).
-- **Each end of a link** has the crow's foot and its words, on a phone too: "one", "one or none", "any number" and "at least one". The words are always there, so the legend doesn't repeat the marks. "Any number" is used because "many" hides that it can be none.
+- **A table** is a plain part, 230 px wide or up to 300 when its rows need it, with corners of 4 and a 1.25 px line in stroke. Its name is above its fields, 15 px in semibold and 14 px from the left. It has no job color, because every table keeps data, and also none when it's opened from a cylinder. Only an author's color changes it. Weight, space and columns separate the name from the fields. There are no rules, stripes or cells.
+- **A field** is one 22 px row: key marks, the name as written, and the type at the right in secondary ink. A field's name is 13 px in ink, and semibold when it tells records apart. The type is 13 px too. A type that doesn't fit beside its name goes on the next line. Names in a table line up, past the most key marks any of its drawn fields has.
+- **A long table** draws ten fields and says how many are left, "6 more", in secondary ink where the next name would be. The text version has them all.
+- **A table that opens** says what is inside, "2 tables", on its last line, under the fields.
+- **Key marks** are small drawn icons, 14 px in stroke, and several can share a row. The legend says "tells them apart" (primary key), "points to another table" (foreign key) and "no two the same" (unique).
+- **Each end of a link** has the crow's foot and its words, on a phone too: "one", "one or none", "any number" and "at least one". The words are always there, so the legend doesn't repeat the marks. "Any number" is used because "many" hides that it can be none. The words are 12 px, and start or end on the side nearest the link. The mark takes the last 20 px of the link: two bars for one, a bar and a ring for one or none, three toes and a ring for any number, three toes and a bar for at least one. The toes open toward the table. A parent in Mermaid's own notation has no mark and no words, and the line reaches the table.
 - **The author's words** sit in the middle of the link and read down or to the right. When the tables lie the other way, a small arrow beside the words shows which way to read: "goes to ↑".
-- **A solid link** is identifying and the legend says "one can't exist without the other". A dashed one says "each can exist alone". The words at the ends stay on both.
+- **A solid link** is identifying and the legend says "one can't exist without the other". A dashed one says "each can exist alone". The words at the ends stay on both. The legend explains a dashed line only beside a solid one, and only the key marks that are drawn.
 - **On a phone** tables stand in one column, 230 px wide. A link to the next table runs straight down. Others use a lane on the right, and the words at an end go on the side away from the lane.
+- **The text version** lists each table with its fields: "email, string, no two the same: Where the receipt goes". A field's comment is only there. Each link is a sentence, "One Customer places any number of Order.", with names as written, because a plural would be a guess. Without words of the author's it "goes with". A solid link adds which table needs the other: "Order line can’t exist without Order."
 
 ### Class diagrams
 

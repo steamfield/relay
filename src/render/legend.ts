@@ -123,7 +123,7 @@ const roomFor = (words: string) => [...words].reduce((sum, character) => sum + r
 export const wordsWidth = (label: string) => Math.max(...label.split(' ').map(roomFor)) + 68
 
 /** Breaks between words, and inside one that is wider than the room. */
-function wrap(words: string, room: number) {
+export function wrap(words: string, room: number) {
   const lines: string[] = []
   let line = ''
   for (const word of words.split(' ')) {

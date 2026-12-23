@@ -1,8 +1,9 @@
-/** Says the states of a state diagram, what goes on at once and each link, for its text version. */
-import { oneLine, type Diagram, type Edge, type Group, type Mark, type Part } from '../contract.js'
+/** Says what is in a state or ER diagram and what each link means, for its text version. */
+import { endsOf, oneLine, type Diagram, type Edge, type Group, type Mark, type Part, type Row } from '../contract.js'
 import { groupsAround } from '../groups.js'
 import { markMeanings } from '../state-words.js'
 import { ordinals, stateNames } from '../story/state-names.js'
+import { endWords, keyMeanings } from '../table-words.js'
 
 /** The marks that links go through. A start and an end are where they begin and stop. */
 type Junction = Exclude<Mark, 'start' | 'end'>
@@ -146,4 +147,36 @@ export function linkSentences(view: Diagram): string[] {
   })
   // The author's own words can end the sentence.
   return sentences.map((sentence) => (/[.!?…]$/.test(sentence) ? sentence : sentence + '.'))
+}
+
+/** Says a field on one line: "email, string, no two the same: Where the receipt goes". */
+export function rowText({ name, type, keys = [], comment }: Row) {
+  const facts = [name, type, ...keys.map((key) => keyMeanings[key])].filter(Boolean).join(', ')
+  return comment ? `${facts}: ${oneLine(comment)}` : facts
+}
+
+/** Puts how many in front of a name. The name stays as written, because Relay can't make a plural. */
+const counted = (name: string, howMany?: string) =>
+  [howMany, howMany === endWords.any && 'of', name].filter(Boolean).join(' ')
+
+/** Which table needs the other. It is the one there can be none or several of, for exactly one of the other. */
+function dependence(edge: Edge, from: string, to: string) {
+  const ends = endsOf(edge)
+  if ((ends.from === 'one') === (ends.to === 'one')) return 'One can’t exist without the other.'
+  const [dependent, needed] = ends.from === 'one' ? [to, from] : [from, to]
+  return `${dependent} can’t exist without ${needed}.`
+}
+
+/** In source order, such as "One Customer places any number of Order." */
+export function relationSentences(view: Diagram, names: Map<string, string>): string[] {
+  return view.edges.flatMap((edge) => {
+    const { label, endWords: words = {}, style } = edge
+    const from = names.get(edge.from)!
+    const to = names.get(edge.to)!
+    const verb = label ? oneLine(label) : 'goes with'
+    const subject = counted(from, words.from)
+    // An author's name keeps its own first letter.
+    const sentence = `${words.from ? capitalized(subject) : subject} ${verb} ${counted(to, words.to)}.`
+    return style === 'solid' ? [sentence, dependence(edge, from, to)] : [sentence]
+  })
 }
