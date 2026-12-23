@@ -31,10 +31,8 @@ test('each reference fixture preserves graph spelling, directed links, groups an
     'Examples/relay-walkthrough.md',
   ]) {
     for (const [, source] of read(file).matchAll(/^```mermaid\n([\s\S]*?)^```$/gm)) {
-      if (source.startsWith('sequenceDiagram')) {
-        problem(source, 'E_UNSUPPORTED')
-        continue
-      }
+      // tests/sequence-source.test.mjs reads these.
+      if (source.startsWith('sequenceDiagram')) continue
       const graph = result(source)
       const projected = toView(graph)
       assert.equal(projected.ok, true)

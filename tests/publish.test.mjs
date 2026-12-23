@@ -177,7 +177,6 @@ test('plain selection, fallbacks, duplicate instances and host HTML policy survi
     const html = String(file)
     assert.match(html, /<p>The checkout page sends each order/)
     assert.match(html, /<code class="language-text">receipt.delivered/)
-    assert.match(html, /<code class="language-mermaid">sequenceDiagram/)
     assert.match(html, /classDef red fill:red/)
     assert.doesNotMatch(html, /alert\(1\)/)
     assert.deepEqual(
@@ -185,8 +184,10 @@ test('plain selection, fallbacks, duplicate instances and host HTML policy survi
       value(await prepareDocument(article, { plain: file === opted })).roots.map((root) => root.id),
     )
   }
-  assert.match(String(standard), /<code class="language-mermaid">flowchart LR\na\(Caller\)/)
-  assert.doesNotMatch(String(opted), /<code class="language-mermaid">flowchart LR\na\(Caller\)/)
+  for (const source of [/<code class="language-mermaid">flowchart LR\na\(Caller\)/, /<code class="language-mermaid">sequenceDiagram/]) {
+    assert.match(String(standard), source)
+    assert.doesNotMatch(String(opted), source)
+  }
   assert.deepEqual(
     opted.messages.map((d) => [d.ruleId, d.fatal]),
     [['E_UNSUPPORTED', false]],

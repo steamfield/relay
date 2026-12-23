@@ -137,7 +137,7 @@ for (const host of ['markdown-it', 'remark']) {
     for (const next of [
       'Text.\n\n' + child,
       child.replace(/^/gm, '> '),
-      fence('sequenceDiagram') + '\n' + child,
+      fence('stateDiagram-v2') + '\n' + child,
       '[ref]: /test\n\n' + child,
     ]) {
       const draft = doc(root + '\n\n' + next)
@@ -161,11 +161,11 @@ for (const host of ['markdown-it', 'remark']) {
     const sample = doc(mixed)
     assert.deepEqual(
       sample.roots.map((root) => root.views[0].story?.total),
-      [undefined, 9600, 3200],
+      [undefined, 9600, 3200, undefined],
     )
     assert.deepEqual(
       sample.blocks.map((b) => b.disposition),
-      ['selected', 'selected', 'selected', 'preserve'],
+      ['selected', 'selected', 'selected', 'selected'],
     )
     for (const s of [
       'a ~~~ b',
