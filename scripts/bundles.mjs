@@ -68,8 +68,12 @@ for (const name of [
         file,
         /dist\/(source|core|publish)\/|node_modules\/(?!@steamfield\/ui\/dist\/(playback|internal)\/)/,
       )
-      // A page loads what draws and checks a sequence when it has one.
-      assert.doesNotMatch(file, /dist\/(render|payload)\/sequence/, `${name} carries sequences through ${file}`)
+      // A page loads what draws and checks a sequence or a state diagram when it has one.
+      assert.doesNotMatch(
+        file,
+        /dist\/(render|payload)\/(sequence|state|structure)/,
+        `${name} carries another type of diagram through ${file}`,
+      )
     }
     if (['payload', 'story', 'render'].includes(name))
       assert.doesNotMatch(file, /dist\/(source|core)\/|node_modules\//)
