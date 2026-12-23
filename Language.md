@@ -343,9 +343,78 @@ Attach a note to a state or a composite state. For several lines, leave off the 
 
 Write `classDef`, `class`, `style` and `click` outside the braces, even for states inside them. Use `:::` on a transition at the top level. Colors work on states and composite states. A web link such as `click due href "/billing"` needs an ordinary state. A state can also hold a diagram with `mermaid due["Invoice"] { … }`.
 
-Use `accTitle:` and `accDescr:` for [screen readers](#text-for-screen-readers). Put `%%@relay 1` and any `%%@view`, `%%@summary`, `%%@legend`, `%%@subtitle` and `%%@same` settings after the diagram. A subtitle command replaces the subtitle on a state. Marks and notes have no subtitle. State diagrams are stills.
+Use `accTitle:` and `accDescr:` for [screen readers](#text-for-screen-readers). Put `%%@relay 1` and any `%%@view`, `%%@summary`, `%%@legend`, `%%@subtitle` and `%%@same` settings after the diagram. A subtitle command replaces the subtitle on a state. Marks and notes have no subtitle.
 
-A state diagram can hold 30 states, 20 marks and notes combined, 60 links and 16 groups up to four levels deep. Both composite states and regions count as groups. Names, subtitles and link text can each have 80 Unicode code points and a note can have 200. A diagram with more than 24 states gives `W_CROWDED`.
+A state diagram can hold 30 states, 20 marks and notes combined, 60 links and 16 groups up to four levels deep. Both composite states and regions count as groups. Names, subtitles and link text can each have 80 Unicode code points and a note can have 200. A diagram with more than 24 states gives `W_CROWDED`. With a [story](#playing-a-state-diagram) the limits are 24 states, 16 marks and notes combined, 40 links and six groups.
+
+### Playing a state diagram
+
+Add steps to show something moving through its states. Each step says "Now" with the state it has reached, such as "Now: Paid". Write one `%%@send` for each arrow it takes.
+
+```text
+stateDiagram-v2
+  state check <<choice>>
+  [*] --> Placed
+  Placed --> Paid : card approved
+  Paid --> check
+  check --> Shipping : in stock
+  check --> Refunded : sold out
+  state Shipping {
+    [*] --> Packing
+    Packing --> Sent
+  }
+  Shipping --> Delivered
+
+  %%@relay 1
+  %%@step place "The order comes in"
+  %%@send start -> Placed
+  %%@step pay "The card is approved"
+  %%@send Placed -> Paid
+  %%@step pack "It’s in stock, so it gets packed"
+  %%@send Paid -> check
+  %%@then
+  %%@send check -> Shipping
+  %%@step deliver "The parcel leaves and arrives"
+  %%@send Packing -> Sent
+  %%@then
+  %%@send Shipping -> Delivered
+```
+
+| Command | Meaning |
+| --- | --- |
+| `%%@send Placed -> Paid` | Take the arrow from Placed to Paid. It has to point that way: a send never goes back along an arrow. |
+| `%%@send Placed -> Paid "card approved"` | Take the arrow with this text. You need it only when several arrows lead from one state to the other. Write the text as the arrow has it, with a space for a line break. It picks the arrow and adds no message. Without it, a send takes the arrow that has no text. |
+| `%%@then` | What follows happens next, in the same step. Sends without a `%%@then` between them travel together. |
+
+`%%@step` and `%%@poster` work as in a [flowchart](#story-language). A send in a state diagram takes no `via`, `attention` or `blocked`.
+
+Use the ID of a state, a composite state, a choice, a split or a join. A `[*]` has no ID, so its name comes from where it is:
+
+| Name | The mark |
+| --- | --- |
+| `start`, `end` | The `[*]` outside all braces |
+| `Shipping.start`, `Shipping.end` | The one directly inside `state Shipping { … }` |
+| `Active.1.start`, `Active.2.end` | The one in the first or second region of Active, counted from the top |
+
+If one of your states is called `start` or `end`, the bare name means that state. An ID with other characters goes in quotes, as in `"api.v2".start`.
+
+Some things happen by themselves. Entering a composite state runs from its start to the first state, in every region at once. Entering a state inside it directly starts the other regions. A split (`<<fork>>`) goes on to everything after it. Each of these takes 700 ms of its own after your send. Everything else needs a send, including a start that leads to a choice or has several arrows out.
+
+An arrow from the composite state, or from a state inside it to one outside, ends everything in it. An arrow to a join outside is different. That region waits at the join, and the rest carries on until the join is left. A join opens when something has come in along every arrow that leads to it. Leaving it ends the composite states that those arrows came from.
+
+The first send of a story can leave from anywhere except a split or a join. Every later one has to leave from where something is at that point. These are errors:
+
+| What you wrote | Code |
+| --- | --- |
+| A send from a state that nothing is in. The repair lists where something is. | `E_CONFLICT` |
+| A send from a join that still waits. The message names what is missing. | `E_CONFLICT` |
+| A send from a split, which goes on by itself | `E_CONFLICT` |
+| Two sends from one state at the same time, or one that ends a composite state while something else moves inside it or leaves it. Moving to a join at the same time is allowed. | `E_CONFLICT` |
+| A step that ends on a choice. Add `%%@then` and the arrow it takes. | `E_CONFLICT` |
+| A send where no arrow leads that way, text that no arrow has, or no text when every one of several arrows has some | `E_REFERENCE` |
+| An unknown name. A note is never a name you can use. | `E_REFERENCE` |
+| `%%@state`, `%%@owner`, `%%@take`, `%%@kind` and `%%@rows`. The error for `%%@state` shows a send to use instead. | `E_UNSUPPORTED` |
+| More than 40 steps, or a step with more than four phases of your own, 12 with the ones Relay adds, or 12 sends at the same time | `E_LIMIT` |
 
 ## Story language
 
@@ -364,7 +433,7 @@ Each line begins with `%%@` immediately followed by the command. Arguments are s
 | `%%@poster stepId` | Optional, once. Choose a named step's settled outcome for the initial still. Flowcharts default to the first step and sequences to the whole drawing. A poster without a matching step is an error. |
 | `%%@step id "Caption"` | Start a step. The next step or end of input closes it. Step IDs are separate from part IDs, and [stricter](#ids). A caption alone is a valid reading pause. |
 | `%%@step id "Caption" for 4000ms` | Optional total step duration in whole milliseconds, 1500 through 15000 inclusive. Default 3200 ms. |
-| `%%@send a -> b` | Write the sender first. Either end can be a group. A link to a member does not count as a link to its group. Take the first link declared from a to b. If links exist only the other way, travel back along the first of those. Require a link between the two. |
+| `%%@send a -> b` | In a flowchart. A [state diagram](#playing-a-state-diagram) has its own sends. Write the sender first. Either end can be a group. A link to a member does not count as a link to its group. Take the first link declared from a to b. If links exist only the other way, travel back along the first of those. Require a link between the two. |
 | `%%@send a -> b via e1 "Question"` | Use the link whose author named it `e1`, in either direction. A label and a tone can follow. |
 | `%%@send a -> b "Question" attention` | An optional label names this transfer. An optional tone after a label can be `attention` or `blocked`. Attention marks a delivered request requiring notice. Blocked means an unsuccessful attempt at the receiving end. Neither changes a node by itself. |
 | `%%@then` | Start the next group of simultaneous actions in this same step. Keep the caption and one index entry. |
@@ -373,7 +442,7 @@ Each line begins with `%%@` immediately followed by the command. Arguments are s
 
 ### Reading order and validation
 
-Metadata (view, summary, kinds, subtitles, rows, borrowed parts and poster) precedes all steps. Commands after a step heading belong to that step until the next heading or end of source. A flowchart step has one to four phases separated by `%%@then`. A single phase may be a caption-only pause. In a multi-phase flowchart step every phase must send at least one message. A sequence can start a step with an extra phase for states that take effect immediately. Reject empty, leading, trailing or consecutive separators.
+Metadata (view, summary, kinds, subtitles, rows, borrowed parts and poster) precedes all steps. Commands after a step heading belong to that step until the next heading or end of source. A flowchart step has one to four phases separated by `%%@then`. A single phase may be a caption-only pause. In a multi-phase flowchart step every phase must send at least one message. A sequence can start a step with an extra phase for states that take effect immediately. Reject empty, leading, trailing or consecutive separators. A state diagram has [rules of its own](#playing-a-state-diagram) for sends.
 
 All sends in a phase start together. Allow one traversal per physical link, one state write and one independent owner write per node per phase. Reject duplicate writes even if equal. Each declared link counts by itself, so two links between the same parts can each carry a send in one phase. Use the declared direction first, including for owner-to-resource routes. Releasing a hold clears only the owner. To transfer ownership, release and acquire in order. Only nodes targeted by owner commands display a free or held indicator. A blocked attempt can coexist with a state change, such as a caller entering Waiting, but cannot grant the attempted resource to that caller in the same phase.
 

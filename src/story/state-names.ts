@@ -28,7 +28,8 @@ export function stateNames(view: View): Map<string, string> {
   return names
 }
 
-const listed = (items: string[]) =>
+/** Joins names the way a sentence does: "Charging, Packing and Sent". */
+export const listed = (items: string[]) =>
   items.length > 1 ? items.slice(0, -1).join(', ') + ' and ' + items.at(-1) : items.join()
 
 /**

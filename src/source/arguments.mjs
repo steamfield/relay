@@ -1,7 +1,7 @@
 /** Tokenize one command and bind validators to its original argument spans. */
 import { plain, fail } from './syntax.mjs'
 import { encoded, isWritten } from '../links.js'
-import { readPath, segment, spelledId } from '../paths.js'
+import { readPath, segment, spelledId, spelledPath } from '../paths.js'
 const commands = new Set('relay view summary legend kind subtitle rows same poster step send then owner state'.split(' '))
 const allowed = {
   kind: ['service', 'client', 'worker', 'queue', 'host', 'gateway', 'external'],
@@ -9,8 +9,12 @@ const allowed = {
   send: ['attention', 'blocked'],
 }
 
-/** Keep the machine-readable choices alongside the human repair. */
-function rejectChoice(code, range, message, repair, expected) {
+/**
+ * Stops at a token that has to be one of a few, which an editor can offer.
+ * @throws A diagnostic with the choices beside its repair.
+ * @returns {never}
+ */
+export function rejectChoice(code, range, message, repair, expected) {
   throw Object.assign(new Error(message), { diagnostic: { code, range, message, repair, expected } })
 }
 
@@ -58,11 +62,12 @@ export function argumentsFor(row, name, range, span, nodes, version, mentions, s
   }
   const value = (index) => args[index]?.text
   const token = (index) => args[index]?.range ?? range
-  const quoted = (index, limit) => {
+  const string = (index) => {
     const raw = value(index)
     if (!/^"(?:[^"\\]|\\["\\])*"$/.test(raw ?? '')) syntax('Use a double-quoted string.')
-    return plain(raw.slice(1, -1).replace(/\\(["\\])/g, '$1'), token(index), limit)
+    return raw.slice(1, -1).replace(/\\(["\\])/g, '$1')
   }
+  const quoted = (index, limit) => plain(string(index), token(index), limit)
   // Reads an ID or a path, and keeps the action's argument as the value it stands for.
   const names = (index, spell = respelled) => {
     const written = value(index) ?? ''
@@ -103,6 +108,23 @@ export function argumentsFor(row, name, range, span, nodes, version, mentions, s
       )
     mentions.push({ id: name, range: token(index) })
     return name
+  }
+  // Reads one end of a send in a state diagram, where a path such as Shipping.start names a mark.
+  const stateEnd = (index, ends) => {
+    const path = names(index)
+    const id = ends.get(action.args[index])
+    if (id === undefined) {
+      const choices = [...ends.keys()].map(spelledPath)
+      const repair = 'Use one of: ' + choices.join(', ') + '.'
+      rejectChoice('E_REFERENCE', token(index), 'Unknown state ' + value(index) + '.', repair, choices)
+    }
+    // A mark is named after the composite state around it, so that is the name a rename has to find.
+    if (path.length > 1) mentions.push(path[0])
+    else if (path[0].id === id) {
+      action.args[index] = id
+      mentions.push(path[0])
+    }
+    return id
   }
   // Picks the link a send names after `via`, by the ID its author gave it.
   const namedLink = (index, between, repair) => {
@@ -146,5 +168,7 @@ export function argumentsFor(row, name, range, span, nodes, version, mentions, s
   }
   const newPhase = () => ({ range, sends: new Map(), states: new Map(), owners: new Map() })
   const action = { name, args: args.map((arg) => arg.text), range, argumentRanges: args.map((arg) => arg.range) }
-  return { syntax, count, value, token, quoted, ref, names, namedLink, enumValue, unique, newPhase, action }
+  return {
+    syntax, count, value, token, string, quoted, ref, stateEnd, names, namedLink, enumValue, unique, newPhase, action,
+  }
 }
