@@ -1,6 +1,6 @@
 /** Validate every target that a later player will resolve inside one figure. */
 import { isSafeAddress } from '../address.js'
-import type { Diagram, Edge, Geometry, Result } from '../contract.js'
+import type { Diagram, Edge, Geometry, Part, Result } from '../contract.js'
 import { linkBetween } from '../links.js'
 import { parentOf } from '../paths.js'
 import {
@@ -32,7 +32,8 @@ export const address: Rule<string> = (raw, at) => {
   return href
 }
 
-const node = record({
+/** Fields shared by parts in all diagrams. */
+export const nodeFields = {
   paint: optional(paint),
   href: optional(address),
   id,
@@ -63,7 +64,8 @@ const node = record({
   status: flag,
   owners: list(id, 23),
   details: list(text(40), 160),
-})
+}
+const node = record(nodeFields)
 const end = oneOf('none', 'arrow', 'open', 'circle', 'cross', 'half-top', 'half-bottom')
 const bothEnds = record({ from: end, to: end })
 /** The usual ends are left out, so there is one way to publish them. */
@@ -95,7 +97,12 @@ const group = (limits: Limits) =>
     paint: optional(paint),
   })
 /** What every type of diagram carries, inside the limits of one. */
-export const sceneFields = (limits: Limits, geometry: Rule<Geometry>, type?: Diagram['type']) => {
+export const sceneFields = (
+  limits: Limits,
+  geometry: Rule<Geometry>,
+  type?: Diagram['type'],
+  part: Rule<Part> = node,
+) => {
   const { story, focus, transcript } = storyFields(limits, type)
   return {
     version: oneOf(1),
@@ -106,7 +113,7 @@ export const sceneFields = (limits: Limits, geometry: Rule<Geometry>, type?: Dia
     title: text(80, true),
     summary: text(300, true),
     direction,
-    nodes: list(node, limits.parts, 1),
+    nodes: list(part, limits.parts, 1),
     edges: list(edge(limits), limits.links),
     groups: list(group(limits), limits.groups),
     story,
@@ -170,7 +177,10 @@ function checkScene(view: Diagram, at: string) {
     const here = '$.nodes[' + i + ']'
     check((view.groups.find((g) => g.nodes.includes(part.id))?.id ?? null) === part.group, here + '.group')
     check(!part.outside || !part.inside, here + '.inside')
-    check(!part.self || (view.type && parentOf(view.path) && !part.outside && !part.inside), here + '.self')
+    check(
+      !part.self || (view.type === 'sequence' && parentOf(view.path) && !part.outside && !part.inside),
+      here + '.self',
+    )
     unique(part.details, here + '.details')
     unique(part.rows, here + '.rows')
     unique(part.owners, here + '.owners')

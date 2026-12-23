@@ -56,3 +56,18 @@ export const sequenceLimits: Limits = {
   // Eight messages in a row, after one phase for the states written before the first.
   story: { steps: 60, phases: 9, caption: 140, madeCaption: 1600, length: 900_000 },
 }
+
+const states = 30
+const marks = 20
+/** States and marks share an array, with a separate limit for each. A still has no steps. */
+export const stateLimits = {
+  states,
+  marks,
+  parts: states + marks,
+  links: 60,
+  groups: 16,
+  labelLines: 80,
+  unnamedGroups: false,
+  nestedGroups: true,
+  story: { ...flowchartLimits.story, steps: 0 },
+}
