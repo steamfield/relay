@@ -103,11 +103,54 @@ Locked on 23 December 2026 with the [sample](mocks/032/flowchart.html), [dark](m
 
 ### State diagrams
 
-Locked on 23 December 2026 with the [order mock](mocks/032/state.html). Not built yet.
+Locked on 23 December 2026 with the [order mock](mocks/032/state.html), and [two things at once](mocks/032/state-regions.html) with its [dark](mocks/032/state-regions-dark.html) version. Not built yet.
 
 - **The current state** prints action blue out of register, as the current step does in the controls, with a blue outline, a dot and the word "Now". Amber keeps its one meaning, waiting.
 - **Room for "Now"** is reserved beside every state's name, so nothing moves.
 - **Start** is a filled dot, **the end** a ringed dot, and **a choice** a small diamond. The legend says "starts here", "ends here" and "one or the other".
+- **A state that holds others** is a group. While it is current its outline is action blue, and only the state inside says "Now", so the word always marks the exact place. The start inside it and the link into it are blue in the step that enters.
+- **Regions** each get their own complete outline, labeled "Together, 1 of 2" and "Together, 2 of 2", as branches at the same time do in a sequence. Nothing divides them. They are stacked when the drawing runs across, so each reads left to right, and stacked on a phone. Each region has its own "Now".
+- **A split and a join** are the same short bar across the flow, 6 px thick. It reaches 18 to 22 px past the outer links and never the width of the drawing, so it can't pass for a rule. The legend draws each with its links: "all of them start" and "waits for all of them".
+- **A join that is waiting** turns action blue and says "1 of 2 here", in room kept for it. The states that already left aren't current.
+- **Notes** sit above or beside their state, and beside it on a phone where there is room. Otherwise they go below it.
+- **Without a story** nothing is current, so no room is kept for "Now", and links use the darker resting line.
+
+### ER diagrams
+
+Locked on 23 December 2026 with the [order store](mocks/032/er.html) and [dark](mocks/032/er-dark.html) mocks. Not built yet.
+
+- **A table** is a plain part with its name above its fields. It has no job color, because every table keeps data. Weight, space and columns separate the name from the fields. There are no rules, stripes or cells.
+- **A field** is one 22 px row: key marks, the name as written, and the type at the right in secondary ink. A field that tells records apart is semibold.
+- **Key marks** are small drawn icons, and two can share a row. The legend says "tells them apart" (primary key), "points to another table" (foreign key) and "no two the same" (unique).
+- **Each end of a link** has the crow's foot and its words, on a phone too: "one", "one or none", "any number" and "at least one". The words are always there, so the legend doesn't repeat the marks. "Any number" is used because "many" hides that it can be none.
+- **The author's words** sit in the middle of the link and read down or to the right. When the tables lie the other way, a small arrow beside the words shows which way to read: "goes to ↑".
+- **A solid link** is identifying and the legend says "one can't exist without the other". A dashed one says "each can exist alone". The words at the ends stay on both.
+- **On a phone** tables stand in one column, 230 px wide. A link to the next table runs straight down. Others use a lane on the right, and the words at an end go on the side away from the lane.
+
+### Class diagrams
+
+Locked on 23 December 2026 with the [order code](mocks/032/class.html) and [dark](mocks/032/class-dark.html) mocks. Not built yet.
+
+- **A class** uses the same rows as a table. Its methods sit on one pale plate inset 6 px from the outline, and the legend says "what it can do". The plate is what separates them from the fields, in place of UML's rules.
+- **An annotation** such as "interface" is the subtitle.
+- **Visibility** keeps its mark in front of the name. The legend explains the ones in use: `+` "anyone can use it", `−` "only for itself", `#` "for itself and its kinds", `~` "for code in the same package".
+- **Abstract** is italic, "each kind does it its own way". **Static** is underlined, "one shared by all".
+- **A link says what it means,** and the words always read toward the mark at its end:
+
+| Relation | End and line | Words |
+| --- | --- | --- |
+| Inheritance | Hollow triangle, solid | is a kind of |
+| Realization | Hollow triangle, dashed | acts as |
+| Composition | Filled diamond, solid | is part of |
+| Aggregation | Hollow diamond, solid | belongs to |
+| Association | Open arrow, solid | knows about |
+| Dependency | Open arrow, dashed | uses |
+| Plain link | No end, solid | is linked to |
+| Plain dashed link | No end, dashed | is related to |
+
+- **An author's own words** replace those on the link, as "places" does in the mock. Only then does the legend name the mark, drawn with its end on the right so it reads the same way.
+- **Cardinality** uses the ER words where they fit: `1`, `0..1`, `*` and `1..*`. Other values stay as written.
+- **On a phone** classes follow the ER rules for the column and its lane.
 
 ### Sequence diagrams
 

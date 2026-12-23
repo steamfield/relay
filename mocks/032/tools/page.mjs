@@ -11,6 +11,7 @@ body { margin: 0; background: #fff; font: 400 15px/1.5 system-ui, sans-serif; co
 .screen { box-sizing: border-box }
 .screen > p { margin: 0 0 14px; font-size: 13px; color: #52605b }
 .wide { width: 1120px } .long { width: 1040px } .middle { width: 720px } .colors { width: 1088px } .board:has(.colors) { flex-direction: column; gap: 40px } .board:has(.phone) { flex-direction: row; gap: 72px } .board:has(.colors):has(.phone) { display: grid; grid-template-columns: auto auto; gap: 24px 72px } .board:has(.colors) .phone { grid-row: span 2 } .phone { width: 328px }
+.board:has(.level) { display: grid; grid-template-columns: auto auto; gap: 48px 72px } .level { width: 1088px }
 .dark { background: #141b19; color: #edf3f0 } .dark .screen > p { color: #bac9c2 }
 .sideways { overflow: hidden; width: 328px }
 .relay-map .sideways svg { margin: 0; max-width: none }

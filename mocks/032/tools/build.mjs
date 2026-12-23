@@ -17,6 +17,14 @@ const mocks = {
   'flowchart-shapes': ['./flowchart.mjs', 'shapes'],
   'flowchart-groups': ['./flowchart.mjs', 'groups'],
   state: ['./states.mjs', 'sample'],
+  'state-regions': ['./regions.mjs', 'sample'],
+  'state-regions-dark': ['./regions.mjs', 'inDark'],
+  er: ['./er.mjs', 'sample'],
+  'er-dark': ['./er.mjs', 'inDark'],
+  class: ['./classes.mjs', 'sample'],
+  'class-dark': ['./classes.mjs', 'inDark'],
+  mixed: ['./chain.mjs', 'sample'],
+  'mixed-dark': ['./chain.mjs', 'inDark'],
 }
 const folder = fileURLToPath(new URL('../', import.meta.url))
 const chosen = process.argv.slice(2)
