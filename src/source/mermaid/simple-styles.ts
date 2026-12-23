@@ -1,4 +1,5 @@
-/** Binds top-level colors and web links to the states and composite states a diagram actually draws. */
+/** Binds colors and web links to the parts and groups a diagram actually draws. */
+import type { ErSimpleNode } from '@mermaid-js/diagram-er/language'
 import type { StateSimpleStmt, StateStatementNode } from '@mermaid-js/diagram-state/language'
 import type { Authored } from '../../contract.js'
 import { fail } from '../syntax.mjs'
@@ -8,10 +9,13 @@ import { mention } from './reading.js'
 import type { StateGraph } from './state.js'
 import { apply, assign, declarations, type Assignment } from './styles.js'
 
+type StyledGraph = Pick<StateGraph, 'nodes' | 'groups' | 'styles' | 'warnings'>
+type Statement = StateStatementNode | ErSimpleNode | Assignment
+
 const colorsOfMarks = 'colors for starts, ends, choices, forks and joins'
 
 /** Mermaid keeps blanks after a comma in the list of IDs of a class. */
-function targets(statement: StateSimpleStmt, source: string) {
+function targets(statement: StateSimpleStmt | ErSimpleNode, source: string) {
   return targetsOf({ ...statement, refs: statement.refs.map((ref) => ref.trim()) }, source)
     .filter(({ id }) => id)
 }
@@ -24,7 +28,7 @@ export function mentionTargets(graph: StateGraph, statement: StateSimpleStmt, so
   for (const { id, ...range } of targets(statement, source)) mention(graph, id, locate(range))
 }
 
-function linkState(graph: StateGraph, statement: StateSimpleStmt, source: string, locate: Locate) {
+function linkState(graph: StyledGraph, statement: StateSimpleStmt, source: string, locate: Locate) {
   const [target] = targets(statement, source)
   const node = graph.nodes.find(({ id }) => id === target.id)
   if (!node || node.mark || node.attached)
@@ -37,7 +41,7 @@ function linkState(graph: StateGraph, statement: StateSimpleStmt, source: string
  * @throws A positioned diagnostic at an invalid color, link or target.
  */
 export function readSimpleStyles(
-  graph: StateGraph, statements: StateStatementNode[], source: string, locate: Locate,
+  graph: StyledGraph, statements: Statement[], source: string, locate: Locate,
 ) {
   const { styles } = graph
   const parts = new Set(graph.nodes.filter((node) => !node.attached && !node.mark).map(({ id }) => id))
@@ -52,7 +56,8 @@ export function readSimpleStyles(
     assignments.push({ targets, name, range })
   }
   for (const statement of statements) {
-    if (statement.type === 'Transition') {
+    if ('targets' in statement) assignments.push(statement)
+    else if (statement.type === 'Transition') {
       for (const { name: id, className: name, range: { end } } of statement.children)
         if (name) addClass([id], name, end)
     } else if (statement.type === 'Class') {
