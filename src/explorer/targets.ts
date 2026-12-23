@@ -152,8 +152,9 @@ export function targets(map: HTMLElement, view: View, views: Views, open: (id: s
     for (const [id, button] of buttons) {
       const drawn = svg && drawnAs(map, svg.dataset.layout!, id)
       const face = drawn?.querySelector<SVGGraphicsElement>(drawn.matches('[data-node]') ? '.face' : 'text')
-      const box = face?.getBoundingClientRect()
-      const bounds = face?.ownerSVGElement!.getBoundingClientRect()
+      const pin = map.querySelector(`[data-pin="${CSS.escape(id)}"]`)
+      const box = (pin ?? face)?.getBoundingClientRect()
+      const bounds = pin ? box : face?.ownerSVGElement!.getBoundingClientRect()
       button.hidden =
         !box?.width ||
         !box.height ||
