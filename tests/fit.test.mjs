@@ -216,3 +216,17 @@ test('a reader never sees the advice, even where a diagram is missing', async ()
     ['E_LAYOUT'],
   )
 })
+
+test('tables that couldn’t go sideways aren’t called stacked, and the repair is written for an ER diagram', async () => {
+  const chainOfTables = ['Customer ||--o{ Order : places', 'Order ||--|{ Line : contains', 'Line }o..|| Product : needs']
+  const inGroups = ['subgraph Orders', 'subgraph Sales', 'Order', 'end', 'end', 'Orders ||--o{ Sales : contains']
+  const warningOf = async (lines, width) => {
+    const markdown = fence('erDiagram', 'direction LR', ...lines, '%%@relay 1', '%%@view orders "Orders"')
+    return (await publish(markdown, { width })).report.diagnostics[0]
+  }
+  const needsWidth = await warningOf(chainOfTables, 700)
+  assert.match(needsWidth.message, /^Orders is written left to right but couldn’t be drawn that way\. It needs (at least )?\d+ px/)
+  const { message, repair } = await warningOf(inGroups, 1088)
+  assert.match(message, /^Orders is written left to right but couldn’t be drawn that way\./)
+  assert.match(repair, /write it as direction TB\.$/)
+})

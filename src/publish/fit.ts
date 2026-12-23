@@ -45,8 +45,11 @@ export function fitWarning(view: ParsedView, fit: Fit, width: number): Diagnosti
       title + ' is ' + fit.width + ' px wide and its column has ' + width + ', so readers have to scroll.',
       'Move some of its parts into a diagram of their own.',
     )
-  const upright = view.type === 'state' ? 'direction TB' : 'flowchart TB'
-  const turned = title + ' is written ' + sideways + ' but drawn top to bottom.'
+  const upright = view.type ? 'direction TB' : 'flowchart TB'
+  // Tables that had to turn can still have several side by side.
+  const isTables = view.type === 'er' || view.type === 'class'
+  const turned =
+    title + ' is written ' + sideways + (isTables ? ' but couldn’t be drawn that way.' : ' but drawn top to bottom.')
   if (fit.kind === 'crowded')
     return warning(
       'W_FOLD',
