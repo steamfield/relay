@@ -1,8 +1,9 @@
 /** Check the placement inventory before building any engine objects. */
 import { partsWithin } from '../groups.js'
-import type { Group, Inside, SequenceItem, View } from '../contract.js'
-import { classLimits, erLimits, mostRows, stillGraph, storyGraph } from '../payload/limits.js'
+import type { Group, Inside, Plan, SequenceItem, View } from '../contract.js'
+import { classLimits, erLimits, ganttLimits, mostRows, stillGraph, storyGraph } from '../payload/limits.js'
 import { shapes } from '../outline.js'
+import { readDay } from '../plan-dates.js'
 import { LayoutError } from './error.js'
 
 function invalid(what: string): never {
@@ -58,6 +59,16 @@ const classes = {
   marks: classLimits.marks,
   ends: ['none', 'open', 'triangle', 'diamond', 'hollow-diamond'],
 }
+/** A plan's tasks, and the links that say what they wait for. */
+const plans = {
+  ...flowchart,
+  parts: ganttLimits.parts,
+  links: ganttLimits.links,
+  groups: ganttLimits.groups,
+  kinds: ['service'],
+}
+const mostMarkers = 8
+
 /** The longest words at the end of a link. */
 const longestWords = 40
 
@@ -70,6 +81,7 @@ function limitsFor(view: View): typeof flowchart & { marks?: number; subtitle?: 
   if (view?.type === 'state') return view.story ? animatedStates : stillStates
   if (view?.type === 'er') return tables
   if (view?.type === 'class') return classes
+  if (view?.type === 'gantt') return plans
   return view?.story ? animated : flowchart
 }
 
@@ -157,7 +169,7 @@ const deepest = 8
 
 /** A sequence names every message once, and nothing else has a sequence. */
 function validateSequence(view: View) {
-  if ([undefined, 'state', 'er', 'class'].includes(view.type) && view.sequence === undefined) return
+  if (view.type !== 'sequence' && view.sequence === undefined) return
   if (view.type !== 'sequence' || !Array.isArray(view.sequence?.items)) invalid('sequence')
   const links = new Set(view.edges.map((edge) => edge.id))
   function walk(items: SequenceItem[], depth: number) {
@@ -172,6 +184,31 @@ function validateSequence(view: View) {
   }
   walk(view.sequence.items, 0)
   if (links.size) invalid('message')
+}
+
+/** Whether a task starts and ends on dates that exist, in the spelling its plan uses. */
+function hasDates({ from, to, milestone }: Plan['tasks'][number], times = false) {
+  const areDates = [from, to].every((day) => readDay(day) !== undefined && day.includes('T') === times)
+  return areDates && (milestone ? from === to : from < to)
+}
+
+/** Only a Gantt chart has a plan, with one dated task for each part and no groups in groups. */
+function validatePlan({ type, plan, nodes, groups }: View) {
+  if ((type === 'gantt') !== (plan !== undefined)) invalid('plan')
+  if (!plan) return
+  if (!Array.isArray(plan.tasks) || plan.tasks.length !== nodes.length) invalid('plan')
+  for (const [i, node] of nodes.entries()) {
+    const task = plan.tasks[i]
+    if (task?.id !== node.id || !hasDates(task, plan.times)) invalid('task')
+    if (node.shape !== 'square' || node.status || node.rows.length || node.owners.length) invalid('task')
+  }
+  if (groups.some(({ parent }) => parent !== undefined)) invalid('group')
+  const { markers = [], off = [] } = plan
+  if (markers.length > mostMarkers) invalid('markers')
+  for (const { label, at } of markers)
+    if (!text(label, 80) || !label.trim() || !hasDates({ id: '', from: at, to: at, milestone: true }, plan.times))
+      invalid('marker')
+  if (!off.every(({ from, to }) => hasDates({ id: '', from, to }, plan.times))) invalid('days off')
 }
 
 /** @throws {LayoutError} If no drawing is made for a column of this width. */
@@ -318,6 +355,7 @@ export function validateGraph(view: View) {
   }
   if (links.size !== view.edges.length) invalid('duplicate edge')
   validateSequence(view)
+  validatePlan(view)
   validateRegions(view)
   for (const node of view.nodes) validateNote(view, node)
 }
