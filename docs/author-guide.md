@@ -1,13 +1,17 @@
 # Write a Relay diagram
 
-Put a flowchart in a `mermaid` fence in Markdown. Story steps are optional.
+Put a diagram in a `mermaid` fence in Markdown. A flowchart shows the parts of a system and how they connect. A [sequence diagram](#sequence-diagrams) shows who says what, in order.
 
 ```mermaid
 flowchart LR
   app[Checkout] --> api[Orders API] --> db[(Order store)]
 ```
 
-**Paste a flowchart.** Links can repeat, double back or connect several parts with `&`. IDs can contain dashes and dots. Use `<br/>` for line breaks and `title` in front matter to name the diagram.
+The reader, Playground and VS Code draw it as it is. A site needs a `%%@relay 1` line in the fence, or `plain: true` in its build.
+
+## Flowcharts
+
+Write a short ID for each part, then the name readers see in brackets. Links can repeat, double back or connect several parts with `&`. Use `<br/>` for line breaks and `title` in front matter to name the diagram.
 
 ```mermaid
 flowchart LR
@@ -16,9 +20,7 @@ flowchart LR
   cache---|same network|db
 ```
 
-The reader, Playground and VS Code draw it unmarked. A site needs `%%@relay 1` after the graph, or `plain: true` in its build.
-
-**Choose a [shape](#shapes).** Either end of a link can have an arrow, circle (`--o`), cross (`--x`) or nothing (`---`).
+Choose a [shape](#shapes) with `@`. Either end of a link can have an arrow, circle (`--o`), cross (`--x`) or nothing (`---`).
 
 ```mermaid
 flowchart LR
@@ -26,7 +28,15 @@ flowchart LR
   why@{ shape: note, label: "Deleted after<br/>30 days" } -.- files
 ```
 
-**Tell a story.** After the graph, add `%%@relay 1`, then a step with a caption and the message it sends. The packet follows the arrow.
+Group parts with `subgraph local[Your laptop]`, and finish with `end`.
+
+On a wide page, `--->` skips a column, `---->` skips two, and `~~~` places a part after another without drawing a line. Phones ignore all three.
+
+A thick arrow (`==>`) marks the main route. A story draws it at normal weight, because heavy lines there mean a part is held.
+
+## Tell a story
+
+After the graph, add `%%@relay 1`, then a step with a caption and the message it sends.
 
 ```mermaid
 flowchart LR
@@ -36,7 +46,7 @@ flowchart LR
   %%@send app -> api
 ```
 
-Put an ID with anything but plain letters, digits, `_` and `-` in quotes: `%%@send "api.v2" -> db`. When two links join the same parts, name one in the graph and send along it with `via`:
+Put an ID with anything but plain letters, digits, `_` and `-` in quotes: `%%@send "api.v2" -> db`. When two links join the same parts, name one and send along it with `via`:
 
 ```mermaid
 flowchart LR
@@ -47,7 +57,9 @@ flowchart LR
   %%@send till -> bank via card "Charge"
 ```
 
-**Wait, then reply.** `%%@state` sets a part to `idle`, `running`, `waiting`, `done` or `failed`, with an optional reason. It changes when the step's messages arrive and lasts until you set it again. In `%%@send`, the sender always comes first, so a reply is `lab -> desk` even though the graph only draws `desk --> lab`. `%%@poster` picks the step shown before anyone presses play.
+### Wait, then reply
+
+`%%@state` sets a part to `idle`, `running`, `waiting`, `done` or `failed`, with an optional reason. It changes when the step's messages arrive and lasts until you set it again. The sender always comes first in `%%@send`, so a reply is `lab -> desk` even though the graph only draws `desk --> lab`. `%%@poster` picks the step shown before play.
 
 ```mermaid
 flowchart LR
@@ -56,13 +68,15 @@ flowchart LR
   %%@poster quoted
   %%@step ask "The help desk asks for a quote"
   %%@send desk -> lab "Quote?"
-  %%@state desk waiting "Awaiting quote"
+  %%@state desk waiting "For the lab's quote"
   %%@step quoted "The lab sends its price"
   %%@send lab -> desk "Quote"
   %%@state desk done
 ```
 
-**Refuse, release, try again.** Add `blocked` after a label when the receiver turns the message away. `%%@owner lock docs` shows that Docs holds the lock, and `-` releases it. A held part must be released before another can take it.
+### Refuse, release, try again
+
+Add `blocked` after a label when the receiver turns the message away. `%%@owner lock docs` shows that Docs holds the lock, and `-` releases it. Release a part before another takes it.
 
 ```mermaid
 flowchart LR
@@ -74,7 +88,7 @@ flowchart LR
   %%@owner lock docs
   %%@step refused "Site is refused while Docs holds the lock"
   %%@send site -> lock "Acquire" blocked
-  %%@state site waiting "Lock held"
+  %%@state site waiting "For the lock"
   %%@step release "Docs finishes and releases the lock"
   %%@owner lock -
   %%@step retry "Site tries again and gets the lock"
@@ -83,7 +97,57 @@ flowchart LR
   %%@state site running
 ```
 
-**Open a part.** Name the outer diagram with `%%@view`, then put the inside of `lab` in the next fence as `repairs.lab`, with no prose between them. Reusing the ID `desk` shows where the outside connection enters.
+## Sequence diagrams
+
+Each participant has a short ID, then the name readers see. Use `actor` for a person. A message goes from the ID on the left to the one on the right, and a dotted arrow (`-->>`) is a reply.
+
+```mermaid
+sequenceDiagram
+  participant checkout as Checkout
+  participant payments as Payments
+  participant bank as Card provider
+  %%@relay 1
+  %%@step charge "Payments asks the bank to charge the card"
+  checkout->>payments: Pay for order
+  payments->>bank: Charge $42
+  %%@state payments waiting "For the bank's answer"
+  %%@step answer "The bank answers"
+  alt Approved
+    bank-->>payments: Approved
+    payments-->>checkout: Paid
+    %%@state payments done
+  else Declined
+    bank-->>payments: Declined
+  end
+```
+
+Put `%%@relay 1` before the first message. Alone, it plays the messages one by one. A step plays the messages under it, without `%%@send`. Put `%%@state` under the message that causes it, and name what the part waits for: "For the bank's answer".
+
+`alt` and `else` show what can happen instead. The drawing shows both branches and the story plays the first. To play the other, write `%%@take` on its own line under `else Declined`.
+
+`#` starts a comment in a sequence, so the rest of the line is lost. Write `#35;` in a message. For the background color of a `box` or `rect`, use a name such as `lightblue`, because `#f4a6a0` doesn't work.
+
+On a phone, playing shows one step at a time with the names above it. Six or more participants scroll sideways.
+
+`accTitle:` and `accDescr:` describe a sequence to screen readers. A flowchart refuses them, so use `%%@summary "One sentence"` after `%%@relay 1`.
+
+## Colors
+
+Define a color with `classDef`, mark parts with `:::`, and always say what it means with `%%@legend`.
+
+```mermaid
+flowchart LR
+  shop[Shop] --> payments[Payments]:::down --> bank[Card provider]
+  classDef down fill:#f4a6a0
+  %%@relay 1
+  %%@legend down "Down right now"
+```
+
+`:::red` and `:::green` need no `classDef`. `fill` colors a part, `stroke` its outline and `color` its words. Relay ignores fonts, sizes, line widths, dashes and other properties, and warns you. In a story the color shows at the part's edge.
+
+## Open a part
+
+Name the outer diagram with `%%@view`, then put the inside of `lab` in the next fence as `repairs.lab`, with no prose between them. Reusing the ID `desk` shows where the outside connection enters.
 
 ```mermaid
 flowchart LR
@@ -99,27 +163,21 @@ flowchart LR
   %%@view repairs.lab
 ```
 
-**Mermaid alone** treats `%%` lines as comments and shows each graph separately without playback.
+Either diagram can be a sequence. There, both lines go before the first message.
 
-**Group parts** with `subgraph one`, `subgraph Your laptop` or `subgraph local[Your laptop]`. Finish with `end`.
+## Limits and errors
 
-**Leave more room.** On a wide page, `--->` skips a column and `---->` skips two.
+A flowchart can have 60 parts, 100 links and 16 groups, or 24, 40 and 6 with a story. A sequence can have 12 participants and 60 messages.
 
-```mermaid
-flowchart LR
-  order[Order] ---> ship[Ship]
-  ship ~~~ receipt[Receipt]
-```
+An error gives a code, a line and a repair. Renaming a part doesn't change captions, so update those yourself.
 
-`~~~` puts Receipt after Ship without drawing a line. Phones ignore both.
+## Other Mermaid viewers
 
-A thick arrow (`==>`) marks the main route in a plain graph. A story draws it at normal weight, because heavy lines there mean a part is held.
-
-**When something is wrong**, the message gives a code, a line and a repair. `E_REFERENCE`, for example, means a step names a part or link the graph doesn't have. Renaming a label does not change captions, so update those yourself.
+They treat `%%` lines as comments and show each diagram separately, without playback. The shapes `browser`, `bucket`, `composite`, `console`, `directory`, `folder`, `person` and `bpmn-…` need Mermaid 12. A diagram written inside a part, as in `mermaid lab["Repair lab"] { … }`, needs Mermaid 13.
 
 ## Shapes
 
-Use any name below in `a@{ shape: doc, label: "Receipt" }`. Relay keeps the label for `icon` and `img` and warns about omitted pictures.
+Use any name below in `a@{ shape: doc, label: "Receipt" }`. `icon` and `img` keep only the label.
 
 Outline | Mermaid shape names
 --- | ---

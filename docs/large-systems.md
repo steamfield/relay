@@ -64,11 +64,29 @@ flowchart LR
 
 Put the opening `{` at the end of the line and the closing `}` on its own line. You can start the diagram inside with `flowchart` or `sequenceDiagram`. The part gives it the title Orders and the path `shop.orders`. Leave out `%%@view` inside the braces. If the inner diagram uses Relay commands, give it its own `%%@relay 1` too.
 
-Use separate fences when the diagrams get long or you want to open a group or a sequence participant. A flowchart can nest diagrams four levels deep. A connected set can hold up to 50 views, including the first drawing. Give each part just one diagram, either inside the braces or in a separate fence.
+Other Mermaid viewers need Mermaid 13 for the braces, and an older one can't draw the fence at all. Use separate fences when your file is read there too, when the diagrams get long, or when you want to open a group or a sequence participant. A flowchart can nest diagrams four levels deep. A connected set can hold up to 50 views, including the first drawing. Give each part just one diagram, either inside the braces or in a separate fence.
+
+## Link straight to a part
+
+Relay doesn't change the page's address, so a link that opens a part is something your site sets up. Read the part's path from the address and pass it on when the page starts its figures:
+
+```js
+import { loadPlayers, mountArticle } from 'relay-diagrams/bootstrap'
+
+const article = document.querySelector('main')
+const path = new URLSearchParams(location.search).get('view') ?? undefined
+const loaded = await loadPlayers(article)
+const figures = mountArticle(article, { path })
+for (const result of [loaded, figures]) if (!result.ok) console.error(result.diagnostics)
+```
+
+An address that ends in `?view=shop.work` then opens Background work. This is for the first figure on the page. `rootIndex: 1` picks the second. If you remove a part later, an old link opens the nearest part above it. Text that isn't a path at all, such as `?view=%%`, is an error, and none of the figures start.
+
+Give the first drawing an ID with `%%@view`, or the link won't last. A drawing that holds others in braces works without one, but Relay names it by its place in the document, `diagram` or `diagram-2`. Add another diagram above it and every path inside it changes. With `%%@view shop "Online shop"` the path stays `shop.orders`.
 
 ## Keep each drawing readable
 
-A left-to-right drawing that doesn't fit its column is drawn top to bottom instead. Relay warns you with `W_FOLD`, says how many pixels it needed and lists the names worth shortening. If the names are already short, take a step out of the longest path or move some parts inside another. Phones always get their own layout, so you don't need to plan for them.
+A left-to-right drawing that doesn't fit its column is drawn top to bottom instead. Relay warns you with `W_FOLD`, says how many pixels it needed and lists the names worth shortening. If the names are already short, take a step out of the longest path or move some parts inside another. Phones always get their own layout, so you don't need to plan for them. The exception is a sequence with six or more participants, which scrolls sideways there.
 
 `W_WIDE` means a drawing is wider than its column and readers will have to scroll. Move some of its parts into a diagram of their own.
 

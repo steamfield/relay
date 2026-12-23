@@ -8,28 +8,30 @@ This describes the code as it is, with the reasons for the decisions that would 
 
 ## Reading Mermaid
 
-`src/source/mermaid/` is the only folder that imports a Mermaid package, all pinned at 13.0.0. `parse.ts` calls the flowchart parser and turns its ranges and errors into Relay's. `flowchart.ts` walks the syntax tree with a list of what Relay draws, and refuses everything else at its token. `preamble.ts` reads the header, front matter and directives, `parts.ts` and `shapes.ts` a part, `connectors.ts` a link, and `labels.ts` text. `ids.ts` has Mermaid's reason for refusing an ID. Outside the folder, `scanner.mjs` splits the `%%@` lines from the graph and joins what each half says.
+`src/source/mermaid/` is the only folder that imports a Mermaid package, all pinned at 13.0.0. `parse.ts` calls Mermaid's parsers and turns their ranges and errors into Relay's. `flowchart.ts` walks the syntax tree with a list of what Relay draws, and refuses everything else at its token. `preamble.ts` reads the header, front matter and directives, `parts.ts` and `shapes.ts` a part, `connectors.ts` a link, `groups.ts` a group, `styles.ts` the colors an author writes, `clicks.ts` web links, `embeds.ts` a diagram written inside a part, and `labels.ts` text. `ids.ts` has Mermaid's reason for refusing an ID. Outside the folder, `scanner.mjs` splits the `%%@` lines from the graph and joins what each half says.
 
 The parser is in the compiler, never in the player, the explorer or the bootstrap. The web app loads it after its first script, and VS Code in a worker. `scripts/bundles.mjs` checks each entry.
 
-Three small modules hold rules that several folders share:
+Six small modules hold rules that several folders share:
 
 - `links.ts` names links. An ID an author wrote is kept, and the others are `from>to`, then `from>to#2`. `linkBetween` decides which link two parts mean. A published page leaves out an ID equal to `from>to`.
 - `paths.ts` joins, splits and spells view paths. A stored path is percent-encoded IDs joined with dots, so a dot inside an ID can't split it. An author writes the same path with quotes, and `spelledPath` turns one into the other wherever a person reads it.
 - `parts.ts` says which parts a view counts as its own. Neighbors from outside and notes aren't counted.
+- `groups.ts` says who is in which group, at any depth.
+- `address.ts` decides which web addresses may become links.
 - `outline.ts` has the sizes that layout, the payload check and the drawing must agree on, such as the sheets of a stack and where a link can meet a part.
 
 ## Diagram types
 
 A flowchart is the default. Any other type is named in `View.type`, and has one optional field of its own beside the shared parts, links and groups. A sequence has `View.sequence`, with its messages and blocks in source order, and `Geometry.sequence`, with its lifelines and frames. A participant is a part and a message is a link, so opening a part, the traveling dot, click targets and team colors work the same in every type.
 
-`source/mermaid/sequence.ts` reads a sequence and `sequence-text.ts` finds the text of its messages. `sequence-blocks.ts` reads blocks, notes, boxes and bars, and `sequence-menus.ts` its links. `layout/sequence.ts` places it with arithmetic, without ELK. `render/sequence.ts` draws it, and `payload/sequence.ts` checks what a page carries about it. `src/sequence-words.ts` has the words Relay adds, so all of them measure, draw and check the same text.
+`source/mermaid/sequence.ts` reads a sequence and `sequence-text.ts` finds the text of its messages. `sequence-blocks.ts` reads blocks, notes, boxes and bars, and `sequence-menus.ts` its links. One folder up, `sequence-commands.ts` places the `%%@` lines written between messages. `story/sequence.ts` groups the messages into steps, following the branch the author took. `layout/sequence.ts` places it with arithmetic, without ELK. `render/sequence.ts` draws it, and `payload/sequence.ts` checks what a page carries about it. `src/sequence-words.ts` has the words Relay adds, so all of them measure, draw and check the same text.
 
-A published page carries only the types it can play, which today means flowcharts. `payload/playing.ts` checks those and `render/drawing.ts` draws the type it's given. `payload/index.ts` and `render/svg.ts` add the sequence for everything that runs before publishing, and `scripts/bundles.mjs` fails when the player imports it.
+Every page can play a flowchart. The code that checks, draws and plays a sequence is in `player/sequence.ts` and what it imports, and `loadPlayers` in `player/playable.ts` loads it when the page has one. A host awaits that before it mounts. The reader registers it at once, because it compiles sequences anyway. `render/drawing.ts` draws the type it's given. `payload/index.ts` and `render/svg.ts` add the sequence for everything that runs before publishing. `scripts/bundles.mjs` fails when the player, the explorer or the bootstrap imports it up front, and limits what a page loads for it to 12 KiB.
 
 ## Colors
 
-`src/render/ink.ts` holds Relay's own colors, light and dark, and the build writes the figure's variables and `theme.css` from it. `src/color/` turns a team's ten roles into a palette with the same tokens. `value.ts` parses, blends and measures, `derive.ts` works out the shades that follow from each role, and `roles.ts` checks the option and collects the warnings.
+`src/render/ink.ts` holds Relay's own colors, light and dark, and the build writes the figure's variables and `theme.css` from it. `src/color/` turns a team's ten roles into a palette with the same tokens. `value.ts` parses, blends and measures, `derive.ts` works out the shades that follow from each role, and `roles.ts` checks the option and collects the warnings. `author.ts` turns the colors written in a diagram into ones that can be read where they are drawn.
 
 A palette is worked out once, when a document is prepared. Every colored shape carries its token next to its fixed color. An exported file uses the color, and a page's stylesheet goes by the token, so two roles with the same value can still differ in the dark. The player redraws from the palette in the published data, which `src/payload/palette.ts` checks first.
 
@@ -86,6 +88,7 @@ The package name is provisional. `package.json` lists every entry, and `tests/ca
 | Core | `await compile(source)` | Validated prepared diagram with wide and compact layouts, story and text equivalents. No browser globals. |
 | Core | `renderSvg(diagram, { layout, theme, step, colors })` | Self-contained still of a selected settled step or the poster. Default wide and light. Use concrete colors and no external resources. |
 | Core | `renderFigure(diagram, { instanceId, theme, colors })` | HTML figure with responsive stills, description, readable ordered transcript and optional versioned player payload. Theme defaults to auto. |
+| Browser | `await loadPlayers(element)` | Load the code that plays the diagram types in an element. Await it before `mount`, `mountExplorer` or `mountArticle`. A flowchart needs nothing more. A type that isn't loaded stays a still. |
 | Browser | `mount(figure, { autoplay, loop })` | Enhance an existing story figure. On success, provide a controller with `play()`, `pause()`, `replay()`, `select(stepId)` and `destroy()`. Both options default false. |
 | Browser | `mountExplorer(root, options)` | Enhance a resolved set of views, including static maps. Own the visit stack and the current player. Return a controller with `current()`, `player()`, `open(path)` and `destroy()`. `open` shows a view without moving focus or scrolling. |
 | Reader | `await renderMarkdown(markdown, { instanceId, plain, colors })` | Sanitized article HTML, original block ranges, prepared figure references and per-block diagnostics. Invalid document input fails as a whole. |
@@ -105,8 +108,8 @@ A figure ID is a stable, page-unique prefix from the host or Markdown block ordi
 | `src/core` | Compose parsing, story compilation, layout and serialization for standalone and document consumers. | Owns the compiler entry. No host imports. |
 | `src/payload` | Validate and serialize versioned prepared data. | Browser decoder stays independent of the compiler. |
 | `src/source` | Read the graph with Mermaid's parser and the `%%@` lines with Relay's, map offsets and validate references. | Pure. Only `mermaid/` imports a Mermaid package. |
-| `src/links.ts`, `src/paths.ts`, `src/parts.ts`, `src/outline.ts` | Name links, spell view paths, count a view's own parts, and keep the sizes of outlines. | Pure. No parser, so the browser entries can use them. |
-| `src/color` | Check a team's colors, work out the palette and warn about contrast. | Pure. Knows `ink.ts`, not the drawing. |
+| `src/links.ts`, `src/paths.ts`, `src/parts.ts`, `src/groups.ts`, `src/address.ts`, `src/outline.ts`, `src/sequence-words.ts` | Name links, spell view paths, count a view's own parts, follow groups, check web addresses, and keep the sizes of outlines and the words Relay adds to a sequence. | Pure. No parser, so the browser entries can use them. |
+| `src/color` | Check a team's and an author's colors, work out the palette and warn about contrast. | Pure. Knows `ink.ts`, not the drawing. |
 | `src/story` | Compile immutable snapshots and sample `frameAt`. Derive the transcript from the same resolved actions. | No geometry, timers or DOM. |
 | `src/layout` | Measure node variants, place ranks and ports, route links, verify free space, build distance tables. | Knows sizes and graph IDs. Receives no running clock. |
 | `src/render` | Generate escaped SVG and semantic HTML. Share attribute and text decisions between static output and dynamic patches. | Consumes prepared data. No calls back into layout. |
@@ -159,11 +162,11 @@ Using Mermaid's rendered SVG as an animation surface would tie state and hit tar
 
 ### Compile snapshots so seeking has no history
 
-Compile each step into one to four ordered phases with absolute departure and arrival times. Encode a snapshot at entry to each step and the ordered writes for each phase. The [payload comparison](evidence/004/README.md#scale-retest) favored full snapshots on two small compressed stories. Timed writes reduced raw and compressed size on both 160-phase cases. Keep a single wire format and use complete boundary snapshots as the correctness oracle. A snapshot includes node state, detail and owner independently. At the stated limits there are at most 160 phases. Resolve IDs and validate against the preceding snapshot. Derive summary rows from the explicit neighbor list. Reject invalid ownership and duplicate traversals before layout. A static graph has only the initial snapshot.
+Compile each step into ordered phases, one to four in a flowchart and up to nine in a sequence, with absolute departure and arrival times. Encode a snapshot at entry to each step and the ordered writes for each phase. The [payload comparison](evidence/004/README.md#scale-retest) favored full snapshots on two small compressed stories. Timed writes reduced raw and compressed size on both 160-phase cases. Keep a single wire format and use complete boundary snapshots as the correctness oracle. A snapshot includes node state, detail and owner independently. At the stated limits a flowchart has at most 160 phases. Resolve IDs and validate against the preceding snapshot. Derive summary rows from the explicit neighbor list. Reject invalid ownership and duplicate traversals before layout. A static graph has only the initial snapshot.
 
-At preparation, resolve each send against its forward graph edge first. Fall back to the reverse edge with reversed path distance and terminal. Keep the logical sender and recipient in the transcript. A blocked send ends at the refusal mark. The receiving node’s health and ownership change only through explicit valid writes. Include phase and source range in diagnostic context.
+At preparation, resolve each send in a flowchart against its forward graph edge first. Fall back to the reverse edge with reversed path distance and terminal. Keep the logical sender and recipient in the transcript. A blocked send ends at the refusal mark. The receiving node’s health and ownership change only through explicit valid writes. Include phase and source range in diagnostic context.
 
-`frameAt(diagram, t)` clamps finite time, locates the active step and phase, and reads the last settled snapshot plus any transfers in flight. Read the checkpoint for the selected step and apply its settled phases in order, at most four. Return normalized travel progress and direction. The renderer maps progress to distance on the active path, preserving the fraction on resize. Never replay earlier animations to seek. At a phase boundary apply the preceding writes and display the next transfers at progress zero in one paint. At step settlement retain the last mark per traversed link and the complete ordered account of all phases. At story end hold the last outcome.
+`frameAt(diagram, t)` clamps finite time, locates the active step and phase, and reads the last settled snapshot plus any transfers in flight. Read the checkpoint for the selected step and apply its settled phases in order. Return normalized travel progress and direction. The renderer maps progress to distance on the active path, preserving the fraction on resize. Never replay earlier animations to seek. At a phase boundary apply the preceding writes and display the next transfers at progress zero in one paint. At step settlement retain the last mark per traversed link and the complete ordered account of all phases. At story end hold the last outcome.
 
 Expose `start`, `settleAt` and exclusive `end` in story milliseconds for every step. `settleAt` is the final arrival, or `start` when no send occurs. A named step runs from `start` to `settleAt` and pauses there even on the last step. Reduced motion and explicit outcome inspection go straight to `settleAt`. Keep the selected ID separate from clock time. Continue includes the remaining reading pause. Reaching the story end through playback changes the primary action to Replay. Use these rules for saved view checkpoints, direct inspection, SVG export and the poster image. The unstarted playhead stays at zero.
 
@@ -226,7 +229,7 @@ Serialize prepared data as inert, escaped JSON with a schema version, separate f
 | --- | --- |
 | Stability | Same inputs, pinned versions and instance ID produce the same serialized geometry and SVG in repeated server builds. Compare browser and server text bounds. |
 | Author feedback | Warm compile plus both layouts under 250 ms at p95 on the three fixtures across 30 runs each. Report cold start separately with machine and tool versions. |
-| Reader cost | Browser enhancement entry under 35 KiB gzip including the clock, excluding figure data and CSS. Report payload size separately. No compiler or layout code on a precompiled page. |
+| Reader cost | Browser enhancement entry under 35 KiB gzip including the clock, excluding figure data and CSS. What plays a sequence is under 12 KiB more, and loads only on a page that has one. Report payload size separately. No compiler or layout code on a precompiled page. |
 | Motion | At 60 Hz target p95 scripting and drawing updates below 8 ms on a recorded reference laptop. Sample ten full runs with two figures. No frame callbacks after suspension or destroy. |
 | Fidelity | Check actual sizes in Chromium, Firefox and WebKit at 320, 360, 720 and 1120 px, both themes and 200% zoom. Include no scripts, failed enhancement, live motion changes and print. |
 
