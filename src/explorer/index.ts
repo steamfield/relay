@@ -2,6 +2,7 @@
 import { isPath } from '../payload/check.js'
 import { failure, success, type Result } from '../contract.js'
 import { attach } from '../player/index.js'
+import { sessions } from '../player/playable.js'
 import { reducedCheckpoint } from '../player/controls.js'
 import type { Options, Checkpoint, Controller } from '../player/types.js'
 import { readOptions } from '../render/options.js'
@@ -23,12 +24,14 @@ export type History = {
 export interface Explorer {
   destroy(): void
   current(): string
-  /** Show a view without moving keyboard focus or scrolling, for a host that drives the diagram itself. */
+  /**
+   * Show a view without moving keyboard focus or scrolling, for a host that drives the diagram itself. A view
+   * that can't be drawn gives its diagnostics, and the root is static again.
+   */
   open(path: string): Result<void>
   player(): Controller | undefined
 }
 export type Session = Explorer & { history(): History }
-const active = new WeakSet<HTMLElement>()
 
 /** Enhance one published hierarchy. Failure leaves every static view in source order. */
 export function mountExplorer(root: HTMLElement, options: ExplorerOptions = {}): Result<Explorer> {
@@ -51,7 +54,7 @@ export function attachExplorer(
       'Expected a connected diagram root.',
       'Use the section containing the view index.',
     )
-  if (active.has(root))
+  if (sessions.has(root))
     return failure('E_LIFECYCLE', 'This diagram is already mounted.', 'Destroy the existing explorer first.')
   const read = readOptions(options, ['autoplay', 'loop', 'path'])
   if (!read.ok) return read
@@ -104,6 +107,7 @@ function connect(
   let cancel: (() => void) | undefined
   let location = ''
   let dead = false
+  let failed: Result<never> | undefined
   const nav = navigation(
     root,
     views,
@@ -116,6 +120,8 @@ function connect(
   })
   let width = root.clientWidth
 
+  const gone = () =>
+    failed ?? failure('E_LIFECYCLE', 'This explorer has been removed.', 'Use the current explorer.')
   function finish() {
     cancel?.()
     cancel = undefined
@@ -157,7 +163,7 @@ function connect(
     checkpoints.clear()
     positions.clear()
     trail.length = 0
-    active.delete(root)
+    sessions.delete(root)
   }
   function back(index = trail.length - 1, quiet = false) {
     if (dead || index < 0) return
@@ -214,6 +220,7 @@ function connect(
     view = next
     const mounted = show(false)
     if (!mounted.ok) {
+      failed = mounted
       destroy()
       root.dispatchEvent(new CustomEvent('relay-error', { detail: mounted.diagnostics }))
       return
@@ -250,7 +257,6 @@ function connect(
     return success(undefined)
   }
   root.dataset.relayActive = ''
-  active.add(root)
   try {
     const mounted = show(true)
     if (!mounted.ok) {
@@ -261,16 +267,16 @@ function connect(
     motion.addEventListener('change', settle)
     root.addEventListener('relay-error', destroy)
     for (const type of ['click', 'input', 'focusin']) root.addEventListener(type, used, true)
-    return success({
+    const session: Session = {
       destroy,
       current: () => view.path,
       open(path: string) {
-        if (dead)
-          return failure('E_LIFECYCLE', 'This explorer has been removed.', 'Use the current explorer.')
+        if (dead) return gone()
         if (!views.has(path))
           return failure('E_REFERENCE', 'Unknown view.', 'Choose a path from this diagram.')
         visit(path, parentOf(path) === view.path ? lastId(path) : undefined, true)
-        return success(undefined)
+        // A view that can't be drawn takes the whole explorer down.
+        return dead ? gone() : success(undefined)
       },
       player: () => player,
       history() {
@@ -282,7 +288,9 @@ function connect(
           positions: new Map(positions),
         }
       },
-    })
+    }
+    sessions.set(root, session)
+    return success(session)
   } catch (cause) {
     destroy()
     return failure('E_PAYLOAD', 'Could not open this diagram.', 'Check the generated figures and index.', {

@@ -55,7 +55,8 @@ function viewIndex(root: Root): ViewIndex {
       ...(mark && { mark: true as const }),
     })),
     groups: groups.map(({ id, nodes, inside, parent }) => ({ id, nodes, inside, ...(parent && { parent }) })),
-    edges: edges.map(({ id, from, to }) => ({ id, from, to })),
+    // What waits for what in a plan isn't drawn.
+    edges: type === 'gantt' ? [] : edges.map(({ id, from, to }) => ({ id, from, to })),
   }))
   return { version: 1, scope, views }
 }

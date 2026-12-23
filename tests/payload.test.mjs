@@ -6,7 +6,9 @@ import { build } from 'esbuild'
 import { compile, prepare, renderFigure, renderSvg } from 'relay-diagrams'
 import { compileDocument } from 'relay-diagrams/markdown'
 import { parse } from 'relay-diagrams/source'
+import { checkGeometry } from '../dist/payload/geometry.js'
 import { value } from './fixtures.mjs'
+import { plan } from './gantt-fixtures.mjs'
 import scene from '../evidence/015/scene.json' with { type: 'json' }
 import index from '../evidence/015/index.json' with { type: 'json' }
 
@@ -420,4 +422,12 @@ test('prepared text keeps every break its author wrote, up to five lines on a li
     edges[0].label = 'a\nb\nc\nd\ne\nf'
     for (const { routes } of Object.values(layouts)) routes[0].label.lines = ['ab', 'c', 'd', 'e', 'f']
   }))
+})
+
+test('a plan with links has none in its drawing, and any other diagram draws every one', () => {
+  const { plan: rows, ...unplanned } = plan.wide
+  assert.doesNotThrow(() => checkGeometry(plan.wide, plan.view, '$'))
+  assert.throws(() => checkGeometry(unplanned, plan.view, '$'), { location: '$.routes' })
+  const drawn = { key: 'provider>old', points: [], label: null, distances: [] }
+  assert.throws(() => checkGeometry({ ...plan.wide, routes: [drawn] }, plan.view, '$'), { location: '$.routes' })
 })

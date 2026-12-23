@@ -1,6 +1,8 @@
 /** How much one published diagram can hold. Its `type` decides, so no type gets the limits of another. */
 export interface Limits {
   parts: number
+  /** How many of the parts are notes and marks, which have a limit of their own. */
+  marks?: number
   links: number
   groups: number
   /** Lines of text on one link. */
@@ -91,6 +93,9 @@ const classes = 30
 export const classLimits = { ...erLimits, classes, marks, parts: classes + marks }
 /** Fields in one table, or fields and methods in one class. */
 export const mostRows = 40
+
+/** Tasks, what they wait for, and sections. A Gantt chart never plays. */
+export const ganttLimits: Limits = { ...erLimits, parts: 60, links: 100, groups: 12, nestedGroups: false }
 
 /** A story in a state diagram, which can hold less. An author writes four phases, and Relay adds up to eight. */
 export const stateStoryLimits = {

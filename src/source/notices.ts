@@ -4,7 +4,7 @@ import { issue } from './diagnostic.mjs'
 
 /** One warning for every place in a graph with the same problem. */
 export interface Notice {
-  code: 'W_IGNORED' | 'W_CROWDED'
+  code: 'W_IGNORED' | 'W_CROWDED' | 'W_DATE'
   /** Where it happens, first place first. */
   places: Span[]
   /** Writes the message with the lines it happens on, each listed once. */

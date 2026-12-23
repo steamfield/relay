@@ -135,7 +135,8 @@ export function checkGeometry(layout: Geometry, view: View, at: string) {
   )
   same(
     layout.routes.map((r) => r.key),
-    new Set(edges.keys()),
+    // A plan says what waits for what in words, and draws no link.
+    new Set(layout.plan ? [] : edges.keys()),
     at + '.routes',
   )
   for (const box of [...layout.boxes, ...layout.groups])

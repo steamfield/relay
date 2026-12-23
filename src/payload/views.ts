@@ -13,11 +13,20 @@ import {
   unique,
   type Rule,
 } from './check.js'
-import { sameInside, type Inside, type Part, type Group, type Edge, type View } from '../contract.js'
+import { sameInside, type DiagramType, type Inside, type Part, type Group, type Edge, type View } from '../contract.js'
 import { join, lastId, parentOf } from '../paths.js'
 import { shareParts } from '../parts.js'
 import type { Palette } from '../render/ink.js'
-import { classLimits, erLimits, flowchartLimits, groupLevels, sequenceLimits, stateLimits, type Limits } from './limits.js'
+import {
+  classLimits,
+  erLimits,
+  flowchartLimits,
+  ganttLimits,
+  groupLevels,
+  sequenceLimits,
+  stateLimits,
+  type Limits,
+} from './limits.js'
 import { palette } from './palette.js'
 import { groupsAround, neighborsOf, partsWithin } from '../groups.js'
 import { linkId } from '../links.js'
@@ -63,19 +72,26 @@ export function withoutDerivedIds<E extends Pick<Edge, 'id' | 'from' | 'to'>>(ed
   return edges.map(({ id, ...edge }) => (id === linkId(edge.from, edge.to) ? edge : { id, ...edge }))
 }
 
-const mostInside = {
-  flowchart: flowchartLimits.parts,
-  sequence: sequenceLimits.links,
-  state: stateLimits.states,
-  er: erLimits.parts,
-  class: classLimits.classes,
+const limitsOf: Record<DiagramType, Limits> = {
+  flowchart: flowchartLimits,
+  sequence: sequenceLimits,
+  state: stateLimits,
+  er: erLimits,
+  class: classLimits,
+  gantt: ganttLimits,
 }
-const opened = record({ type: oneOf('flowchart', 'sequence', 'state', 'er', 'class'), count: number(1, 100) })
+const types = Object.keys(limitsOf) as DiagramType[]
+/** How much a view can say it holds: messages in a sequence, and otherwise its parts without notes and marks. */
+const mostInside = (type: DiagramType) => {
+  const { links, parts, marks = 0 } = limitsOf[type]
+  return type === 'sequence' ? links : parts - marks
+}
+const opened = record({ type: oneOf(...types), count: number(1, 100) })
 /** What a part opens. A bare number counts the parts of a flowchart, and 0 is nothing. */
 export const inside: Rule<Inside | null> = (raw, at) => {
   if (raw === null || raw === 0) return null
   const read = opened(typeof raw === 'number' ? { type: 'flowchart', count: raw } : raw, at)
-  check(read.count <= mostInside[read.type], at)
+  check(read.count <= mostInside(read.type), at)
   return read
 }
 
@@ -89,7 +105,7 @@ export const compactInside = <T extends { inside: Inside | null }>(targets: T[])
 export const flag = oneOf(true, false)
 /** A mark that is left out when it doesn't apply. */
 export const mark = optional(oneOf(true))
-const entryFields = (limits: Limits, type?: View['type']) => ({
+const entryFields = (limits: Limits, type: DiagramType) => ({
   figureId: text(128),
   path,
   title: text(80),
@@ -110,17 +126,12 @@ const entryFields = (limits: Limits, type?: View['type']) => ({
     record({ id, inside, nodes: list(id, limits.parts), ...(limits.nestedGroups && { parent: optional(id) }) }),
     limits.groups,
   ),
-  edges: list(link({ from: id, to: id }), limits.links),
-  ...(type && { type: oneOf(type) }),
+  // What waits for what in a plan isn't drawn, so the index leaves it out.
+  edges: list(link({ from: id, to: id }), type === 'gantt' ? 0 : limits.links),
+  ...(type !== 'flowchart' && { type: oneOf(type) }),
 })
 const entry = byType<Entry>(
-  {
-    flowchart: record(entryFields(flowchartLimits)),
-    state: record(entryFields(stateLimits, 'state')),
-    er: record(entryFields(erLimits, 'er')),
-    class: record(entryFields(classLimits, 'class')),
-    sequence: record(entryFields(sequenceLimits, 'sequence')),
-  },
+  Object.fromEntries(types.map((type) => [type, record(entryFields(limitsOf[type], type))])),
   'flowchart',
 )
 const schema = record({ version: oneOf(1), scope: text(124), palette: optional(palette), views: list(entry, 50, 1) })
@@ -137,17 +148,16 @@ function checkNesting(groups: Entry['groups'], at: string) {
 }
 
 /** In these views notes and marks have their own limit and never stand for a neighbor. */
-const hasMarks = (type: View['type']) => type === 'state' || type === 'class'
+const hasMarks = (type: View['type']): type is 'state' | 'class' => type === 'state' || type === 'class'
 
 /** Both wire formats carry the graph needed to resolve boundary and ownership relations. */
 export function graph(view: Entry | View, at: string) {
   if (hasMarks(view.type)) {
-    const limits = view.type === 'class' ? classLimits : stateLimits
     const marks = view.nodes.filter((n) =>
       n.mark || ('shape' in n ? n.shape === 'note' || (view.type === 'class' && n.shape === 'round') : n.note),
     ).length
     const parts = view.nodes.length - marks
-    check(parts > 0 && parts <= mostInside[view.type] && marks <= limits.marks, at + '.nodes')
+    check(parts > 0 && parts <= mostInside(view.type) && marks <= limitsOf[view.type].marks!, at + '.nodes')
   }
   const nodes = unique(
     view.nodes.map((n) => n.id),

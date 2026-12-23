@@ -15,7 +15,7 @@ const directions = new Map<string, View['direction']>([
   ['BT', 'BT'],
 ])
 const otherDiagram = new RegExp(
-  '^(?:gantt|pie|(?:xychart|sankey|block|packet|radar|treemap|architecture)(?:-beta)?' +
+  '^(?:pie|(?:xychart|sankey|block|packet|radar|treemap|architecture)(?:-beta)?' +
     '|mindmap|timeline|gitGraph|journey|quadrantChart|requirementDiagram|kanban|C4[A-Z]\\w+)(?=[\\s:;]|$)',
 )
 const flowchartHeader = /^(?:flowchart|graph)(?=[\s;<>^]|$)/
@@ -26,13 +26,14 @@ const flowchartHeader = /^(?:flowchart|graph)(?=[\s;<>^]|$)/
  */
 export function diagramType(source: string): DiagramType | undefined {
   const code =
-    codeOf(source).trim() || /^[ \t]*(flowchart|graph|sequenceDiagram|stateDiagram(?:-v2)?|erDiagram|classDiagram(?:-v2)?)(?=[\s;]|$)/m.exec(source)?.[1]
+    codeOf(source).trim() || /^[ \t]*(flowchart|graph|sequenceDiagram|stateDiagram(?:-v2)?|erDiagram|classDiagram(?:-v2)?|gantt)(?=[\s;]|$)/m.exec(source)?.[1]
   if (!code) return
   if (flowchartHeader.test(code)) return 'flowchart'
   if (/^sequenceDiagram(?=[\s;]|$)/.test(code)) return 'sequence'
   if (/^stateDiagram(?:-v2)?(?=[\s;]|$)/.test(code)) return 'state'
   if (/^erDiagram(?=[\s;]|$)/.test(code)) return 'er'
   if (/^classDiagram(?:-v2)?(?=[\s;]|$)/.test(code)) return 'class'
+  if (/^gantt(?=[\s;]|$)/.test(code)) return 'gantt'
 }
 
 /** Finds where Relay's line goes in a sequence: right after its header, before any message. */
@@ -54,18 +55,20 @@ export function refuseOtherDiagram(code: string, locate: Locate) {
     [/^sequencediagram\b/i, 'Expected sequenceDiagram.', 'sequenceDiagram'],
     [/^erdiagram\b/i, 'Expected erDiagram.', 'erDiagram'],
     [/^classdiagram(?:-v2)?\b/i, 'Expected classDiagram.', 'classDiagram'],
+    [/^gantt\b/i, 'Expected gantt.', 'gantt'],
   ] as const) {
     const written = header.exec(first)
     if (!written) continue
     const range = locate({ start, end: start + written[0].length })
-    fail('E_SYNTAX', range, message, 'Write ' + name + ' with a capital D.')
+    const letters = name === 'gantt' ? ' in small letters.' : ' with a capital D.'
+    fail('E_SYNTAX', range, message, 'Write ' + name + letters)
   }
   if (otherDiagram.test(first))
     fail(
       'E_UNSUPPORTED',
       locate({ start, end: start + first.trimEnd().length }),
       'Relay doesn’t draw ' + /^[\w-]+/.exec(first)![0] + ' yet.',
-      'Use a flowchart, or a sequence, state, ER or class diagram, or keep this one for Mermaid.',
+      'Use a flowchart, a Gantt chart, or a sequence, state, ER or class diagram, or keep this one for Mermaid.',
     )
 }
 

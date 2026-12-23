@@ -2,7 +2,7 @@ import { failure, success, type Diagram, type Result } from '../contract.js'
 import { readOptions } from '../render/options.js'
 import { controls } from './controls.js'
 import { painter } from './draw.js'
-import { canPlay, decodeScene } from './playable.js'
+import { canPlay, decodeScene, sessions, stills } from './playable.js'
 import type { Controller, Options, Internal } from './types.js'
 
 const mounted = new WeakSet<HTMLElement>()
@@ -23,10 +23,10 @@ type Targets = Record<'nodes' | 'groups' | 'edges', { id: string }[]> & Partial<
  * @param view - Left out to check the drawings alone. A view with its layouts also gives the order they are drawn in.
  */
 export function drawsAll(figure: HTMLElement, map: HTMLElement, view?: Targets) {
-  const copies = map.querySelectorAll(':scope > svg')
+  const copies = map.querySelectorAll(':scope > [id]')
   if (copies.length !== 2 || !/^[A-Za-z][A-Za-z0-9_-]{0,127}$/.test(figure.id)) return false
   return (['wide', 'compact'] as const).every((name) => {
-    const svg = map.querySelector(`:scope > svg[data-layout="${name}"]`)
+    const svg = map.querySelector(`:scope > [id][data-layout="${name}"]`)
     if (svg?.id !== figure.id + ':' + name) return false
     if (!view) return true
     const matches = (attribute: string, ids: string[], ordered: boolean) => {
@@ -72,6 +72,7 @@ function staticMap(figure: HTMLElement): Controller {
     observer.observe(map)
     center()
   }
+  const stop = stills[figure.dataset.type!]?.(figure, sessions)
   const noop = () => {
     if (!mounted.has(figure) || dead)
       return failure('E_LIFECYCLE', 'This figure has been removed.', 'Use the current figure.')
@@ -91,6 +92,7 @@ function staticMap(figure: HTMLElement): Controller {
       if (!dead) mounted.delete(figure)
       dead = true
       if (observer) observer.disconnect()
+      stop?.()
     },
   }
 }

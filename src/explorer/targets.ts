@@ -107,8 +107,9 @@ export function resolve(root: HTMLElement): Result<Section> {
   return success({ views: result, palette })
 }
 
+/** The drawing in sight for this width. A long plan on a phone is an element that holds several. */
 export function visibleSvg(map: HTMLElement) {
-  return Array.from(map.querySelectorAll<SVGSVGElement>(':scope > svg')).find(
+  return Array.from(map.querySelectorAll<SVGSVGElement>(':scope > [id]')).find(
     (el) => el.getClientRects().length,
   )
 }
@@ -156,6 +157,8 @@ export function targets(map: HTMLElement, view: View, views: Views, open: (id: s
       const box = (pin ?? face)?.getBoundingClientRect()
       const bounds = pin ? box : face?.ownerSVGElement!.getBoundingClientRect()
       button.hidden =
+        // A browser can keep the old size of what a closed section hides.
+        !!drawn?.matches('details:not([open]) > :not(summary) *') ||
         !box?.width ||
         !box.height ||
         !bounds ||
@@ -173,6 +176,7 @@ export function targets(map: HTMLElement, view: View, views: Views, open: (id: s
       })
     }
   }
+  // A section that opens changes the size of the map too.
   const resize = new ResizeObserver(position)
   resize.observe(map)
   // A pinned legend stays put while the map scrolls under it.

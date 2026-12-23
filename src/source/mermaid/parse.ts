@@ -4,6 +4,7 @@ import { preprocess } from '@mermaid-js/core/preprocess'
 import { parseClass as parseClasses } from '@mermaid-js/diagram-class/language'
 import { parseEr as parseTables } from '@mermaid-js/diagram-er/language'
 import { parseFlowchart, type FlowDocument, type FlowModel } from '@mermaid-js/diagram-flowchart/language'
+import type { GanttDocument, GanttParseResult } from '@mermaid-js/diagram-gantt/language'
 import {
   parseSequence as parseMessages,
   SequenceTokenKind,
@@ -40,6 +41,15 @@ export interface SequenceTree {
   code: string
   /** The rest of the line after a block, branch, box or rect, by where its keyword starts. */
   headings: ReadonlyMap<number, Range>
+  locate: Locate
+}
+
+/** What a Gantt chart says, with every date still as text. */
+export type GanttModel = GanttParseResult['model']
+/** A Gantt chart Mermaid accepted. */
+export interface GanttTree {
+  document: GanttDocument
+  model: GanttModel
   locate: Locate
 }
 
@@ -194,4 +204,12 @@ export function parseClass(source: string) {
   const { ast, model, symbols, diagnostics } = parseClasses(withoutBareComments(source))
   checkSyntax(source, codeOf(source), locate, diagnostics, classRepair)
   return { document: ast, model, symbols, locate }
+}
+
+/**
+ * Parses a Gantt chart with Mermaid 13, without its scheduler.
+ * @throws An error with a diagnostic at the first problem Mermaid reports.
+ */
+export function parseGantt(source: string): GanttTree {
+  throw new Error('not implemented')
 }

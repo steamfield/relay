@@ -93,3 +93,7 @@ export function classRepair({ code, expected }: Problem, found: string) {
   }
   return 'Correct or remove this class diagram statement.'
 }
+
+export function ganttRepair(problem: Problem, found: string): string {
+  throw new Error('not implemented')
+}

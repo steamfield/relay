@@ -7,6 +7,7 @@
     "@mermaid-js/diagram-class": "13.0.0",
     "@mermaid-js/diagram-er": "13.0.0",
     "@mermaid-js/diagram-flowchart": "13.0.0",
+    "@mermaid-js/diagram-gantt": "13.0.0",
     "@mermaid-js/diagram-sequence": "13.0.0",
     "@mermaid-js/diagram-state": "13.0.0",
     "@mermaid-js/shared": "13.0.0",

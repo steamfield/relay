@@ -4,6 +4,7 @@ import type { Facts, Transfer } from '../contract.js'
 import { flowchartScene, sceneDecoder, sceneRule, type SceneType } from '../payload/scene.js'
 import { summary } from '../render/summary.js'
 import type { Frame } from '../story/index.js'
+import type { Explorer } from '../explorer/index.js'
 import type { focusView } from './draw.js'
 import type { Motion } from './motion.js'
 import { flowchart, type Draw } from '../render/drawing.js'
@@ -26,11 +27,26 @@ export interface Playable {
   message?: (scene: Diagram, transfer: Transfer, before: Facts) => { event?: string; label: string; waiting?: string }
 }
 
+/** The explorer mounted on each root of connected diagrams, for code that opens a view from outside it. */
+export const sessions = new WeakMap<HTMLElement, Pick<Explorer, 'open' | 'current' | 'player'>>()
+/** Adds behavior to a figure that never plays, and returns how to take it away. */
+export type Still = (figure: HTMLElement, open: typeof sessions) => () => void
+/** What the stills of each type get. A page has it only once it's loaded. */
+export const stills: Record<string, Still> = {}
+/** Adds a still's behavior for a host that already has its code. */
+export function registerStill(type: DiagramType, still: Still) {
+  stills[type] = still
+}
+
 const playable: Record<string, Playable> = { flowchart: { draw: flowchart, scene: flowchartScene, summary } }
-/** ER and class diagrams never play, so there is nothing to load for them. */
-const loaders: Record<Exclude<DiagramType, 'flowchart' | 'er' | 'class'>, () => Promise<Playable>> = {
+/**
+ * ER and class diagrams never play, so there is nothing to load for them. A Gantt chart doesn't either, but its
+ * code adds to the still.
+ */
+const loaders: Record<Exclude<DiagramType, 'flowchart' | 'er' | 'class'>, () => Promise<Playable | void>> = {
   sequence: async () => (await import('./sequence.js')).sequence,
   state: async () => (await import('./state.js')).state,
+  gantt: async () => void (stills.gantt = (await import('./gantt.js')).gantt),
 }
 
 /** Adds a type for a host that already has its code, such as a reader that also compiles. */
@@ -68,7 +84,8 @@ export async function loadPlayers(container: Element): Promise<Result<void>> {
   await Promise.all(Object.entries(loaders).map(async ([type, load]) => {
     if (!wanted.has(type) || Object.hasOwn(playable, type)) return
     try {
-      playable[type] = await load()
+      const loaded = await load()
+      if (loaded) playable[type] = loaded
     } catch (cause) {
       first ??= cause
       failed.push(type)

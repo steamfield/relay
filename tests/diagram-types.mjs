@@ -7,6 +7,9 @@
  *
  * `shares` lists the types that can hold this one and give it their neighbors, by ID. Inside any other type
  * the same ID is a part of its own, so there the tests borrow the neighbor with `%%@same`.
+ *
+ * `lends: false` says nothing can borrow a part of this type, and `borrows: false` that it can't borrow one.
+ * Then every part of the diagram inside is its own, and `alone` is what the opener shows.
  */
 export const types = [
   {
@@ -14,6 +17,7 @@ export const types = [
     shares: ['flowchart', 'sequence'],
     /** What the opener shows when `inside` is in it. The borrowed part isn't counted. */
     words: '2 inside',
+    alone: '4 inside',
     /** The diagram a reader starts from, where `opens` is an ID that has a diagram inside. */
     outside: {
       source: `flowchart LR
@@ -43,6 +47,7 @@ export const types = [
     type: 'sequence',
     shares: ['flowchart', 'sequence'],
     words: '3 messages',
+    alone: '3 messages',
     outside: {
       source: `sequenceDiagram
   %%@relay 1
@@ -71,6 +76,7 @@ export const types = [
     shares: ['state'],
     /** The start isn't counted either. */
     words: '2 states',
+    alone: '4 states',
     outside: {
       source: `stateDiagram-v2
   state "Packing" as packing
@@ -99,6 +105,7 @@ export const types = [
     type: 'er',
     shares: ['er'],
     words: '2 tables',
+    alone: '4 tables',
     outside: {
       source: `erDiagram
   invoice["Invoice"] {
@@ -130,6 +137,7 @@ export const types = [
     shares: ['class'],
     /** The interface is a small round part and the note isn't a class, so neither is counted. */
     words: '2 classes',
+    alone: '4 classes',
     outside: {
       source: `classDiagram
   class ledger["Ledger"] {
@@ -157,6 +165,34 @@ export const types = [
   note for rule "One for each country"
 
   %%@relay 1
+`,
+  },
+  {
+    type: 'gantt',
+    shares: [],
+    lends: false,
+    borrows: false,
+    words: '2 tasks',
+    alone: '2 tasks',
+    outside: {
+      source: `gantt
+  %%@relay 1
+  dateFormat YYYY-MM-DD
+  Buy the paint :primer, 2027-01-04, 2d
+  Paint the hall :walls, after primer, 5d
+  Hang the lamps :lamps, 2027-01-04, 1d
+`,
+      opens: 'walls',
+      name: 'Paint the hall',
+      neighbor: 'primer',
+      elsewhere: 'lamps',
+    },
+    /** A task can have the ID of a neighbor and is still a task of its own. */
+    inside: ({ neighbor }) => `gantt
+  %%@relay 1
+  dateFormat YYYY-MM-DD
+  First coat :${neighbor}, 2027-01-06, 2d
+  Second coat :second, after ${neighbor}, 1d
 `,
   },
 ]

@@ -6,7 +6,8 @@ import { visibleSvg } from './targets.js'
 /** Save a still of the live frame before the old player releases its drawing. */
 export function capture(root: HTMLElement, map: HTMLElement, id?: string) {
   const svg = visibleSvg(map)
-  if (!svg) return
+  // A plan in sections is several drawings, so there is no single one to zoom.
+  if (!svg?.viewBox) return
   const name = id && CSS.escape(id)
   const part = name && svg.querySelector('[data-node="' + name + '"], [data-group="' + name + '"]')
   const face = part && part.querySelector('.face')

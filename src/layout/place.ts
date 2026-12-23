@@ -3,6 +3,7 @@ import { failure, freeze, success } from '../contract.js'
 import type { Geometry, Result, Span, View } from '../contract.js'
 import { LayoutError } from './error.js'
 import { fitOf, type Arrangement, type Fit } from './fit.js'
+import { layoutGantt } from './gantt.js'
 import { layout as arrange } from './layout.mjs'
 import { messages } from './messages.js'
 import { validateGraph, validateWidth } from './input.js'
@@ -23,6 +24,11 @@ export async function place(view: View, width: number): Promise<Result<Placement
     if (view.type === 'sequence') {
       const { geometry, fit } = layoutSequence(view, width)
       return success({ geometry: freeze(geometry), fit: async () => fit })
+    }
+    if (view.type === 'gantt') {
+      // A plan has no direction to lose, so it fits any column.
+      const { geometry } = layoutGantt(view, width)
+      return success({ geometry: freeze(geometry), fit: async () => ({ kind: 'fits' }) })
     }
     if (view.type) {
       const drawn = await layoutStructure(view, width)

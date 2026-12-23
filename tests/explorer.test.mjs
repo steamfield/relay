@@ -421,3 +421,18 @@ test('a quote in a part ID survives starting inside it, going back and opening i
   await mapTarget(page, 'Orders').click()
   assert.equal(await page.evaluate(() => explorer.current()), 'shop.API%22x')
 })
+
+test('opening a view that cannot be shown says so, then and afterwards, and leaves the page readable', async (t) => {
+  const page = await setup(t, 'group')
+  const open = (path) =>
+    page.evaluate((path) => {
+      const { ok, diagnostics } = explorer.open(path)
+      return ok || diagnostics.map(({ code }) => code)
+    }, path)
+  assert.equal(await open('shop.orders'), true)
+  assert.equal(await open('shop'), true)
+  await page.evaluate(() => section.querySelectorAll('figure')[1].querySelector('[data-layout=compact]').remove())
+  assert.deepEqual(await open('shop.orders'), ['E_PAYLOAD'])
+  assert.deepEqual(await open('shop'), ['E_PAYLOAD'])
+  assert.equal(await page.locator('figure:visible').count(), 2)
+})

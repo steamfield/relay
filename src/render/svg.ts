@@ -7,6 +7,7 @@ import { validateScene } from '../payload/index.js'
 import { describe } from './description.js'
 import { drawing, flowchart, type Draw } from './drawing.js'
 import { escape, type Palette } from './ink.js'
+import { plans } from './gantt.js'
 import { conversation } from './sequence.js'
 import { states } from './state.js'
 import { tables } from './tables.js'
@@ -20,6 +21,7 @@ export const types: Record<string, Draw> = {
   state: states,
   er: tables,
   class: tables,
+  gantt: plans,
 }
 
 /** Titles and describes a drawing that stands alone. A page leaves this to the figure, so the player doesn't carry it. */

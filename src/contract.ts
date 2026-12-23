@@ -43,7 +43,7 @@ export function freeze<T>(value: T): T {
   return value
 }
 /** A flowchart is the default and is never written on the wire. */
-export type DiagramType = 'flowchart' | 'sequence' | 'state' | 'er' | 'class'
+export type DiagramType = 'flowchart' | 'sequence' | 'state' | 'er' | 'class' | 'gantt'
 export type State = 'idle' | 'running' | 'waiting' | 'done' | 'failed'
 export interface Fact {
   state: State
@@ -126,19 +126,23 @@ export interface Styles {
 }
 /**
  * What a part or a group opens. A flowchart counts its own parts, a sequence its messages, a state diagram its
- * states, an ER diagram its tables and a class diagram its classes.
+ * states, an ER diagram its tables, a class diagram its classes and a Gantt chart its tasks.
  */
 export interface Inside {
   type: DiagramType
   count: number
 }
-/** Says what opens: "3 inside", "6 messages", "8 states", "4 tables" or "6 classes". Measuring, drawing and the text version all use it. */
+const nouns: Partial<Record<DiagramType, string>> = {
+  sequence: 'message',
+  state: 'state',
+  er: 'table',
+  class: 'class',
+  gantt: 'task',
+}
+/** Says what opens: "3 inside", "6 messages", "8 states", "4 tables", "6 classes" or "9 tasks". Measuring, drawing and the text version all use it. */
 export function insideText({ type, count }: Inside) {
-  if (type === 'sequence') return count + (count === 1 ? ' message' : ' messages')
-  if (type === 'state') return count + (count === 1 ? ' state' : ' states')
-  if (type === 'er') return count + (count === 1 ? ' table' : ' tables')
-  if (type === 'class') return count + (count === 1 ? ' class' : ' classes')
-  return count + ' inside'
+  const noun = nouns[type]
+  return count + ' ' + (noun ? noun + (count === 1 ? '' : type === 'class' ? 'es' : 's') : 'inside')
 }
 /** Tells whether two parts open the same thing, or both nothing. */
 export const sameInside = (a: Inside | null, b: Inside | null) => a?.type === b?.type && a?.count === b?.count
@@ -289,11 +293,108 @@ export interface Sequence {
   /** From `link` and `links`, for the text version. */
   links?: { part: string; label: string; href: string }[]
 }
+/** `2027-01-11`, or `2027-01-11T09:30:00.000` in a plan with times. Compared as text, the first is earlier. */
+export type Day = string
+/** What a task changes, in the words a reader sees. */
+export interface Changes {
+  /** The path of the view that opens. */
+  view: string
+  /** The parts with a tag in that view, in the order written, each once. Empty when the author named the diagram itself. */
+  parts: { id: string; name: string }[]
+  /** The title of that view, when it isn't the outermost one or when there are no parts. */
+  place?: string
+  /** Each path as written, with its name. A tag also goes on these when a reader opens further in. */
+  paths: { path: string; name: string }[]
+}
+/** One bar or diamond of a Gantt chart. */
+export interface Task {
+  id: string
+  from: Day
+  /** The moment it's over, without the days off it ends with. Equal to `from` on a milestone. */
+  to: Day
+  status?: 'done' | 'active'
+  critical?: true
+  milestone?: true
+  changes?: Changes
+}
+/** What a Gantt chart adds to a view. Tasks are its nodes, sections its groups, and `after` its edges. */
+export interface Plan {
+  /** Left out when tasks last whole days. */
+  times?: true
+  /** The format has no year, or no date at all. What it doesn't have is never said. */
+  without?: 'year' | 'date'
+  /** One for each node, in the same order. */
+  tasks: Task[]
+  /** From `vert`. */
+  markers?: { label: string; at: Day }[]
+  /**
+   * Days off, joined when they touch. `to` is the day after the last. They cover every week and month the tasks
+   * are in, because a drawing starts and ends with a whole one.
+   */
+  off?: { from: Day; to: Day }[]
+  /** Left out unless the author turned today's line off. */
+  today?: false
+  /** The day a week starts on, where 0 is Sunday. Left out for Monday. */
+  week?: number
+}
+/** How a task leads to what it changes. */
+export interface TaskLink {
+  /** The ID of the task, which is only unique inside its own plan. */
+  task: string
+  /** The path of the view that opens. */
+  to: string
+  /** Where on the page that is. Left out when it can't be reached. */
+  figureId?: string
+}
+/** One task that will change a view, or a part of it. */
+export interface Planned {
+  task: string
+  name: string
+  /** As a reader sees it: "11 to 22 January". */
+  when: string
+  status?: 'active'
+  /** The part it changes, when that part has no diagram of its own to say it in. */
+  part?: string
+  /** The path of the plan's view. Task IDs repeat between plans, so this says whose it is. */
+  plan: string
+  /** The plan's figure. Left out when it can't be reached. */
+  figureId?: string
+}
+/** What the figure of one view takes from other diagrams in the document. */
+export interface ViewTies {
+  links?: TaskLink[]
+  planned?: Planned[]
+}
+/** What a page's script reads about a plan. A plan never plays, so its page has no scene. */
+export interface PlanData {
+  version: 1
+  /** The path of the plan's own view. */
+  path: string
+  /** Empty when the author gave none. */
+  title: string
+  /**
+   * Where today's line can go. `wide` and `compact` are the left and right edge of the strips in each drawing.
+   * Left out when there is no line to draw: turned off, or a format without a year.
+   */
+  today?: { first: Day; last: Day; wide: [number, number]; compact: [number, number] }
+  /** Every task that names what it changes, whether or not its link works. */
+  tasks: {
+    id: string
+    name: string
+    when: string
+    view: string
+    parts: { id: string; name: string }[]
+    place?: string
+    paths: string[]
+  }[]
+}
 export interface View {
   /** Left out for a flowchart. */
   type?: Exclude<DiagramType, 'flowchart'>
   /** There exactly when `type` is 'sequence'. */
   sequence?: Sequence
+  /** There exactly when `type` is 'gantt'. */
+  plan?: Plan
   /** For screen readers, from `accTitle` and `accDescr`. */
   accessible?: { title?: string; description?: string }
   path: string
@@ -395,9 +496,68 @@ export interface SequenceGeometry {
   /** What a phone shows during each step, in the order of the steps. Empty on a wide drawing. */
   rows: { step: string; top: number; bottom: number }[]
 }
+/** Where one task is drawn. */
+export interface PlanRow {
+  id: string
+  name: Point & { lines: string[] }
+  subtitle?: Point & { text: string }
+  when: Point & { lines: string[]; anchor: 'start' | 'end' }
+  changes?: Point & { lines: string[] }
+  strip: Rect
+  /** For a milestone, the square around its diamond. */
+  bar: Rect
+  /** The top left of the check, 12 by 12. */
+  check?: Point
+}
+/** A piece of the phone's drawing. `group` is null for tasks before the first section, which are always in sight. */
+export interface PlanSection {
+  group: string | null
+  top: number
+  bottom: number
+  open: boolean
+  /**
+   * What stands under the heading when it's closed, placed as if the tasks weren't there. `height` starts under
+   * the heading. `when` says "5 tasks, all done, 4 January to 22 February".
+   */
+  closed: {
+    height: number
+    when: Point & { lines: string[] }
+    strip: Rect
+    bar: Rect
+    check?: Point
+    status?: 'done' | 'active'
+  }
+}
+/** Where the parts of a Gantt chart that no other type has go. */
+export interface PlanGeometry {
+  /**
+   * The left and right edge of every strip. Days are spread evenly between them, from `first` to `last`, which
+   * are the same at both widths.
+   */
+  left: number
+  right: number
+  first: Day
+  /** The day after the last one drawn. */
+  last: Day
+  /** The left end of each date along the top. The two rows are baselines, and the second is under a long plan. */
+  dates: { x: number; label: string }[]
+  datesY: number
+  datesBelowY?: number
+  /** The baseline of today's name. Left out only when the plan has no line for today. */
+  todayY?: number
+  markers: { x: number; label: Point & { text: string; anchor: 'start' | 'end' } }[]
+  /** Horizontal, inside every strip. Empty under 4 px a day. */
+  off: { x: number; w: number }[]
+  /** One for each task, in order. */
+  rows: PlanRow[]
+  /** On a phone, past 12 tasks. In order from top to bottom, with no gap between them. */
+  sections?: PlanSection[]
+}
 export interface Geometry {
   /** There exactly when the view is a sequence. */
   sequence?: SequenceGeometry
+  /** There exactly when the view is a Gantt chart. No link is drawn then, so `routes` is empty. */
+  plan?: PlanGeometry
   width: number
   height: number
   solves: number

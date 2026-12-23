@@ -39,7 +39,7 @@ test('only the first of several errors is reported', () => {
 })
 
 test('another diagram type is left for later instead of being called a mistake', () => {
-  for (const type of ['mindmap\nroot', 'pie title Pets\n"Dogs" : 1', 'gantt\ntitle Plan'])
+  for (const type of ['mindmap\nroot', 'pie title Pets\n"Dogs" : 1', 'journey\ntitle Plan'])
     assert.equal(parse(type).diagnostics[0].code, 'E_UNSUPPORTED', type)
 })
 

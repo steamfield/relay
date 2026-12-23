@@ -2,6 +2,7 @@
 import type { Diagram, Result } from '../contract.js'
 import { guarded } from './check.js'
 import { flowchartScene, sceneDecoder, sceneRule } from './scene.js'
+import { ganttScene } from './gantt-scene.js'
 import { sequenceScene } from './sequence-scene.js'
 import { stateScene } from './state-scene.js'
 import { classScene, erScene } from './tables-scene.js'
@@ -10,7 +11,14 @@ import { encode } from './wire.js'
 
 export { decodeIndex, type ViewIndex } from './playing.js'
 
-const scene = sceneRule({ flowchart: flowchartScene, sequence: sequenceScene, state: stateScene, er: erScene, class: classScene })
+const scene = sceneRule({
+  flowchart: flowchartScene,
+  sequence: sequenceScene,
+  state: stateScene,
+  er: erScene,
+  class: classScene,
+  gantt: ganttScene,
+})
 
 /** Return a checked, detached and immutable scene for direct in-memory rendering. */
 export function validateScene(input: unknown): Result<Diagram> {

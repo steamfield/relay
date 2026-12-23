@@ -19,12 +19,13 @@ const fence = (source, ...settings) => '```mermaid\n' + withSettings(source, ...
 const pairs = types.flatMap((outer) =>
   types.flatMap((inner) => {
     const { source, ...ids } = outer.outside
-    const pair = { ...ids, outer, inner }
+    const borrows = outer.lends !== false && inner.borrows !== false
+    const pair = { ...ids, outer, inner, borrows, words: borrows ? inner.words : inner.alone }
     const title = `a ${inner.type} inside a ${outer.type}`
     const root = '%%@view shop "Shop"'
     const shares = inner.shares.includes(outer.type)
-    const same = ['%%@same shelf shop.' + ids.elsewhere]
-    if (!shares) same.push(`%%@same ${ids.neighbor} shop.${ids.neighbor}`)
+    const same = borrows ? ['%%@same shelf shop.' + ids.elsewhere] : []
+    if (borrows && !shares) same.push(`%%@same ${ids.neighbor} shop.${ids.neighbor}`)
     // The opened part has no place in a diagram that doesn't share its parts.
     const body = inner.inside(shares ? ids : { ...ids, opens: 'clerk' })
     const markdown = [fence(source, root), fence(body, '%%@view shop.' + ids.opens, ...same)].join('\n')
@@ -99,7 +100,7 @@ async function openPage(t, html) {
   }
 }
 
-for (const { title, markdown, outer, inner, opens, name, neighbor, elsewhere } of pairs) {
+for (const { title, markdown, outer, inner, opens, name, neighbor, elsewhere, borrows, words } of pairs) {
   test(title + ' is published with what it is and how much it holds', async () => {
     const root = await publish(markdown)
     const { views } = indexOf(root)
@@ -113,15 +114,15 @@ for (const { title, markdown, outer, inner, opens, name, neighbor, elsewhere } o
     const openers = views[0].nodes.filter(({ inside }) => inside)
     assert.deepEqual(
       openers.map(({ id, inside }) => [id, inside.type, inside.count]),
-      [[opens, inner.type, parseInt(inner.words)]],
+      [[opens, inner.type, parseInt(words)]],
     )
-    assert.equal(views[1].nodes.find(({ id }) => id === neighbor).outside, true)
+    assert.equal(views[1].nodes.find(({ id }) => id === neighbor).outside, borrows)
   })
 
   test(title + ' opens by a click, by its address, and goes back to the part', async (t) => {
     const { page, errors, mount, press, place, focused } = await openPage(t, (await publish(markdown)).html)
     const opener = page.locator(`[data-node="${opens}"]:visible`)
-    assert.ok((await opener.textContent()).includes(inner.words), await opener.textContent())
+    assert.ok((await opener.textContent()).includes(words), await opener.textContent())
     await press('Explore ' + name)
     assert.deepEqual(await place(), ['shop.' + opens, name])
     await press('Back to Shop')
@@ -142,6 +143,7 @@ for (const { title, markdown, outer, inner, opens, name, neighbor, elsewhere } o
     assert.equal(indexOf(await publish(renamed)).views[1].path, 'shop.counter')
   })
 
+  if (!borrows) continue
   test(title + ' can borrow a part, which keeps the path of its original', async () => {
     const { nodes } = indexOf(await publish(markdown)).views[1]
     const { outside, same } = nodes.find(({ id }) => id === 'shelf')

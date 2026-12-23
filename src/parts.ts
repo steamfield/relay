@@ -17,7 +17,8 @@ const isSystem = (type: DiagramType) => type === 'flowchart' || type === 'sequen
 
 /**
  * Whether an ID in a diagram that opens from a part can mean a neighbor of that part. A state, a table or a
- * class isn't a part of a system, so in a diagram of another type the same word is a coincidence.
+ * class isn't a part of a system, so in a diagram of another type the same word is a coincidence. A task is
+ * never a neighbor, not even in another plan.
  */
 export const shareParts = (outer: DiagramType, inner: DiagramType) =>
-  outer === inner || (isSystem(outer) && isSystem(inner))
+  (outer === inner && outer !== 'gantt') || (isSystem(outer) && isSystem(inner))
