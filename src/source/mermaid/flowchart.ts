@@ -13,6 +13,7 @@ import { encoded, linkId } from '../../links.js'
 import { stillGraph, storyGraph } from '../../payload/limits.js'
 import type { Notice } from '../notices.js'
 import { fail } from '../syntax.mjs'
+import { addAccessible } from './accessible.js'
 import { ignoredWarnings, readClicks, targetsOf, type Ignored } from './clicks.js'
 import { readLink, spacerWarnings } from './connectors.js'
 import { readEmbed, type Embed } from './embeds.js'
@@ -25,7 +26,7 @@ import { readStyles, type WrittenStyles } from './styles.js'
 
 type Node = ReturnType<typeof readPart> & Pick<Part, 'group' | 'href'>
 /** What a flowchart says before any Relay command is read. */
-export interface Graph {
+export interface Graph extends Pick<View, 'accessible'> {
   /** The title in the front matter, or an empty string. */
   title: string
   /** What the drawing leaves out. */
@@ -46,7 +47,7 @@ export interface Graph {
   mentions: { id: string; range: Span }[]
 }
 /** A graph being read, statement by statement in source order. */
-interface Reading {
+interface Reading extends Pick<View, 'accessible'> {
   limits: typeof stillGraph
   source: string
   /** The source with everything but the diagram blanked. */
@@ -92,7 +93,9 @@ function parseNamed(source: string, locate: Locate): Tree {
  */
 function advance(reading: Reading, range: Range) {
   const { code, end, locate } = reading
-  const stray = /[^\s;&]+/.exec(code.slice(end, range.start))
+  // Mermaid omits empty description blocks from the tree.
+  const gap = code.slice(end, range.start).replace(/\baccDescr\s*\{\s*\}/gi, (text) => ' '.repeat(text.length))
+  const stray = /[^\s;&]+/.exec(gap)
   if (stray) {
     const start = end + stray.index
     fail(
@@ -213,6 +216,11 @@ function readStatement(reading: Reading, statement: FlowStatementNode, group?: G
   if (statement.type === 'Subgraph') return readGroup(reading, statement, group)
   if (statement.type === 'Direction' && group) return advance(reading, statement.range)
   if (statement.type === 'Embed') return readEmbedded(reading, statement, group)
+  const { type, range } = statement
+  if (type === 'AccTitle' || type === 'AccDescr') {
+    addAccessible(reading, { type, range }, source, locate)
+    return advance(reading, range)
+  }
   refuseKeyword(source, statement.range.start, false, locate)
   if (about.has(statement.type)) {
     const { start, end } = statement.range
@@ -296,6 +304,7 @@ export function readFlowchart(source: string, { story }: { story: boolean }): Gr
     )
   return {
     title,
+    ...(reading.accessible && { accessible: reading.accessible }),
     warnings: [...warnings, ...pictureWarnings(reading.pictures), ...ignoredWarnings(ignored)],
     direction,
     headerRange,

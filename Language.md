@@ -178,19 +178,22 @@ Write `click pay "/help/payments"` or `click pay,bank href "https://example.org/
 
 Use `https:`, `http:`, `mailto:` or a relative address such as `../guide`, `/help`, `?page=2` or `#fees`. The limit is 2,048 characters. Relay checks character references too. A network path like `//example.org`, an address with spaces or control characters, or another scheme gives `E_UNSUPPORTED`. A missing part gives `E_REFERENCE`. Relay never runs callbacks such as `click pay call show()`. It lists them together in one `W_IGNORED`.
 
+### Text for screen readers
+
+Use `accTitle: Checkout` to give the figure a label in place of its title. Use `accDescr: The shop asks the bank to charge the card` to introduce the list of parts and links. A description can span several lines inside `accDescr { … }`. The last nonempty value wins. A label can have 80 characters and a description 300.
+
 ### What Relay refuses
 
 These are valid Mermaid that Relay doesn't draw. Each is `E_UNSUPPORTED`:
 
 - a link from a group to itself
 - settings on a link, such as `e1@{ animate: true }`
-- `accTitle` and `accDescr`, which work in sequences and state diagrams
 - diagram types other than flowcharts, sequences and state diagrams
 
 ```text E_UNSUPPORTED
 flowchart LR
-  accTitle: Checkout
-  start([Start]) --> pay[Payments]
+  start([Start]) e1@--> pay[Payments]
+  e1@{ animate: true }
 ```
 
 In a block without `%%@relay`, `E_UNSUPPORTED` and `E_LIMIT` are warnings and the block stays with the host's Mermaid. The rest of the document still draws. With the marker it's an error, so nothing the author wrote disappears without a word.
@@ -316,13 +319,33 @@ stateDiagram-v2
 
 Write a state ID on its own or use it in a link. A single description such as `placed : Order placed` gives the state its name. With two or more descriptions, the ID stays the name and the descriptions form a subtitle, joined with spaces. The first quoted name in `state "Order placed" as placed` takes precedence, and all descriptions then form the subtitle. Use `<br/>` or `\n` for a line break. After a colon, `#` is ordinary text and a semicolon ends the text. Write `#59;` for a literal semicolon.
 
-On the left of a link `[*]` means start, and on the right it means end. Each composite state has its own start and end. Relay calls these marks `start of diagram`, `end of Shipping` and so on. Choose another ID if a state or group would give two things the same name. Write `state check <<choice>>` before the first link that names `check` to show a choice. Use `<<fork>>` to split into parallel paths and `<<join>>` to wait for them. Double square brackets such as `[[join]]` work too. A late declaration leaves the state plain and gives a warning, and so does a mark with a description or states inside it. A diagram needs at least one state. Relay also warns about `state X` without a use of X, floating notes and `scale`. You can leave out `hide empty description`.
+On the left of a link `[*]` means start, and on the right it means end. Each composite state has its own start and end. Relay calls these marks `start of diagram`, `end of Shipping` and so on. Choose another ID if a state or group would give two things the same name. Write `state check <<choice>>` before the first link that names `check` to show a choice. Use `<<fork>>` to split into parallel paths and `<<join>>` to wait for them. Double square brackets such as `[[join]]` work too. A late declaration leaves the state plain and gives a warning, and so does a mark with a description or states inside it. A diagram needs at least one state. Relay also warns about `state X` without a use of X, floating or empty notes and `scale`. You can leave out `hide empty description`.
 
 Put states inside `state Shipping { … }` to group them. Give a composite state at most one name or description for its heading. Repeating the block adds to it. A state mentioned in several groups belongs to the last one. Links outside a group leave membership alone. Use `direction LR`, `RL`, `TB` or `BT` to choose a direction. Without one, Relay chooses what fits. A group's own direction applies unless a link crosses its boundary.
 
-Use `accTitle:` and `accDescr:` for screen readers. Put `%%@relay 1` and any `%%@view`, `%%@summary`, `%%@subtitle` and `%%@same` settings after the diagram. A subtitle command replaces the subtitle on a state. Marks have no subtitle. State diagrams are stills. Relay doesn't yet draw a composite state's link to itself, regions (`--`), attached notes, colors, web links or diagrams embedded inside a state.
+Separate things that happen at the same time with `--` inside a composite state. Each region has its own start, end and direction. Here the parcel can be on its way while the invoice is still due.
 
-A state diagram can hold 30 states, 20 marks, 60 links and 16 composite states up to four levels deep. Names, subtitles and link text can each have 80 Unicode code points. A diagram with more than 24 states gives `W_CROWDED`.
+```text
+stateDiagram-v2
+  state Shipping {
+    [*] --> moving
+    moving --> delivered
+    --
+    [*] --> due
+    due --> paid
+  }
+  note right of due : Pay within 30 days
+  classDef waiting fill:#ffe3ad
+  class due waiting
+```
+
+Attach a note to a state or a composite state. For several lines, leave off the colon, start the text on the next line and finish with `end note`. Relay chooses where the note fits.
+
+Write `classDef`, `class`, `style` and `click` outside the braces, even for states inside them. Use `:::` on a transition at the top level. Colors work on states and composite states. A web link such as `click due href "/billing"` needs an ordinary state. A state can also hold a diagram with `mermaid due["Invoice"] { … }`.
+
+Use `accTitle:` and `accDescr:` for [screen readers](#text-for-screen-readers). Put `%%@relay 1` and any `%%@view`, `%%@summary`, `%%@legend`, `%%@subtitle` and `%%@same` settings after the diagram. A subtitle command replaces the subtitle on a state. Marks and notes have no subtitle. State diagrams are stills.
+
+A state diagram can hold 30 states, 20 marks and notes combined, 60 links and 16 groups up to four levels deep. Both composite states and regions count as groups. Names, subtitles and link text can each have 80 Unicode code points and a note can have 200. A diagram with more than 24 states gives `W_CROWDED`.
 
 ## Story language
 
@@ -370,7 +393,7 @@ For the checkout example, `waiting` begins at 3200 ms. At 3899 ms the API is run
 
 The default transform claims `mermaid` blocks with a standalone `%%@relay` command, including malformed versions so authors see the error. Before passing through any unmarked `mermaid` block, check for a standalone known Relay command such as `%%@view`, `%%@step` or `%%@send`. If present, return `E_SYNTAX` at the first such line with the suggested marker, even if the marker was misspelled. Match exact command names followed by whitespace or end of line. Ordinary prose comments and unknown comment prefixes alone remain untouched. This check precedes both selection modes. A site can also opt into plain `graph`, `flowchart`, `sequenceDiagram`, `stateDiagram` and `stateDiagram-v2` blocks in `mermaid` fences with `plain: true`. In that mode, leave an unmarked diagram with unsupported syntax or one over a limit with the existing renderer and issue a positioned warning. Fail malformed selected source. A marked diagram always fails on unsupported syntax. Never send a marked story to another renderer as error recovery. Run the transform before the site's ordinary Mermaid renderer. The direct JS compiler always treats its input as selected.
 
-For example, Relay doesn't read `accTitle` in a flowchart. Leave an unmarked block with it alone in marker-only mode. In plain opt-in mode warn and pass it to the ordinary renderer, or keep escaped source when none is installed. In a marked block or direct compile return `E_UNSUPPORTED`. A missing endpoint (`a -->`) is malformed and fails when selected. A marked diagram or direct compile over a limit fails with `E_LIMIT`. A recognized orphan command always takes precedence. Other diagram types without a marker pass through without a message.
+For example, consider a flowchart with animation settings on a link. In marker-only mode, leave the block alone if it has no marker. In plain opt-in mode warn and pass it to the ordinary renderer, or keep escaped source when none is installed. In a marked block or direct compile return `E_UNSUPPORTED`. A missing endpoint (`a -->`) is malformed and fails when selected. A marked diagram or direct compile over a limit fails with `E_LIMIT`. A recognized orphan command always takes precedence. Other diagram types without a marker pass through without a message.
 
 ### Selection by host
 

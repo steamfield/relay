@@ -24,7 +24,7 @@ function checkStateCommand(name, span) {
   const at = span(3, name.length)
   if (['step', 'send', 'then', 'poster'].includes(name))
     fail('E_UNSUPPORTED', at, 'Relay can’t play a state diagram yet.', 'Remove the story commands.')
-  if (['state', 'take', 'kind', 'rows', 'owner', 'legend'].includes(name))
+  if (['state', 'take', 'kind', 'rows', 'owner'].includes(name))
     fail('E_UNSUPPORTED', at, 'A state diagram can’t use %%@' + name + '.', 'Remove this command.')
 }
 
@@ -171,8 +171,8 @@ export function parseCommands(rows, nodes, ends, edges, mentions, classes, seque
         count(2, name === 'rows' ? 7 : 2)
         const target = ref(0)
         key += ':' + target
-        if (nodes.get(target).mark)
-          fail('E_UNSUPPORTED', token(0), 'This command needs a state.', 'Choose a state instead of a mark.')
+        if (nodes.get(target).mark || nodes.get(target).attached)
+          fail('E_UNSUPPORTED', token(0), 'This command needs a state.', 'Choose a state instead of a mark or note.')
         if (name === 'subtitle') quoted(1, type === 'state' ? 80 : 40)
         else if (name === 'same') {
           const path = names(1)

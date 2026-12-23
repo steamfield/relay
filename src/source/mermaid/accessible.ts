@@ -24,7 +24,9 @@ export function addAccessible(
 ): void {
   const [key, limit] = type === 'AccTitle' ? (['title', 80] as const) : (['description', 300] as const)
   const written = source.slice(range.start, range.end)
-  const text = written.replace(/^\w+\s*(?::|\{([\s\S]*)\}$)/, '$1').replace(/\s+/g, ' ')
+  const match = /^\w+\s*(?::([\s\S]*)|\{([\s\S]*)\})$/.exec(written)
+  if (!match) return
+  const text = (match[1] ?? match[2]).replace(/\s+/g, ' ')
   const paragraph = oneLine(readText(ampEntities(text), range, locate, limit).text)
   if (paragraph) graph.accessible = { ...graph.accessible, [key]: paragraph }
 }

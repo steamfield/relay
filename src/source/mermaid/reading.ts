@@ -66,8 +66,9 @@ export function resolveMembership({ groups, nodes, edges }: Graph) {
     if (edges.some(({ from, to }) => from !== id && to !== id && within(from) !== within(to)))
       delete group.direction
   }
+  const members = new Set(nodes.filter((node) => !('attached' in node)).map((node) => node.id))
   for (const { id, idRange } of groups.toReversed())
-    if (!partsWithin(groups, id).length)
+    if (!partsWithin(groups, id).some((part) => members.has(part)))
       fail('E_UNSUPPORTED', idRange, 'Relay can’t draw an empty group.', 'Put a part in it or remove it.')
 }
 

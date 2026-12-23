@@ -1,9 +1,56 @@
-/** Keeps a state diagram's marks distinct from state IDs, even when Mermaid merges the two. */
-import type { StateNode, StateStmt } from '@mermaid-js/diagram-state/language'
-import type { Mark, Part } from '../../contract.js'
-import { markNames } from '../../state-words.js'
+/** Names the regions and marks of a state diagram without reusing an author's IDs. */
+import type { StateModel, StateNode, StateRegionNode, StateStmt } from '@mermaid-js/diagram-state/language'
+import type { Group, Mark, Part } from '../../contract.js'
+import { markNames, regionLabel } from '../../state-words.js'
 import { fail } from '../syntax.mjs'
-import type { Graph } from './flowchart.js'
+import type { Locate } from './parse.js'
+import { checkCount } from './reading.js'
+import type { StateGraph } from './state.js'
+
+type Region = Pick<Group, 'id' | 'direction'> & { parent: string; region: NonNullable<Group['region']> }
+
+/** Renumbers occupied regions and gives each state its final parent before the first link can name it. */
+export function stateScopes({ regions, states }: StateModel) {
+  const occupied = new Set(states.map(({ parent }) => parent))
+  const filled = regions.filter(({ id }) => occupied.has(id))
+  const parents = new Map<string, string>()
+  const byAst = new Map<string, Region>()
+  for (const item of filled) {
+    const { parent, dir, ast } = item
+    const together = filled.filter((region) => region.parent === parent)
+    if (together.length === 1) {
+      parents.set(item.id, parent)
+      continue
+    }
+    const index = together.indexOf(item) + 1
+    const id = parent + ' region ' + index
+    parents.set(item.id, id)
+    byAst.set(ast, { id, parent, direction: dir, region: { index, count: together.length } })
+  }
+  const byId = new Map<string, StateNode>()
+  for (const state of states) {
+    const parent = state.parent && parents.get(state.parent)
+    byId.set(state.id, parent ? { ...state, parent } : state)
+  }
+  return { states: byId, regions: byAst }
+}
+
+/**
+ * Adds one occupied region to the groups, at the place it occurs in its parent's body.
+ * @throws A positioned diagnostic if it exceeds the group limit.
+ */
+export function addRegion(
+  graph: StateGraph, regions: Map<string, Region>, statement: StateRegionNode, locate: Locate, limit: number,
+) {
+  const group = regions.get(statement.id)
+  if (!group) return
+  const idRange = locate(statement.range)
+  checkCount(graph.groups.length + 1, limit, 'groups', idRange)
+  graph.groups.push({
+    ...group, idRange, range: idRange, nodes: [], label: regionLabel(group.region),
+  })
+  return group.id
+}
 
 type Dot = Extract<Mark, 'start' | 'end'>
 
@@ -19,10 +66,12 @@ export function markId(mark: Dot, scope?: string): string {
  * Records one start or end per level, even when several links use it.
  * @throws A positioned diagnostic when a group named diagram would share a mark with the top level.
  */
-export function recordDot(graph: Graph, dots: Dots, side: Dot, scope?: string) {
-  const id = markId(side, scope)
+export function recordDot(graph: StateGraph, dots: Dots, side: Dot, scope?: string) {
+  const group = graph.groups.find((group) => group.id === scope)
+  const name = group?.region ? group.parent + ' ' + group.region.index : scope
+  const id = markId(side, name)
   if (dots.has(id) && dots.get(id) !== scope) {
-    const group = graph.groups.find((group) => group.id === 'diagram')!
+    const group = graph.groups.find((group) => group.id === (name ?? 'diagram'))!
     fail(
       'E_UNSUPPORTED', group.idRange, 'This group and the diagram give two marks the same ID.',
       'Give the composite state another ID.',
@@ -68,10 +117,13 @@ export function lostMark(source: string, { nameRange, range }: StateStmt, declar
 
 /**
  * A quoted declaration can give a state a name with spaces, including a mark's ID.
- * @throws A positioned diagnostic at a written ID that would hide a start or an end.
+ * @throws A positioned diagnostic at a written ID that would hide a mark, note or region.
  */
-export function checkMarkIds(graph: Graph, dots: Dots) {
+export function checkGeneratedIds(graph: StateGraph, dots: Dots) {
+  const generated = new Set(dots.keys())
+  for (const group of graph.groups) if (group.region) generated.add(group.id)
+  for (const node of graph.nodes) if (node.attached) generated.add(node.id)
   for (const { id, range } of graph.mentions)
-    if (dots.has(id))
-      fail('E_UNSUPPORTED', range, 'This ID also names a start or end mark.', 'Give the state another ID.')
+    if (generated.has(id))
+      fail('E_UNSUPPORTED', range, 'Relay needs this ID for a mark, region or note.', 'Give the state another ID.')
 }
