@@ -1,7 +1,7 @@
 /** Validate every target that a later player will resolve inside one figure. */
-import type { Diagram } from '../contract.js'
+import type { Diagram, Edge } from '../contract.js'
 import { linkBetween } from '../links.js'
-import { check, id, list, nullable, oneOf, optional, path, record, text, unique, type Rule } from './check.js'
+import { check, id, lines, list, nullable, oneOf, optional, path, record, text, unique, type Rule } from './check.js'
 import { checkGeometry, geometry } from './geometry.js'
 import { palette } from './palette.js'
 import { checkStory, story, focus, transcript } from './story.js'
@@ -9,8 +9,8 @@ import { flag, graph, inside, link } from './views.js'
 
 const node = record({
   id,
-  label: text(80),
-  shape: oneOf('square', 'round', 'diamond', 'cylinder'),
+  label: lines(80),
+  shape: oneOf('square', 'round', 'diamond', 'cylinder', 'stacked', 'note'),
   group: nullable(id),
   kind: oneOf('service', 'gateway', 'client', 'worker', 'queue', 'external', 'host'),
   subtitle: text(40, true),
@@ -21,10 +21,20 @@ const node = record({
   owners: list(id, 23),
   details: list(text(40), 160),
 })
+const end = oneOf('none', 'arrow', 'open', 'circle', 'cross')
+const bothEnds = record({ from: end, to: end })
+/** The usual ends are left out, so there is one way to publish them. */
+const ends: Rule<Edge['ends']> = (input, at) => {
+  if (input === undefined) return undefined
+  const read = bothEnds(input, at)
+  check(read.from !== 'none' || read.to !== 'arrow', at)
+  return read
+}
 const edge = link({
   from: id,
   to: id,
-  label: text(40, true),
+  label: lines(80, true),
+  ends,
   style: oneOf('solid', 'dotted'),
   weight: oneOf('normal', 'thick'),
   heavy: flag,

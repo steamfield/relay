@@ -1,5 +1,6 @@
 /** Check the compiler's chosen measurements without bringing font tables or ELK into the reader. */
 import type { Box, Content, Geometry, Part, Point, View } from '../contract.js'
+import { labelLine, onOutline } from '../outline.js'
 import { check, id, list, nullable, number, optional, record, same, text } from './check.js'
 
 const position = number(0, 65536, false)
@@ -32,7 +33,7 @@ export const geometry = record({
     record({
       key: text(32768),
       points: list(record(point), 512, 2),
-      label: nullable(record(point)),
+      label: nullable(record({ ...point, lines: optional(list(text(80), 5, 2)) })),
       messages: optional(list(record({ ...point, step: id, lines, width: position }), 40)),
       distances: list(number(0, 50000000, false), 512, 2),
     }),
@@ -89,10 +90,7 @@ function checkDistances(route: Geometry['routes'][number], layout: Geometry, at:
 }
 
 function terminal(point: Point, box: Box, part: Part, at: string) {
-  const x = (Math.abs(point.x - box.x - box.w / 2) * 2) / box.w
-  const y = (Math.abs(point.y - box.y - box.h / 2) * 2) / box.h
-  const radius = part.shape === 'diamond' ? x + y : Math.max(x, y)
-  check(Math.abs(1 - radius) < 1e-6, at, 'Route misses its target.')
+  check(onOutline(part.shape, box, point), at, 'Route misses its target.')
 }
 
 /** @throws Invalid on missing targets, inconsistent text or invalid route samples. */
@@ -136,7 +134,11 @@ export function checkGeometry(layout: Geometry, view: View, at: string) {
   const boxes = new Map(layout.boxes.map((box) => [box.id, box]))
   for (const [i, route] of layout.routes.entries()) {
     check(!!route.label === !!edges.get(route.key)!.label, at + '.routes')
-    if (route.label) check(route.label.x <= layout.width && route.label.y <= layout.height, at + '.routes')
+    if (route.label) {
+      const { x, y, lines = [] } = route.label
+      check(x <= layout.width && y + labelLine * Math.max(0, lines.length - 1) <= layout.height, at + '.routes')
+      check(!lines.length || rendered(lines, edges.get(route.key)!.label), at + '.routes')
+    }
     const here = at + '.routes[' + i + ']'
     const notes = new Map(route.messages?.map((note) => [note.step, note]))
     check(notes.size === (route.messages?.length ?? 0), at + '.messages')

@@ -13,6 +13,13 @@ function text(value: string, max: number) {
   return typeof value === 'string' && value.length <= 2 * max && [...value].length <= max
 }
 
+/** Text that can break into lines, none of them blank. */
+function lines(value: string, max: number) {
+  return text(value, max) && (!value.includes('\n') || value.split('\n').every((line) => line.trim()))
+}
+
+const ends = ['none', 'arrow', 'open', 'circle', 'cross']
+
 function id(value: string) {
   return typeof value === 'string' && !!value && value.isWellFormed() && !/\p{Cc}/u.test(value)
 }
@@ -37,10 +44,10 @@ export function validateGraph(view: View) {
     if (
       !n ||
       !id(n.id) ||
-      !text(n.label, 80) ||
+      !lines(n.label, 80) ||
       !n.label.trim() ||
       !text(n.subtitle, 40) ||
-      !['square', 'round', 'cylinder', 'diamond'].includes(n.shape) ||
+      !['square', 'round', 'cylinder', 'diamond', 'stacked', 'note'].includes(n.shape) ||
       !['service', 'gateway', 'worker', 'queue', 'client', 'host', 'external'].includes(n.kind) ||
       typeof n.status !== 'boolean' ||
       typeof n.outside !== 'boolean' ||
@@ -97,7 +104,8 @@ export function validateGraph(view: View) {
       !['solid', 'dotted'].includes(edge.style) ||
       !['normal', 'thick'].includes(edge.weight) ||
       typeof edge.heavy !== 'boolean' ||
-      !text(edge.label, 40)
+      !lines(edge.label, 80) ||
+      (edge.ends && (!ends.includes(edge.ends.from) || !ends.includes(edge.ends.to)))
     )
       invalid('edge')
     links.add(edge.id)

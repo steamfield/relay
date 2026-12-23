@@ -74,11 +74,12 @@ export function project(graph, block) {
   const declaration = graph.metadata.find((action) => action.name === 'view')
   const summary = graph.metadata.find((action) => action.name === 'summary')
   const heavy = new Set(emphasis(graph).resting)
-  const edges = graph.edges.map(({ id, from, to, label, style, weight, labelRange, range }) => ({
+  const edges = graph.edges.map(({ id, from, to, label, ends, style, weight, labelRange, range }) => ({
     id,
     from,
     to,
     label,
+    ...(ends && { ends }),
     style,
     weight,
     heavy: heavy.has(id),

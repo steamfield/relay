@@ -81,8 +81,9 @@ export interface Story {
 }
 export interface Part {
   id: string
+  /** A break in the name is a `\n`. */
   label: string
-  shape: 'round' | 'square' | 'diamond' | 'cylinder'
+  shape: 'round' | 'square' | 'diamond' | 'cylinder' | 'stacked' | 'note'
   group: string | null
   kind: 'service' | 'gateway' | 'client' | 'worker' | 'queue' | 'external' | 'host'
   subtitle: string
@@ -93,15 +94,28 @@ export interface Part {
   owners: string[]
   details: string[]
 }
+/** What a link draws where it meets a part. `open` is for messages in sequence diagrams. */
+export type End = 'none' | 'arrow' | 'open' | 'circle' | 'cross'
 export interface Edge {
   /** Unique in its view. `from>to` unless the author named the link or there are several. */
   id: string
   from: string
   to: string
+  /** A break in the text is a `\n`. */
   label: string
+  /** Left out for the usual ends: nothing at `from`, an arrow at `to`. */
+  ends?: { from: End; to: End }
   style: 'solid' | 'dotted'
   weight: 'normal' | 'thick'
   heavy: boolean
+}
+/** The ends of a link, with the usual ones filled in. */
+export function endsOf({ ends }: Pick<Edge, 'ends'>): { from: End; to: End } {
+  return ends ?? { from: 'none', to: 'arrow' }
+}
+/** A name for a place with room for one line. */
+export function oneLine(text: string) {
+  return text.replaceAll('\n', ' ')
 }
 export interface Group {
   id: string
@@ -151,7 +165,8 @@ export interface Box extends Content, Point {
 export interface Route {
   key: string
   points: Point[]
-  label: Point | null
+  /** Where the text goes: the middle of its first baseline. `lines` is there only when it has several. */
+  label: (Point & { lines?: string[] }) | null
   distances: number[]
   messages?: (Point & { step: string; lines: string[]; width: number })[]
 }

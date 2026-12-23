@@ -59,7 +59,7 @@ import 'relay-diagrams/interactive.css'
 import 'relay-diagrams/reader.css'
 import 'relay-diagrams/reader-worker'
 import { compile, type Diagnostic, type Diagram, type Result } from 'relay-diagrams'
-import { parse, type ParsedView } from 'relay-diagrams/source'
+import { parse, spelledPath, type ParsedView } from 'relay-diagrams/source'
 import { frameAt, type Frame } from 'relay-diagrams/story'
 import { layout } from 'relay-diagrams/layout'
 import { compileDocument, type Document } from 'relay-diagrams/markdown'
@@ -87,6 +87,7 @@ export async function useDiagram(source: string): Promise<string> {
   return svg.ok && frame.ok && encoded.ok ? svg.value : ''
 }
 export const parsed: Result<ParsedView> = parse('flowchart LR')
+export const written: string = spelledPath('shop.api')
 export const document: Result<Document> = compileDocument('text', { host: 'remark' })
 export const publication: Promise<Result<Publication>> = prepareDocument('text', { instanceId: 'typed' })
 export const report: Result<ValidationReport> = validateDocument('text')

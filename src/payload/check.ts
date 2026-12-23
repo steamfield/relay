@@ -120,6 +120,17 @@ export function text(max: number, empty = false): Rule<string> {
   }
 }
 
+/** Text that can break into lines. A break never starts or ends it, and there are never two in a row. */
+export function lines(max: number, empty = false): Rule<string> {
+  const plain = text(max, empty)
+  return (raw, at) => {
+    check(typeof raw === 'string' && raw.length <= max * 2, at)
+    if (raw.includes('\n')) for (const line of raw.split('\n')) check(line.trim(), at)
+    plain(raw.replaceAll('\n', ' '), at)
+    return raw
+  }
+}
+
 const maxId = 32768
 
 function isId(raw: unknown): raw is string {
