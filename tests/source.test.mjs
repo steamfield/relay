@@ -205,10 +205,11 @@ test('unknown forms, conflicting writes and invalid inputs produce useful diagno
 
 test('the language limits reject the first excess and measure unicode code points and UTF-8 separately', () => {
   const n = (count, line) => Array.from({ length: count }, (_, i) => line(i)).join('\n')
+  const pause = '\n%%@relay 1\n%%@step x "Step"'
   for (const [limit, make] of [
-    [24, (i) => n(i, (k) => 'n' + k)],
-    [40, (i) => n(i, (k) => 'a' + Math.floor(k / 7) + ' --> b' + (k % 7))],
-    [6, (i) => n(i, (k) => 'subgraph g' + k + '[Group]\nn' + k + '\nend')],
+    [24, (i) => n(i, (k) => 'n' + k) + pause],
+    [40, (i) => n(i, (k) => 'a' + Math.floor(k / 7) + ' --> b' + (k % 7)) + pause],
+    [6, (i) => n(i, (k) => 'subgraph g' + k + '[Group]\nn' + k + '\nend') + pause],
     [40, (i) => 'a\n%%@relay 1\n' + n(i, (k) => '%%@step s' + k + ' "Step"')],
     [
       6,

@@ -195,7 +195,7 @@ test('parts keep the order they are written in, whatever they are called', () =>
 })
 
 test('several parts at once count toward the limit on links', () => {
-  const many = Array.from({ length: 7 }, (_, i) => 'a' + i).join(' & ')
+  const many = Array.from({ length: 17 }, (_, i) => 'a' + i).join(' & ')
   for (const link of ['-->', '~~~'])
     assert.equal(problem('flowchart LR\n' + many + ' ' + link + ' b & c & d & e & f & g')[0], 'E_LIMIT', link)
 })
