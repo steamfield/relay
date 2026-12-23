@@ -1,0 +1,183 @@
+/** Smaller ways a page can disagree about what a view opens, and opening a group from its name. */
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+import { build } from 'esbuild'
+import { chromium } from 'playwright-core'
+import { decodeIndex, encodeIndex, validateScene } from 'relay-diagrams/payload'
+import { renderFigure } from 'relay-diagrams/render'
+import { value } from './fixtures.mjs'
+import { scene as nested } from './nested-fixtures.mjs'
+import { scene as sequence } from './sequence-fixtures.mjs'
+
+function changed(original, change) {
+  const copy = structuredClone(original)
+  change(copy)
+  return copy
+}
+
+function refused(result) {
+  assert.equal(result.ok, false)
+  assert.deepEqual(result.diagnostics.map((d) => d.code), ['E_PAYLOAD'])
+  assert.equal(result.diagnostics[0].cause, undefined)
+}
+
+const still = changed(nested, (s) => {
+  Object.assign(s, { story: null, focus: [], transcript: [], path: 'shop.system' })
+  for (const layout of Object.values(s.layouts)) delete layout.routes[0].messages
+})
+const opened = changed(sequence, (s) => (s.path = 'shop.payments'))
+const boxed = changed(sequence, (s) => {
+  s.nodes[0].group = 'front'
+  s.nodes[2].group = 'back'
+  s.groups = [
+    { id: 'front', label: 'Storefront', nodes: ['checkout'], inside: null },
+    { id: 'back', label: 'Bank', nodes: ['bank'], inside: null },
+  ]
+  for (const layout of Object.values(s.layouts))
+    layout.groups = [
+      { id: 'front', x: 2, y: 1, w: 105, h: 300, headingX: 4, headingY: 12, headingWidth: 90 },
+      { id: 'back', x: 222, y: 1, w: 105, h: 300, headingX: 224, headingY: 12, headingWidth: 90 },
+    ]
+})
+
+for (const [name, original, change] of [
+  ['self in a flowchart', still, (s) => (s.nodes[0].self = true)],
+  ['self in a sequence that nothing opens', opened, (s) => Object.assign(s, { path: 'shop' }).nodes[1].self = true],
+  ['a direction on a box of a sequence', boxed, (s) => (s.groups[0].direction = 'TB')],
+  ['a message that ends on a box', boxed, (s) => (s.edges[3].to = 'front')],
+  ['a group whose only group is empty', still, (s) => {
+    const [outer, inner] = s.groups
+    for (const node of s.nodes) node.group = null
+    outer.nodes = inner.nodes = []
+  }],
+])
+  test('a scene refuses ' + name, () => {
+    value(validateScene(original))
+    refused(validateScene(changed(original, change)))
+  })
+
+const part = (id, inside = null, more = {}) => ({ id, inside, outside: false, ...more })
+const link = (from, to) => ({ id: from + '>' + to, from, to })
+
+test('a borrowed part names its original and not the copy in the sequence it opens', () => {
+  const views = [
+    { path: 'store', title: 'Store', nodes: [part('payments', { type: 'sequence', count: 1 }), part('desk', { type: 'flowchart', count: 1 })], edges: [] },
+    {
+      path: 'store.payments', title: 'Payments', type: 'sequence',
+      nodes: [part('payments', null, { self: true }), part('bank')], edges: [link('payments', 'bank')],
+    },
+    { path: 'store.desk', title: 'Desk', nodes: [part('agent'), part('payments', null, { outside: true, same: 'store.payments' })], edges: [] },
+  ]
+  const index = {
+    version: 1, scope: 'store',
+    views: views.map((view, i) => ({ figureId: 'store-v' + i, groups: [], ...view })),
+  }
+  assert.deepEqual(value(decodeIndex(value(encodeIndex(index)))), index)
+  refused(encodeIndex(changed(index, (i) => (i.views[2].nodes[1].same = 'store.payments.payments'))))
+})
+
+const ledger = changed(still, (s) => {
+  Object.assign(s, { title: 'Inside', groups: [], edges: [] })
+  s.nodes = [{ ...s.nodes[0], id: 'ledger', label: 'Ledger' }]
+  for (const layout of Object.values(s.layouts)) {
+    Object.assign(layout, { groups: [], routes: [] })
+    layout.boxes = [{ ...layout.boxes[0], id: 'ledger', lines: ['Ledger'] }]
+  }
+})
+
+/** A page with the figures of a view and of the ledger it opens, before the explorer starts. */
+async function openPage(t, root, group) {
+  const views = [
+    changed(root, (s) => Object.assign(s, { path: 'store', title: 'Store' })),
+    changed(ledger, (s) => (s.path = 'store.' + group)),
+  ]
+  const index = {
+    version: 1,
+    scope: 'store',
+    views: views.map(({ type, path, title, nodes, groups, edges }, i) => ({
+      figureId: 'store-v' + i, ...(type && { type }), path, title,
+      nodes: nodes.map(({ id, inside, outside }) => ({ id, inside, outside })),
+      groups: groups.map(({ id, nodes, parent, inside }) => ({ id, nodes, ...(parent && { parent }), inside })),
+      edges: edges.map(({ id, from, to }) => ({ id, from, to })),
+    })),
+  }
+  const figures = views.map((view, i) => value(renderFigure(view, { instanceId: 'store-v' + i }))).join('')
+  const css = ['figure', 'interactive']
+    .map((id) => readFileSync(new URL(import.meta.resolve('relay-diagrams/' + id + '.css')), 'utf8'))
+    .join('\n')
+  const bundle = await build({
+    entryPoints: ['relay-diagrams/explorer'], bundle: true, write: false, format: 'iife', globalName: 'relay',
+  })
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  const page = await browser.newPage({ reducedMotion: 'reduce' })
+  await page.setContent(
+    '<style>' + css + '</style><section data-relay-root="store">' + figures +
+    '<script type="application/json" data-relay-index>' + value(encodeIndex(index)) + '</script></section>',
+  )
+  await page.addScriptTag({ content: bundle.outputFiles[0].text })
+  const start = () => page.evaluate(() => {
+    const result = relay.mountExplorer(document.querySelector('section'))
+    if (!result.ok) throw new Error(JSON.stringify(result.diagnostics))
+    window.explorer = result.value
+  })
+  return { page, start, current: () => page.evaluate(() => explorer.current()) }
+}
+
+const openBox = changed(boxed, (s) => (s.groups[0].inside = { type: 'flowchart', count: 1 }))
+
+test('a box named in the legend opens from the first line of its entry', async (t) => {
+  const { page, start, current } = await openPage(t, openBox, 'front')
+  await page.evaluate(() => {
+    for (const box of document.querySelectorAll('[data-group="front"]')) {
+      const [first, second] = ['Storefront · 1', 'inside'].map((words, i) => {
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'text')
+        line.setAttribute('x', '10')
+        line.setAttribute('y', String(200 + 16 * i))
+        line.textContent = words
+        return line
+      })
+      box.replaceChildren(first, second)
+      box.parentElement.append(box)
+    }
+  })
+  await start()
+  const button = page.getByRole('button', { name: 'Explore Inside' })
+  const line = await page.getByText('Storefront · 1', { exact: true }).filter({ visible: true }).boundingBox()
+  const target = await button.boundingBox()
+  assert.ok(Math.abs(target.x - line.x) < 1 && Math.abs(target.width - line.width) < 1)
+  assert.ok(Math.abs(target.y + target.height / 2 - line.y - line.height / 2) < 1)
+  await button.click()
+  assert.equal(await current(), 'store.front')
+  await page.getByRole('button', { name: 'Back to Store' }).click()
+  assert.ok(await button.evaluate((el) => el === document.activeElement))
+})
+
+test('a box without a name leaves the rest of its run usable', async (t) => {
+  const unnamed = changed(boxed, (s) => {
+    s.groups[0].label = ''
+    for (const { groups } of Object.values(s.layouts)) groups[0].headingWidth = 0
+    s.nodes[1].inside = { type: 'flowchart', count: 1 }
+    s.layouts.wide.boxes[1].h = 76
+    s.layouts.wide.sequence.lines[1].top = 90
+  })
+  const { page, start, current } = await openPage(t, unnamed, 'payments')
+  // Small names don't have room for these words in this fixture.
+  await page.evaluate(() => {
+    const small = document.querySelector('[data-layout="compact"] [data-node="payments"]')
+    if (!small.textContent.includes('1 inside')) small.querySelector('text').textContent = 'Payments 1 inside'
+  })
+  await start()
+  await page.getByRole('button', { name: 'Explore Inside' }).click()
+  assert.equal(await current(), 'store.payments')
+})
+
+test('on a phone, a send to a group that opens offers to explore it', async (t) => {
+  const root = changed(nested, (s) => (s.groups[0].inside = { type: 'flowchart', count: 1 }))
+  const { page, start, current } = await openPage(t, root, 'backend')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await start()
+  await page.getByRole('button', { name: 'Explore Backend' }).click()
+  assert.equal(await current(), 'store.backend')
+})

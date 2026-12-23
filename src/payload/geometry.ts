@@ -1,5 +1,6 @@
 /** Check the compiler's chosen measurements without bringing font tables or ELK into the reader. */
 import type { Box, Content, Geometry, Part, Point, View } from '../contract.js'
+import { linkEnds } from '../groups.js'
 import { labelLine, messageLine, onOutline } from '../outline.js'
 import { check, id, list, nullable, number, oneOf, optional, record, same, text } from './check.js'
 import type { Limits } from './limits.js'
@@ -115,11 +116,7 @@ function checkDistances(route: Geometry['routes'][number], layout: Geometry, at:
   }
 }
 
-function terminal(point: Point, box: Box, part: Part, at: string) {
-  check(onOutline(part.shape, box, point), at, 'Route misses its target.')
-}
-
-/** @throws Invalid on missing targets, inconsistent text or invalid route samples. */
+/** @throws Invalid on missing targets, inconsistent text, invalid route samples or a link that misses an end. */
 export function checkGeometry(layout: Geometry, view: View, at: string) {
   const nodes = new Map(view.nodes.map((n) => [n.id, n]))
   const edges = new Map(view.edges.map((e) => [e.id, e]))
@@ -159,13 +156,17 @@ export function checkGeometry(layout: Geometry, view: View, at: string) {
       checkContent(box.content, part, nodes, where + '.content')
     }
   }
+  const names = linkEnds(view)
+  const areas = new Map([...layout.groups, ...layout.boxes].map((area) => [area.id, area]))
+  const meets = (point: Point, end: string) =>
+    onOutline(nodes.get(end)?.shape ?? 'square', areas.get(end)!, point)
   const lineHeight = view.type ? messageLine : labelLine
   for (const [i, route] of layout.routes.entries()) {
-    check(!!route.label === !!edges.get(route.key)!.label, at + '.routes')
+    const { from, to, label: written } = edges.get(route.key)!
+    check(!!route.label === !!written, at + '.routes')
     if (route.label) {
       const { x, y, lines = [] } = route.label
       check(x <= layout.width && y + lineHeight * Math.max(0, lines.length - 1) <= layout.height, at + '.routes')
-      const written = edges.get(route.key)!.label
       check(lines.length ? keepsBreaks(lines, written) : !written.includes('\n'), at + '.routes')
     }
     const here = at + '.routes[' + i + ']'
@@ -186,7 +187,7 @@ export function checkGeometry(layout: Geometry, view: View, at: string) {
             at + '.messages',
           )
         } else check(note.width === 0, at + '.messages')
-        const keyed = nodes.get(t.from)!.label + ' → ' + nodes.get(t.to)!.label + t.label
+        const keyed = names.get(t.from) + ' → ' + names.get(t.to) + t.label
         check(
           note.y
             ? note.lines.length === 1 && note.lines[0] === t.label
@@ -198,22 +199,11 @@ export function checkGeometry(layout: Geometry, view: View, at: string) {
     }
     check(!notes.size, at + '.messages')
     checkDistances(route, layout, here)
-  }
-}
-
-/**
- * Checks that each link of a flowchart starts and ends on the outline of its part.
- *
- * @throws {Invalid} When one doesn't.
- */
-export function checkTerminals(layout: Geometry, view: View, at: string) {
-  const nodes = new Map(view.nodes.map((n) => [n.id, n]))
-  const edges = new Map(view.edges.map((e) => [e.id, e]))
-  const boxes = new Map(layout.boxes.map((box) => [box.id, box]))
-  for (const [i, route] of layout.routes.entries()) {
-    const here = at + '.routes[' + i + ']'
-    const { from, to } = edges.get(route.key)!
-    terminal(route.points[0], boxes.get(from)!, nodes.get(from)!, here)
-    terminal(route.points.at(-1)!, boxes.get(to)!, nodes.get(to)!, here)
+    // A message ends on a lifeline or a bar, which the check on a sequence knows about.
+    check(
+      view.type || (meets(route.points[0], from) && meets(route.points.at(-1)!, to)),
+      here,
+      'Route misses its target.',
+    )
   }
 }

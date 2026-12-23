@@ -1,6 +1,7 @@
 /** Validate every target that a later player will resolve inside one figure. */
 import type { Diagram, Edge, Geometry } from '../contract.js'
 import { linkBetween } from '../links.js'
+import { parentOf } from '../paths.js'
 import {
   byType,
   check,
@@ -16,13 +17,13 @@ import {
   unique,
   type Rule,
 } from './check.js'
-import { checkGeometry, checkTerminals, geometryFields } from './geometry.js'
+import { checkGeometry, geometryFields } from './geometry.js'
 import { flowchartLimits, sequenceLimits, type Limits } from './limits.js'
 import { palette } from './palette.js'
 import { checkSequence, sequenceRule } from './sequence.js'
 import { sequenceGeometry } from './sequence-geometry.js'
 import { checkStory, story, focus, transcript } from './story.js'
-import { flag, graph, inside, link } from './views.js'
+import { flag, graph, inside, link, mark } from './views.js'
 
 const node = record({
   id,
@@ -48,6 +49,7 @@ const node = record({
   subtitle: text(40, true),
   rows: list(id, 6),
   outside: flag,
+  self: mark,
   inside,
   status: flag,
   owners: list(id, 23),
@@ -72,8 +74,15 @@ const edge = (limits: Limits) =>
     weight: oneOf('normal', 'thick'),
     heavy: flag,
   })
+const direction = oneOf('LR', 'RL', 'TB', 'BT')
 const group = (limits: Limits) =>
-  record({ id, label: text(80, limits.unnamedGroups), nodes: list(id, limits.parts, 1), inside })
+  record({
+    id,
+    label: text(80, limits.unnamedGroups),
+    nodes: list(id, limits.parts),
+    ...(limits.nestedGroups && { parent: optional(id), direction: optional(direction) }),
+    inside,
+  })
 /** What every type of diagram carries, inside the limits of one. */
 const sceneFields = (limits: Limits, geometry: Rule<Geometry>) => ({
   version: oneOf(1),
@@ -82,7 +91,7 @@ const sceneFields = (limits: Limits, geometry: Rule<Geometry>) => ({
   path,
   title: text(80, true),
   summary: text(300, true),
-  direction: oneOf('LR', 'RL', 'TB', 'BT'),
+  direction,
   nodes: list(node, limits.parts, 1),
   edges: list(edge(limits), limits.links),
   groups: list(group(limits), limits.groups),
@@ -116,6 +125,7 @@ export const sceneRule: Rule<Diagram> = (input, at) => {
     const here = '$.nodes[' + i + ']'
     check((view.groups.find((g) => g.nodes.includes(part.id))?.id ?? null) === part.group, here + '.group')
     check(!part.outside || !part.inside, here + '.inside')
+    check(!part.self || (view.type && parentOf(view.path) && !part.outside && !part.inside), here + '.self')
     unique(part.details, here + '.details')
     unique(part.rows, here + '.rows')
     unique(part.owners, here + '.owners')
@@ -127,9 +137,5 @@ export const sceneRule: Rule<Diagram> = (input, at) => {
   checkGeometry(view.layouts.wide, view, '$.layouts.wide')
   checkGeometry(view.layouts.compact, view, '$.layouts.compact')
   if (view.type) checkSequence(view, view.layouts)
-  else {
-    checkTerminals(view.layouts.wide, view, '$.layouts.wide')
-    checkTerminals(view.layouts.compact, view, '$.layouts.compact')
-  }
   return view
 }
