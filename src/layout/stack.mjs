@@ -1,8 +1,8 @@
 import { heading } from '../contract.js'
 /** Single-column fallback with explicit side lanes for bypasses and reverse paths. */
-import { trace } from './routes.mjs'
+import { labelError, trace } from './routes.mjs'
 import { labelWidth } from './type.mjs'
-import { measure, textWidth } from './measure.mjs'
+import { measure, minimumWidth, textWidth } from './measure.mjs'
 import { LayoutError } from './error.js'
 
 function conflict(a, b) {
@@ -31,17 +31,20 @@ function distribute(edges, ordered) {
   for (const link of spans.toSorted((a, b) => b.end - b.start - (a.end - a.start))) {
     const target = ordered[link.end]
     const entersGroup = target.group && target.group !== ordered[link.start].group
-    if (link.end === link.start + 1 && link.forward && !entersGroup) {
+    const adjacent = link.forward && link.end === link.start + 1 && !entersGroup
+    if (adjacent && !direct.some((s) => s.start === link.start)) {
       direct.push(link)
       continue
     }
+    link.outsideLabel = adjacent || link.start === link.end
     const side = channelCost(sides[0], link) <= channelCost(sides[1], link) ? 0 : 1
     sides[side].push(link)
   }
   return { sides, direct }
 }
 
-function allocate(side, inset) {
+/** Lanes sit 12 px apart with their labels outside the last one, unless each label gets a column of its own. */
+function allocate(side, inset, spread) {
   const lanes = []
   for (const span of side.toReversed()) {
     const available = lanes.findIndex((lines) => lines.every((l) => l.end < span.start || span.end < l.start))
@@ -49,22 +52,50 @@ function allocate(side, inset) {
     lanes[span.lane] ??= []
     lanes[span.lane].push(span)
   }
-  const labels = side.map(({ edge }) => (edge.label ? labelWidth(edge.label) + 14 : 0))
-  return lanes.length ? inset + 20 + 12 * (lanes.length - 1) + Math.max(0, ...labels) : inset
+  const room = (spans) => Math.max(0, ...spans.map(({ edge }) => (edge.label ? labelWidth(edge.label) + 14 : 0)))
+  let offset = 0
+  for (const [i, spans] of lanes.entries()) {
+    if (i) offset += 12 + (spread ? room(lanes[i - 1]) : 0)
+    for (const span of spans) span.offset = offset
+  }
+  return lanes.length ? inset + 20 + offset + room(spread ? lanes.at(-1) : side) : inset
 }
 
-function endpoint(side, boxes, index, link, left) {
+function columnWidth(room, sides) {
+  if (room < minimumWidth) {
+    const labels = sides.flat().filter((s) => s.edge.label && s.outsideLabel)
+    const [widest] = labels.sort((a, b) => labelWidth(b.edge.label) - labelWidth(a.edge.label))
+    if (widest) throw labelError(widest.edge.id)
+  }
+  return Math.min(312, room)
+}
+
+function portsAt(side, index) {
+  const incident = side.flatMap((s) => [
+    ...(s.start === index ? [s] : []),
+    ...(s.end === index ? [s] : []),
+  ])
+  // A loop between arrivals and departures leaves its label clear of both sets of lanes.
+  const loop = (s) => Number(s.start === s.end)
+  // Links between the same two parts arrive in the opposite order, so they run beside each other and never cross.
+  const beside = (a, b) =>
+    a.start < index && b.end === index && a.end === index ? side.indexOf(b) - side.indexOf(a) : 0
+  incident.sort((a, b) => a.start - b.start || loop(b) - loop(a) || b.end - a.end || beside(a, b))
+  return incident
+}
+
+function endpoint(side, boxes, link, left, start) {
+  const index = start ? link.start : link.end
   const box = boxes[index]
-  const incident = side.filter((s) => s.start === index || s.end === index)
-  // End earlier links above new departures. Long detours begin outside shorter ones.
-  incident.sort((a, b) => a.start - b.start || b.end - a.end)
-  const offset = incident.indexOf(link) - (incident.length - 1) / 2
+  const incident = portsAt(side, index)
+  const port = start ? incident.indexOf(link) : incident.lastIndexOf(link)
+  const offset = port - (incident.length - 1) / 2
   const pitch = Math.min(18, (box.h - 24) / Math.max(1, incident.length - 1))
   if (pitch < 12) throw new LayoutError('Connections crowd ' + box.id + '.', 'Reduce the number of branches.')
   return { x: left ? box.x : box.x + box.w, y: box.y + box.h / 2 + pitch * offset }
 }
 
-function paths({ sides, direct }, boxes, inset) {
+function paths({ sides, direct }, boxes, inset, spread) {
   const sections = new Map()
   for (const { start, end, edge } of direct) {
     const a = boxes[start],
@@ -74,11 +105,12 @@ function paths({ sides, direct }, boxes, inset) {
   }
   for (const [index, side] of sides.entries()) {
     for (const link of side) {
-      const { start, end, forward, edge, lane } = link
-      const a = endpoint(side, boxes, forward ? start : end, link, !index)
-      const b = endpoint(side, boxes, forward ? end : start, link, !index)
-      const x = a.x + (index ? 1 : -1) * (20 + inset + 12 * lane)
+      const { forward, edge, offset } = link
+      const a = endpoint(side, boxes, link, !index, forward)
+      const b = endpoint(side, boxes, link, !index, !forward)
+      const x = a.x + (index ? 1 : -1) * (20 + inset + offset)
       sections.set(edge, {
+        labelRight: index === 1 && (spread || link.outsideLabel),
         startPoint: a,
         endPoint: b,
         bendPoints: [
@@ -121,6 +153,20 @@ function groupOutline(group, boxes) {
  * @throws {LayoutError} When terminals, text or outlines would collide.
  */
 export function stack(view, ranked, width) {
+  try {
+    return arrange(view, ranked, width, false)
+  } catch (error) {
+    if (!(error instanceof LayoutError) || !view.edges.some((edge) => edge.label)) throw error
+    // Several labels in one side lane need more width, which few drawings can spare on a phone.
+    try {
+      return arrange(view, ranked, width, true)
+    } catch {
+      throw error
+    }
+  }
+}
+
+function arrange(view, ranked, width, spread) {
   // Keep a group contiguous even when an external peer belongs to an intermediate rank.
   const ordered = []
   const emitted = new Set()
@@ -134,8 +180,8 @@ export function stack(view, ranked, width) {
   const nodes = new Map(ordered.map((n) => [n.id, n]))
   const plan = distribute(view.edges, ordered)
   const inset = view.groups.length ? 12 : 0
-  const [left, right] = plan.sides.map((side) => allocate(side, inset))
-  const measureWidth = Math.min(312, width - left - right - 16)
+  const [left, right] = plan.sides.map((side) => allocate(side, inset, spread))
+  const measureWidth = columnWidth(width - left - right - 16, plan.sides)
   const x = Math.floor((width - measureWidth + left - right) / 2)
   let y = 12
   const boxes = ordered.map((node, i) => {
@@ -143,9 +189,7 @@ export function stack(view, ranked, width) {
     const previous = ordered[i - 1]
     if (group && !group.nodes.includes(previous?.id)) y += 34
     const box = measure(node, nodes, measureWidth)
-    const ports = Math.max(
-      ...plan.sides.map((side) => side.filter((s) => s.start === i || s.end === i).length),
-    )
+    const ports = Math.max(...plan.sides.map((side) => portsAt(side, i).length))
     const extra = Math.max(0, 24 + 12 * (ports - 1) - box.h)
     if (!node.status && !node.subtitle && !node.inside && !node.rows.length && !node.owners.length)
       box.titleY += extra / 2
@@ -159,7 +203,7 @@ export function stack(view, ranked, width) {
   const height = y - 6
   const groups = view.groups.map((group) => groupOutline(group, boxes))
   const headings = groups.map((g) => ({ x: g.headingX, y: g.y, w: g.w - 24, h: 24 }))
-  const sections = paths(plan, boxes, inset)
+  const sections = paths(plan, boxes, inset, spread)
   const links = view.edges.map((edge) => ({ sections: [sections.get(edge)] }))
   const routes = trace(view.edges, links, 0, [...boxes, ...headings], width, height)
   return { width, height, boxes, groups, routes }

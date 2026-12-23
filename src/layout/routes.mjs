@@ -18,7 +18,7 @@ function segmentsOf({ points, key }) {
   })
 }
 
-function anchors(segment, width) {
+function anchors(segment, width, loop, labelRight) {
   const { x, y, w, h } = segment
   if (w >= width + 24) {
     const end = width / 2 + 12
@@ -28,21 +28,21 @@ function anchors(segment, width) {
       { x, y: y + 20 },
     ])
   }
-  if (h >= 36) {
-    const gap = width / 2 + 10
+  if (h >= (loop ? 12 : 36)) {
+    const gap = (labelRight ? 1 : -1) * (width / 2 + 10)
     return [
-      { x: x - gap, y: y + h / 2 + 4 },
       { x: x + gap, y: y + h / 2 + 4 },
+      { x: x - gap, y: y + h / 2 + 4 },
     ]
   }
   return []
 }
 
-function placeLabel(route, text, obstacles, width, height) {
-  const w = labelWidth(text)
+function placeLabel(route, edge, obstacles, width, height, labelRight) {
+  const w = labelWidth(edge.label)
   const segments = segmentsOf(route).sort((a, b) => b.w - a.w || b.h - a.h)
   for (const segment of segments) {
-    for (const label of anchors(segment, w)) {
+    for (const label of anchors(segment, w, edge.from === edge.to, labelRight)) {
       const area = { x: label.x - w / 2, y: label.y - 12, w, h: 16 }
       if (area.x < 5 || area.y < 5 || area.x + w > width - 5 || area.y + area.h > height - 5) continue
       if (obstacles.some((o) => intersects(area, o, 5))) continue
@@ -50,10 +50,15 @@ function placeLabel(route, text, obstacles, width, height) {
       return label
     }
   }
-  throw new LayoutError(
-    `The label on ${route.key} has no clear space.`,
+  throw labelError(route.key)
+}
+
+/** Identify the link whose text could not fit beside its route. */
+export function labelError(key) {
+  return new LayoutError(
+    `The label on ${key} has no clear space.`,
     'Shorten the label or widen the diagram.',
-    { link: route.key },
+    { link: key },
   )
 }
 
@@ -79,7 +84,8 @@ export function trace(edges, paths, offset, boxes, width, height) {
   }
   const obstacles = [...boxes, ...segments]
   for (const [i, edge] of edges.entries()) {
-    if (edge.label) routes[i].label = placeLabel(routes[i], edge.label, obstacles, width, height)
+    if (!edge.label) continue
+    routes[i].label = placeLabel(routes[i], edge, obstacles, width, height, paths[i].sections[0].labelRight)
   }
   return routes
 }

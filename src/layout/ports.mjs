@@ -6,21 +6,46 @@ function center(box) {
   return box.rows.length % 2 ? middle.y + middle.h / 2 : middle.y - 4
 }
 
+const normalPitch = 16
+const loopPitch = 24
+const labelPitch = 32
+
+function endsAt(id, edges, input, across) {
+  const ports = []
+  for (const [i, { from, to, label }] of edges.entries()) {
+    if (from === to) {
+      if (from === id && !input) ports.push({ id: 'out' + i, peer: id }, { id: 'in' + i, peer: id })
+    } else if (across && (input ? to : from) === id) {
+      ports.push({ id: (input ? 'in' : 'out') + i, peer: input ? from : to, label })
+    }
+  }
+  const repeated = ports.some((p) => p.label && ports.some((q) => p !== q && p.peer === q.peer))
+  const pitch = repeated ? labelPitch : ports.some((p) => p.peer === id) ? loopPitch : normalPitch
+  return { ports, pitch }
+}
+
+/** Reserve a half pitch at either end for fixed ports. ELK leaves a full pitch at each end. */
+export function portHeight(id, edges, fixed, across) {
+  function height(input) {
+    const { ports, pitch } = endsAt(id, edges, input, across)
+    if (!fixed && pitch === normalPitch) return 0
+    return pitch * (fixed ? ports.length : ports.length + 1)
+  }
+  return Math.max(height(true), height(false))
+}
+
 function portsAt(box, edges, input, { index, layer }) {
-  const own = input ? 'to' : 'from'
-  const peer = input ? 'from' : 'to'
   const side = input ? 'WEST' : 'EAST'
-  const links = edges.filter((e) => e[own] === box.id)
-  const order = layer
-  const distance = (e) => Math.abs(order.get(e[peer]) - order.get(box.id))
-  links.sort((a, b) => distance(a) - distance(b) || index.get(a[peer]) - index.get(b[peer]))
-  const rows = links.map((edge) => box.rows.find((row) => row.id === edge[peer]))
+  const { ports, pitch } = endsAt(box.id, edges, input, true)
+  const distance = (p) => Math.abs(layer.get(p.peer) - layer.get(box.id))
+  ports.sort((a, b) => distance(a) - distance(b) || index.get(a.peer) - index.get(b.peer))
+  const rows = ports.map(({ peer }) => box.rows.find((row) => row.id === peer))
   const align = rows.every((row, i) => row && (!i || rows[i - 1].y < row.y))
-  const middle = links.length === 1 ? center(box) : box.h / 2
-  return links.map((edge, i) => {
-    const y = align ? rows[i].y + rows[i].h / 2 : middle + 16 * (i - (links.length - 1) / 2)
+  const middle = ports.length === 1 ? center(box) : box.h / 2
+  return ports.map(({ id }, i) => {
+    const y = align ? rows[i].y + rows[i].h / 2 : middle + pitch * (i - (ports.length - 1) / 2)
     return {
-      id: (input ? 'in' : 'out') + edges.indexOf(edge),
+      id,
       width: 0,
       height: 0,
       x: input ? 0 : box.w,
