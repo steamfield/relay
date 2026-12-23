@@ -1,4 +1,5 @@
 /** Splits the Relay commands from the graph, and joins what each half says. */
+import { linkEnds, stateTargets } from '../groups.js'
 import { fail } from './syntax.mjs'
 import { parseCommands } from './commands.mjs'
 import { diagramType } from './mermaid/preamble.js'
@@ -83,8 +84,7 @@ export function scan(source, type) {
   const rows = commandRows(source)
   if (graph.sequence) sequenceCommands(rows, graph)
   else commandsAfterGraph(rows, graph)
-  const nodes = new Map(graph.nodes.map((node) => [node.id, node]))
-  const commands = parseCommands(rows, nodes, graph.edges, graph.mentions)
+  const commands = parseCommands(rows, stateTargets(graph), linkEnds(graph), graph.edges, graph.mentions)
   if (graph.sequence) graph.mentions.sort((a, b) => a.range.start - b.range.start)
   return { ...graph, ...commands }
 }

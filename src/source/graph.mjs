@@ -2,12 +2,13 @@
 
 import { quoted, timeline } from '../story/compile.js'
 
-function emphasis({ nodes, edges, steps }) {
+function emphasis({ nodes, edges, steps, groups }) {
   const explicit = edges.filter((edge) => edge.weight === 'thick')
   if (steps.length) return { resting: [] }
   if (explicit.length) return { resting: explicit.map((edge) => edge.id) }
   if (nodes.length < 2 || edges.length !== nodes.length - 1 || edges.some((edge) => edge.style !== 'solid'))
     return { resting: [] }
+  if (groups.some(({ id }) => edges.some(({ from, to }) => from === id || to === id))) return { resting: [] }
   const outgoing = new Map(edges.map((edge) => [edge.from, edge.to]))
   const incoming = new Set(edges.map((edge) => edge.to))
   if (outgoing.size !== edges.length || incoming.size !== edges.length) return { resting: [] }
@@ -86,11 +87,13 @@ export function project(graph, block) {
     range: locate(range),
     labelRange: labelRange && locate(labelRange),
   }))
-  const groups = graph.groups.map(({ id, label, nodes, idRange, labelRange, generated }) => ({
+  const groups = graph.groups.map(({ id, label, nodes, parent, direction, idRange, labelRange, generated }) => ({
     id,
     label,
     nodes,
     inside: null,
+    ...(parent && { parent }),
+    ...(direction && { direction }),
     ...(generated && { generated }),
     range: locate(idRange),
     labelRange: labelRange && locate(labelRange),

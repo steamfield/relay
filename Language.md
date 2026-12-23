@@ -47,10 +47,14 @@ Relay reads a flowchart with Mermaid 13.0.0's own parser, so the graph has to be
 | `a <--> b`, `a o--o b`, `a x--x b`, `a o--x b` | Marks at both ends, in any pair, also on dotted and thick links. The text under the drawing names each circle and cross. |
 | `a -->\|lookup\| b`, `a -- lookup --> b` | A link with text. |
 | `a pay@--> b` | A link with an [ID of its own](#links-between-the-same-parts). |
-| `subgraph local[Your laptop]`, members, `end` | A named group, one level deep. Declare members inside it before using them outside. `subgraph one` uses `one` for both ID and title. Mermaid assigns an ID to `subgraph Some title` or `subgraph "Two words"`. Give a group an explicit ID to keep it stable as groups move. |
+| `subgraph local[Your laptop]`, members, `end` | A named group, up to four levels deep. A group must contain at least one part, directly or in another group. `subgraph one` uses `one` for both ID and title. Mermaid assigns an ID to `subgraph Some title` or `subgraph "Two words"`. Give a group an explicit ID to keep it stable as groups move. |
 | `%% comment` | A comment on a line of its own. |
 
-Put statements on separate lines, or separate them with `;`. Case matters. Give a part one label or shape, and use its bare ID everywhere else: a second declaration is `E_CONFLICT`. Parts and groups share one set of IDs, and a part belongs to at most one group. Cycles are fine.
+Put statements on separate lines, or separate them with `;`. Case matters. Give a part one label or shape, and use its bare ID everywhere else: a second declaration is `E_CONFLICT`. Parts and groups share one set of IDs. Cycles between parts are fine.
+
+A part belongs to the innermost group that names it. If two separate groups name it, the first keeps it and the second gets a warning. You can link to a part before its group appears. A link inside one group can also put another group inside it when it names that group.
+
+Write `direction TB` inside a group to give it its own direction. The last direction wins. A link between a member and the outside cancels that direction, including when the member is in a nested group. A link from outside to the group’s own outline leaves its direction alone.
 
 ### IDs
 
@@ -66,7 +70,7 @@ Step IDs are stricter: ASCII letters, digits and `_`, starting with a letter, an
 
 ### Links between the same parts
 
-Two parts can have several links, and a part can link to itself. Links in opposite directions are separate links.
+A link can start or end on a part or a group. Use the group ID alone. A second label there gives a warning and the group keeps its title. Two parts can have several links, and a part can link to itself. Links in opposite directions are separate links.
 
 An ID before `@` names a link, so a story can say which one it uses with `via`:
 
@@ -135,11 +139,10 @@ A view inside a part is titled by that part, so a front matter title there is `W
 These are valid Mermaid that Relay doesn't draw. Each is `E_UNSUPPORTED`:
 
 - `classDef`, `class`, `:::`, `style`, `linkStyle` and `click`
-- a group inside a group, `direction` inside a group, and a link to a group
+- a link from a group to itself
 - longer links such as `a ---> b`, and invisible ones, `a ~~~ b`
 - settings on a link, such as `e1@{ animate: true }`
 - `accTitle` and `accDescr`
-- a member that appears outside its group first
 - a diagram drawn inside another with `mermaid id { … }`. Use [views](#view-declarations) for that
 - diagram types other than flowcharts and sequence diagrams
 
@@ -203,7 +206,7 @@ A `title:` or `title` line replaces the title in front matter. The last title wi
 
 For Relay settings, put `%%@relay 1` first, then an optional `%%@view`, then any `%%@summary`, `%%@kind`, `%%@subtitle` and `%%@same` settings. Put them all after the header and before the first message. Participant declarations can go between them.
 
-Sequences are still drawings. The message lines already give the order, so leave out `%%@send` and `%%@then`. Relay refuses playback commands, `%%@rows`, `%%@owner`, blocks, notes, boxes, activations, central connections, participant creation and destruction, and menu statements in a sequence.
+Sequences are still drawings. The message lines already give the order, so leave out `%%@send` and `%%@then`. Relay refuses playback commands, `%%@rows` and `%%@owner` in a sequence. A participant or a box with a unique name can open another diagram. Its name shows how many parts or messages are inside.
 
 ## Story language
 
@@ -221,7 +224,7 @@ Each line begins with `%%@` immediately followed by the command. Arguments are s
 | `%%@poster stepId` | Optional, once. Choose a named step's settled outcome for the initial still. Default to the first step. A poster without a matching step is an error. |
 | `%%@step id "Caption"` | Start a step. The next step or end of input closes it. Step IDs are separate from part IDs, and [stricter](#ids). A caption alone is a valid reading pause. |
 | `%%@step id "Caption" for 4000ms` | Optional total step duration in whole milliseconds, 1500 through 15000 inclusive. Default 3200 ms. |
-| `%%@send a -> b` | Always write sender first. Take the first link declared from a to b. If links exist only the other way, travel back along the first of those. Require a link between the two. |
+| `%%@send a -> b` | Write the sender first. Either end can be a group. A link to a member does not count as a link to its group. Take the first link declared from a to b. If links exist only the other way, travel back along the first of those. Require a link between the two. |
 | `%%@send a -> b via e1 "Question"` | Use the link whose author named it `e1`, in either direction. A label and a tone can follow. |
 | `%%@send a -> b "Question" attention` | An optional label names this transfer. An optional tone after a label can be `attention` or `blocked`. Attention marks a delivered request requiring notice. Blocked means an unsuccessful attempt at the receiving end. Neither changes a node by itself. |
 | `%%@then` | Start the next group of simultaneous actions in this same step. Keep the caption and one index entry. |
@@ -273,8 +276,8 @@ Return a stable code, a one-based source range, a short message and a repair. Fo
 | Missing, non-string or blank source, invalid option types | `E_INPUT` | Provide a graph string and valid options. |
 | Broken label, malformed command, unexpected order or missing marker | `E_SYNTAX` | Show the expected form at the offending token. |
 | Valid Mermaid that Relay doesn't draw, or an unsupported version, kind, tone or state | `E_UNSUPPORTED` | Name the supported values or suggest leaving the block with Mermaid. |
-| Missing node, group named in a command, missing link, unknown link after `via`, unknown poster or nonadjacent row | `E_REFERENCE` | Point to the matching graph statement or step if one exists. |
-| Duplicate ID, overlapping membership, conflicting actions or invalid ownership transition | `E_CONFLICT` | Show both lines. Split concurrent writes into steps. |
+| Missing node, group named where a part is required, missing link, unknown link after `via`, unknown poster or nonadjacent row | `E_REFERENCE` | Point to the matching graph statement or step if one exists. |
+| Duplicate ID, conflicting actions or invalid ownership transition | `E_CONFLICT` | Show both lines. Split concurrent writes into steps. |
 | Limit exceeded | `E_LIMIT` | Identify the limit and recommend splitting the explanation. |
 | Unreadable layout after documented fallbacks | `E_LAYOUT` | Identify competing labels or paths and suggest a shorter label or smaller graph. |
 
@@ -282,12 +285,12 @@ A warning leaves the drawing in place:
 
 | Condition | Code |
 | --- | --- |
-| Front matter, a directive or a title that Relay leaves out | `W_IGNORED` |
+| Front matter, a directive, a title, a second group label or repeated group membership that Relay leaves out | `W_IGNORED` |
 | A sideways drawing that had to turn, or one wider than its column | `W_FOLD`, `W_WIDE` |
 | A borrowed part, or an outside neighbor, with a label that differs from the original's | `W_SAME`, `W_BOUNDARY` |
 | A team's colors that are hard to read, or set for one mode only | `W_CONTRAST`, `W_COLORS` |
 
-Each block can hold 32 KiB of UTF-8. A flowchart can have 24 nodes, 40 links, six groups, 40 steps and six simultaneous sends per phase. A sequence can have 12 participants and 60 messages, with up to 80 Unicode code points per participant name or message. Allow 80 Unicode code points per node name, group title, view title or link text, 40 per subtitle, transfer label or status detail, 140 per caption and 300 per summary. Each pair that `&` makes counts as a link. Reject empty groups and graphs without nodes. These are bounds on work. Legibility still depends on the layout checks.
+Each block can hold 32 KiB of UTF-8. A flowchart can have 24 nodes, 40 links, six groups up to four levels deep, 40 steps and six simultaneous sends per phase. A sequence can have 12 participants and 60 messages, with up to 80 Unicode code points per participant name or message. Allow 80 Unicode code points per node name, group title, view title or link text, 40 per subtitle, transfer label or status detail, 140 per caption and 300 per summary. Each pair that `&` makes counts as a link. Reject empty groups and graphs without nodes. These are bounds on work. Legibility still depends on the layout checks.
 
 ## View declarations
 

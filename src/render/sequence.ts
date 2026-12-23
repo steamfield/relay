@@ -1,5 +1,5 @@
 /** Draws the participants and the messages between their lifelines in a sequence. */
-import { endsOf } from '../contract.js'
+import { endsOf, insideText } from '../contract.js'
 import type { Box, Diagram, Edge, End, Geometry, Moment, Part, Point, Route, SequenceItem } from '../contract.js'
 import { messageLine, sheet } from '../outline.js'
 import { sample } from '../story/sample.js'
@@ -19,7 +19,7 @@ const crossRoom = 10
 function smallOutline(n: Part, { w, h }: Box, plates: Plates) {
   const p = n.kind === 'gateway' ? plates.plate : plates.ordinary
   const dash = n.outside ? ' stroke-dasharray="5 4"' : ''
-  const line = `${stroke(n.outside ? p.muted : p.stroke)} stroke-width="1.25"${dash}`
+  const line = `${stroke(n.outside ? p.muted : p.stroke)} stroke-width="${n.inside ? 2 : 1.25}"${dash}`
   const face = n.outside ? p.outside : p.face
   const color = job(n)
   const drum = n.shape === 'cylinder'
@@ -46,13 +46,14 @@ function small(n: Part, box: Box, plates: Plates) {
   const beside = n.kind !== 'service' && titleY < 36
   let body = smallOutline(n, box, plates)
   if (n.kind !== 'service') {
-    const top = beside && lines.length === 1 ? h / 2 - 7 : 7
+    const top = beside && lines.length === 1 ? (n.inside ? titleY - 12 : h / 2 - 7) : 7
     body +=
       `<path transform="translate(8 ${top}) scale(.85)" d="${glyphs[n.kind]}" fill="none" ` +
       `${stroke(p.ink)} stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>`
   }
   for (const [i, line] of lines.entries())
     body += text(line, beside ? 27 : 9, titleY + i * messageLine, n.outside ? p.muted : p.ink, 650)
+  if (n.inside) body += text(insideText(n.inside), 9, h - 10, p.action, 650)
   return `<g data-node="${escape(n.id)}" data-state="idle" transform="translate(${x} ${y})">${body}</g>`
 }
 

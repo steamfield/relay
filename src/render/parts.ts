@@ -1,5 +1,7 @@
 /** Draws a part and the story information inside it. */
-import { insideText, type Box, type Content, type Facts, type Group, type Part, type State } from '../contract.js'
+import { insideText } from '../contract.js'
+import type { Box, Content, Facts, Group, Part, State, View } from '../contract.js'
+import { partsWithin } from '../groups.js'
 import { circular, fold, innerWidth, sheet } from '../outline.js'
 import { paths, second } from './outlines.js'
 import { glyphs, marks } from './glyphs.js'
@@ -35,8 +37,9 @@ export function job(n: Part): Job | undefined {
 }
 
 /** A group takes the pale version of the color most of its members carry. */
-export function ground(group: Group, nodes: Part[]) {
-  const jobs = nodes.filter((n) => group.nodes.includes(n.id) && n.shape !== 'note').map(job)
+export function ground(group: Group, { nodes, groups }: View) {
+  const members = partsWithin(groups, group.id)
+  const jobs = nodes.filter((n) => members.includes(n.id) && n.shape !== 'note').map(job)
   const most = (kind: Job) => jobs.filter((j) => j === kind).length * 2 > jobs.length
   return most('later') ? 'laterGround' : most('store') ? 'storeGround' : 'workGround'
 }

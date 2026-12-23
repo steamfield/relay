@@ -24,7 +24,7 @@ function refuseNote(part, range) {
  * Adds every part a command names to `mentions`, after the ones in the graph.
  * @throws A diagnostic at the first invalid command.
  */
-export function parseCommands(rows, nodes, edges, mentions) {
+export function parseCommands(rows, nodes, ends, edges, mentions) {
   const steps = []
   const metadata = []
   const seen = new Map()
@@ -43,7 +43,7 @@ export function parseCommands(rows, nodes, edges, mentions) {
 
   for (const { row, name, range, span } of rows) {
     const { syntax, count, value, token, quoted, ref, names, namedLink, enumValue, unique, newPhase, action } =
-      argumentsFor(row, name, range, span, nodes, version, mentions)
+      argumentsFor(row, name, range, span, name === 'send' ? ends : nodes, version, mentions)
     actions.push(action)
     if (name === 'relay') {
       count(1)
@@ -87,11 +87,11 @@ export function parseCommands(rows, nodes, edges, mentions) {
         if (value(1) !== '->') syntax('Use sender -> receiver.')
         const usual = linkBetween(edges, from, to)
         if (!usual)
-          fail('E_REFERENCE', token(2), 'Send has no graph link.', 'Declare a link between these nodes.')
+          fail('E_REFERENCE', token(2), 'Send has no graph link.', 'Declare a link between the sender and receiver.')
         const between = edges.filter(
           (edge) => (edge.from === from && edge.to === to) || (edge.from === to && edge.to === from),
         )
-        const link = via ? namedLink(4, between, naming(usual, nodes, edges)) : usual
+        const link = via ? namedLink(4, between, naming(usual, ends, edges)) : usual
         if (action.args.length > message) quoted(message, 40)
         if (action.args.length === message + 2) enumValue(message + 1)
         unique(phase.sends, link.id)
