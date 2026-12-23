@@ -1,3 +1,5 @@
+/** Builds the list of deliveries a reader can inspect. */
+import { playerFor } from '../playable.js'
 import type { Diagram, Step, Transfer } from '../../contract.js'
 import { sample } from '../../story/sample.js'
 
@@ -9,10 +11,11 @@ export function deliveries(
   inspect: (t: number) => void,
   signal: AbortSignal,
 ) {
+  const message = playerFor(view).message
   return step.timed.flatMap(({ depart, arrive, transfers }) => {
     const batches = new Map<string, Transfer[]>()
     for (const transfer of transfers) {
-      const key = JSON.stringify([transfer.from, transfer.label, transfer.tone])
+      const key = message ? transfer.key : JSON.stringify([transfer.from, transfer.label, transfer.tone])
       const batch = batches.get(key) ?? []
       batch.push(transfer)
       batches.set(key, batch)
@@ -20,7 +23,8 @@ export function deliveries(
     const before = sample(view, depart).facts
     const after = sample(view, arrive).facts
     return [...batches.values()].map((batch) => {
-      const { from, to, label, tone } = batch[0]
+      const { from, to, tone } = batch[0]
+      const { label, waiting } = message?.(view, batch[0], before) ?? { label: batch[0].label }
       const button = document.createElement('button')
       button.type = 'button'
       button.title = 'Inspect delivery at ' + (arrive / 1000).toFixed(2) + ' s'
@@ -36,7 +40,8 @@ export function deliveries(
         const pending = t < arrive
         const facts = pending ? before : after
         const verb = pending ? 'In transit' : tone === 'blocked' ? 'Blocked' : 'Delivered'
-        status.textContent = verb + (changed ? ' · ' + names.get(changed) + ' ' + facts[changed].state : '')
+        const part = changed || waiting
+        status.textContent = verb + (part ? ' · ' + names.get(part) + ' ' + facts[part].state : '')
       }
       return { button, update }
     })

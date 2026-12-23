@@ -4,7 +4,7 @@ import type { Diagram } from '../contract.js'
 import { partsWithin } from '../groups.js'
 import type { Paint } from './types.js'
 import { drawing } from '../render/drawing.js'
-import { drawings } from './playable.js'
+import { drawings, playerFor } from './playable.js'
 import { windowFor } from '../render/window.js'
 import { animate } from './motion.js'
 
@@ -45,6 +45,7 @@ function focusView(scene: Diagram, step: string, svg: SVGSVGElement) {
 
 /** The player retains one live SVG. Its original poster is detached for print and teardown. */
 export function painter(figure: HTMLElement, stage: HTMLElement, map: HTMLElement, scene: Diagram) {
+  const type = playerFor(scene)
   const wide = windowFor(scene, scene.layouts.wide)
   const narrow = windowFor(scene, scene.layouts.compact)
   const theme = figure.dataset.theme === 'dark' ? 'dark' : 'light'
@@ -60,8 +61,10 @@ export function painter(figure: HTMLElement, stage: HTMLElement, map: HTMLElemen
   const paint: Paint = (frame, mode) => {
     previous = [frame, mode]
     const width = figure.clientWidth
-    const layout = width >= wide.width ? 'wide' : 'compact'
-    const compact = width < 480 && layout === 'compact' && scene.layouts.compact.height > 440
+    const phone = width < 480
+    const layout = width < wide.width || (phone && type.focus) ? 'compact' : 'wide'
+    const compact = phone && layout === 'compact' && frame.step !== null &&
+      (!!type.focus || scene.layouts.compact.height > 440)
     const visible = mode.reduced ? { ...frame, flights: [] } : frame
     const next = [
       frame.step,
@@ -84,15 +87,18 @@ export function painter(figure: HTMLElement, stage: HTMLElement, map: HTMLElemen
       const svg = template.content.firstElementChild as SVGSVGElement
       toggle.hidden = !compact
       if (compact) {
-        const count = full ? scene.nodes.length : focusView(scene, frame.step!, svg)
-        toggle.textContent =
-          (full ? 'Focus on step' : 'Show full map') + ' · ' + count + ' of ' + scene.nodes.length + ' parts'
+        if (type.focus) toggle.textContent = type.focus(scene, visible, svg, full)
+        else {
+          const count = full ? scene.nodes.length : focusView(scene, frame.step!, svg)
+          toggle.textContent =
+            (full ? 'Focus on step' : 'Show full map') + ' · ' + count + ' of ' + scene.nodes.length + ' parts'
+        }
         toggle.setAttribute('aria-pressed', String(full))
       }
-      const old = map.querySelector('svg')
-      if (old) old.replaceWith(svg)
-      else map.prepend(svg)
-      update = animate(svg, scene, layout, visible)
+      // A drawing can include a separate key and names. Keep the explorer's native buttons.
+      for (const old of map.querySelectorAll(':scope > :not(button)')) old.remove()
+      map.prepend(template.content)
+      update = animate(svg, scene, layout, visible, type.motion)
       figure.dispatchEvent(new Event('relay-draw'))
     }
     update(visible, mode)

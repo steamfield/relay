@@ -1,7 +1,126 @@
 /** Plays a sequence. A page loads this file only when it has one. */
+import { insideText, oneLine, type Diagram, type Facts } from '../contract.js'
 import { sequenceScene } from '../payload/sequence-scene.js'
+import { marks } from '../render/glyphs.js'
 import { conversation } from '../render/sequence.js'
+import { stateWords } from '../sequence-words.js'
+import type { Motion } from './motion.js'
 import type { Playable } from './playable.js'
 
+function names(scene: Diagram, facts: Facts) {
+  const row = document.createElement('div')
+  row.className = 'relay-names'
+  const { nodes } = scene
+  const stagger = nodes.length === 4 || nodes.length === 5
+  const { width, sequence } = scene.layouts.compact
+  row.style.width = width + 'px'
+  // Two participants can leave an empty column to the right of the last lifeline.
+  if (nodes.length === 2) {
+    const [first, second] = sequence!.lines
+    row.style.paddingRight = Math.max(0, width - 2 * Math.abs(second.x - first.x)) + 'px'
+  }
+  row.style.gridTemplateColumns = `repeat(${nodes.length + Number(stagger)},1fr)`
+  for (const [i, part] of nodes.entries()) {
+    const cell = document.createElement('div')
+    cell.className = 'relay-name'
+    cell.dataset.pin = part.id
+    cell.toggleAttribute('data-outside', part.outside)
+    if (stagger) {
+      cell.style.gridColumn = i + 1 + ' / span 2'
+      cell.style.gridRow = String(i % 2 + 1)
+    }
+    cell.textContent = part.label
+    const { state, detail } = facts[part.id]
+    cell.dataset.state = state
+    if (state !== 'idle') {
+      const status = document.createElement('span')
+      status.innerHTML = `<svg aria-hidden="true" width="12" height="12"><path d="${marks[state]}"/></svg>`
+      status.append(stateWords(state, ''))
+      cell.append(status)
+    }
+    if (detail) cell.append(words(detail))
+    if (part.inside) cell.append(words(insideText(part.inside)))
+    row.append(cell)
+  }
+  return row
+}
+
+function words(text: string) {
+  const line = document.createElement('small')
+  line.textContent = text
+  return line
+}
+
+/** A separate viewport keeps the key below the last visible row without exposing the next row under it. */
+function crop(svg: SVGSVGElement, height: number, top: number, bottom: number) {
+  const width = svg.viewBox.baseVal.width
+  const legend = svg.querySelector('[data-legend]')
+  // A scrolling conversation already has its key in a separate, sticky drawing.
+  if (legend) {
+    const key = svg.cloneNode(false) as SVGSVGElement
+    key.removeAttribute('id')
+    key.removeAttribute('data-layout')
+    const space = svg.viewBox.baseVal.height - height
+    key.setAttribute('viewBox', [0, height, width, space].join(' '))
+    key.setAttribute('height', String(space))
+    key.append(legend)
+    svg.after(key)
+  }
+  svg.setAttribute('viewBox', [0, top, width, bottom - top].join(' '))
+  svg.setAttribute('height', String(bottom - top))
+}
+
+const motion: Motion = (scene, first, fly, arrival) => {
+  function roundTrip(key: string) {
+    const ends = scene.edges.find((edge) => edge.id === key)!.ends
+    return ends?.from === 'arrow' && ends.to === 'arrow'
+  }
+  for (const t of first.outcomes) {
+    const ring = arrival(roundTrip(t.key) ? { ...t, reverse: !t.reverse } : t)
+    ring.setAttribute('r', '4')
+  }
+  const paths = first.flights.map((t) => {
+    // The renderer colors the whole message. A solid trail would cover a dotted reply.
+    const move = fly(t, false)
+    if (!roundTrip(t.key))
+      return (progress: number) => move(t.reverse ? 1 - progress : progress, progress, t.reverse)
+    return (progress: number) => {
+      const back = progress >= 0.5
+      const leg = back ? 2 * progress - 1 : 2 * progress
+      move(back ? 1 - leg : leg, leg, back)
+    }
+  })
+  return (frame) => frame.flights.forEach((t, i) => paths[i](t.progress))
+}
+
 /** How the player draws and checks a sequence. */
-export const sequence: Playable = { draw: conversation, scene: sequenceScene }
+export const sequence: Playable = {
+  draw: conversation,
+  scene: sequenceScene,
+  motion,
+  message(scene, { key, to, from }, before) {
+    const label = oneLine(scene.edges.find((edge) => edge.id === key)!.label)
+    const waiting = [to, from].find((id) => before[id].state === 'waiting')
+    return { label, waiting }
+  },
+  focus(scene, frame, svg, full) {
+    if (full) return 'Focus on step'
+    const geometry = scene.layouts.compact
+    const row = geometry.sequence!.rows.find((row) => row.step === frame.step)!
+    crop(svg, geometry.height, row.top, row.bottom)
+    svg.before(names(scene, frame.facts))
+    const count = scene.edges.length
+    return 'Show all ' + count + (count === 1 ? ' message' : ' messages')
+  },
+  count(scene, steps, slider) {
+    const total = scene.story!.steps.length
+    const count = document.createElement('span')
+    steps.lastElementChild!.before(count)
+    slider.className = 'relay-range'
+    return (index) => {
+      const caption = scene.story!.steps[Math.max(0, index)].caption
+      slider.setAttribute('aria-valuetext', caption)
+      count.textContent = index < 0 ? '' : index + 1 + ' of ' + total
+    }
+  },
+}

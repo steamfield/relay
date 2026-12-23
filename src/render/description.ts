@@ -2,7 +2,7 @@
 import { endsOf, heading, insideText, oneLine } from '../contract.js'
 import type { Diagram, Edge, End, Part, SequenceItem } from '../contract.js'
 import { groupsAround } from '../groups.js'
-import { branchWords, endWords, unnamedGroup } from '../sequence-words.js'
+import { branchWords, endWords, notTaken, stateWords, unnamedGroup } from '../sequence-words.js'
 import type { Frame } from '../story/sample.js'
 import { names } from '../story/account.js'
 import { escape } from './ink.js'
@@ -54,6 +54,9 @@ function conversation(view: Diagram, labels: Map<string, string>): Entry[] {
           found.push(messageEntry(item, edges.get(item.key)!, labels), ...ending)
           ending = []
           break
+        case 'state':
+          found.push(entry(stateWords(item.state, item.detail, labels.get(item.part))))
+          break
         case 'end':
           ending.push(entry(endWords(labels.get(item.part)!)))
           break
@@ -67,8 +70,10 @@ function conversation(view: Diagram, labels: Map<string, string>): Entry[] {
           found.push(...read(item.items))
           break
         case 'block':
-          for (const [i, { text, items }] of item.branches.entries())
-            found.push(entry(branchWords(item.kind, i, item.branches.length, text) + oneLine(text), read(items)))
+          for (const [i, { text, items, taken }] of item.branches.entries()) {
+            const lead = branchWords(item.kind, i, item.branches.length, text)
+            found.push(entry(lead + oneLine(text) + (taken === false ? notTaken : ''), read(items)))
+          }
       }
     }
     return [...found, ...ending]

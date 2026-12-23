@@ -125,7 +125,7 @@ function spread(spans: Span[], floors: number[], cap: number): number[] {
 function nameWidths({ nodes }: View, spans: Span[], width: number): number[] {
   // Even widths keep the middle of a name on a whole pixel.
   const word = (node: Part) => 2 * Math.ceil((Math.max(wordWidth(node), footerWidth(node)) - nameSlack) / 2)
-  const narrowest = nodes.map((node) => Math.min(widestName, Math.max(minimumWidth, word(node))))
+  const narrowest = nodes.map((node) => Math.min(widestName, Math.max(node.status ? 120 : minimumWidth, word(node))))
   const loop = Math.max(0, ...spans.filter(({ to }) => to === nodes.length).map(({ full }) => full))
   const widthsAt = (w: number) => narrowest.map((least) => Math.max(least, w))
   function needed(widths: number[]) {
@@ -181,20 +181,23 @@ export function wideColumns(view: View, messages: Message[], width: number): Col
     boxes,
     x: new Map(view.nodes.map(({ id }, i) => [id, centers[i]])),
     width: centers[last] + gaps[last],
-    bottom: wideTop + boxes[0].h,
+    bottom: wideTop + Math.max(...boxes.map((box) => box.h)),
   }
 }
 
-/** Draws names as ordinary parts, all as tall as the tallest. */
+/** Draws names as ordinary parts, with room below the title for a state only on parts that report one. */
 function wideNames({ nodes }: View, centers: number[], widths: number[]): Box[] {
   const byId = new Map(nodes.map((node) => [node.id, node]))
   // A flowchart makes a cylinder taller for its lid. In a row of names the text moves down instead.
   const measured = nodes.map((node, i) =>
-    measure(node.shape === 'cylinder' ? { ...node, shape: 'square' } : node, byId, widths[i] + nameSlack),
+    measure({
+      ...node, status: false, shape: node.shape === 'cylinder' ? 'square' : node.shape,
+    }, byId, widths[i] + nameSlack),
   )
-  const h = Math.max(...measured.map((box) => box.h))
+  const base = Math.max(...measured.map((box) => box.h))
   return measured.map((box, i) => {
-    const down = Math.floor((h - box.h) / 2) + (nodes[i].shape === 'cylinder' ? 5 : 0)
+    const h = base + (nodes[i].status ? 24 : 0)
+    const down = Math.floor((base - box.h) / 2) + (nodes[i].shape === 'cylinder' ? 5 : 0)
     const detailY = box.details.length ? box.detailY + down : h
     const w = widths[i]
     return { ...box, x: centers[i] - w / 2, y: wideTop, w, h, titleY: box.titleY + down, detailY }
@@ -308,7 +311,7 @@ export function nameGroups({ groups }: View, columns: Columns) {
     const x = Math.max(left, first.x - 8)
     const w = Math.min(right, last.x + last.w + 14) - x
     const y = staggered ? 0 : 12
-    const h = staggered ? columns.bottom : first.h + 44
+    const h = staggered ? columns.bottom : Math.max(...members.map((box) => box.h)) + 44
     const full = label ? textWidth(heading(group)) : 0
     const headingWidth = Math.min(w - 24, full)
     const listed = !staggered && full > headingWidth

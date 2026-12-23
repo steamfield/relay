@@ -157,7 +157,7 @@ Locked on 23 December 2026 with the [order code](mocks/032/class.html) and [dark
 
 ### Sequence diagrams
 
-Locked on 23 December 2026 for [RFC 032](RFCs/032-mermaid.md). Still drawings and their text versions are built, with blocks, notes, busy bars and boxes. States and playback are planned. The mocks are [checkout mid-play](mocks/032/sequence-checkout.html), [dark](mocks/032/sequence-dark.html), [the still](mocks/032/sequence-still.html), [branches at the same time](mocks/032/sequence-together.html) and [a long one](mocks/032/sequence-long.html).
+Locked on 23 December 2026 for [RFC 032](RFCs/032-mermaid.md). The mocks are [checkout mid-play](mocks/032/sequence-checkout.html), [dark](mocks/032/sequence-dark.html), [the still](mocks/032/sequence-still.html), [branches at the same time](mocks/032/sequence-together.html) and [a long one](mocks/032/sequence-long.html).
 
 - **Participants** are ordinary parts in a row at the top, each with a line running down. The same rules decide their color, icon and dashed outline as in a flowchart, so a plain service has no icon. A person has one. A tall drawing repeats the row at the bottom.
 - **Messages** are horizontal links with the text above the line. A dotted line is a reply, and the legend says so.
@@ -165,7 +165,7 @@ Locked on 23 December 2026 for [RFC 032](RFCs/032-mermaid.md). Still drawings an
 - **A wait has no bar or other mark for its length.** The amber label starts it, the part stays amber while it lasts, and the arriving reply ends it. The label then keeps its words and loses its amber, so amber during play always means waiting now. In a still, every waiting label is amber.
 - **Blocks** give each branch its own complete outline, with a label in plain words, then the author's text unchanged: "Either Approved", "Or Declined", "Optional · a gift card was used". Nothing divides or brackets them. A block is as wide as the conversation in it, and its branches share that width. On a phone it fills the column.
 - **In a still** every outermost branch has the offset ground. A block inside a block has only its outline.
-- **The branch that plays** has the offset ground. The other fades and says "not this time".
+- **The branch that plays** has the offset ground. The others keep a quiet outline and say "· not this time". Their messages, notes, busy bars and end marks fade with them.
 - **Branches that run at once** stay stacked, labeled "Together, 1 of 2" and "Together, 2 of 2". Their messages travel together, and a longer branch carries on alone.
 - **Arrow ends** keep the author's shape. An open arrow is pink and means "without waiting". A cross is ordinary ink and gets no legend entry, because Mermaid gives it no meaning.
 - **A plain bar on a line** means busy, and the legend says so. A line that stops gets a cross at its last message and words, "Printer ends". The arrow of that message stands back from the cross. The names repeated at the bottom leave out a participant whose line has ended, or that a message created.
@@ -174,7 +174,8 @@ Locked on 23 December 2026 for [RFC 032](RFCs/032-mermaid.md). Still drawings an
 - **A note** is a flowchart's note at 13 px, on the lines it names.
 - **The text version** lists the conversation in order. A branch is a list of its own under its label, and links from the source come last.
 - **A group of participants** frames only their names, because a full-height frame would cross every block. Participants of one box stand together, where the first of them is. Staggered names on a phone can't be framed, so the legend lists each box with its members. It does the same for a box whose name is wider than its frame. When the box opens a diagram, its heading includes the count in either place. A small participant that opens one has a 2 px outline and a final line in action blue, 10 px above the bottom, without an opening icon.
-- **Later messages and states** are drawn in gray from the start, so nothing moves.
+- **During a step** each message turns blue as it leaves and stays blue through the step. Earlier steps use ordinary ink. Later messages, notes and state labels are gray from the start, so nothing moves.
+- **State labels** start 12 px below delivery. Each has a row of its own, 40 px high for one line. Consecutive labels start 32 px apart. When another state replaces a wait, its words and outline stay in place.
 - **On a phone** a step shows only its own rows. The names stay pinned above, and the pinned name carries the state and its reason. A button shows every message. Four or five names sit in two staggered rows, with an icon above a name too long to share its line. Six or more sit in one row and scroll sideways with the drawing. There, a message whose other end may be out of sight names it below the arrow, "to Card provider". A state label that can't sit centered on its own line names its participant, "Customer waiting". The legend wraps to the column and doesn't scroll.
 
 ### Gantt charts

@@ -155,7 +155,8 @@ export async function solve(view, boxes, policy) {
   }
   if (usesGroupTree(view)) return solveTree(view, boxes, { ...policy, options: options(policy) }, arrange)
   const { fixed, layer, across } = policy
-  const graph = fixed ? connect(boxes, view.edges, layer) : directedGraph(boxes, view.edges, across, policy.plain)
+  const flat = policy.plain && !policy.textRoom
+  const graph = fixed ? connect(boxes, view.edges, layer) : directedGraph(boxes, view.edges, across, flat)
   nest(graph, view, boxes, policy)
   graph.layoutOptions = options(policy)
   return arrange(graph)

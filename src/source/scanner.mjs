@@ -40,7 +40,7 @@ function commandRows(source) {
 }
 
 /** Says whether there is a story, before the commands are read. A flowchart with one has lower limits. */
-const hasStep = (source) => /^[ \t]*%%@step(?=\s|$)/m.test(source)
+const hasStep = (source) => rowsOf(source).some(({ row }) => /^%%@step(?![^ \t])/.test(row))
 
 /** Checks that all the commands follow the last flowchart statement. */
 function commandsAfterGraph(commands, { statements }) {
