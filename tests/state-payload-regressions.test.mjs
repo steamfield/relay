@@ -95,3 +95,12 @@ test('a mark can’t be borrowed, and can’t be a borrowed part', () => {
   assert.equal(borrow([state('begin', { outside: true, same: 'orders.' + begin })]).ok, false)
   assert.equal(borrow([state('begin', { outside: true, same: 'orders.paid', mark: true })]).ok, false)
 })
+
+test('a state called like the choice beside the opened state is a state of its own', () => {
+  const index = nested()
+  const [outer, inner] = index.views
+  outer.nodes[2].mark = true
+  delete inner.nodes[2].mark
+  outer.nodes[1].inside.count = 2
+  assert.deepEqual(value(decodeIndex(value(encodeIndex(structuredClone(index))))), index)
+})
