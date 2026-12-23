@@ -12,7 +12,7 @@ import { column } from './column.js'
 import { ownGroupLinks, usesGroupTree } from './nesting.js'
 import { readsAcross } from './tree.js'
 import { ranks } from './ranks.js'
-import { isLarge, isStretched, rankBound, withinReach } from './size.js'
+import { hasWideLabeledFan, isLarge, isStretched, rankBound, withinReach } from './size.js'
 import { tallest } from './trim.mjs'
 
 /** The smallest space between columns that every link label fits in. */
@@ -322,20 +322,21 @@ export async function layout(graph, width) {
   const rows = ranks(view)
   const ranked = rows?.flat() ?? view.nodes
   const dense = large || (!view.story && !view.path?.includes('.') && view.nodes.length >= 18)
+  const quickOnly = large || (dense && hasWideLabeledFan(view))
   const tree = usesGroupTree(view)
   // Small trees stack directly on a phone. Large ones may need a scrolling drawing if the stack fails.
-  const choices = tree && width < 500 && !large ? [] : plans(view, rows, width, dense, large)
+  const choices = tree && width < 500 && !quickOnly ? [] : plans(view, rows, width, dense, quickOnly)
   const first = await attempt(view, width, rows, choices)
   const { sideways } = first
   let { solves, overflow, failure } = first
   const laidOut = (geometry, across) => ({ geometry, across, dense, sideways })
   if (first.drawn) return laidOut(first.drawn, first.across)
   if (overflow && dense && !tree) return laidOut({ ...overflow, solves }, false)
-  if (dense && !large && !tree && view.groups.length) {
+  if (dense && !quickOnly && !tree && view.groups.length) {
     const quick = tooLong(view, width) ? roomier.slice(0, 1) : roomier
     const second = await attempt(view, width, rows, width < 500 ? roomier.slice(1) : quick)
-    if (second.drawn) return laidOut(second.drawn, false)
-    solves = second.solves
+    solves = Math.min(maxSolves, solves + second.solves)
+    if (second.drawn) return laidOut({ ...second.drawn, solves }, false)
     overflow = second.overflow
   }
   try {
@@ -344,7 +345,7 @@ export async function layout(graph, width) {
     if (!(error instanceof LayoutError)) throw error
     if (overflow) return laidOut({ ...overflow, solves }, false)
     // Rather than refuse a small graph, draw it with the room a large one has.
-    if (!large && !view.story && width >= 800) {
+    if (!quickOnly && !view.story && width >= 800) {
       const last = await attempt(view, width, rows, plans(view, rows, width, true, true))
       const geometry = last.drawn ?? last.overflow
       if (geometry) return laidOut({ ...geometry, solves: Math.min(maxSolves, solves + last.solves) }, false)

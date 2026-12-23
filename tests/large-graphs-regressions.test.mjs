@@ -152,3 +152,42 @@ test('a small graph without groups or heavy links reports every attempt, and mak
   const { solves } = value(await layout(value(parse(pasted(3, 12, 24))), 1088))
   assert.deepEqual([engine.mock.callCount(), solves], [5, 5])
 })
+
+test('a fan from a group fits as few ranks as one from a part', async () => {
+  const links = Array.from({ length: 59 }, (_, i) => `g -->|Check order| p${i}`).join('\n')
+  const view = value(parse('flowchart TD\nsubgraph g[Group]\na\nend\n' + links))
+  const { height } = value(await layout(view, 1088))
+  assert.ok(height < 1800, 'height: ' + height)
+})
+
+test('a fan with long labels avoids the slow single-part ranks even below the story limits', async (t) => {
+  const engine = t.mock.method(ELK.prototype, 'layout')
+  const links = Array.from({ length: 22 }, (_, i) =>
+    `a -->|Submit request to customer portal| b${i % 17}`).join('\n')
+  const view = value(parse('flowchart TD\nsubgraph g[Orders]\na\nend\n' + links))
+  const { solves } = value(await layout(view, 1088))
+  assert.deepEqual([engine.mock.callCount(), solves], [3, 3])
+})
+
+test('a phone counts the earlier arrangements when a roomier group succeeds', async (t) => {
+  const engine = t.mock.method(ELK.prototype, 'layout')
+  const { solves } = value(await layout(value(parse(pasted(8, 18, 24))), 328))
+  assert.deepEqual([engine.mock.callCount(), solves], [3, 3])
+})
+
+test('two labels between a part and its group get separate sides when they cannot share one', async () => {
+  const { layouts } = await drawn(
+    'flowchart TD\nsubgraph g[Orders]\na[API]\nend\na -->|Check order| g\ng -->|Order found| a',
+  )
+  for (const { routes: [out, back] } of Object.values(layouts)) {
+    assert.ok(out.label && back.label)
+    assert.notEqual(out.points[0].y, back.points[1].y)
+  }
+})
+
+test('short labels between a part and its group keep their shared side', async () => {
+  const { layouts } = await drawn('flowchart TD\nsubgraph g[Orders]\na[API]\nend\na -->|yes| g\ng -->|no| a')
+  const ends = ({ routes: [out, back] }) => [out.points[0], back.points[1]]
+  assert.deepEqual(ends(layouts.wide), [{ x: 544, y: 52 }, { x: 532, y: 52 }])
+  assert.deepEqual(ends(layouts.compact), [{ x: 120, y: 92 }, { x: 108, y: 92 }])
+})

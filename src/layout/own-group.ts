@@ -24,12 +24,13 @@ const manyTexts = 3
  * different sides.
  *
  * @param own - The links between a group and something inside it.
+ * @param minimum - Try two on separate sides only when their labels could not share one.
  */
-export function spreadLinks(groups: Group[], own: MeasuredEdge[]): Set<MeasuredEdge> {
+export function spreadLinks(groups: Group[], own: MeasuredEdge[], minimum = manyTexts): Set<MeasuredEdge> {
   const texts = own.filter(({ text }) => text)
   const innerOf = (edge: MeasuredEdge) => (ownGroup(groups, edge) === edge.to ? edge.from : edge.to)
   return new Set(
-    texts.filter((edge) => texts.filter((other) => innerOf(other) === innerOf(edge)).length >= manyTexts),
+    texts.filter((edge) => texts.filter((other) => innerOf(other) === innerOf(edge)).length >= minimum),
   )
 }
 
