@@ -181,8 +181,17 @@ test('a command names a part with other characters in quotes, and says so when t
   assert.match(refused.repair, /"pay\/v2"/)
 })
 
-test('a label of thousands of open brackets is refused at once', () => {
-  const started = performance.now()
-  assert.equal(problem('flowchart LR\na["`' + '['.repeat(32000) + '`"]')[0], 'E_LIMIT')
-  assert.ok(performance.now() - started < 500)
+test('a Markdown label full of open brackets takes about as long to read as a plain one', () => {
+  const brackets = '['.repeat(32000)
+  const fastest = (label) =>
+    Math.min(
+      ...[1, 2, 3].map(() => {
+        const started = performance.now()
+        assert.equal(problem('flowchart LR\na[' + label + ']')[0], 'E_LIMIT')
+        return performance.now() - started
+      }),
+    )
+  const plain = fastest('"' + brackets + '"')
+  const markdown = fastest('"`' + brackets + '`"')
+  assert.ok(markdown < plain * 50, markdown + ' ms against ' + plain + ' ms')
 })
