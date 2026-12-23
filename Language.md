@@ -459,7 +459,7 @@ An ER diagram can hold 30 tables, 60 links and 16 groups up to four levels deep.
 
 Start with `classDiagram` or `classDiagram-v2` to show what each kind of thing knows and what it can do. Read the last line as “A card payment is a kind of payment.”
 
-```text
+```mermaid
 classDiagram
   class Payment {
     -Money amount
