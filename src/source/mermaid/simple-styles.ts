@@ -34,9 +34,12 @@ function targets(statement: StateSimpleStmt | TableStyle, source: string) {
 /** Finds the classes in a `cssClass` that Mermaid gives no symbol, because they have a blank beside them. */
 export function missedClasses({ refs, range }: ClassSimpleStmt, source: string) {
   const written = refs.slice(0, -1)
-  const names = written.map((ref) => ref.trim().replace(/~.*/, ''))
-  return placesOf(names, source, source.indexOf('"', range.start) + 1)
-    .filter(({ id }, i) => id && written[i] !== written[i].trim())
+  return placesOf(written.map((ref) => ref.trim()), source, source.indexOf('"', range.start) + 1)
+    .filter(({ id }, i) => id && written[i] !== id)
+    .map(({ id: name, start }) => {
+      const id = name.replace(/~.*/, '')
+      return { id, start, end: start + id.length }
+    })
 }
 
 /**

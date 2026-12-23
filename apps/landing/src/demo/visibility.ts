@@ -7,7 +7,7 @@
  * (`data-motion-ready` on `<html>`) is off, so then there is no entrance to wait for.
  */
 
-import { enoughInView, shareToShow } from "../dom/in-view";
+import { shareToShow } from "../dom/in-view";
 
 /** What the demo's surroundings allow right now. */
 export type Stage = {
@@ -81,27 +81,28 @@ export function watchStage(host: HTMLElement, onChange: (stage: Stage) => void):
     entered = true;
     report();
   });
-  /** @param enough The share that has to show. A scroll can end right after it, before the next step. */
-  const observe = (enough: number) => {
-    const observer = new IntersectionObserver(
+  let observer: IntersectionObserver | undefined;
+  /** Watches for the exact share that has to show. A scroll can end right after it, before the next step. */
+  const observe = () => {
+    observer?.disconnect();
+    // A hair less than the share, so that rounding can't leave the demo short of it.
+    const enough = shareToShow(host.getBoundingClientRect().height, innerHeight) - 0.001;
+    observer = new IntersectionObserver(
       (entries) => {
         const latest = entries.at(-1);
         if (!latest) return;
         const { height } = latest.boundingClientRect;
-        const viewport = latest.rootBounds?.height ?? innerHeight;
-        offscreen = !enoughInView(latest.intersectionRect.height, height, viewport);
+        offscreen = latest.intersectionRatio < enough - 1e-6 || !latest.isIntersecting;
         if (!offscreen) seen = true;
         report();
-        // Just past the share, so that rounding can't leave the demo a hair short of it.
-        const next = height ? Math.min(1, shareToShow(height, viewport) + 0.001) : enough;
-        if (Math.abs(next - enough) < 0.001) return;
-        observer.disconnect();
-        observe(next);
+        if (Math.abs(shareToShow(height, innerHeight) - 0.001 - enough) > 1e-6) observe();
       },
       { threshold: [...THRESHOLDS, enough] },
     );
     observer.observe(host);
   };
-  observe(0.5);
+  observe();
+  // The share depends on the height of the window, and what shows of the demo can stay the same.
+  addEventListener("resize", observe);
   document.addEventListener("visibilitychange", report);
 }

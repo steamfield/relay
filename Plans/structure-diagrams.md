@@ -1,6 +1,6 @@
 # Plan: State, ER and class diagrams
 
-**Status:** built and in final review, 23 December 2026. Not merged. [The delivery plan](mermaid-structure.md) has the order, the tests and what changed on the way. Decisions are in [RFC 032](../RFCs/032-mermaid.md). Builds on [the foundation](mermaid-flowcharts.md#phase-1-parsers-and-link-ids), and [nested groups, link ends and author colors](mermaid-flowcharts.md#phase-3-shapes-groups-and-colors).
+**Status:** done, merged to local `main` 23 December 2026. [The delivery plan](mermaid-structure.md) has the order, the tests and what changed on the way. Decisions are in [RFC 032](../RFCs/032-mermaid.md). Builds on [the foundation](mermaid-flowcharts.md#phase-1-parsers-and-link-ids), and [nested groups, link ends and author colors](mermaid-flowcharts.md#phase-3-shapes-groups-and-colors).
 
 ## What someone gets
 

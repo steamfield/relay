@@ -6,7 +6,7 @@ const SHARE = 0.5;
 
 /** The share of an element's own height that has to show. */
 export function shareToShow(height: number, viewport: number): number {
-  return (Math.min(height, viewport) * SHARE) / height;
+  return height > 0 ? (Math.min(height, viewport) * SHARE) / height : SHARE;
 }
 
 /** @param visible How many pixels of the element's height are on screen. */

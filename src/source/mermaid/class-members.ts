@@ -36,21 +36,20 @@ function angled(text: string) {
 }
 
 /** Mermaid takes a field whose type is a function, as in `onChange: (order) => void`, for a method. */
-const isMethod = ({ kind, name }: ClassMember) => kind === 'method' && !name.trimEnd().endsWith(':')
+const isMethod = ({ kind, name }: ClassMember) => kind === 'method' && !/(?<!:):(?!:)/.test(name)
 
 function row(member: ClassMember, node: ClassMemberNode, locate: Locate): Row {
   const { name, parameters, returnType, classifier, kind } = member
   const read = (text: string) => {
-    if (/[\p{L}\p{N}_](?:<(?![bB][rR]\b)[\p{L}?]|[ \t]+<[\p{Lu}?])/u.test(text))
+    if (/[\p{L}\p{N}_](?:<|[ \t]+<(?=[\p{Lu}?]))(?![bB][rR]\b)[\p{L}?]/u.test(text))
       fail('E_UNSUPPORTED', locate(node.range), 'Relay can’t read angle brackets in a member.',
         'Write List~String~ for List<String>.')
     return oneLine(readText(angled(text), node.range, locate).text)
   }
   if (!name.trim()) return { name: read(node.text) }
-  const call = kind === 'method' ? name + '(' + parameters + ')' : name
   const parts = isMethod(member)
-    ? { name: call, type: returnType.replace(/^(?:->|:)/, '') }
-    : field((kind === 'method' ? call + ' ' + returnType : name).trim())
+    ? { name: name + '(' + parameters + ')', type: returnType.replace(/^(?:->|:)/, '') }
+    : field(kind === 'method' ? node.text.trim().replace(/^[+\-#~]/, '').replace(/[$*]$/, '').trim() : name.trim())
   const title = read(parts.name)
   if (!title)
     fail('E_UNSUPPORTED', locate(node.range), 'A member needs a name.', 'Write a field or method name.')

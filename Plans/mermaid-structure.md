@@ -939,6 +939,7 @@ Settled in the scaffold:
 
 ### Phase 6: Guides, apps and the landing page
 
+Tag: mermaid-run-3-phase-6
 Demo: on the landing page, open the shop's Orders. From there Order writer plays an order's life, Order store opens to its tables, and Order API to its classes. All three can be pasted into Playground and opened in VS Code. Each guide shows one of each.
 Depends on: phase 5
 
@@ -1069,6 +1070,7 @@ The first fourteen change what a reader sees or hears.
 - 23 December: lane a of phase 6 merged. `npm run diagrams` counts tables and classes by name, which needed `src/author/summary.ts`.
 - 23 December: lane c of phase 6 merged. The order's life on the landing page has no "arrives" and no start inside Shipping, which would make it 802 px high and not 281. A phone drawing of tables or classes is now as wide as it needs, and at least 288 px. It was always 328, so a 320 px screen scrolled.
 - 23 December: the final review of the whole branch, by two Codex reviewers and one Opus reviewer: 21 findings, all correct and all fixed. A link into a group from outside it counts for the whole group when parts are ordered, so a parent, a subgraph with its own direction and a composite state no longer land on the wrong side (`layout/link-order.ts`). A long lollipop name or word on a phone went past the left edge, and the name stopped the compile. A blank after a comma in `style A, B` or `cssClass "A, B"` lost the second name. A published state diagram can't have a link out of an end or a note of a composite state elsewhere. Thirteen sends written together are refused at the thirteenth. The links in a figure's drawing left the tab order, because the text version has them. The repairs have their own module. On the landing page the shop stayed blank when a scroll ended just past the share that has to show.
+- 23 December: the review of those fixes, by Codex: six findings, all correct and fixed. The landing page's demos now start at the exact share that has to show, also when the window changes height. A rename after a generic class in a `cssClass` hit the generic's argument, and two more kinds of TypeScript callback are fields.
 
 ## Follow-ups
 

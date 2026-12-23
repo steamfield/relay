@@ -105,6 +105,31 @@ test.describe("on a small phone", () => {
     await expect(drawing(page)).toBeAttached();
     await expect.poll(() => unfinished(drawing(page))).toBe(0);
   });
+
+  /** Leaves only the end of the diagram on screen, this many pixels of it. */
+  const showEnd = (page: Page, pixels: number) =>
+    scale(page).evaluate((host, visible) => {
+      const { bottom } = host.getBoundingClientRect();
+      scrollTo({ top: bottom + scrollY - visible, behavior: "instant" });
+    }, pixels);
+
+  for (const [what, act] of [
+    ["the last pixels it needs scroll in", (page: Page) => showEnd(page, 406)],
+    [
+      "the window gets short enough",
+      (page: Page) => page.setViewportSize({ width: 375, height: 800 }),
+    ],
+  ] as const)
+    test(`prints in when ${what}`, async ({ page }) => {
+      await page.goto("/");
+      await comeNear(page);
+      await heightSettles(page);
+      await showEnd(page, 403);
+      await page.waitForTimeout(1500);
+      expect(await unfinished(drawing(page))).toBeGreaterThan(0);
+      await act(page);
+      await expect.poll(() => unfinished(drawing(page))).toBe(0);
+    });
 });
 
 test("a short view eases to its own height without moving the diagram, and Back restores it", async ({

@@ -83,7 +83,8 @@ export function classRepair({ code, expected }: Problem, found: string) {
   if (expected?.includes('a namespace')) return 'Put it after the namespace.'
   if (code === 'UNCLOSED_STRING') return 'Add a closing quote.'
   if (code === 'UNEXPECTED') {
-    if (found.startsWith(':')) return 'Put a member with a colon inside braces, as in class Order { total: Money }.'
+    if (found.startsWith(':') && expected?.includes('a line break'))
+      return 'Put a member with a colon inside braces, as in class Order { total: Money }.'
     if (expected?.includes('a quoted string')) return 'Put the words in quotes.'
     if (expected?.includes('a class name')) return 'Put the name of a class here.'
     if (expected?.some((text) => text.startsWith('a relationship')))

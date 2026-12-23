@@ -173,3 +173,26 @@ test('a callback is ignored in Relay’s own words', () => {
   const [{ message, repair }] = value(parse('classDiagram\nA --> B\nclick A call f()')).warnings
   assert.deepEqual([message, repair], ['Relay ignores click callbacks.', 'Remove it, or keep it for Mermaid.'])
 })
+
+test('a class after a generic one with the same argument is renamed where it is named', () => {
+  const lines = 'classDiagram\nclass Box~Item~\nclass Item\ncssClass "Box~Item~, Item" hot'
+  const doc = value(compileDocument('```mermaid\n' + lines + '\n%%@relay 1\n```\n', { strict: true }))
+  const { markdown } = value(renamePart(doc, { root: 0, view: 'diagram', id: 'Item' }, 'Crate'))
+  assert.ok(markdown.includes('class Crate\ncssClass "Box~Item~, Crate" hot'), markdown)
+})
+
+for (const type of ['((x: number) => void) | null', '() => () => void'])
+  test('a field can hold ' + type, () => {
+    const [{ sections }] = value(parse('classDiagram\nclass A {\n+onChange: ' + type + '\n}')).nodes
+    assert.deepEqual(sections, [{ kind: 'fields', rows: [{ name: 'onChange', type, visibility: 'public' }] }])
+  })
+
+test('a colon where a class belongs asks for the class', () => {
+  for (const line of ['A --> : has', 'note for : "hello"'])
+    assert.equal(parse('classDiagram\n' + line).diagnostics[0].repair, 'Put the name of a class here.', line)
+})
+
+test('a break in capitals can stand between two capitalized words', () => {
+  const [{ sections: [{ rows }] }] = value(parse('classDiagram\nclass A {\n+name: First <BR/> Last\n}')).nodes
+  assert.deepEqual(rows, [{ name: 'name', type: 'First Last', visibility: 'public' }])
+})

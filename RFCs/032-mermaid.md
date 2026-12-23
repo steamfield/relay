@@ -1,6 +1,6 @@
 # 032 Mermaid 13, the diagram types people use
 
-**Status:** active, 23 December 2026. Steps 1 to 5 are done. Step 6, state, ER and class diagrams, is built and in final review, not merged. Gantt is next. Delivery: [foundation and flowcharts](../Plans/mermaid-flowcharts.md), [colors](../Plans/theming.md), [sequence diagrams](../Plans/sequence.md), [state, ER and class diagrams](../Plans/structure-diagrams.md), [Gantt](../Plans/gantt.md), [charts and other types](../Plans/pictures.md).
+**Status:** active, 23 December 2026. Steps 1 to 6 are done, the last being state, ER and class diagrams. Gantt is next. Delivery: [foundation and flowcharts](../Plans/mermaid-flowcharts.md), [colors](../Plans/theming.md), [sequence diagrams](../Plans/sequence.md), [state, ER and class diagrams](../Plans/structure-diagrams.md), [Gantt](../Plans/gantt.md), [charts and other types](../Plans/pictures.md).
 
 ## The problem
 
