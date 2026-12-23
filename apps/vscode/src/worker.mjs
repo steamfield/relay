@@ -1,26 +1,61 @@
 import { parentPort } from 'node:worker_threads'
+import { partAt, renamePart, renderSheet } from 'relay-diagrams/author'
+import { compileDocument } from 'relay-diagrams/markdown'
 import { renderMarkdown } from 'relay-diagrams/reader'
 
-// The worker belongs to a single editor panel. Never run the layout engine on VS Code's extension thread.
-parentPort.on('message', async ({ ticket, text, theme }) => {
+const reading = { instanceId: 'editor', plainFlowcharts: true }
+const refusal = ({ message, repair }) => ({ refused: message + ' ' + repair })
+
+async function preview({ text, theme, width }) {
+  const result = await renderMarkdown(text, { ...reading, theme, width })
+  if (!result.ok) return { findings: result.diagnostics.map(({ cause, ...item }) => item) }
+  const { html, roots, report, document } = result.value
+  const views = roots.map((root) =>
+    root.views.map(({ range, scene }) => {
+      const parsed = document.roots.flatMap((r) => r.views).find((v) => v.range.start === range.start)
+      return { range, scene, declaration: parsed?.pathRange ?? range }
+    }),
+  )
+  return { html, views, findings: report.diagnostics }
+}
+
+async function sheet({ text, theme, width }) {
+  const result = await renderMarkdown(text, { ...reading, theme, width })
+  const page = result.ok ? renderSheet(result.value.roots, { theme, column: width }) : result
+  return page.ok ? { page: page.value.html } : refusal(page.diagnostics[0])
+}
+
+/** The part under the cursor. Nothing outside a diagram, so another extension can rename there. */
+function part({ text, offset }) {
+  const document = compileDocument(text)
+  if (!document.ok) return refusal(document.diagnostics[0])
+  const { root, view, id, range } = partAt(document.value, offset) ?? {}
+  if (range) return { part: { root, view, id }, range }
+  const inside = document.value.blocks.some(
+    ({ range, disposition }) => disposition !== 'preserve' && range.start <= offset && offset <= range.end,
+  )
+  return inside ? { refused: 'Put the cursor on the ID of a part, such as orders in orders[Orders].' } : {}
+}
+
+function rename({ text, offset, next }) {
+  const document = compileDocument(text)
+  if (!document.ok) return refusal(document.diagnostics[0])
+  const target = partAt(document.value, offset)
+  if (!target) return { refused: 'Put the cursor on the ID of a part.' }
+  const renamed = renamePart(document.value, target, next)
+  return renamed.ok ? { edits: renamed.value.edits } : refusal(renamed.diagnostics[0])
+}
+
+const jobs = { preview, sheet, part, rename }
+
+// Each worker belongs to a single panel or feature. Never run the layout engine on VS Code's extension thread.
+parentPort.on('message', async ({ op, ticket, ...input }) => {
   try {
-    const result = await renderMarkdown(text, { instanceId: 'editor', plainFlowcharts: true, theme })
-    if (!result.ok) {
-      parentPort.postMessage({ ticket, findings: result.diagnostics.map(({ cause, ...item }) => item) })
-      return
-    }
-    const { html, roots, report, document } = result.value
-    const views = roots.map((root) =>
-      root.views.map(({ range, scene }) => {
-        const parsed = document.roots.flatMap((r) => r.views).find((v) => v.range.start === range.start)
-        return { range, scene, declaration: parsed?.pathRange ?? range }
-      }),
-    )
-    parentPort.postMessage({ ticket, html, views, findings: report.diagnostics })
+    parentPort.postMessage({ ticket, ...(await jobs[op](input)) })
   } catch (error) {
     parentPort.postMessage({
       ticket,
-      error: 'Could not prepare the Markdown preview. Reopen the panel to retry.',
+      error: 'Relay could not read this Markdown. Try again.',
       cause: String(error),
     })
   }

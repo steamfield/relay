@@ -1,6 +1,6 @@
-import test from 'node:test'
+import test, { after, before } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync, realpathSync, writeFileSync, rmSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -63,135 +63,218 @@ test('source reveal and token repair stay inside the validated original UTF-16 r
   assert.equal(revised(broken, findings[0], 'provider\n```'), undefined)
 })
 
-// Execute the real packed extension against only a narrow VS Code API fixture. No user editor or file is opened.
+/** Installs the packed extension once. Each test then starts it against a narrow stand-in for VS Code. */
+let dir, extensionPath, manifest
+before(() => {
+  dir = mkdtempSync(join(tmpdir(), 'relay-vsix-check-'))
+  extensionPath = join(dir, 'extension')
+  const archive = join(dir, 'host.vsix')
+  execFileSync(process.execPath, ['apps/vscode/build.mjs', archive])
+  execFileSync('unzip', ['-q', archive, '-d', dir])
+  manifest = JSON.parse(readFileSync(join(extensionPath, 'package.json')))
+  mkdirSync(join(dir, 'node_modules/vscode'), { recursive: true })
+  writeFileSync(join(dir, 'node_modules/vscode/index.js'), 'module.exports=globalThis.relayEditorTest')
+})
+after(() => {
+  delete globalThis.relayEditorTest
+  rmSync(dir, { recursive: true, force: true })
+})
+
+/** A panel that records what it is sent, and lets a test wait for a page or a message. */
+function fakePanel() {
+  const waiting = new Set()
+  const listeners = {}
+  const seen = (item) => waiting.forEach((check) => check(item))
+  let html = ''
+  const until = (matches) =>
+    new Promise((resolve) => {
+      const check = (item) => {
+        if (!matches(item)) return
+        waiting.delete(check)
+        resolve(item)
+      }
+      waiting.add(check)
+    })
+  return {
+    active: false,
+    until,
+    receive: (message) => listeners.message(message),
+    reveal() {},
+    dispose: () => listeners.dispose(),
+    onDidDispose: (cb) => ((listeners.dispose = cb), { dispose() {} }),
+    webview: {
+      cspSource: 'https://local.invalid',
+      asWebviewUri: (s) => s,
+      onDidReceiveMessage: (cb) => ((listeners.message = cb), { dispose() {} }),
+      async postMessage(message) {
+        seen(message)
+        return true
+      },
+      get html() {
+        return html
+      },
+      set html(value) {
+        html = value
+        seen(value)
+      },
+    },
+  }
+}
+
+/** Starts the extension with one Markdown document open, and returns what a person can do and see. */
+function launch(t, { markdown, cursor = 0, columnWidth = 1088 }) {
+  let text = markdown
+  const document = {
+    uri: 'file:///shop.md',
+    fileName: 'shop.md',
+    version: 1,
+    isClosed: false,
+    languageId: 'markdown',
+    getText: () => text,
+    offsetAt: (position) => position,
+    positionAt: (offset) => offset,
+  }
+  const editor = {
+    commands: new Map(),
+    panels: {},
+    dialogs: [],
+    warnings: [],
+    outputs: [],
+    whileSaving() {},
+    document,
+    /** Replaces the text as typing would. */
+    edit(next) {
+      text = next
+      document.version++
+      listeners.change.forEach((cb) => cb({ document, contentChanges: [{}] }))
+    },
+    setColumnWidth(width) {
+      columnWidth = width
+      listeners.settings.forEach((cb) => cb({ affectsConfiguration: (name) => name === 'relay.columnWidth' }))
+    },
+  }
+  const listeners = { change: [], settings: [] }
+  const noop = () => ({ dispose() {} })
+  const listen = (list) => (cb) => (list.push(cb), { dispose() {} })
+  globalThis.relayEditorTest = {
+    ColorThemeKind: { Light: 1, HighContrastLight: 4 },
+    ViewColumn: { Beside: -2 },
+    Uri: { joinPath: join },
+    Range: class {
+      constructor(start, end) {
+        Object.assign(this, { start, end })
+      }
+    },
+    WorkspaceEdit: class {
+      edits = []
+      replace(uri, range, replacement) {
+        this.edits.push([uri, range.start, range.end, replacement])
+      }
+    },
+    window: {
+      activeTextEditor: { document, selection: { active: cursor } },
+      activeColorTheme: { kind: 1 },
+      createWebviewPanel: (type) => (editor.panels[type] = fakePanel()),
+      onDidChangeActiveColorTheme: noop,
+      onDidChangeActiveTextEditor: noop,
+      showInformationMessage: async (message) => {
+        editor.dialogs.push(message)
+        return 'Choose destination'
+      },
+      showSaveDialog: async () => {
+        editor.whileSaving()
+        return { scheme: 'file', path: 'chosen.svg' }
+      },
+      showWarningMessage: async (message) => editor.warnings.push(message),
+      showErrorMessage: async (message) => assert.fail(message),
+    },
+    workspace: {
+      getConfiguration: () => ({ get: () => columnWidth }),
+      onDidChangeConfiguration: listen(listeners.settings),
+      onDidChangeTextDocument: listen(listeners.change),
+      onDidCloseTextDocument: noop,
+      fs: { writeFile: async (uri, data) => editor.outputs.push([uri.path, data.toString()]) },
+    },
+    languages: {
+      createDiagnosticCollection: () => ({ ...noop(), set() {}, clear() {} }),
+      registerCodeActionsProvider: noop,
+      registerRenameProvider: (_, provider) => ((editor.rename = provider), noop()),
+    },
+    commands: {
+      registerCommand: (name, cb) => (editor.commands.set(name, cb), noop()),
+    },
+  }
+  const context = { extensionPath, extensionUri: 'extension', subscriptions: [] }
+  t.after(() => {
+    for (const item of context.subscriptions.reverse()) item.dispose()
+  })
+  // A fresh copy of the bundle reads this test's stand-in.
+  const require = createRequire(import.meta.url)
+  for (const path of [join(dir, 'node_modules/vscode/index.js'), join(extensionPath, manifest.main)])
+    delete require.cache[realpathSync(path)]
+  require(join(extensionPath, manifest.main)).activate(context)
+  return editor
+}
+
 test(
   'packaged commands export the selected view and the cursor poster, and reject edits during Save',
   { timeout: 20000 },
   async (t) => {
-    const dir = mkdtempSync(join(tmpdir(), 'relay-vsix-check-'))
-    const archive = join(dir, 'host.vsix')
-    const context = { extensionPath: join(dir, 'extension'), extensionUri: 'extension', subscriptions: [] }
-    t.after(() => {
-      for (const item of context.subscriptions.reverse()) item.dispose()
-      delete globalThis.relayEditorTest
-      rmSync(dir, { recursive: true, force: true })
-    })
-    execFileSync(process.execPath, ['apps/vscode/build.mjs', archive])
-    execFileSync('unzip', ['-q', archive, '-d', dir])
-    const manifest = JSON.parse(readFileSync(join(context.extensionPath, 'package.json')))
     assert.equal(manifest.contributes['markdown.markdownItPlugins'], undefined)
-    const document = {
-      uri: 'file:///shop.md',
-      fileName: 'shop.md',
-      version: 1,
-      isClosed: false,
-      languageId: 'markdown',
-      getText: () => shop,
-      offsetAt: () => shop.indexOf('orders[Orders]'),
-    }
-    const editor = { document, selection: { active: 0 } }
-    const commands = new Map()
-    const outputs = [],
-      warnings = [],
-      dialogs = []
-    let receive,
-      closed,
-      change,
-      whileSaving = () => {}
-    const ready = Promise.withResolvers()
-    const noop = () => ({ dispose() {} })
-    const panel = {
-      active: false,
-      webview: {
-        asWebviewUri: (s) => s,
-        cspSource: 'https://local.invalid',
-        onDidReceiveMessage(cb) {
-          receive = cb
-          return noop()
-        },
-        async postMessage(message) {
-          if (message.op === 'render') ready.resolve(message)
-          return true
-        },
-      },
-      onDidDispose(cb) {
-        closed = cb
-        return noop()
-      },
-      dispose() {
-        closed()
-      },
-    }
-    globalThis.relayEditorTest = {
-      ColorThemeKind: { Light: 1, HighContrastLight: 4 },
-      ViewColumn: { Beside: -2 },
-      Uri: { joinPath: join },
-      window: {
-        activeTextEditor: editor,
-        activeColorTheme: { kind: 1 },
-        createWebviewPanel: () => panel,
-        onDidChangeActiveColorTheme: noop,
-        onDidChangeActiveTextEditor: noop,
-        showInformationMessage: async (message) => {
-          dialogs.push(message)
-          return 'Choose destination'
-        },
-        showSaveDialog: async () => {
-          whileSaving()
-          return { scheme: 'file', path: 'chosen.svg' }
-        },
-        showWarningMessage: async (message) => warnings.push(message),
-        showErrorMessage: async (message) => assert.fail(message),
-      },
-      workspace: {
-        onDidChangeTextDocument(cb) {
-          change = cb
-          return noop()
-        },
-        onDidCloseTextDocument: noop,
-        fs: { writeFile: async (uri, data) => outputs.push([uri.path, data.toString()]) },
-      },
-      languages: {
-        createDiagnosticCollection: () => ({ ...noop(), set() {}, clear() {} }),
-        registerCodeActionsProvider: noop,
-      },
-      commands: {
-        registerCommand(name, cb) {
-          commands.set(name, cb)
-          return noop()
-        },
-      },
-    }
-    mkdirSync(join(dir, 'node_modules/vscode'), { recursive: true })
-    writeFileSync(join(dir, 'node_modules/vscode/index.js'), 'module.exports=globalThis.relayEditorTest')
-    const extension = createRequire(import.meta.url)(join(context.extensionPath, manifest.main))
-    extension.activate(context)
-    await commands.get('relay.openSidePreview')()
-    await receive({ op: 'ready' })
-    const rendered = await ready.promise
+    const editor = launch(t, { markdown: shop, cursor: shop.indexOf('orders[Orders]') })
+    await editor.commands.get('relay.openSidePreview')()
+    const panel = editor.panels['relay.preview']
+    const drawn = panel.until((message) => message.op === 'render')
+    await panel.receive({ op: 'ready' })
+    const rendered = await drawn
     assert.match(rendered.html, /Retry worker/)
     assert.match(panel.webview.html, /default-src 'none'/)
-    const exportCommand = commands.get('relay.exportSvg')
-    await receive({ ...retry, op: 'select', ticket: rendered.ticket })
+    const exportCommand = editor.commands.get('relay.exportSvg')
+    await panel.receive({ ...retry, op: 'select', ticket: rendered.ticket })
     panel.active = true
     await exportCommand()
     panel.active = false
     await exportCommand()
-    whileSaving = () => {
-      document.version++
-      change({ document, contentChanges: [{}] })
-    }
+    editor.whileSaving = () => editor.edit(shop)
     await exportCommand()
-    await receive({ ...retry, ticket: rendered.ticket })
-    assert.deepEqual(outputs, [
+    await panel.receive({ ...retry, ticket: rendered.ticket })
+    assert.deepEqual(editor.outputs, [
       ['chosen.svg', renderSvg(article.roots[0].views[2].scene, { theme: 'light', step: 'attempt' }).value],
       ['chosen.svg', renderSvg(article.roots[0].views[0].scene, { theme: 'light' }).value],
     ])
-    assert.deepEqual(dialogs, [
+    assert.deepEqual(editor.dialogs, [
       'Export shop.payments.retry · attempt · light · wide?',
       'Export shop · poster · light · wide?',
       'Export shop · poster · light · wide?',
     ])
-    assert.deepEqual(warnings, ['The diagram changed. Select the current diagram and export again.'])
+    assert.deepEqual(editor.warnings, ['The diagram changed. Select the current diagram and export again.'])
+  },
+)
+
+test(
+  'Show All Views draws every view, then follows edits and the column width',
+  { timeout: 20000 },
+  async (t) => {
+    const editor = launch(t, { markdown: shop })
+    await editor.commands.get('relay.showAllViews')()
+    const panel = editor.panels['relay.allViews']
+    const shows = (pattern) => panel.until((page) => pattern.test(page))
+
+    const page = await shows(/<h1>4 diagrams, /)
+    assert.match(page, /checked for a 1088 px column/)
+    assert.match(page, /default-src 'none'; img-src data:/)
+    const titles = [...page.matchAll(/<h[23]>(.*?)<\/h/g)].map(([, title]) => title)
+    assert.deepEqual(
+      titles,
+      article.roots[0].views.map((view) => view.scene.title),
+    )
+
+    const narrow = shows(/checked for a 640 px column/)
+    editor.setColumnWidth(640)
+    await narrow
+
+    const empty = shows(/There are no diagrams to show/)
+    editor.edit('Only prose.')
+    await empty
   },
 )

@@ -1,6 +1,6 @@
 /** Compiles a Markdown example into the figures a section shows. Runs only at build time. */
 import { prepareDocument } from "relay-diagrams/publish";
-import { compileError, problemOf } from "./problem";
+import { compileError, misfitError, problemOf } from "./problem";
 import { type StepTimes, timesOf } from "./times";
 
 export type PublishedDiagram = {
@@ -15,11 +15,12 @@ export type PublishedDiagram = {
  *
  * @param id Unique on the page: figures sharing one would share element ids.
  * @param width The column the wide drawing is composed for, in pixels.
- * @throws {Error} When the example doesn't compile, with Relay's own diagnostic.
+ * @param mustFit Refuses a drawing that had to turn or would scroll in that column.
+ * @throws {Error} When the example doesn't compile or fit, with Relay's own diagnostic.
  */
 export async function publish(
   markdown: string,
-  { id, width }: { id: string; width?: number },
+  { id, width, mustFit = false }: { id: string; width?: number; mustFit?: boolean },
 ): Promise<PublishedDiagram> {
   const result = await prepareDocument(markdown, {
     instanceId: id,
@@ -28,6 +29,9 @@ export async function publish(
     width,
   });
   if (!result.ok) throw compileError(`The "${id}" diagram`, result.diagnostics.map(problemOf)[0]);
+  const misfit =
+    mustFit && result.value.diagnostics.find(({ code }) => code === "W_FOLD" || code === "W_WIDE");
+  if (misfit) throw misfitError(`The "${id}" diagram`, problemOf(misfit));
   const root = result.value.roots[0];
   if (!root) throw new Error(`The "${id}" example has no Relay diagram in it.`);
   const times: StepTimes = {};

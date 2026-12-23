@@ -65,7 +65,7 @@ flowchart LR
 
   %%@relay 1
   %%@view shop.web.checkout
-  %%@kind vault external
+  %%@same vault shop.stripe
   %%@subtitle address "Fills in as you type"
   %%@subtitle delivery "From the carriers"
   %%@subtitle card "Hosted by Stripe"
@@ -261,7 +261,7 @@ flowchart LR
   %%@kind failed queue
   %%@kind warehouse external
   %%@kind mail external
-  %%@kind bank external
+  %%@same bank shop.stripe
   %%@subtitle pager "Wakes an engineer"
   %%@subtitle fulfil "Gets the order shipped"
   %%@subtitle notify "Tells the customer"

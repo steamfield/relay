@@ -9,13 +9,13 @@ import shop from "../../diagrams/shop.md?raw";
 import Diagram from "../../diagrams/Diagram.astro";
 import { publish } from "../../diagrams/publish";
 
-const diagram = await publish(shop, { id: "scale", width: 1020 });
+const diagram = await publish(shop, { id: "scale", width: 1020, mustFit: true });
 ---
 
 <section aria-labelledby="scale-title" class="page pt-24 lg:pt-36" data-reveal>
   <SectionHeading id="scale-title" title="It works for large systems too">
     <p>
-      This shop has about 90 parts, and the first drawing shows ten. Open Background work to see how an
+      This shop has 90 parts, and the first drawing shows ten. Open Background work to see how an
       order ships, then Fulfilment to see how it gets a carrier and a label.
     </p>
   </SectionHeading>

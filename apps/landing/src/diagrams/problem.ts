@@ -17,7 +17,14 @@ export function problemOf({ message, repair, range }: Diagnostic): Problem {
  */
 export function compileError(what: string, problem: Problem | undefined): Error {
   if (!problem) return new Error(`${what} failed to compile, and Relay gave no reason.`);
-  const { line, message, repair } = problem;
-  const where = line === undefined ? "" : `Line ${line}: `;
-  return new Error(`${what} failed to compile. ${where}${message} ${repair}`);
+  return new Error(`${what} failed to compile. ${inWords(problem)}`);
+}
+
+/** The error that stops the build when an example compiles but doesn't fit where the page shows it. */
+export function misfitError(what: string, problem: Problem): Error {
+  return new Error(`${what} doesn't fit its column. ${inWords(problem)}`);
+}
+
+function inWords({ line, message, repair }: Problem): string {
+  return `${line === undefined ? "" : `Line ${line}: `}${message} ${repair}`;
 }

@@ -5,6 +5,9 @@ import { basename } from 'node:path'
 import { renderSvg } from 'relay-diagrams/render'
 import { validateDocument } from 'relay-diagrams/validate'
 import { matches, panelTarget, cursorTarget, revised } from './protocol.mjs'
+import { renamer } from './rename.mjs'
+import { drawing, onDrawingChange, theme } from './settings.mjs'
+import { allViews } from './views.mjs'
 
 const { window, workspace, commands, languages, Uri } = vscode
 const example = [
@@ -18,13 +21,6 @@ const example = [
   '```',
   '',
 ].join('\n')
-function theme() {
-  return [vscode.ColorThemeKind.Light, vscode.ColorThemeKind.HighContrastLight].includes(
-    window.activeColorTheme.kind,
-  )
-    ? 'light'
-    : 'dark'
-}
 function markup(web, media) {
   const nonce = randomBytes(24).toString('hex')
   const asset = (name) => web.asWebviewUri(Uri.joinPath(media, name))
@@ -137,7 +133,7 @@ function preview(context, diagnostics, initial, closed) {
   }
   async function compile(key) {
     if (!valid(key)) return
-    const next = await jobs.request(editor.document, key, theme())
+    const next = await jobs.request(editor.document, key, { op: 'preview', ...drawing(editor.document) })
     if (!next || !valid(next.ticket)) return
     if (next.error) {
       console.error('Relay preview failed', next.cause)
@@ -223,7 +219,10 @@ function preview(context, diagnostics, initial, closed) {
       }
       refresh(next.document.languageId === 'markdown' ? next : undefined)
     }),
-    window.onDidChangeActiveColorTheme(() => refresh(editor)),
+    ...onDrawingChange(
+      () => editor?.document,
+      () => refresh(editor),
+    ),
     panel.onDidDispose(() => {
       disposed = true
       clearTimeout(timer)
@@ -251,7 +250,9 @@ function preview(context, diagnostics, initial, closed) {
 export function activate(context) {
   const diagnostics = languages.createDiagnosticCollection('relay')
   const temporary = compiler(context, notice)
+  const rename = renamer(context, notice)
   let active,
+    views,
     operation = 0
   const register = (name, fn) =>
     commands.registerCommand(name, async (...args) => {
@@ -270,6 +271,8 @@ export function activate(context) {
     {
       dispose() {
         active?.panel.dispose()
+        views?.panel.dispose()
+        rename.dispose()
         temporary.cancel()
         diagnostics.dispose()
       },
@@ -282,6 +285,15 @@ export function activate(context) {
         active = undefined
       })
     }),
+    register('relay.showAllViews', () => {
+      const editor = markdown()
+      if (!editor) return
+      views ??= allViews(context, notice, () => {
+        views = undefined
+      })
+      views.open(editor.document)
+    }),
+    languages.registerRenameProvider('markdown', rename),
     register('relay.insertDiagram', async () => {
       const editor = markdown()
       if (!editor) return
@@ -299,7 +311,7 @@ export function activate(context) {
         offset = doc.offsetAt(editor.selection.active)
       const key = { panel: 'editor', generation: ++operation, version, uri: doc.uri.toString() }
       const cached = active?.current(doc)
-      const result = cached ?? (await temporary.request(doc, key, theme()))
+      const result = cached ?? (await temporary.request(doc, key, { op: 'preview', ...drawing(doc) }))
       if (!cached && key.generation === operation) temporary.cancel()
       const current = () =>
         !doc.isClosed &&

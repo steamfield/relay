@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path'
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
 import { compile } from 'relay-diagrams'
+import { prepareDocument } from 'relay-diagrams/publish'
 import { validateDocument } from 'relay-diagrams/validate'
 import { value } from './fixtures.mjs'
 import { pack } from './packed.mjs'
@@ -37,6 +38,19 @@ test('every diagram in the author guide compiles, alone and as one document', as
   for (const source of diagrams.filter((text) => !text.includes('%%@view'))) value(await compile(source))
   const report = value(validateDocument(guide, { instanceId: 'guide' }))
   assert.deepEqual(report.diagnostics, [])
+})
+
+test('the large systems guide draws one shared part in two views without a warning, and names real editor features', async () => {
+  const systems = read('docs/large-systems.md')
+  const { roots, diagnostics } = value(await prepareDocument(systems, { strict: true }))
+  assert.deepEqual(diagnostics, [])
+  const [, inner] = roots[0].views.map((view) => view.scene)
+  assert.deepEqual(inner.nodes.filter((node) => node.outside).map((node) => node.id), ['orders', 'stripe'])
+  const { commands, configuration } = JSON.parse(read('apps/vscode/package.json')).contributes
+  const offered = [...commands.map(({ category, title }) => category + ': ' + title), ...Object.keys(configuration.properties)]
+  const named = [...systems.matchAll(/\*\*(Relay: .+?)\*\*|`(relay\.\w+)`/g)].map(([, command, setting]) => command ?? setting)
+  assert.ok(named.length >= 2, 'the guide names a command and a setting')
+  assert.deepEqual(named.filter((name) => !offered.includes(name)), [])
 })
 
 test('the author guide starts from a plain graph and shows each story feature', () => {

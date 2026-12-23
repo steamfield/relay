@@ -1,0 +1,65 @@
+/** Every diagram of one document on a single page, beside the editor. */
+import * as vscode from 'vscode'
+import { basename } from 'node:path'
+import { compiler } from './compiler.mjs'
+import { drawing, onDrawingChange } from './settings.mjs'
+
+const { window, workspace } = vscode
+const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">`
+
+/** Relay's page has no script of its own, and the webview allows none. */
+const secured = (page) => page.replace('<head>', '<head>' + policy)
+const escaped = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+const message = (text) =>
+  `<!doctype html><html lang="en"><head>${policy}</head><body><p role="status">${escaped(text)}</p></body></html>`
+
+/** Opens the page for a document. `closed` runs when the person closes it. */
+export function allViews(context, notice, closed) {
+  const panel = window.createWebviewPanel('relay.allViews', 'Relay Views', vscode.ViewColumn.Beside, {
+    enableScripts: false,
+    localResourceRoots: [],
+  })
+  const jobs = compiler(context, notice)
+  let doc,
+    timer,
+    generation = 0
+
+  async function draw() {
+    const ticket = { panel: 'views', generation: ++generation, uri: doc.uri.toString(), version: doc.version }
+    const result = await jobs.request(doc, ticket, { op: 'sheet', ...drawing(doc) })
+    if (!result || ticket.generation !== generation) return
+    if (result.error) console.error('Relay views failed', result.cause)
+    panel.webview.html = result.page ? secured(result.page) : message(result.refused ?? result.error)
+  }
+  function redraw(delay = 0) {
+    clearTimeout(timer)
+    timer = setTimeout(() => draw().catch(notice), delay)
+  }
+
+  const subscriptions = [
+    workspace.onDidChangeTextDocument((event) => {
+      if (event.document === doc && event.contentChanges.length) redraw(300)
+    }),
+    ...onDrawingChange(
+      () => doc,
+      () => redraw(),
+    ),
+    panel.onDidDispose(() => {
+      clearTimeout(timer)
+      generation++
+      jobs.cancel()
+      for (const subscription of subscriptions) subscription.dispose()
+      closed()
+    }),
+  ]
+  return {
+    panel,
+    open(next) {
+      if (next !== doc) panel.webview.html = message('Drawing every diagram…')
+      doc = next
+      panel.title = 'Views · ' + basename(doc.fileName)
+      panel.reveal(undefined, true)
+      redraw()
+    },
+  }
+}

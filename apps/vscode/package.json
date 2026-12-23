@@ -30,6 +30,12 @@
         "enablement": "editorLangId == markdown"
       },
       {
+        "command": "relay.showAllViews",
+        "title": "Show All Views",
+        "category": "Relay",
+        "enablement": "editorLangId == markdown"
+      },
+      {
         "command": "relay.insertDiagram",
         "title": "Insert Relay Diagram",
         "category": "Relay",
@@ -49,6 +55,19 @@
           "group": "navigation@5"
         }
       ]
+    },
+    "configuration": {
+      "title": "Relay",
+      "properties": {
+        "relay.columnWidth": {
+          "type": "integer",
+          "default": 1088,
+          "minimum": 480,
+          "maximum": 1088,
+          "scope": "resource",
+          "markdownDescription": "The width, in pixels, of the column your site shows diagrams in. Relay draws for it, and warns when a drawing doesn't fit."
+        }
+      }
     }
   }
 }

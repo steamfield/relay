@@ -11,7 +11,8 @@ export function compiler(context, notice) {
     if (worker) void worker.terminate().catch(notice)
     worker = undefined
   }
-  function request(doc, ticket, theme) {
+  /** Run one of the worker's jobs on a document. A newer request resolves this one with nothing. */
+  function request(doc, ticket, job) {
     if (pending) cancel()
     if (!worker) {
       const thread = (worker = new Worker(join(context.extensionPath, 'worker.cjs')))
@@ -31,7 +32,7 @@ export function compiler(context, notice) {
     }
     return new Promise((resolve, reject) => {
       pending = { ticket, resolve, reject }
-      worker.postMessage({ ticket, text: doc.getText(), theme })
+      worker.postMessage({ ...job, ticket, text: doc.getText() })
     })
   }
   return { request, cancel }
