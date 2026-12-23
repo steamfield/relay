@@ -63,7 +63,7 @@ function components(graph, story, locate) {
           if (value && !node.owners.includes(value)) node.owners.push(value)
         } else {
           node.status = true
-          if (detail && !node.details.includes(detail)) node.details.push(detail)
+          if (!graph.sequence && detail && !node.details.includes(detail)) node.details.push(detail)
         }
       }
     }
@@ -119,7 +119,7 @@ export function project(graph, block) {
       const place = locate(range)
       return { ...warning, line: place.line, column: place.column, range: place }
     }),
-    notes,
+    notes: [...notes, ...(graph.skipped ?? [])],
     actions: graph.actions.map(({ name, args, range, argumentRanges, segments }) => ({
       name,
       args,

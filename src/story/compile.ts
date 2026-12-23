@@ -5,28 +5,41 @@ import {
   type Span,
   type State,
   type Story,
+  type Sequence,
   type Facts,
   type Phase,
   type Transfer,
   type Write,
 } from '../contract.js'
 
-interface Action {
+/** A command with its original token positions. */
+export interface Action {
   name: string
   args: string[]
   range: Span
   argumentRanges: Span[]
 }
-interface Commands {
+/** Actions that take effect together. */
+export interface Commands {
+  labels?: string[]
   sends: Map<string, Action>
   states: Map<string, Action>
   owners: Map<string, Action>
 }
+/** A step before its start and arrival times are known. */
+export interface Heading {
+  id: string
+  caption: string
+  duration: number | null
+  range: Span
+}
 interface Input {
+  automatic?: boolean
+  sequence?: Sequence
   nodes: { id: string }[]
   edges: { id: string; from: string; to: string }[]
   metadata: Action[]
-  steps: { id: string; caption: string; duration: number | null; phases: Commands[]; range: Span }[]
+  steps: (Heading & { phases: Commands[] })[]
 }
 
 /** Decode a validated string token after scanning. */
@@ -34,7 +47,11 @@ export function quoted(raw?: string): string {
   return raw === undefined ? '' : JSON.parse(raw).trim()
 }
 
-function reject(code: string, range: Span, message: string, repair: string, related?: Span): never {
+/**
+ * Stops compilation at an invalid story command.
+ * @throws A positioned diagnostic for the given problem.
+ */
+export function reject(code: string, range: Span, message: string, repair: string, related?: Span): never {
   throw Object.assign(new Error(message), { diagnostic: { code, range, message, repair, related } })
 }
 
@@ -105,21 +122,23 @@ function phaseAt(
     ]) => [id, 'state', state as State, quoted(detail)],
   )
   for (const [id, command] of input.owners) writes.push(ownerWrite(id, command, facts, input.sends, prior))
-  return { depart, arrive: depart + (transfers.length ? 700 : 0), transfers, writes }
+  const arrive = depart + (transfers.length ? 700 : 0)
+  return { depart, arrive, transfers, writes, ...(input.labels && { states: input.labels }) }
 }
 
 /**
  * Build an immutable timeline, keeping initial time independent of the poster.
  * @throws A positioned diagnostic for inconsistent ownership or timing.
  */
-export function timeline({ nodes, edges, steps, metadata }: Input): Story | null {
+export function timeline({ nodes, edges, steps, metadata, automatic, sequence }: Input): Story | null {
   if (!steps.length) return null
   const facts: Facts = Object.fromEntries(
     nodes.map(({ id }) => [id, { state: 'idle', detail: '', owner: null }]),
   )
   const links = new Map(edges.map((edge) => [edge.id, edge]))
   const prior = new Map<string, Span>()
-  const poster = metadata.find((action) => action.name === 'poster')?.args[0] ?? steps[0].id
+  const selected = metadata.find((action) => action.name === 'poster')
+  const poster = selected?.args[0] ?? steps[0].id
   let total = 0
   const records = steps.map(({ id, caption, duration, phases, range }) => {
     const start = total,
@@ -142,5 +161,9 @@ export function timeline({ nodes, edges, steps, metadata }: Input): Story | null
     total += duration ?? Math.max(3200, travel + 1500)
     return { id, caption, start, settleAt, end: total, checkpoint, timed }
   })
-  return freeze({ total, poster: records.find((step) => step.id === poster)!.settleAt, steps: records })
+  return freeze({
+    ...(automatic && { automatic: true as const }),
+    ...(sequence && !selected && { whole: true as const }),
+    total, poster: records.find((step) => step.id === poster)!.settleAt, steps: records,
+  })
 }

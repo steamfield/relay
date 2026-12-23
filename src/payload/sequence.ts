@@ -1,6 +1,8 @@
 /** Checks the items of a published sequence, and that they agree with its parts, messages and drawings. */
 import type { Branch, Diagram, Sequence, SequenceItem, View } from '../contract.js'
 import { byType, check, id, lines, list, oneOf, optional, record, same, text, unique, type Rule } from './check.js'
+import { pathThrough } from '../story/rounds.js'
+import { sequenceLimits } from './limits.js'
 import { address } from './scene.js'
 import { shade } from './palette.js'
 import { checkSequenceGeometry } from './sequence-geometry.js'
@@ -111,6 +113,53 @@ interface Progress {
   open: Map<string, number>
   /** Participants whose message is still to come. */
   awaited: string[]
+  playing: boolean
+}
+
+function checkBranches({ branches, kind }: Extract<SequenceItem, { type: 'block' }>, playing: boolean) {
+  const at = '$.sequence.items'
+  check(branches.every((b) => (b.taken !== undefined) === playing), at)
+  if (!playing) return
+  const count = branches.filter((b) => b.taken).length
+  if (kind === 'alt') check(count === 1, at)
+  else if (kind === 'critical') check(branches[0].taken && count <= 2, at)
+  else if (kind === 'par') check(count === branches.length && count <= 6, at)
+  else check(branches.length === 1 && (kind === 'break' || count === 1), at)
+}
+
+/** Replays the choices independently of the timeline. A skipped message or label must never play. */
+function checkPath(items: SequenceItem[], story: NonNullable<View['story']>) {
+  const { events } = pathThrough(items)
+  const at = '$.story.steps'
+  if (story.whole) check(story.poster === story.steps[0].settleAt, '$.story.poster')
+  let cursor = 0
+  for (const [i, step] of story.steps.entries()) {
+    const rounds = step.timed.filter((phase) => phase.transfers.length)
+    if (story.automatic) {
+      check(step.id === 'message-' + (i + 1) && step.end - step.start === 1800, at)
+      check(rounds.length === 1 && (!i || step.timed.length === 1), at)
+    } else {
+      check(!/^message-\d+$/.test(step.id), at)
+      text(sequenceLimits.story.caption)(step.caption, at + '[' + i + '].caption')
+    }
+    check(rounds.length < sequenceLimits.story.phases, at)
+    for (const { transfers, states = [], writes } of step.timed) {
+      if (transfers.length) {
+        const round = events[cursor++]
+        check(round?.type === 'round' && round.keys.length === transfers.length, at)
+        for (const [j, t] of transfers.entries())
+          check(t.key === round.keys[j] && !t.reverse && !t.label && !t.tone, at)
+      }
+      check(states.length === writes.length, at)
+      for (const [j, key] of states.entries()) {
+        const label = events[cursor++]
+        const [id, field, state, detail] = writes[j]
+        check(label?.type === 'state' && label.key === key && field === 'state', at)
+        check(label.part === id && label.state === state && label.detail === detail, at)
+      }
+    }
+  }
+  check(cursor === events.length, at)
 }
 
 function collect(items: SequenceItem[], level: number, found: Inventory, progress: Progress) {
@@ -148,6 +197,7 @@ function collect(items: SequenceItem[], level: number, found: Inventory, progres
         collect(item.items, level, found, progress)
         break
       case 'block':
+        checkBranches(item, progress.playing)
         for (const { key, text, items } of item.branches) {
           found.keys.push(key)
           found.branches.set(key, { text, level })
@@ -176,7 +226,8 @@ export function checkSequence(view: View, layouts: Diagram['layouts']): void {
     created: new Map(),
     ended: new Set(),
   }
-  collect(items, 0, found, { open: new Map(), awaited: [] })
+  collect(items, 0, found, { open: new Map(), awaited: [], playing: !!view.story })
+  if (view.story) checkPath(items, view.story)
   const at = '$.sequence.items'
   unique(found.keys, at)
   same(found.messages, new Set(view.edges.map((edge) => edge.id)), at)

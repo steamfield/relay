@@ -25,7 +25,7 @@ function refuseNote(part, range) {
  * @param classes - The classes a legend can explain, by name.
  * @throws A diagnostic at the first invalid command.
  */
-export function parseCommands(rows, nodes, ends, edges, mentions, classes) {
+export function parseCommands(rows, nodes, ends, edges, mentions, classes, sequence = false) {
   const steps = []
   const metadata = []
   const seen = new Map()
@@ -45,7 +45,7 @@ export function parseCommands(rows, nodes, ends, edges, mentions, classes) {
 
   for (const { row, name, range, span } of rows) {
     const { syntax, count, value, token, quoted, ref, names, namedLink, enumValue, unique, newPhase, action } =
-      argumentsFor(row, name, range, span, name === 'send' ? ends : nodes, version, mentions)
+      argumentsFor(row, name, range, span, name === 'send' ? ends : nodes, version, mentions, sequence)
     actions.push(action)
     if (name === 'relay') {
       count(1)
@@ -70,9 +70,11 @@ export function parseCommands(rows, nodes, ends, edges, mentions, classes) {
       step = { id: stepId, caption: quoted(1, 140), duration, range, phases: [phase] }
       stepIds.set(stepId, token(0))
       steps.push(step)
-      if (steps.length > 40) fail('E_LIMIT', range, 'Too many steps.', 'Split the explanation.')
+      if (!sequence && steps.length > 40) fail('E_LIMIT', range, 'Too many steps.', 'Split the explanation.')
+    } else if (name === 'take') {
+      count(0)
     } else if (['send', 'then', 'owner', 'state'].includes(name)) {
-      if (!phase) syntax('Start a step before actions.')
+      if (!sequence && !phase) syntax('Start a step before actions.')
       if (name === 'then') {
         count(0)
         if (!phase.sends.size) syntax('Put a send in each split phase.')
@@ -120,6 +122,8 @@ export function parseCommands(rows, nodes, ends, edges, mentions, classes) {
         refuseNote(nodes.get(target), token(0))
         enumValue(1)
         if (action.args.length === 3) quoted(2, 40)
+        // A sequence knows which writes coincide only after choosing branches and lining up parallel rounds.
+        if (sequence) continue
         unique(phase.states, target)
         phase.states.set(target, action)
       }
@@ -151,7 +155,8 @@ export function parseCommands(rows, nodes, ends, edges, mentions, classes) {
         key += ':' + color
       } else if (name === 'poster') {
         count(1)
-        poster = { id: identifier(value(0), token(0)), range: token(0) }
+        const automatic = sequence && /^message-[1-9]\d*$/.test(value(0))
+        poster = { id: automatic ? value(0) : identifier(value(0), token(0)), range: token(0) }
       } else {
         count(2, name === 'rows' ? 7 : 2)
         const target = ref(0)
@@ -202,7 +207,7 @@ export function parseCommands(rows, nodes, ends, edges, mentions, classes) {
     }
   }
   finishPhase()
-  if (poster && !stepIds.has(poster.id))
+  if (!sequence && poster && !stepIds.has(poster.id))
     fail('E_REFERENCE', poster.range, 'Poster step is missing.', 'Choose a declared step.')
   return { version, metadata, steps, actions }
 }

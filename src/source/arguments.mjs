@@ -25,9 +25,9 @@ function respelled(written) {
 const oneSpelled = (written) => (written && !written.includes('"') ? spelledId(written) : undefined)
 
 /** @throws Diagnostic on an unknown command, missing marker or malformed token. */
-export function argumentsFor(row, name, range, span, nodes, version, mentions) {
+export function argumentsFor(row, name, range, span, nodes, version, mentions, sequence = false) {
   const syntax = (repair) => fail('E_SYNTAX', range, 'Malformed or misplaced ' + name + ' command.', repair)
-  if (!commands.has(name))
+  if (!commands.has(name) && !(sequence && name === 'take'))
     fail('E_UNSUPPORTED', span(3, name.length), 'Unknown Relay command.', 'Use a documented Relay command.')
   if (name !== 'relay' && version === undefined) syntax('Put %%@relay 1 before Relay commands.')
   const args = []

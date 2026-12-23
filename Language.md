@@ -247,13 +247,53 @@ Dotted lines show replies. A chain of messages keeps its ordinary weight. Use `a
 
 A `title:` or `title` line replaces the title in front matter. The last title wins. Use `accTitle:` and `accDescr:` for a screen reader. A description can span several lines inside `accDescr { … }`.
 
-For Relay settings, put `%%@relay 1` first, then an optional `%%@view`, then any `%%@summary`, `%%@legend`, `%%@kind`, `%%@subtitle` and `%%@same` settings. Put them all after the header and before the first message. Participant declarations can go between them.
+For Relay settings, put `%%@relay 1` first, then an optional `%%@view`, then any `%%@summary`, `%%@legend`, `%%@kind`, `%%@subtitle`, `%%@same` and `%%@poster` settings. Put them all after the header, before the first message or story command. Participant declarations can go between them.
 
 Use `box red Bank` to color the area around a set of participants or `rect blue` behind a set of messages. A hex color doesn't work here, because Mermaid reads `#` as the start of a comment. Relay warns with `W_IGNORED`. Close each with `end`. A heading can also take a color such as `rgb(230, 240, 255)`. In a sequence, `%%@legend blue "In progress"` names the color word from a box or rect. Put it before the first message even if the color comes later.
 
 The text version lists named addresses from `link` and `links`. It uses the same [address rules](#web-links) as a flowchart and skips unsafe or unnamed entries with a warning.
 
-Sequences are still drawings. The message lines already give the order, so leave out `%%@send` and `%%@then`. Relay refuses playback commands, `%%@rows` and `%%@owner` in a sequence. A participant or a box with a unique name can open another diagram. Its name shows how many parts or messages are inside.
+A participant or a box with a unique name can open another diagram. Its name shows how many parts or messages are inside.
+
+### Playing a sequence
+
+Without `%%@relay 1`, a sequence is a still. Add that line to play one message every 1800 ms. Each message travels for 700 ms. Relay names the steps `message-1`, `message-2` and so on, and makes captions from the visible names and message text, such as “Shop to Bank: Pay”. Without text the caption is “Shop to Bank”.
+
+```mermaid
+sequenceDiagram
+  %%@relay 1
+  %%@step pay "Pay for the order"
+  Shop->>Bank: Pay
+  %%@state Shop waiting "For approval"
+  %%@step answer "The bank answers"
+  alt Approved
+    Bank-->>Shop: Approved
+    %%@state Shop done
+  else Declined
+    Bank-->>Shop: Declined
+    %%@state Shop failed
+  end
+```
+
+To write your own captions, put the first `%%@step` before the first message that plays. A step holds the messages up to the next step. Each message starts as the previous one arrives. A `%%@state` takes effect on the preceding arrival, or at step entry if it comes before the first message of the step. A step without messages is a pause. Written steps follow the [usual timing rules](#time-and-state), including `for 4000ms`. A sequence can play up to 60 steps and eight successive messages or parallel rounds per step.
+
+The message lines give the order, so Relay refuses `%%@send` and `%%@then`. Sequences also refuse `%%@rows` and `%%@owner`. By default the still shows every branch and state label. Use `%%@poster answer` or an automatic step ID to show a settled step instead.
+
+### Choosing branches
+
+Put `%%@take` on its own line anywhere inside the branch to play. Only one is allowed per block.
+
+| Block | What plays |
+| --- | --- |
+| `alt` | The first branch unless another holds `%%@take`. |
+| `opt`, `loop` | The body once. Only `opt` accepts `%%@take`. |
+| `critical` | The body, followed by the option holding `%%@take`, if any. |
+| `break` | Skip the body unless it holds `%%@take`. A taken break ends the story after its body. |
+| `par` | The first message of each branch together, then the second of each, until the longest branch ends. Up to six branches and six simultaneous messages. |
+
+Put a step heading before a `par` block. A step heading inside `par` is an error. You can’t use `%%@take` to select a parallel branch. In automatic playback each round gets one step. Its caption joins the messages, up to 1600 characters.
+
+Steps and states in skipped branches stay out of playback. Step IDs must still be unique across the diagram. Messages after the block continue the last step that played. Relay lists skipped steps in the author notes.
 
 ## Story language
 
@@ -261,7 +301,7 @@ Each line begins with `%%@` immediately followed by the command. Arguments are s
 
 | Command in source order | Meaning |
 | --- | --- |
-| `%%@relay 1` | Opt in to version 1. A valid graph followed by only the marker renders statically. Unknown or missing versions fail. |
+| `%%@relay 1` | Opt in to version 1. A flowchart with only the marker renders statically. A sequence plays by message. Unknown or missing versions fail. |
 | `%%@view shop "Shop"` or `%%@view shop.orders` | Optional, once immediately after the marker. See [view declarations](#view-declarations). |
 | `%%@summary "One sentence"` | Optional plain-language overview, at most once. Always include a generated text inventory of relations as well. |
 | `%%@legend broken "Down right now"` | Explain a [class or sequence color](#colors-and-the-legend) once, in up to 60 characters. |
@@ -269,7 +309,7 @@ Each line begins with `%%@` immediately followed by the command. Arguments are s
 | `%%@subtitle id "Short context"` | One stable secondary line on any node, such as a command, role or deployment region. |
 | `%%@rows id a b c` | Add an ordered status summary to a rectangular, rounded or stacked node. Name one to six distinct direct neighbors of any kind, once per summary node. Each row mirrors the neighbor’s name and current state. The list is explicit so a large graph can highlight just the relevant peers. |
 | `%%@same id shop.stripe` | The part `id` here is the part at that path in an earlier view, once per node. Works on a node of any shape. See [borrowed parts](#view-declarations). |
-| `%%@poster stepId` | Optional, once. Choose a named step's settled outcome for the initial still. Default to the first step. A poster without a matching step is an error. |
+| `%%@poster stepId` | Optional, once. Choose a named step's settled outcome for the initial still. Flowcharts default to the first step and sequences to the whole drawing. A poster without a matching step is an error. |
 | `%%@step id "Caption"` | Start a step. The next step or end of input closes it. Step IDs are separate from part IDs, and [stricter](#ids). A caption alone is a valid reading pause. |
 | `%%@step id "Caption" for 4000ms` | Optional total step duration in whole milliseconds, 1500 through 15000 inclusive. Default 3200 ms. |
 | `%%@send a -> b` | Write the sender first. Either end can be a group. A link to a member does not count as a link to its group. Take the first link declared from a to b. If links exist only the other way, travel back along the first of those. Require a link between the two. |
@@ -281,7 +321,7 @@ Each line begins with `%%@` immediately followed by the command. Arguments are s
 
 ### Reading order and validation
 
-Metadata (view, summary, kinds, subtitles, rows, borrowed parts and poster) precedes all steps. Commands after a step heading belong to that step until the next heading or end of source. A step has one to four phases separated by `%%@then`. A single phase may be a caption-only pause. In a multi-phase step every phase must send at least one message. Reject empty, leading, trailing or consecutive separators.
+Metadata (view, summary, kinds, subtitles, rows, borrowed parts and poster) precedes all steps. Commands after a step heading belong to that step until the next heading or end of source. A flowchart step has one to four phases separated by `%%@then`. A single phase may be a caption-only pause. In a multi-phase flowchart step every phase must send at least one message. A sequence can start a step with an extra phase for states that take effect immediately. Reject empty, leading, trailing or consecutive separators.
 
 All sends in a phase start together. Allow one traversal per physical link, one state write and one independent owner write per node per phase. Reject duplicate writes even if equal. Each declared link counts by itself, so two links between the same parts can each carry a send in one phase. Use the declared direction first, including for owner-to-resource routes. Releasing a hold clears only the owner. To transfer ownership, release and acquire in order. Only nodes targeted by owner commands display a free or held indicator. A blocked attempt can coexist with a state change, such as a caller entering Waiting, but cannot grant the attempted resource to that caller in the same phase.
 
@@ -291,7 +331,7 @@ Resolve all references, including the poster, before playback. Unknown IDs never
 
 1. Initialize each node to idle, no detail and no owner. Show a status row only on nodes with authored state writes or referenced by a summary. Subtitles stay constant.
 2. At step entry change the caption and clear prior step cues. Start the first phase. Each sending phase lasts 700 ms. Hold its incoming snapshot through travel, then apply its state and ownership writes atomically. The next phase starts at that instant. A single phase without a send settles immediately.
-3. The step settles on its last arrival. Default duration is the greater of 3200 ms and total travel plus 1500 ms. An explicit duration includes travel and must leave at least 800 ms to read the outcome. Reject shorter values with the computed minimum. Each phase begins as the preceding one ends.
+3. The step settles on its last arrival. Automatic steps last 1800 ms. For written steps the default duration is the greater of 3200 ms and total travel plus 1500 ms. An explicit duration includes travel and must leave at least 800 ms to read the outcome. Reject shorter values with the computed minimum. Each phase begins as the preceding one ends.
 4. Keep completed direction and result cues through step end. On a repeated link the latest traversal takes over its mark. Preserve all transfers in order in the step description, including intermediate state changes. A named step plays from its start through its last arrival and pauses there. Its final result and ordered description match direct inspection, poster rendering and reduced-motion selection, which skip travel.
 5. Intervals include their start and exclude their end. At the exact end of the story keep the final outcome. No earlier playback is required. The optional loop hold belongs to the player.
 
@@ -338,7 +378,7 @@ A warning leaves the drawing in place:
 | A borrowed part, or an outside neighbor, with a label that differs from the original's | `W_SAME`, `W_BOUNDARY` |
 | A team's colors that are hard to read, or set for one mode only | `W_CONTRAST`, `W_COLORS` |
 
-Each block can hold 32 KiB of UTF-8. A flowchart can have 24 nodes, 40 links, six groups up to four levels deep, 40 steps and six simultaneous sends per phase. A sequence can have 12 participants and 60 messages, with up to 80 Unicode code points per participant name or message. Allow 80 Unicode code points per node name, group title, view title or link text, 40 per subtitle, transfer label or status detail, 140 per caption and 300 per summary. Each pair that `&` makes counts as a link. Reject empty groups and graphs without nodes. These are bounds on work. Legibility still depends on the layout checks.
+Each block can hold 32 KiB of UTF-8. A flowchart can have 24 nodes, 40 links, six groups up to four levels deep, 40 steps and six simultaneous sends per phase. A sequence can have 12 participants and 60 messages, with up to 80 Unicode code points per participant name or message. Allow 80 Unicode code points per node name, group title, view title or link text, 40 per subtitle, transfer label or status detail, 140 per written caption and 300 per summary. Each pair that `&` makes counts as a link. Reject empty groups and graphs without nodes. These are bounds on work. Legibility still depends on the layout checks.
 
 ## View declarations
 
