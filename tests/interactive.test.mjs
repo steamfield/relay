@@ -273,6 +273,35 @@ test('the story plays while only the drawing is on screen, and holds once that l
   assert.ok(held < 10000, 'the story must not have run to its end')
 })
 
+test('a blocked delivery uses the attention color for its trail, halo and packet', async (t) => {
+  const page = await mount(t, 'shop')
+  const marks = await page.evaluate(() => {
+    figure.style.setProperty('--relay-light-attention', '#123456')
+    Relay.mount(figure).value.seek(3500)
+    const packet = figure.querySelector('[data-packet]')
+    const trail = figure.querySelector('[data-route="payments>bank"] path:last-child')
+    return [trail, packet.previousElementSibling, packet].map((mark) => {
+      const paint = mark === trail ? 'stroke' : 'fill'
+      return [mark.dataset[paint], getComputedStyle(mark)[paint]]
+    })
+  })
+  assert.deepEqual(marks, Array(3).fill(['attention', 'rgb(18, 52, 86)']))
+})
+
+test('forced colors keep the track visible and distinguish the current step', async (t) => {
+  const page = await mount(t, 'shop')
+  await page.emulateMedia({ forcedColors: 'active' })
+  const [track, current] = await page.evaluate(() => {
+    Relay.mount(figure).value.seek(350)
+    return [
+      getComputedStyle(figure.querySelector('.relay-link')).backgroundImage,
+      getComputedStyle(figure.querySelector('[aria-current=step]')).textDecorationLine,
+    ]
+  })
+  assert.match(track, /linear-gradient/)
+  assert.equal(current, 'underline')
+})
+
 test('a request does not disclose the future reply or report delivery before arrival', async (t) => {
   const page = await mount(t, 'shop')
   const history = await page.evaluate(() => {
