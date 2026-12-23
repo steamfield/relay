@@ -170,3 +170,33 @@ test('a reader opens a part with a dot in its ID, goes deeper, and comes back to
   assert.equal(await current(), 'shop.api%2Ev2.v2')
   assert.deepEqual(errors, [])
 })
+
+test('a part called direction works like any other, as a root and beside a broken view too', () => {
+  const [{ nodes }] = viewsOf(fence('direction[Way] --> b', '%%@view shop "Shop"'))
+  assert.deepEqual(nodes.map(({ id }) => id), ['direction', 'b'])
+  const views = [fence('a --> b', '%%@view direction "Way"'), fence('c -->', '%%@view direction.a'), fence('d --> e', '%%@view direction.b')]
+  const { roots, diagnostics } = value(compileDocument(views.join('\n')))
+  assert.deepEqual(roots[0].views.map(({ path }) => path), ['direction', 'direction.b'])
+  assert.equal(diagnostics.length, 1)
+})
+
+test('the repair for a part that needs quotes works when it’s applied', () => {
+  const written = (id) => fence('a.b/c --> b', `%%@kind ${id} gateway`)
+  const { repair } = value(compileDocument(written('a.b/c'))).diagnostics[0]
+  const suggested = repair.match(/quotes: (.+)\.$/)[1]
+  assert.deepEqual(value(compileDocument(written(suggested))).diagnostics, [])
+})
+
+test('a tab in a quoted ID is refused where it’s written', () => {
+  const markdown = fence('a --> b', '%%@view "x\ty" "Shop"')
+  const [{ code, message, range }] = value(compileDocument(markdown)).diagnostics
+  assert.deepEqual([code, markdown.slice(range.start, range.end)], ['E_SYNTAX', '"x\ty"'])
+  assert.match(message, /control character/)
+})
+
+test('a statement over two lines after the commands is marked on its first line', () => {
+  const markdown = fence('a --> b', 'c -->\nd')
+  const [{ message, range }] = value(compileDocument(markdown)).diagnostics
+  assert.match(message, /resumes/)
+  assert.equal(markdown.slice(range.start, range.end), 'c -->')
+})

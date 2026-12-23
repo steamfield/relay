@@ -1,5 +1,5 @@
 /** The rule for a part's ID, shared by the graph, the commands and rename. */
-import { fail, isReserved } from './syntax.mjs'
+import { fail } from './syntax.mjs'
 import { refusal } from './mermaid/ids.js'
 const keywords = {
   node: new Set(['style', 'linkStyle', 'class', 'classDef', 'interpolate', 'click', 'call', 'href']),
@@ -26,13 +26,13 @@ export function graphId(value, range, kind, source) {
   }
   // Mermaid checks an ID as a part's. A group can also have a name that is a keyword only for a part.
   const allowed = kind === 'group' && isKeyword(value, 'node')
-  const reason = !value || isReserved(value) ? 'Invalid ID.' : allowed ? undefined : refusal(value)
+  const reason = allowed ? undefined : refusal(value)
   if (reason)
     fail(
       'E_SYNTAX',
       range,
       reason,
-      'Start with a letter or a digit, leave out spaces, brackets and arrows, and avoid reserved words.',
+      'Start with a letter or a digit, leave out spaces, brackets and arrows, and avoid Mermaid’s keywords.',
     )
   return value
 }

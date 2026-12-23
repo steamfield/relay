@@ -2,8 +2,6 @@
 export const id = '[A-Za-z][A-Za-z0-9_]*'
 const idPattern = new RegExp('^' + id + '$')
 const reserved = new Set(['end', 'subgraph', 'graph', 'flowchart', 'direction'])
-/** Tells whether a word opens or closes a graph, so it can't name anything. */
-export const isReserved = (word) => reserved.has(word)
 /**
  * @throws A single diagnostic, retaining the original declaration when known.
  * @returns {never}
@@ -24,9 +22,9 @@ export function plain(text, range, limit) {
   return text.trim()
 }
 
-/** @throws A diagnostic for missing, invalid or reserved identifiers. */
+/** Accepts the name of a step. @throws A diagnostic for a missing, invalid or reserved one. */
 export function identifier(value, range) {
-  if (!idPattern.test(value) || isReserved(value)) {
+  if (!idPattern.test(value) || reserved.has(value)) {
     fail(
       'E_SYNTAX',
       range,

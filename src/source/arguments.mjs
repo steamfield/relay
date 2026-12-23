@@ -21,6 +21,9 @@ function respelled(written) {
   return names.every(Boolean) ? names.map(spelledId).join('.') : undefined
 }
 
+/** Spells one ID that needs quotes, dots and all. */
+const oneSpelled = (written) => (written && !written.includes('"') ? spelledId(written) : undefined)
+
 /** @throws Diagnostic on an unknown command, missing marker or malformed token. */
 export function argumentsFor(row, name, range, span, nodes, version, mentions) {
   const syntax = (repair) => fail('E_SYNTAX', range, 'Malformed or misplaced ' + name + ' command.', repair)
@@ -56,11 +59,13 @@ export function argumentsFor(row, name, range, span, nodes, version, mentions) {
     return plain(raw.slice(1, -1).replace(/\\(["\\])/g, '$1'), token(index), limit)
   }
   // Reads an ID or a path, and keeps the action's argument as the value it stands for.
-  const names = (index) => {
+  const names = (index, spell = respelled) => {
     const written = value(index) ?? ''
     const found = readPath(written)
     if (!found) {
-      const spelled = respelled(written)
+      if (/\p{Cc}/u.test(written))
+        fail('E_SYNTAX', token(index), 'An ID can’t hold a control character.', 'Remove the tab or other control character.')
+      const spelled = spell(written)
       fail(
         'E_SYNTAX',
         token(index),
@@ -74,7 +79,7 @@ export function argumentsFor(row, name, range, span, nodes, version, mentions) {
     return found.map(({ id, start, end }) => ({ id, range: span(args[index].at + start, end - start) }))
   }
   const ref = (index) => {
-    const [{ id: name }, ...more] = names(index)
+    const [{ id: name }, ...more] = names(index, oneSpelled)
     if (more.length) {
       const dotted = value(index)
       const repair = nodes.has(dotted)
@@ -99,7 +104,7 @@ export function argumentsFor(row, name, range, span, nodes, version, mentions) {
     const written = value(index) ?? ''
     const [name, ...more] = readPath(written) ?? []
     if (!name || more.length) {
-      const spelled = written && !written.includes('"') ? spelledId(written) : 'e1'
+      const spelled = oneSpelled(written) ?? 'e1'
       fail('E_SYNTAX', token(index), 'Expected the ID of a link.', 'Name the link after via, as in via ' + spelled + '.')
     }
     action.args[index] = name.id

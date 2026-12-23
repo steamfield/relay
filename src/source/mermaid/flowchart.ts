@@ -27,8 +27,8 @@ export interface Graph {
   warnings: Diagnostic[]
   direction: View['direction']
   headerRange: Span
-  /** The header and each statement, in source order. A group is one statement. */
-  statements: Span[]
+  /** The header and each statement, in source order. A group is one statement. A range stops at its first line. */
+  statements: { range: Span; end: number }[]
   nodes: Node[]
   groups: Group[]
   edges: (Omit<Edge, 'heavy'> & { range: Span; labelRange?: Span })[]
@@ -248,7 +248,7 @@ export function readFlowchart(source: string): Graph {
     warnings,
     direction,
     headerRange: locate(header.range),
-    statements: document.children.map(({ range }) => ({ ...locate(range), end: range.end })),
+    statements: document.children.map(({ range }) => ({ range: locate(range), end: range.end })),
     nodes,
     groups: [...reading.groups.values()],
     edges: reading.edges,

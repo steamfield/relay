@@ -42,11 +42,12 @@ export interface WrittenId {
 /**
  * Reads a path, or a single ID, as an author wrote it.
  *
- * @returns Undefined when a name is empty, a quote is open, or a character outside quotes needs them.
+ * @returns Undefined when a name is empty or has a control character, a quote is open, or a character
+ * outside quotes needs them.
  */
 export function readPath(written: string): WrittenId[] | undefined {
   const names: WrittenId[] = []
-  const name = /"((?:[^"\\]|\\["\\])+)"|\w[\w-]*/y
+  const name = /"((?:[^"\\\p{Cc}]|\\["\\])+)"|\w[\w-]*/uy
   for (let start = 0; ; start = name.lastIndex + 1) {
     name.lastIndex = start
     const found = name.exec(written)
