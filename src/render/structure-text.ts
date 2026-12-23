@@ -1,7 +1,134 @@
 /** Writes each link of a state diagram as a sentence, for its text version. */
-import type { Diagram } from '../contract.js'
+import { oneLine, type Diagram, type Edge, type Mark, type Part } from '../contract.js'
+import { groupsAround } from '../groups.js'
+import { markMeanings } from '../state-words.js'
+
+/** The marks that links go through. A start and an end are where they begin and stop. */
+type Junction = Exclude<Mark, 'start' | 'end'>
+type Side = 'from' | 'to'
+
+interface Telling {
+  edges: Edge[]
+  parts: Map<string, Part>
+  names: Map<string, string>
+}
+
+/** Names every state and composite state, and tells two with the same name apart. Marks have no name to say. */
+export function stateNames(view: Diagram): Map<string, string> {
+  const named = [...view.nodes.filter((node) => !node.mark), ...view.groups]
+  const labels = named.map(({ label }) => oneLine(label))
+  return new Map(named.map(({ id }, i) => {
+    const label = labels[i]
+    if (labels.indexOf(label) === labels.lastIndexOf(label)) return [id, label]
+    const around = view.groups.find((group) => group.id === groupsAround(view.groups, id)[0])
+    const place = around ? oneLine(around.label) + ', ' : ''
+    return [id, `${label} (${place}${id})`]
+  }))
+}
+
+function junctionAt({ parts }: Telling, id: string): Junction | undefined {
+  const mark = parts.get(id)?.mark
+  return mark === 'start' || mark === 'end' ? undefined : mark
+}
+
+/** What a start or an end belongs to: nothing for the diagram's own, else the composite state. */
+const ownerOf = ({ parts, names }: Telling, id: string) => names.get(parts.get(id)!.group ?? '')
+
+/** Says a state by its name, and a start or an end by what it does. */
+function place(telling: Telling, id: string) {
+  const name = telling.names.get(id)
+  if (name) return name
+  const owner = ownerOf(telling, id)
+  return (telling.parts.get(id)!.mark === 'start' ? 'the start' : 'the end') + (owner ? ' of ' + owner : '')
+}
+
+function listed(items: string[], word: 'and' | 'or') {
+  return items.length < 2 ? items.join('') : items.slice(0, -1).join(', ') + ` ${word} ` + items.at(-1)
+}
+
+const inBrackets = (label: string) => (label ? ` (${oneLine(label)})` : '')
+
+/** Finds the nearest places on one side of a junction, looking through any junctions on the way. */
+function beyond(telling: Telling, id: string, side: Side): string[] {
+  const visited = new Set([id])
+  const places: string[] = []
+  // A set also gives the items that are added while it is read.
+  for (const next of visited) {
+    if (!junctionAt(telling, next)) {
+      places.push(place(telling, next))
+      continue
+    }
+    for (const edge of telling.edges)
+      if (edge[side === 'to' ? 'from' : 'to'] === next) visited.add(edge[side])
+  }
+  return places
+}
+
+function condition(label: string) {
+  if (!label) return ''
+  const words = oneLine(label)
+  return /^(if|when|unless|else|otherwise)\b/i.test(words) ? ' ' + words : ' if ' + words
+}
+
+/** What a junction waits for or follows, such as "After Paid (card approved), ". */
+function before(telling: Telling, id: string, junction: Junction) {
+  const sources = telling.edges.filter((edge) => edge.to === id).flatMap(({ from, label }) => {
+    const places = beyond(telling, from, 'from')
+    const word = junctionAt(telling, from) === 'join' ? 'and' : 'or'
+    return places.length ? [listed(places, word) + inBrackets(label)] : []
+  })
+  if (!sources.length) return ''
+  if (junction !== 'join') return `After ${listed(sources, 'or')}, `
+  return `After ${sources.length > 1 ? 'all of ' : ''}${listed(sources, 'and')}, `
+}
+
+/** One sentence for all the links of a choice, a split or a join, so the mark needs no name. */
+function junctionSentence(telling: Telling, id: string, junction: Junction) {
+  const targets = telling.edges.filter((edge) => edge.from === id).flatMap(({ to, label }) => {
+    const places = beyond(telling, to, 'to')
+    const word = junctionAt(telling, to) === 'choice' ? 'or' : 'and'
+    const text = junction === 'choice' ? condition(label) : inBrackets(label)
+    return places.length ? [listed(places, word) + text] : []
+  })
+  const opening = before(telling, id, junction)
+  const several = junction === 'join' ? 'it goes to ' + listed(targets, 'and')
+    : `${markMeanings[junction]}: ${targets.join(', ')}`
+  const rest = !targets.length ? 'nothing follows' : targets.length > 1 ? several : 'it goes to ' + targets[0]
+  return opening ? opening + rest : rest[0].toUpperCase() + rest.slice(1)
+}
+
+function linkSentence(telling: Telling, { from, to, label }: Edge) {
+  const { names, parts } = telling
+  const text = label ? ': ' + oneLine(label) : ''
+  if (parts.get(from)?.mark === 'start')
+    return `${ownerOf(telling, from) ?? 'It'} starts at ${place(telling, to)}${text}`
+  if (parts.get(to)?.mark === 'end') {
+    const owner = ownerOf(telling, to)
+    return `${names.get(from)} is an end${owner ? ' of ' + owner : ''}${text}`
+  }
+  return `${names.get(from)} goes to ${names.get(to)}${text}`
+}
 
 /** In source order, such as "Placed goes to Paid: card approved." */
-export function linkSentences(_view: Diagram): string[] {
-  throw new Error('not implemented')
+export function linkSentences(view: Diagram): string[] {
+  const telling = {
+    edges: view.edges,
+    parts: new Map(view.nodes.map((node) => [node.id, node])),
+    names: stateNames(view),
+  }
+  const told = new Set<string>()
+  const sentences = view.edges.flatMap((edge) => {
+    const junctions = [edge.from, edge.to].flatMap((id) => {
+      const junction = junctionAt(telling, id)
+      return junction ? [{ id, junction }] : []
+    })
+    if (!junctions.length) return [linkSentence(telling, edge)]
+    return junctions.flatMap(({ id, junction }) => {
+      if (told.has(id)) return []
+      told.add(id)
+      return [junctionSentence(telling, id, junction)]
+    })
+  })
+  // The author's own words can end the sentence.
+  return sentences.map((sentence) => (/[.!?…]$/.test(sentence) ? sentence : sentence + '.'))
 }

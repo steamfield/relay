@@ -106,17 +106,19 @@ Locked on 23 December 2026 with the [sample](mocks/032/flowchart.html), [dark](m
 
 ### State diagrams
 
-Locked on 23 December 2026 with the [order mock](mocks/032/state.html), and [two things at once](mocks/032/state-regions.html) with its [dark](mocks/032/state-regions-dark.html) version. Not built yet.
+Locked on 23 December 2026 with the [order mock](mocks/032/state.html), and [two things at once](mocks/032/state-regions.html) with its [dark](mocks/032/state-regions-dark.html) version. The still drawing of states, marks, composite states, links and the legend is built. The current state, the room for "Now", a waiting join, regions and notes are not built yet.
 
 - **The current state** prints action blue out of register, as the current step does in the controls, with a blue outline, a dot and the word "Now". Amber keeps its one meaning, waiting.
 - **Room for "Now"** is reserved beside every state's name, so nothing moves.
-- **Start** is a filled dot, **the end** a ringed dot, and **a choice** a small diamond. The legend says "starts here", "ends here" and "one or the other".
+- **A state** has corners of 14, a 1.25 px line in stroke and its name 16 px from the left. It has no job color.
+- **Start** is a filled dot 14 px across, **the end** a dot in an 18 px ring, and **a choice** a 30 px diamond in tint. The legend says "starts here", "ends here" and "one or the other", and lists only the marks in use.
 - **A state that holds others** is a group. While it is current its outline is action blue, and only the state inside says "Now", so the word always marks the exact place. The start inside it and the link into it are blue in the step that enters.
 - **Regions** each get their own complete outline, labeled "Together, 1 of 2" and "Together, 2 of 2", as branches at the same time do in a sequence. Nothing divides them. They are stacked when the drawing runs across, so each reads left to right, and stacked on a phone. Each region has its own "Now".
 - **A split and a join** are the same short bar across the flow, 6 px thick. It reaches 18 to 22 px past the outer links and never the width of the drawing, so it can't pass for a rule. The legend draws each with its links: "all of them start" and "waits for all of them".
 - **A join that is waiting** turns action blue and says "1 of 2 here", in room kept for it. The states that already left aren't current.
 - **Notes** sit above or beside their state, and beside it on a phone where there is room. Otherwise they go below it.
 - **Without a story** nothing is current, so no room is kept for "Now", and links use the darker resting line.
+- **The text version** says each link as a sentence, "Placed goes to Paid: card approved." It says a mark by what it does and never by name: "After Paid (card approved), one or the other: Shipping if in stock, Refunded if sold out."
 
 ### ER diagrams
 
