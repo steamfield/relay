@@ -504,6 +504,7 @@ The scaffold also exports `spelledPath` from `relay-diagrams/source`, with its l
   - The sheet's page uses the palette for its own background and text.
   - `plainFlowcharts` becomes `plain` in the library, the apps, scripts, tests and docs. The old name is an unknown option, and the repair says `plain`.
   - VS Code gets `relay.colors` in `apps/vscode/package.json`: an object with `light` and `dark`, each with the ten roles, described so that Settings completes them. A change redraws. A bad value shows the message once, names the setting, and the drawing keeps Relay's colors. It works in both trust modes, because a color can't run anything.
+  - `apps/vscode/src/panel.css` marks each error with a line on its left. Riley doesn't want single-sided lines: draw a full outline with an even radius.
   - VS Code shows a view's path with `spelledPath` in its panel and its export dialog (`host.mjs`, `panel.mjs`), and keeps the stored path in messages.
   - `docs/install.md` and Architecture.md get the new option names in this lane. Phase 5 writes the longer explanation.
 - Entry points: `options`, `ArticleOptions`, `render`, `mountReader` (the list in its `readOptions`), the worker message, `remarkRelay` (its own error text lists the options), `buildRoot`, `encodeIndex`, `decodeIndex`, `attach`, `attachExplorer`, `readSheetOptions`, `settings.mjs`, `worker.mjs`, `grep -rn plainFlowcharts` outside `evidence/`, `proof/`, `experiments/` and `mocks/`.
@@ -596,6 +597,9 @@ Test cases:
 - 23 December: lanes 3/a and 3/c merged. A role that is set in one mode only leaves the plates of the other mode as they were.
 
 - 23 December: lanes 2/c and 3/b merged. The review of 2/c found two rules without a test and a file name that could get too long. All three are fixed. The apps still show stored paths, which is now in the briefs of 4/c and 5/b.
+
+- 23 December: phase 3 review, three blocks and two follow-ups, all fixed. Text on a store and on a queue has its own three colors each (`storeInk`, `storeMuted`, `storeAction`, `laterInk`...) in place of `softOn` and `actionOn`, a waiting status on a board has `plateWaiting`, navigation sits on `paper`, and an article follows the theme without a figure. A dark `waiting` that differs from the light one is `W_COLORS`.
+- 23 December: lane 2/a merged after review, two blocks and a follow-up, all fixed. Labels that share a side lane get columns of their own when the usual spacing leaves no room, so three labels between two parts scroll on a phone. Parallel links in a lane no longer cross.
 
 ## Follow-ups
 
