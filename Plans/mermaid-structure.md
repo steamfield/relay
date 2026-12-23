@@ -746,7 +746,8 @@ Test cases:
 Settled in the scaffold:
 - A table has the shape `square` and the kind `service`. Without fields it has no `sections`.
 - A diagram without a `direction` has `direction: 'TB'`, Mermaid's default, and `anyDirection` for the layout.
-- Every link has `ends`. An end Mermaid writes as `u` is `none`, and `endWords` has only the other one.
+- Every link has `ends`. An end Mermaid writes as `u` is `none`, and `endWords` has only the other one. With `u` at both ends it is left out.
+- A key written twice on one field counts once, and keys go in the order primary, foreign, unique.
 - The words at an end are placed by the side nearest the link, with `anchor`, because layout measures text wider than most fonts draw it.
 - In the mock's wide drawing "goes to" has an arrow down. Down is how people read anyway, so there is none.
 - `relation-ends.ts` draws the four crow's feet. `ends.ts` is in the bootstrap, so its types leave them out. `reach` has 20 for all but the two with a ring, which need 23.
@@ -786,7 +787,7 @@ Settled in the scaffold:
   - `rows.ts`, with the numbers in `mocks/032/tools/rows.mjs`: rows 22 apart, the first 26 below the name (44 with a subtitle), 13 below the last. A table is 230 wide, and up to 300 when a name and its type need it. Three columns and the phone keep 230. A column of the page under about 1,060 px has no room for three, and goes down. Names start at 14, or at 17 plus 18 for each key mark in that table's widest row. The type ends 14 from the right, with 12 px between them at least.
   - Plans in order with `anyDirection`: three columns, then down, then down with four in a rank, and the first that fits. With two tables, across. A written direction comes first.
   - `three-columns.ts` takes the tables by number of links, and gives each the column with the least cost: 5,000 for a related table in the same column, 250 for one two columns away, and the height already there. Twelve more rounds move one table at a time. It has no randomness, and ties go to source order. A link inside a column, which only happens when four tables all relate, goes through the gap on the right.
-  - A link's label for the engine is as wide as both end words with 20 px for each mark, or its text if that's more, and 38 high. After routing, `end-words.ts` puts the words 6 px past the mark and 12 above the line, or 21 below when that's taken. The text goes in the middle of the longest stretch, above the line when all three fit on it, and under it otherwise. Down, words are 14 to the right of the line, 17 below the upper table and 8 above the lower.
+  - A link's label for the engine is as wide as both end words with 20 px for each mark, or its text if that's more, and 38 high. After routing, `end-words.ts` puts the words 6 px from the table and 12 above the line, or 21 below when that's taken. The text goes in the middle of the longest stretch, above the line when all three fit on it, and under it otherwise. Down, words are 14 to the right of the line, 17 below the upper table and 8 above the lower.
   - Two ports on one side of a table are at least 38 apart when both have words, and the table grows for them.
   - `reads` follows the stretch of the link that its text is on, going from the first-named table: `up` where that goes up, `left` where it goes left. It needs 14 px in the text's width.
   - Phone, through `strip.ts`: tables at x 4 and 230 wide, a gap of 88 with a link and 40 without. A link to the next table runs down at x 90. Lanes start at x 294, 8 apart. Between them are 56 px for the end words and the text, wrapped, one under the other at the table's side. Up to four lanes fit at 328 px.
