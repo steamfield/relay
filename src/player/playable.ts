@@ -15,7 +15,6 @@ export interface Playable {
   motion?: Motion
   summary?: typeof summary
   message?: (scene: Diagram, transfer: Transfer, before: Facts) => { label: string; waiting?: string }
-  count?: (scene: Diagram, steps: HTMLElement, slider: HTMLInputElement) => (index: number) => void
 }
 
 const playable: Record<string, Playable> = { flowchart: { draw: flowchart, scene: flowchartScene, summary } }

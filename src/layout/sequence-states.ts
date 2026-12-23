@@ -11,6 +11,8 @@ type StateItem = Extract<SequenceItem, { type: 'state' }>
 type Span = { left: number; right: number }
 const padding = 26 + 9
 const margin = 20
+/** Half an arrowhead, so a crop doesn't start partway through the message above it. */
+const headRoom = 6
 // The mock's mixed-weight labels use 82% of the bold font envelope for a single line of prose.
 // Wrapped labels, capitals in a run and non-Latin scripts need the full measure.
 const proseScale = 0.82
@@ -138,7 +140,9 @@ export function stepRows(view: View, geometry: Geometry, names: number) {
   let previous = areas.find((area) => Number.isFinite(area.top)) ?? { top: names, bottom: height }
   return steps.map(({ id }, i) => {
     if (Number.isFinite(areas[i].top)) previous = areas[i]
-    const top = Math.max(names, previous.top - margin)
+    const start = previous.top - margin
+    const cut = geometry.routes.find(({ points }) => Math.abs(points.at(-1)!.y - start) < headRoom)
+    const top = Math.max(names, cut ? cut.points.at(-1)!.y + headRoom : start)
     return { step: id, top, bottom: Math.min(height, previous.bottom + margin) }
   })
 }

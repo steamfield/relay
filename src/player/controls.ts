@@ -67,7 +67,9 @@ export const controls: Controls = (host, view, paint, options) => {
   elapsed.style.minWidth = seconds(story.total).length * 2 + 6 + 'ch'
 
   const type = playerFor(view)
-  const count = story.automatic ? type.count?.(view, steps, slider) : undefined
+  const { automatic } = story
+  // Dozens of messages have no room for a button each, so the slider takes the place of the steps.
+  if (automatic) next.before(slider)
   function stop(step: (typeof story.steps)[number]) {
     const button = document.createElement('button')
     button.type = 'button'
@@ -82,7 +84,7 @@ export const controls: Controls = (host, view, paint, options) => {
 
   // All captions occupy the same grid cell. The longest one reserves its own space on resize.
   const entries = story.steps.map((step) => {
-    const button = count ? undefined : stop(step)
+    const button = automatic ? undefined : stop(step)
     const heading = document.createElement('h2')
     heading.textContent = step.caption
     element('headings').append(heading)
@@ -90,7 +92,12 @@ export const controls: Controls = (host, view, paint, options) => {
     return { button, heading, list }
   })
 
-  const line = !count && track(steps, story, (time) => player.seek(time), signal)
+  const line = !automatic && track(steps, story, (time) => player.seek(time), signal)
+
+  const total = automatic
+    ? story.steps.flatMap(({ timed }) => timed.flatMap(({ transfers }) => transfers)).length
+    : entries.length
+  const length = total + (automatic ? ' message' : ' step') + (total === 1 ? '' : 's')
 
   let previous = ''
   let playing = false
@@ -98,7 +105,7 @@ export const controls: Controls = (host, view, paint, options) => {
   let target: string | undefined
   function showStep(index: number) {
     current = index
-    if (count) count(index)
+    if (automatic) slider.setAttribute('aria-valuetext', story.steps[Math.max(0, index)].caption)
     element('headings').classList.toggle('relay-quiet', index < 0)
     // Keep the controls in the tab order even at the ends of the story.
     prev.setAttribute('aria-disabled', String(index <= 0))
@@ -134,12 +141,11 @@ export const controls: Controls = (host, view, paint, options) => {
     const transport = element('transport')
     const scrub = element('scrub')
     const root = host.getRootNode() as ShadowRoot | Document
-    const focusStep = reduced && (transport.contains(root.activeElement) || scrub.contains(root.activeElement))
-    transport.hidden = scrub.hidden = reduced
-    const unit = count ? 'message' : 'step'
+    const focusStep = reduced && [transport, scrub, slider].some((control) => control.contains(root.activeElement))
+    transport.hidden = scrub.hidden = slider.hidden = reduced
     position.textContent = index < 0
-      ? entries.length + ' ' + unit + (entries.length === 1 ? '' : 's')
-      : count ? state : state + ' · Step ' + (index + 1) + ' of ' + entries.length
+      ? length
+      : state + (automatic ? ' · ' : ' · Step ') + (index + 1) + ' of ' + entries.length
     steps.setAttribute('aria-label', reduced ? 'Inspect a step' : 'Play one step')
     if (current !== index) showStep(index)
     for (const entry of entries[index]?.list ?? []) entry.update(frame.t)
