@@ -79,8 +79,8 @@ for (const [theme, face, border, ink, muted] of [
     const rows = words.filter((w) => w.node === 'item' && w.y > 301)
     const names = rows.filter((w) => w.anchor === 'start').map((w) => [...at(w), w.fill, w.size, w.weight])
     assert.deepEqual(names, [
-      ['order_id', 482, 327, ink, 14, 650], ['product_id', 482, 349, ink, 14, 650],
-      ['quantity', 482, 371, ink, 14, 400], ['price', 482, 393, ink, 14, 400],
+      ['order_id', 482, 327, ink, 13, 650], ['product_id', 482, 349, ink, 13, 650],
+      ['quantity', 482, 371, ink, 13, 400], ['price', 482, 393, ink, 13, 400],
     ])
     assert.deepEqual(rows.filter((w) => w.anchor === 'end').map((w) => [...at(w), w.fill]), [
       ['int', 645, 327, muted], ['int', 645, 349, muted],

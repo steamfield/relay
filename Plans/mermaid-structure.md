@@ -73,7 +73,7 @@ Each type has one table test like `tests/sequence-cases.test.mjs`. A valid case 
 | Type | Valid in Mermaid, not drawn by Relay |
 | --- | --- |
 | State | 15 with no state at all, 1 with an empty composite state |
-| ER | 9 with no entity, 1 empty subgraph, 1 name over 80 characters |
+| ER | 8 with no entity, 1 empty subgraph, 1 name over 80 characters, 1 link text with a tag, 2 with a `;` in a color |
 | Class | 120 with no class (most hold only a note), 1 empty namespace |
 
 No valid case has more than 30 parts, more than 40 rows in a part, or groups deeper than four.
@@ -758,9 +758,9 @@ Settled in the scaffold:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/source/, src/author/, src/markdown/, Language.md, tests/diagram-types.mjs, tests/er-source-regressions.test.mjs | contracts, src/table-words.ts | tests/er-source.test.mjs, tests/er-cases.test.mjs, tests/any-inside-any.test.mjs, tests/rename.test.mjs | codex | pending | | source tests pass |
-| b | M | src/layout/, src/core/prepare.ts, tests/er-layout-regressions.test.mjs | contracts, src/table-words.ts | tests/er-layout.test.mjs, tests/state-layout.test.mjs, tests/layout.test.mjs | opus | pending | | layout tests pass, other drawings unchanged |
-| c | M | src/render/, DESIGN.md, tests/er-render-regressions.test.mjs | contracts, src/table-words.ts | tests/er-render.test.mjs, tests/render.test.mjs | opus | pending | | render tests pass, compared with the mock |
+| a | M | src/source/, src/author/, src/markdown/, Language.md, tests/diagram-types.mjs, tests/er-source-regressions.test.mjs | contracts, src/table-words.ts | tests/er-source.test.mjs, tests/er-cases.test.mjs, tests/any-inside-any.test.mjs, tests/rename.test.mjs | codex | running | deliver/mermaid-run-3-4a | source tests pass |
+| b | M | src/layout/, src/core/prepare.ts, tests/er-layout-regressions.test.mjs | contracts, src/table-words.ts | tests/er-layout.test.mjs, tests/state-layout.test.mjs, tests/layout.test.mjs | opus | running | deliver/mermaid-run-3-4b | layout tests pass, other drawings unchanged |
+| c | M | src/render/, DESIGN.md, tests/er-render-regressions.test.mjs | contracts, src/table-words.ts | tests/er-render.test.mjs, tests/render.test.mjs | opus | running | deliver/mermaid-run-3-4c | render tests pass, compared with the mock |
 | d | S | src/payload/, scripts/bundles.mjs, tests/er-payload-regressions.test.mjs | contracts, src/table-words.ts | tests/er-payload.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | codex | running | deliver/mermaid-run-3-4d | payload tests pass |
 
 #### Lane 4a brief
@@ -769,8 +769,12 @@ Settled in the scaffold:
 - Behavior:
   - `parseEr` from `@mermaid-js/diagram-er/language`. A relation in the model has `{ name, subgraph, cardinality }` at each end, with `onlyOne`, `zeroOrOne`, `zeroOrMore`, `oneOrMore` or `mdParent`. The ID is the name, and the label the alias.
   - `ends` gets `one`, `maybe`, `any` or `some`, and `endWords` their words. `identifying` is a solid line.
-  - `PK`, `FK` and `UK` become `keys` in that order. The attribute's tree has a range for its name only. Find the type and the comment in the statement.
+  - `PK`, `FK` and `UK` become `keys`, always in the order primary, foreign, unique, whatever order they're written in. The attribute's tree has a range for its name only. Find the type and the comment in the statement.
   - Subgraphs: the model lists the inner one first and gives a second one of the same name the ID `s:g@2`. Members are in one group only, the first that closes. A link can end on a subgraph that is already closed. Use `resolveGroups` for levels and empty groups if it can take these, and don't copy its rules.
+  - Mermaid's range for a subgraph's `end` runs over the comments below it, where Relay's commands are. Trim it.
+  - An alias of blanks falls back to the ID. The range of a name includes its quotes, and the range of a text doesn't. `type~T~` stays as written. A subtitle has up to 40 characters.
+  - A table that a `style` or `class` line names can't be renamed to a name with a space, because Mermaid takes no quotes there.
+  - The refusal of an unknown embedded type offers `erDiagram` too.
   - `anyDirection` as in a state diagram.
   - `simple-styles.ts` from phase 2 reads the colors. A `style` can name a subgraph.
   - `still-commands.ts` refuses what the command table says, and class diagrams use it as it is.
@@ -803,7 +807,7 @@ Settled in the scaffold:
 - Goal: tables, crow's feet and their text version.
 - Behavior:
   - Every number and path for keys and ends is in `mocks/032/tools/rows.mjs`. `relation-ends.ts` has the new ends, because `ends.ts` is in the bootstrap. The line stops where the mark starts: 20 for all four.
-  - A row's name is 14 px in ink, semibold with a primary key. Its type is in `muted`. No rules, stripes or cells. "6 more" is in `muted`, where the next row would be.
+  - A row's name is 13 px in ink, semibold with a primary key. Its type is in `muted`. No rules, stripes or cells. "6 more" is in `muted`, where the next row would be.
   - `reads` draws `↑` or `←` after the text, and a screen reader doesn't get it.
   - A table has no job color, also when it's opened from a cylinder. A table that opens says so on its last line, under the rows.
   - Text version: a list with one entry per table and its fields in it: "email, string, no two the same: comment". Each link is a sentence: "One Customer places any number of Order." Names stay as written, because Relay can't make a plural. Without text it is "One Customer goes with any number of Order." A solid line adds "Order line can't exist without Order." The table that depends is the one at the end that isn't exactly one, when the other end is. Otherwise add "One can't exist without the other."
