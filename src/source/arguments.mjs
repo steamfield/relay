@@ -1,4 +1,5 @@
 /** Tokenize one command and bind validators to its original argument spans. */
+import { unknownTask } from './gantt/problems.js'
 import { plain, fail } from './syntax.mjs'
 import { encoded, isWritten } from '../links.js'
 import { readPath, segment, spelledId, spelledPath } from '../paths.js'
@@ -30,6 +31,8 @@ const oneSpelled = (written) => (written && !written.includes('"') ? spelledId(w
 
 /** @throws A diagnostic at a name that isn't a command. */
 export function refuseUnknown(name, span, sequence) {
+  if (name === 'changes')
+    fail('E_UNSUPPORTED', span(3, name.length), 'Relay can’t link a task yet.', 'Remove this command.')
   if (!commands.has(name) && !(sequence && name === 'take'))
     fail('E_UNSUPPORTED', span(3, name.length), 'Unknown Relay command.', 'Use a documented Relay command.')
 }
@@ -88,7 +91,7 @@ export function argumentsFor(row, name, range, span, nodes, version, mentions, s
     action.args[index] = found.map(({ id }) => segment(id)).join('.')
     return found.map(({ id, start, end }) => ({ id, range: span(args[index].at + start, end - start) }))
   }
-  const ref = (index) => {
+  const ref = (index, plan = false) => {
     const [{ id: name }, ...more] = names(index, oneSpelled)
     if (more.length) {
       const dotted = value(index)
@@ -98,6 +101,7 @@ export function argumentsFor(row, name, range, span, nodes, version, mentions, s
       fail('E_SYNTAX', token(index), 'Invalid ID.', repair)
     }
     action.args[index] = name
+    if (plan && !nodes.has(name)) unknownTask(token(index), name, [...nodes.keys()])
     if (!nodes.has(name))
       rejectChoice(
         'E_REFERENCE',

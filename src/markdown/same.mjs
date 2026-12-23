@@ -56,6 +56,8 @@ function lookUp(run, view, target, range) {
           'Use one of: ' + home.nodes.map((candidate) => spelledId(candidate.id)).join(', ') + '.',
         )
   }
+  if (home.plan)
+    return reference('A task isn’t a part of a system.', 'Borrow a part of the system it changes.', node.range)
   if (home.type === 'class' && node.shape !== 'square')
     return reference(spelledPath(target) + ' isn’t a class.', 'Point to a class instead.', node.range)
   if (node.mark || node.attached)

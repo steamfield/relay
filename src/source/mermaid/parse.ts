@@ -4,7 +4,7 @@ import { preprocess } from '@mermaid-js/core/preprocess'
 import { parseClass as parseClasses } from '@mermaid-js/diagram-class/language'
 import { parseEr as parseTables } from '@mermaid-js/diagram-er/language'
 import { parseFlowchart, type FlowDocument, type FlowModel } from '@mermaid-js/diagram-flowchart/language'
-import type { GanttDocument, GanttParseResult } from '@mermaid-js/diagram-gantt/language'
+import { parseGantt as parsePlan, type GanttDocument, type GanttParseResult } from '@mermaid-js/diagram-gantt/language'
 import {
   parseSequence as parseMessages,
   SequenceTokenKind,
@@ -15,7 +15,7 @@ import {
 import { parseState as parseStates } from '@mermaid-js/diagram-state/language'
 import type { Span } from '../../contract.js'
 import { fail } from '../syntax.mjs'
-import { classRepair, erRepair, graphRepair, sequenceRepair, stateRepair, type Problem } from './repairs.js'
+import { classRepair, erRepair, ganttRepair, graphRepair, sequenceRepair, stateRepair, type Problem } from './repairs.js'
 
 /** A range as Mermaid counts it: UTF-16 offsets into the whole source, front matter included. */
 export interface Range {
@@ -211,5 +211,8 @@ export function parseClass(source: string) {
  * @throws An error with a diagnostic at the first problem Mermaid reports.
  */
 export function parseGantt(source: string): GanttTree {
-  throw new Error('not implemented')
+  const locate = locator(source)
+  const { ast, model, diagnostics } = parsePlan(source)
+  checkSyntax(source, source, locate, diagnostics, ganttRepair)
+  return { document: ast, model, locate }
 }

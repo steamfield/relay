@@ -94,6 +94,9 @@ export function classRepair({ code, expected }: Problem, found: string) {
   return 'Correct or remove this class diagram statement.'
 }
 
-export function ganttRepair(problem: Problem, found: string): string {
-  throw new Error('not implemented')
+/** Gives a repair for a statement Mermaid can't read in a Gantt chart. */
+export function ganttRepair({ code, expected }: Problem): string {
+  if (expected?.some((text) => text.startsWith('task data')))
+    return 'Put a colon before the dates, as in Write the plan :write, 2027-01-04, 5d.'
+  return repairs.get(code) ?? 'Correct or remove this Gantt chart statement.'
 }

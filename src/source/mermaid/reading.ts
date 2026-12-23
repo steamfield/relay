@@ -3,11 +3,12 @@ import { ampEntities } from '@mermaid-js/core/parser-kit/support'
 import type { Span } from '../../contract.js'
 import { groupsAround, partsWithin } from '../../groups.js'
 import { groupLevels } from '../../payload/limits.js'
+import type { Places } from '../gantt/schedule.js'
 import { inOrder, thenLines, type Notice } from '../notices.js'
 import { fail } from '../syntax.mjs'
 import type { Graph } from './flowchart.js'
 import { readLines } from './labels.js'
-import type { Locate, Range } from './parse.js'
+import type { GanttTree, Locate, Range } from './parse.js'
 import { readPreamble } from './preamble.js'
 import { noStyles } from './styles.js'
 
@@ -130,4 +131,53 @@ export function tableWarnings(
       repair: 'Move some ' + what + ' into another diagram.',
     })
   graph.warnings = inOrder(graph.warnings)
+}
+
+/** The part of a statement between two offsets, without the blanks at either end. */
+export function trimmed(source: string, start: number, end: number) {
+  const written = source.slice(start, end)
+  const first = end - written.trimStart().length
+  return { start: first, end: first + written.trim().length }
+}
+
+/** Each ID in an after or until field, including repeated uses of one ID. */
+export function references(source: string, range: Span, locate: Locate) {
+  const words = source.slice(range.start, range.end).matchAll(/\S+/g)
+  return [...words].slice(1).map(({ 0: id, index }) => {
+    const start = range.start + index
+    return { id, range: locate({ start, end: start + id.length }) }
+  })
+}
+
+/**
+ * Gives the scheduler the exact fields in the source. Count back from the end because Mermaid drops
+ * duplicate tags, so the number of tags in the model needn't match the number of commas.
+ * @throws A positioned diagnostic at a fourth field.
+ */
+export function taskPlaces({ model, document, locate }: GanttTree): Places {
+  const { source, tasks } = model
+  const fields = tasks.map(({ dataRange: { start, end }, fields }) => {
+    const written = source.slice(start, end)
+    const spans = [...written.matchAll(/(?:^:|,)([^,]*)/g)].slice(-fields.length).map((match) => {
+      const last = start + match.index + match[0].length
+      return locate(trimmed(source, last - match[1].length, last))
+    })
+    if (spans.length > 3)
+      fail('E_SYNTAX', spans[3], 'A task has an ID, a start and an end.', 'Remove this.')
+    return spans
+  })
+  const format = document.children.findLast((node) => node.type === 'Setting' && node.setting === 'dateFormat')
+  const data = (task: number) => locate(tasks[task].dataRange)
+  const field: Places['field'] = (task, part) => fields[task].at(part === 'start' ? -2 : -1) ?? data(task)
+  return {
+    id: (task) => fields[task].length === 3 ? fields[task][0] : data(task),
+    field, data,
+    word(task, part, id) {
+      const at = field(task, part)
+      return references(source, at, locate).find((word) => word.id === id)?.range ?? at
+    },
+    format: locate(format
+      ? trimmed(source, format.range.start + 'dateFormat'.length, format.range.end)
+      : document.children[0].range),
+  }
 }
