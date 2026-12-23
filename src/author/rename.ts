@@ -110,6 +110,8 @@ function meaningOf(view: ParsedView, spelling: Spelling): string {
   )
   const steps = view.story?.steps.map((step) => ({
     ...step,
+    // A caption made from messages has the names in it, and those are compared as names.
+    caption: view.story?.automatic ? '' : step.caption,
     // Numeric object keys move to the front, so compare checkpoints in graph order.
     checkpoint: view.nodes.map(({ id: name }) => {
       const fact = step.checkpoint[name]

@@ -163,13 +163,14 @@ function messages(count) {
   return { ...view, nodes, edges, story, sequence }
 }
 
+// A margin of 20 px would start at 110 and show the tip of the arrow at 106.
 test('automatic steps frame their own words and line, with the last reaching the foot', async () => {
   const { sequence, height } = await draw(messages(3))
   assert.equal(height, 224)
   assert.deepEqual(sequence.rows, [
     { step: 'message-1', top: 64, bottom: 126 },
-    { step: 'message-2', top: 110, bottom: 172 },
-    { step: 'message-3', top: 156, bottom: 224 },
+    { step: 'message-2', top: 112, bottom: 172 },
+    { step: 'message-3', top: 158, bottom: 224 },
   ])
 })
 
@@ -194,7 +195,7 @@ test('a pause borrows the preceding rows, or the following ones before the first
     { step: 'before', top: 64, bottom: 126 },
     { step: 'ask', top: 64, bottom: 126 },
     { step: 'between', top: 64, bottom: 126 },
-    { step: 'reply', top: 110, bottom: 178 },
+    { step: 'reply', top: 112, bottom: 178 },
   ])
 })
 

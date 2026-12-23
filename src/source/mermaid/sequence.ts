@@ -54,6 +54,9 @@ export interface SequenceGraph extends Graph {
   type: 'sequence'
   nodes: Participant[]
   sequence: Sequence
+  /** Full statement offsets, including the closing end of each block and ground. */
+  positions: Map<string, Range>
+  locate: Locate
   accessible?: View['accessible']
 }
 
@@ -160,6 +163,7 @@ function addMessage(reading: Reading, statement: SequenceMessageStmt, { items }:
   const number = edges.length
   edges.push({ id, number, from, to, label, labelRange, range, style, weight: 'normal', ...(ends && { ends }) })
   const shown = numbers.visible ? String(numbers.next) : undefined
+  graph.positions.set(id, statement.range)
   items.push({ type: 'message', key: id, ...(shown && { number: shown }), ...(central && { central }) })
   if (activation) {
     const on = activation === 'activate'
@@ -279,6 +283,8 @@ export function readSequence(source: string): SequenceGraph {
     styles: noStyles(),
     mentions: [],
     sequence: { items: [] },
+    positions: new Map(),
+    locate,
   }
   const reading: Reading = {
     source,

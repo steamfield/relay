@@ -1,6 +1,7 @@
 /** Splits the Relay commands from the graph, and joins what each half says. */
 import { linkEnds, stateTargets } from '../groups.js'
 import { fail } from './syntax.mjs'
+import { sequenceCommands } from './sequence-commands.js'
 import { parseCommands } from './commands.mjs'
 import { diagramType } from './mermaid/preamble.js'
 import { readSequence } from './mermaid/sequence.js'
@@ -57,27 +58,6 @@ function commandsAfterGraph(commands, { statements }) {
     )
 }
 
-/** A sequence can mix settings and participant declarations up to its first message. */
-function sequenceCommands(commands, { edges, headerRange }) {
-  const firstMessage = edges[0]?.range.start ?? Infinity
-  for (const { name, range, span } of commands) {
-    const at = span(3, name.length)
-    if (['step', 'state', 'take', 'poster'].includes(name))
-      fail('E_UNSUPPORTED', at, 'Relay can’t play a sequence yet.', 'Remove this command.')
-    if (['send', 'then'].includes(name))
-      fail('E_UNSUPPORTED', at, 'The messages already give the order.', 'Use one message per line.')
-    if (['owner', 'rows'].includes(name))
-      fail('E_UNSUPPORTED', at, 'A sequence can’t use %%@' + name + '.', 'Remove the command.')
-    if (range.start < headerRange.start || range.start > firstMessage)
-      fail(
-        'E_SYNTAX',
-        range,
-        'Misplaced sequence setting.',
-        'Put Relay settings after sequenceDiagram and before the first message.',
-      )
-  }
-}
-
 /** @throws A positioned diagnostic for the first malformed statement or broken reference. */
 export function scan(source, type, outer = source) {
   const origin = { start: 0, end: 0, line: 1, column: 1, endColumn: 1 }
@@ -86,10 +66,13 @@ export function scan(source, type, outer = source) {
   const sequence = (type ?? diagramType(source)) === 'sequence'
   const graph = sequence ? readSequence(source) : readFlowchart(source, { story: hasStep(outer) })
   const rows = commandRows(outer)
-  if (graph.sequence) sequenceCommands(rows, graph)
-  else commandsAfterGraph(rows, graph)
+  if (graph.sequence) {
+    const commands = sequenceCommands(rows, graph)
+    graph.mentions.sort((a, b) => a.range.start - b.range.start)
+    return { ...graph, ...commands }
+  }
+  commandsAfterGraph(rows, graph)
   const { edges, mentions, styles } = graph
   const commands = parseCommands(rows, stateTargets(graph), linkEnds(graph), edges, mentions, styles.classes)
-  if (graph.sequence) graph.mentions.sort((a, b) => a.range.start - b.range.start)
   return { ...graph, ...commands }
 }

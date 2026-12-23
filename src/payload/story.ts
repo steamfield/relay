@@ -47,6 +47,7 @@ export function storyFields({ parts, links, story: most }: Limits, type?: View['
   const ms = number(0, most.length)
   const caption = text(most.madeCaption)
   const { transfers, writes } = phaseLimits
+  const rounds = type === 'sequence' ? most.phases - 1 : most.phases
   const phase = record({
     depart: ms,
     arrive: ms,
@@ -76,7 +77,7 @@ export function storyFields({ parts, links, story: most }: Limits, type?: View['
       record({
         id,
         caption,
-        events: list(text(65536), most.phases * (transfers + writes)),
+        events: list(text(65536), rounds * (transfers + writes)),
         outcome: text(65536, true),
       }),
       most.steps,
@@ -212,7 +213,8 @@ export function checkStory(view: Diagram, parts: Map<string, Part>) {
     check(step.start === cursor && step.end - cursor >= 1500 && step.end - cursor <= 15000, at)
     for (const [j, phase] of step.timed.entries()) {
       const here = at + '.timed[' + j + ']'
-      check(phase.depart === cursor && (step.timed.length === 1 || phase.transfers.length > 0), here)
+      const initial = view.sequence && j === 0 && phase.writes.length > 0
+      check(phase.depart === cursor && (step.timed.length === 1 || phase.transfers.length || initial), here)
       cursor += phase.transfers.length ? 700 : 0
       check(phase.arrive === cursor, here + '.arrive')
       checkTransfers(phase, routes, area, here + '.transfers')

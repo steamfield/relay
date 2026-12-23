@@ -24,11 +24,16 @@ function respelled(written) {
 /** Spells one ID that needs quotes, dots and all. */
 const oneSpelled = (written) => (written && !written.includes('"') ? spelledId(written) : undefined)
 
-/** @throws Diagnostic on an unknown command, missing marker or malformed token. */
-export function argumentsFor(row, name, range, span, nodes, version, mentions) {
-  const syntax = (repair) => fail('E_SYNTAX', range, 'Malformed or misplaced ' + name + ' command.', repair)
-  if (!commands.has(name))
+/** @throws A diagnostic at a name that isn't a command. */
+export function refuseUnknown(name, span, sequence) {
+  if (!commands.has(name) && !(sequence && name === 'take'))
     fail('E_UNSUPPORTED', span(3, name.length), 'Unknown Relay command.', 'Use a documented Relay command.')
+}
+
+/** @throws Diagnostic on an unknown command, missing marker or malformed token. */
+export function argumentsFor(row, name, range, span, nodes, version, mentions, sequence = false) {
+  const syntax = (repair) => fail('E_SYNTAX', range, 'Malformed or misplaced ' + name + ' command.', repair)
+  refuseUnknown(name, span, sequence)
   if (name !== 'relay' && version === undefined) syntax('Put %%@relay 1 before Relay commands.')
   const args = []
   let cursor = 3 + name.length

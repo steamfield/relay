@@ -112,15 +112,4 @@ export const sequence: Playable = {
     const count = scene.edges.length
     return 'Show all ' + count + (count === 1 ? ' message' : ' messages')
   },
-  count(scene, steps, slider) {
-    const total = scene.story!.steps.length
-    const count = document.createElement('span')
-    steps.lastElementChild!.before(count)
-    slider.className = 'relay-range'
-    return (index) => {
-      const caption = scene.story!.steps[Math.max(0, index)].caption
-      slider.setAttribute('aria-valuetext', caption)
-      count.textContent = index < 0 ? '' : index + 1 + ' of ' + total
-    }
-  },
 }

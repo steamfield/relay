@@ -5,6 +5,7 @@ import { contentsOf } from '../parts.js'
 import { join, lastId, segment, spelledPath } from '../paths.js'
 import { issue } from '../source/diagnostic.mjs'
 import { childDeclaration } from '../source/selection.mjs'
+import { recaptioned } from '../story/sequence.js'
 import { borrow } from './same.mjs'
 
 /** Why a generated ID cannot be used in a view path or a rename. */
@@ -82,12 +83,13 @@ function destination(parent, { id, range }) {
   return { parent, target }
 }
 
-/** A part written as only an ID keeps the name readers saw in the parent. */
+/** A part written as only an ID keeps the name readers saw in the parent, in captions made from it too. */
 function nameFromParent(view, inherited) {
   for (const node of view.nodes) {
     const original = (node.outside || node.self) && inherited.get(node.id)
     if (original && !node.labelRange) node.label = original.label
   }
+  if (view.story?.automatic) view.story = recaptioned(view.story, view)
 }
 
 function warnAboutLabels(view, inherited, report) {

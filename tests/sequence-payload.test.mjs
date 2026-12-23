@@ -395,6 +395,11 @@ rejects(checkout, [
     s.focus[1].routes.splice(1, 0, transfer.key)
     s.transcript[1].events.push(declined)
   }],
+  ['a whole still whose poster is another step', (s) => (s.story.poster = s.story.steps[1].settleAt)],
+  ['a written step with the ID of an automatic one', (s) => {
+    s.story.steps[0].id = s.focus[0].steps[0] = s.transcript[0].id = 'message-1'
+    s.layouts.compact.sequence.rows[0].step = 'message-1'
+  }],
   ['a skipped message in the transcript', (s) => (s.transcript[1].events[0] = declined)],
   ['a phase naming a missing state', (s) => (answer(s)[1].states = ['missing'])],
   ['a phase naming a state in a skipped branch', (s) => {
@@ -440,4 +445,30 @@ test('a flowchart scene keeps its published bytes', () => {
 test('a flowchart index keeps its published bytes', () => {
   const expected = '779f078aae966ce595e0816109b6a894f56151835d35fb0f7344fc52ad744bea'
   assert.equal(hash(encodeIndex(flowIndex)), expected)
+})
+
+rejects(automaticScene(2), [['an automatic step that lasts longer than the others', (s) => {
+  s.story.steps[1].end += 200
+  s.story.total += 200
+}]])
+
+test('a step can have eight messages in a row and no more', () => {
+  const inOneStep = (count) => changed(automaticScene(count), (s) => {
+    const [first, ...rest] = s.story.steps
+    const last = rest.at(-1)
+    delete s.story.automatic
+    first.id = 'all'
+    first.timed.push(...rest.flatMap((step) => step.timed))
+    first.timed.forEach((phase, i) => Object.assign(phase, { depart: i * 700, arrive: (i + 1) * 700 }))
+    Object.assign(first, { settleAt: count * 700, end: count * 700 + 1500, checkpoint: last.checkpoint })
+    s.story.poster = first.settleAt
+    s.story.total = first.end
+    s.story.steps = [first]
+    s.focus = [{ ...s.focus[0], routes: s.edges.map(({ id }) => id), steps: ['all'] }]
+    s.transcript = [{ ...s.transcript[0], id: 'all', events: s.transcript.flatMap(({ events }) => events) }]
+    const { rows } = s.layouts.compact.sequence
+    s.layouts.compact.sequence.rows = [{ step: 'all', top: rows[0].top, bottom: rows.at(-1).bottom }]
+  })
+  roundTrip(inOneStep(8))
+  assert.equal(validateScene(inOneStep(9)).ok, false)
 })

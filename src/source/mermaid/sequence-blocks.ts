@@ -43,16 +43,18 @@ export function keywordRange({ source }: Reading, { start }: Range): Range {
 }
 
 /** Names the next item or branch in source order. */
-export function nextKey(reading: Reading, statement: Range): string {
+export function nextKey(reading: Pick<Reading, 'graph' | 'keys' | 'locate'>, statement: Range): string {
   if (reading.keys === limits.items)
     fail(
       'E_LIMIT',
       reading.locate(statement),
-      'A sequence can have up to ' + limits.items + ' notes, bars and branches.',
+      'A sequence can have up to ' + limits.items + ' notes, bars, branches and state labels.',
       'Split the explanation.',
     )
   reading.keys++
-  return 'item-' + reading.keys
+  const key = 'item-' + reading.keys
+  reading.graph.positions.set(key, statement)
+  return key
 }
 
 function headingText(reading: Reading, statement: Range) {
