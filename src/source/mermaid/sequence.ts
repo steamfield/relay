@@ -16,6 +16,7 @@ import {
 } from '../../contract.js'
 import { linkId } from '../../links.js'
 import { fail } from '../syntax.mjs'
+import { addAccessible } from './accessible.js'
 import type { Graph } from './flowchart.js'
 import { readLines } from './labels.js'
 import { parseSequence, type Locate, type Range, type SequenceTree } from './parse.js'
@@ -78,7 +79,7 @@ export interface Reading {
   awaiting: { part: string; range: Span; created: boolean }[]
 }
 
-const limits = { participants: 12, messages: 60, title: 80, description: 300 }
+const limits = { participants: 12, messages: 60, title: 80 }
 
 function appearance(kind: Model['participants'][number]['kind']): Pick<Part, 'kind' | 'shape'> {
   if (kind === 'actor') return { kind: 'person', shape: 'square' }
@@ -176,12 +177,6 @@ function addMessage(reading: Reading, statement: SequenceMessageStmt, { items }:
   numbers.next = Math.round((numbers.next + numbers.step) * 100) / 100
 }
 
-/** Keeps what the author wrote for screen readers. Mermaid takes an empty line, which says nothing. */
-function addAccessible(reading: Reading, key: 'title' | 'description', statement: SequenceTextStmt) {
-  const text = paragraph(reading, statement, limits[key])
-  if (text) reading.graph.accessible = { ...reading.graph.accessible, [key]: text }
-}
-
 /** Reads a title or a description as one paragraph, however the author broke it. */
 function paragraph({ locate }: Reading, { text, range }: SequenceTextStmt, limit: number) {
   const read = readLines({ text: text.replace(/\s+/g, ' '), markdown: false, range }, limit, locate)
@@ -243,9 +238,8 @@ function readStatement(reading: Reading, statement: SequenceStatementNode, place
       graph.title = paragraph(reading, statement, limits.title)
       return
     case 'AccTitle':
-      return addAccessible(reading, 'title', statement)
     case 'AccDescr':
-      return addAccessible(reading, 'description', statement)
+      return addAccessible(graph, { type: statement.type, range: statement.range }, source, locate)
     default:
       unsupported(reading, statement.range)
   }

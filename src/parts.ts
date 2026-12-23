@@ -1,5 +1,5 @@
 /** Which parts of a view count as its own, and what a view holds. */
-import type { Inside, Part, View } from './contract.js'
+import type { DiagramType, Inside, Part, View } from './contract.js'
 
 /** Whether a part belongs to the system a view draws: not a neighbor from outside, a note or a mark. */
 export const isOwnPart = ({ outside, shape, mark }: Pick<Part, 'outside' | 'shape' | 'mark'>) =>
@@ -10,3 +10,12 @@ export function contentsOf({ type, nodes, edges }: Pick<View, 'type' | 'nodes' |
   if (type === 'sequence') return { type, count: edges.length }
   return { type: type ?? 'flowchart', count: nodes.filter(isOwnPart).length }
 }
+
+const isSystem = (type: DiagramType) => type === 'flowchart' || type === 'sequence'
+
+/**
+ * Whether an ID in a diagram that opens from a part can mean a neighbor of that part. A state, a table or a
+ * class isn't a part of a system, so in a diagram of another type the same word is a coincidence.
+ */
+export const shareParts = (outer: DiagramType, inner: DiagramType) =>
+  outer === inner || (isSystem(outer) && isSystem(inner))

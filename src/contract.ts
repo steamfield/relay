@@ -143,6 +143,8 @@ export interface Part {
   id: string
   /** State diagrams. `label` is then its name for screen readers, and is never drawn. */
   mark?: Mark
+  /** On a note, the state or composite state it belongs to. No link says so. */
+  attached?: string
   /** A break in the name is a `\n`. */
   label: string
   shape:
@@ -218,6 +220,8 @@ export interface Group {
   parent?: string
   /** Its own direction. Left out when it has none, or when a link crosses its edge. */
   direction?: View['direction']
+  /** One of several things that go on at once in a composite state. Its `label` is "Together, 1 of 2". */
+  region?: { index: number; count: number }
   inside: Inside | null
   paint?: Paint
 }

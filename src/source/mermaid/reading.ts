@@ -1,6 +1,6 @@
 /** Names, limits, group directions and warnings shared by readers of Mermaid's model. */
 import { ampEntities } from '@mermaid-js/core/parser-kit/support'
-import { oneLine, type Span, type View } from '../../contract.js'
+import type { Span } from '../../contract.js'
 import { groupsAround, partsWithin } from '../../groups.js'
 import { groupLevels } from '../../payload/limits.js'
 import { thenLines, type Notice } from '../notices.js'
@@ -50,20 +50,6 @@ export function afterColon(source: string, after: number, end: number) {
   const written = source.slice(source.indexOf(':', after) + 1, end)
   const start = end - written.trimStart().length
   return { start, end: start + written.trim().length }
-}
-
-/**
- * Collects a title or description as one paragraph for screen readers.
- * @throws A positioned diagnostic if the text exceeds the limit.
- */
-export function accessibleText(
-  key: 'title' | 'description', source: string, range: Range, locate: Locate,
-): View['accessible'] {
-  const limit = key === 'title' ? 80 : 300
-  const written = source.slice(range.start, range.end)
-  const text = written.replace(/^\w+\s*(?::|\{([\s\S]*)\}$)/, '$1').replace(/\s+/g, ' ')
-  const paragraph = oneLine(readText(ampEntities(text), range, locate, limit).text)
-  if (paragraph) return { [key]: paragraph }
 }
 
 /**

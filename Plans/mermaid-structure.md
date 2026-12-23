@@ -282,7 +282,7 @@ export function readState(source: string, options: { story: boolean }): Graph
 export function readEr(source: string): Graph
 export function readClass(source: string): Graph
 // source/mermaid/accessible.ts
-export function readAccessible(statement: AccStatement, source: string, locate: Locate): Partial<Accessible>
+export function addAccessible(graph: Pick<View, 'accessible'>, statement: AccStatement, source: string, locate: Locate): void
 // layout/structure.ts
 export async function layoutStructure(view: View, width: number): Promise<Arrangement>
 // render/state.ts and render/tables.ts
@@ -512,7 +512,7 @@ Test cases:
 Demo: [the regions mock](../mocks/032/state-regions.html)'s source draws with both regions, the split, the join and its notes. A flowchart part opens to it, and a state in it opens to a flowchart. A flowchart with `accTitle` draws.
 Depends on: phase 1
 
-The scaffold adds `region`, `attached`, `shareParts` with its test, `readAccessible` as a stub that all readers call, and an entry for `state` in `tests/diagram-types.mjs`. It moves the reading of `accTitle` out of `sequence.ts`.
+The scaffold adds `region`, `attached`, `shareParts` with its test, `addAccessible`, which sequences and state diagrams use already, and `tests/state-regions-fixtures.mjs`: the regions mock as a source, a literal `View` and a scene with the mock's own numbers. It moves the reading of `accTitle` out of `sequence.ts`. The tests of lane d add the entry for `state` in `tests/diagram-types.mjs`.
 
 Test cases:
 - Two and three regions draw as "Together, 1 of 2", each with its own start and end. They are stacked when the drawing goes across and on a phone.
@@ -549,7 +549,7 @@ Test cases:
   - `styles.ts` and `clicks.ts` take a flowchart's tree. Share the reading of declarations (`declarations`, `writtenColor`, `apply`, `address`) with `simple-styles.ts`, and don't copy it. Colors on a flowchart mustn't change.
   - Mermaid gives `IGNORED_IN_COMPOSITE` and `CLASS_NOT_APPLIED` at their ranges. Each kind becomes one `W_IGNORED`.
   - In a flowchart `AccTitle` and `AccDescr` fall through to "Mermaid graph feature is outside the subset." today. The last one wins, as in Mermaid.
-- Entry points: `readStatement` in `flowchart.ts`, `addAccessible` in `sequence.ts`, `readStyles`, `placeStyles`, `readClicks`, `ignoredWarnings`.
+- Entry points: `readStatement` in `flowchart.ts`, `addAccessible` in `accessible.ts`, `readStyles`, `placeStyles`, `readClicks`, `ignoredWarnings`.
 - Invalid inputs: `note right of` with no end; a note on a mark; a region that holds only a comment; `accDescr {` never closed; an address with a tab in it.
 - Mutations: classes inside a composite state applied; a description that replaces the parts in the text version; regions numbered by Mermaid when one was dropped.
 - Done when: the exceptions of the state cases are only the ones in this plan, and Language.md's examples of refused syntax no longer use `accTitle`.

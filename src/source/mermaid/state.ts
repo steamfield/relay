@@ -9,10 +9,11 @@ import { groupLevels, storyGraph } from '../../payload/limits.js'
 import { inOrder } from '../notices.js'
 import { fail } from '../syntax.mjs'
 import type { Graph } from './flowchart.js'
+import { addAccessible } from './accessible.js'
 import { parseState, type Locate, type Range } from './parse.js'
 import { readPreamble } from './preamble.js'
 import {
-  accessibleText, afterColon, checkCount, mention, notices, readText, resolveMembership, writtenText,
+  afterColon, checkCount, mention, notices, readText, resolveMembership, writtenText,
 } from './reading.js'
 import { checkMarkIds, lostMark, markFace, namedMark, recordDot, type Dots } from './state-marks.js'
 import { noStyles } from './styles.js'
@@ -177,13 +178,8 @@ function readStatement(
       for (const child of statement.children) readStatement(reading, child, depth, scope)
       return
     case 'AccTitle':
-    case 'AccDescr': {
-      const field = type === 'AccTitle'
-        ? accessibleText('title', source, range, locate)
-        : accessibleText('description', source, range, locate)
-      if (field) graph.accessible = { ...graph.accessible, ...field }
-      return
-    }
+    case 'AccDescr':
+      return addAccessible(graph, { type, range }, source, locate)
     case 'Direction':
     case 'Scale':
     case 'HideEmpty': return
