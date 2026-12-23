@@ -342,10 +342,6 @@ test('another kind of diagram inside a part is refused with a state diagram amon
 })
 
 for (const [command, reason] of [
-  ['%%@step pay "The card is charged"', /can.t play a state diagram yet/i],
-  ['%%@send a -> b', /can.t play a state diagram yet/i],
-  ['%%@then', /can.t play a state diagram yet/i],
-  ['%%@poster pay', /can.t play a state diagram yet/i],
   ['%%@state a running', /state diagram/i],
   ['%%@take', /state diagram/i],
   ['%%@kind a client', /state diagram/i],

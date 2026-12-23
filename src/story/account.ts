@@ -91,15 +91,23 @@ function neighborhood(view: View, step: Step) {
 }
 
 /** Membership refers to compact coordinates by ID, so identical neighborhoods share geometry. */
-export function account(view: View): Pick<Diagram, 'focus' | 'transcript'> {
-  const labels = names(view)
+export function focusAreas(steps: readonly Step[], areaOf: (step: Step) => ReturnType<typeof neighborhood>) {
   const groups = new Map<string, Diagram['focus'][number]>()
-  const transcript = (view.story?.steps ?? []).map((step) => {
-    const area = neighborhood(view, step)
+  for (const step of steps) {
+    const area = areaOf(step)
     const key = JSON.stringify(area)
     const entry = groups.get(key) ?? { ...area, steps: [] as string[] }
     entry.steps.push(step.id)
     groups.set(key, entry)
+  }
+  return [...groups.values()]
+}
+
+/** Writes the text version of a story, and which parts a phone shows in each step. */
+export function account(view: View): Pick<Diagram, 'focus' | 'transcript'> {
+  const labels = names(view)
+  const steps = view.story?.steps ?? []
+  const transcript = steps.map((step) => {
     const facts = sample(view, step.settleAt).facts
     return {
       id: step.id,
@@ -108,5 +116,5 @@ export function account(view: View): Pick<Diagram, 'focus' | 'transcript'> {
       outcome: describe(view, facts, labels),
     }
   })
-  return { focus: [...groups.values()], transcript }
+  return { focus: focusAreas(steps, (step) => neighborhood(view, step)), transcript }
 }

@@ -2,11 +2,16 @@
  * The rules for where something is in a state diagram. The compiler, the drawing, the text version and the
  * check of a published page all read them here. A page loads this file only when it has a state story.
  */
-import type { Edge, Group, Transfer, View } from '../contract.js'
+import type { Edge, Group, Part, Phase, Step, Transfer, View } from '../contract.js'
 import { groupsAround, partsWithin } from '../groups.js'
 import type { Frame } from './sample.js'
 
-type Graph = Pick<View, 'nodes' | 'groups' | 'edges'>
+/** Enough of a view to follow what happens in it. The compiler has this much before there is a view. */
+export interface Graph {
+  nodes: Pick<Part, 'id' | 'mark' | 'group'>[]
+  groups: Pick<Group, 'id' | 'nodes' | 'parent' | 'region'>[]
+  edges: Pick<Edge, 'id' | 'from' | 'to'>[]
+}
 type Send = Pick<Transfer, 'from' | 'to' | 'key'>
 
 /** Where something is between two phases. */
@@ -25,6 +30,8 @@ export interface Whereabouts {
   joins: { id: string; here: number; of: number }[]
   /** Links taken in this step so far, the ones being taken included. */
   taken: string[]
+  /** The ones being taken at this instant. Left out when nothing is on its way. */
+  moving?: string[]
 }
 
 /** Before the first step nothing is anywhere. */
@@ -76,7 +83,8 @@ export function depart(view: Graph, place: Place, sends: readonly Send[]): Place
     if (view.groups.some((group) => group.id === from)) end(view, next, from)
     next.now.delete(from)
     if (markOf(view, from) === 'join') {
-      const origins = [...next.arrived.get(from)?.values() ?? []]
+      // Another send of this phase may already have taken an arrival back, so ask the place before it.
+      const origins = [...place.arrived.get(from)?.values() ?? []]
       next.arrived.delete(from)
       for (const around of origins.flatMap((origin) => compositesAround(view, origin)))
         if (!isIn(view, from, around)) end(view, next, around)
@@ -121,9 +129,9 @@ export function begin(view: Graph, from: string): Place {
  */
 export function arrive(view: Graph, place: Place, sends: readonly Send[]): Place {
   const next = draftOf(place)
-  // A composite state that ended in this phase takes back what was on its way to a join outside.
-  const landed = sends.filter(({ from, to }) => markOf(view, to) !== 'join' ||
-    compositesAround(view, from).every((around) => isIn(view, to, around) || place.now.has(around)))
+  // A composite state that ended in this phase takes back what was on its way inside it, or to a join outside.
+  const landed = sends.filter(({ from, to }) => compositesAround(view, from).every((around) =>
+    place.now.has(around) || (markOf(view, to) !== 'join' && !isIn(view, to, around))))
   enter(view, next, landed.map(({ to }) => to))
   for (const { from, to, key } of landed) {
     if (markOf(view, to) !== 'join') next.now.add(to)
@@ -132,7 +140,7 @@ export function arrive(view: Graph, place: Place, sends: readonly Send[]): Place
   return next
 }
 
-const along = ({ from, to, id }: Edge): Transfer =>
+const along = ({ from, to, id }: Graph['edges'][number]): Transfer =>
   ({ from, to, key: id, reverse: false, label: '', tone: '', length: 1 })
 
 /** What moves on by itself: a split into all its branches, and a start that leads to one place. */
@@ -159,28 +167,61 @@ export function follow(view: Graph, place: Place, most: number): { phases: Trans
   return { phases, place }
 }
 
-/** Follows every send of the story up to one instant. A frame outside a story is nowhere. */
-export function whereabouts(view: Pick<View, 'nodes' | 'groups' | 'edges' | 'story'>, frame: Pick<Frame, 'step' | 't'>): Whereabouts {
+/** One phase of a story, with where something is before it, on the way, and once it has arrived. */
+export interface Travel {
+  step: Step
+  phase: Phase
+  before: Place
+  between: Place
+  after: Place
+}
+
+/** Plays a story phase by phase, from the state that its first send leaves. */
+export function* travels(view: Graph & Pick<View, 'story'>): Generator<Travel> {
   let place: Place | undefined
-  let taken: string[] = []
-  const steps = frame.step === null ? [] : view.story?.steps ?? []
-  for (const { id, timed } of steps.slice(0, steps.findIndex((step) => step.id === frame.step) + 1)) {
-    taken = []
-    for (const { arrive: arrival, transfers } of timed) {
-      if (!transfers.length) continue
-      place = depart(view, place ?? begin(view, transfers[0].from), transfers)
-      taken.push(...transfers.map(({ key }) => key))
-      if (id === frame.step && frame.t < arrival) break
-      place = arrive(view, place, transfers)
+  for (const step of view.story?.steps ?? []) {
+    for (const phase of step.timed) {
+      const { transfers } = phase
+      if (!transfers.length) {
+        const here = place ?? nowhere
+        yield { step, phase, before: here, between: here, after: here }
+        continue
+      }
+      const before = place ?? begin(view, transfers[0].from)
+      const between = depart(view, before, transfers)
+      place = arrive(view, between, transfers)
+      yield { step, phase, before, between, after: place }
     }
   }
-  const { now, arrived } = place ?? nowhere
+}
+
+/** Says where something is by the view's own IDs, in source order. */
+function placed(view: Graph, { now, arrived }: Place): Omit<Whereabouts, 'taken'> {
   return {
     now: [...view.nodes, ...view.groups].flatMap(({ id }: Pick<Group, 'id'>) => (now.has(id) ? [id] : [])),
     joins: view.nodes.flatMap(({ id }) => {
       const here = arrived.get(id)?.size
       return here ? [{ id, here, of: waitsFor(view, id) }] : []
     }),
-    taken: [...new Set(taken)],
   }
+}
+
+/** Follows every send of the story up to one instant. A frame outside a story is nowhere. */
+export function whereabouts(view: Graph & Pick<View, 'story'>, frame: Pick<Frame, 'step' | 't'>): Whereabouts {
+  let place = nowhere
+  let moving: string[] = []
+  const taken = new Set<string>()
+  const last = view.story?.steps.findIndex(({ id }) => id === frame.step) ?? -1
+  const story = view.story && { ...view.story, steps: view.story.steps.slice(0, last + 1) }
+  for (const { step, phase, between, after } of travels({ ...view, story })) {
+    const inStep = step.id === frame.step
+    if (inStep) for (const { key } of phase.transfers) taken.add(key)
+    const onItsWay = inStep && frame.t < phase.arrive
+    place = onItsWay ? between : after
+    if (onItsWay) {
+      moving = phase.transfers.map(({ key }) => key)
+      break
+    }
+  }
+  return { ...placed(view, place), taken: [...taken], ...(moving.length && { moving }) }
 }

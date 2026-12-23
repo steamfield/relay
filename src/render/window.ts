@@ -1,11 +1,12 @@
 /** Finds the horizontal extent of a drawing on a page. */
-import type { View, Geometry } from '../contract.js'
+import type { Diagram, View, Geometry } from '../contract.js'
+import { wordsWidth } from './legend.js'
 
-/** Room for the longest entry in a state diagram's legend, which is under the drawing. */
+/** Room for the longest entry Relay writes in a state diagram's legend, which is under the drawing. */
 const stateLegend = 212
 
 /** Trim only provably blank margins in articles. Keep standalone export dimensions exact. */
-export function windowFor(view: View, geometry: Geometry) {
+export function windowFor(view: View & Pick<Diagram, 'legend'>, geometry: Geometry) {
   if (view.type === 'sequence') return { x: 0, width: geometry.width }
   if (geometry.routes.some((r) => r.messages?.some((m) => !m.y))) return { x: 0, width: geometry.width }
   let left = geometry.width,
@@ -15,6 +16,9 @@ export function windowFor(view: View, geometry: Geometry) {
     right = Math.max(x + w, right)
   }
   for (const rect of [...geometry.boxes, ...geometry.groups]) span(rect.x, rect.w)
+  // What a join says can reach further than any part. It starts where arrivedAt puts it, and "12 of 12 here" is 92 px.
+  for (const { id, x, w, h } of view.type === 'state' && view.story ? geometry.boxes : [])
+    if (view.nodes.some((node) => node.id === id && node.mark === 'join')) h > w ? span(x + w / 2 - 39, 92) : span(x, w + 100)
   for (const route of geometry.routes) {
     for (const point of route.points) span(point.x, 0)
     for (const note of route.messages ?? []) {
@@ -30,7 +34,9 @@ export function windowFor(view: View, geometry: Geometry) {
   }
   const x = Math.max(0, Math.floor(left) - 10)
   const width = Math.min(geometry.width, Math.ceil(right) + 10) - x
-  const least = view.type === 'state' && view.nodes.some((node) => node.mark) ? Math.min(stateLegend, geometry.width) : 0
+  const { legend = [] } = view
+  const least = view.type === 'state' && (legend.length || view.nodes.some((node) => node.mark))
+    ? Math.min(Math.max(stateLegend, ...legend.map(({ label }) => wordsWidth(label))), geometry.width) : 0
   if (width >= least) return { x, width }
   return { x: Math.min(x, geometry.width - least), width: least }
 }

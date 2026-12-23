@@ -154,6 +154,11 @@
   font-weight: 450;
 }
 .relay-controls :is(.relay-jump,.relay-holds) { display: none }
+/* Only these words say where something is in a state diagram, so they show at every width. */
+.relay-controls .relay-holds:has(.relay-now) { display: block }
+.relay-controls .relay-now { display: grid; padding: 0 3px 3px; font-weight: 550 }
+.relay-controls .relay-now > div { grid-area: 1 / 1 }
+.relay-controls .relay-now > [data-reserve]::after { content: attr(data-reserve); visibility: hidden }
 
 .relay-beside .relay-controls {
   display: flex;

@@ -4,6 +4,7 @@ import type { Facts, Transfer } from '../contract.js'
 import { flowchartScene, sceneDecoder, sceneRule, type SceneType } from '../payload/scene.js'
 import { summary } from '../render/summary.js'
 import type { Frame } from '../story/index.js'
+import type { focusView } from './draw.js'
 import type { Motion } from './motion.js'
 import { flowchart, type Draw } from '../render/drawing.js'
 
@@ -11,12 +12,18 @@ import { flowchart, type Draw } from '../render/drawing.js'
 export interface Playable {
   draw: Draw
   scene: SceneType
-  focus?: (scene: Diagram, frame: Frame, svg: SVGSVGElement, full: boolean) => string
+  /**
+   * Shows only the current step on a phone, and says what the button under it does.
+   *
+   * @param crop - How a flowchart does it.
+   */
+  focus?: (scene: Diagram, frame: Frame, svg: SVGSVGElement, full: boolean, crop: typeof focusView) => string
   follow?: (scene: Diagram, map: HTMLElement) => ((frame: Frame, svg: SVGSVGElement) => void) | undefined
   motion?: Motion
   /** The words under the caption, as HTML. In a state diagram only the frame says where something is. */
   summary?: (scene: Diagram, facts: Facts, frame: Frame) => string
-  message?: (scene: Diagram, transfer: Transfer, before: Facts) => { label: string; waiting?: string }
+  /** `event` is the whole line of a move, for a type where nothing is delivered. */
+  message?: (scene: Diagram, transfer: Transfer, before: Facts) => { event?: string; label: string; waiting?: string }
 }
 
 const playable: Record<string, Playable> = { flowchart: { draw: flowchart, scene: flowchartScene, summary } }
@@ -49,23 +56,29 @@ export function decodeScene(text: unknown, metrics: unknown): Result<Diagram> {
 
 /**
  * Loads the code that plays the diagrams in an element. Await it before mounting them. An article with only
- * flowcharts loads nothing. A type that isn't loaded stays a still, with its text version.
+ * flowcharts loads nothing. A type that doesn't load stays a still, with its text version, and the others still play.
  *
  * @param container - The article, or a figure or a section of connected figures.
  */
 export async function loadPlayers(container: Element): Promise<Result<void>> {
   const figures = [container, ...container.querySelectorAll('figure.relay-figure[data-type]')]
-  const missing = new Set(figures.map((figure) => figure.getAttribute('data-type')))
-  try {
-    for (const [type, load] of Object.entries(loaders))
-      if (missing.has(type) && !Object.hasOwn(playable, type)) playable[type] = await load()
-    return success(undefined)
-  } catch (cause) {
-    return failure(
-      'E_RUNTIME',
-      'Could not load the code that plays a diagram.',
-      'Check that the page serves every file of its bundle. The drawings stay readable without it.',
-      { cause },
-    )
-  }
+  const wanted = new Set(figures.map((figure) => figure.getAttribute('data-type')))
+  const failed: string[] = []
+  let first: unknown
+  await Promise.all(Object.entries(loaders).map(async ([type, load]) => {
+    if (!wanted.has(type) || Object.hasOwn(playable, type)) return
+    try {
+      playable[type] = await load()
+    } catch (cause) {
+      first ??= cause
+      failed.push(type)
+    }
+  }))
+  if (!failed.length) return success(undefined)
+  return failure(
+    'E_RUNTIME',
+    `Could not load the code that plays a ${failed.join(' or a ')} diagram.`,
+    'Check that the page serves every file of its bundle. The drawings stay readable without it.',
+    { cause: first },
+  )
 }

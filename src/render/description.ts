@@ -128,8 +128,12 @@ const named = (view: Diagram) => view.nodes.filter((n) => !n.mark && !n.attached
 const notesOn = (view: Diagram, id: string) =>
   view.nodes.filter((n) => n.attached === id).map((n) => entry('Note: ' + oneLine(n.label)))
 
-/** Whether each part is listed under its group. Any other drawing names all its parts, and then the groups. */
-const listsByGroup = (view: Diagram) => view.groups.some((g) => g.parent || view.type === 'state')
+/**
+ * Whether each part is listed with its notes and under its group. Any other drawing names all its parts, and
+ * then the groups.
+ */
+const listsByGroup = (view: Diagram) =>
+  view.groups.some((g) => g.parent || view.type === 'state') || view.nodes.some((n) => n.attached)
 
 function groupEntry(view: Diagram, labels: Map<string, string>, group: Group): Entry {
   const items = [...notesOn(view, group.id), ...contents(view, labels, group.id)]

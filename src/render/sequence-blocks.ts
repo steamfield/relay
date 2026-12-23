@@ -8,7 +8,7 @@ import { fold, messageLine } from '../outline.js'
 import { phoneFrameOffset, playedMarks } from '../payload/sequence-geometry.js'
 import { branchWords, notTaken } from '../sequence-words.js'
 import { escape, text } from './ink.js'
-import { ground, offset } from './parts.js'
+import { ground, offset } from './grounds.js'
 import { fill, own, stroke, type Color, type Plates } from './plates.js'
 import type { Quiet } from './sequence-states.js'
 
