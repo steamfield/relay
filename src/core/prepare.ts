@@ -8,7 +8,8 @@ import { validateScene } from '../payload/index.js'
 
 /** Fit a phone, or take the narrowest layout that works and let the drawing scroll in its own region. */
 async function phoneLayout(parsed: View, wide: Result<Placement>) {
-  for (const slot of [328, 480, 688]) {
+  // A sequence has one drawing for every phone, which scrolls by itself when it has to.
+  for (const slot of parsed.type === 'sequence' ? [328] : [328, 480, 688]) {
     const result = await place(parsed, slot)
     if (result.ok || result.diagnostics.some((d) => d.cause)) return result
   }
@@ -45,7 +46,7 @@ export async function prepareFitted(
     // 16px margins, try a narrower composition before accepting local scrolling.
     const drawn = windowFor(view, compact.value.geometry).width
     let phone = compact.value.geometry
-    if (drawn > 288 && drawn <= 328) {
+    if (view.type !== 'sequence' && drawn > 288 && drawn <= 328) {
       const narrower = await place(parsed, 288)
       if (narrower.ok && windowFor(view, narrower.value.geometry).width <= 288)
         phone = narrower.value.geometry

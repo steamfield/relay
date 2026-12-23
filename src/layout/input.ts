@@ -19,22 +19,47 @@ function lines(value: string, max: number) {
 }
 
 const ends = ['none', 'arrow', 'open', 'circle', 'cross']
+const kinds = ['service', 'gateway', 'worker', 'queue', 'client', 'host', 'external']
+
+/** How much each type can hold, and the ends and kinds of part it has. */
+const flowchart = { parts: 24, groups: 6, links: 40, ends, kinds }
+const sequence = {
+  parts: 12,
+  groups: 12,
+  links: 60,
+  ends: [...ends, 'half-top', 'half-bottom'],
+  kinds: [...kinds, 'person'],
+}
 
 function id(value: string) {
   return typeof value === 'string' && !!value && value.isWellFormed() && !/\p{Cc}/u.test(value)
 }
 
+/** A sequence names every message once, and nothing else has a sequence. */
+function validateSequence(view: View) {
+  if (view.type === undefined && view.sequence === undefined) return
+  if (view.type !== 'sequence' || !Array.isArray(view.sequence?.items)) invalid('sequence')
+  const links = new Set(view.edges.map((edge) => edge.id))
+  for (const item of view.sequence.items) {
+    if (!item) invalid('message')
+    if (item.type !== 'message') continue
+    if (!links.delete(item.key) || !text(item.number ?? '', 40)) invalid('message')
+  }
+  if (links.size) invalid('message')
+}
+
 /** @throws {LayoutError} If the graph is malformed or exceeds the renderer bounds. */
 export function validateGraph(view: View) {
+  const allowed = view?.type === 'sequence' ? sequence : flowchart
   if (
     !view ||
     !Array.isArray(view.nodes) ||
     !view.nodes.length ||
-    view.nodes.length > 24 ||
+    view.nodes.length > allowed.parts ||
     !Array.isArray(view.groups) ||
-    view.groups.length > 6 ||
+    view.groups.length > allowed.groups ||
     !Array.isArray(view.edges) ||
-    view.edges.length > 40 ||
+    view.edges.length > allowed.links ||
     !['LR', 'RL', 'TB', 'BT'].includes(view.direction)
   )
     invalid('graph')
@@ -48,7 +73,7 @@ export function validateGraph(view: View) {
       !n.label.trim() ||
       !text(n.subtitle, 40) ||
       !['square', 'round', 'cylinder', 'diamond', 'stacked', 'note'].includes(n.shape) ||
-      !['service', 'gateway', 'worker', 'queue', 'client', 'host', 'external'].includes(n.kind) ||
+      !allowed.kinds.includes(n.kind) ||
       typeof n.status !== 'boolean' ||
       typeof n.outside !== 'boolean' ||
       !Number.isInteger(n.inside) ||
@@ -106,10 +131,11 @@ export function validateGraph(view: View) {
       typeof edge.heavy !== 'boolean' ||
       !lines(edge.label, 80) ||
       edge.label.split('\n').length > 5 ||
-      (edge.ends && (!ends.includes(edge.ends.from) || !ends.includes(edge.ends.to)))
+      (edge.ends && (!allowed.ends.includes(edge.ends.from) || !allowed.ends.includes(edge.ends.to)))
     )
       invalid('edge')
     links.add(edge.id)
   }
   if (links.size !== view.edges.length) invalid('duplicate edge')
+  validateSequence(view)
 }
