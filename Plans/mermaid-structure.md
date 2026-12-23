@@ -981,6 +981,7 @@ Test cases:
   - VS Code: the grammar and commands don't change. Check the preview's bundle, the rename message for a mark and the diagnostics.
   - The reader has all players in it, through `register`.
   - `apps/vscode/src/panel.mjs` mounts nothing when one player's file fails to load. The other diagrams still have to work, as on a page.
+    The preview says which type couldn't load, as a page does.
   - No app moves its cursor when a part is chosen. None does so today.
 - Entry points: `classify`, `copyText`, `scope`, `proposal`, `session.ts`, `worker.mjs`, `rename.mjs`, `views.mjs`.
 - Invalid inputs: prose that starts with "class" or "state"; a body with CRLF; an empty `classDiagram`.
