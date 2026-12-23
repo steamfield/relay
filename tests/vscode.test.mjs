@@ -5,9 +5,12 @@ import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createRequire } from 'node:module'
+import { renamePart } from 'relay-diagrams/author'
+import { compileDocument } from 'relay-diagrams/markdown'
 import { renderMarkdown } from 'relay-diagrams/reader'
 import { renderSvg } from 'relay-diagrams/render'
 import { validateDocument } from 'relay-diagrams/validate'
+import { value } from './fixtures.mjs'
 import { panelTarget, cursorTarget, revised } from '../apps/vscode/src/protocol.mjs'
 
 const shop = readFileSync('Examples/shop.md', 'utf8')
@@ -160,10 +163,8 @@ function launch(t, { markdown, cursor = 0, columnWidth = 1088 }) {
     ColorThemeKind: { Light: 1, HighContrastLight: 4 },
     ViewColumn: { Beside: -2 },
     Uri: { joinPath: join },
-    Range: class {
-      constructor(start, end) {
-        Object.assign(this, { start, end })
-      }
+    Range: function (start, end) {
+      return { start, end }
     },
     WorkspaceEdit: class {
       edits = []
@@ -278,3 +279,44 @@ test(
     await empty
   },
 )
+
+const system = readFileSync('docs/large-systems.md', 'utf8')
+const positionOf = (text) => system.indexOf(text)
+
+test(
+  'Rename Symbol edits every mention in the unsaved text, or says why it will not',
+  { timeout: 20000 },
+  async (t) => {
+    const editor = launch(t, { markdown: system })
+    const { document, rename } = editor
+    const inner = positionOf('refunds --> stripe') + 'refunds --> '.length
+
+    assert.deepEqual(await rename.prepareRename(document, inner + 2), {
+      range: { start: inner, end: inner + 'stripe'.length },
+      placeholder: 'stripe',
+    })
+    const { edits } = await rename.provideRenameEdits(document, inner, 'payments')
+    const expected = value(
+      renamePart(value(compileDocument(system)), { root: 0, view: 'shop', id: 'stripe' }, 'payments'),
+    ).edits
+    assert.ok(expected.length > 4)
+    assert.deepEqual(
+      edits,
+      expected.map(({ range, text }) => [document.uri, range.start, range.end, text]),
+    )
+
+    await assert.rejects(rename.provideRenameEdits(document, inner, 'mailer'), /already means another part/)
+    await assert.rejects(
+      rename.prepareRename(document, positionOf('Background work]')),
+      /Put the cursor on the ID/,
+    )
+    assert.equal(await rename.prepareRename(document, positionOf('One drawing can hold')), undefined)
+  },
+)
+
+test('a rename is dropped when the text changes while it runs', { timeout: 20000 }, async (t) => {
+  const editor = launch(t, { markdown: system })
+  const renaming = editor.rename.provideRenameEdits(editor.document, positionOf('stripe[Stripe]'), 'payments')
+  editor.edit('A new first line.\n' + system)
+  await assert.rejects(renaming, /The document changed/)
+})

@@ -1,0 +1,238 @@
+/** Renames a part everywhere a document means it, or explains why that would change something else. */
+import { failure, success, type Diagnostic, type Result, type Span } from '../contract.js'
+import { compileDocument, type Block, type Document, type Root } from '../markdown/index.js'
+import { graphId } from '../source/chain.mjs'
+import type { ParsedView } from '../source/index.js'
+import { isExact, mentionsIn, type Mention, type PartName } from './mentions.js'
+
+/** One replacement in the Markdown a rename started from. */
+export interface Edit {
+  range: Span
+  text: string
+}
+export interface Rename {
+  /** The document with every edit applied. */
+  markdown: string
+  /** In source order, without overlaps. */
+  edits: Edit[]
+}
+/** How IDs and paths read after a rename. */
+interface Spelling {
+  id(view: string, id: string): string
+  path(path: string): string
+}
+
+const AS_WRITTEN: Spelling = { id: (_, id) => id, path: (path) => path }
+/** A view declaration that names anything but a root, whether or not its path is valid. */
+const DECLARES_ROOT = /^[ \t]*%%@view[ \t]+[^.\s]+(?=\s|$)/m
+const DECLARES_INSIDE = /^[ \t]*%%@view(?=\s|$)(?![ \t]+[^.\s]+(?:\s|$))/m
+
+/**
+ * Returns the fences of a run, including the ones its `views` leave out. A fence that lost its view
+ * declaration ends the run, but the views after it may still name parts of this one.
+ */
+function fencesOf(document: Document, run: Root): Block[] {
+  const [root] = run.views
+  const first = document.blocks.findIndex((block) => block.range.start === root.range.start)
+  const following = root.pathRange ? document.blocks.slice(first + 1) : []
+  const end = following.findIndex((block) => !block.adjacent || DECLARES_ROOT.test(block.body))
+  const touching = end < 0 ? following : following.slice(0, end)
+  return [document.blocks[first], ...touching.filter((block) => DECLARES_INSIDE.test(block.body))]
+}
+
+const errorsIn = ({ diagnostics }: Document, { range }: { range: Span }) =>
+  diagnostics.filter(
+    (found) =>
+      found.severity === 'error' &&
+      found.range &&
+      found.range.start >= range.start &&
+      found.range.start < range.end,
+  )
+
+const holderOf = (view: ParsedView | undefined, id: string) =>
+  view && [...view.nodes, ...view.groups].find((item) => item.id === id)
+
+function badId(document: Document, view: ParsedView, { id, range }: Mention, next: unknown) {
+  const kind = view.groups.some((group) => group.id === id) ? 'group' : 'node'
+  try {
+    graphId(typeof next === 'string' ? next : '', range, kind, document.markdown)
+  } catch (error) {
+    const { diagnostic } = error as { diagnostic?: Diagnostic }
+    if (!diagnostic) throw error
+    return failure(diagnostic.code, diagnostic.message, diagnostic.repair, { range })
+  }
+}
+
+function spellingAfter(family: Mention[], next: string): Spelling {
+  const renamed = new Set(family.map(({ view, id }) => view + '.' + id))
+  return {
+    id: (view, id) => (renamed.has(view + '.' + id) ? next : id),
+    path: (path) =>
+      path
+        .split('.')
+        .map((id, index, segments) => (renamed.has(segments.slice(0, index + 1).join('.')) ? next : id))
+        .join('.'),
+  }
+}
+
+/**
+ * Writes down everything a view means, with its names spelled the given way, so two views can be compared.
+ * A part's `inside` and an inner view's title follow from another view's `outside` and label. They're left
+ * out, so a difference is found in the view that causes it.
+ */
+function meaningOf(view: ParsedView, spelling: Spelling): string {
+  const id = (name: string) => spelling.id(view.path, name)
+  const idOrNull = (name: string | null) => name && id(name)
+  const steps = view.story?.steps.map((step) => ({
+    ...step,
+    checkpoint: Object.entries(step.checkpoint).map(([name, fact]) => [
+      id(name),
+      { ...fact, owner: idOrNull(fact.owner) },
+    ]),
+    timed: step.timed.map((phase) => ({
+      ...phase,
+      transfers: phase.transfers.map((sent) => ({
+        ...sent,
+        from: id(sent.from),
+        to: id(sent.to),
+        key: sent.key.split('>').map(id).join('>'),
+      })),
+      writes: phase.writes.map((write) =>
+        write[1] === 'owner'
+          ? [id(write[0]), 'owner', idOrNull(write[2])]
+          : [id(write[0]), ...write.slice(1)],
+      ),
+    })),
+  }))
+  return JSON.stringify({
+    path: spelling.path(view.path),
+    title: view.path.includes('.') ? '' : view.title,
+    summary: view.summary,
+    direction: view.direction,
+    nodes: view.nodes.map(({ range, labelRange, inside, ...node }) => ({
+      ...node,
+      id: id(node.id),
+      // Without a label of its own, a part is drawn with its ID.
+      label: labelRange ? node.label : id(node.label),
+      group: idOrNull(node.group),
+      rows: node.rows.map(id),
+      owners: node.owners.map(id),
+      same: node.same && spelling.path(node.same),
+    })),
+    groups: view.groups.map(({ range, labelRange, inside, ...group }) => ({
+      ...group,
+      id: id(group.id),
+      nodes: group.nodes.map(id),
+    })),
+    edges: view.edges.map(({ range, labelRange, ...edge }) => ({
+      ...edge,
+      from: id(edge.from),
+      to: id(edge.to),
+    })),
+    story: view.story && { ...view.story, steps },
+  })
+}
+
+function applied(markdown: string, edits: Edit[]): string {
+  let copied = 0
+  const pieces = edits.map(({ range, text }) => {
+    const piece = markdown.slice(copied, range.start) + text
+    copied = range.end
+    return piece
+  })
+  return pieces.join('') + markdown.slice(copied)
+}
+
+/** Compiles the way the run was compiled. Only a diagram without Relay commands depends on the mode. */
+function recompile(document: Document, run: Root, markdown: string) {
+  const { host, blocks } = document
+  if (!blocks[0].marker) return compileDocument(markdown, { host, mode: 'direct' })
+  return compileDocument(markdown, { host, mode: run.views[0].actions.length ? 'marker' : 'plain' })
+}
+
+/** Says why the edited document can't stand, given the first view that no longer means the same. */
+function changedView(
+  document: Document,
+  edited: Document,
+  run: Root,
+  view: ParsedView,
+  next: string,
+  range: Span,
+) {
+  const block = document.blocks.findIndex((candidate) => candidate.range.start === view.range.start)
+  const [problem] = errorsIn(edited, edited.blocks[block])
+  if (problem?.code === 'E_LIMIT') return failure(problem.code, problem.message, problem.repair, { range })
+  const parent = run.views.find(({ path }) => path === view.path.slice(0, view.path.lastIndexOf('.')))
+  return failure(
+    'E_CONFLICT',
+    `The ID ${next} already means another part in or around ${view.path}.`,
+    'Choose an ID that neither this view nor the one around it uses.',
+    { range, related: (holderOf(view, next) ?? holderOf(parent, next))?.range },
+  )
+}
+
+function verify(
+  document: Document,
+  run: Root,
+  family: Mention[],
+  next: string,
+  markdown: string,
+): Result<string> {
+  const compiled = recompile(document, run, markdown)
+  if (!compiled.ok) return compiled
+  const edited = compiled.value
+  // Every edit is inside the run's fences, so the run still starts where it did.
+  const after = edited.roots.find(({ views }) => views[0].range.start === run.views[0].range.start)
+  const meanings = new Set(after?.views.map((view) => meaningOf(view, AS_WRITTEN)))
+  const spelling = spellingAfter(family, next)
+  const changed = run.views.find((view) => !meanings.has(meaningOf(view, spelling)))
+  return changed ? changedView(document, edited, run, changed, next, family[0].range) : success(markdown)
+}
+
+/**
+ * Renames a part in every place that means it: links, commands, the paths of views inside it, the
+ * views that draw it as a neighbor, and `%%@same`. Returns an error and no text when any other part
+ * would change, when the new ID is taken or malformed, or when the run has an error in it.
+ */
+export function renamePart(document: Document, part: PartName, next: string): Result<Rename> {
+  if (!part)
+    return failure(
+      'E_INPUT',
+      'Expected the name of a part.',
+      'Pass a run index, a view path and an ID, as partAt gives.',
+    )
+  const { markdown } = document
+  const unknown = () =>
+    failure(
+      'E_REFERENCE',
+      `There is no part ${part.id} in ${part.view}.`,
+      'Choose a node or a named group of a view.',
+    )
+  const run = document.roots[part.root]
+  if (!run) return unknown()
+  const errors = fencesOf(document, run).flatMap((fence) => errorsIn(document, fence))
+  if (errors.length) return { ok: false, diagnostics: errors }
+
+  const mentions = mentionsIn(run)
+  const view = run.views.find(({ path }) => path === part.view)
+  const asked = mentions.find((mention) => mention.view === part.view && mention.id === part.id)
+  if (!view || !asked) return unknown()
+  if (next === part.id) return success({ markdown, edits: [] })
+
+  const family = mentions.filter((mention) => mention.part === asked.part)
+  const refused = badId(document, view, asked, next)
+  if (refused) return refused
+  const inexact = family.find((mention) => !isExact(markdown, mention))
+  if (inexact)
+    return failure(
+      'E_INPUT',
+      `A mention of ${part.id} has no exact source range.`,
+      'Edit the Markdown directly.',
+      {
+        range: inexact.range,
+      },
+    )
+  const edits = family.map(({ range }) => ({ range, text: next }))
+  const verified = verify(document, run, family, next, applied(markdown, edits))
+  return verified.ok ? success({ markdown: verified.value, edits }) : verified
+}

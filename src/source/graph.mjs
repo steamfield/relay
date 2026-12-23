@@ -106,6 +106,7 @@ export function project(graph, block) {
       range: locate(range),
       argumentRanges: argumentRanges.map(locate),
     })),
+    mentions: graph.mentions.map(({ id, range }) => ({ id, range: locate(range) })),
     direction: graph.direction,
     groups,
     edges,

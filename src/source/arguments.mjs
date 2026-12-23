@@ -13,7 +13,7 @@ function rejectChoice(code, range, message, repair, expected) {
 }
 
 /** @throws Diagnostic on an unknown command, missing marker or malformed token. */
-export function argumentsFor(row, name, range, span, nodes, version) {
+export function argumentsFor(row, name, range, span, nodes, version, mentions) {
   const syntax = (repair) => fail('E_SYNTAX', range, 'Malformed or misplaced ' + name + ' command.', repair)
   if (!commands.has(name))
     fail('E_UNSUPPORTED', span(3, name.length), 'Unknown Relay command.', 'Use a documented Relay command.')
@@ -56,6 +56,7 @@ export function argumentsFor(row, name, range, span, nodes, version) {
         'Use one of: ' + [...nodes.keys()].join(', ') + '.',
         [...nodes.keys()],
       )
+    mentions.push({ id: name, range: token(index) })
     return name
   }
   const enumValue = (index) => {

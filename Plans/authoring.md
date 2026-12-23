@@ -167,8 +167,8 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/author/mentions.ts, src/author/rename.ts, src/author/index.ts, src/source/, tests/rename.test.mjs, tests/candidate/consumer.test.mjs | contracts, src/markdown/ | tests/rename.test.mjs | opus | running | authoring-3a | rename tests pass |
-| b | M | AGENTS.md, CLAUDE.md, .claude/, README.md, Architecture.md, Apps.md, Product.md, Plans/README.md, RFCs/README.md, docs/, scripts/styles.mjs, tests/guides.test.mjs | the whole repository | | inline | pending | | every command and path the docs name exists |
+| a | M | src/author/mentions.ts, src/author/rename.ts, src/author/index.ts, src/source/, tests/rename.test.mjs, tests/candidate/consumer.test.mjs | contracts, src/markdown/ | tests/rename.test.mjs | opus | merged | authoring-3a | rename tests pass |
+| b | M | AGENTS.md, CLAUDE.md, .claude/, README.md, Architecture.md, Apps.md, Product.md, Plans/README.md, RFCs/README.md, docs/, scripts/styles.mjs, tests/guides.test.mjs | the whole repository | | inline | merged | deliver/authoring | every command and path the docs name exists |
 
 Lane a is `review: lane`: it is public API.
 
@@ -200,8 +200,8 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | apps/vscode/, docs/install.md, tests/vscode.test.mjs | contracts | | inline | pending | | vscode tests pass |
-| b | S | apps/landing/src/diagrams/, apps/landing/src/sections/scale/Scale.astro | contracts | | inline | pending | | the shop borrows Stripe and its build fails on W_FOLD |
+| a | M | apps/vscode/, docs/install.md, tests/vscode.test.mjs | contracts | | inline | merged | deliver/authoring | vscode tests pass |
+| b | S | apps/landing/src/diagrams/, apps/landing/src/sections/scale/Scale.astro | contracts | | inline | merged | deliver/authoring | the shop borrows Stripe and its build fails on W_FOLD |
 
 ## Log
 
@@ -215,6 +215,8 @@ Test cases:
 - Lane 2b merged after its review. When the original's view can't be drawn, the lane moved the borrowed part into the view that still showed it and laid the root out again. The reviewer found two untested ways that could lose the root. It was replaced: the part stays borrowed, and the index may name a view it doesn't hold. That removed the code three of the findings were about. Four repeated tests were dropped.
 - Lanes 4a (all but rename) and 4b were built while 3a ran. The landing build refuses a drawing that turned only where the section asks for it (`mustFit`), because the compare and editor examples turn on purpose. Rename in VS Code runs in a worker, so the layout engine never loads on the editor's own thread.
 - Phase 2 review: three findings, all fixed with tests that were seen failing. `renderSheet` returns `E_INPUT` for anything that isn't a list of roots. Pressing Back while a view eases open is tested. A view can't draw one part under two IDs, or borrow the part it opens.
+- Lane 3a merged after its review: four findings, all fixed. A rename is refused when a fence in the middle of the run lost its view declaration, because the views after it are cut off and can still name the part. A missing part is an error instead of a throw. The host and mode a rename compiles with are tested. The reviewer's 60,000 generated renames found no wrong edit.
+- Lane 4a: F2 and Show All Views pass in real VS Code 1.150 with an offline throwaway profile, and `npm run candidate:desktop` checks both from now on.
 
 ## Follow-ups
 

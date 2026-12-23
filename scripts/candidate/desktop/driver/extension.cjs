@@ -24,6 +24,17 @@ function probeConnection() {
   })
 }
 
+/** Renames the part first named in shop.md through every rename provider the editor has, as F2 does. */
+async function rename(from, to) {
+  const { document } = window.visibleTextEditors.find((e) => e.document.fileName.endsWith('/shop.md'))
+  const before = document.getText()
+  const target = [document.uri, document.positionAt(before.indexOf(from + '['))]
+  const { placeholder } = await commands.executeCommand('vscode.prepareRename', ...target)
+  const edit = await commands.executeCommand('vscode.executeDocumentRenameProvider', ...target, to)
+  if (!(await workspace.applyEdit(edit))) throw Error('Rename was not applied')
+  return { placeholder, before, after: document.getText() }
+}
+
 async function execute(command) {
   switch (command) {
     case 'status':
@@ -50,6 +61,10 @@ async function execute(command) {
       if (!(await editor.edit((edit) => edit.replace(range, 'Offline worker')))) throw Error('Edit failed')
       return doc.isDirty
     }
+    case 'rename orders to purchases':
+      return rename('orders', 'purchases')
+    case 'rename purchases to orders':
+      return rename('purchases', 'orders')
     case 'theme':
       return workspace
         .getConfiguration('workbench')
@@ -60,6 +75,7 @@ async function execute(command) {
       await commands.executeCommand('workbench.extensions.search', '@installed')
       return
     case 'relay.openSidePreview':
+    case 'relay.showAllViews':
     case 'markdown.showPreviewToSide':
     case 'workbench.action.closeActiveEditor':
     case 'workbench.action.files.saveAll':

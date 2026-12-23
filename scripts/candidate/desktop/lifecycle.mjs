@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { basename } from 'node:path'
 import { withProfile } from './profile.mjs'
 import { markdown } from './markdown.mjs'
+import { author } from './authoring.mjs'
 import { preview, navigate } from './preview.mjs'
 import { exportSvg } from './export.mjs'
 import { toggle } from './enablement.mjs'
@@ -21,6 +22,7 @@ async function exercise(desktop, trusted, report) {
   const frame = await preview(desktop, report)
   await navigate(desktop, frame, report)
   await exportSvg(desktop, frame, report)
+  await author(desktop, report)
   await desktop.request('workbench.action.files.saveAll')
   await toggle(desktop, false)
   await verify(desktop, 'disabled', trusted, false, report)

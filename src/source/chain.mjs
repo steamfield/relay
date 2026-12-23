@@ -1,10 +1,16 @@
 /** Read one directed chain. Lookup tables keep bare IDs separate from declarations. */
 import { id, identifier, plain, fail } from './syntax.mjs'
-const nodeKeywords = new Set(['style', 'linkStyle', 'class', 'classDef', 'interpolate', 'click', 'call', 'href'])
-/** @throws A diagnostic with an unused replacement for a reserved keyword. */
-export function graphId(value, range, keywords, source) {
+const keywords = {
+  node: new Set(['style', 'linkStyle', 'class', 'classDef', 'interpolate', 'click', 'call', 'href']),
+  group: new Set(['default', 'interpolate']),
+}
+/**
+ * Accept the ID of a `node` or a `group`.
+ * @throws A diagnostic with an unused replacement for a reserved keyword.
+ */
+export function graphId(value, range, kind, source) {
   const name = identifier(value, range)
-  if (keywords.has(name)) {
+  if (keywords[kind].has(name)) {
     const used = new Set(source.match(/[A-Za-z]\w*/g))
     let suggestion = name + '_id'
     for (let index = 2; used.has(suggestion); index++) suggestion = name + '_id' + index
@@ -24,14 +30,15 @@ const connectors = {
 }
 
 /** @throws A positioned diagnostic on ambiguous IDs, shapes or connectors. */
-export function scanChain(row, range, group, { nodes, groups, links, edges, source }) {
+export function scanChain(row, range, group, { nodes, groups, links, edges, mentions, source }) {
   let cursor = 0
   const node = () => {
     const start = cursor
     const match = new RegExp('^' + id).exec(row.slice(start))
     if (!match) fail('E_SYNTAX', range(start), 'Expected a node ID.', 'Declare or reference a node.')
     const idRange = range(start, match[0].length)
-    const name = graphId(match[0], idRange, nodeKeywords, source)
+    const name = graphId(match[0], idRange, 'node', source)
+    mentions.push({ id: name, range: idRange })
     cursor += name.length
     const delimited = [
       ['["', '"]', 'square'],

@@ -1,0 +1,363 @@
+/** Renaming a part from any place that names it, and the renames that are refused. */
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { partAt, renamePart } from 'relay-diagrams/author'
+import { compileDocument } from 'relay-diagrams/markdown'
+import { value } from './fixtures.mjs'
+
+const fence = (graph, ...commands) =>
+  ['```mermaid', 'flowchart LR', graph, '%%@relay 1', ...commands, '```', ''].join('\n')
+const rename = (markdown, view, id, next, { root = 0, ...options } = {}) =>
+  renamePart(value(compileDocument(markdown, options)), { root, view, id }, next)
+const renamed = (...args) => value(rename(...args)).markdown
+
+/** Every error as its code, the source it points at and the source it relates to. */
+function refusal(markdown, ...args) {
+  const result = rename(markdown, ...args)
+  assert.equal(result.ok, false)
+  assert.deepEqual(Object.keys(result), ['ok', 'diagnostics'])
+  const at = (range) => range && markdown.slice(range.start, range.end)
+  return result.diagnostics.map(({ code, range, related }) => [code, at(range), at(related)])
+}
+
+const shop = `# The orders page
+
+\`\`\`mermaid
+flowchart LR
+web[Website] --> orders[orders] --> stripe[Stripe]
+stripe --> bank[Bank]
+%%@relay 1
+%%@view shop "All orders"
+\`\`\`
+
+\`\`\`mermaid
+flowchart LR
+cart[Cart] --> orders
+%%@relay 1
+%%@view shop.web
+\`\`\`
+
+\`\`\`mermaid
+flowchart LR
+form[Form] --> orders
+%%@relay 1
+%%@view shop.web.cart
+\`\`\`
+
+\`\`\`mermaid
+flowchart LR
+pricing[Pricing] --> stripe
+%%@relay 1
+%%@view shop.orders
+\`\`\`
+
+\`\`\`mermaid
+flowchart LR
+orders[Past orders] --> tax[Tax]
+tax --> buying[orders]
+%%@relay 1
+%%@view shop.orders.pricing
+%%@same buying shop.orders
+\`\`\`
+
+\`\`\`mermaid
+flowchart LR
+ledger[Ledger] --> orders
+ledger --> pricing
+%%@relay 1
+%%@view shop.bank
+%%@same orders shop.orders
+%%@same pricing shop.orders.pricing
+\`\`\`
+
+The orders page again: shop.orders.
+`
+const shopWithSales = `# The orders page
+
+\`\`\`mermaid
+flowchart LR
+web[Website] --> sales[orders] --> stripe[Stripe]
+stripe --> bank[Bank]
+%%@relay 1
+%%@view shop "All orders"
+\`\`\`
+
+\`\`\`mermaid
+flowchart LR
+cart[Cart] --> sales
+%%@relay 1
+%%@view shop.web
+\`\`\`
+
+\`\`\`mermaid
+flowchart LR
+form[Form] --> sales
+%%@relay 1
+%%@view shop.web.cart
+\`\`\`
+
+\`\`\`mermaid
+flowchart LR
+pricing[Pricing] --> stripe
+%%@relay 1
+%%@view shop.sales
+\`\`\`
+
+\`\`\`mermaid
+flowchart LR
+orders[Past orders] --> tax[Tax]
+tax --> buying[orders]
+%%@relay 1
+%%@view shop.sales.pricing
+%%@same buying shop.sales
+\`\`\`
+
+\`\`\`mermaid
+flowchart LR
+ledger[Ledger] --> sales
+ledger --> pricing
+%%@relay 1
+%%@view shop.bank
+%%@same sales shop.sales
+%%@same pricing shop.sales.pricing
+\`\`\`
+
+The orders page again: shop.orders.
+`
+
+for (const [name, view] of [
+  ['where it lives', 'shop'],
+  ['a neighbor two levels down', 'shop.web.cart'],
+  ['a borrowed copy', 'shop.bank'],
+])
+  test('a part renamed from ' + name + ' changes in every view that means it and nowhere else', () => {
+    for (const host of ['markdown-it', 'remark'])
+      assert.equal(renamed(shop, view, 'orders', 'sales', { host }), shopWithSales)
+  })
+
+test('the edits are in source order and give the same document', () => {
+  const { edits, markdown } = value(rename(shop, 'shop', 'orders', 'sales'))
+  let source = shop
+  for (const { range, text } of edits.toReversed())
+    source = source.slice(0, range.start) + text + source.slice(range.end)
+  assert.equal(source, markdown)
+  assert.deepEqual(edits[0], {
+    range: { start: 60, end: 66, line: 5, column: 18, endColumn: 24 },
+    text: 'sales',
+  })
+  for (const [i, { range }] of edits.slice(1).entries()) assert.ok(range.start >= edits[i].range.end)
+})
+
+test('a borrowed part with an ID of its own is renamed alone', () => {
+  assert.equal(
+    renamed(shop, 'shop.orders.pricing', 'buying', 'shopping'),
+    shop.replace('buying[orders]', 'shopping[orders]').replace('%%@same buying', '%%@same shopping'),
+  )
+})
+
+test('a local part that shares the spelling of another is renamed alone', () => {
+  assert.equal(
+    renamed(shop, 'shop.orders.pricing', 'orders', 'history'),
+    shop.replace('orders[Past orders]', 'history[Past orders]'),
+  )
+})
+
+const story = (ID) =>
+  fence(
+    `app[db] -->|db| ${ID}(db) --> disk[db]
+app ==> log[Log] -.-> ${ID}
+${ID} --> app`,
+    '%%@view db "db"',
+    '%%@summary "db"',
+    `%%@kind ${ID} worker`,
+    `%%@subtitle ${ID} "db"`,
+    `%%@rows ${ID} disk`,
+    `%%@rows app ${ID}`,
+    '%%@poster db',
+    '%%@step db "db"',
+    `%%@send app -> ${ID} "db" attention`,
+    `%%@send ${ID} -> disk`,
+    `%%@state ${ID} running "db"`,
+    `%%@owner disk ${ID}`,
+    `%%@step free "db"`,
+    '%%@owner disk -',
+    `%%@owner ${ID} app`,
+  )
+test('links, chains and every command follow a part, and text and steps spelled the same stay', () => {
+  assert.equal(renamed(story('db'), 'db', 'db', 'store'), story('store'))
+})
+
+test('a group is renamed with the path of the view inside it', () => {
+  const source = (ID) =>
+    fence(`subgraph ${ID}[ops]\na[A] --> b[B]\nend\nb --> c[C]`, '%%@view shop "Shop"') +
+    fence('ops[Desk] --> c', `%%@view shop.${ID}`)
+  assert.equal(renamed(source('ops'), 'shop', 'ops', 'staff'), source('staff'))
+})
+
+test('a part without a label is drawn with its new ID, and so is the view inside it', () => {
+  const source = (ID) =>
+    fence(`web --> ${ID}`, '%%@view shop "Shop"') + fence('api[API] --> web', `%%@view shop.${ID}`)
+  const markdown = renamed(source('orders'), 'shop', 'orders', 'sales')
+  assert.equal(markdown, source('sales'))
+  assert.equal(value(compileDocument(markdown)).roots[0].views[1].title, 'sales')
+})
+
+const small = (ID) =>
+  fence(`web[Web] --> ${ID}[API]\n${ID} --> db[DB]`, '%%@view shop "Shop"') +
+  '\n' +
+  fence('job[Job] --> db', `%%@view shop.${ID}`)
+const places = {
+  'CRLF lines': (source) => source.replaceAll('\n', '\r\n'),
+  'a quote': (source) => source.replace(/^/gm, '> '),
+  'a list with tabs': (source) => '- ' + source.replaceAll('\n', '\n\t'),
+}
+for (const [name, place] of Object.entries(places))
+  test('a rename keeps every other byte of diagrams in ' + name, () => {
+    for (const host of ['markdown-it', 'remark'])
+      assert.equal(renamed(place(small('api')), 'shop', 'api', 'gateway', { host }), place(small('gateway')))
+  })
+
+test('a rename stays in its own run when two runs share a root ID', () => {
+  const both = (first, second) => small(first) + '\nBetween.\n\n' + small(second)
+  assert.equal(renamed(both('api', 'api'), 'shop', 'api', 'gateway'), both('gateway', 'api'))
+  assert.equal(renamed(both('api', 'api'), 'shop', 'api', 'gateway', { root: 1 }), both('api', 'gateway'))
+})
+
+test('a diagram without commands is renamed too, and so is a single fence body', () => {
+  const plain = '```mermaid\nflowchart LR\na --> b --> c\n```\n'
+  assert.equal(
+    renamed(small('api') + '\n' + plain, 'diagram', 'b', 'z', { root: 1 }),
+    small('api') + '\n' + plain.replace('b', 'z'),
+  )
+  assert.equal(
+    renamed('flowchart LR\na --> b\nb --> c', 'diagram', 'b', 'z', { mode: 'direct' }),
+    'flowchart LR\na --> z\nz --> c',
+  )
+})
+
+test('a rename reads the document with the host and mode it was compiled with', () => {
+  // Only remark finds a fence this deep, and only marker mode allows this many diagrams.
+  const deep = (source) => source.replace(/^/gm, '> '.repeat(101))
+  assert.equal(renamed(deep(small('api')), 'shop', 'api', 'gateway', { host: 'remark' }), deep(small('gateway')))
+  const many = '\n```mermaid\nflowchart LR\na --> b\n```\n'.repeat(50)
+  assert.equal(renamed(small('api') + many, 'shop', 'api', 'gateway', { mode: 'marker' }), small('gateway') + many)
+})
+
+test('the same ID again succeeds with no edits', () => {
+  assert.deepEqual(rename(shop, 'shop', 'orders', 'orders'), { ok: true, value: { markdown: shop, edits: [] } })
+})
+
+const ops = shop.replace('stripe --> bank[Bank]', 'stripe --> bank[Bank]\nsubgraph ops[Ops]\nlogs[Logs]\nend')
+const refused = [
+  ['an ID taken where the part lives', shop, 'shop', 'orders', 'stripe', ['E_CONFLICT', 'orders', 'stripe']],
+  ['an ID taken where a copy is drawn', shop, 'shop', 'orders', 'form', ['E_CONFLICT', 'orders', 'form']],
+  ['the ID of a group', ops, 'shop', 'orders', 'ops', ['E_CONFLICT', 'orders', 'ops']],
+  ['a malformed ID', shop, 'shop', 'orders', 'sales[Sales]', ['E_SYNTAX', 'orders', undefined]],
+  ['a reserved word', shop, 'shop', 'orders', 'end', ['E_SYNTAX', 'orders', undefined]],
+  ['a Mermaid keyword', shop, 'shop', 'orders', 'style', ['E_UNSUPPORTED', 'orders', undefined]],
+  ['a group keyword', ops, 'shop', 'ops', 'default', ['E_UNSUPPORTED', 'ops', undefined]],
+  ['a value that is not text', shop, 'shop', 'orders', undefined, ['E_SYNTAX', 'orders', undefined]],
+  [
+    'an ID too long to draw as a label',
+    fence('a --> b', '%%@view shop "Shop"'),
+    'shop',
+    'a',
+    'a'.repeat(81),
+    ['E_LIMIT', 'a', undefined],
+  ],
+]
+for (const [name, source, view, id, next, expected] of refused)
+  test('a part cannot be renamed to ' + name, () => {
+    assert.deepEqual(refusal(source, view, id, next), [expected])
+  })
+
+test('a rename that would turn a local part into a neighbor names the view it would change', () => {
+  // Orders is linked to the website, which its own view doesn't draw.
+  assert.deepEqual(refusal(shop, 'shop.orders', 'pricing', 'web'), [['E_CONFLICT', 'pricing', 'web']])
+  assert.match(rename(shop, 'shop.orders', 'pricing', 'web').diagnostics[0].message, /shop\.orders\.$/)
+  // A view that still has a part of its own compiles, but the renamed part would no longer count as one.
+  const roomy = small('api').replace('job[Job] --> db', 'job[Job] --> task[Task]')
+  assert.deepEqual(refusal(roomy, 'shop.api', 'job', 'web'), [['E_CONFLICT', 'job', 'web']])
+  // The other way round, the website takes the name of a part inside Orders.
+  assert.deepEqual(refusal(shop, 'shop', 'web', 'pricing'), [['E_CONFLICT', 'web', 'pricing']])
+  assert.match(rename(shop, 'shop', 'web', 'pricing').diagnostics[0].message, /shop\.orders\.$/)
+})
+
+test('a part, a view or a run that is not there is reported', () => {
+  for (const [view, id, root] of [
+    ['shop', 'paypal'],
+    ['shop.paypal', 'orders'],
+    ['shop', 'orders', 1],
+    ['shop', 'shop'],
+  ])
+    assert.deepEqual(refusal(shop, view, id, 'sales', { root }), [['E_REFERENCE', undefined, undefined]])
+})
+
+test('a missing part, as partAt gives for prose, is an error and never a throw', () => {
+  const document = value(compileDocument(shop))
+  assert.equal(renamePart(document, partAt(document, 0), 'sales').diagnostics[0].code, 'E_INPUT')
+})
+
+test('an error anywhere in the run stops a rename, and one in another run does not', () => {
+  const unclosed = fence('page[Page', '%%@view shop.web')
+  const badPath = fence('page', '%%@view shop..web')
+  assert.deepEqual(refusal(small('api') + unclosed, 'shop', 'api', 'gateway'), [['E_SYNTAX', '[Page', undefined]])
+  assert.deepEqual(refusal(small('api') + badPath, 'shop', 'api', 'gateway'), [['E_SYNTAX', 'shop..web', undefined]])
+  // The views after a fence that lost its declaration are cut off, and one of them names the part.
+  const lost = fence('table[Table]')
+  assert.deepEqual(refusal(small('api').replace('\n\n', '\n' + lost), 'shop', 'api', 'gateway'), [
+    ['E_REFERENCE', 'shop', undefined],
+  ])
+  // The broken view is the only place that names the part, so the error explains why it isn't found.
+  assert.deepEqual(refusal(small('api') + unclosed, 'shop.web', 'page', 'home'), [['E_SYNTAX', '[Page', undefined]])
+  for (const other of [
+    '\nBetween.\n\n' + unclosed,
+    fence('page[Page', '%%@view site "Site"'),
+    '```mermaid\nflowchart LR\na[A\n```\n',
+  ])
+    assert.equal(renamed(small('api') + other, 'shop', 'api', 'gateway'), small('gateway') + other)
+})
+
+test('a mention that is only known by its fence is never edited or found', () => {
+  const document = structuredClone(value(compileDocument(shop)))
+  const [view] = document.roots[0].views
+  view.mentions[1].range = view.range
+  const { ok, diagnostics } = renamePart(document, { root: 0, view: 'shop', id: 'orders' }, 'sales')
+  assert.deepEqual([ok, diagnostics[0].code, diagnostics[0].range], [false, 'E_INPUT', view.range])
+  assert.equal(partAt(document, shop.indexOf('orders[orders]')), undefined)
+})
+
+/** What is named where `|` stands in the text, which must occur once in the shop. */
+function named(text, source = shop) {
+  const plain = text.replace('|', '')
+  assert.equal(source.split(plain).length, 2, plain)
+  const found = partAt(value(compileDocument(source)), source.indexOf(plain) + text.indexOf('|'))
+  return found && [found.view, found.id, source.slice(found.range.start, found.range.end)]
+}
+const cursors = [
+  ['at the start of a declaration', '|orders[orders]', ['shop', 'orders', 'orders']],
+  ['just after a mention', 'cart[Cart] --> orders|', ['shop.web', 'orders', 'orders']],
+  ['in a command', '%%@same or|ders', ['shop.bank', 'orders', 'orders']],
+  ['in the middle of a view path', '%%@view shop.or|ders.pricing', ['shop', 'orders', 'orders']],
+  ['at the end of a view path', 'shop.web.ca|rt', ['shop.web', 'cart', 'cart']],
+  ['in the path of a borrowed part', 'pricing shop.orders.pri|cing', ['shop.orders', 'pricing', 'pricing']],
+  ['in a root ID', '%%@view sh|op "All', undefined],
+  ['in a label', 'orders[or|ders]', undefined],
+  ['in prose', 'The or|ders page again', undefined],
+]
+for (const [name, text, expected] of cursors)
+  test('a cursor ' + name + ' names ' + (expected ? 'its part' : 'nothing'), () => {
+    assert.deepEqual(named(text), expected)
+  })
+
+test('a cursor in a step or a comment names nothing, and a group is a part', () => {
+  const source = fence('subgraph ops[Ops]\na --> b\nend\n%% a note', '%%@view shop "Shop"', '%%@step a "Go"')
+  assert.equal(named('%%@step |a', source), undefined)
+  assert.equal(named('%% |a note', source), undefined)
+  assert.deepEqual(named('subgraph o|ps', source), ['shop', 'ops', 'ops'])
+})
+
+test('a cursor in the second of two runs with one root ID gives that run', () => {
+  const source = small('api') + '\nBetween.\n\n' + small('api')
+  assert.equal(partAt(value(compileDocument(source)), source.lastIndexOf('api')).root, 1)
+})

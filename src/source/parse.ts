@@ -22,6 +22,8 @@ export interface ParsedView extends View {
   range: Span
   pathRange?: Span
   actions: Action[]
+  /** Every place the graph or a command names a node or group of this view, in source order. */
+  mentions: { id: string; range: Span }[]
   /** `same` is the path of the original when this part is borrowed from an earlier view. */
   nodes: (Positioned<Part> & { same?: string })[]
   groups: Positioned<Group>[]
@@ -62,7 +64,7 @@ export function parse(source: unknown): Result<ParsedView> {
   }
 }
 
-/** Strip editor-only positions, actions and origins when handing a resolved view to the renderer. */
+/** Strip editor-only positions, actions, mentions and origins when handing a resolved view to the renderer. */
 export function toView(parsed: View): Result<View> {
   try {
     if (

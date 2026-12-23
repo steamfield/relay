@@ -2,8 +2,11 @@
 import { identifier, fail } from './syntax.mjs'
 import { argumentsFor } from './arguments.mjs'
 
-/** @throws A diagnostic at the first invalid command. */
-export function parseCommands(rows, nodes, links) {
+/**
+ * Adds every part a command names to `mentions`, after the ones in the graph.
+ * @throws A diagnostic at the first invalid command.
+ */
+export function parseCommands(rows, nodes, links, mentions) {
   const steps = []
   const metadata = []
   const seen = new Map()
@@ -29,6 +32,7 @@ export function parseCommands(rows, nodes, links) {
       span,
       nodes,
       version,
+      mentions,
     )
     actions.push(action)
     if (name === 'relay') {
