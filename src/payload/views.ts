@@ -136,12 +136,18 @@ function checkNesting(groups: Entry['groups'], at: string) {
   }
 }
 
+/** In these views notes and marks have their own limit and never stand for a neighbor. */
+const hasMarks = (type: View['type']) => type === 'state' || type === 'class'
+
 /** Both wire formats carry the graph needed to resolve boundary and ownership relations. */
 export function graph(view: Entry | View, at: string) {
-  if (view.type === 'state') {
-    const marks = view.nodes.filter((n) => n.mark || ('shape' in n ? n.shape === 'note' : n.note)).length
-    const states = view.nodes.length - marks
-    check(states > 0 && states <= stateLimits.states && marks <= stateLimits.marks, at + '.nodes')
+  if (hasMarks(view.type)) {
+    const limits = view.type === 'class' ? classLimits : stateLimits
+    const marks = view.nodes.filter((n) =>
+      n.mark || ('shape' in n ? n.shape === 'note' || (view.type === 'class' && n.shape === 'round') : n.note),
+    ).length
+    const parts = view.nodes.length - marks
+    check(parts > 0 && parts <= mostInside[view.type] && marks <= limits.marks, at + '.nodes')
   }
   const nodes = unique(
     view.nodes.map((n) => n.id),
@@ -201,7 +207,7 @@ function isOriginal(target: string, earlier: Map<string, Entry>, index: ViewInde
   const id = lastId(target)
   const view = earlier.get(home)
   return view?.nodes.some((node) =>
-    node.id === id && !node.outside && !node.self && !node.mark && !(view.type === 'state' && node.note))
+    node.id === id && !node.outside && !node.self && !node.mark && !(hasMarks(view.type) && node.note))
 }
 
 /** Parents must precede children. A valid prefix chain therefore cannot form a cycle. */
@@ -220,7 +226,7 @@ export const indexRule: Rule<ViewIndex> = (input, at) => {
     check(!home || parent, here + '.path', 'Missing earlier parent.')
     const outside = parent && boundary(parent, view, here + '.path')
     for (const node of view.nodes) {
-      const note = view.type === 'state' && node.note
+      const note = hasMarks(view.type) && node.note
       if (note) check(!node.mark && !node.outside, here + '.nodes')
       const borrowed = node.same !== undefined
       const neighbor = !!outside?.has(node.id)
