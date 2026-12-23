@@ -1,5 +1,4 @@
 /** Lower scanner actions into independent step checkpoints and atomic phase writes. */
-import { linkId } from '../links.js'
 import { apply } from './writes.js'
 import {
   freeze,
@@ -25,7 +24,7 @@ interface Commands {
 }
 interface Input {
   nodes: { id: string }[]
-  edges: { id?: string; from: string; to: string }[]
+  edges: { id: string; from: string; to: string }[]
   metadata: Action[]
   steps: { id: string; caption: string; duration: number | null; phases: Commands[]; range: Span }[]
 }
@@ -118,7 +117,7 @@ export function timeline({ nodes, edges, steps, metadata }: Input): Story | null
   const facts: Facts = Object.fromEntries(
     nodes.map(({ id }) => [id, { state: 'idle', detail: '', owner: null }]),
   )
-  const links = new Map(edges.map((edge) => [edge.id ?? linkId(edge.from, edge.to), edge]))
+  const links = new Map(edges.map((edge) => [edge.id, edge]))
   const prior = new Map<string, Span>()
   const poster = metadata.find((action) => action.name === 'poster')?.args[0] ?? steps[0].id
   let total = 0

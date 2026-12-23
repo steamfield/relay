@@ -116,9 +116,9 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/story/account.ts, src/story/compile.ts, src/layout/layout.mjs, src/layout/routes.mjs, src/layout/messages.ts, src/layout/input.ts, src/layout/place.ts, src/payload/views.ts, src/payload/geometry.ts, src/payload/scene.ts, src/payload/story.ts, src/payload/index.ts, src/render/routes.ts, src/render/window.ts, src/explorer/targets.ts, src/author/rename.ts, src/markdown/document.ts, tests/payload.test.mjs, tests/story.test.mjs, tests/layout.test.mjs | src/links.ts, src/contract.ts | tests/links.test.mjs, tests/published.test.mjs | opus | running | deliver/mermaid-foundation-1a | link and published tests pass, no `from + '>' + to` left outside links.ts |
-| b | M | src/source/, tests/source.test.mjs, tests/review.test.mjs, tests/markdown.test.mjs, tests/publish.test.mjs, tests/guides.test.mjs, tests/guides-regressions.test.mjs, scripts/bundles.mjs | src/links.ts, src/contract.ts | tests/mermaid.test.mjs, tests/published.test.mjs | opus | running | deliver/mermaid-foundation-1b | mermaid, source and published tests pass, chain.mjs is gone |
-| c | M | src/reader/session.ts, tests/reader.test.mjs, apps/web/app.mjs, apps/web/playground/, apps/web/read/, apps/vscode/src/, tests/playground.test.mjs, tests/read.test.mjs, tests/vscode.test.mjs, tests/packaging.test.mjs | src/publish/validation.ts, src/publish/checks.ts | tests/published.test.mjs | opus | running | deliver/mermaid-foundation-1c | app and extension tests pass, first scripts have no compiler |
+| a | M | src/story/account.ts, src/story/compile.ts, src/layout/layout.mjs, src/layout/routes.mjs, src/layout/messages.ts, src/layout/input.ts, src/layout/place.ts, src/payload/views.ts, src/payload/geometry.ts, src/payload/scene.ts, src/payload/story.ts, src/payload/index.ts, src/render/routes.ts, src/render/window.ts, src/explorer/targets.ts, src/author/rename.ts, src/markdown/document.ts, tests/payload.test.mjs, tests/story.test.mjs, tests/layout.test.mjs | src/links.ts, src/contract.ts | tests/links.test.mjs, tests/published.test.mjs | opus | merged | deliver/mermaid-foundation-1a | link and published tests pass, no `from + '>' + to` left outside links.ts |
+| b | M | src/source/, tests/source.test.mjs, tests/review.test.mjs, tests/markdown.test.mjs, tests/publish.test.mjs, tests/guides.test.mjs, tests/guides-regressions.test.mjs, scripts/bundles.mjs | src/links.ts, src/contract.ts | tests/mermaid.test.mjs, tests/published.test.mjs | opus | merged | deliver/mermaid-foundation-1b | mermaid, source and published tests pass, chain.mjs is gone |
+| c | M | src/reader/session.ts, tests/reader.test.mjs, apps/web/app.mjs, apps/web/playground/, apps/web/read/, apps/vscode/src/, tests/playground.test.mjs, tests/read.test.mjs, tests/vscode.test.mjs, tests/packaging.test.mjs | src/publish/validation.ts, src/publish/checks.ts | tests/published.test.mjs | opus | merged | deliver/mermaid-foundation-1c | app and extension tests pass, first scripts have no compiler |
 
 #### Lane a brief
 
@@ -423,6 +423,15 @@ Depends on: phase 4
 
 - 23 December: the state, ER, class, mixed, Gantt and chart mocks are approved under Riley's go-ahead and merged into this branch. A Gantt task opens the map with its parts tagged, because the inside of one part can show only one of two changes.
 
+- 23 December: lane 1/c merged. Accepted: both web views import `dist/reader/session.js`, because the reader's public entry also exports `renderMarkdown` and pulls the compiler into the first script.
+- 23 December: lane 1/a merged after review, five findings, all correct. Fixed on the branch: tests for a delivery on the wrong link, for a named link with text, and for the range of a layout error, and a missing hold link is refused by location again. The other two are follow-ups.
+
+- 23 December: lane 1/b merged. It adds `mermaid/parts.ts` and moves `mermaid/preamble.ts` up from phase 2. Accepted: a bare `%%` line and blanks after a group title are rewritten before Mermaid sees them, with no offset moved. Four rare forms the old scanner took are now errors, because Mermaid 13 refuses them or reads them differently: `accDescr{Text}`, round labels such as `a(- item)`, `a["%%{x}%%"]`, and group titles with `|` or a leading backslash. `subgraph s[App (US)]` is Mermaid's own syntax error now.
+
 ## Follow-ups
+
+- Rename: once lane 1/b reads `e1@-->`, test that renaming a part keeps a written link ID (phase 2, lane c).
+- `apps/landing/src/sections/scale/links.ts` splits `data-route` on `>` to find a link's parts, which fails for named and repeated links. Fix before the landing page shows either (phase 5, lane a).
+- `classify()` in `apps/web/playground/source.mjs` recognizes a pasted flowchart by a header with a direction. It has to accept what phase 2 accepts.
 
 - `reader.css` marks quotes and notices with a line on one side, which Riley doesn't want in Relay's designs. Redraw them as full outlines in phase 5.

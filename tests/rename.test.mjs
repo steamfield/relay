@@ -301,7 +301,7 @@ test('a missing part, as partAt gives for prose, is an error and never a throw',
 test('an error anywhere in the run stops a rename, and one in another run does not', () => {
   const unclosed = fence('page[Page', '%%@view shop.web')
   const badPath = fence('page', '%%@view shop..web')
-  assert.deepEqual(refusal(small('api') + unclosed, 'shop', 'api', 'gateway'), [['E_SYNTAX', '[Page', undefined]])
+  assert.deepEqual(refusal(small('api') + unclosed, 'shop', 'api', 'gateway'), [['E_SYNTAX', '[', undefined]])
   assert.deepEqual(refusal(small('api') + badPath, 'shop', 'api', 'gateway'), [['E_SYNTAX', 'shop..web', undefined]])
   // The views after a fence that lost its declaration are cut off, and one of them names the part.
   const lost = fence('table[Table]')
@@ -309,7 +309,7 @@ test('an error anywhere in the run stops a rename, and one in another run does n
     ['E_REFERENCE', 'shop', undefined],
   ])
   // The broken view is the only place that names the part, so the error explains why it isn't found.
-  assert.deepEqual(refusal(small('api') + unclosed, 'shop.web', 'page', 'home'), [['E_SYNTAX', '[Page', undefined]])
+  assert.deepEqual(refusal(small('api') + unclosed, 'shop.web', 'page', 'home'), [['E_SYNTAX', '[', undefined]])
   for (const other of [
     '\nBetween.\n\n' + unclosed,
     fence('page[Page', '%%@view site "Site"'),
