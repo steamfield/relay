@@ -10,6 +10,8 @@ import { borrow } from './same.mjs'
 
 /** Why a generated ID cannot be used in a view path or a rename. */
 export function generatedNameProblem(view) {
+  if (view.type === 'class')
+    return { message: 'This namespace has no declaration of its own.', repair: 'Give it a namespace block.' }
   return view.type === 'sequence'
     ? { message: 'This box has no unique name.', repair: 'Give the box its own name.' }
     : { message: 'Mermaid chose this group’s ID.', repair: 'Give it an ID with subgraph id[Title].' }
@@ -22,10 +24,13 @@ function inheritedParts(parent, target, view) {
   const outside = neighborsOf(parent, target.id)
   const self = new Set(view.type === 'sequence' ? [target.id, ...partsWithin(parent.groups, target.id)] : [])
   for (const item of [...parent.nodes, ...parent.groups]) {
+    if (parent.type === 'class' && item.shape === 'round') continue
     if (outside.has(item.id) || self.has(item.id)) inherited.set(item.id, item)
   }
   // A choice can share its ID with a neighbor, and is still this view's own.
-  for (const node of view.nodes) if (node.mark || node.attached) inherited.delete(node.id)
+  for (const node of view.nodes)
+    if (node.mark || node.attached || (view.type === 'class' && node.shape !== 'square'))
+      inherited.delete(node.id)
   for (const node of view.nodes) {
     if (self.has(node.id)) node.self = true
     else node.outside = inherited.has(node.id)
@@ -70,6 +75,8 @@ function destination(parent, { id, range }) {
       target ? 'Cannot open a boundary part.' : 'This part is missing from ' + parent.title + '.',
       'Choose an internal node or group in the parent.',
     )
+  if (parent.type === 'class' && target.shape === 'round')
+    return missing('This end of a link can’t hold a diagram.', 'Open a class or namespace.')
   if (target.mark || target.region)
     return missing('Only a state can hold another diagram.', 'Open a state in ' + parent.title + '.')
   if (target.generated) {

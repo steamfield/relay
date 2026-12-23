@@ -79,9 +79,12 @@ export function scan(source, type, outer = source) {
   commandsAfterGraph(rows, graph)
   const { edges, mentions, styles } = graph
   const states = graph.type === 'state' ? stateCommands(graph) : undefined
+  const targets = stateTargets(graph)
+  if (graph.type === 'class')
+    for (const node of graph.nodes) if (node.shape !== 'square') targets.delete(node.id)
   const commands = parseCommands(
-    rows, stateTargets(graph), linkEnds(graph), edges, mentions, styles.classes, false, states,
-    graph.type === 'er' ? refuseStillCommand : undefined,
+    rows, targets, linkEnds(graph), edges, mentions, styles.classes, false, states,
+    graph.type === 'er' || graph.type === 'class' ? refuseStillCommand : undefined,
   )
   return { ...graph, ...commands, ...(states && { steps: states.play(commands.steps) }) }
 }

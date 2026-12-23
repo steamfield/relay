@@ -1,9 +1,25 @@
 /** Mermaid's rules for names that an author can write without quotes. */
+import { classLanguage } from '@mermaid-js/diagram-class/language'
 import { erLanguage } from '@mermaid-js/diagram-er/language'
 import { flowchartLanguage } from '@mermaid-js/diagram-flowchart/language'
 import { stateLanguage } from '@mermaid-js/diagram-state/language'
 import type { DiagramType } from '../../contract.js'
-import { parseEr, parseSequence } from './parse.js'
+import { parseClass, parseEr, parseSequence } from './parse.js'
+
+/** Gives a class name backticks when it needs them outside a quoted list. */
+export const spellClassId = (id: string) => classLanguage.isValidId(id, 'class') ? '`' + id + '`' : id
+
+function classRefusal(id: string, namespace: boolean, styled: boolean) {
+  if (id.includes('`') || !id.trim()) return 'Choose a name without backticks.'
+  if (namespace && id.includes('.')) return 'A dot would create another namespace.'
+  const written = spellClassId(id)
+  if (written === id) return
+  if (styled) return 'A style line needs a name without backticks.'
+  const statement = namespace ? 'namespace ' + written + ' {\nclass A\n}' : 'class ' + written
+  const { model } = parseClass('classDiagram\n' + statement)
+  const parts = namespace ? model.namespaces : model.classes
+  if (parts.length !== 1 || parts[0].id !== id) return 'Mermaid cannot use this name even in backticks.'
+}
 
 /** Quotes a table or subgraph name that Mermaid would otherwise read as syntax. */
 export const spellErId = (id: string) => erLanguage.isValidId(id, 'entity') ? '"' + id + '"' : id
@@ -13,7 +29,7 @@ export const spellErId = (id: string) => erLanguage.isValidId(id, 'entity') ? '"
  * can't have a space, so say when it is `aliased`. A state named in a `class` or `style` line is `styled`, and
  * Mermaid allows only letters, digits and `_` there.
  *
- * @throws An error with a diagnostic when the sequence or ER syntax is invalid.
+ * @throws An error with a diagnostic when the sequence, class or ER syntax is invalid.
  */
 export function refusal(
   id: string,
@@ -23,6 +39,7 @@ export function refusal(
 ) {
   if (type === 'flowchart') return flowchartLanguage.isValidId(id, 'node')
   if (!id || !id.isWellFormed() || /\p{Cc}/u.test(id)) return 'Expected a name on one line.'
+  if (type === 'class') return classRefusal(id, kind === 'group', styled)
   if (type === 'er') {
     const written = spellErId(id)
     if (written === id) return

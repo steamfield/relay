@@ -84,7 +84,7 @@ export function project(graph, block) {
   const summary = graph.metadata.find((action) => action.name === 'summary')
   const heavy = new Set(graph.type ? [] : emphasis(graph).resting)
   const edges = graph.edges.map(({
-    id, from, to, label, ends, endWords, style, weight, length, labelRange, range,
+    id, from, to, label, ends, endWords, relation, style, weight, length, labelRange, range,
   }) => ({
     id,
     from,
@@ -92,6 +92,7 @@ export function project(graph, block) {
     label,
     ...(ends && { ends }),
     ...(endWords && { endWords }),
+    ...(relation && { relation }),
     style,
     weight,
     ...(length && { length }),

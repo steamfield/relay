@@ -1,21 +1,25 @@
 /** Binds colors and web links to the parts and groups a diagram actually draws. */
-import type { ErSimpleNode } from '@mermaid-js/diagram-er/language'
+import type { ClassSimpleStmt, ClassStatementNode } from '@mermaid-js/diagram-class/language'
+import type { ErSimpleNode, ErStatementNode } from '@mermaid-js/diagram-er/language'
 import type { StateSimpleStmt, StateStatementNode } from '@mermaid-js/diagram-state/language'
 import type { Authored } from '../../contract.js'
 import { fail } from '../syntax.mjs'
 import { address, ignore, ignoredWarnings, targetsOf, type Ignored } from './clicks.js'
-import type { Locate } from './parse.js'
+import type { Locate, Range } from './parse.js'
 import { mention } from './reading.js'
 import type { StateGraph } from './state.js'
 import { apply, assign, declarations, type Assignment } from './styles.js'
 
-type StyledGraph = Pick<StateGraph, 'nodes' | 'groups' | 'styles' | 'warnings'>
-type Statement = StateStatementNode | ErSimpleNode | Assignment
+type StyledGraph = Pick<StateGraph, 'nodes' | 'groups' | 'styles' | 'warnings'> & {
+  type: 'state' | 'er' | 'class'
+}
+type TableStyle = (ErSimpleNode | ClassSimpleStmt) & { type: 'Style' | 'ClassDef' }
+type Statement = StateStatementNode | TableStyle | Assignment
 
 const colorsOfMarks = 'colors for starts, ends, choices, forks and joins'
 
 /** Mermaid keeps blanks after a comma in the list of IDs of a class. */
-function targets(statement: StateSimpleStmt | ErSimpleNode, source: string) {
+function targets(statement: StateSimpleStmt | TableStyle, source: string) {
   return targetsOf({ ...statement, refs: statement.refs.map((ref) => ref.trim()) }, source)
     .filter(({ id }) => id)
 }
@@ -44,7 +48,9 @@ export function readSimpleStyles(
   graph: StyledGraph, statements: Statement[], source: string, locate: Locate,
 ) {
   const { styles } = graph
-  const parts = new Set(graph.nodes.filter((node) => !node.attached && !node.mark).map(({ id }) => id))
+  const parts = new Set(graph.nodes.filter((node) =>
+    graph.type === 'class' ? node.shape === 'square' : !node.attached && !node.mark,
+  ).map(({ id }) => id))
   const marks = new Set(graph.nodes.filter(({ mark }) => mark).map(({ id }) => id))
   const groups = new Set(graph.groups.filter((group) => !group.region).map(({ id }) => id))
   const ignored: Ignored = new Map()
@@ -78,4 +84,28 @@ export function readSimpleStyles(
   assign(styles, assignments, parts, groups)
   for (const [id, paint] of direct) apply(parts.has(id) ? styles.parts : styles.groups, id, paint)
   graph.warnings.push(...ignoredWarnings(ignored))
+}
+
+/** Mermaid's class statements put the targets and the colors in one list. Its symbols tell them apart. */
+export function tableStyles(
+  nodes: (ErStatementNode | ClassStatementNode)[],
+  symbols: readonly { kind: string; name: string; range: Range }[],
+  locate: Locate,
+  colorKind: 'class' | 'cssClass',
+) {
+  const styles: Statement[] = []
+  let cursor = 0
+  for (const node of nodes) {
+    if (node.type === 'Style' || node.type === 'ClassDef') styles.push({ ...node, type: node.type })
+    const inline = node.type === 'Entity' && node.classNames
+    if (node.type !== 'Class' && node.type !== 'CssClass' && !inline) continue
+    while (symbols[cursor]?.range.start < node.range.start) cursor++
+    const targets: string[] = []
+    while (symbols[cursor]?.range.start < node.range.end) {
+      const { kind, name, range } = symbols[cursor++]
+      if (kind === colorKind) styles.push({ targets, name, range: locate(range) })
+      else targets.push(name)
+    }
+  }
+  return styles
 }
