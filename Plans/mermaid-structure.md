@@ -878,7 +878,7 @@ Settled in the scaffold:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/source/, src/author/, src/markdown/, Language.md, tests/diagram-types.mjs, tests/class-source-regressions.test.mjs | contracts, src/table-words.ts | tests/class-source.test.mjs, tests/class-cases.test.mjs, tests/any-inside-any.test.mjs, tests/rename.test.mjs | codex | merged | deliver/mermaid-run-3-5a | source tests pass |
-| b | M | src/layout/, tests/class-layout-regressions.test.mjs | contracts, src/table-words.ts | tests/class-layout.test.mjs, tests/er-layout.test.mjs, tests/layout.test.mjs | codex | running | deliver/mermaid-run-3-5b | layout tests pass, other drawings unchanged |
+| b | M | src/layout/, tests/class-layout-regressions.test.mjs | contracts, src/table-words.ts | tests/class-layout.test.mjs, tests/er-layout.test.mjs, tests/layout.test.mjs | codex | merged | deliver/mermaid-run-3-5b | layout tests pass, other drawings unchanged |
 | c | M | src/render/, DESIGN.md, tests/class-render-regressions.test.mjs | contracts, src/table-words.ts | tests/class-render.test.mjs, tests/render.test.mjs | opus | merged | deliver/mermaid-run-3-5c | render tests pass, compared with the mock |
 | d | S | src/payload/, tests/class-payload-regressions.test.mjs | contracts, src/table-words.ts | tests/class-payload.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | codex | merged | deliver/mermaid-run-3-5d | payload tests pass |
 
