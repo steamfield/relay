@@ -1,4 +1,6 @@
-import { parent, type Views, type View } from './targets.js'
+/** Builds the outline, breadcrumbs and back button for a connected run of views. */
+import { parentOf } from '../paths.js'
+import type { Views, View } from './targets.js'
 
 function button(label: string, action: () => void) {
   const el = document.createElement('button')
@@ -38,7 +40,7 @@ export function navigation(root: HTMLElement, views: Views, go: (path: string) =
   function tree(path: string) {
     const list = document.createElement('ul')
     for (const child of views.values()) {
-      if (parent(child.path) !== path) continue
+      if (parentOf(child.path) !== path) continue
       const row = document.createElement('li')
       const nested = tree(child.path)
       if (nested.childElementCount) {
@@ -94,7 +96,7 @@ export function navigation(root: HTMLElement, views: Views, go: (path: string) =
       }
       crumbs.replaceChildren()
       const ancestors: View[] = []
-      for (let path = parent(view.path); path; path = parent(path)) ancestors.unshift(views.get(path)!)
+      for (let path = parentOf(view.path); path; path = parentOf(path)) ancestors.unshift(views.get(path)!)
       for (const ancestor of ancestors) {
         branches.get(ancestor.path)?.(true)
         const separator = document.createElement('span')

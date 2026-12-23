@@ -1,7 +1,8 @@
 /** Renaming a part from any place that names it, and the renames that are refused. */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { partAt, renamePart } from 'relay-diagrams/author'
+import { prepareDocument } from 'relay-diagrams/publish'
+import { partAt, renamePart, renderSheet } from 'relay-diagrams/author'
 import { compileDocument } from 'relay-diagrams/markdown'
 import { value } from './fixtures.mjs'
 
@@ -361,4 +362,27 @@ test('a cursor in a step or a comment names nothing, and a group is a part', () 
 test('a cursor in the second of two runs with one root ID gives that run', () => {
   const source = small('api') + '\nBetween.\n\n' + small('api')
   assert.equal(partAt(value(compileDocument(source)), source.lastIndexOf('api')).root, 1)
+})
+
+test('renaming a quoted reference to a number preserves the other names and the story', () => {
+  const original = fence('web --> api[Orders]', '%%@step ask "Ask"', '%%@send web -> "api"')
+  const numbered = fence('web --> 1[Orders]', '%%@step ask "Ask"', '%%@send web -> 1')
+  assert.equal(renamed(original, 'diagram', 'api', '1'), numbered)
+  assert.equal(
+    renamed(numbered, 'diagram', '1', 'a%2Eb'),
+    fence('web --> a%2Eb[Orders]', '%%@step ask "Ask"', '%%@send web -> "a%2Eb"'),
+  )
+})
+
+test('a quoted root with a dot starts its own run even when its graph is broken', () => {
+  const other = fence('page[Page', '%%@view "shop.v2" "Shop"')
+  assert.equal(renamed(small('api') + other, 'shop', 'api', 'gateway'), small('gateway') + other)
+})
+
+test('renaming a part to a numbered ID leaves each drawing with its own file name', async () => {
+  const markdown = [small('api'), small('api'), renamed(small('api'), 'shop', 'api', 'api-2')].join('\n')
+  const { roots } = value(await prepareDocument(markdown, { strict: true }))
+  assert.deepEqual(value(renderSheet(roots)).pictures.map(({ name }) => name), [
+    'shop.png', 'shop.api.png', 'shop-2.png', 'shop.api-2.png', 'shop-3.png', 'shop.api-2-2.png',
+  ])
 })

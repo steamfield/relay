@@ -1,3 +1,5 @@
+/** Keeps a reader's selection and playback across document updates. */
+import { isPath } from '../payload/check.js'
 import { failure, success, type Result } from '../contract.js'
 import type { PreparedRoot, PreparedView } from '../publish/prepare.js'
 import { readOptions } from '../render/options.js'
@@ -379,7 +381,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
       typeof id !== 'string' ||
       !id ||
       (blockIndex !== undefined && (!Number.isSafeInteger(blockIndex) || blockIndex < 0)) ||
-      (path !== undefined && (typeof path !== 'string' || !/^[A-Za-z]\w*(\.[A-Za-z]\w*)*$/.test(path)))
+      (path !== undefined && !isPath(path))
     ) {
       compiler.stop()
       return invalid()

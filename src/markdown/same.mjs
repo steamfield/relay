@@ -1,14 +1,13 @@
 /** Resolve %%@same: a part of this view that already lives in an earlier view of its run. */
+import { join, lastId, parentOf, spelledId, spelledPath } from '../paths.js'
 import { issue } from '../source/diagnostic.mjs'
-
-const parentOf = (path) => path.slice(0, path.lastIndexOf('.'))
 
 /** Follow a boundary or borrowed copy back to the view where the part is local. */
 function original(run, view, node) {
-  if (!node.outside) return { path: view.path + '.' + node.id, node }
-  const path = node.same ?? parentOf(view.path) + '.' + node.id
+  if (!node.outside) return { path: join(view.path, node.id), node }
+  const path = node.same ?? join(parentOf(view.path), node.id)
   const home = run.views.get(parentOf(path))
-  const id = path.slice(path.lastIndexOf('.') + 1)
+  const id = lastId(path)
   return original(
     run,
     home,
@@ -20,17 +19,18 @@ function unavailableView(run, view, path, range) {
   const reference = (message, repair, related) => ({
     problem: issue('E_REFERENCE', message, repair, range, related),
   })
+  const name = spelledPath(path)
   const failed = run.failed.get(path)
   if (failed)
-    return reference('View ' + path + ' is unavailable.', 'Repair that diagram first.', failed.range)
+    return reference('View ' + name + ' is unavailable.', 'Repair that diagram first.', failed.range)
   const declared = run.declared.get(path)
   if (!declared)
     return reference(
-      'There is no view ' + path + ' in this set of diagrams.',
+      'There is no view ' + name + ' in this set of diagrams.',
       'Use the path of an earlier view, then the ID of a part in it.',
     )
   return reference(
-    path === view.path ? path + ' is this view.' : 'View ' + path + ' comes later.',
+    path === view.path ? name + ' is this view.' : 'View ' + name + ' comes later.',
     'Point to a part of an earlier view.',
     declared.pathRange,
   )
@@ -39,7 +39,7 @@ function unavailableView(run, view, path, range) {
 /** Find the part a path names, or the one problem that stops it from being borrowed. */
 function lookUp(run, view, target, range) {
   const path = parentOf(target)
-  const id = target.slice(path.length + 1)
+  const id = lastId(target)
   const home = run.views.get(path)
   if (!home) return unavailableView(run, view, path, range)
   const reference = (message, repair, related) => ({
@@ -49,15 +49,19 @@ function lookUp(run, view, target, range) {
   if (!node) {
     const group = home.groups.find((candidate) => candidate.id === id)
     return group
-      ? reference(target + ' is a group.', 'Choose a part instead of a group.', group.range)
+      ? reference(spelledPath(target) + ' is a group.', 'Choose a part instead of a group.', group.range)
       : reference(
-          'The part ' + id + ' is missing from ' + home.title + '.',
-          'Use one of: ' + home.nodes.map((candidate) => candidate.id).join(', ') + '.',
+          'The part ' + spelledId(id) + ' is missing from ' + home.title + '.',
+          'Use one of: ' + home.nodes.map((candidate) => spelledId(candidate.id)).join(', ') + '.',
         )
   }
   if (node.outside) {
     const source = original(run, home, node)
-    return reference(target + ' belongs to another view.', 'Use ' + source.path + '.', source.node.range)
+    return reference(
+      spelledPath(target) + ' belongs to another view.',
+      'Use ' + spelledPath(source.path) + '.',
+      source.node.range,
+    )
   }
   return { node }
 }
@@ -85,7 +89,7 @@ export function borrow(run, view, neighbors) {
       return {
         problem: issue(
           'E_CONFLICT',
-          'The ID ' + id + ' already means ' + neighbor.label + ', a neighbor of the opened part.',
+          'The ID ' + spelledId(id) + ' already means ' + neighbor.label + ', a neighbor of the opened part.',
           'Remove this command, or use another ID for a different part.',
           range,
           neighbor.range,
@@ -100,10 +104,10 @@ export function borrow(run, view, neighbors) {
         problem: issue(
           'E_CONFLICT',
           twin
-            ? 'This view already draws ' + target + ' as ' + twin.id + '.'
-            : 'This view is the inside of ' + target + '.',
+            ? 'This view already draws ' + spelledPath(target) + ' as ' + spelledId(twin.id) + '.'
+            : 'This view is the inside of ' + spelledPath(target) + '.',
           twin
-            ? 'Use ' + twin.id + ' for both, or another part.'
+            ? 'Use ' + spelledId(twin.id) + ' for both, or another part.'
             : 'Choose a part outside the one this view opens.',
           range,
           (twin ?? source).range,

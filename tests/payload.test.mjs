@@ -183,7 +183,18 @@ test('a static platform index survives a round trip independently of the scene d
   assert.deepEqual(decodeIndex(encodeIndex(index).value), success(index))
 })
 
+test('paths have room for three characters per byte of escaped Unicode', () => {
+  const path = '%F0%9F%93%A6'.repeat(8192)
+  const input = { ...scene, path }
+  assert.deepEqual(decodeScene(value(encodeScene(input))), success(input))
+  assert.deepEqual(encodeScene({ ...scene, path: path + '.a' }), invalid('$.path'))
+})
+
 const corruptIndex = [
+  ['control in a part ID', (v) => (v.views[0].nodes[0].id = 'a\u0085b'), '$.views[0].nodes[0].id'],
+  ['unpaired surrogate in a part ID', (v) => (v.views[0].nodes[0].id = '\ud800'), '$.views[0].nodes[0].id'],
+  ['escaped control in a path', (v) => (v.views[0].path = 'shop%00'), '$.views[0].path'],
+  ['escaped letter in a path', (v) => (v.views[0].path = '%61'), '$.views[0].path'],
   ['control in link ID', (v) => (v.views[0].edges[0].id = 'a\u0085b'), '$.views[0].edges[0].id'],
   [
     'oversized derived link ID',

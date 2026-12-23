@@ -1,3 +1,5 @@
+/** Prepares each view and publishes only destinations that readers can reach. */
+import { join, parentOf } from '../paths.js'
 import { failure, success, type Diagram, type Result, type Span } from '../contract.js'
 import { prepareFitted } from '../core/prepare.js'
 import type { Fit } from '../layout/fit.js'
@@ -56,7 +58,7 @@ async function buildRoot(doc: Document, root: Root, opts: PublishOptions, errors
   for (const view of [...root.views].reverse()) {
     if (opts.signal?.aborted) return
     const prune = <T extends { inside: number; id: string }>(part: T) =>
-      part.inside && !scenes.has(view.path + '.' + part.id) ? { ...part, inside: 0 } : part
+      part.inside && !scenes.has(join(view.path, part.id)) ? { ...part, inside: 0 } : part
     const prepared = await prepareFitted(
       { ...view, nodes: view.nodes.map(prune), groups: view.groups.map(prune) },
       width,
@@ -73,7 +75,7 @@ async function buildRoot(doc: Document, root: Root, opts: PublishOptions, errors
   const emitted = new Set<string>()
   for (const [i, view] of root.views.entries()) {
     const prepared = scenes.get(view.path)
-    if (!prepared || (i && !emitted.has(view.path.slice(0, view.path.lastIndexOf('.'))))) continue
+    if (!prepared || (i && !emitted.has(parentOf(view.path)))) continue
     const { scene, fit } = prepared
     const id = root.index ? scope + '-v' + views.length : scope
     const html = renderFigure(scene, { instanceId: id, theme: opts.theme })
