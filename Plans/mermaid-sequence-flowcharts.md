@@ -376,7 +376,11 @@ Test cases:
 Demo: `npm run diagrams -- tests/mermaid/sequence-docs.md --out out --phone` draws all 36 sequences in Mermaid's documentation, or names a limit. A fence with all 14 outlines looks like [the shapes sheet](../mocks/032/flowchart-shapes.html). `subgraph one` draws.
 Depends on: phase 1
 
-The scaffold adds the new `Part.shape` values in `contract.ts`, `payload/scene.ts` and `outline.ts`'s types, and stubs `sequence-blocks.ts` twice and `outlines.ts`. It copies Mermaid's sequence cases into `tests/mermaid/` with their license, from `packages/diagram-sequence/src/v12-specs` at the 13.0.0 tag, and copies the 36 examples in the documentation at that tag into `sequence-docs.md`. Lanes a to c share no file with d. They would meet in `render/parts.ts` and `layout/measure.mjs`, which d owns and the sequence lanes only call.
+The scaffold adds the new `Part.shape` values in `contract.ts`, `payload/scene.ts` and `outline.ts`'s types, and stubs `sequence-blocks.ts` twice and `outlines.ts`. It copies Mermaid's sequence cases into `tests/mermaid/` with their license, from `packages/diagram-sequence/src/v12-specs` at the 13.0.0 tag, and copies the 36 examples in the documentation at that tag into `sequence-docs.md`. `src/sequence-words.ts` has every word Relay adds: `branchWords`, `farWords`, `endWords` and `unnamedGroup`. Layout measures with them, drawing writes them and the text version says them, so no lane writes its own. `tests/sequence-blocks-fixtures.mjs` is the still mock with its `alt`, by hand, and wins over a brief that differs. `tests/sequence-blocks.test.mjs` goes from source to a scene and compiles all 36 documentation examples. It passes when the lanes have landed.
+
+Geometry of what is new: a frame's `heading` holds only the author's text, and layout wraps it with the words of `branchWords` before the first line. A box is a `Geometry.groups` entry around its names only. A bar's `id` is the key of the `busy` item that opens it. A created part's box is at its row, and its line's `top` is that box's lower edge.
+
+Lanes a to c share no file with d. They would meet in `render/parts.ts` and `layout/measure.mjs`, which d owns and the sequence lanes only call.
 
 Test cases:
 - `alt`, `opt`, `loop`, `par`, `critical` and `break` have the labels in the sequence plan's table, with and without text.

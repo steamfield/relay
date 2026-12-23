@@ -12,7 +12,7 @@ export interface ShapeData {
   label?: WrittenText
 }
 
-const names: Record<Part['shape'], string[]> = {
+const names: Partial<Record<Part['shape'], string[]>> = {
   square: ['rect', 'proc', 'process', 'rectangle'],
   round: ['rounded', 'event'],
   diamond: ['diam', 'decision', 'diamond', 'question'],

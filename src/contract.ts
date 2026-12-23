@@ -85,7 +85,21 @@ export interface Part {
   id: string
   /** A break in the name is a `\n`. */
   label: string
-  shape: 'round' | 'square' | 'diamond' | 'cylinder' | 'stacked' | 'note'
+  shape:
+    | 'round'
+    | 'square'
+    | 'diamond'
+    | 'cylinder'
+    | 'stacked'
+    | 'note'
+    | 'pill'
+    | 'circle'
+    | 'ring'
+    | 'hexagon'
+    | 'pipe'
+    | 'slanted'
+    | 'document'
+    | 'framed'
   group: string | null
   kind: 'service' | 'gateway' | 'client' | 'worker' | 'queue' | 'external' | 'host' | 'person'
   subtitle: string
@@ -130,7 +144,10 @@ export function heading(group: Group) {
   return group.inside ? group.label + ' · ' + group.inside + ' inside' : group.label
 }
 export type BlockKind = 'alt' | 'opt' | 'loop' | 'par' | 'critical' | 'break'
-/** One thing in a sequence, in source order. `key` is unique in the view: an edge ID for a message, else `item-1`, `item-2`. */
+/**
+ * One thing in a sequence, in source order. `key` is unique in the view: an edge ID for a message, else `item-1`, `item-2`.
+ * Those count in the order things open in the source: a block, its first branch, what is in that branch, the next branch.
+ */
 export type SequenceItem =
   | { type: 'message'; key: string; number?: string; central?: 'from' | 'to' | 'both' }
   | { type: 'note'; key: string; parts: string[]; side: 'left' | 'right' | 'over'; text: string }
