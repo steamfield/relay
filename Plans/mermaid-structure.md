@@ -867,6 +867,10 @@ Settled in the scaffold:
 - Mermaid's valid cases that Relay refuses are listed in `tests/class-cases.test.mjs`: 120 without a class, one empty namespace, a tag in a label, an unclosed backtick, and a `;` in a color.
 - `class class` is valid in Mermaid, so it's drawn. A generic in a generic (`A~List~int~~`) works in members only.
 - Renaming gives a name with a space backticks, except in the list of a `cssClass`. A name with a space is refused when a `style` line names the class, and so is one that starts with `note`. `STYLES` in `author/mentions.ts` takes every line that starts with `class` for a style, which is wrong in this type.
+- One visibility mark in a class moves all its names to 29. Without any they start at 14. Words at one end of a link are enough for the gap of 88.
+- On a phone a class's notes come first, 16 px under it, and the words at that end of a link start under the notes. Free notes come after everything else, lollipops too.
+- Text beside a lane never breaks a word that fits in the strip, so its column is as wide as its longest word.
+- In a namespace too, at most four classes stand side by side when the drawing would be too wide otherwise.
 - In `tests/class-fixtures.mjs` the numbers were checked against the mock's file.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
