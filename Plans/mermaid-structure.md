@@ -1082,6 +1082,7 @@ The first fourteen change what a reader sees or hears.
 - The words of a link that ends on a group inside another group can cross the outline of the outer one, in 14 of 1,300 random stores. The room between the two outlines isn't made for words.
 - A table or class with several links on one side is drawn taller than its rows, with empty room below them.
 - `click A href "/a"` in an ER diagram adds the tables `click`, `A` and `href`, as in Mermaid, and Relay doesn't warn about it.
+- `npm run diagrams` counts the small end of a lollipop link as a class. The index of the views leaves it out.
 
 Carried over from run 2, and not part of this run:
 - 70 labeled links between 19 parts of a flowchart take about 15 s for both widths.
