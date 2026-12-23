@@ -146,8 +146,8 @@ for (const [end, dash, label, width, tip] of [
   ['triangle', dashed, 'acts as', 172, triangle],
   ['diamond', 'none', 'is part of', 165, [409, 334, 20, 12, '#a9bbb2', true, true, true, false]],
   ['hollow-diamond', 'none', 'belongs to', 165, [409, 334, 20, 12, '#141b19', true, true, true, false]],
-  ['open', 'none', 'knows about', 177, arrow],
-  ['open', dashed, 'uses', 177, arrow],
+  ['open', 'none', 'knows about', 184, arrow],
+  ['open', dashed, 'uses', 184, arrow],
   ['none', 'none', 'is linked to', 185],
   ['none', dashed, 'is related to', 185],
 ]) {

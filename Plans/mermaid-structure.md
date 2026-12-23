@@ -903,7 +903,7 @@ Settled in the scaffold:
 
 - Goal: a class diagram's drawing and text version.
 - Behavior:
-  - Paths for the triangle, the diamonds and the open arrow are in `mocks/032/tools/rows.mjs`. A hollow mark is filled with paper. The line stops at 13 for the triangle, 20 for a diamond and 8 for the open arrow.
+  - Paths for the triangle, the diamonds and the open arrow are in `mocks/032/tools/rows.mjs`. A hollow mark is filled with paper. The line stops at 13 for the triangle, 20 for a diamond and 1 for the open arrow, whose tip has nothing behind it but the line, as in the mock.
   - The plate is `tint` without an outline. It's the only thing between fields and methods.
   - Legend, in this order and only what's in use: "what it can do", the visibility marks, italic, underline, then a mark whose words the author replaced, drawn with its end on the right.
   - Text version: "PaymentMethod, interface. It can: pay(amount), gives Receipt, each kind does it its own way." Visibility by word: "private: number, String". Links are sentences: "Card acts as PaymentMethod.", "At least one OrderLine is part of one Order."
