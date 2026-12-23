@@ -310,7 +310,7 @@ export interface Changes {
 export interface Task {
   id: string
   from: Day
-  /** The moment it's over, without the days off it ends with. Equal to `from` on a milestone. */
+  /** The moment it's over, without the days off it ends with. Equal to `from` on a milestone, or on a task of no length in a plan with times. */
   to: Day
   status?: 'done' | 'active'
   critical?: true

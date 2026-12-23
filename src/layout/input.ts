@@ -189,7 +189,7 @@ function validateSequence(view: View) {
 /** Whether a task starts and ends on dates that exist, in the spelling its plan uses. */
 function hasDates({ from, to, milestone }: Plan['tasks'][number], times = false) {
   const areDates = [from, to].every((day) => readDay(day) !== undefined && day.includes('T') === times)
-  return areDates && (milestone ? from === to : from < to)
+  return areDates && (milestone ? from === to : from < to || (times && from === to))
 }
 
 /** Only a Gantt chart has a plan, with one dated task for each part and no groups in groups. */
@@ -208,7 +208,7 @@ function validatePlan({ type, plan, nodes, groups }: View) {
   for (const { label, at } of markers)
     if (!text(label, 80) || !label.trim() || !hasDates({ id: '', from: at, to: at, milestone: true }, plan.times))
       invalid('marker')
-  if (!off.every(({ from, to }) => hasDates({ id: '', from, to }, plan.times))) invalid('days off')
+  if (!off.every(({ from, to }) => from < to && hasDates({ id: '', from, to }, plan.times))) invalid('days off')
 }
 
 /** @throws {LayoutError} If no drawing is made for a column of this width. */

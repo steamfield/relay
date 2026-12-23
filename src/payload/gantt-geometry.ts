@@ -69,12 +69,14 @@ function scale({ left, right, first, last }: PlanGeometry, plan: Plan, at: strin
   check(start !== undefined && first.length === (plan.times ? 23 : 10), at + '.first')
   check(end !== undefined && end > start && last.length === first.length, at + '.last')
   const day = (right - left) / ((end - start) / dayLength)
-  return { x: (date: string) => left + ((readDay(date)! - start) / dayLength) * day, day }
+  const x = (date: string) => left + ((readDay(date)! - start) / dayLength) * day
+  // A key date or a marker stands at its moment, or in the middle of a whole day.
+  return { x, middle: (date: string) => x(date) + (date.length === 10 ? day / 2 : 0), day }
 }
 
 type Scale = ReturnType<typeof scale>
 
-function checkAxis(drawing: PlanGeometry, plan: Plan, { x, day }: Scale, at: string) {
+function checkAxis(drawing: PlanGeometry, plan: Plan, { x, middle, day }: Scale, at: string) {
   const { left, right, todayY, markers, off } = drawing
   check((todayY !== undefined) === (!plan.without && plan.today !== false), at + '.todayY')
   check(markers.length === (plan.markers?.length ?? 0), at + '.markers')
@@ -82,7 +84,7 @@ function checkAxis(drawing: PlanGeometry, plan: Plan, { x, day }: Scale, at: str
     const written = plan.markers![i]
     const here = at + '.markers[' + i + ']'
     check(marker.label.text === written.label, here + '.label')
-    check(marker.x >= left && marker.x <= right && near(marker.x, x(written.at)), here + '.x')
+    check(marker.x >= left && marker.x <= right && near(marker.x, middle(written.at)), here + '.x')
   }
   const visible = day < 4 ? [] : (plan.off ?? []).filter(
     ({ from, to }) => from < drawing.last && to > drawing.first,
@@ -110,7 +112,7 @@ function checkBar(
   row: Track,
   task: Pick<Task, 'from' | 'to' | 'milestone'>,
   drawing: PlanGeometry,
-  { x, day }: Scale,
+  { x, middle }: Scale,
   at: string,
 ) {
   const { left, right, first, last } = drawing
@@ -119,8 +121,7 @@ function checkBar(
   checkTrack(row, drawing, at)
   check(from >= first && to <= last && (from.length !== 10 || from < last), at + '.bar')
   if (milestone) {
-    const middle = x(from) + (from.length === 10 ? day / 2 : 0)
-    const start = Math.max(left, Math.min(right - barHeight, middle - barHeight / 2))
+    const start = Math.max(left, Math.min(right - barHeight, middle(from) - barHeight / 2))
     check(bar.w === barHeight && near(bar.x, start), at + '.bar')
     return
   }

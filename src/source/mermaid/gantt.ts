@@ -184,8 +184,8 @@ function stretches(plan: Plan, dates: Times[], isOff: (day: number) => boolean) 
   const off: NonNullable<Plan['off']> = []
   for (let day = start; day < end; day += dayLength) {
     if (!isOff(day)) continue
-    const from = writeDay(day)
-    const to = writeDay(day + dayLength)
+    const from = writeDay(day, plan.times)
+    const to = writeDay(day + dayLength, plan.times)
     const previous = off.at(-1)
     if (previous?.to === from) previous.to = to
     else off.push({ from, to })

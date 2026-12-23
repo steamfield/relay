@@ -16,7 +16,8 @@ gantt
   Cut over                      :milestone, cut, after provider, 0d
 ```
 
-The parts it talks about are in the shop. Payments charges the card at the provider.
+The parts it talks about are in the shop. Payments charges the card at the provider,
+and tries again when the provider doesn't answer. Open it to see how.
 
 ```mermaid
 flowchart LR
@@ -27,8 +28,6 @@ flowchart LR
   %%@relay 1
   %%@view shop "Online shop"
 ```
-
-Payments tries a charge again when the provider doesn't answer.
 
 ```mermaid
 flowchart LR

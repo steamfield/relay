@@ -57,7 +57,7 @@ function checkCalendar({ times, tasks, off = [], markers = [] }: Plan) {
   for (const [i, { from, to, milestone }] of tasks.entries()) {
     const at = '$.plan.tasks[' + i + ']'
     check(valid(from), at + '.from')
-    check(valid(to) && (milestone ? from === to : from < to), at + '.to')
+    check(valid(to) && (milestone ? from === to : from < to || (times && from === to)), at + '.to')
   }
   const first = new Date(Math.min(...tasks.map(({ from }) => readDay(from)!)))
   const limit = first.setUTCFullYear(first.getUTCFullYear() + 100)

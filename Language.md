@@ -502,7 +502,7 @@ A diagram can hold 30 classes, 60 links, 16 namespaces up to four levels deep an
 
 Start a [plan](Examples/plan.md) with `gantt`. A task has a name up to the first colon, then tags, an optional ID, a start and an end.
 
-```text
+```mermaid
 gantt
   title Checkout rebuild
   excludes weekends
