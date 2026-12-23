@@ -624,7 +624,14 @@ Test cases:
 
 - 23 December: lane 5/b merged. The Colors item in Apps.md matches the panel. The lane hid the reader's one-sided lines in the web app only, so they're gone at the source now: under the preview line, between walkthrough steps, under table rows, and under the VS Code panel's header. A team's own background reaches 12 px past the drawing in Playground.
 
+- 23 December: lane 5/a merged and phase 5 tagged. Both gates passed at `c6d864a`.
+
+- 23 December: final review by three reviewers, 20 findings, all correct. Reading: a title is text whatever marks it has, a label of open brackets no longer takes quadratic time, a rename adds a space where the new ID would run into its link, and notes aren't counted as parts. Drawing: marks have room inside a group, a step of up to 8 px before a part is taken out, and a note shows its subtitle. Pages: a part can't own itself through a loop, prepared text keeps its author's breaks, and an article's links and notices take the site's colors. Hosts: `reader.update` takes `colors`, which replaced Playground's own preview, so a color change keeps the place in every diagram, and Playground calls a flowchart Relay can't draw a graph. `npm run diagrams` draws unmarked flowcharts.
+
 ## Follow-ups
+
+- On a phone, a note whose author broke its text can wrap again inside a line and leave one word alone.
+- Between two small parts in a group on a phone, four links with marks can still have a small step, because there's no room to move an end.
 
 - `subgraph one`, a group with no title in brackets, is ordinary Mermaid and needs no new drawing. First thing in the flowchart half of run 2.
 - A part called `-` can't be a holder in `%%@owner`, because the story reads `-` as a release. The error says so.
