@@ -35,13 +35,13 @@ function commandsAfterGraph(source, { statements }) {
   })
   if (!commands.length) return commands
   const [{ range: first }] = commands
-  const before = statements.filter(({ start }) => start < first.start)
+  const before = statements.filter(({ range }) => range.start < first.start)
   if (!before.length || before.at(-1).end > first.start)
     fail('E_SYNTAX', first, 'Command before graph completion.', 'Put Relay commands after the graph.')
   if (before.length < statements.length)
     fail(
       'E_SYNTAX',
-      statements[before.length],
+      statements[before.length].range,
       'Graph resumes after commands.',
       'Move the statement above %%@relay.',
     )

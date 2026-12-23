@@ -2,7 +2,6 @@
 import { scan } from './scanner.mjs'
 import { issue } from './diagnostic.mjs'
 import { project } from './graph.mjs'
-import { isReserved } from './syntax.mjs'
 import { isFlowchart } from './mermaid/preamble.js'
 import { readPath, segment } from '../paths.js'
 
@@ -106,7 +105,7 @@ export function childDeclaration(block) {
   if (commands.filter((c) => /^%%@view(?=\s|$)/.test(c.text)).length !== 1) return
   const written = commands[1]?.text.match(/^%%@view[ \t]+(.+)$/)?.[1] ?? ''
   const names = readPath(written)
-  if (!names || names.length < 2 || names.some(({ id }) => isReserved(id))) return
+  if (!names || names.length < 2) return
   return {
     path: names.map(({ id }) => segment(id)).join('.'),
     pathRange: span(block, block.body.indexOf(written, commands[1].start), written.length),
