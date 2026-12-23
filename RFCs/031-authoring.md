@@ -1,6 +1,6 @@
 # 031 Authoring large systems
 
-**Status:** proposed, 22 December 2026. Delivery: [Plans/authoring.md](../Plans/authoring.md).
+**Status:** built, 22 December 2026. Delivery: [Plans/authoring.md](../Plans/authoring.md).
 
 ## The problem
 

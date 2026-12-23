@@ -2,7 +2,7 @@
 
 Skill: deliver. Profile: deliver. On resume, re-read shared/lane-dag.md before anything else.
 plan_graph: /Users/riley/.claude/plugins/cache/claude-essentials/ce/6.3.2/shared/scripts/plan_graph.py
-Started: 2026-12-22. Timebox: none. Landing branch: deliver/authoring (cut from deliver/landing at 3cf0ece, which is not merged to main yet).
+Started: 2026-12-22. Timebox: none. Landing branch: deliver/authoring (cut from deliver/landing at 3cf0ece). Finished and merged to main 2026-12-22, with deliver/landing.
 Gate: `npm run verify && npm --prefix apps/landing run verify` (about 240s). Filtered tests: `npm run build && node --test tests/<file>.test.mjs`. Typecheck: `npm run check`.
 Runner: plain commands.
 Worktree setup: `npm ci --prefer-offline && npm run build`.
@@ -154,6 +154,7 @@ In the landing page's large system, make the section as tall as the open view an
 
 ### Phase 3: rename a part everywhere, and current docs
 
+Tag: authoring-phase-3
 Demo: rename `payclient` in the shop with `renamePart` and diff the file; read AGENTS.md
 Depends on: phase 2
 Test cases:
@@ -190,6 +191,7 @@ Build `partAt(document, offset)` and `renamePart(document, part, next)`.
 
 ### Phase 4: the same tools in VS Code
 
+Tag: authoring-phase-4
 Demo: open shop.md in VS Code, press F2 on a part, run Relay: Show All Views
 Depends on: phase 3
 Test cases:
@@ -217,6 +219,8 @@ Test cases:
 - Phase 2 review: three findings, all fixed with tests that were seen failing. `renderSheet` returns `E_INPUT` for anything that isn't a list of roots. Pressing Back while a view eases open is tested. A view can't draw one part under two IDs, or borrow the part it opens.
 - Lane 3a merged after its review: four findings, all fixed. A rename is refused when a fence in the middle of the run lost its view declaration, because the views after it are cut off and can still name the part. A missing part is an error instead of a throw. The host and mode a rename compiles with are tested. The reviewer's 60,000 generated renames found no wrong edit.
 - Lane 4a: F2 and Show All Views pass in real VS Code 1.150 with an offline throwaway profile, and `npm run candidate:desktop` checks both from now on.
+- Final review: eight findings, all fixed. Show All Views left broken diagrams out without a word and lost its file after a close and reopen. A column width outside the setting's limits broke the preview. The fix review found two faults in the tests and none in the product.
+- Closing run: the library and landing gates, `candidate:check` (48 of 48) and `candidate:desktop` in both trust modes pass, and 264 layouts match the ones from before this plan. `candidate:check` has its own stand-in for VS Code in `tests/candidate/editor.mjs`, which has to learn every new API the extension calls.
 
 ## Follow-ups
 

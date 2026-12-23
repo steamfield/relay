@@ -9,7 +9,7 @@
 | [Reader and apps](hosts.md) | 020 to 023 | Done |
 | [Release candidate](candidate.md) | 024 | Done |
 | [Landing page](landing.md) | 030 | Done |
-| [Authoring large systems](authoring.md) | 031 | Active |
+| [Authoring large systems](authoring.md) | 031 | Done |
 | [Agent tools](agent-tools.md) | A command, Playground links, a skill and an MCP server | Next, not started |
 
 ## The original product plan

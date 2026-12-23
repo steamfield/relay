@@ -92,7 +92,7 @@ States are Ready, Active, Waiting, Blocked, Done and Later. "Awaiting review" me
 | Technical RFC | Requires | State | Owner | Exit evidence |
 | --- | --- | --- | --- | --- |
 | [030 · Landing page](RFCs/030-landing.md) | 019, 020 | Done | Claude | [Delivery record](Plans/landing.md) · Going public waits for 027 |
-| [031 · Authoring large systems](RFCs/031-authoring.md) | 018, 023 | Active | Claude | [Delivery record](Plans/authoring.md) |
+| [031 · Authoring large systems](RFCs/031-authoring.md) | 018, 023 | Done | Claude | [Delivery record](Plans/authoring.md) |
 | [Agent tools](Plans/agent-tools.md) | 031, then 027 to go public | Ready | Unassigned | An agent with only the package draws a large system without warnings |
 
 ### Optional follow-up after v1
