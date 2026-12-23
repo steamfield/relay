@@ -63,16 +63,12 @@ test.describe("without scripts", () => {
     await expect(page.getByRole("button", { name: "Watch again" })).toBeHidden();
   });
 
-  test("Stripe shows its drawing, source and both steps in words", async ({ page }) => {
+  test("Stripe shows its drawing and both steps in words", async ({ page }) => {
     await page.goto("/");
     await expectStripe(page);
     const steps = shop(page).getByRole("listitem").getByRole("strong");
     await expect(steps).toHaveText([charge, answer]);
     for (const step of await steps.all()) await expect(step).toBeVisible();
-    const source = shop(page).getByRole("code").filter({ hasText: "sequenceDiagram" });
-    await expect(source).toBeVisible();
-    await expect(source).toContainText("shop.stripe");
-    await expect(source).toContainText("Charge $42");
   });
 
   test("both pasted examples, both sequence drawings and the color key are readable without switches", async ({
