@@ -971,6 +971,8 @@ The files are `tests/gantt-arrive.test.mjs`, `gantt-return.test.mjs`, `gantt-tod
 | c | S | src/player/gantt-tags.ts, src/player/gantt-tags.css, DESIGN.md, tests/gantt-tags-regressions.test.mjs | contracts, src/render/parts.ts | tests/gantt-tags.test.mjs | opus | pending | deliver/mermaid-run-4-3c | no tag covers a name or an arrowhead |
 | d | M | src/reader/, apps/vscode/src/panel.mjs, apps/vscode/src/worker.mjs, apps/site/mount.mjs, Architecture.md, Apps.md, tests/gantt-reader-regressions.test.mjs | contracts, src/publish/root.ts, src/player/gantt-lead.ts | tests/gantt-reader.test.mjs, tests/reader.test.mjs, tests/vscode.test.mjs, tests/site.test.mjs | codex | pending | deliver/mermaid-run-4-3d | links hold after every edit |
 
+Scaffold: b83071f
+
 Tests: Codex writes those of lanes a and c, Opus those of b and d.
 
 A lane is red for what another one still has to do. Land a first. Before that, b can go back with the browser and sees the drawn link get the focus, but has no button, no row and nothing to press in case 20. c has tags as soon as it writes them, because a click already starts a visit. d has everything but the line. After a, the order of b, c and d doesn't matter. If a lane needs a change in a file it doesn't own, it says so in its report.
