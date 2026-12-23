@@ -395,18 +395,57 @@ test('pasted flowcharts accept Mermaid headers, front matter and directives', as
   }
 })
 
-test('a flowchart Relay can’t draw is still a graph, and prose about one is not', async () => {
+test('a diagram Relay can’t draw is still a graph, and prose about one is not', async () => {
   const compiler = (await loadCompiler()).value
   const kind = (raw) => proposal(compiler, raw).value.kind
   for (const raw of [
     'flowchart LR\n  a --> b\n  click --> n',
     'flowchart LR\nsubgraph one\na\nend',
     '---\ntitle: Pay\n---\n%% note\ngraph TD\na[Start',
+    'classDiagram',
   ])
     assert.equal(kind(raw), 'Graph', raw)
-  for (const raw of ['graph theory is fun', 'Flowchart LR\nis how you start one', '# Pay\n\nflowchart LR', 'flowchart LR\na --> b\n\n[Docs](https://example.org)'])
+  for (const raw of [
+    'graph theory is fun',
+    'Flowchart LR\nis how you start one',
+    '# Pay\n\nflowchart LR',
+    'flowchart LR\na --> b\n\n[Docs](https://example.org)',
+    'class starts at nine',
+    'state of the art\n\nThe order is paid --> shipped.',
+  ])
     assert.equal(kind(raw), 'Markdown', raw)
 })
+
+for (const [type, lines] of [
+  ['state', ['stateDiagram-v2', '  [*] --> placed', '  state Shipping {', '    packing', '  }']],
+  ['ER', ['erDiagram', '  buyer ||--o{ parcel : receives', '  parcel {', '    int weight', '  }']],
+  ['class', ['classDiagram', '  class Order {', '    +total() Money', '  }']],
+]) {
+  test('a pasted ' + type + ' diagram with CRLF copies with CRLF and Relay’s line at its end', async () => {
+    const { value: compiler } = await loadCompiler()
+    const draft = proposal(compiler, lines.join('\r\n')).value
+    assert.equal(draft.kind, 'Graph')
+    const document = compileDocument(draft.source, { mode: 'plain' }).value
+    const [root] = document.roots
+    assert.equal(
+      copyText(compiler, { document }, { root, view: root.views[0] }, false),
+      ['```mermaid', ...lines, '%%@relay 1', '```'].join('\r\n'),
+    )
+  })
+
+  test('editing the ' + type + ' diagram inside a part offers and changes only its own lines', async () => {
+    const { value: compiler } = await loadCompiler()
+    const inner = lines.map((line) => '    ' + line + '\n').join('')
+    const outside = (body) =>
+      '```mermaid\nflowchart LR\n  web --> desk\n  mermaid desk["Desk"] {\n' + body +
+      '  }\n  %%@relay 1\n  %%@view shop "Shop"\n```\n'
+    const target = scope(compileDocument(outside(inner)).value, 0, 'shop.desk')
+    assert.equal(target.body.trimEnd(), inner.trimEnd())
+    const next = target.body.replace(/packing|weight|total/, 'changed')
+    const expected = outside(inner.replace(/packing|weight|total/, 'changed'))
+    assert.equal(proposal(compiler, next, target).value.source, expected)
+  })
+}
 
 test('a color edit keeps the step of every diagram, not just the last one used', async (t) => {
   const { page, put, wait, get } = await app(t)
