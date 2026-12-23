@@ -38,38 +38,30 @@ test('only the first of several errors is reported', () => {
   assert.equal(parsed.diagnostics[0].range.line, 2)
 })
 
-for (const [what, graph, at] of [
-  ['a flowchart title', 'a --> b\naccTitle: Pay', 'accTitle: Pay'],
-])
-  test('Mermaid allows ' + what + ', and Relay says it can’t draw it yet', () => {
-    const { code, at: found } = problem(graph)
-    assert.deepEqual([code, found], ['E_UNSUPPORTED', at])
-  })
-
 test('another diagram type is left for later instead of being called a mistake', () => {
   for (const type of ['classDiagram\nA <|-- B', 'pie title Pets\n"Dogs" : 1', 'gantt\ntitle Plan'])
     assert.equal(parse(type).diagnostics[0].code, 'E_UNSUPPORTED', type)
 })
 
 test('an error in a quoted list keeps its place in the document', () => {
-  const markdown = '- > ```mermaid\n  > flowchart LR\n  >   accTitle: Pay\n  >   a\n  > %%@relay 1\n  > ```\n'
+  const markdown = '- > ```mermaid\n  > flowchart LR\n  >   click --> n\n  >   a\n  > %%@relay 1\n  > ```\n'
   const [{ code, range }] = value(compileDocument(markdown)).diagnostics
   assert.deepEqual(
     [code, markdown.slice(range.start, range.end), range.line],
-    ['E_UNSUPPORTED', 'accTitle: Pay', 3],
+    ['E_UNSUPPORTED', 'click', 3],
   )
 })
 
 test('Windows line endings do not move an error', () => {
-  const source = 'flowchart LR\r\na --> b\r\nb --> c;accTitle: Go\r\n'
+  const source = 'flowchart LR\r\na --> b\r\nb --> c;subgraph x;end\r\n'
   const [{ range }] = parse(source).diagnostics
   assert.deepEqual(
     [source.slice(range.start, range.end), range.line, range.column],
-    ['accTitle: Go', 3, 9],
+    ['x', 3, 18],
   )
 })
 
 test('Relay reads as many of Mermaid’s own cases as it did before', () => {
   // Raise this number when Relay draws more of Mermaid. It never goes down.
-  assert.equal([...cases, ...specs].filter(({ source }) => parse(source).ok).length, 317)
+  assert.equal([...cases, ...specs].filter(({ source }) => parse(source).ok).length, 321)
 })

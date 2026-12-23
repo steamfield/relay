@@ -31,12 +31,6 @@ test('a repeated accessible title points at the one that exceeds the limit', () 
   assert.deepEqual(parse(body).diagnostics.map(({ code, range }) => [code, range.line]), [['E_LIMIT', 3]])
 })
 
-test('a class after a quoted name is refused at the class separator', () => {
-  const body = 'stateDiagram-v2\nstate "Paid" as paid:::hot'
-  const [{ code, range }] = parse(body).diagnostics
-  assert.deepEqual([code, body.slice(range.start, range.end)], ['E_UNSUPPORTED', ':::'])
-})
-
 test('a group called diagram cannot merge its start with the start of the whole diagram', () => {
   const body = 'stateDiagram\n[*] --> a\nstate diagram {\n[*] --> b\n}'
   const [{ code, range }] = parse(body).diagnostics
@@ -44,7 +38,6 @@ test('a group called diagram cannot merge its start with the start of the whole 
 })
 
 for (const [what, body, code, at] of [
-  ['a composite state that links to itself', 'A --> A : again\nstate A {\nx\n}', 'E_UNSUPPORTED', 'A --> A : again'],
   ['a start that leads to an end', '[*] --> [*]', 'E_SYNTAX', 'stateDiagram-v2'],
   ['a choice alone', 'state c <<choice>>', 'E_SYNTAX', 'stateDiagram-v2'],
 ])
