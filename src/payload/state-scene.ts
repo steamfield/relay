@@ -4,8 +4,9 @@ import { markNames, regionLabel } from '../state-words.js'
 import { stateAccount } from '../story/state-account.js'
 import { check, id, lines, list, number, oneOf, optional, record, type Rule } from './check.js'
 import { geometryFields } from './geometry.js'
-import { stateLimits } from './limits.js'
+import { stateLimits, stateStoryLimits } from './limits.js'
 import { accessible, groupFields, nodeFields, sceneFields, type SceneType } from './scene.js'
+import { checkStateStory } from './state-story.js'
 
 const shapes: Record<Mark, Part['shape']> = {
   start: 'circle',
@@ -40,10 +41,21 @@ const statePart: Rule<Part> = (input, at) => {
   return part
 }
 
-const group = record({
-  ...groupFields(stateLimits),
-  region: optional(record({ index: number(1, stateLimits.groups), count: number(2, stateLimits.groups) })),
-})
+function stateRule(limits: typeof stateLimits) {
+  const group = record({
+    ...groupFields(limits),
+    region: optional(record({ index: number(1, limits.groups), count: number(2, limits.groups) })),
+  })
+  return record({
+    ...sceneFields(limits, record(geometryFields(limits)), 'state', statePart),
+    type: oneOf('state'),
+    groups: list(group, limits.groups),
+    accessible,
+  })
+}
+
+const still = stateRule(stateLimits)
+const animated = stateRule(stateStoryLimits)
 
 function checkMembership(groups: Group[], nodes: Part[]) {
   for (const [i, { parent, region, inside, label }] of groups.entries()) {
@@ -67,15 +79,16 @@ function checkMembership(groups: Group[], nodes: Part[]) {
   }
 }
 
-/** Checks a still state diagram, its regions, notes and the marks at the ends of its links. */
+/** Checks a state diagram, its regions, notes, marks and any story it carries. */
 export const stateScene: SceneType = {
-  rule: record({
-    ...sceneFields(stateLimits, record(geometryFields(stateLimits)), 'state', statePart),
-    type: oneOf('state'),
-    groups: list(group, stateLimits.groups),
-    accessible,
-  }),
+  rule(input, at) {
+    if (Object.getOwnPropertyDescriptor(input, 'story')?.value !== null) return animated(input, at)
+    const view = still(input, at)
+    check(view.story === null, at + '.story')
+    return view
+  },
   account: stateAccount,
+  checkStory: checkStateStory,
   check({ nodes, groups, edges }) {
     checkMembership(groups, nodes)
     const targets = new Set([
