@@ -15,7 +15,7 @@ const edge = 4
 /** From the left of a table to a link that runs down to the next one. */
 const directAt = 86
 /** Between two tables, with a link and without. */
-const [linkedGap, bareGap] = [88, 40]
+const [linkedGap, plainGap, bareGap] = [88, 80, 40]
 /** From a table down to the text on that link. */
 const textDrop = 48
 /** How wide text on a link down can be, so that half of it fits at the left of the link. */
@@ -75,12 +75,15 @@ function textBeside(edge: MeasuredEdge, reads: Route['reads'], width: number): T
  *
  * @param room - How wide a word can be and still fit in the page. A word that fits never breaks.
  */
-export function wordLanes(lanes: Lane[], widest: number, room: number): void {
+export function wordLanes(lanes: Lane[], widest: number, room: number, arrows: boolean): void {
   const edges = lanes.map(({ edge }) => edge)
-  const width = wholeWords(edges, Math.min(widest, wholeWords(edges, usualText, Infinity)), room)
+  const width = arrows
+    ? wholeWords(edges, Math.min(widest, wholeWords(edges, usualText, Infinity)), room)
+    : wholeWords(edges, usualText, Math.max(room, widest))
   for (const lane of lanes) {
     const { edge } = lane
-    edge.text = edge.label && textBeside(edge, laneReads(lane), width)
+    if (arrows) lane.reads = laneReads(lane)
+    edge.text = edge.label && textBeside(edge, lane.reads, width)
     edge.words = wordsOf(edge, width)
   }
 }
@@ -133,6 +136,11 @@ export function tableRowAt(item: Item, ends: End[], style: GroupStyle, isPassed:
     return { item, ends, above: 0, below: ends.length ? Math.max(least, top + last + below) : least }
   }
   const box = measureTable(item.node, tableWidth)
+  if (item.node.shape === 'round') {
+    // A lollipop has one link. Its text can reach above or below the part.
+    for (const end of ends) end.offset = box.h / 2
+    return { item, ends, box, above: Math.max(0, above - box.h / 2), below: Math.max(0, below - box.h / 2) }
+  }
   const h = Math.max(box.h, ends.length ? above + last + below : 0)
   const top = Math.min(Math.max(Math.round((h - last) / 2), above), h - below - last)
   for (const end of ends) end.offset += top
@@ -140,12 +148,16 @@ export function tableRowAt(item: Item, ends: End[], style: GroupStyle, isPassed:
 }
 
 /** Stands the tables at the left, with room between two of them for a link with its text and words. */
-export function tableSpacing(x: number, goesUp: (edge: MeasuredEdge) => boolean): Spacing {
+export function tableSpacing(x: number, goesUp: (edge: MeasuredEdge) => boolean, classes: boolean): Spacing {
   const riseOf = (size?: TextSize) => size?.rise ?? 0
   return {
     edge,
-    leftOf: () => x,
-    gap: (link) => (link ? linkedGap + (textOf(link)?.rise ?? 0) + riseOf(link.words?.from) + riseOf(link.words?.to) : bareGap),
+    leftOf: ({ box }) => box!.w < tableWidth ? x + directAt - box!.w / 2 : x,
+    gap(link) {
+      if (!link) return bareGap
+      const gap = classes && !link.endWords ? plainGap : linkedGap
+      return gap + riseOf(textOf(link)) + riseOf(link.words?.from) + riseOf(link.words?.to)
+    },
     drop: (link) => textDrop + riseOf(goesUp(link) ? link.words?.to : link.words?.from),
   }
 }
@@ -179,5 +191,5 @@ export function laneTexts(lane: Lane, points: Point[], goesUpAt: (side: 'from' |
     x: x + wordInset + text.w / 2,
     y: isBelow(side) ? y - aboveLine - text.rise : y + belowLine,
   }
-  return { ...ends, ...tableReads(edge, laneReads(lane)), ...(label && { label }) }
+  return { ...ends, ...tableReads(edge, lane.reads), ...(label && { label }) }
 }

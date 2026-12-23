@@ -1,7 +1,7 @@
 /** Check the placement inventory before building any engine objects. */
 import { partsWithin } from '../groups.js'
 import type { Group, Inside, SequenceItem, View } from '../contract.js'
-import { erLimits, mostRows, stillGraph, storyGraph } from '../payload/limits.js'
+import { classLimits, erLimits, mostRows, stillGraph, storyGraph } from '../payload/limits.js'
 import { shapes } from '../outline.js'
 import { LayoutError } from './error.js'
 
@@ -52,10 +52,16 @@ const tables = {
   ends: ['none', 'one', 'maybe', 'any', 'some'],
   kinds: ['service'],
 }
+const classes = {
+  ...tables,
+  parts: classLimits.classes,
+  marks: classLimits.marks,
+  ends: ['none', 'open', 'triangle', 'diamond', 'hollow-diamond'],
+}
 /** The longest words at the end of a link. */
 const longestWords = 40
 
-/** What belongs to a state or a composite state, and has no links. */
+/** An attached note has no links and belongs to one part or composite state. */
 const isNote = (node: View['nodes'][number]) => node?.attached !== undefined
 
 /** How much a view can hold, by its type and whether it plays. */
@@ -63,19 +69,21 @@ function limitsFor(view: View): typeof flowchart & { marks?: number; subtitle?: 
   if (view?.type === 'sequence') return sequence
   if (view?.type === 'state') return view.story ? animatedStates : stillStates
   if (view?.type === 'er') return tables
+  if (view?.type === 'class') return classes
   return view?.story ? animated : flowchart
 }
 
 /**
- * Only a state diagram has attached notes. One holds nothing but its text, and is in the group of its state, or
+ * An attached note holds nothing but its text, and is in the group of its class or state, or
  * directly in the composite state it belongs to.
  */
 function validateNote(view: View, note: View['nodes'][number]) {
   if (note.attached === undefined) return
   const { attached, shape, subtitle, inside, status, rows, owners, group } = note
-  if (view.type !== 'state' || shape !== 'note') invalid('note')
+  if ((view.type !== 'state' && view.type !== 'class') || shape !== 'note') invalid('note')
   if (subtitle || inside || status || rows.length || owners.length) invalid('note')
   const state = view.nodes.find(({ id }) => id === attached)
+  if (view.type === 'class' && state?.shape !== 'square') invalid('note')
   const composite = view.groups.find(({ id }) => id === attached)
   const isPlaced = state
     ? !state.mark && !isNote(state) && state.group === group
@@ -104,25 +112,38 @@ function validateMark(view: View, { mark, shape, subtitle, inside, status, rows,
   if (subtitle || inside || status || rows.length || owners.length) invalid('mark')
 }
 
-/** Only a table lists fields, and it has at least one when it does. */
+/** Fields come before methods and share the same row limit. */
 function validateFields({ type }: View, { sections, shape, status, owners, rows, details }: View['nodes'][number]) {
-  if (type === 'er' && (shape !== 'square' || status || owners.length || rows.length || details.length)) invalid('table')
+  if (type === 'er' && shape !== 'square') invalid('table')
+  if (type === 'class' && !['square', 'round', 'note'].includes(shape)) invalid('class')
+  if ((type === 'class' || type === 'er') && (status || owners.length || rows.length || details.length))
+    invalid('table')
   if (sections === undefined) return
-  if (type !== 'er' || !Array.isArray(sections) || sections.length !== 1) invalid('table')
-  const [{ kind, rows: fields }] = sections
-  if (kind !== 'fields' || !Array.isArray(fields) || !fields.length || fields.length > mostRows) invalid('table')
-  for (const field of fields)
-    if (!text(field?.name, 80) || !field.name.trim() || !text(field.type ?? '', 80) || (field.keys?.length ?? 0) > 3)
-      invalid('field')
+  if ((type !== 'er' && type !== 'class') || shape !== 'square' || !Array.isArray(sections) ||
+    !sections.length || sections.length > 2) invalid('table')
+  let remaining = mostRows
+  for (const [i, section] of sections.entries()) {
+    const methods = type === 'class' && i === sections.length - 1 && section?.kind === 'methods'
+    if (!methods && (i !== 0 || section?.kind !== 'fields')) invalid('table')
+    const fields = section.rows
+    if (!Array.isArray(fields) || !fields.length || fields.length > remaining) invalid('table')
+    remaining -= fields.length
+    for (const field of fields)
+      if (!text(field?.name, 80) || !field.name.trim() || !text(field.type ?? '', 80) || (field.keys?.length ?? 0) > 3)
+        invalid('field')
+  }
 }
 
-/** Words stand at the ends of a link that have a mark, and only between tables. */
+/** Class multiplicities are independent of the mark at either end. */
 function validateEndWords({ type }: View, { ends, endWords }: View['edges'][number]) {
-  if (type !== 'er' && endWords === undefined) return
-  if (type !== 'er' || !ends) invalid('edge')
+  if (type !== 'er' && type !== 'class') {
+    if (endWords !== undefined) invalid('edge')
+    return
+  }
+  if (!ends) invalid('edge')
   for (const side of ['from', 'to'] as const) {
     const words = endWords?.[side]
-    if ((ends[side] !== 'none') !== (words !== undefined)) invalid('edge')
+    if (type === 'er' && (ends[side] !== 'none') !== (words !== undefined)) invalid('edge')
     if (words !== undefined && (!text(words, longestWords) || !words.trim())) invalid('edge')
   }
 }
@@ -136,7 +157,7 @@ const deepest = 8
 
 /** A sequence names every message once, and nothing else has a sequence. */
 function validateSequence(view: View) {
-  if ([undefined, 'state', 'er'].includes(view.type) && view.sequence === undefined) return
+  if ([undefined, 'state', 'er', 'class'].includes(view.type) && view.sequence === undefined) return
   if (view.type !== 'sequence' || !Array.isArray(view.sequence?.items)) invalid('sequence')
   const links = new Set(view.edges.map((edge) => edge.id))
   function walk(items: SequenceItem[], depth: number) {
@@ -187,12 +208,15 @@ function validateLevels(groups: Group[]) {
 /** @throws {LayoutError} If the graph is malformed or exceeds the renderer bounds. */
 export function validateGraph(view: View) {
   const allowed = limitsFor(view)
+  const extra = (node: View['nodes'][number]) => view.type === 'class'
+    ? node?.shape !== 'square'
+    : node?.mark || isNote(node)
   if (
     !view ||
     !Array.isArray(view.nodes) ||
     !view.nodes.length ||
-    view.nodes.filter((node) => !node?.mark && !isNote(node)).length > allowed.parts ||
-    view.nodes.filter((node) => node?.mark || isNote(node)).length > (allowed.marks ?? view.nodes.length) ||
+    view.nodes.filter((node) => !extra(node)).length > allowed.parts ||
+    view.nodes.filter(extra).length > (allowed.marks ?? view.nodes.length) ||
     !Array.isArray(view.groups) ||
     view.groups.length > allowed.groups ||
     !Array.isArray(view.edges) ||
@@ -206,7 +230,7 @@ export function validateGraph(view: View) {
     if (
       !n ||
       !id(n.id) ||
-      !lines(n.label, isNote(n) ? longestNote : 80) ||
+      !lines(n.label, isNote(n) || (view.type === 'class' && n.shape === 'note') ? longestNote : 80) ||
       !n.label.trim() ||
       !text(n.subtitle, allowed.subtitle ?? 40) ||
       !shapes.includes(n.shape) ||
@@ -257,7 +281,11 @@ export function validateGraph(view: View) {
   }
   validateLevels(view.groups)
   // A message goes from one participant to another, and never to a box around them.
-  const ends = view.type === 'sequence' ? ids : new Set([...ids, ...groups])
+  const ends = view.type === 'sequence' || view.type === 'class' ? new Set(ids) : new Set([...ids, ...groups])
+  if (view.type === 'class') {
+    if (!view.nodes.some((node) => node.shape === 'square')) invalid('class')
+    for (const node of view.nodes) if (node.shape === 'note') ends.delete(node.id)
+  }
   if (view.spacers !== undefined) {
     if (view.type === 'sequence' || !Array.isArray(view.spacers) || view.spacers.length > allowed.links)
       invalid('spacers')

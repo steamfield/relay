@@ -1,5 +1,6 @@
-/** Lays out an ER diagram: tries the arrangements for its width in order, and takes the first that fits. */
+/** Lays out tables or classes: tries the arrangements for its width in order, and takes the first that fits. */
 import type { Geometry, View } from '../contract.js'
+import { detach, noteGap, planNotes, stackAt, stackNotes, type WidePlan } from './attached.js'
 import { verify } from './clearance.js'
 import { LayoutError } from './error.js'
 import type { Arrangement, Attempt } from './fit.js'
@@ -9,8 +10,8 @@ import { ownGroup } from './nesting.js'
 import type { MeasuredView } from './own-group.js'
 import { tableWidth } from './rows.js'
 import { isAcross, placeTables, type Bounds } from './table-engine.js'
-import { drawTables, slabsOf, withWords } from './tables.js'
-import { byRank, shareOut, type Slab } from './three-columns.js'
+import { drawFold, drawTables, slabsOf, withWords } from './tables.js'
+import { byRank, foldedColumns, shareOut, type Slab } from './three-columns.js'
 
 type Direction = View['direction']
 type Unfinished = Omit<Geometry, 'solves'>
@@ -33,16 +34,21 @@ const usualBound = 4
 const groupBounds = [usualBound, 2]
 
 /** The arrangements in the order a reader would want them. The direction an author wrote comes first. */
-function plansFor(view: MeasuredView, width: number): Plan[] {
+function plansFor(view: MeasuredView, width: number, notes: WidePlan): Plan[] {
   const { direction, anyDirection, groups, edges } = view
   const slabs = slabsOf(view)
   const inColumns = (columns: Slab[][], across: boolean): Plan =>
-    ({ across, solves: 0, draw: () => drawTables(view, columns, width) })
+    ({ across, solves: 0, draw: () => drawTables(view, columns, width, notes) })
   const engine = (way: Direction, bounds?: Bounds): Plan =>
-    ({ across: isAcross(way), solves: 1, draw: () => placeTables(view, width, way, bounds) })
+    ({ across: isAcross(way), solves: 1, draw: () => placeTables(view, width, way, notes, bounds) })
   // The columns don't know groups.
   const isFlat = !groups.length
   const shared = isFlat ? [inColumns(shareOut(slabs, edges), !!anyDirection)] : []
+  if (isFlat && anyDirection && view.type === 'class' && !notes.stacks.size &&
+      view.nodes.every((node) => node.shape === 'square')) {
+    const fold = foldedColumns(slabs, edges)
+    if (fold) shared.unshift({ across: true, solves: 0, draw: () => drawFold(view, fold) })
+  }
   const upright = isAcross(direction) ? 'TB' : direction
   const bounds = isFlat ? [usualBound] : groupBounds
   const hasGroupLinks = edges.some((edge) => ownGroup(groups, edge) !== undefined)
@@ -73,7 +79,7 @@ export function finishTables(view: View, drawn: Unfinished, solves: number): Geo
 
 /** What a drawing across was too wide by. Only a table wider than usual can get narrower. */
 function attemptOf({ width, boxes }: Geometry): Attempt {
-  const parts = boxes.map(({ id, x, w }) => ({ id, x, w, natural: w, least: tableWidth }))
+  const parts = boxes.map(({ id, x, w }) => ({ id, x, w, natural: w, least: Math.min(w, tableWidth) }))
   return { width, parts, gap: 0, unlabeledGap: 0 }
 }
 
@@ -86,14 +92,26 @@ type Found = Omit<Arrangement, 'geometry'> & { geometry?: Geometry }
  * @returns The narrowest drawing when none fits, and none when no arrangement can draw this view.
  */
 export async function layoutTables(authored: View, width: number): Promise<Found> {
-  const view = withWords(authored)
+  const { bare, notes } = detach(authored)
+  // A free note in a namespace stays in the tree. The rest follow the drawing in source order.
+  const free = bare.nodes.filter((node) => node.shape === 'note' && !node.group)
+  const stack = free.length ? stackNotes(free.toReversed(), tableWidth) : undefined
+  const view = withWords({ ...bare, nodes: bare.nodes.filter((node) => !free.includes(node)) })
+  const planned = planNotes(notes, view.groups)
   let narrowest: Arrangement | undefined
   let sideways: Attempt | undefined
   let solves = 0
-  for (const { across, draw, solves: more } of plansFor(view, width)) {
+  for (const { across, draw, solves: more } of plansFor(view, width, planned)) {
     solves += more
     try {
-      const geometry = finishTables(view, await draw(), solves)
+      const drawn = await draw()
+      if (stack) {
+        const left = Math.min(...drawn.boxes.map((box) => box.x))
+        drawn.boxes.push(...stackAt(stack, left, drawn.height + noteGap))
+        drawn.height += noteGap + stack.h
+        drawn.width = Math.max(drawn.width, left + stack.w)
+      }
+      const geometry = finishTables({ ...authored, edges: view.edges }, drawn, solves)
       if (geometry.width <= width) return { geometry, across, dense: false, sideways }
       if (across) sideways ??= attemptOf(geometry)
       if (!narrowest || geometry.width < narrowest.geometry.width) narrowest = { geometry, across, dense: false }

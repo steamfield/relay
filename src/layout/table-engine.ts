@@ -1,10 +1,10 @@
 /** Has the layout engine place tables, with room for the words at the ends of their links. */
 import type { Box, Geometry, View } from '../contract.js'
 import { groupsAround, partsWithin } from '../groups.js'
+import { noteLabel, noteSide, placeAtState, type WidePlan } from './attached.js'
 import { addWords, linkText, wordInset } from './end-words.js'
 import { solve } from './engine.mjs'
-import { LayoutError } from './error.js'
-import { addLabels, frame } from './link-texts.js'
+import { frame, requireLabels } from './link-texts.js'
 import { meetOutlines } from './marks.js'
 import type { MeasuredEdge, MeasuredView } from './own-group.js'
 import { project } from './project.mjs'
@@ -93,6 +93,7 @@ function policyFor(
   direction: Direction,
   tables: Map<string, Roomy>,
   isUnder: boolean,
+  notes: WidePlan,
 ): StructurePolicy {
   const besideAt = isUnder || isAcross(direction) ? 'V_BOTTOM H_CENTER' : 'H_RIGHT V_CENTER'
   const groups = new Map(view.groups.map(({ id }) => [id, roomAtGroup(view, id, isAcross(direction))]))
@@ -119,19 +120,25 @@ function policyFor(
       'elk.portAlignment.default': 'CENTER',
       'elk.spacing.individual': 'elk.spacing.portPort:' + tables.get(id)!.pitch,
       'elk.nodeLabels.placement': 'OUTSIDE ' + besideAt,
+      ...(notes.stacks.has(id) && noteSide(direction)),
     }),
     groupOptions(id): Record<string, string> {
       const { pitch } = groups.get(id)!
       return pitch ? { 'elk.spacing.portPort': String(pitch) } : {}
     },
-    outsideLabel: (id) => tables.get(id)?.beside,
+    outsideLabel(id) {
+      const table = tables.get(id)
+      if (!table) return
+      const { room, beside } = table
+      return beside ?? noteLabel(notes, id, isAcross(direction), room.top + room.bottom)
+    },
     noteRoom(id) {
       const { width } = groups.get(id)!
       // A group that a link enters gets this at both sides of the link.
       return { width: view.edges.some(({ to }) => to === id) ? width / 2 : width, height: 0 }
     },
     textSize(edge: MeasuredEdge, across) {
-      const text = edge.label ? linkText(edge, 'up') : undefined
+      const text = edge.label ? linkText(edge, view.type === 'er' ? 'up' : undefined) : undefined
       const { from, to } = edge.words ?? {}
       const atGroups = [groups.has(edge.from) && from, groups.has(edge.to) && to].filter((size) => !!size)
       if (across) {
@@ -159,6 +166,7 @@ export async function placeTables(
   view: MeasuredView,
   width: number,
   direction: Direction,
+  notes: WidePlan,
   { bound, isUnder = false }: Bounds = {},
 ): Promise<Omit<Geometry, 'solves'>> {
   const across = isAcross(direction)
@@ -168,7 +176,7 @@ export async function placeTables(
   const tables = new Map(view.nodes.map((node) => [node.id, withRoom(node, bounded, across, isUnder)]))
   const roomy = [...tables.values()].map(({ box, room }): Box =>
     ({ ...box, w: box.w + room.left + room.right, h: box.h + room.top + room.bottom }))
-  const structure = policyFor(ahead, direction, tables, isUnder)
+  const structure = policyFor(ahead, direction, tables, isUnder, notes)
   const engine = { compact: true, plain: true, gap: rankGap, tall: 0, layered: !!bound }
   const graph = await solve(bounded, roomy, { ...engine, across, bound, structure })
   const placed: Omit<Geometry, 'solves'> = project(withoutText(ahead), roomy, graph, width, undefined, true, undefined)
@@ -179,13 +187,11 @@ export async function placeTables(
   const geometry = { ...placed, boxes }
   meetOutlines(ahead, geometry, () => across, !across)
   for (const i of turned) geometry.routes[i].points.reverse()
+  for (const [id, stack] of notes.stacks)
+    boxes.push(...placeAtState(stack, boxes.find((box) => box.id === id)!, direction))
   addWords(view, geometry.routes)
   addGroupLinks(view, geometry)
-  const [missing] = addLabels(view, geometry)
-  if (missing)
-    throw new LayoutError(`The label on ${missing.id} has no clear space.`, 'Shorten the label or widen the diagram.', {
-      link: missing.id,
-    })
+  requireLabels(view, geometry)
   frame(view, geometry, margin)
   return geometry
 }
