@@ -46,15 +46,19 @@ function namesAt(rows: Row[]) {
   return inset + (most && most * keyWidth + afterKeys)
 }
 
-/** The width a table takes when there is room: its name and every drawn row on one line, up to a limit. */
-export function naturalTableWidth(part: Part): number {
+/** The least that a table's rows make it, whatever its name is. */
+export function rowsTableWidth(part: Part): number {
   if (part.shape === 'round') return minimumWidth
   const drawn = drawnIn(part.sections ?? []).flat()
   const start = namesAt(drawn)
   const rows = drawn.map((row) =>
     start + rowWidth(row.name, isStrong(row)) + (row.type ? beside + rowWidth(row.type) : 0) + inset)
-  return Math.min(widestTable, Math.max(tableWidth, nameWidth(part), ...rows))
+  return Math.min(widestTable, Math.max(tableWidth, ...rows))
 }
+
+/** The width a table takes when there is room: its name and every drawn row on one line, up to a limit. */
+export const naturalTableWidth = (part: Part): number =>
+  part.shape === 'round' ? minimumWidth : Math.min(widestTable, Math.max(rowsTableWidth(part), nameWidth(part)))
 
 /** Places rows from a first baseline down. A type that doesn't fit beside its name goes under it. */
 function placeRows(rows: Row[], first: number, start: number, width: number) {

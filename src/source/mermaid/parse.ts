@@ -115,13 +115,10 @@ export function codeOf(source: string) {
   return code + text.slice(code.length)
 }
 
-/**
- * Leaves out the blanks around an error. One with nothing else, or with the comment below an unfinished
- * line, moves to the last character before it.
- */
+/** Leaves out the blanks around an error. One with nothing else moves to the last character before it. */
 function visible(source: string, code: string, { start, end }: Range): Range {
   const text = source.slice(start, end)
-  if (/^\s*(?!%%(?!\{))\S/.test(text)) return { start: end - text.trimStart().length, end: start + text.trimEnd().length }
+  if (text.trim()) return { start: end - text.trimStart().length, end: start + text.trimEnd().length }
   const last = code.slice(0, start).trimEnd().length
   return { start: Math.max(0, last - 1), end: last }
 }
@@ -171,7 +168,9 @@ function checkSyntax(
   if (!problem) return
   // Mermaid puts this one at the end of the text, and the opening line in what it's related to.
   const opening = problem.code === 'UNCLOSED_FRONT_MATTER' ? problem.related?.[0].range : undefined
-  const range = visible(source, code, opening ?? problem.range)
+  // What comes next can be a comment or a setting, which says nothing about the line that isn't finished.
+  const text = problem.expected ? code : source
+  const range = visible(text, code, opening ?? problem.range)
   if (limits.has(problem.code))
     fail('E_LIMIT', locate(range), 'Too many nodes, links or nested groups.', 'Split the explanation.')
   const message = problem.message.replace(/\s*\n\s*/g, ' ')
@@ -282,7 +281,7 @@ function classRepair({ code, expected }: Problem) {
  */
 export function parseClass(source: string) {
   const locate = locator(source)
-  const { ast, model, symbols, diagnostics } = parseClasses(source)
+  const { ast, model, symbols, diagnostics } = parseClasses(withoutBareComments(source))
   checkSyntax(source, codeOf(source), locate, diagnostics, classRepair)
   return { document: ast, model, symbols, locate }
 }

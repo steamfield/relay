@@ -1,5 +1,6 @@
 /** Reads the marks and words of a class relationship in the order the author wrote its ends. */
 import type { ClassRelation, ClassRelationStmt, ClassTextNode } from '@mermaid-js/diagram-class/language'
+import { oneLine } from '../../contract.js'
 import { linkId } from '../../links.js'
 import { classLimits } from '../../payload/limits.js'
 import { endWords, relationWords } from '../../table-words.js'
@@ -21,7 +22,7 @@ const counts = new Map([
 function count(label: ClassTextNode | undefined, locate: Locate) {
   if (!label) return
   const { start, end } = label.range
-  const words = readText(label.text, { start: start + 1, end: end - 1 }, locate, 40).text
+  const words = oneLine(readText(label.text, { start: start + 1, end: end - 1 }, locate, 40).text)
   return counts.get(words) ?? words
 }
 

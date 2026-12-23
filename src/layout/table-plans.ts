@@ -8,7 +8,7 @@ import { verifyWords } from './link-texts.js'
 import { distancesAlong } from './marks.js'
 import { ownGroup } from './nesting.js'
 import type { MeasuredView } from './own-group.js'
-import { tableWidth } from './rows.js'
+import { naturalTableWidth, rowsTableWidth, tableWidth } from './rows.js'
 import { isAcross, placeTables, type Bounds } from './table-engine.js'
 import { drawFold, drawTables, slabsOf, withWords } from './tables.js'
 import { byRank, foldedColumns, shareOut, type Slab } from './three-columns.js'
@@ -79,9 +79,13 @@ export function finishTables(view: View, drawn: Unfinished, solves: number): Geo
   return geometry
 }
 
-/** What a drawing across was too wide by. Only a table wider than usual can get narrower. */
-function attemptOf({ width, boxes }: Geometry): Attempt {
-  const parts = boxes.map(({ id, x, w }) => ({ id, x, w, natural: w, least: Math.min(w, tableWidth) }))
+/** What a drawing across was too wide by. Only a name that makes its table wider can be shortened. */
+function attemptOf({ nodes }: MeasuredView, { width, boxes }: Geometry): Attempt {
+  const parts = nodes.map((node) => {
+    const { id, x } = boxes.find((box) => box.id === node.id)!
+    const natural = naturalTableWidth(node)
+    return { id, x, w: natural, natural, least: rowsTableWidth(node) }
+  })
   return { width, parts, gap: 0, unlabeledGap: 0 }
 }
 
@@ -115,7 +119,7 @@ export async function layoutTables(authored: View, width: number): Promise<Found
       }
       const geometry = finishTables({ ...authored, edges: view.edges }, drawn, solves)
       if (geometry.width <= width) return { geometry, across, dense: false, sideways }
-      if (across) sideways ??= attemptOf(geometry)
+      if (across) sideways ??= attemptOf(view, geometry)
       if (!narrowest || geometry.width < narrowest.geometry.width) narrowest = { geometry, across, dense: false }
     } catch (error) {
       if (!(error instanceof LayoutError)) throw error

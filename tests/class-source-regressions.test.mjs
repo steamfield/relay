@@ -90,6 +90,7 @@ test('a line break in a member becomes a space', () => {
 
 for (const [body, at, repair] of [
   ['A -->\n%% later', '>', 'Put the name of a class here.'],
+  ['A -->\n%%{init: {}}%%', '>', 'Put the name of a class here.'],
   ['A -> B', 'B', 'Write a relationship as A --> B or A <|-- B.'],
   ['class A[Order line]', 'Order', 'Put the words in quotes.'],
   ['note "Paid', '"', 'Add a closing quote.'],
@@ -106,4 +107,14 @@ for (const [body, at, repair] of [
 test('classdiagram is pointed at the capital letter it needs', () => {
   const [{ range, repair }] = parse('classdiagram\nA --> B').diagnostics
   assert.deepEqual([range.start, range.end, repair], [0, 12, 'Write classDiagram with a capital D.'])
+})
+
+test('a line break in a count becomes a space', () => {
+  const [{ endWords }] = value(parse('classDiagram\nA "many<br>here" --> B')).edges
+  assert.deepEqual(endWords, { from: 'many here' })
+})
+
+test('a comment without words is no member, and is allowed in a namespace', () => {
+  const { nodes } = value(parse('classDiagram\nnamespace Shop {\n%%\nclass A {\n%%\n+int id\n}\n}'))
+  assert.deepEqual(nodes.map(({ sections }) => sections.map(({ rows }) => rows.map(({ name }) => name))), [[['id']]])
 })

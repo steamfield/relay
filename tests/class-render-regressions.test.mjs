@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
+import { compile } from 'relay-diagrams'
 import { outcome } from 'relay-diagrams/story'
 import { describe, relations } from '../dist/render/description.js'
 import { drawing } from '../dist/render/drawing.js'
@@ -125,4 +126,9 @@ test('the end of a namespace can be heard', () => {
   view.nodes.find(({ id }) => id === 'PaymentMethod').group = 'Payments'
   assert.match(spoken(view).description,
     /^Customer\. It has: .*gives Order\. Payments \(PaymentMethod, interface\. It can: .*own way\.\)$/)
+})
+
+test('a count that an author wrote keeps its small first letter', async () => {
+  const view = value(await compile('classDiagram\nA "n" --> "N" B\nA "1" --> "N" B'))
+  assert.match(relations(view), /<p>n A knows about N B\. One A knows about N B\.<\/p>/)
 })

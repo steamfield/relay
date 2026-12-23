@@ -59,7 +59,7 @@ function field({ source, locate, fields }: Reading, attribute: ErAttribute, inde
 
 /** Mermaid leaves a table out without a word when a group has the same name. */
 function recordTable({ tables, aliases, fields, model, locate }: Reading, node: ErEntityNode) {
-  const isTable = node.alias || node.children?.length
+  const isTable = node.alias || node.blockRange
   if (isTable && model.subgraphs.some(({ name }) => name === node.name))
     fail('E_UNSUPPORTED', locate(node.nameRange), 'A table and a group have the same ID.', 'Rename one of them.')
   if (!tables.has(node.name)) tables.set(node.name, node)

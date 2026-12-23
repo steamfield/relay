@@ -230,3 +230,11 @@ test('tables that couldn’t go sideways aren’t called stacked, and the repair
   assert.match(message, /^Orders is written left to right but couldn’t be drawn that way\./)
   assert.match(repair, /write it as direction TB\.$/)
 })
+
+test('a class as wide as its field needs isn’t told to shorten its name', async () => {
+  const markdown = fence('classDiagram', 'direction LR', 'class Buyer {', 'String extraordinarilyLongAccountName', '}',
+    'Buyer --> Order', '%%@relay 1')
+  const [{ code, repair }] = (await publish(markdown, { width: 575 })).report.diagnostics
+  assert.equal(code, 'W_FOLD')
+  assert.doesNotMatch(repair, /Buyer/)
+})

@@ -1064,6 +1064,7 @@ The first fourteen change what a reader sees or hears.
 - 23 December: phase 4's review of reading and the page format, by Opus: seven findings, all correct. A line break in a field's comment reached the page format and was refused there, and class members had the same fault. A group linked to itself failed in the layout, and a table with a group's name disappeared. Both are refused at the source. A `%%` with no words is read as a comment, though Mermaid refuses it. An unfinished line is marked on that line and not at the comment below. ER and class diagrams have repairs of their own.
 - 23 December: phase 4's review of layout and drawing, by Codex: seven findings. A group that no link crosses keeps its own direction. With a direction down or up, the engine's drawings come before the columns, which go across. A few tables that fit in one column take it before a drawing wider than the page. The text of a link stays off the outlines of groups: 90 of 1,300 random stores had one across an outline, and now none has. Taking a small step out of a link no longer brings the words of two links together. `W_FOLD` says what happened to tables, and its repair fits the type. Not applied: a table held to 300 px. The words at several upright links need the room, so DESIGN.md says when a table can be wider.
 - 23 December: phase 5 merged. The library gate has four failures, all tests of the guides that phase 6 writes. The bundle, packaging and candidate checks pass.
+- 23 December: phase 5's review of drawing, and of the fixes to phase 4, by Codex: eight findings, all correct. Several fixes for ER diagrams had missed classes: a line break in a count, and a `%%` with no words in a class or a namespace. An empty table with a group's name still disappeared. The words at the end of a link could cross the outline of a group on their way to the one around it. An author's count was capitalized in the text. `W_FOLD` told authors to shorten a name when a field set the width. A group that reads to the left had its tables' own links on the left. A line left unfinished above a `%%{init}%%` was marked there.
 
 ## Follow-ups
 
@@ -1072,6 +1073,7 @@ The first fourteen change what a reader sees or hears.
 - An ordinary composite state can put the start of a loop in the middle of its row. Regions don't.
 - An ER diagram with groups never puts two groups side by side on a wide page, so a small store with two groups is one tall column. On a phone a word over about 75 px beside a lane still breaks.
 - On a phone, three or more links beside the classes with a word such as "belongs" at them make the drawing up to 28 px too wide, so it scrolls a little. That was so in 135 of 400 random class diagrams of 3 to 8 classes. None was too wide at 1088 px.
+- The words of a link that ends on a group inside another group can cross the outline of the outer one, in 14 of 1,300 random stores. The room between the two outlines isn't made for words.
 
 Carried over from run 2, and not part of this run:
 - 70 labeled links between 19 parts of a flowchart take about 15 s for both widths.

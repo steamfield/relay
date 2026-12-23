@@ -176,8 +176,9 @@ type Counted = [name: string, howMany?: string]
 
 function relationSentence(from: Counted, verb: string, to: Counted) {
   const subject = counted(...from)
-  // An author's name keeps its own first letter.
-  return `${from[1] ? capitalized(subject) : subject} ${verb} ${counted(...to)}.`
+  // An author's own name or count keeps its first letter.
+  const isRelays = Object.values<string | undefined>(endWords).includes(from[1])
+  return `${isRelays ? capitalized(subject) : subject} ${verb} ${counted(...to)}.`
 }
 
 /** In source order, such as "One Customer places any number of Order." */

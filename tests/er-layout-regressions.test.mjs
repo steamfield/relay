@@ -212,3 +212,18 @@ test('the text of a link to an outer subgraph stays off the outline of an inner 
   for (const side of [{ x, y, w, h: 0 }, { x, y: y + h, w, h: 0 }, { x, y, w: 0, h }, { x: x + w, y, w: 0, h }])
     assert.equal(touches(text, side), false)
 })
+
+test('the words at the end of a link stay off the outline of a subgraph it passes', async () => {
+  const drawing = await wideOf(['direction LR', 'subgraph G', 'subgraph H', 'A', 'end', 'end', 'A ||--o{ G : has', 'B ||--o{ A : has'])
+  const { x, y, w, h } = drawing.groups.find(({ id }) => id === 'H')
+  const { to } = drawing.routes[0].ends
+  const w0 = widths['any number']
+  const text = { x: to.anchor === 'start' ? to.x : to.x - w0, y: to.y - 10, w: w0, h: 12 }
+  for (const side of [{ x, y, w, h: 0 }, { x, y: y + h, w, h: 0 }, { x, y, w: 0, h }, { x: x + w, y, w: 0, h }])
+    assert.equal(touches(text, side), false)
+})
+
+test('a link from a table to itself is on the right in a subgraph that reads to the left', async () => {
+  const { boxes, routes } = await wideOf(['direction LR', 'subgraph G', 'direction RL', 'A ||--o{ A : has', 'end'])
+  for (const point of [routes[0].points[0], routes[0].points.at(-1)]) assert.equal(point.x, boxes[0].x + boxes[0].w)
+})

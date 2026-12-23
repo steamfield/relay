@@ -124,13 +124,10 @@ export function readsAcross(view: View, across: boolean): (id: string) => boolea
 
 /** The way the drawing goes where something is. A group that no link crosses can have its own. */
 export function directionAt(view: View, direction: View['direction']): (id: string) => View['direction'] {
-  const isAcross = (way: string) => way === 'LR' || way === 'RL'
-  const across = readsAcross(view, isAcross(direction))
+  const apart = groupsApart(view)
   return (id: string) => {
-    const turned = groupsAround(view.groups, id)
-      .map((around) => view.groups.find((group) => group.id === around)!.direction)
-      .find((own) => own && isAcross(own) === across(id))
-    return across(id) === isAcross(direction) ? direction : (turned ?? direction)
+    const own = groupsAround(view.groups, id).find((around) => apart.has(around))
+    return own === undefined ? direction : apart.get(own)!.direction!
   }
 }
 

@@ -64,7 +64,8 @@ function wordOn(edge: MeasuredEdge, points: Point[], ink: Ink, inner: Area, arou
     const words = own.filter(({ isMark }) => !isMark).map(({ area }) => area)
     const isBlocked = own.some(({ area }) =>
       near(area, inner, 0) && words.includes(area) ||
-      [...others, ...ink.marks, ...ink.lines.map(({ piece }) => piece)].some((other) => near(area, other, textClear)))
+      [...others, ...ink.marks, ...ink.lines.map(({ piece }) => piece)].some((other) => near(area, other, textClear)) ||
+      words.includes(area) && ink.outlines.some((side) => near(area, side, 0)))
     if (isBlocked || !words.every((area) => isWithin(area, around))) continue
     if (words.length === 2 && near(words[0], words[1], textClear)) continue
     if (!edge.label) return route
