@@ -95,6 +95,7 @@ Test cases:
 
 ### Phase 2: see every view, and name a part once
 
+Tag: authoring-phase-2
 Demo: `npm run diagrams -- apps/landing/src/diagrams/shop.md --out /tmp/shop`, then open the pictures
 Depends on: phase 1
 Test cases:
@@ -166,7 +167,7 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/author/mentions.ts, src/author/rename.ts, src/author/index.ts, src/source/, tests/rename.test.mjs, tests/candidate/consumer.test.mjs | contracts, src/markdown/ | tests/rename.test.mjs | opus | pending | | rename tests pass |
+| a | M | src/author/mentions.ts, src/author/rename.ts, src/author/index.ts, src/source/, tests/rename.test.mjs, tests/candidate/consumer.test.mjs | contracts, src/markdown/ | tests/rename.test.mjs | opus | running | authoring-3a | rename tests pass |
 | b | M | AGENTS.md, CLAUDE.md, .claude/, README.md, Architecture.md, Apps.md, Product.md, Plans/README.md, RFCs/README.md, docs/, scripts/styles.mjs, tests/guides.test.mjs | the whole repository | | inline | pending | | every command and path the docs name exists |
 
 Lane a is `review: lane`: it is public API.
