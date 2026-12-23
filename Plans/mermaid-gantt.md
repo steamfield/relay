@@ -439,7 +439,7 @@ The layout is one drawing with everything open. Exports, `renderSvg` and `npm ru
 | `figure.css` | The outline and offset ground of a section are the element's, in Relay's variables, so they fit it open or closed. `[open] .relay-closed` is hidden |
 | Print | Shows the wide drawing and hides the compact one, as today, so every section is there. Nothing has to open |
 
-Each `svg` is a window on the same drawing: `viewBox="0 {top} 328 {bottom - top}"`. The gap of 18 px between sections is the element's margin. Sections start open when a task in them is `active`. With nothing under way all are closed, each with its one line and one bar.
+Each `svg` is a window on the same drawing: `viewBox="0 {top} 328 {bottom - top}"`. `sections` include the gap of 18 px between them, so the element has no margin of its own. A closed section is placed as if its tasks weren't there. Sections start open when a task in them is `active`. With nothing under way all are closed, each with its one line and one bar.
 
 ### Arriving
 
@@ -518,7 +518,7 @@ VS Code's panel replaces its HTML on each render, so the line and the tags go, a
 
 ### Registration, all in the scaffold of phase 1
 
-`diagramType`, the header list and `otherDiagram` in `preamble.ts`; the reader map in `scanner.mjs`; `types` in `render/svg.ts`; `place()`; `payload/index.ts`; `opened`, `mostInside` and `entry` in `payload/views.ts`; `insideText`; `loaders` and `stills`; `registerStill` in the reader and VS Code; `viewIndex` in `document.ts`; `scripts/styles.mjs` for `gantt.css`; `scripts/bundles.mjs`. The bundle script finds the first entry by excluding `player/(sequence|state).js`. It has to exclude `player/gantt.js` too, measure it, and refuse `dist/(render|payload)/(gantt|plan)`, `dist/plan-` and `dist/source/gantt` in the player, explorer and bootstrap.
+`diagramType`, the header list and `otherDiagram` in `preamble.ts`; the reader map in `scanner.mjs`; `types` in `render/svg.ts`; `place()`; `payload/index.ts`; `opened`, `mostInside` and `entry` in `payload/views.ts`; `insideText`; `loaders` and `stills`; `registerStill` in the reader (VS Code's panel uses `loadPlayers`); `viewIndex` in `document.ts`; `scripts/styles.mjs` for `gantt.css`; `scripts/bundles.mjs`. The bundle script finds the first entry by excluding `player/(sequence|state).js`. It has to exclude `player/gantt.js` too, measure it, and refuse `dist/(render|payload)/(gantt|plan)`, `dist/plan-` and `dist/source/gantt` in the player, explorer and bootstrap.
 
 ### Limits
 
@@ -615,13 +615,14 @@ Test cases:
   - `<br>` in a name is a line break. In a section or a marker it's a blank. Text goes through `readText`.
   - Find the range of an ID, a start and an end inside `dataRange`, by counting commas in the source. A task with a fourth field has an empty `id` in the model, so check the fields before anything else.
   - Mermaid takes a duplicate ID and lets the last one win. Relay refuses it at the second.
+  - `Plan.off` comes from lane b's `isOff`, asked for every day of the weeks and months the tasks touch, joined when they touch each other. Not under a format without a date.
   - Generated IDs (`task1`) are in no `mentions`. `mentions` holds every written ID: at the task, in `after` and `until`, in `click`, and in the commands.
   - The parser skips `%%@` lines anywhere, so `commandsAfterGraph` doesn't apply to a plan. The order of the commands among themselves does: `%%@relay` first, `%%@view` right after it.
   - Commands resolve against all tasks, including later ones.
   - `%%@subtitle` works. The refused commands use `refuseStillCommand`, which gains `same`.
   - `%%@changes` is known to `arguments.mjs`. In this phase it's refused at its name.
   - The title comes from `%%@view plan "…"`, then `title`, then front matter. A plan inside a part takes the part's name, as every view does. With none of the three, the view's title is "Plan", because the index refuses an empty one, and `PlanData.title` is empty so the button says "Return to the plan". `%%@view plan` with one argument is allowed for this type only.
-  - `inside()` in `selection.mjs` and `refuseOtherDiagram` name the types Relay draws. Add the Gantt chart to both sentences.
+  - `inside()` in `selection.mjs` names the types Relay draws. Add the Gantt chart. `preamble.ts` is done.
 - Entry points: `scan`, `select`, `childDeclaration`, `parse`, `toView` (it copies a fixed list of fields, so `plan` has to be added), `project`, `commandsAfterGraph`, `destination` and `generatedNameProblem` in `views.mjs`, `borrow` in `same.mjs`, `refusal` in `ids.ts`.
 - Invalid inputs: only a header; `GANTT`; a task without a colon; a name with a colon in it (`Q: with: colon :a, …` ends the name at the first one, as in Mermaid); an ID with dots, such as `a-b.c`; an ID in another script, such as `été`; CRLF; a `%%` with no words; `click` on a task that isn't there; a comment after a task.
 - Mutations: commands that only find tasks above them; a duplicate that silently replaces the first task; a section index used after empty sections are removed; the fourth field reported at the task's name.
@@ -670,7 +671,7 @@ export interface Places { id(task: number): Span; field(task: number, field: 'st
 - Interface: `layoutGantt(view, width): Arrangement`. `place()` calls it for the type and passes `{ kind: 'fits' }`. No ELK, and nothing asynchronous.
 - Behavior, wide, 640 px and up. Below that the phone's arrangement at that width:
   - Names take 384 px of 1088, or 36% of a smaller column. The strips go from there to 25 px before the right edge. For 1088 that is 384 to 1063.
-  - Inset 14, offset ground 9, a heading 34 high. A row is at least 30 high with 8 between rows and 10 below the last. A name wraps at 246 px, in 15 px type with 18 between lines. The dates end 14 px before the strips, and break before "to" when they're wider than 110.
+  - Inset 14, offset ground 9, a heading 34 high. A row is at least 30 high with 8 between rows and 10 below the last. Type is 15 px with 18 between lines. The dates end 14 px before the strips, use the short months ("11 to 22 Jan"), and break before "to" when they're wider than 140. A name wraps where its own dates would come closer than 12 px, so "Move to the new card provider" stays on one line as in the mock. The fixtures keep the mock's single lines, which `advances.json` measures wider.
   - A subtitle is under the name, then "Changes … →".
 - Behavior, phone, always 328:
   - Inset 12, offset 6, a heading 38 high. Name, dates, "Changes …" and then the strip, 28 high, from 12 to 308. 18 px between tasks.
@@ -685,6 +686,8 @@ export interface Places { id(task: number): Span; field(task: number, field: 'st
   - A check is in the middle of a bar of 22 px or more and 5 px beside a smaller one. It goes on the left when the right has no room.
   - Names of markers are in a row 20 px under the dates, starting 5 px right of their line, or ending 5 px left of it when there's no room. Today's name has a row of its own that is always reserved, unless `today` is false or `without` is set. Two markers whose names touch stand one under the other.
   - Every number is whole. Only `advances.json` measures text.
+  - "2 inside" on a task goes in its `Box`, as for any part. Two months count as 60 days when the dates for a phone are picked.
+  - `Plan.off` covers every week and month the tasks touch. Clip it to the chart, and leave it out under 4 px a day.
   - One `Box` for each task, the size of its whole row, so an opener and a focus ring go around the row. One rectangle for each group.
 - Entry points: `place`, `validateGraph` (limits, `routes` and links that aren't drawn), `prepareFitted`, `phoneLayout`, `onePhoneWidth`, `fitWarning`, `drawnOnly`.
 - Invalid inputs: one milestone and nothing else; a plan of one day; 60 tasks over nine months; 100 years; a name of 80 characters without a space; a plan with no sections; one of 40 minutes; a marker on the last day.
@@ -714,7 +717,7 @@ export interface Places { id(task: number): Span; field(task: number, field: 'st
 #### Lane 1e brief
 
 - Goal: a plan's scene, its index entry and the data for the page are checked as strictly as any other type's.
-- Interface: `ganttScene`, a `SceneType`. `readPlan(text): Result`-like `{ ok, value }` in `plan-data.ts`, which imports nothing by value, and `encodePlan(data)` in `payload/index.ts`, which uses it before it encodes with `wire.ts`.
+- Interface: `ganttScene`, a `SceneType`. `readPlan(text): Result`-like `{ ok, value }` in `plan-data.ts`, which imports nothing by value, and `encodePlan(data)` in `payload/plan-wire.ts`, so it's no public export, which uses it before it encodes with `wire.ts`.
 - Behavior:
   - `plan.tasks` match `nodes` one to one, in order. `from` is a day that exists and isn't after `to`. Only a milestone has them equal. `times` decides which of the two spellings of `Day` is allowed, for all of them.
   - Geometry: `routes` is empty. `rows` match the tasks. Each bar is where its dates put it between `left` and `right`, within 1 px, or is the 8 px minimum. Strips don't overlap. `sections` cover the drawing in order without a gap, and hold each task once.
@@ -943,6 +946,7 @@ No question is left for the owner.
 
 ## Log
 
+- 23 December: phase 1's scaffold is f1f3320. Bootstrap 35,790 of 35,840, explorer 35,084, validate 241,211. 46 tests wait for lanes. Three choices after reading it: a name may use the room its own dates leave, `Plan.off` covers the weeks around the tasks because the mock shades the weekend after the last one, and `toggle` needs no listener because the map's size changes.
 - 23 December: Codex critiqued the plan against the code. Ten findings, all held, all applied: routes that aren't drawn, `<details>` in the explorer, what `ties` compares, links after a rebuild, a second writing that fails, `open()` that hides a failure, two jumps in the history, links in the tab order, `%%@view plan` without a title, and one pair of ends for both widths.
 - 23 December: written on `plan/mermaid-run-4` from the approved plan and mocks, against e48d8a4. The package was installed in that worktree only, and no manifest changed. Tried there with scripts: the package's sizes in each bundle, the date cases in three time zones, Relay's arithmetic against Mermaid's on its own cases and 60,000 random charts, the bootstrap with everything it will hold, the tags on every part in the documents, and history with focus and scroll on a small page. All prototypes were removed. Not tried: a drawing of a plan, `<details>` in a Relay figure, `relink` in the reader, tags on groups, and any phone or screen reader. No product code changed, and the repository's gate wasn't run.
 
