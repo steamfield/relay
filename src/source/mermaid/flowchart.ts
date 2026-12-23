@@ -137,6 +137,9 @@ function addLink(reading: Reading, statement: FlowEdge) {
     const length = made.length ?? 1
     spacers.push({ from, to, length: length >= 3 ? 3 : length === 2 ? 2 : 1 })
     if (statement.label) reading.spacerLabels.push(locate(statement.label.range))
+    // Spacers don't use up the drawn links, but each one costs the layout as much.
+    if (spacers.length > limits.edges)
+      fail('E_LIMIT', locate(statement.linkRange), 'Too many invisible links.', 'Remove some of them.')
     return
   }
   const link = readLink(statement, source, locate)

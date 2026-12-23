@@ -46,6 +46,8 @@ Relay reads a flowchart with Mermaid 13.0.0's own parser, so the graph has to be
 | `a --- b`, `a --o b`, `a --x b` | A link that ends with nothing, a circle or a cross. |
 | `a <--> b`, `a o--o b`, `a x--x b`, `a o--x b` | Marks at both ends, in any pair, also on dotted and thick links. The text under the drawing names each circle and cross. |
 | `a -->\|lookup\| b`, `a -- lookup --> b` | A link with text. |
+| `a ---> b`, `a ----> b` | A longer link. On a wide page it skips one column, or two. More dashes add nothing. `-..->` and `===>` work the same way. A phone ignores the extra length. |
+| `a ~~~ b`, `a ~~~~ b` | An invisible link. It places `b` after `a` on a wide page, or one column further, and draws nothing. A label on it is `W_IGNORED`. |
 | `a pay@--> b` | A link with an [ID of its own](#links-between-the-same-parts). |
 | `subgraph local[Your laptop]`, members, `end` | A named group, up to four levels deep. A group must contain at least one part, directly or in another group. `subgraph one` uses `one` for both ID and title. Mermaid assigns an ID to `subgraph Some title` or `subgraph "Two words"`. Give a group an explicit ID to keep it stable as groups move. |
 | `%% comment` | A comment on a line of its own. |
@@ -140,7 +142,6 @@ These are valid Mermaid that Relay doesn't draw. Each is `E_UNSUPPORTED`:
 
 - `classDef`, `class`, `:::`, `style`, `linkStyle` and `click`
 - a link from a group to itself
-- longer links such as `a ---> b`, and invisible ones, `a ~~~ b`
 - settings on a link, such as `e1@{ animate: true }`
 - `accTitle` and `accDescr`
 - a diagram drawn inside another with `mermaid id { … }`. Use [views](#view-declarations) for that
@@ -148,7 +149,8 @@ These are valid Mermaid that Relay doesn't draw. Each is `E_UNSUPPORTED`:
 
 ```text E_UNSUPPORTED
 flowchart LR
-  start([Start]) ---> pay[Payments]
+  accTitle: Checkout
+  start([Start]) --> pay[Payments]
 ```
 
 In a block without `%%@relay`, `E_UNSUPPORTED` is a warning and the block stays with the host's Mermaid. With the marker it's an error, so nothing the author wrote disappears without a word.
@@ -253,7 +255,7 @@ For the checkout example, `waiting` begins at 3200 ms. At 3899 ms the API is run
 
 The default transform claims `mermaid` blocks with a standalone `%%@relay` command, including malformed versions so authors see the error. Before passing through any unmarked `mermaid` block, check for a standalone known Relay command such as `%%@view`, `%%@step` or `%%@send`. If present, return `E_SYNTAX` at the first such line with the suggested marker, even if the marker was misspelled. Match exact command names followed by whitespace or end of line. Ordinary prose comments and unknown comment prefixes alone remain untouched. This check precedes both selection modes. A site can also opt into plain `graph`, `flowchart` and `sequenceDiagram` blocks in `mermaid` fences with `plain: true`. In that mode, leave an unmarked diagram with unsupported syntax or one over a limit with the existing renderer and issue a positioned warning. Fail malformed selected source. A marked diagram always fails on unsupported syntax. Never send a marked story to another renderer as error recovery. Run the transform before the site's ordinary Mermaid renderer. The direct JS compiler always treats its input as selected.
 
-For example, Relay doesn't draw the longer link in `a ---> b`. Leave an unmarked block with it alone in marker-only mode. In plain opt-in mode warn and pass it to the ordinary renderer, or keep escaped source when none is installed. In a marked block or direct compile return `E_UNSUPPORTED`. A missing endpoint (`a -->`) is malformed and fails when selected. A marked diagram or direct compile over a limit fails with `E_LIMIT`. A recognized orphan command always takes precedence. Other diagram types without a marker pass through without a message.
+For example, Relay doesn't read `accTitle` in a flowchart. Leave an unmarked block with it alone in marker-only mode. In plain opt-in mode warn and pass it to the ordinary renderer, or keep escaped source when none is installed. In a marked block or direct compile return `E_UNSUPPORTED`. A missing endpoint (`a -->`) is malformed and fails when selected. A marked diagram or direct compile over a limit fails with `E_LIMIT`. A recognized orphan command always takes precedence. Other diagram types without a marker pass through without a message.
 
 ### Selection by host
 

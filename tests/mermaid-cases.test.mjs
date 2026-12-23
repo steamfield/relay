@@ -51,7 +51,7 @@ for (const { id, source } of [...cases, ...specs])
       )
       assert.deepEqual(
         parsed.value.edges.map(({ from, to }) => [from, to]),
-        model.edges.map(({ start, end }) => [start, end]),
+        model.edges.filter(({ stroke }) => stroke !== 'invisible').map(({ start, end }) => [start, end]),
       )
       return
     }
@@ -187,7 +187,8 @@ test('parts keep the order they are written in, whatever they are called', () =>
 
 test('several parts at once count toward the limit on links', () => {
   const many = Array.from({ length: 7 }, (_, i) => 'a' + i).join(' & ')
-  assert.equal(problem('flowchart LR\n' + many + ' --> b & c & d & e & f & g')[0], 'E_LIMIT')
+  for (const link of ['-->', '~~~'])
+    assert.equal(problem('flowchart LR\n' + many + ' ' + link + ' b & c & d & e & f & g')[0], 'E_LIMIT', link)
 })
 
 test('a command names a part with other characters in quotes, and says so when they are missing', () => {
