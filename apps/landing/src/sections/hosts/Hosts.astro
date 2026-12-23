@@ -1,7 +1,8 @@
 ---
 /**
  * One file in the four places it can be shown, and what each place keeps of it. The four share one
- * grid cell, so the tallest holds the height. Without scripts they follow each other down the page.
+ * grid cell, so the tallest holds the height while they change by themselves. Once the reader picks one
+ * it has its own height. Without scripts they follow each other down the page.
  */
 import SectionHeading from "../../components/SectionHeading.astro";
 import DocsSite from "./DocsSite.astro";
@@ -22,7 +23,7 @@ const surface: Record<HostId, string> = {
 <section
   id="hosts"
   aria-labelledby="hosts-title"
-  class="page pt-24 lg:pt-36"
+  class="group/hosts page pt-24 lg:pt-36"
   data-hosts
   data-reveal
 >
@@ -59,7 +60,7 @@ const surface: Record<HostId, string> = {
         tabindex="0"
         data-host={id}
         data-chosen={id === first?.id ? "" : undefined}
-        class="rounded-part grid min-w-0 gap-y-5 not-first:mt-14 scripted:col-start-1 scripted:row-span-2 scripted:row-start-1 scripted:mt-0 scripted:grid-rows-subgrid scripted:not-data-chosen:invisible scripted:not-data-chosen:**:invisible!"
+        class="rounded-part grid min-w-0 gap-y-5 not-first:mt-14 scripted:col-start-1 scripted:row-span-2 scripted:row-start-1 scripted:mt-0 scripted:grid-rows-subgrid scripted:not-data-chosen:invisible scripted:not-data-chosen:**:invisible! scripted:not-data-chosen:group-data-taken/hosts:hidden"
       >
         <div>
           <h3 id={`host-${id}`} class="mb-1 text-2xl font-bold scripted:sr-only">

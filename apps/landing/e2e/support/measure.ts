@@ -42,6 +42,13 @@ export function footerTop(page: Page): Promise<number> {
     .evaluate((footer) => footer.getBoundingClientRect().top + scrollY);
 }
 
+/** The empty room between the end of a drawing and the end of the box around it. */
+export async function roomBelow(drawing: Locator, box: Locator): Promise<number> {
+  const [inner, outer] = await Promise.all([drawing.boundingBox(), box.boundingBox()]);
+  if (!inner || !outer) throw new Error("The drawing or its box isn't showing.");
+  return outer.y + outer.height - (inner.y + inner.height);
+}
+
 type LayoutShift = PerformanceEntry & { value: number; hadRecentInput: boolean };
 
 /** Records layout shift from before the first paint. Call before `goto`. */

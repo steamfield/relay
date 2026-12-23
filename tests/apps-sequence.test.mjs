@@ -111,7 +111,9 @@ for (const [name, source] of [
     await put(source)
     assert.match(await get('article').innerText(), /Shop → b: Pay/)
     assert.equal(await get('issues').isVisible(), false)
-    assert.equal(await copied(get('copy')), '```mermaid\n' + source + '\n%%@relay 1\n```')
+    const text = await copied(get('copy'))
+    assert.equal(text, '```mermaid\n' + source.replace('Diagram', 'Diagram\n%%@relay 1') + '\n```')
+    assert.equal(value(await prepareDocument(text, { strict: true })).roots.length, 1)
     assert.equal(await get('input').inputValue(), source)
   })
 
@@ -205,7 +207,9 @@ test('a pasted sequence downloads as a fence that draws on its own', async (t) =
   const { page, get, put } = await playground(t)
   await put(pay)
   const [file] = await Promise.all([page.waitForEvent('download'), get('save').click()])
-  assert.equal(await readFile(await file.path(), 'utf8'), '```mermaid\n' + pay + '\n%%@relay 1\n```')
+  const text = await readFile(await file.path(), 'utf8')
+  assert.equal(text, '```mermaid\n' + pay.replace('Diagram', 'Diagram\n%%@relay 1') + '\n```')
+  assert.equal(value(await prepareDocument(text, { strict: true })).roots.length, 1)
 })
 
 /** Changes one message in the open editor, which must hold the inner diagram and nothing around it. */

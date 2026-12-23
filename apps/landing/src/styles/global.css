@@ -8,7 +8,17 @@
 @import "relay-diagrams/theme.css" theme(static);
 @import "@steamfield/ui/reveal/styles.css";
 
-@custom-variant dark (&:is(.dark *));
+/* The theme button's class, or the system where no script can set one. */
+@custom-variant dark {
+  &:is(.dark *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not(.js) & {
+      @slot;
+    }
+  }
+}
 /* The page's scripts are running. */
 @custom-variant scripted (.js &);
 /* The reader's browser runs scripts and allows motion, so an entrance may start hidden. */
@@ -28,6 +38,14 @@
   :root[data-motion-ready] [data-compare]:not([data-drawing]) &,
   [data-compare][data-drawing="mermaid"]:not([data-moving]) & {
     @slot;
+  }
+}
+/* On a narrow screen the reader chose Mermaid's drawing, so the taller one of Relay's keeps no room. */
+@custom-variant relay-aside {
+  @media (width < 56.5rem) {
+    [data-compare][data-taken][data-drawing="mermaid"]:not([data-moving]) & {
+      @slot;
+    }
   }
 }
 

@@ -1,7 +1,7 @@
 /** The four places one file can be shown. */
 import type { Locator, Page } from "@playwright/test";
 import { caption, captions, DEMO_TIMEOUT, jumpTo, viewTitle } from "./support/diagram";
-import { footerTop, heightSettles } from "./support/measure";
+import { footerTop, heightSettles, roomBelow } from "./support/measure";
 import { expect, test } from "./support/test";
 
 const keeps = {
@@ -72,13 +72,23 @@ async function expectOnly(page: Page, name: string, line: string): Promise<void>
   await expect(place(page, name).getByText(line)).toBeVisible();
 }
 
-test("goes through the four places by itself and ends on the docs site", async ({ page }) => {
+test("goes through the four places by itself, moving nothing below, and ends on the docs site", async ({
+  page,
+}) => {
   await page.goto("/");
+  await expect(caption(place(page, "Docs site"), captions.paid)).toBeAttached();
+  await heightSettles(page);
+  const before = await footerTop(page);
   await jumpTo(page.getByRole("tablist", { name: "Places" }));
-  await expectOnly(page, "VS Code", keeps.editor);
-  await expectOnly(page, "GitHub", keeps.github);
-  await expectOnly(page, "SVG file", keeps.svg);
-  await expectOnly(page, "Docs site", keeps.docs);
+  for (const [name, line] of [
+    ["VS Code", keeps.editor],
+    ["GitHub", keeps.github],
+    ["SVG file", keeps.svg],
+    ["Docs site", keeps.docs],
+  ] as const) {
+    await expectOnly(page, name, line);
+    expect(await footerTop(page), name).toBe(before);
+  }
 });
 
 test("a place the reader chooses stays", async ({ page }) => {
@@ -169,16 +179,13 @@ test("an SVG file shows the step where the order waits", async ({ page }) => {
   await expect(still(page).getByText("Handles card details", { exact: true })).toBeVisible();
 });
 
-test("changing the place moves nothing below it", async ({ page }) => {
+test("a place the reader picks leaves no empty room below its drawing", async ({ page }) => {
   await page.goto("/");
-  await expect(caption(place(page, "Docs site"), captions.paid)).toBeAttached();
-  await heightSettles(page);
-  const before = await footerTop(page);
-  for (const name of ["VS Code", "GitHub", "SVG file", "Docs site"]) {
-    await tab(page, name).click();
-    await expect(place(page, name)).toBeVisible();
-    expect(await footerTop(page), name).toBe(before);
-  }
+  await tab(page, "GitHub").click();
+  await expect(mermaidDrawing(page)).toBeVisible();
+  expect(await roomBelow(mermaidDrawing(page), place(page, "GitHub"))).toBeLessThan(120);
+  await tab(page, "Docs site").click();
+  await expect(caption(place(page, "Docs site"), captions.paid)).toBeVisible();
 });
 
 test.describe("on any screen", { tag: "@desktop" }, () => {
@@ -244,6 +251,13 @@ test.describe("without scripts", () => {
       });
       await expect(docs.getByRole("radio")).toHaveCount(0);
     });
+
+  test("GitHub’s drawing is the dark one on a dark page", { tag: "@desktop" }, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto("/");
+    await expect(mermaidDrawing(page).locator("svg#hosts-mermaid-dark")).toBeVisible();
+    await expect(mermaidDrawing(page).locator("svg#hosts-mermaid-light")).toBeHidden();
+  });
 
   test("all four places follow each other, each with its drawing", async ({ page }) => {
     await page.goto("/");

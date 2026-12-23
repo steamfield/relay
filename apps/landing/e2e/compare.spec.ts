@@ -1,7 +1,7 @@
 /** The checkout file drawn by Mermaid turns into Relay's drawing, and the switch shows either one. */
 import type { Page } from "@playwright/test";
 import { jumpTo } from "./support/diagram";
-import { footerTop, heightSettles } from "./support/measure";
+import { footerTop, heightSettles, roomBelow } from "./support/measure";
 import { expect, test } from "./support/test";
 
 type Drawing = "mermaid" | "relay";
@@ -160,6 +160,23 @@ test("a sequence chosen while the parts move leaves them arrived, and moves noth
   expect(await places(page, "relay")).toEqual(drawn);
   // On a phone each example has its own height, so the shorter one leaves no gap.
   if (project.name === "desktop") expect(await footerTop(page)).toBe(before);
+});
+
+test("Mermaid’s drawing leaves no empty room below it on a narrow screen", async ({ page }, {
+  project,
+}) => {
+  test.skip(project.name === "desktop", "On a wide page the drawings share their room.");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await choice(page, "Mermaid").check();
+  await expectOnly(page, "mermaid");
+  expect(await roomBelow(readable.mermaid(page), demo(page))).toBeLessThan(60);
+  await demo(page).getByRole("radio", { name: "Sequence" }).check();
+  const payment = page.getByRole("img", { name: /^Mermaid’s drawing of the payment/ });
+  expect(await roomBelow(payment, demo(page))).toBeLessThan(60);
+  await choice(page, "Relay").check();
+  await demo(page).getByRole("radio", { name: "Flowchart" }).check();
+  await expectOnly(page, "relay");
 });
 
 test("the two switches have names of their own", { tag: "@desktop" }, async ({ page }) => {

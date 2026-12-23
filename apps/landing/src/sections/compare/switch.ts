@@ -14,7 +14,10 @@ export type DrawingSwitch = {
   moveWith: (morph: Morph | undefined) => void;
 };
 
-/** Connects the switches in `section`, which shows Relay's drawing until told otherwise. */
+/**
+ * Connects the switches in `section`, which shows Relay's drawing until told otherwise. The section gets
+ * `data-taken` when the reader picks a drawing.
+ */
 export function createSwitch(section: HTMLElement): DrawingSwitch {
   const layers = [...section.querySelectorAll<HTMLElement>("[data-drawn-by]")];
   const control = find(section, '[data-switch="drawn-by"]');
@@ -38,7 +41,10 @@ export function createSwitch(section: HTMLElement): DrawingSwitch {
   }
 
   for (const choice of choices)
-    choice.addEventListener("change", () => show(choice.value === "mermaid" ? "mermaid" : "relay"));
+    choice.addEventListener("change", () => {
+      section.dataset.taken = "";
+      show(choice.value === "mermaid" ? "mermaid" : "relay");
+    });
   control.classList.remove("invisible");
   followSwitch(section, "compare-example", (value) => {
     example = value;

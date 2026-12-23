@@ -101,6 +101,12 @@ export function proposal(compiler, raw, target) {
   return { ok: true, value: { source: edit.value, prefix: '', kind: 'View' } }
 }
 
+// Relay's line follows a flowchart. In a sequence it follows the first line, because it can't come after a message.
+function relayRow({ body, mapping }) {
+  const header = body.split('\n').findIndex((line) => /^\s*sequenceDiagram\b/.test(line))
+  return mapping.at(header)
+}
+
 // Keep outer container prefixes when copying a quoted run. Preserve every intervening separator.
 export function copyText(article, current, whole) {
   const { markdown, blocks } = article.document
@@ -111,9 +117,9 @@ export function copyText(article, current, whole) {
   const first = start - block.range.column + 1
   const source = markdown.slice(first, end)
   if (whole || /^[ \t]*%%@relay\b/m.test(block.body)) return source
-  const last = block.mapping.at(-1)
-  const cut = last.end + last.eol.length - first
-  return source.slice(0, cut) + last.prefix + '%%@relay 1' + last.eol + source.slice(cut)
+  const row = relayRow(block)
+  const cut = row.end + row.eol.length - first
+  return source.slice(0, cut) + row.prefix + '%%@relay 1' + row.eol + source.slice(cut)
 }
 
 /** Map a document diagnostic into the visible editor, ignoring locations outside the draft. */

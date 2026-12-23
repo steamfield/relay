@@ -85,7 +85,7 @@ const paper = "border-line rounded-part mb-10 border bg-white";
               data-drawn-by="mermaid"
               class:list={[
                 paper,
-                "mermaid-shown:visible px-3 py-6 scripted:invisible scripted:absolute scripted:inset-0 scripted:mb-0 scripted:border-0 scripted:bg-transparent drawing:grid drawing:place-items-center",
+                "mermaid-shown:visible px-3 py-6 scripted:invisible scripted:absolute scripted:inset-0 scripted:mb-0 scripted:border-0 scripted:bg-transparent relay-aside:relative drawing:grid drawing:place-items-center",
               ]}
             >
               <div
@@ -100,7 +100,7 @@ const paper = "border-line rounded-part mb-10 border bg-white";
               data-drawn-by="relay"
               role="img"
               aria-label="The same system after an order. Shop leads to Orders, which is closed. Payments is paid and has a diagram of three parts inside. Orders DB keeps the order, Receipts has sent one in the background, and Bank belongs to someone else."
-              class="relay-hidden:invisible relative py-6"
+              class="relay-hidden:invisible relay-aside:absolute relay-aside:inset-x-0 relative py-6"
             >
               <div class="relay-figure bg-transparent" data-theme="auto">
                 <div
@@ -133,7 +133,7 @@ const paper = "border-line rounded-part mb-10 border bg-white";
             <div
               role="img"
               aria-label="Relay’s drawing of the payment. Orders asks Stripe to take the payment, Stripe asks Bank to charge $42 and waits for the answer. Either the bank approves and Stripe tells Orders it is paid, or the bank declines."
-              class="relay-hidden:invisible py-6 scripted:col-start-1 scripted:row-start-1"
+              class="relay-hidden:invisible relay-aside:hidden py-6 scripted:col-start-1 scripted:row-start-1"
             >
               <div class="relay-figure bg-transparent" data-theme="auto">
                 <div

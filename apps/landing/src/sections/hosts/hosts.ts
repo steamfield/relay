@@ -40,6 +40,7 @@ export function startHosts(): void {
   const tabOf = (id: string) => find(section, `[data-value="${id}"]`);
   let tools: MotionTools | undefined;
   let printing: gsap.core.Timeline | undefined;
+  let byItself = false;
 
   function finishPrinting() {
     printing?.progress(1).kill();
@@ -49,10 +50,18 @@ export function startHosts(): void {
   function choose(id: string) {
     finishPrinting();
     pauseAll();
+    if (!byItself) section.dataset.taken = "";
     for (const panel of panels) panel.toggleAttribute("data-chosen", panel.dataset.host === id);
     marker.moveTo(tabOf(id));
     const chosen = find(section, "[data-chosen]");
     if (tools) printing = printPanel(tools, chosen);
+  }
+
+  /** Goes to a place without the reader. */
+  function goTo(id: string) {
+    byItself = true;
+    tabOf(id).click();
+    byItself = false;
   }
 
   createTabs(section, { onValueChange: choose });
@@ -68,10 +77,10 @@ export function startHosts(): void {
     async script({ wait }) {
       for (const id of [...others, first]) {
         await wait(LOOK);
-        if (id) tabOf(id).click();
+        if (id) goTo(id);
       }
     },
-    finish: () => first && tabOf(first).click(),
+    finish: () => first && goTo(first),
   });
 
   withMotion("the hosts section", (loaded) => {
