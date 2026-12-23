@@ -1,5 +1,6 @@
 /** The page fits every width we support, and its diagrams stay readable there. */
-import { caption, captions, hero, tour } from "./support/diagram";
+import { caption, captions, DEMO_TIMEOUT, hero, tour, viewTitle } from "./support/diagram";
+import { answer, expectStripe, openStripe, shop, stripe } from "./support/examples";
 import { hiddenWidth, pastTheEdge, smallestText } from "./support/measure";
 import { expect, test } from "./support/test";
 
@@ -31,3 +32,31 @@ for (const { wholeHero, ...size } of SIZES) {
       expect(await hiddenWidth(page.locator(diagram)), diagram).toBe(0);
   });
 }
+
+test.describe("playing Stripe in the shop", { tag: "@desktop" }, () => {
+  test.use({ contextOptions: { reducedMotion: "no-preference" } });
+
+  for (const size of SIZES.filter(({ width }) => [1280, 768, 360].includes(width))) {
+    test(`at ${size.width} px the payment plays without sideways scroll and Back focuses Stripe`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await page.goto("/");
+      await openStripe(page);
+      await expectStripe(page);
+      expect(await pastTheEdge(page)).toBe(0);
+
+      const demo = shop(page);
+      await demo.getByRole("button", { name: "Play from start" }).click();
+      await expect(demo.getByText("Playing · Step 1 of 2")).toBeVisible();
+      await expect(demo.getByText("Complete · Step 2 of 2")).toBeVisible({ timeout: DEMO_TIMEOUT });
+      await expect(caption(demo, answer)).toBeVisible();
+      expect(await pastTheEdge(page)).toBe(0);
+
+      await demo.getByRole("button", { name: "Back to Online shop" }).press("Enter");
+      await expect(viewTitle(demo)).toHaveText("Online shop");
+      await expect(stripe(page)).toBeFocused();
+      expect(await pastTheEdge(page)).toBe(0);
+    });
+  }
+});

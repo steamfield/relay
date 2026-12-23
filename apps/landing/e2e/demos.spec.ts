@@ -11,6 +11,20 @@ import {
   tour,
   viewTitle,
 } from "./support/diagram";
+import {
+  answer,
+  charge,
+  choice,
+  compare,
+  expectComparison,
+  expectLegend,
+  expectPlainFlowchart,
+  expectPlainSequence,
+  openStripe,
+  sequenceSource,
+  shop,
+  start,
+} from "./support/examples";
 import { footerTop, heightSettles, watchPlayButton, watchShift } from "./support/measure";
 import { expect, test } from "./support/test";
 
@@ -231,4 +245,102 @@ test.describe("with reduced motion", () => {
     }
     await expect(watchAgain(page)).toBeHidden();
   });
+});
+
+test("switching the pasted example changes both the plain Mermaid and the drawing", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const example = start(page);
+  await expectPlainFlowchart(example);
+  await expect(choice(example, "Flowchart")).toBeChecked();
+  await choice(example, "Sequence").check();
+  await expectPlainSequence(example);
+  await expect(example.getByRole("code")).toHaveCount(1);
+  await expect(example.getByRole("region", { name: "System diagram" })).toBeHidden();
+
+  await choice(example, "Flowchart").check();
+  await expectPlainFlowchart(example);
+  await expect(example.getByRole("code")).toHaveCount(1);
+  await expect(example.getByRole("region").filter({ hasText: "Charge $42" })).toBeHidden();
+});
+
+test("Mermaid and Relay draw the same sequence from the listing beside them", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/");
+  const comparison = compare(page);
+  await expect(choice(comparison, "Flowchart")).toBeChecked();
+  await choice(comparison, "Sequence").check();
+  await choice(comparison, "Mermaid").check();
+  await expectComparison(comparison, "Mermaid");
+  await expect(comparison.getByRole("img")).toHaveCount(1);
+  const source = await sequenceSource(comparison).innerText();
+
+  // The sequence swaps at once, even if the flowchart's animation clock can't advance.
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
+  await choice(comparison, "Relay").check();
+  await expect(
+    comparison.getByRole("img", { name: /^Mermaid\b/, includeHidden: true }),
+  ).toBeHidden();
+  await expectComparison(comparison, "Relay");
+  await expect(comparison.getByRole("img")).toHaveCount(1);
+  expect(await sequenceSource(comparison).innerText()).toBe(source);
+
+  await page.clock.resume();
+  await choice(comparison, "Flowchart").check();
+  await expect(sequenceSource(comparison)).toBeHidden();
+  await expect(comparison.getByRole("code").filter({ hasText: "flowchart" })).toBeVisible();
+});
+
+test("the docs diagram explains the author’s color", { tag: "@desktop" }, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expectLegend(page);
+});
+
+test("a sequence chosen while the player downloads stays chosen when Stripe opens", {
+  tag: "@desktop",
+}, async ({ page }) => {
+  const player = /\/_astro\/sequence[^/]*\.js$/;
+  const loading = Promise.withResolvers<void>();
+  await page.route(player, async (route) => {
+    await loading.promise;
+    await route.continue();
+  });
+  const requested = page.waitForRequest(player, { timeout: 10_000 });
+  const example = start(page);
+  try {
+    await Promise.all([page.goto("/", { waitUntil: "commit" }), requested]);
+    await expect(choice(example, "Sequence")).toBeVisible();
+    await choice(example, "Sequence").check();
+  } finally {
+    loading.resolve();
+  }
+  await openStripe(page);
+  await expect(shop(page).getByRole("button", { name: "Play from start" })).toBeVisible();
+  await expect(choice(example, "Sequence")).toBeChecked();
+  await expectPlainSequence(example);
+});
+
+test("with reduced motion the sequence waits for the reader and both switches work", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install();
+  await page.goto("/");
+  await openStripe(page);
+  const playback = shop(page).getByRole("group", { name: "Playback" });
+  await expect(caption(playback, charge)).toBeVisible();
+  await page.clock.runFor(10_000);
+  await expect(caption(playback, charge)).toBeVisible();
+  await playback.getByRole("button", { name: "Answer", exact: true }).click();
+  await expect(caption(playback, answer)).toBeVisible();
+
+  await choice(start(page), "Sequence").check();
+  await expectPlainSequence(start(page));
+  await choice(compare(page), "Sequence").check();
+  await choice(compare(page), "Mermaid").check();
+  await page.clock.runFor(10_000);
+  await expect(choice(compare(page), "Mermaid")).toBeChecked();
+  await expectComparison(compare(page), "Mermaid");
 });
