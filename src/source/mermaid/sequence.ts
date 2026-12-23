@@ -12,7 +12,6 @@ import {
   type Part,
   type Sequence,
   type Span,
-  type View,
 } from '../../contract.js'
 import { linkId } from '../../links.js'
 import { fail } from '../syntax.mjs'
@@ -59,7 +58,6 @@ export interface SequenceGraph extends Graph {
   /** Full statement offsets, including the closing end of each block and ground. */
   positions: Map<string, Range>
   locate: Locate
-  accessible?: View['accessible']
 }
 
 /** A sequence being read, statement by statement in source order. */

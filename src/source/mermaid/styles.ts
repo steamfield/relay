@@ -1,10 +1,9 @@
 /** Reads the colors an author gives parts, groups and links, from every Mermaid statement that can set one. */
-import type { FlowSimpleStmt } from '@mermaid-js/diagram-flowchart/language'
 import { readColor } from '../../color/value.js'
 import type { Authored, Edge, Span, Styles } from '../../contract.js'
 import { fail } from '../syntax.mjs'
 import { ignore, partIds, statementsIn, targetsOf, type Ignored } from './clicks.js'
-import type { Locate, Tree } from './parse.js'
+import type { Locate, Range, Tree } from './parse.js'
 
 /** The colors of one source, before its links have their final IDs. */
 export interface WrittenStyles {
@@ -45,8 +44,13 @@ const properties = new Map<string, 'fill' | 'line' | 'text'>([
   ['fill', 'fill'], ['stroke', 'line'], ['color', 'text'],
 ])
 
-/** Uses only written declarations. Mermaid adds a fill of its own to link styles. */
-function declarations(statement: FlowSimpleStmt, source: string, locate: Locate, ignored: Ignored) {
+/**
+ * Uses only written declarations. Mermaid adds a fill of its own to link styles.
+ * @throws A positioned diagnostic for an incomplete rule or an unreadable color.
+ */
+export function declarations(
+  statement: { type: string; range: Range; id: string }, source: string, locate: Locate, ignored: Ignored,
+) {
   const { start, end } = statement.range
   // A final hex value can include Mermaid's statement separator in its token.
   const text = source.slice(start, end).replace(/;\s*$/, '')
@@ -85,14 +89,15 @@ function declarations(statement: FlowSimpleStmt, source: string, locate: Locate,
   return { target, paint }
 }
 
-interface Assignment {
+/** A class applied to one or more IDs at its written name. */
+export interface Assignment {
   targets: string[]
   name: string
   range: Span
 }
 
 /** A named swatch and an explicit fill compete for the same place. An earlier fill stays for a name nobody defines. */
-function apply<K>(map: Map<K, Authored>, id: K, paint: Authored) {
+export function apply<K>(map: Map<K, Authored>, id: K, paint: Authored) {
   const previous = map.get(id)
   const merged = { ...previous, ...paint }
   if (paint.fill) delete merged.swatch
@@ -100,13 +105,10 @@ function apply<K>(map: Map<K, Authored>, id: K, paint: Authored) {
 }
 
 /** Binds classes after the last definition, even for an earlier inline name. */
-function assign(written: WrittenStyles, assignments: Assignment[], parts: Set<string>, tree: Tree) {
-  const { model } = tree
-  const groups = new Set(model.subgraphs.map(({ id }) => id))
-  const links = new Map<string, number>()
-  model.edges.forEach((edge, number) => {
-    if (edge.isUserDefinedId) links.set(edge.id, number)
-  })
+export function assign(
+  written: WrittenStyles, assignments: Assignment[], parts: Set<string>, groups: Set<string>,
+  links = new Map<string, number>(),
+) {
   const defaults = written.classes.get('default')
   if (defaults) for (const id of parts) apply(written.parts, id, defaults)
   for (const { targets, name, range } of assignments) {
@@ -163,7 +165,12 @@ export function readStyles(tree: Tree, source: string, ignored: Ignored): Writte
       else for (const number of target.split(',')) apply(numbered, Number(number), paint)
     }
   }
-  assign(written, assignments, parts, tree)
+  const groups = new Set(model.subgraphs.map(({ id }) => id))
+  const links = new Map<string, number>()
+  model.edges.forEach((edge, number) => {
+    if (edge.isUserDefinedId) links.set(edge.id, number)
+  })
+  assign(written, assignments, parts, groups, links)
   for (const [id, paint] of direct) apply(parts.has(id) ? written.parts : written.groups, id, paint)
   for (const [number, paint] of numbered) apply(written.links, number, paint)
   return written

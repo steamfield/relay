@@ -1,0 +1,69 @@
+/** Binds top-level colors and web links to the states and composite states a diagram actually draws. */
+import type { StateSimpleStmt, StateStatementNode } from '@mermaid-js/diagram-state/language'
+import type { Authored } from '../../contract.js'
+import { fail } from '../syntax.mjs'
+import { address, ignore, ignoredWarnings, targetsOf, type Ignored } from './clicks.js'
+import type { Locate } from './parse.js'
+import { mention } from './reading.js'
+import type { StateGraph } from './state.js'
+import { apply, assign, declarations, type Assignment } from './styles.js'
+
+/** Mermaid keeps blanks after a comma in the list of IDs of a class. */
+function targets(statement: StateSimpleStmt, source: string) {
+  return targetsOf({ ...statement, refs: statement.refs.map((ref) => ref.trim()) }, source)
+    .filter(({ id }) => id)
+}
+
+/**
+ * Records even a reference inside a composite, so a rename keeps the source consistent.
+ * @throws A positioned diagnostic at an invalid name.
+ */
+export function mentionTargets(graph: StateGraph, statement: StateSimpleStmt, source: string, locate: Locate) {
+  for (const { id, ...range } of targets(statement, source)) mention(graph, id, locate(range))
+}
+
+function linkState(graph: StateGraph, statement: StateSimpleStmt, source: string, locate: Locate) {
+  const [target] = targets(statement, source)
+  const node = graph.nodes.find(({ id }) => id === target.id)
+  if (!node || node.mark || node.attached)
+    fail('E_REFERENCE', locate(target), 'This link needs a state.', 'Name a state that has no states inside it.')
+  node.href = address(source, statement.range, locate)
+}
+
+/**
+ * Reads the colors and clicks after every ID has its final shape. Mermaid ignores them inside a composite.
+ * @throws A positioned diagnostic at an invalid color, link or target.
+ */
+export function readSimpleStyles(
+  graph: StateGraph, statements: StateStatementNode[], source: string, locate: Locate,
+) {
+  const { styles } = graph
+  const parts = new Set(graph.nodes.filter((node) => !node.attached && !node.mark).map(({ id }) => id))
+  const groups = new Set(graph.groups.filter((group) => !group.region).map(({ id }) => id))
+  const ignored: Ignored = new Map()
+  const assignments: Assignment[] = []
+  const direct = new Map<string, Authored>()
+  for (const statement of statements) {
+    if (statement.type === 'Transition') {
+      for (const { name: id, className: name, range: { end } } of statement.children)
+        if (name) assignments.push({ targets: [id], name, range: locate({ start: end - name.length, end }) })
+    } else if (statement.type === 'Class') {
+      const name = statement.refs.at(-1)!
+      const { end } = statement.range
+      const ids = targets(statement, source).map(({ id }) => id)
+      assignments.push({ targets: ids, name, range: locate({ start: end - name.length, end }) })
+    } else if (statement.type === 'ClassDef') {
+      const { paint } = declarations(statement, source, locate, ignored)
+      for (const name of statement.refs) styles.classes.set(name, { ...styles.classes.get(name), ...paint })
+    } else if (statement.type === 'Style') {
+      const { paint } = declarations(statement, source, locate, ignored)
+      for (const target of targets(statement, source)) {
+        if (parts.has(target.id) || groups.has(target.id)) apply(direct, target.id, paint)
+        else ignore(ignored, 'styles for missing parts', locate(target))
+      }
+    } else if (statement.type === 'Click') linkState(graph, statement, source, locate)
+  }
+  assign(styles, assignments, parts, groups)
+  for (const [id, paint] of direct) apply(parts.has(id) ? styles.parts : styles.groups, id, paint)
+  graph.warnings.push(...ignoredWarnings(ignored))
+}

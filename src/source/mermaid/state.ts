@@ -1,9 +1,9 @@
 /** Walks a Mermaid state diagram into the records Relay's commands and views are built from. */
 import type {
-  StateCompositeStmt, StateModel, StateNode, StateRegionNode, StateStatementNode,
+  StateCompositeStmt, StateModel, StateRegionNode, StateStatementNode,
   StateStmt, StateTransitionStmt,
 } from '@mermaid-js/diagram-state/language'
-import type { Mark, Part, Span, View } from '../../contract.js'
+import type { Mark, Part, Span } from '../../contract.js'
 import { linkId } from '../../links.js'
 import { groupLevels, storyGraph } from '../../payload/limits.js'
 import { inOrder } from '../notices.js'
@@ -15,10 +15,14 @@ import { readPreamble } from './preamble.js'
 import {
   afterColon, checkCount, mention, notices, readText, resolveMembership, writtenText,
 } from './reading.js'
-import { checkMarkIds, lostMark, markFace, namedMark, recordDot, type Dots } from './state-marks.js'
+import { mentionTargets, readSimpleStyles } from './simple-styles.js'
+import {
+  addRegion, checkGeneratedIds, lostMark, markFace, namedMark, recordDot, stateScopes, type Dots,
+} from './state-marks.js'
+import { addNote, noteTarget } from './state-notes.js'
 import { noStyles } from './styles.js'
 
-type Node = Graph['nodes'][number] & Pick<Part, 'mark'> & { subtitle?: string }
+type Node = Graph['nodes'][number] & Pick<Part, 'mark' | 'attached'> & { subtitle?: string }
 type Label = ReturnType<typeof readText>
 interface Names {
   quoted?: Label
@@ -29,23 +33,21 @@ interface Names {
 export interface StateGraph extends Graph {
   type: 'state'
   nodes: Node[]
-  accessible?: View['accessible']
   anyDirection?: true
 }
 
 const still = { parts: 30, marks: 20, links: 60, groups: 16 }
 const playing = { ...storyGraph, marks: 16 }
 
-interface Reading {
+interface Reading extends ReturnType<typeof stateScopes> {
   source: string
   locate: Locate
   graph: StateGraph
   limits: typeof still
   model: StateModel
-  states: Map<string, StateNode>
   names: Map<string, Names>
   dots: Dots
-  lost: ReturnType<typeof lostMark>[]
+  lost: Parameters<typeof notices>[0]
   parts: number
   marks: number
 }
@@ -72,14 +74,17 @@ function describe({ source, locate, names }: Reading, statement: StateStmt | Sta
     const at = afterColon(source, nameRange.end, range.end)
     labels.descriptions.push(writtenText(source, at, locate))
   } else {
-    const at = afterColon(source, nameRange.end, range.end)
+    const after = statement.type === 'State' && statement.className
+      ? source.indexOf(':::', nameRange.end) + ':::'.length
+      : nameRange.end
+    const at = afterColon(source, after, range.end)
     labels.descriptions.push(readText(description, at, locate))
   }
 }
 
 function giveNames({ graph, names, locate }: Reading) {
   for (const part of [...graph.nodes, ...graph.groups]) {
-    if ('mark' in part && part.mark) continue
+    if ('nodes' in part ? part.region : part.mark || part.attached) continue
     const { quoted, descriptions = [] } = names.get(part.id) ?? {}
     const name = quoted ?? (descriptions.length === 1 ? descriptions[0] : undefined)
     part.label = name?.text || readText(part.id, part.idRange, locate).text
@@ -98,7 +103,7 @@ function giveNames({ graph, names, locate }: Reading) {
 function addNode(reading: Reading, id: string, idRange: Span, group?: string, mark?: Mark) {
   const { graph, limits } = reading
   if (graph.nodes.some((node) => node.id === id)) return
-  if (mark) checkCount(++reading.marks, limits.marks, 'marks', idRange)
+  if (mark) checkCount(++reading.marks, limits.marks, 'marks and notes', idRange)
   else checkCount(++reading.parts, limits.parts, 'states', idRange)
   graph.nodes.push({
     id, idRange, range: idRange, declared: true, group: group ?? null,
@@ -108,11 +113,8 @@ function addNode(reading: Reading, id: string, idRange: Span, group?: string, ma
 
 function readStateId(reading: Reading, state: StateStmt, scope?: string, side: 'start' | 'end' = 'start') {
   const { graph, locate, source, states } = reading
-  const { name, nameRange, range, pseudo, className, declaredOnly } = state
+  const { name, nameRange, pseudo, declaredOnly } = state
   const idRange = locate(nameRange)
-  const suffix = source.slice(nameRange.end, range.end)
-  if (className !== undefined || suffix.trimStart().startsWith(':::'))
-    unsupported(reading, { start: nameRange.end + suffix.indexOf(':::'), end: range.end })
   if (name === '[*]') {
     const id = recordDot(graph, reading.dots, side, scope)
     addNode(reading, id, idRange, scope, side)
@@ -155,7 +157,7 @@ function readComposite(reading: Reading, statement: StateCompositeStmt, depth: n
   checkCount(depth, groupLevels, 'levels of groups', idRange)
   describe(reading, statement)
   if (!graph.groups.some((group) => group.id === id)) {
-    checkCount(graph.groups.length + 1, limits.groups, 'composite states', idRange)
+    checkCount(graph.groups.length + 1, limits.groups, 'groups', idRange)
     const made = states.get(id)
     graph.groups.push({
       id, idRange, range: locate(statement.range), label: id, nodes: [],
@@ -174,17 +176,30 @@ function readStatement(
     case 'State': return readStateId(reading, statement, scope)
     case 'Composite': return readComposite(reading, statement, depth + 1)
     case 'Transition': return readTransition(reading, statement, scope)
-    case 'Region':
-      for (const child of statement.children) readStatement(reading, child, depth, scope)
+    case 'Region': {
+      const id = addRegion(graph, reading.regions, statement, locate, reading.limits.groups)
+      for (const child of statement.children) readStatement(reading, child, id ? depth + 1 : depth, id ?? scope)
       return
+    }
+    case 'Class':
+    case 'Style':
+    case 'Click': return mentionTargets(graph, statement, source, locate)
     case 'AccTitle':
     case 'AccDescr':
       return addAccessible(graph, { type, range }, source, locate)
+    case 'ClassDef':
+    case 'Divider':
     case 'Direction':
     case 'Scale':
     case 'HideEmpty': return
-    case 'Note':
+    case 'Note': {
       if (statement.floating) return
+      readStateId(reading, noteTarget(statement), scope)
+      const warning = addNote(graph, statement, source, locate)
+      if (warning) reading.lost.push(warning)
+      else checkCount(++reading.marks, reading.limits.marks, 'marks and notes', locate(range))
+      return
+    }
   }
   unsupported(reading, range)
 }
@@ -209,16 +224,6 @@ function addWarnings({ graph, locate, model, lost, parts }: Reading) {
   graph.warnings = inOrder(graph.warnings)
 }
 
-/** A state can become composite after the link, so this runs once everything is read. */
-function refuseLoopsOnGroups({ edges, groups }: StateGraph) {
-  const loop = edges.find(({ from, to }) => from === to && groups.some(({ id }) => id === from))
-  if (!loop) return
-  fail(
-    'E_UNSUPPORTED', loop.range, 'A composite state can’t link to itself.',
-    'Link to a state inside it instead.',
-  )
-}
-
 /**
  * Reads a state diagram.
  *
@@ -239,16 +244,16 @@ export function readState(source: string, { story }: { story: boolean }): StateG
   }
   const reading: Reading = {
     source, graph, locate, model, limits: story ? playing : still,
-    states: new Map(model.states.map((state) => [state.id, state])),
+    ...stateScopes(model),
     names: new Map(), dots: new Map(), lost: [], parts: 0, marks: 0,
   }
   for (const statement of statements) readStatement(reading, statement, 0)
-  checkMarkIds(graph, reading.dots)
-  refuseLoopsOnGroups(graph)
+  checkGeneratedIds(graph, reading.dots)
   resolveMembership(graph)
   if (!reading.parts)
     fail('E_SYNTAX', graph.headerRange, 'The diagram has no states.', 'Add a state or a transition.')
   giveNames(reading)
+  readSimpleStyles(graph, statements, source, locate)
   addWarnings(reading)
   return graph
 }

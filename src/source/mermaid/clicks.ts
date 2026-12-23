@@ -36,7 +36,9 @@ export function* statementsIn(children: FlowStatementNode[]): Generator<FlowStat
 }
 
 /** Finds each part, group or link that a `click`, `class` or `style` line names, in the order it names them. */
-export function targetsOf(statement: FlowStatementNode, source: string): (Range & { id: string })[] {
+export function targetsOf(
+  statement: FlowStatementNode | { type: string; range: Range; refs: string[] }, source: string,
+): (Range & { id: string })[] {
   if (statement.type !== 'Click' && statement.type !== 'Class' && statement.type !== 'Style') return []
   const ids = statement.type === 'Class' ? statement.refs.slice(0, -1) : statement.refs
   let cursor = statement.range.start + statement.type.length
@@ -59,8 +61,11 @@ export function partIds({ document, model }: Tree) {
   return ids
 }
 
-/** The first quoted string is the address. Mermaid accepts both #35; and &#35; for a hash. */
-function address(source: string, range: Range, locate: Locate) {
+/**
+ * Reads the first quoted string as an address. Mermaid accepts both #35; and &#35; for a hash.
+ * @throws A positioned diagnostic for an unsafe or overlong address.
+ */
+export function address(source: string, range: Range, locate: Locate) {
   const start = source.indexOf('"', range.start) + 1
   const end = source.indexOf('"', start)
   const written = source.slice(start, end)
