@@ -61,13 +61,12 @@ async function open(t, html, { width = 1120, motion = 'reduce' } = {}) {
   return page
 }
 
-/** Every solid color around the drawing and on the marks that move over it. Drawings have their own test. */
+/** Every solid color a reader sees: the drawing, the marks that move over it, and everything around it. */
 const shown = (page) =>
   page.evaluate(() => {
-    const drawn = (el) => el.closest('svg[data-layout],.relay-camera svg') && !el.closest('[data-packet],[data-arrival]')
     const found = {}
     for (const el of document.querySelectorAll('section, section *')) {
-      if (drawn(el) || !el.getClientRects().length) continue
+      if (!el.getClientRects().length) continue
       for (const pseudo of [null, '::before', '::after']) {
         const style = getComputedStyle(el, pseudo)
         if (pseudo && (style.content === 'none' || style.content === 'normal')) continue
