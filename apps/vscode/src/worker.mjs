@@ -1,8 +1,11 @@
+/** Compile editor requests away from the extension thread. */
 import { parentPort } from 'node:worker_threads'
 import { partAt, renamePart, renderSheet } from 'relay-diagrams/author'
 import { compileDocument } from 'relay-diagrams/markdown'
 import { renderMarkdown } from 'relay-diagrams/reader'
 import { validateDocument } from 'relay-diagrams/validate'
+import { parse } from 'relay-diagrams/source'
+import { prose } from '../../../dist/reader/prose.mjs'
 import { revised } from './protocol.mjs'
 
 const reading = { instanceId: 'editor', plain: true }
@@ -21,12 +24,27 @@ async function withColors(colors, draw) {
   return { result: await draw(undefined), warnings: [warning] }
 }
 
+/** Keep unsupported Mermaid types beside their source, out of the editor's Problems list. */
+function previewHtml({ document, roots, diagnostics, html }, theme) {
+  const notes = []
+  for (const [index, block] of document.blocks.entries()) {
+    if (block.disposition !== 'preserve') continue
+    const problem = parse(block.body).diagnostics?.[0]
+    if (problem?.code !== 'E_UNSUPPORTED') continue
+    notes.push({ ...problem, block: index + 1, range: block.range })
+  }
+  if (!notes.length) return html
+  const palette = roots[0]?.views[0].scene.palette
+  return prose(document, roots, [...diagnostics, ...notes], { theme, palette })
+}
+
 async function preview({ text, theme, width, colors }) {
   const { result, warnings } = await withColors(colors, (colors) =>
     renderMarkdown(text, { ...reading, theme, width, colors }),
   )
   if (!result.ok) return { findings: result.diagnostics.map(({ cause, ...item }) => item) }
-  const { html, roots, report, document } = result.value
+  const { roots, report, document } = result.value
+  const html = previewHtml(result.value, theme)
   const views = roots.map((root) =>
     root.views.map(({ range, scene }) => {
       const parsed = document.roots.flatMap((r) => r.views).find((v) => v.range.start === range.start)

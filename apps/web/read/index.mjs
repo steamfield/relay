@@ -93,16 +93,16 @@ function navigation(reader, doc, stage, edit) {
       const pre = node('pre')
       details.append(summary, pre)
       const option = add(target, 'Diagram')
-      let index
+      let index, current
       const update = () => {
         const view = reader.current(root)?.view
         const next = doc.blocks.findIndex((b) => b.range.start === view?.fence.start)
-        if (next < 0 || index === next) return
+        if (next < 0 || current === view) return
         index = next
-        const block = doc.blocks[index]
-        option.text = sourceRange(block) + ' · ' + (view.scene.title || view.scene.path || 'Diagram')
-        summary.textContent = 'Source · ' + sourceRange(block)
-        pre.textContent = doc.markdown.slice(block.range.start, block.range.end)
+        current = view
+        option.text = sourceRange(view) + ' · ' + (view.scene.title || view.scene.path || 'Diagram')
+        summary.textContent = 'Source · ' + sourceRange(view)
+        pre.textContent = doc.markdown.slice(view.range.start, view.range.end)
       }
       update()
       refresh.push(update)

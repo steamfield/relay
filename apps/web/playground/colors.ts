@@ -1,16 +1,20 @@
 /** Edit the two sets of diagram colors. Only complete, valid choices reach the reader or storage. */
-import { finish, type Colors, type Role } from '../../../dist/color/roles.js'
-import { readColor } from '../../../dist/color/value.js'
+import { finish, ownSwatches, type Colors, type Role } from '../../../dist/color/roles.js'
+import { textRatio } from '../../../dist/color/derive.js'
+import { contrast, readColor } from '../../../dist/color/value.js'
 import type { Diagnostic } from '../../../dist/contract.js'
 import { dark, light } from '../../../dist/render/ink.js'
 
-const names: Record<Role, string> = {
+type Mode = 'light' | 'dark'
+type Swatch = 'red' | 'green'
+type Field = Role | Swatch
+const names: Record<Field, string> = {
   paper: 'Background', ink: 'Text', line: 'Links and outlines', action: 'Current step and focus',
   store: 'Keeps data', later: 'Background work', gateway: 'Routes traffic',
-  waiting: 'Waiting', done: 'Done', failed: 'Failed',
+  waiting: 'Waiting', done: 'Done', failed: 'Failed', red: 'Red', green: 'Green',
 }
-const roles = Object.keys(names) as Role[]
-type Mode = keyof Colors
+const roles = Object.keys(names) as Field[]
+const isSwatch = (role: Field): role is Swatch => Object.hasOwn(ownSwatches, role)
 const storageKey = 'relay.playground.colors'
 
 function load(notice: HTMLElement): Colors {
@@ -39,7 +43,7 @@ function save(colors: Colors, notice: HTMLElement) {
   }
 }
 
-function field(role: Role, change: (role: Role, value: string) => void) {
+function field(role: Field, change: (role: Field, value: string) => void) {
   const row = document.createElement('div')
   row.className = 'pg-color'
   row.innerHTML = `
@@ -73,11 +77,26 @@ function advice(warning?: Diagnostic) {
   return 'Hard to read. ' + pair + ' ' + warning.repair
 }
 
-function withColor(colors: Colors, mode: Mode, role: Role, value: string): Colors {
+function swatchAdvice(changed: boolean, fill: string, ink: string) {
+  if (!changed || contrast(fill, ink) >= textRatio) return ''
+  return 'Low contrast with the usual text. Relay changes the text color on this fill.'
+}
+
+function withColor(colors: Colors, mode: Mode, role: Field, value: string): Colors {
+  const next = { ...colors }
+  if (isSwatch(role)) {
+    const swatches = { ...colors.swatches }
+    const base = ownSwatches[role]
+    const shade = { ...(swatches[role] ?? base), [mode]: value.trim() ? value : base[mode] }
+    if (shade.light === base.light && shade.dark === base.dark) delete swatches[role]
+    else swatches[role] = shade
+    if (Object.keys(swatches).length) next.swatches = swatches
+    else delete next.swatches
+    return next
+  }
   const choices = { ...colors[mode] }
   if (value.trim()) choices[role] = value
   else delete choices[role]
-  const next = { ...colors }
   if (Object.keys(choices).length) next[mode] = choices
   else delete next[mode]
   return next
@@ -115,15 +134,18 @@ export function mountColors(panel: HTMLElement, mode: Mode, { copy, redraw, chan
     for (const button of [day, night]) button.ariaPressed = String(button.value === mode)
     const base = mode === 'light' ? light : dark
     for (const { role, picker, text, reset, defaultLabel, hint } of fields) {
-      const value = colors[mode]?.[role]
-      // Waiting parts share a fill, but the dark field edits the color for words and marks.
-      picker.value = value ? readColor(value, palette[mode].paper)! : base[role]
+      const fallback = isSwatch(role) ? ownSwatches[role][mode] : base[role]
+      const value = isSwatch(role) ? colors.swatches?.[role]?.[mode] : colors[mode]?.[role]
+      const changed = value !== undefined && (!isSwatch(role) || value !== fallback)
+      picker.value = value ? readColor(value, palette[mode].paper)! : fallback
       if (!replace && text.ariaInvalid === 'true') continue
-      reset.hidden = !value
-      defaultLabel.hidden = !!value
+      reset.hidden = !changed
+      defaultLabel.hidden = changed
       text.removeAttribute('aria-invalid')
       if (replace || document.activeElement !== text) text.value = value ?? picker.value
-      hint.textContent = advice(warnings.find((item) => item.location === 'colors.' + mode + '.' + role))
+      hint.textContent = isSwatch(role)
+        ? swatchAdvice(changed, picker.value, palette[mode].ink)
+        : advice(warnings.find((item) => item.location === 'colors.' + mode + '.' + role))
     }
     const missing = warnings.find((item) => item.location === 'colors.dark' || item.location === 'colors.light')
     message.textContent = missing
@@ -141,7 +163,7 @@ export function mountColors(panel: HTMLElement, mode: Mode, { copy, redraw, chan
     redraw()
   }
 
-  function edit(role: Role, value: string) {
+  function edit(role: Field, value: string) {
     const next = withColor(colors, mode, role, value)
     const checked = finish(next)
     const { text, hint, reset, defaultLabel } = fields.find((item) => item.role === role)!

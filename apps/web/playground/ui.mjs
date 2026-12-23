@@ -25,7 +25,7 @@ export const markup = `
     <div class="pg-buffer">
       <pre aria-hidden="true" data-pg="colors"></pre>
       <textarea aria-label="Diagram source" data-pg="input" wrap="off" spellcheck="false"
-        autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="Paste Markdown or a flowchart…"></textarea>
+        autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="Paste Markdown or a Mermaid diagram…"></textarea>
     </div>
   </div>
   <div class="pg-issues" data-pg="issues" hidden></div>
@@ -66,7 +66,7 @@ export function highlight({ numbers, input, colors }) {
   colors.replaceChildren()
   if (plain) return
   const tokens =
-    /%%@[\w]+|^[ \t]*(?:`{3,}|~{3,}|#{1,6} ).*|"(?:[^"\n]*)"|\b(?:graph|flowchart|subgraph|end)\b|-->|==>|-\.->|->/gm
+    /%%@[\w]+|^[ \t]*(?:`{3,}|~{3,}|#{1,6} ).*|"(?:[^"\n]*)"|\b(?:graph|flowchart|sequenceDiagram|subgraph|end)\b|-->|==>|-\.->|->/gm
   const fragment = document.createDocumentFragment()
   let at = 0
   for (const match of text.matchAll(tokens)) {

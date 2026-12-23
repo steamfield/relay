@@ -1,5 +1,6 @@
+/** Mount the latest preview and send its selection back to the editor. */
 import { spelledPath } from 'relay-diagrams/source'
-import { mountArticle } from 'relay-diagrams/bootstrap'
+import { loadPlayers, mountArticle } from 'relay-diagrams/bootstrap'
 import 'relay-diagrams/figure.css'
 import 'relay-diagrams/interactive.css'
 import 'relay-diagrams/reader.css'
@@ -12,6 +13,7 @@ const article = document.querySelector('main')
 const save = document.getElementById('save')
 const source = document.getElementById('source')
 let mounted, previous, pending
+let generation = 0
 
 function selection(op) {
   if (!mounted || pending) return
@@ -47,6 +49,7 @@ function restore(message) {
 }
 
 function show(message) {
+  const turn = ++generation
   target.textContent =
     message.message ?? (message.op === 'pending' ? 'Updating preview…' : 'No Relay diagrams')
   save.disabled = source.disabled = true
@@ -78,6 +81,16 @@ function show(message) {
   }
   if (!message.html) return
   article.innerHTML = message.html
+  void mount(turn, options)
+}
+
+async function mount(turn, options) {
+  const loaded = await loadPlayers(article)
+  if (turn !== generation) return
+  if (!loaded.ok) {
+    target.textContent = loaded.diagnostics[0].message
+    return
+  }
   const result = mountArticle(article, options)
   if (!result.ok) {
     target.textContent = result.diagnostics[0].message
@@ -90,5 +103,8 @@ function show(message) {
 window.addEventListener('message', (event) => {
   if (['error', 'pending', 'render'].includes(event.data?.op)) show(event.data)
 })
-window.addEventListener('pagehide', () => mounted?.destroy())
+window.addEventListener('pagehide', () => {
+  generation++
+  mounted?.destroy()
+})
 api.postMessage({ op: 'ready' })

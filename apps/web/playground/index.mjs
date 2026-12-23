@@ -150,13 +150,14 @@ export function mountPlayground(container, { onApply, onCancel, onChange, change
     }
     const parsed = proposal(loaded.value, draft.raw, draft.target)
     if (parsed.ok) Object.assign(draft, parsed.value)
+    const destination = target?.path ?? path
     const result = parsed.ok
       ? await reader.update(draft.source, {
           documentId: 'draft-' + session,
           theme,
           ...(Object.keys(palette.colors).length && { colors: palette.colors }),
-          ...(path && { path }),
-          ...(target && { blockIndex: target.index }),
+          ...(destination && { path: destination }),
+          ...(target && !target.path && { blockIndex: target.index }),
         })
       : parsed
     if (version === sequence && !destroyed) finish(result, loaded.value)
@@ -173,7 +174,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, change
           valid: false,
           diagnostics: result.diagnostics.map(({ cause, ...item }) => item),
         }
-    const report = draft.error ?? scopeReport(draft.article, draft.target)
+    const report = draft.error ?? scopeReport(draft.article, draft.target, compiler)
     draft.report = report
     const valid = report.valid
     if (!result.ok) {
@@ -272,7 +273,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, change
     return schedule(true, path)
   }
   function open(request) {
-    const target = request.blockIndex == null ? undefined : scope(request.document, request.blockIndex)
+    const target = request.blockIndex == null ? undefined : scope(request.document, request.blockIndex, request.path)
     if (request.blockIndex != null && !target) {
       announce('This block is unavailable. Reopen the current source.')
       return false
@@ -289,9 +290,15 @@ export function mountPlayground(container, { onApply, onCancel, onChange, change
     if (!selectedView) return
     const { article } = draft
     const index = article.document.blocks.findIndex((b) => b.range.start === selectedView.view.fence.start)
-    const target = scope(article.document, index)
+    const target = scope(article.document, index, selectedView.scene.path)
     if (!target) return announce('Unable to isolate this view. Edit the whole document.')
-    saved = { raw: draft.raw, selection: [input.selectionStart, input.selectionEnd], scroll: input.scrollTop }
+    saved = {
+      raw: draft.raw,
+      prefix: draft.prefix.length,
+      suffix: draft.source.length - draft.prefix.length - draft.raw.length,
+      selection: [input.selectionStart, input.selectionEnd],
+      scroll: input.scrollTop,
+    }
     start(target.body, target, selectedView.scene.path, false)
     input.focus()
   }
@@ -309,7 +316,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, change
   }
   ui.apply.onclick = async () => {
     if (ui.apply.disabled) return
-    if (saved) return restore(draft.source)
+    if (saved) return restore(draft.source.slice(saved.prefix, draft.source.length - saved.suffix))
     applying = true
     const version = sequence
     input.readOnly = true
