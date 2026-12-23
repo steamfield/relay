@@ -1,14 +1,18 @@
 /** Check the compiler's chosen measurements without bringing font tables or ELK into the reader. */
 import type { Box, Content, Geometry, Part, Point, View } from '../contract.js'
-import { labelLine, onOutline } from '../outline.js'
+import { labelLine, messageLine, onOutline } from '../outline.js'
 import { check, id, list, nullable, number, optional, record, same, text } from './check.js'
-import { sequenceGeometry } from './sequence.js'
+import type { Limits } from './limits.js'
 
-const position = number(0, 65536, false)
+/** A place along one axis, in CSS pixels. */
+export const position = number(0, 65536, false)
 const extent = number(0.01, 65536, false)
-const point = { x: position, y: position }
-const rect = { id, w: extent, h: extent }
-const lines = list(text(256), 256)
+/** The fields of a place. */
+export const point = { x: position, y: position }
+/** The fields of a named size. */
+export const rect = { id, w: extent, h: extent }
+/** Text as it was broken into lines for drawing. */
+export const lines = list(text(256), 256)
 const content = {
   ...rect,
   titleY: position,
@@ -21,25 +25,24 @@ const content = {
   ownerY: optional(position),
 }
 /** Physical coordinates use CSS pixels. Bound every dimension and point before arithmetic. */
-export const geometry = record({
-  sequence: optional(sequenceGeometry),
+export const geometryFields = (limits: Limits) => ({
   width: extent,
   height: extent,
   solves: number(0, 5),
-  boxes: list(record({ ...content, ...point, content: optional(record(content)) }), 24, 1),
+  boxes: list(record({ ...content, ...point, content: optional(record(content)) }), limits.parts, 1),
   groups: list(
     record({ ...rect, ...point, headingX: position, headingY: position, headingWidth: extent }),
-    6,
+    limits.groups,
   ),
   routes: list(
     record({
       key: text(32768),
       points: list(record(point), 512, 2),
-      label: nullable(record({ ...point, lines: optional(list(text(80), 5, 2)) })),
+      label: nullable(record({ ...point, lines: optional(list(text(80), limits.labelLines, 2)) })),
       messages: optional(list(record({ ...point, step: id, lines, width: position }), 40)),
       distances: list(number(0, 50000000, false), 512, 2),
     }),
-    40,
+    limits.links,
   ),
 })
 
@@ -48,7 +51,7 @@ function rendered(lines: string[], original: string) {
 }
 
 /** Whether prepared lines are the original text with every break its author wrote. Wrapping can only add breaks. */
-function keepsBreaks(lines: string[], original: string) {
+export function keepsBreaks(lines: string[], original: string) {
   let next = 0
   return (
     original.split('\n').every((written) => {
@@ -145,12 +148,12 @@ export function checkGeometry(layout: Geometry, view: View, at: string) {
       checkContent(box.content, part, nodes, where + '.content')
     }
   }
-  const boxes = new Map(layout.boxes.map((box) => [box.id, box]))
+  const lineHeight = view.type ? messageLine : labelLine
   for (const [i, route] of layout.routes.entries()) {
     check(!!route.label === !!edges.get(route.key)!.label, at + '.routes')
     if (route.label) {
       const { x, y, lines = [] } = route.label
-      check(x <= layout.width && y + labelLine * Math.max(0, lines.length - 1) <= layout.height, at + '.routes')
+      check(x <= layout.width && y + lineHeight * Math.max(0, lines.length - 1) <= layout.height, at + '.routes')
       const written = edges.get(route.key)!.label
       check(lines.length ? keepsBreaks(lines, written) : !written.includes('\n'), at + '.routes')
     }
@@ -184,7 +187,20 @@ export function checkGeometry(layout: Geometry, view: View, at: string) {
     }
     check(!notes.size, at + '.messages')
     checkDistances(route, layout, here)
-    if (view.type) continue
+  }
+}
+
+/**
+ * Checks that each link of a flowchart starts and ends on the outline of its part.
+ *
+ * @throws {Invalid} When one doesn't.
+ */
+export function checkTerminals(layout: Geometry, view: View, at: string) {
+  const nodes = new Map(view.nodes.map((n) => [n.id, n]))
+  const edges = new Map(view.edges.map((e) => [e.id, e]))
+  const boxes = new Map(layout.boxes.map((box) => [box.id, box]))
+  for (const [i, route] of layout.routes.entries()) {
+    const here = at + '.routes[' + i + ']'
     const { from, to } = edges.get(route.key)!
     terminal(route.points[0], boxes.get(from)!, nodes.get(from)!, here)
     terminal(route.points.at(-1)!, boxes.get(to)!, nodes.get(to)!, here)
