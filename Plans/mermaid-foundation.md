@@ -520,6 +520,7 @@ The scaffold also exports `spelledPath` from `relay-diagrams/source`, with its l
 
 ### Phase 5: Docs, Playground and the landing page
 
+Tag: mermaid-foundation-phase-5
 Demo: the landing page shows the shop in a team's own colors and a pasted Mermaid flowchart drawn by Relay. Playground has a colors panel with "Copy as options".
 Depends on: phase 4
 
