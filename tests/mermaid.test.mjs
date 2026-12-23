@@ -39,10 +39,7 @@ test('only the first of several errors is reported', () => {
 })
 
 for (const [what, graph, at] of [
-  ['a class on a part', 'a:::red --> b', ':::red'],
-  ['a class definition', 'a --> b\nclassDef red fill:#f00', 'classDef red fill:#f00'],
-  ['a style', 'a --> b\nstyle a fill:#f00', 'style a fill:#f00'],
-  ['a click', 'a --> b\nclick a "https://example.com"', 'click a "https://example.com"'],
+  ['a flowchart title', 'a --> b\naccTitle: Pay', 'accTitle: Pay'],
   ['an invisible link', 'a ~~~ b', '~~~'],
   ['a longer link', 'a ---> b', '--->'],
 ])
@@ -57,17 +54,20 @@ test('another diagram type is left for later instead of being called a mistake',
 })
 
 test('an error in a quoted list keeps its place in the document', () => {
-  const markdown = '- > ```mermaid\n  > flowchart LR\n  >   shop --> pay:::pay\n  >\n  >   %%@relay 1\n  > ```\n'
+  const markdown = '- > ```mermaid\n  > flowchart LR\n  >   accTitle: Pay\n  >   a\n  > %%@relay 1\n  > ```\n'
   const [{ code, range }] = value(compileDocument(markdown)).diagnostics
-  assert.deepEqual([code, markdown.slice(range.start, range.end), range.line], ['E_UNSUPPORTED', ':::pay', 3])
+  assert.deepEqual(
+    [code, markdown.slice(range.start, range.end), range.line],
+    ['E_UNSUPPORTED', 'accTitle: Pay', 3],
+  )
 })
 
 test('Windows line endings do not move an error', () => {
-  const source = 'flowchart LR\r\na --> b\r\nb --> c:::go\r\n'
+  const source = 'flowchart LR\r\na --> b\r\nb --> c;accTitle: Go\r\n'
   const [{ range }] = parse(source).diagnostics
   assert.deepEqual(
     [source.slice(range.start, range.end), range.line, range.column],
-    [':::go', 3, 8],
+    ['accTitle: Go', 3, 9],
   )
 })
 

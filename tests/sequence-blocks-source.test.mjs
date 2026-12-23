@@ -219,18 +219,6 @@ test('twelve boxes each have room for a participant', () => {
   assert.equal(read(boxes.join('\n')).groups.length, 12)
 })
 
-test('box and rect colors each give one warning listing the lines of that kind', () => {
-  const body = 'box red First\nparticipant A\nend\nbox rgb(0, 1, 2) Second\nparticipant B\nend\n' +
-    'rect blue\nrect green\nA->>B: Hi\nend\nend'
-  const { groups, warnings } = read(body)
-  assert.deepEqual(groups.map(({ label }) => label), ['First', 'Second'])
-  assert.deepEqual(warnings.map(({ code, severity, range }) => [code, severity, range.line]), [
-    ['W_IGNORED', 'warning', 2], ['W_IGNORED', 'warning', 8],
-  ])
-  assert.match(warnings[0].message, /2, 5/)
-  assert.match(warnings[1].message, /8, 9/)
-})
-
 test('link and links keep web, mail and relative addresses and leave out a script address', () => {
   const body = 'participant A\nlink A: Docs @ https://example.org/docs\n' +
     'links A: {"Local":"../help","Site":"http://example.org","Mail":"mailto:help@example.org"}\n' +

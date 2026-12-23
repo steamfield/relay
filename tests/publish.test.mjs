@@ -169,7 +169,7 @@ test('two broken views leave their independent siblings available for enhancemen
 })
 
 test('plain selection, fallbacks, duplicate instances and host HTML policy survive actual remark publication', async () => {
-  const unsupported = fence('flowchart LR\na --> b\nclassDef red fill:red')
+  const unsupported = fence('flowchart LR\na --> b\naccTitle: Pay')
   const article = [mixed, plain, unsupported, '<script>alert(1)</script>', mixed].join('\n\n')
   const standard = await processor().process(article)
   const opted = await processor({ plain: true }).process(article)
@@ -177,7 +177,7 @@ test('plain selection, fallbacks, duplicate instances and host HTML policy survi
     const html = String(file)
     assert.match(html, /<p>The checkout page sends each order/)
     assert.match(html, /<code class="language-text">receipt.delivered/)
-    assert.match(html, /classDef red fill:red/)
+    assert.match(html, /accTitle: Pay/)
     assert.doesNotMatch(html, /alert\(1\)/)
     assert.deepEqual(
       [...html.matchAll(/<figure [^>]* id="([^"]+)"/g)].map((m) => m[1]),

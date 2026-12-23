@@ -152,7 +152,7 @@ test('anything that is not a color is refused, with the role and the value', () 
 
 test('an unknown role or mode is refused by name', () => {
   assert.match(refusal({ light: { accent: '#fff' } })[1], /accent/)
-  assert.match(refusal({ swatches: {} })[1], /swatches/)
+  assert.match(refusal({ sepia: {} })[1], /sepia/)
   assert.equal(refusal({ light: JSON.parse('{"__proto__": "#fff"}') })[0], 'E_INPUT')
   for (const colors of [null, [], 'red', { light: null }, { light: [] }]) assert.equal(refusal(colors)[0], 'E_INPUT')
   const throwing = Object.defineProperty({}, 'store', { enumerable: true, get: () => { throw new Error('no') } })

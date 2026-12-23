@@ -18,14 +18,14 @@ test('HTML comments and literal pre blocks never claim embedded fences', () => {
     )
   }
 })
-test('portable class fallback stays with Mermaid unless marked', () => {
+test('a flowchart with an accessible title stays with Mermaid unless marked', () => {
   for (const host of ['markdown-it', 'remark']) {
-    const plain = value(compileDocument(fence('a:::blue --> b'), { host, strict: true }))
+    const plain = value(compileDocument(fence('a --> b\naccTitle: Pay'), { host, strict: true }))
     assert.deepEqual(
       plain.diagnostics.map((d) => [d.code, d.severity]),
       [['E_UNSUPPORTED', 'warning']],
     )
-    const marked = compileDocument(fence('a:::blue --> b\n%%@relay 1'), { host, strict: true })
+    const marked = compileDocument(fence('a --> b\naccTitle: Pay\n%%@relay 1'), { host, strict: true })
     assert.equal(marked.diagnostics[0].code, 'E_UNSUPPORTED')
   }
 })
