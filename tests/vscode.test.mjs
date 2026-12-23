@@ -478,6 +478,106 @@ test(
   },
 )
 
+const fenced = (lines) => ['```mermaid', ...lines, '```', ''].join('\n')
+
+for (const [name, body, id, next, expected] of [
+  [
+    'a state',
+    [
+      'stateDiagram-v2', '  [*] --> placed', '  placed --> paid', '  note right of placed : New',
+      '  %%@relay 1', '  %%@step pay "Paid"', '  %%@send placed -> paid',
+    ],
+    'placed',
+    'ordered',
+    [
+      'stateDiagram-v2', '  [*] --> ordered', '  ordered --> paid', '  note right of ordered : New',
+      '  %%@relay 1', '  %%@step pay "Paid"', '  %%@send ordered -> paid',
+    ],
+  ],
+  [
+    'a table',
+    [
+      'erDiagram', '  buyer ||--o{ parcel : "gets a parcel"', '  parcel {', '    int parcel PK',
+      '  }', '  %%@relay 1',
+    ],
+    'parcel',
+    'box',
+    [
+      'erDiagram', '  buyer ||--o{ box : "gets a parcel"', '  box {', '    int parcel PK', '  }',
+      '  %%@relay 1',
+    ],
+  ],
+  [
+    'a class',
+    [
+      'classDiagram', '  class Order {', '    +copy() Order', '  }', '  Order --> Receipt',
+      '  Order : -int id', '  note for Order "Kept"', '  %%@relay 1',
+    ],
+    'Order',
+    'Purchase',
+    [
+      'classDiagram', '  class Purchase {', '    +copy() Order', '  }', '  Purchase --> Receipt',
+      '  Purchase : -int id', '  note for Purchase "Kept"', '  %%@relay 1',
+    ],
+  ],
+])
+  test('Rename Symbol changes ' + name + ' where the diagram means it', { timeout: 20000 }, async (t) => {
+    const markdown = fenced(body)
+    const { document, rename } = launch(t, { markdown })
+    const { edits } = await rename.provideRenameEdits(document, markdown.indexOf(id) + 1, next)
+    const renamed = edits
+      .toSorted((a, b) => b[1] - a[1])
+      .reduce((text, [, start, end, to]) => text.slice(0, start) + to + text.slice(end), markdown)
+    assert.equal(renamed, fenced(expected))
+  })
+
+test('Rename Symbol refuses a choice and says only states have a name', { timeout: 20000 }, async (t) => {
+  const markdown = fenced([
+    'stateDiagram-v2', '  state check <<choice>>', '  placed --> check',
+    '  check --> paid : approved', '  check --> refused : declined', '  %%@relay 1',
+  ])
+  const { document, rename } = launch(t, { markdown })
+  const at = markdown.indexOf('check --> paid') + 1
+  await assert.rejects(rename.provideRenameEdits(document, at, 'decide'), /Only a state can be renamed/)
+})
+
+for (const [name, body, code, token] of [
+  [
+    'a state diagram',
+    [
+      'stateDiagram-v2', '  placed --> paid', '  %%@relay 1', '  %%@step pay "Paid"',
+      '  %%@send placed -> payd',
+    ],
+    'E_REFERENCE',
+    'payd',
+  ],
+  [
+    'an ER diagram',
+    ['erDiagram', '  buyer ||--o{ parcel : gets', '  %%@relay 1', '  %%@step pay "Paid"'],
+    'E_UNSUPPORTED',
+    'step',
+  ],
+  [
+    'a class diagram',
+    ['classDiagram', '  Order --> Receipt', '  note for Ordr "Kept"'],
+    'E_REFERENCE',
+    'Ordr',
+  ],
+])
+  test('Problems marks a mistake in ' + name + ' at its own token', { timeout: 20000 }, async (t) => {
+    const markdown = '# Orders\n\n' + fenced(body)
+    const editor = launch(t, { markdown })
+    await editor.commands.get('relay.openSidePreview')()
+    const panel = editor.panels['relay.preview']
+    const drawn = panel.until((message) => message.op === 'render')
+    await panel.receive({ op: 'ready' })
+    await drawn
+    assert.deepEqual(
+      editor.problems.map((p) => [p.code, p.severity, markdown.slice(p.range.start, p.range.end)]),
+      [[code, 0, token]],
+    )
+  })
+
 test('a rename is dropped when the text changes while it runs', { timeout: 20000 }, async (t) => {
   const editor = launch(t, { markdown: system })
   const renaming = editor.rename.provideRenameEdits(editor.document, positionOf('stripe[Stripe]'), 'payments')

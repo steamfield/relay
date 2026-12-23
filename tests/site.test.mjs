@@ -5,6 +5,11 @@ import { mkdtempSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os'
 import { extname, join, resolve } from 'node:path'
 import { chromium } from 'playwright-core'
+import stringify from 'rehype-stringify'
+import { remarkRelay } from 'relay-diagrams/publish'
+import remarkParse from 'remark-parse'
+import remarkRehype from 'remark-rehype'
+import { unified } from 'unified'
 import { buildSite } from '../apps/site/build.mjs'
 import { pack } from './packed.mjs'
 
@@ -86,6 +91,59 @@ test('a nested system opens on the published shop page', async (t) => {
   await page.getByRole('button', { name: 'Views' }).click()
   await page.getByRole('navigation', { name: 'Diagram views' }).getByRole('button', { name: 'Payments', exact: true }).click()
   await page.getByRole('heading', { name: 'Payments', level: 3 }).waitFor()
+  assert.equal(await page.locator('p[role=status]').textContent(), '')
+})
+
+test('a page with all five types is built from plain fences and plays its state story', async (t) => {
+  const markdown = `# How an order is kept
+
+\`\`\`mermaid
+flowchart LR
+  web --> writer
+  mermaid writer["Order writer"] {
+    stateDiagram-v2
+    placed --> paid
+    %%@relay 1
+    %%@step pay "The card is charged"
+    %%@send placed -> paid
+  }
+
+  %%@relay 1
+  %%@view shop "Shop"
+\`\`\`
+
+\`\`\`mermaid
+sequenceDiagram
+  buyer->>till: Pay
+\`\`\`
+
+\`\`\`mermaid
+erDiagram
+  buyer ||--o{ parcel : receives
+\`\`\`
+
+\`\`\`mermaid
+classDiagram
+  Order --> Receipt
+\`\`\`
+`
+  const article = await unified()
+    .use(remarkParse)
+    .use(remarkRelay, { instanceId: 'order', plain: true })
+    .use(remarkRehype)
+    .use(stringify)
+    .process(markdown)
+  // The article stands in for one of the site's own, so its script and its CSP are the site's.
+  const page = await open(t, 'shop.html', {
+    change: (html) => html.replace(/(<main[^>]*>)[\s\S]*<\/main>/, (_, main) => main + article + '</main>'),
+  })
+  const main = page.getByRole('main')
+  for (const words of ['Pay', 'parcel', 'Receipt'])
+    await main.locator('svg:visible').getByText(words, { exact: true }).first().waitFor()
+  await page.getByRole('button', { name: 'Explore Order writer', exact: true }).click()
+  await main.getByRole('button', { name: /^Play( from start)?$/ }).filter({ visible: true }).first().click()
+  const replay = main.getByRole('button', { name: 'Replay', exact: true }).filter({ visible: true })
+  await replay.waitFor({ timeout: 15000 })
   assert.equal(await page.locator('p[role=status]').textContent(), '')
 })
 
