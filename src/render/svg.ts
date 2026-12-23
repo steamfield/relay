@@ -43,7 +43,7 @@ export function drawing(
   const geometry = view.layouts[layout]
   const content = windowFor(view, geometry)
   const { x, width } = prefix ? content : { x: 0, width: geometry.width }
-  const p = theme === 'dark' ? dark : light
+  const p = (view.palette ?? { light, dark })[theme]
   const { title, description } = describe(view, frame)
   const accessible = prefix
     ? `id="${prefix}:${layout}" aria-hidden="true"`

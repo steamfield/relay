@@ -1,5 +1,6 @@
 import { readOptions } from './options.js'
 import { failure, success, type Diagram, type Result } from '../contract.js'
+import { paletteStyle } from '../color/variables.js'
 import { validateScene, encodeScene } from '../payload/index.js'
 import { outcome } from '../story/index.js'
 import { describe } from './description.js'
@@ -56,9 +57,10 @@ export function renderFigure(input: Diagram, options: FigureOptions): Result<str
     const data = encoded.value
       ? `<script type="application/json" data-relay-scene>${encoded.value}</script>`
       : ''
+    const style = view.palette ? ` style="${paletteStyle(view.palette)}"` : ''
     const label = view.title || (!record ? title : '')
     return success(
-      `<figure class="relay-figure" id="${id}" data-theme="${theme}" data-metrics="${view.metrics}">${preview}` +
+      `<figure class="relay-figure" id="${id}" data-theme="${theme}" data-metrics="${view.metrics}"${style}>${preview}` +
         `<div class="relay-map" data-fit="${threshold}" tabindex="0" role="region" aria-label="System diagram">${drawings}</div>` +
         '<figcaption>' +
         (label ? `<strong>${escape(label)}</strong>` : '') +
