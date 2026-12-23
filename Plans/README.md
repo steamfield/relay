@@ -10,11 +10,12 @@
 | [Release candidate](candidate.md) | 024 | Done |
 | [Landing page](landing.md) | 030 | Done |
 | [Authoring large systems](authoring.md) | 031 | Done |
-| [Agent tools](agent-tools.md) | A command, Playground links, a skill and an MCP server | Not started, after the five diagram types in 032 |
+| [Agent tools](agent-tools.md) | A command, Playground links, a skill and an MCP server | Not started, after the six diagram types in 032 |
 | [Mermaid 13 and flowcharts](mermaid-flowcharts.md) | 032, foundation and full flowchart syntax | Proposed |
 | [Sequence diagrams](sequence.md) | 032 | Proposed |
 | [Colors people can set](theming.md) | 032 | Proposed |
 | [State, ER and class diagrams](structure-diagrams.md) | 032 | Proposed |
+| [Gantt charts](gantt.md) | 032, with links from a task to the system it changes | Proposed |
 | [Charts and other types](pictures.md) | 032, drawn by Mermaid | Proposed |
 
 ## The original product plan

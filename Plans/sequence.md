@@ -1,6 +1,6 @@
 # Plan: Sequence diagrams
 
-**Status:** proposed, 22 December 2026. Not started. Decisions are in [RFC 032](../RFCs/032-mermaid.md). Needs [phase 1 of the flowchart plan](mermaid-flowcharts.md#phase-1-parsers-and-link-ids) and [color roles](theming.md#phase-1-color-roles-and-host-colors).
+**Status:** proposed, 22 December 2026. Not started. Decisions are in [RFC 032](../RFCs/032-mermaid.md). Needs [phase 1 of the flowchart plan](mermaid-flowcharts.md#phase-1-parsers-and-link-ids) with [the pieces every type uses](mermaid-flowcharts.md#phase-2-pieces-every-type-uses), and [color roles](theming.md#phase-1-color-roles-and-host-colors).
 
 ## What someone gets
 
@@ -71,7 +71,9 @@ In a flowchart, commands follow the graph. In a sequence, the order of the lines
 
 ### Playing without steps
 
-With `%%@relay 1` and no `%%@step`, each message is a step and its caption is "Checkout to Payments: Pay for order". These steps last 1.8 seconds, where an authored step lasts at least 3.2, because there's less to read.
+With `%%@relay 1` and no `%%@step`, each message is a step and its caption is "Checkout to Payments: Pay for order". These steps last 1.8 seconds, where an authored step lasts at least 3.2, because there's less to read. Their IDs are `message-1`, `message-2` and so on.
+
+Each authored step has a button with its name. Up to 60 of those would bury a phone, and "Message 14" tells nobody anything. So automatic steps get the slider, Back and Next, and a count, "14 of 60", with the caption above.
 
 A sequence with no `%%@relay` line is a still, like a plain flowchart.
 
@@ -152,7 +154,7 @@ Three rules need care:
 
 1. **The opened part can appear in its own sequence.** A flowchart inside Payments shows what Payments is made of, so Payments itself isn't in it. A sequence inside Payments usually does have a Payments participant, because the conversation is between it and the others. In a sequence, a participant with the ID of the opened part *is* that part. It's drawn solid, it can't be opened from there, and rename treats it as the same part. The same goes for a group: in a sequence inside Backend, a participant called `api` is the `api` in that group. Today a group's members aren't matched at all, so they'd count as new parts and rename would miss them.
 2. **The others are the same parts as outside.** A participant whose ID matches a neighbor of the opened part is that neighbor, drawn dashed, as today.
-3. **So a sequence can have no new parts of its own.** Today an interior needs at least one, and "3 inside" counts them. For a sequence the count is its messages, "6 messages", and the rule becomes at least one message. `inside: number` becomes `inside: { count, of: 'parts' | 'messages' }` in the view, the scene and the index.
+3. **So a sequence can have no new parts of its own.** Today an interior needs at least one, and "3 inside" counts them. For a sequence the count is its messages, "6 messages", and the rule becomes at least one message. So `inside: number` becomes `inside: { type, count }` in the view, the scene and the index, where `type` is the kind of diagram inside. The words come from it: "3 inside", "6 messages", later "5 states", "4 tables" or "12 tasks". [Pictures](pictures.md) have a type and no count, "Pie chart", and the index allows a view with no parts for them.
 
 ## How it's built
 
@@ -186,7 +188,7 @@ The published format caps some of these lower today, so the source, layout and p
 | Note text | None | 200 characters |
 | Blocks inside blocks | None | 4 deep |
 
-Past a limit, a marked sequence gives an error that names it. An unmarked one shows as source, and later as [Mermaid's picture](pictures.md#phase-3-diagrams-over-relays-limits).
+Past a limit, a marked sequence gives an error that names it. An unmarked one shows as source, with a warning.
 
 ## Phases
 

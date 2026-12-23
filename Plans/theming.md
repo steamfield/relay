@@ -18,7 +18,6 @@ Later rows win.
 | --- | --- |
 | Relay's palette | Everything |
 | `colors` option, or the editor's setting | A site or app |
-| Mermaid front matter, `config.themeVariables` | One diagram |
 | `classDef default`, then a class, then `style` or `linkStyle` | Parts and links |
 | A story's state: waiting, done, failed | A part or link during a step |
 
@@ -47,15 +46,32 @@ publish(source, {
 | `store`, `later`, `gateway` | What a part does: keeps data, background work, routes traffic |
 | `waiting`, `done`, `failed` | State |
 
-Relay works out the rest from these ten: quieter text, group grounds, hatching. If a team sets light and not dark, dark keeps Relay's colors, and a warning says which roles are missing.
+**The rest follow from these ten.** Relay's own palette keeps the values picked by hand. When someone sets a role, only that role and what follows from it change:
+
+| Set | What follows |
+| --- | --- |
+| `paper` | Part faces, and the quiet fills for decisions and outside parts, by mixing in some `ink` |
+| `ink` | Quieter text, headings, and the dark plates of gateways and status boards, whose text is `paper` |
+| `line` | Part outlines, group outlines, hatching |
+| `store`, `later`, `gateway` | The pale ground of a group, by mixing with `paper`. A line version, darkened (or lightened on a dark page) until it reads as text, for links marked "without waiting" |
+| `waiting` | The value is the fill, with `ink` or `paper` on top. A darkened version is for marks and words, because amber on white is 1.8 to 1 |
+| `action`, `done`, `failed` | Used as they are for lines and words |
+
+If a team sets light and not dark, dark keeps Relay's colors, and a warning says which roles are missing.
 
 **Swatches** are named colors a team offers its authors. `api:::broken` then works in any diagram without a `classDef`.
 
-**How it works.** Today an SVG has fixed colors, and dark mode is a stylesheet that looks for each light color by its value and swaps it. Two roles with the same value can't be told apart, which any custom palette will run into. So each colored shape also says which role it uses, in `data-fill` and `data-stroke`, and the stylesheet goes by role. The fixed color stays on the shape, because exported files and sites that strip styles need it. The colors in `player.css`, `controls.css`, `figure.css`, `reader.css`, `explorer.css`, `parts.ts` and the author sheet move to the same roles.
+**How colors reach the page.** Today an SVG has fixed colors, and dark mode is a stylesheet that looks for each light color by its value and swaps it. Two roles with the same value can't be told apart, which a custom palette will run into. The player also redraws in the browser from Relay's built-in palettes, so a team's colors would vanish on the first step. So:
 
-**Safe values.** A color is hex, `rgb()`, `hsl()` or a CSS name. It's parsed and written back as hex. Anything else, such as `var()` or `url()`, is refused, in the options, the source and the published data.
+- **One finished palette for each mode**, worked out when the document is prepared, and only when `colors` is set. It goes in the published data once per set of connected diagrams, checked like everything else there.
+- **`drawing()` takes a palette** instead of a theme name. The still, the player, exports and the sheet all pass one.
+- **Each colored shape names its role** in `data-fill` and `data-stroke`. The fixed color stays on it too, because exported files and sites that strip styles need it.
+- **The stylesheet goes by role**, reading variables set on the outer section and on each figure. The camera and the breadcrumbs sit outside the figure, so they take them from the section.
+- **Relay's other styles** use the same variables: `player.css`, `controls.css`, `figure.css`, `reader.css`, `explorer.css` and the fixed colors in `parts.ts`.
 
-**Readable values.** Text needs 4.5 to 1 against what's behind it, and lines need 3 to 1. For text on a colored part, Relay picks dark or light ink, whichever passes. For the ten roles, a pair that fails is a `W_CONTRAST` warning with both colors and the ratio. Relay uses the team's colors anyway.
+**Safe values.** A color is hex, `rgb()`, `rgba()`, `hsl()`, `hsla()`, `transparent` or a CSS name. It's parsed and written back as hex. See-through colors are common in Mermaid's examples, so they're blended with the page color of each mode first. Anything else, such as `var()` or `url()`, is refused, in the options, the source and the published data.
+
+**Readable values.** Text needs 4.5 to 1 against what's behind it, and lines need 3 to 1. For text on a colored part, Relay picks dark or light ink, whichever passes. The pairs checked for a team's palette are `ink`, `action`, `done` and `failed` on `paper` as text, and `line` on `paper` as a line. A pair that fails is a `W_CONTRAST` warning with both colors and the ratio, and Relay uses the team's colors anyway. Relay's own palette has to pass with no warnings.
 
 **Where to set it:** `publish`, the remark plugin, the reader, `renderSvg`, `renderFigure`, the sheet, and a `relay.colors` setting in VS Code. Playground gets a panel with the ten roles, Relay's palette to go back to, and "Copy as options".
 
@@ -63,21 +79,24 @@ Relay works out the rest from these ten: quieter text, group grounds, hatching. 
 
 ## Phase 2: Colors in the source
 
-Lands with [phase 2 of flowcharts](mermaid-flowcharts.md#phase-2-shapes-links-groups-and-colors), and every type Relay draws gets it.
+Lands with [phase 3 of flowcharts](mermaid-flowcharts.md#phase-3-shapes-groups-and-colors), and every type Relay draws gets it.
 
 | Mermaid | Relay |
 | --- | --- |
 | `fill` | The part's offset color, in place of the one for its job. It fills the part in a still drawing and shows at the edge in a story, as job colors do |
 | `stroke` | The outline, or the link's line and its ends |
-| `color` | The text, if it can be read on the fill. If not, Relay picks and warns |
-| `stroke-dasharray` | A dashed outline or line |
-| `stroke-width` | Over 2 px is a thick line |
+| `color` | The text |
 | `fill`, `stroke` on a group | Its ground and outline |
-| `linkStyle 3`, `linkStyle default`, a class on a link ID | The link |
-| `themeVariables` | `background`, `primaryColor`, `primaryTextColor`, `primaryBorderColor`, `lineColor` and `clusterBkg` set the matching role for that diagram |
-| `theme: forest`, fonts, sizes, animation, `themeCSS` | `W_IGNORED`, one warning per kind per diagram |
+| `linkStyle 3`, `linkStyle default`, a class on a link ID | The link's color |
+| `stroke-width`, `stroke-dasharray` | `W_IGNORED`. In Relay a dashed outline means someone else's system, a heavier one means the part opens, a thick link is the main path and a dotted one can mean "without waiting". `==>` and `-.->` still say those things |
+| `theme`, `themeVariables`, `themeCSS`, fonts, sizes, animation | `W_IGNORED`, one warning per kind per diagram |
 
-An author writes one color, for light and dark pages alike. Relay uses it as written on both and picks the text to suit.
+**Each color is checked where it's drawn.** An author writes one color for light and dark pages, stills and stories, and it can work in one and fail in another:
+
+- **Text** is checked against what's behind it. `fill:#8c0000,color:#fff` is fine in a still, where the red fills the part. In a story the red is only at the edge and the text is on a plain face, so white would disappear. There Relay uses its own ink.
+- **Outlines and links** need 3 to 1 against the page. `stroke:#333` is in Mermaid's own examples and is 1.4 to 1 on Relay's dark page. There Relay uses its own line color.
+
+A swap in either mode is a `W_CONTRAST` warning that says where it happened.
 
 **What does the red mean?** A color without an explanation makes a reader guess, and Relay's legend already explains its own. An author can add the words:
 
@@ -94,14 +113,15 @@ flowchart LR
 
 The legend shows that color with those words. A part with an author's color stops counting toward the job entries, so "keeps data" doesn't point at a store that's now red. A class without `%%@legend` isn't in the legend, and `check` mentions it.
 
-**A mock first,** for Riley: one plain diagram with two author colors among Relay's own, and one step of a story with the same colors. It's the test of whether the two systems read as one.
+**A mock first,** for Riley: one plain diagram with two author colors among Relay's own, and one step of a story with the same colors, light and dark. It's the test of whether the two systems read as one.
 
 **Done when** the styled examples in Mermaid's flowchart, state, ER and class documentation show the author's colors, and a red part in a story still turns amber when it waits.
 
 ## Tests
 
 - Two roles with the same color in light and different ones in dark come out right on an `auto` page.
-- White text on a pale author fill is replaced and reported.
+- White text on a dark author fill stays white in the still and turns to ink in the story, with a warning.
 - `fill:url(https://example.com/x)` never reaches the page, from the source or from tampered published data.
+- With a custom palette on an `auto` page in dark mode, playing a step, opening a part and going back never shows one of Relay's colors.
 - An exported SVG has a team's colors with styles off.
 - A theme change during a step keeps the step.

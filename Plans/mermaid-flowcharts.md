@@ -2,7 +2,7 @@
 
 **Status:** proposed, 22 December 2026. Not started. Decisions are in [RFC 032](../RFCs/032-mermaid.md).
 
-Phase 1 is the base for [sequence diagrams](sequence.md), [state, ER and class diagrams](structure-diagrams.md) and [pictures](pictures.md). Phases 2 and 3 finish flowcharts and can run beside them.
+Phase 1 is the base for [sequence diagrams](sequence.md), [state, ER and class diagrams](structure-diagrams.md) and [pictures](pictures.md). Phase 2 is a small set of pieces sequence diagrams also need. Phases 3 and 4 finish flowcharts and can run beside sequence diagrams.
 
 ## Done when
 
@@ -82,11 +82,23 @@ ELK should route both in the wide drawing. We haven't tried it through our wrapp
 - Three links between neighbors and a self-link have no overlapping lines or text, wide and at 328 px.
 - Rename a part to a name that needs quotes, used in a link, a command, a view path and another view's boundary.
 
-## Phase 2: Shapes, links, groups and colors
+## Phase 2: Pieces every type uses
 
-**Links.** Relay draws one arrowhead on every link. This adds no arrowhead, circle and cross ends, arrowheads at both ends, longer links and `~~~`, which affects placement and isn't drawn.
+Sequence diagrams need these too, so they land first and on their own.
 
-**Text.** `<br/>` starts a new line in part names and link text. Published text refuses line breaks today, so the payload check changes too. Link text goes from 40 characters to 80 and wraps.
+- **Link ends.** Relay draws one arrowhead on every link. This adds no arrowhead, open, circle and cross ends, and an end at either side.
+- **Line breaks.** `<br/>` starts a new line in part names and link text. Published text refuses line breaks today, so the payload check changes too.
+- **Longer link text.** From 40 characters to 80, wrapped.
+- **Two outlines**, a note and a stacked part.
+- **One option for unmarked diagrams.** `plainFlowcharts` becomes `plain`, and covers every type Relay can show. Read, Playground and VS Code turn it on. A published site has it off, because the site may have its own Mermaid.
+
+### Room in the player
+
+The player draws in the browser, so new drawing code lands in it. The largest page script is about 26 KB compressed, and the limit is 35. Sequence drawing gets 4 KB, colors and flowchart shapes together 3, and state marks 1. ER, class and picture drawing stay out, because those never play. `scripts/bundles.mjs` checks each budget as its phase lands. If one doesn't fit, the player gets a second file loaded by the page that needs it, before anyone raises the limit.
+
+## Phase 3: Shapes, groups and colors
+
+**Longer links and `~~~`.** They change placement. `~~~` isn't drawn.
 
 **Shapes.** Mermaid 13 has about 45 shapes under more than 100 names. Relay draws 14 outlines and maps every name to one of them:
 
@@ -109,11 +121,11 @@ The full table goes in the author guide. A shape that means something Relay colo
 
 **What's left out.** One warning per kind per diagram, `W_IGNORED`, listing the lines: `click` with a callback, icons, images, fonts, sizes and animation settings. `click` with an `http`, `https`, `mailto` or relative address becomes a real link on the part's name. When that part also opens, opening wins and the link goes in the text below the drawing. Any other address is refused.
 
-## Phase 3: Embedded diagrams and larger graphs
+## Phase 4: Embedded diagrams and larger graphs
 
 **One fence, several views.** Today a view and its fence are the same thing. The remark plugin, rename, the VS Code worker and the Playground all find a view by where its fence starts, and a publish fails if a view has no fence of its own. So before anything is embedded, each view records two ranges: its fence and its own body. The plugin replaces each fence once. The search for `%%@relay` and `%%@view` stops at the edge of an embedded body, so a marker inside doesn't mark the outer diagram.
 
-**`mermaid id["Title"] { … }`** in a flowchart becomes a view inside that part, like a separate fence with `%%@view`. Its positions map back to the outer fence, so errors, repairs and rename work in place. Four levels, as in Mermaid. A part can't have both an embedded diagram and a fence.
+**`mermaid id["Title"] { … }`** in a flowchart becomes a view inside that part (Mermaid allows it in state diagrams too, and those get it when they land), like a separate fence with `%%@view`. Its positions map back to the outer fence, so errors, repairs and rename work in place. Four levels, as in Mermaid. A part can't have both an embedded diagram and a fence.
 
 A pasted file has no `%%@view`, so its outer diagram gets a generated path, `diagram-2` for the second in the document. Views opened from it work, but a link to one can break when diagrams are added above it, and the guide says to add `%%@view` for a lasting link. `%%@` lines inside an embedded diagram need `%%@relay 1` on the outer one, and the error says so.
 
