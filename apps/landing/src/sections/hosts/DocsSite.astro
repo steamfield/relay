@@ -1,22 +1,35 @@
 ---
-/** The file on a docs site: a page of a small manual, with the live diagram in it. */
+/**
+ * The file on a docs site: a page of a small manual in its own colors, with the live diagram in them
+ * too. The switch puts the diagram in Relay's colors and leaves the site as it is.
+ */
+import Switch from "../../components/Switch.astro";
 import checkout from "../../diagrams/checkout.md?raw";
 import Diagram from "../../diagrams/Diagram.astro";
 import { publish } from "../../diagrams/publish";
+import { siteColors, siteStyle } from "./site-colors";
 
-const diagram = await publish(checkout, { id: "hosts-docs", width: 832 });
+const diagram = await publish(checkout, { id: "hosts-docs", width: 832, colors: siteColors });
+const choices = [
+  { value: "site", label: "Site’s colors" },
+  { value: "relay", label: "Relay’s colors" },
+] as const;
 const pages = ["Shop", "Orders", "Checkout", "Receipts"];
 ---
 
-<div class="grid min-w-0 xl:grid-cols-[15rem_minmax(0,1fr)]">
+<div
+  data-docs-site
+  style={siteStyle}
+  class="bg-relay-paper grid min-w-0 xl:grid-cols-[15rem_minmax(0,1fr)]"
+>
   <div aria-hidden="true" data-surroundings class="hidden px-8 py-10 xl:block">
-    <p class="text-ink font-bold">Shop docs</p>
+    <p class="text-relay-ink font-bold">Shop docs</p>
     <ul class="mt-5 -ml-3 grid gap-1 text-label">
       {pages.map((page) => (
         <li
           class:list={[
             "rounded-part px-3 py-1.5",
-            page === "Checkout" ? "bg-wash text-ink font-semibold" : "text-muted",
+            page === "Checkout" ? "bg-wash text-relay-ink font-semibold" : "text-relay-muted",
           ]}
         >
           {page}
@@ -25,9 +38,17 @@ const pages = ["Shop", "Orders", "Checkout", "Receipts"];
     </ul>
   </div>
   <div class="min-w-0 px-4 py-6 sm:px-8 xl:py-10">
-    <p data-surroundings class="text-ink text-3xl font-bold tracking-tight">
-      Checkout
-    </p>
-    <Diagram diagram={diagram} data-live="docs site" class="mt-4" />
+    <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+      <p data-surroundings class="text-relay-ink text-3xl font-bold tracking-tight">
+        Checkout
+      </p>
+      <Switch legend="Colors of the diagram" name="docs-colors" choices={choices} chosen="site" />
+    </div>
+    {/* In Relay's colors the diagram is a sheet of its own on the site's page, so it needs margins. */}
+    <Diagram
+      diagram={diagram}
+      data-live="docs site"
+      class="-mx-4 mt-4 grid [&>[data-relay-root]]:px-4 [&>[data-relay-root]]:rounded-part [&>[data-relay-root]]:pb-4"
+    />
   </div>
 </div>

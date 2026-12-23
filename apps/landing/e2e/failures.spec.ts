@@ -23,7 +23,7 @@ test.describe("on any screen", { tag: "@desktop" }, () => {
     await expect(caption(tour(page), captions.paid)).toBeVisible();
     for (const diagram of ["[data-hero]", "[data-scale-diagram]", "[data-write-stage]"])
       await expect(page.locator(`${diagram} .relay-map svg:visible`)).toHaveCSS("opacity", "1");
-    await expect(page.getByRole("radio", { name: "Relay" })).toBeChecked();
+    await expect(page.getByRole("radio", { name: "Relay", exact: true })).toBeChecked();
     await expect(page.getByRole("img", { name: /^The same system after an order/ })).toBeVisible();
     const file = page.getByRole("textbox", { name: "checkout.md" });
     await expect(file).toHaveValue(/%%@state mail done "Sent"/);

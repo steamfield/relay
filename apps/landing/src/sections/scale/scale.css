@@ -9,15 +9,15 @@
     }
 
     [data-route][data-lit] path {
-      stroke: var(--color-action);
+      stroke: var(--color-relay-action);
     }
 
     [data-terminal][data-lit] path {
-      fill: var(--color-action);
+      fill: var(--color-relay-action);
     }
 
     [data-node][data-lit] :is(.face, .shell > :last-child) {
-      stroke: var(--color-action);
+      stroke: var(--color-relay-action);
       stroke-width: 2;
     }
   }

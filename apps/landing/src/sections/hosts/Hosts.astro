@@ -12,8 +12,8 @@ import SvgFile from "./SvgFile.astro";
 
 const [first] = hosts;
 const surface: Record<HostId, string> = {
-  docs: "bg-canvas",
-  editor: "bg-canvas",
+  docs: "bg-relay-paper",
+  editor: "bg-relay-paper",
   github: "bg-wash",
   svg: "bg-wash",
 };
@@ -33,7 +33,7 @@ const surface: Record<HostId, string> = {
   <div class="relative isolate mt-10 hidden lg:mt-14 scripted:block">
     {/* The chosen tab's color, slipped down and right like the current step's in a diagram. */}
     <div class="absolute top-1 left-1 -z-10 size-full">
-      <div data-marker class="bg-action rounded-part invisible absolute"></div>
+      <div data-marker class="bg-relay-action rounded-part invisible absolute"></div>
     </div>
     <div role="tablist" aria-label="Places" class="flex gap-2 sm:gap-4">
       {hosts.map(({ id, name }) => (
@@ -42,7 +42,7 @@ const surface: Record<HostId, string> = {
           role="tab"
           data-value={id}
           aria-selected={id === first?.id ? "true" : "false"}
-          class="border-edge bg-canvas text-muted hover:text-ink aria-selected:text-ink rounded-part h-11 flex-auto cursor-pointer border px-1.5 text-sm font-semibold transition-colors sm:flex-none sm:px-5 sm:text-base"
+          class="border-relay-stroke bg-relay-paper text-relay-muted hover:text-relay-ink aria-selected:text-relay-ink rounded-part h-11 flex-auto cursor-pointer border px-1.5 text-sm font-semibold transition-colors sm:flex-none sm:px-5 sm:text-base"
         >
           {name}
         </button>
@@ -69,7 +69,10 @@ const surface: Record<HostId, string> = {
         </div>
 
         <div
-          class:list={["border-edge rounded-part grid min-w-0 overflow-hidden border", surface[id]]}
+          class:list={[
+            "border-relay-stroke rounded-part grid min-w-0 overflow-hidden border",
+            surface[id],
+          ]}
         >
           {id === "docs" && <DocsSite />}
           {id === "editor" && <Editor />}

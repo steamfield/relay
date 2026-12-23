@@ -25,6 +25,11 @@ export function misfitError(what: string, problem: Problem): Error {
   return new Error(`${what} doesn't fit its column. ${inWords(problem)}`);
 }
 
+/** The error that stops the build when the colors an example uses are hard to read or incomplete. */
+export function paletteError(what: string, problem: Problem): Error {
+  return new Error(`${what} has a problem with its colors. ${inWords(problem)}`);
+}
+
 function inWords({ line, message, repair }: Problem): string {
   return `${line === undefined ? "" : `Line ${line}: `}${message} ${repair}`;
 }

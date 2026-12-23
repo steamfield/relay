@@ -1,0 +1,40 @@
+---
+/**
+ * Two choices side by side, drawn like one of Relay's parts, with the chosen one printed in ink. It
+ * stays out of sight until the section's script removes `invisible`.
+ */
+interface Props {
+  /** Names the choice for a screen reader. */
+  legend: string;
+  /** Unique on the page: it ties the two choices together. */
+  name: string;
+  choices: readonly [Choice, Choice];
+  /** The value that starts chosen. */
+  chosen: string;
+}
+type Choice = { value: string; label: string };
+const { legend, name, choices, chosen } = Astro.props;
+---
+
+<fieldset data-switch class="group/switch invisible">
+  <legend class="sr-only">{legend}</legend>
+  <div class="border-relay-stroke rounded-part relative isolate inline-grid grid-cols-2 border">
+    <div
+      aria-hidden="true"
+      class="bg-relay-ink ease-press rounded-[3px] absolute inset-y-0 left-0 -z-10 w-1/2 group-has-[label:last-child>:checked]/switch:translate-x-full motion-safe:transition-[translate] motion-safe:duration-500"
+    ></div>
+    {choices.map(({ value, label }) => (
+      <label class="text-relay-ink has-checked:text-relay-paper relative grid h-11 min-w-28 cursor-pointer place-items-center px-4 text-label font-semibold whitespace-nowrap transition-colors duration-300 sm:px-5">
+        <input
+          type="radio"
+          name={name}
+          value={value}
+          checked={value === chosen}
+          data-choice
+          class="rounded-part absolute inset-0 cursor-pointer appearance-none"
+        />
+        {label}
+      </label>
+    ))}
+  </div>
+</fieldset>

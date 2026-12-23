@@ -17,11 +17,11 @@ const sizes = { medium: "h-11 px-4 text-label sm:px-5 sm:text-base", large: "h-1
 const { plate, size = "medium", href, class: className, ...rest } = Astro.props;
 const look = plate
   ? [
-      "border-edge bg-canvas text-ink rounded-part pressable border font-semibold",
+      "border-relay-stroke bg-relay-paper text-relay-ink rounded-part pressable border font-semibold",
       plates[plate],
       sizes[size],
     ]
-  : "text-ink decoration-line hover:decoration-ink min-h-11 font-medium underline underline-offset-4 transition-colors";
+  : "text-relay-ink decoration-line hover:decoration-relay-ink min-h-11 font-medium underline underline-offset-4 transition-colors";
 const classes = ["inline-flex cursor-pointer items-center", look, className];
 ---
 

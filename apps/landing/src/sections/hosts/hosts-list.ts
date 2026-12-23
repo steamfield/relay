@@ -6,7 +6,8 @@ export const hosts: readonly Host[] = [
   {
     id: "docs",
     name: "Docs site",
-    keeps: "Keeps everything. The steps play, and Payments opens to show what is inside it.",
+    keeps:
+      "Keeps everything. The steps play, Payments opens to show what is inside it, and the diagram can use your site’s colors.",
   },
   {
     id: "editor",

@@ -1,11 +1,11 @@
 /** The four places one file can be shown. */
-import type { Page } from "@playwright/test";
-import { caption, captions, jumpTo, viewTitle } from "./support/diagram";
+import type { Locator, Page } from "@playwright/test";
+import { caption, captions, DEMO_TIMEOUT, jumpTo, viewTitle } from "./support/diagram";
 import { footerTop, heightSettles } from "./support/measure";
 import { expect, test } from "./support/test";
 
 const keeps = {
-  docs: "Keeps everything. The steps play, and Payments opens to show what is inside it.",
+  docs: "Keeps everything. The steps play, Payments opens to show what is inside it, and the diagram can use your site’s colors.",
   editor:
     "Keeps everything, beside the file. With Relay’s extension the drawing follows your edits.",
   github: "Keeps the parts and links, drawn by Mermaid. The steps, states and colors don’t show.",
@@ -16,6 +16,52 @@ const tab = (page: Page, name: string) => page.getByRole("tab", { name, exact: t
 const place = (page: Page, name: string) => page.getByRole("tabpanel", { name, exact: true });
 const mermaidDrawing = (page: Page) =>
   place(page, "GitHub").getByRole("img", { name: /^Shop leads to Orders\./ });
+const colors = (page: Page, whose: "Site’s" | "Relay’s") =>
+  place(page, "Docs site").getByRole("radio", { name: `${whose} colors` });
+
+/** What a reader sees of the palette: the open view, its controls, and the site around it. */
+function inks(docs: Locator): Promise<Record<string, string | undefined>> {
+  return docs.evaluate((panel) => {
+    const style = (selector: string) => {
+      const shown = [...panel.querySelectorAll(selector)].find(
+        (element) => element.getClientRects().length > 0,
+      );
+      return shown && getComputedStyle(shown);
+    };
+    return {
+      part: style('.relay-map svg [data-fill="ink"]')?.fill,
+      controls: style(".relay-stop")?.borderTopColor,
+      sheet: style("[data-relay-root]")?.backgroundColor,
+      site: style("[data-docs-site]")?.backgroundColor,
+    };
+  });
+}
+const NAVY = "rgb(20, 38, 77)";
+const PALE_BLUE = "rgb(233, 241, 251)";
+const NIGHT_BLUE = "rgb(16, 28, 58)";
+const inSiteColors = {
+  light: { part: NAVY, controls: "rgb(53, 71, 110)", sheet: PALE_BLUE, site: PALE_BLUE },
+  dark: {
+    part: "rgb(230, 238, 252)",
+    controls: "rgb(159, 176, 212)",
+    sheet: NIGHT_BLUE,
+    site: NIGHT_BLUE,
+  },
+};
+const inRelaysColors = {
+  light: {
+    part: "rgb(18, 24, 22)",
+    controls: "rgb(54, 68, 62)",
+    sheet: "rgb(255, 255, 255)",
+    site: PALE_BLUE,
+  },
+  dark: {
+    part: "rgb(237, 243, 240)",
+    controls: "rgb(169, 187, 178)",
+    sheet: "rgb(20, 27, 25)",
+    site: NIGHT_BLUE,
+  },
+};
 const still = (page: Page) => place(page, "SVG file").getByRole("img", { name: "Checkout" });
 
 /** The named place is the only one on show, to the eye and to a screen reader. */
@@ -51,6 +97,33 @@ test("a docs site shows a diagram that opens", async ({ page }) => {
   await expect(viewTitle(docs)).toHaveText("Payments");
   await expect(caption(docs, captions.queued)).toBeVisible();
 });
+
+for (const theme of ["light", "dark"] as const)
+  test(`the docs site’s diagram changes colors with its controls and an opened part in ${theme}`, async ({
+    page,
+  }, { project }) => {
+    // The page's own theme button decides, whatever the system prefers.
+    await page.emulateMedia({
+      colorScheme: theme === "light" ? "dark" : "light",
+      reducedMotion: "reduce",
+    });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Dark theme" }).click();
+    const docs = place(page, "Docs site");
+    await expect.poll(() => inks(docs)).toEqual(inSiteColors[theme]);
+
+    const relays = colors(page, "Relay’s");
+    await (project.name === "phone" ? relays.tap() : relays.click());
+    await expect.poll(() => inks(docs)).toEqual(inRelaysColors[theme]);
+    await docs.getByRole("button", { name: "Explore Payments" }).first().click();
+    await expect(viewTitle(docs)).toHaveText("Payments");
+    await expect.poll(() => inks(docs)).toEqual(inRelaysColors[theme]);
+
+    await relays.press("ArrowLeft");
+    await expect(colors(page, "Site’s")).toBeChecked();
+    await expect.poll(() => inks(docs)).toEqual(inSiteColors[theme]);
+    await expect(tab(page, "Docs site")).toHaveAttribute("aria-selected", "true");
+  });
 
 test("VS Code shows the file beside a live preview", async ({ page }) => {
   await page.goto("/");
@@ -113,6 +186,18 @@ test.describe("on any screen", { tag: "@desktop" }, () => {
     await expect(docs.getByRole("button", { name: "Continue" })).toBeVisible();
   });
 
+  test("changing the colors leaves a story playing", async ({ page }) => {
+    await page.goto("/");
+    const docs = place(page, "Docs site");
+    await docs.getByRole("button", { name: "Play from start" }).click();
+    await expect(caption(docs, captions.order)).toBeVisible();
+    await colors(page, "Relay’s").click();
+    await expect.poll(() => inks(docs)).toEqual(inRelaysColors.light);
+    await expect(docs.getByRole("button", { name: "Pause" })).toBeVisible();
+    await expect(caption(docs, captions.timeout)).toBeVisible({ timeout: DEMO_TIMEOUT });
+    expect(await inks(docs)).toEqual(inRelaysColors.light);
+  });
+
   test.describe("with reduced motion", () => {
     test.use({ contextOptions: { reducedMotion: "reduce" } });
 
@@ -137,6 +222,22 @@ test.describe("on any screen", { tag: "@desktop" }, () => {
 
 test.describe("without scripts", () => {
   test.use({ javaScriptEnabled: false });
+
+  for (const theme of ["light", "dark"] as const)
+    test(`the docs site’s diagram is in the site’s colors in ${theme}`, {
+      tag: "@desktop",
+    }, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: theme });
+      await page.goto("/");
+      const docs = place(page, "Docs site");
+      expect(await inks(docs)).toEqual({
+        ...inSiteColors[theme],
+        controls: undefined,
+        // The site's own page shows through until Relay's script is running.
+        sheet: "rgba(0, 0, 0, 0)",
+      });
+      await expect(docs.getByRole("radio")).toHaveCount(0);
+    });
 
   test("all four places follow each other, each with its drawing", async ({ page }) => {
     await page.goto("/");
