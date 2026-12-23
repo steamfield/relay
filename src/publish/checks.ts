@@ -59,7 +59,12 @@ export function finding(
   const command = row && /^\s*%%@(\w+)/.exec(doc.markdown.slice(row.start + row.prefix.length, row.end))?.[1]
   const token = range && doc.markdown.slice(range.start, range.end)
   const actual = item.expected && !item.actual && token && /^[\w-]{1,80}$/.test(token) ? token : undefined
-  const view = doc.roots.flatMap((root) => root.views).find((v) => v.fence.start === block?.range.start)
+  const view = doc.roots.flatMap((root) => root.views).findLast(
+    (v) =>
+      range &&
+      v.fence.start === block?.range.start &&
+      (v.pathRange?.start === range.start || (v.range.start <= range.start && range.end <= v.range.end)),
+  )
   const path = view?.pathRange ? view.path : undefined
   return {
     ...item,

@@ -45,6 +45,27 @@ In that sequence, `orders` is Orders itself. Website and Stripe are its neighbor
 
 To open a group, give it an ID with `subgraph backend[Backend]`. For a sequence box, choose a name no other box or participant uses. A sequence inside either one can reuse the ID of the group or box and the IDs of its members. Those participants belong to the drawing above, so you can’t open them again from that sequence.
 
+## Keep a short exchange in the same fence
+
+In a flowchart you can write the diagram right where you name the part. Here, opening Orders shows the two messages that place an order and charge the card.
+
+```mermaid
+flowchart LR
+  web[Website] --> orders --> stripe[Stripe]
+  mermaid orders["Orders"] {
+    sequenceDiagram
+    web->>orders: Place order
+    orders->>stripe: Charge card
+  }
+
+  %%@relay 1
+  %%@view shop "Online shop"
+```
+
+Put the opening `{` at the end of the line and the closing `}` on its own line. You can start the diagram inside with `flowchart` or `sequenceDiagram`. The part gives it the title Orders and the path `shop.orders`. Leave out `%%@view` inside the braces. If the inner diagram uses Relay commands, give it its own `%%@relay 1` too.
+
+Use separate fences when the diagrams get long or you want to open a group or a sequence participant. A flowchart can nest diagrams four levels deep. A connected set can hold up to 50 views, including the first drawing. Give each part just one diagram, either inside the braces or in a separate fence.
+
 ## Keep each drawing readable
 
 A left-to-right drawing that doesn't fit its column is drawn top to bottom instead. Relay warns you with `W_FOLD`, says how many pixels it needed and lists the names worth shortening. If the names are already short, take a step out of the longest path or move some parts inside another. Phones always get their own layout, so you don't need to plan for them.

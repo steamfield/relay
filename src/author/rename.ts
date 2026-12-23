@@ -1,6 +1,7 @@
 /** Renames a part everywhere a document means it, or explains why that would change something else. */
 import { failure, success, type Result, type Span } from '../contract.js'
 import { compileDocument, type Block, type Document, type Root } from '../markdown/index.js'
+import { outerSource } from '../source/mermaid/embeds.js'
 import { generatedNameProblem } from '../markdown/views.mjs'
 import { idsIn, join, parentOf, segment, spelledPath } from '../paths.js'
 import { isPath } from '../payload/check.js'
@@ -37,10 +38,10 @@ const DECLARES_VIEW = /^[ \t]*%%@view(?=\s|$)/m
 function fencesOf(document: Document, run: Root): Block[] {
   const [root] = run.views
   const first = document.blocks.findIndex((block) => block.range.start === root.fence.start)
-  const following = root.pathRange ? document.blocks.slice(first + 1) : []
-  const end = following.findIndex((block) => !block.adjacent || DECLARES_ROOT.test(block.body))
+  const following = run.index ? document.blocks.slice(first + 1) : []
+  const end = following.findIndex((block) => !block.adjacent || DECLARES_ROOT.test(outerSource(block.body)))
   const touching = end < 0 ? following : following.slice(0, end)
-  return [document.blocks[first], ...touching.filter((block) => DECLARES_VIEW.test(block.body))]
+  return [document.blocks[first], ...touching.filter((block) => DECLARES_VIEW.test(outerSource(block.body)))]
 }
 
 const errorsIn = ({ diagnostics }: Document, { range }: { range: Span }) =>
@@ -172,10 +173,12 @@ function applied(markdown: string, edits: Edit[]): string {
 }
 
 /** Compiles the way the run was compiled. Only a diagram without Relay commands depends on the mode. */
-function recompile(document: Document, run: Root, markdown: string) {
+function recompile(document: Document, markdown: string) {
   const { host, blocks } = document
   if (!blocks[0].marker) return compileDocument(markdown, { host, mode: 'direct' })
-  return compileDocument(markdown, { host, mode: run.views[0].actions.length ? 'marker' : 'plain' })
+  // Plain figures before an unnamed run count towards its generated address.
+  const plain = document.roots.some((root) => !root.views[0].actions.length)
+  return compileDocument(markdown, { host, mode: plain ? 'plain' : 'marker' })
 }
 
 /** Says why the edited document can't stand, given the first view that no longer means the same. */
@@ -206,7 +209,7 @@ function verify(
   next: string,
   markdown: string,
 ): Result<string> {
-  const compiled = recompile(document, run, markdown)
+  const compiled = recompile(document, markdown)
   if (!compiled.ok) return compiled
   const edited = compiled.value
   // Every edit is inside the run's fences, so the run still starts where it did.

@@ -127,12 +127,12 @@ function matches(previous: Article | undefined, next: Article) {
   const fresh = identity(next)
   const unique = (list: typeof old, source: string) => list.filter((r) => r.source === source).length === 1
   const used = new Set<number>()
-  const result = fresh.map(({ index, source }) => {
-    let prior = old.findIndex((r) => r.source === source)
+  const result = fresh.map(({ index, source, path }) => {
+    let prior = old.findIndex((r) => r.source === source && r.path === path)
     if (prior < 0) return -1
     if (!unique(old, source) || !unique(fresh, source)) {
       if (previous?.document.blocks.length !== next.document.blocks.length) return -1
-      prior = old.findIndex((r) => r.index === index && r.source === source)
+      prior = old.findIndex((r) => r.index === index && r.source === source && r.path === path)
     }
     if (prior >= 0) used.add(prior)
     return prior

@@ -2,7 +2,7 @@
 import { oneLine } from '../contract.js'
 import { neighborsOf, partsWithin } from '../groups.js'
 import { contentsOf } from '../parts.js'
-import { join, segment, spelledPath } from '../paths.js'
+import { join, lastId, segment, spelledPath } from '../paths.js'
 import { issue } from '../source/diagnostic.mjs'
 import { childDeclaration } from '../source/selection.mjs'
 import { borrow } from './same.mjs'
@@ -98,24 +98,33 @@ function warnAboutLabels(view, inherited, report) {
   }
 }
 
-function attach(run, view, report) {
+function duplicate(run, view) {
   const prior = run?.views.get(view.path) ?? run?.failed.get(view.path)
-  if (prior)
-    return report(
-      issue(
-        'E_CONFLICT',
-        'Duplicate destination ' + spelledPath(view.path) + '.',
-        'Keep one interior per part.',
-        view.pathRange,
-        prior.pathRange,
-      ),
-    )
+  if (!prior) return
+  return issue(
+    'E_CONFLICT',
+    'Duplicate destination ' + spelledPath(view.path) + '.',
+    'Keep one interior per part.',
+    view.pathRange,
+    prior.pathRange,
+  )
+}
+
+function attach(run, view, report, enclosing) {
+  const conflict = duplicate(run, view)
+  if (conflict) return report(conflict)
   function unavailable(problem) {
     const declaration = { path: view.path, pathRange: view.pathRange }
     run?.failed.set(view.path, { ...declaration, range: problem.range })
     return report({ ...problem, ...declaration })
   }
-  const { parent, target, problem } = resolve(run, view)
+  if (run?.views.size >= 50) {
+    const message = 'A connected set of diagrams can hold up to 50 views.'
+    return unavailable(issue('E_LIMIT', message, 'Start a new set with its own root diagram.', view.pathRange))
+  }
+  const { parent, target, problem } = enclosing
+    ? destination(enclosing, { id: lastId(view.path), range: view.pathRange })
+    : resolve(run, view)
   if (problem) return unavailable(problem)
   const inherited = inheritedParts(parent, target, view)
   const borrowed = borrow(run, view, inherited)
@@ -137,12 +146,42 @@ function attach(run, view, report) {
   run.root.views.push(view)
 }
 
+/** Give unnamed runs a free address. Standalone figures keep their published path but take a number. */
+function nameRoots(records) {
+  const views = records.map(({ selection }) => selection?.view).filter((v) => v && !v.path.includes('.'))
+  const taken = new Set(views.filter((v) => v.pathRange).map((v) => v.path))
+  let number = 0
+  for (const { selection } of records) {
+    const view = selection?.view
+    if (!view || view.pathRange) continue
+    let path
+    do {
+      number++
+      path = number === 1 ? 'diagram' : 'diagram-' + number
+    } while (taken.has(path))
+    if (selection.children.length) {
+      view.path = path
+      view.title ||= 'Overview'
+    }
+  }
+}
+
+/** A body follows its parent like an adjacent fence, but its ID is already a mention in the parent. */
+function interiors({ view, children = [] }) {
+  return children.flatMap((selection) => {
+    const path = join(view.path, selection.id)
+    const declaration = { path, pathRange: selection.pathRange }
+    if (selection.view) selection.view.path = path
+    return [{ block: { adjacent: true }, selection, declaration, enclosing: view }, ...interiors(selection)]
+  })
+}
+
 /** Every view the run starting at a root declares, so a reference can tell a later view from a missing one. */
 function declarations(records, root) {
   const declared = new Map()
-  for (const { block, selection } of records.slice(root + 1)) {
+  for (const { block, selection, declaration } of records.slice(root + 1)) {
     if (!block.adjacent || !selection) break
-    const view = selection.view ?? childDeclaration(block)
+    const view = selection.view ?? declaration ?? childDeclaration(block)
     if (!view?.path.includes('.')) break
     if (!declared.has(view.path)) declared.set(view.path, view)
   }
@@ -150,10 +189,13 @@ function declarations(records, root) {
 }
 
 /** Assemble only usable interiors. An invalid graph can still identify a failed branch. */
-export function group(records, revision, report, direct) {
+export function group(fences, revision, report, direct) {
+  nameRoots(fences)
+  const records = fences.flatMap((entry) => [entry, ...interiors(entry.selection ?? {})])
   const roots = []
   let run
-  for (const [i, { block, selection }] of records.entries()) {
+  for (const [i, { block, selection, declaration, enclosing }] of records.entries()) {
+    if (enclosing && run?.views.get(enclosing.path) !== enclosing) continue
     if (!block.adjacent) run = null
     if (!selection) {
       run = null
@@ -161,19 +203,20 @@ export function group(records, revision, report, direct) {
     }
     const { problem, view } = selection
     if (problem) {
-      const child = childDeclaration(block)
+      const child = declaration ?? childDeclaration(block)
       report({ ...problem, ...child })
       if (child && run) run.failed.set(child.path, { ...child, range: problem.range })
       else run = null
       continue
     }
+    if (enclosing) view.warnings.forEach(report)
     if (view.path.includes('.') && !direct) {
-      attach(run, view, report)
+      attach(run, view, report, enclosing)
       continue
     }
     const root = { id: revision + '-' + block.range.start, path: view.path, views: [view] }
     roots.push(root)
-    run = view.pathRange
+    run = view.pathRange || selection.children.length
       ? {
           root,
           views: new Map([[view.path, view]]),

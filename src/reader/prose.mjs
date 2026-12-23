@@ -39,8 +39,10 @@ export function prose(doc, roots, diagnostics, settings, pending = false) {
     }
   }
   for (const [index, block] of doc.blocks.entries()) {
-    if (fences.has(block.range.line)) continue
-    const errors = diagnostics.filter((d) => d.block === index + 1)
+    const drawing = fences.get(block.range.line)
+    const errors = diagnostics.filter(
+      (d) => d.block === index + 1 && (drawing === undefined || d.severity === 'error'),
+    )
     if (!errors.length) continue
     const source = escape(doc.markdown.slice(block.range.start, block.range.end))
     const notes = errors
@@ -57,7 +59,8 @@ export function prose(doc, roots, diagnostics, settings, pending = false) {
       .join('')
     fences.set(
       block.range.line,
-      '<aside class="relay-notice" data-relay-error="' +
+      (drawing ?? '') +
+        '<aside class="relay-notice" data-relay-error="' +
         index +
         '">' +
         notes +

@@ -37,7 +37,7 @@ export interface Root {
   index?: ViewIndex
 }
 
-/** Only a named root can own an index. Relative children compiled directly stay standalone. */
+/** A named root or a flowchart with embedded diagrams owns an index. */
 function viewIndex(root: Root): ViewIndex {
   const scope = root.id
   const views = root.views.map(({ type, path, title, nodes, groups, edges }, ordinal) => ({
@@ -111,12 +111,14 @@ export function compileDocument(markdown: unknown, options: Options = {}): Resul
     const revision = revisionOf(markdown)
     const diagnostics: Diagnostic[] = []
     const records = []
+    const withEmbeds = new Set<ParsedView>()
     const fences: Block[] = []
     let count = 0
     for (const block of blocks(markdown, host, mode === 'direct')) {
       const selection = select(block, mode)
       if (selection && ++count > 50)
         return failure('E_LIMIT', 'More than 50 selected fences.', 'Divide the document.', { range: block.range })
+      if (selection?.children?.length) withEmbeds.add(selection.view)
       records.push({ block, selection })
       if (selection?.view) diagnostics.push(...selection.view.warnings)
       const { range, body, marker, closed, adjacent, mapping } = block
@@ -137,7 +139,8 @@ export function compileDocument(markdown: unknown, options: Options = {}): Resul
     ) as Root[]
     const resolved = new Set<number>()
     for (const root of roots) {
-      if (root.views[0].pathRange && !root.path.includes('.')) root.index = viewIndex(root)
+      const [first] = root.views
+      if (!root.path.includes('.') && (first.pathRange || withEmbeds.has(first))) root.index = viewIndex(root)
       for (const view of root.views) resolved.add(view.fence.start)
     }
     for (const fence of fences)

@@ -2,10 +2,14 @@
 import { scan } from './scanner.mjs'
 import { issue } from './diagnostic.mjs'
 import { project } from './graph.mjs'
+import { outerSource } from './mermaid/embeds.js'
+import { codeOf } from './mermaid/parse.js'
 import { diagramType } from './mermaid/preamble.js'
 import { readPath, segment } from '../paths.js'
 
-const orphan = /^[ \t]*%%@(view|step|take|send|then|state|kind|poster|owner|summary|rows|subtitle|same)(?=\s|$)/m
+const maxDepth = 4
+const maxViews = 50
+const orphan = /^[ \t]*%%@(view|step|take|send|then|state|kind|poster|owner|summary|rows|subtitle|same|legend)(?=\s|$)/m
 
 function span(block, start, size) {
   const before = block.body.slice(0, start)
@@ -34,7 +38,7 @@ function standalone(view, mode) {
 
 /** In a document, a view inside a part has the part's name, so a title of its own is left out. */
 function titledByParent(view) {
-  if (!view.path.includes('.') || !view.title) return view
+  if (!view.title) return view
   const warning = issue(
     'W_IGNORED',
     'This view is titled by the part it opens.',
@@ -48,16 +52,132 @@ function scannerIssue(block, diagnostic) {
   const { range, message, code, repair, related } = diagnostic
   const location = block.locate(range)
   const problem = issue(code, message, repair, location, related && block.locate(related))
+  if (message.startsWith('Unclosed block:') && message.includes('`mermaid '))
+    problem.repair = 'Close the block with } on its own line. A { at the end of a message opens another level.'
   // A choice is only safe to apply at an exact token.
   if (diagnostic.expected && location !== block.range) return { ...problem, expected: diagnostic.expected }
   return problem
 }
 
+/** Each body starts on a fresh line. The outer locator restores Markdown prefixes and line endings. */
+function bodyBlock(block, { body: { start, end }, idRange, range }) {
+  const body = block.body.slice(start, end).replace(/\r?\n$/, '')
+  const first = span(block, start, 0)
+  const last = span(block, start + body.length, 0)
+  return {
+    body,
+    range: { ...first, end: last.end, endLine: last.line, endColumn: last.column },
+    fence: block.fence ?? block.range,
+    pathRange: block.locate(idRange),
+    locate: (token) =>
+      block.locate({
+        ...token,
+        line: token.line + range.line,
+        start: token.start + start,
+        end: token.end + start,
+      }),
+  }
+}
+
+/** An embedded view gets its name from the part, even if the body is broken. */
+function inside(block, context, depth) {
+  const { body, pathRange } = block
+  const type = diagramType(body)
+  if (!type) {
+    const first = /\S+/.exec(codeOf(body))
+    if (!first)
+      return {
+        problem: issue('E_SYNTAX', 'Empty embedded diagram.', 'Add a diagram inside the braces.', pathRange),
+      }
+    return {
+      problem: issue(
+        'E_UNSUPPORTED',
+        'Relay can’t draw this kind of diagram.',
+        'Start with flowchart or sequenceDiagram.',
+        span(block, first.index, first[0].length),
+      ),
+    }
+  }
+  return readView(block, type, outerSource(body), context, depth)
+}
+
+function missingOuterMarker(child) {
+  const command = /^[ \t]*(%%@\S*)/m.exec(child.body)
+  if (!command) return
+  return issue(
+    'E_SYNTAX',
+    'An embedded command needs a marker on the outer flowchart.',
+    'Add %%@relay 1 after the outer graph.',
+    span(child, command.index + command[0].indexOf('%'), command[1].length),
+  )
+}
+
+function childrenOf(graph, block, context, depth) {
+  const children = []
+  for (const embed of graph.embeds ?? []) {
+    const at = block.locate(embed.range)
+    if (context.mode === 'direct')
+      return {
+        problem: issue(
+          'E_UNSUPPORTED',
+          'This graph holds several diagrams.',
+          'Wrap the graph in a Mermaid fence and use compileDocument.',
+          at,
+        ),
+      }
+    if (depth >= maxDepth || ++context.count > maxViews) {
+      const message = depth >= maxDepth
+        ? 'Diagrams can nest four levels deep.'
+        : 'A fence can hold up to 50 views.'
+      return { problem: issue('E_LIMIT', message, 'Start a separate diagram.', at) }
+    }
+    const child = bodyBlock(block, embed)
+    const problem = !context.marked && missingOuterMarker(child)
+    if (problem) return { problem }
+    const selected = inside(child, context, depth + 1)
+    const code = selected.problem?.code
+    if (code === 'E_LIMIT' || (context.fallback && code === 'E_UNSUPPORTED')) return selected
+    children.push({ id: embed.id, pathRange: child.pathRange, ...selected })
+  }
+  return { children }
+}
+
+function readView(block, type, outer, context, depth) {
+  let graph, view
+  try {
+    graph = scan(block.body, type, outer)
+    view = project(graph, block)
+  } catch (error) {
+    if (!error.diagnostic?.range) throw error
+    return { problem: scannerIssue(block, error.diagnostic) }
+  }
+  if (depth) {
+    if (view.pathRange)
+      return {
+        problem: issue(
+          'E_CONFLICT',
+          'An embedded diagram already has a path.',
+          'Remove %%@view. The part gives this diagram its name.',
+          view.pathRange,
+        ),
+      }
+    view.pathRange = block.pathRange
+  } else {
+    const problem = standalone(view, context.mode)
+    if (problem) return { problem }
+  }
+  const { children, problem } = childrenOf(graph, block, context, depth)
+  if (problem) return { problem }
+  if (depth || (context.mode !== 'direct' && view.path.includes('.'))) view = titledByParent(view)
+  return { view, children }
+}
+
 /** Return a working view, a positioned diagnostic, or null for a host-owned block. */
 export function select(block, mode) {
   const { body, range } = block
-  const marked = /^[ \t]*%%@relay(?=\s|$)/m.test(body)
-  const missing = !marked && body.match(orphan)
+  const outer = outerSource(body)
+  const marked = /^[ \t]*%%@relay(?=\s|$)/m.test(outer)
+  const missing = !marked && outer.match(orphan)
   if (missing) {
     const at = missing.index + missing[0].indexOf('%')
     return {
@@ -86,23 +206,16 @@ export function select(block, mode) {
     return {
       problem: issue('E_SYNTAX', 'Unexpected control character.', 'Remove the null character.', block.control),
     }
-  let problem
-  try {
-    const view = project(scan(body, type), block)
-    problem = standalone(view, mode)
-    if (!problem) return { view: mode === 'direct' ? view : titledByParent(view) }
-  } catch (error) {
-    if (!error.diagnostic?.range) throw error
-    problem = scannerIssue(block, error.diagnostic)
-  }
-  if (fallback && ['E_UNSUPPORTED', 'E_LIMIT'].includes(problem.code)) problem.severity = 'warning'
-  return { problem }
+  const selection = readView(block, type, outer, { mode, fallback, marked, count: 1 }, 0)
+  const { problem } = selection
+  if (fallback && problem && ['E_UNSUPPORTED', 'E_LIMIT'].includes(problem.code)) problem.severity = 'warning'
+  return selection
 }
 
 /** Retain only a unique, complete child declaration immediately following a valid marker. */
 export function childDeclaration(block) {
   if (block.body.length > 32768) return
-  const commands = [...block.body.matchAll(/^[ \t]*%%@[^\n]*/gm)].map((m) => ({
+  const commands = [...outerSource(block.body).matchAll(/^[ \t]*%%@[^\n]*/gm)].map((m) => ({
     text: m[0].trim(),
     start: m.index,
   }))
