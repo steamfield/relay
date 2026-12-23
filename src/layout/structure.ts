@@ -8,8 +8,9 @@ import { solve } from './engine.mjs'
 import { LayoutError } from './error.js'
 import type { Arrangement, Attempt } from './fit.js'
 import { foldIntoRows } from './folding.js'
+import { countLabel, countSide, countWidths } from './join-words.js'
 import { barPitch, markSize, meetOutlines, mostAtOneSide, tipsOf, type Tips } from './marks.js'
-import { measureState, stateWidth } from './measure.mjs'
+import { measureState, nowRoom, stateWidth } from './measure.mjs'
 import { groupStyle } from './nesting.js'
 import type { Area, MeasuredEdge, MeasuredView } from './own-group.js'
 import { portRoom } from './ports.mjs'
@@ -107,6 +108,7 @@ function policyFor(
 ): StructurePolicy {
   const marks = new Map(view.nodes.map(({ id, mark }) => [id, mark]))
   const groups = new Set(view.groups.map(({ id }) => id))
+  const counts = countWidths(view)
   const spread = { 'elk.portAlignment.default': 'CENTER', 'elk.spacing.individual': 'elk.spacing.portPort:' + barPitch }
   return {
     direction,
@@ -115,9 +117,14 @@ function policyFor(
     ...tips,
     partOptions: (id) => ({
       ...(['fork', 'join'].includes(marks.get(id) ?? '') && spread),
+      ...(counts.has(id) && countSide(isAcross(directionOf(id)))),
       ...(notes.stacks.has(id) && noteSide(directionOf(id))),
     }),
-    noteLabel: (id) => noteLabel(notes, id, isAcross(directionOf(id)), stateRoom),
+    outsideLabel(id) {
+      const across = isAcross(directionOf(id))
+      const width = counts.get(id)
+      return width ? countLabel(width, across) : noteLabel(notes, id, across, stateRoom)
+    },
     noteRoom: (id, width) => noteRoom(notes, id, width),
     // The engine leaves a gap on both sides of a text. Without text, an empty one keeps a group's own distance.
     textSize({ from, to, text }: MeasuredEdge, across) {
@@ -159,6 +166,9 @@ function finish(
     const drawn = { ...structuredClone(geometry), solves }
     meetOutlines(view, drawn, across, smooth)
     verify(view, drawn, allowed)
+    // The renderer starts “Now” after the heading's own text.
+    const { now } = groupStyle(view, false)
+    for (const group of drawn.groups) if (now?.has(group.id)) group.headingWidth -= nowRoom
     return drawn
   }
   try {

@@ -42,8 +42,8 @@ export interface StructurePolicy {
   isShared(id: string): boolean
   /** What the engine needs to know about one part. */
   partOptions(id: string): Options
-  /** The room that the notes of a state take, outside the state itself. */
-  noteLabel(id: string): ElkLabel | undefined
+  /** The room for notes beside a state or a count beside a join. */
+  outsideLabel(id: string): ElkLabel | undefined
   /** What the notes of a composite state need under its heading, by how wide they can get. */
   noteRoom(id: string, width?: number): { width: number; height: number }
   /** The size of a link's text along and across the flow, in the engine's own terms. */
@@ -191,7 +191,8 @@ function connect(
     const across = reading === 'RIGHT' || reading === 'LEFT'
     const size = structure ? structure.textSize(edge, across) : text && { width: text.w + 6, height }
     // Beside a state the way ahead is taken, so a link back to itself turns above it, or away from its note.
-    const isNoted = !!structure?.noteLabel(from)
+    const labelOutside = structure?.outsideLabel(from)
+    const isNoted = across ? labelOutside?.text === 'note' : !!labelOutside
     const turn = structure && across && !isGroup(from) ? (isNoted ? 'SOUTH' : 'NORTH') : isNoted ? 'WEST' : 'EAST'
     return {
       id: region === undefined ? 'e' + i : pieceId(i, region),
@@ -266,7 +267,7 @@ export async function solveTree(
     const isEntered = (group: Group) => upright && edges.some((edge) =>
       crosses(groups, group, edge) || (!!policy.structure && edge.to === group.id))
     function part({ id, w, h }: Box): ElkNode {
-      const label = policy.structure?.noteLabel(id)
+      const label = policy.structure?.outsideLabel(id)
       const node = {
         id: index.get(id)!, width: w, height: h, ports: ports.get(id) ?? [], ...(label && { labels: [label] }),
         layoutOptions: { ...fixedSides, ...policy.structure?.partOptions(id) },
