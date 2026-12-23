@@ -4,7 +4,7 @@ import { failure, success, type Diagram, type Result } from '../contract.js'
 import { paletteStyle } from '../color/variables.js'
 import { validateScene, encodeScene } from '../payload/index.js'
 import { outcome } from '../story/index.js'
-import { describe } from './description.js'
+import { describe, relations } from './description.js'
 import { escape, type Palette } from './ink.js'
 import { windowFor } from './window.js'
 import { summary } from './summary.js'
@@ -60,7 +60,7 @@ export function figure(
   const encoded = view.story ? encodeScene(shared ? scene.value : view) : success('')
   if (!encoded.ok) return encoded
   try {
-    const { title, inventory, record } = describe(view, poster.value)
+    const { title, record } = describe(view, poster.value)
     const drawings = (['wide', 'compact'] as const)
       .map((layout) => drawing(view, poster.value, layout, theme === 'dark' ? 'dark' : 'light', id))
       .join('')
@@ -80,7 +80,7 @@ export function figure(
         '<figcaption>' +
         (label ? `<strong>${escape(label)}</strong>` : '') +
         (view.summary ? `<p>${escape(view.summary)}</p>` : '') +
-        `<p class="relay-relations">${escape(inventory)}</p>${sequence(view)}</figcaption>${data}</figure>`,
+        `${relations(view)}${sequence(view)}</figcaption>${data}</figure>`,
     )
   } catch (cause) {
     return failure('E_PAYLOAD', 'The prepared figure is inconsistent.', 'Recompile the graph.', { cause })
