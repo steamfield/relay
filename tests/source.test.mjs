@@ -46,6 +46,8 @@ test('each reference fixture preserves graph spelling, directed links, groups an
       ]
       assert.deepEqual(facts(graph), facts(plain), file)
       for (const item of [...graph.nodes, ...graph.groups]) {
+        // Relay numbers these itself, because the author gives them no name.
+        if (item.region || item.shape === 'note') continue
         const isDot = item.mark === 'start' || item.mark === 'end'
         assert.equal(valueAt(source, item.range), isDot ? '[*]' : item.id)
       }

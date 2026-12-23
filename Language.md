@@ -301,7 +301,7 @@ Steps and states in skipped branches stay out of playback. Step IDs must still b
 
 Start with `stateDiagram-v2` or `stateDiagram`. Each arrow says what can happen next.
 
-```text
+```mermaid
 stateDiagram-v2
   [*] --> placed
   state "Order placed" as placed
@@ -325,7 +325,7 @@ Put states inside `state Shipping { … }` to group them. Give a composite state
 
 Separate things that happen at the same time with `--` inside a composite state. Each region has its own start, end and direction. Here the parcel can be on its way while the invoice is still due.
 
-```text
+```mermaid
 stateDiagram-v2
   state Shipping {
     [*] --> moving
@@ -420,7 +420,7 @@ The first send of a story can leave from anywhere except a split or a join. Ever
 
 Start with `erDiagram` to show what a system keeps and how the records fit together. Read the last line here as “One customer places any number of orders.”
 
-```text
+```mermaid
 erDiagram
   customer["Customer"] {
     int id PK
