@@ -9,7 +9,8 @@ import { fill, own, platesFor, stroke, type Plates } from './plates.js'
 import { routes } from './routes.js'
 import { windowFor } from './window.js'
 
-function enclosures(view: Diagram, layout: 'wide' | 'compact', p: Plates['ordinary']) {
+/** Draws the groups of a view, the outer ones first. */
+export function enclosures(view: Diagram, layout: 'wide' | 'compact', p: Plates['ordinary']) {
   const nested = view.groups.some((group) => group.parent)
   const areas = view.layouts[layout].groups
   const groups = new Map(view.groups.map((g) => [g.id, g]))
@@ -32,14 +33,22 @@ function enclosures(view: Diagram, layout: 'wide' | 'compact', p: Plates['ordina
   }).join('')
 }
 
-/** Draws the inside of one type of diagram, and says where it ends. `x` is the left edge of what the page shows. */
+/**
+ * Draws the inside of one type of diagram, and says where it ends. `x` is the left edge of what the page shows.
+ * A type with a legend of its own returns `legend`, so a page loads it only with that type.
+ */
 export type Draw = (
   view: Diagram,
   frame: Frame,
   layout: 'wide' | 'compact',
   plates: Plates,
   x: number,
-) => { markup: string; height: number; boxes?: BoxKey }
+) => {
+  markup: string
+  height: number
+  boxes?: BoxKey
+  legend?: (left: number, top: number, width: number) => ReturnType<typeof legend>
+}
 
 export const flowchart: Draw = (view, frame, layout, plates, x) => {
   const geometry = view.layouts[layout]
@@ -99,14 +108,14 @@ export function drawing(
   const accessible = prefix
     ? `id="${prefix}:${layout}" aria-hidden="true"`
     : `role="img" aria-labelledby="relay-title relay-desc"`
-  const isSequence = view.type === 'sequence'
-  const { markup, height: bottom, boxes } = types[view.type ?? 'flowchart'](view, frame, layout, plates, x)
+  const { markup, height: bottom, boxes, legend: ownLegend } = types[view.type ?? 'flowchart'](view, frame, layout, plates, x)
   const names = geometry.sequence?.names
   const pinned = prefix && names === 'scroll'
   const keyWidth = names ? 328 : content.width
-  const key = legend(view, plates, content.x, pinned ? 0 : bottom, keyWidth, names, boxes)
+  const key = ownLegend?.(content.x, bottom, keyWidth) ??
+    legend(view, plates, content.x, pinned ? 0 : bottom, keyWidth, names, boxes)
   const height = bottom + (pinned ? 0 : key.height)
-  const direction = isSequence ? 'direction="ltr" ' : ''
+  const direction = view.type ? 'direction="ltr" ' : ''
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" ${accessible} ${direction}data-layout="${layout}" width="${width}" height="${height}" viewBox="${x} 0 ${width} ${height}" font-family="system-ui, sans-serif" xml:space="preserve" ${prefix ? '' : 'style="font-kerning:none;font-variant-ligatures:none;white-space:pre"'} font-kerning="none" font-variant-ligatures="none" letter-spacing="0" word-spacing="0">` +
     header +

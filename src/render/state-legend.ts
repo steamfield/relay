@@ -1,14 +1,57 @@
 /** Explains the marks a state diagram uses, under the map. */
-import type { Diagram } from '../contract.js'
-import type { Plates } from './plates.js'
+import type { Diagram, Mark } from '../contract.js'
+import { markMeanings } from '../state-words.js'
+import { text } from './ink.js'
+import { fill, stroke, type Plates } from './plates.js'
+import { drawMark } from './state-marks.js'
+
+/** The order of the entries, each with room for its words in a wide system font at 13 px. */
+const wordRoom: [Mark, number][] = [['start', 72], ['end', 64], ['choice', 104], ['fork', 108], ['join', 132]]
+/** Where the words start, from the left of the mark. */
+const wordsAt = 30
+const margin = 14
+const firstRow = 16
+const rowHeight = 30
+const lastRow = 34
+
+/** A split with the links that leave it, or a join with the ones that arrive. A bar alone could be anything. */
+function barWithLinks(mark: 'fork' | 'join', p: Plates['ordinary']) {
+  const links = `<path d="M2 10H13M17 4H28M17 16H28" fill="none" ${stroke(p.stroke)} stroke-width="1.5" stroke-linecap="round"/>`
+  const turned = mark === 'join' ? ' transform="translate(30 0) scale(-1 1)"' : ''
+  return `<g${turned}>${links}<rect x="13" width="4" height="20" rx="1.5" ${fill(p.stroke)}/></g>`
+}
+
+function sample(mark: Mark, p: Plates['ordinary']) {
+  if (mark === 'fork' || mark === 'join') return barWithLinks(mark, p)
+  const size = { start: 14, end: 18, choice: 21 }[mark]
+  const corner = 10 - size / 2
+  return drawMark(mark, { x: corner, y: corner, w: size, h: size }, p)
+}
 
 /** @param width - What the page shows. Entries wrap to it. */
 export function stateLegend(
-  _view: Diagram,
-  _plates: Plates,
-  _left: number,
-  _top: number,
-  _width: number,
+  view: Diagram,
+  { ordinary: p }: Plates,
+  left: number,
+  top: number,
+  width: number,
 ): { markup: string; height: number } {
-  throw new Error('not implemented')
+  const used = new Set(view.nodes.map((node) => node.mark))
+  const shown = wordRoom.filter(([mark]) => used.has(mark))
+  if (!shown.length) return { markup: '', height: 0 }
+  let x = margin, y = firstRow, markup = ''
+  for (const [mark, room] of shown) {
+    // A bar has links on both sides, so its words start further right.
+    const words = mark === 'fork' || mark === 'join' ? wordsAt + 8 : wordsAt
+    const size = words + room
+    if (x > margin && x + size > width - margin) {
+      x = margin
+      y += rowHeight
+    }
+    markup +=
+      `<g transform="translate(${left + x} ${top + y})">${sample(mark, p)}` +
+      text(markMeanings[mark], words, 15, p.heading) + '</g>'
+    x += size + 20
+  }
+  return { markup: `<g data-legend="">${markup}</g>`, height: y + lastRow }
 }

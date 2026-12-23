@@ -6,6 +6,7 @@ import { branchWords, endWords, notTaken, stateWords, unnamedGroup } from '../se
 import type { Frame } from '../story/sample.js'
 import { names } from '../story/account.js'
 import { escape } from './ink.js'
+import { linkSentences, stateNames } from './structure-text.js'
 
 function endpoints(edge: Edge, labels: Map<string, string>) {
   const { from, to } = endsOf(edge)
@@ -107,10 +108,18 @@ function partName(n: Part, labels: Map<string, string>) {
     .join(' · ')
 }
 
-/** A nested drawing lists each part once, directly under the group it belongs to. */
+const namesOf = (view: Diagram) => (view.type === 'state' ? stateNames(view) : names(view))
+
+/** The parts that have a name to say. A mark is said by what it does, in the sentences about its links. */
+const named = (view: Diagram) => view.nodes.filter((n) => !n.mark)
+
+/** Whether each part is listed under its group. Any other drawing names all its parts, and then the groups. */
+const listsByGroup = (view: Diagram) => view.groups.some((g) => g.parent || view.type === 'state')
+
+/** Lists each part once, directly under the group it belongs to. */
 function contents(view: Diagram, labels: Map<string, string>, parent?: string): Entry[] {
   const here = ({ id }: { id: string }) => groupsAround(view.groups, id)[0] === parent
-  const parts = view.nodes.filter(here)
+  const parts = named(view).filter(here)
   const groups = view.groups.filter(here)
   return [
     ...parts.map((n) => entry(partName(n, labels))),
@@ -120,16 +129,18 @@ function contents(view: Diagram, labels: Map<string, string>, parent?: string): 
 
 /** The parts and groups of a view, each in one phrase. */
 function members(view: Diagram, labels: Map<string, string>) {
-  if (view.groups.some((g) => g.parent)) return contents(view, labels).map(spoken)
-  const parts = view.nodes.map((n) => partName(n, labels))
+  const description = view.accessible?.description ?? ''
+  if (listsByGroup(view)) return [description, ...contents(view, labels).map(spoken)].filter(Boolean)
+  const parts = named(view).map((n) => partName(n, labels))
   const groups = view.groups.map((g) => {
     const title = heading({ ...g, label: g.label || unnamedGroup })
     return title + ' — ' + g.nodes.map((n) => labels.get(n)).join(', ')
   })
-  return [view.accessible?.description ?? '', parts.join(', '), ...groups].filter(Boolean)
+  return [description, parts.join(', '), ...groups].filter(Boolean)
 }
 
 function connections(view: Diagram, labels: Map<string, string>) {
+  if (view.type === 'state') return linkSentences(view)
   return view.edges.map((edge) =>
     [endpoints(edge, labels), oneLine(edge.label)].filter(Boolean).join(' · '),
   )
@@ -138,18 +149,20 @@ function connections(view: Diagram, labels: Map<string, string>) {
 function inventoryOf(view: Diagram, labels: Map<string, string>) {
   const said = members(view, labels)
   if (view.sequence) return [...said, ...conversation(view, labels).map(spoken)].reduce(sentence)
-  return [...said, ...connections(view, labels)].filter(Boolean).join('. ')
+  const links = connections(view, labels)
+  if (view.type === 'state') return [...said, ...links].reduce(sentence)
+  return [...said, ...links].filter(Boolean).join('. ')
 }
 
 /** Include disconnected parts, directed relations and the displayed outcome. */
 export function describe(view: Diagram, frame: Frame) {
-  const labels = names(view)
+  const labels = namesOf(view)
   const links = view.nodes.filter(n => n.href).map(n => `${labels.get(n.id)} (${n.href})`)
   const inventory = [inventoryOf(view, labels), ...links].reduce(sentence)
   const record = view.transcript.find((entry) => entry.id === frame.step)
   const title =
     view.accessible?.title || view.title || frame.caption ||
-    view.nodes.slice(0, 3).map((n) => labels.get(n.id)).join(' · ')
+    named(view).slice(0, 3).map((n) => labels.get(n.id)).join(' · ')
   const description = [view.summary, inventory, record?.caption, ...(record?.events ?? []), record?.outcome]
     .flatMap((part) => part || [])
     .reduce(sentence)
@@ -158,14 +171,15 @@ export function describe(view: Diagram, frame: Frame) {
 
 /** Writes the inventory for a page. The conversation of a sequence is a list, with a list in it for each branch. */
 export function relations(view: Diagram): string {
-  const labels = names(view)
+  const labels = namesOf(view)
   const addresses = view.nodes.flatMap(({ id, href }) =>
     href ? [`<a href="${escape(href)}" rel="noopener noreferrer">${escape(labels.get(id)!)}</a>`] : [],
   )
   const extra = addresses.length ? `<p>${addresses.join(' · ')}</p>` : ''
-  if (view.groups.some((g) => g.parent)) {
-    const links = connections(view, labels).join('. ')
-    const list = nestedList(contents(view, labels))
+  if (listsByGroup(view)) {
+    const links = connections(view, labels).join(view.type === 'state' ? ' ' : '. ')
+    const description = view.accessible?.description ? `<p>${escape(view.accessible.description)}</p>` : ''
+    const list = description + nestedList(contents(view, labels))
     return `<div class="relay-relations">${list}${links ? `<p>${escape(links)}</p>` : ''}${extra}</div>`
   }
   if (!view.sequence) return `<p class="relay-relations">${escape(inventoryOf(view, labels))}</p>${extra}`
