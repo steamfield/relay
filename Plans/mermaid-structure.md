@@ -618,6 +618,7 @@ Test cases:
 
 ### Phase 3: An order's life plays
 
+Tag: mermaid-run-3-phase-3
 Demo: [the state mock](../mocks/032/state.html) plays inside the shop's Orders part, wide and on a phone. "Now" moves from Placed to Paid to Packing. In the regions source both regions say "Now", and the join says "1 of 2 here".
 Depends on: phase 2
 
@@ -659,7 +660,7 @@ Settled in the scaffold:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/source/state-commands.ts, src/source/scanner.mjs, src/source/commands.mjs, src/source/arguments.mjs, src/source/graph.mjs, src/source/mermaid/state.ts, src/story/, Language.md, tests/state-story-regressions.test.mjs | contracts, src/source/sequence-commands.ts | tests/state-story.test.mjs, tests/states-at.test.mjs, tests/story.test.mjs, tests/published.test.mjs | opus | merged | deliver/mermaid-run-3-3a | story tests pass |
 | b | M | src/player/, src/render/, scripts/bundles.mjs, DESIGN.md, tests/state-play-regressions.test.mjs | contracts, src/story/states.ts | tests/state-play.test.mjs, tests/state-play-page.test.mjs, tests/interactive.test.mjs, tests/controls.test.mjs | opus | merged | deliver/mermaid-run-3-3b | play tests pass, compared with the mocks |
-| c | S | src/payload/, tests/state-story-payload-regressions.test.mjs | contracts, src/story/states.ts | tests/state-story-payload.test.mjs, tests/payload.test.mjs | codex | running | deliver/mermaid-run-3-3c | payload tests pass |
+| c | S | src/payload/, tests/state-story-payload-regressions.test.mjs | contracts, src/story/states.ts | tests/state-story-payload.test.mjs, tests/payload.test.mjs | codex | merged | deliver/mermaid-run-3-3c | payload tests pass |
 | d | S | src/layout/, tests/state-story-layout-regressions.test.mjs | contracts, src/state-words.ts | tests/state-story-layout.test.mjs, tests/state-layout.test.mjs, tests/state-more-layout.test.mjs | codex | merged | deliver/mermaid-run-3-3d | layout tests pass, stills unchanged |
 
 #### Lane 3a brief
@@ -1019,6 +1020,7 @@ The first fourteen change what a reader sees or hears.
 - 23 December: phase 2's review of reading and the page format, by Opus: five findings, all correct. Comments inside `accDescr { … }` were read aloud, in a sequence too. A block written again without a region put a state beside the regions, which can't be laid out, so it's refused at its name. A color on a mark and `view: collapsed` give a warning. An error in `accTitle` points at the text.
 - 23 December: phase 2's review of layout and drawing, by Codex: six findings. Notes were missing from the text version of a diagram without groups, a strip that failed its last check wasn't followed by the next one, ports could pass the end of a side, regions had different left edges on a phone, a link moved one region's heading, and an author's legend broke its words. Lane 3d fixed the four in the layout, and lane 3b has the two in the drawing.
 - 23 December: lane d of phase 3 merged.
+- 23 December: lanes a, b and c of phase 3 merged. Codex reviewed lane a: six findings, all correct. Two sends that left together gave another result in the other order, the words said "finished" while something was still moving, and two repairs suggested a send that fails. Opus reviewed lane c and found one thing, that a page changed by hand can leave the current state out of `focus`. Not fixed, because the drawing keeps what is current in sight whatever `focus` says. The same review met 9 stills in 2,430 random ones that didn't compile: a state with several links back to itself, or a link to the composite state around it, had a link end beside it. Fixed, and 7,500 random ones compile.
 
 ## Follow-ups
 

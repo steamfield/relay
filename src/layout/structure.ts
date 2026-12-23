@@ -68,14 +68,24 @@ const directionAt = (view: View, direction: Direction) => {
   }
 }
 
-/** The states that need more room behind them, because a link without text goes on from there to another state. */
-function roomyStates({ nodes, edges }: View): Set<string> {
+/**
+ * The states that need more room behind them, because a link without text goes on from there to another state.
+ * The engine spreads the links at a state's sides over that room too, so a state with several links back to itself,
+ * or one with the composite state around it, goes without.
+ */
+function roomyStates({ nodes, edges, groups }: View): Set<string> {
   const states = new Map(nodes.flatMap(({ id, mark, group }, i) => (mark ? [] : [[id, { i, group }] as const])))
   const ahead = edges.filter(({ from, to, label }) => {
     const [source, target] = [states.get(from), states.get(to)]
     return !label && source && target && source.i < target.i && source.group === target.group
   })
-  return new Set(ahead.map(({ from }) => from))
+  const hasSideLinks = (id: string) => {
+    const around = groupsAround(groups, id)
+    const back = edges.filter(({ from, to }) => from === id && to === id)
+    return back.length > 1 || edges.some(({ from, to }) =>
+      (from === id && around.includes(to)) || (to === id && around.includes(from)))
+  }
+  return new Set(ahead.map(({ from }) => from).filter((id) => !hasSideLinks(id)))
 }
 
 function measured(view: View, across: (id: string) => boolean): Box[] {
