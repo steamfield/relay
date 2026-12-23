@@ -1,6 +1,7 @@
 /** The two outlines written with Mermaid's shape names: a stack of the same part, and a note. */
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { after, before, test } from 'node:test'
+import { chromium } from 'playwright-core'
 import { compile, renderSvg } from 'relay-diagrams'
 import { summarize } from 'relay-diagrams/author'
 import { layout } from 'relay-diagrams/layout'
@@ -140,3 +141,112 @@ test('a note shows its subtitle under its text, with room for it', async () => {
   assert.match(value(renderSvg(scene)), />Keep 30 days</)
   assert.equal(scene.layouts.wide.boxes[0].h, without.layouts.wide.boxes[0].h + 18)
 })
+
+let browser, page
+before(async () => {
+  browser = await chromium.launch()
+  page = await browser.newPage()
+})
+after(() => browser?.close())
+
+/** Tells which points of a drawing lie on the outline of a part as the browser draws it, within `near` px. */
+async function onDrawn(scene, layout, id, points, near) {
+  const { x, y } = scene.layouts[layout].boxes.find((box) => box.id === id)
+  await page.setContent(value(renderSvg(scene, { layout })))
+  return page.locator(`[data-node="${id}"]`).evaluate(
+    (part, { points, near }) => {
+      const face = part.querySelector('.face')
+      face.style.strokeWidth = 2 * near
+      face.style.strokeDasharray = 'none'
+      const matrix = face.getScreenCTM().inverse().multiply(part.getScreenCTM())
+      return points.map(([x, y]) => face.isPointInStroke(new DOMPoint(x, y).matrixTransform(matrix)))
+    },
+    { points: points.map((point) => [point.x - x, point.y - y]), near },
+  )
+}
+
+/** Which way a link leaves the part it ends on. Fails on a link that comes in at a slant. */
+function sideOf(end, next) {
+  assert.ok((end.x === next.x) !== (end.y === next.y), 'a link meets its part at a slant')
+  if (end.x === next.x) return next.y < end.y ? 'top' : 'bottom'
+  return next.x < end.x ? 'left' : 'right'
+}
+
+const drawnWith = {
+  ...{ pill: 's([Orders])', circle: 's((Orders))', ring: 's(((Orders)))', hexagon: 's{{Orders}}' },
+  ...{ slanted: 's[/Orders/]', framed: 's[[Orders]]' },
+  ...{ pipe: 's@{ shape: das, label: "Orders" }', document: 's@{ shape: doc, label: "Orders" }' },
+}
+for (const [shape, part] of Object.entries(drawnWith))
+  for (const layout of ['wide', 'compact'])
+    test(`links around "${shape}" end on its outline from every side, ${layout}`, async () => {
+      const sides = []
+      for (const direction of ['LR', 'RL', 'TB', 'BT']) {
+        const graph = `a --> ${part}\ns --> b\ns --> c\ns --> d\nd --> s\ns --> s`
+        const scene = value(await compile(`flowchart ${direction}\n${graph}`))
+        const { w, h } = scene.layouts[layout].boxes.find(({ id }) => id === 's')
+        if (['circle', 'ring'].includes(shape)) assert.equal(w, h, direction + ': the circle is stretched')
+        const ends = scene.layouts[layout].routes.flatMap(({ points }, i) => {
+          const { from, to } = scene.edges[i]
+          const [start, second, last, before] = [points[0], points[1], points.at(-1), points.at(-2)]
+          return [from === 's' && [start, second], to === 's' && [last, before]].filter(Boolean)
+        })
+        assert.equal(ends.length, 7)
+        const apart = new Set(ends.map(([{ x, y }]) => x + ',' + y))
+        assert.equal(apart.size, 7, direction + ': two links share an end')
+        const here = ends.map(([end, next]) => sideOf(end, next))
+        assert.ok(new Set(here).size < here.length)
+        sides.push(...here)
+        const met = await onDrawn(scene, layout, 's', ends.map(([end]) => end), 1.5)
+        assert.deepEqual(here.filter((_, i) => !met[i]), [], direction + ': links that stop off the outline')
+      }
+      // A phone stacks the parts and keeps every other link in a lane on the right.
+      const reached = layout === 'wide' ? ['bottom', 'left', 'right', 'top'] : ['bottom', 'right', 'top']
+      assert.deepEqual([...new Set(sides)].sort(), reached)
+    })
+
+/** How far a round side of radius r is from the edge of its box, `along` px from the corner. */
+const bow = (r, along) => r - Math.sqrt(r * r - (r - along) ** 2)
+/** Points on each outline and in the corners it leaves empty, in a box of w by h. Sizes are from the mock. */
+const places = {
+  pill: ({ w, h }) => ({
+    on: [[0, h / 2], [w, h / 2], [w / 2, 0], [bow(h / 2, h / 5), h / 5], [w - 6, h - bow(h / 2, 6)]],
+    off: [[0, h / 10], [w, h - 2], [3, 0], [w - 3, h]],
+  }),
+  circle: ({ w, h }) => ({
+    on: [[0, h / 2], [w / 2, h], [bow(w / 2, h / 5), h / 5], [w * 0.8, h - bow(w / 2, w / 5)]],
+    off: [[0, h / 5], [w * 0.8, h], [w, 0]],
+  }),
+  hexagon: ({ w, h }) => ({
+    on: [[0, h / 2], [16, 0], [w - 16, h], [8, h / 4], [w - 4, h * 0.625]],
+    off: [[0, h / 4], [4, 0], [w, h * 0.75], [w - 4, h]],
+  }),
+  slanted: ({ w, h }) => ({
+    on: [[8, h / 2], [w - 8, h / 2], [12, h / 4], [w - 12, h * 0.75], [w - 4, 0], [4, h]],
+    off: [[0, h / 2], [w, h / 2], [4, 0], [w - 4, h]],
+  }),
+  // The wave at the foot of a document is about 9 px above the box here.
+  document: ({ w, h }) => ({ on: [[0, h / 2], [w, h / 2], [w / 2, 0]], off: [[w * 0.82, h]] }),
+  framed: ({ w, h }) => ({ on: [[0, h / 2], [w, h / 3], [w / 2, h]], off: [[5, h / 2], [w / 2, h - 5]] }),
+}
+places.ring = places.circle
+
+for (const [shape, place] of Object.entries(places))
+  test(`a page takes a link that ends on the outline drawn for "${shape}", and no other`, async () => {
+    const scene = structuredClone(value(await compile('flowchart LR\na --> ' + drawnWith[shape])))
+    const box = scene.layouts.wide.boxes.find(({ id }) => id === 's')
+    const [route] = scene.layouts.wide.routes
+    const [start] = route.points
+    const { on, off } = place(box)
+    const points = [...on, ...off].map(([x, y]) => ({ x: box.x + x, y: box.y + y }))
+    const expected = points.map((_, i) => i < on.length)
+    assert.deepEqual(await onDrawn(scene, 'wide', 's', points, 0.6), expected, 'the drawing')
+    const accepted = points.map((point) => {
+      route.points = [start, point]
+      route.distances = [0, Math.hypot(point.x - start.x, point.y - start.y)]
+      const published = encodeScene(scene)
+      if (!published.ok) assert.match(published.diagnostics[0].message, /misses its target/)
+      return published.ok
+    })
+    assert.deepEqual(accepted, expected, 'the check on published data')
+  })
