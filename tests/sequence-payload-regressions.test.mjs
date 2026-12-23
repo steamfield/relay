@@ -94,7 +94,17 @@ refuses('a lifeline away from its name', scene, (s) => {
       distances[1] += 92
     }
 })
-refuses('repeated names below the drawing', scene, (s) => (s.layouts.wide.sequence.repeat = 347))
+const ended = changed((s) => {
+  s.sequence.items.push({ type: 'end', key: 'item-1', part: 'bank' })
+  for (const { sequence } of layouts(s)) sequence.lines[2].ended = true
+})
+accepts('a lifeline can end early', ended)
+refuses('an ended lifeline without its cross', ended, (s) => delete s.layouts.wide.sequence.lines[2].ended)
+refuses('a lifeline that starts away from the lower edge of its name', scene, (s) => {
+  s.layouts.wide.sequence.lines[0].top = 63
+})
+accepts('names can repeat at the very bottom', changed((s) => (s.layouts.wide.sequence.repeat = 298)))
+refuses('repeated names that run below the drawing', scene, (s) => (s.layouts.wide.sequence.repeat = 299))
 refuses('a note beside two participants', scene, (s) => {
   const note = { type: 'note', key: 'item-1', parts: ['bank', 'checkout'], side: 'left', text: 'Hi' }
   s.sequence.items.push(note)

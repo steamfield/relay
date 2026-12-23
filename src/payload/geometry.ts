@@ -47,7 +47,8 @@ export const geometryFields = (limits: Limits) => ({
 })
 
 function rendered(lines: string[], original: string) {
-  return lines.join('').replace(/\s/g, '') === original.normalize('NFC').replace(/\s/g, '')
+  const bare = (text: string) => text.normalize('NFC').replace(/\s/g, '')
+  return bare(lines.join('')) === bare(original)
 }
 
 /** Whether prepared lines are the original text with every break its author wrote. Wrapping can only add breaks. */
@@ -62,9 +63,10 @@ export function keepsBreaks(lines: string[], original: string) {
   )
 }
 
-function checkContent(box: Content, part: Part, nodes: Map<string, Part>, at: string) {
+/** @param small - Whether the drawing has room for names only, so a box may leave its subtitle out. */
+function checkContent(box: Content, part: Part, nodes: Map<string, Part>, at: string, small = false) {
   check(box.id === part.id && box.titleY <= box.h && keepsBreaks(box.lines, part.label), at + '.lines')
-  check(rendered(box.subtitle, part.subtitle), at + '.subtitle')
+  check((small && !box.subtitle.length) || rendered(box.subtitle, part.subtitle), at + '.subtitle')
   check(box.rows.length === part.rows.length, at + '.rows')
   for (const [i, row] of box.rows.entries()) {
     const neighbor = nodes.get(row.id)
@@ -142,7 +144,7 @@ export function checkGeometry(layout: Geometry, view: View, at: string) {
   for (const [i, box] of layout.boxes.entries()) {
     const part = nodes.get(box.id)!
     const where = at + '.boxes[' + i + ']'
-    checkContent(box, part, nodes, where)
+    checkContent(box, part, nodes, where, !!layout.sequence?.names)
     if (box.content) {
       check(part.shape === 'diamond' && box.content.w <= box.w && box.content.h <= box.h, where)
       checkContent(box.content, part, nodes, where + '.content')

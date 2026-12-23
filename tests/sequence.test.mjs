@@ -53,11 +53,23 @@ test('a message keeps every line its author wrote, in both drawings', async () =
   assert.deepEqual([layouts.wide, layouts.compact].map((g) => g.routes[0].label.lines), [written, written])
 })
 
+test('a small drawing that has room for names only still compiles with a subtitle', async () => {
+  const named = source.replace('sequenceDiagram\n', 'sequenceDiagram\n%%@relay 1\n%%@subtitle bank "Runs in Ohio"\n')
+  const { layouts } = value(await compile(named))
+  const subtitles = [layouts.wide, layouts.compact].map((g) => g.boxes.find((box) => box.id === 'bank').subtitle)
+  assert.deepEqual(subtitles, [['Runs in Ohio'], []])
+})
+
+test('an accent typed as its own character survives beside a line break', async () => {
+  const { layouts } = value(await compile('sequenceDiagram\na->>b: Cafe\u0301<br/>open'))
+  assert.deepEqual(layouts.wide.routes[0].label.lines.map((line) => line.normalize('NFC')), ['Caf\u00e9', 'open'])
+})
+
 test('a sequence that a part opens says its type in the index, and keeps its own limits', async () => {
   const messages = Array.from({ length: 41 }, (_, i) => `form->>bank: Try ${i + 1}`).join('\n')
   const outer = 'flowchart LR\nweb --> pay[Payments]\n%%@relay 1\n%%@view shop "Shop"\n'
   const inner = 'sequenceDiagram\n%%@relay 1\n%%@view shop.pay\n' + messages + '\n'
-  const { roots } = value(await prepareDocument(fence(outer) + fence(inner), { strict: true }))
+  const { roots } = value(await prepareDocument(fence(outer) + fence(inner).replace('# Payments\n\n', '\n'), { strict: true }))
   const [index] = roots.map(({ html }) => value(decodeIndex(/data-relay-index>([^<]+)/.exec(html)[1])))
   assert.deepEqual(index.views.map(({ type, edges }) => [type, edges.length]), [[undefined, 1], ['sequence', 41]])
 })

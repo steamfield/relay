@@ -49,8 +49,8 @@ function checkLines(layout: Geometry, view: View, found: Inventory, at: string) 
   const boxes = new Map(layout.boxes.map((box) => [box.id, box]))
   for (const { part, x, top, bottom, ended } of lines) {
     const box = boxes.get(part)!
-    check(within(x, box.x, box.w) && top <= bottom && bottom <= layout.height, at)
-    check(!ended || found.ended.has(part), at)
+    check(within(x, box.x, box.w) && top === box.y + box.h && top <= bottom && bottom <= layout.height, at)
+    check(!!ended === found.ended.has(part), at)
   }
 }
 
@@ -91,7 +91,9 @@ export function checkSequenceGeometry(layout: Geometry, view: View, found: Inven
   const here = at + '.sequence'
   const { frames, grounds, notes, bars, states, rows, repeat = 0 } = layout.sequence!
   checkLines(layout, view, found, here + '.lines')
-  check(repeat <= layout.height, here + '.repeat')
+  const names = layout.boxes.map((box) => box.y + box.h)
+  const top = Math.min(...layout.boxes.map((box) => box.y))
+  check(!repeat || repeat - top + Math.max(...names) <= layout.height, here + '.repeat')
   checkAreas(frames, found.branches.keys(), layout, here + '.frames')
   checkAreas(grounds, found.grounds, layout, here + '.grounds')
   checkAreas(notes, found.notes.keys(), layout, here + '.notes')

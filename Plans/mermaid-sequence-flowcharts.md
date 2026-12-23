@@ -281,7 +281,7 @@ Test cases:
 | a | M | src/source/mermaid/sequence.ts, src/source/mermaid/sequence-text.ts, src/source/mermaid/parse.ts, src/source/mermaid/preamble.ts, src/source/scanner.mjs, src/source/selection.mjs, src/source/graph.mjs, src/source/parse.ts, Language.md, tests/sequence-source-regressions.test.mjs | contracts, src/source/mermaid/flowchart.ts, src/source/mermaid/labels.ts | tests/sequence-source.test.mjs, tests/source.test.mjs, tests/mermaid.test.mjs, tests/mermaid-cases.test.mjs | opus | merged | deliver/mermaid-run-2-1a | source tests pass |
 | b | M | src/layout/sequence.ts, src/layout/sequence-columns.ts, src/layout/place.ts, src/layout/input.ts, src/core/prepare.ts, tests/sequence-layout-regressions.test.mjs | contracts, src/layout/type.mjs, src/layout/measure.mjs | tests/sequence-layout.test.mjs, tests/layout.test.mjs, tests/fit.test.mjs | opus | merged | deliver/mermaid-run-2-1b | layout tests pass |
 | c | M | src/render/sequence.ts, src/render/svg.ts, src/render/ends.ts, src/render/glyphs.ts, src/render/legend.ts, src/render/description.ts, src/render/figure.ts, src/render/routes.ts, src/render/window.ts, DESIGN.md, tests/sequence-render-regressions.test.mjs | contracts, src/render/parts.ts | tests/sequence-render.test.mjs, tests/render.test.mjs, tests/link-ends.test.mjs | opus | merged | deliver/mermaid-run-2-1c | render tests pass, compared with the mock |
-| d | M | src/payload/, tests/sequence-payload-regressions.test.mjs | contracts, src/outline.ts | tests/sequence-payload.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | opus | running | deliver/mermaid-run-2-1d | payload tests pass |
+| d | M | src/payload/, tests/sequence-payload-regressions.test.mjs | contracts, src/outline.ts | tests/sequence-payload.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | opus | merged | deliver/mermaid-run-2-1d | payload tests pass |
 
 #### Lane 1a brief
 
@@ -402,7 +402,7 @@ Test cases:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/source/mermaid/sequence.ts, src/source/mermaid/sequence-text.ts, src/source/mermaid/sequence-blocks.ts, src/source/mermaid/parse.ts, tests/sequence-blocks-source-regressions.test.mjs | contracts, src/source/mermaid/labels.ts | tests/sequence-blocks-source.test.mjs, tests/sequence-cases.test.mjs, tests/sequence-source.test.mjs | opus | pending | | every Mermaid case parses or names a limit |
 | b | M | src/layout/sequence.ts, src/layout/sequence-blocks.ts, tests/sequence-blocks-layout-regressions.test.mjs | contracts, src/layout/type.mjs | tests/sequence-blocks-layout.test.mjs, tests/sequence-layout.test.mjs | opus | pending | | layout tests pass |
-| c | M | src/render/sequence.ts, src/render/sequence-blocks.ts, src/render/legend.ts, src/render/description.ts, src/render/svg.ts, src/payload/sequence.ts, DESIGN.md, tests/sequence-blocks-render-regressions.test.mjs | contracts, src/render/parts.ts | tests/sequence-blocks-render.test.mjs, tests/sequence-render.test.mjs, tests/sequence-payload.test.mjs | opus | pending | | render tests pass, compared with the mocks |
+| c | M | src/render/sequence.ts, src/render/sequence-blocks.ts, src/render/legend.ts, src/render/description.ts, src/render/svg.ts, src/payload/sequence.ts, src/payload/sequence-geometry.ts, src/payload/geometry.ts, DESIGN.md, tests/sequence-blocks-render-regressions.test.mjs | contracts, src/render/parts.ts | tests/sequence-blocks-render.test.mjs, tests/sequence-render.test.mjs, tests/sequence-payload.test.mjs | opus | pending | | render tests pass, compared with the mocks |
 | d | M | src/source/mermaid/flowchart.ts, src/source/mermaid/parts.ts, src/source/mermaid/shapes.ts, src/outline.ts, src/layout/measure.mjs, src/layout/type.mjs, src/layout/input.ts, src/layout/terminals.mjs, src/render/parts.ts, src/render/outlines.ts, Language.md, docs/author-guide.md, src/source/parse.ts, tests/shapes-regressions.test.mjs | contracts | tests/shapes.test.mjs, tests/outlines.test.mjs, tests/layout.test.mjs, tests/published.test.mjs | opus | pending | | shape tests pass, compared with the mock |
 
 #### Lane 2a brief
@@ -449,7 +449,8 @@ Test cases:
   - A `rect` ground has radius 4 and no outline. Notes use the note drawing from run 1 at 12 px or more.
   - A cross at the end of a line is 12 px with "Printer ends" 14 to its right. "busy" is in the legend when there is a bar.
   - In the text version a block is a nested list headed by its label, and notes are in order between messages. Links from `Sequence.links` come after.
-  - `payload/sequence.ts` changes only if the drawing needs a number the contract doesn't have. Ask first.
+  - The published format changes in four places. A bar sits on its own participant's line, moved 4 for each open one. Only the message that creates a part ends on its outline. A line with a cross ends at that participant's last message. A box without a name has a `headingWidth` of 0. A bar opened by `()` is an item with `on: true`, so it needs exactly one bar like the rest.
+  - A new number in the contract needs asking first.
 - Entry points: `drawing`, `describe`, `legend`, `renderSvg`, the sheet.
 - Invalid inputs: a label with markup in it; a link label with quotes; a block with no text in any branch.
 - Mutations: a ground on nested blocks; the label words changed for a loop; a box drawn as a full-height frame.
@@ -761,6 +762,8 @@ Test cases:
 - 60 parts, 100 links and 16 groups lay out inside the budget. The same graph with a story is `E_LIMIT` with a repair.
 - 25 parts give `W_CROWDED`. 24 don't.
 
+Left from phase 1: `payload/sequence-geometry.ts` doesn't check the words of a state label, since the words don't exist yet. `payload/geometry.ts` allows 40 `messages` for a route and the story limits are a flowchart's. The lane that owns the payload does all three.
+
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/source/sequence-commands.ts, src/source/arguments.mjs, src/source/scanner.mjs, src/story/, src/payload/story.ts, src/payload/sequence.ts, Language.md, tests/sequence-story-regressions.test.mjs | contracts, src/source/commands.mjs | tests/sequence-story.test.mjs, tests/story.test.mjs, tests/sequence-payload.test.mjs, tests/published.test.mjs | opus | pending | | story tests pass |
@@ -925,6 +928,7 @@ Each was checked at e4d7493. The plan above already allows for them.
 
 - 23 December: written on `plan/mermaid-run-2` from the approved plans and mocks. The parser, ELK and layout times were tried outside the repository. No product code changed, and the repository's tests weren't run.
 - 23 December: Codex Astra checked the plan against the code. All eight findings held and are in the plan. The still is told apart from step one (`Story.whole`). Colors stay as written until the palette is known (`paintScene`). Prepared views carry their fence. Sends to a group have a full path. Boxes without a name of their own have a generated ID. Captions made from messages have their own limit. Longer links are lane 4d. Lane 2d owns the files its tests need. Reviews were added to 2d, 3a and 4c.
+- 23 December: phase 1's lanes merged. Lane 1/d had its own review, with 13 findings. Fixed: a subtitle left out of small names, a combining accent beside a line break, an ended line without its cross, repeated names past the bottom, a line that starts away from its name, and a title or description over its limit. Moved to phase 2 (lane c): bar positions, which message may end on a created part, where an ended line stops. Moved to phase 5: the words of a state label. Rejected: a proxy in memory, which decoded JSON can't be; an unmatched closing bar, which Mermaid refuses; a malformed https address, which does no harm; and how exact an error's path is.
 
 ## Follow-ups
 
