@@ -144,7 +144,9 @@ test.describe("the agent's session", { tag: "@desktop" }, () => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.reload();
     await jumpTo(demo(page));
-    await expect(revision(page, "Parts")).toHaveAttribute("aria-current", "step");
+    await expect(revision(page, "Parts")).toHaveAttribute("aria-current", "step", {
+      timeout: DEMO_TIMEOUT,
+    });
     await expect(stage(page).locator("svg:visible").getByText("someone else’s")).toBeAttached();
     await file(page).click();
     expect(await places(stage(page))).toEqual(expected);

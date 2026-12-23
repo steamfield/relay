@@ -606,6 +606,8 @@ Test cases:
 - 23 December: phase 2 review, five blocks and a follow-up, all correct. Four blocks are fixed: `direction` as an ID, the repair for an ID with a dot, a tab in a quoted ID, and the range of a statement over two lines. The control characters an entity code can still write (`labels.ts`) and the retry in `stack.mjs` that hides an unexpected error wait for lane 4/b, which owns both files.
 - 23 December: lane 4/c also owns `src/color/roles.ts` and `src/explorer/targets.ts`, at its request, so a bad color carries its location from the start and a section's palette is checked where the index is read.
 
+- 23 December: the flaky landing test at `write.spec.ts:135` had a 5 second wait for a demo that takes longer on a busy machine. It uses `DEMO_TIMEOUT` now, like the tests beside it.
+
 ## Follow-ups
 
 - `subgraph one`, a group with no title in brackets, is ordinary Mermaid and needs no new drawing. First thing in the flowchart half of run 2.
