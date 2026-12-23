@@ -5,14 +5,17 @@ function bounds(a, b) {
   return Math.max(a.x - b.x - b.w, b.x - a.x - a.w, a.y - b.y - b.h, b.y - a.y - a.h)
 }
 
-function terminal(box, point, diamond) {
+function terminal(box, point, part) {
   const dx = Math.abs((2 * (point.x - box.x)) / box.w - 1)
   const dy = Math.abs((2 * (point.y - box.y)) / box.h - 1)
+  if (part?.mark === 'start' || part?.mark === 'end')
+    assert.ok(Math.min(dx, dy) === 0, 'off center on ' + box.id)
+  const diamond = part?.shape === 'diamond'
   assert.ok(Math.abs((diamond ? dx + dy : Math.max(dx, dy)) - 1) < 1e-8, 'detached from ' + box.id)
 }
 
 /** Checks that parts, headings and links stay clear of each other and that each link can be followed. */
-export function clear(view, g) {
+export function clear(view, g, labels = []) {
   const boxes = new Map(g.boxes.map((b) => [b.id, b]))
   assert.deepEqual([...boxes.keys()].sort(), view.nodes.map((n) => n.id).sort())
   assert.deepEqual(
@@ -48,7 +51,8 @@ export function clear(view, g) {
       [from, route.points[0]],
       [to, route.points.at(-1)],
     ]) {
-      terminal(boxes.get(id), p, view.nodes.find((n) => n.id === id).shape === 'diamond')
+      const outline = boxes.get(id) ?? g.groups.find((group) => group.id === id)
+      terminal(outline, p, view.nodes.find((n) => n.id === id))
       assert.ok(!ports.has(p.x + ',' + p.y), 'shared port on ' + route.key)
       ports.add(p.x + ',' + p.y)
     }
@@ -71,8 +75,14 @@ export function clear(view, g) {
         if (sharesY) assert.ok(line.x >= prior.x + prior.w || prior.x >= line.x + w, route.key + ' shares lane')
         if (sharesX) assert.ok(line.y >= prior.y + prior.h || prior.y >= line.y + h, route.key + ' shares lane')
       }
-      lanes.push(line)
+      lanes.push({ ...line, key: route.key })
     }
     assert.deepEqual(route.distances, samples)
+  }
+  for (const label of labels) {
+    for (const obstacle of [...g.boxes, ...headings, ...labels, ...lanes]) {
+      if (obstacle === label || (label.onLink && obstacle.key === label.id)) continue
+      assert.ok(bounds(label, obstacle) >= 0, label.id + ' text overlaps ' + (obstacle.id ?? obstacle.key))
+    }
   }
 }
