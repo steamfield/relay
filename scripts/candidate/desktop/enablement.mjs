@@ -11,6 +11,7 @@ export async function toggle({ request, page }, enable) {
   const button = (name) => page.getByText(name, { exact: true }).first()
   await button(enable ? 'Enable' : 'Disable').click()
   await button(enable ? 'Disable' : 'Enable').waitFor()
-  if (!enable) assert.deepEqual((await request('status')).panels, ['Relay · shop.md'])
+  // Both are still open here, so finding none after the reload shows that disabling closed them.
+  if (!enable) assert.deepEqual((await request('status')).panels.sort(), ['Relay · shop.md', 'Views · shop.md'])
   await Promise.all([page.waitForEvent('domcontentloaded'), request('reload')])
 }

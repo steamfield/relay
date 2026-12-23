@@ -126,18 +126,20 @@ function fakePanel() {
 
 /** Starts the extension with one Markdown document open, and returns what a person can do and see. */
 function launch(t, { markdown, cursor = 0, columnWidth = 1088 }) {
-  let text = markdown
-  const open = () => ({
+  const open = (text) => ({
+    text,
     uri: 'file:///shop.md',
     fileName: 'shop.md',
     version: 1,
     isClosed: false,
     languageId: 'markdown',
-    getText: () => text,
+    getText() {
+      return this.text
+    },
     offsetAt: (position) => position,
     positionAt: (offset) => offset,
   })
-  let document = open()
+  let document = open(markdown)
   const editor = {
     commands: new Map(),
     panels: {},
@@ -149,14 +151,14 @@ function launch(t, { markdown, cursor = 0, columnWidth = 1088 }) {
     document,
     /** Replaces the text as typing would. */
     edit(next) {
-      text = next
+      document.text = next
       document.version++
       listeners.change.forEach((cb) => cb({ document, contentChanges: [{}] }))
     },
-    /** Closes the file and opens it again, which gives it a new document. */
-    reopen() {
+    /** Closes the file and opens it again with what is on disk by then, which gives it a new document. */
+    reopen(saved) {
       document.isClosed = true
-      document = open()
+      document = open(saved)
       listeners.open.forEach((cb) => cb(document))
     },
     setColumnWidth(width) {
@@ -322,11 +324,16 @@ test('Show All Views follows its file through a close and reopen', { timeout: 20
   const editor = launch(t, { markdown: shop })
   await editor.commands.get('relay.showAllViews')()
   const panel = editor.panels['relay.allViews']
-  await panel.until((page) => /<h1>4 diagrams, /.test(page))
-  const empty = panel.until((page) => /There are no diagrams to show/.test(page))
-  editor.reopen()
+  const shows = (pattern) => panel.until((page) => pattern.test(page))
+  await shows(/<h1>4 diagrams, /)
+
+  const reopened = shows(/<h1>1 diagram, /)
+  editor.reopen('```mermaid\nflowchart LR\n  app --> db\n  %%@relay 1\n```\n')
+  await reopened
+
+  const edited = shows(/There are no diagrams to show/)
   editor.edit('Only prose.')
-  await empty
+  await edited
 })
 
 test(
