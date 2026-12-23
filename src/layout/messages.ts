@@ -14,7 +14,7 @@ function obstacles(view: View, geometry: Geometry) {
   ]
   for (const route of geometry.routes) {
     if (route.label) {
-      const width = labelWidth(view.edges.find((e) => e.from + '>' + e.to === route.key)!.label)
+      const width = labelWidth(view.edges.find((e) => e.id === route.key)!.label)
       areas.push({ x: route.label.x - width / 2, y: route.label.y - 12, w: width, h: 16 })
     }
     for (const [i, b] of route.points.slice(1).entries()) {

@@ -1,5 +1,6 @@
 /** Validate every target that a later player will resolve inside one figure. */
 import type { Diagram } from '../contract.js'
+import { linkBetween } from '../links.js'
 import { check, id, list, nullable, oneOf, path, record, text, unique, type Rule } from './check.js'
 import { checkGeometry, geometry } from './geometry.js'
 import { checkStory, story, focus, transcript } from './story.js'
@@ -47,7 +48,7 @@ const schema = record({
 /** Only the validated copies reach the renderer. The caller retains its own input. */
 export const sceneRule: Rule<Diagram> = (input, at) => {
   const view = schema(input, at)
-  const { routes } = graph(view, at)
+  graph(view, at)
   const parts = new Map(view.nodes.map((n) => [n.id, n]))
   for (const [i, part] of view.nodes.entries()) {
     const here = '$.nodes[' + i + ']'
@@ -57,10 +58,10 @@ export const sceneRule: Rule<Diagram> = (input, at) => {
     unique(part.rows, here + '.rows')
     unique(part.owners, here + '.owners')
     for (const id of [...part.rows, ...part.owners])
-      check(routes.has(id + '>' + part.id) || routes.has(part.id + '>' + id), here, 'Expected a direct neighbor.')
+      check(linkBetween(view.edges, part.id, id), here, 'Expected a direct neighbor.')
     for (const peer of part.rows) check(parts.get(peer)?.status, here + '.rows')
   }
-  checkStory(view, routes, parts)
+  checkStory(view, parts)
   checkGeometry(view.layouts.wide, view, '$.layouts.wide')
   checkGeometry(view.layouts.compact, view, '$.layouts.compact')
   return view

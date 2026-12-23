@@ -235,7 +235,7 @@ export async function layout(view, width) {
       const graph = await solve(ordered, boxes, { ...policy, ...plan })
       const geometry = project(ordered, boxes, graph, width)
       const links = new Map(geometry.routes.map((r) => [r.key, r]))
-      geometry.routes = view.edges.map((e) => links.get(e.from + '>' + e.to))
+      geometry.routes = view.edges.map((e) => links.get(e.id))
       orient(view, geometry, policy.across)
       const result = finish(view, geometry, solves)
       if (result.width <= width) return laidOut(result, !!plan.across)

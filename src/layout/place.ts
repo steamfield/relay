@@ -22,7 +22,7 @@ export async function place(view: View, width: number): Promise<Result<Placement
     return success({ geometry: freeze(drawn.geometry), fit: () => fitOf(view.direction, width, drawn, widen) })
   } catch (cause) {
     if (cause instanceof LayoutError) {
-      const edge = cause.link && view.edges.find((e) => e.from + '>' + e.to === cause.link)
+      const edge = cause.link && view.edges.find((e) => e.id === cause.link)
       const range = ((edge || view) as { range?: Span } | undefined)?.range
       return failure('E_LAYOUT', cause.message, cause.repair, {
         ...(range && { range }),

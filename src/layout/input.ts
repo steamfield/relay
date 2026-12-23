@@ -1,5 +1,6 @@
 /** Check the placement inventory before building any engine objects. */
 import type { View } from '../contract.js'
+import { linkId } from '../links.js'
 import { LayoutError } from './error.js'
 
 function invalid(what: string): never {
@@ -85,9 +86,14 @@ export function validateGraph(view: View) {
     if ((parent?.id ?? null) !== n.group) invalid('group membership')
   }
   const links = new Set<string>()
+  const pairs = new Set<string>()
   for (const edge of view.edges) {
     if (
       !edge ||
+      !text(edge.id, 32768) ||
+      !edge.id.trim() ||
+      !edge.id.isWellFormed() ||
+      /\p{Cc}/u.test(edge.id) ||
       !ids.has(edge.from) ||
       !ids.has(edge.to) ||
       edge.from === edge.to ||
@@ -97,7 +103,8 @@ export function validateGraph(view: View) {
       !text(edge.label, 40)
     )
       invalid('edge')
-    links.add(edge.from + '>' + edge.to)
+    links.add(edge.id)
+    pairs.add(linkId(edge.from, edge.to))
   }
-  if (links.size !== view.edges.length) invalid('duplicate edge')
+  if (links.size !== view.edges.length || pairs.size !== view.edges.length) invalid('duplicate edge')
 }

@@ -63,7 +63,7 @@ export function resolve(root: HTMLElement): Result<Views> {
         const actual = Array.from(svg.querySelectorAll('g[data-' + key + ']'), (el) =>
           el.getAttribute('data-' + key),
         )
-        const expected = entry.edges.map((edge) => edge.from + '>' + edge.to)
+        const expected = entry.edges.map((edge) => edge.id)
         if (actual.length !== expected.length || !expected.every((id) => actual.includes(id)))
           return missing()
       }

@@ -1,4 +1,5 @@
 /** Lower scanner actions into independent step checkpoints and atomic phase writes. */
+import { linkId } from '../links.js'
 import { apply } from './writes.js'
 import {
   freeze,
@@ -24,6 +25,7 @@ interface Commands {
 }
 interface Input {
   nodes: { id: string }[]
+  edges: { id?: string; from: string; to: string }[]
   metadata: Action[]
   steps: { id: string; caption: string; duration: number | null; phases: Commands[]; range: Span }[]
 }
@@ -70,7 +72,13 @@ function ownerWrite(
   return [resource, 'owner', holder === '-' ? null : holder]
 }
 
-function phaseAt(input: Commands, depart: number, facts: Facts, prior: Map<string, Span>): Phase {
+function phaseAt(
+  input: Commands,
+  depart: number,
+  facts: Facts,
+  prior: Map<string, Span>,
+  links: Map<string, Input['edges'][number]>,
+): Phase {
   const transfers = Array.from(
     input.sends,
     ([
@@ -82,7 +90,7 @@ function phaseAt(input: Commands, depart: number, facts: Facts, prior: Map<strin
       from,
       to,
       key,
-      reverse: key !== from + '>' + to,
+      reverse: links.get(key)!.from !== from,
       label: quoted(label),
       tone: tone as Transfer['tone'],
       length: 1 as const,
@@ -105,11 +113,12 @@ function phaseAt(input: Commands, depart: number, facts: Facts, prior: Map<strin
  * Build an immutable timeline, keeping initial time independent of the poster.
  * @throws A positioned diagnostic for inconsistent ownership or timing.
  */
-export function timeline({ nodes, steps, metadata }: Input): Story | null {
+export function timeline({ nodes, edges, steps, metadata }: Input): Story | null {
   if (!steps.length) return null
   const facts: Facts = Object.fromEntries(
     nodes.map(({ id }) => [id, { state: 'idle', detail: '', owner: null }]),
   )
+  const links = new Map(edges.map((edge) => [edge.id ?? linkId(edge.from, edge.to), edge]))
   const prior = new Map<string, Span>()
   const poster = metadata.find((action) => action.name === 'poster')?.args[0] ?? steps[0].id
   let total = 0
@@ -118,7 +127,7 @@ export function timeline({ nodes, steps, metadata }: Input): Story | null {
       checkpoint = { ...facts }
     let settleAt = start
     const timed = phases.map((phase) => {
-      const record = phaseAt(phase, settleAt, facts, prior)
+      const record = phaseAt(phase, settleAt, facts, prior, links)
       apply(facts, record.writes)
       settleAt = record.arrive
       return record

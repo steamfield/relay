@@ -75,7 +75,7 @@ function clear(view, g) {
     ports = new Set()
   assert.deepEqual(
     g.routes.map((r) => r.key),
-    view.edges.map((e) => e.from + '>' + e.to),
+    view.edges.map((e) => e.id),
   )
   for (const [i, route] of g.routes.entries()) {
     const { from, to, label } = view.edges[i]
@@ -233,6 +233,19 @@ for (const [direction, axis] of [
       clear(view, g)
       assert.ok(g.routes[0].points[0][axis] > g.routes[0].points.at(-1)[axis])
     })
+
+test('layout rejects two different links with one ID', async () => {
+  const view = structuredClone(graph('a --> b --> c'))
+  view.edges[0].id = view.edges[1].id = 'pay'
+  const placed = await layout(view, 328)
+  assert.deepEqual(placed.diagnostics, [{
+    code: 'E_LAYOUT',
+    severity: 'error',
+    range: view.range,
+    message: 'Invalid duplicate edge for layout.',
+    repair: 'Use a resolved Relay view and its measured state inventory.',
+  }])
+})
 
 test('the layout entry rejects invalid slots and malformed inventories', async () => {
   for (const width of [null, undefined, NaN, Infinity, 287, 1121, '328', 320.8]) {

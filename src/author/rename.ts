@@ -2,7 +2,7 @@
 import { failure, success, type Diagnostic, type Result, type Span } from '../contract.js'
 import { compileDocument, type Block, type Document, type Root } from '../markdown/index.js'
 import { graphId } from '../source/names.mjs'
-import { linkId } from '../links.js'
+import { isWritten, linkId } from '../links.js'
 import type { ParsedView } from '../source/index.js'
 import { isExact, mentionsIn, type Mention, type PartName } from './mentions.js'
 
@@ -85,6 +85,9 @@ function spellingAfter(family: Mention[], next: string): Spelling {
 function meaningOf(view: ParsedView, spelling: Spelling): string {
   const id = (name: string) => spelling.id(view.path, name)
   const idOrNull = (name: string | null) => name && id(name)
+  const links = new Map(
+    view.edges.map((edge) => [edge.id, isWritten(edge.id) ? edge.id : linkId(id(edge.from), id(edge.to))]),
+  )
   const steps = view.story?.steps.map((step) => ({
     ...step,
     checkpoint: Object.entries(step.checkpoint).map(([name, fact]) => [
@@ -97,7 +100,7 @@ function meaningOf(view: ParsedView, spelling: Spelling): string {
         ...sent,
         from: id(sent.from),
         to: id(sent.to),
-        key: sent.key.split('>').map(id).join('>'),
+        key: links.get(sent.key)!,
       })),
       writes: phase.writes.map((write) =>
         write[1] === 'owner'
@@ -128,7 +131,7 @@ function meaningOf(view: ParsedView, spelling: Spelling): string {
     })),
     edges: view.edges.map(({ range, labelRange, ...edge }) => ({
       ...edge,
-      id: linkId(id(edge.from), id(edge.to)),
+      id: links.get(edge.id)!,
       from: id(edge.from),
       to: id(edge.to),
     })),

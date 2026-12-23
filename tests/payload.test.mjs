@@ -1,6 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { encodeScene, decodeScene, validateScene, encodeIndex, decodeIndex } from 'relay-diagrams/payload'
+import { chromium } from 'playwright-core'
+import { build } from 'esbuild'
+import { prepare, renderFigure, renderSvg } from 'relay-diagrams'
+import { compileDocument } from 'relay-diagrams/markdown'
+import { parse } from 'relay-diagrams/source'
+import { value } from './fixtures.mjs'
 import scene from '../evidence/015/scene.json' with { type: 'json' }
 import index from '../evidence/015/index.json' with { type: 'json' }
 
@@ -178,6 +184,15 @@ test('a static platform index survives a round trip independently of the scene d
 })
 
 const corruptIndex = [
+  ['control in link ID', (v) => (v.views[0].edges[0].id = 'a\u0085b'), '$.views[0].edges[0].id'],
+  [
+    'oversized derived link ID',
+    (v) => {
+      const [root] = v.views
+      root.nodes[0].id = root.edges[0].from = 'a'.repeat(32768)
+    },
+    '$.views[0].edges[0].id',
+  ],
   ['oversize', (v) => (v.views = Array(51).fill(v.views[0])), '$.views', 'Invalid array length.'],
   ['duplicate path', (v) => (v.views[2].path = 'shop.orders'), '$.views[2].path', 'Invalid view path.'],
   ['orphan', (v) => (v.views[1].path = 'shop.missing.orders'), '$.views[1].path', 'Missing earlier parent.'],
@@ -273,4 +288,59 @@ test('owner-only changes still require the affected route in compact focus', () 
     encodeScene(ownerOnly),
     invalid('$.story.steps[0].timed[0].writes', 'Ownership route is missing from focus.'),
   )
+})
+
+test('a reply can travel back along a named link even with a separate return link', async () => {
+  const source = 'flowchart LR\na --> b\nb --> a\n%%@relay 1\n%%@step go "Go"\n%%@send b -> a "Paid"'
+  const view = structuredClone(value(parse(source)))
+  view.edges[0].id = 'pay'
+  const [sent] = view.story.steps[0].timed[0].transfers
+  sent.key = 'pay'
+  sent.reverse = true
+  const prepared = value(await prepare(view))
+  assert.deepEqual(prepared.focus, [{ nodes: ['a', 'b'], routes: ['pay'], steps: ['go'] }])
+  assert.deepEqual(value(decodeScene(value(encodeScene(prepared)))), prepared)
+})
+
+test('a hold highlights only the link from the owner when both directions exist', async () => {
+  const source = 'flowchart LR\nb --> a\na --> b\n%%@relay 1\n%%@step go "Go"\n%%@owner b a'
+  const view = structuredClone(value(parse(source)))
+  view.edges[0].id = 'reply'
+  view.edges[1].id = 'request'
+  const prepared = value(await prepare(view))
+  assert.deepEqual(prepared.focus, [{ nodes: ['b', 'a'], routes: ['request'], steps: ['go'] }])
+  const svg = value(renderSvg(prepared))
+  assert.deepEqual(
+    [...svg.matchAll(/data-terminal="([^"]+)" data-outcome="([^"]+)"/g)].map((match) => match.slice(1)),
+    [['reply', 'rest'], ['request', 'held']],
+  )
+})
+
+test('the explorer opens a figure whose named link matches its index', async (t) => {
+  const markdown = '~~~mermaid\nflowchart LR\na --> b\n%%@relay 1\n%%@view shop "Shop"\n~~~'
+  const [root] = structuredClone(value(compileDocument(markdown)).roots)
+  const [entry] = root.index.views
+  entry.edges[0].id = root.views[0].edges[0].id = 'pay'
+  const figure = value(renderFigure(value(await prepare(root.views[0])), { instanceId: entry.figureId }))
+  const wire = value(encodeIndex(root.index))
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  await page.setContent(
+    `<section data-relay-root="${root.id}">${figure}` +
+      `<script type="application/json" data-relay-index>${wire}</script></section>`,
+  )
+  const bundle = await build({
+    entryPoints: ['relay-diagrams/explorer'],
+    bundle: true,
+    write: false,
+    format: 'iife',
+    globalName: 'relay',
+  })
+  await page.addScriptTag({ content: bundle.outputFiles[0].text })
+  const opened = await page.evaluate(() => {
+    const mounted = relay.mountExplorer(document.querySelector('section'))
+    return mounted.ok ? mounted.value.current() : mounted.diagnostics
+  })
+  assert.equal(opened, 'shop')
 })

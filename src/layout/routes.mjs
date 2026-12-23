@@ -60,7 +60,7 @@ function placeLabel(route, text, obstacles, width, height) {
 function routeOf(edge, section, offset) {
   const { startPoint, endPoint, bendPoints = [] } = section
   const points = [startPoint, ...bendPoints, endPoint].map(({ x, y }) => ({ x: x + offset, y }))
-  return { key: edge.from + '>' + edge.to, points, label: null }
+  return { key: edge.id, points, label: null }
 }
 
 /**
