@@ -12,7 +12,7 @@ import type { Diagnostic, Edge, Part, Span, View } from '../../contract.js'
 import { encoded, linkId } from '../../links.js'
 import { fail } from '../syntax.mjs'
 import { ignoredWarnings, readClicks, type Ignored } from './clicks.js'
-import { readLink } from './connectors.js'
+import { readLink, spacerWarnings } from './connectors.js'
 import { readEmbed, type Embed } from './embeds.js'
 import { readGroupHeader, resolveGroups, type FlowGroup as Group, type GroupMentions } from './groups.js'
 import { codeOf, locator, parseGraph, type Locate, type Range, type Tree } from './parse.js'
@@ -59,6 +59,8 @@ interface Reading {
   groups: Map<string, Group>
   groupMentions: GroupMentions
   edges: Graph['edges']
+  spacers: NonNullable<Graph['spacers']>
+  spacerLabels: Span[]
   embeds: Embed[]
   mentions: Graph['mentions']
 }
@@ -126,16 +128,23 @@ function addPart(reading: Reading, part: Omit<Node, 'group'>, group?: Group) {
 
 /** Adds the next link. A written ID stays its own, and the others count the links between the same parts. */
 function addLink(reading: Reading, statement: FlowEdge) {
-  const { source, locate, edges, model } = reading
+  const { source, locate, edges, spacers, model } = reading
   const { from, to } = statement
   // Mermaid lists the links in the order the tree has them.
-  const made = model.edges[edges.length]
+  const number = edges.length + spacers.length
+  const made = model.edges[number]
+  if (made.stroke === 'invisible') {
+    const length = made.length ?? 1
+    spacers.push({ from, to, length: length >= 3 ? 3 : length === 2 ? 2 : 1 })
+    if (statement.label) reading.spacerLabels.push(locate(statement.label.range))
+    return
+  }
   const link = readLink(statement, source, locate)
   if (from === to && model.subgraphs.some((g) => g.id === from))
     fail('E_UNSUPPORTED', link.range, 'A group can’t link to itself.', 'Link to a part in the group instead.')
   const ordinal = edges.filter((edge) => edge.from === from && edge.to === to).length + 1
   const id = made.isUserDefinedId ? encoded(made.id) : linkId(from, to, ordinal)
-  edges.push({ id, number: edges.length, from, to, ...link })
+  edges.push({ id, number, from, to, ...link })
   if (edges.length > limits.edges) fail('E_LIMIT', link.range, 'Too many links.', 'Split the explanation.')
 }
 
@@ -225,6 +234,8 @@ export function readFlowchart(source: string): Graph {
     groups: new Map(),
     groupMentions: { labels: [], members: [] },
     edges: [],
+    spacers: [],
+    spacerLabels: [],
     embeds: [],
     mentions: [],
   }
@@ -242,6 +253,7 @@ export function readFlowchart(source: string): Graph {
     return href ? { ...node, href } : node
   })
   const groups = [...reading.groups.values()]
+  warnings.push(...spacerWarnings(reading.spacerLabels))
   warnings.push(...resolveGroups(model, groups, nodes, reading.groupMentions))
   if (!nodes.length) fail('E_SYNTAX', locate(header.range), 'Graph has no nodes.', 'Declare a node.')
   const long = nodes.find(({ label }) => [...label].length > limits.title)
@@ -261,6 +273,7 @@ export function readFlowchart(source: string): Graph {
     nodes,
     groups,
     edges: reading.edges,
+    ...(reading.spacers.length && { spacers: reading.spacers }),
     styles,
     embeds: reading.embeds,
     mentions: reading.mentions,

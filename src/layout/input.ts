@@ -162,10 +162,17 @@ export function validateGraph(view: View) {
   validateLevels(view.groups)
   // A message goes from one participant to another, and never to a box around them.
   const ends = view.type === 'sequence' ? ids : new Set([...ids, ...groups])
+  if (view.spacers !== undefined) {
+    if (view.type === 'sequence' || !Array.isArray(view.spacers)) invalid('spacers')
+    for (const spacer of view.spacers)
+      if (!spacer || !ends.has(spacer.from) || !ends.has(spacer.to) || ![1, 2, 3].includes(spacer.length))
+        invalid('spacer')
+  }
   const links = new Set<string>()
   for (const edge of view.edges) {
     if (
       !edge ||
+      (edge.length !== undefined && (view.type === 'sequence' || ![2, 3].includes(edge.length))) ||
       !text(edge.id, 32768) ||
       !edge.id.trim() ||
       !edge.id.isWellFormed() ||

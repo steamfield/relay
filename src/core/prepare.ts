@@ -8,13 +8,16 @@ import { account } from '../story/account.js'
 import { validateScene } from '../payload/index.js'
 
 /** Fit a phone, or take the narrowest layout that works and let the drawing scroll in its own region. */
-async function phoneLayout(parsed: View, wide: Result<Placement>) {
+async function phoneLayout(parsed: View, wide: Result<Placement>, width: number) {
+  // Even when a phone borrows a wider slot, it ignores spacing meant for a wide page.
+  const spaced = parsed.spacers?.length || parsed.edges.some((edge) => edge.length)
+  const phone = spaced ? drawnOnly(parsed) : parsed
   // A sequence has one drawing for every phone, which scrolls by itself when it has to.
   for (const slot of parsed.type === 'sequence' ? [328] : [328, 480, 688]) {
-    const result = await place(parsed, slot)
+    const result = await place(phone, slot)
     if (result.ok || result.diagnostics.some((d) => d.cause)) return result
   }
-  return wide
+  return spaced ? place(phone, width) : wide
 }
 
 /** Finalize a resolved graph after boundary identities and child counts are available. */
@@ -56,7 +59,7 @@ export async function prepareFitted(
     const view = projected.value
     const wide = await place(parsed, width)
     if (!wide.ok) return wide
-    const compact = await phoneLayout(parsed, wide)
+    const compact = await phoneLayout(parsed, wide, width)
     if (!compact.ok) return compact
     // Keep two layouts on the wire. When trim alone cannot fit a 320px phone with
     // 16px margins, try a narrower composition before accepting local scrolling.

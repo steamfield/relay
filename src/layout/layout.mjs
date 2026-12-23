@@ -264,7 +264,7 @@ async function attempt(view, width, rows, plans) {
       const { boxes, policy } = shape(view, width, rows, plan, cache)
       const ordered = { ...view, edges: arrangeEdges(view, plan) }
       solves++
-      const graph = await solve(ordered, boxes, { ...policy, ...plan })
+      const graph = await solve(ordered, boxes, { ...policy, ...plan, phone: width < 500 })
       const geometry = project(ordered, boxes, graph, width)
       const links = new Map(geometry.routes.map((r) => [r.key, r]))
       geometry.routes = view.edges.map((e) => links.get(e.id))
