@@ -195,7 +195,8 @@ function readGroup(reading: Reading, statement: FlowSubgraph) {
   for (const child of statement.children) readStatement(reading, child, group)
   const end = { start: statement.range.end - 'end'.length, end: statement.range.end }
   advance(reading, end)
-  if (!group.nodes.length) fail('E_SYNTAX', locate(end), 'Empty group.', 'Declare at least one member.')
+  if (!group.nodes.length)
+    fail('E_UNSUPPORTED', group.idRange, 'Relay can’t draw an empty group.', 'Put a part in it, or remove it.')
 }
 
 function readStatement(reading: Reading, statement: FlowStatementNode, group?: Group) {

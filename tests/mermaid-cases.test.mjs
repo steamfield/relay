@@ -62,6 +62,10 @@ for (const [what, graph, expected] of [
 ])
   test('a flowchart with ' + what + ' is drawn', () => assert.deepEqual(links(view(graph)), expected))
 
+test('a group with nothing in it is refused at its name', () => {
+  assert.deepEqual(problem('flowchart LR\nsubgraph team[Our team]\nend\na --> b'), ['E_UNSUPPORTED', 'team'])
+})
+
 test('a header without a direction runs top to bottom', () => {
   assert.equal(value(parse('flowchart\na --> b')).direction, 'TB')
 })
