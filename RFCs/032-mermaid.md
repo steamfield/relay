@@ -1,6 +1,6 @@
-# 032 Mermaid 13, every diagram type
+# 032 Mermaid 13, the diagram types people use
 
-**Status:** proposed, 22 December 2026. Delivery: [foundation and flowcharts](../Plans/mermaid-flowcharts.md), [sequence diagrams](../Plans/sequence.md), [every other type](../Plans/mermaid-types.md).
+**Status:** proposed, 22 December 2026. Delivery: [foundation and flowcharts](../Plans/mermaid-flowcharts.md), [colors](../Plans/theming.md), [sequence diagrams](../Plans/sequence.md), [state, ER and class diagrams](../Plans/structure-diagrams.md), [charts and other types](../Plans/pictures.md).
 
 ## The problem
 
@@ -15,14 +15,15 @@ Relay says it takes the Mermaid you already write. Mostly it doesn't. We ran the
 
 The test cases are chosen to be awkward, so 19 of 377 overstates the problem. The documentation examples don't. Most failures are ordinary: a node shape, `-->` without spaces around it, `&`, a link with text in the middle.
 
-Riley asked for feature parity with Mermaid, sequence diagrams with the same experience as our flowcharts, and types that work together: a sequence diagram can be what's inside a flowchart part. Riley also decided we build against Mermaid 13.
+Riley asked for feature parity with Mermaid, sequence diagrams with the same experience as our flowcharts, and types that work together: a sequence diagram can be what's inside a flowchart part. Riley also decided that we build against Mermaid 13, that people can set their own colors, that the common types come first and rare ones can wait, and that OpenChart is used only if it fits without extra work there.
 
 ## What parity means
 
-1. **Every valid Mermaid 13 diagram displays** in Read, Playground, VS Code and a published page. Nobody sees source code where they expected a picture.
-2. **System diagrams get the full Relay experience:** drawn in Relay's design, readable on a phone, steps that play, parts that open, checks for authors, rename. Flowcharts and sequence diagrams first, then state, ER and class.
-3. **Any type can be inside a part**, and flowcharts and sequence diagrams can also be opened from.
-4. **Nothing disappears without a word.** Anything Relay leaves out, such as an author's colors, is a warning that names it.
+1. **The five types that describe a system** get the Relay experience: flowchart, sequence, state, ER and class. That means Relay's design, readable on a phone, parts that open, checks for authors and rename, with steps that play wherever something happens in order.
+2. **Six more common types display** in Relay's colors: pie, XY chart, Gantt, mindmap, timeline and Git graph.
+3. **All eleven can be inside a part**, and the five can also be opened from.
+4. **People's own colors work**, set once for a site or written in one diagram.
+5. **Nothing disappears without a word.** Anything Relay leaves out is a warning that names it. A type we haven't reached stays as source, as today.
 
 Parity doesn't mean looking like Mermaid. Relay's own look is the reason to use it.
 
@@ -58,11 +59,11 @@ Each link gets an `id`. This is the one change everything else stands on, so it 
 
 Participants are parts. Messages are links with an order. `box` is a group. The clock, state changes, the player's traveling dot, the explorer, view paths, borrowed parts and rename work on parts, links and groups, so they carry over. A sequence needs its own layout, drawing, story rules and phone crop. It doesn't need its own player.
 
-### 4. Mermaid draws what Relay doesn't draw yet
+### 4. Mermaid draws the charts and other common types
 
-Mermaid 13 draws without a browser. All 34 of its documentation pages rendered from Node, every example on every page, in a few milliseconds each. So a type Relay doesn't draw is drawn by Mermaid with Relay's colors and font, and placed as a picture inside a Relay figure. It can sit inside a part: we added `%%@relay` and `%%@view` under the first line of every example in Mermaid's docs, and all of them drew the same picture as before. It has no steps and nothing in it opens.
+Mermaid 13 draws without a browser, and each type is its own package. So those six types are drawn by Mermaid with Relay's colors and placed as a picture inside a Relay figure. They have no steps and nothing in them opens. They can sit inside a part: we added `%%@relay` and `%%@view` under the first line of every example in Mermaid's docs, and all of them drew the same picture as before.
 
-That gives requirement 1 for all types at once, and lets us redraw a type natively when someone needs it to move.
+We tried OpenChart for the charts. It works for two types, and [the plan](../Plans/pictures.md#why-not-openchart) says why it isn't worth it here.
 
 ### 5. Two ways to put one diagram inside another
 
@@ -70,31 +71,39 @@ Relay's way today is separate fences linked by `%%@view shop.payments`. Mermaid 
 
 Both work in Relay. The guide keeps recommending separate fences, because a page that still runs Mermaid 12 or older draws those and fails on the new syntax.
 
+### 6. Colors follow roles, and an author's color wins
+
+Every color in a drawing belongs to a role, such as "keeps data" or "waiting". A team sets roles once. An author's `classDef` or `style` replaces the color of one part, and a new command puts its meaning in the legend. A story's state still wins while it lasts, because that's what the reader is following. [The plan](../Plans/theming.md) has the details.
+
 ## Order of work
 
 ```mermaid
-flowchart LR
-  base[Parsers and link IDs] --> all[Every type displays]
-  base --> seq[Sequence diagrams]
-  base --> flow[Whole flowchart syntax]
-  seq --> more[State, ER, class]
-  flow --> more
+flowchart TB
+  base[Parsers and link IDs] --> roles[Color roles]
+  roles --> seq[Sequence diagrams]
+  roles --> flow[Whole flowchart syntax]
+  seq --> five[State, ER, class]
+  flow --> five
+  five --> cli[Agent tools]
+  cli --> pics[Charts and pictures]
 
   %%@relay 1
-  %%@summary "Parsers and link identity come first. Then three pieces of work that don't depend on each other. State, ER and class diagrams reuse what those build."
+  %%@summary "Parsers, link identity and color roles come first, because every drawing uses them. Then sequence diagrams and the rest of flowcharts, then state, ER and class. The agent tools follow, then charts."
 ```
 
 | Step | Someone can | Plan |
 | --- | --- | --- |
 | 1. Parsers and link IDs | Paste flowcharts that failed on spacing, `&`, a self-link, a repeated link or a missing direction | [Flowcharts, phase 1](../Plans/mermaid-flowcharts.md#phase-1-parsers-and-link-ids) |
-| 2. Sequence diagrams | Read, play and open sequence diagrams, inside a flowchart or alone | [Sequence](../Plans/sequence.md) |
-| 3. Every type displays | Open any Mermaid document in Relay and see every diagram | [Types, phase 1](../Plans/mermaid-types.md#phase-1-mermaid-draws-the-rest) |
-| 4. Whole flowchart syntax | Paste any flowchart and get Relay's drawing | [Flowcharts, phases 2 and 3](../Plans/mermaid-flowcharts.md) |
-| 5. State, ER, class | Get the full experience for those too | [Types, phase 2 on](../Plans/mermaid-types.md) |
+| 2. Color roles | Set their own colors for a site or app | [Colors, phase 1](../Plans/theming.md#phase-1-color-roles-and-host-colors) |
+| 3. Sequence diagrams | Read, play and open sequence diagrams, inside a flowchart or alone | [Sequence](../Plans/sequence.md) |
+| 4. Whole flowchart syntax | Paste any flowchart, colors included, and get Relay's drawing | [Flowcharts, phases 2 and 3](../Plans/mermaid-flowcharts.md#phase-2-shapes-links-groups-and-colors) |
+| 5. State, ER, class | Get the same for those | [State, ER and class](../Plans/structure-diagrams.md) |
+| 6. Agent tools | Have an agent draw and check any of the five | [Agent tools](../Plans/agent-tools.md) |
+| 7. Charts and pictures | See the six other types in place | [Pictures](../Plans/pictures.md) |
 
-Sequence diagrams come before the rest because that's what Riley asked for. Steps 2 to 4 can also run side by side after step 1.
+Color roles come before sequence diagrams so the new drawing code is written with roles from the start. Steps 3 and 4 can run side by side. The mock for sequence diagrams doesn't wait for any code, so it starts alongside step 1.
 
-[Agent tools](../Plans/agent-tools.md) doesn't depend on any of this. If it's built first, its `check` command and guide pick up new types as they land.
+The agent tools come after the five types, so their guide and checks are written once. They don't need any of this to work, so they can move earlier if that changes.
 
 ## Documents to change
 
@@ -102,12 +111,9 @@ These own the current scope and change in the same commit as the behavior: [Prod
 
 ## Not doing
 
-- Copying Mermaid's look, themes or layout options.
+- Copying Mermaid's look, named themes or layout options.
+- Custom fonts or sizes. Relay measures text before it draws.
 - Running callbacks from `click` lines, or loading icon packs and images from the network.
 - Supporting Mermaid's older parsers. A file has to be valid in 13.
-- Playing steps on charts, such as pie or Gantt.
-
-## Decisions for Riley
-
-1. **Author colors.** `classDef` and `style` let an author paint a node red. I recommend leaving colors out of Relay's drawings and warning once per diagram, because Relay's colors already mean something and the legend explains them. The cost is real: some authors use red to mean "broken". The alternative is a small set of named classes Relay maps to its own colors.
-2. **Charts.** I recommend Mermaid's own drawing for pie, XY, radar and similar charts, and never redrawing them in Relay. OpenChart is the better place for that.
+- Playing steps on charts, ER diagrams or class diagrams.
+- The rarer types for now: C4, architecture, block, requirement, journey, quadrant, radar, Sankey, treemap, kanban and the rest.

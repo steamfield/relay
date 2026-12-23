@@ -1,6 +1,6 @@
 # Plan: Sequence diagrams
 
-**Status:** proposed, 22 December 2026. Not started. Decisions are in [RFC 032](../RFCs/032-mermaid.md). Needs [phase 1 of the flowchart plan](mermaid-flowcharts.md#phase-1-parsers-and-link-ids).
+**Status:** proposed, 22 December 2026. Not started. Decisions are in [RFC 032](../RFCs/032-mermaid.md). Needs [phase 1 of the flowchart plan](mermaid-flowcharts.md#phase-1-parsers-and-link-ids) and [color roles](theming.md#phase-1-color-roles-and-host-colors).
 
 ## What someone gets
 
@@ -131,13 +131,13 @@ A flowchart part is at least 84 px wide on a phone, so five don't fit in 328. A 
 | `+`, `-`, `activate` | A narrow bar on the line |
 | `create`, `destroy` | The part is drawn on the row where it's created, and the line ends with a cross where it's destroyed |
 | Notes | A note shape over the lines it names. Notes appear with the message above them |
-| `box` | A group. Its color is ignored |
-| `rect` | The neutral ground color, whatever color was asked for |
+| `box` | A group, with its color if it has one |
+| `rect` | A ground in its color, under the messages it holds |
 | `autonumber` | Numbers before the message text, with the start and step the author set |
 | `()` central connections | A small circle where the message meets the line |
 | `link`, `links` | Safe addresses are listed in the text version. Others get `W_IGNORED` |
 | `title`, `accTitle`, `accDescr` | Title, and the text for screen readers |
-| Colors | `W_IGNORED`, once per diagram |
+| Colors | As in [other diagrams](theming.md#phase-2-colors-in-the-source). Mermaid's sequence syntax only has them on `box` and `rect` |
 
 ## Inside other diagrams
 
@@ -186,7 +186,7 @@ The published format caps some of these lower today, so the source, layout and p
 | Note text | None | 200 characters |
 | Blocks inside blocks | None | 4 deep |
 
-Past a limit, a marked sequence gives an error that names it. An unmarked one shows as source, and later as [Mermaid's picture](mermaid-types.md#phase-1-mermaid-draws-the-rest).
+Past a limit, a marked sequence gives an error that names it. An unmarked one shows as source, and later as [Mermaid's picture](pictures.md#phase-3-diagrams-over-relays-limits).
 
 ## Phases
 

@@ -94,7 +94,7 @@ States are Ready, Active, Waiting, Blocked, Done and Later. "Awaiting review" me
 | [030 · Landing page](RFCs/030-landing.md) | 019, 020 | Done | Claude | [Delivery record](Plans/landing.md) · Going public waits for 027 |
 | [031 · Authoring large systems](RFCs/031-authoring.md) | 018, 023 | Done | Claude | [Delivery record](Plans/authoring.md) |
 | [Agent tools](Plans/agent-tools.md) | 031, then 027 to go public | Ready | Unassigned | An agent with only the package draws a large system without warnings |
-| [032 · Mermaid 13, every diagram type](RFCs/032-mermaid.md) | 031 | Proposed | Unassigned | [Flowcharts](Plans/mermaid-flowcharts.md), [sequence diagrams](Plans/sequence.md) and [every other type](Plans/mermaid-types.md) each have their own finish line |
+| [032 · Mermaid 13, the diagram types people use](RFCs/032-mermaid.md) | 031 | Proposed | Unassigned | [Flowcharts](Plans/mermaid-flowcharts.md), [colors](Plans/theming.md), [sequence](Plans/sequence.md), [state, ER and class](Plans/structure-diagrams.md) and [pictures](Plans/pictures.md) each have their own finish line |
 
 ### Optional follow-up after v1
 

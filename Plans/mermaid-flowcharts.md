@@ -2,7 +2,7 @@
 
 **Status:** proposed, 22 December 2026. Not started. Decisions are in [RFC 032](../RFCs/032-mermaid.md).
 
-Phase 1 is the base for [sequence diagrams](sequence.md) and [every other type](mermaid-types.md). Phases 2 and 3 finish flowcharts and can run beside them.
+Phase 1 is the base for [sequence diagrams](sequence.md), [state, ER and class diagrams](structure-diagrams.md) and [pictures](pictures.md). Phases 2 and 3 finish flowcharts and can run beside them.
 
 ## Done when
 
@@ -82,7 +82,7 @@ ELK should route both in the wide drawing. We haven't tried it through our wrapp
 - Three links between neighbors and a self-link have no overlapping lines or text, wide and at 328 px.
 - Rename a part to a name that needs quotes, used in a link, a command, a view path and another view's boundary.
 
-## Phase 2: Shapes, links, groups and warnings
+## Phase 2: Shapes, links, groups and colors
 
 **Links.** Relay draws one arrowhead on every link. This adds no arrowhead, circle and cross ends, arrowheads at both ends, longer links and `~~~`, which affects placement and isn't drawn.
 
@@ -105,7 +105,9 @@ The full table goes in the author guide. A shape that means something Relay colo
 
 **`direction` inside a group** is honored when no link crosses the group's edge, which is Mermaid's own rule.
 
-**What's left out.** One warning per kind per diagram, `W_IGNORED`, listing the lines: `classDef`, `class`, `style`, `linkStyle`, `click` with a callback, icons, images and animation settings. `click` with an `http`, `https`, `mailto` or relative address becomes a real link on the part's name. When that part also opens, opening wins and the link goes in the text below the drawing. Any other address is refused.
+**Colors.** `classDef`, `class`, `:::`, `style` and `linkStyle` set colors, as the [colors plan](theming.md#phase-2-colors-in-the-source) describes.
+
+**What's left out.** One warning per kind per diagram, `W_IGNORED`, listing the lines: `click` with a callback, icons, images, fonts, sizes and animation settings. `click` with an `http`, `https`, `mailto` or relative address becomes a real link on the part's name. When that part also opens, opening wins and the link goes in the text below the drawing. Any other address is refused.
 
 ## Phase 3: Embedded diagrams and larger graphs
 
