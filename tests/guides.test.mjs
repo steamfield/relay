@@ -65,6 +65,35 @@ test('the author guide starts from a plain graph and shows each story feature', 
   assert.ok(replies.length, 'a sender-first reply')
 })
 
+test('the author guide teaches a sequence that plays, and a color with its legend', () => {
+  const sequences = diagrams.filter((source) => source.startsWith('sequenceDiagram')).join('\n')
+  for (const [feature, pattern] of [
+    ['a named participant', /^\s*participant \w+ as \w/m],
+    ['a step', /^\s*%%@step /m],
+    ['a wait that says what for', /^\s*%%@state \w+ waiting "For /m],
+    ['a branch', /^\s*alt [\s\S]*^\s*else /m],
+  ])
+    assert.match(sequences, pattern, feature)
+  assert.match(guide, /%%@take/, 'choosing a branch')
+  const colored = diagrams.filter((source) => /^\s*classDef /m.test(source))
+  assert.ok(colored.some((source) => /^\s*%%@legend /m.test(source)), 'a class with a legend')
+})
+
+test('the public pages name the same diagram types', () => {
+  const pages = ['README.md', 'docs/author-guide.md', 'Product.md', 'apps/landing/src/sections/start/Start.astro']
+  for (const page of pages) {
+    assert.match(read(page), /flowchart/i, page)
+    assert.match(read(page), /sequence/i, page)
+    assert.doesNotMatch(read(page), /only (?:draws |supports )?flowcharts|flowcharts only/i, page)
+  }
+})
+
+test('the install guide loads the players before it mounts', () => {
+  const scripts = fences(install, /^js$/).filter((text) => /mountArticle\(/.test(text))
+  assert.ok(scripts.length)
+  assert.match(scripts[0], /await loadPlayers\([\s\S]*mountArticle\(/)
+})
+
 test('the author guide does not give away the pilot authoring task', () => {
   for (const source of diagrams.filter((text) => /Checkout/.test(text) && /Orders API/.test(text)))
     assert.doesNotMatch(source, /%%@state \w+ waiting|retr/i)
@@ -72,7 +101,7 @@ test('the author guide does not give away the pilot authoring task', () => {
 
 test('the author guide is short enough for one page', () => {
   const words = guide.split(/\s+/).length
-  assert.ok(words <= 900, `${words} words`)
+  assert.ok(words <= 1300, `${words} words`)
 })
 
 test('both guides name only diagnostics that Relay can report', () => {

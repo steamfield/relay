@@ -133,6 +133,9 @@ const titles = {
   billing: 'Billing',
   checkout: 'Plain checkout',
   walkthrough: 'Receipt delivery',
+  sequence: 'Sequence',
+  colors: 'Colors and a legend',
+  inside: 'A diagram inside a part',
 }
 for (const [key, label] of Object.entries(titles)) get('examples').add(new Option(label, key))
 get('examples').onchange = (event) => {

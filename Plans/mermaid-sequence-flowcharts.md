@@ -902,7 +902,7 @@ Depends on: phase 5
 
 Hosts now await `loadPlayers` before they mount. The example site does. The VS Code panel, the landing page and docs/install.md still have to.
 
-The scaffold adds the shared example, `Examples/checkout.md`, from the sequence plan, and its entry in `apps/web/examples.mjs`. Each phase already updated the doc that owns its behavior. This phase writes the guides and the live examples.
+The scaffold adds the shared example, `Examples/checkout.md`, from the sequence plan, with `Examples/colors.md` and `Examples/inside.md` (a sequence written inside a part), and their entries in `apps/web/examples.mjs` and `apps/web/app.mjs`. It raises the author guide's limit from 900 to 1,300 words, because the guide gains sequences and colors. Each phase already updated the doc that owns its behavior. This phase writes the guides and the live examples.
 
 Test cases:
 - Every fence in the guides compiles, and draws without a warning unless the text is about one.
@@ -923,7 +923,7 @@ Test cases:
 #### Lane 6a brief
 
 - Goal: an author learns sequences, shapes, colors, groups and embeds from the guides alone.
-- Behavior: the author guide gets a sequence section: header, participants, steps, states, branches, limits, a phone. It tells the author to name the reply in a waiting reason, "For the bank's answer". The colors section says a class needs a legend and which properties are ignored. The guide says which syntax needs Mermaid 13. `docs/large-systems.md` covers types inside types, embeds, and why a root needs `%%@view` for a lasting link. The README tracker marks steps 4 and 5 done. Product.md no longer defers `sequenceDiagram`.
+- Behavior: the author guide gets a sequence section, within 1,300 words for the whole guide: header, participants, steps, states, branches, limits, a phone. It tells the author to name the reply in a waiting reason, "For the bank's answer". The colors section says a class needs a legend and which properties are ignored. The guide says which syntax needs Mermaid 13. `docs/large-systems.md` covers types inside types, embeds, and why a root needs `%%@view` for a lasting link. The README tracker marks steps 4 and 5 done. Product.md no longer defers `sequenceDiagram`.
 - Entry points: links from README.md, `docs/` and `.claude/rules/diagrams.md`.
 - Invalid inputs: each wrong example in a guide is marked as wrong, and the test expects its code.
 - Mutations: a fence with an old limit; a wrong path in the README.
@@ -945,11 +945,17 @@ Test cases:
 #### Lane 6c brief
 
 - Goal: a visitor sees and plays the new diagrams.
-- Behavior: in the scale section, Payments in `diagrams/shop.md` opens to the checkout sequence. Start shows a pasted `sequenceDiagram` beside Relay's drawing. Compare gets a sequence drawn by Mermaid and by Relay, with the same source. The hosts section shows an author's color with its legend. `sections/scale/links.ts` finds links by ID, as run 1's follow-up asks, if phase 5 of run 1 didn't.
+- Behavior:
+  - Scale: `diagrams/shop.md` has no Payments part. Stripe, in the first drawing, opens to a sequence called `shop.stripe` with the story of `Examples/checkout.md` told between Orders, Stripe and the customer's bank. The section's copy and its counts (90 parts, 14 diagrams) follow the file.
+  - Start: a switch between a pasted flowchart and a pasted `sequenceDiagram`, each beside Relay's drawing, both plain Mermaid with none of Relay's lines. The copy no longer says only flowcharts work.
+  - Compare: a second switch, Flowchart or Sequence. The sequence is one file drawn by Mermaid 13 and by Relay. The movement between the two drawings stays for the flowchart. The sequence swaps at once.
+  - Hosts: the diagram shows an author's color with its legend, wherever the host can draw it.
+  - `mountDiagram` and the other places that mount await `loadPlayers` first. A choice made while that loads is kept.
+  - `sections/scale/links.ts` already finds links by ID. It has to work for a sequence too: pointing at a participant lights its messages, or does nothing.
 - Entry points: `diagrams/publish.ts`, `source.ts`, the sections' scripts, Mermaid's own still in `checkout.mermaid.svg`.
 - Invalid inputs: no scripts, reduced motion, 320 px, 200% zoom, a slow network.
 - Mutations: a demo that plays a story without `%%@take`; a section that shows a picture where the others are live.
-- Decisions already made: no new section. Copy is plain. No single-sided borders, no eyebrow labels. Send one screenshot to Riley before making the rest.
+- Decisions already made: no new section. Copy is plain. No single-sided borders, no eyebrow labels. Riley has approved the design direction, so no sample is needed.
 - Out of scope: a redesign, the logo and the name.
 - Done when: `npm run build:web && npm --prefix apps/landing run verify` passes, and the page has been looked at in light and dark at three widths.
 
