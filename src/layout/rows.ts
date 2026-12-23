@@ -2,7 +2,7 @@
 import type { Box, Part, PlacedRow, Row, Section } from '../contract.js'
 import { drawnRows, fewestMethods } from '../table-words.js'
 import { measure, minimumWidth } from './measure.mjs'
-import { measureBox, nameWidth, rowWidth, wrapRow } from './type.mjs'
+import { measureBox, nameWidth, rowWidth, wordWidth, wrapRow } from './type.mjs'
 
 /** How wide a table is, and how wide it can get for a name with its type. */
 export const [tableWidth, widestTable] = [230, 300]
@@ -46,9 +46,12 @@ function namesAt(rows: Row[]) {
   return inset + (most && most * keyWidth + afterKeys)
 }
 
+/** The width of the round part at the end of a lollipop, which keeps its words whole. */
+const roundWidth = (part: Part) => Math.min(tableWidth, Math.max(minimumWidth, wordWidth(part)))
+
 /** The least that a table's rows make it, whatever its name is. */
 export function rowsTableWidth(part: Part): number {
-  if (part.shape === 'round') return minimumWidth
+  if (part.shape === 'round') return roundWidth(part)
   const drawn = drawnIn(part.sections ?? []).flat()
   const start = namesAt(drawn)
   const rows = drawn.map((row) =>
@@ -58,7 +61,7 @@ export function rowsTableWidth(part: Part): number {
 
 /** The width a table takes when there is room: its name and every drawn row on one line, up to a limit. */
 export const naturalTableWidth = (part: Part): number =>
-  part.shape === 'round' ? minimumWidth : Math.min(widestTable, Math.max(rowsTableWidth(part), nameWidth(part)))
+  part.shape === 'round' ? roundWidth(part) : Math.min(widestTable, Math.max(rowsTableWidth(part), nameWidth(part)))
 
 /** Places rows from a first baseline down. A type that doesn't fit beside its name goes under it. */
 function placeRows(rows: Row[], first: number, start: number, width: number) {
@@ -81,7 +84,7 @@ function placeRows(rows: Row[], first: number, start: number, width: number) {
 /** Sizes a table of this width around its name, its subtitle and at most ten of its rows. */
 export function measureTable(part: Part, width: number): Box {
   if (part.shape === 'note' || part.shape === 'round')
-    return { ...measure(part, new Map(), part.shape === 'round' ? minimumWidth : width), x: 0, y: 0 }
+    return { ...measure(part, new Map(), part.shape === 'round' ? roundWidth(part) : width), x: 0, y: 0 }
   // Rows and what the part opens are placed here, not by the usual measuring.
   const { lines, subtitle } = measureBox({ ...part, inside: null, rows: [] }, new Map(), width)
   const sections = part.sections ?? []

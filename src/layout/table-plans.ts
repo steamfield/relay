@@ -4,14 +4,15 @@ import { detach, noteGap, planNotes, stackAt, stackNotes, type WidePlan } from '
 import { verify } from './clearance.js'
 import { LayoutError } from './error.js'
 import type { Arrangement, Attempt } from './fit.js'
+import { drawFold, foldedColumns } from './folded-classes.js'
 import { verifyWords } from './link-texts.js'
 import { distancesAlong } from './marks.js'
 import { ownGroup } from './nesting.js'
 import type { MeasuredView } from './own-group.js'
 import { naturalTableWidth, rowsTableWidth, tableWidth } from './rows.js'
 import { isAcross, placeTables, type Bounds } from './table-engine.js'
-import { drawFold, drawTables, slabsOf, withWords } from './tables.js'
-import { byRank, foldedColumns, shareOut, type Slab } from './three-columns.js'
+import { drawTables, slabsOf, withWords } from './tables.js'
+import { byRank, shareOut, type Slab } from './three-columns.js'
 
 type Direction = View['direction']
 type Unfinished = Omit<Geometry, 'solves'>
@@ -44,11 +45,8 @@ function plansFor(view: MeasuredView, width: number, notes: WidePlan): Plan[] {
   // The columns don't know groups.
   const isFlat = !groups.length
   const shared = isFlat ? [inColumns(shareOut(slabs, edges), !!anyDirection)] : []
-  if (isFlat && anyDirection && view.type === 'class' && !notes.stacks.size &&
-      view.nodes.every((node) => node.shape === 'square')) {
-    const fold = foldedColumns(slabs, edges)
-    if (fold) shared.unshift({ across: true, solves: 0, draw: () => drawFold(view, fold) })
-  }
+  const fold = isFlat && anyDirection && view.type === 'class' && !notes.stacks.size && foldedColumns(view)
+  if (fold) shared.unshift({ across: true, solves: 0, draw: () => drawFold(view, fold) })
   const upright = isAcross(direction) ? 'TB' : direction
   const hasGroupLinks = edges.some((edge) => ownGroup(groups, edge) !== undefined)
   // With one in a rank, a group that goes across still fits above a table beside it.

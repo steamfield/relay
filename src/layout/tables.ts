@@ -2,11 +2,11 @@
 import type { Box, Geometry, Route, View } from '../contract.js'
 import { noteGap, placeAtState, type WidePlan } from './attached.js'
 import { addWords, belowLine, linkText, widestWords, wholeWords, wordInset, wordsOf, writeLabel } from './end-words.js'
-import { addLabels, frame, requireLabels } from './link-texts.js'
+import { addLabels, frame } from './link-texts.js'
 import { wrapBeside } from './measure.mjs'
 import type { MeasuredView, TextSize } from './own-group.js'
 import { measureTable, naturalTableWidth, tableWidth } from './rows.js'
-import { columnGap, gapBeside, routeThrough, type ColumnPlace } from './table-gaps.js'
+import { gapBeside, routeThrough, type ColumnPlace } from './table-gaps.js'
 import { placePorts, portHeight, type Joined, type TextUnder } from './table-ports.js'
 import { orderColumns, placeStacks, snapUp, type Run } from './table-stacks.js'
 import { mostColumns, type Slab } from './three-columns.js'
@@ -141,41 +141,4 @@ export function drawTables(view: MeasuredView, columns: Slab[][], width: number,
       under.set(i, linkText(edge, readsAtStart(view, runs[i]), lines))
     }
   }
-}
-
-/** Joins neighboring classes in a folded row or directly above one another. */
-function straight(from: Box, to: Box) {
-  if (from.x === to.x) {
-    const x = from.x + from.w / 2
-    return [{ x, y: from.y < to.y ? from.y + from.h : from.y }, { x, y: to.y < from.y ? to.y + to.h : to.y }]
-  }
-  const y = from.y + Math.min(from.h, to.h) / 2
-  return [{ x: from.x < to.x ? from.x + from.w : from.x, y }, { x: to.x < from.x ? to.x + to.w : to.x, y }]
-}
-
-/**
- * Draws a chain that folds into rows of three with no bends or crossings.
- * @throws {LayoutError} When a label needs more room than the gap between rows or columns.
- */
-export function drawFold(view: MeasuredView, columns: Map<string, number>): Omit<Geometry, 'solves'> {
-  const boxes: Box[] = []
-  const rowGap = 92
-  let y = 0
-  for (let i = 0; i < view.nodes.length; i += mostColumns) {
-    const row = view.nodes.slice(i, i + mostColumns).map((node) => {
-      const x = columns.get(node.id)! * (tableWidth + columnGap)
-      return { ...measureTable(node, tableWidth), x, y }
-    })
-    boxes.push(...row)
-    y += Math.max(...row.map((box) => box.h)) + rowGap
-  }
-  const byId = new Map(boxes.map((box) => [box.id, box]))
-  const routes = view.edges.map(({ id, from, to }) => ({
-    key: id, points: straight(byId.get(from)!, byId.get(to)!), label: null, distances: [],
-  }))
-  const geometry = { boxes, groups: [], routes, width: 0, height: 0 }
-  addWords(view, routes)
-  requireLabels(view, geometry)
-  frame(view, geometry, margin)
-  return geometry
 }

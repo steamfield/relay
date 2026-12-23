@@ -31,3 +31,20 @@ test('a parent declared first stands above its kind when the link points back to
     assert.equal(routes[0].points.at(-1).y, parent.y + parent.h)
   }
 })
+
+for (const name of ['Logger', 'Serializable'])
+  test('a lollipop keeps the word ' + name + ' whole at both widths', async () => {
+    const view = value(await compile('classDiagram\nA --() ' + name))
+    for (const drawing of Object.values(view.layouts)) {
+      clear(view, drawing)
+      assert.deepEqual(drawing.boxes.find(({ id }) => id !== 'A').lines, [name])
+    }
+  })
+
+for (const [where, before, after] of [['on its own', '', ''], ['in a namespace', 'namespace Zoo {\n', '\n}']])
+  test('in a diagram that reads up, a parent declared first ' + where + ' stands above its kinds', async () => {
+    const view = value(await compile('classDiagram\ndirection BT\n' + before + 'class Animal\nclass Dog\nclass Cat' +
+      after + '\nDog --|> Animal\nCat --|> Animal'))
+    const [animal, dog, cat] = ['Animal', 'Dog', 'Cat'].map((id) => view.layouts.wide.boxes.find((box) => box.id === id))
+    assert.ok(animal.y + animal.h < dog.y && animal.y + animal.h < cat.y)
+  })

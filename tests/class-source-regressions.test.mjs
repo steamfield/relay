@@ -118,3 +118,21 @@ test('a comment without words is no member, and is allowed in a namespace', () =
   const { nodes } = value(parse('classDiagram\nnamespace Shop {\n%%\nclass A {\n%%\n+int id\n}\n}'))
   assert.deepEqual(nodes.map(({ sections }) => sections.map(({ rows }) => rows.map(({ name }) => name))), [[['id']]])
 })
+
+for (const [member, expected] of [
+  ['std::string name', { name: 'name', type: 'std::string' }],
+  ['vector~std::string~ names', { name: 'names', type: 'vector<std::string>' }],
+  ['String format = "HH:mm"', { name: 'String format = "HH:mm"' }],
+  ['at: std::time', { name: 'at', type: 'std::time' }],
+  ['Map~String, List~Order~~ byCustomer', { name: 'byCustomer', type: 'Map<String, List<Order>>' }],
+  ['List~Map~String, int~~ rows', { name: 'rows', type: 'List<Map<String, int>>' }],
+])
+  test(member + ' is split into its name and type', () => {
+    const [{ sections }] = value(parse('classDiagram\nclass A {\n' + member + '\n}')).nodes
+    assert.deepEqual(sections[0].rows, [expected])
+  })
+
+test('a generic with angle brackets is pointed at tildes', () => {
+  const [{ code, repair }] = parse('classDiagram\nclass A {\nList<String> names\n}').diagnostics
+  assert.deepEqual([code, repair], ['E_UNSUPPORTED', 'Write List~String~ for List<String>.'])
+})

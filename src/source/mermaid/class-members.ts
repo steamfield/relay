@@ -11,16 +11,38 @@ const visibility = { '+': 'public', '-': 'private', '#': 'protected', '~': 'pack
 
 /** A trailing word is a field name. An array suffix or a value such as 0 stays with the whole line. */
 function field(text: string) {
-  const colon = text.indexOf(':')
+  // A colon in a quoted value, in a generic or in a name such as std::string doesn't start a type.
+  const colon = text.replace(/"[^"]*"|'[^']*'|::|~[^~]*~/g, (found) => ' '.repeat(found.length)).indexOf(':')
   if (colon > 0 && text.slice(colon + 1).trim())
     return { name: text.slice(0, colon), type: text.slice(colon + 1) }
   const word = /[ \t]+([\p{L}_$][\p{L}\p{N}_$]*)$/u.exec(text)
   return word ? { name: word[1], type: text.slice(0, word.index) } : { name: text }
 }
 
+/**
+ * Writes `Map~String, List~Order~~` with angle brackets, as entities. Mermaid's own function loses its place when a
+ * comma stands before a generic inside another one, so it only gets text whose tildes don't pair up.
+ */
+function angled(text: string) {
+  let depth = 0
+  let lowest = 0
+  const paired = text.replace(/~/g, (_, at: number) => {
+    const opens = /[\p{L}\p{N}_]/u.test(text[at - 1] ?? '') && /[\p{L}_?]/u.test(text[at + 1] ?? '')
+    depth += opens ? 1 : -1
+    lowest = Math.min(lowest, depth)
+    return opens ? '&lt;' : '&gt;'
+  })
+  return depth === 0 && lowest === 0 ? paired : parseGenericTypes(text, REFERENCES)
+}
+
 function row(member: ClassMember, node: ClassMemberNode, locate: Locate): Row {
   const { name, parameters, returnType, classifier, kind } = member
-  const read = (text: string) => oneLine(readText(parseGenericTypes(text, REFERENCES), node.range, locate).text)
+  const read = (text: string) => {
+    if (/[\p{L}\p{N}_]<(?!br\b)\p{L}/iu.test(text))
+      fail('E_UNSUPPORTED', locate(node.range), 'Relay can’t read angle brackets in a member.',
+        'Write List~String~ for List<String>.')
+    return oneLine(readText(angled(text), node.range, locate).text)
+  }
   if (!name.trim()) return { name: read(node.text) }
   const parts = kind === 'method'
     ? { name: name + '(' + parameters + ')', type: returnType.replace(/^(?:->|:)/, '') }

@@ -64,8 +64,13 @@ function stackedInGroups({ nodes, groups, edges }: MeasuredView, bound: number):
  *
  * @returns The view for the engine, and the places of the links that were turned.
  */
-function facingAhead(view: MeasuredView) {
-  const { nodes, groups, edges } = view
+function facingAhead(authored: MeasuredView, direction: Direction) {
+  const { groups, edges } = authored
+  // Up or to the left, what comes first in the source stands last. There a link keeps the way its author wrote it,
+  // unless others go against it.
+  const ranks = direction === 'BT' || direction === 'RL' ? ranksOf(authored.nodes.map(({ id }) => id), edges) : undefined
+  const nodes = ranks ? authored.nodes.toSorted((a, b) => ranks.get(a.id)! - ranks.get(b.id)!) : authored.nodes
+  const view = { ...authored, nodes }
   const order = new Map(nodes.map(({ id }, i) => [id, i]))
   const isGroup = new Set(groups.map(({ id }) => id))
   const placeOf = (id: string) =>
@@ -175,16 +180,18 @@ export async function placeTables(
   const directionOf = directionAt(view, direction)
   const isLevelAt = (id: string) => isAcross(directionOf(id))
   // The drawing is read by the place of each link in the view, so nothing after them is drawn.
-  const { ahead, turned } = facingAhead(view)
+  const { ahead, turned } = facingAhead(view, direction)
   const bounded = bound ? { ...ahead, edges: [...ahead.edges, ...stackedInGroups(ahead, bound)] } : ahead
-  const tables = new Map(view.nodes.map((node) => [node.id, withRoom(node, bounded, isLevelAt(node.id), isUnder)]))
+  const tables = new Map(ahead.nodes.map((node) => [node.id, withRoom(node, bounded, isLevelAt(node.id), isUnder)]))
   const roomy = [...tables.values()].map(({ box, room }): Box =>
     ({ ...box, w: box.w + room.left + room.right, h: box.h + room.top + room.bottom }))
   const structure = policyFor(ahead, direction, directionOf, tables, isUnder, notes)
   const engine = { compact: true, plain: true, gap: rankGap, tall: 0, layered: !!bound }
   const graph = await solve(bounded, roomy, { ...engine, across: isAcross(direction), bound, structure })
   const placed: Omit<Geometry, 'solves'> = project(withoutText(ahead), roomy, graph, width, undefined, true, undefined)
-  const boxes = placed.boxes.map(({ id, x, y }): Box => {
+  const places = new Map(placed.boxes.map((box) => [box.id, box]))
+  const boxes = view.nodes.map(({ id }): Box => {
+    const { x, y } = places.get(id)!
     const { box, room } = tables.get(id)!
     return { ...box, x: x + room.left, y: y + room.top }
   })
