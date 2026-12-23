@@ -414,3 +414,31 @@ test('a new ID that would run into its link is set apart from it', () => {
   assert.equal(after('a==>b[Box]', 'b', 'orders'), 'a==>orders[Box]')
   assert.equal(after('a-->b', 'a', 'shop1'), 'shop1-->b')
 })
+
+test('a new ID that would color another part or link is refused', () => {
+  const refused = (graph, id, next) =>
+    refusal('```mermaid\nflowchart LR\n' + graph + '\n```', 'diagram', id, next).map(([code, at]) => [code, at])
+  assert.deepEqual(refused('A-->b\nclass A green', 'A', 'a,b'), [['E_CONFLICT', 'A']])
+  assert.deepEqual(refused('A e@--> B\nclassDef slow stroke:red\nclass A slow', 'A', 'e'), [['E_CONFLICT', 'A']])
+})
+
+test('a class on a link stays with it when a part of the same name is renamed', () => {
+  const graph = (part) =>
+    '```mermaid\nflowchart LR\n' + part + ' e@--> B\nclassDef slow stroke:red\nclass e slow\n```'
+  assert.equal(renamed(graph('e'), 'diagram', 'e', 'shop'), graph('shop'))
+})
+
+test('a participant or a box written with an entity code is found and renamed', () => {
+  const source = (desk, team) =>
+    '```mermaid\nsequenceDiagram\nbox ' + team + '\nparticipant shop\nend\nshop->>' + desk + ': Call\n```'
+  const markdown = source('desk #35;1', 'Team #35;2')
+  const document = value(compileDocument(markdown))
+  for (const [written, next, edited] of [
+    ['desk #35;1', 'till', source('till', 'Team #35;2')],
+    ['Team #35;2', 'Sales', source('desk #35;1', 'Sales')],
+  ]) {
+    const { range, ...part } = partAt(document, markdown.indexOf(written) + 1)
+    assert.equal(markdown.slice(range.start, range.end), written)
+    assert.equal(value(renamePart(document, part, next)).markdown, edited)
+  }
+})

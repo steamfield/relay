@@ -2,6 +2,7 @@
 
 import { quoted, timeline } from '../story/compile.js'
 import { placeStyles } from './mermaid/styles.js'
+import { placedWarning } from './notices.js'
 
 function emphasis({ nodes, edges, steps, groups }) {
   const explicit = edges.filter((edge) => edge.weight === 'thick')
@@ -115,10 +116,7 @@ export function project(graph, block) {
     fence: block.fence ?? range,
     pathRange: declaration && locate(declaration.argumentRanges[0]),
     pathSegments: declaration && named(declaration.segments),
-    warnings: graph.warnings.map(({ range, line, column, ...warning }) => {
-      const place = locate(range)
-      return { ...warning, line: place.line, column: place.column, range: place }
-    }),
+    warnings: graph.warnings.map((notice) => placedWarning(notice, locate)),
     notes: [...notes, ...(graph.skipped ?? [])],
     actions: graph.actions.map(({ name, args, range, argumentRanges, segments }) => ({
       name,

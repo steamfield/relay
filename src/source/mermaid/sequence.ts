@@ -91,6 +91,8 @@ function appearance(kind: Model['participants'][number]['kind']): Pick<Part, 'ki
 /** A reference can give a participant its column before a declaration gives it a name. */
 function mention({ graph, model, locate }: Reading, id: string, at: Range): Participant {
   const range = locate(at)
+  if (/\p{Cc}/u.test(id))
+    fail('E_UNSUPPORTED', range, 'A name can’t hold a tab or a control character.', 'Write a space instead.')
   graph.mentions.push({ id, range })
   const previous = graph.nodes.find((part) => part.id === id)
   if (previous) return previous
@@ -237,6 +239,7 @@ function readStatement(reading: Reading, statement: SequenceStatementNode, place
       if (statement.step) numbers.step = statement.step
       return
     case 'Title':
+      warnCutText(source, statement.range, notices, locate)
       graph.title = paragraph(reading, statement, limits.title)
       return
     case 'AccTitle':

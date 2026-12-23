@@ -1,5 +1,5 @@
 /** Renames a part everywhere a document means it, or explains why that would change something else. */
-import { failure, success, type Result, type Span } from '../contract.js'
+import { failure, success, type Authored, type Result, type Span } from '../contract.js'
 import { compileDocument, type Block, type Document, type Root } from '../markdown/index.js'
 import { outerSource } from '../source/mermaid/embeds.js'
 import { generatedNameProblem } from '../markdown/views.mjs'
@@ -91,6 +91,28 @@ function groupNames(view: ParsedView, id: (name: string) => string) {
   )
 }
 
+const written = ({ fill, line, text, swatch }: Authored) =>
+  [fill?.color, line?.color, text?.color, swatch?.name]
+
+/** Lists the author's colors with what each one is for. */
+function colorsOf(
+  { styles }: ParsedView,
+  id: (name: string) => string,
+  groups: Map<string, string>,
+  links: Map<string, string>,
+) {
+  if (!styles) return
+  const list = (colors: Map<string, Authored>, name: (id: string) => string | undefined) =>
+    [...colors].map(([id, color]) => [name(id), written(color)])
+  return {
+    parts: list(styles.parts, id),
+    groups: list(styles.groups, (group) => groups.get(group)),
+    links: list(styles.links, (link) => links.get(link)),
+    grounds: list(styles.grounds, (key) => key),
+    legend: styles.legend.map(({ label, color }) => [label, written(color)]),
+  }
+}
+
 /**
  * Writes down everything a view means, with its names spelled the given way, so two views can be compared.
  * A part's `inside` and an inner view's title follow from another view's `outside` and label. They're left
@@ -140,7 +162,8 @@ function meaningOf(view: ParsedView, spelling: Spelling): string {
     nodes: view.nodes.map(({ range, labelRange, inside, ...node }) => ({
       ...node,
       id: id(node.id),
-      label: labelRange ? node.label : unwrittenName(node, id),
+      // Without a label a part is drawn with its ID, and a copy with the name of its original.
+      label: labelRange ? node.label : '',
       group: node.group && groups.get(node.group),
       rows: node.rows.map(id),
       owners: node.owners.map(id),
@@ -159,13 +182,9 @@ function meaningOf(view: ParsedView, spelling: Spelling): string {
       from: id(edge.from),
       to: id(edge.to),
     })),
+    colors: colorsOf(view, id, groups, links),
     story: view.story && { ...view.story, steps },
   })
-}
-
-/** Without a label, a part is drawn with its ID, and a copy with the name of its original, which is compared there. */
-function unwrittenName(part: { label: string; outside?: boolean; self?: true }, id: (old: string) => string) {
-  return part.outside || part.self ? '' : id(part.label)
 }
 
 function applied(markdown: string, edits: Edit[]): string {
@@ -200,11 +219,12 @@ function changedView(
   const [problem] = errorsIn(edited, edited.blocks[block])
   if (problem?.code === 'E_LIMIT') return failure(problem.code, problem.message, problem.repair, { range })
   const parent = run.views.find(({ path }) => path === parentOf(view.path))
+  const holder = holderOf(view, next) ?? holderOf(parent, next)
   return failure(
     'E_CONFLICT',
-    `The ID ${next} already means another part in or around ${spelledPath(view.path)}.`,
+    `The ID ${next} already means ${holder ? 'another part' : 'something else'} in or around ${spelledPath(view.path)}.`,
     'Choose an ID that neither this view nor the one around it uses.',
-    { range, related: (holderOf(view, next) ?? holderOf(parent, next))?.range },
+    { range, related: holder?.range },
   )
 }
 

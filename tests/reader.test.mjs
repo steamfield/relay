@@ -7,9 +7,11 @@ import { renderMarkdown, mountReader } from 'relay-diagrams/reader'
 import { mountArticle } from 'relay-diagrams/bootstrap'
 import { examples } from '../scripts/demo/examples.mjs'
 import { webServer } from '../scripts/web/server.mjs'
+import { value } from './fixtures.mjs'
 const mixed = readFileSync('Examples/relay-walkthrough.md', 'utf8')
 const bad = mixed.replace('worker -> provider', 'worker -> missing')
 const plain = '~~~mermaid\nflowchart LR\na --> b\n~~~'
+const oversized = '~~~mermaid\n' + 'flowchart LR\na --> b\n%%'.padEnd(32769, 'x') + '\n~~~'
 const bundle = await build({
   stdin: {
     contents: "export * from 'relay-diagrams/reader'; export * from 'relay-diagrams/bootstrap'",
@@ -91,6 +93,16 @@ test('reader rejects unknown policies and preserves literal content without acti
   assert.match(html, /~~~mermaid/)
 })
 
+test('an oversized diagram shows its source and the reason, and the diagram after it is drawn', async () => {
+  const { html, roots, report } = value(await renderMarkdown(oversized + '\n\n' + plain))
+  assert.deepEqual([roots.length, report.status], [1, 'valid'])
+  assert.deepEqual(report.diagnostics.map((d) => [d.code, d.severity, d.block]), [['E_LIMIT', 'warning', 1]])
+  assert.match(html, /data-relay-error="0"[\s\S]*Block exceeds 32 KiB[\s\S]*data-relay-block="0"/)
+
+  const marked = value(await renderMarkdown(oversized.replace('%%', '%%@relay 1\n%%') + '\n\n' + plain))
+  assert.deepEqual([marked.roots.length, marked.report.status], [1, 'invalid'])
+})
+
 test('a precompiled site opens nested views without requesting an authoring module', async (t) => {
   const { page, requests } = await harness(t, true)
   await page.getByRole('button', { name: 'Explore Payments', exact: true }).first().click()
@@ -104,11 +116,9 @@ test('prose and oversized input avoid layout, then two valid worker renders matc
   assert.equal(await show('Notes\n\n![private](https://invalid.example/file.png)'), 'none')
   assert.equal(await show('x'.repeat(2097153)), 'E_LIMIT')
   assert.equal(await show(Array(51).fill(plain).join('\n')), 'E_LIMIT')
-  assert.equal(
-    await show('~~~mermaid\n' + 'flowchart LR\na --> b\n%%'.padEnd(32769, 'x') + '\n~~~'),
-    'E_LIMIT',
-  )
   assert.equal(await page.locator('main').innerText(), 'Notes\n\nprivate')
+  assert.equal(await show(oversized), 'none')
+  assert.match(await page.locator('main [data-relay-error]').innerText(), /Line 1 · Block exceeds 32 KiB/)
   assert.deepEqual(
     requests.filter((p) => p.includes('prepare') || p.includes('file.png')),
     [],

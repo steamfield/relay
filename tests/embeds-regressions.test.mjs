@@ -101,3 +101,21 @@ for (const host of ['markdown-it', 'remark'])
     const { range } = value(compileDocument(source, { host })).roots[0].views[1]
     assert.deepEqual([range.line, source.slice(range.start, range.end)], [4, 'flowchart LR\n\tcard'])
   })
+
+test('a warning for several lines names them as the Markdown counts them', () => {
+  const linesIn = (body) => {
+    const { diagnostics } = value(compileDocument('# Shop\n\n```mermaid\n' + body + '\n```'))
+    return diagnostics.map(({ line, message }) => [line, /[Ll]ines? ([\d, ]+)\.$/.exec(message)?.[1]])
+  }
+  const inside = (body) => 'flowchart LR\nmermaid pay {\n' + body + '\n}'
+  const orders = 'sequenceDiagram\nA->>B: Order #42\nB->>A: Order #43'
+  const clicks = 'flowchart LR\na-->b\nclick a call go()\nclick b call go()'
+  const spacers = 'flowchart LR\na-->b\na ~~~|One| b\na ~~~|Two| b'
+  const icons = 'flowchart LR\na@{ icon: "x" }\nb@{ icon: "y" }'
+  assert.deepEqual(linesIn(orders), [[5, '5, 6']])
+  assert.deepEqual(linesIn(inside(orders)), [[7, '7, 8']])
+  assert.deepEqual(linesIn(clicks), [[6, '6, 7']])
+  assert.deepEqual(linesIn(inside(clicks)), [[8, '8, 9']])
+  assert.deepEqual(linesIn(inside(spacers)), [[8, '8, 9']])
+  assert.deepEqual(linesIn(inside(icons)), [[7, '7, 8']])
+})

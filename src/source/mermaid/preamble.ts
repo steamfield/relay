@@ -1,7 +1,8 @@
 /** Reads what comes before a diagram's statements: front matter, directives, the type and the direction. */
 import type { FlowHeader } from '@mermaid-js/diagram-flowchart/language'
 import { parseYaml, preprocess, type PreprocessResult, type YamlPair } from '@mermaid-js/core/preprocess'
-import type { Diagnostic, DiagramType, View } from '../../contract.js'
+import type { DiagramType, View } from '../../contract.js'
+import type { Notice } from '../notices.js'
 import { fail } from '../syntax.mjs'
 import { ignore, ignoredWarnings, type Ignored } from './clicks.js'
 import { codeOf, type Locate } from './parse.js'
@@ -86,7 +87,7 @@ function readTitle(pair: YamlPair | undefined, title: string | undefined, locate
  * @returns The diagram's title, or an empty string, and at most one warning for each of the two.
  * @throws An error with a `diagnostic` at a title Relay can't show, or a directive that is never closed.
  */
-export function readPreamble(source: string, locate: Locate): { title: string; warnings: Diagnostic[] } {
+export function readPreamble(source: string, locate: Locate): { title: string; warnings: Notice[] } {
   const preamble = preprocess(source)
   const { directives, diagnostics, frontMatter } = preamble
   const unclosed = diagnostics.find(({ code }) => code === 'UNCLOSED_DIRECTIVE')

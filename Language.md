@@ -193,7 +193,7 @@ flowchart LR
   start([Start]) --> pay[Payments]
 ```
 
-In a block without `%%@relay`, `E_UNSUPPORTED` is a warning and the block stays with the host's Mermaid. With the marker it's an error, so nothing the author wrote disappears without a word.
+In a block without `%%@relay`, `E_UNSUPPORTED` and `E_LIMIT` are warnings and the block stays with the host's Mermaid. The rest of the document still draws. With the marker it's an error, so nothing the author wrote disappears without a word.
 
 ### Route emphasis
 
@@ -220,13 +220,13 @@ sequenceDiagram
 
 A participant gets a column the first time it appears, even in a message. Here the bank gets the third column. You can declare participants without any messages. A header alone is an error.
 
-Write the ID first and the name after `as`, as in `participant L as Long name`. Mermaid reads `participant Long name as L` as one name and Relay warns about it. A later alias replaces the earlier one in the same column. IDs can include spaces, hyphens, dots and slashes. Follow the [quoting rules](#ids) in Relay commands, as in `%%@kind "card provider" external`.
+Write the ID first and the name after `as`, as in `participant L as Long name`. Mermaid reads `participant Long name as L` as one name and Relay warns about it. A later alias replaces the earlier one in the same column. IDs can include spaces, hyphens, dots and slashes, but no tabs. Follow the [quoting rules](#ids) in Relay commands, as in `%%@kind "card provider" external`.
 
 Use `actor` for a person. A declaration can also give a type and a name together, as in `participant jobs@{ "type": "queue", "alias": "Print jobs" }`. The types `actor`, `queue` and `collections` draw a person, a queue and a stack. Both `database` and `entity` draw a store. The types `participant`, `boundary` and `control` draw a plain part. An unknown type draws a plain part with a warning.
 
 ### Messages
 
-Write a colon after the receiver, even for an empty message. Text after the colon keeps any further colons, arrows and `%%@` marks. Use `<br/>` for a new line and `#59;` for a semicolon. A `#` starts a comment, so write `#35;` for one. Relay warns when the comment looks like part of the text, as in `Order #42`. A literal semicolon starts another statement. Two messages between the same participants get separate lines, and a message to the sender itself makes a loop.
+Write a colon after the receiver, even for an empty message. Text after the colon keeps any further colons, arrows and `%%@` marks. A `wrap:` or `nowrap:` at the start is a setting for Mermaid, and only the first one is left out of the text. Use `<br/>` for a new line and `#59;` for a semicolon. A `#` starts a comment, so write `#35;` for one. Relay warns when the comment looks like part of the text, as in `Order #42`. This goes for titles, names, notes, headings, boxes and menu links too. Inside `@{ … }`, put the name in double quotes instead. A literal semicolon starts another statement. Two messages between the same participants get separate lines, and a message to the sender itself makes a loop.
 
 | Solid | Dotted | Ends |
 | --- | --- | --- |

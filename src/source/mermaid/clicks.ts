@@ -2,8 +2,8 @@
 import { entityAt } from '@mermaid-js/core/text'
 import type { FlowStatementNode } from '@mermaid-js/diagram-flowchart/language'
 import { isSafeAddress } from '../../address.js'
-import type { Diagnostic, Span } from '../../contract.js'
-import { issue } from '../diagnostic.mjs'
+import type { Span } from '../../contract.js'
+import { inOrder, thenLines, type Notice } from '../notices.js'
 import { fail } from '../syntax.mjs'
 import type { Locate, Range, Tree } from './parse.js'
 
@@ -18,15 +18,13 @@ export function ignore(ignored: Ignored, kind: string, range: Span) {
 }
 
 /** Returns one `W_IGNORED` for each kind, which lists its lines. */
-export function ignoredWarnings(ignored: Ignored): Diagnostic[] {
-  const warnings: Diagnostic[] = []
-  for (const [kind, places] of ignored) {
-    const lines = [...new Set(places.map(({ line }) => line))]
-    const message = 'Relay ignores ' + kind + '.' + (lines.length > 1 ? ' Lines ' + lines.join(', ') + '.' : '')
-    const repair = 'Remove it, or keep it for Mermaid.'
-    warnings.push({ ...issue('W_IGNORED', message, repair, places[0]), severity: 'warning' })
-  }
-  return warnings.sort((a, b) => a.range!.start - b.range!.start)
+export function ignoredWarnings(ignored: Ignored): Notice[] {
+  const repair = 'Remove it, or keep it for Mermaid.'
+  return inOrder(
+    [...ignored].map(([kind, places]) => ({
+      code: 'W_IGNORED', places, message: thenLines('Relay ignores ' + kind + '.'), repair,
+    })),
+  )
 }
 
 /** Visits the statements in all groups of one view in source order. */
@@ -81,6 +79,15 @@ function address(source: string, range: Range, locate: Locate) {
   return href
 }
 
+/** Finds the callback a `click` names. The word `call` can stand before it, and can hold its letters. */
+function callbackRange(source: string, name: string, after: number): Range {
+  const written = source.slice(after)
+  const blank = /^\s*/.exec(written)![0].length
+  const call = /^\s*call\s+/.exec(written)?.[0].length
+  const start = after + (call && written.startsWith(name, call) ? call : blank)
+  return { start, end: start + name.length }
+}
+
 /**
  * Returns the address each part links to, by its ID.
  *
@@ -98,8 +105,7 @@ export function readClicks(tree: Tree, source: string, ignored: Ignored): Map<st
       if (!parts.has(target.id))
         fail('E_REFERENCE', locate(target), 'No part is called ' + target.id + '.', 'Name a part here.')
     if (callback) {
-      const start = source.indexOf(callback.name, targets.at(-1)!.end)
-      ignore(ignored, 'click callbacks', locate({ start, end: start + callback.name.length }))
+      ignore(ignored, 'click callbacks', locate(callbackRange(source, callback.name, targets.at(-1)!.end)))
       continue
     }
     const href = address(source, range, locate)

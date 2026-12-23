@@ -63,8 +63,6 @@ export async function render(
   const doc = parsed.value
   const id = opts.instanceId ?? doc.revision
   const diagnostics = findings(doc, id, opts.warnings)
-  if (diagnostics.some((d) => d.code === 'E_LIMIT' && d.message.includes('32 KiB')))
-    return { ok: false, diagnostics }
   try {
     let publication: Publication = {
       width: opts.width ?? DEFAULT_WIDTH,

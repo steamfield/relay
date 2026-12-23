@@ -1,8 +1,8 @@
 /** Reads `@{ shape, label }` after a part's ID, and turns Mermaid's names for shapes into Relay's outlines. */
 import { ampEntities } from '@mermaid-js/core/parser-kit/support'
 import { parseYaml, type YamlPair } from '@mermaid-js/core/preprocess'
-import type { Diagnostic, Part, Span } from '../../contract.js'
-import { issue } from '../diagnostic.mjs'
+import type { Part, Span } from '../../contract.js'
+import { onLines, type Notice } from '../notices.js'
 import { fail } from '../syntax.mjs'
 import type { WrittenText } from './labels.js'
 import type { Locate, Range } from './parse.js'
@@ -127,13 +127,10 @@ type Picture = 'icon' | 'img'
 export type Pictures = Map<Picture, Span[]>
 
 /** Lists the affected lines once per kind of picture. */
-export function pictureWarnings(pictures: Pictures): Diagnostic[] {
+export function pictureWarnings(pictures: Pictures): Notice[] {
   return [...pictures].map(([kind, places]) => {
-    const lines = [...new Set(places.map(({ line }) => line))]
-    const what = kind === 'icon' ? 'icons' : 'images'
-    const where = (lines.length === 1 ? 'line ' : 'lines ') + lines.join(', ')
-    const message = 'Relay leaves out the ' + what + ' on ' + where + '.'
-    return { ...issue('W_IGNORED', message, 'Use the label to describe the part.', places[0]), severity: 'warning' }
+    const message = onLines('Relay leaves out the ' + (kind === 'icon' ? 'icons' : 'images'))
+    return { code: 'W_IGNORED', places, message, repair: 'Use the label to describe the part.' }
   })
 }
 

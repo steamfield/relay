@@ -11,7 +11,7 @@ import type {
 import type { Diagnostic, Edge, Part, Span, View } from '../../contract.js'
 import { encoded, linkId } from '../../links.js'
 import { stillGraph, storyGraph } from '../../payload/limits.js'
-import { issue } from '../diagnostic.mjs'
+import type { Notice } from '../notices.js'
 import { fail } from '../syntax.mjs'
 import { ignoredWarnings, readClicks, targetsOf, type Ignored } from './clicks.js'
 import { readLink, spacerWarnings } from './connectors.js'
@@ -29,7 +29,7 @@ export interface Graph {
   /** The title in the front matter, or an empty string. */
   title: string
   /** What the drawing leaves out. */
-  warnings: Diagnostic[]
+  warnings: Notice[]
   direction: View['direction']
   headerRange: Span
   /** The header and each statement, in source order. A group is one statement. A range stops at its first line. */
@@ -216,7 +216,10 @@ function readStatement(reading: Reading, statement: FlowStatementNode, group?: G
   refuseKeyword(source, statement.range.start, false, locate)
   if (about.has(statement.type)) {
     const { start, end } = statement.range
-    for (const { id, ...range } of targetsOf(statement, source)) reading.mentions.push({ id, range: locate(range) })
+    // A class goes to the link when a link and a part share a name.
+    const isLink = (id: string) => reading.model.edges.some((edge) => edge.isUserDefinedId && edge.id === id)
+    for (const { id, ...range } of targetsOf(statement, source))
+      if (statement.type !== 'Class' || !isLink(id)) reading.mentions.push({ id, range: locate(range) })
     // Without a tooltip Mermaid ends the range before the closing parenthesis, or before both.
     const tail = statement.type === 'Click' && statement.callback && /^(?:\([ \t]*)?\)/.exec(source.slice(end))
     return advance(reading, { start, end: tail ? end + tail[0].length : end })
@@ -279,9 +282,9 @@ export function readFlowchart(source: string, { story }: { story: boolean }): Gr
   if (!nodes.length) fail('E_SYNTAX', locate(header.range), 'Graph has no nodes.', 'Declare a node.')
   const headerRange = locate(header.range)
   if (nodes.length > storyGraph.parts) {
-    const message = 'This diagram has ' + nodes.length + ' parts.'
+    const message = () => 'This diagram has ' + nodes.length + ' parts.'
     const repair = 'Move some of them inside another part.'
-    warnings.push({ ...issue('W_CROWDED', message, repair, headerRange), severity: 'warning' })
+    warnings.push({ code: 'W_CROWDED', places: [headerRange], message, repair })
   }
   const long = nodes.find(({ label }) => [...label].length > titleLimit)
   if (long)
