@@ -828,6 +828,7 @@ Settled in the scaffold:
 
 ### Phase 5: Class diagrams
 
+Tag: mermaid-run-3-phase-5
 Demo: the shop's Payments part opens to [its classes](../mocks/032/class.html), wide and on a phone. Every link says what it means.
 Depends on: phase 4
 
@@ -953,9 +954,9 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | docs/, examples/, README.md, Product.md, Apps.md, Language.md, Architecture.md, Problem-statement.md, .claude/rules/diagrams.md, AGENTS.md, RFCs/032-mermaid.md, Plans/README.md, Plans/structure-diagrams.md, tests/structure-guides-regressions.test.mjs | contracts, DESIGN.md | tests/structure-guides.test.mjs, tests/docs.test.mjs, tests/guides.test.mjs | opus | pending | | every example draws |
+| a | M | docs/, examples/, README.md, Product.md, Apps.md, Language.md, Architecture.md, Problem-statement.md, .claude/rules/diagrams.md, AGENTS.md, RFCs/032-mermaid.md, Plans/README.md, Plans/structure-diagrams.md, tests/structure-guides-regressions.test.mjs | contracts, DESIGN.md | tests/structure-guides.test.mjs, tests/docs.test.mjs, tests/guides.test.mjs | opus | running | deliver/mermaid-run-3-6a | every example draws |
 | b | M | apps/web/, apps/vscode/src/, apps/vscode/README.md, src/reader/, tests/apps-structure-regressions.test.mjs | contracts, apps/web/playground/source.mjs | tests/apps-structure.test.mjs, tests/playground.test.mjs, tests/read.test.mjs, tests/vscode.test.mjs, tests/site.test.mjs | codex | merged | deliver/mermaid-run-3-6b | app tests pass, checked in a browser |
-| c | M | apps/landing/src/, apps/landing/README.md, apps/landing/e2e/scale.spec.ts | contracts, .claude/rules/landing.md | apps/landing/e2e/demos.spec.ts, apps/landing/e2e/access.spec.ts, apps/landing/e2e/fit.spec.ts | opus | pending | | the landing page's gate passes |
+| c | M | apps/landing/src/, apps/landing/README.md, apps/landing/e2e/scale.spec.ts | contracts, .claude/rules/landing.md | apps/landing/e2e/demos.spec.ts, apps/landing/e2e/access.spec.ts, apps/landing/e2e/fit.spec.ts | opus | running | deliver/mermaid-run-3-6c | the landing page's gate passes |
 
 #### Lane 6a brief
 
@@ -1062,6 +1063,7 @@ The first fourteen change what a reader sees or hears.
 - 23 December: phase 4 merged. Tables stand in up to three columns of Relay's own making, because ELK bends links where the words at their ends stand. ELK places tables in groups. A relation reads both ways, so one that leads back to an earlier table is turned around for the engine. It went around the whole drawing before. In 300 random stores with groups the drawings got 24% smaller.
 - 23 December: phase 4's review of reading and the page format, by Opus: seven findings, all correct. A line break in a field's comment reached the page format and was refused there, and class members had the same fault. A group linked to itself failed in the layout, and a table with a group's name disappeared. Both are refused at the source. A `%%` with no words is read as a comment, though Mermaid refuses it. An unfinished line is marked on that line and not at the comment below. ER and class diagrams have repairs of their own.
 - 23 December: phase 4's review of layout and drawing, by Codex: seven findings. A group that no link crosses keeps its own direction. With a direction down or up, the engine's drawings come before the columns, which go across. A few tables that fit in one column take it before a drawing wider than the page. The text of a link stays off the outlines of groups: 90 of 1,300 random stores had one across an outline, and now none has. Taking a small step out of a link no longer brings the words of two links together. `W_FOLD` says what happened to tables, and its repair fits the type. Not applied: a table held to 300 px. The words at several upright links need the room, so DESIGN.md says when a table can be wider.
+- 23 December: phase 5 merged. The library gate has four failures, all tests of the guides that phase 6 writes. The bundle, packaging and candidate checks pass.
 
 ## Follow-ups
 
