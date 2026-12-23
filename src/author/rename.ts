@@ -1,12 +1,12 @@
 /** Renames a part everywhere a document means it, or explains why that would change something else. */
-import { failure, success, type Diagnostic, type Result, type Span } from '../contract.js'
+import { failure, success, type Result, type Span } from '../contract.js'
 import { compileDocument, type Block, type Document, type Root } from '../markdown/index.js'
-import { idsIn, join, parentOf, segment, spelledId, spelledPath } from '../paths.js'
+import { generatedNameProblem } from '../markdown/views.mjs'
+import { idsIn, join, parentOf, segment, spelledPath } from '../paths.js'
 import { isPath } from '../payload/check.js'
-import { graphId } from '../source/names.mjs'
 import { isWritten, linkId } from '../links.js'
 import type { ParsedView } from '../source/index.js'
-import { isExact, mentionsIn, type Mention, type PartName } from './mentions.js'
+import { checkMentions, mentionsIn, spellMention, type Mention, type PartName } from './mentions.js'
 
 /** One replacement in the Markdown a rename started from. */
 export interface Edit {
@@ -55,17 +55,6 @@ const errorsIn = ({ diagnostics }: Document, { range }: { range: Span }) =>
 const holderOf = (view: ParsedView | undefined, id: string) =>
   view && [...view.nodes, ...view.groups].find((item) => item.id === id)
 
-function badId(document: Document, view: ParsedView, { id, range }: Mention, next: unknown) {
-  const kind = view.groups.some((group) => group.id === id) ? 'group' : 'node'
-  try {
-    graphId(typeof next === 'string' ? next : '', range, kind, document.markdown)
-  } catch (error) {
-    const { diagnostic } = error as { diagnostic?: Diagnostic }
-    if (!diagnostic) throw error
-    return failure(diagnostic.code, diagnostic.message, diagnostic.repair, { range })
-  }
-}
-
 function spellingAfter(family: Mention[], next: string): Spelling {
   const renamed = new Set(family.map(({ view, id }) => join(view, id)))
   return {
@@ -84,6 +73,24 @@ function spellingAfter(family: Mention[], next: string): Spelling {
 }
 
 /**
+ * Names each group so it can be compared after a rename. A sequence box without a usable name has a number
+ * for an ID. Renaming the participant it shares a name with gives it that name, which changes nothing drawn.
+ */
+function groupNames(view: ParsedView, id: (name: string) => string) {
+  const parts = new Set(view.nodes.map((node) => id(node.id)))
+  const labels = view.groups.map(({ label }) => label)
+  const isUsable = (label: string) =>
+    label && !parts.has(label) && labels.filter((other) => other === label).length === 1
+  return new Map(
+    view.groups.map((group, index) => {
+      if (!group.generated) return [group.id, id(group.id)]
+      if (view.type !== 'sequence') return [group.id, group.id]
+      return [group.id, isUsable(group.label) ? group.label : 'box number ' + index]
+    }),
+  )
+}
+
+/**
  * Writes down everything a view means, with its names spelled the given way, so two views can be compared.
  * A part's `inside` and an inner view's title follow from another view's `outside` and label. They're left
  * out, so a difference is found in the view that causes it.
@@ -91,6 +98,7 @@ function spellingAfter(family: Mention[], next: string): Spelling {
 function meaningOf(view: ParsedView, spelling: Spelling): string {
   const id = (name: string) => spelling.id(view.path, name)
   const idOrNull = (name: string | null) => name && id(name)
+  const groups = groupNames(view, id)
   const links = new Map(
     view.edges.map((edge) => {
       if (isWritten(edge.id)) return [edge.id, edge.id]
@@ -131,14 +139,16 @@ function meaningOf(view: ParsedView, spelling: Spelling): string {
       id: id(node.id),
       // Without a label of its own, a part is drawn with its ID.
       label: labelRange ? node.label : id(node.label),
-      group: idOrNull(node.group),
+      group: node.group && groups.get(node.group),
       rows: node.rows.map(id),
       owners: node.owners.map(id),
       same: node.same && spelling.path(node.same),
     })),
-    groups: view.groups.map(({ range, labelRange, inside, ...group }) => ({
+    groups: view.groups.map(({ range, labelRange, inside, generated, ...group }) => ({
       ...group,
-      id: id(group.id),
+      id: groups.get(group.id),
+      label: !generated && range.start === labelRange?.start ? id(group.label) : group.label,
+      parent: group.parent && groups.get(group.parent),
       nodes: group.nodes.map(id),
     })),
     edges: view.edges.map(({ range, labelRange, ...edge }) => ({
@@ -149,16 +159,6 @@ function meaningOf(view: ParsedView, spelling: Spelling): string {
     })),
     story: view.story && { ...view.story, steps },
   })
-}
-
-/**
- * The new ID with a space wherever it would run into the link beside it. An `o` or an `x` next to a line
- * is Mermaid's circle or cross, and a dash or a dot is more of the line.
- */
-function apart(markdown: string, { start, end }: Span, next: string) {
-  const before = /[-=.~]/.test(markdown[start - 1] ?? '') && /^[ox<>=.~-]/.test(next)
-  const after = /[-=.~<]/.test(markdown[end] ?? '') && /[ox<=.~-]$/.test(next)
-  return (before ? ' ' : '') + next + (after ? ' ' : '')
 }
 
 function applied(markdown: string, edits: Edit[]): string {
@@ -243,24 +243,21 @@ export function renamePart(document: Document, part: PartName, next: string): Re
 
   const mentions = mentionsIn(run)
   const view = run.views.find(({ path }) => path === part.view)
+  const generated = view?.groups.find((group) => group.id === part.id && group.generated)
+  if (generated) {
+    const { message, repair } = generatedNameProblem(view)
+    return failure('E_REFERENCE', message, repair, { range: generated.range })
+  }
   const asked = mentions.find((mention) => mention.view === part.view && mention.id === part.id)
   if (!view || !asked) return unknown()
   if (next === part.id) return success({ markdown, edits: [] })
 
   const family = mentions.filter((mention) => mention.part === asked.part)
-  const refused = badId(document, view, asked, next)
+  const refused = checkMentions(document, run, family, next)
   if (refused) return refused
-  const inexact = family.find((mention) => !isExact(markdown, mention))
-  if (inexact)
-    return failure(
-      'E_INPUT',
-      `A mention of ${part.id} has no exact source range.`,
-      'Edit the Markdown directly.',
-      { range: inexact.range },
-    )
-  const edits = family.map(({ range, command }) => ({
-    range,
-    text: command ? spelledId(next) : apart(markdown, range, next),
+  const edits = family.map((mention) => ({
+    range: mention.range,
+    text: spellMention(markdown, mention, next),
   }))
   const verified = verify(document, run, family, next, applied(markdown, edits))
   return verified.ok ? success({ markdown: verified.value, edits }) : verified

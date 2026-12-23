@@ -340,7 +340,8 @@ for (const [name, next, diagram] of unwritable)
 
 test('a box can’t take a name that Mermaid would read as its color', () => {
   const markdown = sequence('shop "Shop"', ...boxed(' Desk', 'a'), 'a->>b: Go')
-  assert.equal(rename(markdown, 'shop', 'Desk', 'Blue team').ok, false)
+  const { ok, diagnostics } = rename(markdown, 'shop', 'Desk', 'Blue team')
+  assert.deepEqual([ok, diagnostics.map(({ code }) => code)], [false, ['E_SYNTAX']])
 })
 
 test('a new participant can’t take the ID of the part or the group’s part it would turn into', () => {
