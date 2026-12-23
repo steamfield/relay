@@ -1,5 +1,9 @@
-/** Which drawing is on show: the switch, the readable drawing and the listing all follow it. */
+/**
+ * Which example and which drawing of it are on show. The switches, the readable drawing and the listing
+ * all follow. Only the flowchart moves between its drawings. The sequence's stylesheet swaps them.
+ */
 import { find } from "../../dom/find";
+import { followSwitch, showExample } from "../../dom/follow-switch";
 import type { Drawing, Morph } from "./morph";
 
 export type DrawingSwitch = {
@@ -10,10 +14,12 @@ export type DrawingSwitch = {
   moveWith: (morph: Morph | undefined) => void;
 };
 
-/** Connects the switch in `section`, which shows Relay's drawing until told otherwise. */
+/** Connects the switches in `section`, which shows Relay's drawing until told otherwise. */
 export function createSwitch(section: HTMLElement): DrawingSwitch {
   const layers = [...section.querySelectorAll<HTMLElement>("[data-drawn-by]")];
-  const choices = [...section.querySelectorAll<HTMLInputElement>("[data-choice]")];
+  const control = find(section, '[data-switch="drawn-by"]');
+  const choices = [...control.querySelectorAll<HTMLInputElement>("[data-choice]")];
+  let example = "flowchart";
   let morph: Morph | undefined;
   let shown: Drawing = "relay";
 
@@ -23,13 +29,23 @@ export function createSwitch(section: HTMLElement): DrawingSwitch {
     // Both drawings are visible during the movement, but only one is there to read.
     for (const layer of layers) layer.inert = layer.dataset.drawnBy !== drawing;
     for (const choice of choices) choice.checked = choice.value === drawing;
-    if (morph) morph.moveTo(drawing, onSettled);
-    else onSettled?.();
+    if (morph && example === "flowchart") {
+      morph.moveTo(drawing, onSettled);
+      return;
+    }
+    morph?.jumpTo(drawing);
+    onSettled?.();
   }
 
   for (const choice of choices)
     choice.addEventListener("change", () => show(choice.value === "mermaid" ? "mermaid" : "relay"));
-  find(section, "[data-switch]").classList.remove("invisible");
+  control.classList.remove("invisible");
+  followSwitch(section, "compare-example", (value) => {
+    example = value;
+    // The flowchart's parts would be left halfway, with nobody to see them arrive.
+    morph?.jumpTo(shown);
+    showExample(section, value);
+  });
 
   return {
     show,

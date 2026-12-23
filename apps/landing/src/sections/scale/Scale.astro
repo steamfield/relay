@@ -1,6 +1,6 @@
 ---
 /**
- * A large system as an overview of ten parts with 14 more diagrams inside it, up to two levels
+ * A large system as an overview of ten parts with 15 more diagrams inside it, up to two levels
  * down. It prints in once. Pointing at a part shows what it connects to, and most of them open.
  */
 import SectionHeading from "../../components/SectionHeading.astro";
@@ -15,8 +15,8 @@ const diagram = await publish(shop, { id: "scale", width: 1020, mustFit: true })
 <section aria-labelledby="scale-title" class="page pt-24 lg:pt-36" data-reveal>
   <SectionHeading id="scale-title" title="It works for large systems too">
     <p>
-      This shop has 90 parts, and the first drawing shows ten. Open Background work to see how an
-      order ships, then Fulfilment to see how it gets a carrier and a label.
+      This shop has 91 parts, and the first drawing shows ten. Open Background work to see how an
+      order ships, or Stripe to play what happens when a customer pays.
     </p>
   </SectionHeading>
 

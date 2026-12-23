@@ -18,8 +18,14 @@ import { mermaidDrawing } from "../../diagrams/mermaid";
           aria-label="Shop leads to Orders. Orders leads to Payments, Orders DB and Receipts. Payments leads to Bank."
           class="mx-auto max-w-[46.5rem]"
         >
-          <div class="dark:hidden" set:html={mermaidDrawing("hosts-mermaid-light")} />
-          <div class="hidden dark:block" set:html={mermaidDrawing("hosts-mermaid-dark", "dark")} />
+          <div
+            class="dark:hidden"
+            set:html={mermaidDrawing("checkout-colors", "hosts-mermaid-light")}
+          />
+          <div
+            class="hidden dark:block"
+            set:html={mermaidDrawing("checkout-colors", "hosts-mermaid-dark", "dark")}
+          />
         </div>
       </div>
     </div>

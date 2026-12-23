@@ -22,7 +22,7 @@ export type DiagramOptions = Pick<PublishOptions, "colors" | "plain" | "width"> 
  * @param width The column the wide drawing is composed for, in pixels.
  * @param mustFit Refuses a drawing that had to turn or would scroll in that column.
  * @param colors A site's own colors. They have to be easy to read, so a warning about them is an error.
- * @param plain Also draws a flowchart that has none of Relay's lines in it.
+ * @param plain Also draws a diagram that has none of Relay's lines in it.
  * @throws {Error} When the example doesn't compile or fit, with Relay's own diagnostic.
  */
 export async function publish(

@@ -1,4 +1,5 @@
 /** The end of the page draws an ordinary Mermaid flowchart and sends the reader to the playground. */
+import { footerTop, heightSettles } from "./support/measure";
 import { expect, test } from "./support/test";
 
 test("the last button opens the playground", { tag: "@desktop" }, async ({ page }) => {
@@ -32,4 +33,20 @@ test("an ordinary Mermaid flowchart is drawn beside its source", async ({ page }
   await expect(links).toHaveCount(6);
   await expect(drawing.getByText("Calls", { exact: true })).toBeVisible();
   await expect(drawing.getByText("Emails", { exact: true })).toBeVisible();
+});
+
+test("changing the example moves nothing, and each one's source is its own", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await heightSettles(page);
+  const before = await footerTop(page);
+  const start = page.getByRole("region", { name: "Try it with your own diagram" });
+  await start.getByRole("radio", { name: "Sequence" }).check();
+  await expect(
+    start.getByRole("figure", { name: /^An ordinary Mermaid sequence diagram/ }),
+  ).toBeVisible();
+  await expect(start.getByRole("figure", { name: /^An ordinary Mermaid flowchart/ })).toHaveCount(
+    0,
+  );
+  expect(await footerTop(page)).toBe(before);
 });

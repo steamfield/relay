@@ -1,4 +1,5 @@
 /** Redraws the diagram from what the reader types, and says what is wrong when it can't be drawn. */
+import { preparePlayers } from "../../../demo/players";
 import type { Compiled } from "./compile";
 import type { Editor } from "./editor";
 import type { ProblemNote } from "./problem-note";
@@ -28,10 +29,19 @@ type Options = {
 
 const load = () => import("./compile");
 
+/** The drawing off the page, to see what it needs before it is shown. */
+function figureIn(html: string): Element {
+  const holder = document.createElement("div");
+  holder.innerHTML = html;
+  return holder;
+}
+
 async function draw(text: string): Promise<Compiled> {
   try {
     const { compile } = await load();
-    return await compile(text, "write-live");
+    const result = await compile(text, "write-live");
+    if (result.ok) await preparePlayers(figureIn(result.drawing.html), "the writing section");
+    return result;
   } catch (error) {
     console.error("The writing section couldn't run Relay's compiler.", error);
     return { ok: false, problem: UNLOADED };

@@ -1,5 +1,6 @@
 /** The large system prints in, shows what a part connects to, opens two levels deep, and fits each view. */
-import type { Locator, Page } from "@playwright/test";
+// The browser logs a blocked download as an error, which the shared `test` would refuse.
+import { type Locator, type Page, test as unguarded } from "@playwright/test";
 import { jumpTo, viewTitle } from "./support/diagram";
 import { footerTop, heightSettles } from "./support/measure";
 import { expect, test } from "./support/test";
@@ -238,3 +239,56 @@ test("Background work opens, then Fulfilment, and Back returns twice with nothin
   await expect(scale(page).locator(".relay-camera")).toHaveCount(0);
   await expect.poll(() => strongCount(page)).toEqual(WHOLE);
 });
+
+test("the controls stay put while Stripe plays", async ({ page }) => {
+  await page.goto("/");
+  await jumpTo(scale(page));
+  await expect.poll(() => unfinished(drawing(page))).toBe(0);
+  await openPart(page, "Stripe").click();
+  await expect(viewTitle(scale(page))).toHaveText("Stripe");
+  await expect(scale(page).locator(".relay-camera")).toHaveCount(0);
+  const slider = scale(page).getByRole("button", { name: "Answer", exact: true });
+  const top = () =>
+    slider.evaluate((step) => {
+      const host = step.closest("[data-scale-diagram]");
+      return Math.round(
+        step.getBoundingClientRect().top - (host?.getBoundingClientRect().top ?? 0),
+      );
+    });
+  const before = await top();
+  await scale(page).getByRole("button", { name: "Play from start" }).click();
+  await expect(scale(page).getByText("Playing · Step 2 of 2")).toBeVisible();
+  expect(await top()).toBe(before);
+  await expect(scale(page).getByText("Complete · Step 2 of 2")).toBeVisible({ timeout: 15_000 });
+  expect(await top()).toBe(before);
+  // The approved payment is the one that plays. The declined one stays in the drawing. On a phone the
+  // legend is a drawing of its own.
+  await expect(drawing(page).filter({ hasText: "Declined · not this time" })).toBeVisible();
+});
+
+test("pointing at a participant of the sequence fades nothing", { tag: "@desktop" }, async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await openPart(page, "Stripe").click();
+  await drawing(page).locator('[data-node="bank"]').hover();
+  await expect(scale(page).locator("[data-quiet]")).toHaveCount(0);
+});
+
+unguarded(
+  "without the code that plays it, Stripe still opens to its drawing and its steps in words",
+  {
+    tag: "@desktop",
+  },
+  async ({ page }) => {
+    await page.route(/\/_astro\/sequence[^/]*\.js$/, (route) => route.abort());
+    await page.goto("/");
+    await openPart(page, "Stripe").click();
+    await expect(viewTitle(scale(page))).toHaveText("Stripe");
+    await expect(drawing(page)).toContainText("Charge $42");
+    await expect(
+      scale(page).getByText("The bank approves, and checkout can finish", { exact: true }),
+    ).toBeVisible();
+  },
+);
