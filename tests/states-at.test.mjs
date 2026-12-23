@@ -37,7 +37,7 @@ for (const { id, now, joins, words } of steps)
 test('nothing is current before the first step or while the first send is on its way', () => {
   assert.deepEqual(whereabouts(scene, { step: null, t: 0 }), { now: [], joins: [], taken: [] })
   assert.deepEqual(whereabouts(scene, { step: 'place', t: 699 }), {
-    now: [], joins: [], taken: ['start of diagram>placed'],
+    now: [], joins: [], taken: ['start of diagram>placed'], moving: ['start of diagram>placed'],
   })
   assert.equal(nowWords(scene, { now: [], joins: [], taken: [] }), '')
 })
@@ -45,7 +45,7 @@ test('nothing is current before the first step or while the first send is on its
 test('a send has left its state before it arrives, and a step forgets what the last one travelled', () => {
   const { start } = scene.story.steps[2]
   assert.deepEqual(whereabouts(scene, { step: 'ship', t: start }), {
-    now: [], joins: [{ id: 'meet', here: 1, of: 2 }], taken: ['charging>meet'],
+    now: [], joins: [{ id: 'meet', here: 1, of: 2 }], taken: ['charging>meet'], moving: ['charging>meet'],
   })
   const { now, joins, taken } = whereabouts(scene, { step: 'ship', t: start + 1400 })
   assert.deepEqual([now, joins], [['Shipping'], []])
@@ -107,6 +107,25 @@ for (const [name, phases] of [
     const { now, joins } = sent(joined, ...phases)
     assert.deepEqual([now, joins], [['stopped'], []])
   })
+
+test('a second arrival along the same arrow doesn’t open a join', () => {
+  const view = viewOf(
+    'state split <<fork>>', 'state meet <<join>>', 'x --> split', 'split --> a', 'split --> b',
+    'a --> meet', 'b --> a', 'b --> meet', 'meet --> out',
+  )
+  const { place, joins } = sent(view, 'x>split', 'a>meet b>a', 'a>meet')
+  assert.deepEqual(joins, [['meet', 1]])
+  assert.equal(canLeave(view, place, 'meet'), false)
+})
+
+test('sends that leave together end the same composite states in either order', () => {
+  const view = viewOf(
+    'state G {', 'state inner <<join>>', '}', 'state H {', 'b', '}', 'state outer <<join>>',
+    'b --> inner', 'G --> out', 'inner --> outer', 'H --> z',
+  )
+  for (const together of ['G>out inner>outer', 'inner>outer G>out'])
+    assert.deepEqual(sent(view, 'b>inner', together).now, ['out'])
+})
 
 test('a start that leads to a split goes on, and one that leads to a choice waits there', () => {
   const view = viewOf(
