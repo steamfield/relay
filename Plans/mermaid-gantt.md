@@ -224,14 +224,19 @@ The types land in `src/contract.ts` in phase 1's scaffold, all of them, so no la
       publish/links.ts                which task leads to which figure, once all are laid out (phase 2)
       publish/root.ts                 lays out one root, and writes it (phase 2, out of prepare.ts)
       author/changes.ts               the paths in %%@changes that name a part of another run (phase 2)
-      player/gantt.ts                 what a page loads for a plan: wires the files below (phase 3)
-      player/gantt-rows.ts            the link over each task (phase 3)
-      player/gantt-today.ts           today's line (phase 3)
+      player/gantt.ts                 what a page loads for a plan: reads its data, takes a click, wires the files below (phase 3)
+      player/gantt-lead.ts            points a link at a figure, or takes it off (phase 3)
+      player/gantt-shown.ts           the open view's map, its drawing and a part in it (phase 3)
       player/gantt-visit.ts           one visit: where from, where to, and its end (phase 3)
-      player/gantt-arrive.ts          opens the view, the line above it, the story and the map (phase 3)
+      player/gantt-rows.ts            the link over each task, and what gets the focus on the way back (phase 3)
+      player/gantt-arrive.ts          opens the view, the story and the map (phase 3)
+      player/gantt-line.ts            the line above the system (phase 3)
       player/gantt-tags.ts            finds a place for each tag and keeps it there (phase 3)
       player/gantt-return.ts          back to the task, and the browser's history (phase 3)
-      player/gantt.css                the line, the tags and the rows; joined into interactive.css
+      player/gantt-today.ts           today's line (phase 3)
+      reader/relink.ts                points the links of an article at the figures on the page (phase 3)
+      player/gantt-tags.css           the tag; joined into interactive.css
+      player/gantt.css                the line, the rows and today; joined into interactive.css
 
 ```ts
 export type DiagramType = 'flowchart' | 'sequence' | 'state' | 'er' | 'class' | 'gantt'
@@ -405,18 +410,39 @@ export const stills: Partial<Record<DiagramType, Still>>
 loaders.gantt = async () => void (stills.gantt = (await import('./gantt.js')).gantt)
 // player/gantt.ts
 export const gantt: Still
-// player/gantt-visit.ts
-/** The one arrival on this page. */
-export interface Visit {
-  plan: { path: string; figure: HTMLElement; task: string; top: number }
-  root: HTMLElement
-  view: string
+// player/gantt-lead.ts, written in the scaffold. Lanes a and d use it
+export function lead(link: Element, figureId?: string): void
+export const leadsTo: (link: Element) => string | undefined
+// player/gantt-shown.ts, written in the scaffold. Lanes a and c use it
+export const openMap: (root: HTMLElement) => HTMLElement
+export const shownDrawing: (map: HTMLElement) => HTMLElement | SVGSVGElement | undefined
+export function partIn(map: HTMLElement, id: string): Element | undefined
+// player/gantt-visit.ts, written in the scaffold. Lanes a, b and c use it
+export interface Departure {
+  figure: HTMLElement; around: Element[]; path: string; task: string; from: 'drawing' | 'text'; top: number
 }
-export function start(visit: Visit): void
+export interface Visit { departure: Departure; task: PlanData['tasks'][number]; title: string; root: HTMLElement }
+export const current: () => Visit | undefined
+export function start(visit: Visit, close: () => void): void
 export function end(): void
-export function current(): Visit | undefined
-// player/gantt-tags.ts
-export function place(part: DOMRect, size: { w: number; h: number }, words: DOMRect[], ends: DOMRect[], others: DOMRect[], bounds: DOMRect): Point
+export function planOf(departure: Departure): HTMLElement | undefined
+// player/gantt-rows.ts, lane a. Lane b calls rowOf
+export function rows(figure: HTMLElement, data: PlanData): () => void
+export function rowOf(figure: HTMLElement, departure: Pick<Departure, 'task' | 'from'>): HTMLElement | SVGElement | undefined
+// player/gantt-arrive.ts and gantt-line.ts, lane a
+export function arrive(departure: Departure, data: PlanData, sessions: typeof Sessions, again?: boolean): boolean
+export function line(visit: Visit, back: () => void, show: (part: string) => void): HTMLElement
+// player/gantt-return.ts and gantt-today.ts, lane b
+export function leave(departure: Departure): void
+export function back(): void
+export function watch(sessions: typeof Sessions, arriveAgain: (departure: Departure) => void): () => void
+export function today(figure: HTMLElement, data: PlanData): () => void
+// player/gantt-tags.ts, lane c
+export type Edges = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>
+export function place(part: Edges, size: { w: number; h: number }, around: { words: Edges[]; ends: Edges[]; others: Edges[]; bounds: Edges }): Point
+export function tags(visit: Visit): () => void
+// reader/relink.ts, lane d
+export function relink(host: Element): void
 ```
 
 What stays in the bootstrap, in full: the type's name, its row in the index's limits, the noun "task", the rule in `shareParts`, the loader, the call to `stills[type]` in `staticMap` with its cleanup, `:scope > [id]` in place of `:scope > svg` in `drawsAll` and `visibleSvg`, a check in `capture`, `sessions` in place of the private set, the rule for closed sections in `targets`, and `open()` that says so when the view didn't open. Today `switchTo` takes the explorer down and `open()` still returns success (`src/explorer/index.ts:215`). The scaffold of phase 1 makes all of it, so a later phase can't find out that it doesn't fit.
@@ -424,6 +450,8 @@ What stays in the bootstrap, in full: the type's name, its row in the index's li
 - `loadPlayers` finds `data-type="gantt"` and imports `player/gantt.js`. A page without a plan downloads nothing new. The reader and VS Code have the code already and set `stills.gantt` themselves, through `registerStill`.
 - `staticMap` runs for a plan on its own and for one the explorer shows, so the hook does too. When the explorer leaves a plan, the hook's cleanup takes off the rows and today's line. It doesn't end a visit, because a plan inside the system it changes has just been left.
 - If the file doesn't load, the links still work as plain links.
+- A visit names a plan by its path and not by its figure, because a reader builds figures again. An edit in Read also replaces the `<article>` around both diagrams, so `Departure.around` has every element around them, and `planOf` looks in the closest one that is still on the page.
+- Every plan that leads somewhere, and every diagram a task can lead to, has a name. So both are in a `[data-relay-root]` with a session, also when it has one view. A plan without a name has today's line only.
 
 ### Sections that open on a phone
 
@@ -459,28 +487,29 @@ Each `svg` is a window on the same drawing: `viewBox="0 {top} 328 {bottom - top}
 
 ### Arriving
 
-A click, a tap or Enter on a row, in this order:
+A click, a tap or Enter on a row or on its link in the text version, in this order. `gantt.ts` does the first two:
 
-1. Find the figure in the link's `href`, then its root. If the figure isn't on the page or its root has no session, let the browser follow the link.
+1. Find the figure in the link's `href`, then its root. If the figure isn't on the page or its root has no session, let the browser follow the link. A click with a modifier key or another button is the browser's too.
 2. Keep the row's distance from the top of the window, for the way back.
-3. Open the view with the session's `open()`, one step at a time from the outermost view that isn't already an ancestor of what's open. So the shop's own Back leads up through the shop. `open()` doesn't move focus or scroll. If it fails, stop here: no line, no tags, no focus, no entry in the history. The explorer has already said what's wrong.
-4. Pause the view's player. It keeps its step. One that never started stays as it was.
-5. On a phone, press `.relay-scope` if it isn't pressed, so the whole map shows.
-6. Put the line in the root as its first child, above the explorer's bar, and the tags over the drawing.
-7. Add one entry to the browser's history, with the same address.
-8. Focus the line, and scroll it to the top. Smooth, or at once with reduced motion.
+3. Put the line in the root as its first child, above the explorer's bar. It goes in before the view opens, because a zoom measures the root when it starts.
+4. Open the view with the session's `open()`. If what's open isn't the view or around it, first open the closest view around both, then one step at a time down to the target. So the shop's own Back leads up through the shop, also when the reader had Orders open. `open()` doesn't move focus or scroll. If it fails, take the line off and stop here: no tags, no focus, no entry in the history, and no plain link either. The explorer has already said what's wrong.
+5. Pause the view's player. It keeps its step. One that never started stays as it was.
+6. On a phone, press `.relay-scope` if it's there and isn't pressed, so the whole map shows.
+7. Start the visit, then put the tags over the drawing.
+8. Add one entry to the browser's history, with the same address.
+9. Focus the line, and scroll it to the top. Smooth, or at once with reduced motion.
 
-The line is `<div class="relay-visit" role="status" tabindex="-1">`: "**Move to the new card provider** changes [Payments] and [Card provider], 11 to 22 January", with the button "Return to Checkout rebuild". It's tinted with a full outline. Part names are buttons that scroll their part to the middle of the window, or of the map when it scrolls by itself, and then focus the part's button if it has one. On a phone the button is below the words at full width, at least 44 px high. Without a title it says "Return to the plan".
+The line is `<div class="relay-visit" role="status" tabindex="-1">`: "**Move to the new card provider** changes [Payments] and [Card provider], 11 to 22 January", with the button "Return to Checkout rebuild". It's tinted with a full outline. Part names are buttons that scroll their part to the middle of the window, or of the map when it scrolls by itself, and then focus the part's button if it has one. A button doesn't say which part it's for, so it's the `.relay-enter` that stands where `targets` puts it: over `partIn`, or over the heading of a group. If the reader has moved to another view, the name opens the arrival's view first. On a phone the button is below the words at full width, at least 44 px high. Without a title it says "Return to the plan".
 
-A visit ends with the button, the browser's Back, another arrival, or when either root is taken off the page or unmounted. An observer on the root's `data-relay-active` sees the last one. Moving around inside the shop doesn't end it. The line stays, and the tags follow the open view: a path tags the part it names, or the part it's inside, in whichever view is open. A view that holds none of them has no tag.
+A visit ends with the button, the browser's Back, another arrival, or when either root is unmounted. An observer on `data-relay-active` of both roots sees that. A plan that was built again by then counts as the same one, so an edit of the plan in Read ends nothing. Moving around inside the shop doesn't end it. The line stays, and the tags follow the open view: a path tags the part it names, or the part it's inside, in whichever view is open. A view that holds none of them has no tag.
 
 If the plan is inside the system it changes, `sessions` gives the same root for both, and everything above works without a special case. Returning opens the plan's view first.
 
 ### Tags
 
-The tag is a `span` in `.relay-map`, over the drawing like the explorer's buttons, `aria-hidden` because the line says the same. It's 82 by 22 with a dot, "Changes", and a pointed left edge, in `ink` with `paper` words. It's placed again on `relay-view`, `relay-draw`, a resize, a scroll of the map, and when a `<details>` opens. A part the story has cropped out has no size, so its tag hides.
+The tag is a `span` in `.relay-map`, over the drawing like the explorer's buttons, `aria-hidden` because the line says the same. It's 82 by 22 with a dot, "Changes", and a pointed left edge, in `ink` with `paper` words. It's placed again on `relay-view`, `relay-draw`, a resize and a scroll of the map. A system has no `<details>` in its drawing. `relay-view` comes from the root and brings another map, so the tags of the last one have to go. `relay-draw` comes from the figure and doesn't bubble. A part the story has cropped out has no size, so its tag hides.
 
-The place is the first of these that covers no words and no arrowhead in the drawing, stays inside the drawing with 14 px to spare, and doesn't reach over another part:
+The place is the first of these that covers no words and no arrowhead in the drawing, stays inside the drawing or at most 14 px above it or beside it, and doesn't reach over another part:
 
 1. The top right corner: 13 px above the part, 14 px past its right side.
 2. Above the part, 3 px clear, with right edges level.
@@ -502,7 +531,8 @@ Marks weren't counted, because a path can't name one. The sixth type is a plan, 
 ### History
 
 - Each entry of ours has `relay: { page, visit }` beside what the router stored, and keeps the address. `page` is a random word made once per load, so an entry from before a reload, or from another page, is never taken for ours. `visit` counts up.
-- The first arrival marks the entry it leaves with `replaceState` and `visit: 0`, then `pushState` adds its own. A later arrival only pushes. The numbers rise along the history, so comparing two of them gives the direction.
+- An arrival from an entry that has none of ours marks it with `replaceState` and the number `at`, which is 0 the first time. Then `pushState` adds its own with the next number. A later arrival from an entry of ours only pushes. The entry a router added during a visit has none, so it's marked as well.
+- When the router stores something that isn't an object, there's no place for ours, and history is left alone. The numbers rise along the history, so comparing two of them gives the direction.
 - The module keeps `at`, the number of the entry the reader is on. One `popstate` listener for the page compares the entry's number with it:
 
 | The entry's number | What happens |
@@ -514,9 +544,9 @@ Marks weren't counted, because a path can't name one. The sixth type is a plan, 
 
 - So Back from a second arrival goes to the second task, with no line in the shop, and Back again goes to the first task.
 - "Return" calls `history.back()` when the current entry has our `page` and the number of the open visit. Otherwise it returns directly.
-- A visit whose plan or target is no longer on the page just ends. The listener goes when the last plan is taken off the page.
+- A visit whose plan or target is no longer on the page just ends. The listener goes when no `[data-relay-active]` on the page holds a plan any more. It can't go with the last plan that is shown, because a plan inside the shop is hidden while its reader is in Payments. A cleanup runs before the root loses the attribute, so look a microtask later.
 - An element with `data-relay-history="off"` around a plan leaves history alone. VS Code's panel has it.
-- Returning opens the task's section if it's closed, focuses the row without scrolling, then scrolls by the difference between its place now and the one kept. A plan that was rebuilt meanwhile is found again by its view path and task ID, and otherwise the visit just ends.
+- Returning opens the plan's view with `open()`, asks `rowOf` for the row, focuses it without scrolling, then scrolls at once by the difference between its place now and the one kept. `rowOf` opens a closed section and puts the row in its place before it answers, because an observer would do that a frame too late. A plan that was rebuilt meanwhile is found again by its view path and task ID, and otherwise the visit just ends.
 
 A small page with the same calls was tried in Chromium: Enter on the row, close the section, browser Back, Forward and the button. Focus and scroll came back to the pixel each time, the section opened, and the history held one entry for the jump. With scripts off, the link went to `#shop` and Back returned.
 
@@ -525,8 +555,12 @@ A small page with the same calls was tried in Chromium: Enter on the row, close 
 | | |
 | --- | --- |
 | Unchanged | `matches` compares the source of a run, as now. For a run with `ties` it also compares those. Same source and other ties: build the figures again and give them the old `position()`, so a story keeps its place |
-| Hashes in IDs | A root that didn't change keeps its element, whose IDs hold the old hash, so `Article.roots` can't say where it is. After mounting, `relink` makes a map from view path to figure ID out of the elements on the page, and points every `a[data-relay-to]` at it: in drawings, in text versions, and under "Planned". A path that isn't there loses its `href`. The map belongs to one host |
-| One by one | `ready` shows a plan without links. When the article is finished, a root with ties replaces its early copy with that copy's `position()` |
+| Hashes in IDs | A root that didn't change keeps its element, whose IDs hold the old hash, so `Article.roots` can't say where it is. After the new article is in the page, `relink` makes a map from view path to figure ID out of the `[data-relay-index]` of the elements in it, and calls `lead` for every `a[data-relay-to]`: in drawings, over rows, in text versions, and under "Planned". A path that isn't there loses its `href`. The map belongs to one host |
+| Mounted off the page | `replace` mounts every root in an element that isn't in the page yet. So `gantt` can't look for a target when it starts. `rows` looks when it places the rows on a page |
+| One by one | `ready` shows a plan without links. When the article is finished, a root with ties replaces its early copy with that copy's `position()`. Today every early copy is kept, and the plan never gets its links, tried |
+| What `position()` doesn't have | Which sections of a plan are open, and where the focus is. A copy with the same source gets both from the one it replaces. `session.ts` does that, because `bootstrap.ts` has no room |
+| The one in use | `used` is the element of an early copy. When that copy is replaced, it's the new one |
+| A stale preview | It's a clone of the map, so it takes along rows and tags. Remove them. It's inert, so its links lead nowhere |
 | A target with an error | The plan's words stay, without a link. The next good version has it again |
 | An open visit | It lives in the shop's root, so it stays if the shop stays. If the shop is rebuilt, it's gone |
 
@@ -556,9 +590,9 @@ A plan doesn't count toward `W_CROWDED` and never gives `W_FOLD`. It has no dire
 
 | What | At e48d8a4 | Limit |
 | --- | --- | --- |
-| Bootstrap, gzip | 35,626 bytes | 35,840, not raised. 35,715 with everything the scaffold adds, tried |
+| Bootstrap, gzip | 35,626 bytes | 35,840, not raised, and 35,806 for phase 3, which adds nothing to it. 35,715 with everything the scaffold adds, tried |
 | Player, explorer | 29,184 and 34,926 | Same limit |
-| What a page loads for a plan | new | 6 KiB |
+| What a page loads for a plan | new | 6 KiB. All of phase 3 was written once, quickly, and measured: 4,946 bytes. The scaffold has 2,174 |
 | `validate` | 241,099 | 266,240, raised from 256,000 in phase 2's scaffold. It was 254,923 after phase 1 |
 | Layout of 60 tasks, both widths | new | 100 ms CPU |
 
@@ -725,7 +759,7 @@ export interface Places { id(task: number): Span; field(task: number, field: 'st
   - `mocks/032/tools/gantt.mjs` has the numbers and colors. Done: `tint` with a `done` check. Under way: `face` with an `action` outline and `action` 4 px out of register. Not started: `face` with `stroke`. Critical: 3 px instead of 1.25. A milestone: a diamond in `stroke`, and a check beside it when it's done.
   - A section uses `enclosures`, as a group in any type. Strips are `paper` on its ground, days off `tint`.
   - A marker is a dashed line, `5 4`, in `stroke`, behind the bars. On a phone it's only in the strips.
-  - Today has an empty `<g data-today>` behind the bars of each strip area and one for its name. Nothing is drawn in it here.
+  - Today has an empty `<g data-today>` behind the bars of each strip area and one for its name. Nothing is drawn in it here. The first says where its line starts and ends, in `data-top` and `data-bottom`, and the second its baseline, in `data-y`.
   - One `[data-node]` for each task with a `.face` the size of its row, and one `[data-group]` for each section, in order. Nothing for `edges`, so `drawsAll` gets none.
   - The legend's words, in this order: "done", "under way", "not started", "critical", "key date", "days off". Only what's in use. Markers and today have their names beside them.
   - The figure has `data-type="gantt"`, and `region` uses the title.
@@ -892,50 +926,150 @@ Tag: mermaid-run-4-phase-2
 Demo: open the built page of `Examples/plan.md`. Click "Move to the new card provider". The shop has two tags and the line above it. Open Payments, come back up, press "Return to Checkout rebuild". Do it again with Enter and the browser's Back, and on a phone in the middle of the shop's story. Today's line is there when the plan covers today.
 Depends on: phase 2
 
-The scaffold adds `Examples/plan-long.md`, the mock's 26 tasks with a separate shop that has a story, a state diagram and tables, and `tests/gantt-page.mjs`, which builds a page from a document, opens it at a width and a date with Playwright's clock, and says what's in sight, what has focus, and where the page is scrolled.
+The scaffold adds `Examples/plan-long.md`, the mock's 26 tasks with a separate shop that has a story, a state diagram, a sequence and tables, and `tests/gantt-page.mjs`, which builds a page from a document, opens it in a column of a given width at a given time and place, and says what's in sight, what has the focus, how far the page is scrolled and what history holds. It also has the files two lanes share, and enough wiring that a click opens the view, starts a visit, and calls every other file. Nothing else shows yet: no line, no tag, no focus, no scroll, no entry.
 
-Test cases:
-- Clicking the name, the bar or the empty strip arrives. So do a tap and Enter.
-- Only the named parts have a tag. The words of the line are exactly the example's.
-- Returning by the button, and by the browser's Back, puts focus on the task and the row at the same height in the window. Opening Payments in between changes neither.
-- One jump adds one entry to history, and "Return" leaves none ahead of the reader but Forward. Forward arrives again.
-- A state a router stored in `history.state` is still there after the jump.
-- Two jumps in a row, then Back twice: the second task, then the first. Forward twice arrives at each.
-- A router that pushes an entry during a visit, with or without a copy of our state, and one that replaces ours: Back never jumps to a task the reader didn't come from.
-- Back after a reload, and Back after the article was destroyed, move nothing and throw nothing.
-- A view that can't be opened leaves no line, no tag, no focus and no entry, and the plan still works.
-- On a phone a story in the middle of a step pauses, shows the full map and says "Continue". Each name in the line scrolls to its part.
-- A story that never started still says "Play from start".
-- On a phone, returning to a task in a section the reader closed opens it first.
-- `shop.payments.retries` arrives inside Payments, and the shop's own Back goes to Shop. Up there Payments has the tag.
-- A tag covers no name and no arrowhead, for one part of each of the five types at 1088, 768 and 328 px, in both themes, and with a group.
-- A tag follows its part when the story plays, the window changes, the map scrolls and the theme changes.
-- Two plans that lead to one shop: the second arrival replaces the first. Two hosts on one page don't disturb each other.
-- A plan inside the shop does all of this in one explorer.
-- A click while the target isn't on the page follows the plain link, or does nothing when there is none.
-- Opened on 19 January 2027 the ten-task plan has today's line in the middle of that day, at both widths, on each strip of a phone. Opened on 14 February it's in the right place too. On 3 January and 15 February there's none. After midnight in Tokyo it's Tokyo's day.
-- Today's name never touches a marker's, and nothing moves when it appears. `todayMarker off`, `MM-DD`, print and a page without scripts have none.
-- With reduced motion the page is there at once.
-- In Read, editing only the plan or only the shop, and then the other, several times in turn, leaves working links and the shop's story where it was. So it does with two plans that both have a task `provider`. An open visit survives an edit of the plan.
-- A first render in Read has links only when its last diagram is there.
-- In VS Code's panel the button returns, history isn't touched, and an edit clears the line and the tags.
-- Damaged `data-relay-plan` leaves the plan readable with plain links. A blocked script file does too, and says so as for other types.
-- Destroying the article removes every row, tag, line and listener.
+Test cases, each in one file:
+
+| | Case | File |
+| --- | --- | --- |
+| 1 | Clicking the name, the bar or the empty strip arrives. So do a tap, Enter on the row, and the link in the text version. The line has the focus and is at the top of the window | arrive |
+| 2 | The words of the line are exactly the example's. Without a title the button says "Return to the plan". "in Orders" follows the parts when the view is inside another | arrive |
+| 3 | Only the named parts have a tag | tags |
+| 4 | Returning by the button, and by the browser's Back, puts focus on the task and the row at the same height in the window, with the ring to see. Opening Payments in between changes neither. From the text version it's the link there | return |
+| 5 | One jump adds one entry to history, and "Return" leaves none ahead of the reader but Forward. Forward arrives again | return |
+| 6 | A state a router stored in `history.state` is still there after the jump, and the address is the same | return |
+| 7 | Two jumps in a row, then Back twice: the second task, then the first. Forward twice arrives at each | return |
+| 8 | A router that pushes an entry during a visit, with or without a copy of our state, and one that replaces ours: Back never jumps to a task the reader didn't come from | return |
+| 9 | Back after a reload, and Back after the article was destroyed, move nothing and throw nothing | return |
+| 10 | A view that can't be opened leaves no line, no tag, no focus and no entry, and the plan still works | arrive |
+| 11 | On a phone a story in the middle of a step pauses, shows the full map and says "Continue". Each name in the line scrolls to its part and focuses its button, also after the reader opened another view | arrive |
+| 12 | A story that never started still says "Play from start" | arrive |
+| 13 | On a phone, returning to a task in a section the reader closed opens it first | return |
+| 14 | A task that changes a part inside Payments and nothing else arrives inside Payments, and the shop's own Back goes to Shop. So it does when the reader had Orders open | arrive |
+| 15 | Up there Payments has the tag. In a view that holds none of the parts there's no tag | tags |
+| 16 | A tag covers no name and no arrowhead, for one part of each of the five types at 1088, 768 and 328 px, in both themes, and with a group | tags |
+| 17 | A tag follows its part when the story plays, the window changes, the map scrolls and the theme changes. It hides when a step crops its part out | tags |
+| 18 | Two plans that lead to one shop: the second arrival replaces the first, and leaves one line | arrive |
+| 19 | Two hosts on one page don't disturb each other: a return goes to the plan of its own host, also when both plans have one name | return |
+| 20 | A plan inside the shop arrives, tags, and returns by the button and by Back, in one explorer | return |
+| 21 | A task whose target isn't on the page looks like one that leads nowhere, in the drawing and in the text version, and Tab passes it. A click while the target has no session follows the plain link. A click with Ctrl or the middle button is the browser's | arrive |
+| 22 | Opened on 19 January 2027 the ten-task plan has today's line in the middle of that day, at both widths, on each strip of a phone. On 14 February it's in the right place too. On 3 January and 15 February there's none. After midnight in Tokyo it's Tokyo's day, also in a page that stayed open | today |
+| 23 | Today's name never touches a marker's and stays inside the drawing, and nothing moves when it appears. `todayMarker off`, `MM-DD`, print and a page without scripts have none. A plan with times has it at the reader's time | today |
+| 24 | With reduced motion the page is there at once, and otherwise it scrolls | arrive |
+| 25 | In Read, editing only the plan or only the shop, and then the other, several times in turn, leaves working links and the shop's story where it was. So it does with two plans that both have a task `provider`. An open visit survives an edit of the plan | reader |
+| 26 | A first render in Read has links only when its last diagram is there, and then the open sections and the focus are as the reader left them | reader |
+| 27 | In VS Code's panel the button returns, history isn't touched, and an edit clears the line and the tags | reader |
+| 28 | Damaged `data-relay-plan` leaves the plan readable with plain links. A blocked script file does too, and says so as for other types | arrive |
+| 29 | Destroying the article removes every row, tag, line, today's line and listener, and puts back a link that was taken off | return |
+
+The files are `tests/gantt-arrive.test.mjs`, `gantt-return.test.mjs`, `gantt-today.test.mjs`, `gantt-tags.test.mjs` and `gantt-reader.test.mjs`.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/player/gantt.ts, src/player/gantt-arrive.ts, src/player/gantt-visit.ts, src/player/gantt-rows.ts, src/player/gantt.css, tests/gantt-arrive-regressions.test.mjs | contracts, src/explorer/targets.ts | tests/gantt-arrive.test.mjs, tests/explorer.test.mjs | opus | pending | deliver/mermaid-run-4-3a | arrives in every type, by mouse, touch and keyboard |
-| b | M | src/player/gantt-return.ts, src/player/gantt-today.ts, tests/gantt-return-regressions.test.mjs, tests/gantt-today-regressions.test.mjs | contracts, src/plan-dates.ts | tests/gantt-return.test.mjs, tests/gantt-today.test.mjs | codex | pending | deliver/mermaid-run-4-3b | focus, scroll and history as before the jump |
-| c | S | src/player/gantt-tags.ts, DESIGN.md, tests/gantt-tags-regressions.test.mjs | contracts, src/render/parts.ts | tests/gantt-tags.test.mjs | opus | pending | deliver/mermaid-run-4-3c | no tag covers a name or an arrowhead |
-| d | M | src/reader/, apps/vscode/src/panel.mjs, apps/vscode/src/worker.mjs, apps/site/mount.mjs, Architecture.md, Apps.md, tests/gantt-reader-regressions.test.mjs | contracts, src/publish/root.ts | tests/gantt-reader.test.mjs, tests/reader.test.mjs, tests/vscode.test.mjs, tests/site.test.mjs | codex | pending | deliver/mermaid-run-4-3d | links hold after every edit |
+| a | M | src/player/gantt.ts, src/player/gantt-arrive.ts, src/player/gantt-line.ts, src/player/gantt-visit.ts, src/player/gantt-rows.ts, src/player/gantt-lead.ts, src/player/gantt-shown.ts, src/player/gantt.css, tests/gantt-arrive-regressions.test.mjs | contracts, src/explorer/targets.ts, src/explorer/index.ts | tests/gantt-arrive.test.mjs, tests/explorer.test.mjs | opus | pending | deliver/mermaid-run-4-3a | arrives in every type, by mouse, touch and keyboard |
+| b | M | src/player/gantt-return.ts, src/player/gantt-today.ts, tests/gantt-return-regressions.test.mjs, tests/gantt-today-regressions.test.mjs | contracts, src/plan-dates.ts, src/render/gantt-bars.ts | tests/gantt-return.test.mjs, tests/gantt-today.test.mjs | codex | pending | deliver/mermaid-run-4-3b | focus, scroll and history as before the jump |
+| c | S | src/player/gantt-tags.ts, src/player/gantt-tags.css, DESIGN.md, tests/gantt-tags-regressions.test.mjs | contracts, src/render/parts.ts | tests/gantt-tags.test.mjs | opus | pending | deliver/mermaid-run-4-3c | no tag covers a name or an arrowhead |
+| d | M | src/reader/, apps/vscode/src/panel.mjs, apps/vscode/src/worker.mjs, apps/site/mount.mjs, Architecture.md, Apps.md, tests/gantt-reader-regressions.test.mjs | contracts, src/publish/root.ts, src/player/gantt-lead.ts | tests/gantt-reader.test.mjs, tests/reader.test.mjs, tests/vscode.test.mjs, tests/site.test.mjs | codex | pending | deliver/mermaid-run-4-3d | links hold after every edit |
 
-What the briefs have to say, besides the contracts:
+Tests: Codex writes those of lanes a and c, Opus those of b and d.
 
-- Lane a wires the others through their stubs. `gantt-rows.ts` puts an `<a class="relay-enter">` over each linked row with the same `href` and the name "Move to the new card provider, changes Payments and Card provider". A click with a modifier key or the middle button is the browser's. A row in a closed section has none. When a task's target isn't on the page, because a site split the document after Relay drew it, `gantt-rows.ts` takes the link off and the task looks unlinked. Test it.
-- Lane b: the day is made from the reader's local year, month and day, and is placed with `first`, `last` and the two edges. The line is drawn again when a page comes back into sight on another day.
-- Lane c: `place` is a function of rectangles and has a table of cases. A browser test runs it over the documents of the trial. For several tags, each counts the ones already placed as words.
-- Lane d: `relink` is a module of its own, because `session.ts` is long already. In `Architecture.md`, "Leave the host's URL and browser Back behavior alone" becomes: leave the URL alone, and add one entry for a jump from a plan, unless the host says no.
-- Mutations for the tests: focus given with scrolling, which moves the page before the scroll is restored; `replaceState` that drops the router's own state; a tag placed once and never again; the plan's cleanup ending a visit inside one explorer; `relink` that compares hashes instead of paths; today from UTC.
+A lane is red for what another one still has to do. Land a first. Before that, b can go back with the browser and sees the drawn link get the focus, but has no button, no row and nothing to press in case 20. c has tags as soon as it writes them, because a click already starts a visit. d has everything but the line. After a, the order of b, c and d doesn't matter. If a lane needs a change in a file it doesn't own, it says so in its report.
+
+For the test writers:
+
+- `tests/gantt-page.mjs` has the page. `open` takes `column`, `now`, `timeZone`, `reducedMotion`, `colorScheme`, `touch`, `scripts`, `missing` and `mount`. `follow` clicks a task, `settled` waits for scrolling and zooming to end, `reader` says where the reader is, `returnOn` comes back to the tab at another time. It mounts with `relay-diagrams/bootstrap`, so it isn't Read. For Read and VS Code, `tests/reader.test.mjs` and `tests/vscode.test.mjs` show how.
+- `reducedMotion` is `reduce` unless a test asks for something else. A story has no "Continue" and no "Play from start" then, so cases 11, 12 and 24 need `no-preference`.
+- Only the date is fixed. Timers run, so a story plays.
+- `Examples/plan.md` ends in January and its chart on 31 January. The ten-task plan with its chart to 14 February is `plan` in `tests/gantt-fixtures.mjs`. Its source needs `%%@relay 1` after the first line to be drawn, and `%%@view` and `%%@changes` lines to lead anywhere.
+- In `Examples/plan-long.md` `provider` tags two parts of a story, `refunds` arrives in a state diagram inside the shop, and `carts` and `email` tag parts next to arrows. Tables and messages are inside it too, at `shop.history` and `shop.payments`. No task there names a table, so write a small document for that, and for class diagrams.
+- Write a height as a literal or compare two measurements of the page. Never compute it with `place`.
+
+#### Lane 3a brief
+
+- Goal: a reader who follows a task sees the system it changes, with one line that says why they are there.
+- Interface: `rows`, `rowOf`, `arrive`, `line`. `lead`, `leadsTo`, `openMap`, `shownDrawing`, `partIn`, `start`, `end`, `current` and `planOf` are written, and three lanes use them. Change what they do only for a bug, and never their signatures.
+- Behavior:
+  - `arrive` follows the steps under "Arriving". The scaffold has 1, 4, 7 and 8. It returns true once it has a session, also when the view fails, so the browser never adds an entry of its own.
+  - What `arrive` gives `start` as `close` removes the line and the tags. Call `end` before the new line goes in, or two lines stand in the root while the view opens.
+  - `rows` puts one `<a class="relay-row">` in `.relay-map` for each linked task, with the `href`, `data-task` and `data-relay-to` of the drawn link and the name "Move to the new card provider, changes Payments and Card provider". It has the box of the row's `.relay-ring`. It isn't a `.relay-enter`: that class takes the pointer, colors the row on hover, and the plan's design only underlines the words. The drawn link gets every click, and the row is there for Tab, because the drawing is `aria-hidden`.
+  - `data-relay-to` on the row lets `relink` move it along with the others. So never keep an address in a variable. Read it from the link.
+  - Place the rows with a `ResizeObserver` on the map, which also sees a section open. A row in a closed section is hidden.
+  - When a linked figure isn't on the page, `rows` calls `lead(link)` for the drawing, the row and the text version. Ask while placing, and only when the plan itself `isConnected`: Read mounts it before it's in the page. The cleanup puts back what it took off, unless `relink` gave the link another address since.
+  - `rowOf` opens the section, places the rows at once and returns the row. In the scaffold it returns the drawn link.
+  - Scroll with `scrollIntoView`, so a site's `scroll-padding-top` counts.
+  - `gantt.css` is written from the mock. Compare it with `mocks/032/gantt-arrive.html` and its dark one at 1088 and 328 px. The rules for `[data-today]` in it are for lane b.
+- Entry points: `gantt`, called by `staticMap` for every plan that is shown, also inside an explorer; `loadPlayers`; `registerStill`.
+- Invalid inputs: data that `readPlan` refuses; a task without a link; a link whose figure is gone; a figure without a session; a root whose explorer failed; a name with `<`, a quote or Arabic; six parts; a task that names only a view, so its line has no part to press.
+- Decisions already made: the text version's link arrives too, and the way back leads to it. When the arrival's view is open already, its own trail stays as it is. The zoom that `open()` plays inside one explorer stays.
+- Mutations: `preventDefault` on a click with Ctrl; a story left playing; `.relay-scope` pressed when it already is; the whole map left cropped; a view opened directly, so its Back leads to Orders; the line put in after the view and pushed down the zoom; the plan's cleanup ending a visit inside one explorer; a row still there in a closed section; a link kept without a target; a line left behind by a view that failed.
+- Out of scope: history, tags, today's line, DESIGN.md. Give lane c the sentence it should change.
+- Done when: the listed tests pass, the pictures were compared with the mocks, the explorer's tests pass, and the bootstrap is no bigger than 35,806 bytes.
+- Review: Codex, on the order of the steps, two arrivals in a row, and what is left behind after each way a visit ends.
+
+#### Lane 3b brief
+
+- Goal: whichever way the reader goes back, they are where they left. The plan shows what day it is for them.
+- Interface: `leave`, `back`, `watch`, `today`.
+- Behavior of the way back:
+  - The table under "History" is the rule. Keep the departures of this load in a list by their number. A jump from entry 1 drops everything after it, as the browser does.
+  - `leave` does nothing when the plan is in `[data-relay-history="off"]`, or when `history.state` holds something that isn't an object. `back` then returns directly.
+  - `back` calls `history.back()` only when the current entry is that of the open visit. The rest happens in `popstate`.
+  - To return: `end()`, then `planOf`, `open()` of its view, `rowOf`, focus without scrolling, and `scrollBy` with `behavior: 'instant'`, because a site can have smooth scrolling in its CSS. When `planOf` finds nothing, stop after `end()`.
+  - `at` changes with every `popstate` that is ours, also when the visit is gone, or the next Back is taken for a Forward.
+  - `watch` is called by each plan that is shown and keeps one listener, as under "History".
+- Behavior of today:
+  - Take the reader's local year, month and day, make that a day in UTC, and place its middle between `first` and `last` on the edges of that drawing. `last` is the end of the last day, so nothing is drawn from there on. In a plan with times, `first` has one, and the line is at the reader's local hour and minute.
+  - `<g data-today="name" data-y>` gets a `<text>` at that baseline. Each `<g data-today="line" data-top data-bottom>` gets a `<path>`. The scaffold added those three attributes, because an empty group said nothing about where it is. `gantt.css` has the colors.
+  - The name is centered on the line. Next to an edge it starts or ends there, so it stays in the drawing.
+  - Draw again on `visibilitychange` when the day has changed.
+  - Import `readDay` from `plan-dates.ts`. Nothing from the bootstrap.
+- Entry points: `gantt.ts` calls `today` and `watch` for each plan that is shown, and `arrive` calls `leave`. Forward goes through `arriveAgain`.
+- Invalid inputs: `history.state` as `null`, a string, or an object with a `relay` of someone else; a departure whose plan is gone, was built again, or is in another view; a task that isn't in the new plan; a clock on the day a zone changes its hour; `first` in the year 100.
+- Decisions already made: Back from a second arrival goes to the second task without a line in the shop. Return without an entry of ours leaves the entries as they are.
+- Mutations: focus given with scrolling, which moves the page before the scroll is put back; `replaceState` that drops the router's own state; `at` left alone when nothing is found; an entry from before a reload taken for ours; `history.back()` on a router's entry; the listener gone while the plan is hidden; today from UTC; today at midnight instead of the middle; a line on the day after the last.
+- Out of scope: the button and the row, which are lane a's.
+- Done when: the listed tests pass with lane a merged, focus and scroll are the same to the pixel, and what a page loads for a plan stays under 6 KiB.
+- Review: Opus, with a router in mind.
+
+#### Lane 3c brief
+
+- Goal: the parts a task changes are marked, and every name can still be read.
+- Interface: `place`, a function of rectangles with a table of cases, and `tags`.
+- Behavior:
+  - The five steps under "Tags", 82 by 22. The same list again without `others`, then the first place.
+  - `tags` takes the paths of `visit.task`, keeps those inside the open view `root.dataset.relayPath`, and tags the first ID after it, once for each. IDs in a path are escaped, so decode them.
+  - `partIn` gives the outline. `words` are the rectangles of every `text` in `shownDrawing`, and the pinned names of a wide sequence on a phone. `ends` are the `[data-terminal]`. `others` are the `.face` of the other `[data-node]`, but not for a group's own parts. Leave out what has no size.
+  - Each tag already placed counts as words for the next.
+  - A tag is `aria-hidden`, in `.relay-map`, with its place measured from the map's own scroll. It has the word "Changes", 13 px, 650. The pointed edge, the dot and the outline in `paper` are in the mock, and `gantt-tags.css` has only its box.
+  - Colors come from variables, so a change of theme needs no code.
+  - No size, or outside the drawing: no tag. A step on a phone crops by changing the `viewBox`, so a part can have a size and be outside.
+- Entry points: `arrive` calls `tags` after `start`, and the visit's end calls what it returns. It has to work when the root is gone by then.
+- Invalid inputs: a task that names only a view; a part that isn't drawn; an ID with a dot or a quote; a part at each edge; six parts next to each other; a map that scrolls both ways; a drawing narrower than a tag and a half.
+- Decisions already made: 303 parts were tried, and each had a free place at step 5 or earlier. Groups weren't in that trial, so begin with one: `partIn` gives a group's outline, and its name is inside.
+- Mutations: a tag placed once and never again; one left on the view before; two tags on one place; words measured in the drawing that isn't shown; a tag under the pointer, so Payments can't be opened; a part inside Payments tagged as its neighbor.
+- Out of scope: the line and its names.
+- Done when: the listed tests pass, a script placed tags on every part and group in `docs/`, `Examples/` and the landing page's diagrams at 1088 and 328 px and found none on a word or an arrowhead, the pictures were compared with the three mocks, and DESIGN.md says that arriving, the way back and today's line are built.
+- Review: Codex, on `place`.
+
+#### Lane 3d brief
+
+- Goal: links and stories survive every edit, in Read and in VS Code.
+- Interface: `relink(host)`, called by `session.ts` at the end of `replace`, once the new article is in the page.
+- Behavior:
+  - The table under "The reader". `relink` is a module of its own, because `session.ts` has 449 lines. It may be better to take `matches` and `identity` out of it as well.
+  - `lead` in `player/gantt-lead.ts` changes a link: its address, the arrow and the look. Use it for every link. It can take a link off and put it back.
+  - Match on the whole path, never on the ID, the hash or the place in the document. Take figure IDs from the indexes in the page and not from `Article`.
+  - `matches` needs three answers: the same element can stay, the same source but other `ties`, or changed. The second one gets the old `position()`, the open sections and the focus.
+  - `data-relay-history="off"` goes on the panel's `<main>` in VS Code, before it's mounted.
+  - In `Architecture.md`, "Leave the host's URL and browser Back behavior alone" becomes: leave the URL alone, and add one entry for a jump from a plan, unless the host says no. Say in `Apps.md` how a host says it.
+- Entry points: `mountReader`, `update`, `ready`, `replace`; the panel's `show` and `mount`; the site's `mount.mjs`.
+- Invalid inputs: a shop that breaks and is repaired; a plan that breaks; a renamed view; two plans; a plan above and below its shop; a cancelled render; an edit while a story plays; a document that only changes its prose; two readers on one page.
+- Decisions already made: `src/reader/bootstrap.ts` doesn't grow, because the bootstrap has no room. `worker.mjs` and `mount.mjs` probably need no change: a click asks for sessions when it comes, so mounting root by root works. Leave them if a test shows that.
+- Mutations: `relink` that compares hashes instead of paths; `ties` left out of `matches`; an early copy kept without links; a story sent back to its start; `used` pointing at a copy that is gone; a section closed again; a tag left in a stale preview; one reader pointing at the figures of another.
+- Out of scope: what a click does. Exports stay the same.
+- Done when: the listed tests pass, 20 edits in turn in Read on `Examples/plan-long.md` leave every link on a figure that is there, and `npm run build:web` works.
+- Review: Opus, on `replace`.
+
 
 ### Phase 4: The way back
 
@@ -1059,6 +1193,18 @@ No question is left for the owner.
 
 ## Log
 
+- 23 December: phase 3's scaffold. Bootstrap 35,806, explorer 35,101, `validate` 257,490, and 2,174 for a plan. All of the phase was written once as a prototype and tried in Chromium on both examples: arriving, two jumps, Forward, a router's entries, a closed section, a plan inside its shop, a missing target, and a light and a dark page. It weighed 4,946 bytes and isn't in the repository, apart from the shared files. Found against the code and changed above:
+  - The link over a row can't be a `.relay-enter`, which takes the pointer and colors the row. It's a `.relay-row` that lets the pointer through. No mouse can focus it, so plain `:focus` shows the ring after a return, and `focusVisible` isn't needed.
+  - "The outermost view that isn't already an ancestor" sent the shop's Back to Orders when that was open. The way starts at the closest view around both.
+  - The line goes in before the view opens, and comes off if it fails.
+  - A visit names its plan by path. In Read an edit replaces both the plan and the `<article>`.
+  - The `popstate` listener can't go with the last plan that is shown. A plan inside the shop is hidden during a visit.
+  - An arrival marks any entry that has none of ours, and not only the first.
+  - Today's empty groups didn't say where they are. They have `data-y`, `data-top` and `data-bottom` now.
+  - Read mounts a diagram before it's in the page, keeps early copies without links, and loses open sections when it builds a plan again.
+  - `place` takes one object for what is around the part. Six arguments, four of them lists of the same type, were easy to swap.
+  - A link in the text version arrives too, and the return goes back to it.
+  - `shop.payments.retries` alone arrives in Payments, which is lane a's test. The tag on Payments one level up is lane c's.
 - 23 December: phase 2 is merged and reviewed, each half by the provider that didn't write it. Fixed: a rename blocked by an error that was already in another plan, a rename that missed a command without its task, a repair that moved dates, slow comparing of very long names, two copies of the rule for close names, a task that led to its own plan, a deeper part's new name that `ties` missed, arrows an author wrote that a phone dropped, prepared data whose words, parts and paths disagree, the last 3 px of a bar that weren't in its link, and problems out of source order in a strict build. Also, dates along the top now stand at least 8 px apart. Rejected: `tiesText` can't return a failed `Result`, because it only writes strings and booleans, and that can't throw.
 - 23 December: phase 1 is merged and reviewed by Codex and Opus, each on the other's lanes. Fixed: a plan with times that got no date along the top on a phone, days off without times in a plan with times, tasks of no length, a marker at midnight in the payload's check, long subtitles, marker lines through names, the opener over dates, wide section names, 59 names to wait for, and types such as `__proto__`. Renaming a task by a flowchart's rules goes to lane 2c. Rejected: an excluded moment such as `202701051200` moves tasks in Mermaid only when they reach that exact minute. Relay takes off whole days and warns about the word.
 - 23 December: phase 2's scaffold. Bootstrap 35,806, explorer 35,100, `validate` 254,923 and its limit raised to 260 KiB. Three tests wait for lanes. Found against the code and changed above:

@@ -1,4 +1,5 @@
 /* What a page's script adds to a plan, and the line above the system a reader arrived in. */
+/* As wide and high as the `.relay-ring` of its row. */
 .relay-row {
   position: absolute;
   border-radius: 4px;
@@ -8,7 +9,7 @@
 /* Not `:focus-visible`. No mouse can focus a row, and coming back with the mouse has to show it too. */
 .relay-map .relay-row:focus {
   outline: 2px solid var(--relay-action);
-  outline-offset: 3px;
+  outline-offset: -1px;
 }
 /* A task whose target isn't on the page. */
 .relay-figure .relay-map a[data-task]:not([href]) .relay-changes {
