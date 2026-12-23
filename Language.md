@@ -338,7 +338,7 @@ A warning leaves the drawing in place:
 | A borrowed part, or an outside neighbor, with a label that differs from the original's | `W_SAME`, `W_BOUNDARY` |
 | A team's colors that are hard to read, or set for one mode only | `W_CONTRAST`, `W_COLORS` |
 
-Each block can hold 32 KiB of UTF-8. A flowchart can have 24 nodes, 40 links, six groups up to four levels deep, 40 steps and six simultaneous sends per phase. A sequence can have 12 participants and 60 messages, with up to 80 Unicode code points per participant name or message. Allow 80 Unicode code points per node name, group title, view title or link text, 40 per subtitle, transfer label or status detail, 140 per caption and 300 per summary. Each pair that `&` makes counts as a link. Reject empty groups and graphs without nodes. These are bounds on work. Legibility still depends on the layout checks.
+Each block can hold 32 KiB of UTF-8. A flowchart can have 60 nodes, 100 links and 16 groups up to four levels deep. With a story it can have 24 nodes, 40 links, six groups, 40 steps and six simultaneous sends per phase. Above 24 nodes a warning, `W_CROWDED`, suggests moving some of them inside another part. Every view has these limits to itself. A sequence can have 12 participants and 60 messages, with up to 80 Unicode code points per participant name or message. Allow 80 Unicode code points per node name, group title, view title or link text, 40 per subtitle, transfer label or status detail, 140 per caption and 300 per summary. Each pair that `&` makes counts as a link. Reject empty groups and graphs without nodes. These are bounds on work. Legibility still depends on the layout checks.
 
 ## View declarations
 

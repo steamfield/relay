@@ -10,11 +10,11 @@ const fan = (count, link) =>
   'flowchart TD\n' + Array.from({ length: count }, (_, i) => `hub ${link(i)} p${i}`).join('\n')
 
 /** A graph like the ones people paste: mostly links to what comes next, with teams, shapes and link text. */
-function pasted(seed) {
+function pasted(seed, least = 25, most = 60) {
   let state = seed * 7919
   const random = (most) => ((state = (state * 48271) % 2147483647) / 2147483647) * most
   const pick = (list) => list[Math.floor(random(list.length))]
-  const count = 25 + Math.floor(random(36))
+  const count = least + Math.floor(random(most - least + 1))
   const teams = seed % 2 ? 0 : 2 + Math.floor(random(7))
   const part = (i) => 'p' + i + pick(['[Payment service]', '[(Customer data)]', '{Is it paid?}', '((Start))'])
   const parts = Array.from({ length: count }, (_, i) => part(i))
@@ -75,6 +75,13 @@ test('layout refuses more invisible links than a drawing can have', async () => 
 for (const seed of [2, 3, 6, 8, 9, 13]) {
   test('a pasted graph with link text' + (seed % 2 ? '' : ' and groups') + ' draws, number ' + seed, async () => {
     const { layouts } = await drawn(pasted(seed))
+    assert.ok(layouts.wide && layouts.compact)
+  })
+}
+
+for (const seed of [2, 3]) {
+  test('a small graph that no usual arrangement fits gets the room of a large one, number ' + seed, async () => {
+    const { layouts } = await drawn(pasted(seed, 12, 24))
     assert.ok(layouts.wide && layouts.compact)
   })
 }

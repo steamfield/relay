@@ -352,6 +352,12 @@ export async function layout(graph, width) {
   } catch (error) {
     if (!(error instanceof LayoutError)) throw error
     if (overflow) return laidOut({ ...overflow, solves }, false)
+    // Rather than refuse a small graph, draw it with the room a large one has.
+    if (!large && !view.story && width >= 800) {
+      const last = await attempt(view, width, rows, plans(view, rows, width, true, true))
+      const geometry = last.drawn ?? last.overflow
+      if (geometry) return laidOut({ ...geometry, solves: Math.min(maxSolves, solves + last.solves) }, false)
+    }
     throw failure?.cause || (failure && (tree || dense)) ? failure : error
   }
 }
