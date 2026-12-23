@@ -7,11 +7,24 @@ import { drawing, onDrawingChange } from './settings.mjs'
 const { window, workspace } = vscode
 const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">`
 
-/** Relay's page has no script of its own, and the webview allows none. */
-const secured = (page) => page.replace('<head>', '<head>' + policy)
 const escaped = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;')
-const message = (text) =>
-  `<!doctype html><html lang="en"><head>${policy}</head><body><p role="status">${escaped(text)}</p></body></html>`
+const blank = (body) => `<!doctype html><html lang="en"><head>${policy}</head><body>${body}</body></html>`
+const message = (text) => blank(`<p role="status">${escaped(text)}</p>`)
+
+/** What to fix in the document, for above its drawings. */
+function problems(findings) {
+  const items = findings.map(
+    ({ range, message, repair }) => `<li>${escaped(`Line ${range?.line ?? 1}: ${message} ${repair}`)}</li>`,
+  )
+  return items.length ? `<ul aria-label="Problems">${items.join('')}</ul>` : ''
+}
+
+/** Relay's page has no script of its own, and the webview allows none. */
+function contents({ page, findings, refused, error }) {
+  if (!findings) return message(refused ?? error)
+  if (!page) return blank(problems(findings))
+  return page.replace('<head>', '<head>' + policy).replace('<body>', () => '<body>' + problems(findings))
+}
 
 /** Opens the page for a document. `closed` runs when the person closes it. */
 export function allViews(context, notice, closed) {
@@ -29,7 +42,7 @@ export function allViews(context, notice, closed) {
     const result = await jobs.request(doc, ticket, { op: 'sheet', ...drawing(doc) })
     if (!result || ticket.generation !== generation) return
     if (result.error) console.error('Relay views failed', result.cause)
-    panel.webview.html = result.page ? secured(result.page) : message(result.refused ?? result.error)
+    panel.webview.html = contents(result)
   }
   function redraw(delay = 0) {
     clearTimeout(timer)
@@ -37,6 +50,12 @@ export function allViews(context, notice, closed) {
   }
 
   const subscriptions = [
+    // Reopening a closed file gives it a new document, and later edits arrive on that one.
+    workspace.onDidOpenTextDocument((next) => {
+      if (next.uri.toString() !== doc?.uri.toString()) return
+      doc = next
+      redraw()
+    }),
     workspace.onDidChangeTextDocument((event) => {
       if (event.document === doc && event.contentChanges.length) redraw(300)
     }),

@@ -10,6 +10,7 @@ export interface Edit {
   range: Span
   text: string
 }
+/** A finished rename. */
 export interface Rename {
   /** The document with every edit applied. */
   markdown: string

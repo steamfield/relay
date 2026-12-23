@@ -44,7 +44,7 @@ async function execute(command) {
         panels: window.tabGroups.all
           .flatMap((group) => group.tabs)
           .map((tab) => tab.label)
-          .filter((title) => title.startsWith('Relay ·')),
+          .filter((title) => /^(Relay|Views) ·/.test(title)),
         network: await probe(),
       }
     case 'shop.md':

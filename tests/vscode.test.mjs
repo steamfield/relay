@@ -127,7 +127,7 @@ function fakePanel() {
 /** Starts the extension with one Markdown document open, and returns what a person can do and see. */
 function launch(t, { markdown, cursor = 0, columnWidth = 1088 }) {
   let text = markdown
-  const document = {
+  const open = () => ({
     uri: 'file:///shop.md',
     fileName: 'shop.md',
     version: 1,
@@ -136,13 +136,15 @@ function launch(t, { markdown, cursor = 0, columnWidth = 1088 }) {
     getText: () => text,
     offsetAt: (position) => position,
     positionAt: (offset) => offset,
-  }
+  })
+  let document = open()
   const editor = {
     commands: new Map(),
     panels: {},
     dialogs: [],
     warnings: [],
     outputs: [],
+    problems: [],
     whileSaving() {},
     document,
     /** Replaces the text as typing would. */
@@ -151,12 +153,18 @@ function launch(t, { markdown, cursor = 0, columnWidth = 1088 }) {
       document.version++
       listeners.change.forEach((cb) => cb({ document, contentChanges: [{}] }))
     },
+    /** Closes the file and opens it again, which gives it a new document. */
+    reopen() {
+      document.isClosed = true
+      document = open()
+      listeners.open.forEach((cb) => cb(document))
+    },
     setColumnWidth(width) {
       columnWidth = width
       listeners.settings.forEach((cb) => cb({ affectsConfiguration: (name) => name === 'relay.columnWidth' }))
     },
   }
-  const listeners = { change: [], settings: [] }
+  const listeners = { change: [], open: [], settings: [] }
   const noop = () => ({ dispose() {} })
   const listen = (list) => (cb) => (list.push(cb), { dispose() {} })
   globalThis.relayEditorTest = {
@@ -165,6 +173,12 @@ function launch(t, { markdown, cursor = 0, columnWidth = 1088 }) {
     Uri: { joinPath: join },
     Range: function (start, end) {
       return { start, end }
+    },
+    DiagnosticSeverity: { Error: 0, Warning: 1 },
+    Diagnostic: class {
+      constructor(range, message, severity) {
+        Object.assign(this, { range, message, severity })
+      }
     },
     WorkspaceEdit: class {
       edits = []
@@ -193,11 +207,16 @@ function launch(t, { markdown, cursor = 0, columnWidth = 1088 }) {
       getConfiguration: () => ({ get: () => columnWidth }),
       onDidChangeConfiguration: listen(listeners.settings),
       onDidChangeTextDocument: listen(listeners.change),
+      onDidOpenTextDocument: listen(listeners.open),
       onDidCloseTextDocument: noop,
       fs: { writeFile: async (uri, data) => editor.outputs.push([uri.path, data.toString()]) },
     },
     languages: {
-      createDiagnosticCollection: () => ({ ...noop(), set() {}, clear() {} }),
+      createDiagnosticCollection: () => ({
+        ...noop(),
+        set: (_, problems) => (editor.problems = problems),
+        clear: () => (editor.problems = []),
+      }),
       registerCodeActionsProvider: noop,
       registerRenameProvider: (_, provider) => ((editor.rename = provider), noop()),
     },
@@ -277,6 +296,62 @@ test(
     const empty = shows(/There are no diagrams to show/)
     editor.edit('Only prose.')
     await empty
+  },
+)
+
+test(
+  'Show All Views says what is wrong, whether other diagrams are drawn or none is',
+  { timeout: 20000 },
+  async (t) => {
+    const good = '```mermaid\nflowchart LR\n  app --> db\n  %%@relay 1\n```\n'
+    const broken = good.replace('%%@relay 1', '%%@relay 1\n  %%@kind ghost store')
+    const editor = launch(t, { markdown: good + '\n' + broken })
+    await editor.commands.get('relay.showAllViews')()
+    const panel = editor.panels['relay.allViews']
+    const shows = (pattern) => panel.until((page) => pattern.test(page))
+
+    assert.match(await shows(/<h1>1 diagram, /), /<li>Line 11: [^<]*ghost/)
+
+    const alone = shows(/<li>Line 5: [^<]*ghost/)
+    editor.edit(broken)
+    assert.doesNotMatch(await alone, /There are no diagrams/)
+  },
+)
+
+test('Show All Views follows its file through a close and reopen', { timeout: 20000 }, async (t) => {
+  const editor = launch(t, { markdown: shop })
+  await editor.commands.get('relay.showAllViews')()
+  const panel = editor.panels['relay.allViews']
+  await panel.until((page) => /<h1>4 diagrams, /.test(page))
+  const empty = panel.until((page) => /There are no diagrams to show/.test(page))
+  editor.reopen()
+  editor.edit('Only prose.')
+  await empty
+})
+
+test(
+  'the column width decides which drawings Problems warns about, and a width out of range uses the nearest limit',
+  { timeout: 20000 },
+  async (t) => {
+    const chain =
+      '```mermaid\nflowchart LR\n  app --> api --> queue --> worker --> store\n  %%@relay 1\n```\n'
+    const editor = launch(t, { markdown: chain, columnWidth: 4000 })
+    await editor.commands.get('relay.openSidePreview')()
+    const panel = editor.panels['relay.preview']
+    const drawn = () => panel.until((message) => message.op === 'render')
+    const wide = drawn()
+    await panel.receive({ op: 'ready' })
+    await wide
+    assert.deepEqual(editor.problems, [])
+
+    const narrow = drawn()
+    editor.setColumnWidth(100)
+    await narrow
+    assert.deepEqual(
+      editor.problems.map(({ code, severity }) => [code, severity]),
+      [['W_FOLD', 1]],
+    )
+    assert.match(editor.problems[0].message, /480/)
   },
 )
 

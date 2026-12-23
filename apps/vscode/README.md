@@ -4,7 +4,7 @@ Open a Markdown file and run **Relay: Open Side Preview** from the Command Palet
 
 Run **Relay: Insert Relay Diagram** to insert a working example. Select a problem to reveal its source. A lightbulb offers a replacement when Relay can verify a single-token change. You still choose whether to apply it. Undo works normally.
 
-Run **Relay: Show All Views** to see every diagram in the file on one page. Set `relay.columnWidth` to the width of your site's column, and Relay draws for it and warns when a drawing doesn't fit. Press F2 on a part's ID to rename the part everywhere it appears, including in the diagrams inside other parts.
+Run **Relay: Show All Views** to see every diagram in the file on one page, with anything to fix listed above the drawings. Set `relay.columnWidth` to the width of your site's column, and Relay draws for it and warns when a drawing doesn't fit. Press F2 on a part's ID to rename the part everywhere it appears, including in the diagrams inside other parts.
 
 Use **Export SVG** in the panel to save the displayed view. From a Markdown editor, **Relay: Export Diagram as SVG** instead uses the fence under the cursor. Check the target and settled step before saving. Playing the animation does not change an explicit selection. The resulting file is a standalone SVG.
 

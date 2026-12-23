@@ -8,10 +8,12 @@ import { windowFor } from '../render/window.js'
 /** The widest drawing that fits a phone inside its page margins. */
 const PHONE_WIDTH = 328
 
+/** The size of a drawing, in CSS pixels, without its legend. */
 export interface DrawnSize {
   width: number
   height: number
 }
+/** One view: where it is, what it holds, and how its drawings fit. */
 export interface ViewSummary {
   path: string
   title: string
@@ -23,6 +25,7 @@ export interface ViewSummary {
   fit: Fit
   phone: DrawnSize & { scrolls: boolean }
 }
+/** What Relay drew for a whole document, and what it found wrong. */
 export interface Summary {
   version: 1
   /** The column width, in pixels, that the wide drawings were composed for. */

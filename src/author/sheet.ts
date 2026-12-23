@@ -8,6 +8,7 @@ import { readOptions } from '../render/options.js'
 import { facts, totals } from './describe.js'
 import { partsIn, summarizeView, type ViewSummary } from './summary.js'
 
+/** How to draw a sheet. */
 export interface SheetOptions {
   layout?: 'wide' | 'compact'
   theme?: 'light' | 'dark'
@@ -23,6 +24,7 @@ export interface Picture {
   width: number
   height: number
 }
+/** Every drawing of a document on one page, and each one alone. */
 export interface Sheet {
   html: string
   /** One for each view, in the order they appear on the page. */

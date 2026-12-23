@@ -21,8 +21,13 @@ async function preview({ text, theme, width }) {
 
 async function sheet({ text, theme, width }) {
   const result = await renderMarkdown(text, { ...reading, theme, width })
-  const page = result.ok ? renderSheet(result.value.roots, { theme, column: width }) : result
-  return page.ok ? { page: page.value.html } : refusal(page.diagnostics[0])
+  if (!result.ok) return refusal(result.diagnostics[0])
+  const { roots, report } = result.value
+  const findings = report.diagnostics
+  // With nothing drawn, the page would say the document has no diagrams, which is false if one is broken.
+  if (!roots.length && findings.length) return { findings }
+  const page = renderSheet(roots, { theme, column: width })
+  return page.ok ? { page: page.value.html, findings } : refusal(page.diagnostics[0])
 }
 
 /** The part under the cursor. Nothing outside a diagram, so another extension can rename there. */

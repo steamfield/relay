@@ -65,7 +65,7 @@
           "minimum": 480,
           "maximum": 1088,
           "scope": "resource",
-          "markdownDescription": "The width, in pixels, of the column your site shows diagrams in. Relay draws for it, and warns when a drawing doesn't fit."
+          "markdownDescription": "The width, in pixels, of the column your site shows diagrams in. Relay draws for it, and warns when a drawing doesn't fit. Use 480 to 1088: Relay uses the nearest limit for anything outside that."
         }
       }
     }

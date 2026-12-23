@@ -25,7 +25,8 @@ Run these from the repository root with Node 24. If one is wrong, fix it here in
 | `npm start` | Playground and Read at http://localhost:4322/relay/ |
 | `npm --prefix apps/landing run dev` | The landing page |
 | `npm run diagrams -- <file.md> [--width <px>] [--out <folder>] [--phone]` | What Relay drew in a file: sizes, warnings, and a picture of every view |
-| `npm run candidate`, then `npm run candidate:check` | Build and test a release candidate. Slow, and only needed when public exports or packaging change |
+| `npm run candidate`, then `npm run candidate:check` | Build and test a release candidate. Slow, and only needed when public exports, packaging or the VS Code extension change |
+| `npm run candidate:desktop` | Install the candidate's extension in a real, offline VS Code in both trust modes. Needed when the extension changes |
 
 Both gates run in CI (`.github/workflows/library.yml`). Install Chromium once with `node_modules/.bin/playwright-core install chromium`.
 

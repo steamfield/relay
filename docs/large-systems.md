@@ -47,6 +47,6 @@ The warnings assume a column of 1088 pixels. If your site is narrower, set `rela
 
 ## Check all of it
 
-In VS Code, the warnings are in Problems, and **Relay: Show All Views** puts every drawing on one page. In code, `checkMarkdown` from `relay-diagrams/author` returns each view with its size, its parts and what to fix.
+In VS Code, **Relay: Show All Views** puts every drawing on one page, with the errors and warnings above them. While **Relay: Open Side Preview** is open, they are in Problems too. In code, `checkMarkdown` from `relay-diagrams/author` returns each view with its size, its parts and what to fix.
 
 To change a part's ID, put the cursor on it and use Rename Symbol. The ID changes in links, commands, view paths and every diagram that shows the part. Titles and captions stay as you wrote them.

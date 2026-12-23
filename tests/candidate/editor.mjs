@@ -67,7 +67,10 @@ export function editorApi({ document, theme, panel, saving }) {
         seen.changed = () => listener({ document, contentChanges: [{}] })
         return nothing()
       },
+      onDidOpenTextDocument: nothing,
       onDidCloseTextDocument: nothing,
+      onDidChangeConfiguration: nothing,
+      getConfiguration: () => ({ get: () => 1088 }),
       fs: { writeFile: async (uri, bytes) => seen.saved.push(bytes.toString()) },
     },
     languages: {
@@ -77,6 +80,7 @@ export function editorApi({ document, theme, panel, saving }) {
         clear: () => (seen.problems = []),
       }),
       registerCodeActionsProvider: nothing,
+      registerRenameProvider: nothing,
     },
     commands: {
       registerCommand(name, run) {
