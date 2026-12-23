@@ -125,4 +125,38 @@ export const types = [
   %%@relay 1
 `,
   },
+  {
+    type: 'class',
+    shares: ['class'],
+    /** The interface is a small round part and the note isn't a class, so neither is counted. */
+    words: '2 classes',
+    outside: {
+      source: `classDiagram
+  class ledger["Ledger"] {
+    +total() Money
+  }
+  account --> ledger
+  printer ..> paper
+
+  %%@relay 1
+`,
+      opens: 'ledger',
+      name: 'Ledger',
+      neighbor: 'account',
+      elsewhere: 'printer',
+    },
+    inside: ({ neighbor }) => `classDiagram
+  class reader {
+    -int row
+    +next() Line
+  }
+  ${neighbor} --> reader
+  reader ..> rule : checks
+  rule --> shelf
+  readable ()-- reader
+  note for rule "One for each country"
+
+  %%@relay 1
+`,
+  },
 ]
