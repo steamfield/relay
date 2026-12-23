@@ -10,7 +10,8 @@
 | [Release candidate](candidate.md) | 024 | Done |
 | [Landing page](landing.md) | 030 | Done |
 | [Authoring large systems](authoring.md) | 031 | Done |
-| [Agent tools](agent-tools.md) | A command, Playground links, a skill and an MCP server | Not started, after the six diagram types in 032 |
+| [Agent tools](agent-tools.md) | A command, Playground links, a skill and a local MCP server, with [briefs](agent-tools-briefs.md) to try them | Ready, after the six diagram types in 032 |
+| [Hosted MCP server](agent-tools-hosted.md) | The same tools for chat apps, with nothing installed | Blocked on a domain and a host |
 | [Mermaid 13 and flowcharts](mermaid-flowcharts.md) | 032, foundation and full flowchart syntax | Proposed |
 | [Sequence diagrams](sequence.md) | 032 | Proposed |
 | [Colors people can set](theming.md) | 032 | Proposed |
