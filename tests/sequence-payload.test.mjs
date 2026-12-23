@@ -7,6 +7,7 @@ import flow from '../evidence/015/scene.json' with { type: 'json' }
 import flowIndex from '../evidence/015/index.json' with { type: 'json' }
 import { value } from './fixtures.mjs'
 import { scene } from './sequence-fixtures.mjs'
+import { automaticScene, scene as checkout } from './sequence-play-fixtures.mjs'
 
 function changed(original, change) {
   const copy = structuredClone(original)
@@ -348,6 +349,91 @@ rejects(flow, [
   }],
   ['an unnamed flowchart group', (s) => groupPart(s, 0)],
 ])
+
+const branches = (s) => s.sequence.items[3].branches
+const answer = (s) => s.story.steps[1].timed
+const declined = 'Card provider → Payments · Declined · Delivered'
+
+function caption(s, length) {
+  s.story.steps[0].caption = s.transcript[0].caption = 'a'.repeat(length)
+}
+
+test('a written caption can have 140 characters', () => roundTrip(changed(checkout, (s) => caption(s, 140))))
+test('an automatic caption can have 1600 characters', () => {
+  roundTrip(changed(automaticScene(1), (s) => caption(s, 1600)))
+})
+rejects(automaticScene(1), [['1601 characters in a made caption', (s) => caption(s, 1601)]])
+rejects(flow, [
+  ['a whole still flag in a flowchart', (s) => (s.story.whole = true)],
+  ['automatic steps in a flowchart', (s) => (s.story.automatic = true)],
+])
+rejects(detailed, [['a taken mark without a story', (s) => (block(s).branches[0].taken = true)]])
+
+// Leave the messages outside the block so no transfer can give away the wrong branch count.
+for (const [kind, problem, taken] of [
+  ['alt', 'two chosen branches', [true, true]],
+  ['alt', 'no chosen branch', [false, false]],
+  ['par', 'a skipped branch', [true, false]],
+  ['critical', 'two chosen options', [true, true, true]],
+  ['critical', 'a skipped body', [false, true]],
+  ['loop', 'a skipped body', [false]],
+  ['opt', 'a skipped body', [false]],
+]) {
+  rejects(automaticScene(5), [[kind + ' with ' + problem, (s) => {
+    nested(s, 0, 1, taken.length)
+    const [group] = s.sequence.items
+    group.kind = kind
+    group.branches.forEach((branch, i) => (branch.taken = taken[i]))
+    s.sequence.items.unshift(...group.branches[0].items.splice(0))
+  }]])
+}
+
+rejects(checkout, [
+  ['a written caption of 141 characters even when the transcript agrees', (s) => caption(s, 141)],
+  ['a missing taken mark on a skipped branch', (s) => delete branches(s)[1].taken],
+  ['a transfer in a skipped branch even with matching focus and transcript', (s) => {
+    const transfer = { ...answer(s)[0].transfers[0], key: 'bank>payments#2' }
+    answer(s).push({ depart: 4600, arrive: 5300, transfers: [transfer], writes: [] })
+    s.story.steps[1].settleAt = 5300
+    s.focus[1].routes.splice(1, 0, transfer.key)
+    s.transcript[1].events.push(declined)
+  }],
+  ['a skipped message in the transcript', (s) => (s.transcript[1].events[0] = declined)],
+  ['a phase naming a missing state', (s) => (answer(s)[1].states = ['missing'])],
+  ['a phase naming a state in a skipped branch', (s) => {
+    const [yes, no] = branches(s)
+    no.items.push(yes.items.pop())
+  }],
+  ['a state label that disagrees with its write', (s) => {
+    answer(s)[1].writes[0][2] = 'failed'
+    s.transcript[1].events[2] = s.transcript[1].outcome = 'Payments — failed'
+  }],
+  ['a played state item that no phase lists', (s) => {
+    delete answer(s)[1].states
+    answer(s)[1].writes = []
+    s.transcript[1].events.pop()
+    s.transcript[1].outcome = 'Payments — waiting, For the bank’s answer'
+  }],
+  ['a writes-only phase after a transfer', (s) => {
+    const last = answer(s)[1]
+    answer(s).push({ depart: 4600, arrive: 4600, transfers: [], writes: last.writes, states: last.states })
+    delete last.states
+    last.writes = []
+  }],
+])
+
+test('a step can start with an immediate state change before its messages', () => {
+  roundTrip(changed(checkout, (s) => {
+    const last = answer(s)[1]
+    answer(s).unshift({ depart: 3200, arrive: 3200, transfers: [], writes: last.writes, states: last.states })
+    delete last.states
+    last.writes = []
+    const { items } = branches(s)[0]
+    items.unshift(items.pop())
+    const { events } = s.transcript[1]
+    events.unshift(events.pop())
+  }))
+})
 
 // Recorded from the phase 1 scaffold, before sequence validation.
 const hash = (wire) => createHash('sha256').update(value(wire)).digest('hex')

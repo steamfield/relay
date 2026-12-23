@@ -259,14 +259,6 @@ test('an unknown name in a setting is answered with the names there are, quoted 
   assert.deepEqual(found.expected, ['shop', '"card provider"'])
 })
 
-for (const line of ['%%@step go "Go"', '%%@state a waiting "Why"', '%%@take', '%%@poster go'])
-  test(line.split(' ')[0] + ' says that a sequence can’t play yet', () => {
-    const { code, at, line: row, message } = problem(relay + 'participant a\n' + line + '\na->>b: Hi')
-    assert.deepEqual([code, row], ['E_UNSUPPORTED', 4])
-    assert.ok(at && line.includes(at), at)
-    assert.match(message, /can.t play a sequence yet/)
-  })
-
 for (const [line, reason] of [
   ['%%@send a -> b', /message/i],
   ['%%@then', /message/i],
