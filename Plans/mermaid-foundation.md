@@ -457,6 +457,7 @@ The scaffold also exports `spelledPath` from `relay-diagrams/source`, with its l
 - Behavior:
   - `connectors.ts` reads each end from the source, because Mermaid's model drops the first of a mixed pair (`a o--x b` comes back as a cross only, one step longer). `ends` is left out for a plain arrow. An end is Mermaid's: `x` and `o` count only where Mermaid reads them as an end, so `a---oB` is whatever its parser says.
   - The marks and sizes are those in `mocks/032/flowchart-shapes.html`. The arrowhead stays exactly as it is, so published hashes hold. The line stops short of a circle and a cross. A circle is filled with `paper`. Ends take the link's color and carry its role in `data-fill` or `data-stroke`.
+  - Every mark is one element placed with `transform="translate(x y) rotate(a)"` at the end of the link, inside the link's `data-terminal` group. Marks other than today's arrowhead also have `data-end` with their kind. The tests find them that way.
   - At rest a link shows its written ends. Once a message has traveled it, the mark of that delivery (arrow, blocked or attention) shows where it arrived, whichever end that is, in place of the written one. The other end keeps its written mark. The small starting dot shows only where the written end is `none`.
   - In text: `a → b`, `a ← b`, `a ↔ b`, and `a — b` when neither end is an arrow. A circle or a cross is added in words: `a → b · circle at a`. A delivery keeps `→`.
   - Names in the walkthrough and the inventory go through `oneLine`. `names()` is where both get them.
