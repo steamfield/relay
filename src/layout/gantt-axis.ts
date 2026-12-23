@@ -160,5 +160,6 @@ export function datesAlong(plan: Plan, axis: Axis, left: number, right: number):
     before = time
     free = labelEnd
   }
-  return dates
+  // A few days can have no Monday with room for its date. The first day then says when the chart starts.
+  return dates.length ? dates : [{ x: left, label: labelOf(plan, step, start) }]
 }

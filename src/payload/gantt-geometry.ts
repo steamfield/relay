@@ -178,6 +178,8 @@ function checkSections(view: Diagram, layout: Geometry, axis: Scale, at: string)
     const tasks = view.plan!.tasks.slice(first, next)
     check(section.open === (group === null || tasks.some((task) => task.status === 'active')), here + '.open')
     if (group !== null) {
+      const status = tasks.every((task) => task.status === 'done') ? 'done' : section.open ? 'active' : undefined
+      check(closed.status === status && !!closed.check === (status === 'done'), here + '.closed.status')
       const heading = layout.groups.find(({ id }) => id === group)!
       check(heading.y >= top && heading.y + heading.h <= bottom, here)
       const span = spanOf(tasks, view.plan!)

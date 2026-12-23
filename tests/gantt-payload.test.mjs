@@ -306,6 +306,8 @@ rejects('a long plan on a phone', longPlan.scene, [
     pieces(s)[0].bottom = 460
     pieces(s)[1].top = 460
   }],
+  ['an unfinished section that says it’s done', compact, (s) => (pieces(s)[1].closed.status = 'done')],
+  ['a finished section without its check', compact, (s) => delete pieces(s)[0].closed.check],
 ])
 
 // Limits
@@ -325,10 +327,10 @@ rejects('a plan', full, [
 ])
 
 const one = planOf([1])
-/** Marks 11 January this many times, each name on a line of its own. */
+/** Marks the middle of 11 January this many times, each name on a line of its own. */
 function marked(s, count, label = 'Summer sale') {
   s.plan.markers = Array.from({ length: count }, () => ({ label, at: '2027-01-11' }))
-  for (const [{ plan: drawing }, x] of [[s.layouts.wide, 554], [s.layouts.compact, 86]])
+  for (const [{ plan: drawing }, x] of [[s.layouts.wide, 566], [s.layouts.compact, 91]])
     drawing.markers = s.plan.markers.map((_, i) => ({
       x, label: { x: x + 5, y: 54 + 20 * i, text: label, anchor: 'start' },
     }))

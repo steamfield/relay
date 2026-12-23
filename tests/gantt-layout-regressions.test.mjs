@@ -126,6 +126,16 @@ test('hours along the top say the day once, and midnight says the next one', asy
   assert.deepEqual(p.dates.map((d) => d.label), ['4 Jan 2027, 12:00', '18:00', '5 Jan', '06:00', '12:00'])
 })
 
+test('a plan with times of up to nine days has a date along the top, whichever day it starts', async () => {
+  for (let day = 11; day < 18; day++)
+    for (let days = 0; days < 9; days++) {
+      const at = `2027-01-${day}T09:00:00.000`
+      const p = (await draw(timed([at, `2027-01-${day + days}T17:00:00.000`]), 328)).plan
+      assert.ok(p.dates.length, `${days} days from ${day} January`)
+      assert.match(p.dates[0].label, /2027/)
+    }
+})
+
 test('a lone key date with a time stands at its moment in a whole hour', async () => {
   const view = timed(['2027-01-04T09:00:00.000', '2027-01-04T09:00:00.000'])
   view.plan.tasks[0].milestone = true

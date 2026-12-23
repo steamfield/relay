@@ -12,7 +12,7 @@ import { fail } from '../syntax.mjs'
 import { addAccessible } from './accessible.js'
 import { address, ignore, ignoredWarnings, placesOf, type Ignored } from './clicks.js'
 import type { Graph } from './flowchart.js'
-import { parseGantt, type GanttModel, type GanttTree } from './parse.js'
+import { parseGantt, type GanttModel, type GanttTree, type Locate, type Range } from './parse.js'
 import { readPreamble } from './preamble.js'
 import { checkCount, mention, readText, references, taskPlaces, trimmed } from './reading.js'
 import { noStyles } from './styles.js'
@@ -30,6 +30,13 @@ const markerLimit = 8
 const weekdays = 'sunday monday tuesday wednesday thursday friday saturday'.split(' ')
 const sectionId = (index: number) => 'section ' + (index + 1)
 
+/** Reads a name, which can't be only a line break. */
+function readName(text: string, at: Range, locate: Locate, what: string) {
+  const name = readText(text, at, locate)
+  if (!name.text.trim()) fail('E_SYNTAX', name.range, 'This ' + what + ' has no name.', 'Give it one.')
+  return name
+}
+
 /** Reserve written IDs first so a later declaration can never displace a generated task. */
 function prepareTasks({ model, locate }: GanttTree, places: Places) {
   const written = new Map<string, Span>()
@@ -42,6 +49,8 @@ function prepareTasks({ model, locate }: GanttTree, places: Places) {
     if (!named(task)) continue
     const { id } = task
     const range = places.id(index)
+    if (/&#?\w+;/.test(id))
+      fail('E_UNSUPPORTED', range, 'A task’s ID can’t have a code for a character.', 'Use letters and digits.')
     if (written.has(id))
       fail('E_CONFLICT', range, 'Two tasks have the ID ' + id + '.',
         'Give one of them another ID.', written.get(id))
@@ -71,7 +80,7 @@ function readSections(graph: GanttGraph, { model, document, locate }: GanttTree)
     const at = trimmed(model.source, range.start + 'section'.length, range.end)
     const labelRange = locate(at)
     checkCount(graph.groups.length + 1, ganttLimits.groups, 'sections', labelRange)
-    const label = oneLine(readText(text, at, locate).text)
+    const label = oneLine(readName(text, at, locate, 'section').text)
     graph.groups.push({ id, label, nodes, generated: true, idRange: labelRange, labelRange, range: locate(range) })
   }
 }
@@ -81,7 +90,7 @@ function readTasks(graph: GanttGraph, { model, locate }: GanttTree, places: Plac
   for (const [index, task] of model.tasks.entries()) {
     const { id, text, tags, section, range, dataRange } = task
     const at = trimmed(model.source, range.start, dataRange.start)
-    const { text: label, range: labelRange } = readText(text, at, locate)
+    const { text: label, range: labelRange } = readName(text, at, locate, marker(task) ? 'marker' : 'task')
     const from = writeDay(dates[index].from, plan.times)
     const idRange = named(task) ? places.id(index) : labelRange
     if (named(task)) mention(graph, id, idRange)

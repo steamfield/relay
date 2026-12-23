@@ -515,7 +515,7 @@ gantt
   Switch the old one off :milestone, old, after move, 0d
 ```
 
-One field after the tags gives the end. The task starts when the preceding task ends, even across sections. The first task needs a start. Two fields give the start and end. With three, the first is a unique ID. Give a task an ID to name it in a command or open a diagram inside it. Keep comments on their own lines so they stay out of the end field.
+One field after the tags gives the end. The task starts when the preceding task ends, even across sections. The first task needs a start. Two fields give the start and end. With three, the first is a unique ID. Give a task an ID to name it in a command or open a diagram inside it. An ID can't have an entity code such as `#35;`. Keep comments on their own lines so they stay out of the end field.
 
 | Form | Meaning |
 | --- | --- |

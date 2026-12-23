@@ -8,7 +8,7 @@ import { inOrder, thenLines, type Notice } from '../notices.js'
 import { fail } from '../syntax.mjs'
 import type { Graph } from './flowchart.js'
 import { readLines } from './labels.js'
-import type { GanttTree, Locate, Range } from './parse.js'
+import { codeOf, type GanttTree, type Locate, type Range } from './parse.js'
 import { readPreamble } from './preamble.js'
 import { noStyles } from './styles.js'
 
@@ -155,7 +155,9 @@ export function references(source: string, range: Span, locate: Locate) {
  * @throws A positioned diagnostic at a fourth field.
  */
 export function taskPlaces({ model, document, locate }: GanttTree): Places {
-  const { source, tasks } = model
+  const { tasks } = model
+  // A setting such as %%{init: …}%% on the line can have commas of its own.
+  const source = codeOf(model.source)
   const fields = tasks.map(({ dataRange: { start, end }, fields }) => {
     const written = source.slice(start, end)
     const spans = [...written.matchAll(/(?:^:|,)([^,]*)/g)].slice(-fields.length).map((match) => {
