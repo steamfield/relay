@@ -1,6 +1,6 @@
 import { finish, type Colors } from '../color/roles.js'
 import { readOptions } from './options.js'
-import { failure, success, type Diagram, type Result } from '../contract.js'
+import { failure, success, type Diagram, type Result, type ViewTies } from '../contract.js'
 import { paletteStyle } from '../color/variables.js'
 import { validateScene, encodeScene } from '../payload/index.js'
 import { outcome } from '../story/index.js'
@@ -40,14 +40,19 @@ export function renderFigure(input: Diagram, options: FigureOptions): Result<str
   return ready.ok ? figure(ready.value.scene, instanceId, theme, checked.value?.palette) : ready
 }
 
-/** A section supplies the drawing colors but owns the variables and saved palette itself. */
+/**
+ * A section supplies the drawing colors but owns the variables and saved palette itself.
+ * @param ties - Where the tasks of a plan lead. Without it they only say what they change.
+ */
 export function figure(
   input: Diagram,
   id: string,
   theme: FigureOptions['theme'] = 'auto',
   palette?: Palette,
   shared = false,
+  ties?: ViewTies,
 ): Result<string> {
+  if (ties) throw new Error('not implemented')
   if (typeof id !== 'string' || !/^[A-Za-z][A-Za-z0-9_-]{0,127}$/.test(id))
     return failure(
       'E_INPUT',

@@ -1,6 +1,7 @@
 /** What Relay says about dates and tasks it can't use: the message and the repair, at the place it's given. */
 import type { Span } from '../../contract.js'
 import { readDay } from '../../plan-dates.js'
+import { changesBetween } from '../letters.js'
 import { fail } from '../syntax.mjs'
 import type { DateFormat } from './date-format.js'
 
@@ -29,18 +30,6 @@ export function wrongDate(range: Span, found: string, format: Written): never {
   if (/\d\D+\d/.test(found) && !/^-?[\d.]+\s*(ms|[smhdwMy])\b/.test(found)) wrongStart(range, found, format)
   const example = format.write(exampleDay)
   fail('E_SYNTAX', range, 'This isn’t a date or a length of time.', 'Write an end like 5d, 2w or ' + example + '.')
-}
-
-/** How many letters to add, drop or change to get from one word to the other. */
-function changesBetween(from: string, to: string) {
-  let row = Array.from({ length: to.length + 1 }, (_, index) => index)
-  for (const [line, letter] of [...from].entries()) {
-    const next = [line + 1]
-    for (let at = 0; at < to.length; at++)
-      next.push(Math.min(row[at] + Number(letter !== to[at]), row[at + 1] + 1, next[at] + 1))
-    row = next
-  }
-  return row[to.length]
 }
 
 /**

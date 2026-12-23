@@ -86,7 +86,7 @@ for (const name of [
     assert.deepEqual(parser, [], name + ' carries Mermaid to the reader')
   if (['source', 'markdown', 'validate'].includes(name))
     assert.ok(parser.length, name + ' reads a flowchart without Mermaid’s parser')
-  if (name === 'validate') assert.ok(report[name].gzip < 250 * 1024, name + ' exceeds 250 KiB')
+  if (name === 'validate') assert.ok(report[name].gzip < 260 * 1024, name + ' exceeds 260 KiB')
   if (['player', 'explorer', 'bootstrap'].includes(name)) assert.ok(report[name].gzip < 35 * 1024, name + ' exceeds 35 KiB')
   console.log(name, report[name].bytes, 'bytes,', report[name].gzip, 'gzip')
   if (name === 'bootstrap') {

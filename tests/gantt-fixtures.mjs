@@ -3,8 +3,9 @@
  * Each has its source, its view, and both layouts with the numbers of the mock. Layout has rules of its own to
  * meet, so the drawings here are for tests of drawing and of the published format.
  *
- * They leave out what the tasks change, so rows are lower than in the mock where it has a "Changes" line. Names
- * and dates take one line, as in the mock, though layout measures wider than the browser it was drawn in.
+ * They leave out what the tasks change, so rows are lower than in the mock where it has a "Changes" line. The
+ * ten tasks are here a second time with those lines, as `linkedPlan`. Names and dates take one line, as in the
+ * mock, though layout measures wider than the browser it was drawn in.
  */
 const shared = {
   type: 'gantt',
@@ -59,21 +60,27 @@ const mark = ([x, w], middle, check) => ({
   bar: { x, y: middle - 9, w, h: 18 },
   ...(check && { check: { x: check, y: middle - 6 } }),
 })
-/** Name and dates to the left of a strip 30 px high, on one baseline. */
-const wideRow = (id, y, name, when, bar, check) => ({
-  id,
-  name: { x: 16, y: y + 20, lines: [name] },
-  when: { x: 370, y: y + 20, lines: [when], anchor: 'end' },
-  strip: { x: 384, y, w: 679, h: 30 },
-  ...mark(bar, y + 15, check),
-})
-/** A name, one or more lines 18 px apart that say when, and the strip under them. */
-const phoneRow = (id, y, name, when, bar, check) => {
-  const strip = { x: 12, y: y + 26 + 18 * when.length, w: 296, h: 28 }
+/** Name and dates to the left of a strip, on one baseline. It's 30 px high, or 46 with what the task changes. */
+const wideRow = (id, y, name, when, bar, check, changes) => {
+  const h = changes ? 46 : 30
+  return {
+    id,
+    name: { x: 16, y: y + 20, lines: [name] },
+    when: { x: 370, y: y + 20, lines: [when], anchor: 'end' },
+    ...(changes && { changes: { x: 16, y: y + 39, lines: [changes] } }),
+    strip: { x: 384, y, w: 679, h },
+    ...mark(bar, y + h / 2, check),
+  }
+}
+/** A name, lines 18 px apart that say when and what it changes, and the strip under them. */
+const phoneRow = (id, y, name, when, bar, check, changes) => {
+  const changesY = y + 33 + 18 * when.length
+  const strip = { x: 12, y: changesY - 7 + (changes ? 18 : 0), w: 296, h: 28 }
   return {
     id,
     name: { x: 14, y: y + 14, lines: [name] },
     when: { x: 14, y: y + 33, lines: when, anchor: 'start' },
+    ...(changes && { changes: { x: 14, y: changesY, lines: [changes] } }),
     strip,
     ...mark(bar, strip.y + 14, check),
   }
@@ -293,6 +300,136 @@ export const plan = {
   wide: tenWide,
   phone: tenPhone,
   scene: scene(tenView, tenWide, tenPhone),
+}
+
+const linkedSource = `${tenSource}
+  %%@relay 1
+  %%@view plan
+  %%@changes retries shop.payments
+  %%@changes provider shop.payments shop.bank
+  %%@changes carts shop.carts
+  %%@changes email mail.orders mail.sender
+`
+
+const payments = { id: 'payments', name: 'Payments' }
+const [retries, provider, old, carts, dates, email, ...launch] = tenView.plan.tasks
+const linkedView = {
+  ...tenView,
+  path: 'plan',
+  plan: {
+    ...tenView.plan,
+    tasks: [
+      {
+        ...retries,
+        changes: { view: 'shop', parts: [payments], paths: [{ path: 'shop.payments', name: 'Payments' }] },
+      },
+      {
+        ...provider,
+        changes: {
+          view: 'shop',
+          parts: [payments, { id: 'bank', name: 'Card provider' }],
+          paths: [{ path: 'shop.payments', name: 'Payments' }, { path: 'shop.bank', name: 'Card provider' }],
+        },
+      },
+      old,
+      {
+        ...carts,
+        changes: {
+          view: 'shop',
+          parts: [{ id: 'carts', name: 'Carts' }],
+          paths: [{ path: 'shop.carts', name: 'Carts' }],
+        },
+      },
+      dates,
+      {
+        ...email,
+        changes: {
+          view: 'mail',
+          parts: [{ id: 'orders', name: 'Orders' }, { id: 'sender', name: 'Email' }],
+          paths: [{ path: 'mail.orders', name: 'Orders' }, { path: 'mail.sender', name: 'Email' }],
+        },
+      },
+      ...launch,
+    ],
+  },
+}
+
+const linkedWide = wide({
+  height: 671,
+  groups: [
+    outline('section 1', 44, 1077, 186, 74),
+    outline('section 2', 251, 1077, 186, 51),
+    outline('section 3', 458, 1077, 192, 54),
+  ],
+  rows: [
+    wideRow('retries', 78, 'Retry failed charges', '4 to 8 Jan', [385, 79], 419, 'Changes Payments'),
+    wideRow('provider', 132, 'Move to the new card provider', '11 to 22 Jan', [498, 192], undefined,
+      'Changes Payments and Card provider'),
+    wideRow('old', 186, 'Switch the old one off', '25 Jan', [723, 18]),
+    wideRow('carts', 285, 'Save carts for later', '4 to 13 Jan', [385, 160], 459, 'Changes Carts'),
+    wideRow('dates', 339, 'Show delivery dates', '14 to 27 Jan', [547, 224]),
+    wideRow('email', 377, 'Email order updates', '28 Jan to 3 Feb', [773, 111], undefined, 'Changes Orders and Email'),
+    wideRow('test', 492, 'Test with 20 customers', '28 Jan to 3 Feb', [773, 111]),
+    wideRow('help', 530, 'Write the help pages', '1 to 5 Feb', [838, 79]),
+    wideRow('fix', 568, 'Fix what they find', '4 to 10 Feb', [886, 111]),
+    wideRow('open', 606, 'Open to everyone', '11 Feb', [997, 18]),
+  ],
+  plan: tenWide.plan,
+})
+
+const linkedPhone = phone({
+  height: 1240,
+  groups: [
+    outline('section 1', 46, 320, 358, 74),
+    outline('section 2', 420, 320, 358, 51),
+    outline('section 3', 794, 320, 430, 54),
+  ],
+  rows: [
+    phoneRow('retries', 84, 'Retry failed charges', ['4 to 8 January, done'], [13, 33], 24, 'Changes Payments'),
+    phoneRow('provider', 192, 'Move to the new card provider', ['11 to 22 January, under way'], [62, 83], undefined,
+      'Changes Payments and Card provider'),
+    phoneRow('old', 300, 'Switch the old one off', [
+      '25 January, after Move to the new card',
+      'provider',
+    ], [155, 18]),
+    phoneRow('carts', 458, 'Save carts for later', ['4 to 13 January, done'], [13, 68], 41, 'Changes Carts'),
+    phoneRow('dates', 566, 'Show delivery dates', ['14 to 27 January, under way'], [83, 97]),
+    phoneRow('email', 656, 'Email order updates', [
+      '28 January to 3 February, after Show',
+      'delivery dates',
+    ], [182, 47], undefined, 'Changes Orders and Email'),
+    phoneRow('test', 832, 'Test with 20 customers', [
+      '28 January to 3 February, after Show',
+      'delivery dates',
+    ], [182, 47]),
+    phoneRow('help', 940, 'Write the help pages', ['1 to 5 February'], [210, 34]),
+    phoneRow('fix', 1030, 'Fix what they find', [
+      '4 to 10 February, after Test with 20',
+      'customers',
+    ], [231, 48]),
+    phoneRow('open', 1138, 'Open to everyone', ['11 February, after Fix what they find'], [274, 18]),
+  ],
+  plan: tenPhone.plan,
+})
+
+/**
+ * The ten tasks, four of them with what they change. `ties` is what publishing gives its figure: three tasks lead
+ * to the shop, and the fourth to a diagram that couldn't be drawn.
+ */
+export const linkedPlan = {
+  source: linkedSource,
+  view: linkedView,
+  wide: linkedWide,
+  phone: linkedPhone,
+  scene: scene(linkedView, linkedWide, linkedPhone),
+  ties: {
+    links: [
+      { task: 'retries', to: 'shop', figureId: 'shop-v0' },
+      { task: 'provider', to: 'shop', figureId: 'shop-v0' },
+      { task: 'carts', to: 'shop', figureId: 'shop-v0' },
+      { task: 'email', to: 'mail' },
+    ],
+  },
 }
 
 const longSource = `gantt
