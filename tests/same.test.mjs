@@ -331,11 +331,11 @@ for (const [name, message, change] of hostile)
   })
 
 test('a view still publishes when the one holding its borrowed part cannot be drawn', async () => {
-  // Labels with no room between them fail the layout of Orders.
+  // Labels with no room between them fail the layout of Orders. Without a story it would get more room.
   const crowd = Array.from({ length: 9 }, (_, i) =>
     Array.from({ length: i }, (_, j) => `p${j} -->|${'W'.repeat(40)}| p${i}`),
   ).flat()
-  const impossible = fence(crowd.join('\n'), '%%@view shop.orders')
+  const impossible = fence(crowd.join('\n'), '%%@view shop.orders', '%%@step count "Count"')
   const inner = fence('refunds --> price', '%%@view shop.work', '%%@same price shop.orders.p0')
   const { roots, diagnostics } = value(await prepareDocument(shop + impossible + inner))
   assert.deepEqual(

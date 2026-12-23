@@ -24,9 +24,10 @@ function snap(point, next, group) {
 
 /**
  * Read link sections relative to their engine containers and translate once.
+ * @param places - Where to try the text along upright links, as shares of their length.
  * @throws {LayoutError} When an edge or group cannot be represented safely.
  */
-export function project(view, boxes, graph, slot) {
+export function project(view, boxes, graph, slot, places = usesGroupTree(view) ? morePlaces : undefined) {
   const width = Math.max(slot, Math.ceil(graph.width))
   const height = Math.ceil(graph.height)
   const placed = new Map()
@@ -74,7 +75,6 @@ export function project(view, boxes, graph, slot) {
     links[i] = straightOut(link, inner, byId.get(group), others, pieces)
     pieces.push(...piecesOf(links[i]))
   }
-  const places = tree ? morePlaces : undefined
   const plates = [...positions, ...headings]
   const routes = trace(view.edges, links.map(section), 0, plates, width, height, places, tree ? groups : [])
   return trim({ width, height, boxes: positions, groups, routes }, view.edges)

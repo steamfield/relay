@@ -1,0 +1,87 @@
+/** Larger flowcharts that were refused, took minutes, or passed a limit from another way in. */
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { compile } from 'relay-diagrams'
+import { layout } from 'relay-diagrams/layout'
+import { parse } from 'relay-diagrams/source'
+import { value } from './fixtures.mjs'
+
+const fan = (count, link) =>
+  'flowchart TD\n' + Array.from({ length: count }, (_, i) => `hub ${link(i)} p${i}`).join('\n')
+
+/** A graph like the ones people paste: mostly links to what comes next, with teams, shapes and link text. */
+function pasted(seed, least = 25, most = 60) {
+  let state = seed * 7919
+  const random = (most) => ((state = (state * 48271) % 2147483647) / 2147483647) * most
+  const pick = (list) => list[Math.floor(random(list.length))]
+  const count = least + Math.floor(random(most - least + 1))
+  const teams = seed % 2 ? 0 : 2 + Math.floor(random(7))
+  const part = (i) => 'p' + i + pick(['[Payment service]', '[(Customer data)]', '{Is it paid?}', '((Start))'])
+  const parts = Array.from({ length: count }, (_, i) => part(i))
+  const lines = teams
+    ? Array.from({ length: teams }, (_, team) =>
+        [`subgraph t${team}[Team ${team}]`, ...parts.filter((_, i) => i % teams === team), 'end']).flat()
+    : parts
+  for (let i = 0; i < count * 1.4; i++) {
+    const from = Math.floor(random(count - 1))
+    const to = random(1) < 0.7 ? Math.min(count - 1, from + 1 + Math.floor(random(5))) : Math.floor(random(count))
+    const words = pick(['', '', '|yes|', '|Send request|', '|Submit request to customer portal|'])
+    if (from !== to) lines.push(`p${from} -->${words} p${to}`)
+  }
+  return 'flowchart TD\n' + lines.join('\n')
+}
+
+const drawn = async (source) => value(await compile(source))
+
+test('a large graph full of longer links draws as if they were ordinary, on every page', async () => {
+  const long = await drawn(fan(59, () => '---->'))
+  const ordinary = await drawn(fan(59, () => '-->'))
+  assert.deepEqual(long.layouts, ordinary.layouts)
+})
+
+test('a few longer links still move their parts in a large graph', async () => {
+  const [long, ordinary] = await Promise.all(['--->', '-->'].map((first) =>
+    drawn(fan(30, (i) => (i ? '-->' : first)))))
+  assert.notDeepEqual(long.layouts.wide.boxes, ordinary.layouts.wide.boxes)
+  assert.deepEqual(long.layouts.compact, ordinary.layouts.compact)
+})
+
+test('a fan whose first arrangement has no room for its words draws in the second', async () => {
+  const { layouts } = await drawn(fan(24, (i) => (i % 2 ? '-->' : '-->|Sends request|')))
+  assert.equal(layouts.wide.routes.filter((route) => route.label).length, 12)
+})
+
+test('a phone ignores a longer link even when it borrows a wider drawing', async () => {
+  const link = (long) => (i) => (i === long ? '---->' : '-->') + '|Submit request to customer portal|'
+  const [first, second] = await Promise.all([0, 1].map((long) => drawn(fan(25, link(long)))))
+  assert.deepEqual(first.layouts.compact, second.layouts.compact)
+})
+
+test('a story keeps its lower limits when another kind of space comes before its step', () => {
+  const parts = Array.from({ length: 25 }, (_, i) => 'p' + i).join('\n')
+  const result = parse('flowchart LR\n' + parts + '\n%%@relay 1\n\u00a0%%@step act "Start"')
+  assert.equal(result.ok, false)
+  assert.deepEqual([result.diagnostics[0].code, result.diagnostics[0].range.line], ['E_LIMIT', 26])
+})
+
+test('layout refuses more invisible links than a drawing can have', async () => {
+  const view = value(parse('flowchart LR\na --> b'))
+  const spacers = Array.from({ length: 101 }, () => ({ from: 'a', to: 'b', length: 1 }))
+  assert.equal((await layout({ ...view, spacers: spacers.slice(1) }, 1088)).ok, true)
+  const refused = await layout({ ...view, spacers }, 1088)
+  assert.equal(refused.ok, false)
+})
+
+for (const seed of [2, 3, 6, 8, 9, 13]) {
+  test('a pasted graph with link text' + (seed % 2 ? '' : ' and groups') + ' draws, number ' + seed, async () => {
+    const { layouts } = await drawn(pasted(seed))
+    assert.ok(layouts.wide && layouts.compact)
+  })
+}
+
+for (const seed of [2, 3]) {
+  test('a small graph that no usual arrangement fits gets the room of a large one, number ' + seed, async () => {
+    const { layouts } = await drawn(pasted(seed, 12, 24))
+    assert.ok(layouts.wide && layouts.compact)
+  })
+}

@@ -358,12 +358,12 @@ test('a new participant can’t take the ID of the part or the group’s part it
 })
 
 test('a sequence in a flowchart that can’t be drawn isn’t published, and nothing opens', async () => {
-  // Labels with no room between them fail the layout of Payments.
+  // Labels with no room between them fail the layout of Payments. Without a story it would get more room.
   const crowd = Array.from({ length: 9 }, (_, i) =>
     Array.from({ length: i }, (_, j) => `p${j} -->|${'W'.repeat(40)}| p${i}`),
   ).flat()
   const markdown =
-    shop + flowchart('shop.payments', crowd.join('\n')) + sequence('shop.payments.p0', 'p0->>p1: Ask')
+    shop + flowchart('shop.payments', crowd.join('\n'), '%%@step count "Count"') + sequence('shop.payments.p0', 'p0->>p1: Ask')
   const { roots, diagnostics } = value(await prepareDocument(markdown))
   assert.deepEqual(diagnostics.map(({ code, path }) => [code, path]), [['E_LAYOUT', 'shop.payments']])
   assert.deepEqual(roots[0].views.map(({ scene }) => scene.path), ['shop'])
