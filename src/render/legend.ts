@@ -1,7 +1,9 @@
-import { oneLine, type Diagram, type Group, type SequenceGeometry, type SequenceItem } from '../contract.js'
+import { heading, oneLine } from '../contract.js'
+import type { Diagram, Group, SequenceGeometry, SequenceItem } from '../contract.js'
+import { partsWithin } from '../groups.js'
 import { messageLine } from '../outline.js'
 import { messageHead } from './ends.js'
-import { text } from './ink.js'
+import { escape, text } from './ink.js'
 import { ground, job, offset } from './parts.js'
 import { fill, stroke, type Color, type Plates } from './plates.js'
 import { deferred } from './routes.js'
@@ -137,10 +139,11 @@ function wrap(words: string, room: number) {
 
 /** Lists the members of a box whose names are staggered and can't be framed, or whose own name doesn't fit. */
 function boxEntry(view: Diagram, group: Group, { ordinary: p }: Plates, room: number) {
-  const members = view.nodes.filter((n) => group.nodes.includes(n.id)).map((n) => oneLine(n.label)).join(', ')
-  const lines = wrap(group.label ? group.label + ': ' + members : members, room - 40)
+  const ids = partsWithin(view.groups, group.id)
+  const members = view.nodes.filter((n) => ids.includes(n.id)).map((n) => oneLine(n.label)).join(', ')
+  const lines = wrap(group.label ? heading(group) + ': ' + members : members, room - 40)
   const box = 'width="30" height="20" rx="3"'
-  const sample = offset('rect', box, 4, p[ground(group, view.nodes)], undefined, stroke(p.border))
+  const sample = offset('rect', box, 4, p[ground(group, view)], undefined, stroke(p.border))
   const words = lines.map((line, i) => text(line, 40, 15 + i * messageLine, p.heading)).join('')
   return { markup: sample + words, height: 28 + (lines.length - 1) * messageLine }
 }
@@ -172,7 +175,8 @@ export function legend(
   const row = sequence ? 28 : 32
   for (const group of listed) {
     const entry = boxEntry(view, group, plates, right - margin)
-    markup += `<g transform="translate(${left + x} ${top + y})">${entry.markup}</g>`
+    const at = `translate(${left + x} ${top + y})`
+    markup += `<g data-group="${escape(group.id)}" transform="${at}">${entry.markup}</g>`
     y += entry.height
   }
   for (const entry of shown) {

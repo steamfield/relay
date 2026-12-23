@@ -1,6 +1,7 @@
 import { finish, type Colors } from '../color/roles.js'
 import { readOptions } from './options.js'
 import { heading, failure, success, type Diagram, type Result } from '../contract.js'
+import { groupsAround } from '../groups.js'
 import { outcome, type Frame } from '../story/index.js'
 import { validateScene } from '../payload/index.js'
 import { describe } from './description.js'
@@ -15,24 +16,25 @@ import { sequence } from './sequence.js'
 export type SvgOptions = { layout?: 'wide' | 'compact'; theme?: 'light' | 'dark'; step?: string; colors?: Colors }
 
 function enclosures(view: Diagram, layout: 'wide' | 'compact', p: Plates['ordinary']) {
-  return view.layouts[layout].groups
-    .map((g) => {
-      const group = view.groups.find((member) => member.id === g.id)!
-      return (
-        `<g data-group="${escape(g.id)}">` +
-        offset(
-          'rect',
-          `x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="7"`,
-          9,
-          p[ground(group, view.nodes)],
-          undefined,
-          stroke(p.border),
-        ) +
-        text(heading(group), g.headingX, g.headingY, p.heading, 650) +
-        '</g>'
-      )
-    })
-    .join('')
+  const nested = view.groups.some((group) => group.parent)
+  const areas = view.layouts[layout].groups
+  const groups = new Map(view.groups.map((g) => [g.id, g]))
+  const level = (id: string) => groupsAround(view.groups, id).length
+  const slip = nested && layout === 'compact' ? 6 : 9
+  // A link can put a group inside one whose header comes later. Paint all grounds before inner outlines.
+  const ordered = nested ? areas.toSorted((a, b) => level(a.id) - level(b.id)) : areas
+  return ordered.map((g) => {
+    const group = groups.get(g.id)!
+    const shape = `x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="7"`
+    const frame = group.parent
+      ? `<rect fill="none" ${stroke(p.border)} ${shape}/>`
+      : offset('rect', shape, slip, p[ground(group, view)], undefined, stroke(p.border))
+    return (
+      `<g data-group="${escape(g.id)}">${frame}` +
+      text(heading(group), g.headingX, g.headingY, p.heading, 650, nested ? 14 : 13) +
+      '</g>'
+    )
+  }).join('')
 }
 
 function flowchart(view: Diagram, frame: Frame, layout: 'wide' | 'compact', plates: Plates, x: number) {

@@ -45,8 +45,6 @@ for (const [what, graph, at] of [
   ['a click', 'a --> b\nclick a "https://example.com"', 'click a "https://example.com"'],
   ['an invisible link', 'a ~~~ b', '~~~'],
   ['a longer link', 'a ---> b', '--->'],
-  ['a nested group', 'subgraph one[One]\nsubgraph two[Two]\na\nend\nend', 'subgraph two[Two]'],
-  ['a direction inside a group', 'subgraph one[One]\ndirection TB\na\nend', 'direction TB'],
 ])
   test('Mermaid allows ' + what + ', and Relay says it can’t draw it yet', () => {
     const { code, at: found } = problem(graph)

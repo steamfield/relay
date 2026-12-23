@@ -1,5 +1,7 @@
 /** Describes the view and its current step for readers without the drawing. */
-import { endsOf, heading, insideText, oneLine, type Diagram, type Edge, type End, type SequenceItem } from '../contract.js'
+import { endsOf, heading, insideText, oneLine } from '../contract.js'
+import type { Diagram, Edge, End, Part, SequenceItem } from '../contract.js'
+import { groupsAround } from '../groups.js'
 import { branchWords, endWords, unnamedGroup } from '../sequence-words.js'
 import type { Frame } from '../story/sample.js'
 import { names } from '../story/account.js'
@@ -94,13 +96,27 @@ function sentence(text: string, part: string) {
   return text + (/[.!?…]$/.test(text) ? ' ' : '. ') + part
 }
 
+function partName(n: Part, labels: Map<string, string>) {
+  return [labels.get(n.id), n.subtitle, n.outside ? 'outside' : null, n.inside ? insideText(n.inside) : null]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+/** A nested drawing lists each part once, directly under the group it belongs to. */
+function contents(view: Diagram, labels: Map<string, string>, parent?: string): Entry[] {
+  const here = ({ id }: { id: string }) => groupsAround(view.groups, id)[0] === parent
+  const parts = view.nodes.filter(here)
+  const groups = view.groups.filter(here)
+  return [
+    ...parts.map((n) => entry(partName(n, labels))),
+    ...groups.map((g) => entry(heading({ ...g, label: labels.get(g.id)! }), contents(view, labels, g.id))),
+  ]
+}
+
 /** The parts and groups of a view, each in one phrase. */
 function members(view: Diagram, labels: Map<string, string>) {
-  const parts = view.nodes.map((n) =>
-    [labels.get(n.id), n.subtitle, n.outside ? 'outside' : null, n.inside ? insideText(n.inside) : null]
-      .filter(Boolean)
-      .join(' · '),
-  )
+  if (view.groups.some((g) => g.parent)) return contents(view, labels).map(spoken)
+  const parts = view.nodes.map((n) => partName(n, labels))
   const groups = view.groups.map((g) => {
     const title = heading({ ...g, label: g.label || unnamedGroup })
     return title + ' — ' + g.nodes.map((n) => labels.get(n)).join(', ')
@@ -108,13 +124,16 @@ function members(view: Diagram, labels: Map<string, string>) {
   return [view.accessible?.description ?? '', parts.join(', '), ...groups].filter(Boolean)
 }
 
+function connections(view: Diagram, labels: Map<string, string>) {
+  return view.edges.map((edge) =>
+    [endpoints(edge, labels), oneLine(edge.label)].filter(Boolean).join(' · '),
+  )
+}
+
 function inventoryOf(view: Diagram, labels: Map<string, string>) {
   const said = members(view, labels)
   if (view.sequence) return [...said, ...conversation(view, labels).map(spoken)].reduce(sentence)
-  const links = view.edges.map((edge) =>
-    [endpoints(edge, labels), oneLine(edge.label)].filter(Boolean).join(' · '),
-  )
-  return [...said, links.join('. ')].filter(Boolean).join('. ')
+  return [...said, ...connections(view, labels)].filter(Boolean).join('. ')
 }
 
 /** Include disconnected parts, directed relations and the displayed outcome. */
@@ -123,7 +142,8 @@ export function describe(view: Diagram, frame: Frame) {
   const inventory = inventoryOf(view, labels)
   const record = view.transcript.find((entry) => entry.id === frame.step)
   const title =
-    view.accessible?.title || view.title || frame.caption || [...labels.values()].slice(0, 3).join(' · ')
+    view.accessible?.title || view.title || frame.caption ||
+    view.nodes.slice(0, 3).map((n) => labels.get(n.id)).join(' · ')
   const description = [view.summary, inventory, record?.caption, ...(record?.events ?? []), record?.outcome]
     .flatMap((part) => part || [])
     .reduce(sentence)
@@ -133,6 +153,11 @@ export function describe(view: Diagram, frame: Frame) {
 /** Writes the inventory for a page. The conversation of a sequence is a list, with a list in it for each branch. */
 export function relations(view: Diagram): string {
   const labels = names(view)
+  if (view.groups.some((g) => g.parent)) {
+    const links = connections(view, labels).join('. ')
+    const list = nestedList(contents(view, labels))
+    return `<div class="relay-relations">${list}${links ? `<p>${escape(links)}</p>` : ''}</div>`
+  }
   if (!view.sequence) return `<p class="relay-relations">${escape(inventoryOf(view, labels))}</p>`
   const entries = conversation(view, labels)
   const list = entries.length ? nestedList(entries) : ''

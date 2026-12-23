@@ -91,7 +91,7 @@ A running peer can show a short stroke advancing along its status indicator whil
 
 ### More flowchart shapes, link ends and groups
 
-Locked on 23 December 2026 with the [sample](mocks/032/flowchart.html), [dark](mocks/032/flowchart-dark.html), [shapes and link ends](mocks/032/flowchart-shapes.html) and [groups](mocks/032/flowchart-groups.html) mocks. Not built yet.
+Locked on 23 December 2026 with the [sample](mocks/032/flowchart.html), [dark](mocks/032/flowchart-dark.html), [shapes and link ends](mocks/032/flowchart-shapes.html) and [groups](mocks/032/flowchart-groups.html) mocks.
 
 - **Shapes stay plain** unless they mean something Relay already colors. A cylinder keeps data. A cylinder on its side is a queue.
 - **Stacked parts** sit up and to the right, because job colors print down and to the right. A link ends at the outermost sheet.
@@ -99,7 +99,7 @@ Locked on 23 December 2026 with the [sample](mocks/032/flowchart.html), [dark](m
 - **Link ends** are ordinary ink with no legend entry.
 - **A note** is a pale sheet with a folded corner, the same in every type. Its link is dotted with no arrow.
 - **A part that opens** says what is inside, "5 messages".
-- **Groups inside groups:** only the outermost has the offset ground. All four levels keep their outline on a phone, 8 px apart. A link to a group ends at its outline.
+- **Groups inside groups:** only the outermost has the offset ground. Its color counts every part inside, at any depth. In a nested drawing every heading is 14 px, 12 px in and 21 px down. Other drawings keep 13 px headings. The text version puts each inner list under its group. All four levels keep their outline on a phone, 8 px apart. A link to a group ends at its outline.
 
 ### State diagrams
 
@@ -170,7 +170,7 @@ Locked on 23 December 2026 for [RFC 032](RFCs/032-mermaid.md). Still drawings an
 - **A ground** from `rect` is flat, with no outline or offset. One inside another goes back to paper, so both show.
 - **A note** is a flowchart's note at 13 px, on the lines it names.
 - **The text version** lists the conversation in order. A branch is a list of its own under its label, and links from the source come last.
-- **A group of participants** frames only their names, because a full-height frame would cross every block. Participants of one box stand together, where the first of them is. Staggered names on a phone can't be framed, so the legend lists each box with its members. It does the same for a box whose name is wider than its frame.
+- **A group of participants** frames only their names, because a full-height frame would cross every block. Participants of one box stand together, where the first of them is. Staggered names on a phone can't be framed, so the legend lists each box with its members. It does the same for a box whose name is wider than its frame. When the box opens a diagram, its heading includes the count in either place. A small participant that opens one has a 2 px outline and a final line in action blue, 10 px above the bottom, without an opening icon.
 - **Later messages and states** are drawn in gray from the start, so nothing moves.
 - **On a phone** a step shows only its own rows. The names stay pinned above, and the pinned name carries the state and its reason. A button shows every message. Four or five names sit in two staggered rows, with an icon above a name too long to share its line. Six or more sit in one row and scroll sideways with the drawing. There, a message whose other end may be out of sight names it below the arrow, "to Card provider". A state label that can't sit centered on its own line names its participant, "Customer waiting". The legend wraps to the column and doesn't scroll.
 

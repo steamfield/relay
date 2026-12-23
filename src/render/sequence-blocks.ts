@@ -2,6 +2,7 @@
  * Draws what a sequence has besides names and messages: blocks, grounds, bars, notes, boxes, and the crosses
  * where lines end. Colors for branches and grounds, and branches that didn't play, join in `walk`.
  */
+import { heading } from '../contract.js'
 import type { Branch, Diagram, Geometry, Rect, SequenceGeometry, SequenceItem } from '../contract.js'
 import { fold, messageLine } from '../outline.js'
 import { branchWords } from '../sequence-words.js'
@@ -154,13 +155,14 @@ export function boxes(view: Diagram, { width, groups, sequence }: Geometry, p: I
     const group = boxed.get(area.id)!
     // On a phone a box can reach the edge of the drawing, which would cut its color off.
     const by = Math.min(slip.wide, width - area.x - area.w)
-    const frame = offset('rect', `${place(area)} rx="7"`, by, p[ground(group, view.nodes)], undefined, stroke(p.border))
-    if (!group.label || area.listed) return `<g data-group="${escape(area.id)}">${frame}</g>`
+    const frame = offset('rect', `${place(area)} rx="7"`, by, p[ground(group, view)], undefined, stroke(p.border))
+    if (area.listed) return frame
+    if (!group.label) return `<g data-group="${escape(area.id)}">${frame}</g>`
     const { headingX: x, headingY: y, headingWidth } = area
     return (
       `<g data-group="${escape(area.id)}">${frame}` +
       `<rect x="${x - 4}" y="${y - 13}" width="${headingWidth}" height="16" ${fill(p.paper)}/>` +
-      `${text(group.label, x, y, p.heading, 650)}</g>`
+      `${text(heading(group), x, y, p.heading, 650)}</g>`
     )
   }).join('')
 }

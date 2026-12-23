@@ -249,7 +249,6 @@ for (const [what, statement, at] of [
   ['a link in a Markdown label', 'a["`[Pay](https://example.com)`"]', '[Pay](https://example.com)'],
   ['a blank label', 'a[" "]', ' '],
   ['a link’s ID used as a part', 'a e1@--> b\ne1 --> c', 'e1'],
-  ['a link to a group', 'subgraph s[Shop]\na\nend\nb --> s', 's'],
   ['a class after a label', 'a[Pay]:::red --> b', ':::red'],
   ['a diagram inside a part', 'a\nmermaid x {\nflowchart LR\nb\n}', 'mermaid x {'],
 ])
@@ -353,12 +352,12 @@ test('an error at the end of the text points at the last character of the graph'
   assert.deepEqual([valueAt(source, range), range.line, range.column, range.endColumn], ['>', 3, 5, 6])
 })
 
-test('an error over several Windows lines ends before the line break', () => {
+test('a nested group keeps its ID range on Windows lines', () => {
   const source = 'flowchart LR\r\nsubgraph one[One]\r\nsubgraph two[Two]\r\na\r\nend\r\nend'
-  const { range } = problem(source, 'E_UNSUPPORTED')
+  const { range } = result(source).groups[1]
   assert.deepEqual(
     [valueAt(source, range), range.line, range.column, range.endColumn],
-    ['subgraph two[Two]', 3, 1, 18],
+    ['two', 3, 10, 13],
   )
 })
 

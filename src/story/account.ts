@@ -1,23 +1,28 @@
 /** Derive the text alternative and compact memberships from the same settled writes. */
 import { oneLine, type Diagram, type Facts, type Part, type Step, type View } from '../contract.js'
+import { linkEnds, partsWithin } from '../groups.js'
 import { linkBetween } from '../links.js'
 import { sample } from './sample.js'
 
 /** What an outline says a part is, whatever kind it has. */
 const roles: Partial<Record<Part['shape'], string>> = { cylinder: 'store', pipe: 'queue', note: 'note' }
 
-/** Disambiguate two parts sharing a visible name, even within the same group. */
+/** Tell parts and groups with the same visible name apart. */
 export function names(view: View) {
-  return new Map(
-    view.nodes.map((node) => {
-      const label = oneLine(node.label)
-      const repeated = view.nodes.some((other) => other !== node && oneLine(other.label) === label)
-      const group = view.groups.find((g) => g.id === node.group)
-      const role = roles[node.shape] ?? node.kind
-      const qualifier = [group?.label, role, node.id].filter(Boolean).join(', ')
-      return [node.id, repeated ? label + ' (' + qualifier + ')' : label]
-    }),
-  )
+  const labels = linkEnds(view)
+  const visible = [...labels.values()].map(oneLine)
+  const repeated = (label: string) => visible.indexOf(label) !== visible.lastIndexOf(label)
+  for (const group of view.groups)
+    if (repeated(group.label)) labels.set(group.id, group.label + ' (group, ' + group.id + ')')
+  for (const node of view.nodes) {
+    const label = oneLine(node.label)
+    const same = view.nodes.some((other) => other !== node && oneLine(other.label) === label)
+    const group = view.groups.find((g) => g.id === node.group)
+    const role = roles[node.shape] ?? node.kind
+    const qualifier = [group?.label, role, node.id].filter(Boolean).join(', ')
+    labels.set(node.id, same ? label + ' (' + qualifier + ')' : label)
+  }
+  return labels
 }
 
 function describe(view: View, facts: Facts, labels: Map<string, string>) {
@@ -70,7 +75,8 @@ function neighborhood(view: View, step: Step) {
   }
   for (const phase of step.timed) {
     for (const t of phase.transfers) {
-      nodes.add(t.from).add(t.to)
+      for (const end of [t.from, t.to])
+        for (const id of partsWithin(view.groups, end)) nodes.add(id)
       routes.add(t.key)
     }
     for (const [id, field, value] of phase.writes) {
