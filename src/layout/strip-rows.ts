@@ -56,6 +56,8 @@ export interface End {
   text?: Text
   /** From the top of the part, once it's placed. */
   offset: number
+  /** Between tables, what the texts at this end take up around its link. */
+  room?: { above: number; below: number; w: number }
   /** On a bar, how far right of the middle of the column the link meets it. */
   exit?: number
 }
@@ -229,10 +231,33 @@ export interface Placed {
   height: number
 }
 
+/** Where the parts of a column stand, and how far apart. */
+export interface Spacing {
+  /** Above the first part and under the last. */
+  edge: number
+  leftOf(row: Row): number
+  gap(link: MeasuredEdge | undefined, touchesMark: boolean): number
+  /** From a part down to the first baseline of the text on the link to the next one. */
+  drop(link: MeasuredEdge): number
+}
+
+const stateSpacing = (middle: number): Spacing => ({
+  edge: margin,
+  // A bar starts left of the column's middle, and grows to the right with its links.
+  leftOf: ({ item, box }) => middle - (item.type === 'part' && isBar(item.node) ? barReach : box!.w / 2),
+  gap: gapFor,
+  drop: () => textDrop,
+})
+
 /** Places the rows from the top down. Links that end at a row decide how high it is, and how far the next one is. */
-export function placeRows(rows: Row[], middle: number, direct: Map<number, MeasuredEdge>): Placed {
+export function placeRows(
+  rows: Row[],
+  middle: number,
+  direct: Map<number, MeasuredEdge>,
+  spacing = stateSpacing(middle),
+): Placed {
   const placed: Placed = { rows, tops: [], boxes: new Map(), extents: new Map(), labels: new Map(), height: 0 }
-  let y = margin
+  let y = spacing.edge
   let parts = 0
   for (const [i, { item, box, above, below }] of rows.entries()) {
     y += above
@@ -240,9 +265,7 @@ export function placeRows(rows: Row[], middle: number, direct: Map<number, Measu
     if (item.type === 'open') placed.extents.set(item.group.id, { top: y, bottom: y })
     if (box) {
       parts++
-      // A bar starts left of the column's middle, and grows to the right with its links.
-      const isBarHere = item.type === 'part' && isBar(item.node)
-      placed.boxes.set(box.id, { ...box, x: middle - (isBarHere ? barReach : box.w / 2), y })
+      placed.boxes.set(box.id, { ...box, x: spacing.leftOf(rows[i]), y })
     }
     y += (box?.h ?? 0) + below
     if (item.type === 'close') placed.extents.get(item.group.id)!.bottom = y
@@ -251,10 +274,10 @@ export function placeRows(rows: Row[], middle: number, direct: Map<number, Measu
     const link = direct.get(parts)
     const isMark = ({ item }: Row) => item.type === 'part' && !!item.node.mark
     const isRegion = ({ item }: Row) => item.type !== 'part' && !!item.group.region
-    const gap = isRegion(rows[i]) && isRegion(next) ? regionGap : gapFor(link, isMark(rows[i]) || isMark(next))
-    if (link?.text) placed.labels.set(link.id, { x: middle, y: y + textDrop })
+    const gap = isRegion(rows[i]) && isRegion(next) ? regionGap : spacing.gap(link, isMark(rows[i]) || isMark(next))
+    if (link?.text) placed.labels.set(link.id, { x: middle, y: y + spacing.drop(link) })
     y += gap
   }
-  placed.height = y + margin
+  placed.height = y + spacing.edge
   return placed
 }

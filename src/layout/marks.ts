@@ -141,7 +141,8 @@ function meet(points: Point[], area: Rect, shape: Part['shape']) {
   end[axis] += (far ? -1 : 1) * inset(shape, area, flat, far, flat ? end.y - area.y : end.x - area.x)
 }
 
-function distancesAlong(points: Point[]): number[] {
+/** How far each point of a link is from its start. */
+export function distancesAlong(points: Point[]): number[] {
   let distance = 0
   return points.map(({ x, y }, i) => (distance += i ? Math.hypot(x - points[i - 1].x, y - points[i - 1].y) : 0))
 }

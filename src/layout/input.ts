@@ -1,7 +1,7 @@
 /** Check the placement inventory before building any engine objects. */
 import { partsWithin } from '../groups.js'
 import type { Group, Inside, SequenceItem, View } from '../contract.js'
-import { stillGraph, storyGraph } from '../payload/limits.js'
+import { erLimits, mostRows, stillGraph, storyGraph } from '../payload/limits.js'
 import { shapes } from '../outline.js'
 import { LayoutError } from './error.js'
 
@@ -43,6 +43,18 @@ const markShapes = { start: 'circle', end: 'circle', choice: 'diamond', fork: 's
 const stillStates = { ...flowchart, parts: 30, marks: 20, links: 60, groups: 16, subtitle: 80, kinds: ['service'] }
 const animatedStates = { ...stillStates, parts: 24, marks: 16, links: 40, groups: 6 }
 
+/** What a table can hold, and the crow's feet at the ends of its links. */
+const tables = {
+  ...flowchart,
+  parts: erLimits.parts,
+  links: erLimits.links,
+  groups: erLimits.groups,
+  ends: ['none', 'one', 'maybe', 'any', 'some'],
+  kinds: ['service'],
+}
+/** The longest words at the end of a link. */
+const longestWords = 40
+
 /** What belongs to a state or a composite state, and has no links. */
 const isNote = (node: View['nodes'][number]) => node?.attached !== undefined
 
@@ -50,6 +62,7 @@ const isNote = (node: View['nodes'][number]) => node?.attached !== undefined
 function limitsFor(view: View): typeof flowchart & { marks?: number; subtitle?: number } {
   if (view?.type === 'sequence') return sequence
   if (view?.type === 'state') return view.story ? animatedStates : stillStates
+  if (view?.type === 'er') return tables
   return view?.story ? animated : flowchart
 }
 
@@ -91,6 +104,29 @@ function validateMark(view: View, { mark, shape, subtitle, inside, status, rows,
   if (subtitle || inside || status || rows.length || owners.length) invalid('mark')
 }
 
+/** Only a table lists fields, and it has at least one when it does. */
+function validateFields({ type }: View, { sections, shape, status, owners, rows, details }: View['nodes'][number]) {
+  if (type === 'er' && (shape !== 'square' || status || owners.length || rows.length || details.length)) invalid('table')
+  if (sections === undefined) return
+  if (type !== 'er' || !Array.isArray(sections) || sections.length !== 1) invalid('table')
+  const [{ kind, rows: fields }] = sections
+  if (kind !== 'fields' || !Array.isArray(fields) || !fields.length || fields.length > mostRows) invalid('table')
+  for (const field of fields)
+    if (!text(field?.name, 80) || !field.name.trim() || !text(field.type ?? '', 80) || (field.keys?.length ?? 0) > 3)
+      invalid('field')
+}
+
+/** Words stand at the ends of a link that have a mark, and only between tables. */
+function validateEndWords({ type }: View, { ends, endWords }: View['edges'][number]) {
+  if (type !== 'er' && endWords === undefined) return
+  if (type !== 'er' || !ends) invalid('edge')
+  for (const side of ['from', 'to'] as const) {
+    const words = endWords?.[side]
+    if ((ends[side] !== 'none') !== (words !== undefined)) invalid('edge')
+    if (words !== undefined && (!text(words, longestWords) || !words.trim())) invalid('edge')
+  }
+}
+
 function id(value: string) {
   return typeof value === 'string' && !!value && value.isWellFormed() && !/\p{Cc}/u.test(value)
 }
@@ -100,7 +136,7 @@ const deepest = 8
 
 /** A sequence names every message once, and nothing else has a sequence. */
 function validateSequence(view: View) {
-  if ([undefined, 'state'].includes(view.type) && view.sequence === undefined) return
+  if ([undefined, 'state', 'er'].includes(view.type) && view.sequence === undefined) return
   if (view.type !== 'sequence' || !Array.isArray(view.sequence?.items)) invalid('sequence')
   const links = new Set(view.edges.map((edge) => edge.id))
   function walk(items: SequenceItem[], depth: number) {
@@ -190,6 +226,7 @@ export function validateGraph(view: View) {
     )
       invalid('part')
     validateMark(view, n)
+    validateFields(view, n)
   }
   const groups = new Set<string>()
   const members = new Set<string>()
@@ -248,6 +285,7 @@ export function validateGraph(view: View) {
       (edge.ends && (!allowed.ends.includes(edge.ends.from) || !allowed.ends.includes(edge.ends.to)))
     )
       invalid('edge')
+    validateEndWords(view, edge)
     links.add(edge.id)
   }
   if (links.size !== view.edges.length) invalid('duplicate edge')

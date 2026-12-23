@@ -1,0 +1,105 @@
+/** Lays out an ER diagram: tries the arrangements for its width in order, and takes the first that fits. */
+import type { Geometry, View } from '../contract.js'
+import { verify } from './clearance.js'
+import { LayoutError } from './error.js'
+import type { Arrangement, Attempt } from './fit.js'
+import { verifyWords } from './link-texts.js'
+import { distancesAlong } from './marks.js'
+import { ownGroup } from './nesting.js'
+import type { MeasuredView } from './own-group.js'
+import { tableWidth } from './rows.js'
+import { isAcross, placeTables, type Bounds } from './table-engine.js'
+import { drawTables, slabsOf, withWords } from './tables.js'
+import { byRank, shareOut, type Slab } from './three-columns.js'
+
+type Direction = View['direction']
+type Unfinished = Omit<Geometry, 'solves'>
+
+/** One way to arrange tables. */
+interface Plan {
+  across: boolean
+  /** Counts how often the engine runs. */
+  solves: 0 | 1
+  draw(): Unfinished | Promise<Unfinished>
+}
+
+/** Bounding a rank takes the engine seconds with more links than this, and then it seldom fits. */
+const mostLinksToBound = 40
+const usualBound = 4
+/**
+ * Links that pass tables in a group make it wider, so fewer tables in a rank can still fit. A published drawing can
+ * take five runs of the engine, and with these two a view never takes more.
+ */
+const groupBounds = [usualBound, 2]
+
+/** The arrangements in the order a reader would want them. The direction an author wrote comes first. */
+function plansFor(view: MeasuredView, width: number): Plan[] {
+  const { direction, anyDirection, groups, edges } = view
+  const slabs = slabsOf(view)
+  const inColumns = (columns: Slab[][], across: boolean): Plan =>
+    ({ across, solves: 0, draw: () => drawTables(view, columns, width) })
+  const engine = (way: Direction, bounds?: Bounds): Plan =>
+    ({ across: isAcross(way), solves: 1, draw: () => placeTables(view, width, way, bounds) })
+  // The columns don't know groups.
+  const isFlat = !groups.length
+  const shared = isFlat ? [inColumns(shareOut(slabs, edges), !!anyDirection)] : []
+  const upright = isAcross(direction) ? 'TB' : direction
+  const bounds = isFlat ? [usualBound] : groupBounds
+  const hasGroupLinks = edges.some((edge) => ownGroup(groups, edge) !== undefined)
+  const down = [
+    engine(upright),
+    ...(hasGroupLinks ? [engine(upright, { isUnder: true })] : []),
+    ...(edges.length > mostLinksToBound ? [] : bounds.map((bound) => engine(upright, { bound }))),
+  ]
+  if (anyDirection) return [...shared, ...down]
+  if (!isAcross(direction)) return [down[0], ...shared, ...down.slice(1)]
+  const ranked = isFlat ? byRank(slabs, edges, direction === 'RL') : undefined
+  const ahead = ranked ? inColumns(ranked, true) : engine(direction)
+  return [ahead, ...shared, ...down]
+}
+
+/**
+ * Measures the links of a drawing, and checks that nothing overlaps.
+ *
+ * @throws {LayoutError} When something does.
+ */
+export function finishTables(view: View, drawn: Unfinished, solves: number): Geometry {
+  const routes = drawn.routes.map((route) => ({ ...route, distances: distancesAlong(route.points) }))
+  const geometry = { ...drawn, solves, routes }
+  verify(view, geometry, { onOwnLink: true })
+  verifyWords(view, geometry)
+  return geometry
+}
+
+/** What a drawing across was too wide by. Only a table wider than usual can get narrower. */
+function attemptOf({ width, boxes }: Geometry): Attempt {
+  const parts = boxes.map(({ id, x, w }) => ({ id, x, w, natural: w, least: tableWidth }))
+  return { width, parts, gap: 0, unlabeledGap: 0 }
+}
+
+/** An arrangement, or only what a drawing across was too wide by. */
+type Found = Omit<Arrangement, 'geometry'> & { geometry?: Geometry }
+
+/**
+ * Lays out tables on a wide page.
+ *
+ * @returns The narrowest drawing when none fits, and none when no arrangement can draw this view.
+ */
+export async function layoutTables(authored: View, width: number): Promise<Found> {
+  const view = withWords(authored)
+  let narrowest: Arrangement | undefined
+  let sideways: Attempt | undefined
+  let solves = 0
+  for (const { across, draw, solves: more } of plansFor(view, width)) {
+    solves += more
+    try {
+      const geometry = finishTables(view, await draw(), solves)
+      if (geometry.width <= width) return { geometry, across, dense: false, sideways }
+      if (across) sideways ??= attemptOf(geometry)
+      if (!narrowest || geometry.width < narrowest.geometry.width) narrowest = { geometry, across, dense: false }
+    } catch (error) {
+      if (!(error instanceof LayoutError)) throw error
+    }
+  }
+  return { ...(narrowest ?? { across: false, dense: false }), sideways }
+}

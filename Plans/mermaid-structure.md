@@ -720,6 +720,7 @@ Settled in the scaffold:
 
 ### Phase 4: ER diagrams
 
+Tag: mermaid-run-3-phase-4
 Demo: the shop's order store opens to [its six tables](../mocks/032/er.html), wide and on a phone, with words at both ends of each link. A step in it is an error that says why.
 Depends on: phase 3
 
@@ -759,7 +760,7 @@ Settled in the scaffold:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/source/, src/author/, src/markdown/, Language.md, tests/diagram-types.mjs, tests/er-source-regressions.test.mjs | contracts, src/table-words.ts | tests/er-source.test.mjs, tests/er-cases.test.mjs, tests/any-inside-any.test.mjs, tests/rename.test.mjs | codex | merged | deliver/mermaid-run-3-4a | source tests pass |
-| b | M | src/layout/, src/core/prepare.ts, tests/er-layout-regressions.test.mjs | contracts, src/table-words.ts | tests/er-layout.test.mjs, tests/state-layout.test.mjs, tests/layout.test.mjs | opus | running | deliver/mermaid-run-3-4b | layout tests pass, other drawings unchanged |
+| b | M | src/layout/, src/core/prepare.ts, tests/er-layout-regressions.test.mjs | contracts, src/table-words.ts | tests/er-layout.test.mjs, tests/state-layout.test.mjs, tests/layout.test.mjs | opus | merged | deliver/mermaid-run-3-4b | layout tests pass, other drawings unchanged |
 | c | M | src/render/, DESIGN.md, tests/er-render-regressions.test.mjs | contracts, src/table-words.ts | tests/er-render.test.mjs, tests/render.test.mjs | opus | merged | deliver/mermaid-run-3-4c | render tests pass, compared with the mock |
 | d | S | src/payload/, scripts/bundles.mjs, tests/er-payload-regressions.test.mjs | contracts, src/table-words.ts | tests/er-payload.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | codex | merged | deliver/mermaid-run-3-4d | payload tests pass |
 
@@ -877,7 +878,7 @@ Settled in the scaffold:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/source/, src/author/, src/markdown/, Language.md, tests/diagram-types.mjs, tests/class-source-regressions.test.mjs | contracts, src/table-words.ts | tests/class-source.test.mjs, tests/class-cases.test.mjs, tests/any-inside-any.test.mjs, tests/rename.test.mjs | codex | merged | deliver/mermaid-run-3-5a | source tests pass |
-| b | M | src/layout/, tests/class-layout-regressions.test.mjs | contracts, src/table-words.ts | tests/class-layout.test.mjs, tests/er-layout.test.mjs, tests/layout.test.mjs | codex | pending | | layout tests pass, other drawings unchanged |
+| b | M | src/layout/, tests/class-layout-regressions.test.mjs | contracts, src/table-words.ts | tests/class-layout.test.mjs, tests/er-layout.test.mjs, tests/layout.test.mjs | codex | running | deliver/mermaid-run-3-5b | layout tests pass, other drawings unchanged |
 | c | M | src/render/, DESIGN.md, tests/class-render-regressions.test.mjs | contracts, src/table-words.ts | tests/class-render.test.mjs, tests/render.test.mjs | opus | merged | deliver/mermaid-run-3-5c | render tests pass, compared with the mock |
 | d | S | src/payload/, tests/class-payload-regressions.test.mjs | contracts, src/table-words.ts | tests/class-payload.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | codex | merged | deliver/mermaid-run-3-5d | payload tests pass |
 
@@ -909,6 +910,7 @@ Settled in the scaffold:
   - A class with a note goes through `attached.ts`. A free note is a part without links, and goes after the others.
   - `three-columns.ts` doesn't know groups. With namespaces, use down, then down with four in a rank, through `tree.ts`.
   - A phone gap is 80, not 88, when neither end has words.
+  - `table-engine.ts` turns relations that lead back and stacks what would stand side by side in a group. Both have to work for classes too, where the parent of a relation belongs above its kinds if the author wrote it first.
 - Invalid inputs: 40 methods; a class with ten notes; a namespace four deep at 328 px; two classes with eight relations between them.
 - Mutations: the plate's height left out of the ports' room; a namespace torn over two columns.
 - Done when: the listed tests pass, and ER drawings are the same to the pixel.
@@ -952,7 +954,7 @@ Test cases:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | docs/, examples/, README.md, Product.md, Apps.md, Language.md, Architecture.md, Problem-statement.md, .claude/rules/diagrams.md, AGENTS.md, RFCs/032-mermaid.md, Plans/README.md, Plans/structure-diagrams.md, tests/structure-guides-regressions.test.mjs | contracts, DESIGN.md | tests/structure-guides.test.mjs, tests/docs.test.mjs, tests/guides.test.mjs | opus | pending | | every example draws |
-| b | M | apps/web/, apps/vscode/src/, apps/vscode/README.md, src/reader/, tests/apps-structure-regressions.test.mjs | contracts, apps/web/playground/source.mjs | tests/apps-structure.test.mjs, tests/playground.test.mjs, tests/read.test.mjs, tests/vscode.test.mjs, tests/site.test.mjs | codex | pending | | app tests pass, checked in a browser |
+| b | M | apps/web/, apps/vscode/src/, apps/vscode/README.md, src/reader/, tests/apps-structure-regressions.test.mjs | contracts, apps/web/playground/source.mjs | tests/apps-structure.test.mjs, tests/playground.test.mjs, tests/read.test.mjs, tests/vscode.test.mjs, tests/site.test.mjs | codex | running | deliver/mermaid-run-3-6b | app tests pass, checked in a browser |
 | c | M | apps/landing/src/, apps/landing/README.md, apps/landing/e2e/scale.spec.ts | contracts, .claude/rules/landing.md | apps/landing/e2e/demos.spec.ts, apps/landing/e2e/access.spec.ts, apps/landing/e2e/fit.spec.ts | opus | pending | | the landing page's gate passes |
 
 #### Lane 6a brief
@@ -1062,9 +1064,11 @@ The first fourteen change what a reader sees or hears.
 - The index of a published page doesn't say which groups are regions, so a page changed by hand can open one. A compiled page can't.
 - In 400 random dense state diagrams nothing overlapped, but 12 came out up to 20 px too wide for a phone, 4 were too wide at 1088 px, and 2 got the phone's column there.
 - An ordinary composite state can put the start of a loop in the middle of its row. Regions don't.
+- An ER diagram with groups never puts two groups side by side on a wide page, so a small store with two groups is one tall column. On a phone a word over about 75 px beside a lane still breaks.
 
 Carried over from run 2, and not part of this run:
 - 70 labeled links between 19 parts of a flowchart take about 15 s for both widths.
 - A flowchart too wide for a phone scrolls, and its first part can start off screen. The strip keeps the three new types within a few pixels of a phone, so it could be tried for flowcharts too.
 - Links into the lid of a cylinder stop up to 2.6 px short.
 - 23 December: phase 3's review, by Codex: six findings, all correct. A current state on a dark color of its own had dark words. The heading said "Now" with reduced motion while something was on its way, and the caption named the composite state around one that had just been left. A tall diagram whose wide drawing fits a phone wasn't cropped. The map moved when a state with a long name was current for part of a step. A limit on what moves at once blamed the last send, not the one that caused it.
+- 23 December: phase 4 merged. Tables stand in up to three columns of Relay's own making, because ELK bends links where the words at their ends stand. ELK places tables in groups. A relation reads both ways, so one that leads back to an earlier table is turned around for the engine. It went around the whole drawing before. In 300 random stores with groups the drawings got 24% smaller.

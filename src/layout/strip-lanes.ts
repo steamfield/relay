@@ -1,5 +1,7 @@
 /** Gives every link beside a phone's column its lane, with the outlines of the groups around them. */
-import type { Box, Group, Point } from '../contract.js'
+import { endsOf, type Box, type Group, type Point } from '../contract.js'
+import { reach as markReach } from '../outline.js'
+import { wordInset } from './end-words.js'
 import { LayoutError } from './error.js'
 import { countAreas } from './join-words.js'
 import { headingWidth, type GroupStyle } from './nesting.js'
@@ -59,6 +61,8 @@ interface Around {
   lanes: Lane[]
   besides: Beside[]
   column: Area
+  /** Where links run down through the column. */
+  middle: number
   style: GroupStyle
   /** Tells whether a link runs down through the top of a group, where its heading would start. */
   isEntered(group: Group): boolean
@@ -68,13 +72,12 @@ interface Around {
  * Gives every lane its place, the shortest nearest to the parts, and the ones inside a group before those that
  * pass it.
  */
-export function spreadLanes({ view, placed, lanes, besides, column, style, isEntered }: Around): Spread {
+export function spreadLanes({ view, placed, lanes, besides, column, middle, style, isEntered }: Around): Spread {
   const { rows, tops, boxes, extents } = placed
   const spread: Spread = { counts: countAreas(view, boxes.values()), groups: new Map(), texts: new Map() }
   /** `of` is the part or place it belongs to. */
   const obstacles: (Obstacle & { of?: string | number })[] = []
   const done: Lane[] = []
-  const middle = column.x + column.w / 2
   const besideOf = (lane: Lane) => besides.find(({ leaves }) => leaves === lane.edge)
   const halfText = (lane: Lane) => (lane.textAt === 'lane' ? textOf(lane.edge)!.w / 2 + textClear : 0)
   /** How far down the drawing a lane goes. */
@@ -98,10 +101,11 @@ export function spreadLanes({ view, placed, lanes, besides, column, style, isEnt
     if (count) obstacles.push({ top: count.y, bottom: count.y + count.h, right: count.x + count.w })
     if (box) for (const { x, y, w, h } of notes)
       obstacles.push({ top: tops[place] + y, bottom: tops[place] + y + h, right: x + w })
-    for (const { lane, text, offset } of ends) {
+    for (const { lane, text, offset, room } of ends) {
       const line = tops[place] + offset
       obstacles.push({ of, top: line, bottom: line, right: reach + (lane.own ? portPitch : 0) })
-      if (!text) continue
+      if (room) obstacles.push({ top: line - room.above, bottom: line + room.below, right: right + room.w - lanePitch })
+      if (!text || room) continue
       spread.texts.set(lane, textX)
       const top = line - textLift - portPitch - text.rise
       obstacles.push({ top, bottom: line - textLift + 4, right: textX + text.w })
@@ -134,6 +138,20 @@ export function spreadLanes({ view, placed, lanes, besides, column, style, isEnt
     const levels = group.region ? levelsIn(group.parent!) - 1 : levelsIn(group.id)
     return column.x - margin * levels
   }
+  /** How far right a group has to reach for the words and marks inside its outline, past what is on their link. */
+  function pastWords(group: Group): number[] {
+    return rows.flatMap(({ ends }, place) => ends.flatMap(({ lane: { edge, own }, offset, room }) => {
+      if (own !== group.id || !room) return []
+      const side = edge.from === own ? 'from' : 'to'
+      const taken = Math.max((edge.words?.[side]?.w ?? 0) + wordInset, markReach[endsOf(edge)[side]])
+      const line = tops[place] + offset
+      const range = { top: line - room.above, bottom: line + room.below }
+      const inner = [...spread.groups.values()].map(({ x, y, w, h }) => ({ top: y, bottom: y + h, right: x + w }))
+      const passed = [...done.map((lane) => ({ ...rangeOf(lane), right: lane.x })), ...inner]
+        .filter((other) => overlaps(range, other, 0))
+      return passed.map(({ right }) => right + lanePitch + taken)
+    }))
+  }
   function rightOf(group: Group) {
     const { top, bottom } = extents.get(group.id)!
     const isInside = (area: { top: number; bottom: number }) => area.top >= top && area.bottom <= bottom
@@ -143,6 +161,7 @@ export function spreadLanes({ view, placed, lanes, besides, column, style, isEnt
       heading + headingWidth(group, regionStyle(group, style)) + textGap,
       ...obstacles.filter(isInside).map((area) => area.right + margin),
       ...done.filter((lane) => isInside(rangeOf(lane))).map((lane) => lane.x + halfText(lane) + margin),
+      ...pastWords(group),
     ))
   }
   function outline(group: Group, right: number) {

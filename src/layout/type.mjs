@@ -9,6 +9,7 @@ const title = { size: 15, weight: 600 }
 const small = { size: 13, weight: 400 }
 const bold = { size: 13, weight: 600 }
 const linkText = { size: 12, weight: 600 }
+const endText = { size: 12, weight: 400 }
 const rowInset = 20 + 84 + 10
 const lineGuard = 1
 const noteMargin = 12
@@ -55,6 +56,22 @@ export function wrapLinkText(text, width) {
 /** The size of link text. `rise` is how much taller it is than one line. */
 export function sizeOf(lines) {
   return { lines, w: labelWidth(lines.join('\n')), rise: labelLine * (lines.length - 1) }
+}
+
+/** Wraps the words at one end of a link, and measures them like link text. */
+export function sizeOfEnd(text, width) {
+  const lines = wrap(text, endText, width)
+  return { lines, w: Math.ceil(longest(lines.join('\n'), endText) + lineGuard), rise: labelLine * (lines.length - 1) }
+}
+
+/** The width of a row's name or type. A `strong` one is drawn bolder. */
+export function rowWidth(text, strong) {
+  return Math.ceil(longest(text, strong ? bold : small) + lineGuard)
+}
+
+/** Wraps a row's name or type. */
+export function wrapRow(text, width, strong) {
+  return wrap(text, strong ? bold : small, width)
 }
 
 /** The area link text covers, given the middle of its first baseline. */

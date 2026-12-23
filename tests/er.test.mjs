@@ -27,8 +27,10 @@ test('its figure draws the fields and the words at both ends, and says each link
   const html = value(renderFigure(value(await compile(source)), { instanceId: 'store' }))
   const drawings = [...html.matchAll(/<svg[\s\S]*?<\/svg>/g)].map(([svg]) => svg)
   assert.equal(drawings.length, 2)
-  for (const svg of drawings) {
-    for (const words of ['Customer', 'Order line', 'customer_id', 'datetime', 'places', 'any number', 'one or none'])
+  for (const [i, svg] of drawings.entries()) {
+    // Beside a lane on a phone these words take two lines.
+    const atEnds = i ? ['any number', 'one or', 'none'] : ['any number', 'one or none']
+    for (const words of ['Customer', 'Order line', 'customer_id', 'datetime', 'places', ...atEnds])
       assert.ok(svg.includes('>' + words + '<'), words)
     assert.ok(!svg.includes('Where the receipt goes'))
   }

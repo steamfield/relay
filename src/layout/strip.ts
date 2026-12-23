@@ -2,7 +2,7 @@
  * Stacks a drawing in one column for a phone. A link to the next part runs down the middle. Every other one
  * leaves the right of its part, with its text there, and runs in a lane further right.
  */
-import type { Box, Geometry, Group, Part, Point, View } from '../contract.js'
+import type { Box, Geometry, Group, Part, Point, Route, View } from '../contract.js'
 import { groupsAround } from '../groups.js'
 import { detach, phoneStack, stackNotes } from './attached.js'
 import { inOrder, placesOf, spanOf, type Item, type Places } from './column-lanes.js'
@@ -19,6 +19,9 @@ import {
   textLift, textOf, widestState, withNotes, withNotesInside, type Beside, type Lane, type Placed,
   type Row,
 } from './strip-rows.js'
+import {
+  besideTables, directEnds, laneTexts, tableColumn, tableReads, tableRowAt, tableSpacing, tableTextWidths, wordDirect, wordLanes,
+} from './strip-tables.js'
 import { sizeOf, textArea } from './type.mjs'
 
 /** How wide a line of text beside a part can be, from the most readable to the least. */
@@ -68,10 +71,12 @@ function distribute(view: MeasuredView, items: Item[], besides: Beside[], notes:
     const onItself = edge.from === edge.to ? places.get(edge.from)!.top : undefined
     const { start, end, forward } =
       onItself === undefined ? spanOf(edge, places) : { start: onItself, end: onItself, forward: false }
+    // Words at both ends say how to read a link between tables, so it can go up as well.
+    const goesOn = forward || (isTables(view) && edge.from !== edge.to)
     const passed = items.slice(start + 1, end)
     const between = passed.some((item) => isPart(item) || blocksEntry(item)) || acrossRegions(view.groups, edge) !== undefined
     const gap = partsUntil(start)
-    if (forward && !own && !between && !direct.has(gap) && !isBeside(edge.from)) {
+    if (goesOn && !own && !between && !direct.has(gap) && !isBeside(edge.from)) {
       direct.set(gap, edge)
       continue
     }
@@ -163,6 +168,19 @@ interface Contents {
   spare: number
 }
 
+/** Tables stand in the same kind of column as states, with other sizes and with words at the ends of links. */
+const isTables = ({ type }: View | MeasuredView) => type === 'er'
+
+/** The column of a state diagram, as wide as its widest state and the text between two of them need. */
+function stateColumn(view: MeasuredView, down: MeasuredEdge[], x: number) {
+  const states = view.nodes.flatMap((node) => (node.mark ? [] : [stateWidth(node, !!view.story)]))
+  const downTexts = down.map((edge) => textOf(edge)?.w ?? 0)
+  const words = view.story ? view.nodes.filter((node) => !node.mark).map(storyWordWidth) : []
+  const least = Math.max(narrowestState, ...downTexts, ...view.nodes.map(openingWidth), ...words)
+  const w = 2 * Math.ceil(Math.max(least, Math.min(widestState, Math.max(...states))) / 2)
+  return { column: { x, y: 0, w, h: 0 }, middle: x + w / 2 }
+}
+
 function arrange(contents: Contents, width: number, textWidth: number, withBesides: boolean): Strip {
   const { notes, noteWidths, spare } = contents
   const view = worded(contents.view, textWidth)
@@ -174,16 +192,26 @@ function arrange(contents: Contents, width: number, textWidth: number, withBesid
   // Text in the middle of the column has the column's own width, and a very long one makes the column wider.
   for (const edge of direct.values()) edge.text = edge.label && sizeOf(wrapBeside(edge.label, narrowestState))
   const down = [...direct.values()]
-  const states = view.nodes.flatMap((node) => (node.mark ? [] : [stateWidth(node, !!view.story)]))
-  const downTexts = down.map((edge) => textOf(edge)?.w ?? 0)
-  const words = view.story ? view.nodes.filter((node) => !node.mark).map(storyWordWidth) : []
-  const least = Math.max(narrowestState, ...downTexts, ...view.nodes.map(openingWidth), ...words)
-  const w = 2 * Math.ceil(Math.max(least, Math.min(widestState, Math.max(...states))) / 2)
-  const column = { x: depths.length ? groupMargin + margin * Math.max(...depths) : margin, y: 0, w, h: 0 }
-  const middle = column.x + w / 2
+  const goesUp = (edge: MeasuredEdge) => !spanOf(edge, places).forward
+  const hasTables = isTables(view)
+  const left = depths.length ? groupMargin + margin * Math.max(...depths) : undefined
+  const { column, middle } = hasTables ? tableColumn(left) : stateColumn(view, down, left ?? margin)
+  if (hasTables) {
+    wordDirect(down, goesUp)
+    wordLanes(lanes, textWidth, besideTables(width, column))
+  }
+  const { w } = column
   const boxOf = (beside: Beside) => besideBox(beside, view, column, notes.size > 0)
   for (const lane of lanes) placeText(lane, items, places)
-  const rows = items.map((item, place) => noted(rowAt(item, endsAt(place, lanes, besides), view, w, down, style), place))
+  const passes = (place: number) => down.some((edge) => {
+    const { start, end } = spanOf(edge, places)
+    return start < place && place < end
+  })
+  const rows = items.map((item, place) => {
+    const ends = endsAt(place, lanes, besides)
+    if (hasTables) return noted(tableRowAt(item, ends, style, passes(place)), place)
+    return noted(rowAt(item, ends, view, w, down, style), place)
+  })
   for (const beside of besides) {
     const { choice, enters } = beside
     const row = rows[places.get(choice.id)!.top]
@@ -191,14 +219,14 @@ function arrange(contents: Contents, width: number, textWidth: number, withBesid
     row.above = Math.max(reach, enters.text ? portPitch + textLift + enters.text.rise - row.box!.h / 2 : 0)
     row.below = reach
   }
-  const placed = placeRows(rows, middle, direct)
+  const placed = placeRows(rows, middle, direct, hasTables ? tableSpacing(column.x, goesUp) : undefined)
   placeBeside(besides, placed, boxOf)
   const isEntered = (group: Group) => down.some((edge) => {
     const { start, end } = spanOf(edge, places)
     const { top } = places.get(group.id)!
     return start < top && top < end
   })
-  const { counts, groups, texts } = spreadLanes({ view, placed, lanes, besides, column, style, isEntered })
+  const { counts, groups, texts } = spreadLanes({ view, placed, lanes, besides, column, middle, style, isEntered })
   return assemble()
 
   /** Adds the notes of a state or a composite state to its place. */
@@ -235,8 +263,10 @@ function arrange(contents: Contents, width: number, textWidth: number, withBesid
     const paths = new Map<string, Point[]>()
     const labels = new Map<string, Point>(placed.labels)
     for (const edge of down) {
-      const [from, to] = [areas.get(edge.from)!, areas.get(edge.to)!]
-      paths.set(edge.id, [{ x: middle, y: from.y + from.h }, { x: middle, y: to.y }])
+      const [upper, lower] = goesUp(edge) ? [edge.to, edge.from] : [edge.from, edge.to]
+      const { y, h } = areas.get(upper)!
+      const path = [{ x: middle, y: y + h }, { x: middle, y: areas.get(lower)!.y }]
+      paths.set(edge.id, upper === edge.from ? path : path.reverse())
     }
     for (const { choice, state, enters } of besides) {
       const [from, to] = [areas.get(choice.id)!, areas.get(state.id)!]
@@ -251,6 +281,15 @@ function arrange(contents: Contents, width: number, textWidth: number, withBesid
       const text = end.text!
       labels.set(lane.edge.id, { x: x + text.w / 2, y: placed.tops[place] + end.offset - textLift - text.rise })
     }
+    const words = new Map<string, Pick<Route, 'ends' | 'reads'>>()
+    if (hasTables) {
+      for (const edge of down) words.set(edge.id, { ...directEnds(edge, paths.get(edge.id)!), ...tableReads(edge, goesUp(edge) && 'up') })
+      for (const lane of lanes) {
+        const { label, ...ends } = laneTexts(lane, paths.get(lane.edge.id)!, (side) => endOf(lane, side).end.up)
+        if (label) labels.set(lane.edge.id, label)
+        words.set(lane.edge.id, ends)
+      }
+    }
     for (const lane of lanes) {
       if (lane.textAt !== 'lane') continue
       const others = [...paths].flatMap(([id, points]) => (id === lane.edge.id ? [] : piecesOf(points)))
@@ -260,7 +299,7 @@ function arrange(contents: Contents, width: number, textWidth: number, withBesid
     const routes = view.edges.map((edge) => {
       const at = labels.get(edge.id)
       const label = at ? { ...at, ...(textOf(edge)!.rise && { lines: textOf(edge)!.lines }) } : null
-      return { key: edge.id, points: paths.get(edge.id)!, label, distances: [] }
+      return { key: edge.id, points: paths.get(edge.id)!, label, distances: [], ...words.get(edge.id) }
     })
     const boxes = [...view.nodes.map(({ id }) => placed.boxes.get(id)!), ...placedNotes()]
     const reaches = [
@@ -363,7 +402,7 @@ export function layoutStrip(authored: View, width: number, finish: (strip: Strip
   const { bare: view, notes } = detach(authored)
   let narrowest: Geometry | undefined
   let failure: unknown
-  for (const textWidth of textWidths) {
+  for (const textWidth of isTables(view) ? tableTextWidths : textWidths) {
     for (const withBesides of statesBeside(view as MeasuredView, notes).length ? [true, false] : [false]) {
       try {
         const drawing = finish(arrangeNotes({ view, notes }, width, textWidth, withBesides))
