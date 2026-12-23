@@ -20,7 +20,10 @@ export interface Colors {
 }
 
 /** The named colors every diagram has, unless a team or an author gives the name another one. */
-export const ownSwatches: Record<string, Shade> = Object.freeze({})
+export const ownSwatches: Record<string, Shade> = Object.freeze({
+  red: Object.freeze({ light: '#f4a6a0', dark: '#f4a6a0' }),
+  green: Object.freeze({ light: '#c9e08f', dark: '#c9e08f' }),
+})
 
 function describe(input: unknown): string {
   if (typeof input === 'string') return JSON.stringify(input.length > 80 ? input.slice(0, 80) + '…' : input)
@@ -73,6 +76,47 @@ function overrides(input: Overrides = {}, mode: keyof Palette): Result<Overrides
   return success(parsed)
 }
 
+/** Checks both page colors against their own paper, just as for the team's roles. */
+function swatch(input: Shade, path: string, palette: Palette): Result<Shade> {
+  const read = options(input, path, ['light', 'dark'])
+  if (!read.ok) return read
+  const checked: Shade = { light: '', dark: '' }
+  for (const mode of ['light', 'dark'] as const) {
+    const color = readColor(read.value[mode], palette[mode].paper)
+    if (!color) {
+      const location = path + '.' + mode
+      return failure('E_INPUT', 'Invalid color for ' + location + '.', 'Set both light and dark colors.', { location })
+    }
+    checked[mode] = color
+  }
+  return success(checked)
+}
+
+function namedColors(input: Colors['swatches'], palette: Palette): Result<Record<string, Shade>> {
+  if (input === undefined) return success(ownSwatches)
+  const location = 'colors.swatches'
+  const repair = 'Use up to 24 names, each with a light and a dark color.'
+  if (!input || typeof input !== 'object') return failure('E_INPUT', 'Invalid swatches.', repair, { location })
+  try {
+    const names = Reflect.ownKeys(input)
+    if (names.length > 24) return failure('E_INPUT', 'Too many swatches.', repair, { location })
+    const allowed = names.filter((name): name is string =>
+      typeof name === 'string' && !!name.trim() && !['__proto__', 'constructor', 'prototype'].includes(name),
+    )
+    const read = options(input, location, allowed)
+    if (!read.ok) return read
+    const swatches = { ...ownSwatches }
+    for (const [name, value] of Object.entries(read.value)) {
+      const shade = swatch(value, location + '.' + name, palette)
+      if (!shade.ok) return shade
+      swatches[name] = shade.value
+    }
+    return success(swatches)
+  } catch (cause) {
+    return failure('E_INPUT', 'Cannot read swatches.', repair, { location, cause })
+  }
+}
+
 function checkContrast(mode: keyof Palette, colors: Ink): Diagnostic[] {
   const warnings: Diagnostic[] = []
   for (const role of ['ink', 'action', 'done', 'failed', 'line'] as const) {
@@ -100,7 +144,7 @@ export function finish(colors: Colors): Result<{
   swatches: Record<string, Shade>
   warnings: Diagnostic[]
 }> {
-  const read = options(colors === undefined ? {} : colors, 'colors', ['light', 'dark'])
+  const read = options(colors === undefined ? {} : colors, 'colors', ['light', 'dark', 'swatches'])
   if (!read.ok) return read
   const day = overrides(read.value.light, 'light')
   if (!day.ok) return day
@@ -110,6 +154,8 @@ export function finish(colors: Colors): Result<{
     light: derive('light', day.value),
     dark: derive('dark', night.value),
   }
+  const swatches = namedColors(read.value.swatches, palette)
+  if (!swatches.ok) return swatches
   const hasLight = Object.keys(day.value).length > 0
   const hasDark = Object.keys(night.value).length > 0
   const shared = plates(palette.light, day.value)
@@ -135,5 +181,5 @@ export function finish(colors: Colors): Result<{
       location: 'colors.' + missing,
     })
   }
-  return success({ palette, swatches: ownSwatches, warnings })
+  return success({ palette, swatches: swatches.value, warnings })
 }

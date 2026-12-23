@@ -2,7 +2,7 @@
 import { plain, fail } from './syntax.mjs'
 import { encoded, isWritten } from '../links.js'
 import { readPath, segment, spelledId } from '../paths.js'
-const commands = new Set('relay view summary kind subtitle rows same poster step send then owner state'.split(' '))
+const commands = new Set('relay view summary legend kind subtitle rows same poster step send then owner state'.split(' '))
 const allowed = {
   kind: ['service', 'client', 'worker', 'queue', 'host', 'gateway', 'external'],
   state: ['idle', 'running', 'waiting', 'done', 'failed'],

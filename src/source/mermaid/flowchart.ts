@@ -193,7 +193,12 @@ function readStatement(reading: Reading, statement: FlowStatementNode, group?: G
   if (statement.type === 'Direction' && group) return advance(reading, statement.range)
   if (statement.type === 'Embed') return readEmbedded(reading, statement, group)
   refuseKeyword(source, statement.range.start, false, locate)
-  if (about.has(statement.type)) return advance(reading, statement.range)
+  if (about.has(statement.type)) {
+    const { start, end } = statement.range
+    // Without a tooltip Mermaid ends the range before the closing parenthesis, or before both.
+    const tail = statement.type === 'Click' && statement.callback && /^(?:\([ \t]*)?\)/.exec(source.slice(end))
+    return advance(reading, { start, end: tail ? end + tail[0].length : end })
+  }
   fail(
     'E_UNSUPPORTED',
     locate(statement.range),

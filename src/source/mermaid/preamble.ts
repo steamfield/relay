@@ -2,9 +2,9 @@
 import type { FlowHeader } from '@mermaid-js/diagram-flowchart/language'
 import { parseYaml, preprocess, type PreprocessResult, type YamlPair } from '@mermaid-js/core/preprocess'
 import type { Diagnostic, DiagramType, View } from '../../contract.js'
-import { issue } from '../diagnostic.mjs'
 import { fail } from '../syntax.mjs'
-import { codeOf, type Locate, type Range } from './parse.js'
+import { ignore, ignoredWarnings, type Ignored } from './clicks.js'
+import { codeOf, type Locate } from './parse.js'
 
 const titleLimit = 80
 const directions = new Map<string, View['direction']>([
@@ -92,22 +92,13 @@ export function readPreamble(source: string, locate: Locate): { title: string; w
 
   const keys = frontMatterKeys(source, preamble)
   const title = readTitle(keys.findLast(({ key }) => key === 'title'), frontMatter?.title, locate)
-  const ignored = (message: string, repair: string, range?: Range) =>
-    range ? [{ ...issue('W_IGNORED', message, repair, locate(range)), severity: 'warning' as const }] : []
-  // Mermaid warns about front matter it can't read. Its warnings about directives are covered by our own.
-  const unread = diagnostics.find(({ code }) => !code.includes('DIRECTIVE'))
-  const extra = keys.find(({ key }) => key !== 'title')?.keyRange ?? unread?.range
-  return {
-    title,
-    warnings: [
-      ...ignored('Relay uses only the title from front matter.', 'Remove the rest, or keep it for Mermaid.', extra),
-      ...ignored(
-        'Relay ignores Mermaid’s directives.',
-        'Remove it, or keep it for Mermaid.',
-        directives[0]?.range,
-      ),
-    ],
-  }
+  const ignored: Ignored = new Map()
+  const front = 'front matter other than the title'
+  for (const pair of keys) if (pair.key !== 'title') ignore(ignored, front, locate(pair.keyRange))
+  for (const problem of diagnostics)
+    if (!problem.code.includes('DIRECTIVE')) ignore(ignored, front, locate(problem.range))
+  for (const directive of directives) ignore(ignored, 'Mermaid’s directives', locate(directive.range))
+  return { title, warnings: ignoredWarnings(ignored) }
 }
 
 /**

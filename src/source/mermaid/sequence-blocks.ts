@@ -9,12 +9,12 @@ import type {
   SequenceSectionStmt,
   SequenceStatementNode,
 } from '@mermaid-js/diagram-sequence/language'
-import { readColor } from '../../color/value.js'
 import { oneLine, type Branch, type SequenceItem, type Span } from '../../contract.js'
 import { fail } from '../syntax.mjs'
 import type { Range } from './parse.js'
 import type { Reading, SequenceGraph } from './sequence.js'
 import { labelIn, textRange, warn } from './sequence-text.js'
+import { writtenColor } from './styles.js'
 
 /** Where the next item goes, and how many blocks and grounds are around it. */
 export interface Place {
@@ -36,9 +36,6 @@ const limits = {
   heading: 200,
   box: 80,
 }
-
-/** Colors are only checked here, so what is behind a see-through one doesn't matter. */
-const anyPaper = '#ffffff'
 
 /** Finds the word that opens a statement. */
 export function keywordRange({ source }: Reading, { start }: Range): Range {
@@ -108,21 +105,13 @@ export function readFragment(
   place.items.push({ type: 'block', key, kind: fragment === 'par_over' ? 'par' : fragment, branches })
 }
 
-/** Checks a color that isn't drawn yet, and warns about it once for each kind of statement. */
-function checkColor({ source, locate, notices }: Reading, range: Range, kind: 'box' | 'rect') {
-  const written = source.slice(range.start, range.end)
-  if (!readColor(written, anyPaper))
-    fail(
-      'E_SYNTAX',
-      locate(range),
-      'Relay can’t read the color ' + written + '.',
-      'Use a CSS color name, rgb() or hsl().',
-    )
-  warn(
-    notices, kind + ' color', locate(range),
-    'Relay doesn’t draw the color of a ' + kind + ' yet.',
-    'Remove the color, or keep it for Mermaid.',
-  )
+/** Keeps each heading's own fill and the first mention of its color for a legend. */
+function headingColor({ source, locate, graph }: Reading, { start, end }: Range) {
+  const color = source.slice(start, end).trimEnd()
+  const fill = writtenColor(color, locate({ start, end: start + color.length }), color)
+  const paint = { fill }
+  if (!graph.styles.classes.has(color)) graph.styles.classes.set(color, paint)
+  return paint
 }
 
 /** Reads the ground a `rect` puts under its messages. */
@@ -134,9 +123,10 @@ export function readGround(
 ) {
   checkDepth(reading, range, place)
   const color = reading.headings.get(range.start)
-  if (color) checkColor(reading, color, 'rect')
+  const key = nextKey(reading, range)
+  if (color) reading.graph.styles.grounds.set(key, headingColor(reading, color))
   const items: SequenceItem[] = []
-  place.items.push({ type: 'ground', key: nextKey(reading, range), items })
+  place.items.push({ type: 'ground', key, items })
   readInside(children, { items, blocks: place.blocks, depth: place.depth + 1 })
 }
 
@@ -212,7 +202,8 @@ function boxLabelRange(reading: Reading, { range, color }: SequenceBoxStmt): Ran
   if (!written) return heading
   const start = source.indexOf(written, heading.start)
   const end = start + written.length
-  if (color) checkColor(reading, { start, end }, 'box')
+  // A box can share its label with another box. Use its position until nameBoxes assigns IDs.
+  if (color) reading.graph.styles.groups.set(String(range.start), headingColor(reading, { start, end }))
   return { start: end, end: heading.end }
 }
 
@@ -238,7 +229,9 @@ export function readBox(reading: Reading, statement: SequenceBoxStmt, place: Pla
 }
 
 /** Gives a box its name as its ID, or a number when it has no name or something else has the same one. */
-export function nameBoxes({ groups, nodes, mentions }: SequenceGraph) {
+export function nameBoxes({ groups, nodes, mentions, styles }: SequenceGraph) {
+  const headings = styles.groups
+  styles.groups = new Map()
   const participants = new Set(nodes.map(({ id }) => id))
   const labels = groups.map(({ label }) => label)
   const used = new Set([...participants, ...labels])
@@ -252,6 +245,8 @@ export function nameBoxes({ groups, nodes, mentions }: SequenceGraph) {
       box.id = 'box-' + number++
       box.generated = true
     }
+    const paint = headings.get(String(box.range.start))
+    if (paint) styles.groups.set(box.id, paint)
     for (const part of nodes) if (box.nodes.includes(part.id)) part.group = box.id
   }
   gatherBoxes(nodes)

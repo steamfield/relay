@@ -22,13 +22,14 @@ function refuseNote(part, range) {
 
 /**
  * Adds every part a command names to `mentions`, after the ones in the graph.
- * @param _classes - The classes a legend can explain, by name.
+ * @param classes - The classes a legend can explain, by name.
  * @throws A diagnostic at the first invalid command.
  */
-export function parseCommands(rows, nodes, ends, edges, mentions, _classes) {
+export function parseCommands(rows, nodes, ends, edges, mentions, classes) {
   const steps = []
   const metadata = []
   const seen = new Map()
+  const legend = new Map()
   const stepIds = new Map()
   const actions = []
   let step
@@ -137,6 +138,17 @@ export function parseCommands(rows, nodes, ends, edges, mentions, _classes) {
       } else if (name === 'summary') {
         count(1)
         quoted(0, 300)
+      } else if (name === 'legend') {
+        count(2)
+        const color = value(0)
+        quoted(1, 60)
+        if (!classes.has(color))
+          fail('E_REFERENCE', token(0), 'Unknown legend color ' + color + '.', 'Name a class or a sequence color.')
+        unique(legend, color, token(0))
+        if (legend.size === 24)
+          fail('E_LIMIT', token(0), 'A legend can have up to 24 entries.', 'Remove an entry.')
+        legend.set(color, token(0))
+        key += ':' + color
       } else if (name === 'poster') {
         count(1)
         poster = { id: identifier(value(0), token(0)), range: token(0) }
