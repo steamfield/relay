@@ -10,8 +10,8 @@ interface Entry {
   figureId: string
   path: string
   title: string
-  /** `same` is the path of the original, on a part borrowed from an earlier view. */
-  nodes: (Pick<Part, 'id' | 'inside' | 'outside'> & { same?: string })[]
+  /** `same` is the path of the original, on a part borrowed from an earlier view. A `note` isn't a part of the system. */
+  nodes: (Pick<Part, 'id' | 'inside' | 'outside'> & { same?: string; note?: true })[]
   groups: Pick<Group, 'id' | 'nodes' | 'inside'>[]
   edges: Pick<Edge, 'id' | 'from' | 'to'>[]
 }
@@ -53,7 +53,7 @@ const entry = record({
   figureId: text(128),
   path,
   title: text(80),
-  nodes: list(record({ id, inside, outside: flag, same: optional(path) }), 24, 1),
+  nodes: list(record({ id, inside, outside: flag, same: optional(path), note: optional(oneOf(true)) }), 24, 1),
   groups: list(record({ id, inside, nodes: list(id, 24, 1) }), 6),
   edges: list(link({ from: id, to: id }), 40),
 })
@@ -136,7 +136,7 @@ export const indexRule: Rule<ViewIndex> = (input, at) => {
         'Invalid borrowed part.',
       )
     }
-    const count = view.nodes.filter((n) => !n.outside).length
+    const count = view.nodes.filter((n) => !n.outside && !n.note).length
     check(count, here + '.nodes', 'An interior needs a local part.')
     counts.set(view.path, count)
     visited.set(view.path, view)

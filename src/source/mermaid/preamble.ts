@@ -3,7 +3,7 @@ import type { FlowHeader } from '@mermaid-js/diagram-flowchart/language'
 import { parseYaml, preprocess, type PreprocessResult, type YamlPair } from '@mermaid-js/core/preprocess'
 import type { Diagnostic, View } from '../../contract.js'
 import { issue } from '../diagnostic.mjs'
-import { fail, plain } from '../syntax.mjs'
+import { fail } from '../syntax.mjs'
 import { codeOf, type Locate, type Range } from './parse.js'
 
 const titleLimit = 80
@@ -52,13 +52,18 @@ function frontMatterKeys(source: string, { frontMatter }: PreprocessResult): Yam
   return root?.kind === 'map' ? root.pairs : []
 }
 
-/** Reads the title the way Mermaid does, which shows none for an empty value. */
+/** Reads the title the way Mermaid does: as text, marks and all, and none for an empty value. */
 function readTitle(pair: YamlPair | undefined, title: string | undefined, locate: Locate) {
   if (!pair?.value || !title?.trim()) return ''
   const range = locate(pair.value.range)
   if (pair.value.kind !== 'scalar')
     fail('E_UNSUPPORTED', range, 'Relay can’t show a list as a title.', 'Write the title as one line of text.')
-  return plain(title, range, titleLimit)
+  const text = title.replaceAll('\t', ' ').trim()
+  if (/\p{Cc}/u.test(text))
+    fail('E_UNSUPPORTED', range, 'Relay can’t show a title with several lines.', 'Write it as one line of text.')
+  if ([...text].length > titleLimit)
+    fail('E_LIMIT', range, 'Text exceeds ' + titleLimit + ' code points.', 'Shorten the text.')
+  return text
 }
 
 /**

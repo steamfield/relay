@@ -1,6 +1,6 @@
 /** The colors have one definition. The theme, the stylesheet and the design document all repeat it. */
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { globSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { dark, light } from './palettes.mjs'
 
@@ -34,4 +34,12 @@ test('DESIGN.md lists every color as it is', () => {
 
 test('the figure stylesheet has no color of its own', () => {
   assert.deepEqual(read('src/render/figure.css').match(/#[0-9a-f]{3,8}\b/gi), null)
+})
+
+test('the web app types none of Relay’s colors', () => {
+  const colors = new Set([...Object.values(light), ...Object.values(dark)])
+  const files = globSync('apps/web/**/*.{css,html,mjs,ts}', { cwd: new URL('..', import.meta.url) })
+  assert.ok(files.includes('apps/web/app.css'))
+  const typed = files.flatMap((file) => read(file).match(/#[0-9a-f]{6}\b/gi)?.filter((c) => colors.has(c.toLowerCase())).map((c) => file + ' ' + c) ?? [])
+  assert.deepEqual(typed, [])
 })

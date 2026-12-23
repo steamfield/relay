@@ -37,6 +37,7 @@ src/
   contract.ts   the types every module shares: View, Diagram, Diagnostic, Result
   links.ts      names links and finds the one between two parts
   paths.ts      joins, splits and spells view paths
+  parts.ts      says which parts a view counts as its own
   outline.ts    sizes and outlines that layout, payload and render share
   source/       reads one fence: the graph with Mermaid's parser (mermaid/), %%@ commands, positioned errors. Pure
   markdown/     finds fences in a document, joins connected views, edits source by exact range

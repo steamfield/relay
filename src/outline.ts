@@ -1,10 +1,12 @@
 /** The outlines that layout, the check on published data and the drawing have to agree on. */
-import type { Part, Point } from './contract.js'
+import type { End, Part, Point } from './contract.js'
 
 /** How much of each of the two sheets behind a stacked part shows, up and to the right. */
 export const sheet = 5
 /** The folded corner of a note. */
 export const fold = 12
+/** How far each end of a link reaches along it, in pixels. */
+export const reach: Record<End, number> = { none: 0, arrow: 8, open: 8, circle: 9, cross: 14 }
 /** From one baseline of link text to the next. */
 export const labelLine = 15
 

@@ -127,18 +127,7 @@ test('a rename that clashes inside a quoted part names that part as it is writte
   assert.match(refused.diagnostics[0].message, /around shop\."api\.v2"\./)
 })
 
-test('IDs that JavaScript treats as special open and play like any other', async () => {
-  const markdown =
-    fence('1[First] --> __proto__[Second]\n__proto__ --> constructor[Third]', '%%@view shop "Shop"', '%%@step go "Go"', '%%@send 1 -> __proto__ "Hi"', '%%@state __proto__ done "Ready"') +
-    fence('a[Inside]', '%%@view shop.__proto__')
-  const [{ views }] = value(await prepareDocument(markdown, { strict: true })).roots
-  const [{ scene }] = views
-  assert.deepEqual(scene.nodes.map(({ id, inside }) => [id, inside]), [['1', 0], ['__proto__', 1], ['constructor', 0]])
-  assert.deepEqual(Object.keys(scene.story.steps[0].checkpoint).sort(), ['1', '__proto__', 'constructor'])
-})
-
-test('a reader opens a part with a dot in its ID, goes deeper, and comes back to it', async (t) => {
-  const { html } = value(await prepareDocument(shop, { strict: true })).roots[0]
+async function openPage(t, html) {
   const css = ['figure', 'interactive']
     .map((id) => readFileSync(new URL(import.meta.resolve('relay-diagrams/' + id + '.css')), 'utf8'))
     .join('\n')
@@ -153,6 +142,29 @@ test('a reader opens a part with a dot in its ID, goes deeper, and comes back to
     if (!mounted.ok) throw new Error(JSON.stringify(mounted.diagnostics))
     window.explorer = mounted.value
   })
+  return { page, errors }
+}
+
+test('IDs that JavaScript treats as special open and play like any other', async (t) => {
+  const markdown =
+    fence('1[First] --> __proto__[Second]\n__proto__ --> constructor[Third]', '%%@view shop "Shop"', '%%@step go "Go"', '%%@send 1 -> __proto__ "Hi"', '%%@state __proto__ running "Reading"', '%%@step last "Last"', '%%@state __proto__ done "Ready"') +
+    fence('a[Inside]', '%%@view shop.__proto__')
+  const [{ html, views }] = value(await prepareDocument(markdown, { strict: true })).roots
+  const [{ scene }] = views
+  assert.deepEqual(scene.nodes.map(({ id, inside }) => [id, inside]), [['1', 0], ['__proto__', 1], ['constructor', 0]])
+  assert.deepEqual(Object.keys(scene.story.steps[0].checkpoint).sort(), ['1', '__proto__', 'constructor'])
+  const { page, errors } = await openPage(t, html)
+  const section = page.locator('section')
+  await section.getByRole('button', { name: 'Next step' }).click()
+  await section.locator('[data-node="__proto__"]').getByText('Ready').locator('visible=true').waitFor()
+  await section.getByRole('button', { name: 'Explore Second', exact: true }).locator('visible=true').first().click()
+  assert.equal(await page.evaluate(() => explorer.current()), 'shop.__proto__')
+  assert.deepEqual(errors, [])
+})
+
+test('a reader opens a part with a dot in its ID, goes deeper, and comes back to it', async (t) => {
+  const { html } = value(await prepareDocument(shop, { strict: true })).roots[0]
+  const { page, errors } = await openPage(t, html)
   const current = () => page.evaluate(() => explorer.current())
   const press = (name) => page.locator('section').getByRole('button', { name, exact: true }).locator('visible=true').first().click()
   await press('Explore New API')

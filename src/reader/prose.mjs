@@ -1,4 +1,5 @@
 import MarkdownIt from 'markdown-it'
+import { paletteStyle } from '../color/variables.js'
 
 // Keep HTML parsing enabled so an example inside an opaque HTML block stays literal.
 // Replace every renderer that can output author HTML, fetch bytes or follow a local path.
@@ -20,7 +21,9 @@ const literal = rules.fence
 rules.fence = (tokens, i, options, env, renderer) =>
   env.fences.get(tokens[i].map[0] + 1) ?? literal(tokens, i, options, env, renderer)
 
-export function prose(doc, roots, diagnostics, theme = 'auto', pending = false) {
+/** Writes the article around the drawings. Its links and notices take the same colors as the drawings. */
+export function prose(doc, roots, diagnostics, settings, pending = false) {
+  const { theme = 'auto', palette } = settings
   const fences = new Map()
   for (const [index, root] of roots.entries()) {
     for (const [j, view] of root.views.entries()) {
@@ -62,5 +65,6 @@ export function prose(doc, roots, diagnostics, theme = 'auto', pending = false) 
         '</code></pre></aside>',
     )
   }
-  return '<article class="relay-article" data-theme="' + theme + '">' + md.render(doc.markdown, { fences }) + '</article>'
+  const style = palette ? ' style="' + paletteStyle(palette) + '"' : ''
+  return '<article class="relay-article" data-theme="' + theme + '"' + style + '>' + md.render(doc.markdown, { fences }) + '</article>'
 }

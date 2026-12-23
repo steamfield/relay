@@ -404,3 +404,13 @@ test('a drawing deep inside parts with long names still gets a file name that fi
   assert.equal(new Set(names).size, 5)
   for (const name of names) assert.ok(name.length < 255 && !/%[^0-9A-F]|%.[^0-9A-F]/.test(name), name)
 })
+
+test('a new ID that would run into its link is set apart from it', () => {
+  const after = (graph, id, next) => renamed(fence(graph, '%%@view shop "Shop"'), 'shop', id, next).split('\n')[2]
+  assert.equal(after('a---b', 'b', 'orders'), 'a--- orders')
+  assert.equal(after('a---b---c', 'b', 'xo'), 'a--- xo ---c')
+  assert.equal(after('a-->b', 'a', 'x'), 'x -->b')
+  assert.equal(after('a-->b', 'a', 'api-'), 'api- -->b')
+  assert.equal(after('a==>b[Box]', 'b', 'orders'), 'a==>orders[Box]')
+  assert.equal(after('a-->b', 'a', 'shop1'), 'shop1-->b')
+})

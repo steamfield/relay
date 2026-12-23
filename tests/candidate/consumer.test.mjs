@@ -16,7 +16,7 @@ import { serve } from './serve.mjs'
 /** Every public entry with the values it exports. A `file` entry is one Node resolves but cannot run. */
 const entries = {
   '.': ['compile', 'frameAt', 'outcome', 'prepare', 'renderFigure', 'renderSvg'],
-  './source': ['parse', 'toView'],
+  './source': ['parse', 'spelledPath', 'toView'],
   './story': ['frameAt', 'outcome'],
   './layout': ['layout'],
   './markdown': ['compileDocument', 'editBlock', 'editToken', 'tokenAt'],

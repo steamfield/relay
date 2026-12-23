@@ -2,12 +2,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { compile, renderSvg } from 'relay-diagrams'
+import { summarize } from 'relay-diagrams/author'
 import { layout } from 'relay-diagrams/layout'
 import { encodeScene } from 'relay-diagrams/payload'
+import { prepareDocument } from 'relay-diagrams/publish'
 import { parse } from 'relay-diagrams/source'
 import { value } from './fixtures.mjs'
 import { clear } from './geometry.mjs'
 
+const fence = (graph, command) => '```mermaid\nflowchart LR\n' + graph + '\n%%@relay 1\n' + command + '\n```\n\n'
 const view = (graph, direction = 'LR') => value(parse('flowchart ' + direction + '\n' + graph))
 
 test('Mermaid’s names for a stack and a note give those outlines, and others give the ones Relay has', () => {
@@ -114,4 +117,25 @@ test('a stack shows three outlines and its job’s color, and a note keeps its o
   const note = await outlines('s@{ shape: note, label: "Ask first" } --> z[(Data)]')
   assert.match(note, /data-fill="tint"/)
   assert.match(note, />Ask first</)
+})
+
+test('a note is not counted as a part inside another part', async () => {
+  const child = (graph) =>
+    prepareDocument(
+      fence('web --> files[(Files)]', '%%@view shop "Shop"') + fence(graph, '%%@view shop.files'),
+    )
+  const note = 'why@{ shape: note, label: "Deleted after 30 days" }'
+  const publication = value(await child('disk[Disk] -.- ' + note))
+  assert.equal(publication.roots[0].views[0].scene.nodes.find(({ id }) => id === 'files').inside, 1)
+  assert.equal(summarize(publication).diagrams[0][1].parts, 1)
+  assert.match(publication.roots[0].html, /1 inside/)
+  const only = value(await child('web -.- ' + note)).report
+  assert.equal(only.status, 'invalid')
+})
+
+test('a note shows its subtitle under its text, with room for it', async () => {
+  const note = 'flowchart LR\nn@{ shape: note, label: "Archive" } --- a\n%%@relay 1'
+  const [without, scene] = await Promise.all([note, note + '\n%%@subtitle n "Keep 30 days"'].map(async (s) => value(await compile(s))))
+  assert.match(value(renderSvg(scene)), />Keep 30 days</)
+  assert.equal(scene.layouts.wide.boxes[0].h, without.layouts.wide.boxes[0].h + 18)
 })

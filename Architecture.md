@@ -16,6 +16,7 @@ Three small modules hold rules that several folders share:
 
 - `links.ts` names links. An ID an author wrote is kept, and the others are `from>to`, then `from>to#2`. `linkBetween` decides which link two parts mean. A published page leaves out an ID equal to `from>to`.
 - `paths.ts` joins, splits and spells view paths. A stored path is percent-encoded IDs joined with dots, so a dot inside an ID can't split it. An author writes the same path with quotes, and `spelledPath` turns one into the other wherever a person reads it.
+- `parts.ts` says which parts a view counts as its own. Neighbors from outside and notes aren't counted.
 - `outline.ts` has the sizes that layout, the payload check and the drawing must agree on, such as the sheets of a stack and where a link can meet a part.
 
 ## Colors
@@ -80,7 +81,7 @@ The package name is provisional. `package.json` lists every entry, and `tests/ca
 | Browser | `mount(figure, { autoplay, loop })` | Enhance an existing story figure. On success, provide a controller with `play()`, `pause()`, `replay()`, `select(stepId)` and `destroy()`. Both options default false. |
 | Browser | `mountExplorer(root, options)` | Enhance a resolved set of views, including static maps. Own the visit stack and the current player. Return a controller with `current()`, `player()`, `open(path)` and `destroy()`. `open` shows a view without moving focus or scrolling. |
 | Reader | `await renderMarkdown(markdown, { instanceId, plain, colors })` | Sanitized article HTML, original block ranges, prepared figure references and per-block diagnostics. Invalid document input fails as a whole. |
-| Reader | `mountReader(element, { plain, colors, worker })` | Start an article session. Use `await reader.update(markdown, {documentId})`, `current()`, `article()`, `cancelPending()` and `destroy()`. Use `mountArticle(element)` for precompiled HTML. |
+| Reader | `mountReader(element, { plain, colors, worker })` | Start an article session. Use `await reader.update(markdown, {documentId, theme, colors})`, which keeps every open view and step, `current()`, `article()`, `cancelPending()` and `destroy()`. Use `mountArticle(element)` for precompiled HTML. |
 | Publish | `remarkRelay({ plain, colors })` | Async transform following [selection rules](Language.md). Default false. Preserve original document positions. |
 | Publish | `await prepareDocument(markdown, { plain, colors })` | Every figure in a document, with its findings and a validation report. |
 | Author | `await checkMarkdown(markdown, column)`, `describe(name, summary)` | Every view with its size, parts, fit and findings, as data or as text. |
@@ -96,7 +97,7 @@ A figure ID is a stable, page-unique prefix from the host or Markdown block ordi
 | `src/core` | Compose parsing, story compilation, layout and serialization for standalone and document consumers. | Owns the compiler entry. No host imports. |
 | `src/payload` | Validate and serialize versioned prepared data. | Browser decoder stays independent of the compiler. |
 | `src/source` | Read the graph with Mermaid's parser and the `%%@` lines with Relay's, map offsets and validate references. | Pure. Only `mermaid/` imports a Mermaid package. |
-| `src/links.ts`, `src/paths.ts`, `src/outline.ts` | Name links, spell view paths, and keep the sizes of outlines. | Pure. No parser, so the browser entries can use them. |
+| `src/links.ts`, `src/paths.ts`, `src/parts.ts`, `src/outline.ts` | Name links, spell view paths, count a view's own parts, and keep the sizes of outlines. | Pure. No parser, so the browser entries can use them. |
 | `src/color` | Check a team's colors, work out the palette and warn about contrast. | Pure. Knows `ink.ts`, not the drawing. |
 | `src/story` | Compile immutable snapshots and sample `frameAt`. Derive the transcript from the same resolved actions. | No geometry, timers or DOM. |
 | `src/layout` | Measure node variants, place ranks and ports, route links, verify free space, build distance tables. | Knows sizes and graph IDs. Receives no running clock. |

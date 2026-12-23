@@ -33,7 +33,7 @@ const ends: Rule<Edge['ends']> = (input, at) => {
 const edge = link({
   from: id,
   to: id,
-  label: lines(80, true),
+  label: lines(80, true, 5),
   ends,
   style: oneOf('solid', 'dotted'),
   weight: oneOf('normal', 'thick'),
@@ -70,7 +70,7 @@ export const sceneRule: Rule<Diagram> = (input, at) => {
     unique(part.rows, here + '.rows')
     unique(part.owners, here + '.owners')
     for (const id of [...part.rows, ...part.owners])
-      check(linkBetween(view.edges, part.id, id), here, 'Expected a direct neighbor.')
+      check(id !== part.id && linkBetween(view.edges, part.id, id), here, 'Expected a direct neighbor.')
     for (const peer of part.rows) check(parts.get(peer)?.status, here + '.rows')
   }
   checkStory(view, parts)
