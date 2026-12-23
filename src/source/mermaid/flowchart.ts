@@ -222,10 +222,11 @@ function readStatement(reading: Reading, statement: FlowStatementNode, group?: G
 
 /**
  * Reads a flowchart. It lists what Relay draws, and refuses everything else.
+ * One without a story can be larger, because nobody has to follow it step by step.
  *
  * @throws An error with a `diagnostic` at the exact token Relay can't draw.
  */
-export function readFlowchart(source: string): Graph {
+export function readFlowchart(source: string, _: { story: boolean }): Graph {
   const locate = locator(source)
   refuseOtherDiagram(codeOf(source), locate)
   const tree = parseNamed(source, locate)
