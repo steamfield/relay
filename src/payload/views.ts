@@ -115,8 +115,7 @@ const entryFields = (limits: Limits, type: DiagramType) => ({
       inside,
       outside: flag,
       self: mark,
-      same: optional(path),
-      ...(type !== 'er' && { note: mark }),
+      ...(type !== 'gantt' && { same: optional(path), ...(type !== 'er' && { note: mark }) }),
       ...(type === 'state' && { mark }),
     }),
     limits.parts,
@@ -189,7 +188,7 @@ function boundary(parent: Entry, view: Entry, at: string) {
   const group = parent.groups.find((g) => g.id === target)
   const node = parent.nodes.find((n) => n.id === target)
   const local = node && !node.outside && !node.self && !node.mark && !node.note
-  check(group || local, at, 'Invalid view destination.')
+  check((group && parent.type !== 'gantt') || local, at, 'Invalid view destination.')
   if (shareParts(parent.type ?? 'flowchart', view.type ?? 'flowchart')) return neighborsOf(parent, target)
 }
 
@@ -216,7 +215,7 @@ function isOriginal(target: string, earlier: Map<string, Entry>, index: ViewInde
   if (!index.views.some((view) => view.path === home)) return home.startsWith(`${index.views[0].path}.`)
   const id = lastId(target)
   const view = earlier.get(home)
-  return view?.nodes.some((node) =>
+  return view?.type !== 'gantt' && view?.nodes.some((node) =>
     node.id === id && !node.outside && !node.self && !node.mark && !(hasMarks(view.type) && node.note))
 }
 
