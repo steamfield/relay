@@ -198,7 +198,7 @@ Test cases:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/layout/, tests/layout.test.mjs | contracts | tests/repeated-links.test.mjs, tests/geometry.mjs | opus | running | deliver/mermaid-foundation-2a | repeated and self links draw clear at every width |
 | b | M | src/source/, src/markdown/document.ts, tests/source.test.mjs, tests/mermaid.test.mjs, tests/markdown.test.mjs, tests/publish.test.mjs, tests/review.test.mjs | contracts | tests/mermaid-cases.test.mjs, tests/mermaid/ | opus | merged | deliver/mermaid-foundation-2b | table test passes with a recorded count |
-| c | M | src/author/, src/markdown/views.mjs, src/markdown/same.mjs, src/payload/check.ts, src/payload/views.ts, src/publish/prepare.ts, src/publish/checks.ts, src/explorer/targets.ts, src/explorer/navigation.ts, src/explorer/index.ts, src/reader/session.ts, tests/payload.test.mjs, tests/rename.test.mjs, tests/same.test.mjs, tests/explorer.test.mjs | contracts | tests/quoted-ids.test.mjs | opus | running | deliver/mermaid-foundation-2c | quoted IDs work through rename, paths and the explorer |
+| c | M | src/author/, src/markdown/views.mjs, src/markdown/same.mjs, src/payload/check.ts, src/payload/views.ts, src/publish/prepare.ts, src/publish/checks.ts, src/explorer/targets.ts, src/explorer/navigation.ts, src/explorer/index.ts, src/reader/session.ts, tests/payload.test.mjs, tests/rename.test.mjs, tests/same.test.mjs, tests/explorer.test.mjs | contracts | tests/quoted-ids.test.mjs | opus | merged | deliver/mermaid-foundation-2c | quoted IDs work through rename, paths and the explorer |
 
 #### Contracts, set by the scaffold of phase 2
 
@@ -307,7 +307,7 @@ Test cases:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/color/, tests/color-values.test.mjs | src/render/ink.ts | tests/palette.test.mjs | opus | merged | deliver/mermaid-foundation-3a | palette tests pass |
-| b | M | src/render/, scripts/styles.mjs, DESIGN.md, tests/render.test.mjs | src/render/ink.ts | tests/color-roles.test.mjs, tests/theme.test.mjs, tests/published.test.mjs, tests/palettes.mjs | opus | running | deliver/mermaid-foundation-3b | role tests pass |
+| b | M | src/render/, scripts/styles.mjs, DESIGN.md, tests/render.test.mjs | src/render/ink.ts | tests/color-roles.test.mjs, tests/theme.test.mjs, tests/published.test.mjs, tests/palettes.mjs | opus | merged | deliver/mermaid-foundation-3b | role tests pass |
 | c | M | src/player/, src/explorer/camera.ts, src/explorer/explorer.css, src/reader/reader.css, tests/interactive.test.mjs, tests/controls.test.mjs | src/render/ink.ts, src/payload/palette.ts | tests/playing-colors.test.mjs | opus | merged | deliver/mermaid-foundation-3c | a playing figure keeps its palette through every step and theme |
 
 #### Contracts, set by the scaffold of phase 3
@@ -448,7 +448,7 @@ interface Internal { palette?: Palette }                 // from the section, wh
 
 A `label` holds its breaks as `\n`: part names and link text only. Group names, titles, captions and everything in a `%%@` command stay one line. `payload/check.ts` gets `lines(max)`, which is `text(max)` with single breaks allowed inside it, never at an end or doubled. A box is the whole outline, sheets included, so a stacked part of 150 px has a front sheet of 140 and `onOutline` leaves out the two empty corners. The strict checks refuse `ends` that spell the usual ones, a `lines` of one, and both a section palette and a scene palette in one section.
 
-The scaffold adds the fields, `outline.ts` and the checks in `contract.ts`, `payload/scene.ts`, `payload/geometry.ts`, `payload/story.ts` and `layout/input.ts`, and carries them through `source/graph.mjs` and `source/mermaid/flowchart.ts`. The lanes fill in what the fields mean.
+The scaffold also exports `spelledPath` from `relay-diagrams/source`, with its line in the consumer test, because the apps show paths to people. It adds the fields, `outline.ts` and the checks in `contract.ts`, `payload/scene.ts`, `payload/geometry.ts`, `payload/story.ts` and `layout/input.ts`, and carries them through `source/graph.mjs` and `source/mermaid/flowchart.ts`. The lanes fill in what the fields mean.
 
 #### Lane 4a brief
 
@@ -502,6 +502,7 @@ The scaffold adds the fields, `outline.ts` and the checks in `contract.ts`, `pay
   - The sheet's page uses the palette for its own background and text.
   - `plainFlowcharts` becomes `plain` in the library, the apps, scripts, tests and docs. The old name is an unknown option, and the repair says `plain`.
   - VS Code gets `relay.colors` in `apps/vscode/package.json`: an object with `light` and `dark`, each with the ten roles, described so that Settings completes them. A change redraws. A bad value shows the message once, names the setting, and the drawing keeps Relay's colors. It works in both trust modes, because a color can't run anything.
+  - VS Code shows a view's path with `spelledPath` in its panel and its export dialog (`host.mjs`, `panel.mjs`), and keeps the stored path in messages.
   - `docs/install.md` and Architecture.md get the new option names in this lane. Phase 5 writes the longer explanation.
 - Entry points: `options`, `ArticleOptions`, `render`, `mountReader` (the list in its `readOptions`), the worker message, `remarkRelay` (its own error text lists the options), `buildRoot`, `encodeIndex`, `decodeIndex`, `attach`, `attachExplorer`, `readSheetOptions`, `settings.mjs`, `worker.mjs`, `grep -rn plainFlowcharts` outside `evidence/`, `proof/`, `experiments/` and `mocks/`.
 - Invalid inputs: `colors: null`, an array, a class instance; a getter; `colors.light.store` of 10,000 characters; an index whose palette is missing a token; a section with a palette and a figure with another; `relay.colors` as a string.
@@ -555,6 +556,7 @@ Test cases:
   - A Colors panel with the ten roles in the words the colors plan uses, for light and for dark. Each has a color field and a text field that takes any accepted color. A role that isn't set shows Relay's color and says so.
   - A change redraws and keeps the open view and step. The palette stays through a reload, like the text does. "Copy as options" copies `colors: { … }` with only the roles that were set. "Relay's colors" clears them and can be undone the way other edits can.
   - "Download SVG" uses the palette.
+  - The export label and the copied explanation show a path with `spelledPath`.
   - `app.css` reads the generated theme. Its own `--ink`, `--blue` and `--paper` go. The lines on one side (`.read-issue`, the underline of the current page in the navigation) become full outlines or a filled ground.
   - `classify()` accepts what the library accepts, by asking the library's own test for an unmarked flowchart.
 - Invalid inputs: a half-typed color; saved colors from storage that no longer parse; storage turned off; pasting ten roles at once isn't supported and isn't offered.
@@ -590,6 +592,8 @@ Test cases:
 - 23 December: the landing gate's `write.spec.ts:135` fails about half the time on this machine while other projects' tests load it. It fails as often on the commit before this work, so it doesn't block a tag.
 - 23 December: lane 2/b merged. 109 of Mermaid's 405 cases parse, up from 19. Valid Mermaid that Relay can't draw is now always `E_UNSUPPORTED`, so Mermaid can still draw it. Of the 268 valid cases left, 122 need shapes or classes, 46 need groups without `id[Title]` or nested ones, 43 need other link kinds.
 - 23 December: lanes 3/a and 3/c merged. A role that is set in one mode only leaves the plates of the other mode as they were.
+
+- 23 December: lanes 2/c and 3/b merged. The review of 2/c found two rules without a test and a file name that could get too long. All three are fixed. The apps still show stored paths, which is now in the briefs of 4/c and 5/b.
 
 ## Follow-ups
 
