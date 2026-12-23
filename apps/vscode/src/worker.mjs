@@ -2,6 +2,8 @@ import { parentPort } from 'node:worker_threads'
 import { partAt, renamePart, renderSheet } from 'relay-diagrams/author'
 import { compileDocument } from 'relay-diagrams/markdown'
 import { renderMarkdown } from 'relay-diagrams/reader'
+import { validateDocument } from 'relay-diagrams/validate'
+import { revised } from './protocol.mjs'
 
 const reading = { instanceId: 'editor', plainFlowcharts: true }
 const refusal = ({ message, repair }) => ({ refused: message + ' ' + repair })
@@ -51,7 +53,26 @@ function rename({ text, offset, next }) {
   return renamed.ok ? { edits: renamed.value.edits } : refusal(renamed.diagnostics[0])
 }
 
-const jobs = { preview, sheet, part, rename }
+/** Recheck the complete proposal. Never choose between valid alternatives. */
+function repairChoice(text, item) {
+  if (!item?.expected?.length || item.expected.length > 12 || text.length > 131072) return
+  let choice
+  for (const value of item.expected) {
+    const proposal = revised(text, item, value)
+    if (!proposal) continue
+    const check = validateDocument(proposal, { plainFlowcharts: true })
+    if (!check.ok || check.value.status !== 'valid') continue
+    if (choice !== undefined) return
+    choice = value
+  }
+  return choice
+}
+
+function repair({ text, items }) {
+  return { choices: items.map((item) => repairChoice(text, item)) }
+}
+
+const jobs = { preview, sheet, part, rename, repair }
 
 // Each worker belongs to a single panel or feature. Never run the layout engine on VS Code's extension thread.
 parentPort.on('message', async ({ op, ticket, ...input }) => {

@@ -1,4 +1,14 @@
-import { editBlock, compileDocument } from 'relay-diagrams/markdown'
+import { loadCompiler } from '../playground/source.mjs'
+
+/** Keep file errors independent of the compiler needed to check edits. */
+export async function openDocument(input) {
+  const file = await input
+  if (file.error) return file
+  const loaded = await loadCompiler()
+  if (loaded.ok) return { ...file, compiler: loaded.value }
+  const { message, repair, cause } = loaded.diagnostics[0]
+  return { error: message + ' ' + repair, cause }
+}
 
 export const maxBytes = 2 * 1024 * 1024
 
@@ -43,6 +53,7 @@ export function matchesEdit(session, request, proposed) {
   const block = session.document.blocks[request.blockIndex]
   if (!block || block.range.start !== request.range?.start || block.range.end !== request.range?.end)
     return false
+  const { compileDocument, editBlock } = session.compiler
   const parsed = compileDocument(proposed.markdown, { host: session.document.host })
   if (!parsed.ok) return false
   const replacement = parsed.value.blocks[request.blockIndex]

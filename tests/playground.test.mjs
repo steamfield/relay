@@ -7,7 +7,7 @@ import { examples } from '../scripts/demo/examples.mjs'
 import { compileDocument } from 'relay-diagrams/markdown'
 import { prepareDocument } from 'relay-diagrams/publish'
 import { renderSvg } from 'relay-diagrams/render'
-import { classify, copyText, scope, proposal, preserveLines } from '../apps/web/playground/source.mjs'
+import { loadCompiler, copyText, scope, proposal, preserveLines } from '../apps/web/playground/source.mjs'
 
 const server = webServer()
 let browser, url
@@ -21,7 +21,7 @@ after(async () => {
   await browser?.close()
 })
 
-async function app(t, width = 1280) {
+async function app(t, width = 1280, hold = false) {
   const page = await browser.newPage({
     viewport: { width, height: 820 },
     permissions: ['clipboard-write', 'clipboard-read'],
@@ -33,6 +33,17 @@ async function app(t, width = 1280) {
     assert.deepEqual(errors, [])
   })
   page.setDefaultTimeout(7500)
+  if (hold) {
+    const request = page.waitForRequest('**/markdown-*.js')
+    const release = Promise.withResolvers()
+    await page.route('**/markdown-*.js', async (route) => {
+      if (await release.promise) await route.continue()
+      else await route.abort()
+    }, { times: 1 })
+    await page.goto(url)
+    await request
+    return { page, release: release.resolve }
+  }
   await page.goto(url)
   const get = (name) => page.locator('[data-pg=' + name + ']')
   const wait = (state) =>
@@ -50,22 +61,23 @@ async function app(t, width = 1280) {
   return { page, get, wait, put, copied }
 }
 
-test('a scoped change preserves surrounding bytes, quote indentation, tilde delimiters and CRLF', () => {
+test('a scoped change preserves surrounding bytes, quote indentation, tilde delimiters and CRLF', async () => {
+  const compiler = (await loadCompiler()).value
   const pair = '> ~~~mermaid\r\n> flowchart LR\r\n>   a --> b\r\n> ~~~'
   const source = 'A 🌱\r\n\r\n' + pair + '\r\n\r\n' + pair + '\r\nDone.\r\n'
-  const scoped = scope(source, 1)
+  const scoped = scope(compileDocument(source).value, 1)
   assert.equal(
-    proposal('flowchart LR\n  a --> z', scoped).value.source,
+    proposal(compiler, 'flowchart LR\n  a --> z', scoped).value.source,
     'A 🌱\r\n\r\n' + pair + '\r\n\r\n' + pair.replace('a --> b', 'a --> z') + '\r\nDone.\r\n',
   )
-  assert.equal(proposal('flowchart LR\n~~~\nstolen', scoped).ok, false)
+  assert.equal(proposal(compiler, 'flowchart LR\n~~~\nstolen', scoped).ok, false)
   assert.equal(
     preserveLines(source, source.replaceAll('\r', '').replace('Done', 'Updated')),
     source.replace('Done', 'Updated'),
   )
   const literal = '~~~md\n' + examples.checkout + '\n~~~'
   for (const input of [literal, 'flowchart LR\nA --> B\n\nThis is prose.', 'Text\n' + examples.shop])
-    assert.deepEqual(classify(input), { kind: 'Markdown', source: input, prefix: '' })
+    assert.deepEqual(proposal(compiler, input).value, { kind: 'Markdown', source: input, prefix: '' })
 })
 
 test('portable system copy retains original spacing and detached child needs its parent', async () => {
@@ -331,4 +343,39 @@ test('a theme change during a scoped edit stays on the visible sibling view', as
   await page.locator('.pg-article figure[data-theme=dark]').first().waitFor({ state: 'attached' })
   await wait()
   assert.deepEqual(await state(), before)
+})
+
+test('typing and changing theme during the first compiler load shows only the latest draft', async (t) => {
+  const { page, release } = await app(t, 1280, true)
+  // Hold the final keystroke's debounce until the earlier theme update settles.
+  await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-01-01T12:01:00Z'))
+  await page.selectOption('#examples', 'foreman')
+  const editor = page.getByLabel('Diagram source')
+  await editor.fill('flowchart LR\na[Before] --> b[After]')
+  await page.locator('#theme').click()
+  const latest = 'flowchart LR\na[Latest] --> b[Draft]'
+  await editor.fill(latest)
+  release(true)
+  await page.locator('#theme:enabled').waitFor()
+  assert.equal(await page.locator('.pg-article').textContent(), '')
+  await page.clock.resume()
+  await page.locator('.pg-foot [data-state=ready]').waitFor()
+  assert.equal(await editor.inputValue(), latest)
+  assert.match(await page.locator('.pg-article').innerText(), /Latest/)
+  assert.equal(await page.locator('.pg-article figure').getAttribute('data-theme'), 'dark')
+})
+
+test('a failed compiler load leaves the draft editable and explains how to retry', async (t) => {
+  const { page, release } = await app(t, 360, true)
+  const editor = page.getByLabel('Diagram source')
+  const draft = await editor.inputValue()
+  release(false)
+  await page.locator('.pg-foot [data-state=error]').waitFor()
+  assert.match(await page.locator('.pg-issues').innerText(), /reload the page to retry/)
+  assert.equal(await editor.inputValue(), draft)
+  assert.ok(await editor.isEditable())
+  await page.reload()
+  await page.locator('.pg-foot [data-state=ready]').waitFor({ state: 'attached' })
+  assert.equal(await editor.inputValue(), draft)
 })

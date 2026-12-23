@@ -1,5 +1,5 @@
-import { mountReader } from 'relay-diagrams/reader'
-import { matchesEdit, revisedName } from './files.mjs'
+import { mountReader } from '../../../dist/reader/session.js'
+import { openDocument, matchesEdit, revisedName } from './files.mjs'
 
 const get = (id) => document.getElementById(id)
 const node = (tag, label = '') => {
@@ -145,6 +145,7 @@ export function mountRead({ worker, beginEdit, notify, theme }) {
       range: block.range,
       anchor,
       offset: anchor.getBoundingClientRect().top,
+      document: doc,
       source: doc.markdown,
     })
   }
@@ -187,7 +188,7 @@ export function mountRead({ worker, beginEdit, notify, theme }) {
       notify(message, true)
       return false
     }
-    const { name, markdown, error } = await input
+    const { name, markdown, error, compiler } = await openDocument(input)
     if (turn !== operation) return false
     if (error) return fail(error)
     const stage = node('div')
@@ -206,7 +207,7 @@ export function mountRead({ worker, beginEdit, notify, theme }) {
         prior = prior.prior
         unfinished.reader.destroy()
       }
-      session = { reader, stage, name, documentId, dirty: false, prior }
+      session = { reader, stage, name, documentId, compiler, dirty: false, prior }
       prior?.reader.current()?.player?.pause()
       candidate = undefined
       opening = false
@@ -293,7 +294,7 @@ export function mountRead({ worker, beginEdit, notify, theme }) {
         notify('This document changed. Return to Read and reopen the diagram before applying changes.', true)
         return false
       }
-      cancelOpen()
+      if (cancelOpen()) notify('')
       return update(proposed.markdown, true)
     },
     restore(request) {
@@ -308,6 +309,7 @@ export function mountRead({ worker, beginEdit, notify, theme }) {
     destroy() {
       cancelOpen()
       retire(session)
+      session = undefined
     },
   }
 }
