@@ -91,7 +91,7 @@ export function scan(source, type, outer = source) {
     for (const node of graph.nodes) if (!node.declared) targets.delete(node.id)
   const commands = parseCommands(
     rows, targets, linkEnds(graph), edges, mentions, styles.classes, false, states,
-    plan || graph.type === 'er' || graph.type === 'class' ? refuseStillCommand : undefined, plan,
+    plan || graph.type === 'er' || graph.type === 'class' ? refuseStillCommand : undefined, graph.taskLine,
   )
   if (plan) mentions.sort((a, b) => a.range.start - b.range.start)
   return { ...graph, ...commands, ...(states && { steps: states.play(commands.steps) }) }

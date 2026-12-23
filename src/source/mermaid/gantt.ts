@@ -3,6 +3,7 @@ import { oneLine, type Plan, type Span } from '../../contract.js'
 import { linkId } from '../../links.js'
 import { ganttLimits } from '../../payload/limits.js'
 import { dayLength, startOfMonth, startOfWeek, writeDay } from '../../plan-dates.js'
+import { taskLine } from '../gantt/changes.js'
 import { dateFormat, type DateFormat } from '../gantt/date-format.js'
 import { daysOff } from '../gantt/days-off.js'
 import { unknownTask } from '../gantt/problems.js'
@@ -21,6 +22,7 @@ import { noStyles } from './styles.js'
 export interface GanttGraph extends Graph {
   type: 'gantt'
   plan: Plan
+  taskLine(name: string): string | undefined
 }
 
 type Task = GanttModel['tasks'][number]
@@ -236,6 +238,7 @@ export function readGantt(source: string): GanttGraph {
   const dates = schedule(model, places, format)
   const graph: GanttGraph = {
     ...readPreamble(source, locate), type: 'gantt', direction: 'LR', headerRange,
+    taskLine: (name) => taskLine(name, graph, model, places, dates, format),
     statements: document.children.map(({ range }) => ({ range: locate(range), end: range.end })),
     nodes: [], groups: [], edges: [], mentions: [], styles: noStyles(), plan: { tasks: [] },
   }
