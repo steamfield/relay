@@ -1,0 +1,918 @@
+# Plan: Gantt charts that open the system they change
+
+Skill: deliver. Profile: deliver. On resume, re-read shared/lane-dag.md before anything else.
+plan_graph: /Users/riley/.claude/plugins/cache/claude-essentials/ce/6.3.2/shared/scripts/plan_graph.py
+Started: 23 December 2026. Timebox: none. Landing branch: deliver/mermaid-run-4, in /Users/riley/Projects/relay-diagrams-mermaid-run4.
+Gate: `npm run verify` (50s). When the landing page is affected, also `npm run build:web && npm --prefix apps/landing run verify` (about 3 min). Filtered tests: `npm run build && node --test tests/<file>.test.mjs`. Typecheck: `npm run check`.
+Runner: plain commands.
+Worktree setup: `npm ci && npm run build`.
+Suppressions: test.skip, test.only, test.todo, @ts-expect-error, @ts-nocheck
+Manifests: apps/landing/package.json, apps/landing/package-lock.json, apps/vscode/package.json, apps/site/package.json, apps/site/package-lock.json
+
+This is run 4 of six for [RFC 032](../RFCs/032-mermaid.md), step 7. It turns [the Gantt plan](gantt.md) into lanes. That plan owns the decisions, and its design is approved. This file owns the order, the contracts and the tests. [DESIGN.md](../DESIGN.md#gantt-charts) and the [mocks](../mocks/032/gantt.html) own the look.
+
+The base is run 3's final commit, e48d8a4, or `main` once [run 3](mermaid-structure.md) is merged there.
+
+## Spec
+
+An author pastes a `gantt` chart and gets a plan someone who isn't an engineer can read, wide and on a phone. One line, `%%@changes provider shop.payments shop.bank`, makes a task lead to the parts of a system it changes. A reader clicks the task, sees those parts tagged on the system's own diagram, and comes back to the same task with one button or the browser's Back. The system says which plans will change it.
+
+In scope:
+- Every statement of Mermaid 13's Gantt syntax, drawn, listed in the text version or named in a warning. [A table](#what-each-statement-becomes) settles each one.
+- `%%@changes`, there and back, with a mouse, a finger, a keyboard, and without scripts.
+- A diagram inside a task, with `%%@view plan.provider`, and a plan inside a part.
+- Today's line, sections that open on a phone, the text version, the summary, rename, Playground, Read, VS Code, a published site, the guides, and a live plan on the landing page.
+- "Planned: Move to the new card provider, 11 to 22 January" below the system's drawing.
+
+Out of scope:
+- Moving bars by dragging, links to diagrams in other files, saying which tasks are late, and playing a plan through time.
+- Charts Mermaid draws: [pictures.md](pictures.md).
+- Changing any drawing of the other five types.
+
+Assumptions:
+- Temporary refusals between phases are fine, because nothing is published. Until phase 2 `%%@changes` is `E_UNSUPPORTED`: "Relay can't link a task yet."
+- "Today" is the day on the reader's own calendar, compared with the plan's dates as written.
+- A page can hold several plans, several systems and several hosts. One arrival is shown at a time on the whole page.
+
+Error model:
+- As in run 3. Public functions return `Result`, and a diagnostic has a code, a sentence, a repair and the exact token.
+- `E_SYNTAX` for what Mermaid refuses or can't schedule, and for a date in the wrong format. `E_LIMIT` for a limit. `E_UNSUPPORTED` for valid Mermaid that Relay doesn't draw. `E_CONFLICT` for two things that can't both be true. `E_REFERENCE` for a name that isn't there. `W_IGNORED` once per kind.
+- Tampered published data is `E_PAYLOAD`. A plan whose own data is bad stays a still with plain links, and the rest of the page works.
+
+Rules that hold in every lane:
+- Every other type publishes the same bytes. `tests/published.test.mjs` pins five documents. A document without a plan never reaches new publishing code beyond one check.
+- Published data stays version 1 and strict. A new field is left out when it isn't used.
+- `@mermaid-js/*` is exactly 13.0.0 and imported only in `src/source/mermaid/`. The player, explorer and payload never import the compiler, ELK or a Markdown parser.
+- `src/player/gantt.ts` and everything it imports may import types from anywhere, and values only from other modules the bootstrap doesn't carry. One shared value splits the bundle and puts the bootstrap over its limit. See [Budgets](#budgets).
+- No single-sided border, bar, bracket or divider, in a drawing, a page or a doc. Sections, the line on arrival and the "Planned" line have full outlines.
+- Dates are never read from the clock at build time. The page's script is the only code that asks what day it is.
+- New modules are `.ts`, at most about 250 lines, with functions under 40. Tests go through public entries and compare with literal values.
+- The scaffold owns `src/contract.ts`, manifests, lockfiles, stubs and registration. A lane that needs one of those changed stops and asks.
+- The words Relay adds live in `src/plan-words.ts`. Layout measures them, render draws them, and the text version and publishing say them, all from there.
+
+### Dependencies
+
+Phase 1's scaffold adds `@mermaid-js/diagram-gantt` at exactly `13.0.0` to `package.json` and its lockfile, and to `apps/site/package.json` and its lockfile, which list every parser by hand. It's MIT, and its peers `@mermaid-js/core` and `@mermaid-js/shared` are installed. Its exports are `.`, `./language`, `./ascii` and `./package.json`. Relay's source imports `parseGantt` from `./language`, and nothing else. Only tests import the plugin from `.`.
+
+Sizes, minified and gzipped with esbuild, and what each does to the `validate` bundle:
+
+| | Alone | `validate` (limit 256,000) |
+| --- | --- | --- |
+| Today | | 241,099 |
+| `parseGantt` | 24,246 | 249,395 |
+| All of `./language`, with `isValidId` | 29,301 | 253,531 |
+| The plugin, for its public `layout` | 60,299 | 284,080 |
+
+So Mermaid's scheduler doesn't fit. Reaching it means importing the plugin, and its renderer and theme don't get dropped. `schedule` and `parseStrict` aren't exported. `validateDocument` is synchronous, so the scheduler can't be loaded later either. Relay does the date arithmetic itself (2,097 bytes gzip in the prototype) and uses Mermaid's public `layout` as the oracle in tests.
+
+### Mermaid's own cases
+
+From the tag `mermaid@13.0.0`, `packages/conformance/corpus/` and `packages/docs/syntax/gantt.md`, copied into `tests/mermaid/` as in earlier runs. The license is there already.
+
+| File | Valid | Mermaid refuses |
+| --- | --- | --- |
+| `gantt-cases.json`, 133 | 80 | 53 |
+| `gantt-v12-specs.json`, 41 | 41 | 0 |
+| `gantt-docs.md`, 11 examples | 11 | 0 |
+
+"Valid" means the parser accepts it. Of the 121 valid cases in the two JSON files, 53 are drawn. The other 68 are the literal exceptions:
+
+| Why | How many | Which |
+| --- | --- | --- |
+| No tasks, so nothing to draw | 28 | `gantt-cases`: `empty`, `settings-only`, `every-weekday`, `setting-keyword-case`, `acc-keyword-case`, `cr-then-comment-in-acc-title`, `empty-without-line-break`, `blank-lines-only`. `gantt-v12-specs`: `parser/gantt.spec.js#1` to `#12`, `#47` to `#53`, and `v12-docs/gantt.md#7` |
+| Mermaid parses it and then refuses to schedule it: no start, too many fields, an invalid date, every day excluded | 36 | The table test asks the plugin's `layout` and expects both to refuse. Their names go in the list when it's written |
+| Relay refuses what Mermaid guesses | 4 | `gantt-cases/tag-after-a-field` (end `crit`), `gantt-cases/comments-and-directives` (end `1d %% trailing`), `gantt-cases/no-date-format` (start `2019-09-1`), `v12-docs/gantt.md#11` (end `1s   %% not yet official`) |
+
+All 11 documentation examples get the same dates from Relay's arithmetic as from Mermaid. Two of them, and two of the specs, have no year or no date, so Mermaid's own answer depends on the day it runs. The oracle runs with `TZ=UTC` and `now` at 1 January 2000, where the two agree.
+
+The prototype also matched the oracle on 60,000 random charts: 16,766 identical, 42,692 that both refuse or flag, 542 with a date Mermaid guesses and Relay refuses, and no other difference.
+
+### What each statement becomes
+
+| Mermaid | Relay |
+| --- | --- |
+| `gantt` | The chart. No tasks is `E_UNSUPPORTED` at the header |
+| `title` | The figure's title. A quoted title on `%%@view` wins, then `title`, then front matter. Not drawn inside the picture |
+| `section Name` | A group. The same name twice is two groups. One with no tasks is left out |
+| A task before the first section | A task with no group, above the groups |
+| `Name :id, start, end` | A part. Its name is text, with `<br>` as a line break |
+| `Name :end`, no ID | A part Mermaid calls `task1`. It works, and no command can name it |
+| `done`, `active`, `crit`, `milestone` | Done, under way, critical, key date. With both `done` and `active` the task is under way, as in Mermaid |
+| `vert` | A named line across the chart, not a task |
+| A date | A day, or a day and time when the format has one |
+| `after a b` | Starts when the last of them ends. A link in the `View`, for the text, not drawn |
+| `until a b` | Ends when the first of them starts |
+| `5d`, `2w`, `1M`, `1y`, `48h`, `30m`, `10s`, `100ms` | A length, added to the start in UTC |
+| `dateFormat` | How dates are read. `YYYY-MM-DD` when it's left out |
+| `excludes`, `includes`, `weekend friday` | Days that don't count, shown as days off |
+| `inclusiveEndDates` | A written end date counts as a day of the task |
+| `weekday monday` | The day a week starts on, for the dates along the top. Monday when it's left out |
+| `axisFormat`, `tickInterval` | `W_IGNORED`. Relay picks dates that have room at both widths |
+| `topAxis` | Nothing, because Relay's dates are always on top |
+| `todayMarker off` | No line for today. Any style after `todayMarker` is `W_IGNORED` |
+| `click a href "address"` | A link on the name, as in flowcharts. With `%%@changes` on the same task it's `E_CONFLICT` |
+| `click a call go()` | `W_IGNORED`, "Relay ignores click callbacks." |
+| `accTitle`, `accDescr` | As in every type |
+| A comment after a task on the same line | Mermaid reads it as part of the end, so it's `E_SYNTAX` |
+
+Dates, checked with the plugin's public `layout` in `TZ=UTC`, `America/Chicago` and `Asia/Tokyo`:
+
+| Case in gantt.md | What Mermaid gave | How Relay handles it |
+| --- | --- | --- |
+| A Friday end | In all three zones the example's Retry has `end` 11 January and `renderEnd` 9 January. Provider has 25 and 23 January. Cut over is on 25 January | The scheduler keeps both. A bar ends at `renderEnd`, the text says the day before, and the next task starts at `end` |
+| `48h` over a clock change | From 13 March 2027 it ends on 15 March at 01:00 in Chicago, and at midnight elsewhere. The hour carries into later tasks. From 6 November it ends on 7 November at 23:00 | Can't happen: all arithmetic is in UTC. A format without a time still rounds to days, because `12h` is a length an author can write |
+| `2027-03-20` under `DD-MM-YYYY` | 20 March in UTC, 19 March 19:00 in Chicago, 20 March 09:00 in Tokyo, without a word | The strict reader doesn't match, so it's `E_SYNTAX` at the field |
+| `after nope` | Today, with the warning `GANTT_UNKNOWN_TASK` | The ID isn't in the chart: `E_REFERENCE` at the ID |
+| No year, `MM-DD` | This year, without a warning | The format has none of `YYYY`, `YY`, `x`, `X`: the year is 2000 and one `W_DATE`. The year is never said |
+| Only times, `HH:mm` | Today, without a warning | The format has no part of a date: one fixed day that is never said, and no warning |
+| `x` | The exact moment, shown in local time | UTC |
+| `X` | A start is read as milliseconds, so 1.8 billion is 21 January 1970. An end is read as seconds | Seconds in both places. The table test lists this as a difference |
+
+What `%%@` does in a Gantt chart:
+
+| Command | |
+| --- | --- |
+| `%%@relay`, `%%@view`, `%%@summary` | As in a flowchart |
+| `%%@changes task path path…` | Up to six paths |
+| `%%@subtitle task "Anna's team"` | A line under the name, 40 characters |
+| `%%@legend` | As in a flowchart, which needs a color with a name. Mermaid's Gantt syntax has none, so it's `E_REFERENCE`, as for any unknown name |
+| `%%@step`, `%%@send`, `%%@then`, `%%@poster`, `%%@state` | `E_UNSUPPORTED`: "Nothing happens in this diagram, so it has no steps." Repair as for ER and class |
+| `%%@kind`, `%%@rows`, `%%@owner`, `%%@take`, `%%@same` | `E_UNSUPPORTED`: "This diagram can't use %%@kind." |
+
+Commands can go anywhere after the header, and can name a task that comes later. The other types keep their rule.
+
+The errors an author sees, word for word:
+
+| Mistake | Code and place | Message | Repair |
+| --- | --- | --- | --- |
+| Wrong date | `E_SYNTAX`, the field | This date isn't written as DD-MM-YYYY. | Write it as 20-03-2027. |
+| Neither a date nor a length | `E_SYNTAX`, the field | This isn't a date or a length of time. | Write an end like 5d, 2w or 2027-01-31. |
+| Unknown task | `E_REFERENCE`, the ID | No task has the ID nope. | Use the ID of a task in this chart: retries, provider or cut. |
+| Tasks in a circle | `E_CONFLICT`, the start of the first in the source | These tasks wait for each other, so none can start. | Give one of them a date. |
+| No start | `E_SYNTAX`, the task's data | The first task needs a start. | Write a date before the end: 2027-01-04, 5d. |
+| More than three fields | `E_SYNTAX`, the fourth field | A task has an ID, a start and an end. | Remove this. |
+| Ends too early | `E_CONFLICT`, the end | This task ends before it starts. | Change its start or its end. |
+| Everything is excluded | `E_CONFLICT`, the end | Every day is excluded, so this task never ends. | Leave a day out of excludes. |
+| Two tasks, one ID | `E_CONFLICT`, the second ID | Two tasks have the ID provider. | Give one of them another ID. |
+| No tasks | `E_UNSUPPORTED`, the header | This chart has no tasks. | Add one, such as Write the plan :write, 2027-01-04, 5d. |
+| Unknown part of a format | `E_UNSUPPORTED`, the format | Relay can't read Q in a date format. | Use YYYY, MM, DD, HH, mm or ss. |
+| No year | `W_DATE`, the format | MM-DD has no year, so weekends and 29 February are those of the year 2000. | Write dates as YYYY-MM-DD. |
+
+The repair for a wrong date turns an ISO date into the right format. For anything else it gives 31 January 2027 in that format. The list of IDs has at most three, the closest first.
+
+The errors of `%%@changes`, which come once every diagram in the document has compiled:
+
+| Mistake | Code and place | Message | Repair |
+| --- | --- | --- | --- |
+| No such part | `E_REFERENCE`, the path | There is no shop.payment in this document. | Did you mean shop.payments or shop.orders? |
+| A borrowed part | `E_REFERENCE`, the path | shop.payments.bank belongs to shop. | Write shop.bank. |
+| No `%%@view` on the plan | `E_REFERENCE`, the command | This plan has no name, so a reader couldn't come back to it. | Add %%@view plan under %%@relay 1. |
+| No `%%@view` on the target | `E_REFERENCE`, the path | No diagram in this document is called shop. | Add %%@view shop "Shop" to the diagram you mean. |
+| The task has no ID | `E_REFERENCE`, the first argument | This task has no ID. | Write it as Cut the build time :cut, after retries, 24d |
+| No such task | `E_REFERENCE`, the first argument | No task has the ID provder. | Use the ID of a task in this chart: provider, retries or cut. |
+| Two diagrams with that name | `E_CONFLICT`, the path | Two diagrams are called shop. | Give one of them another name in %%@view. |
+| Parts of two systems | `E_CONFLICT`, the first path of the second | One task can lead to one system. | Make this a task of its own. |
+| Also a diagram inside | `E_CONFLICT`, the command | This task already opens a diagram of its own. | Remove %%@changes or the diagram at plan.provider. |
+| Seven paths | `E_LIMIT`, the seventh | A task can change up to six parts. | Name the group around them. |
+| The same path twice, or a second line for one task | `E_CONFLICT`, the second | This is already in the list. / This task already has a %%@changes. | Remove it. / Put all its parts on one line. |
+| A path to a task, a note, a mark or a region | `E_REFERENCE`, the path | A plan can't change a note. | Choose a part or a group. |
+
+An author names a task without an ID by its name in quotes: `%%@changes "Cut the build time" shop.orders`. That is how Relay knows which line to rewrite. The new ID is the first word of the name in small letters, or `task` with a number when that's taken or can't be an ID.
+
+## Contracts (scaffold commit)
+
+The types land in `src/contract.ts` in phase 1's scaffold, all of them, so no lane shapes something the next one won't fit.
+
+    src/
+      contract.ts                     shared types
+      parts.ts                        a plan never shares parts with another diagram, or with another plan
+      plan-dates.ts                   written days and moments to numbers and back; what week or month one is in. Pure
+      plan-words.ts                   "11 to 22 January", "Changes Payments and Card provider", legend words
+      source/
+        mermaid/gantt.ts              the parser's model to a graph: tasks, sections, markers, links
+        mermaid/parse.ts              gains parseGantt, still the only caller of a parser
+        mermaid/repairs.ts            gains ganttRepair
+        gantt/date-format.ts          a dateFormat to a strict reader and writer
+        gantt/days-off.ts             excludes, includes and weekend to a question about one day
+        gantt/schedule.ts             when each task starts and ends, in UTC
+        gantt/problems.ts             the messages and repairs above
+      markdown/changes.ts             resolves %%@changes once every diagram has compiled (phase 2)
+      markdown/closest.ts             the closest names to a wrong one (phase 2)
+      layout/gantt.ts                 picks wide or phone, and gives an Arrangement
+      layout/gantt-wide.ts            names left, bars right
+      layout/gantt-phone.ts           names above strips, and what a closed section shows
+      layout/gantt-axis.ts            which dates go along the top, and where the chart starts and ends
+      layout/gantt-bars.ts            a task's bar, diamond and check on a strip
+      render/gantt.ts                 draws a plan
+      render/gantt-bars.ts            bars, diamonds, days off, lines for markers
+      render/gantt-legend.ts          its legend
+      render/gantt-sections.ts        a long phone plan as several drawings in one element
+      render/gantt-text.ts            its text version
+      render/planned.ts               "Planned: …" under a system's drawing (phase 4)
+      payload/gantt-scene.ts          checks a plan's scene and geometry
+      payload/plan-data.ts            what the page's script needs: its shape and its check. Imports nothing by value
+      publish/links.ts                which task leads to which figure, once all are laid out (phase 2)
+      publish/root.ts                 lays out one root, and writes it (phase 2, out of prepare.ts)
+      author/changes.ts               the paths in %%@changes that name a part of another run (phase 2)
+      player/gantt.ts                 what a page loads for a plan: wires the files below (phase 3)
+      player/gantt-rows.ts            the link over each task (phase 3)
+      player/gantt-today.ts           today's line (phase 3)
+      player/gantt-visit.ts           one visit: where from, where to, and its end (phase 3)
+      player/gantt-arrive.ts          opens the view, the line above it, the story and the map (phase 3)
+      player/gantt-tags.ts            finds a place for each tag and keeps it there (phase 3)
+      player/gantt-return.ts          back to the task, and the browser's history (phase 3)
+      player/gantt.css                the line, the tags and the rows; joined into interactive.css
+
+```ts
+export type DiagramType = 'flowchart' | 'sequence' | 'state' | 'er' | 'class' | 'gantt'
+
+export interface View {
+  /** There exactly when `type` is 'gantt'. */
+  plan?: Plan
+}
+/** `2027-01-11`, or `2027-01-11T09:30:00.000` in a plan with times. Compared as text, first is earlier. */
+export type Day = string
+/** What a Gantt chart adds to a view. Tasks are its nodes, sections its groups, and `after` its edges. */
+export interface Plan {
+  /** Left out when a task lasts whole days. */
+  times?: true
+  /** The format has no year, or no date at all. Neither is ever said. */
+  without?: 'year' | 'date'
+  /** One for each node, in the same order. */
+  tasks: Task[]
+  /** From `vert`. */
+  markers?: { label: string; at: Day }[]
+  /** Days off inside the plan, joined when they touch. `to` is the day after the last. */
+  off?: { from: Day; to: Day }[]
+  /** `todayMarker off`. */
+  today?: false
+  /** 0 is Sunday. Left out for Monday. */
+  week?: number
+}
+export interface Task {
+  id: string
+  from: Day
+  /** The moment it's over, days off left out. Equal to `from` on a milestone. */
+  to: Day
+  status?: 'done' | 'active'
+  critical?: true
+  milestone?: true
+  changes?: Changes
+}
+/** What a task changes, in the words a reader sees. */
+export interface Changes {
+  /** The path of the view that opens. */
+  view: string
+  /** The parts with a tag in that view, in the order written, each once. Empty when the author named the diagram itself. */
+  parts: { id: string; name: string }[]
+  /** The title of that view, when it isn't the outermost one, or when there are no parts. */
+  place?: string
+  /** Each path as written, with its name. A tag also goes on these when a reader opens further in. */
+  paths: { path: string; name: string }[]
+  /** Why nothing leads there: the drawing failed. Set by publishing. */
+  unavailable?: true
+}
+
+export interface Geometry {
+  /** There exactly when the view is a Gantt chart. `routes` is then empty. */
+  plan?: PlanGeometry
+}
+export interface PlanGeometry {
+  /** The left and right edge of every strip. Days are spread evenly between them, from `first` to `last`. */
+  left: number
+  right: number
+  first: Day
+  /** The day after the last one drawn. */
+  last: Day
+  /** On their baselines. `below` is the row under a long plan. */
+  dates: { x: number; label: string }[]
+  datesY: number
+  datesBelowY?: number
+  /** Where the names of today and of markers go. `todayY` is always there unless the plan turns today off. */
+  todayY?: number
+  markers: { x: number; label: Point & { text: string; anchor: 'start' | 'end' } }[]
+  /** Horizontal, inside every strip. Empty under 4 px a day. */
+  off: { x: number; w: number }[]
+  /** One for each task, in order. */
+  rows: PlanRow[]
+  /** On a phone, past 12 tasks. In order, top to bottom, with no gap between them. */
+  sections?: PlanSection[]
+}
+export interface PlanRow {
+  id: string
+  name: Point & { lines: string[] }
+  subtitle?: Point & { text: string }
+  when: Point & { lines: string[]; anchor: 'start' | 'end' }
+  changes?: Point & { lines: string[] }
+  strip: Rect
+  /** For a milestone, the square around its diamond. */
+  bar: Rect
+  /** The top left of the check, 12 by 12. */
+  check?: Point
+}
+/** A piece of the phone's drawing. `group` is null for tasks before the first section, which are always in sight. */
+export interface PlanSection {
+  group: string | null
+  top: number
+  bottom: number
+  open: boolean
+  /** What stands under the heading when it's closed. `row.when` holds "5 tasks, all done, 4 January to 22 February". */
+  closed: { height: number; when: Point & { lines: string[] }; strip: Rect; bar: Rect; check?: Point; status?: 'done' | 'active' }
+}
+
+/** What a page's script reads, in one `<script type="application/json" data-relay-plan>` in the plan's figure. */
+export interface PlanData {
+  version: 1
+  path: string
+  title: string
+  /** Left out when no line can be drawn: turned off, or a format without a year. */
+  today?: { first: Day; last: Day; wide: [number, number]; compact: [number, number] }
+  tasks: { id: string; name: string; when: string; view: string; parts: { id: string; name: string }[]; place?: string; paths: string[] }[]
+}
+```
+
+How it behaves:
+
+- `nodes`, `edges` and `groups` are the shared part, as for every type. A task is a node of shape `square` and kind `service` with `status` false. A section is a group whose ID is `section 1`, `section 2` and so on, counted before empty ones are left out. A task's ID can't hold a blank, so the two can't clash. `generated` is set, so nothing opens inside a section, and `generatedNameProblem` says: "A section has no ID." Repair: "Put the diagram inside one of its tasks."
+- `edges` has a link for every `after`, from the earlier task to the later one, each pair once. `until` gives none. The index publishes `edges: []` for a plan, so the explorer's check that every link is drawn needs no exception.
+- `insideText` says "3 tasks" and "1 task". Markers aren't counted.
+- `shareParts` is false whenever one side is a plan, two plans included. `%%@same` to a task is `E_REFERENCE`: "A task isn't a part of a system." Repair: "Borrow a part of the system it changes."
+- A figure of a plan has `data-type="gantt"` even though it has no scene. That's how `loadPlayers` knows. Every other still keeps its bytes.
+- A plan's scene is never published. `validateScene` still checks it before it's drawn.
+
+### Links
+
+`Task.changes` is filled in by `compileDocument`, because layout has to measure the words. The address isn't known then, so render takes it separately.
+
+```ts
+// markdown/changes.ts. After group(). Adds changes to the views it's given, before they are frozen.
+export function resolveChanges(roots: Root[], fences: Block[], report: (problem: Diagnostic) => void): void
+// publish/links.ts
+/** By figure ID of the plan, then by task: the ID of the figure to open. A task that isn't there is plain text. */
+export type Links = ReadonlyMap<string, ReadonlyMap<string, string>>
+export function linksBetween(roots: ArrangedRoot[]): Links
+// publish/root.ts
+export interface ArrangedRoot { root: Root; id: string; views: PreparedView[]; index?: ViewIndex }
+export async function arrange(doc: Document, root: Root, opts: CheckedOptions, errors: Finding[]): Promise<ArrangedRoot | undefined>
+export function write(arranged: ArrangedRoot, opts: CheckedOptions, ties?: Ties): Result<PreparedRoot>
+/** What one root's HTML takes from another. */
+export interface Ties { links?: ReadonlyMap<string, string>; planned?: ReadonlyMap<string, Planned[]> }
+// On PreparedRoot. Left out for a root that takes nothing. Equal text means equal words and equal links.
+ties?: string
+// render/figure.ts, one more argument at the end
+export function figure(…, shared = false, ties?: { links?: ReadonlyMap<string, string>; planned?: Planned[] }): Result<string>
+```
+
+- The view that opens is the longest path that holds every named part. `shop.payments.retries` alone opens `shop.payments`. With `shop.orders` it opens `shop`, and the tags are on Payments and Orders. `shop` alone, or with others of `shop`, opens `shop`.
+- The words name what gets a tag, so what a reader reads and what they then see agree: "Changes Payments and Orders". The text version also says where inside: "It changes Retries, inside Payments, and Orders."
+- `place` gives "Changes Paid and Refunded in Orders", and "Changes Online shop" when there are no parts.
+- A linked row is `<a data-task="provider" href="#figure-id">`. A row that names parts but leads nowhere is `<g data-task="provider">` with the same words in `muted` and no arrow. The room for the arrow stays.
+- `assembleParsed` arranges and writes each root as it does now, and `ready` gets a plan without links. When the queue is empty, it writes again only the roots with ties. A document without `%%@changes` stops at one check.
+- A target whose drawing failed, or was never emitted because its parent failed, sets `unavailable` and gives one `W_LINK` at the path: "Shop couldn't be drawn, so this task leads nowhere." Repair: "Fix the error in shop first."
+- In a strict build an error anywhere already stops everything, so this only shows in the reader and VS Code.
+
+### The page
+
+```ts
+// player/playable.ts, in the bootstrap
+/** The explorer mounted on each root. Replaces the set the explorer kept to itself. */
+export const sessions: WeakMap<HTMLElement, Pick<Explorer, 'open' | 'current' | 'player'>>
+/** Adds behavior to a figure that never plays. Returns how to take it away. */
+export type Still = (figure: HTMLElement, open: typeof sessions) => () => void
+export const stills: Partial<Record<DiagramType, Still>>
+loaders.gantt = async () => void (stills.gantt = (await import('./gantt.js')).gantt)
+// player/gantt.ts
+export const gantt: Still
+// player/gantt-visit.ts
+/** The one arrival on this page. */
+export interface Visit {
+  plan: { path: string; figure: HTMLElement; task: string; top: number }
+  root: HTMLElement
+  view: string
+}
+export function start(visit: Visit): void
+export function end(): void
+export function current(): Visit | undefined
+// player/gantt-tags.ts
+export function place(part: DOMRect, size: { w: number; h: number }, words: DOMRect[], ends: DOMRect[], others: DOMRect[], bounds: DOMRect): Point
+```
+
+What stays in the bootstrap, in full: the type's name, its row in the index's limits, the noun "task", the rule in `shareParts`, the loader, the call to `stills[type]` in `staticMap` with its cleanup, `:scope > [id]` in place of `:scope > svg` in `drawsAll` and `visibleSvg`, a check in `capture`, and `sessions` in place of the private set. The scaffold of phase 1 makes all of it, so a later phase can't find out that it doesn't fit.
+
+- `loadPlayers` finds `data-type="gantt"` and imports `player/gantt.js`. A page without a plan downloads nothing new. The reader and VS Code have the code already and set `stills.gantt` themselves, through `registerStill`.
+- `staticMap` runs for a plan on its own and for one the explorer shows, so the hook does too. When the explorer leaves a plan, the hook's cleanup takes off the rows and today's line. It doesn't end a visit, because a plan inside the system it changes has just been left.
+- If the file doesn't load, the links still work as plain links.
+
+### Sections that open on a phone
+
+The layout is one drawing with everything open. Exports, `renderSvg` and `npm run diagrams` draw that. Only `figure()` cuts it, only on a phone, and only past 12 tasks:
+
+```html
+<div id="x-v0:compact" data-layout="compact" class="relay-sections">
+  <svg aria-hidden="true">dates, names of markers, room for today</svg>
+  <details class="relay-section" open>
+    <summary>
+      <span class="relay-hidden">Payments, 6 tasks, 1 March to 28 June</span>
+      <svg aria-hidden="true" data-group="section 2">name and chevron</svg>
+      <svg aria-hidden="true" class="relay-closed">one line and one bar</svg>
+    </summary>
+    <svg aria-hidden="true">the tasks, with one data-node each</svg>
+  </details>
+  …
+  <svg aria-hidden="true">dates again, and the legend</svg>
+</div>
+```
+
+| Who expects one drawing per width | What happens |
+| --- | --- |
+| `drawsAll` in the player | Asks for two elements with an ID, `figure:wide` and `figure:compact`, and each target once inside. A `div` passes as an `svg` does |
+| `visibleSvg` and `targets` in the explorer | Finds the `div`. A part's button takes its place from the part's own `svg`. In a closed section the part has no size, so its button hides, which the code already does. Opening a section changes the map's height, and the observer places the buttons again |
+| `capture`, for the zoom | Gives nothing for an element without a `viewBox`, so opening a task's diagram on a phone fades instead of zooming |
+| `drawing()` in render | Isn't changed. `figure()` calls `gantt-sections.ts` for the compact drawing when the geometry has `sections` |
+| The payload | One geometry with `sections`, which have to cover it from top to bottom without a gap |
+| `figure.css` | The outline and offset ground of a section are the element's, in Relay's variables, so they fit it open or closed. `[open] .relay-closed` is hidden |
+| Print | Shows the wide drawing and hides the compact one, as today, so every section is there. Nothing has to open |
+
+Each `svg` is a window on the same drawing: `viewBox="0 {top} 328 {bottom - top}"`. The gap of 18 px between sections is the element's margin. Sections start open when a task in them is `active`. With nothing under way all are closed, each with its one line and one bar.
+
+### Arriving
+
+A click, a tap or Enter on a row, in this order:
+
+1. Find the figure in the link's `href`, then its root. If the figure isn't on the page or its root has no session, let the browser follow the link.
+2. Keep the row's distance from the top of the window, for the way back.
+3. Open the view with the session's `open()`, one step at a time from the outermost view that isn't already an ancestor of what's open. So the shop's own Back leads up through the shop. `open()` doesn't move focus or scroll.
+4. Pause the view's player. It keeps its step. One that never started stays as it was.
+5. On a phone, press `.relay-scope` if it isn't pressed, so the whole map shows.
+6. Put the line in the root as its first child, above the explorer's bar, and the tags over the drawing.
+7. Add one entry to the browser's history, with the same address.
+8. Focus the line, and scroll it to the top. Smooth, or at once with reduced motion.
+
+The line is `<div class="relay-visit" role="status" tabindex="-1">`: "**Move to the new card provider** changes [Payments] and [Card provider], 11 to 22 January", with the button "Return to Checkout rebuild". It's tinted with a full outline. Part names are buttons that scroll their part to the middle of the window, or of the map when it scrolls by itself, and then focus the part's button if it has one. On a phone the button is below the words at full width, at least 44 px high. Without a title it says "Return to the plan".
+
+A visit ends with the button, the browser's Back, another arrival, or when either root is taken off the page or unmounted. An observer on the root's `data-relay-active` sees the last one. Moving around inside the shop doesn't end it. The line stays, and the tags follow the open view: a path tags the part it names, or the part it's inside, in whichever view is open. A view that holds none of them has no tag.
+
+If the plan is inside the system it changes, `sessions` gives the same root for both, and everything above works without a special case. Returning opens the plan's view first.
+
+### Tags
+
+The tag is a `span` in `.relay-map`, over the drawing like the explorer's buttons, `aria-hidden` because the line says the same. It's 82 by 22 with a dot, "Changes", and a pointed left edge, in `ink` with `paper` words. It's placed again on `relay-view`, `relay-draw`, a resize, a scroll of the map, and when a `<details>` opens. A part the story has cropped out has no size, so its tag hides.
+
+The place is the first of these that covers no words and no arrowhead in the drawing, stays inside the drawing with 14 px to spare, and doesn't reach over another part:
+
+1. The top right corner: 13 px above the part, 14 px past its right side.
+2. Above the part, 3 px clear, with right edges level.
+3. The top left corner, the mirror of the first.
+4. Along the top, the space above, the bottom edge and the space below, in steps of 8 px from the right.
+5. Down the right side, then the left.
+
+If nothing is free, the same list again without the rule about other parts. If still nothing, the first.
+
+Tried in a browser on all 303 parts drawn in `docs/`, `Examples/` and the landing page's diagrams, at 1088 px and at 328 px, one tag at a time (606 tries): every one had a free place at step 5 or earlier, in all of the five types there are.
+
+| Free at | Flowchart | Sequence | State | ER | Class |
+| --- | --- | --- | --- | --- | --- |
+| Wide: corner / elsewhere | 226 / 22 | 20 / 0 | 11 / 4 | 6 / 4 | 10 / 0 |
+| Phone: corner / elsewhere | 143 / 105 | 5 / 15 | 9 / 6 | 3 / 7 | 10 / 0 |
+
+Marks weren't counted, because a path can't name one. The sixth type is a plan, and a path can't name a task either, so nothing in a plan is ever tagged. A group's tag sits on its outline, and wasn't in the trial.
+
+### History
+
+- `history.pushState({ ...history.state, relay: { visit: n } }, '')`, without an address, so a site's router keeps what it stored and the address bar doesn't change. `n` counts up on the page.
+- "Return" calls `history.back()` when the current entry is that visit, so no dead entry stays behind. Otherwise it returns directly.
+- One `popstate` listener for the whole page, added with the first arrival. An entry without `relay` ends the visit and returns to the task. An entry with a visit this page remembers arrives again, for Forward. One it doesn't remember, after a reload, does nothing.
+- A second arrival without returning adds a second entry. Back from it goes to the task it came from.
+- An element with `data-relay-history="off"` around a plan leaves history alone. VS Code's panel has it.
+- Returning opens the task's section if it's closed, focuses the row without scrolling, then scrolls by the difference between its place now and the one kept. A plan that was rebuilt meanwhile is found again by its view path and task ID, and otherwise the visit just ends.
+
+A small page with the same calls was tried in Chromium: Enter on the row, close the section, browser Back, Forward and the button. Focus and scroll came back to the pixel each time, the section opened, and the history held one entry for the jump. With scripts off, the link went to `#shop` and Back returned.
+
+### The reader
+
+| | |
+| --- | --- |
+| Unchanged | `matches` compares the source of a run, as now. For a run with `ties` it also compares those. Same source and other ties: build the figures again and give them the old `position()`, so a story keeps its place |
+| Hashes in IDs | A shop that didn't change keeps its element, whose IDs hold the old hash. After mounting, `relink` goes through every `a[data-task]` and points it at the ID the target really has now. Nothing else holds an ID of another root |
+| One by one | `ready` shows a plan without links. When the article is finished, a root with ties replaces its early copy with that copy's `position()` |
+| A target with an error | The plan's words stay, without a link. The next good version has it again |
+| An open visit | It lives in the shop's root, so it stays if the shop stays. If the shop is rebuilt, it's gone |
+
+VS Code's panel replaces its HTML on each render, so the line and the tags go, as the plan says.
+
+### Registration, all in the scaffold of phase 1
+
+`diagramType`, the header list and `otherDiagram` in `preamble.ts`; the reader map in `scanner.mjs`; `types` in `render/svg.ts`; `place()`; `payload/index.ts`; `opened`, `mostInside` and `entry` in `payload/views.ts`; `insideText`; `loaders` and `stills`; `registerStill` in the reader and VS Code; `viewIndex` in `document.ts`; `scripts/styles.mjs` for `gantt.css`; `scripts/bundles.mjs`. The bundle script finds the first entry by excluding `player/(sequence|state).js`. It has to exclude `player/gantt.js` too, measure it, and refuse `dist/(render|payload)/(gantt|plan)`, `dist/plan-` and `dist/source/gantt` in the player, explorer and bootstrap.
+
+### Limits
+
+| | |
+| --- | --- |
+| Tasks | 60 |
+| Sections | 12, counted without empty ones |
+| Links from `after` | 100 |
+| Markers | 8 |
+| Parts for each task | 6 |
+| Time covered | 100 years |
+| A name, a section, a marker | 80 characters |
+| A subtitle | 40 characters |
+| Views in one set, characters in a fence | As now, 50 and 32 KiB |
+
+A plan doesn't count toward `W_CROWDED` and never gives `W_FOLD`. It has no direction to lose.
+
+### Budgets
+
+| What | At e48d8a4 | Limit |
+| --- | --- | --- |
+| Bootstrap, gzip | 35,626 bytes | 35,840, not raised. 35,715 with everything the scaffold adds, tried |
+| Player, explorer | 29,184 and 34,926 | Same limit |
+| What a page loads for a plan | new | 6 KiB |
+| `validate` | 241,099 | 256,000. 249,395 with the parser. Relay's own code adds an estimated 5 to 6 KB |
+| Layout of 60 tasks, both widths | new | 100 ms CPU |
+
+The bootstrap has 125 bytes left after that, and how the lazy file is written decides it. These were all built and measured:
+
+| `player/gantt.ts` | Bootstrap |
+| --- | --- |
+| Imports no value the bootstrap has. It gets `sessions` as an argument | 35,715 |
+| Gets the shared checks as arguments too | 35,818 |
+| Imports `check` from `payload/check.js` | 36,181 |
+| Imports from the explorer or `playable.ts` | 36,163 to 36,311 |
+
+The last two are over because esbuild then makes a third chunk of what both share. So `payload/plan-data.ts` has a small check of its own and imports nothing. The prototype kept the table of limits by type in `views.ts` and of nouns in `insideText`, which saves 31 bytes.
+
+`validate` is estimated at about 255,000. For scale, reading ER diagrams is 2.4 KB. If it ends over the limit, first look for messages that say the same twice, and then raise that one limit to 260 KiB and write it in the log. It runs in VS Code and in builds, and no reader downloads it.
+
+## Phases
+
+Every phase depends on the one before, so ownership only has to be disjoint inside a phase. gantt.md has three phases. Its second is two here: a link that works without scripts is complete by itself, and the page's script needs that link to exist in every host before anyone can test it. The guides, apps and landing page are the last phase, as in run 3.
+
+### Phase 1: A plan, wide and on a phone
+
+Demo: `npm run diagrams -- Examples/plan.md --out out --phone` draws the checkout plan both ways, and the 26 tasks of the long mock. The same file opens in Read, where a long plan's sections open and close on a phone.
+
+The scaffold adds the package, the types, the registration, the bootstrap's part, all stubs, and `plan-dates.ts` and `plan-words.ts` with their code, because three lanes use them. It copies Mermaid's cases. It writes `Examples/plan.md`: the plan of gantt.md with its `%%@changes` lines left out until phase 2, and a small `shop`. It writes `tests/gantt-fixtures.mjs`: the ten-task plan and the long one of the mocks, each as source, as a literal `View`, and as literal wide and phone `Geometry` checked against the mock by hand. Where a brief and the fixture differ, the fixture wins, except that its geometry is an example lane c doesn't have to reproduce to the pixel. Lanes d and e test on it. `tests/gantt.test.mjs` goes from Markdown to a figure, fails in the scaffold and passes when all lanes land. The scaffold also changes `tests/mermaid.test.mjs:42` and `tests/markdown.test.mjs:140`, which use `gantt` as a type Relay refuses, to `journey`. It adds the entry for `gantt` in `tests/diagram-types.mjs` with `lends: false` and `borrows: false`, and makes `tests/any-inside-any.test.mjs` leave out `%%@same` and the neighbor for those. It updates Architecture.md.
+
+Tests and code of a lane go to separate agents, tests first. Lane e starts when lane b has merged, so four run at once.
+
+Test cases:
+- Every valid case of Mermaid's gives Mermaid's own dates, and every refused one its range. The exceptions are listed.
+- The example publishes "4 to 8 January", "11 to 22 January" and "25 January", in `TZ=America/Chicago`, `Asia/Tokyo` and `UTC`, byte for byte the same.
+- So does a plan with `48h` from 13 March 2027 (13 to 14 March), one with `x` dates, and one with `X`.
+- `2027-03-20` under `DD-MM-YYYY` is an error at that field, with "Write it as 20-03-2027."
+- `after nope`, a circle, a first task without a start, four fields, an end before its start and `excludes` of all seven days each give the error in the table, at its token.
+- `MM-DD` gives the same page in any year, one `W_DATE`, and no year anywhere. `HH:mm` gives times and no warning.
+- A task that is both done and active is under way.
+- A section without tasks isn't there. Two sections with one name are two.
+- Every name can be read whole at both widths. No text is under 12 px, and none overlaps.
+- A one-day task in a year-long plan is at least 8 px wide at 328 px, and its row is at least 44 px high.
+- Weekends are shown at 4 px a day and not at 3.9.
+- Thirteen tasks on a phone are in sections that open, twelve aren't.
+- Which sections start open follows `active` in the source, whatever the date.
+- With scripts off, a section opens by keyboard, and both states have a full outline.
+- Print shows every task.
+- The legend has only what's in use, and wraps at 328 px.
+- 61 tasks and 13 sections give an error at the first one over when marked, and a warning when not.
+- A task opens a flowchart, a part opens a plan, and both come back. A task called `bank` in a plan inside `shop.payments` is an ordinary task.
+- The text version lists each section with its tasks, dates, state and what they wait for.
+- A scene whose bar isn't where its dates are is refused.
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | src/source/mermaid/gantt.ts, src/source/mermaid/parse.ts, src/source/mermaid/repairs.ts, src/source/mermaid/reading.ts, src/source/mermaid/ids.ts, src/source/scanner.mjs, src/source/commands.mjs, src/source/arguments.mjs, src/source/still-commands.ts, src/source/selection.mjs, src/source/graph.mjs, src/source/parse.ts, src/markdown/views.mjs, src/markdown/same.mjs, Language.md, tests/gantt-source-regressions.test.mjs | contracts, src/source/mermaid/er.ts | tests/gantt-source.test.mjs, tests/gantt-cases.test.mjs, tests/source.test.mjs | codex | pending | deliver/mermaid-run-4-1a | source tests pass |
+| b | S | src/source/gantt/, tests/gantt-dates-regressions.test.mjs | contracts, src/plan-dates.ts | tests/gantt-dates.test.mjs | opus | pending | deliver/mermaid-run-4-1b | same dates as Mermaid in three time zones |
+| c | M | src/layout/gantt.ts, src/layout/gantt-wide.ts, src/layout/gantt-phone.ts, src/layout/gantt-axis.ts, src/layout/gantt-bars.ts, src/layout/place.ts, src/layout/input.ts, src/core/prepare.ts, tests/gantt-layout-regressions.test.mjs | contracts, src/layout/rows.ts | tests/gantt-layout.test.mjs, tests/layout.test.mjs, tests/fit.test.mjs | opus | pending | deliver/mermaid-run-4-1c | layout tests pass, other drawings unchanged |
+| d | M | src/render/gantt.ts, src/render/gantt-bars.ts, src/render/gantt-legend.ts, src/render/gantt-sections.ts, src/render/gantt-text.ts, src/render/description.ts, src/render/figure.ts, src/render/figure.css, src/render/window.ts, DESIGN.md, tests/gantt-render-regressions.test.mjs | contracts, src/render/tables.ts | tests/gantt-render.test.mjs, tests/gantt-sections.test.mjs, tests/render.test.mjs | opus | pending | deliver/mermaid-run-4-1d | drawings match the mocks, light and dark |
+| e | S | src/payload/, tests/gantt-payload-regressions.test.mjs | contracts, src/payload/tables-scene.ts | tests/gantt-payload.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | codex | pending | deliver/mermaid-run-4-1e | payload tests pass, bootstrap under its limit |
+
+#### Lane 1a brief
+
+- Goal: `gantt` source becomes a `ParsedView` with its tasks, sections, links and commands.
+- Interface: `readGantt(source): Graph`, `parseGantt` beside `parseEr` in `parse.ts`, `ganttRepair` in `repairs.ts`. It calls `schedule(model, places)` from lane b and works against its stub until then.
+- Behavior:
+  - `parseGantt` from `@mermaid-js/diagram-gantt/language` gives `{ model, diagnostics }`. `model.tasks` have `id, text, section, tags, fields, start, end, prevId, range, dataRange`, with `text` ending in a blank when the source does. Trim it.
+  - `section` is an index into `model.sections`. A task before the first has none, and its `group` is null.
+  - `<br>` in a name is a line break. In a section or a marker it's a blank. Text goes through `readText`.
+  - Find the range of an ID, a start and an end inside `dataRange`, by counting commas in the source. A task with a fourth field has an empty `id` in the model, so check the fields before anything else.
+  - Mermaid takes a duplicate ID and lets the last one win. Relay refuses it at the second.
+  - Generated IDs (`task1`) are in no `mentions`. `mentions` holds every written ID: at the task, in `after` and `until`, in `click`, and in the commands.
+  - The parser skips `%%@` lines anywhere, so `commandsAfterGraph` doesn't apply to a plan. The order of the commands among themselves does: `%%@relay` first, `%%@view` right after it.
+  - Commands resolve against all tasks, including later ones.
+  - `%%@subtitle` works. The refused commands use `refuseStillCommand`, which gains `same`.
+  - `%%@changes` is known to `arguments.mjs`. In this phase it's refused at its name.
+  - The title comes from `%%@view plan "…"`, then `title`, then front matter. A plan inside a part takes the part's name, as every view does.
+  - `inside()` in `selection.mjs` and `refuseOtherDiagram` name the types Relay draws. Add the Gantt chart to both sentences.
+- Entry points: `scan`, `select`, `childDeclaration`, `parse`, `toView` (it copies a fixed list of fields, so `plan` has to be added), `project`, `commandsAfterGraph`, `destination` and `generatedNameProblem` in `views.mjs`, `borrow` in `same.mjs`, `refusal` in `ids.ts`.
+- Invalid inputs: only a header; `GANTT`; a task without a colon; a name with a colon in it (`Q: with: colon :a, …` ends the name at the first one, as in Mermaid); an ID with dots, such as `a-b.c`; an ID in another script, such as `été`; CRLF; a `%%` with no words; `click` on a task that isn't there; a comment after a task.
+- Mutations: commands that only find tasks above them; a duplicate that silently replaces the first task; a section index used after empty sections are removed; the fourth field reported at the task's name.
+- Decisions already made: a marker is no node, so `%%@view plan.sale` on one is `E_REFERENCE`, as for any unknown part.
+- Out of scope: date arithmetic, `%%@changes`.
+- Done when: the listed tests pass, `npm run check` is clean, and Language.md has the syntax, the dates and the table of commands.
+
+#### Lane 1b brief
+
+- Goal: when each task starts and ends, exactly as Mermaid says when it's sure, and an error when it isn't.
+- Interface:
+
+```ts
+// source/gantt/date-format.ts
+export interface DateFormat { times: boolean; without?: 'year' | 'date'; read(text: string): number | undefined; write(time: number): string }
+export function dateFormat(format: string): DateFormat | { unknown: string }
+// source/gantt/days-off.ts
+export function daysOff(settings: Pick<GanttModel, 'excludes' | 'includes' | 'weekend'>, format: DateFormat): { isOff(day: number): boolean; unread: string[] }
+// source/gantt/schedule.ts. Times are milliseconds in UTC.
+export interface Times { from: number; to: number; next: number }
+export function schedule(model: GanttModel, places: Places, format: DateFormat): Times[]
+/** Where each field of each task is, for the messages. */
+export interface Places { id(task: number): Span; field(task: number, field: 'start' | 'end'): Span; word(task: number, field: 'start' | 'end', id: string): Span; data(task: number): Span; format: Span }
+```
+
+- Behavior:
+  - Formats: `YYYY YY MMMM MMM MM M Do DD D HH H hh h mm m ss s SSS A a Z ZZ x X`, literals in `[…]`, and any other character that isn't a letter as itself. A letter that is none of these is unknown.
+  - Reading is strict: the whole text has to match, the date has to exist, `Do` needs the right ending, and `hh` needs 1 to 12. `YY` over 68 is in the 1900s.
+  - Missing parts are the year 2000, January, day 1 and midnight. `Z` and `ZZ` move the time to UTC.
+  - `x` is milliseconds and `X` is seconds, in both places.
+  - Lengths: a number with an optional fraction and `M y d w h m s ms`. Days and weeks round to whole days. Months keep the day, or take the month's last one: 31 January and `1M` is 28 February.
+  - A task with one field starts at the `end` of the task above it in the source, across sections.
+  - `after a b` is the latest `end`. `until a b` is the earliest start. Either can name a later task.
+  - Days off push an end that comes from a length or `until`, one day for each day off from the day after the start to the end, and for days that adds. A written date in ISO form isn't pushed. `next` is that end, and `to` is the last moment before the days off it ends with. Later tasks start at `next`.
+  - `includes` wins over `excludes`. `weekends` is Saturday and Sunday, or Friday and Saturday with `weekend friday`. Something in `excludes` that is no day, weekday or date is `W_IGNORED`.
+  - Without times in the format, `from` and `to` are rounded to the nearest day at the end, and never while adding up. A task that would be empty gets one day.
+  - A milestone is at the middle between its start and its end, and on that day when the format has no times. So `from` equals `to`.
+  - More than 10,000 days off for one task is "Every day is excluded". More than 100 years from the first start to the last end is `E_LIMIT` at the last end: "A plan can cover up to 100 years." Repair: "Check the year in this date."
+- Invalid inputs: `2027-02-30`; `5 d`; `-5d`; `1.5d`; an empty field; `after` with nothing; a task that waits for itself; a circle through `until`; `0d` on an ordinary task; a year of `0000`; a number of 400 digits.
+- Mutations: rounding after each task, which gives `12h, 12h` two days; `to` used where `next` belongs, so Cut over lands on 23 January; the local time zone used in one place, which only the runs in Chicago and Tokyo show; `excludes` checked on the first day of a task too.
+- Done when: `tests/gantt-dates.test.mjs` passes in the three zones. It starts Node once for each. For the 53 drawable cases, the documentation and 500 seeded random charts it compares with the plugin's public `layout`, called with a small fake context, `TZ=UTC` and `now` at 1 January 2000.
+
+#### Lane 1c brief
+
+- Goal: the geometry of a plan at both widths.
+- Interface: `layoutGantt(view, width): Arrangement`. `place()` calls it for the type and passes `{ kind: 'fits' }`. No ELK, and nothing asynchronous.
+- Behavior, wide, 640 px and up. Below that the phone's arrangement at that width:
+  - Names take 384 px of 1088, or 36% of a smaller column. The strips go from there to 25 px before the right edge. For 1088 that is 384 to 1063.
+  - Inset 14, offset ground 9, a heading 34 high. A row is at least 30 high with 8 between rows and 10 below the last. A name wraps at 246 px, in 15 px type with 18 between lines. The dates end 14 px before the strips, and break before "to" when they're wider than 110.
+  - A subtitle is under the name, then "Changes … →".
+- Behavior, phone, always 328:
+  - Inset 12, offset 6, a heading 38 high. Name, dates, "Changes …" and then the strip, 28 high, from 12 to 308. 18 px between tasks.
+  - The dates line ends with ", done" or ", under way". A task that hasn't started says ", after Show delivery dates", with two or more names joined as in any list, and nothing when it waits for nothing.
+  - Past 12 tasks, `sections` with the height, the words and the bar of each when closed.
+- Both:
+  - The chart starts at the week or month of the first day and ends at the end of the last one's: whole weeks when the dates along the top are days or weeks, whole months otherwise. Whole hours or days for a plan with times.
+  - Dates along the top are at the smallest of these steps that puts 64 px between them: 1, 5, 15, 30 minutes; 1, 3, 6, 12 hours; 1 day; 1, 2 weeks; 1, 2, 3, 6 months; 1, 2, 5, 10, 20, 50 years. Seconds and milliseconds continue below that. "4 Jan", "Mar" or "09:30". The first says the year, "4 Jan 2027", and one that would then touch it is dropped. Past 12 tasks they repeat below.
+  - For the example at 1088 the chart is 4 to 31 January, 24.25 px a day, with "4 Jan 2027", "11 Jan", "18 Jan" and "25 Jan". On a phone the same four don't touch at 74 px, so they stay.
+  - Bars are 18 high in the middle of their strip, 1 px inside their dates on each side, and at least 8 wide. In the example: x 385 and 119 wide, x 555 and 289 wide, and the milestone's middle at 905. On a phone: 13 and 51, 87 and 125, 239.
+  - A bar that would pass the right edge because it's 8 wide moves left. A diamond reaches 9 px each way and is kept inside the strip the same way.
+  - A check is in the middle of a bar of 22 px or more and 5 px beside a smaller one. It goes on the left when the right has no room.
+  - Names of markers are in a row 20 px under the dates, starting 5 px right of their line, or ending 5 px left of it when there's no room. Today's name has a row of its own that is always reserved, unless `today` is false or `without` is set. Two markers whose names touch stand one under the other.
+  - Every number is whole. Only `advances.json` measures text.
+  - One `Box` for each task, the size of its whole row, so an opener and a focus ring go around the row. One rectangle for each group.
+- Entry points: `place`, `validateGraph` (limits, `routes` and links that aren't drawn), `prepareFitted`, `phoneLayout`, `onePhoneWidth`, `fitWarning`, `drawnOnly`.
+- Invalid inputs: one milestone and nothing else; a plan of one day; 60 tasks over nine months; 100 years; a name of 80 characters without a space; a plan with no sections; one of 40 minutes; a marker on the last day.
+- Mutations: the number of days counted without the last one; days off drawn under 4 px a day; a milestone at its midnight instead of the middle of its day; whole weeks that start on Sunday when `week` says Monday.
+- Done when: the listed tests pass, and every diagram in `docs/`, `Examples/` and the landing page keeps its geometry.
+
+#### Lane 1d brief
+
+- Goal: the geometry becomes the drawings in the mocks, with their text version.
+- Interface: `plans`, a `Draw`, registered in `render/svg.ts` by the scaffold, and `sectioned(view, id, theme)`, which `figure()` calls.
+- Behavior:
+  - `mocks/032/tools/gantt.mjs` has the numbers and colors. Done: `tint` with a `done` check. Under way: `face` with an `action` outline and `action` 4 px out of register. Not started: `face` with `stroke`. Critical: 3 px instead of 1.25. A milestone: a diamond in `stroke`, and a check beside it when it's done.
+  - A section uses `enclosures`, as a group in any type. Strips are `paper` on its ground, days off `tint`.
+  - A marker is a dashed line, `5 4`, in `stroke`, behind the bars. On a phone it's only in the strips.
+  - Today has an empty `<g data-today>` behind the bars of each strip area and one for its name. Nothing is drawn in it here.
+  - One `[data-node]` for each task with a `.face` the size of its row, and one `[data-group]` for each section, in order. Nothing for `edges`, so `drawsAll` gets none.
+  - The legend's words, in this order: "done", "under way", "not started", "critical", "key date", "days off". Only what's in use. Markers and today have their names beside them.
+  - The figure has `data-type="gantt"`, and `region` uses the title.
+  - The text version starts "This plan runs from 4 to 25 January 2027.", without the year when there is none. Then a list with each section and its tasks: "Move to the new card provider, 11 to 22 January, under way, critical, after Retry failed charges." "Cut over, 25 January, key date, after Move to the new card provider." Then the markers: "Marked on the plan: Summer sale, 1 July."
+  - A year is said with a date only when it isn't the plan's first: "20 December 2027 to 5 January 2028" and "3 to 8 January 2028" in a plan that starts in 2027. With times: "11 January, 09:00 to 17:00".
+  - `summary` holds a `span` for screen readers, and is a focus target with the ring around the whole section. The chevron points right when closed and down when open.
+- Entry points: `figure`, `describe`, `relations`, `inSentences`, `listsByGroup`, `names`, `windowFor`, `renderSvg`, `renderSheet`.
+- Invalid inputs: a title with `<`; a name in Arabic; a legend with all six at 288 px; two sections with one name.
+- Mutations: a section's outline drawn on one side only; a closed section whose tasks can still be found by the keyboard; "critical" missing from the text; a legend entry for days off that weren't drawn.
+- Done when: the listed tests pass, screenshots at 1088 and 328 px, light and dark, were compared with `gantt.html`, `gantt-dark.html` and `gantt-long.html`, all 11 documentation examples were looked at, and DESIGN.md says what is built.
+
+#### Lane 1e brief
+
+- Goal: a plan's scene, its index entry and the data for the page are checked as strictly as any other type's.
+- Interface: `ganttScene`, a `SceneType`. `readPlan(text): Result`-like `{ ok, value }` in `plan-data.ts`, which imports nothing by value, and `encodePlan(data)` in `payload/index.ts`, which uses it before it encodes with `wire.ts`.
+- Behavior:
+  - `plan.tasks` match `nodes` one to one, in order. `from` is a day that exists and isn't after `to`. Only a milestone has them equal. `times` decides which of the two spellings of `Day` is allowed, for all of them.
+  - Geometry: `routes` is empty. `rows` match the tasks. Each bar is where its dates put it between `left` and `right`, within 1 px, or is the 8 px minimum. Strips don't overlap. `sections` cover the drawing in order without a gap, and hold each task once.
+  - `story` is null, `focus` and `transcript` are empty, and `status`, `rows`, `owners` are at rest.
+  - The index entry of a plan has `edges: []` and no `outside`, `self` or `same`.
+  - `readPlan` refuses an unknown field, a second version, a list over its limit, text over 80 characters, a path that isn't one, `left` not under `right`, and a prototype other than an object's.
+  - The five pinned documents don't change.
+- Invalid inputs: a flowchart with `plan`; a plan without one; an index with an edge; `count` 61; `2027-02-30`; a time in a plan of days; `today` with one width missing; `__proto__` in the JSON.
+- Mutations: a task's dates checked for spelling but not against its bar; a gap between two sections accepted; `readPlan` that drops an unknown field instead of refusing it.
+- Done when: the listed tests pass, `node scripts/bundles.mjs` passes, and the bootstrap is at most 35,840 bytes gzip.
+- Review: lane. It is the published format.
+
+### Phase 2: A task leads to what it changes
+
+Demo: `Examples/plan.md` has its `%%@changes` lines again. Build it into a page with no script at all. "Changes Payments and Card provider →" is under the task in blue. Clicking anywhere on the task goes to the shop's drawing, and the browser's Back returns. Rename `payments` in the shop, and the plan follows.
+Depends on: phase 1
+
+The scaffold puts the `%%@changes` lines back into `Examples/plan.md`, adds the stubs of this phase, moves `buildRoot` into `publish/root.ts` without changing it, and adds a scene with linked and unlinked tasks to `tests/gantt-fixtures.mjs`.
+
+Test cases:
+- The example's two tasks link to the figure of `shop`, whether the shop comes before or after the plan and with any text between.
+- Every row of the table of errors gives its code, message, repair and range.
+- `:24d` gives the whole line back with an ID, in the words the author wrote, and pasting that line works.
+- `shop.payments.retries` alone opens `shop.payments` and says "Changes Retries in Payments". With `shop.orders` it opens `shop` and says "Changes Payments and Orders".
+- `shop` alone says "Changes Online shop".
+- A group is a target, also one with a diagram inside. So is a state, a table, a class and a participant.
+- A path to a neighbor in `shop.payments` names `shop.bank`.
+- Deleting Payments makes the plan report an error, and the shop still draws.
+- Two diagrams called `shop` are fine until a task points at one.
+- A plan inside `shop.launch` can point at `shop.payments`.
+- A shop whose layout fails leaves the plan's words without a link or an arrow, and one `W_LINK`.
+- `progress.ready` gets a plan without links, and the finished publication has them.
+- With `remarkRelay`, the links are in the page, and a site that splits the document leaves words without a link.
+- A figure's links stay out of the tab order in the drawing, and the text version has the same link once.
+- Renaming `payments`, from the shop or from `%%@changes`, edits both runs. Renaming a task edits its declaration, `after`, `until`, `click` and `%%@changes`. A name Mermaid can't read is refused.
+- An error in a run the rename doesn't touch doesn't stop it. An error in the plan does.
+- A document without a plan publishes the same bytes. The five hashes don't change.
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | src/markdown/, src/source/commands.mjs, src/source/arguments.mjs, src/source/scanner.mjs, src/source/graph.mjs, src/source/parse.ts, src/source/gantt/problems.ts, Language.md, tests/gantt-changes-regressions.test.mjs | contracts, src/paths.ts | tests/gantt-changes.test.mjs, tests/markdown.test.mjs, tests/same.test.mjs | codex | pending | deliver/mermaid-run-4-2a | every error in the table, word for word |
+| b | M | src/publish/, tests/gantt-links-regressions.test.mjs | contracts, src/payload/plan-data.ts | tests/gantt-links.test.mjs, tests/publish.test.mjs, tests/published.test.mjs, tests/site.test.mjs | opus | pending | deliver/mermaid-run-4-2b | links on a page without scripts, other documents unchanged |
+| c | M | src/author/, src/source/mermaid/ids.ts, tests/gantt-rename-regressions.test.mjs | contracts, src/markdown/document.ts | tests/gantt-rename.test.mjs, tests/rename.test.mjs, tests/author.test.mjs | codex | pending | deliver/mermaid-run-4-2c | a rename follows in every run |
+| d | S | src/render/, src/layout/gantt-wide.ts, src/layout/gantt-phone.ts, src/layout/gantt.ts, DESIGN.md, tests/gantt-changes-render-regressions.test.mjs | contracts, src/plan-words.ts | tests/gantt-changes-render.test.mjs, tests/gantt-layout.test.mjs, tests/gantt-render.test.mjs | opus | pending | deliver/mermaid-run-4-2d | rows match the mocks, linked and not |
+
+What the briefs have to say, besides the contracts:
+
+- Lane a: `parseCommands` reads the paths with `names(n)` and keeps their ranges on the view as `requested`, never published. `resolveChanges` runs after `group()` and before `freeze`. A path is looked up in `root.views` by its longest view, then in that view's nodes and groups. A root that failed to compile isn't in `roots`, so the message for an unknown name has to look in `fences` too: "shop has an error of its own." Repair: "Fix that first." Adds `changes` to nothing when any path of the task is wrong. Closest names: at most three by edit distance, none over half the name's length.
+- Lane b: the scaffold has moved `buildRoot`. Splitting it into `arrange` and `write` comes first, as a commit of its own with the published tests green. `ties` is the JSON of what `write` got. The plan's `data-relay-plan` script goes after `figcaption`. It lists every task that names parts, linked or not, because `href` in the drawing says whether it is. `renderFigure` for one scene has no links.
+- Lane c: `mentionsIn(run)` is for one run. `author/changes.ts` gives the mentions in other runs' `%%@changes` for a run, and `renamePart` adds them to the family, recompiles once, and verifies every run it edited. `partAt` on a path in `%%@changes` gives the part in its own run, so the editor starts the same rename. `summary.ts` says "10 tasks", and a note for each task that leads somewhere isn't needed.
+- Lane d: the row is one `<a>` around the name, the strip and the bar. The arrow is held to the last word with a fixed blank. The focus ring is 2 px in `action` around the row. On hover the line under the name gets its underline, and nothing moves.
+- Mutations for the tests: the plan resolved before a shop that comes later; the first of two `shop` diagrams taken; the arrow left on a task that leads nowhere; `ready` called twice for a plan; a rename that edits the plan and doesn't check it; a hidden link that can still be reached with Tab.
+- Review: lane, for a and b. One is syntax authors write, the other the published page.
+
+### Phase 3: Arriving and returning
+
+Demo: open the built page of `Examples/plan.md`. Click "Move to the new card provider". The shop has two tags and the line above it. Open Payments, come back up, press "Return to Checkout rebuild". Do it again with Enter and the browser's Back, and on a phone in the middle of the shop's story. Today's line is there when the plan covers today.
+Depends on: phase 2
+
+The scaffold adds `Examples/plan-long.md`, the mock's 26 tasks with a separate shop that has a story, a state diagram and tables, and `tests/gantt-page.mjs`, which builds a page from a document, opens it at a width and a date with Playwright's clock, and says what's in sight, what has focus, and where the page is scrolled.
+
+Test cases:
+- Clicking the name, the bar or the empty strip arrives. So do a tap and Enter.
+- Only the named parts have a tag. The words of the line are exactly the example's.
+- Returning by the button, and by the browser's Back, puts focus on the task and the row at the same height in the window. Opening Payments in between changes neither.
+- One jump adds one entry to history, and "Return" leaves none ahead of the reader but Forward. Forward arrives again.
+- A state a router stored in `history.state` is still there after the jump.
+- On a phone a story in the middle of a step pauses, shows the full map and says "Continue". Each name in the line scrolls to its part.
+- A story that never started still says "Play from start".
+- On a phone, returning to a task in a section the reader closed opens it first.
+- `shop.payments.retries` arrives inside Payments, and the shop's own Back goes to Shop. Up there Payments has the tag.
+- A tag covers no name and no arrowhead, for one part of each of the five types at 1088, 768 and 328 px, in both themes, and with a group.
+- A tag follows its part when the story plays, the window changes, the map scrolls and the theme changes.
+- Two plans that lead to one shop: the second arrival replaces the first. Two hosts on one page don't disturb each other.
+- A plan inside the shop does all of this in one explorer.
+- A click while the target isn't on the page follows the plain link, or does nothing when there is none.
+- Opened on 19 January 2027 the ten-task plan has today's line in the middle of that day, at both widths, on each strip of a phone. Opened on 14 February it's in the right place too. On 3 January and 15 February there's none. After midnight in Tokyo it's Tokyo's day.
+- Today's name never touches a marker's, and nothing moves when it appears. `todayMarker off`, `MM-DD`, print and a page without scripts have none.
+- With reduced motion the page is there at once.
+- In Read, editing only the plan or only the shop leaves working links and the shop's story where it was. An open visit survives an edit of the plan.
+- A first render in Read has links only when its last diagram is there.
+- In VS Code's panel the button returns, history isn't touched, and an edit clears the line and the tags.
+- Damaged `data-relay-plan` leaves the plan readable with plain links. A blocked script file does too, and says so as for other types.
+- Destroying the article removes every row, tag, line and listener.
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | src/player/gantt.ts, src/player/gantt-arrive.ts, src/player/gantt-visit.ts, src/player/gantt-rows.ts, src/player/gantt.css, tests/gantt-arrive-regressions.test.mjs | contracts, src/explorer/targets.ts | tests/gantt-arrive.test.mjs, tests/explorer.test.mjs | opus | pending | deliver/mermaid-run-4-3a | arrives in every type, by mouse, touch and keyboard |
+| b | M | src/player/gantt-return.ts, src/player/gantt-today.ts, tests/gantt-return-regressions.test.mjs, tests/gantt-today-regressions.test.mjs | contracts, src/plan-dates.ts | tests/gantt-return.test.mjs, tests/gantt-today.test.mjs | codex | pending | deliver/mermaid-run-4-3b | focus, scroll and history as before the jump |
+| c | S | src/player/gantt-tags.ts, DESIGN.md, tests/gantt-tags-regressions.test.mjs | contracts, src/render/parts.ts | tests/gantt-tags.test.mjs | opus | pending | deliver/mermaid-run-4-3c | no tag covers a name or an arrowhead |
+| d | M | src/reader/, apps/vscode/src/panel.mjs, apps/vscode/src/worker.mjs, apps/site/mount.mjs, Architecture.md, Apps.md, tests/gantt-reader-regressions.test.mjs | contracts, src/publish/root.ts | tests/gantt-reader.test.mjs, tests/reader.test.mjs, tests/vscode.test.mjs, tests/site.test.mjs | codex | pending | deliver/mermaid-run-4-3d | links hold after every edit |
+
+What the briefs have to say, besides the contracts:
+
+- Lane a wires the others through their stubs. `gantt-rows.ts` puts an `<a class="relay-enter">` over each linked row with the same `href` and the name "Move to the new card provider, changes Payments and Card provider". A click with a modifier key or the middle button is the browser's. A row in a closed section has none.
+- Lane b: the day is made from the reader's local year, month and day, and is placed with `first`, `last` and the two edges. The line is drawn again when a page comes back into sight on another day.
+- Lane c: `place` is a function of rectangles and has a table of cases. A browser test runs it over the documents of the trial. For several tags, each counts the ones already placed as words.
+- Lane d: `relink` is a module of its own, because `session.ts` is long already. In `Architecture.md`, "Leave the host's URL and browser Back behavior alone" becomes: leave the URL alone, and add one entry for a jump from a plan, unless the host says no.
+- Mutations for the tests: focus given with scrolling, which moves the page before the scroll is restored; `replaceState` that drops the router's own state; a tag placed once and never again; the plan's cleanup ending a visit inside one explorer; `relink` that compares hashes instead of paths; today from UTC.
+
+### Phase 4: The way back
+
+Demo: open the shop first, then Payments. Below its drawing: "Planned: Move to the new card provider, 11 to 22 January". Clicking it goes to that task in the plan. A document with only the shop is the same as before, to the byte.
+Depends on: phase 3
+
+The scaffold adds `Planned` beside `Ties` and a scene with one, two and five planned tasks to the fixtures.
+
+```ts
+/** One task that will change a view, or a part of it. */
+export interface Planned {
+  task: string
+  name: string
+  when: string
+  status?: 'active'
+  /** The part it changes, when that part has no diagram of its own to say it in. */
+  part?: string
+  /** The plan's figure. Left out when it can't be reached. */
+  href?: string
+}
+```
+
+- A task is listed in the view of the part it changes. "Planned: Move to the new card provider, 11 to 22 January" is under the drawing of Payments. A part without a diagram inside is named in the view that draws it: "Planned for Card provider: Move to the new card provider, 11 to 22 January". `%%@changes provider shop` alone is under Shop, without a part.
+- A task that's under way says "Under way:" and "Under way for Card provider:". A done one isn't listed, because it isn't planned any more.
+- Up to three in the order of their dates, then "and 4 more in Checkout rebuild", which goes to the plan. The text version has them all.
+- It's a `<div class="relay-planned">` between the map and the caption, tinted and fully outlined, with ordinary links. A player keeps it, because it only replaces the map and the caption. It's in print and works without scripts.
+- With scripts, a click goes to the row as returning does: section open, focus on the row, one entry in history. There's no line above the plan and no tag.
+- A root changed by a plan now has `ties` too, so the reader's rule covers it without new code.
+
+Test cases:
+- The words above, for one task, two tasks, five tasks, a part without a diagram, the diagram itself, one under way and one done.
+- Two plans that change Payments are both there, each with its own way.
+- It's in the text version once, and a screen reader doesn't hear it twice.
+- A click opens the task's section on a phone and focuses the row. Back returns to Payments.
+- A story in Payments plays with the line under it, and the line stays through every step.
+- Editing a date in the plan changes the words below the shop in Read, and the shop's story keeps its place.
+- A shop with no plan has the same bytes, and the five hashes hold.
+- A plan that failed to draw is named without a link.
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | S | src/publish/links.ts, src/publish/root.ts, src/publish/prepare.ts, tests/gantt-planned-regressions.test.mjs | contracts, src/markdown/changes.ts | tests/gantt-planned.test.mjs, tests/published.test.mjs | codex | pending | deliver/mermaid-run-4-4a | the right tasks under the right views |
+| b | S | src/render/planned.ts, src/render/figure.ts, src/render/figure.css, src/render/description.ts, DESIGN.md, Language.md, tests/gantt-planned-render-regressions.test.mjs | contracts, src/plan-words.ts | tests/gantt-planned-render.test.mjs, tests/render.test.mjs | opus | pending | deliver/mermaid-run-4-4b | reads well at both widths and in both themes |
+| c | S | src/player/gantt.ts, src/player/gantt-planned.ts, src/player/gantt-return.ts, src/reader/, tests/gantt-planned-page-regressions.test.mjs | contracts, src/player/gantt-visit.ts | tests/gantt-planned-page.test.mjs, tests/gantt-return.test.mjs, tests/gantt-reader.test.mjs | opus | pending | deliver/mermaid-run-4-4c | there and back from the system's side |
+
+### Phase 5: Guides, apps and the landing page
+
+Demo: on the landing page, below the shop, a plan for the same shop. Click "Move to a new card provider", land on the shop with Orders and Stripe tagged, and return. Paste the plan into Playground, and open both in VS Code.
+Depends on: phase 4
+
+Test cases:
+- Someone with only the guide can link a task: the guide's example draws, with both ways working, and its two error examples give those errors.
+- Every fence in the guides draws without a warning the text doesn't explain.
+- A bare `gantt` body pasted in Playground is recognized, drawn, and copied as a fence that draws. The Relay line goes right after the header.
+- An error in a date puts the cursor on it in Playground and VS Code.
+- Read, the VS Code preview, Playground and a remark site draw a plan and go both ways.
+- VS Code renames a task and a part it changes, and refuses a section with a sentence.
+- `npm run diagrams` says "10 tasks" with sizes, and its picture of a long phone plan has every section open.
+- On the landing page the plan arrives and returns by mouse, touch and keyboard, at 1440, 768 and 375 px, in both themes. Without scripts the link works.
+- The landing page's scripts stay in their budget, and the plan's code loads only when the shop is near.
+- The landing page's figures have unique IDs, and the height it reserves is the plan's own.
+
+| Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a | M | docs/, Examples/, README.md, Product.md, Apps.md, Language.md, Problem-statement.md, .claude/rules/diagrams.md, AGENTS.md, RFCs/032-mermaid.md, Plans/README.md, Plans/gantt.md, tests/guides.test.mjs, tests/gantt-guides-regressions.test.mjs | contracts, DESIGN.md | tests/gantt-guides.test.mjs, tests/docs.test.mjs | opus | pending | deliver/mermaid-run-4-5a | every example draws |
+| b | M | apps/web/, apps/vscode/src/, apps/vscode/README.md, scripts/author.mjs, tests/apps-gantt-regressions.test.mjs | contracts, apps/web/playground/source.mjs | tests/apps-gantt.test.mjs, tests/playground.test.mjs, tests/read.test.mjs, tests/vscode.test.mjs | codex | pending | deliver/mermaid-run-4-5b | app tests pass, checked in a browser |
+| c | M | apps/landing/src/, apps/landing/README.md, apps/landing/e2e/scale.spec.ts | contracts, .claude/rules/landing.md | apps/landing/e2e/plan.spec.ts, apps/landing/e2e/access.spec.ts, apps/landing/e2e/fit.spec.ts | opus | pending | deliver/mermaid-run-4-5c | the landing page's gate passes |
+
+What the briefs have to say, besides the contracts:
+
+- Lane a: the author guide is at 1,996 of 2,000 words, so its limit goes to 2,350 for a sixth type. Use fewer if you can. It says when to use a plan, shows one with `%%@changes`, and says a task needs an ID and a start to be named. The rule for agents suggests the line when a document has both a plan and a system. Plans/gantt.md gets a status line and a link here. The two people in its Success table are for the owner to ask.
+- Lane b: `markerEdit` in `source.mjs` puts the Relay line after the header only for a sequence. A plan is the second type that can have it there. `examples.mjs` gets one. `host.mjs` sends roots, and nothing in it lists types.
+- Lane c: a new file `plan.md` in `apps/landing/src/diagrams/`, joined with `shop.md` when the page is built. `shop.md` itself doesn't change, because a test pins its page. `publish.ts` returns only `roots[0]`, so it needs a way to return the others by path. The plan goes under the shop in the scale section, with one sentence and no new heading. Its tasks point at parts that are in `shop.md`: `shop.orders`, `shop.stripe`, `shop.web`, `shop.mobile`, `shop.background`, and one inside, `shop.web.checkout`. The section's buttons, `pointing.ts` and `scale.ts` react to clicks in the shop, so check that arriving isn't taken for a visitor's own first touch. Dates are in the future of the page's build only by accident, so none of the text says "next month".
+
+After this phase the coordinator runs `npm run candidate`, `npm run candidate:check` and, once, `npm run candidate:desktop`, because the packaging and the extension's bundle change. No public export is added. If one turns out to be needed, it gets a line in `tests/candidate/consumer.test.mjs`.
+
+## Where the source plans are wrong about the code
+
+- "Dates come from Mermaid … Relay takes the times": the scheduler can only be reached through the whole plugin, which puts `validate` at 284,080 bytes against a limit of 256,000. `validateDocument` can't wait for a file to load. Relay adds up the dates itself, and Mermaid's are the test. The dates are the same.
+- "When the date format has no time of day, round to the nearest day" was for the hour a clock change adds. In UTC there is none. The rounding stays, for lengths in hours.
+- `x` "shown in UTC" holds. `X` can't be taken from Mermaid at all: it reads a start in seconds as milliseconds.
+- "`after nope`, or a format with no year, starts at the current day": also formats with only times. All three are fixed, so no page depends on the day it's built.
+- "The explorer's check that every link is drawn skips this type": it doesn't have to. The index has no links for a plan, and the check has nothing to compare. That saves code in the bootstrap.
+- "Today, an ID inside `shop.payments` that matches one of its neighbors is that neighbor": run 3's `shareParts` already stops that between types. A plan in a plan still needs the rule.
+- "Print opens every section": print shows the wide drawing, which has every task. There's nothing to open.
+- "The published format stops at 24 parts and 6 groups until flowcharts phase 4": that phase is done. The limits are 60 and 16 for a drawing without a story.
+- "A `<details>` for each section, with its own drawing": the player, the explorer and the camera ask for `svg` elements directly in the map. They now ask for elements with an ID. The zoom needs one drawing, so on a phone a long plan fades instead.
+- "The main script has no room left": 214 bytes, and the plan needs 89 of them, if the page's file shares nothing with the bootstrap.
+- "Tests: a tag never covers a part's name or an arrowhead, in all six types": five. No path can name a task as something a plan changes.
+- "`%%@legend` as in a flowchart": it names a color, and Mermaid's Gantt syntax has no way to give a task one. The team's palette applies as everywhere.
+
+## Decisions on the questions this plan raised
+
+The first nine change what a reader sees or hears.
+
+1. A bar says what its tag will say. For a part deep inside another, next to one that isn't, the row names the two outer parts, and the text version says where inside.
+2. Deeper parts keep their tags. After arriving at Shop, opening Payments shows the tag on Retries.
+3. The dates along the top are Relay's. An author's `axisFormat` was chosen for one width, and there are two.
+4. The chart runs over whole weeks or months, so the first and last date have an edge to stand on.
+5. In plans over several years only dates outside the first year say theirs.
+6. "Planned" leaves out what's done, and says "Under way" for what has started. Neither depends on today.
+7. A part with no diagram of its own is still told, in the view that draws it.
+8. Three planned tasks at most below a drawing, so a busy part doesn't push its caption off the screen.
+9. A plan without a title says "Return to the plan".
+10. A task leads to one system. Two would need two buttons back and two sets of tags.
+11. `done` and `active` together is under way, as Mermaid draws it.
+12. An end before its start is an error, though Mermaid draws it backwards.
+13. A duplicate ID is an error. In Mermaid the last one wins, and `%%@changes` would be a guess.
+14. A section can't hold a diagram. It has no ID in Mermaid, and its name can be there twice.
+15. `%%@changes` and `click` on one task is an error, for the same reason as with a diagram inside.
+16. A task without an ID is named by its words in quotes, only so the error can show the finished line.
+17. History entries keep the address. A `#` for each task would break sites that use it, and nobody asked for links to a task.
+18. Links are attached to a finished drawing by writing it again. Editing the HTML afterwards would need a parser where there's none.
+19. `ties` are words, not IDs, so an edit that changes no words rebuilds nothing.
+
+No question is left for the owner.
+
+## Log
+
+- 23 December: written on `plan/mermaid-run-4` from the approved plan and mocks, against e48d8a4. The package was installed in that worktree only, and no manifest changed. Tried there with scripts: the package's sizes in each bundle, the date cases in three time zones, Relay's arithmetic against Mermaid's on its own cases and 60,000 random charts, the bootstrap with everything it will hold, the tags on every part in the documents, and history with focus and scroll on a small page. All prototypes were removed. Not tried: a drawing of a plan, `<details>` in a Relay figure, `relink` in the reader, tags on groups, and any phone or screen reader. No product code changed, and the repository's gate wasn't run.
+
+## Follow-ups
