@@ -899,6 +899,8 @@ Left from phase 1: `payload/sequence-geometry.ts` doesn't check the words of a s
 
 Demo: on the landing page, open Payments and play the conversation with the bank. In Playground, paste any example from the docs. In VS Code, rename a participant.
 Depends on: phase 5
+Scaffold: 3bf1529
+Tag: mermaid-run-2-phase-6
 
 Hosts now await `loadPlayers` before they mount. The example site does. The VS Code panel, the landing page and docs/install.md still have to.
 
@@ -1022,3 +1024,4 @@ From the review of lane 2/d:
 - Follow-up: 70 labeled links between 19 parts take about 15 s to lay out for both widths.
 - 23 December: the source and layout lanes of the final review are merged, and Codex reviewed the fixes. Five needed another case, and two fixes broke something: a message to oneself with its arrow at the start, Playground's copy when `sequenceDiagram` shares its line, sits in an embedded diagram or in front matter, the landing page's height when a reader takes over what already shows, and boxes side by side whose buttons overlapped on a phone. All are fixed with tests. Rejected: the callback warning marks the wrong word when a directive sits between `call` and its callback, which nobody writes.
 - 23 December: the candidate's tests expected the ordinary sequence in `Examples/relay-walkthrough.md` to stay as source. Relay draws it now, so they count four diagrams.
+- 23 December: both gates, `candidate`, `candidate:check` (48) and `candidate:desktop` pass at fcfe075. Waiting for approval to merge to `main`.
