@@ -6,7 +6,7 @@ import { besideLink } from './attached.js'
 import { stackRows } from './folding.js'
 import { groupStyle, headingWidth, ownGroupLinks, type GroupStyle } from './nesting.js'
 import { spreadLinks, type MeasuredEdge, type MeasuredView } from './own-group.js'
-import { acrossRegions, linksByScope, longBar, pieceId, placePorts, type ScopedLink } from './region-links.js'
+import { acrossRegions, linksByScope, longBar, pieceId, placePorts, portWidth, type ScopedLink } from './region-links.js'
 import { isFold, regionsOf, stackRegions, wideRegionStyle, type Crossings, type PlacedRegion } from './regions.js'
 
 type Options = Record<string, string>
@@ -42,8 +42,8 @@ export interface StructurePolicy {
   isShared(id: string): boolean
   /** What the engine needs to know about one part. */
   partOptions(id: string): Options
-  /** The room that the notes of a state take, outside the state itself. */
-  noteLabel(id: string): ElkLabel | undefined
+  /** The room for notes beside a state or a count beside a join. */
+  outsideLabel(id: string): ElkLabel | undefined
   /** What the notes of a composite state need under its heading, by how wide they can get. */
   noteRoom(id: string, width?: number): { width: number; height: number }
   /** The size of a link's text along and across the flow, in the engine's own terms. */
@@ -191,7 +191,8 @@ function connect(
     const across = reading === 'RIGHT' || reading === 'LEFT'
     const size = structure ? structure.textSize(edge, across) : text && { width: text.w + 6, height }
     // Beside a state the way ahead is taken, so a link back to itself turns above it, or away from its note.
-    const isNoted = !!structure?.noteLabel(from)
+    const labelOutside = structure?.outsideLabel(from)
+    const isNoted = across ? labelOutside?.text === 'note' : !!labelOutside
     const turn = structure && across && !isGroup(from) ? (isNoted ? 'SOUTH' : 'NORTH') : isNoted ? 'WEST' : 'EAST'
     return {
       id: region === undefined ? 'e' + i : pieceId(i, region),
@@ -266,7 +267,7 @@ export async function solveTree(
     const isEntered = (group: Group) => upright && edges.some((edge) =>
       crosses(groups, group, edge) || (!!policy.structure && edge.to === group.id))
     function part({ id, w, h }: Box): ElkNode {
-      const label = policy.structure?.noteLabel(id)
+      const label = policy.structure?.outsideLabel(id)
       const node = {
         id: index.get(id)!, width: w, height: h, ports: ports.get(id) ?? [], ...(label && { labels: [label] }),
         layoutOptions: { ...fixedSides, ...policy.structure?.partOptions(id) },
@@ -282,20 +283,21 @@ export async function solveTree(
         const alone = await placeScope(region)
         regions.push({ node: alone.children![0], edges: alone.edges ?? [] })
       }
-      const heading = headingWidth(group, style) + 24
+      const heading = headingWidth(group, style)
       const shared = {
         id,
         direction: directionOf(group) ?? structure.direction,
         between: edges.flatMap((edge, link) => (acrossRegions(groups, edge) === group.id ? [{ edge, link }] : [])),
       }
+      const ending = ports.get(group.id) ?? []
+      const least = (isEntered(group) ? 2 : 1) * (heading + 24)
       const stacked = isFold(group) ? stackRows(regions, shared) : stackRegions(regions, {
         ...shared,
-        least: Math.max(isEntered(group) ? 2 * heading : heading, structure.noteRoom(group.id).width),
+        least: Math.max(least, structure.noteRoom(group.id).width, portWidth(ending, heading)),
         noteHeight: (width) => structure.noteRoom(group.id, width).height,
       })
       finished.set(id, stacked.contents)
       crossings.push(stacked.crossings)
-      const ending = ports.get(group.id) ?? []
       placePorts(ending, stacked)
       const { width, height } = stacked
       return { id, width, height, ports: ending, layoutOptions: { 'elk.portConstraints': 'FIXED_POS' } }

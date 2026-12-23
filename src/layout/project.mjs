@@ -1,5 +1,6 @@
 /** Project nested ELK coordinates into one SVG and reserve clear group labels. */
 import { morePlaces, trace } from './routes.mjs'
+import { countAreas } from './join-words.js'
 import { headingArea, placeHeading } from './headings.js'
 import { groupStyle, ownGroup, usesGroupTree } from './nesting.js'
 import { piecesOf, spreadLinks, straightOut } from './own-group.js'
@@ -73,11 +74,13 @@ export function project(view, boxes, graph, slot, places, tree = usesGroupTree(v
     return points
   })
   const passing = links.filter(Boolean)
+  const style = groupStyle(view, false)
   const groups = outlines.flatMap((outline, i) => {
     const group = view.groups[i]
-    return isFold(group) ? [] : placeHeading(group, outline, passing, wideRegionStyle(group, groupStyle(view, false)))
+    return isFold(group) ? [] : placeHeading(group, outline, passing, wideRegionStyle(group, style))
   })
-  const headings = groups.map(headingArea)
+  const counts = [...countAreas(view, positions).values()]
+  const words = [...groups.map(headingArea), ...counts]
   const pieces = passing.flatMap(piecesOf)
   const notes = notesFor?.(positions, groups, pieces) ?? []
   const spread = spreadLinks(view.groups, view.edges.filter((_, i) => !links[i]))
@@ -87,11 +90,11 @@ export function project(view, boxes, graph, slot, places, tree = usesGroupTree(v
     const inner = byId.get(link.from === group ? link.to : link.from)
     // A link out of a region can't go through another one.
     const regions = outlines.filter((area, i) => view.groups[i].region && !isFold(area) && !contains(area, inner))
-    const others = [...positions.filter((box) => box !== inner), ...notes, ...headings, ...regions]
+    const others = [...positions.filter((box) => box !== inner), ...notes, ...words, ...regions]
     links[i] = straightOut(link, inner, byId.get(group), others, pieces, spread.has(link))
     pieces.push(...piecesOf(links[i]))
   }
-  const plates = [...positions, ...notes, ...headings]
+  const plates = [...positions, ...notes, ...words]
   const routes = trace(view.edges, links.map(section), 0, plates, width, height, places ?? (tree ? morePlaces : undefined), tree ? groups : [])
-  return trim({ width, height, boxes: [...positions, ...notes], groups, routes }, view.edges)
+  return trim({ width, height, boxes: [...positions, ...notes], groups, routes }, view.edges, counts)
 }

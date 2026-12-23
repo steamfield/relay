@@ -1,6 +1,7 @@
 /** Gives every link beside a phone's column its lane, with the outlines of the groups around them. */
 import type { Box, Group, Point } from '../contract.js'
 import { LayoutError } from './error.js'
+import { countAreas } from './join-words.js'
 import { headingWidth, type GroupStyle } from './nesting.js'
 import type { Area, MeasuredView } from './own-group.js'
 import { regionStyle } from './regions.js'
@@ -45,6 +46,7 @@ const groupAt = ({ item }: Row): Group | undefined => (item.type === 'part' ? un
 
 /** Where everything is from left to right, once every lane has its place. */
 interface Spread {
+  counts: Map<string, Area>
   groups: Map<string, Area & { id: string }>
   /** Where the text of each lane starts. */
   texts: Map<Lane, number>
@@ -68,7 +70,7 @@ interface Around {
  */
 export function spreadLanes({ view, placed, lanes, besides, column, style, isEntered }: Around): Spread {
   const { rows, tops, boxes, extents } = placed
-  const spread: Spread = { groups: new Map(), texts: new Map() }
+  const spread: Spread = { counts: countAreas(view, boxes.values()), groups: new Map(), texts: new Map() }
   /** `of` is the part or place it belongs to. */
   const obstacles: (Obstacle & { of?: string | number })[] = []
   const done: Lane[] = []
@@ -92,6 +94,8 @@ export function spreadLanes({ view, placed, lanes, besides, column, style, isEnt
     const { textX, reach } = endAreas(rows[place], tops[place], right)
     const of = place
     if (box) obstacles.push({ of, top: tops[place], bottom: tops[place] + box.h, right: reach })
+    const count = box && spread.counts.get(box.id)
+    if (count) obstacles.push({ top: count.y, bottom: count.y + count.h, right: count.x + count.w })
     if (box) for (const { x, y, w, h } of notes)
       obstacles.push({ top: tops[place] + y, bottom: tops[place] + y + h, right: x + w })
     for (const { lane, text, offset } of ends) {
@@ -126,7 +130,10 @@ export function spreadLanes({ view, placed, lanes, besides, column, style, isEnt
   }
   const levelsIn = (id: string): number =>
     1 + Math.max(0, ...view.groups.filter(({ parent }) => parent === id).map((group) => levelsIn(group.id)))
-  const leftOf = (group: Group) => column.x - margin * levelsIn(group.id)
+  const leftOf = (group: Group) => {
+    const levels = group.region ? levelsIn(group.parent!) - 1 : levelsIn(group.id)
+    return column.x - margin * levels
+  }
   function rightOf(group: Group) {
     const { top, bottom } = extents.get(group.id)!
     const isInside = (area: { top: number; bottom: number }) => area.top >= top && area.bottom <= bottom

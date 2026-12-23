@@ -8,7 +8,7 @@ import { detach, phoneStack, stackNotes } from './attached.js'
 import { inOrder, placesOf, spanOf, type Item, type Places } from './column-lanes.js'
 import { LayoutError } from './error.js'
 import { markSize } from './marks.js'
-import { openingWidth, stateWidth, wrapBeside } from './measure.mjs'
+import { openingWidth, stateWidth, storyWordWidth, wrapBeside } from './measure.mjs'
 import { groupStyle, headingWidth, ownGroup, type GroupStyle } from './nesting.js'
 import { piecesOf, type Area, type MeasuredEdge, type MeasuredView } from './own-group.js'
 import { acrossRegions } from './region-links.js'
@@ -31,14 +31,14 @@ const groupMargin = 2
 const headingRoom = { headingY: 21, top: 34 }
 
 /** Finds the states that can stand beside the choice that leads to them, because nothing else does. */
-function statesBeside({ nodes, groups, edges }: MeasuredView, notes: Map<string, Part[]>): Beside[] {
+function statesBeside({ nodes, groups, edges, story }: MeasuredView, notes: Map<string, Part[]>): Beside[] {
   return nodes.flatMap((choice): Beside[] => {
     if (choice.mark !== 'choice') return []
     const out = edges.filter(({ from }) => from === choice.id)
     if (out.length !== 2 || edges.filter(({ to }) => to === choice.id).length > 1) return []
     for (const enters of out.toReversed()) {
       const state = nodes.find(({ id, mark, group }) => id === enters.to && !mark && group === choice.group)
-      if (!state || notes.has(state.id) || stateWidth(state, false) > widestBeside) continue
+      if (!state || notes.has(state.id) || stateWidth(state, !!story) > widestBeside) continue
       const others = edges.filter((edge) => edge !== enters && [edge.from, edge.to].includes(state.id))
       const [leaves] = others
       if (others.length > 1 || (leaves && (leaves.from !== state.id || leaves.to === state.id || leaves.label))) continue
@@ -56,8 +56,8 @@ function distribute(view: MeasuredView, items: Item[], besides: Beside[], notes:
   for (const { choice, state } of besides) places.set(state.id, places.get(choice.id)!)
   const isPart = ({ type }: Item) => type === 'part'
   const partsUntil = (place: number) => items.slice(0, place + 1).filter(isPart).length
-  // A link through the top of a group would cross the notes there.
-  const hasNotes = (item: Item) => item.type === 'open' && notes.has(item.group.id)
+  // Leave the top clear for a group's notes and keep the headings of its regions aligned.
+  const blocksEntry = (item: Item) => item.type === 'open' && (item.group.region || notes.has(item.group.id))
   const besideLinks = new Set(besides.map(({ enters }) => enters))
   const isBeside = (id: string) => besides.some(({ state }) => state.id === id)
   const direct = new Map<number, MeasuredEdge>()
@@ -69,7 +69,7 @@ function distribute(view: MeasuredView, items: Item[], besides: Beside[], notes:
     const { start, end, forward } =
       onItself === undefined ? spanOf(edge, places) : { start: onItself, end: onItself, forward: false }
     const passed = items.slice(start + 1, end)
-    const between = passed.some((item) => isPart(item) || hasNotes(item)) || acrossRegions(view.groups, edge) !== undefined
+    const between = passed.some((item) => isPart(item) || blocksEntry(item)) || acrossRegions(view.groups, edge) !== undefined
     const gap = partsUntil(start)
     if (forward && !own && !between && !direct.has(gap) && !isBeside(edge.from)) {
       direct.set(gap, edge)
@@ -176,7 +176,8 @@ function arrange(contents: Contents, width: number, textWidth: number, withBesid
   const down = [...direct.values()]
   const states = view.nodes.flatMap((node) => (node.mark ? [] : [stateWidth(node, !!view.story)]))
   const downTexts = down.map((edge) => textOf(edge)?.w ?? 0)
-  const least = Math.max(narrowestState, ...downTexts, ...view.nodes.map(openingWidth))
+  const words = view.story ? view.nodes.filter((node) => !node.mark).map(storyWordWidth) : []
+  const least = Math.max(narrowestState, ...downTexts, ...view.nodes.map(openingWidth), ...words)
   const w = 2 * Math.ceil(Math.max(least, Math.min(widestState, Math.max(...states))) / 2)
   const column = { x: depths.length ? groupMargin + margin * Math.max(...depths) : margin, y: 0, w, h: 0 }
   const middle = column.x + w / 2
@@ -197,7 +198,7 @@ function arrange(contents: Contents, width: number, textWidth: number, withBesid
     const { top } = places.get(group.id)!
     return start < top && top < end
   })
-  const { groups, texts } = spreadLanes({ view, placed, lanes, besides, column, style, isEntered })
+  const { counts, groups, texts } = spreadLanes({ view, placed, lanes, besides, column, style, isEntered })
   return assemble()
 
   /** Adds the notes of a state or a composite state to its place. */
@@ -253,7 +254,7 @@ function arrange(contents: Contents, width: number, textWidth: number, withBesid
     for (const lane of lanes) {
       if (lane.textAt !== 'lane') continue
       const others = [...paths].flatMap(([id, points]) => (id === lane.edge.id ? [] : piecesOf(points)))
-      labels.set(lane.edge.id, textOnLane(lane, paths.get(lane.edge.id)!, others))
+      labels.set(lane.edge.id, textOnLane(lane, paths.get(lane.edge.id)!, [...others, ...counts.values()]))
     }
     const outlines = view.groups.map((group) => titled(group, groups.get(group.id)!, style, isEntered(group), middle))
     const routes = view.edges.map((edge) => {
@@ -266,6 +267,7 @@ function arrange(contents: Contents, width: number, textWidth: number, withBesid
       ...outlines.map((area) => area.x + area.w + groupMargin),
       ...boxes.map((box) => box.x + box.w + margin),
       ...lanes.map((lane) => lane.x + margin),
+      ...Array.from(counts.values(), (area) => area.x + area.w + margin),
       ...routes.flatMap(({ label }, i) => (label ? [label.x + textOf(view.edges[i])!.w / 2 + margin] : [])),
     ]
     const geometry = {
@@ -353,20 +355,20 @@ function arrangeNotes(contents: Pick<Contents, 'view' | 'notes'>, ...rest: [numb
 }
 
 /**
- * Stacks the parts in the order they come in.
+ * Tries each column until one fits with its links cut to the outlines and checked.
  *
  * @throws {LayoutError} When the column can't be routed.
  */
-export function layoutStrip(authored: View, width: number): Strip {
+export function layoutStrip(authored: View, width: number, finish: (strip: Strip) => Geometry): Geometry {
   const { bare: view, notes } = detach(authored)
-  let narrowest: Strip | undefined
+  let narrowest: Geometry | undefined
   let failure: unknown
   for (const textWidth of textWidths) {
     for (const withBesides of statesBeside(view as MeasuredView, notes).length ? [true, false] : [false]) {
       try {
-        const strip = arrangeNotes({ view, notes }, width, textWidth, withBesides)
-        if (strip.geometry.width <= width) return strip
-        if (!narrowest || strip.geometry.width < narrowest.geometry.width) narrowest = strip
+        const drawing = finish(arrangeNotes({ view, notes }, width, textWidth, withBesides))
+        if (drawing.width <= width) return drawing
+        if (!narrowest || drawing.width < narrowest.width) narrowest = drawing
       } catch (error) {
         if (!(error instanceof LayoutError)) throw error
         failure ??= error

@@ -2,7 +2,7 @@
 import { heading } from '../contract.js'
 import type { Edge, Group, View } from '../contract.js'
 import { groupsAround } from '../groups.js'
-import { textWidth } from './measure.mjs'
+import { nowRoom, textWidth } from './measure.mjs'
 
 /** Room between a group's outline and what is in it, and the size and place of its heading. */
 export interface GroupStyle {
@@ -17,6 +17,8 @@ export interface GroupStyle {
   size: number
   /** From the top of the group down to where a link no longer comes near the heading. */
   band: number
+  /** Composite states that can say “Now” beside their heading. */
+  now?: Set<string>
 }
 
 const wide: GroupStyle = { side: 24, top: 40, headingX: 12, headingY: 21, size: 14, band: 34 }
@@ -36,12 +38,18 @@ export function usesGroupTree(view: View): boolean {
 
 /** The room and the heading that every group of a view gets, by whether it's drawn for a phone. */
 export function groupStyle(view: View, narrow: boolean): GroupStyle {
-  return { ...(narrow ? phone : wide), ...(!isNested(view) && view.type !== 'state' && flat) }
+  const style = narrow ? phone : wide
+  if (view.type !== 'state') return { ...style, ...(!isNested(view) && flat) }
+  if (!view.story) return { ...style }
+  const starts = new Set(view.nodes.filter(({ mark }) => mark === 'start').map(({ group }) => group))
+  for (const { id, region, parent } of view.groups) if (region && parent && starts.has(id)) starts.add(parent)
+  const now = view.groups.filter(({ id, region }) => !region && !starts.has(id))
+  return { ...style, now: new Set(now.map(({ id }) => id)) }
 }
 
-/** How wide a group's heading is in the size it's drawn. */
-export function headingWidth(group: Group, { size }: GroupStyle): number {
-  return Math.ceil((textWidth(heading(group)) * size) / 13)
+/** How wide a group's heading is, including any room for “Now”. */
+export function headingWidth(group: Group, { size, now }: GroupStyle): number {
+  return Math.ceil((textWidth(heading(group)) * size) / 13) + (now?.has(group.id) ? nowRoom : 0)
 }
 
 /** The group a link goes to or from while its other end is inside that group. Most links have none. */
