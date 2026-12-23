@@ -77,6 +77,17 @@ function noteOutline(n: Part, { w, h }: Box, p: Plates['ordinary'], edge: boolea
   return face + `<path fill="none" ${line} d="M${w - fold} 0V${fold}H${w}"/>`
 }
 
+/** The diagonal lines across someone else's part. */
+export function hatching(w: number, h: number, color: Color) {
+  let d = ''
+  for (let i = 0; i < w + h; i += 7) {
+    const start = Math.max(2, i - h + 2),
+      end = Math.min(i - 2, w - 2)
+    if (end > start) d += `M${start} ${i - start}L${end} ${i - end}`
+  }
+  return `<path fill="none" ${stroke(color)} stroke-width=".8" d="${d}"/>`
+}
+
 /** A story, or a plate, shows only the slipped edge of its color. */
 function outline(n: Part, box: Box, p: Surface, held: boolean, plain: boolean, edge: boolean, slab?: Color) {
   const back = n.shape === 'stacked' ? 2 * sheet : 0
@@ -99,15 +110,7 @@ function outline(n: Part, box: Box, p: Surface, held: boolean, plain: boolean, e
   const capsule = circular(n.shape) || n.shape === 'pill'
   const rounding = `rx="${capsule ? h / 2 : n.shape === 'round' ? 14 : 4}"`
   let body = shape('rect', `width="${w}" height="${h}" ${rounding}`) + second(n.shape, w, h, line)
-  if (n.kind === 'external') {
-    let d = ''
-    for (let i = 0; i < w + h; i += 7) {
-      const start = Math.max(2, i - h + 2),
-        end = Math.min(i - 2, w - 2)
-      if (end > start) d += `M${start} ${i - start}L${end} ${i - end}`
-    }
-    body += `<path fill="none" ${stroke(p.hatch)} stroke-width=".8" d="${d}"/>`
-  }
+  if (n.kind === 'external') body += hatching(w, h, p.hatch)
   if (!back) return body
   const sheets = sheetsBehind(w, h, `${fill(face)} ${border} ${rounding}`)
   return `<g class="shell" transform="translate(0 ${back})">${sheets}${body}</g>`

@@ -28,7 +28,7 @@ Relay's colors come from `relay-diagrams/theme.css` as utilities such as `bg-rel
 
 Every example is a Markdown file in `src/diagrams`. `shop.md` has 91 parts in the shop's drawing and the 15 inside it, which the Scale section's copy repeats: `npm run diagrams -- apps/landing/src/diagrams/shop.md` in the root counts them. `checkout-colors.md` is `checkout.md` with a color and its legend, for the Hosts section, and a unit test holds the two together.
 
-The `*.mermaid.svg` files are Mermaid's own drawings, in its default and dark themes. After a change to an example, export its drawings again. `npm run mermaid` does it for `checkout.md` with the Mermaid that the pilot pins, 12.4.1. `checkout-colors` was exported the same way with 12.4.1, and `payment` with Mermaid 13.0.0. The script doesn't cover those two yet: run it on a copy that has the other file name, and for `payment` the id `mermaid-payment` and the `mermaid.min.js` from `npm pack mermaid@13.0.0`.
+The `*.mermaid.svg` files are Mermaid's own drawings, in its default and dark themes. After a change to an example, export its drawings again with `npm run mermaid`. It draws the checkout with the Mermaid that the pilot pins, 12.4.1, and the payment with 13.0.0.
 
 A sequence with a story plays with code that flowcharts don't need. `mountDiagram` loads it first, so mounting is asynchronous. If it doesn't arrive, the sequence stays a drawing with its steps in words.
 

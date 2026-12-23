@@ -135,9 +135,9 @@ test.describe("with reduced motion", () => {
   });
 });
 
-test("a sequence chosen while the parts move leaves them arrived, and nothing below moves", async ({
+test("a sequence chosen while the parts move leaves them arrived, and moves nothing on a wide page", async ({
   page,
-}) => {
+}, { project }) => {
   await page.goto("/");
   await expectOnly(page, "mermaid");
   const drawn = await places(page, "relay");
@@ -158,7 +158,8 @@ test("a sequence chosen while the parts move leaves them arrived, and nothing be
   await demo(page).getByRole("radio", { name: "Flowchart" }).check();
   await expectOnly(page, "relay");
   expect(await places(page, "relay")).toEqual(drawn);
-  expect(await footerTop(page)).toBe(before);
+  // On a phone each example has its own height, so the shorter one leaves no gap.
+  if (project.name === "desktop") expect(await footerTop(page)).toBe(before);
 });
 
 test("the two switches have names of their own", { tag: "@desktop" }, async ({ page }) => {

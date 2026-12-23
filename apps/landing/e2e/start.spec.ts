@@ -35,7 +35,9 @@ test("an ordinary Mermaid flowchart is drawn beside its source", async ({ page }
   await expect(drawing.getByText("Emails", { exact: true })).toBeVisible();
 });
 
-test("changing the example moves nothing, and each one's source is its own", async ({ page }) => {
+test("changing the example shows its own source, and moves nothing on a wide page", async ({
+  page,
+}, { project }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await heightSettles(page);
@@ -48,5 +50,5 @@ test("changing the example moves nothing, and each one's source is its own", asy
   await expect(start.getByRole("figure", { name: /^An ordinary Mermaid flowchart/ })).toHaveCount(
     0,
   );
-  expect(await footerTop(page)).toBe(before);
+  if (project.name === "desktop") expect(await footerTop(page)).toBe(before);
 });

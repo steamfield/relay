@@ -8,7 +8,7 @@ import { gap, messageHead } from './ends.js'
 import { glyphs } from './glyphs.js'
 import { escape, text } from './ink.js'
 import { boxEntries } from './legend.js'
-import { job, offset, plate } from './parts.js'
+import { hatching, job, offset, plate } from './parts.js'
 import { fill, stroke, type Color, type Plates } from './plates.js'
 import { deferred, path } from './routes.js'
 import { blocks, boxes, crosses, halo } from './sequence-blocks.js'
@@ -31,9 +31,10 @@ function smallOutline(n: Part, { w, h }: Box, plates: Plates) {
   const shape = drum
     ? `d="M0 6C0 -2 ${w} -2 ${w} 6V${h - 6}c0 8 -${w} 8 -${w} 0Z"`
     : `width="${w - back}" height="${h - back}" rx="4"`
-  const front = color
+  const outline = color
     ? offset(tag, shape, 5, plates.ordinary[color], face, line, true)
     : `<${tag} class="face" ${shape} ${fill(face)} ${line}/>`
+  const front = n.kind === 'external' && !drum ? outline + hatching(w - back, h - back, p.hatch) : outline
   if (drum) return front + `<path d="M0 6c0 8 ${w} 8 ${w} 0" fill="none" ${line}/>`
   if (!back) return front
   const behind = [back, sheet].map((x) =>

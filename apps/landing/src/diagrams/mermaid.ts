@@ -1,6 +1,5 @@
 /**
- * Mermaid's own drawings of the examples, unaltered. `npm run mermaid` saves the checkout's. The
- * README says how the others were made.
+ * Mermaid's own drawings of the examples, unaltered. `npm run mermaid` saves them.
  */
 import checkoutDark from "./checkout.mermaid.dark.svg?raw";
 import checkout from "./checkout.mermaid.svg?raw";

@@ -27,6 +27,7 @@ function names(scene: Diagram, facts: Facts) {
     cell.className = 'relay-name'
     cell.dataset.pin = part.id
     cell.toggleAttribute('data-outside', part.outside)
+    cell.dataset.kind = part.kind
     if (stagger) {
       cell.style.gridColumn = i + 1 + ' / span 2'
       cell.style.gridRow = String(i % 2 + 1)

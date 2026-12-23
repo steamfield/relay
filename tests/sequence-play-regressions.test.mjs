@@ -143,3 +143,30 @@ P5->>P6: Finish`)
   assert.equal(positions[1], 50)
   assert.ok(positions[2] > 300)
 })
+
+test('a phone hatches the pinned name of someone else’s part', async (t) => {
+  const html = await drawn(source.replace('%%@relay 1', '%%@relay 1\n%%@kind bank external'))
+  const page = await open(t, { html, width: 360, reducedMotion: 'reduce' })
+  await page.evaluate(() => player.seek(0))
+  const hatched = await map(page).locator('[data-pin]').evaluateAll((cells) =>
+    cells.filter((cell) => getComputedStyle(cell).backgroundImage !== 'none').map((cell) => cell.dataset.pin))
+  assert.deepEqual(hatched, ['bank'])
+})
+
+for (const width of [360, 1120]) {
+  test('someone else’s participant is hatched as the legend shows at ' + width + ' px', async (t) => {
+    const html = await drawn(source.replace('%%@relay 1', '%%@relay 1\n%%@kind bank external'))
+    const page = await open(t, { html, width })
+    const hatched = await map(page).locator('svg[data-layout]:visible [data-node]').evaluateAll((parts) => {
+      const hatch = getComputedStyle(parts[0]).getPropertyValue('--relay-hatch')
+      const probe = document.createElement('span')
+      probe.style.color = hatch
+      document.body.append(probe)
+      const color = getComputedStyle(probe).color
+      return parts
+        .filter((part) => [...part.querySelectorAll('path')].some((line) => getComputedStyle(line).stroke === color))
+        .map((part) => part.dataset.node)
+    })
+    assert.deepEqual(hatched, ['bank'])
+  })
+}

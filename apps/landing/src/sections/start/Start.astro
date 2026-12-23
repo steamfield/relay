@@ -2,7 +2,8 @@
 /**
  * The end of the page: the one thing left to do is try it. An ordinary Mermaid flowchart and an
  * ordinary sequence, with none of Relay's lines in them, show what a visitor's own would look like.
- * They share one grid cell, so the taller holds the height. Without scripts they follow each other.
+ * On a wide page they share one grid cell, so the taller holds the height. Without scripts they follow
+ * each other.
  */
 import Button from "../../components/Button.astro";
 import SectionHeading from "../../components/SectionHeading.astro";
@@ -53,7 +54,7 @@ const listed = (markdown: string) => ["```mermaid", ...firstDiagram(markdown), "
       <div
         data-example={value}
         data-chosen={index === 0 ? "" : undefined}
-        class="grid min-w-0 content-start gap-x-12 gap-y-8 scripted:col-start-1 scripted:row-start-1 scripted:not-data-chosen:invisible xl:grid-cols-[minmax(0,1fr)_56rem]"
+        class="grid min-w-0 content-start gap-x-12 gap-y-8 scripted:col-start-1 scripted:row-start-1 scripted:not-data-chosen:invisible scripted:not-data-chosen:max-drawing:hidden xl:grid-cols-[minmax(0,1fr)_56rem]"
       >
         <figure class="min-w-0">
           <figcaption class="text-relay-ink font-semibold">{caption}</figcaption>

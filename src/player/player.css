@@ -46,6 +46,9 @@
   color: var(--relay-muted);
   background: var(--relay-outside);
 }
+.relay-name[data-kind=external] {
+  background-image: repeating-linear-gradient(135deg, var(--relay-hatch) 0 .8px, transparent .8px 5px);
+}
 .relay-name[data-state=waiting] {
   background: var(--relay-waiting);
   color: var(--relay-on-waiting);

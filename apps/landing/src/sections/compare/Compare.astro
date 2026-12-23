@@ -2,7 +2,7 @@
 /**
  * The page's argument in one place: the checkout file, Mermaid's own drawing of it, and Relay's. It
  * goes from the first to the second once by itself, and a switch goes back and forth. The other switch
- * changes the example to a sequence. Both examples share their room, so the taller one holds it.
+ * changes the example to a sequence.
  * Without scripts every drawing and both files follow each other.
  */
 import SectionHeading from "../../components/SectionHeading.astro";
@@ -33,9 +33,12 @@ const relayLines =
   "bg-wash group-data-[drawing=mermaid]/compare:text-relay-muted text-relay-ink transition-colors duration-500";
 const command =
   "text-relay-action group-data-[drawing=mermaid]/compare:text-relay-muted transition-colors duration-500";
-/** One example's place in the room both share. Some of what is in it sets its own visibility. */
+/**
+ * One example's place in the room both share. On a narrow screen the taller one would leave a gap, so
+ * each has its own height there. Some of what is in it sets its own visibility.
+ */
 const example =
-  "min-w-0 scripted:col-start-1 scripted:row-start-1 scripted:not-data-chosen:invisible scripted:not-data-chosen:**:invisible!";
+  "min-w-0 scripted:col-start-1 scripted:row-start-1 scripted:not-data-chosen:invisible scripted:not-data-chosen:**:invisible! scripted:not-data-chosen:max-drawing:hidden";
 const drawnBy = "text-relay-ink mb-3 font-semibold scripted:hidden";
 /** Mermaid's drawing has its own paper where no script moves it. */
 const paper = "border-line rounded-part mb-10 border bg-white";
