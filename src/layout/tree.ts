@@ -42,6 +42,8 @@ export interface StructurePolicy {
   isShared(id: string): boolean
   /** What the engine needs to know about one part. */
   partOptions(id: string): Options
+  /** What the engine needs to know about one group. */
+  groupOptions?(id: string): Options
   /** The room for notes beside a state or a count beside a join. */
   outsideLabel(id: string): ElkLabel | undefined
   /** What the notes of a composite state need under its heading, by how wide they can get. */
@@ -333,6 +335,7 @@ export async function solveTree(
           ...withRoomForOwn(layoutOptions, group, view, ownLinks),
           ...((group.region || edges.some(({ from, to }) => from === group.id && to === from)) && fixedSides),
           ...(policy.structure && { 'elk.layered.spacing.nodeNodeBetweenLayers': String(policy.structure.gap) }),
+          ...policy.structure?.groupOptions?.(group.id),
         },
       }
     }

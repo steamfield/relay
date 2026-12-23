@@ -29,7 +29,7 @@ function store(nodes, edges, direction) {
 // What the texts take at least at 12 px, so that a text counts as touching only when it does.
 const widths = {
   one: 22, 'one or none': 66, 'one or': 36, none: 28, 'any number': 66, any: 21, number: 44,
-  'at least one': 66, 'at least': 42, has: 21, places: 38, 'is for': 32, 'is paid by': 60, 'is paid': 41, by: 14, belongs: 47, to: 11, 1: 6,
+  'at least one': 66, 'at least': 42, has: 21, places: 38, 'is for': 32, is: 8, for: 15, 'is paid by': 60, 'is paid': 41, by: 14, belongs: 47, to: 11, 1: 6,
 }
 const touches = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
 
@@ -42,6 +42,7 @@ async function draw(view, width) {
     const edge = view.edges[i]
     const add = (at, text) => {
       const written = at.lines ?? [text]
+      for (const line of written) assert.ok(widths[line], 'missing width for ' + line)
       const w = Math.max(...written.map((line) => widths[line]))
       const left = at.anchor === 'start' ? 0 : at.anchor === 'end' ? w : w / 2
       texts.push({ key, text, x: at.x - left, y: at.y - 9, w, h: 11 + 15 * (written.length - 1) })
@@ -102,6 +103,12 @@ test('a link between a table and its subgraph has room for whole words on a wide
   const g = await draw(store(nodes, [link('G', 'A'), link('A', 'B', 'places'), link('B', 'C', 'is for')]), 1088)
   // In one column, as on a phone, these words take two lines.
   assert.deepEqual(g.routes[0].ends.to.lines, ['any number'])
+})
+
+test('three links to one subgraph have room for their words on a wide page', async () => {
+  const nodes = [table('A', 'G', 2), table('B', null, 2), table('C', null, 2), table('D', null, 2)]
+  const g = await draw(store(nodes, ['B', 'C', 'D'].map((id) => link('G', id, 'places', 'maybe', 'any'))), 1088)
+  assert.ok(new Set(g.boxes.slice(1).map(({ y }) => y)).size === 1, 'the tables stand in one row')
 })
 
 test('on a phone, a lane inside a subgraph passes before the words at the outline', async () => {

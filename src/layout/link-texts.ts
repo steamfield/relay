@@ -53,12 +53,17 @@ export interface Ink {
   lines: { key: string; piece: Area }[]
 }
 
-/** Finds a free place for the text of one link. */
-export function placeLabel(route: Route, text: Parameters<typeof spots>[1], ink: Ink) {
+/** Tells whether an area is inside another one. */
+export const isWithin = (area: Area, around: Area) =>
+  area.x >= around.x && area.y >= around.y && area.x + area.w <= around.x + around.w && area.y + area.h <= around.y + around.h
+
+/** Finds a free place for the text of one link, inside the group it stays in when it has one. */
+export function placeLabel(route: Route, text: Parameters<typeof spots>[1], ink: Ink, around?: Area) {
   const own = piecesOf(route.points)
   const others = ink.lines.filter(({ key }) => key !== route.key).map(({ piece }) => piece)
   for (const spot of spots(route.points, text)) {
     const area = textArea(spot, spot.text)
+    if (around && !isWithin(area, around)) continue
     if (ink.marks.some((mark) => near(area, mark, 1))) continue
     if ([...ink.areas, ...others].some((other) => near(area, other, textClear))) continue
     if (own.some((piece, i) => i !== spot.i && near(area, piece, textClear))) continue

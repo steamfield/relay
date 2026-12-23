@@ -5,9 +5,10 @@ import { LayoutError } from './error.js'
 import type { Arrangement, Attempt } from './fit.js'
 import { verifyWords } from './link-texts.js'
 import { distancesAlong } from './marks.js'
+import { ownGroup } from './nesting.js'
 import type { MeasuredView } from './own-group.js'
 import { tableWidth } from './rows.js'
-import { isAcross, placeTables } from './table-engine.js'
+import { isAcross, placeTables, type Bounds } from './table-engine.js'
 import { drawTables, slabsOf, withWords } from './tables.js'
 import { byRank, shareOut, type Slab } from './three-columns.js'
 
@@ -34,14 +35,19 @@ function plansFor(view: MeasuredView, width: number): Plan[] {
   const slabs = slabsOf(view)
   const inColumns = (columns: Slab[][], across: boolean): Plan =>
     ({ across, solves: 0, draw: () => drawTables(view, columns, width) })
-  const engine = (way: Direction, bound?: number): Plan =>
-    ({ across: isAcross(way), solves: 1, draw: () => placeTables(view, width, way, bound) })
+  const engine = (way: Direction, bounds?: Bounds): Plan =>
+    ({ across: isAcross(way), solves: 1, draw: () => placeTables(view, width, way, bounds) })
   // The columns don't know groups.
   const isFlat = !groups.length
   const shared = isFlat ? [inColumns(shareOut(slabs, edges), !!anyDirection)] : []
   const upright = isAcross(direction) ? 'TB' : direction
   const bounds = isFlat ? [usualBound] : groupBounds
-  const down = [engine(upright), ...(edges.length > mostLinksToBound ? [] : bounds.map((bound) => engine(upright, bound)))]
+  const hasGroupLinks = edges.some((edge) => ownGroup(groups, edge) !== undefined)
+  const down = [
+    engine(upright),
+    ...(hasGroupLinks ? [engine(upright, { isUnder: true })] : []),
+    ...(edges.length > mostLinksToBound ? [] : bounds.map((bound) => engine(upright, { bound }))),
+  ]
   if (anyDirection) return [...shared, ...down]
   if (!isAcross(direction)) return [down[0], ...shared, ...down.slice(1)]
   const ranked = isFlat ? byRank(slabs, edges, direction === 'RL') : undefined

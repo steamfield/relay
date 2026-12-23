@@ -1,17 +1,15 @@
 /** Has the layout engine place tables, with room for the words at the ends of their links. */
-import type { ElkLabel } from 'elkjs/lib/elk-api.js'
 import type { Box, Geometry, View } from '../contract.js'
-import { addWords, linkText, wordInset, wordPitch } from './end-words.js'
+import { addWords, linkText, wordInset } from './end-words.js'
 import { solve } from './engine.mjs'
 import { LayoutError } from './error.js'
+import { addLabels, frame } from './link-texts.js'
 import { meetOutlines } from './marks.js'
 import type { MeasuredEdge, MeasuredView } from './own-group.js'
-import { addLabels, frame } from './link-texts.js'
-import { ownGroup } from './nesting.js'
 import { project } from './project.mjs'
-import { measureTable, naturalTableWidth } from './rows.js'
-import { ranksOf } from './three-columns.js'
 import { addGroupLinks } from './table-group-links.js'
+import { besideUpright, roomAtGroup, withRoom, wordsHigh, type Roomy } from './table-room.js'
+import { ranksOf } from './three-columns.js'
 import type { StructurePolicy } from './tree.js'
 
 type Direction = View['direction']
@@ -19,79 +17,17 @@ export const isAcross = (direction: Direction) => direction === 'LR' || directio
 
 /** Between two ranks, beside the room for words. */
 const rankGap = 27
-/** What words above or below a table take, from its outline. */
-const wordsHigh = 27
-/** The longest mark at the end of a link. */
-const reachOfMark = 23
-/** From an upright link to its words, with a gap after them. */
-const besideUpright = 20
-/** From the end of a side to a link: past the words above it, and past the mark. */
-const [aboveFirst, besideFirst] = [24, 14]
+/** What the engine leaves between a table or a group and the first bend of a link. */
+const usualAhead = 20
 /** Around a drawing. */
 const margin = 14
 
-/** The room that a table keeps free around it. */
-interface Room {
-  left: number
-  right: number
-  top: number
-  bottom: number
-}
-
-/** A table with the room around it. */
-interface Roomy {
-  box: Box
-  room: Room
-  /** Between two links on one side. */
-  pitch: number
-  /** The links from the table to a group around it, as a text for the engine to keep next to it. */
-  beside?: ElkLabel
-}
-
-/** What the links from a table to a group around it need between the two: beside it when they go across, and else under it. */
-function roomToGroup(edges: MeasuredEdge[], across: boolean): number {
-  return Math.max(0, ...edges.map((edge) => {
-    const { from, to } = edge.words ?? {}
-    const text = edge.label ? linkText(edge, 'left') : undefined
-    if (across) return Math.max((from?.w ?? 0) + (to?.w ?? 0) + 2 * reachOfMark, text?.w ?? 0) + 2 * wordInset
-    return (from?.rise ?? 0) + (to?.rise ?? 0) + 2 * wordsHigh + (text ? text.rise + aboveFirst + reachOfMark : 0)
-  }))
-}
-
-/** Sizes a table for its links: on its left and right when the drawing goes across, and else above and below it. */
-function withRoom(node: View['nodes'][number], view: MeasuredView, across: boolean): Roomy {
-  const box = measureTable(node, naturalTableWidth(node))
-  const { id } = node
-  const toGroup = view.edges.filter((edge) => [edge.from, edge.to].includes(id) && ownGroup(view.groups, edge) !== undefined)
-  const others = view.edges.filter((edge) => !toGroup.includes(edge))
-  const [leaving, arriving] = [others.filter(({ from }) => from === id), others.filter(({ to }) => to === id)]
-  const own = leaving.filter(({ to }) => to === id)
-  const words = [...leaving.map((edge) => edge.words?.from), ...arriving.map((edge) => edge.words?.to)]
-  const widest = Math.max(0, ...words.map((size) => size?.w ?? 0))
-  const rise = Math.max(0, ...words.map((size) => size?.rise ?? 0))
-  const besideLevel = 2 * wordInset + Math.max(widest, reachOfMark)
-  if (across) {
-    const most = Math.max(leaving.length + own.length, arriving.length)
-    const h = Math.max(box.h, most > 1 || own.length ? 2 * aboveFirst + (wordPitch + rise) * (most - 1) : 0)
-    const room = { left: besideLevel, right: besideLevel, top: 0, bottom: 0 }
-    const beside = toGroup.length ? { text: 'links', width: box.w, height: roomToGroup(toGroup, false) } : undefined
-    return { box: { ...box, h, detailY: h }, room, pitch: wordPitch + rise, beside }
-  }
-  const most = Math.max(leaving.length, arriving.length) - own.length
-  const pitch = Math.max(wordPitch, besideUpright + widest + besideFirst / 2)
-  const span = pitch * Math.max(0, most - 1)
-  const w = Math.max(box.w, span + 2 * besideFirst)
-  // The words at the last link reach past the table when it has several.
-  const past = Math.max(0, Math.ceil(span / 2 + besideUpright + widest - w / 2))
-  const atRight = 2 * own.length + toGroup.length
-  const h = atRight ? Math.max(box.h, 2 * aboveFirst + pitch * (atRight - 1)) : box.h
-  const right = Math.max(past, own.length ? besideLevel : 0)
-  return {
-    box: { ...box, w, h, detailY: h },
-    room: { left: past, right, top: wordsHigh + rise, bottom: wordsHigh + rise },
-    pitch,
-    beside: toGroup.length ? { text: 'links', width: roomToGroup(toGroup, true), height: h } : undefined,
-  }
+/** What changes between two drawings that go the same way. */
+export interface Bounds {
+  /** The most tables side by side. */
+  bound?: number
+  /** In a drawing that goes down, links to a group leave the bottom of a table instead of its right. */
+  isUnder?: boolean
 }
 
 const withoutText = ({ edges, ...view }: MeasuredView): MeasuredView => ({
@@ -121,11 +57,20 @@ function stackedInGroups({ nodes, groups, edges }: MeasuredView, bound: number):
 }
 
 /** Tells the engine what is particular to tables. */
-function policyFor(view: MeasuredView, direction: Direction, tables: Map<string, Roomy>): StructurePolicy {
-  const groups = new Set(view.groups.map(({ id }) => id))
+function policyFor(view: MeasuredView, direction: Direction, tables: Map<string, Roomy>, isUnder: boolean): StructurePolicy {
+  const groups = new Map(view.groups.map(({ id }) => [id, roomAtGroup(view, id, isAcross(direction))]))
+  const ahead = Math.max(0, ...[...groups.values()].map((room) => room.ahead))
   return {
     direction,
-    options: { 'elk.layered.cycleBreaking.strategy': 'MODEL_ORDER' },
+    options: {
+      'elk.layered.cycleBreaking.strategy': 'MODEL_ORDER',
+      ...(ahead && {
+        // Words at the outline of a group stand before the first bend.
+        'elk.layered.spacing.edgeNodeBetweenLayers': String(Math.max(usualAhead, ahead)),
+        // The engine fails on some groups with several links when this is on.
+        'elk.layered.crossingMinimization.greedySwitchHierarchical.type': 'OFF',
+      }),
+    },
     gap: rankGap,
     // A link from a table to itself leaves and enters on the right.
     tipOf: ({ from, to }) => {
@@ -136,10 +81,18 @@ function policyFor(view: MeasuredView, direction: Direction, tables: Map<string,
     partOptions: (id) => ({
       'elk.portAlignment.default': 'CENTER',
       'elk.spacing.individual': 'elk.spacing.portPort:' + tables.get(id)!.pitch,
-      'elk.nodeLabels.placement': 'OUTSIDE ' + (isAcross(direction) ? 'V_BOTTOM H_CENTER' : 'H_RIGHT V_CENTER'),
+      'elk.nodeLabels.placement': 'OUTSIDE ' + (isUnder || isAcross(direction) ? 'V_BOTTOM H_CENTER' : 'H_RIGHT V_CENTER'),
     }),
+    groupOptions(id): Record<string, string> {
+      const { pitch } = groups.get(id)!
+      return pitch ? { 'elk.spacing.portPort': String(pitch) } : {}
+    },
     outsideLabel: (id) => tables.get(id)?.beside,
-    noteRoom: () => ({ width: 0, height: 0 }),
+    noteRoom(id) {
+      const { width } = groups.get(id)!
+      // A group that a link enters gets this at both sides of the link.
+      return { width: view.edges.some(({ to }) => to === id) ? width / 2 : width, height: 0 }
+    },
     textSize(edge: MeasuredEdge, across) {
       const text = edge.label ? linkText(edge, 'up') : undefined
       const { from, to } = edge.words ?? {}
@@ -163,22 +116,21 @@ function policyFor(view: MeasuredView, direction: Direction, tables: Map<string,
 /**
  * Draws tables one way. The result can be wider than the page.
  *
- * @param bound - The most tables side by side.
  * @throws {LayoutError} When some text has no clear space.
  */
 export async function placeTables(
   view: MeasuredView,
   width: number,
   direction: Direction,
-  bound?: number,
+  { bound, isUnder = false }: Bounds = {},
 ): Promise<Omit<Geometry, 'solves'>> {
   const across = isAcross(direction)
   // The drawing is read by the place of each link in the view, so nothing after them is drawn.
   const bounded = bound ? { ...view, edges: [...view.edges, ...stackedInGroups(view, bound)] } : view
-  const tables = new Map(view.nodes.map((node) => [node.id, withRoom(node, bounded, across)]))
+  const tables = new Map(view.nodes.map((node) => [node.id, withRoom(node, bounded, across, isUnder)]))
   const roomy = [...tables.values()].map(({ box, room }): Box =>
     ({ ...box, w: box.w + room.left + room.right, h: box.h + room.top + room.bottom }))
-  const structure = policyFor(view, direction, tables)
+  const structure = policyFor(view, direction, tables, isUnder)
   const engine = { compact: true, plain: true, gap: rankGap, tall: 0, layered: !!bound }
   const graph = await solve(bounded, roomy, { ...engine, across, bound, structure })
   const placed: Omit<Geometry, 'solves'> = project(withoutText(view), roomy, graph, width, undefined, true, undefined)

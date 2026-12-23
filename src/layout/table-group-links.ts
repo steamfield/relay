@@ -3,7 +3,7 @@ import { endsOf, type Edge, type Geometry, type Point, type Route } from '../con
 import { reach } from '../outline.js'
 import { endAreas, halfMark, linkText, textClear, wordsAt, writeLabel } from './end-words.js'
 import { LayoutError } from './error.js'
-import { inkOf, near, placeLabel, type Ink } from './link-texts.js'
+import { inkOf, isWithin, near, placeLabel, type Ink } from './link-texts.js'
 import { ownGroup } from './nesting.js'
 import { piecesOf, type Area, type MeasuredEdge, type MeasuredView } from './own-group.js'
 
@@ -49,9 +49,6 @@ function isClear(edge: Edge, points: Point[], obstacles: Area[], { lines }: Ink)
   return !lines.some(({ piece }) => (line.w ? !piece.h : !piece.w) && near(line, piece, besideLink))
 }
 
-const isWithin = (area: Area, around: Area) =>
-  area.x >= around.x && area.y >= around.y && area.x + area.w <= around.x + around.w && area.y + area.h <= around.y + around.h
-
 /** Finds where the words and the text of a link can stand on one way out. */
 function wordOn(edge: MeasuredEdge, points: Point[], ink: Ink, inner: Area, around: Area): Route | undefined {
   const [start, end] = points
@@ -72,7 +69,7 @@ function wordOn(edge: MeasuredEdge, points: Point[], ink: Ink, inner: Area, arou
     if (!edge.label) return route
     const marks = own.filter(({ isMark }) => isMark).map(({ area }) => area)
     const text = placeLabel(route, (reads) => linkText(edge, reads),
-      { ...ink, areas: [...ink.areas, ...words], marks: [...ink.marks, ...marks] })
+      { ...ink, areas: [...ink.areas, ...words], marks: [...ink.marks, ...marks] }, around)
     if (!text) continue
     writeLabel(route, text.spot, text.spot.text, text.spot.reads)
     return route
