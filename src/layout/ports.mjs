@@ -1,4 +1,5 @@
 /** Anchor horizontal connections on distinct ports in authored rank order. */
+import { fold } from '../outline.js'
 import { sheetsOf } from './type.mjs'
 
 function center(box) {
@@ -53,17 +54,22 @@ function spreadSize(id, edges, across, corner) {
   return { w: size(Math.max(...upright.map((links) => links.length))), h: size(Math.max(...sideways)) }
 }
 
-/** The height a part needs for its links, clear of the corners a stack leaves empty. */
+/** How far links stay from the ends of a side: past the corners a stack leaves empty, or the fold of a note. */
+const cornerOf = (node) => (node.shape === 'note' ? fold + 2 : sheetsOf(node))
+
+/** The height a part needs for its links, clear of its corners. */
 export function portRoom(node, edges, fixed, across) {
   const room = portHeight(node.id, edges, fixed, across)
-  const corner = sheetsOf(node)
+  const corner = cornerOf(node)
   if (!corner) return room
-  return fixed ? room + 2 * corner : Math.max(room, spreadSize(node.id, edges, across, corner).h)
+  // The room has half a pitch at either end already. A note is low, so it doesn't add the corner to that.
+  if (fixed) return room + 2 * corner - (node.shape === 'note' ? normalPitch : 0)
+  return Math.max(room, spreadSize(node.id, edges, across, corner).h)
 }
 
-/** The width a stack needs for links above or below it. Other parts take links right up to their corners. */
+/** The width a stack or a note needs for links above or below it. Other parts take links right up to their corners. */
 export function spreadWidth(node, edges, across) {
-  const corner = sheetsOf(node)
+  const corner = cornerOf(node)
   return corner && spreadSize(node.id, edges, across, corner).w
 }
 

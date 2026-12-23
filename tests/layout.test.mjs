@@ -412,6 +412,34 @@ test('a long text leaves no blank band above or below the drawing', async () => 
   }
 })
 
+test('text of several lines beside links that meet stays between the two rows', async () => {
+  const lines = 'one<br/>two<br/>three<br/>four<br/>five'
+  const view = graph(`a -->|${lines}| d\nb -->|x| d\nc -->|${lines}| d`)
+  const g = unwrap(await layout(view, 1088))
+  const above = Math.max(...['a', 'b', 'c'].map((id) => boxOf(g, id).y + boxOf(g, id).h))
+  for (const { label, key } of g.routes) {
+    assert.ok(label.y - 12 >= above, key + ' starts beside the row above')
+    assert.ok(label.y + 4 + 15 * ((label.lines?.length ?? 1) - 1) <= boxOf(g, 'd').y, key + ' ends beside the row below')
+  }
+})
+
+test('two texts of several lines beside a group have room at every width', async () => {
+  const text = 'one<br/>two<br/>three'
+  const view = graph(`subgraph g[Desk]\na\nb\nend\nd -->|${text}| a\nd -->|${text}| b\na --> b\na --> d`)
+  for (const width of [1088, 720, 328]) clear(view, unwrap(await layout(view, width)))
+})
+
+test('links keep off the folded corner of a note', async () => {
+  for (const direction of ['LR', 'RL', 'TB', 'BT'])
+    for (const width of [1088, 328]) {
+      const view = { ...graph('n@{ shape: note, label: "n" } --> a\nn --> b\nn --> c'), direction }
+      const g = unwrap(await layout(view, width))
+      const { x, y, w } = boxOf(g, 'n')
+      for (const { points: [start], key } of g.routes)
+        assert.ok(start.y - y >= 12 || x + w - start.x >= 12, `${key} at ${width} px, ${direction}`)
+    }
+})
+
 test('the text of a loop stays between the other links of its part', async () => {
   const view = withText('subgraph g[Desk]\na --> b\nend\nc --> a\na --> c\na --> a', long)
   for (const width of [1088, 720]) {

@@ -7,6 +7,8 @@ import { tallest, trim } from './trim.mjs'
 
 /** Between a link and the text beside it. */
 const textGap = 10
+/** The space `verify` wants around the text of a link. */
+const textMargin = 5
 /** The height of one line beside a loop, with the space around it. */
 const loopText = 21
 /** Keeps a link off the rounded corners of a part, and off the empty ones of a stack. */
@@ -178,7 +180,8 @@ export function stack(view, ranked, width) {
   // Several labels in one side lane need more width, which few drawings can spare on a phone.
   if (view.edges.some((edge) => edge.label)) ways.push({ spread: true, apart: 0 })
   // Parts further from each other leave room for text of several lines to go one above the other.
-  if (tall) ways.push({ spread: false, apart: tall }, { spread: true, apart: tall })
+  const apart = tall && tall + textMargin
+  if (tall) ways.push({ spread: false, apart }, { spread: true, apart })
   let failure
   for (const way of ways) {
     try {

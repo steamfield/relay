@@ -617,6 +617,8 @@ Test cases:
 
 - 23 December: phase 4 review, four blocks and three follow-ups. Fixed: a part with a break in its name opens, a dotted link to a note isn't background work, `renderSheet` takes a root with no views, messages to authors keep a name on one line, a note is called a note in the text, and the player has one `Internal`. The width of a drawing with wrapped text has a test. Rejected: a test that the phone crop counts every line of link text. A part grows to hold the text beside its loop, so no drawing today can show the difference.
 
+- 23 December: review of lane 4/b, five blocks, all correct. The first is the one the phase review found too. Also fixed: two texts of three lines beside a group have a layout, links keep off the folded corner of a note and a published page can't end one there, `label` in `@{…}` reads entity codes as brackets do, and two mutations the tests let through are caught (a front sheet of the full width, and link text reserved at one line).
+
 ## Follow-ups
 
 - `subgraph one`, a group with no title in brackets, is ordinary Mermaid and needs no new drawing. First thing in the flowchart half of run 2.

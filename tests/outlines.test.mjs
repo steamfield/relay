@@ -78,6 +78,31 @@ test('a page refuses a link that ends in the empty corner of a stack', async () 
   }
 })
 
+test('a page refuses a link that ends on the folded corner of a note', async () => {
+  const scene = structuredClone(value(await compile('flowchart LR\nn@{ shape: note, label: "Ask first" } --> a')))
+  const [note, to] = scene.layouts.wide.boxes
+  to.y = note.y
+  for (const [down, accepted] of [[12, true], [4, false]]) {
+    for (const point of scene.layouts.wide.routes[0].points) point.y = note.y + down
+    assert.equal(encodeScene(scene).ok, accepted, down + ' px down')
+  }
+})
+
+test('the three sheets of a stack fill its box, each 10 px smaller than it', async () => {
+  const scene = value(await compile('flowchart LR\na --> s@{ shape: docs, label: "Orders" }'))
+  const [, box] = scene.layouts.wide.boxes
+  const svg = value(renderSvg(scene))
+  const sheets = svg.slice(svg.indexOf('data-node="s"')).matchAll(/<rect[^>]*? width="([\d.]+)" height="([\d.]+)"/g)
+  const sizes = [...sheets].map(([, w, h]) => [Number(w), Number(h)])
+  assert.deepEqual(sizes, Array(3).fill([box.w - 10, box.h - 10]))
+})
+
+test('text in the settings reads its entity codes as text in brackets does', () => {
+  const read = (label) => parse(`flowchart LR\na@{ shape: docs, label: "${label}" }`)
+  assert.equal(value(read('Use #lt;br#gt; &amp; #35;1')).nodes[0].label, 'Use <br> & #1')
+  assert.equal(read('x#128;').diagnostics[0].code, 'E_SYNTAX')
+})
+
 test('a stack shows three outlines and its job’s color, and a note keeps its own', async () => {
   const outlines = async (graph, command = '') => {
     const svg = value(renderSvg(value(await compile('flowchart LR\n' + graph + '\n%%@relay 1\n' + command))))

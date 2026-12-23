@@ -1,4 +1,5 @@
 /** Reads `@{ shape, label }` after a part's ID, and turns Mermaid's names for shapes into Relay's outlines. */
+import { ampEntities } from '@mermaid-js/core/parser-kit/support'
 import { parseYaml, type YamlPair } from '@mermaid-js/core/preprocess'
 import type { Part } from '../../contract.js'
 import { fail } from '../syntax.mjs'
@@ -71,7 +72,8 @@ function readText({ keyRange, value }: YamlPair, source: string, locate: Locate)
   const markdown = /^`([^`]*)`$/.exec(String(text).trim())
   const margin = Number(quoted)
   return {
-    text: markdown ? markdown[1] : String(text),
+    // Mermaid turns #lt; into &lt; in brackets. Here the text comes as it was written.
+    text: ampEntities(markdown ? markdown[1] : String(text)),
     markdown: !!markdown,
     range: { start: value.range.start + margin, end: value.range.end - margin },
   }
