@@ -867,6 +867,7 @@ Settled in the scaffold:
 - Mermaid's valid cases that Relay refuses are listed in `tests/class-cases.test.mjs`: 120 without a class, one empty namespace, a tag in a label, an unclosed backtick, and a `;` in a color.
 - `class class` is valid in Mermaid, so it's drawn. A generic in a generic (`A~List~int~~`) works in members only.
 - Renaming gives a name with a space backticks, except in the list of a `cssClass`. A name with a space is refused when a `style` line names the class, and so is one that starts with `note`. `STYLES` in `author/mentions.ts` takes every line that starts with `class` for a style, which is wrong in this type.
+- A lollipop has one link, with no mark at the lollipop's end. Mermaid takes a mark at the other end (`bar ()--|> Foo`), and that link says what any link with the mark does.
 - One visibility mark in a class moves all its names to 29. Without any they start at 14. Words at one end of a link are enough for the gap of 88.
 - On a phone a class's notes come first, 16 px under it, and the words at that end of a link start under the notes. Free notes come after everything else, lollipops too.
 - Text beside a lane never breaks a word that fits in the strip, so its column is as wide as its longest word.
@@ -878,7 +879,7 @@ Settled in the scaffold:
 | a | M | src/source/, src/author/, src/markdown/, Language.md, tests/diagram-types.mjs, tests/class-source-regressions.test.mjs | contracts, src/table-words.ts | tests/class-source.test.mjs, tests/class-cases.test.mjs, tests/any-inside-any.test.mjs, tests/rename.test.mjs | codex | running | deliver/mermaid-run-3-5a | source tests pass |
 | b | M | src/layout/, tests/class-layout-regressions.test.mjs | contracts, src/table-words.ts | tests/class-layout.test.mjs, tests/er-layout.test.mjs, tests/layout.test.mjs | codex | pending | | layout tests pass, other drawings unchanged |
 | c | M | src/render/, DESIGN.md, tests/class-render-regressions.test.mjs | contracts, src/table-words.ts | tests/class-render.test.mjs, tests/render.test.mjs | opus | running | deliver/mermaid-run-3-5c | render tests pass, compared with the mock |
-| d | S | src/payload/, tests/class-payload-regressions.test.mjs | contracts, src/table-words.ts | tests/class-payload.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | codex | running | deliver/mermaid-run-3-5d | payload tests pass |
+| d | S | src/payload/, tests/class-payload-regressions.test.mjs | contracts, src/table-words.ts | tests/class-payload.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | codex | merged | deliver/mermaid-run-3-5d | payload tests pass |
 
 #### Lane 5a brief
 
