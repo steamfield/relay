@@ -24,20 +24,20 @@ export function deliveries(
     const after = sample(view, arrive).facts
     return [...batches.values()].map((batch) => {
       const { from, to, tone } = batch[0]
-      const { label, waiting } = message?.(view, batch[0], before) ?? { label: batch[0].label }
+      const { event, label, waiting } = message?.(view, batch[0], before) ?? { label: batch[0].label }
       const button = document.createElement('button')
       button.type = 'button'
       button.title = 'Inspect delivery at ' + (arrive / 1000).toFixed(2) + ' s'
       button.addEventListener('click', () => inspect(arrive), { signal })
       const route = document.createElement('span')
-      route.textContent =
+      route.textContent = event ??
         names.get(from) + ' → ' + batch.map((t) => names.get(t.to)).join(', ') + (label ? ' · ' + label : '')
       const status = document.createElement('span')
       button.append(route, status)
       const changed = batch.length === 1 && [to, from].find((id) => before[id]?.state !== after[id]?.state)
       const part = changed || waiting
       const describe = (verb: string, facts: typeof before) =>
-        verb + (part ? ' · ' + names.get(part) + ' ' + facts[part].state : '')
+        event ? '' : verb + (part ? ' · ' + names.get(part) + ' ' + facts[part].state : '')
       const transit = describe('In transit', before)
       const outcome = describe(tone === 'blocked' ? 'Blocked' : 'Delivered', after)
       function update(t: number) {

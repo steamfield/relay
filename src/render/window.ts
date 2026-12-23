@@ -15,6 +15,9 @@ export function windowFor(view: View, geometry: Geometry) {
     right = Math.max(x + w, right)
   }
   for (const rect of [...geometry.boxes, ...geometry.groups]) span(rect.x, rect.w)
+  // What a join says can reach further than any part. It starts where arrivedAt puts it, and "12 of 12 here" is 92 px.
+  for (const { id, x, w, h } of view.type === 'state' && view.story ? geometry.boxes : [])
+    if (view.nodes.some((node) => node.id === id && node.mark === 'join')) h > w ? span(x + w / 2 - 39, 92) : span(x, w + 100)
   for (const route of geometry.routes) {
     for (const point of route.points) span(point.x, 0)
     for (const note of route.messages ?? []) {

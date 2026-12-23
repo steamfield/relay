@@ -1,12 +1,14 @@
 /** Draws a part and the story information inside it. */
 import { insideText } from '../contract.js'
-import type { Box, Content, Facts, Group, Inside, Part, State, View } from '../contract.js'
-import { partsWithin } from '../groups.js'
+import type { Box, Content, Facts, Inside, Part, State } from '../contract.js'
 import { circular, fold, innerWidth, sheet } from '../outline.js'
 import { paths, second } from './outlines.js'
+import { job, offset, type Job } from './grounds.js'
 import { glyphs, marks } from './glyphs.js'
 import { escape, text } from './ink.js'
 import { fill, own, stroke, type Color, type Plates, type Surface } from './plates.js'
+
+export { ground, job } from './grounds.js'
 
 function icon(path: string, x: number, y: number, color: Color, solid = false) {
   return `<path transform="translate(${x} ${y})" d="${path}" ${solid ? fill(color) : 'fill="none"'} ${stroke(color)} stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>`
@@ -24,39 +26,6 @@ function status(state: State, x: number, y: number, p: Surface) {
     icon(marks[state], x, y - 11, color, state === 'waiting' || state === 'running') +
     text(state[0].toUpperCase() + state.slice(1), x + 17, y, color, 650)
   )
-}
-
-export type Job = 'store' | 'gateway' | 'later'
-
-/** The color a part earns from its shape or authored kind. Names are never used to guess. */
-export function job(n: Part): Job | undefined {
-  if (n.shape === 'note') return undefined
-  if (n.kind === 'gateway') return 'gateway'
-  if (n.shape === 'pipe' || n.kind === 'queue' || n.kind === 'worker') return 'later'
-  return n.shape === 'cylinder' ? 'store' : undefined
-}
-
-/** A group takes the pale version of the color most of its members carry. */
-export function ground(group: Group, { nodes, groups }: View) {
-  const members = partsWithin(groups, group.id)
-  const jobs = nodes.filter((n) => members.includes(n.id) && n.shape !== 'note').map(job)
-  const most = (kind: Job) => jobs.filter((j) => j === kind).length * 2 > jobs.length
-  return most('later') ? 'laterGround' : most('store') ? 'storeGround' : 'workGround'
-}
-
-/** Print a flat color out of register with its outline. An edge leaves the face clear for state. */
-export function offset(
-  tag: string,
-  geometry: string,
-  by: number,
-  color: Color,
-  face: Color | undefined,
-  line: string,
-  edge = false,
-) {
-  const back = `<${tag} class="face" ${face ? fill(face) : 'fill="none"'} ${geometry}/>`
-  const slab = `<${tag} class="slab" transform="translate(${by} ${by})" ${fill(color)} ${geometry}/>`
-  return `<g class="shell">${edge ? slab + back : back + slab}<${tag} fill="none" ${line} ${geometry}/></g>`
 }
 
 /** The two sheets behind a stack, the furthest first. */
