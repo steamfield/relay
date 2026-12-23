@@ -1,12 +1,14 @@
 /** Places a sequence diagram by arithmetic: a column for each participant and a row for each message. */
-import type { Geometry, Point, Route, SequenceGeometry, View } from '../contract.js'
+import type { Geometry, Point, Rect, Route, SequenceGeometry, SequenceItem, View } from '../contract.js'
 import { messageLine } from '../outline.js'
-import { farWords } from '../sequence-words.js'
-import { LayoutError } from './error.js'
+import { endWords, farWords } from '../sequence-words.js'
 import type { Fit } from './fit.js'
+import { textWidth } from './measure.mjs'
+import { inOrder, placeRows, reserveMargins, type Rows } from './sequence-blocks.js'
 import {
   besideLoop,
   messageWidth,
+  nameGroups,
   phoneColumns,
   phoneWidth,
   textMargin,
@@ -21,8 +23,6 @@ import { ownerText } from './type.mjs'
 const narrowestArticle = 500
 /** A taller drawing shows its names again at the bottom. */
 const tallest = 640
-/** How far a lifeline runs on after the last row. */
-const tail = 26
 const loop = { width: 30, height: 22 }
 /** From the last baseline of a message down to its line. */
 const textRise = 10
@@ -41,72 +41,116 @@ interface Placed {
 /**
  * Lays out a sequence at one column width. The same view and width always give the same whole pixels.
  *
- * @throws {LayoutError} When a name or a message can't be wrapped into its column.
+ * @throws {LayoutError} When an item cannot be placed or its text cannot fit.
  */
 export function layoutSequence(view: View, width: number): { geometry: Geometry; fit: Fit } {
-  const messages = messagesOf(view)
+  const items = inOrder(view.sequence!.items)
+  const { messages, lastMessage } = messagesOf(view, items)
   const phone = width < narrowestArticle
-  const columns = phone ? phoneColumns(view) : wideColumns(view, messages, width)
-  const pitch = phone ? 46 : 50
+  const columns = phone ? phoneColumns(view) : wideColumns(view, [...messages.values()], width)
+  reserveMargins(view, items, columns, width)
+  const groups = nameGroups(view, columns)
+  const { names, bottom, boxes, x } = columns
+  const repeatHeight = bottom - boxes[0].y + 8
   const routes: Route[] = []
-  const far: Far[] = []
-  let y = columns.bottom + (phone ? 12 : 8)
-  for (const message of messages) {
-    const placed = placeMessage(view, message, y + pitch, columns)
-    routes.push(placed.route)
-    if (placed.far) far.push(placed.far)
-    y = placed.bottom
+  const sequence: SequenceGeometry = {
+    ...(names && { names }),
+    lines: boxes.map((box) => ({ part: box.id, x: x.get(box.id)!, top: box.y + box.h, bottom: 0 })),
+    frames: [], grounds: [], notes: [], bars: [], states: [], rows: [],
   }
-  const geometry = drawingOf(columns, routes, far, y + tail)
+  const end = placeRows({
+    columns, messages, sequence, routes, lastMessage, active: new Map(),
+    y: bottom + (groups.length && names !== 'staggered' ? 28 : phone ? 12 : 8),
+    place: (rows, message, level, next) => placeMessage(view, rows, message, level, next),
+  }, view.sequence!.items)
+  if (end > tallest) sequence.repeat = end
+  const height = sequence.repeat ? end + repeatHeight : end
+  const geometry = { width: columns.width, height, solves: 0, boxes, groups, routes, sequence }
   const fit: Fit = geometry.width > width ? { kind: 'wide', width: geometry.width } : { kind: 'fits' }
   return { geometry, fit }
 }
 
-/** Pairs each message with its number, in source order. */
-function messagesOf(view: View): Message[] {
+/** Ends belong to the last exchange that uses the participant, including messages after destroy. */
+function messagesOf(view: View, items: SequenceItem[]) {
   const edges = new Map(view.edges.map((edge) => [edge.id, edge]))
-  return view.sequence!.items.map((item) => {
-    if (item.type !== 'message')
-      throw new LayoutError('Relay can only place messages in a sequence.', 'Take out what is not a message.')
-    return { edge: edges.get(item.key)!, number: item.number }
-  })
-}
-
-function drawingOf(columns: Columns, routes: Route[], far: Far[], end: number): Geometry {
-  const { boxes, x, width, bottom, names } = columns
-  const repeats = end > tallest
-  return {
-    width,
-    height: repeats ? end + bottom - boxes[0].y + 8 : end,
-    solves: 0,
-    boxes,
-    groups: [],
-    routes,
-    sequence: {
-      ...(names && { names }),
-      ...(repeats && { repeat: end }),
-      ...(far.length && { far }),
-      lines: boxes.map((box) => ({ part: box.id, x: x.get(box.id)!, top: box.y + box.h, bottom: end })),
-      frames: [],
-      grounds: [],
-      notes: [],
-      bars: [],
-      states: [],
-      rows: [],
-    },
+  const messages = new Map<string, Message>()
+  const lastMessage = new Map<string, string>()
+  for (const item of items) {
+    if (item.type === 'end') lastMessage.set(item.part, '')
+    if (item.type !== 'message') continue
+    const edge = edges.get(item.key)!
+    messages.set(item.key, { edge, number: item.number })
+    for (const part of [edge.from, edge.to]) if (lastMessage.has(part)) lastMessage.set(part, item.key)
   }
+  return { messages, lastMessage }
 }
 
-/** @param y - Where the line goes when its text is one line. */
-function placeMessage(view: View, message: Message, y: number, columns: Columns): Placed {
-  const from = columns.x.get(message.edge.from)!
-  const to = columns.x.get(message.edge.to)!
-  if (from !== to) return placeArrow(view, message, y, columns, from, to)
-  if (!columns.names) return placeLoop(message, y, from, roomBesideLoop(columns, from))
-  const beside = Math.min(columns.width - from, phoneWidth) - besideLoop - textMargin
+/** A bar starts at the message just before its opening item. */
+function terminal(rows: Rows, part: string, way: number, next?: SequenceItem) {
+  const bar = rows.active.get(part)?.at(-1)
+  const x = rows.columns.x.get(part)!
+  if (next?.type === 'busy' && next.on && next.part === part) return (bar ? bar.x + 8 : x) + way * 4
+  return bar ? bar.x + (way > 0 ? bar.w : 0) : x
+}
+
+function placeMessage(view: View, rows: Rows, message: Message, level: number, next?: SequenceItem) {
+  const { columns, sequence } = rows
+  const { edge } = message
+  const way = Math.sign(columns.x.get(edge.to)! - columns.x.get(edge.from)!)
+  const from = terminal(rows, edge.from, way || 1)
+  const made = columns.boxes.find((box) => box.id === rows.created)
+  const frame = level ? sequence.frames.findLast((frame) => frame.level === level - 1) : undefined
+  if (made && frame) made.x = Math.max(frame.x, Math.min(made.x, frame.x + frame.w - made.w))
+  let to = terminal(rows, edge.to, -way, next)
+  if (made) to = columns.names ? columns.x.get(made.id)! : made.x + (way > 0 ? 0 : made.w)
+  const margin = textMargin + (columns.names ? level * 6 : 0)
+  // The usual pitch leaves 30 px above the arrow for the top half of a new name.
+  const y = made && !columns.names ? rows.y + Math.max(0, Math.ceil(made.h / 2) - 30) : rows.y
+  const placed = way
+    ? placeArrow(view, message, y, columns, from, to, margin)
+    : selfMessage(message, y, columns, from, frame)
+  rows.routes.push(placed.route)
+  if (placed.far) (sequence.far ??= []).push(placed.far)
+  rows.y = placed.bottom
+  const line = placed.route.points.at(-1)!.y
+  if (made) {
+    made.y = columns.names ? line + 9 : line - Math.floor(made.h / 2)
+    const lifeline = sequence.lines.find((line) => line.part === made.id)!
+    lifeline.top = columns.names ? line : made.y + made.h
+    rows.y = Math.max(rows.y, made.y + made.h - 6)
+  }
+  for (const [part, key] of rows.lastMessage)
+    if (key === edge.id) endLine(view, rows, part, line, margin)
+}
+
+function endLine(view: View, rows: Rows, part: string, y: number, margin: number) {
+  const line = rows.sequence.lines.find((line) => line.part === part)!
+  const words = endWords(view.nodes.find((node) => node.id === part)!.label)
+  const right = rows.columns.width - margin - line.x - 14
+  const left = line.x - 14 - margin
+  const before = rows.columns.names && right < textWidth(words) && left > right
+  const room = Math.min(phoneWidth, before ? left : right)
+  const lines = textWidth(words) <= room ? [words] : ownerText(words, room - 2)
+  const x = before ? line.x - 14 - textWidth(lines.join('\n')) : line.x + 14
+  line.bottom = y
+  line.ended = { x, y: y + 4, lines }
+  rows.y = Math.max(rows.y, y + messageLine * (lines.length - 1))
+}
+
+function selfMessage(message: Message, y: number, columns: Columns, from: number, frame?: Rect): Placed {
+  const right = frame ? frame.x + frame.w : columns.width
+  const next = Math.min(right, ...[...columns.x.values()].filter((center) => center > from))
+  const end = columns.names ? Math.min(right, from + phoneWidth) : next
+  const beside = end - from - besideLoop - textMargin
   const { edge, number } = message
-  if (messageWidth(edge.label.split('\n'), number) <= beside) return placeLoop(message, y, from, beside)
-  return placeLoopUnderText(message, y, columns, from)
+  if ((!columns.names && beside >= 24) || messageWidth(edge.label.split('\n'), number) <= beside)
+    return placeLoop(message, y, from, beside)
+  // In the last column the frame can leave room for just the turn of the loop.
+  const left = (frame?.x ?? 0) + textMargin
+  const { lines, x } = centeredText(message, from + loop.width / 2, left, right - textMargin)
+  const top = y + messageLine * (lines.length - 1)
+  const label = labelOf(message, x, y - textRise, lines)
+  return { route: loopRoute(message, from, top, label), bottom: top + loop.height }
 }
 
 function placeArrow(
@@ -116,12 +160,15 @@ function placeArrow(
   columns: Columns,
   from: number,
   to: number,
+  margin: number,
 ): Placed {
   const [left, right] = [Math.min(from, to), Math.max(from, to)]
-  const scrolls = columns.names === 'scroll' && crosses(columns, left, right) > 1
-  const text = columns.names ? phoneText(message, columns, left, right, scrolls) : gapText(message, left, right)
+  const scrolls = columns.names === 'scroll' && crosses(columns, message) > 1
+  const text = columns.names
+    ? phoneText(message, columns, left, right, scrolls, margin)
+    : gapText(message, left, right)
   const line = y + messageLine * (text.lines.length - 1)
-  const far = scrolls ? farEnd(view, message, columns, left, line) : undefined
+  const far = scrolls ? farEnd(view, message, columns.width - margin, left, line) : undefined
   return {
     far,
     route: {
@@ -138,17 +185,18 @@ function placeArrow(
 }
 
 /** Names the other end under a line that may run out of sight. */
-function farEnd(view: View, { edge }: Message, { width }: Columns, left: number, line: number): Far {
+function farEnd(view: View, { edge }: Message, right: number, left: number, line: number): Far {
   const x = left + textInset
-  return { key: edge.id, x, y: line + 18, lines: ownerText(farWords(view, edge), roomFrom(x, width)) }
+  return { key: edge.id, x, y: line + 18, lines: ownerText(farWords(view, edge), roomFrom(x, right)) }
 }
 
 /** The room for text that starts at `x` and stays in view with the line it belongs to. */
-function roomFrom(x: number, width: number) {
-  return Math.min(phoneWidth - 2 * textMargin, width - textMargin - x)
+function roomFrom(x: number, right: number) {
+  return Math.min(phoneWidth - 2 * textMargin, right - x)
 }
 
-function crosses({ x }: Columns, left: number, right: number) {
+function crosses({ x }: Columns, { edge }: Message) {
+  const [left, right] = [x.get(edge.from)!, x.get(edge.to)!].sort((a, b) => a - b)
   return [...x.values()].filter((center) => center > left && center <= right).length
 }
 
@@ -158,19 +206,18 @@ function gapText(message: Message, left: number, right: number) {
 }
 
 /** On a phone the text can pass both ends of its line, and starts at the left one when the other is far. */
-function phoneText(message: Message, { width }: Columns, left: number, right: number, far: boolean) {
-  const start = left + textInset
-  const lines = wrapMessage(message, far ? roomFrom(start, width) : phoneWidth - 2 * textMargin)
-  const half = Math.ceil(messageWidth(lines, message.number) / 2)
-  if (far) return { x: start + half, lines }
-  const middle = Math.round((left + right) / 2)
-  return { x: Math.max(textMargin + half, Math.min(width - textMargin - half, middle)), lines }
+function phoneText(message: Message, columns: Columns, a: number, b: number, far: boolean, margin: number) {
+  const right = columns.width - margin
+  if (!far) return centeredText(message, Math.round((a + b) / 2), margin, right)
+  const start = a + textInset
+  const lines = wrapMessage(message, roomFrom(start, right))
+  return { x: start + Math.ceil(messageWidth(lines, message.number) / 2), lines }
 }
 
-/** The room beside a loop, up to the next line or the edge of the drawing. */
-function roomBesideLoop({ x, width }: Columns, from: number) {
-  const next = Math.min(width, ...[...x.values()].filter((center) => center > from))
-  return next - from - besideLoop - textMargin
+function centeredText(message: Message, middle: number, left: number, right: number) {
+  const lines = wrapMessage(message, Math.min(phoneWidth - 2 * textMargin, right - left))
+  const half = Math.ceil(messageWidth(lines, message.number) / 2)
+  return { x: Math.max(left + half, Math.min(right - half, middle)), lines }
 }
 
 /** Puts the text on the right of its loop, both around the same middle. */
@@ -183,14 +230,6 @@ function placeLoop(message: Message, y: number, x: number, room: number): Placed
     route: loopRoute(message, x, top, labelOf(message, middle, y + 7, lines)),
     bottom: top + loop.height + extra,
   }
-}
-
-/** Puts the text above its loop, as for any message, where a phone has no room beside it. */
-function placeLoopUnderText(message: Message, y: number, columns: Columns, x: number): Placed {
-  const text = phoneText(message, columns, x, x + loop.width, false)
-  const top = y + messageLine * (text.lines.length - 1)
-  const label = labelOf(message, text.x, y - textRise, text.lines)
-  return { route: loopRoute(message, x, top, label), bottom: top + loop.height }
 }
 
 function loopRoute({ edge }: Message, x: number, top: number, label: Route['label']): Route {

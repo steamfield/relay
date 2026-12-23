@@ -260,3 +260,30 @@ function smallName(node: Part, w: number) {
   const lines = ownerText(node.label, space)
   return { lines, above, lid, whole: whole(space), h: Math.max(46, lid + (above ? 30 : 14) + 16 * lines.length) }
 }
+
+/** Frames just the names in each box. Staggered names use the legend instead and keep their positions. */
+export function nameGroups({ groups }: View, columns: Columns) {
+  const { boxes, names, width } = columns
+  const staggered = names === 'staggered'
+  if (groups.length && !staggered) {
+    const drop = (names ? 36 : 40) - boxes[0].y
+    for (const box of boxes) box.y += drop
+    columns.bottom += drop
+  }
+  return groups.map(({ id, nodes, label }) => {
+    const members = boxes.filter((box) => nodes.includes(box.id))
+    const first = members[0]
+    const last = members.at(-1)!
+    const before = boxes[boxes.indexOf(first) - 1]
+    const after = boxes[boxes.indexOf(last) + 1]
+    // Share a narrow gap with the next frame, leaving a pixel between them.
+    const left = before && !staggered ? Math.ceil((before.x + before.w + first.x) / 2) + 1 : 0
+    const right = after && !staggered ? Math.floor((last.x + last.w + after.x) / 2) : width
+    const x = Math.max(left, first.x - 8)
+    const w = Math.min(right, last.x + last.w + 14) - x
+    const y = staggered ? 0 : 12
+    const h = staggered ? columns.bottom : first.h + 44
+    const headingWidth = label ? Math.min(w - 24, textWidth(label)) : 0
+    return { id, x, y, w, h, headingX: x + 14, headingY: y + 5, headingWidth }
+  })
+}
