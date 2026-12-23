@@ -535,17 +535,17 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/source/mermaid/state.ts, src/source/mermaid/state-marks.ts, src/source/mermaid/state-notes.ts, src/source/mermaid/simple-styles.ts, src/source/mermaid/accessible.ts, src/source/mermaid/styles.ts, src/source/mermaid/clicks.ts, src/source/mermaid/flowchart.ts, src/source/mermaid/sequence.ts, Language.md, tests/state-more-source-regressions.test.mjs | contracts, src/source/mermaid/reading.ts | tests/state-more-source.test.mjs, tests/state-cases.test.mjs, tests/accessible.test.mjs, tests/mermaid-cases.test.mjs | codex | pending | | source tests pass, no state syntax is left out |
+| a | M | src/source/mermaid/state.ts, src/source/mermaid/state-marks.ts, src/source/mermaid/state-notes.ts, src/source/mermaid/simple-styles.ts, src/source/mermaid/accessible.ts, src/source/mermaid/styles.ts, src/source/mermaid/clicks.ts, src/source/mermaid/flowchart.ts, src/source/mermaid/sequence.ts, src/source/mermaid/reading.ts, src/source/mermaid/parse.ts, src/source/commands.mjs, src/source/graph.mjs, src/source/parse.ts, src/contract.ts, Language.md, tests/state-more-source-regressions.test.mjs | contracts, src/source/mermaid/reading.ts | tests/state-more-source.test.mjs, tests/state-cases.test.mjs, tests/accessible.test.mjs, tests/mermaid-cases.test.mjs | codex | running | deliver/mermaid-run-3-2a | source tests pass, no state syntax is left out |
 | b | M | src/layout/structure.ts, src/layout/marks.ts, src/layout/strip.ts, src/layout/strip-rows.ts, src/layout/strip-lanes.ts, src/layout/attached.ts, src/layout/regions.ts, src/layout/input.ts, src/layout/tree.ts, src/layout/engine.mjs, src/layout/project.mjs, src/layout/clearance.ts, src/layout/measure.mjs, tests/state-more-layout-regressions.test.mjs | contracts, src/layout/nesting.ts | tests/state-more-layout.test.mjs, tests/state-layout.test.mjs | opus | running | deliver/mermaid-run-3-2b | layout tests pass |
 | c | S | src/render/, DESIGN.md, tests/state-more-render-regressions.test.mjs | contracts, src/groups.ts | tests/state-more-render.test.mjs, tests/state-render.test.mjs, tests/render.test.mjs | opus | pending | | drawings match the regions mock, light and dark |
-| d | M | src/source/mermaid/embeds.ts, src/source/mermaid/ids.ts, src/source/selection.mjs, src/markdown/, src/author/, src/payload/, tests/diagram-types.mjs, tests/any-inside-any.test.mjs, docs/large-systems.md, tests/state-inside-regressions.test.mjs | contracts, src/parts.ts | tests/state-inside.test.mjs, tests/embeds.test.mjs, tests/rename.test.mjs, tests/same.test.mjs, tests/inside-payload.test.mjs, tests/published.test.mjs | codex | pending | | every type opens from every other |
+| d | M | src/source/mermaid/embeds.ts, src/source/mermaid/ids.ts, src/source/selection.mjs, src/markdown/, src/author/, src/payload/, tests/diagram-types.mjs, tests/any-inside-any.test.mjs, docs/large-systems.md, tests/state-inside-regressions.test.mjs | contracts, src/parts.ts | tests/state-inside.test.mjs, tests/embeds.test.mjs, tests/rename.test.mjs, tests/same.test.mjs, tests/inside-payload.test.mjs, tests/published.test.mjs | codex | running | deliver/mermaid-run-3-2d | every type opens from every other |
 
 #### Lane 2a brief
 
 - Goal: every statement in the state table becomes what the table says, and `accTitle` works in every type.
 - Behavior:
-  - Regions: `model.regions` has `{ id: 'Active:region1', parent }`, and states in one have that ID as parent. The label is written from `state-words.ts`. A region with nothing in it isn't in the model, so number the ones that are.
-  - Notes: ID `note 1`, with a space so no state can have it. Shape `note`, `attached` to the target. A target that no other statement names isn't in `model.states`, and is `E_REFERENCE` at its name. The side Mermaid gives isn't used: the drawing decides.
+  - Regions: `model.regions` has `{ id: 'Active:region1', parent }`, and states in one have that ID as parent. The label is written from `state-words.ts`. Mermaid keeps a first or middle region that has nothing in it. Drop it and number the others. When only one is left, there are no regions.
+  - Notes: ID `note 1`, with a space so no state can have it. Shape `note`, `attached` to the target. A target that no other statement names is a state too, as in Mermaid. A note on a mark is `E_UNSUPPORTED` at the name. The side Mermaid gives isn't used: the drawing decides.
   - The tree's `Class`, `Style` and `Divider` have `refs` without ranges. Find each in its statement, as `targetsOf` does.
   - `styles.ts` and `clicks.ts` take a flowchart's tree. Share the reading of declarations (`declarations`, `writtenColor`, `apply`, `address`) with `simple-styles.ts`, and don't copy it. Colors on a flowchart mustn't change.
   - Mermaid gives `IGNORED_IN_COMPOSITE` and `CLASS_NOT_APPLIED` at their ranges. Each kind becomes one `W_IGNORED`.
@@ -575,6 +575,7 @@ Test cases:
 
 - Goal: draw what phase 2 adds.
 - Behavior:
+  - A state that opens a diagram says what is in it, as a flowchart part does (`insideText`), and gets the same control. `render/state.ts` draws no count today, and the explorer refuses a page without one.
   - A region has a complete outline with corners of 7 and its label at +12, +19. It has no ground of its own. The composite state prints its ground 9 px off, 6 on a phone.
   - `ground()` colors a group by its members' jobs. States have none, so it's always the work color. Don't let a note or a mark count.
   - A note's dotted line is 1.5 px, from its edge to the state's, with no ends. It has no `data-route`, because it's not a link.
@@ -587,6 +588,9 @@ Test cases:
 
 - Goal: a state diagram takes part in views, embedded diagrams, borrowing and renaming.
 - Behavior:
+  - `state.ts` belongs to lane a. This lane adds only its case for an embedded block there, calling a function in `embeds.ts`. A state's embed has its title as a string without a range.
+  - A mark, a region or a note can't be renamed, borrowed or borrowed into: `E_REFERENCE`. A view into a note stays `E_CONFLICT`, as in flowcharts.
+  - A sequence inside a state doesn't draw the opened state as itself, because the two don't share parts.
   - `shareParts(outer, inner)` is true between a flowchart and a sequence, and between two diagrams of the same type. Only then does an ID in the inner diagram that names a neighbor of the opened part mean that neighbor. `inheritedParts` in `markdown/views.mjs` and the boundary check of the index in `payload/views.ts` both call it. Without it a table called `customer` would turn into the shop's Customer part.
   - Notes count with marks, not with states, in the scene (`shape: 'note'`) and in the index (`note: true`). `graph()` counts everything without `mark` as a state today, a state's entry refuses `note`, and `stateScene` allows only the shape `round` for a state.
   - Marks never mean a neighbor. `neighborsOf` and `inheritedParts` leave them out since phase 1, because every state diagram calls its start `start of diagram`.
