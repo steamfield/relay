@@ -114,6 +114,13 @@ function causeOf(view: Graph, id: string, sends: Send[], added: Transfer[][]): S
   return sends.at(-1)!
 }
 
+/** Finds the author's send that led to most of what moves in a round Relay added. The later one of several. */
+function mainCause(view: Graph, sends: Send[], added: Transfer[][], round: number): Send {
+  const causes = (added[round] ?? []).map(({ from }) => causeOf(view, from, sends, added.slice(0, round)))
+  const shares = sends.map((send) => causes.filter((cause) => cause === send).length)
+  return sends[shares.lastIndexOf(Math.max(...shares))]
+}
+
 /**
  * @param reached - The send that got something to each choice in this step.
  * @throws A positioned diagnostic when the step would end on a choice, which has no name to say.
@@ -149,17 +156,17 @@ export function stateSteps(view: Graph, steps: Step[], spelled: Spelled): Step[]
       for (const send of sends) checkSender(view, before, send, spelled)
       checkTogether(view, before, sends, spelled)
       const next = follow(view, arrive(view, depart(view, before, sends), sends), mostPhases - phases.length)
-      const { action } = sends.at(-1)!
-      phases.push(...next.phases.map((round) => addedPhase(round, action)))
+      phases.push(...next.phases.map((round) => addedPhase(round, sends.at(-1)!.action)))
       if (phases.length > mostPhases)
         reject(
-          'E_LIMIT', action.range,
+          'E_LIMIT', mainCause(view, sends, next.phases, next.phases.length - 1).action.range,
           'With the starts and splits after this send, the step has more than ' + mostPhases + ' phases.',
           'Start another step before this send, or use fewer splits in a row.',
         )
-      if (phases.some((round) => round.sends.size > mostSends))
+      const crowded = next.phases.findIndex((round) => round.length > mostSends)
+      if (crowded >= 0)
         reject(
-          'E_LIMIT', action.range, 'More than ' + mostSends + ' sends would travel at the same time.',
+          'E_LIMIT', mainCause(view, sends, next.phases, crowded).action.range, 'More than ' + mostSends + ' sends would travel at the same time.',
           'Send fewer things at once, or split into fewer.',
         )
       place = next.place

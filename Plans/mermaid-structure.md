@@ -688,7 +688,7 @@ Settled in the scaffold:
 
 - Goal: the current state is drawn and played.
 - Behavior:
-  - A current state prints `action` 6 px out of register, with a line of 1.75 and "Now": a dot of 4.5 at the width minus 48, the word at minus 38, weight 650. A colored state keeps its author's color, and `action` prints the slab and the line.
+  - A current state prints `action` 6 px out of register, with a line of 1.75 and "Now": a dot of 4.5 at the width minus 48, the word at minus 38, weight 650. A colored state has its author's color on its face, with lettering that can be read on it, and `action` prints the slab and the line.
   - A composite state that is current has its outline in `action` at 1.75. A join prints blue with "1 of 2 here" beside it. An end that was reached has a blue ring.
   - Links taken in this step are blue, with the starts they ran through.
   - `player/state.ts` exports a `Playable` with `draw`, `scene`, `summary` and `focus`. `summary` writes "Now: …" from the frame, in place of what waits and what is held.
@@ -758,10 +758,10 @@ Settled in the scaffold:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/source/, src/author/, src/markdown/, Language.md, tests/diagram-types.mjs, tests/er-source-regressions.test.mjs | contracts, src/table-words.ts | tests/er-source.test.mjs, tests/er-cases.test.mjs, tests/any-inside-any.test.mjs, tests/rename.test.mjs | codex | running | deliver/mermaid-run-3-4a | source tests pass |
+| a | M | src/source/, src/author/, src/markdown/, Language.md, tests/diagram-types.mjs, tests/er-source-regressions.test.mjs | contracts, src/table-words.ts | tests/er-source.test.mjs, tests/er-cases.test.mjs, tests/any-inside-any.test.mjs, tests/rename.test.mjs | codex | merged | deliver/mermaid-run-3-4a | source tests pass |
 | b | M | src/layout/, src/core/prepare.ts, tests/er-layout-regressions.test.mjs | contracts, src/table-words.ts | tests/er-layout.test.mjs, tests/state-layout.test.mjs, tests/layout.test.mjs | opus | running | deliver/mermaid-run-3-4b | layout tests pass, other drawings unchanged |
-| c | M | src/render/, DESIGN.md, tests/er-render-regressions.test.mjs | contracts, src/table-words.ts | tests/er-render.test.mjs, tests/render.test.mjs | opus | running | deliver/mermaid-run-3-4c | render tests pass, compared with the mock |
-| d | S | src/payload/, scripts/bundles.mjs, tests/er-payload-regressions.test.mjs | contracts, src/table-words.ts | tests/er-payload.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | codex | running | deliver/mermaid-run-3-4d | payload tests pass |
+| c | M | src/render/, DESIGN.md, tests/er-render-regressions.test.mjs | contracts, src/table-words.ts | tests/er-render.test.mjs, tests/render.test.mjs | opus | merged | deliver/mermaid-run-3-4c | render tests pass, compared with the mock |
+| d | S | src/payload/, scripts/bundles.mjs, tests/er-payload-regressions.test.mjs | contracts, src/table-words.ts | tests/er-payload.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | codex | merged | deliver/mermaid-run-3-4d | payload tests pass |
 
 #### Lane 4a brief
 

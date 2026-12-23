@@ -54,7 +54,7 @@ export function declarations(
   const { start, end } = statement.range
   // A final hex value can include Mermaid's statement separator in its token.
   const text = source.slice(start, end).replace(/;\s*$/, '')
-  const rule = /^\S+\s+(\S+)\s+/.exec(text)
+  const rule = /^\S+\s+([^,\s]+(?:\s*,\s*[^,\s]+)*)\s+/.exec(text)
   if (!rule)
     fail('E_SYNTAX', locate(statement.range), 'Incomplete style.', 'Write a rule such as style a fill:navy.')
   const [prefix, target] = rule

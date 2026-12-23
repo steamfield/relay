@@ -195,6 +195,14 @@ export function* travels(view: Graph & Pick<View, 'story'>): Generator<Travel> {
   }
 }
 
+/** Lists where something is on the way in every phase of a story and after it, for what has to fit all of them. */
+export function* stops(view: Graph & Pick<View, 'story'>): Generator<Omit<Whereabouts, 'taken'>> {
+  for (const { phase, between, after } of travels(view)) {
+    yield { ...placed(view, between), moving: phase.transfers.map(({ key }) => key) }
+    yield placed(view, after)
+  }
+}
+
 /** Says where something is by the view's own IDs, in source order. */
 function placed(view: Graph, { now, arrived }: Place): Omit<Whereabouts, 'taken'> {
   return {

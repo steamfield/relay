@@ -70,9 +70,10 @@ export function painter(figure: HTMLElement, stage: HTMLElement, map: HTMLElemen
     previous = [frame, mode]
     const width = figure.clientWidth
     const phone = width < 480
-    // The rows of a sequence have a phone drawing of their own at any size.
+    // The rows of a sequence have a phone drawing of their own at any size, and so has a tall state diagram.
     const rows = phone && !!scene.sequence
-    const layout = width < wide.width || rows ? 'compact' : 'wide'
+    const tall = phone && !!type.focus && scene.layouts.wide.height > 440
+    const layout = width < wide.width || rows || tall ? 'compact' : 'wide'
     const compact = phone && layout === 'compact' && frame.step !== null &&
       (rows || scene.layouts.compact.height > 440)
     const visible = mode.reduced ? { ...frame, flights: [] } : frame
