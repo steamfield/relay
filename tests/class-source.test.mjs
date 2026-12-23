@@ -88,11 +88,10 @@ for (const [what, member, expected] of [
   ['C#: an array', 'string[] tags', { name: 'tags', type: 'string[]' }],
   ['C#: abstract', '+string Name*', { name: 'Name', type: 'string', visibility: 'public', abstract: true }],
   ['Python: brackets with a comma', 'stock: dict[str, int]', { name: 'stock', type: 'dict[str, int]' }],
-  // The type comes first when there is no colon, so Go's order reads the wrong way round.
-  ['Go: a name first', 'Items []Item', { name: '[]Item', type: 'Items' }],
   ['a value of an enumeration', 'PAID', { name: 'PAID' }],
   ['entities', '#35;1: int', { name: '#1', type: 'int' }],
   // Splitting these gives a column with nothing a reader could use.
+  ['Go’s order, and a type that isn’t a word', 'Items []Item', { name: 'Items []Item' }],
   ['a value and no colon', 'int count = 0', { name: 'int count = 0' }],
   ['only a mark', '+', { name: '+' }],
 ])

@@ -74,7 +74,7 @@ Each type has one table test like `tests/sequence-cases.test.mjs`. A valid case 
 | --- | --- |
 | State | 15 with no state at all, 1 with an empty composite state |
 | ER | 8 with no entity, 1 empty subgraph, 1 name over 80 characters, 1 link text with a tag, 2 with a `;` in a color |
-| Class | 120 with no class (most hold only a note), 1 empty namespace |
+| Class | 120 with no class (most hold only a note), 1 empty namespace, 1 tag in a label, 1 unclosed backtick, 1 `;` in a color |
 
 No valid case has more than 30 parts, more than 40 rows in a part, or groups deeper than four.
 
@@ -861,12 +861,17 @@ Settled in the scaffold:
 - In the index a lollipop has `note: true`, because it isn't counted either. `viewIndex` in `markdown/document.ts` writes it. Every class diagram numbers its lollipops from 1, so one with the same ID in the diagram around it is never the same one, in the source or in the index.
 - Fields draw up to ten rows less the three that methods keep, or less all the methods when there are fewer. Methods get the rest. The limit of 40 is for both sections together.
 - An attached note has its class's `group`. It belongs to a class only, and no link ends on a note. A lollipop has no subtitle. A diagram needs a class.
-- A link has an empty label when it has marks at both ends or ends on a lollipop, and the author wrote no text.
+- A link without text by the author has an empty label only when it has marks at both ends. A lollipop's link says "is linked to".
+- The name of a field is a word: a member whose last part isn't one, such as Go's `Items []Item` or `int count = 0`, stays whole. Blanks and a `->` or `:` before a method's return type are dropped. `Receipt Pay(x)` stays whole.
+- The last `["Name"]` of a class wins, as in Mermaid. A note or a `click` for a class nobody declared is `E_REFERENCE`. A namespace opened twice is one group, a class in two is in the last, and a namespace left empty by that is `E_UNSUPPORTED`.
+- Mermaid's valid cases that Relay refuses are listed in `tests/class-cases.test.mjs`: 120 without a class, one empty namespace, a tag in a label, an unclosed backtick, and a `;` in a color.
+- `class class` is valid in Mermaid, so it's drawn. A generic in a generic (`A~List~int~~`) works in members only.
+- Renaming gives a name with a space backticks, except in the list of a `cssClass`. A name with a space is refused when a `style` line names the class, and so is one that starts with `note`. `STYLES` in `author/mentions.ts` takes every line that starts with `class` for a style, which is wrong in this type.
 - In `tests/class-fixtures.mjs` the numbers were checked against the mock's file.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/source/, src/author/, src/markdown/, Language.md, tests/diagram-types.mjs, tests/class-source-regressions.test.mjs | contracts, src/table-words.ts | tests/class-source.test.mjs, tests/class-cases.test.mjs, tests/any-inside-any.test.mjs, tests/rename.test.mjs | codex | pending | | source tests pass |
+| a | M | src/source/, src/author/, src/markdown/, Language.md, tests/diagram-types.mjs, tests/class-source-regressions.test.mjs | contracts, src/table-words.ts | tests/class-source.test.mjs, tests/class-cases.test.mjs, tests/any-inside-any.test.mjs, tests/rename.test.mjs | codex | running | deliver/mermaid-run-3-5a | source tests pass |
 | b | M | src/layout/, tests/class-layout-regressions.test.mjs | contracts, src/table-words.ts | tests/class-layout.test.mjs, tests/er-layout.test.mjs, tests/layout.test.mjs | codex | pending | | layout tests pass, other drawings unchanged |
 | c | M | src/render/, DESIGN.md, tests/class-render-regressions.test.mjs | contracts, src/table-words.ts | tests/class-render.test.mjs, tests/render.test.mjs | opus | pending | | render tests pass, compared with the mock |
 | d | S | src/payload/, tests/class-payload-regressions.test.mjs | contracts, src/table-words.ts | tests/class-payload.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | codex | running | deliver/mermaid-run-3-5d | payload tests pass |
@@ -884,7 +889,7 @@ Settled in the scaffold:
   - A dotted namespace gives a group for each part, and Mermaid marks the ones nobody wrote `explicit: false`. Their name is the last part. They can't be renamed.
   - `\n` in a note and in a label is a line break, as Mermaid has it in this type.
   - Relationships in a namespace are refused by Mermaid. Keep its range and add the repair: "Put it after the namespace."
-- Invalid inputs: a class called `class`; an unclosed brace; `+` alone; a method with `)` in a default value; a relation to a class nobody declared; a note for a class nobody declared.
+- Invalid inputs: an unclosed brace; `+` alone; a method with `)` in a default value; a relation to a class nobody declared; a note for a class nobody declared.
 - Mutations: words that read away from the mark; `default` treated as a color name; a field `int x` with its columns swapped.
 - Done when: the listed tests pass and Language.md has class diagrams.
 
