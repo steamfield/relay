@@ -761,7 +761,7 @@ Settled in the scaffold:
 | a | M | src/source/, src/author/, src/markdown/, Language.md, tests/diagram-types.mjs, tests/er-source-regressions.test.mjs | contracts, src/table-words.ts | tests/er-source.test.mjs, tests/er-cases.test.mjs, tests/any-inside-any.test.mjs, tests/rename.test.mjs | codex | pending | | source tests pass |
 | b | M | src/layout/, src/core/prepare.ts, tests/er-layout-regressions.test.mjs | contracts, src/table-words.ts | tests/er-layout.test.mjs, tests/state-layout.test.mjs, tests/layout.test.mjs | opus | pending | | layout tests pass, other drawings unchanged |
 | c | M | src/render/, DESIGN.md, tests/er-render-regressions.test.mjs | contracts, src/table-words.ts | tests/er-render.test.mjs, tests/render.test.mjs | opus | pending | | render tests pass, compared with the mock |
-| d | S | src/payload/, scripts/bundles.mjs, tests/er-payload-regressions.test.mjs | contracts, src/table-words.ts | tests/er-payload.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | codex | pending | | payload tests pass |
+| d | S | src/payload/, scripts/bundles.mjs, tests/er-payload-regressions.test.mjs | contracts, src/table-words.ts | tests/er-payload.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | codex | running | deliver/mermaid-run-3-4d | payload tests pass |
 
 #### Lane 4a brief
 
