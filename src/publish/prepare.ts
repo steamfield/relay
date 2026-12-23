@@ -52,13 +52,16 @@ interface Built {
 /**
  * Writes the roots with links again, now that every figure has its address. Nothing is laid out twice.
  * A root that can't be written again keeps its first HTML, so links to its figures still work.
+ * @param stopped - The path of the view that couldn't be written, for every root that lost all its HTML to it.
  */
-function addLinks(doc: Document, built: Map<Root, Built>, opts: CheckedOptions): Diagnostic[] {
+function addLinks(
+  doc: Document, built: Map<Root, Built>, stopped: ReadonlyMap<Root, string>, opts: CheckedOptions,
+): Diagnostic[] {
   const written = new Map(
     [...built].map(([root, { prepared }]) => [root, new Map(prepared.views.map(({ id, scene }) => [scene.path, id]))]),
   )
   const tied = tiesBetween(doc, written)
-  const problems = brokenLinks(doc, tied)
+  const problems = brokenLinks(doc, tied, written, stopped)
   for (const [root, ties] of tied) {
     const { arranged } = built.get(root)!
     const result = write(arranged, opts, ties)
@@ -79,6 +82,7 @@ export async function assembleParsed(
   if (opts.strict && diagnostics.some((d) => d.severity === 'error'))
     return success({ width, roots: [], diagnostics, report: report(doc, id, diagnostics) })
   const built = new Map<Root, Built>()
+  const stopped = new Map<Root, string>()
   const queue = doc.roots.map((_, index) => index)
   while (queue.length) {
     const index = progress ? await progress.next(queue) : queue[0]
@@ -91,6 +95,8 @@ export async function assembleParsed(
     const result = write(arranged, opts)
     if (!result.ok) {
       diagnostics.push(...result.diagnostics.map((d) => finding(doc, id, d, 'render')))
+      const { range } = result.diagnostics[0]
+      stopped.set(root, arranged.views.find((view) => view.range === range)!.scene.path)
       continue
     }
     built.set(root, { arranged, prepared: result.value })
@@ -98,7 +104,7 @@ export async function assembleParsed(
   }
   if (mayHaveTies(doc)) {
     if (opts.signal?.aborted) return cancelled()
-    diagnostics.push(...addLinks(doc, built, opts).map((d) => finding(doc, id, d, 'render')))
+    diagnostics.push(...addLinks(doc, built, stopped, opts).map((d) => finding(doc, id, d, 'render')))
   }
   // Completion order never affects the published order.
   const roots = doc.roots.flatMap((root) => built.get(root)?.prepared ?? [])

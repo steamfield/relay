@@ -1,9 +1,12 @@
 /** Says which figures lead to which, once all of them are written. */
 import type { Diagnostic, TaskLink, ViewTies } from '../contract.js'
 import type { Document, Root } from '../markdown/index.js'
-import { spelledPath } from '../paths.js'
+import { parentOf, spelledPath } from '../paths.js'
 import { changesWords } from '../plan-words.js'
 import type { ParsedView } from '../source/index.js'
+
+/** The figure ID of every view that has HTML, by the root it's in and then by its path. */
+export type Written = ReadonlyMap<Root, ReadonlyMap<string, string>>
 
 /** What the figures of one root take from other roots, by the path of the view. */
 export type Ties = ReadonlyMap<string, ViewTies>
@@ -22,11 +25,8 @@ function rootOf(doc: Document, path: string) {
 
 /**
  * Finds the ties of every root that has any. A view without HTML has none, because nobody can follow them.
- * @param written - The figure ID of every view that has HTML, by the root it's in and then by its path.
  */
-export function tiesBetween(
-  doc: Document, written: ReadonlyMap<Root, ReadonlyMap<string, string>>,
-): ReadonlyMap<Root, Ties> {
+export function tiesBetween(doc: Document, written: Written): ReadonlyMap<Root, Ties> {
   const linkTo = (task: string, to: string): TaskLink => {
     const target = rootOf(doc, to)
     const figureId = target && written.get(target)?.get(to)
@@ -45,20 +45,33 @@ export function tiesBetween(
   return found
 }
 
-/** Returns a warning for every task whose target has no HTML, at the first path its author wrote. */
-export function brokenLinks(doc: Document, tied: ReadonlyMap<Root, Ties>): Diagnostic[] {
+/** Returns the outermost view on the way to `path` that has no HTML. Its own layout failed, and took the rest along. */
+function firstMissing(path: string, figures?: ReadonlyMap<string, string>): string {
+  const outer = parentOf(path)
+  return outer && !figures?.has(outer) ? firstMissing(outer, figures) : path
+}
+
+/**
+ * Returns a warning for every task whose target has no HTML, at the first path its author wrote.
+ * @param stopped - The path of the view that couldn't be written, for every root that lost all its HTML to it.
+ */
+export function brokenLinks(
+  doc: Document, tied: ReadonlyMap<Root, Ties>, written: Written, stopped: ReadonlyMap<Root, string>,
+): Diagnostic[] {
   return [...tied].flatMap(([root, ties]) =>
     root.views.flatMap((view) =>
       (ties.get(view.path)?.links ?? [])
         .filter(({ figureId }) => !figureId)
         .map(({ task, to }) => {
-          const target = rootOf(doc, to)?.views.find(({ path }) => path === to)
+          // A path that names no view was refused when the document compiled.
+          const target = rootOf(doc, to)!
+          const { title } = target.views.find(({ path }) => path === to)!
           const request = view.requested?.find((item) => item.task.id === task)
           return {
             code: 'W_LINK',
             severity: 'warning' as const,
-            message: (target?.title || spelledPath(to)) + ' couldn’t be drawn, so this task leads nowhere.',
-            repair: 'Fix the error in ' + spelledPath(to) + ' first.',
+            message: title + ' couldn’t be drawn, so this task leads nowhere.',
+            repair: 'Fix the error in ' + spelledPath(stopped.get(target) ?? firstMissing(to, written.get(target))) + ' first.',
             range: request?.paths[0].range ?? view.range,
           }
         }),
