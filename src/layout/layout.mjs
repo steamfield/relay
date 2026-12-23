@@ -1,5 +1,4 @@
 /** Fit an authored view into a measured article slot without scaling its type. */
-import { storyGraph } from '../payload/limits.js'
 import { circular } from '../outline.js'
 import { LayoutError } from './error.js'
 import { sheetsOf, sizeOf, wordWidth, wrapLinkText } from './type.mjs'
@@ -13,6 +12,7 @@ import { column } from './column.js'
 import { ownGroupLinks, usesGroupTree } from './nesting.js'
 import { readsAcross } from './tree.js'
 import { ranks } from './ranks.js'
+import { isLarge, isStretched, rankBound, withinReach } from './size.js'
 import { tallest } from './trim.mjs'
 
 /** The smallest space between columns that every link label fits in. */
@@ -136,18 +136,22 @@ const manyPlaces = [1 / 2, ...Array.from({ length: 19 }, (_, i) => (i + 1) / 20)
  */
 const crowded = { roomy: true, textRoom: true, places: manyPlaces }
 
+/** Tells whether to skip the slowest plans. A phone draws longer links as ordinary ones. */
+const tooLong = (view, width) => width >= 500 && isStretched(view)
+
 function plans(view, rows, width, dense, large) {
   if (dense) {
-    const wide = { layered: true, compact: true, bound: 4, reverse: true, ...(large && crowded) }
+    const wide = { layered: true, compact: true, bound: rankBound(view), reverse: true, ...(large && crowded) }
     const choices = width >= 800 ? [wide, { ...wide, reverse: false }] : []
-    if (!large) {
-      const medium = { layered: true, compact: true, bound: 1, weighted: true }
-      choices.push(medium, { ...medium, weighted: false })
-    } else if (!view.groups.length) {
-      // Without groups, reserving space for headings repeats the first solve.
-      return choices.length ? choices : [wide]
+    if (!large && !tooLong(view, width)) {
+      const medium = { layered: true, compact: true, bound: 1 }
+      // Putting the heavy links first changes nothing when all are alike.
+      if (view.edges.some(({ heavy }) => heavy)) choices.push({ ...medium, weighted: true })
+      choices.push(medium)
     }
-    return [...choices, { ...wide, reserve: true }]
+    // Only a group has a heading to reserve space for.
+    if (view.groups.length) choices.push({ ...wide, reserve: true })
+    return choices.length ? choices : [wide]
   }
   // Without messages to place, a phone can keep the authored direction or put branches side by side.
   if (width < 500 && !view.story) {
@@ -214,20 +218,6 @@ function orient(view, geometry, across) {
   for (const [i, r] of geometry.routes.entries()) {
     for (const point of r.points) point[axis] = size - point[axis]
     if (r.label) r.label[axis] = size - r.label[axis] + (horizontal ? 0 : 8 - view.edges[i].text.rise)
-  }
-}
-
-/** The most extra layers a large graph can ask for. Each takes a place in a layer, and the time grows with them. */
-const mostExtraLayers = 10
-
-/** Gives every link of a large graph the ordinary length, if the longer ones would take too long to place. */
-function withinReach(view) {
-  const longer = [...view.edges, ...(view.spacers ?? [])].map(({ length = 1 }) => length - 1)
-  if (longer.reduce((sum, layers) => sum + layers, 0) <= mostExtraLayers) return view
-  return {
-    ...view,
-    edges: view.edges.map(({ length, ...edge }) => edge),
-    ...(view.spacers && { spacers: view.spacers.map((spacer) => ({ ...spacer, length: 1 })) }),
   }
 }
 
@@ -326,8 +316,8 @@ const roomier = [
  * @throws {LayoutError} When input is outside the working range or cannot fit safely.
  */
 export async function layout(graph, width) {
-  const large = graph.nodes.length > storyGraph.parts
-  const authored = large ? withinReach(graph) : graph
+  const large = isLarge(graph)
+  const authored = withinReach(graph)
   const view = worded(authored, width < 500 ? narrowText[0] : wideText)
   const rows = ranks(view)
   const ranked = rows?.flat() ?? view.nodes
@@ -342,7 +332,8 @@ export async function layout(graph, width) {
   if (first.drawn) return laidOut(first.drawn, first.across)
   if (overflow && dense && !tree) return laidOut({ ...overflow, solves }, false)
   if (dense && !large && !tree && view.groups.length) {
-    const second = await attempt(view, width, rows, width < 500 ? roomier.slice(1) : roomier)
+    const quick = tooLong(view, width) ? roomier.slice(0, 1) : roomier
+    const second = await attempt(view, width, rows, width < 500 ? roomier.slice(1) : quick)
     if (second.drawn) return laidOut(second.drawn, false)
     solves = second.solves
     overflow = second.overflow

@@ -3,13 +3,13 @@ import { failure, freeze, success, type Diagnostic, type Diagram, type Result, t
 import { windowFor } from '../render/window.js'
 import type { Fit } from '../layout/fit.js'
 import { place, type Placement } from '../layout/place.js'
+import { isLarge } from '../layout/size.js'
 import { parse, toView } from '../source/index.js'
 import { account } from '../story/account.js'
-import { storyGraph } from '../payload/limits.js'
 import { validateScene } from '../payload/index.js'
 
 /** Sequences and large flowcharts use one phone width, scrolling when needed. */
-const onePhoneWidth = (view: View) => view.type === 'sequence' || view.nodes.length > storyGraph.parts
+const onePhoneWidth = (view: View) => view.type === 'sequence' || isLarge(view)
 
 /** Fit a phone, or take the narrowest layout that works and let the drawing scroll in its own region. */
 async function phoneLayout(parsed: View, wide: Result<Placement>, width: number) {
@@ -18,9 +18,11 @@ async function phoneLayout(parsed: View, wide: Result<Placement>, width: number)
   const phone = spaced ? drawnOnly(parsed) : parsed
   for (const slot of onePhoneWidth(parsed) ? [328] : [328, 480, 688]) {
     const result = await place(phone, slot)
-    if (result.ok || result.diagnostics.some((d) => d.cause)) return result
+    if (result.ok) return result
   }
-  return spaced ? place(phone, width) : wide
+  // The engine can fail at one width and not at another, so what the wide page has is always good enough.
+  const borrowed = spaced ? await place(phone, width) : wide
+  return borrowed.ok ? borrowed : wide
 }
 
 /** Finalize a resolved graph after boundary identities and child counts are available. */
@@ -72,7 +74,6 @@ export async function prepareFitted(
       const narrower = await place(parsed, 288)
       if (narrower.ok && windowFor(view, narrower.value.geometry).width <= 288)
         phone = narrower.value.geometry
-      else if (!narrower.ok && narrower.diagnostics.some((d) => d.cause)) return narrower
     }
     const { scene, warnings, notes } = paintScene({
       ...drawnOnly(view),

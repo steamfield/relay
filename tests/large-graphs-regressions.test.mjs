@@ -1,6 +1,7 @@
 /** Larger flowcharts that were refused, took minutes, or passed a limit from another way in. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import ELK from 'elkjs/lib/elk.bundled.js'
 import { compile } from 'relay-diagrams'
 import { layout } from 'relay-diagrams/layout'
 import { parse } from 'relay-diagrams/source'
@@ -85,3 +86,69 @@ for (const seed of [2, 3]) {
     assert.ok(layouts.wide && layouts.compact)
   })
 }
+
+/** Links from one part to 23 others, so that some have two. */
+const doubled = (count, link) =>
+  'flowchart TD\n' + Array.from({ length: count }, (_, i) => `hub ${link} p${i % 23}`).join('\n')
+
+test('more than 40 links between few parts stay within the cheaper plans', async () => {
+  const { layouts } = await drawn(doubled(41, '---->'))
+  assert.deepEqual([layouts.wide.solves, layouts.compact.solves], [2, 1])
+})
+
+test('a small graph full of longer links draws as if they were ordinary', async () => {
+  const [long, ordinary] = await Promise.all(['---->', '-->'].map((link) => drawn(doubled(40, link))))
+  assert.deepEqual(long.layouts, ordinary.layouts)
+})
+
+test('a small graph with some longer links skips the plans that take longest', async () => {
+  const some = 'flowchart TD\n' + Array.from({ length: 40 }, (_, i) =>
+    `hub ${i < 8 ? '---->' : '-->'} p${i % 23}`).join('\n')
+  const { layouts } = await drawn(some)
+  assert.equal(layouts.wide.solves, 2)
+})
+
+test('a fan of 59 links with long text has room for all of it', async () => {
+  const { layouts } = await drawn(fan(59, () => '-->|Submit request to customer portal|'))
+  assert.equal(layouts.wide.routes.filter((route) => route.label).length, 59)
+})
+
+test('a large fan takes fewer ranks instead of growing ever taller', async () => {
+  const view = value(parse(fan(59, (i) => (i % 2 ? '-->' : '-->|Sends request|'))))
+  const { height } = value(await layout(view, 1088))
+  // Four parts in a rank make it 2588.
+  assert.ok(height < 1800, 'height: ' + height)
+})
+
+test('a phone borrows the wide drawing when the engine fails at every narrower width', async () => {
+  const links = Array.from({ length: 8 }, (_, i) => `g -->|Check order| p${i}`).join('\n')
+  const { layouts } = await drawn('flowchart TD\nsubgraph g[Group]\na\nend\n' + links)
+  assert.equal(layouts.wide.width, 1088)
+  assert.deepEqual(layouts.compact, layouts.wide)
+})
+
+for (const [where, more] of [['alone', 0], ['among 24 other parts', 24]]) {
+  test('three links with text from a part to its own group leave on three sides, ' + where, async () => {
+    const others = Array.from({ length: more }, (_, i) => '\nz' + i).join('')
+    const own = '\na -->|Check order| g'.repeat(3)
+    const { layouts } = await drawn('flowchart TD\nsubgraph g[Group]\na\nend' + own + others)
+    for (const { boxes, groups: [group], routes } of Object.values(layouts)) {
+      const part = boxes.find(({ id }) => id === 'a')
+      const sideOf = ({ points: [start, end] }) => [
+        ['above', start.y === part.y && end.y === group.y],
+        ['below', start.y === part.y + part.h && end.y === group.y + group.h],
+        ['left', start.x === part.x && end.x === group.x],
+        ['right', start.x === part.x + part.w && end.x === group.x + group.w],
+      ].find(([, holds]) => holds)?.[0]
+      const sides = new Set(routes.map(sideOf))
+      assert.ok(sides.size === 3 && !sides.has(undefined), [...sides].join())
+      assert.ok(routes.every(({ label }) => label))
+    }
+  })
+}
+
+test('a small graph without groups or heavy links reports every attempt, and makes none twice', async (t) => {
+  const engine = t.mock.method(ELK.prototype, 'layout')
+  const { solves } = value(await layout(value(parse(pasted(3, 12, 24))), 1088))
+  assert.deepEqual([engine.mock.callCount(), solves], [5, 5])
+})

@@ -3,7 +3,7 @@ import type { ElkExtendedEdge, ElkNode, ElkPort } from 'elkjs/lib/elk-api.js'
 import type { Box, Edge, Group, View } from '../contract.js'
 import { groupsAround } from '../groups.js'
 import { groupStyle, headingWidth, ownGroupLinks, type GroupStyle } from './nesting.js'
-import type { MeasuredEdge, MeasuredView } from './own-group.js'
+import { spreadLinks, type MeasuredEdge, type MeasuredView } from './own-group.js'
 
 type Options = Record<string, string>
 
@@ -98,13 +98,21 @@ function groupOptions(group: Group, style: GroupStyle, content: number, entered:
   }
 }
 
-/** Room under what a group holds for the text of a link to the group itself. */
-function withRoomBelow(options: Options, group: Group, { edges }: MeasuredView, own: Set<string>) {
+/**
+ * Room for the text of links between a group and something inside it: below, and on both sides when one part
+ * has several.
+ */
+function withRoomForOwn(options: Options, group: Group, { groups, edges }: MeasuredView, own: Set<string>) {
   const ending = edges.filter(({ id, from, to }) => own.has(id) && [from, to].includes(group.id))
   const texts = ending.map(({ text }) => text)
   const rise = Math.max(-1, ...texts.map((text) => (text ? text.rise : -1)))
   if (rise < 0) return options
-  return { ...options, 'elk.padding': options['elk.padding'].replace(/bottom=\d+/, 'bottom=' + (44 + rise)) }
+  const spread = [...spreadLinks(groups, ending)]
+  const beside = Math.max(0, ...spread.map(({ text }) => (text ? text.w + 36 : 0)))
+  const padding = options['elk.padding']
+    .replace(/bottom=\d+/, 'bottom=' + (44 + rise))
+    .replace(/(left|right)=(\d+)/g, (_, side, room) => side + '=' + Math.max(room, beside))
+  return { ...options, 'elk.padding': padding }
 }
 
 /** Gives every link that passes `belongs` a port at both ends. A link keeps its place in the view as its ID. */
@@ -189,7 +197,7 @@ export async function solveTree(
         id,
         children,
         ports: group === scope ? [] : (ports.get(group.id) ?? []),
-        layoutOptions: withRoomBelow(layoutOptions, group, view, own),
+        layoutOptions: withRoomForOwn(layoutOptions, group, view, own),
       }
     }
     async function contents(around: Group | undefined): Promise<ElkNode[]> {

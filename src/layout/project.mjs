@@ -2,7 +2,7 @@
 import { morePlaces, trace } from './routes.mjs'
 import { headingArea, placeHeading } from './headings.js'
 import { groupStyle, ownGroup, usesGroupTree } from './nesting.js'
-import { piecesOf, straightOut } from './own-group.js'
+import { piecesOf, spreadLinks, straightOut } from './own-group.js'
 import { trim } from './trim.mjs'
 import { LayoutError } from './error.js'
 
@@ -67,12 +67,13 @@ export function project(view, boxes, graph, slot, places = usesGroupTree(view) ?
   const groups = outlines.map((outline, i) => placeHeading(view.groups[i], outline, passing, groupStyle(view, false)))
   const headings = groups.map(headingArea)
   const pieces = passing.flatMap(piecesOf)
+  const spread = spreadLinks(view.groups, view.edges.filter((_, i) => !links[i]))
   for (const [i, link] of view.edges.entries()) {
     if (links[i]) continue
     const group = ownGroup(view.groups, link)
     const inner = byId.get(link.from === group ? link.to : link.from)
     const others = [...positions.filter((box) => box !== inner), ...headings]
-    links[i] = straightOut(link, inner, byId.get(group), others, pieces)
+    links[i] = straightOut(link, inner, byId.get(group), others, pieces, spread.has(link))
     pieces.push(...piecesOf(links[i]))
   }
   const plates = [...positions, ...headings]

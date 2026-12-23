@@ -48,10 +48,15 @@ export function reachToOutlines(side: Span[], items: Item[], groups: Group[], st
   return Math.max(0, ...reaches)
 }
 
-/** The room on each side for links between a group and something inside it. Text goes on the right. */
-export function ownRoom(own: MeasuredEdge[]) {
+/**
+ * The room on each side for links between a group and something inside it. Text goes on the right.
+ *
+ * @param spread - A part has so many of them that the left needs room for text too.
+ */
+export function ownRoom(own: MeasuredEdge[], spread: boolean) {
   if (!own.length) return [0, 0]
-  return [cornerRoom, Math.max(cornerRoom, ...own.map(({ text }) => (text ? text.w + 36 : 0)))]
+  const text = Math.max(cornerRoom, ...own.map(({ text }) => (text ? text.w + 36 : 0)))
+  return [spread ? text : cornerRoom, text]
 }
 
 /** Fits the parts between the lanes and inside the outlines of the deepest group. */
