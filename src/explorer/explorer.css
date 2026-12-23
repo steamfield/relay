@@ -1,6 +1,7 @@
 [data-relay-active] {
   position: relative;
-  color: var(--ink);
+  color: var(--relay-ink);
+  background-color: var(--relay-paper);
   font:
     400 15px/1.5 system-ui,
     sans-serif;
@@ -10,6 +11,8 @@
 }
 [data-relay-active] > .relay-figure {
   margin: 0 auto;
+  color: var(--relay-ink);
+  background-color: var(--relay-paper);
 }
 [data-relay-active] .relay-map {
   position: relative;
@@ -17,7 +20,7 @@
 [data-relay-active] .relay-map.relay-overflow {
   max-height: 68vh;
   overscroll-behavior-x: contain;
-  scrollbar-color: #85948d transparent;
+  scrollbar-color: color-mix(in srgb, var(--relay-border) 92%, var(--relay-paper)) transparent;
 }
 [data-relay-active] :is(.relay-enter, .relay-path button) {
   appearance: none;
@@ -39,8 +42,8 @@
 }
 [data-relay-active] .relay-enter:hover,
 [data-relay-active] .relay-enter:focus-visible {
-  background: color-mix(in srgb, var(--blue) 7%, transparent);
-  outline: 2px solid var(--blue);
+  background: color-mix(in srgb, var(--relay-action) 7%, transparent);
+  outline: 2px solid var(--relay-action);
   outline-offset: 1px;
 }
 .relay-path {
@@ -58,14 +61,14 @@
   overflow-wrap: anywhere;
 }
 [data-relay-active] .relay-path > button {
-  border: 1.25px solid var(--edge);
+  border: 1.25px solid var(--relay-stroke);
   flex: none;
 }
 [data-relay-active] .relay-path button:is(:hover, [aria-expanded='true'].relay-views) {
-  background: var(--wash);
+  background: var(--relay-wash);
 }
 [data-relay-active] .relay-path :is(button, strong):focus-visible {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--relay-action);
   outline-offset: 2px;
 }
 .relay-crumbs {
@@ -79,11 +82,11 @@
   overflow-wrap: anywhere;
 }
 .relay-crumbs span {
-  color: var(--muted);
+  color: var(--relay-muted);
 }
 [data-relay-active] .relay-crumbs button {
   padding: 0;
-  color: var(--blue);
+  color: var(--relay-action);
   min-height: 30px;
 }
 [data-relay-active] .relay-path > .relay-views {
@@ -108,10 +111,10 @@
   max-width: 100%;
   box-sizing: border-box;
   padding: 8px;
-  background: var(--paper);
-  border: 1.25px solid var(--edge);
+  background: var(--relay-paper);
+  border: 1.25px solid var(--relay-stroke);
   border-radius: 4px;
-  box-shadow: 6px 6px 0 var(--line);
+  box-shadow: 6px 6px 0 var(--relay-divider);
   max-height: 58vh;
   overflow: auto;
 }
@@ -141,8 +144,8 @@
   grid-column: 1;
 }
 [data-relay-active] .relay-outline button[aria-current] {
-  color: var(--blue);
-  background: color-mix(in srgb, var(--blue) 10%, transparent);
+  color: var(--relay-action);
+  background: color-mix(in srgb, var(--relay-action) 10%, transparent);
 }
 .relay-location {
   position: absolute;

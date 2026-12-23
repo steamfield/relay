@@ -1,8 +1,9 @@
 /** Validate every target that a later player will resolve inside one figure. */
 import type { Diagram } from '../contract.js'
 import { linkBetween } from '../links.js'
-import { check, id, list, nullable, oneOf, path, record, text, unique, type Rule } from './check.js'
+import { check, id, list, nullable, oneOf, optional, path, record, text, unique, type Rule } from './check.js'
 import { checkGeometry, geometry } from './geometry.js'
+import { palette } from './palette.js'
 import { checkStory, story, focus, transcript } from './story.js'
 import { flag, graph, inside, link } from './views.js'
 
@@ -32,6 +33,7 @@ const group = record({ id, label: text(80), nodes: list(id, 24, 1), inside })
 const schema = record({
   version: oneOf(1),
   metrics: oneOf('system-1'),
+  palette: optional(palette),
   path,
   title: text(80, true),
   summary: text(300, true),

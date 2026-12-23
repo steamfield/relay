@@ -24,6 +24,7 @@ const entries = {
   './payload': ['decodeIndex', 'decodeScene', 'encodeIndex', 'encodeScene', 'validateScene'],
   './render': ['renderFigure', 'renderSvg'],
   './figure.css': 'file',
+  './theme.css': 'file',
   './player': ['mount'],
   './explorer': ['mountExplorer'],
   './publish': ['prepareDocument', 'remarkRelay', 'validateDocument'],

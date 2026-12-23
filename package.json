@@ -23,6 +23,7 @@
     "./payload": "./dist/payload/index.js",
     "./render": "./dist/render/index.js",
     "./figure.css": "./dist/render/figure.css",
+    "./theme.css": "./dist/render/theme.css",
     "./player": "./dist/player/public.js",
     "./explorer": "./dist/explorer/public.js",
     "./publish": "./dist/publish/index.js",

@@ -1,3 +1,5 @@
+import type { Palette } from './render/ink.js'
+
 /** Coordinates are UTF-16 offsets in the original source. Lines and columns start at one. */
 export interface Span {
   start: number
@@ -164,6 +166,8 @@ export interface Geometry {
 export interface Diagram extends View {
   version: 1
   metrics: 'system-1'
+  /** The colors to draw with. Relay's own when it's left out. */
+  palette?: Palette
   layouts: { wide: Geometry; compact: Geometry }
   focus: { nodes: string[]; routes: string[]; steps: string[] }[]
   transcript: { id: string; caption: string; events: string[]; outcome: string }[]

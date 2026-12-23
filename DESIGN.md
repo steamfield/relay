@@ -218,9 +218,9 @@ Use the status color on the indicator and word. Waiting alone receives a solid a
 
 ## Starting tokens
 
-Use semantic variables scoped to the figure, such as `--relay-surface` and `--relay-action`. Default to the preferred color scheme, with explicit light and dark host options. A theme change updates paint only. Custom color tokens inherit within one figure. Keep dimensions and fonts fixed for the first release so their metrics stay predictable.
+Use semantic variables scoped to the figure, such as `--relay-face` and `--relay-later-line`. Every shape keeps a fixed color, so a file with no stylesheet still reads, and names its token in `data-fill` or `data-stroke`, so a page can follow the theme and the team's palette. A plate and a waiting part look the same on a light and a dark page, so their tokens have one value. Default to the preferred color scheme, with explicit light and dark host options. A theme change updates paint only. Custom color tokens inherit within one figure. Keep dimensions and fonts fixed for the first release so their metrics stay predictable.
 
-These are the colors Relay ships and every approved mock uses. The names are the ones in `src/render/ink.ts`, and [the colors plan](Plans/theming.md#one-definition) makes them Tailwind theme tokens.
+These are the colors Relay ships and every approved mock uses. The names are the ones in `src/render/ink.ts`, and [the colors plan](Plans/theming.md#one-definition) makes them Tailwind theme tokens. A test compares this table with that file.
 
 | Token | Light | Dark | Usage |
 | --- | --- | --- | --- |
@@ -235,9 +235,17 @@ These are the colors Relay ships and every approved mock uses. The names are the
 | line | `#63726C` | `#96A8A1` | Resting routes in a story. Never small text |
 | stroke | `#36443E` | `#A9BBB2` | Part outlines, routes in a plain drawing |
 | border | `#7B8983` | `#71857C` | Group, block and lifeline outlines |
-| plate / on-plate | `#121816` / `#FFFFFF` | the same | Gateway and summary board |
-| row | `#1E2A33` | the same | Summary row background |
-| waiting / on-waiting | `#F4B740` / `#121816` | the same | Waiting part, label or row |
+| plate / onPlate | `#121816` / `#FFFFFF` | the same | Gateway and status board, and the names on them |
+| plateMuted | `#D8E1DF` | the same | Metadata and calm status text on a plate |
+| plateStroke | `#80948B` | the same | Outline of a plate |
+| plateOutside | `#202E29` | the same | Face of a plate that belongs to the diagram around this one |
+| plateHatch | `#3A4742` | the same | Hatching on a plate |
+| plateAction / plateDone / plateFailed / plateWaiting | `#95BAFF` / `#77D7B3` / `#FF9D9B` / `#F4B740` | the same | Running, completed, failed and waiting work on a plate |
+| row | `#1E2A33` | the same | Row of a status board |
+| waiting / onWaiting | `#F4B740` / `#121816` | the same | Waiting part or row, and the names and marks on it |
+| waitingMuted | `#402D0B` | the same | Metadata on a waiting part |
+| waitingStroke | `#36443E` | the same | Outline of a waiting part |
+| waitingHatch | `#C6CCC5` | the same | Hatching on a waiting part |
 | attention | `#915400` | `#FFD477` | The word and mark for a wait on an ordinary surface |
 | action | `#2254B5` | `#95BAFF` | Running, transfer, selection and focus |
 | done | `#12694F` | `#77D7B3` | Completed work |
@@ -246,7 +254,8 @@ These are the colors Relay ships and every approved mock uses. The names are the
 | gateway / workGround | `#8B9DFF` / `#E6E9FF` | `#7482F0` / `#22294A` | Offset print on gateways. The ground is the default for groups and sequence blocks |
 | later / laterGround | `#FFB0D5` / `#FFE9F3` | `#8C3768` / `#3A2233` | Offset print on queues and workers, and on groups of them |
 | laterLine | `#A62A70` | `#FF9CCB` | Links marked "without waiting" |
-| softOn / actionOn | `#2F3B37` / `#1B4391` | `#D5E0DB` / `#D3E2FF` | Quiet and action text printed on a job color |
+| storeInk / storeMuted / storeAction | `#121816` / `#2F3B37` / `#1B4391` | `#EDF3F0` / `#D5E0DB` / `#D3E2FF` | Names, quiet text and action text printed on the store color |
+| laterInk / laterMuted / laterAction | `#121816` / `#2F3B37` / `#1B4391` | `#EDF3F0` / `#D5E0DB` / `#D3E2FF` | The same, on the color of queues and workers |
 | markRed | `#F4A6A0` | the same | Ready-made author color, `:::red` |
 | markGreen | `#C9E08F` | the same | Ready-made author color, `:::green` |
 

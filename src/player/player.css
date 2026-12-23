@@ -1,16 +1,7 @@
+/* Subtle outlines and hover fills follow the paper in both modes. */
 .relay-figure, [data-relay-root] {
-  --ink:#121816; --muted:#52605b; --paper:#fff; --line:#dce1df;
-  --edge:#36443e; --wash:#f4f6f5; --blue:#2254b5; --amber:#915400;
-}
-.relay-figure[data-theme=dark], [data-relay-root]:has(.relay-figure[data-theme=dark]) {
-  --ink:#edf3f0; --muted:#bac9c2; --paper:#141b19; --line:#39443f;
-  --edge:#a9bbb2; --wash:#26322e; --blue:#95baff; --amber:#ffd477;
-}
-@media(prefers-color-scheme:dark){
-  .relay-figure[data-theme=auto], [data-relay-root]:has(.relay-figure[data-theme=auto]) {
-    --ink:#edf3f0; --muted:#bac9c2; --paper:#141b19; --line:#39443f;
-    --edge:#a9bbb2; --wash:#26322e; --blue:#95baff; --amber:#ffd477;
-  }
+  --relay-divider: color-mix(in srgb, var(--relay-ink) 15%, var(--relay-paper));
+  --relay-wash: color-mix(in srgb, var(--relay-ink) 5%, var(--relay-paper));
 }
 .relay-figure *, [data-relay-root] * {box-sizing:border-box}
 .relay-figure [hidden], [data-relay-root] [hidden], .relay-print {display:none!important}
@@ -22,12 +13,16 @@
   gap:20px; align-items:start
 }
 .relay-beside .relay-controls {position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto}
-.relay-walkthrough {margin-top:22px;color:var(--muted)}
+.relay-walkthrough {margin-top:22px;color:var(--relay-muted)}
 .relay-walkthrough summary {width:fit-content;cursor:pointer;font-size:14px;font-weight:550;padding:12px 0}
-.relay-walkthrough figcaption {color:var(--ink)}
-.relay-scope {font:550 13px system-ui; color:var(--blue);cursor:pointer;align-self:center;
-  min-height:36px;padding:0 10px;background:var(--paper);border:1.25px solid var(--edge);border-radius:4px}
-.relay-walkthrough summary:hover, .relay-scope:hover {color:var(--blue);background:var(--wash)}
+.relay-walkthrough figcaption {color:var(--relay-ink)}
+.relay-scope {font:550 13px system-ui; color:var(--relay-action);cursor:pointer;align-self:center;
+  min-height:36px;padding:0 10px;background:var(--relay-paper);border:1.25px solid var(--relay-stroke);border-radius:4px}
+.relay-walkthrough summary:hover, .relay-scope:hover {color:var(--relay-action);background:var(--relay-wash)}
+.relay-walkthrough summary:focus-visible, .relay-scope:focus-visible {
+  outline: 3px solid var(--relay-action);
+  outline-offset: 1px;
+}
 @media print {
   .relay-figure .relay-stage,.relay-walkthrough {display:none!important}
   .relay-figure .relay-print {display:block!important}

@@ -5,19 +5,22 @@ import { test } from 'node:test'
 import { prepareDocument } from 'relay-diagrams/publish'
 import { document, value } from './fixtures.mjs'
 
-// Recorded from ab6ca82, before links had IDs. When a change to the page is meant, look at the drawings
-// first, then record the new hash.
+// Recorded from ab6ca82, before links had IDs, without the attributes that name colors. When a change to
+// the page is meant, look at the drawings first, then record the new hash.
 const pages = {
-  'Examples/shop': '0e2258b46cb30330ed8c9a957b1d6a353ec3efd9c1b081621112173c6836bfb9',
-  'Examples/platform': 'fce06afca47c0b39ab3342f4025588459d30df28c9a8b1f58ec9636ddf841ce8',
-  'Examples/relay-walkthrough': '819195e917d3ecc686ce00c63b92181aaee653d055d87e94a45e8574247c6156',
-  'apps/landing/src/diagrams/shop': 'f5ca29c4364a04a8c7ae64d976f902295ccb49a180299edea44c3bf44fc367f4',
-  'apps/landing/src/diagrams/checkout': 'c8adb923047b7aec642a8fdff5581cbb03b610662450fa2784fce68ca270a9f2',
+  'Examples/shop': 'd9313957e756a088774dd775bcd3fb033a655ae60955b221e3ca223aca31730c',
+  'Examples/platform': '776a59ce4d0bf25816dbcecca5633382e8c7b3f1a98ea8b54c4b632a26242a47',
+  'Examples/relay-walkthrough': 'bf198921489efc4af82c3ced169cd6934394a503d97228cf443f15cf666d145c',
+  'apps/landing/src/diagrams/shop': 'db63b91e76de7b9c7865f835bd6d7cbab64dae81517e005f621c78661a68da30',
+  'apps/landing/src/diagrams/checkout': '2541e3e95382234cd360b8c54bfa0d5292339de9c0436324d5dbf8ab3d2c1a39',
 }
+
+/** Names of colors, which a reader never sees. The colors themselves stay in the page. */
+const colorNames = / data-(?:fill|stroke|palette)="[^"]*"/g
 
 for (const [name, expected] of Object.entries(pages))
   test(name + ' publishes the same page as before', async () => {
     const { roots } = value(await prepareDocument(document(name), { instanceId: 'page' }))
-    const html = roots.map((root) => root.html).join('\n')
+    const html = roots.map((root) => root.html.replace(colorNames, '')).join('\n')
     assert.equal(createHash('sha256').update(html).digest('hex'), expected)
   })
