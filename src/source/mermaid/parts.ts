@@ -3,8 +3,9 @@ import type { FlowNodeStmt } from '@mermaid-js/diagram-flowchart/language'
 import type { Part, Span } from '../../contract.js'
 import { isKeyword, graphId } from '../names.mjs'
 import { fail } from '../syntax.mjs'
-import { readLabel } from './labels.js'
+import { readLines, readName } from './labels.js'
 import type { Locate, Range } from './parse.js'
+import { readShapeData } from './shapes.js'
 
 /** A part or a group as the graph names it. */
 export interface Named {
@@ -68,22 +69,37 @@ function readOutline(node: FlowNodeStmt, source: string, locate: Locate): Part['
       'E_UNSUPPORTED',
       locate({ start: node.range.end - extra.length, end: node.range.end }),
       'Relay can’t draw this shape or style yet.',
-      'Use a[Text], a(Text), a{Text} or a[(Text)].',
+      'Use a[Text], a(Text), a{Text}, a[(Text)] or a@{ shape: docs, label: "Text" }.',
     )
   return outline?.shape ?? 'square'
+}
+
+/** Reads the outline and the label, from the brackets or from `@{…}`. */
+function readFace(node: FlowNodeStmt, source: string, locate: Locate) {
+  if (node.dataRange && !node.shape && node.dataRange.end === node.range.end) {
+    const { shape, label } = readShapeData(source, node.dataRange, locate)
+    return { shape, name: label && readLines(label, titleLimit, locate) }
+  }
+  const shape = readOutline(node, source, locate)
+  return { shape: node.label && shape, name: node.label && readName(node.label, titleLimit, source, locate) }
 }
 
 /**
  * Reads a part's ID, outline and label. Without a label, the ID is the label.
  *
+ * @returns `declared` is true when this mention says how the part looks or what it's called.
  * @throws An error with a `diagnostic` at the first token Relay can't draw.
  */
-export function readPart(node: FlowNodeStmt, source: string, locate: Locate): Named & Pick<Part, 'shape'> {
+export function readPart(
+  node: FlowNodeStmt,
+  source: string,
+  locate: Locate,
+): Named & Pick<Part, 'shape'> & { declared: boolean } {
   const id = readId(node.name, node.nameRange, 'node', source, locate)
-  const shape = readOutline(node, source, locate)
-  const part = { id, shape, idRange: locate(node.nameRange), range: locate(node.range) }
-  if (!node.label) return { ...part, label: id }
-  const { text, range } = readLabel(node.label, titleLimit, source, locate)
+  const { shape, name } = readFace(node, source, locate)
+  const part = { id, shape: shape ?? 'square', idRange: locate(node.nameRange), range: locate(node.range) }
+  if (!name) return { ...part, label: id, declared: !!shape }
+  const { text, range } = name
   if (!text) fail('E_UNSUPPORTED', range, 'Relay can’t draw a part without a name.', 'Write a label.')
-  return { ...part, label: text, labelRange: range }
+  return { ...part, label: text, labelRange: range, declared: true }
 }

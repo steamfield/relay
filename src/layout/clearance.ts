@@ -1,7 +1,7 @@
 /** Verify the geometry after mirroring, diamond attachment and branch label placement. */
 import type { Geometry, Point, View } from '../contract.js'
 import { LayoutError } from './error.js'
-import { labelWidth } from './type.mjs'
+import { sizeOf, textArea } from './type.mjs'
 
 interface Area extends Point {
   w: number
@@ -60,8 +60,7 @@ export function verify(view: View, geometry: Geometry) {
   const occupied: Area[] = [...obstacles, ...segments]
   for (const [i, { key, label }] of routes.entries()) {
     if (!label) continue
-    const w = labelWidth(view.edges[i].label)
-    const area = { x: label.x - w / 2, y: label.y - 12, w, h: 16 }
+    const area = textArea(label, sizeOf(label.lines ?? [view.edges[i].label]))
     if (occupied.some((o) => intersects(area, o, 5))) conflict(key, 'its label')
     occupied.push(area)
   }

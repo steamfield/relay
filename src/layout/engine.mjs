@@ -2,14 +2,13 @@ import { heading } from '../contract.js'
 /** Translate measured nodes to ELK's layered model. Engine identifiers never escape. */
 import ELK from 'elkjs/lib/elk.bundled.js'
 import { connect } from './ports.mjs'
-import { labelWidth } from './type.mjs'
 import { textWidth } from './measure.mjs'
 import { LayoutError } from './error.js'
 
 const elk = new ELK()
 const loopSpacing = '22'
 
-function options({ across, compact, layered, ordered, gap, bound, tight, snug }) {
+function options({ across, compact, layered, ordered, gap, bound, tight, snug, tall }) {
   const margin = tight ? 6 : 10
   const lane = tight ? '10' : '12'
   return {
@@ -17,8 +16,8 @@ function options({ across, compact, layered, ordered, gap, bound, tight, snug })
     'elk.direction': across ? 'RIGHT' : 'DOWN',
     'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
     'elk.edgeRouting': 'ORTHOGONAL',
-    'elk.padding': `[top=12,left=${margin},bottom=12,right=${margin}]`,
-    'elk.spacing.nodeNode': compact ? '18' : '28',
+    'elk.padding': `[top=${12 + tall},left=${margin},bottom=${12 + tall},right=${margin}]`,
+    'elk.spacing.nodeNode': String((compact ? 18 : 28) + (across ? tall : 0)),
     'elk.spacing.edgeNode': '14',
     'elk.spacing.nodeSelfLoop': loopSpacing,
     'elk.spacing.edgeEdge': '12',
@@ -47,11 +46,11 @@ function directedGraph(boxes, edges, across, plain) {
     ports.get(node).push({ id, width: 0, height: 0, layoutOptions: { 'elk.port.side': side } })
     return id
   }
-  const links = edges.map(({ from, to, label }, i) => ({
+  const links = edges.map(({ from, to, label, text }, i) => ({
     id: 'e' + i,
     sources: [port(from, 'out' + i, from === to || across ? 'EAST' : 'SOUTH')],
     targets: [port(to, 'in' + i, from === to ? 'EAST' : across ? 'WEST' : 'NORTH')],
-    labels: label ? [{ text: label, width: labelWidth(label) + 6, height: plain ? 2 : 20 }] : [],
+    labels: text ? [{ text: label, width: text.w + 6, height: text.rise ? 20 + text.rise : plain ? 2 : 20 }] : [],
   }))
   const children = boxes.map(({ id, w, h }, i) => ({
     id: 'n' + i,

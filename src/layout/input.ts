@@ -105,6 +105,7 @@ export function validateGraph(view: View) {
       !['normal', 'thick'].includes(edge.weight) ||
       typeof edge.heavy !== 'boolean' ||
       !lines(edge.label, 80) ||
+      edge.label.split('\n').length > 5 ||
       (edge.ends && (!ends.includes(edge.ends.from) || !ends.includes(edge.ends.to)))
     )
       invalid('edge')

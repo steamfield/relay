@@ -361,3 +361,152 @@ test('a labeled loop beside three labeled links in a group fits a phone', async 
   assert.equal(g.width, 328)
   clear(view, g)
 })
+
+const long = 'Sends the order with its lines, the address and how the customer wants to pay it'
+/** The same graph with this text on its last link. */
+function withText(body, label) {
+  const view = structuredClone(graph(body))
+  view.edges.at(-1).label = label
+  return view
+}
+const boxOf = (g, id) => g.boxes.find((box) => box.id === id)
+
+test('a name with a break takes the room of its longest line', async () => {
+  const width = async (name) => boxOf(unwrap(await layout(graph(`a["${name}"] --> b`), 1088)), 'a').w
+  assert.equal(await width('Payment service<br/>and refund desk'), await width('Payment service'))
+  assert.ok((await width('Payment service and refund desk')) > (await width('Payment service')))
+})
+
+test('a name of eleven lines fits, and each keeps its place', async () => {
+  const lines = Array.from({ length: 11 }, (_, i) => 'Line ' + i)
+  for (const width of [1088, 328]) {
+    const box = boxOf(unwrap(await layout(graph(`a["${lines.join('<br/>')}"] --> b`), width)), 'a')
+    assert.deepEqual(box.lines, lines)
+    assert.ok(box.titleY + 20 * 10 < box.h)
+  }
+})
+
+test('link text of 40 characters stays on one line, and longer text wraps to at most five', async () => {
+  const label = async (text, width) => unwrap(await layout(withText('a --> b', text), width)).routes[0].label
+  assert.equal((await label(long.slice(0, 40).trim(), 1088)).lines, undefined)
+  for (const text of [long, 'W'.repeat(80), 'one\ntwo\nthree\nfour\nfive'])
+    for (const width of [1088, 720]) {
+      const { lines } = await label(text, width)
+      assert.ok(lines.length > 1 && lines.length <= 5, String(lines.length))
+      assert.equal(lines.join('').replace(/\s/g, ''), text.replace(/\s/g, ''))
+    }
+})
+
+test('layout refuses link text of more lines than it can place', async () => {
+  const [problem] = (await layout(withText('a --> b', 'a\nb\nc\nd\ne\nf'), 1088)).diagnostics
+  assert.equal(problem.message, 'Invalid edge for layout.')
+})
+
+test('a long text leaves no blank band above or below the drawing', async () => {
+  for (const direction of ['LR', 'BT']) {
+    const view = { ...withText('a --> b', long), direction }
+    const { boxes, routes, height } = unwrap(await layout(view, 1088))
+    const { y, lines } = routes[0].label
+    assert.equal(Math.min(y - 12, ...boxes.map((b) => b.y)), 12, direction)
+    assert.equal(Math.max(y + 4 + 15 * (lines.length - 1), ...boxes.map((b) => b.y + b.h)), height - 12, direction)
+  }
+})
+
+test('the text of a loop stays between the other links of its part', async () => {
+  const view = withText('subgraph g[Desk]\na --> b\nend\nc --> a\na --> c\na --> a', long)
+  for (const width of [1088, 720]) {
+    const g = unwrap(await layout(view, width))
+    clear(view, g)
+    assert.ok(g.routes.at(-1).label.lines.length > 1)
+  }
+})
+
+test('a stack is 10 px wider and taller than a part with the same content, which sits on its front sheet', async () => {
+  const view = structuredClone(graph('a["Order desk"] --> s@{ shape: docs, label: "Order desk" }'))
+  view.nodes.forEach((node) => Object.assign(node, { kind: 'worker', subtitle: 'Night shift', inside: 3 }))
+  const { boxes: [part, stack] } = unwrap(await layout({ ...view, direction: 'TB' }, 1088))
+  assert.deepEqual([stack.w - part.w, stack.h - part.h, stack.titleY - part.titleY], [10, 10, 10])
+  assert.deepEqual(stack.lines, part.lines)
+})
+
+test('in a column of one width, a stack wraps its name to its narrower front sheet', async () => {
+  const name = 'i'.repeat(80)
+  const g = unwrap(await layout(graph(`a["${name}"] --> s@{ shape: docs, label: "${name}" }\ns --> a`), 328))
+  const [part, stack] = g.boxes
+  assert.equal(stack.w, part.w)
+  assert.ok(stack.lines[0].length < part.lines[0].length)
+})
+
+/** Checks that no link meets a stack in the top left or bottom right of its box, where no sheet is drawn. */
+function offTheCorners(view, g) {
+  for (const [i, { points, key }] of g.routes.entries())
+    for (const [id, { x, y }] of [[view.edges[i].from, points[0]], [view.edges[i].to, points.at(-1)]]) {
+      if (view.nodes.find((node) => node.id === id).shape !== 'stacked') continue
+      const box = boxOf(g, id)
+      const [left, top, right, bottom] = [x - box.x, y - box.y, box.x + box.w - x, box.y + box.h - y]
+      assert.ok((left >= 10 || top >= 10) && (right >= 10 || bottom >= 10), key + ' ends in an empty corner')
+    }
+}
+
+test('a crowded stack keeps every link off its empty corners', async () => {
+  for (const direction of ['LR', 'RL', 'TB', 'BT'])
+    for (const [before, ids] of [
+      ['', 'bcdefghijklmno'],
+      ['subgraph desk[Group]\nz --> s\nend\n', 'bcdefghijklmno'],
+      ['subgraph desk[Group]\ns\nend\n', 'bcdefg'],
+    ]) {
+      const links = [...ids].map((id) => 's --> ' + id)
+      const view = { ...graph(before + 's@{ shape: docs, label: "s" }\n' + links.join('\n')), direction }
+      const g = unwrap(await layout(view, 1088))
+      clear(view, g)
+      offTheCorners(view, g)
+    }
+})
+
+test('a stack in a group grows with its links, so the drawing still reads across', async () => {
+  const links = [...'bcdefg'].map((id) => 's --> ' + id).join('\n')
+  const g = unwrap(await layout(graph('subgraph desk[Group]\ns@{ shape: docs, label: "s" }\nend\n' + links), 1088))
+  const s = boxOf(g, 's')
+  for (const { points: [start], key } of g.routes) assert.equal(start.x, s.x + s.w, key)
+})
+
+test('a link moved aside for its text still ends on a sheet', async () => {
+  const view = structuredClone(graph(
+    'subgraph g[Desk]\na@{ shape: docs, label: "Pay" } --> b@{ shape: docs, label: "Orders" }\nend\na --> c@{ shape: docs, label: "Pay" }\nb --> c\nb --> a',
+  ))
+  view.edges[1].label = long
+  view.edges[2].label = long.slice(0, 50).trim()
+  const g = unwrap(await layout(view, 328))
+  offTheCorners(view, g)
+})
+
+test('a note stands alone or in a group, with its text in the middle', async () => {
+  const alone = unwrap(await layout(graph('n@{ shape: note, label: "Ask first" }'), 328))
+  assert.deepEqual([alone.boxes[0].h, alone.boxes[0].titleY], [34, 21])
+  const view = structuredClone(graph('subgraph g[Desk]\nn@{ shape: note, label: "Ask first" }\na["One<br/>two<br/>three"]\nend\nn --> b\na --> b'))
+  for (const width of [1088, 328]) {
+    const g = unwrap(await layout(view, width))
+    clear(view, g)
+    const { titleY, h } = boxOf(g, 'n')
+    assert.equal(titleY, h / 2 + 4)
+  }
+})
+
+for (const [name, body, code, text] of [
+  ['a name of only breaks', 'a["<br/><br/>"] --> b', 'E_UNSUPPORTED', '<br/><br/>'],
+  ['a shape with no name', 'a@{ shape: }', 'E_UNSUPPORTED', 'shape'],
+  ['two outlines on one part', 'a[(Orders)]@{ shape: docs }', 'E_UNSUPPORTED', '@{ shape: docs }'],
+])
+  test(name + ' is refused where it is', () => {
+    const source = 'flowchart LR\n' + body
+    const [problem] = parse(source).diagnostics
+    assert.deepEqual([problem.code, source.slice(problem.range.start, problem.range.end)], [code, text])
+  })
+
+test('settings can take several lines, and a name keeps its breaks, entities and Markdown', () => {
+  const label = (written) => graph(`a@{ ${written} }`).nodes[0].label
+  assert.equal(label('\n  shape: docs\n  label: "Order<br/>desk"\n'), 'Order\ndesk')
+  assert.equal(label('shape: docs, label: "Order\n  desk"'), 'Order\ndesk')
+  assert.equal(label(`label: 'Orders &amp; "refunds"'`), 'Orders & "refunds"')
+  assert.equal(label('label: "`**Order<br/>desk**`"'), 'Order\ndesk')
+})

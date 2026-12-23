@@ -1,9 +1,16 @@
 import { heading } from '../contract.js'
 /** Single-column fallback with explicit side lanes for bypasses and reverse paths. */
 import { labelError, trace } from './routes.mjs'
-import { labelWidth } from './type.mjs'
 import { measure, minimumWidth, textWidth } from './measure.mjs'
 import { LayoutError } from './error.js'
+import { tallest, trim } from './trim.mjs'
+
+/** Between a link and the text beside it. */
+const textGap = 10
+/** The height of one line beside a loop, with the space around it. */
+const loopText = 21
+/** Keeps a link off the rounded corners of a part, and off the empty ones of a stack. */
+const cornerRoom = 16
 
 function conflict(a, b) {
   return (
@@ -52,7 +59,7 @@ function allocate(side, inset, spread) {
     lanes[span.lane] ??= []
     lanes[span.lane].push(span)
   }
-  const room = (spans) => Math.max(0, ...spans.map(({ edge }) => (edge.label ? labelWidth(edge.label) + 14 : 0)))
+  const room = (spans) => Math.max(0, ...spans.map(({ edge }) => (edge.text ? edge.text.w + 14 : 0)))
   let offset = 0
   for (const [i, spans] of lanes.entries()) {
     if (i) offset += 12 + (spread ? room(lanes[i - 1]) : 0)
@@ -64,7 +71,7 @@ function allocate(side, inset, spread) {
 function columnWidth(room, sides) {
   if (room < minimumWidth) {
     const labels = sides.flat().filter((s) => s.edge.label && s.outsideLabel)
-    const [widest] = labels.sort((a, b) => labelWidth(b.edge.label) - labelWidth(a.edge.label))
+    const [widest] = labels.sort((a, b) => b.edge.text.w - a.edge.text.w)
     if (widest) throw labelError(widest.edge.id)
   }
   return Math.min(312, room)
@@ -84,15 +91,28 @@ function portsAt(side, index) {
   return incident
 }
 
+/** The least space between the ports on one side of a part. Text of several lines beside a loop needs more. */
+function leastPitch(incident) {
+  const rise = tallest(incident.filter((s) => s.start === s.end).map((s) => s.edge))
+  return rise ? Math.ceil((loopText + rise) / 2) : 12
+}
+
 function endpoint(side, boxes, link, left, start) {
   const index = start ? link.start : link.end
   const box = boxes[index]
   const incident = portsAt(side, index)
   const port = start ? incident.indexOf(link) : incident.lastIndexOf(link)
   const offset = port - (incident.length - 1) / 2
-  const pitch = Math.min(18, (box.h - 24) / Math.max(1, incident.length - 1))
-  if (pitch < 12) throw new LayoutError('Connections crowd ' + box.id + '.', 'Reduce the number of branches.')
+  const least = leastPitch(incident)
+  const pitch = Math.min(Math.max(18, least), (box.h - 24) / Math.max(1, incident.length - 1))
+  if (incident.length > 1 && pitch < least) throw new LayoutError('Connections crowd ' + box.id + '.', 'Reduce the number of branches.')
   return { x: left ? box.x : box.x + box.w, y: box.y + box.h / 2 + pitch * offset }
+}
+
+/** A link runs down the middle, or further left when its text needs more than half the column. */
+function directX({ text }, width) {
+  if (!text?.rise || text.w + textGap <= width / 2) return width / 2
+  return Math.max(cornerRoom, Math.floor((width - text.w - textGap) / 2))
 }
 
 function paths({ sides, direct }, boxes, inset, spread) {
@@ -100,8 +120,8 @@ function paths({ sides, direct }, boxes, inset, spread) {
   for (const { start, end, edge } of direct) {
     const a = boxes[start],
       b = boxes[end]
-    const x = a.x + a.w / 2
-    sections.set(edge, { startPoint: { x, y: a.y + a.h }, endPoint: { x, y: b.y } })
+    const x = a.x + directX(edge, a.w)
+    sections.set(edge, { labelRight: x < a.x + a.w / 2, startPoint: { x, y: a.y + a.h }, endPoint: { x, y: b.y } })
   }
   for (const [index, side] of sides.entries()) {
     for (const link of side) {
@@ -153,20 +173,25 @@ function groupOutline(group, boxes) {
  * @throws {LayoutError} When terminals, text or outlines would collide.
  */
 export function stack(view, ranked, width) {
-  try {
-    return arrange(view, ranked, width, false)
-  } catch (error) {
-    if (!(error instanceof LayoutError) || !view.edges.some((edge) => edge.label)) throw error
-    // Several labels in one side lane need more width, which few drawings can spare on a phone.
+  const tall = tallest(view.edges)
+  const ways = [{ spread: false, apart: 0 }]
+  // Several labels in one side lane need more width, which few drawings can spare on a phone.
+  if (view.edges.some((edge) => edge.label)) ways.push({ spread: true, apart: 0 })
+  // Parts further from each other leave room for text of several lines to go one above the other.
+  if (tall) ways.push({ spread: false, apart: tall }, { spread: true, apart: tall })
+  let failure
+  for (const way of ways) {
     try {
-      return arrange(view, ranked, width, true)
-    } catch {
-      throw error
+      return arrange(view, ranked, width, way)
+    } catch (error) {
+      if (!(error instanceof LayoutError)) throw error
+      failure ??= error
     }
   }
+  throw failure
 }
 
-function arrange(view, ranked, width, spread) {
+function arrange(view, ranked, width, { spread, apart }) {
   // Keep a group contiguous even when an external peer belongs to an intermediate rank.
   const ordered = []
   const emitted = new Set()
@@ -183,28 +208,32 @@ function arrange(view, ranked, width, spread) {
   const [left, right] = plan.sides.map((side) => allocate(side, inset, spread))
   const measureWidth = columnWidth(width - left - right - 16, plan.sides)
   const x = Math.floor((width - measureWidth + left - right) / 2)
-  let y = 12
+  const tall = tallest(view.edges)
+  let y = 12 + tall
   const boxes = ordered.map((node, i) => {
     const group = view.groups.find((g) => g.nodes.includes(node.id))
     const previous = ordered[i - 1]
     if (group && !group.nodes.includes(previous?.id)) y += 34
     const box = measure(node, nodes, measureWidth)
-    const ports = Math.max(...plan.sides.map((side) => portsAt(side, i).length))
-    const extra = Math.max(0, 24 + 12 * (ports - 1) - box.h)
+    const needed = plan.sides.map((side) => {
+      const incident = portsAt(side, i)
+      return 24 + leastPitch(incident) * (incident.length - 1)
+    })
+    const extra = Math.max(0, Math.max(...needed) - box.h)
     if (!node.status && !node.subtitle && !node.inside && !node.rows.length && !node.owners.length)
       box.titleY += extra / 2
     box.h += extra
     const placed = { ...box, x, y }
     const edge = plan.direct.find((s) => s.start === i)?.edge
-    y += box.h + (edge?.label ? 52 : edge ? 40 : 18)
+    y += box.h + (edge?.label ? 52 + edge.text.rise : edge ? 40 : 18) + apart
     if (group && !group.nodes.includes(ordered[i + 1]?.id)) y += 12
     return placed
   })
-  const height = y - 6
+  const height = y - 6 + tall
   const groups = view.groups.map((group) => groupOutline(group, boxes))
   const headings = groups.map((g) => ({ x: g.headingX, y: g.y, w: g.w - 24, h: 24 }))
   const sections = paths(plan, boxes, inset, spread)
   const links = view.edges.map((edge) => ({ sections: [sections.get(edge)] }))
   const routes = trace(view.edges, links, 0, [...boxes, ...headings], width, height)
-  return { width, height, boxes, groups, routes }
+  return trim({ width, height, boxes, groups, routes }, view.edges)
 }

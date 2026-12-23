@@ -1,4 +1,5 @@
 import type { Box, Content, Facts, Group, Part, State } from '../contract.js'
+import { fold, sheet } from '../outline.js'
 import { glyphs, marks } from './glyphs.js'
 import { escape, text } from './ink.js'
 import { fill, stroke, type Color, type Plates, type Surface } from './plates.js'
@@ -25,6 +26,7 @@ export type Job = 'store' | 'gateway' | 'later'
 
 /** The color a part earns from its shape or authored kind. Names are never used to guess. */
 export function job(n: Part): Job | undefined {
+  if (n.shape === 'note') return undefined
   if (n.kind === 'gateway') return 'gateway'
   if (n.kind === 'queue' || n.kind === 'worker') return 'later'
   return n.shape === 'cylinder' ? 'store' : undefined
@@ -32,7 +34,7 @@ export function job(n: Part): Job | undefined {
 
 /** A group takes the pale version of the color most of its members carry. */
 export function ground(group: Group, nodes: Part[]) {
-  const jobs = nodes.filter((n) => group.nodes.includes(n.id)).map(job)
+  const jobs = nodes.filter((n) => group.nodes.includes(n.id) && n.shape !== 'note').map(job)
   const most = (kind: Job) => jobs.filter((j) => j === kind).length * 2 > jobs.length
   return most('later') ? 'laterGround' : most('store') ? 'storeGround' : 'workGround'
 }
@@ -52,9 +54,27 @@ export function offset(
   return `<g class="shell">${edge ? slab + back : back + slab}<${tag} fill="none" ${line} ${geometry}/></g>`
 }
 
+/** The two sheets behind a stack, the furthest first. */
+function sheetsBehind(w: number, h: number, look: string) {
+  return [2, 1]
+    .map((n) => `<rect transform="translate(${n * sheet} ${-n * sheet})" width="${w}" height="${h}" ${look}/>`)
+    .join('')
+}
+
+/** A pale sheet with its corner folded down. */
+function noteOutline({ w, h }: Box, { ordinary: p }: Plates, dash: string) {
+  const line = `${stroke(p.border)} stroke-linejoin="round" ${dash}`
+  return (
+    `<path class="face" ${fill(p.tint)} ${line} d="M0 0H${w - fold}L${w} ${fold}V${h}H0Z"/>` +
+    `<path fill="none" ${line} d="M${w - fold} 0V${fold}H${w}"/>`
+  )
+}
+
 /** A story, or a plate, shows only the slipped edge of its color. */
 function outline(n: Part, box: Box, p: Surface, held: boolean, plain: boolean, edge: boolean, slab?: Color) {
-  const { w, h } = box
+  const back = n.shape === 'stacked' ? 2 * sheet : 0
+  const w = box.w - back
+  const h = box.h - back
   const color = held ? p.ink : n.outside ? p.muted : p.stroke
   const line = `${stroke(color)} stroke-width="${held ? 2.3 : n.inside ? 2 : 1.25}"`
   // Without a story, a fill separates decisions from the parts that do the work.
@@ -70,7 +90,8 @@ function outline(n: Part, box: Box, p: Surface, held: boolean, plain: boolean, e
       shape('path', `d="M0 7C0 -2 ${w} -2 ${w} 7V${h - 7}c0 9 -${w} 9 -${w} 0Z"`) +
       `<path fill="none" ${line} d="M0 7c0 9 ${w} 9 ${w} 0"/>`
     )
-  let body = shape('rect', `width="${w}" height="${h}" rx="${n.shape === 'round' ? 14 : 4}"`)
+  const rounding = `rx="${n.shape === 'round' ? 14 : 4}"`
+  let body = shape('rect', `width="${w}" height="${h}" ${rounding}`)
   if (n.kind === 'external') {
     let d = ''
     for (let i = 0; i < w + h; i += 7) {
@@ -80,7 +101,9 @@ function outline(n: Part, box: Box, p: Surface, held: boolean, plain: boolean, e
     }
     body += `<path fill="none" ${stroke(p.hatch)} stroke-width=".8" d="${d}"/>`
   }
-  return body
+  if (!back) return body
+  const sheets = sheetsBehind(w, h, `${fill(face)} ${border} ${rounding}`)
+  return `<g class="shell" transform="translate(0 ${back})">${sheets}${body}</g>`
 }
 
 function lines(
@@ -176,6 +199,12 @@ function surfaceOf(n: Part, state: State): keyof Plates {
   return n.kind === 'gateway' ? 'plate' : 'ordinary'
 }
 
+/** Prints a note, which has text and nothing else. */
+function note(n: Part, b: Box, plates: Plates) {
+  const outside = n.outside ? 'stroke-dasharray="5 4"' : ''
+  return noteOutline(b, plates, outside) + lines(b.lines, 12, b.titleY, plates.ordinary.ink)
+}
+
 /** A settled plate keeps the exact same bounds as every other step. */
 export function plate(n: Part, b: Box, facts: Facts, plates: Plates, centered: boolean, plain: boolean) {
   const fact = facts[n.id]
@@ -193,14 +222,17 @@ export function plate(n: Part, b: Box, facts: Facts, plates: Plates, centered: b
           action: ordinary[`${kind}Action` as const],
         }
       : p
-  const inner = b.content ?? b
-  const place = `translate(${(b.w - inner.w) / 2} ${(b.h - inner.h) / 2})`
+  // The text of a stack goes on its front sheet, which starts at the left of the box.
+  const inner = b.content ?? (n.shape === 'stacked' ? { ...b, w: b.w - 2 * sheet } : b)
+  const place = `translate(${b.content ? (b.w - inner.w) / 2 : 0} ${(b.h - inner.h) / 2})`
   const halo =
     n.kind === 'external'
       ? `paint-order="stroke" ${stroke(p.face)} stroke-width="3" stroke-linejoin="round"`
       : ''
+  const opening = `<g data-node="${escape(n.id)}" data-state="${fact.state}" transform="translate(${b.x} ${b.y})">`
+  if (n.shape === 'note') return opening + note(n, b, plates) + '</g>'
   return (
-    `<g data-node="${escape(n.id)}" data-state="${fact.state}" transform="translate(${b.x} ${b.y})">` +
+    opening +
     outline(n, b, p, !!fact.owner, plain, !flat, kind && ordinary[kind]) +
     `<g transform="${place}" ${halo}>` +
     content(n, inner, facts, plates, on, centered || (n.shape === 'diamond' && !b.content)) +

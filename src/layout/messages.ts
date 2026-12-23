@@ -1,6 +1,7 @@
 /** Place delivery labels beside a clear lane. Crowded lanes get a keyed line below the drawing. */
+import { oneLine } from '../contract.js'
 import type { Geometry, Point, View } from '../contract.js'
-import { labelWidth, ownerText } from './type.mjs'
+import { labelWidth, ownerText, sizeOf, textArea } from './type.mjs'
 
 interface Area extends Point {
   w: number
@@ -14,8 +15,8 @@ function obstacles(view: View, geometry: Geometry) {
   ]
   for (const route of geometry.routes) {
     if (route.label) {
-      const width = labelWidth(view.edges.find((e) => e.id === route.key)!.label)
-      areas.push({ x: route.label.x - width / 2, y: route.label.y - 12, w: width, h: 16 })
+      const lines = route.label.lines ?? [view.edges.find((e) => e.id === route.key)!.label]
+      areas.push(textArea(route.label, sizeOf(lines)))
     }
     for (const [i, b] of route.points.slice(1).entries()) {
       const a = route.points[i]
@@ -58,7 +59,7 @@ function beside(geometry: Geometry, areas: Area[], points: Point[], w: number, l
 export function messages(view: View, geometry: Geometry) {
   if (!view.story) return
   const fixed = obstacles(view, geometry)
-  const names = new Map(view.nodes.map((n) => [n.id, n.label]))
+  const names = new Map(view.nodes.map((n) => [n.id, oneLine(n.label)]))
   for (const step of view.story.steps) {
     const areas = [...fixed]
     const active = new Map(step.timed.flatMap((phase) => phase.transfers).map((t) => [t.key, t]))

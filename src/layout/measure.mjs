@@ -1,5 +1,6 @@
 /** Reserve measured room for ownership, component outlines and changing status lines. */
-import { measureBox, preferredWidth, nameWidth, wordWidth, labelWidth, ownerText } from './type.mjs'
+import { oneLine } from '../contract.js'
+import { measureBox, preferredWidth, nameWidth, wordWidth, labelWidth, ownerText, sheetsOf } from './type.mjs'
 import { LayoutError } from './error.js'
 
 /** Estimate 13px bold text with the same per-glyph envelope as the edge labels. */
@@ -15,12 +16,37 @@ function ownerLabels(node, nodes) {
   if (!node.owners?.length) return []
   return [null, ...new Set(node.owners)].map((id) => ({
     id,
-    label: id === null ? 'Free' : 'Locked by ' + nodes.get(id).label,
+    label: id === null ? 'Free' : 'Locked by ' + oneLine(nodes.get(id).label),
   }))
+}
+
+/** The front sheet of a stack is an ordinary part. */
+const frontOf = (node) => ({ ...node, shape: 'square' })
+
+/** Moves what a front sheet holds down by the sheets that show above it. */
+function behind(front, sheets) {
+  return {
+    ...front,
+    w: front.w + sheets,
+    h: front.h + sheets,
+    titleY: front.titleY + sheets,
+    detailY: front.detailY + sheets,
+    rows: front.rows.map((row) => ({ ...row, y: row.y + sheets })),
+    ...(front.ownerLines && { ownerY: front.ownerY + sheets }),
+  }
+}
+
+/** Sizes a note, which holds nothing but its text. */
+function measureNote(node, nodes, width) {
+  const box = measureBox(node, nodes, width)
+  const rest = 18 * (box.lines.length - 1)
+  return { ...box, titleY: 21, h: 34 + rest }
 }
 
 /** Choose a width before measuring the actual wrapped height. */
 export function naturalWidth(node, nodes, compact, tight, snug, split) {
+  if (node.shape === 'stacked')
+    return sheetsOf(node) + naturalWidth(frontOf(node), nodes, compact, tight, snug, split)
   const owner = Math.max(
     0,
     ...ownerLabels(node, nodes).map((o) => textWidth(o.label) + (node.kind === 'service' ? 50 : 28)),
@@ -55,7 +81,14 @@ export function naturalWidth(node, nodes, compact, tight, snug, split) {
  */
 export function measure(node, nodes, width, snug) {
   if (width < minimumWidth)
-    throw new LayoutError('No room for ' + node.label + '.', 'Widen the diagram or split the graph.')
+    throw new LayoutError('No room for ' + oneLine(node.label) + '.', 'Widen the diagram or split the graph.')
+  return measurePart(node, nodes, width, snug)
+}
+
+function measurePart(node, nodes, width, snug) {
+  if (node.shape === 'note') return measureNote(node, nodes, width)
+  if (node.shape === 'stacked')
+    return behind(measurePart(frontOf(node), nodes, width - sheetsOf(node), snug), sheetsOf(node))
   const decision = node.shape === 'diamond'
   const cap = node.shape === 'cylinder' ? 11 : 0
   if (decision && (node.subtitle || node.status || node.inside || node.owners?.length || node.rows.length)) {
