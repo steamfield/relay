@@ -11,6 +11,9 @@
 | [Landing page](landing.md) | 030 | Done |
 | [Authoring large systems](authoring.md) | 031 | Done |
 | [Agent tools](agent-tools.md) | A command, Playground links, a skill and an MCP server | Next, not started |
+| [Mermaid 13 and flowcharts](mermaid-flowcharts.md) | 032, foundation and full flowchart syntax | Proposed |
+| [Sequence diagrams](sequence.md) | 032 | Proposed |
+| [Every other Mermaid type](mermaid-types.md) | 032 | Proposed |
 
 ## The original product plan
 
