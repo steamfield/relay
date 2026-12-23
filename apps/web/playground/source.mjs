@@ -62,7 +62,9 @@ function classify(raw, { compileDocument, diagramType, parse }) {
     return problem?.code === 'E_UNSUPPORTED' ? graph : markdown
   }
   // Keep Markdown that discusses a flowchart, such as "graph theory is fun".
-  if (parsed.value.roots.length || diagramType(block.body) === 'sequence') return graph
+  if (parsed.value.roots.length) return graph
+  const type = diagramType(block.body)
+  if (type && type !== 'flowchart') return graph
   const issue = parsed.value.diagnostics.find((item) => item.severity === 'error')
   const problem = issue ?? parsed.value.diagnostics[0]
   const line = normalize(source).split('\n')[(problem?.range?.line ?? 1) - 1]
@@ -101,7 +103,7 @@ export function proposal(compiler, raw, target) {
   return { ok: true, value: { source: edit.value, prefix: '', kind: 'View' } }
 }
 
-// Relay's line follows a flowchart. In a sequence it follows the header, because it can't come after a message.
+// Only a sequence needs the marker after its header, before the first message.
 function markerEdit({ body, mapping }, { afterSequenceHeader, diagramType }) {
   const last = mapping.at(-1)
   if (diagramType(body) !== 'sequence')

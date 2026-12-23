@@ -134,6 +134,9 @@ const titles = {
   checkout: 'Plain checkout',
   walkthrough: 'Receipt delivery',
   sequence: 'Sequence',
+  state: 'State diagram · An order from start to finish',
+  er: 'ER diagram · What the shop remembers',
+  class: 'Class diagram · How a customer orders',
   colors: 'Colors and a legend',
   inside: 'A diagram inside a part',
 }
