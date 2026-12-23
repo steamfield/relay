@@ -69,7 +69,21 @@ export const controls: Controls = (host, view, paint, options) => {
   const type = playerFor(view)
   const { automatic } = story
   // Dozens of messages have no room for a button each, so the slider takes the place of the steps.
-  if (automatic) next.before(slider)
+  if (automatic) {
+    next.before(slider)
+    slider.setAttribute('aria-label', 'Message')
+    slider.addEventListener('keydown', (event) => {
+      const i = displayed()
+      const last = story.steps.length - 1
+      const keys: Record<string, number> = {
+        ArrowLeft: i - 1, ArrowDown: i - 1, ArrowRight: i + 1, ArrowUp: i + 1, Home: 0, End: last,
+      }
+      if (!Object.hasOwn(keys, event.key)) return
+      event.preventDefault()
+      const step = story.steps[keys[event.key]]
+      if (step) player.seek(step.start)
+    }, { signal })
+  }
   function stop(step: (typeof story.steps)[number]) {
     const button = document.createElement('button')
     button.type = 'button'
@@ -103,22 +117,25 @@ export const controls: Controls = (host, view, paint, options) => {
   let playing = false
   let current: number | undefined
   let target: string | undefined
+  // The whole still borrows the first caption and reserves its deliveries before any have left.
+  const displayed = () => Math.max(0, current!)
   function showStep(index: number) {
     current = index
-    if (automatic) slider.setAttribute('aria-valuetext', story.steps[Math.max(0, index)].caption)
+    if (automatic) slider.setAttribute('aria-valuetext', story.steps[displayed()].caption)
     element('headings').classList.toggle('relay-quiet', index < 0)
     // Keep the controls in the tab order even at the ends of the story.
     prev.setAttribute('aria-disabled', String(index <= 0))
     next.setAttribute('aria-disabled', String(index === entries.length - 1))
     entries.forEach(({ button, heading }, i) => {
-      heading.style.visibility = i === Math.max(0, index) ? 'visible' : 'hidden'
+      heading.style.visibility = i === displayed() ? 'visible' : 'hidden'
       if (!button) return
       const selected = i === index
       button.setAttribute('aria-pressed', String(selected))
       if (selected) button.setAttribute('aria-current', 'step')
       else button.removeAttribute('aria-current')
     })
-    messages.replaceChildren(...(entries[index]?.list ?? []).map((d) => d.button))
+    messages.style.visibility = index < 0 ? 'hidden' : ''
+    messages.replaceChildren(...entries[displayed()].list.map((d) => d.button))
   }
 
   function update(cursor: Cursor) {
@@ -148,7 +165,7 @@ export const controls: Controls = (host, view, paint, options) => {
       : state + (automatic ? ' · ' : ' · Step ') + (index + 1) + ' of ' + entries.length
     steps.setAttribute('aria-label', reduced ? 'Inspect a step' : 'Play one step')
     if (current !== index) showStep(index)
-    for (const entry of entries[index]?.list ?? []) entry.update(frame.t)
+    for (const entry of entries[displayed()].list) entry.update(frame.t)
     if (type.summary) element('holds').innerHTML = type.summary(view, frame.facts)
     target = [...frame.outcomes, ...frame.flights]
       .reverse()
@@ -165,7 +182,9 @@ export const controls: Controls = (host, view, paint, options) => {
 
   function revealLatest() {
     const root = host.getRootNode() as ShadowRoot | Document
-    if (!messages.contains(root.activeElement)) messages.scrollTop = messages.scrollHeight
+    if (messages.contains(root.activeElement)) return
+    const latest = entries[current!]?.list.findLast(({ button }) => !button.style.visibility)?.button
+    if (latest) messages.scrollTop = latest.offsetTop + latest.offsetHeight - messages.clientHeight + 3
   }
   // Playback holds when the drawing and its controls have both left the screen, whichever comes first on it.
   const player = clock(host.closest<HTMLElement>('.relay-stage') ?? host, story, options, update)

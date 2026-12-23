@@ -46,6 +46,7 @@ function focusView(scene: Diagram, step: string, svg: SVGSVGElement) {
 /** The player retains one live SVG. Its original poster is detached for print and teardown. */
 export function painter(figure: HTMLElement, stage: HTMLElement, map: HTMLElement, scene: Diagram) {
   const type = playerFor(scene)
+  const follow = type.follow?.(scene, map)
   const wide = windowFor(scene, scene.layouts.wide)
   const narrow = windowFor(scene, scene.layouts.compact)
   const theme = figure.dataset.theme === 'dark' ? 'dark' : 'light'
@@ -98,6 +99,7 @@ export function painter(figure: HTMLElement, stage: HTMLElement, map: HTMLElemen
       // A drawing can include a separate key and names. Keep the explorer's native buttons.
       for (const old of map.querySelectorAll(':scope > :not(button)')) old.remove()
       map.prepend(template.content)
+      follow?.(frame, svg)
       update = animate(svg, scene, layout, visible, type.motion)
       figure.dispatchEvent(new Event('relay-draw'))
     }

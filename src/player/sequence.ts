@@ -1,5 +1,6 @@
 /** Plays a sequence. A page loads this file only when it has one. */
-import { insideText, oneLine, type Diagram, type Facts } from '../contract.js'
+import { insideText, oneLine, type Diagram, type Facts, type State, type Route } from '../contract.js'
+import { messageLine } from '../outline.js'
 import { sequenceScene } from '../payload/sequence-scene.js'
 import { marks } from '../render/glyphs.js'
 import { conversation } from '../render/sequence.js'
@@ -11,8 +12,9 @@ function names(scene: Diagram, facts: Facts) {
   const row = document.createElement('div')
   row.className = 'relay-names'
   const { nodes } = scene
-  const stagger = nodes.length === 4 || nodes.length === 5
+  const writes = scene.story!.steps.flatMap((step) => step.timed.flatMap((phase) => phase.writes))
   const { width, sequence } = scene.layouts.compact
+  const stagger = sequence!.names === 'staggered'
   row.style.width = width + 'px'
   // Two participants can leave an empty column to the right of the last lifeline.
   if (nodes.length === 2) {
@@ -32,17 +34,35 @@ function names(scene: Diagram, facts: Facts) {
     cell.textContent = part.label
     const { state, detail } = facts[part.id]
     cell.dataset.state = state
-    if (state !== 'idle') {
-      const status = document.createElement('span')
-      status.innerHTML = `<svg aria-hidden="true" width="12" height="12"><path d="${marks[state]}"/></svg>`
-      status.append(stateWords(state, ''))
-      cell.append(status)
+    const states = document.createElement('div')
+    states.className = 'relay-pin-states'
+    states.append(pinState(state, detail))
+    for (const [id, field, value, reason] of writes) {
+      if (field === 'state' && id === part.id && (value !== state || reason !== detail))
+        states.append(pinState(value, reason, true))
     }
-    if (detail) cell.append(words(detail))
+    cell.append(states)
     if (part.inside) cell.append(words(insideText(part.inside)))
     row.append(cell)
   }
   return row
+}
+
+// Generated words reserve the same space without adding future states to the readable text.
+function pinState(state: State, detail: string, reserve = false) {
+  const block = document.createElement('div')
+  function add(line: HTMLElement, text: string) {
+    if (reserve) line.dataset.reserve = text
+    else line.append(text)
+    block.append(line)
+  }
+  if (state !== 'idle') {
+    const status = document.createElement('span')
+    status.innerHTML = `<svg aria-hidden="true" width="12" height="12"><path d="${marks[state]}"/></svg>`
+    add(status, stateWords(state, ''))
+  }
+  if (detail) add(document.createElement('small'), detail)
+  return block
 }
 
 function words(text: string) {
@@ -93,9 +113,71 @@ const motion: Motion = (scene, first, fly, arrival) => {
   return (frame) => frame.flights.forEach((t, i) => paths[i](t.progress))
 }
 
+function labelLines(svg: SVGSVGElement, { label }: Route) {
+  if (!label) return []
+  return (label.lines ?? ['']).flatMap((_, i) => {
+    const selector = `:scope > text[x="${label.x}"][y="${label.y + i * messageLine}"]`
+    return [...svg.querySelectorAll<SVGTextElement>(selector)]
+  })
+}
+
+const dotRadius = 6
+
+function messageSpan(from: number, to: number, lines: SVGTextElement[], width: number, half: number) {
+  const boxes = lines.map((line) => line.getBBox())
+  const first = Math.min(from, to)
+  const last = Math.max(from, to)
+  const start = Math.min(first - dotRadius, ...boxes.map((box) => box.x))
+  const end = Math.max(last + dotRadius, ...boxes.map((box) => box.x + box.width))
+  // Include both pinned names when there's room beyond the lifelines.
+  const left = Math.min(start, first - half)
+  const right = Math.max(end, last + half)
+  return right - left <= width ? { start: left, end: right } : { start, end }
+}
+
+const follow: NonNullable<Playable['follow']> = (scene, map) => {
+  const geometry = scene.layouts.compact
+  if (geometry.sequence?.names !== 'scroll') return
+  const half = geometry.width / scene.nodes.length / 2
+  const routes = new Map(geometry.routes.map((route) => [route.key, route]))
+  const columns = new Map(geometry.sequence.lines.map((line) => [line.part, line.x]))
+  let step: string | null = null
+  let left = 0
+  let manual = false
+  return (frame, svg) => {
+    const width = map.clientWidth
+    if (!width || !frame.step || svg.dataset.layout !== 'compact' || width >= geometry.width) return
+    manual = step === frame.step && (manual || left !== map.scrollLeft)
+    step = frame.step
+    left = map.scrollLeft
+    const current = frame.flights[0] ?? frame.outcomes.at(-1)
+    const phases = scene.story!.steps.find((s) => s.id === frame.step)!.timed
+    for (const message of phases.flatMap((phase) => phase.transfers)) {
+      const from = columns.get(message.from)!
+      const to = columns.get(message.to)!
+      const both = Math.abs(from - to) + 2 * dotRadius <= width
+      const mirror = !both && from > to
+      if (!mirror && message.key !== current?.key) continue
+      const route = routes.get(message.key)!
+      const lines = labelLines(svg, route)
+      // The still puts distant labels at the left. Keep long replies by their sender throughout the step.
+      if (mirror && route.label) {
+        const x = from + to - route.label.x
+        for (const line of lines) line.setAttribute('x', String(x))
+      }
+      if (manual || message.key !== current?.key) continue
+      const { start, end } = messageSpan(from, both ? to : from, lines, width, half)
+      if (left <= start && end <= left + width) continue
+      map.scrollTo({ left: (start + end - width) / 2, behavior: 'instant' })
+      left = map.scrollLeft
+    }
+  }
+}
+
 /** How the player draws and checks a sequence. */
 export const sequence: Playable = {
   draw: conversation,
+  follow,
   scene: sequenceScene,
   motion,
   message(scene, { key, to, from }, before) {
