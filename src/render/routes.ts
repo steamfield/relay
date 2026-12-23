@@ -8,24 +8,27 @@ import { escape, text } from './ink.js'
 import { job } from './parts.js'
 import { fill, stroke, type Color, type Plates } from './plates.js'
 
-function inset(a: Point, b: Point, distance = 10) {
+function inset(a: Point, b: Point, distance: number) {
   const x = b.x - a.x,
     y = b.y - a.y,
     k = Math.min(0.5, distance / Math.hypot(x, y))
   return a.x + x * k + ' ' + (a.y + y * k)
 }
 
-function path(points: Point[], from: number, to: number) {
+/** Round each turn and leave room at both ends for the written marks. */
+export function path(points: Point[], from: number, to: number, radius = 10) {
   let d = 'M' + inset(points[0], points[1], from)
   for (let i = 1; i < points.length - 1; i++) {
     const point = points[i]
-    d += 'L' + inset(point, points[i - 1]) + 'Q' + point.x + ' ' + point.y + ' ' + inset(point, points[i + 1])
+    d += 'L' + inset(point, points[i - 1], radius)
+    d += 'Q' + point.x + ' ' + point.y + ' ' + inset(point, points[i + 1], radius)
   }
   return d + 'L' + inset(points.at(-1)!, points.at(-2)!, to)
 }
 
-/** Dotted links around a queue or worker carry work that nobody is waiting for. One to a note carries nothing. */
+/** Only a one-way open message or a dotted flowchart link to background work means nobody waits. */
 export function deferred(view: Diagram, edge: Edge) {
+  if (view.type === 'sequence') return edge.ends?.from === 'none' && edge.ends.to === 'open'
   const ends = view.nodes.filter((n) => n.id === edge.from || n.id === edge.to)
   return edge.style === 'dotted' && ends.some((n) => job(n) === 'later') && ends.every((n) => n.shape !== 'note')
 }

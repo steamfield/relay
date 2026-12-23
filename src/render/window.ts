@@ -3,6 +3,7 @@ import type { View, Geometry } from '../contract.js'
 
 /** Trim only provably blank margins in articles. Keep standalone export dimensions exact. */
 export function windowFor(view: View, geometry: Geometry) {
+  if (view.type === 'sequence') return { x: 0, width: geometry.width }
   if (geometry.routes.some((r) => r.messages?.some((m) => !m.y))) return { x: 0, width: geometry.width }
   let left = geometry.width,
     right = 0

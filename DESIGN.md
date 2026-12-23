@@ -154,7 +154,7 @@ Locked on 23 December 2026 with the [order code](mocks/032/class.html) and [dark
 
 ### Sequence diagrams
 
-Locked on 23 December 2026 for [RFC 032](RFCs/032-mermaid.md). Not built yet. The mocks are [checkout mid-play](mocks/032/sequence-checkout.html), [dark](mocks/032/sequence-dark.html), [the still](mocks/032/sequence-still.html), [branches at the same time](mocks/032/sequence-together.html) and [a long one](mocks/032/sequence-long.html).
+Locked on 23 December 2026 for [RFC 032](RFCs/032-mermaid.md). Still drawings and their text versions are built for participants and messages. Blocks, notes, states and playback are planned. The mocks are [checkout mid-play](mocks/032/sequence-checkout.html), [dark](mocks/032/sequence-dark.html), [the still](mocks/032/sequence-still.html), [branches at the same time](mocks/032/sequence-together.html) and [a long one](mocks/032/sequence-long.html).
 
 - **Participants** are ordinary parts in a row at the top, each with a line running down. The same rules decide their color, icon and dashed outline as in a flowchart, so a plain service has no icon. A person has one. A tall drawing repeats the row at the bottom.
 - **Messages** are horizontal links with the text above the line. A dotted line is a reply, and the legend says so.

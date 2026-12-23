@@ -1,4 +1,5 @@
 import type { Diagram } from '../contract.js'
+import { messageHead } from './ends.js'
 import { text } from './ink.js'
 import { job, offset } from './parts.js'
 import { fill, stroke, type Color, type Plates } from './plates.js'
@@ -6,6 +7,9 @@ import { deferred } from './routes.js'
 
 // Fixed words need no measuring. Each width leaves room for a wide system font at 13 px.
 const labels = {
+  message: ['message', 56],
+  reply: ['reply', 34],
+  open: ['without waiting', 96],
   gateway: ['routes traffic', 86],
   service: ['does work', 66],
   decision: ['decides', 50],
@@ -26,6 +30,13 @@ function entries(view: Diagram): Entry[] {
   if (jobs.has('later')) special.push('later')
   if (view.nodes.some((n) => n.kind === 'external')) special.push('external')
   if (jobs.has('gateway')) special.unshift('gateway')
+  if (view.type === 'sequence') {
+    const messages: Entry[] = []
+    if (view.edges.some((e) => e.style === 'dotted' && !deferred(view, e))) messages.push('reply')
+    if (view.edges.some((e) => deferred(view, e))) messages.push('open')
+    if (messages.length) messages.unshift('message')
+    return [...messages, ...special]
+  }
   if (!special.length) return []
   const usual: Entry[] = []
   if (view.nodes.some((n) => n.kind === 'service' && !['diamond', 'note'].includes(n.shape) && !job(n) && !n.outside))
@@ -61,6 +72,17 @@ function swatch(entry: Entry, { ordinary: p, plate }: Plates, story: boolean) {
         `<rect class="face" ${fill(p.face)} ${line} ${box}/>` +
         `<path fill="none" ${stroke(p.hatch)} d="M2 9L9 2M2 16L16 2M6 18L22 2M13 18L28 3M20 18L28 10"/>`
       )
+    case 'message':
+    case 'reply':
+    case 'open': {
+      const open = entry === 'open'
+      const color = open ? p.laterLine : p.stroke
+      const dash = entry === 'reply' ? ' stroke-dasharray="4 5" stroke-linecap="round"' : ''
+      return (
+        `<path d="M0 10H${open ? 29 : 23}" fill="none" ${stroke(color)} stroke-width="1.5"${dash}/>` +
+        messageHead(open ? 'open' : 'arrow', { x: 30, y: 10 }, { x: 0, y: 10 }, color, p.paper)
+      )
+    }
     case 'main':
       return arrow(p.ink, 'stroke-width="2"')
     case 'deferred':
@@ -69,22 +91,26 @@ function swatch(entry: Entry, { ordinary: p, plate }: Plates, story: boolean) {
 }
 
 /** Draw the key below the map in the map's own shapes, wrapping to its width. */
-export function legend(view: Diagram, plates: Plates, left: number, top: number, width: number) {
+export function legend(view: Diagram, plates: Plates, left: number, top: number, width: number, phone = false) {
   const shown = entries(view)
   if (!shown.length) return { markup: '', height: 0 }
-  const margin = 14
+  const sequence = view.type === 'sequence'
+  const margin = phone ? 2 : 14
+  const right = width - (sequence ? 4 : margin)
   let x = margin,
-    y = 16,
+    y = sequence ? 14 : 16,
     markup = ''
   for (const entry of shown) {
     const [label, room] = labels[entry]
     const size = 40 + room
-    if (x > margin && x + size > width - margin) {
+    if (x > margin && x + size > right) {
       x = margin
-      y += 32
+      y += sequence ? 28 : 32
     }
-    markup += `<g transform="translate(${left + x} ${top + y})">${swatch(entry, plates, !!view.story)}${text(label, 40, 15, plates.ordinary.heading)}</g>`
+    const sample = swatch(entry, plates, sequence || !!view.story)
+    const words = text(label, 40, 15, plates.ordinary.heading)
+    markup += `<g transform="translate(${left + x} ${top + y})">${sample}${words}</g>`
     x += size + 20
   }
-  return { markup: `<g data-legend="">${markup}</g>`, height: y + 38 }
+  return { markup: `<g data-legend="">${markup}</g>`, height: y + (sequence ? 34 : 38) }
 }
