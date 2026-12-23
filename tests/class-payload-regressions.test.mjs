@@ -10,7 +10,7 @@ function refused(result, location) {
   assert.deepEqual(result.diagnostics.map((d) => [d.code, d.location]), [['E_PAYLOAD', location]])
 }
 
-test('a plain link to a lollipop still needs a label', () => {
+test('a link to a lollipop has no mark at that end, and still needs a label', () => {
   const input = structuredClone(scene)
   const node = input.nodes[5]
   node.shape = 'round'
@@ -20,6 +20,10 @@ test('a plain link to a lollipop still needs a label', () => {
   edge.label = 'is linked to'
   for (const layout of Object.values(input.layouts)) delete layout.boxes[5].sections
   assert.deepEqual(value(validateScene(input)), input)
+
+  const marked = structuredClone(input)
+  Object.assign(marked.edges[5], { ends: { from: 'none', to: 'open' }, label: 'knows about' })
+  refused(validateScene(marked), '$.edges[5].ends.to')
 
   delete edge.relation
   edge.label = ''
@@ -60,4 +64,54 @@ test('a class can be borrowed from an earlier diagram, but a lollipop is local t
 
   order.nodes[1].same = 'shop.interface%201'
   refused(encodeIndex(index), '$.views[1].nodes')
+})
+
+/** A note under OrderLine on a phone, with the words of the link that leaves there under the note. */
+function withNote(y) {
+  const input = structuredClone(scene)
+  const owner = input.nodes.findIndex(({ id }) => id === 'OrderLine')
+  const { sections: _, ...plain } = input.nodes[owner]
+  const id = 'note 1'
+  input.nodes.push({ ...plain, id, label: 'Kept', shape: 'note', attached: 'OrderLine' })
+  const { wide, compact } = input.layouts
+  const under = compact.boxes[owner].y + compact.boxes[owner].h
+  const moved = (point) => (point.y > under ? { ...point, y: point.y + 100 } : point)
+  compact.height += 100
+  compact.boxes = compact.boxes.map(moved)
+  for (const route of compact.routes) {
+    route.points = route.points.map(moved)
+    let far = 0
+    route.distances = route.points.map(({ x, y }, i, all) =>
+      (far += i ? Math.abs(x - all[i - 1].x) + Math.abs(y - all[i - 1].y) : 0))
+    if (route.label) route.label = moved(route.label)
+    for (const side of ['from', 'to']) if (route.ends?.[side]) route.ends[side] = moved(route.ends[side])
+  }
+  const note = { titleY: 24, lines: ['Kept'], subtitle: [], detailY: 40, details: [], rows: [] }
+  compact.boxes.push({ ...note, id, x: 4, y: under + 16, w: 230, h: 40 })
+  wide.boxes.push({ ...note, id, x: 8, y: wide.height, w: 230, h: 40 })
+  wide.height += 60
+  const link = input.edges.findIndex((edge) => edge.from === 'OrderLine' && edge.endWords?.from)
+  compact.routes[link].ends.from.y = under + y
+  return { input, location: '$.layouts.compact.routes[' + link + '].ends.from' }
+}
+
+test('words at a class with a note under it start under the note, and not on it or far below it', () => {
+  const { input } = withNote(16 + 40 + 17)
+  assert.deepEqual(value(validateScene(input)), input)
+  for (const y of [17, 16 + 40 + 40]) {
+    const { input: wrong, location } = withNote(y)
+    refused(validateScene(wrong), location)
+  }
+})
+
+test('a lollipop without a link is refused', () => {
+  const input = structuredClone(scene)
+  const [{ sections: _, ...plain }] = input.nodes
+  input.nodes.push({ ...plain, id: 'interface 1', label: 'Port', shape: 'round', subtitle: '' })
+  for (const layout of Object.values(input.layouts)) {
+    const text = { titleY: 24, lines: ['Port'], subtitle: [], detailY: 48, details: [], rows: [] }
+    layout.boxes.push({ ...text, id: 'interface 1', x: 8, y: layout.height, w: 84, h: 48 })
+    layout.height += 60
+  }
+  refused(validateScene(input), '$.nodes[' + (input.nodes.length - 1) + ']')
 })

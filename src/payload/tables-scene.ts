@@ -137,15 +137,20 @@ export const classScene: SceneType = {
   }),
   check(view) {
     const parts = new Map(view.nodes.map((part) => [part.id, part]))
-    for (const [i, { attached, group }] of view.nodes.entries()) {
+    for (const [i, { id, shape, attached, group }] of view.nodes.entries()) {
+      const at = '$.nodes[' + i + ']'
+      if (shape === 'round')
+        check(view.edges.filter(({ from, to }) => from === id || to === id).length === 1, at)
       if (!attached) continue
       const owner = parts.get(attached)
-      check(owner?.shape === 'square' && owner.group === group, '$.nodes[' + i + '].attached')
+      check(owner?.shape === 'square' && owner.group === group, at + '.attached')
     }
     for (const [i, edge] of view.edges.entries()) {
       for (const side of sides) {
         const part = parts.get(edge[side])
-        check(part && part.shape !== 'note', '$.edges[' + i + '].' + side)
+        const at = '$.edges[' + i + '].'
+        check(part && part.shape !== 'note', at + side)
+        check(part.shape !== 'round' || edge.ends?.[side] === 'none', at + 'ends.' + side)
       }
     }
     checkDrawings(view)

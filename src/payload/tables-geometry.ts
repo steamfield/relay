@@ -94,11 +94,32 @@ function isBeside(words: EndText, { x, y, w, h }: Box) {
   return beside || lowestLine(words) <= y || words.y >= y + h
 }
 
+/** A table or class with the notes that belong to it, in one drawing. */
+interface Place {
+  box: Box
+  notes: Box[]
+}
+
+/**
+ * On a phone the notes of a class are under it, and the words of a link that leaves there start under the notes.
+ *
+ * @returns Where the words have to be near.
+ */
+function startsOf(end: Point, place?: Place): Point[] {
+  if (!place) return [end]
+  const { box, notes } = place
+  const under = notes.filter((note) => note.y >= box.y + box.h).map((note) => note.y + note.h)
+  return under.length && end.y >= box.y + box.h ? [end, { x: end.x, y: Math.max(...under) }] : [end]
+}
+
+const isOn = (words: EndText, { x, y, w, h }: Box) =>
+  words.x > x && words.x < x + w && lowestLine(words) > y && words.y < y + h
+
 /** Whether a link goes up or left anywhere, so an arrow that says so can be beside its text. */
 const goes = (points: Point[], way: NonNullable<Route['reads']>) => points.some((point, i) =>
   i > 0 && (way === 'up' ? point.y < points[i - 1].y : point.x < points[i - 1].x))
 
-function checkRoute(route: Route, edge: Edge, layout: Geometry, boxes: Map<string, Box>, at: string) {
+function checkRoute(route: Route, edge: Edge, layout: Geometry, places: Map<string, Place>, at: string) {
   check(!route.reads || (edge.label && goes(route.points, route.reads)), at + '.reads')
   check(!!route.ends === !!edge.endWords, at + '.ends')
   for (const side of ['from', 'to'] as const) {
@@ -111,10 +132,11 @@ function checkRoute(route: Route, edge: Edge, layout: Geometry, boxes: Map<strin
     const lowest = lowestLine(placed)
     check(placed.x <= layout.width && lowest <= layout.height, here)
     const end = side === 'from' ? route.points[0] : route.points.at(-1)!
-    const nearest = Math.min(...[placed.y, lowest].map((y) => Math.hypot(placed.x - end.x, y - end.y)))
-    check(nearest <= maxEndDistance, here)
-    const table = boxes.get(edge[side])
-    check(!table || isBeside(placed, table), here)
+    // A link can also end on a group.
+    const place = places.get(edge[side])
+    check(startsOf(end, place).some(({ x, y }) =>
+      [placed.y, lowest].some((line) => Math.hypot(placed.x - x, line - y) <= maxEndDistance)), here)
+    check(!place || (isBeside(placed, place.box) && !place.notes.some((note) => isOn(placed, note))), here)
   }
 }
 
@@ -128,10 +150,11 @@ export function checkDrawings({ nodes, edges, layouts }: Diagram) {
   const links = new Map(edges.map((edge) => [edge.id, edge]))
   for (const [name, layout] of Object.entries(layouts)) {
     const at = '$.layouts.' + name
-    const boxes = new Map(layout.boxes.map((box) => [box.id, box]))
+    const notes = Map.groupBy(layout.boxes, ({ id }) => parts.get(id)!.attached)
+    const places = new Map(layout.boxes.map((box) => [box.id, { box, notes: notes.get(box.id) ?? [] }]))
     for (const [i, box] of layout.boxes.entries())
       checkSections(box, parts.get(box.id)!, at + '.boxes[' + i + '].sections')
     for (const [i, route] of layout.routes.entries())
-      checkRoute(route, links.get(route.key)!, layout, boxes, at + '.routes[' + i + ']')
+      checkRoute(route, links.get(route.key)!, layout, places, at + '.routes[' + i + ']')
   }
 }
