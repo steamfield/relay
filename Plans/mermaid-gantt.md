@@ -132,7 +132,8 @@ What `%%@` does in a Gantt chart:
 
 | Command | |
 | --- | --- |
-| `%%@relay`, `%%@view`, `%%@summary` | As in a flowchart |
+| `%%@relay`, `%%@summary` | As in a flowchart |
+| `%%@view plan` | The outermost view of a plan may leave its title out, because the chart usually has one. Every other type still needs it (`commands.mjs:150`) |
 | `%%@changes task path path…` | Up to six paths |
 | `%%@subtitle task "Anna's team"` | A line under the name, 40 characters |
 | `%%@legend` | As in a flowchart, which needs a color with a name. Mermaid's Gantt syntax has none, so it's `E_REFERENCE`, as for any unknown name |
@@ -269,8 +270,6 @@ export interface Changes {
   place?: string
   /** Each path as written, with its name. A tag also goes on these when a reader opens further in. */
   paths: { path: string; name: string }[]
-  /** Why nothing leads there: the drawing failed. Set by publishing. */
-  unavailable?: true
 }
 
 export interface Geometry {
@@ -278,7 +277,7 @@ export interface Geometry {
   plan?: PlanGeometry
 }
 export interface PlanGeometry {
-  /** The left and right edge of every strip. Days are spread evenly between them, from `first` to `last`. */
+  /** The left and right edge of every strip. Days are spread evenly between them, from `first` to `last`, which are the same at both widths. */
   left: number
   right: number
   first: Day
@@ -338,7 +337,7 @@ How it behaves:
 - `insideText` says "3 tasks" and "1 task". Markers aren't counted.
 - `shareParts` is false whenever one side is a plan, two plans included. `%%@same` to a task is `E_REFERENCE`: "A task isn't a part of a system." Repair: "Borrow a part of the system it changes."
 - A figure of a plan has `data-type="gantt"` even though it has no scene. That's how `loadPlayers` knows. Every other still keeps its bytes.
-- A plan's scene is never published. `validateScene` still checks it before it's drawn.
+- A plan's scene is never published. `validateScene` still checks it before it's drawn. `checkGeometry` wants a route for every link today (`src/payload/geometry.ts:136`), and it runs before a type's own check. For a geometry with `plan` it wants none. The scaffold changes that.
 
 ### Links
 
@@ -347,28 +346,35 @@ How it behaves:
 ```ts
 // markdown/changes.ts. After group(). Adds changes to the views it's given, before they are frozen.
 export function resolveChanges(roots: Root[], fences: Block[], report: (problem: Diagnostic) => void): void
-// publish/links.ts
-/** By figure ID of the plan, then by task: the ID of the figure to open. A task that isn't there is plain text. */
-export type Links = ReadonlyMap<string, ReadonlyMap<string, string>>
-export function linksBetween(roots: ArrangedRoot[]): Links
 // publish/root.ts
 export interface ArrangedRoot { root: Root; id: string; views: PreparedView[]; index?: ViewIndex }
 export async function arrange(doc: Document, root: Root, opts: CheckedOptions, errors: Finding[]): Promise<ArrangedRoot | undefined>
 export function write(arranged: ArrangedRoot, opts: CheckedOptions, ties?: Ties): Result<PreparedRoot>
-/** What one root's HTML takes from another. */
-export interface Ties { links?: ReadonlyMap<string, string>; planned?: ReadonlyMap<string, Planned[]> }
-// On PreparedRoot. Left out for a root that takes nothing. Equal text means equal words and equal links.
-ties?: string
+// publish/links.ts
+/** What the figures of one root take from other roots, by the path of the view. A task ID is only unique inside one plan. */
+export type Ties = ReadonlyMap<string, ViewTies>
+export interface ViewTies { links?: TaskLink[]; planned?: Planned[] }
+/** `to` is the path of the view that opens. `figureId` is left out when it can't be reached. */
+export interface TaskLink { task: string; to: string; figureId?: string }
+/** `written` has the figure ID of every view that has HTML, by path. */
+export function tiesBetween(doc: Document, written: ReadonlyMap<string, string>): ReadonlyMap<Root, Ties>
+/** Everything in the ties a reader can see or follow, without figure IDs. Goes on PreparedRoot as `ties`, left out for none. */
+export function tiesText(root: Root, ties: Ties): string
 // render/figure.ts, one more argument at the end
-export function figure(…, shared = false, ties?: { links?: ReadonlyMap<string, string>; planned?: Planned[] }): Result<string>
+export function figure(…, shared = false, ties?: ViewTies): Result<string>
+// render/drawing.ts, one more argument for `drawing()` and for `Draw`: the address of each task
+links?: ReadonlyMap<string, string>
 ```
 
 - The view that opens is the longest path that holds every named part. `shop.payments.retries` alone opens `shop.payments`. With `shop.orders` it opens `shop`, and the tags are on Payments and Orders. `shop` alone, or with others of `shop`, opens `shop`.
 - The words name what gets a tag, so what a reader reads and what they then see agree: "Changes Payments and Orders". The text version also says where inside: "It changes Retries, inside Payments, and Orders."
 - `place` gives "Changes Paid and Refunded in Orders", and "Changes Online shop" when there are no parts.
-- A linked row is `<a data-task="provider" href="#figure-id">`. A row that names parts but leads nowhere is `<g data-task="provider">` with the same words in `muted` and no arrow. The room for the arrow stays.
+- A linked row is `<a data-task="provider" data-relay-to="shop.payments" href="#figure-id" tabindex="-1">`. `drawing()` only takes links that start with `<a href=` out of the tab order, so this one says it itself, in both drawings and in a section's own. The text version has the same link without `tabindex`. `figure()` gives the addresses to `drawing()` and to `sectioned()`. A row that names parts but leads nowhere is `<g data-task="provider">` with the same words in `muted` and no arrow. The room for the arrow stays.
 - `assembleParsed` arranges and writes each root as it does now, and `ready` gets a plan without links. When the queue is empty, it writes again only the roots with ties. A document without `%%@changes` stops at one check.
-- A target whose drawing failed, or was never emitted because its parent failed, sets `unavailable` and gives one `W_LINK` at the path: "Shop couldn't be drawn, so this task leads nowhere." Repair: "Fix the error in shop first."
+- Links lead only to views that have HTML after the first writing, never to one that was only laid out. What a task says comes from the compiled document, so it's there when a drawing failed.
+- If writing again fails, the root keeps its first HTML, without links, and the diagnostic is reported at the plan's fence as any render error is. The other roots aren't affected, because that root's figures are still there under the same IDs.
+- A target whose drawing failed, or was never emitted because its parent failed, gives one `W_LINK` at the path: "Shop couldn't be drawn, so this task leads nowhere." Repair: "Fix the error in shop first."
+- `tiesText` is JSON of plain lists, in the order of the views: for each link the task, `to`, whether it can be reached, and the words "Changes …"; for each planned task its words, its plan's path and whether it can be reached. No figure ID is in it, because those change with every edit of the other root.
 - In a strict build an error anywhere already stops everything, so this only shows in the reader and VS Code.
 
 ### The page
@@ -397,7 +403,7 @@ export function current(): Visit | undefined
 export function place(part: DOMRect, size: { w: number; h: number }, words: DOMRect[], ends: DOMRect[], others: DOMRect[], bounds: DOMRect): Point
 ```
 
-What stays in the bootstrap, in full: the type's name, its row in the index's limits, the noun "task", the rule in `shareParts`, the loader, the call to `stills[type]` in `staticMap` with its cleanup, `:scope > [id]` in place of `:scope > svg` in `drawsAll` and `visibleSvg`, a check in `capture`, and `sessions` in place of the private set. The scaffold of phase 1 makes all of it, so a later phase can't find out that it doesn't fit.
+What stays in the bootstrap, in full: the type's name, its row in the index's limits, the noun "task", the rule in `shareParts`, the loader, the call to `stills[type]` in `staticMap` with its cleanup, `:scope > [id]` in place of `:scope > svg` in `drawsAll` and `visibleSvg`, a check in `capture`, `sessions` in place of the private set, the rule for closed sections in `targets`, and `open()` that says so when the view didn't open. Today `switchTo` takes the explorer down and `open()` still returns success (`src/explorer/index.ts:215`). The scaffold of phase 1 makes all of it, so a later phase can't find out that it doesn't fit.
 
 - `loadPlayers` finds `data-type="gantt"` and imports `player/gantt.js`. A page without a plan downloads nothing new. The reader and VS Code have the code already and set `stills.gantt` themselves, through `registerStill`.
 - `staticMap` runs for a plan on its own and for one the explorer shows, so the hook does too. When the explorer leaves a plan, the hook's cleanup takes off the rows and today's line. It doesn't end a visit, because a plan inside the system it changes has just been left.
@@ -413,7 +419,7 @@ The layout is one drawing with everything open. Exports, `renderSvg` and `npm ru
   <details class="relay-section" open>
     <summary>
       <span class="relay-hidden">Payments, 6 tasks, 1 March to 28 June</span>
-      <svg aria-hidden="true" data-group="section 2">name and chevron</svg>
+      <svg aria-hidden="true"><g data-group="section 2">name and chevron</g></svg>
       <svg aria-hidden="true" class="relay-closed">one line and one bar</svg>
     </summary>
     <svg aria-hidden="true">the tasks, with one data-node each</svg>
@@ -426,7 +432,7 @@ The layout is one drawing with everything open. Exports, `renderSvg` and `npm ru
 | Who expects one drawing per width | What happens |
 | --- | --- |
 | `drawsAll` in the player | Asks for two elements with an ID, `figure:wide` and `figure:compact`, and each target once inside. A `div` passes as an `svg` does |
-| `visibleSvg` and `targets` in the explorer | Finds the `div`. A part's button takes its place from the part's own `svg`. In a closed section the part has no size, so its button hides, which the code already does. Opening a section changes the map's height, and the observer places the buttons again |
+| `visibleSvg` and `targets` in the explorer | Finds the `div`. A part's button takes its place from the part's own `svg`. In a closed section Chromium still gives a part its old size, so `targets` hides the button of anything under `details:not([open])` that isn't in its `summary`. So do the rows and tags of phase 3. A `toggle` places them all again |
 | `capture`, for the zoom | Gives nothing for an element without a `viewBox`, so opening a task's diagram on a phone fades instead of zooming |
 | `drawing()` in render | Isn't changed. `figure()` calls `gantt-sections.ts` for the compact drawing when the geometry has `sections` |
 | The payload | One geometry with `sections`, which have to cover it from top to bottom without a gap |
@@ -441,7 +447,7 @@ A click, a tap or Enter on a row, in this order:
 
 1. Find the figure in the link's `href`, then its root. If the figure isn't on the page or its root has no session, let the browser follow the link.
 2. Keep the row's distance from the top of the window, for the way back.
-3. Open the view with the session's `open()`, one step at a time from the outermost view that isn't already an ancestor of what's open. So the shop's own Back leads up through the shop. `open()` doesn't move focus or scroll.
+3. Open the view with the session's `open()`, one step at a time from the outermost view that isn't already an ancestor of what's open. So the shop's own Back leads up through the shop. `open()` doesn't move focus or scroll. If it fails, stop here: no line, no tags, no focus, no entry in the history. The explorer has already said what's wrong.
 4. Pause the view's player. It keeps its step. One that never started stays as it was.
 5. On a phone, press `.relay-scope` if it isn't pressed, so the whole map shows.
 6. Put the line in the root as its first child, above the explorer's bar, and the tags over the drawing.
@@ -479,10 +485,20 @@ Marks weren't counted, because a path can't name one. The sixth type is a plan, 
 
 ### History
 
-- `history.pushState({ ...history.state, relay: { visit: n } }, '')`, without an address, so a site's router keeps what it stored and the address bar doesn't change. `n` counts up on the page.
-- "Return" calls `history.back()` when the current entry is that visit, so no dead entry stays behind. Otherwise it returns directly.
-- One `popstate` listener for the whole page, added with the first arrival. An entry without `relay` ends the visit and returns to the task. An entry with a visit this page remembers arrives again, for Forward. One it doesn't remember, after a reload, does nothing.
-- A second arrival without returning adds a second entry. Back from it goes to the task it came from.
+- Each entry of ours has `relay: { page, visit }` beside what the router stored, and keeps the address. `page` is a random word made once per load, so an entry from before a reload, or from another page, is never taken for ours. `visit` counts up.
+- The first arrival marks the entry it leaves with `replaceState` and `visit: 0`, then `pushState` adds its own. A later arrival only pushes. The numbers rise along the history, so comparing two of them gives the direction.
+- The module keeps `at`, the number of the entry the reader is on. One `popstate` listener for the page compares the entry's number with it:
+
+| The entry's number | What happens |
+| --- | --- |
+| None, or another `page` | The visit ends. Nothing moves, because the entry is the site's |
+| The same as `at` | Nothing. A router pushed an entry of its own on top, and it was left |
+| Lower | Back. The visit ends, and the reader returns to the task of the first visit after that entry |
+| Higher | Forward. That visit arrives again, without a new entry |
+
+- So Back from a second arrival goes to the second task, with no line in the shop, and Back again goes to the first task.
+- "Return" calls `history.back()` when the current entry has our `page` and the number of the open visit. Otherwise it returns directly.
+- A visit whose plan or target is no longer on the page just ends. The listener goes when the last plan is taken off the page.
 - An element with `data-relay-history="off"` around a plan leaves history alone. VS Code's panel has it.
 - Returning opens the task's section if it's closed, focuses the row without scrolling, then scrolls by the difference between its place now and the one kept. A plan that was rebuilt meanwhile is found again by its view path and task ID, and otherwise the visit just ends.
 
@@ -493,7 +509,7 @@ A small page with the same calls was tried in Chromium: Enter on the row, close 
 | | |
 | --- | --- |
 | Unchanged | `matches` compares the source of a run, as now. For a run with `ties` it also compares those. Same source and other ties: build the figures again and give them the old `position()`, so a story keeps its place |
-| Hashes in IDs | A shop that didn't change keeps its element, whose IDs hold the old hash. After mounting, `relink` goes through every `a[data-task]` and points it at the ID the target really has now. Nothing else holds an ID of another root |
+| Hashes in IDs | A root that didn't change keeps its element, whose IDs hold the old hash, so `Article.roots` can't say where it is. After mounting, `relink` makes a map from view path to figure ID out of the elements on the page, and points every `a[data-relay-to]` at it: in drawings, in text versions, and under "Planned". A path that isn't there loses its `href`. The map belongs to one host |
 | One by one | `ready` shows a plan without links. When the article is finished, a root with ties replaces its early copy with that copy's `position()` |
 | A target with an error | The plan's words stay, without a link. The next good version has it again |
 | An open visit | It lives in the shop's root, so it stays if the shop stays. If the shop is rebuilt, it's gone |
@@ -570,7 +586,11 @@ Test cases:
 - Thirteen tasks on a phone are in sections that open, twelve aren't.
 - Which sections start open follows `active` in the source, whatever the date.
 - With scripts off, a section opens by keyboard, and both states have a full outline.
+- A plan with sections mounts in the explorer. The button of a part in a closed section can't be reached by keyboard, and is over its part again when the section opens.
 - Print shows every task.
+- A plan of ten weeks has the same first and last day at both widths, though a phone shows months and a page shows weeks.
+- A plan with an `after` publishes, though no link is drawn.
+- `%%@view plan` without a title takes the chart's, and says "Plan" when there is none. A flowchart still needs one.
 - The legend has only what's in use, and wraps at 328 px.
 - 61 tasks and 13 sections give an error at the first one over when marked, and a warning when not.
 - A task opens a flowchart, a part opens a plan, and both come back. A task called `bank` in a plan inside `shop.payments` is an ordinary task.
@@ -600,7 +620,7 @@ Test cases:
   - Commands resolve against all tasks, including later ones.
   - `%%@subtitle` works. The refused commands use `refuseStillCommand`, which gains `same`.
   - `%%@changes` is known to `arguments.mjs`. In this phase it's refused at its name.
-  - The title comes from `%%@view plan "…"`, then `title`, then front matter. A plan inside a part takes the part's name, as every view does.
+  - The title comes from `%%@view plan "…"`, then `title`, then front matter. A plan inside a part takes the part's name, as every view does. With none of the three, the view's title is "Plan", because the index refuses an empty one, and `PlanData.title` is empty so the button says "Return to the plan". `%%@view plan` with one argument is allowed for this type only.
   - `inside()` in `selection.mjs` and `refuseOtherDiagram` name the types Relay draws. Add the Gantt chart to both sentences.
 - Entry points: `scan`, `select`, `childDeclaration`, `parse`, `toView` (it copies a fixed list of fields, so `plan` has to be added), `project`, `commandsAfterGraph`, `destination` and `generatedNameProblem` in `views.mjs`, `borrow` in `same.mjs`, `refusal` in `ids.ts`.
 - Invalid inputs: only a header; `GANTT`; a task without a colon; a name with a colon in it (`Q: with: colon :a, …` ends the name at the first one, as in Mermaid); an ID with dots, such as `a-b.c`; an ID in another script, such as `été`; CRLF; a `%%` with no words; `click` on a task that isn't there; a comment after a task.
@@ -657,7 +677,7 @@ export interface Places { id(task: number): Span; field(task: number, field: 'st
   - The dates line ends with ", done" or ", under way". A task that hasn't started says ", after Show delivery dates", with two or more names joined as in any list, and nothing when it waits for nothing.
   - Past 12 tasks, `sections` with the height, the words and the bar of each when closed.
 - Both:
-  - The chart starts at the week or month of the first day and ends at the end of the last one's: whole weeks when the dates along the top are days or weeks, whole months otherwise. Whole hours or days for a plan with times.
+  - The chart starts at the week or month of the first day and ends at the end of the last one's. That is decided once, from the dates that fit on a phone's strip, and used at both widths, so today's line has one pair of ends: whole weeks when a phone has room for days or weeks, whole months otherwise. Whole hours or days for a plan with times. At a wide width, dates that are weeks then start at the first whole week inside.
   - Dates along the top are at the smallest of these steps that puts 64 px between them: 1, 5, 15, 30 minutes; 1, 3, 6, 12 hours; 1 day; 1, 2 weeks; 1, 2, 3, 6 months; 1, 2, 5, 10, 20, 50 years. Seconds and milliseconds continue below that. "4 Jan", "Mar" or "09:30". The first says the year, "4 Jan 2027", and one that would then touch it is dropped. Past 12 tasks they repeat below.
   - For the example at 1088 the chart is 4 to 31 January, 24.25 px a day, with "4 Jan 2027", "11 Jan", "18 Jan" and "25 Jan". On a phone the same four don't touch at 74 px, so they stay.
   - Bars are 18 high in the middle of their strip, 1 px inside their dates on each side, and at least 8 wide. In the example: x 385 and 119 wide, x 555 and 289 wide, and the milestone's middle at 905. On a phone: 13 and 51, 87 and 125, 239.
@@ -726,6 +746,8 @@ Test cases:
 - Two diagrams called `shop` are fine until a task points at one.
 - A plan inside `shop.launch` can point at `shop.payments`.
 - A shop whose layout fails leaves the plan's words without a link or an arrow, and one `W_LINK`.
+- A shop that lays out and then can't be written leaves the plan without a link to it. A plan that can't be written a second time keeps its first drawing, with the diagnostic.
+- Renaming a label in the shop changes `ties`, and editing anything a reader doesn't see in the plan doesn't.
 - `progress.ready` gets a plan without links, and the finished publication has them.
 - With `remarkRelay`, the links are in the page, and a site that splits the document leaves words without a link.
 - A figure's links stay out of the tab order in the drawing, and the text version has the same link once.
@@ -743,7 +765,7 @@ Test cases:
 What the briefs have to say, besides the contracts:
 
 - Lane a: `parseCommands` reads the paths with `names(n)` and keeps their ranges on the view as `requested`, never published. `resolveChanges` runs after `group()` and before `freeze`. A path is looked up in `root.views` by its longest view, then in that view's nodes and groups. A root that failed to compile isn't in `roots`, so the message for an unknown name has to look in `fences` too: "shop has an error of its own." Repair: "Fix that first." Adds `changes` to nothing when any path of the task is wrong. Closest names: at most three by edit distance, none over half the name's length.
-- Lane b: the scaffold has moved `buildRoot`. Splitting it into `arrange` and `write` comes first, as a commit of its own with the published tests green. `ties` is the JSON of what `write` got. The plan's `data-relay-plan` script goes after `figcaption`. It lists every task that names parts, linked or not, because `href` in the drawing says whether it is. `renderFigure` for one scene has no links.
+- Lane b: the scaffold has moved `buildRoot`. Splitting it into `arrange` and `write` comes first, as a commit of its own with the published tests green. The plan's `data-relay-plan` script goes after `figcaption`. It lists every task that names parts, linked or not, because `href` in the drawing says whether it is. `renderFigure` for one scene has no links.
 - Lane c: `mentionsIn(run)` is for one run. `author/changes.ts` gives the mentions in other runs' `%%@changes` for a run, and `renamePart` adds them to the family, recompiles once, and verifies every run it edited. `partAt` on a path in `%%@changes` gives the part in its own run, so the editor starts the same rename. `summary.ts` says "10 tasks", and a note for each task that leads somewhere isn't needed.
 - Lane d: the row is one `<a>` around the name, the strip and the bar. The arrow is held to the last word with a fixed blank. The focus ring is 2 px in `action` around the row. On hover the line under the name gets its underline, and nothing moves.
 - Mutations for the tests: the plan resolved before a shop that comes later; the first of two `shop` diagrams taken; the arrow left on a task that leads nowhere; `ready` called twice for a plan; a rename that edits the plan and doesn't check it; a hidden link that can still be reached with Tab.
@@ -762,6 +784,10 @@ Test cases:
 - Returning by the button, and by the browser's Back, puts focus on the task and the row at the same height in the window. Opening Payments in between changes neither.
 - One jump adds one entry to history, and "Return" leaves none ahead of the reader but Forward. Forward arrives again.
 - A state a router stored in `history.state` is still there after the jump.
+- Two jumps in a row, then Back twice: the second task, then the first. Forward twice arrives at each.
+- A router that pushes an entry during a visit, with or without a copy of our state, and one that replaces ours: Back never jumps to a task the reader didn't come from.
+- Back after a reload, and Back after the article was destroyed, move nothing and throw nothing.
+- A view that can't be opened leaves no line, no tag, no focus and no entry, and the plan still works.
 - On a phone a story in the middle of a step pauses, shows the full map and says "Continue". Each name in the line scrolls to its part.
 - A story that never started still says "Play from start".
 - On a phone, returning to a task in a section the reader closed opens it first.
@@ -774,7 +800,7 @@ Test cases:
 - Opened on 19 January 2027 the ten-task plan has today's line in the middle of that day, at both widths, on each strip of a phone. Opened on 14 February it's in the right place too. On 3 January and 15 February there's none. After midnight in Tokyo it's Tokyo's day.
 - Today's name never touches a marker's, and nothing moves when it appears. `todayMarker off`, `MM-DD`, print and a page without scripts have none.
 - With reduced motion the page is there at once.
-- In Read, editing only the plan or only the shop leaves working links and the shop's story where it was. An open visit survives an edit of the plan.
+- In Read, editing only the plan or only the shop, and then the other, several times in turn, leaves working links and the shop's story where it was. So it does with two plans that both have a task `provider`. An open visit survives an edit of the plan.
 - A first render in Read has links only when its last diagram is there.
 - In VS Code's panel the button returns, history isn't touched, and an edit clears the line and the tags.
 - Damaged `data-relay-plan` leaves the plan readable with plain links. A blocked script file does too, and says so as for other types.
@@ -800,7 +826,7 @@ What the briefs have to say, besides the contracts:
 Demo: open the shop first, then Payments. Below its drawing: "Planned: Move to the new card provider, 11 to 22 January". Clicking it goes to that task in the plan. A document with only the shop is the same as before, to the byte.
 Depends on: phase 3
 
-The scaffold adds `Planned` beside `Ties` and a scene with one, two and five planned tasks to the fixtures.
+`Planned` is in phase 2's contracts and unused until now. The scaffold adds a scene with one, two and five planned tasks to the fixtures.
 
 ```ts
 /** One task that will change a view, or a part of it. */
@@ -811,15 +837,17 @@ export interface Planned {
   status?: 'active'
   /** The part it changes, when that part has no diagram of its own to say it in. */
   part?: string
+  /** The path of the plan's view. Task IDs repeat between plans, so this says whose it is. */
+  plan: string
   /** The plan's figure. Left out when it can't be reached. */
-  href?: string
+  figureId?: string
 }
 ```
 
 - A task is listed in the view of the part it changes. "Planned: Move to the new card provider, 11 to 22 January" is under the drawing of Payments. A part without a diagram inside is named in the view that draws it: "Planned for Card provider: Move to the new card provider, 11 to 22 January". `%%@changes provider shop` alone is under Shop, without a part.
 - A task that's under way says "Under way:" and "Under way for Card provider:". A done one isn't listed, because it isn't planned any more.
 - Up to three in the order of their dates, then "and 4 more in Checkout rebuild", which goes to the plan. The text version has them all.
-- It's a `<div class="relay-planned">` between the map and the caption, tinted and fully outlined, with ordinary links. A player keeps it, because it only replaces the map and the caption. It's in print and works without scripts.
+- It's a `<div class="relay-planned">` between the map and the caption, tinted and fully outlined, with ordinary links: `<a data-relay-to="plan" data-task="provider" href="#figure-id">`. A player keeps it, because it only replaces the map and the caption. It's in print and works without scripts.
 - With scripts, a click goes to the row as returning does: section open, focus on the row, one entry in history. There's no line above the plan and no tag.
 - A root changed by a plan now has `ties` too, so the reader's rule covers it without new code.
 
@@ -907,12 +935,15 @@ The first nine change what a reader sees or hears.
 16. A task without an ID is named by its words in quotes, only so the error can show the finished line.
 17. History entries keep the address. A `#` for each task would break sites that use it, and nobody asked for links to a task.
 18. Links are attached to a finished drawing by writing it again. Editing the HTML afterwards would need a parser where there's none.
-19. `ties` are words, not IDs, so an edit that changes no words rebuilds nothing.
+19. `ties` are words and view paths, not figure IDs, so an edit that changes neither rebuilds nothing.
+20. The first and last day are the same at both widths, chosen for the phone.
+21. A plan without any title is called "Plan" where a name is needed.
 
 No question is left for the owner.
 
 ## Log
 
+- 23 December: Codex critiqued the plan against the code. Ten findings, all held, all applied: routes that aren't drawn, `<details>` in the explorer, what `ties` compares, links after a rebuild, a second writing that fails, `open()` that hides a failure, two jumps in the history, links in the tab order, `%%@view plan` without a title, and one pair of ends for both widths.
 - 23 December: written on `plan/mermaid-run-4` from the approved plan and mocks, against e48d8a4. The package was installed in that worktree only, and no manifest changed. Tried there with scripts: the package's sizes in each bundle, the date cases in three time zones, Relay's arithmetic against Mermaid's on its own cases and 60,000 random charts, the bootstrap with everything it will hold, the tags on every part in the documents, and history with focus and scroll on a small page. All prototypes were removed. Not tried: a drawing of a plan, `<details>` in a Relay figure, `relink` in the reader, tags on groups, and any phone or screen reader. No product code changed, and the repository's gate wasn't run.
 
 ## Follow-ups
