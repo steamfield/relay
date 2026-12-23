@@ -182,3 +182,45 @@ test('the links and notices of an article take a site’s colors', async () => {
   assert.match(html, /^<article [^>]*style="[^"]*--relay-light-action:#123456;[^"]*--relay-dark-action:#abcdef/)
   assert.doesNotMatch(value(await renderMarkdown('[Docs](https://example.org/)')).html, /style=/)
 })
+
+/** The host prepared Orders with a named swatch. Only its resolved colors may reach the player. */
+async function paintedShop(t) {
+  const [root] = value(await prepareDocument(document('Examples/shop'), { instanceId: 'shop' })).roots
+  const scene = structuredClone(root.views[0].scene)
+  const swatch = { name: 'priority', range: { start: 52, end: 60, line: 2, column: 40 } }
+  scene.styles = {
+    parts: new Map([['orders', { swatch }]]),
+    groups: new Map(), links: new Map(), grounds: new Map(), legend: [],
+  }
+  scene.nodes.find((n) => n.id === 'orders').paint = { fill: { light: '#f4a6a0', dark: '#8c3a35' } }
+  const html = value(renderFigure(scene, { instanceId: root.views[0].id }))
+  return open(t, root.html.replace(/<figure[\s\S]*?<\/figure>/, () => html))
+}
+
+const select = async (page, step) => value(await page.evaluate((id) => explorer.player().select(id), step))
+const orders = 'figure:visible [data-node="orders"]'
+const orderColors = (page) => page.locator(orders + ' .shell [fill]:not([fill="none"])')
+  .evaluateAll((els) => els.map((el) => getComputedStyle(el).fill)).then((colors) => colors.map(toHex))
+
+test('Orders sheds its own color while waiting and gets it back after the retry', async (t) => {
+  const page = await paintedShop(t)
+  await select(page, 'charge')
+  assert.deepEqual(await orderColors(page), ['#8c3a35', '#1b2824'])
+  await select(page, 'pending')
+  assert.equal(await colorOf(page, orders + ' .face', 'fill'), '#f4b740')
+  assert.equal(await page.locator(orders + ' [data-fill="own"]').count(), 0)
+  await select(page, 'paid')
+  assert.deepEqual(await orderColors(page), ['#8c3a35', '#1b2824'])
+})
+
+test('changing theme recolors the author’s edge without leaving the selected step', async (t) => {
+  const page = await paintedShop(t)
+  await select(page, 'paid')
+  const now = () => page.evaluate(() => explorer.player().snapshot())
+  const before = await now()
+  assert.equal(before.step, 'paid')
+  assert.deepEqual(await orderColors(page), ['#8c3a35', '#1b2824'])
+  await page.emulateMedia({ colorScheme: 'light' })
+  assert.deepEqual(await orderColors(page), ['#f4a6a0', '#ffffff'])
+  assert.deepEqual(await now(), before)
+})
