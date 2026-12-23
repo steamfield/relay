@@ -1,3 +1,4 @@
+import { decodeIndex } from "relay-diagrams/payload";
 import { expect, it } from "vitest";
 import { publish } from "../../diagrams/publish";
 import shop from "../../diagrams/shop.md?raw";
@@ -32,12 +33,17 @@ it("finds the parts of named and repeated links in every view", async () => {
   expect(inner).toEqual({ "web-app>check": ["web-app", "check"] });
 });
 
-it("leaves a sequence out, so pointing at one of its participants fades nothing", async () => {
-  const { html, times } = await publish(shop, { id: "shop" });
-  const ends = readLinkEnds(/data-relay-index>(.*?)<\/script>/s.exec(html)?.[1] ?? "");
-  const sequence = /<figure[^>]*data-type="sequence"[^>]*>/.exec(html)?.[0] ?? "";
-  const id = /id="([^"]+)"/.exec(sequence)?.[1] ?? "";
-  expect(id).not.toBe("");
-  expect(ends.has(id)).toBe(false);
-  expect(ends.size).toBe(Object.keys(times).length - 1);
+it("reads flowcharts only, so pointing at a participant, a state, a table or a class fades nothing", async () => {
+  const { html } = await publish(shop, { id: "shop" });
+  const index = /data-relay-index>(.*?)<\/script>/s.exec(html)?.[1] ?? "";
+  const read = decodeIndex(index);
+  if (!read.ok) throw new Error("The shop's index can't be read.");
+  const ends = readLinkEnds(index);
+  const left = read.value.views.filter(({ figureId }) => !ends.has(figureId));
+  expect(left.map(({ path }) => path)).toEqual([
+    "shop.orders.http",
+    "shop.orders.writer",
+    "shop.orders.db",
+    "shop.stripe",
+  ]);
 });

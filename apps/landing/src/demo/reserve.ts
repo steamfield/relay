@@ -80,13 +80,19 @@ function throughViews(
   }
 }
 
-/** Returns the tallest every map gets, and the tallest the whole diagram gets around them. */
-function measureViews(copy: HTMLElement, times: StepTimes): ViewHeights {
-  const heights: ViewHeights = { diagram: 0, maps: [] };
+/** Returns the tallest the map of every view in `times` gets, by its place among the figures. */
+function measureMaps(copy: HTMLElement, times: StepTimes): number[] {
+  const maps = figuresOf(copy).map(() => 0);
   throughViews(copy, times, (figure, tallestOf) => {
     const map = figuresOf(copy)[figure]?.querySelector<HTMLElement>(".relay-map") ?? null;
-    heights.maps[figure] = tallestOf(map);
+    maps[figure] = tallestOf(map);
   });
+  return maps;
+}
+
+/** Returns the tallest every map gets, and the tallest the whole diagram gets around them. */
+function measureViews(copy: HTMLElement, times: StepTimes): ViewHeights {
+  const heights: ViewHeights = { diagram: 0, maps: measureMaps(copy, times) };
   // The maps first: once their tallest is held, the notes under them add to that.
   holdMaps(copy, heights.maps);
   throughViews(copy, times, (_, tallestOf) => {
@@ -109,6 +115,26 @@ export function reserveViews(
     const { diagram, maps } = measuredOn(host, copy, () => measureViews(copy, times));
     holdMaps(root, maps);
     host.style.minHeight = px(diagram);
+  });
+}
+
+/**
+ * Holds the room each story needs in a diagram whose views have their own heights, so the controls
+ * under a story stay put while it plays.
+ *
+ * @param unused A copy of the root from before it was mounted.
+ */
+export function reserveStories(
+  host: HTMLElement,
+  { root, unused, times }: { root: HTMLElement; unused: Node; times: StepTimes },
+): void {
+  const stories = Object.fromEntries(Object.entries(times).filter(([, steps]) => steps.length > 0));
+  holdAtEveryWidth(host, () => {
+    const copy = unused.cloneNode(true) as HTMLElement;
+    holdMaps(
+      root,
+      measuredOn(host, copy, () => measureMaps(copy, stories)),
+    );
   });
 }
 

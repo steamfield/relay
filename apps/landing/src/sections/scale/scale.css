@@ -22,6 +22,14 @@
     }
   }
 
+  /* Some drawings are over 300 px wide on a phone. A smaller screen gives them its page margins too. */
+  @container relay (max-width: 327px) {
+    [data-scale-diagram] .relay-map:has(> svg[data-layout="compact"]:not([width^="2"])) {
+      max-width: none;
+      margin-inline: --spacing(-4);
+    }
+  }
+
   /* The print-in moves the same opacity, so the fade waits until it is over. */
   @media (prefers-reduced-motion: no-preference) {
     [data-scale-diagram][data-demo="done"] .relay-map > svg > g {

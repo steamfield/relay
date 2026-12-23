@@ -30,6 +30,17 @@ async function strongCount(page: Page): Promise<number[]> {
   return [parts.length, links.length];
 }
 
+/** Scrolls to a screen above the diagram, near enough for its code to load but not to print. */
+async function comeNear(page: Page): Promise<void> {
+  await scale(page).evaluate((host) =>
+    scrollTo({
+      top: host.getBoundingClientRect().top + scrollY - innerHeight * 1.5,
+      behavior: "instant",
+    }),
+  );
+  await expect(openPart(page, "Orders")).toBeAttached();
+}
+
 /** Everything the print-in moves that hasn't reached its final look. */
 function unfinished(svg: Locator): Promise<number> {
   return svg.evaluate((drawn) => {
@@ -74,7 +85,7 @@ const AROUND_ORDERS = {
 
 test("prints in when it is seen and ends complete, moving nothing below it", async ({ page }) => {
   await page.goto("/");
-  await expect(openPart(page, "Orders")).toBeAttached();
+  await comeNear(page);
   await heightSettles(page);
   const before = await footerTop(page);
   expect(await unfinished(drawing(page))).toBeGreaterThan(0);
@@ -137,6 +148,7 @@ test("an open view fits its new height after the window gets narrower", {
   const narrow = { width: 600, height: 900 };
   await page.setViewportSize(narrow);
   await page.goto("/");
+  await comeNear(page);
   await heightSettles(page);
   const { gap } = await room(page);
 
@@ -160,6 +172,7 @@ test.describe("with reduced motion", () => {
 
   test("a short view has its own height at once", async ({ page }) => {
     await page.goto("/");
+    await comeNear(page);
     const overview = await room(page);
     const pressed = await pressAndMeasure(page, "Reporting");
     expect(pressed).toBeLessThan(overview.height - 100);
@@ -173,6 +186,7 @@ test.describe("with reduced motion", () => {
     tag: "@desktop",
   }, async ({ page }) => {
     await page.goto("/");
+    await comeNear(page);
     await openPart(page, "Orders").hover();
     await expect.poll(() => standingOut(page)).toEqual(AROUND_ORDERS);
     const link = drawing(page).locator('[data-route="orders>stripe"] path');
@@ -185,6 +199,7 @@ test.describe("with reduced motion", () => {
     tag: "@desktop",
   }, async ({ page }) => {
     await page.goto("/");
+    await comeNear(page);
     await scale(page).getByRole("region", { name: "System diagram" }).focus();
     await page.keyboard.press("Tab");
     await expect(openPart(page, "Website")).toBeFocused();
@@ -205,6 +220,7 @@ test.describe("on a small touch screen", { tag: "@desktop" }, () => {
 
   test("a tap lights a part, and a tap elsewhere clears it", async ({ page }) => {
     await page.goto("/");
+    await comeNear(page);
     await part(page, "events").tap();
     await expect
       .poll(() => standingOut(page))
@@ -266,11 +282,36 @@ test("the controls stay put while Stripe plays", async ({ page }) => {
   await expect(drawing(page).filter({ hasText: "Declined · not this time" })).toBeVisible();
 });
 
+test("the controls stay put whichever step of the order's life is showing", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await comeNear(page);
+  await openPart(page, "Orders").click();
+  await openPart(page, "Order writer").click();
+  const tops: number[] = [];
+  for (const name of ["Place", "Pay", "Pack", "Deliver"]) {
+    const step = scale(page).getByRole("button", { name, exact: true });
+    await step.press("Enter");
+    await expect(step).toHaveAttribute("aria-current", "step");
+    const title = scale(page).getByRole("group", { name: "Playback" }).getByRole("heading");
+    tops.push(
+      await title.evaluate((heading) =>
+        Math.round(
+          heading.getBoundingClientRect().top -
+            (heading.closest("[data-scale-diagram]")?.getBoundingClientRect().top ?? 0),
+        ),
+      ),
+    );
+  }
+  expect(new Set(tops).size).toBe(1);
+});
+
 test("pointing at a participant of the sequence fades nothing", { tag: "@desktop" }, async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
+  await comeNear(page);
   await openPart(page, "Stripe").click();
   await drawing(page).locator('[data-node="bank"]').hover();
   await expect(scale(page).locator("[data-quiet]")).toHaveCount(0);
@@ -284,6 +325,7 @@ unguarded(
   async ({ page }) => {
     await page.route(/\/_astro\/sequence[^/]*\.js$/, (route) => route.abort());
     await page.goto("/");
+    await comeNear(page);
     await openPart(page, "Stripe").click();
     await expect(viewTitle(scale(page))).toHaveText("Stripe");
     await expect(drawing(page)).toContainText("Charge $42");

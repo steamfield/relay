@@ -10,8 +10,9 @@ const MARKS = ["data-lit", "data-quiet"] as const;
 type Ends = readonly [from: string, to: string];
 
 /**
- * Every link's ends, by the id of the figure it is in and then by its own id. Sequences aren't in it:
- * their messages go to nearly every part, and fading some would hide the story.
+ * Every link's ends, by the id of the figure it is in and then by its own id. Only flowcharts are
+ * in it. Fading would hide the story of a sequence or a state diagram, and the words on a link between
+ * tables or classes can't fade with it.
  */
 export type LinkEnds = ReadonlyMap<string, ReadonlyMap<string, Ends>>;
 
@@ -24,7 +25,7 @@ export function readLinkEnds(index: string): LinkEnds {
   if (!read.ok) throw new Error("The diagram's links can't be read.", { cause: read.diagnostics });
   return new Map(
     read.value.views
-      .filter(({ type }) => type !== "sequence")
+      .filter(({ type }) => type === undefined)
       .map(({ figureId, edges }) => [
         figureId,
         new Map(edges.map(({ id, from, to }) => [id, [from, to]] as const)),
@@ -38,7 +39,7 @@ export function clearLinks(root: Element): void {
     for (const element of root.querySelectorAll(`[${mark}]`)) element.removeAttribute(mark);
 }
 
-/** Marks one part's links and neighbors in every layout of a view. A sequence gets no marks. */
+/** Marks one part's links and neighbors in every layout of a view. Only a flowchart gets marks. */
 export function lightLinks(figure: Element, part: string, ends: LinkEnds): void {
   clearLinks(figure);
   const links = ends.get(figure.id);
