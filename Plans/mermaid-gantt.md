@@ -791,6 +791,8 @@ Test cases:
 | c | M | src/author/, src/source/mermaid/ids.ts, tests/gantt-rename-regressions.test.mjs | contracts, src/markdown/document.ts | tests/gantt-rename.test.mjs, tests/rename.test.mjs, tests/author.test.mjs | codex | pending | deliver/mermaid-run-4-2c | a rename follows in every run |
 | d | M | src/render/, src/plan-words.ts, src/layout/gantt-wide.ts, src/layout/gantt-phone.ts, src/layout/gantt.ts, DESIGN.md, tests/gantt-changes-render-regressions.test.mjs | contracts, src/payload/plan-wire.ts | tests/gantt-changes-render.test.mjs, tests/gantt-layout.test.mjs, tests/gantt-render.test.mjs, tests/gantt-sections.test.mjs, tests/plan-words.test.mjs | opus | pending | deliver/mermaid-run-4-2d | rows match the mocks, linked and not |
 
+Scaffold: b4bde66
+
 #### Lane 2a brief
 
 - Goal: `%%@changes` becomes `Task.changes`, or an error at the exact word.
