@@ -1,5 +1,6 @@
 /** Gives every link beside a phone's column its lane, with the outlines of the groups around them. */
-import type { Box, Group, Point } from '../contract.js'
+import { endsOf, type Box, type Group, type Point } from '../contract.js'
+import { reach as markReach } from '../outline.js'
 import { wordInset } from './end-words.js'
 import { LayoutError } from './error.js'
 import { countAreas } from './join-words.js'
@@ -137,17 +138,18 @@ export function spreadLanes({ view, placed, lanes, besides, column, middle, styl
     const levels = group.region ? levelsIn(group.parent!) - 1 : levelsIn(group.id)
     return column.x - margin * levels
   }
-  /** How far right the words need a group to reach that stand inside its outline, past what is on their link. */
+  /** How far right a group has to reach for the words and marks inside its outline, past what is on their link. */
   function pastWords(group: Group): number[] {
     return rows.flatMap(({ ends }, place) => ends.flatMap(({ lane: { edge, own }, offset, room }) => {
-      const words = own === group.id && edge.words?.[edge.from === own ? 'from' : 'to']
-      if (!words || !room) return []
+      if (own !== group.id || !room) return []
+      const side = edge.from === own ? 'from' : 'to'
+      const taken = Math.max((edge.words?.[side]?.w ?? 0) + wordInset, markReach[endsOf(edge)[side]])
       const line = tops[place] + offset
       const range = { top: line - room.above, bottom: line + room.below }
       const inner = [...spread.groups.values()].map(({ x, y, w, h }) => ({ top: y, bottom: y + h, right: x + w }))
       const passed = [...done.map((lane) => ({ ...rangeOf(lane), right: lane.x })), ...inner]
         .filter((other) => overlaps(range, other, 0))
-      return passed.map(({ right }) => right + lanePitch + words.w + wordInset)
+      return passed.map(({ right }) => right + lanePitch + taken)
     }))
   }
   function rightOf(group: Group) {

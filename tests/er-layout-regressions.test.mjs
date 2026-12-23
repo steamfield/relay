@@ -1,0 +1,137 @@
+/** Tables in subgraphs, links between a table and its subgraph, and text that needs more room than usual. */
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { layout } from 'relay-diagrams/layout'
+import { view as shop } from './er-fixtures.mjs'
+import { value } from './fixtures.mjs'
+import { clear } from './geometry.mjs'
+
+const words = { one: 'one', maybe: 'one or none', any: 'any number', some: 'at least one' }
+const reach = { one: 20, some: 20, maybe: 23, any: 23 }
+const link = (from, to, label = 'has', a = 'one', b = 'any') => ({
+  id: from + '>' + to, from, to, label, style: 'solid', weight: 'normal', heavy: false,
+  ends: { from: a, to: b }, endWords: { from: words[a], to: words[b] },
+})
+const table = (id, group = null, fields = 0) => ({
+  id, label: id, subtitle: '', shape: 'square', kind: 'service', group, inside: null,
+  outside: false, status: false, owners: [], details: [], rows: [],
+  ...(fields && { sections: [{ kind: 'fields', rows: Array.from({ length: fields }, (_, i) => ({ name: 'f' + i, type: 'int' })) }] }),
+})
+/** Tables in the order given. Those that name a subgraph share one with that name. */
+function store(nodes, edges, direction) {
+  const { anyDirection, ...view } = shop
+  const ids = [...new Set(nodes.flatMap(({ group }) => group ?? []))]
+  const groups = ids.map((id) =>
+    ({ id, label: id, inside: null, nodes: nodes.filter(({ group }) => group === id).map((node) => node.id) }))
+  return { ...view, ...(direction ? { direction } : { anyDirection: true }), nodes, edges, groups }
+}
+
+// What the texts take at least at 12 px, so that a text counts as touching only when it does.
+const widths = {
+  one: 22, 'one or none': 66, 'one or': 36, none: 28, 'any number': 66, any: 21, number: 44,
+  'at least one': 66, 'at least': 42, has: 21, places: 38, 'is for': 32, 'is paid by': 60, 'is paid': 41, by: 14, belongs: 47, to: 11, 1: 6,
+}
+const touches = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+
+/** Draws a view, and checks its text against every table, mark, link and other text. */
+async function draw(view, width) {
+  const g = value(await layout(view, width))
+  clear(view, g)
+  const texts = [], marks = [], lines = []
+  for (const [i, { key, points, label, ends }] of g.routes.entries()) {
+    const edge = view.edges[i]
+    const add = (at, text) => {
+      const written = at.lines ?? [text]
+      const w = Math.max(...written.map((line) => widths[line]))
+      const left = at.anchor === 'start' ? 0 : at.anchor === 'end' ? w : w / 2
+      texts.push({ key, text, x: at.x - left, y: at.y - 9, w, h: 11 + 15 * (written.length - 1) })
+    }
+    if (label) add(label, edge.label)
+    for (const [side, p, q] of [['from', points[0], points[1]], ['to', points.at(-1), points.at(-2)]]) {
+      add(ends[side], edge.endWords[side])
+      const [dx, dy, r] = [Math.sign(q.x - p.x), Math.sign(q.y - p.y), reach[edge.ends[side]]]
+      marks.push({ key, x: p.x + Math.min(0, dx * r) - (dy && 7), y: p.y + Math.min(0, dy * r) - (dx && 7),
+        w: dx ? r : 14, h: dy ? r : 14 })
+    }
+    for (const [j, b] of points.slice(1).entries()) {
+      const a = points[j]
+      lines.push({ key, x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) })
+    }
+  }
+  for (const [i, { points, key }] of g.routes.entries()) {
+    const { from, to } = view.edges[i].ends
+    const long = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y)
+    assert.ok(long(points[0], points[1]) >= reach[from] && long(points.at(-1), points.at(-2)) >= reach[to], key + ' bends in a mark')
+  }
+  for (const [i, text] of texts.entries()) {
+    const name = `"${text.text}" of ${text.key}`
+    for (const box of g.boxes) assert.ok(!touches(text, box), name + ' is over ' + box.id)
+    for (const mark of marks) assert.ok(!touches(text, mark), name + ' is over a mark of ' + mark.key)
+    for (const line of lines) assert.ok(line.key === text.key || !touches(text, line), name + ' is over ' + line.key)
+    for (const other of texts.slice(i + 1)) assert.ok(!touches(text, other), `${name} is over "${other.text}" of ${other.key}`)
+  }
+  for (const text of texts) {
+    const { from, to } = view.edges.find(({ id }) => id === text.key)
+    const around = g.groups.find(({ id }) => id === from || id === to)
+    const inner = view.nodes.find(({ id }) => id === from || id === to)
+    if (!around || inner?.group !== around.id) continue
+    const isInside = text.x >= around.x && text.x + text.w <= around.x + around.w &&
+      text.y >= around.y && text.y + text.h <= around.y + around.h
+    assert.ok(isInside, `"${text.text}" of ${text.key} left ${around.id}`)
+  }
+  return g
+}
+
+test('a word beside a phone table stays whole when the page has room for it', async () => {
+  const g = await draw(store([table('A'), table('B'), table('C')], [link('A', 'C', 'belongs to')]), 328)
+  assert.equal(g.width, 328)
+  assert.deepEqual(g.routes[0].label.lines, ['belongs', 'to'])
+})
+
+const ten = Array.from({ length: 10 }, (_, i) => 'T' + i)
+for (const [where, group] of [['inside', 'G'], ['outside', null]]) {
+  test(`ten tables in a subgraph that one ${where} it links to fit a wide page`, async () => {
+    const nodes = [table('Hub', group, 3), ...ten.map((id) => table(id, 'G', 3))]
+    const g = await draw(store(nodes, ten.map((id) => link('Hub', id))), 1088)
+    assert.ok(g.width <= 1088, 'width ' + g.width)
+  })
+}
+
+test('a link between a table and its subgraph has room for whole words on a wide page', async () => {
+  const nodes = [table('A', 'G', 3), table('B', 'G', 3), table('C')]
+  const g = await draw(store(nodes, [link('G', 'A'), link('A', 'B', 'places'), link('B', 'C', 'is for')]), 1088)
+  // In one column, as on a phone, these words take two lines.
+  assert.deepEqual(g.routes[0].ends.to.lines, ['any number'])
+})
+
+test('on a phone, a lane inside a subgraph passes before the words at the outline', async () => {
+  const nodes = [table('A', 'G'), table('B', 'G', 1), table('C', 'G')]
+  await draw(store(nodes, [link('B', 'G', 'places', 'maybe', 'some'), link('A', 'C', 'is for', 'any', 'one')]), 328)
+})
+
+test('on a phone, two links between a table and its subgraph keep their words apart', async () => {
+  const nodes = [table('A', 'G', 1), table('B', 'G', 1)]
+  await draw(store(nodes, [link('B', 'G', 'is paid by', 'maybe', 'one'), link('G', 'B', 'has', 'maybe', 'one')]), 328)
+})
+
+/** Words shorter than the marks above them, which a class diagram has as well. */
+const short = (edge) => ({ ...edge, endWords: { from: '1', to: '1' } })
+for (const [width, edges] of [
+  [1088, [link('A', 'G', 'is for', 'some', 'maybe'), link('A', 'A', 'has', 'one', 'any')]],
+  [328, [link('B', 'G', 'has', 'any', 'maybe'), link('C', 'A', 'has', 'maybe', 'one'), link('G', 'B', 'is paid by', 'maybe', 'one')]],
+]) {
+  test('marks wider than their words stay clear at ' + width + ' px', async () => {
+    const nodes = [table('A', 'G', 1), table('B', 'G', 1), ...(width === 328 ? [table('C', 'G', 3)] : [])]
+    await draw(store(nodes, edges.map(short), width === 1088 ? 'TB' : 'LR'), width)
+  })
+}
+
+test('two tables share one of two columns', async () => {
+  const g = await draw(store([table('A', null, 1), table('B', null, 1), table('C', null, 2)], [link('B', 'C')], 'RL'), 1088)
+  assert.equal(new Set(g.boxes.map(({ x }) => x)).size, 2)
+})
+
+test('two columns keep their distance when only a link to the third passes between them', async () => {
+  const nodes = [10, 3, 14, 8, 7].map((fields, i) => table('T' + i, null, fields))
+  await draw(store(nodes, [link('T0', 'T2'), link('T0', 'T0'), link('T4', 'T1'), link('T3', 'T1')], 'TB'), 1088)
+})
