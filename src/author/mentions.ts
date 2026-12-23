@@ -5,6 +5,7 @@ import { failure, type Diagnostic, type DiagramType, type Span } from '../contra
 import { refusal, spellClassId, spellErId } from '../source/mermaid/ids.js'
 import { graphId } from '../source/names.mjs'
 import type { Document, Root } from '../markdown/index.js'
+import { changesMentions } from './changes.js'
 
 /** `root` is the index of the run in the document, since two runs in one file can use the same paths. */
 export interface PartName {
@@ -33,7 +34,7 @@ function sourceOf(views: Map<string, Root['views'][number]>, view: string, id: s
 }
 
 /** Returns every mention of every node and named group in a run, in source order. */
-export function mentionsIn(run: Root): Mention[] {
+export function mentionsIn(document: Document, run: Root): Mention[] {
   const views = new Map(run.views.map((view) => [view.path, view]))
   const mention = (view: string, { id, range }: NamedRange, command: boolean): Mention => ({
     syntax: command ? 'command' : views.get(view)?.type ?? 'flowchart',
@@ -62,6 +63,7 @@ export function mentionsIn(run: Root): Mention[] {
         ...actions.flatMap(({ segments }) => alongPath(segments)),
       ]
     })
+    .concat(changesMentions(document, run))
     .sort((a, b) => a.range.start - b.range.start)
 }
 
@@ -78,7 +80,7 @@ function badId(document: Document, view: ParsedView, mentions: Mention[], next: 
   const name = typeof next === 'string' ? next : ''
   const where = spelledPath(view.path)
   try {
-    if (view.type === 'sequence' || view.type === 'state' || view.type === 'er' || view.type === 'class') {
+    if (view.type) {
       const aliased = mentions.some(
         ({ syntax, range }) => syntax === 'sequence' && ALIAS.test(document.markdown.slice(range.end)),
       )
@@ -90,6 +92,8 @@ function badId(document: Document, view: ParsedView, mentions: Mention[], next: 
   } catch (error) {
     const { diagnostic } = error as { diagnostic?: Diagnostic }
     if (!diagnostic) throw error
+    if (view.type === 'gantt')
+      return failure('E_SYNTAX', 'This plan cannot use this task ID.', 'Choose another task ID.', { range })
     if (view.type === 'class')
       return failure('E_SYNTAX', 'This class diagram cannot use this name.', 'Choose another name.', { range })
     if (view.type === 'er')
@@ -152,7 +156,7 @@ function isExact(markdown: string, { id, range, syntax }: Mention) {
  */
 export function partAt(document: Document, offset: number): (PartName & { range: Span }) | undefined {
   for (const [root, run] of document.roots.entries()) {
-    const found = mentionsIn(run).find(
+    const found = mentionsIn(document, run).find(
       (mention) =>
         mention.range.start <= offset && offset <= mention.range.end && isExact(document.markdown, mention),
     )

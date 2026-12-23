@@ -6,6 +6,7 @@ import { generatedNameProblem } from '../markdown/views.mjs'
 import { idsIn, join, parentOf, segment, spelledPath } from '../paths.js'
 import { isPath } from '../payload/check.js'
 import type { ParsedView } from '../source/index.js'
+import { namesRun } from './changes.js'
 import { meaningOf, type Spelling } from './meaning.js'
 import { checkMentions, mentionsIn, spellMention, type Mention, type PartName } from './mentions.js'
 
@@ -46,6 +47,15 @@ const errorsIn = ({ diagnostics }: Document, { range }: { range: Span }) =>
       found.range.start >= range.start &&
       found.range.start < range.end,
   )
+
+/** A failed plan may have no view or mentions left to inspect. */
+function errorsBeforeRename(document: Document, run: Root) {
+  const fences = new Set(fencesOf(document, run))
+  return document.blocks.flatMap((block) => {
+    const errors = errorsIn(document, block)
+    return errors.length && (fences.has(block) || namesRun(block.body, run)) ? errors : []
+  })
+}
 
 const holderOf = (view: ParsedView | undefined, id: string) =>
   view && [...view.nodes, ...view.groups].find((item) => item.id === id)
@@ -95,8 +105,7 @@ function changedView(
   next: string,
   range: Span,
 ) {
-  const block = document.blocks.findIndex((candidate) => candidate.range.start === view.fence.start)
-  const [problem] = errorsIn(edited, edited.blocks[block])
+  const [problem] = errorsIn(edited, blockAfter(document, edited, view))
   if (problem?.code === 'E_LIMIT') return failure(problem.code, problem.message, problem.repair, { range })
   const parent = run.views.find(({ path }) => path === parentOf(view.path))
   const holder = holderOf(view, next) ?? holderOf(parent, next)
@@ -106,6 +115,12 @@ function changedView(
     'Choose an ID that neither this view nor the one around it uses.',
     { range, related: holder?.range },
   )
+}
+
+/** Edits in an earlier plan move the fences below it, but keep them in the same order. */
+function blockAfter(document: Document, edited: Document, view: ParsedView) {
+  const index = document.blocks.findIndex((block) => block.range.start === view.fence.start)
+  return edited.blocks[index]
 }
 
 function verify(
@@ -118,17 +133,26 @@ function verify(
   const compiled = recompile(document, markdown)
   if (!compiled.ok) return compiled
   const edited = compiled.value
-  // Every edit is inside the run's fences, so the run still starts where it did.
-  const after = edited.roots.find(({ views }) => views[0].fence.start === run.views[0].fence.start)
-  const meanings = new Set(after?.views.map((view) => meaningOf(view, AS_WRITTEN)))
   const spelling = spellingAfter(family, next)
-  const changed = run.views.find((view) => !meanings.has(meaningOf(view, spelling)))
-  return changed ? changedView(document, edited, run, changed, next, family[0].range) : success(markdown)
+  const hasEdit = ({ fence }: ParsedView) =>
+    family.some(({ range }) => fence.start <= range.start && range.start < fence.end)
+  const touched = document.roots.filter((root) => root === run || root.views.some(hasEdit))
+  for (const root of touched) {
+    const first = blockAfter(document, edited, root.views[0])
+    const after = edited.roots.find(({ views }) => views[0].fence.start === first.range.start)
+    const meanings = new Set(after?.views.map((view) => meaningOf(view, AS_WRITTEN)))
+    const changed = root.views.find(
+      (view) =>
+        !meanings.has(meaningOf(view, spelling)) || errorsIn(edited, blockAfter(document, edited, view)).length,
+    )
+    if (changed) return changedView(document, edited, root, changed, next, family[0].range)
+  }
+  return success(markdown)
 }
 
 /**
  * Renames a part in every place that means it: links, commands, the paths of views inside it, the
- * views that draw it as a neighbor, and `%%@same`. Returns an error and no text when any other part
+ * views that draw it as a neighbor, `%%@same` and plans. Returns an error and no text when any other part
  * would change, when the new ID is taken or malformed, or when the run has an error in it.
  */
 export function renamePart(document: Document, part: PartName, next: string): Result<Rename> {
@@ -147,10 +171,10 @@ export function renamePart(document: Document, part: PartName, next: string): Re
     )
   const run = document.roots[part.root]
   if (!run) return unknown()
-  const errors = fencesOf(document, run).flatMap((fence) => errorsIn(document, fence))
+  const errors = errorsBeforeRename(document, run)
   if (errors.length) return { ok: false, diagnostics: errors }
 
-  const mentions = mentionsIn(run)
+  const mentions = mentionsIn(document, run)
   const view = run.views.find(({ path }) => path === part.view)
   const target = holderOf(view, part.id)
   if (target && ('nodes' in target ? target.region : target.mark || target.attached))
