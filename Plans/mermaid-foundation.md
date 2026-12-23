@@ -416,7 +416,7 @@ Test cases:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/source/mermaid/connectors.ts, src/render/routes.ts, src/render/ends.ts, src/render/legend.ts, src/render/description.ts, src/render/window.ts, src/story/account.ts, src/player/draw.ts, src/player/motion.ts | contracts | tests/link-ends.test.mjs | opus | running | | every end draws and reads as text |
 | b | M | src/source/mermaid/labels.ts, src/source/mermaid/parts.ts, src/source/mermaid/shapes.ts, src/layout/, src/render/parts.ts, tests/layout.test.mjs | contracts | tests/wrapped-text.test.mjs, tests/outlines.test.mjs | opus | running | | lines, long link text and both outlines draw clear |
-| c | M | src/publish/, src/payload/views.ts, src/payload/index.ts, src/explorer/index.ts, src/reader/render.ts, src/reader/session.ts, src/reader/worker.ts, src/reader/bootstrap.ts, src/author/sheet.ts, src/render/options.ts, src/render/figure.ts, src/render/svg.ts, src/player/index.ts, apps/vscode/, apps/site/page.mjs, apps/web/playground/index.mjs, apps/web/read/index.mjs, apps/landing/src/sections/write/file/compile.ts, scripts/demo/compile.mjs, scripts/consumer.mjs, docs/install.md, Architecture.md, tests/publish.test.mjs, tests/reader.test.mjs, tests/fit.test.mjs, tests/vscode.test.mjs, tests/sheet.test.mjs, tests/candidate/ | contracts | tests/team-colors.test.mjs | opus | running | | every host takes `colors` and `plain` |
+| c | M | src/publish/, src/payload/views.ts, src/payload/index.ts, src/explorer/index.ts, src/explorer/targets.ts, src/color/roles.ts, src/reader/render.ts, src/reader/session.ts, src/reader/worker.ts, src/reader/bootstrap.ts, src/author/sheet.ts, src/render/options.ts, src/render/figure.ts, src/render/svg.ts, src/player/index.ts, apps/vscode/, apps/site/page.mjs, apps/web/playground/index.mjs, apps/web/read/index.mjs, apps/landing/src/sections/write/file/compile.ts, scripts/demo/compile.mjs, scripts/consumer.mjs, docs/install.md, Architecture.md, tests/publish.test.mjs, tests/reader.test.mjs, tests/fit.test.mjs, tests/vscode.test.mjs, tests/sheet.test.mjs, tests/candidate/ | contracts | tests/team-colors.test.mjs | opus | running | | every host takes `colors` and `plain` |
 
 `review: lane` in phases 2 and 4, because each changes the published format or a public option: 2/a, 2/c, 4/b and 4/c.
 
@@ -602,6 +602,9 @@ Test cases:
 
 - 23 December: phase 3 review, three blocks and two follow-ups, all fixed. Text on a store and on a queue has its own three colors each (`storeInk`, `storeMuted`, `storeAction`, `laterInk`...) in place of `softOn` and `actionOn`, a waiting status on a board has `plateWaiting`, navigation sits on `paper`, and an article follows the theme without a figure. A dark `waiting` that differs from the light one is `W_COLORS`.
 - 23 December: lane 2/a merged after review, two blocks and a follow-up, all fixed. Labels that share a side lane get columns of their own when the usual spacing leaves no room, so three labels between two parts scroll on a phone. Parallel links in a lane no longer cross.
+
+- 23 December: phase 2 review, five blocks and a follow-up, all correct. Four blocks are fixed: `direction` as an ID, the repair for an ID with a dot, a tab in a quoted ID, and the range of a statement over two lines. The control characters an entity code can still write (`labels.ts`) and the retry in `stack.mjs` that hides an unexpected error wait for lane 4/b, which owns both files.
+- 23 December: lane 4/c also owns `src/color/roles.ts` and `src/explorer/targets.ts`, at its request, so a bad color carries its location from the start and a section's palette is checked where the index is read.
 
 ## Follow-ups
 
