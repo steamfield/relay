@@ -45,13 +45,14 @@ const wrapped = changed((s) => {
 })
 accepts('a message can wrap to more lines than a link', wrapped)
 refuses('message text that runs below the drawing', wrapped, (s) => (s.layouts.wide.routes[0].label.y = 270))
+const chart = value(validateScene(flow))
 const linkText = (...lines) => (s) => {
   s.edges[0].label = lines.join('\n')
   for (const { routes } of layouts(s))
-    routes.find((route) => route.key === s.edges[0].id).label = { x: 100, y: 100, lines }
+    routes.find((route) => route.key === s.edges[0].id).label = { x: 10, y: 10, lines }
 }
-accepts('a flowchart link can have five lines', changed(linkText('a', 'b', 'c', 'd', 'e'), flow))
-refuses('a flowchart link with six lines', flow, linkText('a', 'b', 'c', 'd', 'e', 'f'))
+accepts('a flowchart link can have five lines', changed(linkText('a', 'b', 'c', 'd', 'e'), chart))
+refuses('a flowchart link with six lines', chart, linkText('a', 'b', 'c', 'd', 'e', 'f'))
 
 const stateful = changed((s) => {
   s.sequence.items.push({ type: 'state', key: 'item-1', part: 'bank', state: 'waiting', detail: '' })
@@ -97,7 +98,8 @@ refuses('repeated names below the drawing', scene, (s) => (s.layouts.wide.sequen
 refuses('a note beside two participants', scene, (s) => {
   const note = { type: 'note', key: 'item-1', parts: ['bank', 'checkout'], side: 'left', text: 'Hi' }
   s.sequence.items.push(note)
-  for (const { sequence } of layouts(s)) sequence.notes = [{ id: 'item-1', x: 0, y: 200, w: 90, h: 34, lines: ['Hi'] }]
+  for (const { sequence } of layouts(s))
+    sequence.notes = [{ id: 'item-1', x: 0, y: 200, w: 90, h: 34, lines: ['Hi'] }]
 })
 
 const blocked = changed((s) => {
@@ -150,5 +152,6 @@ test('a small value that repeats one list at every level is refused after a thou
   }
   input.sequence.items = items
   refused(input)
-  assert.ok(reads > 0 && reads <= 2000, reads + ' reads')
+  // Reading one item looks at its keys four times.
+  assert.ok(reads > 0 && reads <= 4 * 1000, reads + ' reads')
 })
