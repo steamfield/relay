@@ -1,4 +1,4 @@
-import { loadCompiler } from '../playground/source.mjs'
+import { loadCompiler, scope } from '../playground/source.mjs'
 
 /** Keep file errors independent of the compiler needed to check edits. */
 export async function openDocument(input) {
@@ -34,8 +34,7 @@ export async function openFile(file) {
   }
 }
 
-// Reconstruct exactly the one requested body from the original revision. A new
-// opening delimiter, changed quote prefix or second edit invalidates the request.
+/** Accept only changes within the requested body of the original revision. */
 export function matchesEdit(session, request, proposed) {
   if (
     !session ||
@@ -58,6 +57,13 @@ export function matchesEdit(session, request, proposed) {
   if (!parsed.ok) return false
   const replacement = parsed.value.blocks[request.blockIndex]
   if (!replacement?.closed) return false
+  const target = scope(session.document, request.blockIndex, request.path)
+  if (!target) return false
+  if (target.path) {
+    const prefix = block.body.slice(0, target.start)
+    const suffix = block.body.slice(target.end)
+    if (!replacement.body.startsWith(prefix) || !replacement.body.endsWith(suffix)) return false
+  }
   const edited = editBlock(request.source, session.document, request.blockIndex, replacement.body)
   return edited.ok && proposed.markdown === edited.value
 }

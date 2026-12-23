@@ -1,7 +1,12 @@
 /** Load the compiler on demand and keep failures in the editor’s diagnostic format. */
 export async function loadCompiler() {
   try {
-    return { ok: true, value: await import('relay-diagrams/markdown') }
+    const [markdown, { parse }, { diagramType }] = await Promise.all([
+      import('relay-diagrams/markdown'),
+      import('relay-diagrams/source'),
+      import('../../../dist/source/mermaid/preamble.js'),
+    ])
+    return { ok: true, value: { ...markdown, parse, diagramType } }
   } catch (cause) {
     return {
       ok: false,
@@ -42,7 +47,7 @@ export function preserveLines(previous, next) {
   )
 }
 
-function classify(raw, { compileDocument }) {
+function classify(raw, { compileDocument, diagramType, parse }) {
   const markdown = { source: raw, prefix: '', kind: 'Markdown' }
   const eol = newline(raw)
   const prefix = '```mermaid' + eol
@@ -50,28 +55,48 @@ function classify(raw, { compileDocument }) {
   // Plain mode asks Relay whether an unmarked fence belongs to it. An earlier closer belongs to Markdown.
   const parsed = compileDocument(source, { mode: 'plain' })
   const block = parsed.value?.blocks[0]
-  if (!block || block.range.end !== source.length || block.disposition === 'preserve') return markdown
-  // Mermaid can't read prose either, so prose is a syntax error on a line without any marks of a graph.
+  if (!block || block.range.end !== source.length) return markdown
+  const graph = { source, prefix, kind: 'Graph' }
+  if (block.disposition === 'preserve') {
+    const problem = parse(raw).diagnostics?.[0]
+    return problem?.code === 'E_UNSUPPORTED' ? graph : markdown
+  }
+  // Keep Markdown that discusses a flowchart, such as "graph theory is fun".
+  if (parsed.value.roots.length || diagramType(block.body) === 'sequence') return graph
   const issue = parsed.value.diagnostics.find((item) => item.severity === 'error')
   const problem = issue ?? parsed.value.diagnostics[0]
   const line = normalize(source).split('\n')[(problem?.range?.line ?? 1) - 1]
   const prose = problem?.code === 'E_SYNTAX' && !/--|==>|-\.->|%%@|^\s*[^\s[\](){}]+[[({]/.test(line)
-  if (!parsed.value.roots.length && prose) return markdown
-  return { source, prefix, kind: 'Graph' }
+  return prose ? markdown : graph
 }
 
-/** Select a closed block in the exact document the reader displayed. */
-export function scope(doc, index) {
+/** Select a fence or the lines of one embedded view in the displayed revision. */
+export function scope(doc, index, path) {
   const block = doc.blocks[index]
   if (!block?.closed || !block.mapping.length) return
-  return { doc, index, body: block.body }
+  const target = { doc, index, body: block.body, start: 0 }
+  if (!path) return target
+  const view = doc.roots.flatMap((root) => root.views)
+    .find((item) => item.fence.start === block.range.start && item.path === path)
+  if (!view) return
+  if (view.range.start === view.fence.start) return target
+
+  // View ranges omit whitespace. Include the full lines so indentation stays in the editor.
+  const first = block.mapping.find((row) => row.line === view.range.line)
+  const after = block.mapping.find((row) => row.line === view.range.endLine + 1)
+  if (!first || !after) return
+  const start = first.offset
+  const end = after.offset - 1
+  return { doc, index, path, start, end, body: block.body.slice(start, end) }
 }
 
 /** Build the complete Markdown revision for this draft. */
 export function proposal(compiler, raw, target) {
   if (!target) return { ok: true, value: classify(raw, compiler) }
-  const { doc, index } = target
-  const edit = compiler.editBlock(doc.markdown, doc, index, raw)
+  const { doc, index, start, end } = target
+  const body = doc.blocks[index].body
+  const replacement = end === undefined ? raw : body.slice(0, start) + raw + body.slice(end)
+  const edit = compiler.editBlock(doc.markdown, doc, index, replacement)
   if (!edit.ok) return edit
   return { ok: true, value: { source: edit.value, prefix: '', kind: 'View' } }
 }
@@ -91,6 +116,7 @@ export function copyText(article, current, whole) {
   return source.slice(0, cut) + last.prefix + '%%@relay 1' + last.eol + source.slice(cut)
 }
 
+/** Map a document diagnostic into the visible editor, ignoring locations outside the draft. */
 export function editorRange(draft, range) {
   if (!range) return
   const { target, source, prefix } = draft
@@ -102,7 +128,8 @@ export function editorRange(draft, range) {
   const block = draft.article?.document.blocks[target.index]
   const row = block?.mapping.find((line) => line.line === range.line)
   if (!row || range.start < row.start + row.prefix.length || range.end > row.end) return
-  const start = row.offset + row.synthetic + range.start - row.start - row.prefix.length
+  const start = row.offset + row.synthetic + range.start - row.start - row.prefix.length - target.start
+  if (start < 0 || start + range.end - range.start > normalize(draft.raw).length) return
   return { start, end: start + range.end - range.start }
 }
 
@@ -149,8 +176,16 @@ function affected(target, doc, findings) {
   })
 }
 
-export function scopeReport(article, target) {
+/** Report what the editor can draw and whether the current edit can be applied. */
+export function scopeReport(article, target, compiler) {
   const { report, document: doc } = article
+  if (!target && report.status === 'none') {
+    for (const block of doc.blocks) {
+      if (block.disposition !== 'preserve') continue
+      const problem = compiler.parse(block.body).diagnostics?.[0]
+      if (problem?.code === 'E_UNSUPPORTED') return { ...report, message: problem.message }
+    }
+  }
   if (!target) return report
   const diagnostics = affected(target, doc, report.diagnostics)
   const selected = doc.blocks[target.index]?.disposition === 'selected'
