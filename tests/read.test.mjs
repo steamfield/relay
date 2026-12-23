@@ -93,6 +93,7 @@ test('open, edit and download exactly the second fence, restore focus and protec
     'Source · Lines 5–9',
     'Source · Lines 15–33',
     'Source · Lines 41–48',
+    'Source · Lines 58–64',
   ])
   const second = page.locator('#article .read-source').nth(1)
   await second.locator('summary').click()
@@ -177,6 +178,7 @@ test('dropped document supersedes a pending file and an invalid story shows a co
   assert.deepEqual(await page.locator('#article .read-source summary').allTextContents(), [
     'Source · Lines 5–9',
     'Source · Lines 41–48',
+    'Source · Lines 58–64',
   ])
   assert.equal(await page.locator('#article p').last().innerText(), 'The article ends here.')
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
@@ -317,7 +319,7 @@ test('a document that fails after its first diagram returns the previous article
   await page.getByText(/Local diagram rendering failed/).waitFor()
   assert.equal(await page.locator('#article h1').innerText(), 'How a receipt reaches the customer')
   assert.equal(await page.locator('#filename').innerText(), 'Receipt delivery.md')
-  assert.equal(await page.locator('#article .read-source').count(), 3)
+  assert.equal(await page.locator('#article .read-source').count(), 4)
 })
 
 test('a first document that fails leaves neither an article nor its filename', async (t) => {

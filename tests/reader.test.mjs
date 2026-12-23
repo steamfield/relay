@@ -133,7 +133,7 @@ test('damaging and repairing the middle story leaves the other reader and the la
   await page.locator('aside').getByRole('button', { name: 'Retry', exact: true }).click()
   const state = () =>
     page.evaluate(() => [
-      reader.current(reader.article().roots.length - 1).player.snapshot().step,
+      reader.current(reader.article().roots.length - 2).player.snapshot().step,
       second.current(1).step,
       second.current(2).player.snapshot().poster,
     ])
@@ -147,7 +147,7 @@ test('damaging and repairing the middle story leaves the other reader and the la
     )
     assert.deepEqual(await state(), ['saved', 'retry', true])
     const text = await page.locator('main').innerText()
-    assert.match(text, /receipt\.delivered[\s\S]*sequenceDiagram/)
+    assert.match(text, /receipt\.delivered[\s\S]*Mailer → Provider: Receipt/)
   }
   assert.equal(await page.evaluate((text) => show(text), mixed), 'valid')
   assert.deepEqual(await state(), ['saved', 'retry', true])

@@ -101,12 +101,12 @@ test('without JavaScript every figure and its explanation keep their place in th
     'The mailer retries the receipt.',
     'Order history records the delivery',
     'receipt.delivered',
-    'Mailer->>Provider: Receipt',
+    'Mailer → Provider: Receipt',
     'The article ends here.',
   ].map((phrase) => [text.indexOf(phrase), phrase])
   assert.deepEqual(order.filter(([at]) => at < 0), [])
   assert.deepEqual(order.toSorted(([a], [b]) => a - b), order)
-  assert.equal(await page.locator('figure').count(), 3)
+  assert.equal(await page.locator('figure').count(), 4)
   for (const figure of await page.locator('figure').all())
     assert.equal(await figure.locator('svg').filter({ visible: true }).count(), 1)
 })

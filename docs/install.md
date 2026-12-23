@@ -331,7 +331,7 @@ code --uninstall-extension relay-local.relay-diagrams
 
 The second command removes it. The extension is unsigned.
 
-Open a Markdown file and run **Relay: Open Side Preview**. This preview draws Relay figures and playback, follows unsaved edits and reports problems in the editor. VS Code's own **Markdown: Open Preview to the Side** is unchanged: it does not play Relay stories. Use it for Mermaid diagrams Relay doesn't support, such as sequences, which the Relay preview shows as source.
+Open a Markdown file and run **Relay: Open Side Preview**. This preview draws Relay figures and playback, follows unsaved edits and reports problems in the editor. VS Code's own **Markdown: Open Preview to the Side** is unchanged: it does not play Relay stories. Use it for Mermaid diagrams Relay doesn't draw yet, such as state diagrams, which the Relay preview shows as source.
 
 **Relay: Show All Views** draws every diagram in the file on one page, with its size and anything to fix. If your site's column is narrower than 1088 pixels, set `relay.columnWidth` to its width, and Relay draws and warns for that. **Rename Symbol** (F2) on a part's ID changes it everywhere the part appears.
 
