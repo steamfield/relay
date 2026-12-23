@@ -533,7 +533,7 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | apps/landing/src/, apps/landing/e2e/, apps/landing/README.md | DESIGN.md, .claude/rules/landing.md | | opus | running | deliver/mermaid-foundation-5a | landing gate passes, no typed copy of a Relay color left |
+| a | M | apps/landing/src/, apps/landing/e2e/, apps/landing/README.md | DESIGN.md, .claude/rules/landing.md | | opus | merged | deliver/mermaid-foundation-5a | landing gate passes, no typed copy of a Relay color left |
 | b | M | apps/web/, tests/playground.test.mjs | DESIGN.md | | opus | merged | deliver/mermaid-foundation-5b | panel sets, resets and copies a palette |
 | c | M | docs/author-guide.md, docs/install.md, Product.md, Language.md, Apps.md, Architecture.md, README.md, RFCs/README.md, tests/docs.test.mjs | RFCs/032-mermaid.md | | opus | merged | deliver/mermaid-foundation-5c | docs match what shipped, and every example in them compiles |
 
