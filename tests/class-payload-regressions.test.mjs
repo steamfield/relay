@@ -22,8 +22,8 @@ test('a link to a lollipop has no mark at that end, and still needs a label', ()
   assert.deepEqual(value(validateScene(input)), input)
 
   const marked = structuredClone(input)
-  Object.assign(marked.edges[5], { ends: { from: 'none', to: 'open' }, label: 'knows about' })
-  refused(validateScene(marked), '$.edges[5].ends.to')
+  Object.assign(marked.edges[5], { ends: { from: 'open', to: 'none' }, label: 'knows about' })
+  refused(validateScene(marked), '$.edges[5].ends.from')
 
   delete edge.relation
   edge.label = ''
