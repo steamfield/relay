@@ -12,7 +12,7 @@ const breakTag = /<br\s*\/?>/gi
 /** Mermaid starts a new line at a written `\n` too. */
 const lineBreak = /[\r\n]|\\n/i
 /** A link, an image or a list item, which only a Markdown label can hold. */
-const richMarkdown = /\[[^\]]*\]\(|^\s*[-*] /
+const richMarkdown = /\[[^[\]]*\]\(|^\s*[-*] /
 const escapable = /[!-/:-@[-`{-~]/
 const linkLimit = 80
 /** Link text covers part of the drawing, so it stays small enough to go beside its line. */

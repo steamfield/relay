@@ -9,6 +9,7 @@ import { test } from 'node:test'
 import { parseFlowchart } from '@mermaid-js/diagram-flowchart/language'
 import { renamePart } from 'relay-diagrams/author'
 import { compileDocument } from 'relay-diagrams/markdown'
+import { prepareDocument } from 'relay-diagrams/publish'
 import { parse } from 'relay-diagrams/source'
 import cases from './mermaid/flowchart-cases.json' with { type: 'json' }
 import specs from './mermaid/flowchart-v12-specs.json' with { type: 'json' }
@@ -139,7 +140,24 @@ test('front matter names a diagram, and what Relay leaves out is reported once',
   assert.equal(named.title, 'Shop')
 })
 
+test('a title is text, whatever marks it has', async () => {
+  for (const [written, title] of [
+    ['Pay *now*', 'Pay *now*'],
+    ['my__title', 'my__title'],
+    ['Use `npm ci`', 'Use `npm ci`'],
+    ['A > B', 'A > B'],
+    ['"R&amp;D <b>"', 'R&amp;D <b>'],
+    ['"one\\ttwo"', 'one two'],
+  ]) {
+    const markdown = '```mermaid\n---\ntitle: ' + written + '\n---\nflowchart LR\na --> b\n```\n'
+    const { roots } = value(await prepareDocument(markdown, { plain: true, strict: true }))
+    assert.equal(roots[0].views[0].scene.title, title)
+    assert.ok(!roots[0].html.includes('<b>'))
+  }
+})
+
 test('broken front matter and a title Relay can’t show are refused where they are', () => {
+  assert.equal(problem('---\ntitle: "Pay\\nnow"\n---\nflowchart LR\na')[0], 'E_UNSUPPORTED')
   assert.deepEqual(problem('---\ntitle: [\n---\nflowchart LR\na')[0], 'E_SYNTAX')
   const long = 'x'.repeat(81)
   assert.deepEqual(problem('---\ntitle: ' + long + '\n---\nflowchart LR\na'), ['E_LIMIT', long])
@@ -161,4 +179,10 @@ test('a command names a part with other characters in quotes, and says so when t
   const refused = parse(graph + 'pay/v2 gateway').diagnostics[0]
   assert.equal(refused.code, 'E_SYNTAX')
   assert.match(refused.repair, /"pay\/v2"/)
+})
+
+test('a label of thousands of open brackets is refused at once', () => {
+  const started = performance.now()
+  assert.equal(problem('flowchart LR\na["`' + '['.repeat(32000) + '`"]')[0], 'E_LIMIT')
+  assert.ok(performance.now() - started < 2000)
 })

@@ -44,7 +44,13 @@ function viewIndex(root: Root): ViewIndex {
     figureId: scope + '-v' + ordinal,
     path,
     title,
-    nodes: nodes.map(({ id, outside, inside, same }) => ({ id, outside, inside, ...(same && { same }) })),
+    nodes: nodes.map(({ id, outside, inside, same, shape }) => ({
+      id,
+      outside,
+      inside,
+      ...(same && { same }),
+      ...(shape === 'note' && { note: true as const }),
+    })),
     groups: groups.map(({ id, nodes, inside }) => ({ id, nodes, inside })),
     edges: edges.map(({ id, from, to }) => ({ id, from, to })),
   }))

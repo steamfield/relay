@@ -151,6 +151,16 @@ function meaningOf(view: ParsedView, spelling: Spelling): string {
   })
 }
 
+/**
+ * The new ID with a space wherever it would run into the link beside it. An `o` or an `x` next to a line
+ * is Mermaid's circle or cross, and a dash or a dot is more of the line.
+ */
+function apart(markdown: string, { start, end }: Span, next: string) {
+  const before = /[-=.~]/.test(markdown[start - 1] ?? '') && /^[ox<>=.~-]/.test(next)
+  const after = /[-=.~<]/.test(markdown[end] ?? '') && /[ox<=.~-]$/.test(next)
+  return (before ? ' ' : '') + next + (after ? ' ' : '')
+}
+
 function applied(markdown: string, edits: Edit[]): string {
   let copied = 0
   const pieces = edits.map(({ range, text }) => {
@@ -248,7 +258,10 @@ export function renamePart(document: Document, part: PartName, next: string): Re
       'Edit the Markdown directly.',
       { range: inexact.range },
     )
-  const edits = family.map(({ range, command }) => ({ range, text: command ? spelledId(next) : next }))
+  const edits = family.map(({ range, command }) => ({
+    range,
+    text: command ? spelledId(next) : apart(markdown, range, next),
+  }))
   const verified = verify(document, run, family, next, applied(markdown, edits))
   return verified.ok ? success({ markdown: verified.value, edits }) : verified
 }

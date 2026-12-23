@@ -105,7 +105,7 @@ A part's name and a link's text can have 80 characters each, counting a break as
 | Stack of sheets | `docs`, `documents`, `st-doc`, `stacked-document`, `st-rect`, `procs`, `processes`, `stacked-rectangle` |
 | Note | `note`, `comment`, `brace`, `brace-l` |
 
-A note says something about the system and isn't a part of it. `%%@kind`, `%%@rows`, `%%@owner` and `%%@state` on a note are `E_CONFLICT`.
+A note says something about the system and isn't a part of it. `%%@kind`, `%%@rows`, `%%@owner` and `%%@state` on a note are `E_CONFLICT`. The number of parts inside another part leaves notes out, and a view can't hold only notes.
 
 ```mermaid
 flowchart LR

@@ -1,6 +1,7 @@
 /** Checks a Markdown document and sums up what Relay drew, for an author who can't see it. */
 import { success, type Diagram, type Result } from '../contract.js'
 import type { Fit } from '../layout/fit.js'
+import { isOwnPart } from '../parts.js'
 import { prepareDocument, type PreparedView, type Publication } from '../publish/prepare.js'
 import { DEFAULT_WIDTH, type Finding } from '../publish/checks.js'
 import { windowFor } from '../render/window.js'
@@ -52,7 +53,7 @@ export function summarizeView({ scene, range, fit }: PreparedView): ViewSummary 
     path: scene.path,
     title: scene.title,
     line: range.line,
-    parts: scene.nodes.filter((node) => !node.outside).length,
+    parts: scene.nodes.filter(isOwnPart).length,
     wide: sizeOf(scene, 'wide'),
     fit,
     phone: { ...phone, scrolls: phone.width > PHONE_WIDTH },

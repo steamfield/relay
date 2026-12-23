@@ -1,5 +1,6 @@
 /** Resolve connected interiors within one continuous run of sibling fences. */
 import { oneLine } from '../contract.js'
+import { isOwnPart } from '../parts.js'
 import { join, segment, spelledPath } from '../paths.js'
 import { issue } from '../source/diagnostic.mjs'
 import { childDeclaration } from '../source/selection.mjs'
@@ -97,13 +98,13 @@ function attach(run, view, report) {
       report({ ...warning, severity: 'warning' })
     }
   }
-  target.inside = view.nodes.filter((n) => !n.outside).length
+  target.inside = view.nodes.filter(isOwnPart).length
   if (!target.inside)
     return unavailable(
       issue(
         'E_REFERENCE',
-        'Only outside neighbors appear in this view.',
-        'Add an internal node with its own ID.',
+        'Only outside neighbors and notes appear in this view.',
+        'Add a part with its own ID.',
         view.pathRange,
       ),
     )
