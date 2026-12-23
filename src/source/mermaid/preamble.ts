@@ -13,7 +13,10 @@ const directions = new Map<string, View['direction']>([
   ['TB', 'TB'],
   ['BT', 'BT'],
 ])
-const otherDiagram = /^(?:classDiagram\b|stateDiagram(?:-v2)?\b)/
+const otherDiagram = new RegExp(
+  '^(?:(?:classDiagram|stateDiagram)(?:-v2)?|erDiagram|gantt|pie|(?:xychart|sankey|block|packet|radar|treemap|architecture)(?:-beta)?' +
+    '|mindmap|timeline|gitGraph|journey|quadrantChart|requirementDiagram|kanban|C4[A-Z]\\w+)(?=[\\s:;]|$)',
+)
 const flowchartHeader = /^(?:flowchart|graph)(?=[\s;<>^]|$)/
 
 /**
@@ -49,8 +52,8 @@ export function refuseOtherDiagram(code: string, locate: Locate) {
     fail(
       'E_UNSUPPORTED',
       locate({ start, end: start + first.trimEnd().length }),
-      'Expected a flowchart header.',
-      'Use flowchart LR or another supported direction.',
+      'Relay doesn’t draw ' + /^[\w-]+/.exec(first)![0] + ' yet.',
+      'Use a flowchart or a sequence diagram, or keep this one for Mermaid.',
     )
 }
 

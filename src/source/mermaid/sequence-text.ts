@@ -83,6 +83,21 @@ export function warn(notices: Notices, key: string, range: Span, message: string
 }
 
 /**
+ * Warns when a `#` right before a word cut the text off, as in "Order #42". Mermaid reads it as a comment.
+ * One followed by a space is a comment the author meant.
+ */
+export function warnCutText(source: string, { end }: Range, notices: Notices, locate: Locate) {
+  const cut = /^[ \t]*(#(?=[\p{L}\p{N}]).*)/u.exec(source.slice(end))
+  if (!cut) return
+  const last = end + cut[0].trimEnd().length
+  warn(
+    notices, 'cut text', locate({ start: end + cut[0].length - cut[1].length, end: last }),
+    'Mermaid reads # as the start of a comment, so it drops the rest of this line.',
+    'Write #35; for a #.',
+  )
+}
+
+/**
  * Passes on what Mermaid warns about. An unknown participant type is left to `participantLabel`, which
  * can point at the type itself.
  */

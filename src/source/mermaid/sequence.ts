@@ -40,6 +40,7 @@ import {
   noticeWarnings,
   participantLabel,
   sequenceLabel,
+  warnCutText,
   type Notices,
 } from './sequence-text.js'
 import { noStyles } from './styles.js'
@@ -201,17 +202,20 @@ function readStatements(reading: Reading, statements: readonly SequenceStatement
 }
 
 function readStatement(reading: Reading, statement: SequenceStatementNode, place: Place) {
-  const { graph, numbers, locate } = reading
+  const { graph, numbers, locate, source, notices } = reading
   const readInside = (children: readonly SequenceStatementNode[], inside: Place) =>
     readStatements(reading, children, inside)
   switch (statement.type) {
     case 'Participant':
+      warnCutText(source, statement.range, notices, locate)
       return readParticipant(reading, statement, place)
     case 'Message':
       mentionAll(reading, statement.children)
+      warnCutText(source, statement.range, notices, locate)
       return addMessage(reading, statement, place)
     case 'Note':
       mentionAll(reading, statement.children)
+      warnCutText(source, statement.range, notices, locate)
       return readNote(reading, statement, place)
     case 'Links':
     case 'Link':

@@ -184,8 +184,7 @@ These are valid Mermaid that Relay doesn't draw. Each is `E_UNSUPPORTED`:
 
 - a link from a group to itself
 - settings on a link, such as `e1@{ animate: true }`
-- `accTitle` and `accDescr`
-- a diagram drawn inside another with `mermaid id { … }`. Use [views](#view-declarations) for that
+- `accTitle` and `accDescr`, which work in a sequence
 - diagram types other than flowcharts and sequence diagrams
 
 ```text E_UNSUPPORTED
@@ -227,7 +226,7 @@ Use `actor` for a person. A declaration can also give a type and a name together
 
 ### Messages
 
-Write a colon after the receiver, even for an empty message. Text after the colon keeps any further colons, arrows and `%%@` marks. Use `<br/>` for a new line and `#59;` for a semicolon. A literal semicolon starts another statement. Two messages between the same participants get separate lines, and a message to the sender itself makes a loop.
+Write a colon after the receiver, even for an empty message. Text after the colon keeps any further colons, arrows and `%%@` marks. Use `<br/>` for a new line and `#59;` for a semicolon. A `#` starts a comment, so write `#35;` for one. Relay warns when the comment looks like part of the text, as in `Order #42`. A literal semicolon starts another statement. Two messages between the same participants get separate lines, and a message to the sender itself makes a loop.
 
 | Solid | Dotted | Ends |
 | --- | --- | --- |

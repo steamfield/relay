@@ -47,7 +47,7 @@ for (const [what, graph, at] of [
   })
 
 test('another diagram type is left for later instead of being called a mistake', () => {
-  for (const type of ['stateDiagram-v2\n[*] --> Open', 'classDiagram\nA <|-- B'])
+  for (const type of ['stateDiagram-v2\n[*] --> Open', 'classDiagram\nA <|-- B', 'pie title Pets\n"Dogs" : 1', 'gantt\ntitle Plan'])
     assert.equal(parse(type).diagnostics[0].code, 'E_UNSUPPORTED', type)
 })
 

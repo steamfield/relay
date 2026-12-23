@@ -125,7 +125,7 @@ Put `%%@relay 1` before the first message. Alone, it plays the messages one by o
 
 `alt` and `else` show what can happen instead. The drawing shows both branches and the story plays the first. To play the other, write `%%@take` on its own line under `else Declined`.
 
-`#` starts a comment in a sequence, so the rest of the line is lost. Write `#35;` in a message. For the background color of a `box` or `rect`, use a name such as `lightblue`, because `#f4a6a0` doesn't work.
+`#` starts a comment in a sequence, so the rest of the line is lost. In a message, write `#35;` instead. For the background color of a `box` or `rect`, use a name such as `lightblue`, because `#f4a6a0` doesn't work.
 
 On a phone, playing shows one step at a time with the names above it. Six or more participants scroll sideways.
 

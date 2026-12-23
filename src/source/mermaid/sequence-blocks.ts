@@ -13,7 +13,7 @@ import { oneLine, type Branch, type SequenceItem, type Span } from '../../contra
 import { fail } from '../syntax.mjs'
 import type { Range } from './parse.js'
 import type { Reading, SequenceGraph } from './sequence.js'
-import { labelIn, textRange, warn } from './sequence-text.js'
+import { labelIn, textRange, warn, warnCutText } from './sequence-text.js'
 import { writtenColor } from './styles.js'
 
 /** Where the next item goes, and how many blocks and grounds are around it. */
@@ -58,9 +58,11 @@ export function nextKey(reading: Pick<Reading, 'graph' | 'keys' | 'locate'>, sta
 }
 
 function headingText(reading: Reading, statement: Range) {
-  const { source, locate, headings } = reading
+  const { source, locate, headings, notices } = reading
   const range = headings.get(statement.start)
-  return range ? labelIn(source, range, limits.heading, locate).text : ''
+  if (!range) return ''
+  warnCutText(source, range, notices, locate)
+  return labelIn(source, range, limits.heading, locate).text
 }
 
 function checkDepth(reading: Reading, statement: Range, { depth }: Place) {

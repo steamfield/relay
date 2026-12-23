@@ -934,7 +934,7 @@ Test cases:
 #### Lane 6b brief
 
 - Goal: the apps treat a sequence like a flowchart.
-- Behavior: `classify()` in `playground/source.mjs` accepts what `diagramType` accepts, by calling the library instead of its own pattern. Selecting a step or a part moves the cursor to its line, also when commands sit between messages. Playground's examples include a sequence, colors and an embed. The VS Code worker finds a view by `fence` and a part by `partAt`. Export names a sequence by its path.
+- Behavior: `classify()` in `playground/source.mjs` accepts what `diagramType` accepts, by calling the library instead of its own pattern. Playground's Colors panel offers the named colors. Editing a view that is written inside a part opens only its own lines, in Playground and Read. Playground's examples include a sequence, colors and an embed. The VS Code worker finds a view by `fence` and a part by `partAt`. Export names a sequence by its path.
 - Entry points: paste, open, examples, share and copy in Playground; the file list in Read; preview, rename, export and settings in VS Code.
 - Invalid inputs: a pie chart; an empty paste; a sequence cut in the middle; a document that changes while it draws.
 - Mutations: an embedded view that edits the outer fence; a pasted sequence wrapped as a flowchart.
@@ -999,7 +999,7 @@ Each was checked at e4d7493. The plan above already allows for them.
 
 ## Follow-ups
 
-- `accTitle` and `accDescr` are refused in a flowchart. A sequence already reads them, and Mermaid's own examples use them.
+- `accTitle` and `accDescr` are refused in a flowchart. A sequence already reads them, and Mermaid's own examples use them. Run 3 adds three more types that have them, so it should read them for every type.
 Carried over from run 1:
 - A part called `-` can't be a holder in `%%@owner`, because the story reads `-` as a release. The error says so.
 - On a phone, three links between neighbors in a group leave the group's outline and come back. Lane 3d touches the code and can fix it if it's small.
@@ -1015,3 +1015,4 @@ From the review of lane 2/d:
 - Follow-up: a large graph too wide for a phone scrolls, and its first part can start off screen. The decision tree of 30 parts does this.
 - 23 December: phase 5 passed both gates at 490e1c1 (2,884 library tests, 101 landing page tests). Lane 5a's review, by Opus, found the story logic sound over 50,000 random sequences. Four of its five findings are fixed. Rejected: comparing an automatic caption with its messages, because whoever can edit one can edit the other. For automatic playback the slider now sits where the steps go.
 - 23 December: two reviews of phase 5 are in, by Opus on drawing and playing and by Codex on crowded flowcharts. Twelve findings, all hold. Three fix lanes started from ab151de: drawing, playing and layout. Left for later: on a wide page a 60-message story is taller than the window and plays on below it, because playback never scrolls the page.
+- 23 December: lane 6a is merged. Writing the guides turned up three gaps, now fixed: `Order #42` in a sequence lost its number without a word and now warns, every Mermaid type Relay doesn't draw is named in the message, and Language.md no longer refuses a diagram inside a part. The apps lane loses one line of its brief: no app moves the cursor when a step or a part is chosen, not even for a flowchart, so that would be a new feature.

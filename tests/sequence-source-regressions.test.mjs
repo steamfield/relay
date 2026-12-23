@@ -30,6 +30,19 @@ test('a title and the words for a screen reader are decoded and read as one para
   ])
 })
 
+test('a # right before a word warns that it cuts the text off, and one before a space is a comment', () => {
+  const source = [
+    'sequenceDiagram', 'participant a as Shop #1', 'a->>b: Order #42 paid', 'b->>a: Order #35;42',
+    'Note over a: Paid # not shown', 'loop Try #2', 'a->>b: Hi', 'end',
+  ].join('\n')
+  const { warnings } = value(parse(source))
+  assert.equal(warnings.length, 1)
+  const [{ code, message, repair, range }] = warnings
+  assert.deepEqual([code, source.slice(range.start, range.end)], ['W_IGNORED', '#1'])
+  assert.match(message, /2, 3, 6/)
+  assert.match(repair, /#35;/)
+})
+
 for (const [setting, limit] of [['title', 80], ['accTitle', 80], ['accDescr', 300]])
   test(`${setting} can have ${limit} characters, and one more is an error at its line`, () => {
     const source = (length) => `sequenceDiagram\n${setting}: ${'x'.repeat(length)}\na->>b: Hi`
