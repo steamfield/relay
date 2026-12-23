@@ -617,6 +617,7 @@ Test cases:
 
 ### Phase 3: An order's life plays
 
+Tag: mermaid-run-3-phase-3
 Demo: [the state mock](../mocks/032/state.html) plays inside the shop's Orders part, wide and on a phone. "Now" moves from Placed to Paid to Packing. In the regions source both regions say "Now", and the join says "1 of 2 here".
 Depends on: phase 2
 
