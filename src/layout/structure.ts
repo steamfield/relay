@@ -320,9 +320,12 @@ function attemptOf(view: View, geometry: Geometry, wrapped: boolean): Attempt {
 }
 
 function inOneColumn(authored: View, width: number): Arrangement {
-  const { view, geometry, shared } = layoutStrip({ ...authored, nodes: inReadingOrder(authored) }, width)
-  const allowed = { onOwnLink: true, isShared: (id: string) => shared.has(id) }
-  return { geometry: finish(view, geometry, () => false, allowed, 0), across: false, dense: false }
+  const ordered = { ...authored, nodes: inReadingOrder(authored) }
+  const geometry = layoutStrip(ordered, width, ({ view, geometry, shared }) => {
+    const allowed = { onOwnLink: true, isShared: (id: string) => shared.has(id) }
+    return finish(view, geometry, () => false, allowed, 0)
+  })
+  return { geometry, across: false, dense: false }
 }
 
 /** @throws {LayoutError} When no arrangement can draw this view. */

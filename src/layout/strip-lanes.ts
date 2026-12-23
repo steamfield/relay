@@ -130,7 +130,10 @@ export function spreadLanes({ view, placed, lanes, besides, column, style, isEnt
   }
   const levelsIn = (id: string): number =>
     1 + Math.max(0, ...view.groups.filter(({ parent }) => parent === id).map((group) => levelsIn(group.id)))
-  const leftOf = (group: Group) => column.x - margin * levelsIn(group.id)
+  const leftOf = (group: Group) => {
+    const levels = group.region ? levelsIn(group.parent!) - 1 : levelsIn(group.id)
+    return column.x - margin * levels
+  }
   function rightOf(group: Group) {
     const { top, bottom } = extents.get(group.id)!
     const isInside = (area: { top: number; bottom: number }) => area.top >= top && area.bottom <= bottom

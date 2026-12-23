@@ -56,8 +56,8 @@ function distribute(view: MeasuredView, items: Item[], besides: Beside[], notes:
   for (const { choice, state } of besides) places.set(state.id, places.get(choice.id)!)
   const isPart = ({ type }: Item) => type === 'part'
   const partsUntil = (place: number) => items.slice(0, place + 1).filter(isPart).length
-  // A link through the top of a group would cross the notes there.
-  const hasNotes = (item: Item) => item.type === 'open' && notes.has(item.group.id)
+  // Leave the top clear for a group's notes and keep the headings of its regions aligned.
+  const blocksEntry = (item: Item) => item.type === 'open' && (item.group.region || notes.has(item.group.id))
   const besideLinks = new Set(besides.map(({ enters }) => enters))
   const isBeside = (id: string) => besides.some(({ state }) => state.id === id)
   const direct = new Map<number, MeasuredEdge>()
@@ -69,7 +69,7 @@ function distribute(view: MeasuredView, items: Item[], besides: Beside[], notes:
     const { start, end, forward } =
       onItself === undefined ? spanOf(edge, places) : { start: onItself, end: onItself, forward: false }
     const passed = items.slice(start + 1, end)
-    const between = passed.some((item) => isPart(item) || hasNotes(item)) || acrossRegions(view.groups, edge) !== undefined
+    const between = passed.some((item) => isPart(item) || blocksEntry(item)) || acrossRegions(view.groups, edge) !== undefined
     const gap = partsUntil(start)
     if (forward && !own && !between && !direct.has(gap) && !isBeside(edge.from)) {
       direct.set(gap, edge)
@@ -355,20 +355,20 @@ function arrangeNotes(contents: Pick<Contents, 'view' | 'notes'>, ...rest: [numb
 }
 
 /**
- * Stacks the parts in the order they come in.
+ * Tries each column until one fits with its links cut to the outlines and checked.
  *
  * @throws {LayoutError} When the column can't be routed.
  */
-export function layoutStrip(authored: View, width: number): Strip {
+export function layoutStrip(authored: View, width: number, finish: (strip: Strip) => Geometry): Geometry {
   const { bare: view, notes } = detach(authored)
-  let narrowest: Strip | undefined
+  let narrowest: Geometry | undefined
   let failure: unknown
   for (const textWidth of textWidths) {
     for (const withBesides of statesBeside(view as MeasuredView, notes).length ? [true, false] : [false]) {
       try {
-        const strip = arrangeNotes({ view, notes }, width, textWidth, withBesides)
-        if (strip.geometry.width <= width) return strip
-        if (!narrowest || strip.geometry.width < narrowest.geometry.width) narrowest = strip
+        const drawing = finish(arrangeNotes({ view, notes }, width, textWidth, withBesides))
+        if (drawing.width <= width) return drawing
+        if (!narrowest || drawing.width < narrowest.width) narrowest = drawing
       } catch (error) {
         if (!(error instanceof LayoutError)) throw error
         failure ??= error

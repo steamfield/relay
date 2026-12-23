@@ -6,7 +6,7 @@ import { besideLink } from './attached.js'
 import { stackRows } from './folding.js'
 import { groupStyle, headingWidth, ownGroupLinks, type GroupStyle } from './nesting.js'
 import { spreadLinks, type MeasuredEdge, type MeasuredView } from './own-group.js'
-import { acrossRegions, linksByScope, longBar, pieceId, placePorts, type ScopedLink } from './region-links.js'
+import { acrossRegions, linksByScope, longBar, pieceId, placePorts, portWidth, type ScopedLink } from './region-links.js'
 import { isFold, regionsOf, stackRegions, wideRegionStyle, type Crossings, type PlacedRegion } from './regions.js'
 
 type Options = Record<string, string>
@@ -283,20 +283,21 @@ export async function solveTree(
         const alone = await placeScope(region)
         regions.push({ node: alone.children![0], edges: alone.edges ?? [] })
       }
-      const heading = headingWidth(group, style) + 24
+      const heading = headingWidth(group, style)
       const shared = {
         id,
         direction: directionOf(group) ?? structure.direction,
         between: edges.flatMap((edge, link) => (acrossRegions(groups, edge) === group.id ? [{ edge, link }] : [])),
       }
+      const ending = ports.get(group.id) ?? []
+      const least = (isEntered(group) ? 2 : 1) * (heading + 24)
       const stacked = isFold(group) ? stackRows(regions, shared) : stackRegions(regions, {
         ...shared,
-        least: Math.max(isEntered(group) ? 2 * heading : heading, structure.noteRoom(group.id).width),
+        least: Math.max(least, structure.noteRoom(group.id).width, portWidth(ending, heading)),
         noteHeight: (width) => structure.noteRoom(group.id, width).height,
       })
       finished.set(id, stacked.contents)
       crossings.push(stacked.crossings)
-      const ending = ports.get(group.id) ?? []
       placePorts(ending, stacked)
       const { width, height } = stacked
       return { id, width, height, ports: ending, layoutOptions: { 'elk.portConstraints': 'FIXED_POS' } }

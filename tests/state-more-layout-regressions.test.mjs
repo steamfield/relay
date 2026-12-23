@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { layout } from 'relay-diagrams/layout'
+import { parse } from 'relay-diagrams/source'
 import { value } from './fixtures.mjs'
 import { clear } from './geometry.mjs'
 import { view as order } from './state-regions-fixtures.mjs'
@@ -148,6 +149,49 @@ test('notes on a phone get narrower for a lane that passes their composite state
     [link('Bill', 'Pay', 'again'), link('Active', 'Pay', 'done')], [group('Active', ['Bill', 'note 1', 'note 2'])])
   const g = await draw(view, 328)
   assert.equal(g.width, 328)
+})
+
+test('a phone tries one column when the state beside a choice blocks another link', async () => {
+  const view = value(parse(`stateDiagram-v2
+state q <<choice>>
+q --> Accepted
+q --> Waiting
+Accepted --> Confirmed
+note left of Waiting : Verify first`))
+  const g = await draw(view, 328)
+  assert.equal(g.width, 328)
+  assert.equal(box(g, 'Waiting').x, box(g, 'Accepted').x)
+})
+
+test('a composite state with regions grows to hold the ends of nine loops', async () => {
+  const view = value(parse('stateDiagram-v2\nstate G {\nA\n--\nB\n}\n' + 'G --> G\n'.repeat(9)))
+  const { groups: [outer, , last], routes } = await draw(view, 1088)
+  assert.equal(bottom(outer) - bottom(last), 12)
+  assert.equal(routes.length, 9)
+  for (const { points } of routes)
+    for (const end of [points[0], points.at(-1)])
+      assert.ok(end.y >= outer.y + 16 && end.y <= bottom(outer) - 16)
+})
+
+test('regions fill the width of a composite state with twelve links into its top', async () => {
+  const view = value(parse('stateDiagram-v2\ndirection TB\nstate G {\nA\n--\nB\n}\n' + 'Start --> G\n'.repeat(12)))
+  const { groups: [outer, first, second] } = await draw(view, 1088)
+  for (const row of [first, second])
+    assert.deepEqual([row.x - outer.x, right(outer) - right(row)], [12, 12])
+})
+
+test('phone regions share both insets when only one holds another composite state', async () => {
+  const view = value(parse('stateDiagram-v2\nstate G {\nstate H {\nA\n}\n--\nB\n}'))
+  const { groups: [outer, first, , second] } = await draw(view, 328)
+  for (const row of [first, second])
+    assert.deepEqual([row.x - outer.x, right(outer) - right(row)], [8, 8])
+})
+
+test('a phone takes an incoming link past the right of both region headings', async () => {
+  const view = value(parse('stateDiagram-v2\n[*] --> A\nstate G {\nA\n--\nB\n}'))
+  const { groups: [outer, first, second], routes: [{ points }] } = await draw(view, 328)
+  assert.deepEqual([first.headingX - first.x, second.headingX - second.x], [12, 12])
+  assert.ok(points.some(({ x }) => x > right(outer)))
 })
 
 const active = [group('Active', []), ...regions(['Pay'], ['Pack'])]
