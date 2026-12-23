@@ -9,7 +9,7 @@ import { own, stroke, type Plates } from './plates.js'
 import { routes } from './routes.js'
 import { stateLegend } from './state-legend.js'
 import { drawMark } from './state-marks.js'
-import { noteLines } from './state-notes.js'
+import { noteLines } from './note-lines.js'
 import {
   arrivals, currentHeadings, currentInk, currentLine, currentOutline, nowInHeading, nowInState, seats,
 } from './state-now.js'

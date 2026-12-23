@@ -10,7 +10,7 @@ import { own, stroke, type Plates } from './plates.js'
 import { relationEnd, relationGap, relationLine } from './relation-ends.js'
 import { path } from './routes.js'
 import { sectionRows } from './rows.js'
-import { noteLines } from './state-notes.js'
+import { noteLines } from './note-lines.js'
 import { tablesLegend } from './tables-legend.js'
 
 const inset = 14
