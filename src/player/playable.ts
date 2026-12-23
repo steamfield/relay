@@ -27,8 +27,8 @@ export interface Playable {
 }
 
 const playable: Record<string, Playable> = { flowchart: { draw: flowchart, scene: flowchartScene, summary } }
-/** An ER diagram never plays, so there is nothing to load for one. */
-const loaders: Record<Exclude<DiagramType, 'flowchart' | 'er'>, () => Promise<Playable>> = {
+/** ER and class diagrams never play, so there is nothing to load for them. */
+const loaders: Record<Exclude<DiagramType, 'flowchart' | 'er' | 'class'>, () => Promise<Playable>> = {
   sequence: async () => (await import('./sequence.js')).sequence,
   state: async () => (await import('./state.js')).state,
 }

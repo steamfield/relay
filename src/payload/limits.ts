@@ -86,7 +86,10 @@ export const erLimits: Limits = {
   nestedGroups: true,
   story: { ...flowchartLimits.story, steps: 0 },
 }
-/** Fields in one table. */
+const classes = 30
+/** A class diagram never plays. Classes share an array with notes and lollipops, which `marks` limits together. */
+export const classLimits = { ...erLimits, classes, marks, parts: classes + marks }
+/** Fields in one table, or fields and methods in one class. */
 export const mostRows = 40
 
 /** A story in a state diagram, which can hold less. An author writes four phases, and Relay adds up to eight. */

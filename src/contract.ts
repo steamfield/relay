@@ -43,7 +43,7 @@ export function freeze<T>(value: T): T {
   return value
 }
 /** A flowchart is the default and is never written on the wire. */
-export type DiagramType = 'flowchart' | 'sequence' | 'state' | 'er'
+export type DiagramType = 'flowchart' | 'sequence' | 'state' | 'er' | 'class'
 export type State = 'idle' | 'running' | 'waiting' | 'done' | 'failed'
 export interface Fact {
   state: State
@@ -125,18 +125,19 @@ export interface Styles {
   legend: { label: string; color: Authored }[]
 }
 /**
- * What a part or a group opens. A flowchart counts its own parts, a sequence its messages, a state diagram its states, an ER
- * diagram its tables.
+ * What a part or a group opens. A flowchart counts its own parts, a sequence its messages, a state diagram its
+ * states, an ER diagram its tables and a class diagram its classes.
  */
 export interface Inside {
   type: DiagramType
   count: number
 }
-/** Says what opens: "3 inside", "6 messages", "8 states" or "4 tables". Measuring, drawing and the text version all use it. */
+/** Says what opens: "3 inside", "6 messages", "8 states", "4 tables" or "6 classes". Measuring, drawing and the text version all use it. */
 export function insideText({ type, count }: Inside) {
   if (type === 'sequence') return count + (count === 1 ? ' message' : ' messages')
   if (type === 'state') return count + (count === 1 ? ' state' : ' states')
   if (type === 'er') return count + (count === 1 ? ' table' : ' tables')
+  if (type === 'class') return count + (count === 1 ? ' class' : ' classes')
   return count + ' inside'
 }
 /** Tells whether two parts open the same thing, or both nothing. */
@@ -220,6 +221,8 @@ export interface Edge {
   ends?: { from: End; to: End }
   /** ER and class diagrams. The words at each end, already plain: "any number". */
   endWords?: { from?: string; to?: string }
+  /** Class diagrams. Relay wrote the label, which reads toward the mark. Left out when the author wrote one. */
+  relation?: true
   style: 'solid' | 'dotted'
   weight: 'normal' | 'thick'
   heavy: boolean

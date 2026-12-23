@@ -850,6 +850,16 @@ Test cases:
 - All 36 documentation examples draw at both widths.
 - It opens from and holds every other type, and renaming a class follows its members, relations, notes, styles and paths.
 
+Settled in the scaffold:
+- A class has the shape `square` and the kind `service`. A lollipop has the shape `round` and no `sections`, and `contentsOf` leaves it out of the count.
+- `sections` has only the ones with rows, fields first. A method's `name` has its parameters: "pay(amount)". Its return type is `type`.
+- `Edge.relation` is there when Relay wrote the label. A link has `ends`, and `endWords` only when the author wrote a number at an end.
+- The words of the relations, the marks of visibility and what they mean, and what the plate, italics and underline mean are in `table-words.ts`. A diamond says the same with a dashed line.
+- The minus sign Relay draws is `−`, not the hyphen the author writes.
+- 20 notes and lollipops together, on top of 30 classes. `classLimits.parts` is the sum.
+- A class figure has no loader in `playable.ts`, as with ER.
+- In `tests/class-fixtures.mjs` the numbers were checked against the mock's file.
+
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/source/, src/author/, src/markdown/, Language.md, tests/diagram-types.mjs, tests/class-source-regressions.test.mjs | contracts, src/table-words.ts | tests/class-source.test.mjs, tests/class-cases.test.mjs, tests/any-inside-any.test.mjs, tests/rename.test.mjs | codex | pending | | source tests pass |

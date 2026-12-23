@@ -17,7 +17,7 @@ import { sameInside, type Inside, type Part, type Group, type Edge, type View } 
 import { join, lastId, parentOf } from '../paths.js'
 import { shareParts } from '../parts.js'
 import type { Palette } from '../render/ink.js'
-import { erLimits, flowchartLimits, groupLevels, sequenceLimits, stateLimits, type Limits } from './limits.js'
+import { classLimits, erLimits, flowchartLimits, groupLevels, sequenceLimits, stateLimits, type Limits } from './limits.js'
 import { palette } from './palette.js'
 import { groupsAround, neighborsOf, partsWithin } from '../groups.js'
 import { linkId } from '../links.js'
@@ -68,8 +68,9 @@ const mostInside = {
   sequence: sequenceLimits.links,
   state: stateLimits.states,
   er: erLimits.parts,
+  class: classLimits.classes,
 }
-const opened = record({ type: oneOf('flowchart', 'sequence', 'state', 'er'), count: number(1, 100) })
+const opened = record({ type: oneOf('flowchart', 'sequence', 'state', 'er', 'class'), count: number(1, 100) })
 /** What a part opens. A bare number counts the parts of a flowchart, and 0 is nothing. */
 export const inside: Rule<Inside | null> = (raw, at) => {
   if (raw === null || raw === 0) return null
@@ -117,6 +118,7 @@ const entry = byType<Entry>(
     flowchart: record(entryFields(flowchartLimits)),
     state: record(entryFields(stateLimits, 'state')),
     er: record(entryFields(erLimits, 'er')),
+    class: record(entryFields(classLimits, 'class')),
     sequence: record(entryFields(sequenceLimits, 'sequence')),
   },
   'flowchart',

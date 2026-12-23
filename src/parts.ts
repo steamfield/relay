@@ -8,6 +8,8 @@ export const isOwnPart = ({ outside, shape, mark }: Pick<Part, 'outside' | 'shap
 /** What the part or group that opens this view says is in it. */
 export function contentsOf({ type, nodes, edges }: Pick<View, 'type' | 'nodes' | 'edges'>): Inside {
   if (type === 'sequence') return { type, count: edges.length }
+  // The round parts are interfaces written as `bar ()-- foo`, which have a name and nothing else.
+  if (type === 'class') return { type, count: nodes.filter((part) => isOwnPart(part) && part.shape !== 'round').length }
   return { type: type ?? 'flowchart', count: nodes.filter(isOwnPart).length }
 }
 

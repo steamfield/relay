@@ -54,6 +54,7 @@
   },
   "dependencies": {
     "@mermaid-js/core": "13.0.0",
+    "@mermaid-js/diagram-class": "13.0.0",
     "@mermaid-js/diagram-er": "13.0.0",
     "@mermaid-js/diagram-flowchart": "13.0.0",
     "@mermaid-js/diagram-sequence": "13.0.0",

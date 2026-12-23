@@ -19,6 +19,7 @@ export const types: Record<string, Draw> = {
   sequence: conversation,
   state: states,
   er: tables,
+  class: tables,
 }
 
 /** Titles and describes a drawing that stands alone. A page leaves this to the figure, so the player doesn't carry it. */

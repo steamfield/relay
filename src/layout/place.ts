@@ -24,7 +24,7 @@ export async function place(view: View, width: number): Promise<Result<Placement
       const { geometry, fit } = layoutSequence(view, width)
       return success({ geometry: freeze(geometry), fit: async () => fit })
     }
-    if (view.type === 'state' || view.type === 'er') {
+    if (view.type) {
       const drawn = await layoutStructure(view, width)
       const fit = () => fitOf(view.direction, width, drawn, (wider) => tried(layoutStructure(view, wider)))
       return success({ geometry: freeze(drawn.geometry), fit })
