@@ -1,7 +1,9 @@
 /** Describes the view and its current step for readers without the drawing. */
-import { endsOf, heading, oneLine, type Diagram, type Edge, type End } from '../contract.js'
+import { endsOf, heading, oneLine, type Diagram, type Edge, type End, type SequenceItem } from '../contract.js'
+import { branchWords, endWords, unnamedGroup } from '../sequence-words.js'
 import type { Frame } from '../story/sample.js'
 import { names } from '../story/account.js'
+import { escape } from './ink.js'
 
 function endpoints(edge: Edge, labels: Map<string, string>) {
   const { from, to } = endsOf(edge)
@@ -17,19 +19,74 @@ function endpoints(edge: Edge, labels: Map<string, string>) {
     .join(' · ')
 }
 
-function relations(view: Diagram, labels: Map<string, string>) {
-  if (!view.sequence)
-    return view.edges.map((edge) => [endpoints(edge, labels), oneLine(edge.label)].filter(Boolean).join(' · '))
+/** One thing that is said about a sequence, with what a branch holds under it. */
+interface Entry {
+  text: string
+  link?: { label: string; href: string }
+  items: Entry[]
+}
+type Message = Extract<SequenceItem, { type: 'message' }>
+
+const entry = (text: string, items: Entry[] = []): Entry => ({ text, items })
+
+function messageEntry({ number, central }: Message, edge: Edge, labels: Map<string, string>) {
+  const circled = { from: [edge.from], to: [edge.to], both: [edge.from, edge.to] }
+  const parts = central ? circled[central] : []
+  const ends = [endpoints(edge, labels), ...parts.map((part) => 'circle at ' + labels.get(part))]
+  const words = edge.label ? ': ' + oneLine(edge.label) : ''
+  return entry((number ? number + '  ' : '') + ends.join(' · ') + words)
+}
+
+/** Lists a sequence in order. A ground only colors its messages, so they are listed without it. */
+function conversation(view: Diagram, labels: Map<string, string>): Entry[] {
   const edges = new Map(view.edges.map((edge) => [edge.id, edge]))
-  const messages: string[] = []
-  for (const item of view.sequence.items) {
-    if (item.type !== 'message') continue
-    const edge = edges.get(item.key)!
-    const prefix = item.number ? item.number + '  ' : ''
-    const words = edge.label ? ': ' + oneLine(edge.label) : ''
-    messages.push(prefix + endpoints(edge, labels) + words)
+  const { items, links = [] } = view.sequence!
+
+  function read(items: SequenceItem[]): Entry[] {
+    const found: Entry[] = []
+    // The source says that a participant ends before it writes the message that ends it.
+    let ending: Entry[] = []
+    for (const item of items) {
+      switch (item.type) {
+        case 'message':
+          found.push(messageEntry(item, edges.get(item.key)!, labels), ...ending)
+          ending = []
+          break
+        case 'end':
+          ending.push(entry(endWords(labels.get(item.part)!)))
+          break
+        case 'note':
+          found.push(entry(`Note on ${item.parts.map((part) => labels.get(part)).join(' and ')}: ${oneLine(item.text)}`))
+          break
+        case 'busy':
+          found.push(entry(labels.get(item.part) + (item.on ? ' is busy' : ' is no longer busy')))
+          break
+        case 'ground':
+          found.push(...read(item.items))
+          break
+        case 'block':
+          for (const [i, { text, items }] of item.branches.entries())
+            found.push(entry(branchWords(item.kind, i, item.branches.length, text) + oneLine(text), read(items)))
+      }
+    }
+    return [...found, ...ending]
   }
-  return messages
+  const linked = links.map(({ part, ...link }) => ({ ...entry(labels.get(part)! + ': '), link }))
+  return [...read(items), ...linked]
+}
+
+/** Writes an entry on one line. What a branch holds goes in brackets, so its end can be heard. */
+function spoken({ text, link, items }: Entry): string {
+  const inside = items.length ? ' (' + items.map(spoken).reduce(sentence) + ')' : ''
+  return text + (link ? `${link.label} (${link.href})` : '') + inside
+}
+
+function nestedList(entries: Entry[]): string {
+  const rows = entries.map(({ text, link, items }) => {
+    const anchor = link ? `<a href="${escape(link.href)}">${escape(link.label)}</a>` : ''
+    return `<li>${escape(text)}${anchor}${items.length ? nestedList(items) : ''}</li>`
+  })
+  return `<ul>${rows.join('')}</ul>`
 }
 
 // Authored summaries, descriptions and messages can carry their own punctuation.
@@ -37,19 +94,33 @@ function sentence(text: string, part: string) {
   return text + (/[.!?…]$/.test(text) ? ' ' : '. ') + part
 }
 
-/** Include disconnected parts, directed relations and the displayed outcome. */
-export function describe(view: Diagram, frame: Frame) {
-  const labels = names(view)
+/** The parts and groups of a view, each in one phrase. */
+function members(view: Diagram, labels: Map<string, string>) {
   const parts = view.nodes.map((n) =>
     [labels.get(n.id), n.subtitle, n.outside ? 'outside' : null, n.inside ? n.inside + ' inside' : null]
       .filter(Boolean)
       .join(' · '),
   )
-  const groups = view.groups.map((g) => heading(g) + ' — ' + g.nodes.map((n) => labels.get(n)).join(', '))
-  const links = relations(view, labels)
-  const inventory = view.sequence
-    ? [view.accessible?.description ?? '', parts.join(', '), ...groups, ...links].filter(Boolean).reduce(sentence)
-    : [parts.join(', '), ...groups, links.join('. ')].filter(Boolean).join('. ')
+  const groups = view.groups.map((g) => {
+    const title = heading({ ...g, label: g.label || unnamedGroup })
+    return title + ' — ' + g.nodes.map((n) => labels.get(n)).join(', ')
+  })
+  return [view.accessible?.description ?? '', parts.join(', '), ...groups].filter(Boolean)
+}
+
+function inventoryOf(view: Diagram, labels: Map<string, string>) {
+  const said = members(view, labels)
+  if (view.sequence) return [...said, ...conversation(view, labels).map(spoken)].reduce(sentence)
+  const links = view.edges.map((edge) =>
+    [endpoints(edge, labels), oneLine(edge.label)].filter(Boolean).join(' · '),
+  )
+  return [...said, links.join('. ')].filter(Boolean).join('. ')
+}
+
+/** Include disconnected parts, directed relations and the displayed outcome. */
+export function describe(view: Diagram, frame: Frame) {
+  const labels = names(view)
+  const inventory = inventoryOf(view, labels)
   const record = view.transcript.find((entry) => entry.id === frame.step)
   const title =
     view.accessible?.title || view.title || frame.caption || [...labels.values()].slice(0, 3).join(' · ')
@@ -57,4 +128,13 @@ export function describe(view: Diagram, frame: Frame) {
     .flatMap((part) => part || [])
     .reduce(sentence)
   return { title, inventory, description, record }
+}
+
+/** Writes the inventory for a page. The conversation of a sequence is a list, with a list in it for each branch. */
+export function relations(view: Diagram): string {
+  const labels = names(view)
+  if (!view.sequence) return `<p class="relay-relations">${escape(inventoryOf(view, labels))}</p>`
+  const entries = conversation(view, labels)
+  const list = entries.length ? nestedList(entries) : ''
+  return `<div class="relay-relations"><p>${escape(members(view, labels).reduce(sentence))}</p>${list}</div>`
 }

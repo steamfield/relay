@@ -69,34 +69,42 @@ function pinnedKey(key: ReturnType<typeof legend>, layout: 'wide' | 'compact', w
   )
 }
 
-/** Serialize one settled drawing. Inline copies delegate description to the figure. */
+/** Titles and describes a drawing that stands alone. A page leaves this to the figure, so the player doesn't carry it. */
+function descriptionOf(view: Diagram, frame: Frame) {
+  const { title, description } = describe(view, frame)
+  return `<title id="relay-title">${escape(title)}</title><desc id="relay-desc">${escape(description)}</desc>`
+}
+
+/**
+ * Serialize one settled drawing.
+ *
+ * @param prefix - The ID of the figure an inline copy belongs to, which describes it.
+ * @param header - The title and description of a drawing without a figure.
+ */
 export function drawing(
   view: Diagram,
   frame: Frame,
   layout: 'wide' | 'compact',
   theme: 'light' | 'dark',
   prefix?: string,
+  header = '',
 ) {
   const geometry = view.layouts[layout]
   const content = windowFor(view, geometry)
   const { x, width } = prefix ? content : { x: 0, width: geometry.width }
   const plates = platesFor((view.palette ?? { light, dark })[theme])
   const p = plates.ordinary
-  const { title, description } = describe(view, frame)
   const accessible = prefix
     ? `id="${prefix}:${layout}" aria-hidden="true"`
     : `role="img" aria-labelledby="relay-title relay-desc"`
-  const header = prefix
-    ? ''
-    : `<title id="relay-title">${escape(title)}</title><desc id="relay-desc">${escape(description)}</desc>`
   const isSequence = view.type === 'sequence'
   const { markup, height: bottom } = isSequence
     ? { markup: sequence(view, geometry, null, plates), height: geometry.height }
     : flowchart(view, frame, layout, plates, x)
-  const phone = !!geometry.sequence?.names
-  const pinned = prefix && geometry.sequence?.names === 'scroll'
-  const keyWidth = phone ? 328 : content.width
-  const key = legend(view, plates, content.x, pinned ? 0 : bottom, keyWidth, phone)
+  const names = geometry.sequence?.names
+  const pinned = prefix && names === 'scroll'
+  const keyWidth = names ? 328 : content.width
+  const key = legend(view, plates, content.x, pinned ? 0 : bottom, keyWidth, names)
   const height = bottom + (pinned ? 0 : key.height)
   const direction = isSequence ? 'direction="ltr" ' : ''
   return (
@@ -137,7 +145,7 @@ export function still(
   const frame = outcome(view, step)
   if (!frame.ok) return frame
   try {
-    return success(drawing(view, frame.value, layout, theme))
+    return success(drawing(view, frame.value, layout, theme, undefined, descriptionOf(view, frame.value)))
   } catch (cause) {
     return failure('E_PAYLOAD', 'The prepared drawing is inconsistent.', 'Recompile the graph.', { cause })
   }

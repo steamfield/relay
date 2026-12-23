@@ -1,7 +1,8 @@
-import type { Diagram } from '../contract.js'
+import { oneLine, type Diagram, type Group, type SequenceGeometry, type SequenceItem } from '../contract.js'
+import { messageLine } from '../outline.js'
 import { messageHead } from './ends.js'
 import { text } from './ink.js'
-import { job, offset } from './parts.js'
+import { ground, job, offset } from './parts.js'
 import { fill, stroke, type Color, type Plates } from './plates.js'
 import { deferred } from './routes.js'
 
@@ -10,6 +11,7 @@ const labels = {
   message: ['message', 56],
   reply: ['reply', 34],
   open: ['without waiting', 96],
+  busy: ['busy', 32],
   gateway: ['routes traffic', 86],
   service: ['does work', 66],
   decision: ['decides', 50],
@@ -20,6 +22,15 @@ const labels = {
   deferred: ['without waiting', 98],
 } as const
 type Entry = keyof typeof labels
+
+/** Whether a participant is marked busy, at any depth. */
+function hasBar(items: SequenceItem[]): boolean {
+  return items.some((item) => {
+    if (item.type === 'busy') return item.on
+    if (item.type === 'ground') return hasBar(item.items)
+    return item.type === 'block' && item.branches.some((branch) => hasBar(branch.items))
+  })
+}
 
 /** List only what this drawing uses, and stay silent when every part is the same ordinary kind. */
 function entries(view: Diagram): Entry[] {
@@ -35,6 +46,7 @@ function entries(view: Diagram): Entry[] {
     if (view.edges.some((e) => e.style === 'dotted' && !deferred(view, e))) messages.push('reply')
     if (view.edges.some((e) => deferred(view, e))) messages.push('open')
     if (messages.length) messages.unshift('message')
+    if (hasBar(view.sequence!.items)) messages.push('busy')
     return [...messages, ...special]
   }
   if (!special.length) return []
@@ -83,6 +95,11 @@ function swatch(entry: Entry, { ordinary: p, plate }: Plates, story: boolean) {
         messageHead(open ? 'open' : 'arrow', { x: 30, y: 10 }, { x: 0, y: 10 }, color, p.paper)
       )
     }
+    case 'busy':
+      return (
+        `<path d="M15 -3V23" ${stroke(p.border)} stroke-width="1.25"/>` +
+        `<rect x="11" y="2" width="8" height="16" ${fill(p.face)} ${line}/>`
+      )
     case 'main':
       return arrow(p.ink, 'stroke-width="2"')
     case 'deferred':
@@ -90,27 +107,84 @@ function swatch(entry: Entry, { ordinary: p, plate }: Plates, story: boolean) {
   }
 }
 
-/** Draw the key below the map in the map's own shapes, wrapping to its width. */
-export function legend(view: Diagram, plates: Plates, left: number, top: number, width: number, phone = false) {
+/** Room for one character at 13 px in a wide system font. The renderer has no font tables to measure with. */
+function roomOf(character: string) {
+  if (/[\u1100-\uffff]|\p{Extended_Pictographic}/u.test(character)) return 19
+  if (/[MW@%mw]/.test(character)) return 13
+  return /[\p{Lu}\d]/u.test(character) ? 10 : 7.5
+}
+
+/** Breaks between words, and inside one that is wider than the room. */
+function wrap(words: string, room: number) {
+  const lines: string[] = []
+  let line = ''
+  const size = (value: string) => [...value].reduce((sum, character) => sum + roomOf(character), 0)
+  for (const word of words.split(' ')) {
+    if (line && size(line + ' ' + word) > room) {
+      lines.push(line)
+      line = ''
+    }
+    line += (line && ' ') + word
+    while (size(line) > room) {
+      const characters = [...line]
+      while (size(characters.join('')) > room) characters.pop()
+      lines.push(characters.join(''))
+      line = line.slice(characters.join('').length)
+    }
+  }
+  return [...lines, line]
+}
+
+/** Lists the members of a box, where its names are staggered and can't be framed. */
+function boxEntry(view: Diagram, group: Group, { ordinary: p }: Plates, room: number) {
+  const members = view.nodes.filter((n) => group.nodes.includes(n.id)).map((n) => oneLine(n.label)).join(', ')
+  const lines = wrap(group.label ? group.label + ': ' + members : members, room - 40)
+  const box = 'width="30" height="20" rx="3"'
+  const sample = offset('rect', box, 4, p[ground(group, view.nodes)], undefined, stroke(p.border))
+  const words = lines.map((line, i) => text(line, 40, 15 + i * messageLine, p.heading)).join('')
+  return { markup: sample + words, height: 28 + (lines.length - 1) * messageLine }
+}
+
+/**
+ * Draw the key below the map in the map's own shapes, wrapping to its width.
+ *
+ * @param names - How a sequence shows its names on a phone. Left out for any other drawing.
+ */
+export function legend(
+  view: Diagram,
+  plates: Plates,
+  left: number,
+  top: number,
+  width: number,
+  names?: SequenceGeometry['names'],
+) {
   const shown = entries(view)
-  if (!shown.length) return { markup: '', height: 0 }
+  const listed = names === 'staggered' ? view.groups : []
+  if (!shown.length && !listed.length) return { markup: '', height: 0 }
   const sequence = view.type === 'sequence'
-  const margin = phone ? 2 : 14
+  const margin = names ? 2 : 14
   const right = width - (sequence ? 4 : margin)
   let x = margin,
     y = sequence ? 14 : 16,
     markup = ''
+  const row = sequence ? 28 : 32
+  for (const group of listed) {
+    const entry = boxEntry(view, group, plates, right - margin)
+    markup += `<g transform="translate(${left + x} ${top + y})">${entry.markup}</g>`
+    y += entry.height
+  }
   for (const entry of shown) {
     const [label, room] = labels[entry]
     const size = 40 + room
     if (x > margin && x + size > right) {
       x = margin
-      y += sequence ? 28 : 32
+      y += row
     }
     const sample = swatch(entry, plates, sequence || !!view.story)
     const words = text(label, 40, 15, plates.ordinary.heading)
     markup += `<g transform="translate(${left + x} ${top + y})">${sample}${words}</g>`
     x += size + 20
   }
+  if (!shown.length) y -= row
   return { markup: `<g data-legend="">${markup}</g>`, height: y + (sequence ? 34 : 38) }
 }

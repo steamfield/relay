@@ -1,5 +1,5 @@
 /** Checks where a published sequence puts its lifelines, blocks, notes and bars, and where its messages end. */
-import type { Geometry, Point, Rect, SequenceGeometry, View } from '../contract.js'
+import type { Box, Geometry, Point, Rect, SequenceGeometry, View } from '../contract.js'
 import { messageLine, onOutline } from '../outline.js'
 import { endWords, farWords } from '../sequence-words.js'
 import { check, id, list, number, oneOf, optional, record, same, type Rule } from './check.js'
@@ -9,6 +9,11 @@ import type { Inventory } from './sequence.js'
 /** No sequence has more items than this, so none has more of any one mark. */
 const most = 1000
 const area = { ...rect, ...point }
+const barWidth = 8
+/** How far each bar inside another moves to the right. */
+const barStep = 4
+/** From the message that creates a participant down to its name, where names are small. */
+const hang = 9
 
 /** Checks the numbers and text of a sequence's geometry by themselves. */
 export const sequenceGeometry: Rule<SequenceGeometry> = record({
@@ -41,6 +46,13 @@ function checkAreas(areas: Rect[], keys: Iterable<string>, layout: Geometry, at:
     check(x + w <= layout.width && y + h <= layout.height, at, 'Outside the prepared layout.')
 }
 
+type Line = SequenceGeometry['lines'][number]
+
+/** Whether a name hangs under the message that creates it, whose line then starts at that message. */
+function hangs({ part, top }: Line, box: Box, layout: Geometry, found: Inventory) {
+  return !!layout.sequence!.names && found.created.has(part) && top === box.y - hang
+}
+
 function checkLines(layout: Geometry, view: View, found: Inventory, at: string) {
   const { lines } = layout.sequence!
   same(
@@ -49,39 +61,69 @@ function checkLines(layout: Geometry, view: View, found: Inventory, at: string) 
     at,
   )
   const boxes = new Map(layout.boxes.map((box) => [box.id, box]))
-  for (const { part, x, top, bottom, ended } of lines) {
+  for (const line of lines) {
+    const { part, x, top, bottom, ended } = line
     const box = boxes.get(part)!
-    check(within(x, box.x, box.w) && top === box.y + box.h && top <= bottom && bottom <= layout.height, at)
+    check(within(x, box.x, box.w) && top <= bottom && bottom <= layout.height, at)
+    check(top === box.y + box.h || hangs(line, box, layout, found), at)
     check(!!ended === found.ended.has(part), at)
     if (!ended) continue
+    checkCross(line, box, layout, view, found, at)
     const { label } = view.nodes.find((node) => node.id === part)!
     check(keepsBreaks(ended.lines, endWords(label)), at)
     check(ended.x <= layout.width && ended.y + messageLine * (ended.lines.length - 1) <= layout.height, at)
   }
 }
 
-/** A message ends on its participant's lifeline, on a side of one of its bars, or on the part it creates. */
+/** A line with a cross stops at the last message its participant sends or receives. */
+function checkCross({ part, bottom }: Line, box: Box, layout: Geometry, view: View, found: Inventory, at: string) {
+  const last = view.edges.findLast((edge) => edge.from === part || edge.to === part)
+  check(last, at)
+  const { y } = layout.routes.find((route) => route.key === last.id)!.points.at(-1)!
+  // One message can create a participant and end it. Its name is in the way, so the line can go on to below that.
+  const lowest = found.created.get(part) === last.id ? Math.max(y, box.y + box.h) : y
+  check(bottom >= y && bottom <= lowest, at, 'A line ends away from its last message.')
+}
+
+/** A bar is on its own participant's line, and moves aside for each one that is open around it. */
+function checkBars({ bars, lines }: SequenceGeometry, found: Inventory, at: string) {
+  const line = new Map(lines.map((line) => [line.part, line.x]))
+  for (const { id, x, w } of bars) {
+    const { part, level } = found.bars.get(id)!
+    check(w === barWidth && x === line.get(part)! - barWidth / 2 + barStep * level, at)
+  }
+}
+
+/** A message ends on its participant's lifeline or a side of one of its bars. Only one that creates it meets its name. */
 function checkEnds(layout: Geometry, view: View, found: Inventory, at: string) {
   const { lines, bars } = layout.sequence!
   const line = new Map(lines.map((line) => [line.part, line]))
   const box = new Map(layout.boxes.map((box) => [box.id, box]))
   const nodes = new Map(view.nodes.map((node) => [node.id, node]))
   const edges = new Map(view.edges.map((edge) => [edge.id, edge]))
-  const meets = ({ x, y }: Point, part: string) => {
+  const meetsLine = ({ x, y }: Point, part: string) => {
     const own = line.get(part)!
     return (
       (x === own.x && y >= own.top && y <= own.bottom) ||
       bars.some(
         (bar) =>
-          found.bars.get(bar.id) === part && (x === bar.x || x === bar.x + bar.w) && within(y, bar.y, bar.h),
-      ) ||
-      (found.created.has(part) && onOutline(nodes.get(part)!.shape, box.get(part)!, { x, y }))
+          found.bars.get(bar.id)!.part === part &&
+          (x === bar.x || x === bar.x + bar.w) &&
+          within(y, bar.y, bar.h),
+      )
     )
+  }
+  const arrives = (point: Point, part: string, key: string) => {
+    if (found.created.get(part) !== key) return meetsLine(point, part)
+    const [own, name] = [line.get(part)!, box.get(part)!]
+    return hangs(own, name, layout, found)
+      ? point.y === own.top && meetsLine(point, part)
+      : onOutline(nodes.get(part)!.shape, name, point)
   }
   for (const [i, { key, points }] of layout.routes.entries()) {
     const { from, to } = edges.get(key)!
     check(
-      meets(points[0], from) && meets(points.at(-1)!, to),
+      meetsLine(points[0], from) && arrives(points.at(-1)!, to, key),
       at + '.routes[' + i + ']',
       'Route misses its target.',
     )
@@ -109,13 +151,15 @@ export function checkSequenceGeometry(layout: Geometry, view: View, found: Inven
   const here = at + '.sequence'
   const { frames, grounds, notes, bars, states, rows, repeat = 0 } = layout.sequence!
   checkLines(layout, view, found, here + '.lines')
-  const names = layout.boxes.map((box) => box.y + box.h)
-  const top = Math.min(...layout.boxes.map((box) => box.y))
-  check(!repeat || repeat - top + Math.max(...names) <= layout.height, here + '.repeat')
+  // Only the names in the first row repeat.
+  const first = layout.boxes.filter((box) => !found.created.has(box.id))
+  const names = Math.max(...first.map((box) => box.y + box.h)) - Math.min(...first.map((box) => box.y))
+  check(!repeat || (first.length && repeat + names <= layout.height), here + '.repeat')
   checkAreas(frames, found.branches.keys(), layout, here + '.frames')
   checkAreas(grounds, found.grounds, layout, here + '.grounds')
   checkAreas(notes, found.notes.keys(), layout, here + '.notes')
   checkAreas(bars, found.bars.keys(), layout, here + '.bars')
+  checkBars(layout.sequence!, found, here + '.bars')
   checkAreas(states, found.states, layout, here + '.states')
   for (const { id, x, y, w, h, level, heading } of frames) {
     const branch = found.branches.get(id)!

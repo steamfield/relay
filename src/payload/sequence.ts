@@ -95,30 +95,45 @@ export interface Inventory {
   /** `level` counts the blocks around a branch's own. */
   branches: Map<string, { text: string; level: number }>
   grounds: string[]
-  /** The participant of each bar, by the item that opens it. */
-  bars: Map<string, string>
+  /** The participant of each bar, by the item that opens it. `level` counts its bars that are still open there. */
+  bars: Map<string, { part: string; level: number }>
   states: string[]
-  created: Set<string>
+  /** The message that creates each participant. It is the next one after the item. */
+  created: Map<string, string | undefined>
   ended: Set<string>
 }
 
-function collect(items: SequenceItem[], level: number, found: Inventory) {
+/** Follows what is open while the items are read in order. */
+interface Progress {
+  /** How many bars each participant has open. */
+  open: Map<string, number>
+  /** Participants whose message is still to come. */
+  awaited: string[]
+}
+
+function collect(items: SequenceItem[], level: number, found: Inventory, progress: Progress) {
+  const { open } = progress
   for (const item of items) {
     found.keys.push(item.key)
     if ('part' in item) found.parts.push(item.part)
     switch (item.type) {
       case 'message':
         found.messages.push(item.key)
+        for (const part of progress.awaited.splice(0)) found.created.set(part, item.key)
         break
       case 'note':
         found.parts.push(...item.parts)
         found.notes.set(item.key, item.text)
         break
-      case 'busy':
-        if (item.on) found.bars.set(item.key, item.part)
+      case 'busy': {
+        const level = open.get(item.part) ?? 0
+        if (item.on) found.bars.set(item.key, { part: item.part, level })
+        open.set(item.part, Math.max(0, level + (item.on ? 1 : -1)))
         break
+      }
       case 'create':
-        found.created.add(item.part)
+        found.created.set(item.part, undefined)
+        progress.awaited.push(item.part)
         break
       case 'end':
         found.ended.add(item.part)
@@ -128,17 +143,16 @@ function collect(items: SequenceItem[], level: number, found: Inventory) {
         break
       case 'ground':
         found.grounds.push(item.key)
-        collect(item.items, level, found)
+        collect(item.items, level, found, progress)
         break
       case 'block':
         for (const { key, text, items } of item.branches) {
           found.keys.push(key)
           found.branches.set(key, { text, level })
-          collect(items, level + 1, found)
+          collect(items, level + 1, found, progress)
         }
     }
   }
-  return found
 }
 
 /**
@@ -148,7 +162,7 @@ function collect(items: SequenceItem[], level: number, found: Inventory) {
  */
 export function checkSequence(view: View, layouts: Diagram['layouts']): void {
   const { items, links = [] } = view.sequence!
-  const found = collect(items, 0, {
+  const found: Inventory = {
     keys: [],
     messages: [],
     parts: links.map((link) => link.part),
@@ -157,9 +171,10 @@ export function checkSequence(view: View, layouts: Diagram['layouts']): void {
     grounds: [],
     bars: new Map(),
     states: [],
-    created: new Set(),
+    created: new Map(),
     ended: new Set(),
-  })
+  }
+  collect(items, 0, found, { open: new Map(), awaited: [] })
   const at = '$.sequence.items'
   unique(found.keys, at)
   same(found.messages, new Set(view.edges.map((edge) => edge.id)), at)
