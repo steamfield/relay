@@ -2,6 +2,7 @@
 import { flowchartTokens, FlowTokenKind, type FlowStatementNode } from '@mermaid-js/diagram-flowchart/language'
 import { readLabel } from './labels.js'
 import type { Locate, Range } from './parse.js'
+import { diagramType } from './preamble.js'
 import { readId, type Named } from './parts.js'
 
 type EmbedStatement = Extract<FlowStatementNode, { type: 'Embed' }>
@@ -15,6 +16,8 @@ export interface Embed extends Named {
 /** Before parsing, hide commands inside blocks from the host's marker and declaration searches. */
 export function outerSource(source: string) {
   if (!source.includes('mermaid') || !source.includes('%%@')) return source
+  // A label in a sequence can look like the start of a block.
+  if (diagramType(source) !== 'flowchart') return source
   let outer = ''
   let start: number | undefined
   for (const { kind, range } of flowchartTokens(source)) {
@@ -23,7 +26,8 @@ export function outerSource(source: string) {
     outer += source.slice(outer.length, start) + source.slice(start, range.start).replace(/[^\r\n]/g, ' ')
     start = undefined
   }
-  return outer + source.slice(outer.length, start)
+  // An unclosed block hides nothing, so the parser gets to report it.
+  return outer + source.slice(outer.length)
 }
 
 /**

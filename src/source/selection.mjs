@@ -62,8 +62,9 @@ function scannerIssue(block, diagnostic) {
 /** Each body starts on a fresh line. The outer locator restores Markdown prefixes and line endings. */
 function bodyBlock(block, { body: { start, end }, idRange, range }) {
   const body = block.body.slice(start, end).replace(/\r?\n$/, '')
-  const first = span(block, start, 0)
-  const last = span(block, start + body.length, 0)
+  // The visible text has an exact place. The indent of a list can be a tab the host has split.
+  const first = span(block, start + Math.max(0, body.search(/\S/)), 0)
+  const last = span(block, start + body.trimEnd().length, 0)
   return {
     body,
     range: { ...first, end: last.end, endLine: last.line, endColumn: last.column },
@@ -129,14 +130,14 @@ function childrenOf(graph, block, context, depth) {
       const message = depth >= maxDepth
         ? 'Diagrams can nest four levels deep.'
         : 'A fence can hold up to 50 views.'
-      return { problem: issue('E_LIMIT', message, 'Start a separate diagram.', at) }
+      return { problem: issue('E_LIMIT', message, 'Start a separate diagram.', at), wholeFence: true }
     }
     const child = bodyBlock(block, embed)
     const problem = !context.marked && missingOuterMarker(child)
-    if (problem) return { problem }
+    if (problem) return { problem, wholeFence: true }
     const selected = inside(child, context, depth + 1)
-    const code = selected.problem?.code
-    if (code === 'E_LIMIT' || (context.fallback && code === 'E_UNSUPPORTED')) return selected
+    if (selected.wholeFence || (context.fallback && ['E_UNSUPPORTED', 'E_LIMIT'].includes(selected.problem?.code)))
+      return selected
     children.push({ id: embed.id, pathRange: child.pathRange, ...selected })
   }
   return { children }
@@ -166,8 +167,8 @@ function readView(block, type, outer, context, depth) {
     const problem = standalone(view, context.mode)
     if (problem) return { problem }
   }
-  const { children, problem } = childrenOf(graph, block, context, depth)
-  if (problem) return { problem }
+  const { children, ...refused } = childrenOf(graph, block, context, depth)
+  if (refused.problem) return refused
   if (depth || (context.mode !== 'direct' && view.path.includes('.'))) view = titledByParent(view)
   return { view, children }
 }

@@ -237,4 +237,8 @@ test('Read updates an unchanged embed’s address when a new diagram is pasted a
   await update(both, { path: 'diagram-2.pay' })
   assert.deepEqual(await paths(), ['diagram.stock', 'diagram-2.pay'])
   assert.equal(await page.evaluate(() => reader.current(1).path), 'diagram-2.pay')
+  // Each drawing keeps the view a reader opened, even when it moves and gets another address.
+  await update(second + '\n\n' + first)
+  assert.deepEqual(await paths(), ['diagram.pay', 'diagram-2.stock'])
+  assert.equal(await page.evaluate(() => reader.current().path), 'diagram.pay')
 })

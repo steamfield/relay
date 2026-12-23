@@ -25,7 +25,11 @@ test('a standalone figure keeps its address and counts when renaming an unnamed 
   const [first, second] = doc.roots
   assert.equal(first.path, 'diagram')
   assert.equal(first.index, undefined)
-  assert.deepEqual(second.index.views.map((v) => v.path), ['diagram-2', 'diagram-2.pay'])
+  assert.deepEqual(second.index.views.map((v) => [v.path, v.title]), [
+    ['diagram-2', 'Overview'],
+    ['diagram-2.pay', 'pay'],
+  ])
+  assert.equal(second.views[0].title, 'Overview')
   const rename = value(renamePart(doc, { root: 1, view: 'diagram-2', id: 'pay' }, 'charge'))
   assert.equal(rename.markdown, markdown.replace('mermaid pay', 'mermaid charge'))
 })
@@ -65,3 +69,35 @@ test('a legend outside the embedded body needs a marker on the outer graph', () 
     ['E_SYNTAX', 12, '%%@legend'],
   ])
 })
+
+const fence = (body) => '~~~mermaid\n' + body + '\n~~~'
+const embed = (id, body) => 'mermaid ' + id + ' {\n' + body + '\n}'
+const shop = (body) => fence('flowchart LR\n' + body + '\n%%@relay 1\n%%@view shop "Shop"')
+
+test('a participant name that looks like the start of a block hides no commands', () => {
+  const source = fence(
+    'sequenceDiagram\nparticipant a as #59; mermaid foo {\n%%@relay 1\n%%@view test "Example"\na->>b: Hi',
+  )
+  const { roots } = value(compileDocument(source, { mode: 'marker' }))
+  assert.deepEqual(roots.map((r) => r.path), ['test'])
+})
+
+test('an unclosed block under a marker is an error in a document that draws only marked diagrams', () => {
+  const doc = value(compileDocument(shop(embed('pay', 'sequenceDiagram\na->>b: Start {')), { mode: 'marker' }))
+  assert.deepEqual(doc.diagnostics.map((d) => [d.code, d.line]), [['E_SYNTAX', 3]])
+  assert.match(doc.diagnostics[0].repair, /opens another level/)
+})
+
+test('a name that is too long closes only the diagram it is in', () => {
+  const long = embed('bad', 'flowchart LR\na["' + 'x'.repeat(81) + '"]')
+  const doc = value(compileDocument(shop(long + '\n' + embed('good', 'flowchart LR\nok'))))
+  assert.deepEqual(doc.roots[0].views.map((v) => v.path), ['shop', 'shop.good'])
+  assert.deepEqual(doc.diagnostics.map((d) => [d.code, d.path, d.line]), [['E_LIMIT', 'shop.bad', 5]])
+})
+
+for (const host of ['markdown-it', 'remark'])
+  test('a body in a list indented with tabs starts at its own first line with ' + host, () => {
+    const source = '- ~~~mermaid\n\tflowchart LR\n\tmermaid pay {\n\tflowchart LR\n\tcard\n\t}\n\t~~~'
+    const { range } = value(compileDocument(source, { host })).roots[0].views[1]
+    assert.deepEqual([range.line, source.slice(range.start, range.end)], [4, 'flowchart LR\n\tcard'])
+  })

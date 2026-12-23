@@ -25,9 +25,18 @@ function problem(source) {
   return [code, source.slice(range.start, range.end), ...(expected ? [expected] : [])]
 }
 
+/** The IDs a graph itself names. Mermaid also makes a part for each name that only a style mentions. */
+const namesIn = (statements) =>
+  statements.flatMap(({ type, name, children = [] }) => [
+    ...(type === 'Node' || type === 'Embed' ? [name] : []),
+    ...namesIn(children),
+  ])
+
 for (const { id, source } of [...cases, ...specs])
   test('Mermaid’s case ' + id + ' is drawn the way Mermaid reads it, or refused at an exact place', () => {
-    const { model, diagnostics } = parseFlowchart(source)
+    const { ast, model, diagnostics } = parseFlowchart(source)
+    const named = new Set(namesIn(ast.children))
+    const vertices = model.vertices.filter((vertex) => named.has(vertex.id))
     const valid = !diagnostics.some(({ severity }) => severity === 'error')
     const parsed = parse(source)
     if (parsed.ok) {
@@ -36,7 +45,7 @@ for (const { id, source } of [...cases, ...specs])
       const groups = new Set(model.subgraphs.map((group) => group.id))
       assert.deepEqual(
         parsed.value.nodes.map((node) => node.id).sort(),
-        model.vertices.map((vertex) => vertex.id).filter((id) => !groups.has(id)).sort(),
+        vertices.map((vertex) => vertex.id).filter((id) => !groups.has(id)).sort(),
       )
       assert.deepEqual(
         parsed.value.groups
@@ -57,7 +66,7 @@ for (const { id, source } of [...cases, ...specs])
     }
     const [{ code, range }] = parsed.diagnostics
     // Mermaid draws an empty picture for a graph with no parts.
-    if (valid && model.vertices.length) assert.ok(['E_UNSUPPORTED', 'E_LIMIT'].includes(code), code)
+    if (valid && vertices.length) assert.ok(['E_UNSUPPORTED', 'E_LIMIT'].includes(code), code)
     assert.ok(0 <= range.start && range.start <= range.end && range.end <= source.length)
     if (source.trim()) assert.ok(range.end > range.start, 'the range is empty')
   })

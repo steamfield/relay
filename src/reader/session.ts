@@ -125,27 +125,29 @@ function identity(article: Article) {
 function matches(previous: Article | undefined, next: Article) {
   const old = previous ? identity(previous) : []
   const fresh = identity(next)
+  const aligned = previous?.document.blocks.length === next.document.blocks.length
   const unique = (list: typeof old, source: string) => list.filter((r) => r.source === source).length === 1
   const used = new Set<number>()
   const result = fresh.map(({ index, source, path }) => {
-    let prior = old.findIndex((r) => r.source === source && r.path === path)
-    if (prior < 0) return -1
-    if (!unique(old, source) || !unique(fresh, source)) {
-      if (previous?.document.blocks.length !== next.document.blocks.length) return -1
-      prior = old.findIndex((r) => r.index === index && r.source === source && r.path === path)
-    }
+    let prior = -1
+    if (unique(old, source) && unique(fresh, source)) prior = old.findIndex((r) => r.source === source)
+    else if (aligned) prior = old.findIndex((r) => r.index === index && r.source === source && r.path === path)
     if (prior >= 0) used.add(prior)
     return prior
   })
   return fresh.map(({ index, path }, i) => {
-    if (result[i] >= 0) return { prior: result[i], same: true }
-    const prior =
-      previous?.document.blocks.length === next.document.blocks.length
-        ? old.findIndex((r) => r.index === index && r.path === path)
-        : -1
+    // An unnamed run that moved can have another generated address, so its figure has to be built again.
+    if (result[i] >= 0) return { prior: result[i], same: old[result[i]].path === path }
+    const prior = aligned ? old.findIndex((r) => r.index === index && r.path === path) : -1
     return { prior: used.has(prior) ? -1 : prior, same: false }
   })
 }
+
+/** Points a saved view at the same place in a run whose root got another address. */
+const readdressed = <T extends { path: string }>(saved: T, from: string, to: string): T => ({
+  ...saved,
+  path: to + saved.path.slice(from.length),
+})
 
 type Previous = { index: number; path: string; step?: string; diagram: HTMLElement }
 // A stale preview can survive consecutive edits to one bounded fence. It is
@@ -259,6 +261,8 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
   ): Result<Article> {
     const previous = documentId === id ? article : undefined
     const map = matches(previous, next)
+    // Building a figure at a saved view reports a change too, which isn't a reader using it.
+    const touched = used
     const edited = editedSlot(previous, next) ?? stale?.index ?? -1
     const priorStale = edited === stale?.index ? stale : undefined
     const template = document.createElement('div')
@@ -292,7 +296,8 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
       const before = instances[prior]
       const repaired =
         priorStale && next.roots[i].views[0].fence.start === next.document.blocks[edited].range.start
-      const saved = before?.current() ?? (repaired ? priorStale : undefined)
+      const shown = before && previous && readdressed(before.current(), previous.roots[prior].path, next.roots[i].path)
+      const saved = shown ?? (repaired ? priorStale : undefined)
       if (before && same && look === style && (requested !== i || path === saved?.path)) {
         keep.add(before)
         mounted.push(before)
@@ -340,8 +345,8 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
         notice.prepend(wrapper)
       }
     }
-    const priorActive = used
-      ? mounted.findIndex((item) => item.element === used)
+    const priorActive = touched
+      ? mounted.findIndex((item) => item.element === touched)
       : map.findIndex((m) => m.prior === active)
     // Moving an element resets its scroll offset.
     const scrolled = [...keep].flatMap((item) =>
