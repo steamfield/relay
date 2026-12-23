@@ -88,10 +88,10 @@ async function openPage(t, html) {
     errors,
     mount,
     press: (name) => page.getByRole('button', { name, exact: true }).locator('visible=true').first().click(),
-    /** The address of the open view, and the titles of the figures in sight. */
+    /** The address of the open view, and the titles of the figures in sight, without the steps in their transcripts. */
     place: async () => [
       await page.evaluate(() => explorer.current()),
-      ...(await page.locator('figure:visible figcaption strong').allTextContents()),
+      ...(await page.locator('figure:visible figcaption > strong').allTextContents()),
     ],
     focused: () => page.evaluate(() => document.activeElement.getAttribute('aria-label')),
   }
