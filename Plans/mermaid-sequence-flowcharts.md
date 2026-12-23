@@ -757,6 +757,7 @@ Test cases:
 Demo: open the checkout sequence in Read. Press Play, drag, go Back a step, turn on reduced motion. Move `%%@take` to Declined and play the other ending. Then delete the steps and play the same file by messages. Draw a 60-part flowchart: `time npm run diagrams -- large.md`.
 Depends on: phase 4
 Scaffold: 5b9ca1c
+Tag: mermaid-run-2-phase-5
 
 The scaffold settles what the lanes share. The code is in place, with a comment on each field in `contract.ts`:
 
