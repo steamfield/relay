@@ -91,7 +91,7 @@ export function gapBeside(
     ? squeeze(crossings, left, right, tightPitch)
     : squeeze(crossings, evenly(left), evenly(right), lanePitch)
   if (isLast) return { w: Math.max(least, ...left.map(({ reach }) => reach)), lanes: xs }
-  const w = Math.max(least, ...level, isTight ? 0 : columnGap)
+  const w = Math.max(least, ...level, isTight ? bareGap : columnGap)
   const spare = Math.floor((w - least) / 2)
   return { w, lanes: new Map([...xs].map(([key, x]) => [key, x + spare])) }
 }

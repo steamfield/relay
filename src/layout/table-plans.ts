@@ -1,9 +1,9 @@
 /** Lays out an ER diagram: tries the arrangements for its width in order, and takes the first that fits. */
 import type { Geometry, View } from '../contract.js'
 import { verify } from './clearance.js'
-import { verifyWords } from './end-words.js'
 import { LayoutError } from './error.js'
 import type { Arrangement, Attempt } from './fit.js'
+import { verifyWords } from './link-texts.js'
 import { distancesAlong } from './marks.js'
 import type { MeasuredView } from './own-group.js'
 import { tableWidth } from './rows.js'
@@ -25,6 +25,8 @@ interface Plan {
 /** Bounding a rank takes the engine seconds with more links than this, and then it seldom fits. */
 const mostLinksToBound = 40
 const usualBound = 4
+/** Links that pass tables in a group make it wider, so fewer tables in a rank can still fit. */
+const groupBounds = [usualBound, 3, 2]
 
 /** The arrangements in the order a reader would want them. The direction an author wrote comes first. */
 function plansFor(view: MeasuredView, width: number): Plan[] {
@@ -38,7 +40,8 @@ function plansFor(view: MeasuredView, width: number): Plan[] {
   const isFlat = !groups.length
   const shared = isFlat ? [inColumns(shareOut(slabs, edges), !!anyDirection)] : []
   const upright = isAcross(direction) ? 'TB' : direction
-  const down = [engine(upright), ...(edges.length > mostLinksToBound ? [] : [engine(upright, usualBound)])]
+  const bounds = isFlat ? [usualBound] : groupBounds
+  const down = [engine(upright), ...(edges.length > mostLinksToBound ? [] : bounds.map((bound) => engine(upright, bound)))]
   if (anyDirection) return [...shared, ...down]
   if (!isAcross(direction)) return [down[0], ...shared, ...down.slice(1)]
   const ranked = isFlat ? byRank(slabs, edges, direction === 'RL') : undefined

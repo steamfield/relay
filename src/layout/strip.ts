@@ -20,7 +20,7 @@ import {
   type Row,
 } from './strip-rows.js'
 import {
-  directEnds, laneTexts, tableColumn, tableReads, tableRowAt, tableSpacing, tableTextWidths, wordDirect, wordLanes,
+  besideTables, directEnds, laneTexts, tableColumn, tableReads, tableRowAt, tableSpacing, tableTextWidths, wordDirect, wordLanes,
 } from './strip-tables.js'
 import { sizeOf, textArea } from './type.mjs'
 
@@ -194,12 +194,12 @@ function arrange(contents: Contents, width: number, textWidth: number, withBesid
   const down = [...direct.values()]
   const goesUp = (edge: MeasuredEdge) => !spanOf(edge, places).forward
   const hasTables = isTables(view)
-  if (hasTables) {
-    wordDirect(down, goesUp)
-    wordLanes(lanes, textWidth)
-  }
   const left = depths.length ? groupMargin + margin * Math.max(...depths) : undefined
   const { column, middle } = hasTables ? tableColumn(left) : stateColumn(view, down, left ?? margin)
+  if (hasTables) {
+    wordDirect(down, goesUp)
+    wordLanes(lanes, textWidth, besideTables(width, column))
+  }
   const { w } = column
   const boxOf = (beside: Beside) => besideBox(beside, view, column, notes.size > 0)
   for (const lane of lanes) placeText(lane, items, places)

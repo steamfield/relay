@@ -72,13 +72,8 @@ export function shareOut(slabs: Slab[], links: Links): Slab[][] {
   return inColumns(slabs, facingRight(columnOf, links))
 }
 
-/**
- * Gives each part the column after the last one that leads to it, for a drawing that has to go across.
- * Links that go back to an earlier part count for nothing.
- *
- * @returns Nothing when that takes more than three columns.
- */
-export function byRank(slabs: Slab[], links: Links, reversed: boolean): Slab[][] | undefined {
+/** Puts each part one rank after the last one that leads to it. Links that go back to an earlier part count for nothing. */
+export function ranksOf(ids: string[], links: Links): Map<string, number> {
   const ranks = new Map<string, number>()
   const open = new Set<string>()
   function rankOf(id: string): number {
@@ -90,7 +85,17 @@ export function byRank(slabs: Slab[], links: Links, reversed: boolean): Slab[][]
     ranks.set(id, rank)
     return rank
   }
-  for (const { id } of slabs) rankOf(id)
+  for (const id of ids) rankOf(id)
+  return ranks
+}
+
+/**
+ * Gives each rank a column, for a drawing that has to go across.
+ *
+ * @returns Nothing when that takes more than three columns.
+ */
+export function byRank(slabs: Slab[], links: Links, reversed: boolean): Slab[][] | undefined {
+  const ranks = ranksOf(slabs.map(({ id }) => id), links)
   const last = Math.max(...ranks.values())
   if (last >= mostColumns) return
   return inColumns(slabs, reversed ? new Map([...ranks].map(([id, rank]) => [id, last - rank])) : ranks)

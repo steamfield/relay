@@ -1,13 +1,14 @@
 /** What is different in a phone's column of tables: their size, and the words at both ends of every link. */
 import type { Point, Route } from '../contract.js'
 import type { Item } from './column-lanes.js'
-import { aboveLine, belowLine, linkText, textClear, wordInset, wordPitch, wordsAt, wordsOf } from './end-words.js'
+import {
+  aboveLine, arrowRoom, belowLine, linkText, textClear, wholeWords, wordInset, wordPitch, wordsAt, wordsOf,
+} from './end-words.js'
 import { wrapBeside } from './measure.mjs'
 import type { GroupStyle } from './nesting.js'
-import type { MeasuredEdge, TextSize } from './own-group.js'
+import type { Area, MeasuredEdge, TextSize } from './own-group.js'
 import { measureTable, tableWidth } from './rows.js'
 import { textOf, type End, type Lane, type Row, type Spacing } from './strip-rows.js'
-import { labelWidth } from './type.mjs'
 
 /** Around the column, when there are no groups. */
 const edge = 4
@@ -23,7 +24,7 @@ const directText = 140
 const [wordsUnder, wordsUnderHeading] = [27, 52]
 /** The usual width of the text beside tables, which leaves room for four lanes on the narrowest phone. */
 const usualText = 49
-/** How wide that text can get to keep a word whole. The usual width comes next, when that's too wide for the page. */
+/** How wide that text can get to keep long words whole. The usual width comes next, when that's too wide for the page. */
 export const tableTextWidths = [96, usualText]
 /** What a mark takes above and below its link. */
 const besideMark = 8
@@ -31,8 +32,14 @@ const besideMark = 8
 const [textAbove, textBelow] = [aboveLine + 12, belowLine + 4]
 /** From the texts to the lanes. */
 const beforeLanes = 5
+/** From the last lane to the edge of the drawing. */
+const laneMargin = 8
 /** From a link that ends on a group to the corner of the group. */
 const underCorner = 14
+
+/** What is left beside the tables of a page for text, next to one lane. */
+export const besideTables = (width: number, column: Area) =>
+  width - column.x - column.w - wordInset - beforeLanes - laneMargin
 
 /** Places the column, and the links that run down through it. */
 export function tableColumn(left = edge) {
@@ -42,8 +49,10 @@ export function tableColumn(left = edge) {
 /** Gives the links that run down their text and words. */
 export function wordDirect(down: MeasuredEdge[], goesUp: (edge: MeasuredEdge) => boolean): void {
   for (const link of down) {
-    link.text = link.label && linkText(link, goesUp(link) ? 'up' : undefined, wrapBeside(link.label, directText))
-    link.words = wordsOf(link, directText)
+    const { label } = link
+    const width = wholeWords([link], directText, 2 * directAt)
+    link.text = label && linkText(link, goesUp(link) ? 'up' : undefined, wrapBeside(label, width))
+    link.words = wordsOf(link, width)
   }
 }
 
@@ -53,15 +62,24 @@ function laneReads({ edge, forward, own, start, end }: Lane): Route['reads'] {
   return forward || start === end ? undefined : 'up'
 }
 
-/** Gives the links in lanes their text and words, narrow enough to stand beside the tables. */
-export function wordLanes(lanes: Lane[], widest: number): void {
-  const wordsIn = (text = '') => text.split(/\s+/u).map(labelWidth)
-  const longest = Math.max(usualText, ...lanes.flatMap(({ edge: { label, endWords } }) =>
-    [label, endWords?.from, endWords?.to].flatMap(wordsIn)))
-  const width = Math.min(widest, longest)
+/** Wraps a link's text, with its arrow inside the width too when no word has to break for that. */
+function textBeside(edge: MeasuredEdge, reads: Route['reads'], width: number): TextSize {
+  const text = linkText(edge, reads, wrapBeside(edge.label, width))
+  if (text.w <= width) return text
+  return linkText(edge, reads, wrapBeside(edge.label, wholeWords([{ ...edge, endWords: undefined }], width - arrowRoom, width)))
+}
+
+/**
+ * Gives the links in lanes their text and words, narrow enough to stand beside the tables.
+ *
+ * @param room - How wide a word can be and still fit in the page. A word that fits never breaks.
+ */
+export function wordLanes(lanes: Lane[], widest: number, room: number): void {
+  const edges = lanes.map(({ edge }) => edge)
+  const width = wholeWords(edges, Math.min(widest, wholeWords(edges, usualText, Infinity)), room)
   for (const lane of lanes) {
     const { edge } = lane
-    edge.text = edge.label && linkText(edge, laneReads(lane), wrapBeside(edge.label, width))
+    edge.text = edge.label && textBeside(edge, laneReads(lane), width)
     edge.words = wordsOf(edge, width)
   }
 }

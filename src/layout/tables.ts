@@ -1,6 +1,7 @@
 /** Draws tables in up to three columns, with the links in the gaps between them. */
 import type { Box, Geometry, Route, View } from '../contract.js'
-import { addLabels, addWords, belowLine, frame, linkText, wordInset, wordsOf, writeLabel } from './end-words.js'
+import { addWords, belowLine, linkText, widestWords, wholeWords, wordInset, wordsOf, writeLabel } from './end-words.js'
+import { addLabels, frame } from './link-texts.js'
 import { wrapBeside } from './measure.mjs'
 import type { MeasuredEdge, MeasuredView, TextSize } from './own-group.js'
 import { measureTable, naturalTableWidth, tableWidth } from './rows.js'
@@ -103,6 +104,6 @@ export function drawTables(view: MeasuredView, columns: Slab[][], width: number)
     }
     for (const [i, edge] of view.edges.entries())
       if (missing.has(edge))
-        under.set(i, linkText(edge, readsAtStart(edge, runs[i]), wrapBeside(edge.label, besideTable)))
+        under.set(i, linkText(edge, readsAtStart(edge, runs[i]), wrapBeside(edge.label, wholeWords([edge], besideTable, widestWords))))
   }
 }
