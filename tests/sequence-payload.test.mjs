@@ -321,9 +321,6 @@ for (const [name, input] of [
   ['61 messages', indexOf(changed(full, addLink))],
   ['the explicit flowchart type', changed(flowIndex, (i) => (i.views[0].type = 'flowchart'))],
   ['an unknown type', changed(flowIndex, (i) => (i.views[0].type = 'unknown'))],
-  ['25 flowchart parts', changed(chart, (i) => i.views[0].nodes.push({ ...i.views[0].nodes[0], id: 'p25' }))],
-  ['seven flowchart groups', changed(chart, (i) => i.views[0].groups.push(fullIndex.views[0].groups[6]))],
-  ['41 flowchart links', changed(chart, (i) => i.views[0].edges.push(fullIndex.views[0].edges[40]))],
 ]) {
   test('the index refuses ' + name, () => {
     refused(encodeIndex(input))

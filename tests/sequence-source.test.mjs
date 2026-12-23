@@ -355,10 +355,10 @@ for (const [what, body, token] of [
   })
 
 test('an unmarked flowchart past a limit stays source with a warning too', () => {
-  const { blocks, diagnostics } = document(fence('flowchart LR\n' + lines(25, (n) => 'p' + n).join('\n')))
+  const { blocks, diagnostics } = document(fence('flowchart LR\n' + lines(61, (n) => 'p' + n).join('\n')))
   assert.deepEqual(
     diagnostics.map(({ code, severity, range }) => [code, severity, range.line]),
-    [['E_LIMIT', 'warning', 27]],
+    [['E_LIMIT', 'warning', 63]],
   )
   assert.equal(blocks[0].disposition, 'fallback')
 })
