@@ -261,8 +261,6 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
   ): Result<Article> {
     const previous = documentId === id ? article : undefined
     const map = matches(previous, next)
-    // Building a figure at a saved view reports a change too, which isn't a reader using it.
-    const touched = used
     const edited = editedSlot(previous, next) ?? stale?.index ?? -1
     const priorStale = edited === stale?.index ? stale : undefined
     const template = document.createElement('div')
@@ -345,8 +343,8 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
         notice.prepend(wrapper)
       }
     }
-    const priorActive = touched
-      ? mounted.findIndex((item) => item.element === touched)
+    const priorActive = used
+      ? mounted.findIndex((item) => item.element === used)
       : map.findIndex((m) => m.prior === active)
     // Moving an element resets its scroll offset.
     const scrolled = [...keep].flatMap((item) =>
