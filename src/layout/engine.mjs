@@ -1,6 +1,6 @@
+/** Translate measured nodes to ELK's layered model. Engine identifiers never escape. */
 import { heading } from '../contract.js'
 import { circular } from '../outline.js'
-/** Translate measured nodes to ELK's layered model. Engine identifiers never escape. */
 import ELK from 'elkjs/lib/elk.bundled.js'
 import { connect } from './ports.mjs'
 import { textWidth } from './measure.mjs'
@@ -111,16 +111,54 @@ function nest(graph, { nodes, groups, edges }, boxes, { reserve, tight, roomy })
 }
 
 /**
+ * ELK has no minimum link length. Give it a parallel path through one tiny part per extra layer.
+ * Projection reads only the original boxes and links. A group with its own direction runs separately,
+ * so each placement takes only paths with both ends in it.
+ */
+function spaceLayers(graph, { edges, spacers = [], groups }, boxes) {
+  const paths = [...edges.filter((edge) => edge.length), ...spacers]
+  if (!paths.length) return
+  const ids = new Map(boxes.map(({ id }, i) => [id, 'n' + i]))
+  groups.forEach(({ id }, i) => ids.set(id, 'g' + i))
+  const parents = new Map()
+  function visit(parent, outer = []) {
+    const around = [parent, ...outer]
+    for (const child of parent.children ?? []) {
+      parents.set(child.id, around)
+      if (child.children) visit(child, around)
+    }
+  }
+  visit(graph)
+  for (const [i, { from, to, length }] of paths.entries()) {
+    let source = ids.get(from)
+    const target = ids.get(to)
+    if (source === target || !parents.has(source) || !parents.has(target)) continue
+    const parent = parents.get(source).find((group) => parents.get(target).includes(group))
+    for (let step = 1; step <= length; step++) {
+      const id = 'space-' + i + '-' + step
+      const next = step === length ? target : id
+      if (next !== target) parent.children.push({ id, width: 1, height: 1 })
+      graph.edges.push({ id: 'path-' + id, sources: [source], targets: [next] })
+      source = next
+    }
+  }
+}
+
+/**
  * Solve orthogonal placement with independent ports, retaining paths in authored order.
  * @throws {LayoutError} When the engine cannot resolve all requested connections.
  */
 export async function solve(view, boxes, policy) {
-  if (usesGroupTree(view)) return solveTree(view, boxes, { ...policy, options: options(policy) }, place)
+  function arrange(graph) {
+    if (!policy.phone) spaceLayers(graph, view, boxes)
+    return place(graph)
+  }
+  if (usesGroupTree(view)) return solveTree(view, boxes, { ...policy, options: options(policy) }, arrange)
   const { fixed, layer, across } = policy
   const graph = fixed ? connect(boxes, view.edges, layer) : directedGraph(boxes, view.edges, across, policy.plain)
   nest(graph, view, boxes, policy)
   graph.layoutOptions = options(policy)
-  return place(graph)
+  return arrange(graph)
 }
 
 async function place(graph) {
