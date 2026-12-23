@@ -165,3 +165,15 @@ test('a small value that repeats one list at every level is refused after a thou
   // Reading one item looks at its keys four times.
   assert.ok(reads > 0 && reads <= 4 * 1000, reads + ' reads')
 })
+
+const scrolled = changed((s) => {
+  const g = s.layouts.compact.sequence
+  g.names = 'scroll'
+  g.far = [{ key: 'payments>bank', x: 173, y: 170, lines: ['to Card', 'provider'] }]
+})
+const farOf = (s) => s.layouts.compact.sequence.far
+accepts('a scrolling drawing can name the far end of a message', scrolled)
+refuses('other words for the far end', scrolled, (s) => (farOf(s)[0].lines = ['to Checkout']))
+refuses('the far end of a message named twice', scrolled, (s) => farOf(s).push(farOf(s)[0]))
+refuses('a far end below the drawing', scrolled, (s) => (farOf(s)[0].y = 310))
+refuses('a far end where nothing scrolls', scrolled, (s) => (s.layouts.compact.sequence.names = 'row'))

@@ -139,6 +139,12 @@ function addMessage(reading: Reading, statement: SequenceMessageStmt) {
   numbers.next = Math.round((numbers.next + numbers.step) * 100) / 100
 }
 
+/** Keeps what the author wrote for screen readers. Mermaid takes an empty line, which says nothing. */
+function addAccessible(reading: Reading, key: 'title' | 'description', statement: SequenceTextStmt) {
+  const text = paragraph(reading, statement, limits[key])
+  if (text) reading.graph.accessible = { ...reading.graph.accessible, [key]: text }
+}
+
 /** Reads a title or a description as one paragraph, however the author broke it. */
 function paragraph({ locate }: Reading, { text, range }: SequenceTextStmt, limit: number) {
   const read = readLines({ text: text.replace(/\s+/g, ' '), markdown: false, range }, limit, locate)
@@ -162,11 +168,9 @@ function readStatement(reading: Reading, statement: SequenceStatementNode) {
       graph.title = paragraph(reading, statement, limits.title)
       return
     case 'AccTitle':
-      graph.accessible = { ...graph.accessible, title: paragraph(reading, statement, limits.title) }
-      return
+      return addAccessible(reading, 'title', statement)
     case 'AccDescr':
-      graph.accessible = { ...graph.accessible, description: paragraph(reading, statement, limits.description) }
-      return
+      return addAccessible(reading, 'description', statement)
     default:
       unsupported(reading, statement.range)
   }

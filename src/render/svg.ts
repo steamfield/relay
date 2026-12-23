@@ -61,9 +61,9 @@ function flowchart(view: Diagram, frame: Frame, layout: 'wide' | 'compact', plat
 }
 
 // The map keeps just two direct SVG children for the player and explorer.
-function pinnedKey(key: ReturnType<typeof legend>, width: number) {
+function pinnedKey(key: ReturnType<typeof legend>, layout: 'wide' | 'compact', width: number) {
   return (
-    `<div aria-hidden="true" data-layout="compact" style="position:sticky;left:0;width:${width}px">` +
+    `<div aria-hidden="true" data-layout="${layout}" style="position:sticky;left:0;right:0;width:${width}px">` +
     `<svg xmlns="http://www.w3.org/2000/svg" direction="ltr" width="${width}" height="${key.height}">` +
     key.markup + '</svg></div>'
   )
@@ -106,7 +106,7 @@ export function drawing(
     markup +
     (pinned ? '' : key.markup) +
     '</svg>' +
-    (pinned && key.height ? pinnedKey(key, keyWidth) : '')
+    (pinned && key.height ? pinnedKey(key, layout, keyWidth) : '')
   )
 }
 

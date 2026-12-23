@@ -1,5 +1,5 @@
 /** Draws the participants and the messages between their lifelines in a sequence. */
-import { endsOf, oneLine } from '../contract.js'
+import { endsOf } from '../contract.js'
 import type { Box, Diagram, Edge, Geometry, Moment, Part, Route } from '../contract.js'
 import { messageLine, sheet } from '../outline.js'
 import { sample } from '../story/sample.js'
@@ -104,18 +104,9 @@ function labelText(edge: Edge, route: Route, number: string | undefined, p: Plat
   }).join('')
 }
 
-function farEnd(view: Diagram, edge: Edge, { points }: Route, p: Plates['ordinary'], halo: string) {
-  const from = view.nodes.findIndex((n) => n.id === edge.from)
-  const to = view.nodes.findIndex((n) => n.id === edge.to)
-  if (Math.abs(from - to) <= 1) return ''
-  const other = (from < to ? 'to ' : 'from ') + oneLine(view.nodes[Math.max(from, to)].label)
-  const left = Math.min(points[0].x, points.at(-1)!.x)
-  return text(other, left + 10, points[0].y + 18, p.muted, 400, 13, halo)
-}
-
 /** Returns the marks between the ground and the legend, participants included. */
 export function sequence(view: Diagram, geometry: Geometry, moment: Moment, plates: Plates): string {
-  const { names, lines } = geometry.sequence!
+  const { lines, far = [] } = geometry.sequence!
   const p = plates.ordinary
   const lifelines = lines.map(({ x, top, bottom }) =>
     `<path d="M${x} ${top}V${bottom}" ${stroke(p.border)} stroke-width="1.25"/>`,
@@ -131,7 +122,8 @@ export function sequence(view: Diagram, geometry: Geometry, moment: Moment, plat
     const route = routes.get(item.key)!
     arrows += message(view, edge, route, p)
     labels += labelText(edge, route, item.number, p, halo)
-    if (names === 'scroll') labels += farEnd(view, edge, route, p, halo)
   }
+  for (const { x, y, lines } of far)
+    labels += lines.map((line, i) => text(line, x, y + i * messageLine, p.muted, 400, 13, halo)).join('')
   return lifelines + arrows + labels + participants(view, geometry, moment, plates)
 }

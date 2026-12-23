@@ -23,7 +23,7 @@ Three small modules hold rules that several folders share:
 
 A flowchart is the default. Any other type is named in `View.type`, and has one optional field of its own beside the shared parts, links and groups. A sequence has `View.sequence`, with its messages and blocks in source order, and `Geometry.sequence`, with its lifelines and frames. A participant is a part and a message is a link, so opening a part, the traveling dot, click targets and team colors work the same in every type.
 
-`source/mermaid/sequence.ts` reads a sequence and `sequence-text.ts` finds the text of its messages. `layout/sequence.ts` places it with arithmetic, without ELK. `render/sequence.ts` draws it, and `payload/sequence.ts` checks what a page carries about it.
+`source/mermaid/sequence.ts` reads a sequence and `sequence-text.ts` finds the text of its messages. `layout/sequence.ts` places it with arithmetic, without ELK. `render/sequence.ts` draws it, and `payload/sequence.ts` checks what a page carries about it. `src/sequence-words.ts` has the words Relay adds, so all of them measure, draw and check the same text.
 
 ## Colors
 

@@ -233,12 +233,6 @@ function sidewaysAttempt(view, geometry, plan, gap) {
  * @throws {LayoutError} When input is outside the working range or cannot fit safely.
  */
 export async function layout(authored, width) {
-  if (!Number.isInteger(width) || width < 288 || width > 1120) {
-    throw new LayoutError(
-      'The article width is outside the supported range.',
-      'Use a whole number from 288 to 1120 pixels.',
-    )
-  }
   const view = worded(authored, width < 500 ? narrowText[0] : wideText)
   // The cache lives for one view, so role, content, inventory and metric revision are constant.
   const cache = new Map()

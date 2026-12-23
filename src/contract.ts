@@ -208,6 +208,8 @@ export interface SequenceGeometry {
   repeat?: number
   /** How names sit on a phone, where they are drawn small. Left out on a wide drawing. */
   names?: 'row' | 'staggered' | 'scroll'
+  /** The far end of a message in words, where a drawing scrolls. It starts at `x`, under the message's line. */
+  far?: (Point & { key: string; lines: string[] })[]
   /** `id` is a branch's key. `level` starts at 0. */
   frames: (Rect & { level: number; heading: Point & { lines: string[] } })[]
   grounds: Rect[]

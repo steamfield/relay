@@ -1,6 +1,7 @@
 /** Checks where a published sequence puts its lifelines, blocks, notes and bars, and where its messages end. */
 import type { Geometry, Point, Rect, SequenceGeometry, View } from '../contract.js'
-import { onOutline } from '../outline.js'
+import { messageLine, onOutline } from '../outline.js'
+import { farWords } from '../sequence-words.js'
 import { check, id, list, number, oneOf, optional, record, same, type Rule } from './check.js'
 import { keepsBreaks, lines, point, position, rect } from './geometry.js'
 import type { Inventory } from './sequence.js'
@@ -18,6 +19,7 @@ export const sequenceGeometry: Rule<SequenceGeometry> = record({
   ),
   repeat: optional(position),
   names: optional(oneOf('row', 'staggered', 'scroll')),
+  far: optional(list(record({ key: id, ...point, lines }), 60, 1)),
   frames: list(record({ ...area, level: number(0, 3), heading: record({ ...point, lines }) }), most),
   grounds: list(record(area), most),
   notes: list(record({ ...area, lines }), most),
@@ -82,6 +84,18 @@ function checkEnds(layout: Geometry, view: View, found: Inventory, at: string) {
   }
 }
 
+/** The words under a message name its far end, once, and only where the drawing scrolls. */
+function checkFar(layout: Geometry, view: View, at: string) {
+  const { far = [], names } = layout.sequence!
+  const edges = new Map(view.edges.map((edge) => [edge.id, edge]))
+  check(!far.length || names === 'scroll', at)
+  for (const { key, x, y, lines } of far) {
+    const edge = edges.get(key)
+    check(edge && edges.delete(key) && lines.length && keepsBreaks(lines, farWords(view, edge)), at)
+    check(x <= layout.width && y + messageLine * (lines.length - 1) <= layout.height, at)
+  }
+}
+
 /**
  * Checks one drawing of a sequence against its items.
  *
@@ -108,5 +122,6 @@ export function checkSequenceGeometry(layout: Geometry, view: View, found: Inven
   const steps = new Set(view.story?.steps.map((step) => step.id))
   for (const { step, top, bottom } of rows)
     check(steps.delete(step) && top <= bottom && bottom <= layout.height, here + '.rows')
+  checkFar(layout, view, here + '.far')
   checkEnds(layout, view, found, at)
 }

@@ -50,6 +50,15 @@ function validateSequence(view: View) {
   if (links.size) invalid('message')
 }
 
+/** @throws {LayoutError} If no drawing is made for a column of this width. */
+export function validateWidth(width: number) {
+  if (Number.isInteger(width) && width >= 288 && width <= 1120) return
+  throw new LayoutError(
+    'The article width is outside the supported range.',
+    'Use a whole number from 288 to 1120 pixels.',
+  )
+}
+
 /** @throws {LayoutError} If the graph is malformed or exceeds the renderer bounds. */
 export function validateGraph(view: View) {
   const allowed = view?.type === 'sequence' ? sequence : flowchart

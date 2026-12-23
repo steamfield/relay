@@ -1,6 +1,7 @@
 /** Places a sequence diagram by arithmetic: a column for each participant and a row for each message. */
-import type { Geometry, Point, Route, View } from '../contract.js'
+import type { Geometry, Point, Route, SequenceGeometry, View } from '../contract.js'
 import { messageLine } from '../outline.js'
+import { farWords } from '../sequence-words.js'
 import { LayoutError } from './error.js'
 import type { Fit } from './fit.js'
 import {
@@ -14,6 +15,7 @@ import {
   type Columns,
   type Message,
 } from './sequence-columns.js'
+import { ownerText } from './type.mjs'
 
 /** A column narrower than this is composed like a phone. */
 const narrowestArticle = 500
@@ -24,10 +26,15 @@ const tail = 26
 const loop = { width: 30, height: 22 }
 /** From the last baseline of a message down to its line. */
 const textRise = 10
+/** From the left end of a line to text that starts there. */
+const textInset = 10
+
+type Far = NonNullable<SequenceGeometry['far']>[number]
 
 /** A message in its row, and where the next row starts. */
 interface Placed {
   route: Route
+  far?: Far
   bottom: number
 }
 
@@ -42,13 +49,15 @@ export function layoutSequence(view: View, width: number): { geometry: Geometry;
   const columns = phone ? phoneColumns(view) : wideColumns(view, messages, width)
   const pitch = phone ? 46 : 50
   const routes: Route[] = []
+  const far: Far[] = []
   let y = columns.bottom + (phone ? 12 : 8)
   for (const message of messages) {
-    const placed = placeMessage(message, y + pitch, columns)
+    const placed = placeMessage(view, message, y + pitch, columns)
     routes.push(placed.route)
+    if (placed.far) far.push(placed.far)
     y = placed.bottom
   }
-  const geometry = drawingOf(columns, routes, y + tail)
+  const geometry = drawingOf(columns, routes, far, y + tail)
   const fit: Fit = geometry.width > width ? { kind: 'wide', width: geometry.width } : { kind: 'fits' }
   return { geometry, fit }
 }
@@ -63,7 +72,8 @@ function messagesOf(view: View): Message[] {
   })
 }
 
-function drawingOf({ boxes, x, width, bottom, names }: Columns, routes: Route[], end: number): Geometry {
+function drawingOf(columns: Columns, routes: Route[], far: Far[], end: number): Geometry {
+  const { boxes, x, width, bottom, names } = columns
   const repeats = end > tallest
   return {
     width,
@@ -75,6 +85,7 @@ function drawingOf({ boxes, x, width, bottom, names }: Columns, routes: Route[],
     sequence: {
       ...(names && { names }),
       ...(repeats && { repeat: end }),
+      ...(far.length && { far }),
       lines: boxes.map((box) => ({ part: box.id, x: x.get(box.id)!, top: box.y + box.h, bottom: end })),
       frames: [],
       grounds: [],
@@ -87,10 +98,10 @@ function drawingOf({ boxes, x, width, bottom, names }: Columns, routes: Route[],
 }
 
 /** @param y - Where the line goes when its text is one line. */
-function placeMessage(message: Message, y: number, columns: Columns): Placed {
+function placeMessage(view: View, message: Message, y: number, columns: Columns): Placed {
   const from = columns.x.get(message.edge.from)!
   const to = columns.x.get(message.edge.to)!
-  if (from !== to) return placeArrow(message, y, columns, from, to)
+  if (from !== to) return placeArrow(view, message, y, columns, from, to)
   if (!columns.names) return placeLoop(message, y, from, roomBesideLoop(columns, from))
   const beside = Math.min(columns.width - from, phoneWidth) - besideLoop - textMargin
   const { edge, number } = message
@@ -98,12 +109,21 @@ function placeMessage(message: Message, y: number, columns: Columns): Placed {
   return placeLoopUnderText(message, y, columns, from)
 }
 
-function placeArrow(message: Message, y: number, columns: Columns, from: number, to: number): Placed {
+function placeArrow(
+  view: View,
+  message: Message,
+  y: number,
+  columns: Columns,
+  from: number,
+  to: number,
+): Placed {
   const [left, right] = [Math.min(from, to), Math.max(from, to)]
-  const far = columns.names === 'scroll' && crosses(columns, left, right) > 1
-  const text = columns.names ? phoneText(message, columns, left, right, far) : gapText(message, left, right)
+  const scrolls = columns.names === 'scroll' && crosses(columns, left, right) > 1
+  const text = columns.names ? phoneText(message, columns, left, right, scrolls) : gapText(message, left, right)
   const line = y + messageLine * (text.lines.length - 1)
+  const far = scrolls ? farEnd(view, message, columns, left, line) : undefined
   return {
+    far,
     route: {
       key: message.edge.id,
       points: [
@@ -113,9 +133,19 @@ function placeArrow(message: Message, y: number, columns: Columns, from: number,
       label: labelOf(message, text.x, y - textRise, text.lines),
       distances: [0, right - left],
     },
-    // The other end is named under a line that may run out of sight.
-    bottom: far ? line + 14 : line,
+    bottom: far ? far.y - 4 + messageLine * (far.lines.length - 1) : line,
   }
+}
+
+/** Names the other end under a line that may run out of sight. */
+function farEnd(view: View, { edge }: Message, { width }: Columns, left: number, line: number): Far {
+  const x = left + textInset
+  return { key: edge.id, x, y: line + 18, lines: ownerText(farWords(view, edge), roomFrom(x, width)) }
+}
+
+/** The room for text that starts at `x` and stays in view with the line it belongs to. */
+function roomFrom(x: number, width: number) {
+  return Math.min(phoneWidth - 2 * textMargin, width - textMargin - x)
 }
 
 function crosses({ x }: Columns, left: number, right: number) {
@@ -129,9 +159,8 @@ function gapText(message: Message, left: number, right: number) {
 
 /** On a phone the text can pass both ends of its line, and starts at the left one when the other is far. */
 function phoneText(message: Message, { width }: Columns, left: number, right: number, far: boolean) {
-  const start = left + 10
-  const inView = phoneWidth - 2 * textMargin
-  const lines = wrapMessage(message, far ? Math.min(inView, width - textMargin - start) : inView)
+  const start = left + textInset
+  const lines = wrapMessage(message, far ? roomFrom(start, width) : phoneWidth - 2 * textMargin)
   const half = Math.ceil(messageWidth(lines, message.number) / 2)
   if (far) return { x: start + half, lines }
   const middle = Math.round((left + right) / 2)

@@ -65,6 +65,11 @@ test('an accent typed as its own character survives beside a line break', async 
   assert.deepEqual(layouts.wide.routes[0].label.lines.map((line) => line.normalize('NFC')), ['Caf\u00e9', 'open'])
 })
 
+for (const line of ['accTitle:', 'accDescr:'])
+  test(`${line} with nothing after it is left out`, async () => {
+    assert.equal(value(await compile(source + '  ' + line + '\n')).accessible, undefined)
+  })
+
 test('a sequence that a part opens says its type in the index, and keeps its own limits', async () => {
   const messages = Array.from({ length: 41 }, (_, i) => `form->>bank: Try ${i + 1}`).join('\n')
   const outer = 'flowchart LR\nweb --> pay[Payments]\n%%@relay 1\n%%@view shop "Shop"\n'

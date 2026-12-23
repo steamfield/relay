@@ -389,6 +389,10 @@ const far = talk(
   [say('p1', 'p6', 'Charge'), say('p6', 'p1', 'Approved', { style: 'dotted' }), say('p1', 'p2', 'Save')],
   crowd,
 )
+far.layouts.compact.sequence.far = [
+  { key: 'p1>p6', x: 166, y: 124, lines: ['to Card provider'] },
+  { key: 'p6>p1', x: 166, y: 170, lines: ['from Card', 'provider'] },
+]
 
 test('where a phone scrolls, a long message names the end that may be out of sight', () => {
   const said = spoken(draw(far, 'compact')).map(({ text, y }) => [text, y])
@@ -397,7 +401,8 @@ test('where a phone scrolls, a long message names the end that may be out of sig
     ['Charge', 96],
     ['to Card provider', 124],
     ['Approved', 142],
-    ['from Card provider', 170],
+    ['from Card', 170],
+    ['provider', 186],
     ['Save', 188],
   ])
   assert.deepEqual(spoken(draw(far)).map(({ text }) => text), ['Charge', 'Approved', 'Save'])
@@ -476,26 +481,29 @@ async function open(t, diagram, dir = 'ltr') {
   return page
 }
 
-test('the legend stays in sight while a wide conversation scrolls', async (t) => {
-  const page = await open(t, far)
-  const seen = await page.evaluate(() => {
-    const moved = [...document.querySelectorAll('*')].filter((e) => {
-      e.scrollLeft = 9999
-      return e.scrollLeft > 0
-    })
-    const words = [...document.querySelectorAll('text')].filter((e) =>
-      ['message', 'reply'].includes(e.textContent),
-    )
-    const shown = words
-      .map((e) => [e.textContent, e.getBoundingClientRect()])
-      .filter(([, rect]) => rect.width)
-    return {
-      moved: moved.length,
-      words: shown.map(([word, { left, right }]) => [word, left >= 0 && right <= 360]),
-    }
+for (const dir of ['ltr', 'rtl'])
+  test(`the legend stays in sight while a wide conversation scrolls on a ${dir} page`, async (t) => {
+    // Published for a 480 px column, both drawings are the scrolling one.
+    const both = { ...far, layouts: { ...far.layouts, wide: far.layouts.compact } }
+    const page = await open(t, both, dir)
+    const seen = await page.evaluate(() => {
+      const moved = [...document.querySelectorAll('*')].filter((e) => {
+        e.scrollLeft = getComputedStyle(e).direction === 'rtl' ? -9999 : 9999
+        return e.scrollLeft
+      })
+      const words = [...document.querySelectorAll('text')].filter((e) =>
+        ['message', 'reply'].includes(e.textContent),
+      )
+      const shown = words
+        .map((e) => [e.textContent, e.getBoundingClientRect()])
+        .filter(([, rect]) => rect.width)
+      return {
+        moved: moved.length,
+        words: shown.map(([word, { left, right }]) => [word, left >= 0 && right <= 360]),
+      }
   })
   assert.deepEqual(seen, { moved: 1, words: [['message', true], ['reply', true]] })
-})
+  })
 
 for (const dir of ['ltr', 'rtl'])
   test(`on a ${dir} page, small names stay inside their boxes and clear of their icons`, async (t) => {

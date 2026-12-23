@@ -108,3 +108,35 @@ for (const [problem, input] of [
     assert.deepEqual(result.diagnostics?.map((d) => [d.code, d.cause]), [['E_LAYOUT', undefined]])
   })
 }
+
+const six = ['A', 'B', 'C', 'D', 'E', 'International merchant payment reconciliation service'].map((name) => part(name))
+
+test('a long name under a scrolling message wraps inside the drawing', async () => {
+  const input = conversation(six, [[3, 5, 'Charge'], [5, 3, 'Paid']])
+  const g = await draw(input, 328)
+  const [there, back] = g.sequence.far
+  assert.deepEqual([there.lines[0].slice(0, 3), back.lines[0].slice(0, 5)], ['to ', 'from '])
+  assert.ok(there.lines.length > 1)
+  assert.equal(there.lines.join(' '), 'to ' + six[5].label)
+  // The next message starts below all of it.
+  assert.ok(g.routes[1].label.y - 13 >= there.y + 16 * (there.lines.length - 1))
+})
+
+test('an arrow drawn backwards says it comes from the far end', async () => {
+  const input = conversation(six, [[0, 5, 'Response'], [5, 0, 'Request']])
+  for (const edge of input.edges) edge.ends = { from: 'half-top', to: 'none' }
+  const { far } = (await draw(input, 328)).sequence
+  assert.deepEqual(far.map(({ lines }) => lines[0].split(' ')[0]), ['from', 'to'])
+})
+
+test('breaks an author wrote do not stop a long line from wrapping', async () => {
+  const input = conversation([part('Shop'), part('Bank')], [[0, 1, 'W'.repeat(70) + '\n2\n3\n4\n5\n6']])
+  assert.ok((await draw(input, 720)).width <= 720)
+})
+
+for (const width of [NaN, 0, 328.5, 3000])
+  test('a sequence is not placed in a column of ' + width + ' px', async () => {
+    const [{ code, message }] = (await layout(conversation([part('Shop')]), width)).diagnostics
+    assert.equal(code, 'E_LAYOUT')
+    assert.match(message, /width/)
+  })

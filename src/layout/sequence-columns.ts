@@ -28,7 +28,7 @@ export const textMargin = 8
 /** The width a phone's drawing has, and the most of a scrolling one that shows at once. */
 export const phoneWidth = 328
 
-/** The most lines the text of a message takes on a wide drawing, as for the text of a link. */
+/** The most lines Relay makes of one line of a message on a wide drawing, as for the text of a link. */
 const mostLines = 5
 /** A longer word than this can split, so that one address doesn't push a drawing out of its column. */
 const longestWord = 120
@@ -64,14 +64,18 @@ export function wrapMessage({ edge, number }: Message, room: number): string[] {
   return ownerText(edge.label, room - 2 - (number ? textWidth(prefixOf(number)) : 0))
 }
 
-/** The narrowest room that keeps a message to five lines and splits no ordinary word, to the nearest 8 px. */
+/**
+ * The narrowest room that splits no ordinary word and adds at most four breaks to the ones the author wrote,
+ * to the nearest 8 px.
+ */
 function leastRoom(message: Message): number {
   const { edge, number } = message
-  const full = messageWidth(edge.label.split('\n'), number)
+  const written = edge.label.split('\n')
+  const full = messageWidth(written, number)
   const longest = Math.max(...wordsOf(edge.label).map((word) => textWidth(word)))
   const word = Math.min(longestWord, longest) + 2 + textWidth(prefixOf(number))
   let room = Math.max(word, Math.ceil(full / mostLines))
-  while (room < full && wrapMessage(message, room).length > mostLines) room += 8
+  while (room < full && wrapMessage(message, room).length >= written.length + mostLines) room += 8
   return Math.min(room, full)
 }
 

@@ -162,6 +162,8 @@ export interface SequenceGeometry {
   repeat?: number
   /** How names sit on a phone, where they are drawn small. Left out on a wide drawing. */
   names?: 'row' | 'staggered' | 'scroll'
+  /** The far end of a message in words, where a drawing scrolls. It starts at `x`, under the message's line. */
+  far?: (Point & { key: string; lines: string[] })[]
   /** `id` is a branch's key. `level` starts at 0. */
   frames: (Rect & { level: number; heading: Point & { lines: string[] } })[]
   grounds: Rect[]
@@ -929,6 +931,7 @@ Each was checked at e4d7493. The plan above already allows for them.
 - 23 December: written on `plan/mermaid-run-2` from the approved plans and mocks. The parser, ELK and layout times were tried outside the repository. No product code changed, and the repository's tests weren't run.
 - 23 December: Codex Astra checked the plan against the code. All eight findings held and are in the plan. The still is told apart from step one (`Story.whole`). Colors stay as written until the palette is known (`paintScene`). Prepared views carry their fence. Sends to a group have a full path. Boxes without a name of their own have a generated ID. Captions made from messages have their own limit. Longer links are lane 4d. Lane 2d owns the files its tests need. Reviews were added to 2d, 3a and 4c.
 - 23 December: phase 1's lanes merged. Lane 1/d had its own review, with 13 findings. Fixed: a subtitle left out of small names, a combining accent beside a line break, an ended line without its cross, repeated names past the bottom, a line that starts away from its name, and a title or description over its limit. Moved to phase 2 (lane c): bar positions, which message may end on a created part, where an ended line stops. Moved to phase 5: the words of a state label. Rejected: a proxy in memory, which decoded JSON can't be; an unmatched closing bar, which Mermaid refuses; a malformed https address, which does no harm; and how exact an error's path is.
+- 23 December: Codex Astra reviewed phase 1. All six findings held and are fixed: long far-end names ran out of a scrolling drawing (layout now places them, in `SequenceGeometry.far`), a second legend showed at narrow publication widths, a sequence took any column width, an empty `accTitle:` failed to compile, five authored breaks stopped a long line from wrapping, and an arrow drawn backwards named its far end the wrong way round. `sequence-words.ts` holds the words that layout, drawing, checks and the text version share.
 
 ## Follow-ups
 
