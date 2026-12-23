@@ -1,4 +1,6 @@
 /** The only place that calls a Mermaid parser. Turns its positions and errors into Relay's. */
+import { sourceView } from '@mermaid-js/core/parser-kit'
+import { preprocess } from '@mermaid-js/core/preprocess'
 import { parseFlowchart, type FlowDocument, type FlowModel } from '@mermaid-js/diagram-flowchart/language'
 import type { Span } from '../../contract.js'
 import { fail } from '../syntax.mjs'
@@ -16,6 +18,8 @@ export type Locate = (range: Range) => Span
 export interface Tree {
   document: FlowDocument
   model: FlowModel
+  /** The source with front matter, directives and comments blanked. */
+  code: string
   locate: Locate
 }
 
@@ -26,20 +30,16 @@ const repairs = new Map([
   ['UNEXPECTED_END', 'Remove end, or add a subgraph above it.'],
   ['UNCLOSED_SUBGRAPH', 'Add end after its members.'],
   ['UNCLOSED_STRING', 'Add a closing quote.'],
+  ['UNCLOSED_FRONT_MATTER', 'Add a line with --- after it.'],
   ['UNKNOWN_DIRECTION', 'Use flowchart LR or another supported direction.'],
 ])
-/** Mermaid's words for what it expected, where Relay takes less or a person needs more. */
+/** Mermaid's words for what it expected, where a person needs simpler ones. */
 const wording = new Map([
   ['a line break or `;`', 'a line break'],
   ['`graph` or `flowchart`', 'a first line such as flowchart LR'],
 ])
 /** What Mermaid would take, but no help to someone fixing a Relay diagram. */
 const unhelpful = /^(?:the end of the text|a statement such as .*)$/
-
-/** Returns the same source with every comment line blanked, so offsets still match. */
-export function withoutComments(source: string) {
-  return source.replace(/^[ \t]*%%[^\n]*/gm, (comment) => ' '.repeat(comment.length))
-}
 
 /** Counts the lines that start at or before an offset. A long graph asks for thousands, so it halves the list. */
 function linesUpTo(lineStarts: number[], offset: number) {
@@ -76,11 +76,28 @@ function forgiving(source: string) {
     .replace(/^([ \t]*subgraph[ \t][^\n]*?\])([^\S\r\n]+)(\r?\n)/gm, '$1$3$2')
 }
 
+/** Returns the source with everything but the diagram blanked, so offsets still match. */
+export function codeOf(source: string) {
+  const text = forgiving(source)
+  const { bodyStart, directives } = preprocess(text)
+  const { holes } = sourceView(
+    text,
+    bodyStart,
+    directives.map(({ range }) => range),
+  )
+  let code = ''
+  for (const { start, end } of [{ start: 0, end: bodyStart }, ...holes]) {
+    code += text.slice(code.length, start)
+    code += text.slice(code.length, end).replace(/[^\r\n]/g, ' ')
+  }
+  return code + text.slice(code.length)
+}
+
 /** Leaves out the blanks around an error. One with nothing else moves to the last character before it. */
-function visible(source: string, { start, end }: Range): Range {
+function visible(source: string, code: string, { start, end }: Range): Range {
   const text = source.slice(start, end)
   if (text.trim()) return { start: end - text.trimStart().length, end: start + text.trimEnd().length }
-  const last = withoutComments(source).slice(0, start).trimEnd().length
+  const last = code.slice(0, start).trimEnd().length
   return { start: Math.max(0, last - 1), end: last }
 }
 
@@ -108,14 +125,17 @@ function repairFor({ code, expected = [] }: Problem, found: string) {
  */
 export function parseGraph(source: string): Tree {
   const locate = locator(source)
+  const code = codeOf(source)
   const { ast, model, diagnostics } = parseFlowchart(forgiving(source))
   const problem = diagnostics.find(({ severity }) => severity === 'error')
   if (problem) {
-    const range = visible(source, problem.range)
+    // Mermaid puts this one at the end of the text, and the opening line in what it's related to.
+    const opening = problem.code === 'UNCLOSED_FRONT_MATTER' ? problem.related?.[0].range : undefined
+    const range = visible(source, code, opening ?? problem.range)
     if (limits.has(problem.code))
       fail('E_LIMIT', locate(range), 'Too many nodes, links or nested groups.', 'Split the explanation.')
     const message = problem.message.replace(/\s*\n\s*/g, ' ')
     fail('E_SYNTAX', locate(range), message, repairFor(problem, source.slice(range.start, range.end)))
   }
-  return { document: ast, model, locate }
+  return { document: ast, model, code, locate }
 }

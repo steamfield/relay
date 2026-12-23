@@ -1,38 +1,40 @@
-/** Reads what comes before a flowchart's statements: configuration, the diagram type and the direction. */
-import type { View } from '../../contract.js'
-import { fail } from '../syntax.mjs'
-import { withoutComments, type Locate, type Range } from './parse.js'
+/** Reads what comes before a flowchart's statements: front matter, directives, the type and the direction. */
+import type { FlowHeader } from '@mermaid-js/diagram-flowchart/language'
+import { parseYaml, preprocess, type PreprocessResult, type YamlPair } from '@mermaid-js/core/preprocess'
+import type { Diagnostic, View } from '../../contract.js'
+import { issue } from '../diagnostic.mjs'
+import { fail, plain } from '../syntax.mjs'
+import { codeOf, type Locate, type Range } from './parse.js'
 
+const titleLimit = 80
 const directions = new Map<string, View['direction']>([
   ['LR', 'LR'],
   ['RL', 'RL'],
   ['TB', 'TB'],
-  ['TD', 'TB'],
   ['BT', 'BT'],
 ])
-const otherDiagram = /^(?:---$|sequenceDiagram\b|classDiagram\b|stateDiagram(?:-v2)?\b)/
+const otherDiagram = /^(?:sequenceDiagram\b|classDiagram\b|stateDiagram(?:-v2)?\b)/
+const flowchartHeader = /^(?:flowchart|graph)(?=[\s;<>^]|$)/
 
 /**
- * Refuses front matter, configuration and other diagram types. Mermaid's flowchart parser would call them
- * a mistake, or read them without a trace in its tree.
- *
- * @throws An error with a `diagnostic` at the first of them.
+ * Tells whether a source is a flowchart, looking past front matter, directives and comments. Broken ones
+ * can hide the header, so then any line that looks like one counts.
  */
-export function refusePreamble(source: string, locate: Locate) {
-  const configuration = /^[ \t]*(%%\{[^\n]*)/m.exec(source)
-  if (configuration) {
-    const start = configuration.index + configuration[0].indexOf('%')
-    fail(
-      'E_UNSUPPORTED',
-      locate({ start, end: start + configuration[1].trimEnd().length }),
-      'Mermaid configuration is outside the subset.',
-      'Remove it or use Mermaid directly.',
-    )
-  }
-  const code = withoutComments(source)
+export function isFlowchart(source: string) {
+  const code = codeOf(source).trim()
+  return code ? flowchartHeader.test(code) : /^[ \t]*(?:flowchart|graph)(?=[\s;]|$)/m.test(source)
+}
+
+/**
+ * Refuses the other diagram types. Mermaid's flowchart parser would call them a mistake.
+ *
+ * @param code - The source with everything but the diagram blanked.
+ * @throws An error with a `diagnostic` at the first line of another type.
+ */
+export function refuseOtherDiagram(code: string, locate: Locate) {
   const start = code.search(/\S/)
   const [first] = code.slice(start).split('\n', 1)
-  if (otherDiagram.test(first.trimEnd()))
+  if (otherDiagram.test(first))
     fail(
       'E_UNSUPPORTED',
       locate({ start, end: start + first.trimEnd().length }),
@@ -41,19 +43,68 @@ export function refusePreamble(source: string, locate: Locate) {
     )
 }
 
+/** Lists the keys of the front matter with their places. Anything but a list of keys gives none. */
+function frontMatterKeys(source: string, { frontMatter }: PreprocessResult): YamlPair[] {
+  if (!frontMatter) return []
+  const { range, yamlRange } = frontMatter
+  const [indent] = /^[^\S\r\n]*/.exec(source.slice(range.start))!
+  const { root } = parseYaml(source, { ...yamlRange, indent, tree: true })
+  return root?.kind === 'map' ? root.pairs : []
+}
+
+/** Reads the title the way Mermaid does, which shows none for an empty value. */
+function readTitle(pair: YamlPair | undefined, title: string | undefined, locate: Locate) {
+  if (!pair?.value || !title?.trim()) return ''
+  const range = locate(pair.value.range)
+  if (pair.value.kind !== 'scalar')
+    fail('E_UNSUPPORTED', range, 'Relay can’t show a list as a title.', 'Write the title as one line of text.')
+  return plain(title, range, titleLimit)
+}
+
 /**
- * Reads the direction from the first line.
+ * Reads the front matter and the directives.
  *
- * @throws An error with a `diagnostic` when it's missing or Relay doesn't draw it.
+ * @returns The diagram's title, or an empty string, and at most one warning for each of the two.
+ * @throws An error with a `diagnostic` at a title Relay can't show, or a directive that is never closed.
  */
-export function readDirection(source: string, header: Range, locate: Locate): View['direction'] {
-  const written = source.slice(header.start, header.end)
-  const name = /^(?:graph|flowchart)[ \t]+(LR|RL|TB|TD|BT)$/.exec(written)?.[1]
-  const direction = name && directions.get(name)
-  if (!direction)
+export function readPreamble(source: string, locate: Locate): { title: string; warnings: Diagnostic[] } {
+  const preamble = preprocess(source)
+  const { directives, diagnostics, frontMatter } = preamble
+  const unclosed = diagnostics.find(({ code }) => code === 'UNCLOSED_DIRECTIVE')
+  if (unclosed)
+    fail('E_UNSUPPORTED', locate(unclosed.range), 'This directive hides the text after it.', 'Close it with }%%.')
+
+  const keys = frontMatterKeys(source, preamble)
+  const title = readTitle(keys.findLast(({ key }) => key === 'title'), frontMatter?.title, locate)
+  const ignored = (message: string, repair: string, range?: Range) =>
+    range ? [{ ...issue('W_IGNORED', message, repair, locate(range)), severity: 'warning' as const }] : []
+  // Mermaid warns about front matter it can't read. Its warnings about directives are covered by our own.
+  const unread = diagnostics.find(({ code }) => !code.includes('DIRECTIVE'))
+  const extra = keys.find(({ key }) => key !== 'title')?.keyRange ?? unread?.range
+  return {
+    title,
+    warnings: [
+      ...ignored('Relay uses only the title from front matter.', 'Remove the rest, or keep it for Mermaid.', extra),
+      ...ignored(
+        'Relay ignores Mermaid’s directives.',
+        'Remove it, or keep it for Mermaid.',
+        directives[0]?.range,
+      ),
+    ],
+  }
+}
+
+/**
+ * Reads the direction. Mermaid runs a flowchart without one from top to bottom.
+ *
+ * @throws An error with a `diagnostic` for a header that asks for another layout.
+ */
+export function readDirection(header: FlowHeader, locate: Locate): View['direction'] {
+  const direction = directions.get(header.direction)
+  if (!direction || !['graph', 'flowchart'].includes(header.keyword))
     fail(
       'E_UNSUPPORTED',
-      locate(header),
+      locate(header.range),
       'Expected a flowchart header.',
       'Use flowchart LR or another supported direction.',
     )

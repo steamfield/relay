@@ -97,12 +97,15 @@ export function project(graph, block) {
   const named = (names) => names.map(({ id, range }) => ({ id, range: locate(range) }))
   return {
     path: declaration?.args[0] ?? 'diagram',
-    title: quoted(declaration?.args[1]),
+    title: quoted(declaration?.args[1]) || graph.title,
     summary: quoted(summary?.args[0]),
     range,
     pathRange: declaration && locate(declaration.argumentRanges[0]),
     pathSegments: declaration && named(declaration.segments),
-    warnings: [],
+    warnings: graph.warnings.map(({ range, line, column, ...warning }) => {
+      const place = locate(range)
+      return { ...warning, line: place.line, column: place.column, range: place }
+    }),
     actions: graph.actions.map(({ name, args, range, argumentRanges, segments }) => ({
       name,
       args,

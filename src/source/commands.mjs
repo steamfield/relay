@@ -3,6 +3,17 @@ import { identifier, fail } from './syntax.mjs'
 import { argumentsFor } from './arguments.mjs'
 import { linkBetween } from '../links.js'
 
+const arrows = { dotted: '-.->', solid: '-->' }
+
+/** Shows how to give a link an ID that nothing in the graph has yet. */
+function naming({ from, to, style, weight }, nodes, edges) {
+  const taken = new Set([...nodes.keys(), ...edges.map((edge) => edge.id)])
+  let number = 1
+  while (taken.has('e' + number)) number++
+  const arrow = weight === 'thick' ? '==>' : arrows[style]
+  return 'Give the link an ID in the graph: ' + from + ' e' + number + '@' + arrow + ' ' + to + '.'
+}
+
 /**
  * Adds every part a command names to `mentions`, after the ones in the graph.
  * @throws A diagnostic at the first invalid command.
@@ -25,15 +36,8 @@ export function parseCommands(rows, nodes, edges, mentions) {
   }
 
   for (const { row, name, range, span } of rows) {
-    const { syntax, count, value, token, quoted, ref, names, enumValue, unique, newPhase, action } = argumentsFor(
-      row,
-      name,
-      range,
-      span,
-      nodes,
-      version,
-      mentions,
-    )
+    const { syntax, count, value, token, quoted, ref, names, namedLink, enumValue, unique, newPhase, action } =
+      argumentsFor(row, name, range, span, nodes, version, mentions)
     actions.push(action)
     if (name === 'relay') {
       count(1)
@@ -69,23 +73,33 @@ export function parseCommands(rows, nodes, edges, mentions) {
         step.phases.push(phase)
         if (step.phases.length > 4) fail('E_LIMIT', range, 'Too many phases.', 'Start another step.')
       } else if (name === 'send') {
-        count(3, 5)
+        const via = value(3) === 'via'
+        const message = via ? 5 : 3
+        count(3, message + 2)
         const from = ref(0)
         const to = ref(2)
         if (value(1) !== '->') syntax('Use sender -> receiver.')
-        const link = linkBetween(edges, from, to)
-        if (!link)
+        const usual = linkBetween(edges, from, to)
+        if (!usual)
           fail('E_REFERENCE', token(2), 'Send has no graph link.', 'Declare a link between these nodes.')
-        if (action.args.length > 3) quoted(3, 40)
-        if (action.args.length === 5) enumValue(4)
+        const between = edges.filter(
+          (edge) => (edge.from === from && edge.to === to) || (edge.from === to && edge.to === from),
+        )
+        const link = via ? namedLink(4, between, naming(usual, nodes, edges)) : usual
+        if (action.args.length > message) quoted(message, 40)
+        if (action.args.length === message + 2) enumValue(message + 1)
         unique(phase.sends, link.id)
-        phase.sends.set(link.id, action)
+        // The story reads a send by position, and gets its link from the key.
+        phase.sends.set(link.id, { ...action, args: [from, '->', to, ...action.args.slice(message)] })
         if (phase.sends.size > 6) fail('E_LIMIT', range, 'Too many simultaneous sends.', 'Split the phase.')
       } else if (name === 'owner') {
         count(2)
         const resource = ref(0)
         unique(phase.owners, resource)
         const holder = value(1) === '-' ? '-' : ref(1)
+        // The story takes this name for no holder at all.
+        if (holder === '-' && value(1) !== '-')
+          fail('E_UNSUPPORTED', token(1), 'A part called - can’t hold another yet.', 'Give the part another ID.')
         if (holder !== '-' && holder !== resource && !linkBetween(edges, resource, holder)) {
           fail('E_REFERENCE', token(1), 'Holder has no graph link to the resource.', 'Connect the two nodes.')
         }
@@ -145,7 +159,7 @@ export function parseCommands(rows, nodes, edges, mentions) {
             const neighbors = new Map()
             for (let index = 1; index < action.args.length; index++) {
               const neighbor = ref(index)
-              if (!linkBetween(edges, target, neighbor))
+              if (neighbor === target || !linkBetween(edges, target, neighbor))
                 fail(
                   'E_REFERENCE',
                   token(index),

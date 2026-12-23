@@ -2,7 +2,8 @@
 import type { FlowNodeStmt } from '@mermaid-js/diagram-flowchart/language'
 import type { Part, Span } from '../../contract.js'
 import { isKeyword, graphId } from '../names.mjs'
-import { fail, plain } from '../syntax.mjs'
+import { fail } from '../syntax.mjs'
+import { readLabel } from './labels.js'
 import type { Locate, Range } from './parse.js'
 
 /** A part or a group as the graph names it. */
@@ -15,21 +16,20 @@ export interface Named {
 }
 
 const titleLimit = 80
-/** Mermaid's names for the shapes Relay draws, with the brackets each is written in. */
-const outlines = new Map<string, { shape: Part['shape']; open: string; close: string }>([
-  ['square', { shape: 'square', open: '[', close: ']' }],
-  ['round', { shape: 'round', open: '(', close: ')' }],
-  ['diamond', { shape: 'diamond', open: '{', close: '}' }],
-  ['cylinder', { shape: 'cylinder', open: '[(', close: ')]' }],
+/** Mermaid's names for the shapes Relay draws, with the brackets that close each. */
+const outlines = new Map<string, { shape: Part['shape']; close: string }>([
+  ['square', { shape: 'square', close: ']' }],
+  ['round', { shape: 'round', close: ')' }],
+  ['diamond', { shape: 'diamond', close: '}' }],
+  ['cylinder', { shape: 'cylinder', close: ')]' }],
 ])
 
 /**
- * Reads the ID of a part or a group.
+ * Checks the ID of a part or a group, and returns it.
  *
  * @throws An error with a `diagnostic` when the ID is a keyword.
  */
-export function readId(source: string, range: Range, kind: 'node' | 'group', locate: Locate): string {
-  const name = source.slice(range.start, range.end)
+export function readId(name: string, range: Range, kind: 'node' | 'group', source: string, locate: Locate) {
   return graphId(name, locate(range), kind, source)
 }
 
@@ -57,24 +57,20 @@ export function refuseKeyword(source: string, at: number, token: boolean, locate
   if (first) refuse(lineStart + first[1].length, first[2])
 }
 
-/** Finds the brackets and label, and refuses whatever else is written after the ID. */
-function readOutline(node: FlowNodeStmt, source: string, locate: Locate) {
-  const start = node.nameRange.end
-  const written = source.slice(start, node.range.end)
+/** Returns the outline Relay draws, and refuses whatever else is written after the ID. */
+function readOutline(node: FlowNodeStmt, source: string, locate: Locate): Part['shape'] {
   const outline = node.shape === undefined ? undefined : outlines.get(node.shape)
-  const label = node.label && source.slice(node.label.range.start, node.label.range.end)
-  const drawn = outline && label !== undefined ? outline.open + label + outline.close : ''
-  // An outline Relay can't draw doesn't match, so all of it is left over. A class or `@{…}` follows one.
-  const rest = written.startsWith(drawn) ? written.slice(drawn.length) : written
-  const extra = rest.trimStart()
-  if (extra || /^\[\s*[&/\\]/.test(written))
+  const drawn = outline && node.label ? node.label.range.end + outline.close.length : node.nameRange.end
+  // An outline Relay can't draw is left over, and so is a class or `@{…}` after one it can.
+  const extra = source.slice(drawn, node.range.end).trimStart()
+  if (extra)
     fail(
       'E_UNSUPPORTED',
-      locate({ start: node.range.end - (extra || written).length, end: node.range.end }),
+      locate({ start: node.range.end - extra.length, end: node.range.end }),
       'Relay can’t draw this shape or style yet.',
       'Use a[Text], a(Text), a{Text} or a[(Text)].',
     )
-  return outline && label !== undefined ? { ...outline, label, start: start + outline.open.length } : undefined
+  return outline?.shape ?? 'square'
 }
 
 /**
@@ -83,24 +79,11 @@ function readOutline(node: FlowNodeStmt, source: string, locate: Locate) {
  * @throws An error with a `diagnostic` at the first token Relay can't draw.
  */
 export function readPart(node: FlowNodeStmt, source: string, locate: Locate): Named & Pick<Part, 'shape'> {
-  const name = readId(source, node.nameRange, 'node', locate)
-  const idRange = locate(node.nameRange)
-  const range = locate(node.range)
-  const outline = readOutline(node, source, locate)
-  if (!outline) return { id: name, label: name, shape: 'square', idRange, range }
-
-  // Mermaid rewrites entities in its own copy of the text, so the label comes from the source.
-  const quoted = /^"([^"`]*)"$/.exec(outline.label)
-  const text = quoted ? quoted[1] : outline.label
-  const start = outline.start + (quoted ? 1 : 0)
-  const labelRange = locate({ start, end: start + text.length })
-  if (quoted ? outline.shape !== 'square' : /[[\]{}()|"`]/.test(text))
-    fail(
-      'E_UNSUPPORTED',
-      labelRange,
-      'Relay can’t draw this label yet.',
-      'Use plain text, or a quoted rectangular label for brackets.',
-    )
-  const label = plain(text, labelRange, titleLimit)
-  return { id: name, label, shape: outline.shape, idRange, labelRange, range }
+  const id = readId(node.name, node.nameRange, 'node', source, locate)
+  const shape = readOutline(node, source, locate)
+  const part = { id, shape, idRange: locate(node.nameRange), range: locate(node.range) }
+  if (!node.label) return { ...part, label: id }
+  const { text, range } = readLabel(node.label, titleLimit, source, locate)
+  if (!text) fail('E_UNSUPPORTED', range, 'Relay can’t draw a part without a name.', 'Write a label.')
+  return { ...part, label: text, labelRange: range }
 }

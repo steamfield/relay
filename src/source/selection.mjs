@@ -3,10 +3,10 @@ import { scan } from './scanner.mjs'
 import { issue } from './diagnostic.mjs'
 import { project } from './graph.mjs'
 import { isReserved } from './syntax.mjs'
+import { isFlowchart } from './mermaid/preamble.js'
 import { readPath, segment } from '../paths.js'
 
 const orphan = /^[ \t]*%%@(view|step|send|then|state|kind|poster|owner|summary|rows|subtitle|same)(?=\s|$)/m
-const unportable = 'Use a plain graph label, or quote a rectangular label as a["team@dev"].'
 
 function span(block, start, size) {
   const before = block.body.slice(0, start)
@@ -16,21 +16,6 @@ function span(block, start, size) {
     start,
     end: start + size,
   })
-}
-
-function compatibility(graph, block) {
-  const unsupported = (range) =>
-    issue('E_UNSUPPORTED', 'This label is outside portable Mermaid syntax.', unportable, block.locate(range))
-  for (const node of graph.nodes) {
-    if (node.labelRange && node.label.includes('@') && block.body[node.labelRange.start - 1] !== '"')
-      return unsupported(node.labelRange)
-  }
-  for (const edge of graph.edges) {
-    if (edge.label.includes('@')) return unsupported(edge.labelRange)
-  }
-  for (const group of graph.groups) {
-    if (/[@()"]/.test(group.label)) return unsupported(group.labelRange)
-  }
 }
 
 /** Only a view inside another one has earlier views to borrow a part from. */
@@ -48,13 +33,24 @@ function standalone(view, mode) {
   )
 }
 
+/** In a document, a view inside a part has the part's name, so a title of its own is left out. */
+function titledByParent(view) {
+  if (!view.path.includes('.') || !view.title) return view
+  const warning = issue(
+    'W_IGNORED',
+    'This view is titled by the part it opens.',
+    'Remove the title from the front matter.',
+    view.pathRange,
+  )
+  return { ...view, warnings: [...view.warnings, { ...warning, severity: 'warning' }] }
+}
+
 function scannerIssue(block, diagnostic) {
   const { range, message, code, repair, related } = diagnostic
   const location = block.locate(range)
   const problem = issue(code, message, repair, location, related && block.locate(related))
-  // Enrich document diagnostics at a verified token. Keep the direct parser's v1 shape.
-  if (block.marker && diagnostic.expected && location !== block.range)
-    return { ...problem, expected: diagnostic.expected }
+  // A choice is only safe to apply at an exact token.
+  if (diagnostic.expected && location !== block.range) return { ...problem, expected: diagnostic.expected }
   return problem
 }
 
@@ -74,7 +70,7 @@ export function select(block, mode) {
       ),
     }
   }
-  if (!marked && mode !== 'direct' && (mode === 'marker' || !/^[ \t]*(?:flowchart|graph)(?=\s|$)/m.test(body)))
+  if (!marked && mode !== 'direct' && (mode === 'marker' || !isFlowchart(body)))
     return null
   if (body.length > 32768 || new TextEncoder().encode(body).length > 32768)
     return { problem: issue('E_LIMIT', 'Block exceeds 32 KiB.', 'Split the explanation.', range) }
@@ -88,13 +84,9 @@ export function select(block, mode) {
     }
   let problem
   try {
-    const graph = scan(body)
-    problem = compatibility(graph, block)
-    if (!problem) {
-      const view = project(graph, block)
-      problem = standalone(view, mode)
-      if (!problem) return { view }
-    }
+    const view = project(scan(body), block)
+    problem = standalone(view, mode)
+    if (!problem) return { view: mode === 'direct' ? view : titledByParent(view) }
   } catch (error) {
     if (!error.diagnostic?.range) throw error
     problem = scannerIssue(block, error.diagnostic)
