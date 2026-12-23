@@ -366,7 +366,8 @@ test('on a phone the words beside a cross stay in the drawing and clear of the l
   const g = await drawSound(input, 328)
   const { x, bottom, ended } = g.sequence.lines[2]
   assert.equal(ended.lines.join(' '), 'Card provider ends')
-  assert.ok(ended.y >= bottom && ended.x >= 8)
+  // The last message runs to the left, so words on that side go under its line.
+  assert.ok(ended.y - 12 >= (ended.x < x ? bottom : bottom - 8) && ended.x >= 8)
   // No system font Relay measures for has an average letter under 5 px here.
   const right = ended.x + 5 * Math.max(...ended.lines.map((line) => line.length))
   assert.ok(ended.x >= x + 14 ? right <= 328 : right <= x)

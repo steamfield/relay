@@ -133,8 +133,10 @@ function endLine(view: View, rows: Rows, part: string, y: number, margin: number
   const lines = textWidth(words) <= room ? [words] : ownerText(words, room - 2)
   const x = before ? line.x - 14 - textWidth(lines.join('\n')) : line.x + 14
   line.bottom = y
-  line.ended = { x, y: y + 4, lines }
-  rows.y = Math.max(rows.y, y + messageLine * (lines.length - 1))
+  // On the left the words go under the message, whose line runs there.
+  const baseline = y + (before ? 18 : 4)
+  line.ended = { x, y: baseline, lines }
+  rows.y = Math.max(rows.y, baseline - 4 + messageLine * (lines.length - 1))
 }
 
 function selfMessage(message: Message, y: number, columns: Columns, from: number, frame?: Rect): Placed {
