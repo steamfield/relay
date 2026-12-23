@@ -13,7 +13,7 @@ npm run verify                  # types, lint, unit tests, build, browser tests
 | `src/pages` | The two pages. `index.astro` is the order of the sections. |
 | `src/layouts` | The document around a page: head, theme and motion gates, header and footer. |
 | `src/sections/<name>` | One section of the page: its markup, copy and script. |
-| `src/components` | Markup the sections share: headings, buttons and the logo. |
+| `src/components` | Markup the sections share: headings, buttons, the two-way switch and the logo. |
 | `src/demo` | What any self-playing diagram needs: when it may play, how a script drives it, the room it holds, and how the reader takes over. |
 | `src/motion` | GSAP loading, and the movements more than one section uses. GSAP never loads under reduced motion. |
 | `src/diagrams` | The example systems, the component that publishes them, and what reads their source and drawings. |
@@ -21,6 +21,8 @@ npm run verify                  # types, lint, unit tests, build, browser tests
 | `src/styles` | Tailwind's theme, variants and utilities, and the few rules that reach inside Relay's own markup. |
 
 Style with utility classes. Relay's stylesheets sit in a cascade layer under the page's own, so a utility wins over them without `!`. A value used twice becomes a token in `global.css`. CSS files are for markup Relay generates, and inline styles for values a script measures.
+
+Relay's colors come from `relay-diagrams/theme.css` as utilities such as `bg-relay-paper`, and code gets them from `src/styles/relay-colors.ts`. Never type one: a unit test finds it. `global.css` adds only the few colors Relay doesn't have. The docs site in the Hosts section has a palette of its own in `src/sections/hosts/site-colors.ts`, which its diagram gets through `colors`. Its `style` puts the page's utilities in the same palette, so the site can't drift from its diagram.
 
 ## Tests
 

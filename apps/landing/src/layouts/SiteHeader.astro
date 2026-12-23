@@ -5,13 +5,16 @@ import Mark from "../components/Mark.astro";
 ---
 
 <header class="page flex h-16 items-center gap-5">
-  <a href="/" class="text-ink mr-auto flex items-center gap-2.5 text-lg font-bold tracking-tight">
+  <a
+    href="/"
+    class="text-relay-ink mr-auto flex items-center gap-2.5 text-lg font-bold tracking-tight"
+  >
     <Mark />
     {site.name}
   </a>
   <a
     href={site.playground}
-    class="text-ink hover:text-action text-label font-medium transition-colors"
+    class="text-relay-ink hover:text-relay-action text-label font-medium transition-colors"
   >
     Playground
   </a>
@@ -19,7 +22,7 @@ import Mark from "../components/Mark.astro";
     type="button"
     data-theme-toggle
     aria-pressed="false"
-    class="text-soft hover:text-ink rounded-part invisible grid size-11 cursor-pointer place-items-center transition-colors"
+    class="text-soft hover:text-relay-ink rounded-part invisible grid size-11 cursor-pointer place-items-center transition-colors"
   >
     <svg viewBox="0 0 16 16" aria-hidden="true" class="size-[1.125rem]">
       <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle>

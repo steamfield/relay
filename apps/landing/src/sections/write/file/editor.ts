@@ -26,7 +26,7 @@ export type Editor = {
 
 function caret(): HTMLElement {
   const mark = document.createElement("span");
-  mark.className = "bg-action ml-px inline-block h-[1.1em] w-[0.5ch] align-text-bottom";
+  mark.className = "bg-relay-action ml-px inline-block h-[1.1em] w-[0.5ch] align-text-bottom";
   return mark;
 }
 

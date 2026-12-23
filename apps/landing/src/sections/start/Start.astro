@@ -1,8 +1,18 @@
 ---
-/** The end of the page: the one thing left to do is try it. */
+/**
+ * The end of the page: the one thing left to do is try it. An ordinary Mermaid flowchart, with none of
+ * Relay's lines in it, shows what a visitor's own would look like.
+ */
 import Button from "../../components/Button.astro";
 import SectionHeading from "../../components/SectionHeading.astro";
+import Diagram from "../../diagrams/Diagram.astro";
+import { publish } from "../../diagrams/publish";
+import repairs from "../../diagrams/repairs.md?raw";
+import { firstDiagram } from "../../diagrams/source";
 import { site } from "../../site";
+
+const diagram = await publish(repairs, { id: "start", width: 896, plain: true, mustFit: true });
+const source = ["```mermaid", ...firstDiagram(repairs), "```"];
 ---
 
 <section id="start" aria-labelledby="start-title" class="page pt-24 lg:pt-36" data-reveal>
@@ -15,4 +25,14 @@ import { site } from "../../site";
       Open the playground
     </Button>
   </SectionHeading>
+
+  <div class="mt-10 grid gap-x-12 gap-y-8 lg:mt-14 xl:grid-cols-[minmax(0,1fr)_56rem]">
+    <figure class="min-w-0">
+      <figcaption class="text-relay-ink font-semibold">
+        An ordinary Mermaid flowchart works as it is, with nothing added
+      </figcaption>
+      <pre class="text-relay-ink mt-4 font-mono text-code leading-5 whitespace-pre-wrap"><code>{source.map((text) => <span class="block pl-[4ch] -indent-[4ch]" set:text={text} />)}</code></pre>
+    </figure>
+    <Diagram diagram={diagram} data-start-diagram class="[&_figcaption]:sr-only" />
+  </div>
 </section>

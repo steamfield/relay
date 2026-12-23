@@ -1,10 +1,11 @@
 /*
  * The page's Tailwind entry: tokens for both themes, base styles, and the few utilities the markup
- * shares. Everything else is utility classes in the markup. Colors are Relay's own ink, so a diagram
- * and the page around it are printed from the same plates.
+ * shares. Everything else is utility classes in the markup. The `relay-*` colors come from the library,
+ * so a diagram and the page around it are printed from the same plates.
  */
 @layer theme, base, sf, relay, components, utilities;
 @import "tailwindcss";
+@import "relay-diagrams/theme.css" theme(static);
 @import "@steamfield/ui/reveal/styles.css";
 
 @custom-variant dark (&:is(.dark *));
@@ -37,20 +38,10 @@
   /* Wide enough for the 832 px drawing plus the page's margins. */
   --breakpoint-drawing: 56.5rem;
 
-  --color-canvas: light-dark(#ffffff, #141b19);
+  /* What only the page needs: a ground for panels, body text and quiet outlines. */
   --color-wash: light-dark(#f4f6f5, #26322e);
-  --color-ink: light-dark(#121816, #edf3f0);
-  --color-soft: light-dark(#2f3b37, #d5e0db);
-  --color-muted: light-dark(#52605b, #bac9c2);
+  --color-soft: var(--color-relay-store-muted);
   --color-line: light-dark(#dce1df, #39443f);
-  --color-edge: light-dark(#36443e, #a9bbb2);
-  --color-action: light-dark(#2254b5, #95baff);
-  --color-waiting: #f4b740;
-  /* The waiting color is as light in both themes, so what is written on it stays dark. */
-  --color-on-waiting: #121816;
-  --plate-store: light-dark(#8fdfe6, #1d6b74);
-  --plate-later: light-dark(#ffb0d5, #8c3768);
-  --plate-route: light-dark(#8b9dff, #7482f0);
 
   /* Controls and side notes, a step under the page's own 17 px. */
   --text-label: 0.9375rem;
@@ -90,17 +81,17 @@
   }
 
   body {
-    @apply bg-canvas text-soft font-sans text-[1.0625rem] leading-relaxed antialiased;
+    @apply bg-relay-paper text-soft font-sans text-[1.0625rem] leading-relaxed antialiased;
   }
 
   h1,
   h2,
   h3 {
-    @apply text-ink text-balance;
+    @apply text-relay-ink text-balance;
   }
 
   :focus-visible {
-    @apply outline-action outline-2 outline-offset-2;
+    @apply outline-relay-action outline-2 outline-offset-2;
   }
 }
 
@@ -113,7 +104,7 @@
  * slips 6 px, or as many as the modifier says: `plate-action/4`.
  */
 @utility plate-* {
-  --slab: --value(--plate-*, --color-*);
+  --slab: --value(--color-relay-*);
   --slip: 6px;
   --slip: calc(--modifier(integer) * 1px);
   box-shadow: var(--slip) var(--slip) 0 var(--slab);

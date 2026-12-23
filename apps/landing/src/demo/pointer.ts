@@ -26,7 +26,7 @@ export function createPointer(tools: MotionTools, host: HTMLElement): Pointer {
   function release() {
     const ripple = document.createElement("span");
     ripple.className =
-      "absolute top-0 left-0 -mt-5 -ml-5 size-10 rounded-full border-2 border-action";
+      "absolute top-0 left-0 -mt-5 -ml-5 size-10 rounded-full border-2 border-relay-action";
     arrow.append(ripple);
     gsap.fromTo(
       ripple,

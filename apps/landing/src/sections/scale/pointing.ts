@@ -2,7 +2,8 @@
  * Lights the part the reader points at, taps, or focuses the control of. A view change clears it,
  * and the pointer has to move again before anything in the new view lights.
  */
-import { clearLinks, lightLinks } from "./links";
+import { find } from "../../dom/find";
+import { clearLinks, lightLinks, readLinkEnds } from "./links";
 
 /** Relay lays this button over each part that opens. */
 const CONTROL = ".relay-enter";
@@ -30,8 +31,12 @@ function partAt(target: EventTarget | null): Element | undefined {
   return control ? partUnder(control) : (target.closest("[data-node]") ?? undefined);
 }
 
-/** Follows the reader's pointer and focus over the diagram in `host`, for the life of the page. */
+/**
+ * Follows the reader's pointer and focus over the diagram in `host`, for the life of the page.
+ * @throws {Error} When the diagram has no data to read its links from.
+ */
 export function followPointing(host: HTMLElement): void {
+  const ends = readLinkEnds(find(host, "[data-relay-index]").textContent ?? "");
   let pointed: Element | undefined;
   let focused: Element | undefined;
   let shown: Element | undefined;
@@ -42,7 +47,7 @@ export function followPointing(host: HTMLElement): void {
     shown = part;
     const figure = part?.closest("figure");
     const id = part?.getAttribute("data-node");
-    if (figure && id) lightLinks(figure, id);
+    if (figure && id) lightLinks(figure, id, ends);
     else clearLinks(host);
   }
   function point(part: Element | undefined) {

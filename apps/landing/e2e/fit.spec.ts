@@ -4,6 +4,7 @@ import { hiddenWidth, pastTheEdge, smallestText } from "./support/measure";
 import { expect, test } from "./support/test";
 
 const SIZES = [
+  { width: 320, height: 640, wholeHero: false },
   { width: 360, height: 640, wholeHero: false },
   { width: 768, height: 1024, wholeHero: false },
   { width: 1024, height: 768, wholeHero: true },
@@ -26,6 +27,7 @@ for (const { wholeHero, ...size } of SIZES) {
     expect(await pastTheEdge(page)).toBe(0);
     expect(await smallestText(hero(page))).toBeGreaterThanOrEqual(12);
     expect(await smallestText(tour(page))).toBeGreaterThanOrEqual(12);
-    expect(await hiddenWidth(page.locator("[data-scale-diagram]"))).toBe(0);
+    for (const diagram of ["[data-scale-diagram]", "[data-start-diagram]"])
+      expect(await hiddenWidth(page.locator(diagram)), diagram).toBe(0);
   });
 }

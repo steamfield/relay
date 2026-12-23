@@ -9,6 +9,7 @@ import { find } from "../../dom/find";
 import { createMarker } from "../../motion/marker";
 import { type MotionTools, withMotion } from "../../motion/tools";
 import { hosts } from "./hosts-list";
+import { startPaletteSwitch } from "./palette-switch";
 import { printPanel } from "./print";
 
 /** Seconds to look at each place before the next one shows. */
@@ -33,6 +34,7 @@ export function startHosts(): void {
   const panels = [...section.querySelectorAll<HTMLElement>("[data-host]")];
   const marker = createMarker(find(section, "[data-marker]"));
   const pauseAll = mountLive(section);
+  startPaletteSwitch(find(section, "[data-docs-site]"));
   const tabOf = (id: string) => find(section, `[data-value="${id}"]`);
   let tools: MotionTools | undefined;
   let printing: gsap.core.Timeline | undefined;
