@@ -6,6 +6,7 @@ import { parseCommands } from './commands.mjs'
 import { diagramType } from './mermaid/preamble.js'
 import { readSequence } from './mermaid/sequence.js'
 import { readFlowchart } from './mermaid/flowchart.js'
+import { readState } from './mermaid/state.js'
 
 /** Lists each line that holds more than blanks, with a `span` for any part of it. */
 function rowsOf(source) {
@@ -63,8 +64,8 @@ export function scan(source, type, outer = source) {
   const origin = { start: 0, end: 0, line: 1, column: 1, endColumn: 1 }
   if (typeof source !== 'string' || !source.trim())
     fail('E_INPUT', origin, 'Expected a graph string.', 'Provide a nonblank flowchart.')
-  const sequence = (type ?? diagramType(source)) === 'sequence'
-  const graph = sequence ? readSequence(source) : readFlowchart(source, { story: hasStep(outer) })
+  const read = { sequence: readSequence, state: readState }[type ?? diagramType(source)] ?? readFlowchart
+  const graph = read(source, { story: hasStep(outer) })
   const rows = commandRows(outer)
   if (graph.sequence) {
     const commands = sequenceCommands(rows, graph)

@@ -7,6 +7,7 @@ import { layout as arrange } from './layout.mjs'
 import { messages } from './messages.js'
 import { validateGraph, validateWidth } from './input.js'
 import { layoutSequence } from './sequence.js'
+import { layoutStructure } from './structure.js'
 
 export interface Placement {
   geometry: Geometry
@@ -23,9 +24,14 @@ export async function place(view: View, width: number): Promise<Result<Placement
       const { geometry, fit } = layoutSequence(view, width)
       return success({ geometry: freeze(geometry), fit: async () => fit })
     }
+    if (view.type === 'state') {
+      const drawn = await layoutStructure(view, width)
+      const fit = () => fitOf(view.direction, width, drawn, (wider) => tried(layoutStructure(view, wider)))
+      return success({ geometry: freeze(drawn.geometry), fit })
+    }
     const drawn: Arrangement = await arrange(view, width)
     messages(view, drawn.geometry)
-    return success({ geometry: freeze(drawn.geometry), fit: () => fitOf(view.direction, width, drawn, widen) })
+    return success({ geometry: freeze(drawn.geometry), fit: () => fitOf(view.direction, width, drawn, (wider) => tried(arrange(view, wider))) })
   } catch (cause) {
     if (cause instanceof LayoutError) {
       const edge = cause.link && view.edges.find((e) => e.id === cause.link)
@@ -43,13 +49,14 @@ export async function place(view: View, width: number): Promise<Result<Placement
     )
   }
 
-  async function widen(wider: number): Promise<Arrangement | undefined> {
-    try {
-      return await arrange(view, wider)
-    } catch (error) {
-      // A width that can't hold the drawing is an answer here. The drawing itself already succeeded.
-      if (error instanceof LayoutError) return
-      throw error
-    }
+}
+
+/** A width that can't hold the drawing is an answer here. The drawing itself already succeeded. */
+async function tried(arrangement: Promise<Arrangement>): Promise<Arrangement | undefined> {
+  try {
+    return await arrangement
+  } catch (error) {
+    if (error instanceof LayoutError) return
+    throw error
   }
 }

@@ -43,7 +43,7 @@ export function freeze<T>(value: T): T {
   return value
 }
 /** A flowchart is the default and is never written on the wire. */
-export type DiagramType = 'flowchart' | 'sequence'
+export type DiagramType = 'flowchart' | 'sequence' | 'state'
 export type State = 'idle' | 'running' | 'waiting' | 'done' | 'failed'
 export interface Fact {
   state: State
@@ -124,20 +124,25 @@ export interface Styles {
   grounds: Map<string, Authored>
   legend: { label: string; color: Authored }[]
 }
-/** What a part or a group opens. A flowchart counts its own parts, a sequence its messages. */
+/** What a part or a group opens. A flowchart counts its own parts, a sequence its messages, a state diagram its states. */
 export interface Inside {
   type: DiagramType
   count: number
 }
-/** Says what opens: "3 inside" or "6 messages". Measuring, drawing and the text version all use it. */
+/** Says what opens: "3 inside", "6 messages" or "8 states". Measuring, drawing and the text version all use it. */
 export function insideText({ type, count }: Inside) {
   if (type === 'sequence') return count + (count === 1 ? ' message' : ' messages')
+  if (type === 'state') return count + (count === 1 ? ' state' : ' states')
   return count + ' inside'
 }
 /** Tells whether two parts open the same thing, or both nothing. */
 export const sameInside = (a: Inside | null, b: Inside | null) => a?.type === b?.type && a?.count === b?.count
+/** A small fixed drawing in a state diagram, which isn't a state. */
+export type Mark = 'start' | 'end' | 'choice' | 'fork' | 'join'
 export interface Part {
   id: string
+  /** State diagrams. `label` is then its name for screen readers, and is never drawn. */
+  mark?: Mark
   /** A break in the name is a `\n`. */
   label: string
   shape:
@@ -267,6 +272,8 @@ export interface View {
   legend?: { label: string; paint: Paint }[]
   /** Places that `~~~` keeps two parts apart. Layout reads them, and they are never published. */
   spacers?: { from: string; to: string; length: 1 | 2 | 3 }[]
+  /** The author gave no direction, so the drawing goes the way that fits. Layout reads it, and it's never published. */
+  anyDirection?: true
   /** The author's colors as written. They are never published. */
   styles?: Styles
 }

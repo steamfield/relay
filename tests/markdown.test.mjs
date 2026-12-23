@@ -137,7 +137,7 @@ for (const host of ['markdown-it', 'remark']) {
     for (const next of [
       'Text.\n\n' + child,
       child.replace(/^/gm, '> '),
-      fence('stateDiagram-v2') + '\n' + child,
+      fence('gantt') + '\n' + child,
       '[ref]: /test\n\n' + child,
     ]) {
       const draft = doc(root + '\n\n' + next)

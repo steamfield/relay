@@ -15,7 +15,7 @@ const directions = new Map<string, View['direction']>([
   ['BT', 'BT'],
 ])
 const otherDiagram = new RegExp(
-  '^(?:(?:classDiagram|stateDiagram)(?:-v2)?|erDiagram|gantt|pie|(?:xychart|sankey|block|packet|radar|treemap|architecture)(?:-beta)?' +
+  '^(?:classDiagram(?:-v2)?|erDiagram|gantt|pie|(?:xychart|sankey|block|packet|radar|treemap|architecture)(?:-beta)?' +
     '|mindmap|timeline|gitGraph|journey|quadrantChart|requirementDiagram|kanban|C4[A-Z]\\w+)(?=[\\s:;]|$)',
 )
 const flowchartHeader = /^(?:flowchart|graph)(?=[\s;<>^]|$)/
@@ -26,10 +26,11 @@ const flowchartHeader = /^(?:flowchart|graph)(?=[\s;<>^]|$)/
  */
 export function diagramType(source: string): DiagramType | undefined {
   const code =
-    codeOf(source).trim() || /^[ \t]*(flowchart|graph|sequenceDiagram)(?=[\s;]|$)/m.exec(source)?.[1]
+    codeOf(source).trim() || /^[ \t]*(flowchart|graph|sequenceDiagram|stateDiagram(?:-v2)?)(?=[\s;]|$)/m.exec(source)?.[1]
   if (!code) return
   if (flowchartHeader.test(code)) return 'flowchart'
   if (/^sequenceDiagram(?=[\s;]|$)/.test(code)) return 'sequence'
+  if (/^stateDiagram(?:-v2)?(?=[\s;]|$)/.test(code)) return 'state'
 }
 
 /** Finds where Relay's line goes in a sequence: right after its header, before any message. */
