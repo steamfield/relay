@@ -36,13 +36,13 @@ export const listed = (items: string[]) =>
  * Says where something is: "Now: On its way and Invoice due". It is empty between two states.
  * A composite state is only named when none of the states in it can be, and nothing is moving inside it.
  */
-export function nowWords(view: View, { now, joins, moving = [] }: Whereabouts): string {
+export function nowWords(view: View, { now, joins, moving = [] }: Omit<Whereabouts, 'taken'>): string {
   const names = stateNames(view)
   const current = view.nodes.filter(({ id }) => now.includes(id))
   const states = current.filter(({ mark }) => !mark).map(({ id }) => id)
   const ends = current.filter(({ mark }) => mark === 'end').map(({ id }) => id)
   const places = states.map((id) => names.get(id)!)
-  const senders = view.edges.filter(({ id }) => moving.includes(id)).map(({ from }) => from)
+  const senders = view.edges.filter(({ id }) => moving.includes(id)).flatMap(({ from }) => partsWithin(view.groups, from))
   const told = new Set([...states, ...senders, ...joins.map(({ id }) => id)])
   for (const { id } of view.groups) {
     const parts = partsWithin(view.groups, id)
