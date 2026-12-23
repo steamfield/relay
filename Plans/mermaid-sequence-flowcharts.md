@@ -373,6 +373,8 @@ Test cases:
 
 ### Phase 2: Everything a sequence can say, and every shape
 
+Scaffold: 6809d54
+
 Demo: `npm run diagrams -- tests/mermaid/sequence-docs.md --out out --phone` draws all 36 sequences in Mermaid's documentation, or names a limit. A fence with all 14 outlines looks like [the shapes sheet](../mocks/032/flowchart-shapes.html). `subgraph one` draws.
 Depends on: phase 1
 
