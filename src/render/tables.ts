@@ -1,15 +1,16 @@
-/** Draws an ER diagram: its tables, groups and links. */
+/** Draws an ER or a class diagram: its tables or classes, groups, notes and links. */
 import { endsOf, type Box, type Edge, type EndText, type Part, type Route } from '../contract.js'
 import { labelLine } from '../outline.js'
 import { readingArrows } from '../table-words.js'
 import type { Draw } from './drawing.js'
 import { enclosures } from './grounds.js'
 import { escape, text } from './ink.js'
-import { lettering, lines, opening, outline } from './parts.js'
+import { lettering, linked, lines, onlyName, opening, outline, plate } from './parts.js'
 import { own, stroke, type Plates } from './plates.js'
 import { relationEnd, relationGap, relationLine } from './relation-ends.js'
 import { path } from './routes.js'
 import { sectionRows } from './rows.js'
+import { noteLines } from './state-notes.js'
 import { tablesLegend } from './tables-legend.js'
 
 const inset = 14
@@ -22,13 +23,14 @@ function table(n: Part, box: Box, p: Plates['ordinary']) {
   const letters = lettering(p, p, true, undefined, paint)
   const lined = { ...p, stroke: own(paint?.line, p.stroke) }
   const slab = paint?.fill && own(paint.fill, p.face)
+  const onFace = { ink: letters.ink, muted: letters.muted, mark: own(paint?.text, p.stroke) }
   const nameEnd = box.titleY + (box.lines.length - 1) * nameLine
   return (
     `<g data-node="${escape(n.id)}" transform="translate(${box.x} ${box.y})">` +
     outline(n, box, lined, false, true, false, slab) +
-    lines(box.lines, inset, box.titleY, letters.ink, 650, 15) +
+    linked(n, lines(box.lines, inset, box.titleY, letters.ink, 650, 15)) +
     lines(box.subtitle, inset, nameEnd + subtitleLine, letters.muted) +
-    sectionRows(n, box, { ink: letters.ink, muted: letters.muted, mark: own(paint?.text, p.stroke) }) +
+    sectionRows(n, box, onFace, { ink: p.ink, muted: p.muted, mark: p.stroke }, p.tint) +
     (inside ? opening(inside, box.w, box.h, inset, letters.action) : '') +
     '</g>'
   )
@@ -61,8 +63,8 @@ function relation(edge: Edge, route: Route, p: Plates['ordinary']) {
     wire: `<g data-route="${key}">${line}</g>`,
     marks:
       `<g data-terminal="${key}">` +
-      relationEnd(from, points[0], points[1], p.stroke, p.paper) +
-      relationEnd(to, points.at(-1)!, points.at(-2)!, p.stroke, p.paper) +
+      relationEnd(from, points[0], points[1], p) +
+      relationEnd(to, points.at(-1)!, points.at(-2)!, p) +
       '</g>',
     words:
       middleText(edge, route, p) +
@@ -70,17 +72,23 @@ function relation(edge: Edge, route: Route, p: Plates['ordinary']) {
   }
 }
 
-/** Draws a diagram of tables. Nothing in it plays, so every step looks the same. */
-export const tables: Draw = (view, _frame, layout, plates) => {
+/** Draws a diagram of tables or classes. Nothing in it plays, so every step looks the same. */
+export const tables: Draw = (view, frame, layout, plates) => {
   const geometry = view.layouts[layout]
   const p = plates.ordinary
   const boxes = new Map(geometry.boxes.map((box) => [box.id, box]))
   const edges = new Map(view.edges.map((edge) => [edge.id, edge]))
   const relations = geometry.routes.map((route) => relation(edges.get(route.key)!, route, p))
   const all = (kind: 'wire' | 'marks' | 'words') => relations.map((drawn) => drawn[kind]).join('')
-  const parts = view.nodes.map((n) => table(n, boxes.get(n.id)!, p)).join('')
+  const grounds = enclosures(view, layout, p) + noteLines(view.nodes, boxes, p.stroke)
+  const parts = view.nodes.map((n) => {
+    const box = boxes.get(n.id)!
+    // A note and a lollipop have no rows and look the way they do in a flowchart.
+    const isSmall = n.shape === 'note' || n.shape === 'round'
+    return isSmall ? plate(n, box, frame.facts, plates, onlyName(n, box), true) : table(n, box, p)
+  }).join('')
   return {
-    markup: enclosures(view, layout, p) + all('wire') + all('words') + parts + all('marks'),
+    markup: grounds + all('wire') + all('words') + parts + all('marks'),
     height: geometry.height,
     legend: (left, top, width) => tablesLegend(view, layout, plates, left, top, width),
   }

@@ -1,24 +1,33 @@
 /** Draws the marks at the ends of a relation, and the line between them. */
 import type { Edge, End, Point } from '../contract.js'
-import { fill, stroke, type Color } from './plates.js'
+import { fill, stroke, type Color, type Plates } from './plates.js'
 
-type RelationEnd = Extract<End, 'one' | 'maybe' | 'any' | 'some'>
+type RelationEnd = Extract<
+  End, 'one' | 'maybe' | 'any' | 'some' | 'triangle' | 'diamond' | 'hollow-diamond' | 'open'
+>
 interface Drawing {
   d: string
   /** From the part to where the line stops, in pixels. */
   gap: number
   /** From the part to the middle of the ring that means there can be none. */
   ring?: number
+  /** What fills a closed drawing. A hollow one hides what is behind it. */
+  inside?: 'paper' | 'stroke'
 }
 
 /** Three toes that open towards the part, so there can be several of it. */
 const toes = 'M-13 0L0 -7M-13 0L0 7M-13 0H0'
+const diamond = 'M0 0L-10 -6L-20 0L-10 6Z'
 /** Each drawing ends at the part, at 0, and its line arrives from the left. */
 const drawings: Record<RelationEnd, Drawing> = {
   one: { d: 'M-8 -6V6M-13 -6V6M-20 0H0', gap: 20 },
   maybe: { d: 'M-8 -6V6M-13 0H0', gap: 20, ring: 18 },
   any: { d: toes, gap: 20, ring: 18 },
   some: { d: toes + 'M-17 -6V6M-20 0H-13', gap: 20 },
+  triangle: { d: 'M0 0L-13 -7.5V7.5Z', gap: 13, inside: 'paper' },
+  diamond: { d: diamond, gap: 20, inside: 'stroke' },
+  'hollow-diamond': { d: diamond, gap: 20, inside: 'paper' },
+  open: { d: 'M-8 -5L0 0L-8 5', gap: 1 },
 }
 const isDrawn = (end: End): end is RelationEnd => end in drawings
 
@@ -30,14 +39,14 @@ export const relationGap = (end: End) => (isDrawn(end) ? drawings[end].gap : 0)
  *
  * @param before - The corner before the end, which gives the direction.
  */
-export function relationEnd(end: End, at: Point, before: Point, color: Color, paper: Color) {
+export function relationEnd(end: End, at: Point, before: Point, p: Plates['ordinary']) {
   if (!isDrawn(end)) return ''
-  const { d, ring } = drawings[end]
+  const { d, ring, inside } = drawings[end]
   const angle = (Math.atan2(at.y - before.y, at.x - before.x) * 180) / Math.PI
   return (
-    `<g transform="translate(${at.x} ${at.y}) rotate(${angle})" ${stroke(color)} stroke-width="1.5" ` +
-    `stroke-linejoin="round" stroke-linecap="round"><path d="${d}" fill="none"/>` +
-    (ring ? `<circle cx="${-ring}" r="4.5" ${fill(paper)}/>` : '') +
+    `<g transform="translate(${at.x} ${at.y}) rotate(${angle})" ${stroke(p.stroke)} stroke-width="1.5" ` +
+    `stroke-linejoin="round" stroke-linecap="round"><path d="${d}" ${inside ? fill(p[inside]) : 'fill="none"'}/>` +
+    (ring ? `<circle cx="${-ring}" r="4.5" ${fill(p.paper)}/>` : '') +
     '</g>'
   )
 }

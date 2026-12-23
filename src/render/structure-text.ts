@@ -1,9 +1,12 @@
-/** Says what is in a state or ER diagram and what each link means, for its text version. */
-import { endsOf, oneLine, type Diagram, type Edge, type Group, type Mark, type Part, type Row } from '../contract.js'
+/** Says what is in a state, ER or class diagram and what each link means, for its text version. */
+import {
+  endsOf, oneLine,
+  type Diagram, type Edge, type End, type Group, type Mark, type Part, type Row, type Section,
+} from '../contract.js'
 import { groupsAround } from '../groups.js'
 import { markMeanings } from '../state-words.js'
 import { ordinals, stateNames } from '../story/state-names.js'
-import { endWords, keyMeanings } from '../table-words.js'
+import { endWords, keyMeanings, memberMeanings, relationWords, visibilities } from '../table-words.js'
 
 /** The marks that links go through. A start and an end are where they begin and stop. */
 type Junction = Exclude<Mark, 'start' | 'end'>
@@ -124,6 +127,9 @@ function linkSentence(telling: Telling, { from, to, label }: Edge) {
   return `${names.get(from)} goes to ${names.get(to)}${text}`
 }
 
+/** Ends a sentence, unless the author's own words already do. */
+export const ended = (words: string) => (/[.!?…]$/.test(words) ? words : words + '.')
+
 /** In source order, such as "Placed goes to Paid: card approved." */
 export function linkSentences(view: Diagram): string[] {
   const telling = {
@@ -145,8 +151,7 @@ export function linkSentences(view: Diagram): string[] {
       return [junctionSentence(telling, id, junction)]
     })
   })
-  // The author's own words can end the sentence.
-  return sentences.map((sentence) => (/[.!?…]$/.test(sentence) ? sentence : sentence + '.'))
+  return sentences.map(ended)
 }
 
 /** Says a field on one line: "email, string, no two the same: Where the receipt goes". */
@@ -167,6 +172,14 @@ function dependence(edge: Edge, from: string, to: string) {
   return `${dependent} can’t exist without ${needed}.`
 }
 
+type Counted = [name: string, howMany?: string]
+
+function relationSentence(from: Counted, verb: string, to: Counted) {
+  const subject = counted(...from)
+  // An author's name keeps its own first letter.
+  return `${from[1] ? capitalized(subject) : subject} ${verb} ${counted(...to)}.`
+}
+
 /** In source order, such as "One Customer places any number of Order." */
 export function relationSentences(view: Diagram, names: Map<string, string>): string[] {
   return view.edges.flatMap((edge) => {
@@ -174,9 +187,39 @@ export function relationSentences(view: Diagram, names: Map<string, string>): st
     const from = names.get(edge.from)!
     const to = names.get(edge.to)!
     const verb = label ? oneLine(label) : 'goes with'
-    const subject = counted(from, words.from)
-    // An author's name keeps its own first letter.
-    const sentence = `${words.from ? capitalized(subject) : subject} ${verb} ${counted(to, words.to)}.`
+    const sentence = relationSentence([from, words.from], verb, [to, words.to])
     return style === 'solid' ? [sentence, dependence(edge, from, to)] : [sentence]
+  })
+}
+
+/** What introduces the fields and the methods of a class. */
+export const sectionLead: Record<Section['kind'], string> = { fields: 'It has:', methods: 'It can:' }
+
+/** Says a member of a class: "public: pay(method), gives Receipt, one shared by all." */
+export function memberText(row: Row, kind: Section['kind']) {
+  const { name, type, visibility, abstract, static: shared, comment } = row
+  const facts = [
+    name, type && (kind === 'methods' ? 'gives ' + type : type),
+    abstract && memberMeanings.abstract, shared && memberMeanings.static,
+  ].filter(Boolean).join(', ')
+  const who = visibility ? visibilities[visibility].word + ': ' : ''
+  return ended(who + facts + (comment ? ': ' + oneLine(comment) : ''))
+}
+
+/**
+ * In source order, such as "Card acts as PaymentMethod." An author's words read from the first class. Relay's read
+ * toward the mark, so a link with a mark at both ends and no words is said once each way.
+ */
+export function classSentences(view: Diagram, names: Map<string, string>): string[] {
+  return view.edges.flatMap((edge) => {
+    const { label, relation, endWords: words = {}, style } = edge
+    const from: Counted = [names.get(edge.from)!, words.from]
+    const to: Counted = [names.get(edge.to)!, words.to]
+    if (label && !relation) return [relationSentence(from, oneLine(label), to)]
+    const ends = endsOf(edge)
+    const said = (end: End) => relationWords[end as keyof typeof relationWords][style]
+    const back = ends.from === 'none' ? [] : [relationSentence(to, said(ends.from), from)]
+    const isForward = ends.to !== 'none' || !back.length
+    return isForward ? [relationSentence(from, said(ends.to), to), ...back] : back
   })
 }

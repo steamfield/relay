@@ -1,17 +1,22 @@
 /** Draws the rows a part lists under its name. */
 import type { Box, Part, PlacedRow, Row } from '../contract.js'
-import { moreRows } from '../table-words.js'
+import { moreRows, visibilities } from '../table-words.js'
 import { text } from './ink.js'
 import { lines } from './parts.js'
-import { stroke, type Color } from './plates.js'
+import { fill, stroke, type Color } from './plates.js'
 
 type Key = NonNullable<Row['keys']>[number]
+type Visibility = NonNullable<Row['visibility']>
 
 const inset = 14
 /** From one key mark to the next in a row. */
 const keyPitch = 18
 /** Between the last key mark and the names. */
 const afterKeys = 3
+/** From a visibility mark to the names. */
+const visibilityRoom = 15
+/** From the outline of a part to the plate of its methods. */
+const plateInset = 6
 /** From the top of a key mark to the baseline of its row. */
 const keyRise = 11.5
 
@@ -34,32 +39,59 @@ export function visibleRows(n: Part, box: Box): Row[] {
   return (box.sections ?? []).flatMap(({ rows }, i) => n.sections![i].rows.slice(0, rows.length))
 }
 
-interface Look {
-  /** Where the names start, past the widest group of key marks in the part. */
-  nameX: number
-  /** Where the types end. */
-  typeX: number
+/** The colors of the rows on one ground. */
+export interface RowInks {
   ink: Color
   muted: Color
   mark: Color
 }
+interface Look extends RowInks {
+  /** Where the names start, past the widest group of marks in the part. */
+  nameX: number
+  /** Where the types end. */
+  typeX: number
+}
 
-function drawRow({ keys = [] }: Row, { y, lines: name, type = [], typeY = y }: PlacedRow, look: Look) {
+/** Draws who can use a member, in the part and in the legend. */
+export const visibilityMark = (visibility: Visibility, x: number, y: number, color: Color) =>
+  text(visibilities[visibility].mark, x, y, color, 600)
+
+/** How the name of an abstract or a shared member is written, in the part and in the legend. */
+export const memberStyle = ({ abstract, static: shared }: Pick<Row, 'abstract' | 'static'>) =>
+  [abstract && 'font-style="italic"', shared && 'text-decoration="underline"'].filter(Boolean).join(' ')
+
+function drawRow(row: Row, { y, lines: name, type = [], typeY = y }: PlacedRow, look: Look) {
+  const { keys = [], visibility } = row
   const marks = keys.map((key, i) => keyMark(key, inset + i * keyPitch, y - keyRise, look.mark)).join('')
   return (
     marks +
-    lines(name, look.nameX, y, look.ink, keys.includes('primary') ? 650 : 400) +
+    (visibility ? visibilityMark(visibility, inset, y, look.muted) : '') +
+    lines(name, look.nameX, y, look.ink, keys.includes('primary') ? 650 : 400, 13, memberStyle(row)) +
     lines(type, look.typeX, typeY, look.muted, 400, 13, 'text-anchor="end"')
   )
 }
 
-/** Draws every placed row of a part, and how many each section leaves out. */
-export function sectionRows(n: Part, box: Box, colors: Pick<Look, 'ink' | 'muted' | 'mark'>) {
-  const mostKeys = Math.max(0, ...visibleRows(n, box).map(({ keys = [] }) => keys.length))
-  const nameX = mostKeys ? inset + mostKeys * keyPitch + afterKeys : inset
-  const look = { ...colors, nameX, typeX: box.w - inset }
-  return (box.sections ?? []).map(({ rows, more }, i) =>
-    rows.map((place, j) => drawRow(n.sections![i].rows[j], place, look)).join('') +
-    (more ? text(moreRows(more.count), nameX, more.y, look.muted) : ''),
-  ).join('')
+/** Where the names in a part start. One mark moves them all, so they line up. */
+function nameStart(rows: Row[]) {
+  const mostKeys = Math.max(0, ...rows.map(({ keys = [] }) => keys.length))
+  if (mostKeys) return inset + mostKeys * keyPitch + afterKeys
+  return rows.some(({ visibility }) => visibility) ? inset + visibilityRoom : inset
+}
+
+/**
+ * Draws every placed row of a part, and how many each section leaves out.
+ *
+ * @param onPlate - The colors on the plate of the methods, whose ground is always `tint`.
+ */
+export function sectionRows(n: Part, box: Box, onFace: RowInks, onPlate: RowInks, tint: Color) {
+  const place = { nameX: nameStart(visibleRows(n, box)), typeX: box.w - inset }
+  return (box.sections ?? []).map(({ plate, rows, more }, i) => {
+    const look = { ...place, ...(plate ? onPlate : onFace) }
+    const plateWidth = box.w - 2 * plateInset
+    const ground = plate
+      ? `<rect x="${plateInset}" y="${plate.y}" width="${plateWidth}" height="${plate.h}" rx="2" ${fill(tint)}/>`
+      : ''
+    return ground + rows.map((placed, j) => drawRow(n.sections![i].rows[j], placed, look)).join('') +
+      (more ? text(moreRows(more.count), look.nameX, more.y, look.muted) : '')
+  }).join('')
 }
