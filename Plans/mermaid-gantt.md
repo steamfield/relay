@@ -603,7 +603,7 @@ Test cases:
 | b | S | src/source/gantt/, tests/gantt-dates-regressions.test.mjs | contracts, src/plan-dates.ts | tests/gantt-dates.test.mjs | opus | pending | deliver/mermaid-run-4-1b | same dates as Mermaid in three time zones |
 | c | M | src/layout/gantt.ts, src/layout/gantt-wide.ts, src/layout/gantt-phone.ts, src/layout/gantt-axis.ts, src/layout/gantt-bars.ts, src/layout/place.ts, src/layout/input.ts, src/core/prepare.ts, tests/gantt-layout-regressions.test.mjs | contracts, src/layout/rows.ts | tests/gantt-layout.test.mjs, tests/layout.test.mjs, tests/fit.test.mjs | opus | pending | deliver/mermaid-run-4-1c | layout tests pass, other drawings unchanged |
 | d | M | src/render/gantt.ts, src/render/gantt-bars.ts, src/render/gantt-legend.ts, src/render/gantt-sections.ts, src/render/gantt-text.ts, src/render/description.ts, src/render/figure.ts, src/render/figure.css, src/render/window.ts, DESIGN.md, tests/gantt-render-regressions.test.mjs | contracts, src/render/tables.ts | tests/gantt-render.test.mjs, tests/gantt-sections.test.mjs, tests/render.test.mjs | opus | pending | deliver/mermaid-run-4-1d | drawings match the mocks, light and dark |
-| e | S | src/payload/, tests/gantt-payload-regressions.test.mjs | contracts, src/payload/tables-scene.ts | tests/gantt-payload.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | codex | pending | deliver/mermaid-run-4-1e | payload tests pass, bootstrap under its limit |
+| e | S | src/payload/, tests/gantt-payload-regressions.test.mjs | contracts, src/payload/tables-scene.ts | tests/gantt-payload.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | codex | running | deliver/mermaid-run-4-1e | payload tests pass, bootstrap under its limit |
 
 #### Lane 1a brief
 
