@@ -1,7 +1,10 @@
 /** Plans the approved mocks don't have: long names, narrow columns, close markers, and views layout refuses. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { compile } from 'relay-diagrams'
 import { layout } from 'relay-diagrams/layout'
+import { parse, toView } from 'relay-diagrams/source'
+import { prepare } from '../dist/core/prepare.js'
 import { value } from './fixtures.mjs'
 import { longPlan, plan } from './gantt-fixtures.mjs'
 
@@ -165,6 +168,21 @@ test('an open section holds its tasks and a closed one its line and bar, each wi
     assert.equal(closed.height, 60)
   }
   assert.ok(p.sections.at(-1).bottom < p.datesBelowY && p.datesBelowY < height)
+})
+
+test('a section name that makes a phone’s drawing wider than 640 px still has sections that open', async () => {
+  const source = `gantt\nsection ${'W'.repeat(50)}\nPack :2027-01-01, 1d\n` + 'Send :1d\n'.repeat(12)
+  const { compact } = value(await compile(source)).layouts
+  assert.ok(compact.width > 640)
+  assert.equal(compact.plan.sections.length, 1)
+})
+
+test('a task that waits for all 59 others, with the longest names, is drawn in the narrowest column', async () => {
+  const tasks = Array.from({ length: 59 }, (_, i) => `${'W'.repeat(78)}${i + 10} :t${i}, 2027-01-04, 1d\n`)
+  const waits = 'Open :after ' + tasks.map((_, i) => 't' + i).join(' ') + ', 1d'
+  const view = value(toView(value(parse('gantt\n' + tasks.join('') + waits))))
+  const { wide } = value(await prepare(view, 288)).layouts
+  assert.ok(wide.plan.rows[59].when.lines.length > 256)
 })
 
 for (const [what, change] of [

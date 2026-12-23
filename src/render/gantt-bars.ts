@@ -7,6 +7,9 @@ import { fill, stroke, type Color, type Plates } from './plates.js'
 /** Where something is. The bars and strips of a plan have no IDs of their own. */
 type Place = Omit<Rect, 'id'>
 
+/** From the baseline of a name up to the top of its letters. */
+const capHeight = 10
+
 /** Whether each name stands above its strip, as on a phone, instead of beside it. */
 export const isStacked = ({ rows }: PlanGeometry) => rows[0].when.anchor === 'start'
 
@@ -39,11 +42,16 @@ export function taskMark(
 /**
  * Draws the line of each marker, and an empty place for today's, which a page's script fills in.
  *
- * @param top - Where the lines start.
+ * @param top - Where the lines start. Without it each starts beside its own name, so it crosses none above.
  */
-export function timeLines({ markers, todayY }: PlanGeometry, top: number, bottom: number, p: Plates['ordinary']): string {
+export function timeLines(
+  { markers, todayY }: PlanGeometry,
+  bottom: number,
+  p: Plates['ordinary'],
+  top?: number,
+): string {
   const lines = markers
-    .map(({ x }) => `<path d="M${x} ${top}V${bottom}" fill="none" ${stroke(p.stroke)} stroke-width="1.5" stroke-dasharray="5 4"/>`)
+    .map(({ x, label }) => `<path d="M${x} ${top ?? label.y - capHeight}V${bottom}" fill="none" ${stroke(p.stroke)} stroke-width="1.5" stroke-dasharray="5 4"/>`)
     .join('')
   return lines + (todayY === undefined ? '' : '<g data-today="line"></g>')
 }
@@ -54,6 +62,6 @@ export function stripGround({ x, y, w, h }: Place, plan: PlanGeometry, p: Plates
   return (
     `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" ${fill(p.paper)}/>` +
     off.join('') +
-    (isStacked(plan) ? timeLines(plan, y, y + h, p) : '')
+    (isStacked(plan) ? timeLines(plan, y + h, p, y) : '')
   )
 }

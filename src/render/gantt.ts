@@ -12,7 +12,6 @@ import { stroke, type Plates } from './plates.js'
 
 type Ink = Plates['ordinary']
 const lineHeight = 18
-const capHeight = 10
 
 function column(words: string[], x: number, y: number, draw: (line: string, x: number, y: number) => string) {
   return words.map((line, i) => draw(line, x, y + i * lineHeight)).join('')
@@ -45,28 +44,25 @@ function sections(view: Diagram, { groups, plan }: Geometry, p: Ink) {
   }).join('')
 }
 
-/** Says what a task opens, under its last line of words, or under the strip when those lines end at it. */
-function opener(words: string, { name, subtitle, when, changes, strip }: PlanRow, stacked: boolean, p: Ink) {
-  const endOf = ({ y, lines }: { y: number; lines: string[] }) => y + (lines.length - 1) * lineHeight
-  const ends = [endOf(name), subtitle?.y ?? 0, changes ? endOf(changes) : 0, stacked ? endOf(when) : 0]
-  const next = Math.max(...ends) + lineHeight
-  const y = stacked && next > strip.y ? strip.y + strip.h + lineHeight : next
-  const icon = `<path transform="translate(${name.x} ${y - 13})" d="${glyphs.inside}" fill="none" ${stroke(p.action)} stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>`
-  return icon + text(words, name.x + 23, y, p.action, 650)
+/** Says what a task opens, on the line that layout keeps free at the bottom of its box. */
+function opener(words: string, x: number, bottom: number, p: Ink) {
+  const y = bottom - 15
+  const icon = `<path transform="translate(${x} ${y - 13})" d="${glyphs.inside}" fill="none" ${stroke(p.action)} stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>`
+  return icon + text(words, x + 23, y, p.action, 650)
 }
 
 /** The words of a task, over a face the size of its row for the pointer, a button and the focus ring. */
-function taskWords(task: Part, box: Box, row: PlanRow, stacked: boolean, p: Ink) {
+function taskWords(task: Part, box: Box, row: PlanRow, p: Ink) {
   const { name, subtitle, when, changes } = row
   return (
     `<g data-node="${escape(task.id)}">` +
     `<rect class="face" x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" fill="none"/>` +
     linked(task, column(name.lines, name.x, name.y, (line, x, y) => text(line, x, y, p.ink, 650, 15))) +
-    (subtitle ? text(subtitle.text, subtitle.x, subtitle.y, p.muted) : '') +
+    (subtitle ? column(box.subtitle, subtitle.x, subtitle.y, (line, x, y) => text(line, x, y, p.muted)) : '') +
     column(when.lines, when.x, when.y, (line, x, y) =>
       text(line, x, y, p.muted, 400, 13, `text-anchor="${when.anchor}"`)) +
     (changes ? column(changes.lines, changes.x, changes.y, (line, x, y) => text(line, x, y, p.action, 650)) : '') +
-    (task.inside ? opener(insideText(task.inside), row, stacked, p) : '') +
+    (task.inside ? opener(insideText(task.inside), name.x, box.y + box.h, p) : '') +
     '</g>'
   )
 }
@@ -77,14 +73,12 @@ export function taskRows(view: Diagram, { boxes, plan }: Geometry, ids: string[]
   const stacked = isStacked(geometry)
   const shown = view.nodes.flatMap((task, i) =>
     ids.includes(task.id) ? [{ task, facts: view.plan!.tasks[i], row: geometry.rows[i], box: boxes[i] }] : [])
-  const [first, last] = [geometry.rows[0].strip, geometry.rows.at(-1)!.strip]
-  // A marker's name is beside the top of its line, so the line starts as high as the name does.
-  const top = Math.min(first.y, ...geometry.markers.map(({ label }) => label.y - capHeight), geometry.todayY ?? first.y)
+  const last = geometry.rows.at(-1)!.strip
   return (
     shown.map(({ row }) => stripGround(row.strip, geometry, p)).join('') +
-    (stacked ? '' : timeLines(geometry, top, last.y + last.h, p)) +
+    (stacked ? '' : timeLines(geometry, last.y + last.h, p)) +
     shown.map(({ facts, row }) => taskMark(facts, row, p)).join('') +
-    shown.map(({ task, box, row }) => taskWords(task, box, row, stacked, p)).join('')
+    shown.map(({ task, box, row }) => taskWords(task, box, row, p)).join('')
   )
 }
 

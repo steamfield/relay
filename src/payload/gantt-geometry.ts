@@ -10,6 +10,8 @@ import { flag } from './views.js'
 export const mostMarkers = 8
 /** Days off can extend to the ends of the weeks and months around a century of tasks. */
 export const mostIntervals = 101 * 366
+/** A task can wait for 59 others, and each name of 80 wide characters can take six lines on a phone. */
+const mostWaitingLines = 512
 const barHeight = 18
 const minWidth = 8
 const extent = number(1, 65536)
@@ -21,7 +23,7 @@ const row = record({
   id,
   name: record({ ...point, lines: list(text(80), 80, 1) }),
   subtitle: optional(record({ ...point, text: text(40) })),
-  when: record({ ...words, anchor }),
+  when: record({ ...point, lines: list(text(256), mostWaitingLines, 1), anchor }),
   changes: optional(record(words)),
   ...track,
 })
@@ -154,7 +156,8 @@ function checkRows(view: Diagram, layout: Geometry, axis: Scale, at: string) {
 function checkSections(view: Diagram, layout: Geometry, axis: Scale, at: string) {
   const drawing = layout.plan!
   const { sections, rows } = drawing
-  const needed = layout.width < 640 && rows.length > 12
+  // A long name can make a phone's drawing wider than 640 px, so its width doesn't say which one it is.
+  const needed = rows[0].when.anchor === 'start' && rows.length > 12
   check(!!sections === needed, at)
   if (!sections) return
   const groups: (string | null)[] = view.groups.map(({ id }) => id)

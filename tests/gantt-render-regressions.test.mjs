@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
+import { layout } from 'relay-diagrams/layout'
 import { outcome } from 'relay-diagrams/story'
 import { describe, relations } from '../dist/render/description.js'
 import { drawing } from '../dist/render/drawing.js'
@@ -66,22 +67,61 @@ test('the text says whose task it is, what it changes and what is inside it', as
   assert.deepEqual(await page.getByRole('listitem').allTextContents(), [sentence])
 })
 
-test('a task that opens a diagram says so clear of its other words and its strip', async () => {
-  for (const layout of ['wide', 'compact']) {
-    const scene = structuredClone(plan.scene)
-    scene.nodes[9].inside = { type: 'flowchart', count: 2 }
-    const geometry = scene.layouts[layout]
-    geometry.boxes[9].h += 20
-    if (layout === 'wide') geometry.plan.rows[9].strip.h += 20
-    const task = (await draw(scene, layout)).locator('[data-node=open]')
+/** The ten-task plan with changes, drawn from where layout puts everything at this width. */
+async function drawAt(width, change) {
+  const scene = structuredClone(plan.scene)
+  change(scene)
+  const { layouts, version, metrics, focus, transcript, ...view } = scene
+  scene.layouts.wide = value(await layout(view, width))
+  return { svg: await draw(scene, 'wide'), drawn: scene.layouts.wide }
+}
+
+for (const [where, width, last] of [
+  ['beside its strip', 1088, '11 Feb'],
+  ['under dates that are under its name', 640, 'to 2 Oct 2028, 17:30:00.456'],
+  ['under its strip on a phone', 328, '11 February, after Fix what they find'],
+])
+  test('a task says what it opens clear of its other words, ' + where, async () => {
+    const { svg, drawn } = await drawAt(width, (scene) => {
+      scene.nodes[9].inside = { type: 'flowchart', count: 2 }
+      if (width !== 640) return
+      scene.plan.times = true
+      delete scene.plan.off
+      for (const task of scene.plan.tasks) {
+        delete task.milestone
+        Object.assign(task, { from: '2027-09-30T10:00:00.123', to: '2028-10-02T17:30:00.456' })
+      }
+    })
+    const task = svg.locator('[data-node=open]')
     const box = (words) => task.getByText(words, { exact: true }).boundingBox()
-    const [opener, name] = [await box('2 inside'), await box('Open to everyone')]
-    const { strip } = geometry.plan.rows[9]
-    const { y, h } = geometry.boxes[9]
-    assert.ok(opener.y >= name.y + name.height - 3 && opener.y + opener.height <= y + h + 4)
-    if (layout === 'wide') assert.ok(opener.x + opener.width < strip.x)
-    else assert.ok(opener.y >= strip.y + strip.h)
+    const [opener, above] = [await box('2 inside'), await box(last)]
+    const { strip } = drawn.plan.rows[9]
+    const { y, h } = drawn.boxes[9]
+    assert.ok(opener.y + 1 >= above.y + (width === 1088 ? 0 : above.height) && opener.y + opener.height <= y + h)
+    if (width === 328) assert.ok(opener.y >= strip.y + strip.h)
+    else assert.ok(opener.x + opener.width < strip.x)
+  })
+
+test('a subtitle wider than a phone is drawn in lines that stay in it', async () => {
+  const { svg } = await drawAt(328, (scene) => (scene.nodes[0].subtitle = 'W'.repeat(40)))
+  const lines = await svg.getByText(/^W+$/).evaluateAll((all) => all.map((line) => line.getBoundingClientRect()))
+  assert.ok(lines.length > 1)
+  for (const [i, { x, y, width }] of lines.entries()) {
+    assert.ok(x + width <= 328)
+    if (i) assert.equal(Math.round(y - lines[i - 1].y), 18)
   }
+})
+
+test('the line of a marker starts beside its own name, so it crosses none above', async () => {
+  const { svg } = await drawAt(1088, (scene) => (scene.plan.markers = [
+    { label: 'First sale', at: '2027-01-06' }, { label: 'Second sale', at: '2027-01-07' },
+  ]))
+  const tops = await svg.locator('path[stroke-dasharray]').evaluateAll((all) => all.map((line) => line.getBoundingClientRect().y))
+  for (const [i, name] of ['First sale', 'Second sale'].entries()) {
+    const { y, height } = await svg.getByText(name).boundingBox()
+    assert.ok(tops[i] >= y && tops[i] <= y + height, name)
+  }
+  assert.ok(tops[1] > tops[0])
 })
 
 test('a marker on a narrow page stays in the strips when that page gets the arrangement of a phone', async () => {

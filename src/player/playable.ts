@@ -31,8 +31,8 @@ export interface Playable {
 export const sessions = new WeakMap<HTMLElement, Pick<Explorer, 'open' | 'current' | 'player'>>()
 /** Adds behavior to a figure that never plays, and returns how to take it away. */
 export type Still = (figure: HTMLElement, open: typeof sessions) => () => void
-/** What the stills of each type get. A page has it only once it's loaded. */
-export const stills: Record<string, Still> = {}
+/** What the stills of each type get, by the type a page writes. A page has it only once it's loaded. */
+export const stills: Record<string, Still> = Object.create(null)
 /** Adds a still's behavior for a host that already has its code. */
 export function registerStill(type: DiagramType, still: Still) {
   stills[type] = still

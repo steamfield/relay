@@ -17,7 +17,8 @@ before(async () => {
   browser = await chromium.launch()
   const bundle = await build({
     stdin: {
-      contents: `export { mountExplorer } from './dist/explorer/index.js'
+      contents: `export { mount } from './dist/player/public.js'
+        export { mountExplorer } from './dist/explorer/index.js'
         export { loadPlayers, registerStill, sessions, stills } from './dist/player/playable.js'`,
       resolveDir: process.cwd(),
     },
@@ -47,6 +48,20 @@ const mount = (page) =>
     if (!mounted.ok) throw new Error(JSON.stringify(mounted.diagnostics))
     window.explorer = mounted.value
   })
+
+test('a type that is the name of something every object has is mounted and removed as a plain still', async (t) => {
+  const page = await openPage(t)
+  const results = await page.evaluate(() =>
+    ['__proto__', 'constructor', 'toString'].map((type) => {
+      const figure = document.querySelector('figure').cloneNode(true)
+      figure.dataset.type = type
+      document.body.append(figure)
+      const mounted = relay.mount(figure)
+      if (mounted.ok) mounted.value.destroy()
+      return mounted.ok
+    }))
+  assert.deepEqual(results, [true, true, true])
+})
 
 test('a still gets its behavior when it is shown, with the way to open views, and loses it when it is left', async (t) => {
   const page = await openPage(t)
