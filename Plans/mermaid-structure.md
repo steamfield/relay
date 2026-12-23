@@ -492,6 +492,8 @@ Test cases:
   - `checkGeometry` uses `onOutline` for a link's ends. A dot is a circle, a choice a diamond and a bar a rectangle, so give each its shape and add nothing to `outline.ts`.
   - Two rules treat every `type` as a sequence. `views.ts` lets only a flowchart's link end on a group, and `geometry.ts` skips the check of a link's ends. Make both ask for a sequence. The mock's Shipping, with links to and from the composite state, goes through compile and decode in the tests.
   - `views.ts`: the type in `opened`, `mostInside` and `entry`, and marks not counted by `contentsOf`. An entry needs to know which parts are marks, so it publishes `mark: true`, and `drawsAll` still counts them.
+  - Each mark has one shape: `circle` for a start and an end, `diamond` for a choice, `square` for a bar. Any other is refused, in the scene. Its box has no `lines`.
+  - A state has no rows and no owners, and its `status` is false. Until phase 3 a state scene's `story` is null and its `focus` and `transcript` are empty.
   - The five pinned documents don't change.
 - Invalid inputs: a flowchart with `mark`; a mark with a subtitle; an index that counts marks; `count` over the limit; an unknown mark.
 - Mutations: the flowchart's rule accepting `mark`; a limit read from the wrong type.

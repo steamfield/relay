@@ -112,7 +112,6 @@ rejects(scene, [
   }],
   ['a mark with a status', '$.nodes[3]', (s) => (s.nodes[3].status = true)],
   ['a mark with rows, even ones its drawings show', '$.nodes[3]', (s) => {
-    s.nodes[0].status = true
     s.nodes[3].rows = ['placed']
     for (const { boxes } of drawings(s)) boxes[3].rows = [{ id: 'placed', y: 5, h: 10, lines: ['Placed'] }]
   }],
@@ -120,6 +119,12 @@ rejects(scene, [
     s.nodes[3].owners = ['placed']
     const ownerLines = [{ id: null, lines: ['Free'] }, { id: 'placed', lines: ['Locked by Placed'] }]
     for (const { boxes } of drawings(s)) Object.assign(boxes[3], { ownerY: 5, ownerLines })
+  }],
+  ['a start drawn with the outline of a bar', '$.nodes[4]', (s) => (s.nodes[4].shape = 'square')],
+  ['a state with a status', '$.nodes[0]', (s) => (s.nodes[0].status = true)],
+  ['a state with rows', '$.nodes[0]', (s) => {
+    s.nodes[0].rows = ['check']
+    for (const { boxes } of drawings(s)) boxes[0].rows = [{ id: 'check', y: 5, h: 10, lines: ['Choice'] }]
   }],
   ['a mark with an address', '$.nodes[3]', (s) => (s.nodes[3].href = 'https://example.org/')],
   ['a mark that opens a diagram', '$.nodes[3]', (s) => (s.nodes[3].inside = { type: 'flowchart', count: 1 })],
