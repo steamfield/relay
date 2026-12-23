@@ -123,3 +123,22 @@ test('30 states and 20 marks are drawn together', async () => {
   const view = machine([...states(30), ...marks], marks.map(({ id }, i) => link('S' + i, id)))
   clear(view, value(await layout(view, 1088)))
 })
+
+for (const [what, inner, from, to] of [
+  ['into a fork that nothing else leaves', [], 'Pack', 'bar'],
+  ['into a fork', [['bar', 'a']], 'Pack', 'bar'],
+  ['out of a join', [['a', 'bar']], 'bar', 'Pack'],
+])
+  for (const direction of ['LR', 'TB'])
+    test(`a link from a group ${what} inside it ends on the bar, going ${direction}`, async () => {
+      const kind = to === 'Pack' ? 'join' : 'fork'
+      const links = [...inner.map(([a, b]) => link(a, b)), link(from, to)]
+      const view = { ...machine([mark('bar', kind), state('a')], links, [group('Pack', ['bar', 'a'])]), direction }
+      for (const width of [1088, 328]) {
+        const g = value(await layout(view, width))
+        const { x, y, w, h } = box(g, 'bar')
+        const end = route(g, from + '>' + to).points.at(to === 'Pack' ? 0 : -1)
+        const [beside, within] = [end.x === x || end.x === x + w, end.x >= x && end.x <= x + w]
+        assert.ok(within && end.y >= y && end.y <= y + h && (beside || end.y === y || end.y === y + h), width + ' px')
+      }
+    })

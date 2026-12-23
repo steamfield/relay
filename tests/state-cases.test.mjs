@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { parseState } from '@mermaid-js/diagram-state/language'
+import { compile } from 'relay-diagrams'
 import { parse, toView } from 'relay-diagrams/source'
 import { value } from './fixtures.mjs'
 import cases from './mermaid/state-cases.json' with { type: 'json' }
@@ -15,8 +16,8 @@ const examples = [...page.matchAll(/^```mermaid\n([\s\S]*?)^```$/gm)].map(([, so
 }))
 
 /**
- * Valid in Mermaid, and drawn from phase 2 of Plans/mermaid-structure.md: notes, regions and colors. Until
- * then each is refused at the keyword here. Phase 2 deletes this list and its test, and nothing else.
+ * Valid in Mermaid, and drawn from phase 2 of Plans/mermaid-structure.md: notes, regions, colors and a group's link to itself. Until
+ * then each is refused at the text here. Phase 2 deletes this list and its test, and nothing else.
  */
 const phaseTwo = {
   'state-cases/edge/crlf': 'note',
@@ -65,6 +66,11 @@ const phaseTwo = {
   'docs example 17': 'classDef',
   'docs example 18': 'classDef',
   'docs example 19': 'classDef',
+  // A composite state that links to itself.
+  'v12-specs/stateDiagram-colorIndex.spec.ts#10': 'Loop --> Loop',
+  'v12-specs/stateDiagram-v2.spec.js#20': 'State3 --> State3 : Failed',
+  'v12-specs/stateDiagram-v2.spec.js#30': 'Active --> Active: LOG',
+  'v12-specs/stateDiagram.spec.js#20': 'State3 --> State3 : Failed',
 }
 
 const noStates = ['E_SYNTAX', 'stateDiagram-v2']
@@ -76,6 +82,8 @@ const exceptions = {
   'state-cases/edge/state forms': ['E_UNSUPPORTED', 'Q'],
   // Mermaid reads only the two directions in this link's text, so there is no state.
   'state-cases/edge/direction anywhere': noStates,
+  // Only marks.
+  'state-cases/edge/fork join choice': noStates,
   // Only a title for screen readers.
   'state-cases/edge/acc at end': noStates,
   // Only colors. These are in the list above until phase 2.
@@ -172,7 +180,8 @@ for (const { id, source } of [...cases, ...specs, ...examples]) {
       assert.deepEqual([code, at], exceptions[id])
     })
   else
-    test('Mermaid’s ' + id + ' gives its states, links and composite states', () => {
+    test('Mermaid’s ' + id + ' gives its states, links and composite states, and is drawn', async () => {
       assertDrawn(source, model)
+      value(await compile(source))
     })
 }

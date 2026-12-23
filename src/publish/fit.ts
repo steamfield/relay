@@ -45,18 +45,19 @@ export function fitWarning(view: ParsedView, fit: Fit, width: number): Diagnosti
       title + ' is ' + fit.width + ' px wide and its column has ' + width + ', so readers have to scroll.',
       'Move some of its parts into a diagram of their own.',
     )
+  const upright = view.type === 'state' ? 'direction TB' : 'flowchart TB'
   const turned = title + ' is written ' + sideways + ' but drawn top to bottom.'
   if (fit.kind === 'crowded')
     return warning(
       'W_FOLD',
       turned + ' It has ' + view.nodes.length + ' parts, too many for one row of columns.',
-      'Move some of them into diagrams of their own, or write it as flowchart TB.',
+      'Move some of them into diagrams of their own, or write it as ' + upright + '.',
     )
   if (fit.needs === undefined)
     return warning(
       'W_FOLD',
       turned + ' Nothing ' + sideways + ' worked in a ' + width + ' px column.',
-      'Give it a wider column, take out a link or a part, or write it as flowchart TB.',
+      'Give it a wider column, take out a link or a part, or write it as ' + upright + '.',
     )
   return warning(
     'W_FOLD',

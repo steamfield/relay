@@ -65,14 +65,23 @@ export function tipsOf({ nodes, edges }: Pick<View, 'nodes' | 'edges'>): Tips {
   return { tipOf: ({ id }, end) => tips.get(end + ' ' + id), isShared: (id) => shared.has(id) }
 }
 
-/** Cuts a bar to its links: from the first to the last, and as far past each as a bar reaches. */
+/**
+ * Cuts a bar to its links: from the first to the last, and as far past each as a bar reaches. A link that
+ * meets one end of the bar, as one from the group around it can, follows that end.
+ */
 function fitBar(bar: Rect, meets: Point[], across: boolean): void {
-  if (!meets.length) return
-  const along = meets.map((point) => (across ? point.y : point.x))
+  const axis = across ? 'y' : 'x'
+  const atSide = (point: Point) =>
+    across ? point.x <= bar.x || point.x >= bar.x + bar.w : point.y <= bar.y || point.y >= bar.y + bar.h
+  const [beside, atEnds] = [meets.filter(atSide), meets.filter((point) => !atSide(point))]
+  if (!beside.length) return
+  const middle = across ? bar.y + bar.h / 2 : bar.x + bar.w / 2
+  const along = beside.map((point) => point[axis])
   const first = Math.min(...along) - barReach
   const length = Math.max(...along) + barReach - first
   if (across) [bar.y, bar.h] = [first, length]
   else [bar.x, bar.w] = [first, length]
+  for (const point of atEnds) point[axis] = point[axis] < middle ? first : first + length
 }
 
 /** Drops the points where a link doesn't turn. */

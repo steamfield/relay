@@ -42,3 +42,21 @@ test('a group called diagram cannot merge its start with the start of the whole 
   const [{ code, range }] = parse(body).diagnostics
   assert.deepEqual([code, body.slice(range.start, range.end)], ['E_UNSUPPORTED', 'diagram'])
 })
+
+for (const [what, body, code, at] of [
+  ['a composite state that links to itself', 'A --> A : again\nstate A {\nx\n}', 'E_UNSUPPORTED', 'A --> A : again'],
+  ['a start that leads to an end', '[*] --> [*]', 'E_SYNTAX', 'stateDiagram-v2'],
+  ['a choice alone', 'state c <<choice>>', 'E_SYNTAX', 'stateDiagram-v2'],
+])
+  test(what + ' is refused before it is laid out', () => {
+    const source = 'stateDiagram-v2\n' + body
+    const [{ code: given, range }] = parse(source).diagnostics
+    assert.deepEqual([given, source.slice(range.start, range.end)], [code, at])
+  })
+
+for (const after of ['c : Is it paid?', 'state c {\nx\n}'])
+  test('a choice that becomes an ordinary state gives a warning at its brackets: ' + after.slice(0, 7), () => {
+    const source = 'stateDiagram-v2\nstate c <<choice>>\n' + after + '\na --> c'
+    const warnings = value(parse(source)).warnings.map(({ code, range }) => [code, source.slice(range.start, range.end)])
+    assert.deepEqual(warnings, [['W_IGNORED', '<<choice>>']])
+  })

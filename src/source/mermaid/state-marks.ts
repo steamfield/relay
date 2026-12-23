@@ -44,12 +44,23 @@ export function markFace(mark: Mark): Pick<Part, 'label' | 'shape' | 'mark'> {
   return { mark, label: markNames[mark], shape }
 }
 
-/** Points at the brackets when an earlier mention has already made this a plain state. */
-export function lateMark(source: string, { nameRange, range }: StateStmt) {
+/**
+ * Points at the brackets of a mark that Mermaid draws as an ordinary state.
+ *
+ * @param declaredFirst - No earlier mention of the state chose its shape, so something written later replaced it.
+ */
+export function lostMark(source: string, { nameRange, range }: StateStmt, declaredFirst: boolean) {
   const start = range.end - source.slice(nameRange.end, range.end).trimStart().length
+  const at = { start, end: range.end }
+  if (declaredFirst) return {
+    code: 'REPLACED_MARK',
+    range: at,
+    message: 'A description or states inside it turn this into an ordinary state.',
+    repair: 'Remove them, or remove the brackets.',
+  }
   return {
     code: 'LATE_MARK',
-    range: { start, end: range.end },
+    range: at,
     message: 'Mermaid uses the first mention to choose the shape of a state.',
     repair: 'Move this declaration above the first link that names the state.',
   }

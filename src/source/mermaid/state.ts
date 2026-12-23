@@ -14,7 +14,7 @@ import { readPreamble } from './preamble.js'
 import {
   accessibleText, afterColon, checkCount, mention, notices, readText, resolveMembership, writtenText,
 } from './reading.js'
-import { checkMarkIds, lateMark, markFace, namedMark, recordDot, type Dots } from './state-marks.js'
+import { checkMarkIds, lostMark, markFace, namedMark, recordDot, type Dots } from './state-marks.js'
 import { noStyles } from './styles.js'
 
 type Node = Graph['nodes'][number] & Pick<Part, 'mark'> & { subtitle?: string }
@@ -44,7 +44,7 @@ interface Reading {
   states: Map<string, StateNode>
   names: Map<string, Names>
   dots: Dots
-  late: ReturnType<typeof lateMark>[]
+  lost: ReturnType<typeof lostMark>[]
   parts: number
   marks: number
 }
@@ -123,7 +123,7 @@ function readStateId(reading: Reading, state: StateStmt, scope?: string, side: '
   if (!made) fail('E_UNSUPPORTED', idRange, 'Mermaid leaves this state out.', 'Give the state another ID.')
   describe(reading, state)
   const mark = namedMark(made.kind, state)
-  if (pseudo && !mark && made.ast !== state.id) reading.late.push(lateMark(source, state))
+  if (pseudo && !mark) reading.lost.push(lostMark(source, state, made.ast === state.id))
   if (made.kind !== 'composite') addNode(reading, name, idRange, made.parent, mark)
   return name
 }
@@ -193,7 +193,7 @@ function readStatement(
   unsupported(reading, range)
 }
 
-function addWarnings({ graph, locate, model, late, parts }: Reading) {
+function addWarnings({ graph, locate, model, lost, parts }: Reading) {
   const warnings = model.warnings.map((warning) => {
     if (warning.code !== 'STATE_NOT_DRAWN') return warning
     const { start, end } = warning.range
@@ -204,13 +204,23 @@ function addWarnings({ graph, locate, model, late, parts }: Reading) {
       repair: 'Use the ID on its own or in a link.',
     }
   })
-  graph.warnings.push(...notices([...warnings, ...late], locate))
+  graph.warnings.push(...notices([...warnings, ...lost], locate))
   if (parts > playing.parts)
     graph.warnings.push({
       code: 'W_CROWDED', places: [graph.headerRange], message: () => 'This diagram has ' + parts + ' states.',
       repair: 'Move some states into another diagram.',
     })
   graph.warnings = inOrder(graph.warnings)
+}
+
+/** A state can become composite after the link, so this runs once everything is read. */
+function refuseLoopsOnGroups({ edges, groups }: StateGraph) {
+  const loop = edges.find(({ from, to }) => from === to && groups.some(({ id }) => id === from))
+  if (!loop) return
+  fail(
+    'E_UNSUPPORTED', loop.range, 'A composite state can’t link to itself.',
+    'Link to a state inside it instead.',
+  )
 }
 
 /**
@@ -234,12 +244,13 @@ export function readState(source: string, { story }: { story: boolean }): StateG
   const reading: Reading = {
     source, graph, locate, model, limits: story ? playing : still,
     states: new Map(model.states.map((state) => [state.id, state])),
-    names: new Map(), dots: new Map(), late: [], parts: 0, marks: 0,
+    names: new Map(), dots: new Map(), lost: [], parts: 0, marks: 0,
   }
   for (const statement of statements) readStatement(reading, statement, 0)
   checkMarkIds(graph, reading.dots)
+  refuseLoopsOnGroups(graph)
   resolveMembership(graph)
-  if (!graph.nodes.length)
+  if (!reading.parts)
     fail('E_SYNTAX', graph.headerRange, 'The diagram has no states.', 'Add a state or a transition.')
   giveNames(reading)
   addWarnings(reading)

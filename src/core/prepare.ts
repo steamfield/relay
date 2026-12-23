@@ -8,8 +8,8 @@ import { parse, toView } from '../source/index.js'
 import { account } from '../story/account.js'
 import { validateScene } from '../payload/index.js'
 
-/** Sequences and large flowcharts use one phone width, scrolling when needed. */
-const onePhoneWidth = (view: View) => view.type === 'sequence' || isLarge(view)
+/** Sequences, state diagrams and large flowcharts use one phone width, scrolling when needed. */
+const onePhoneWidth = (view: View) => view.type === 'sequence' || view.type === 'state' || isLarge(view)
 
 /** Fit a phone, or take the narrowest layout that works and let the drawing scroll in its own region. */
 async function phoneLayout(parsed: View, wide: Result<Placement>, width: number) {
@@ -41,7 +41,7 @@ interface Prepared {
 }
 
 /** Takes off what only the layout reads. */
-function drawnOnly({ spacers, edges, ...view }: View): View {
+function drawnOnly({ spacers, anyDirection, edges, ...view }: View): View {
   return { ...view, edges: edges.map(({ length, ...edge }) => edge) }
 }
 

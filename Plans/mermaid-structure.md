@@ -460,7 +460,7 @@ Test cases:
   - Every other link leaves the right side of its part. Its text starts 10 px from the part, above that first horizontal stretch, wrapped at 96 px and then 72. All lanes run to the right of the widest text, 8 px apart, the shortest link nearest. A part grows until its links and their text fit at its side.
   - A choice with two ways out where one goes to a state with no other link in, and that state fits in 128 px, puts that state beside it, as the mock does with Refunded. Otherwise the column.
   - A group's outline goes around the lanes and text of its own links. A link that crosses it passes at a right angle.
-  - What doesn't fit 328 gets as wide as it needs. `phoneLayout` stops at 328, because the strip returns its narrowest column.
+  - What doesn't fit 328 gets as wide as it needs. `phoneLayout` asks for one width. At 288 it would give up the state beside a choice.
 - Changes to shared layout code, each behind an option only `structure.ts` passes, so a flowchart runs the same path:
   - `options()` in `engine.mjs` builds a fixed set and drops anything else. It gets `wrap`, an aspect ratio.
   - `project()` in `project.mjs` accepts the routes wrapping makes. `orient` is private, so export it if `structure.ts` needs it.
@@ -562,6 +562,7 @@ Test cases:
   - `attached.ts` gives the engine one box for a part and its notes: the note above when the drawing goes across, beside it when it goes down, 24 px away. The ports stay on the part's own sides. Afterwards the box comes apart again. A second note goes on top of the first.
   - A note on a composite state is laid out under its heading, across the whole width.
   - Phone: a note is 24 px beside its state when the note is at least 96 px wide there and no lane leaves that side, and 16 below otherwise. A lane passes a note on the outside.
+  - A composite state can link to itself, which Mermaid's own specs do four times. Lane 2a stops refusing it, and the link leaves and returns at its right side. Remove the four cases from `phaseTwo` in `tests/state-cases.test.mjs`.
   - A free fork or join outside the composite state is long enough for the links to both regions.
 - Invalid inputs: four regions in the fourth level; a region with one state; a note of 200 characters on a state 84 wide; a note on each of ten states.
 - Mutations: a port on the box around state and note, so a link stops at nothing; regions side by side when the drawing goes down.
@@ -973,6 +974,7 @@ The first fourteen change what a reader sees or hears.
 - 23 December: written on `plan/mermaid-run-3` from the approved plan and mocks, against bf740e6. The parsers, ELK and the sizes of the parsers were tried outside the repository. The phone strip was only estimated by arithmetic (widths and lanes, no routes), so lane 1b has to confirm it first. No product code changed, and the repository's tests weren't run.
 - 23 December: Codex's critique had eight findings. All were applied, except that methods keep at least three of the ten rows (decision 12): a long class that showed only its fields wouldn't say what it does.
 - 23 December: all four lanes of phase 1 merged. The order's phone drawing is the mock's. The wide one is two rows, 1002 x 281, but folds after Paid and not after Shipping: ELK cuts only where one link passes, and no ratio or cutting strategy it has changes that. The strip was one file of 673 lines and is now three.
+- 23 December: phase 1's review of reading and the page format, by Opus: six findings, all correct. A diagram without a `direction` didn't compile, because `anyDirection` reached the page, and no test compiled one. Every valid case of Mermaid's is now compiled, not only read. A composite state that links to itself and a diagram with only marks are refused at the source. A bar takes a link from the group around it. `W_FOLD` names `direction TB`. A choice that a description turns into a state gives a warning.
 
 ## Follow-ups
 

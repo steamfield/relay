@@ -99,8 +99,8 @@ test('every [*] on a side of a level is the same mark', () => {
 })
 
 test('a choice, a fork and a join are marks in either spelling, named for someone who can’t see them', () => {
-  const { nodes } = read('state c <<choice>>\nstate f <<fork>>\nstate j [[join]]\nc --> f\nf --> j')
-  assert.deepEqual(rows(nodes, 'id', 'mark', 'label'), [
+  const { nodes } = read('state c <<choice>>\nstate f <<fork>>\nstate j [[join]]\nc --> f\nf --> j\nj --> done')
+  assert.deepEqual(rows(nodes.slice(0, 3), 'id', 'mark', 'label'), [
     ['c', 'choice', 'Choice'],
     ['f', 'fork', 'Split'],
     ['j', 'join', 'Join'],

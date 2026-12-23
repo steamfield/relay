@@ -2,6 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fitOf, savingsIn } from '../dist/layout/fit.js'
+import { fitWarning } from '../dist/publish/fit.js'
 import { prepareDocument } from '../dist/publish/index.js'
 import { renderMarkdown } from '../dist/reader/index.js'
 import { document, value } from './fixtures.mjs'
@@ -158,6 +159,11 @@ test('a graph without link labels is never told to shorten them', async () => {
 test('a drawing with no other way to go is reported without a width', async () => {
   const drawn = { geometry: { width: 300 }, across: false, dense: false }
   assert.deepEqual(await fitOf('LR', 700, drawn, async () => undefined), { kind: 'turned', savings: [], labels: 0 })
+})
+
+test('a state diagram is told how to turn in its own syntax', () => {
+  const view = { title: 'Order', direction: 'LR', type: 'state', nodes: [], actions: [{ name: 'relay' }], range: {} }
+  assert.match(fitWarning(view, { kind: 'turned', savings: [], labels: 0 }, 700).repair, /write it as direction TB\.$/)
 })
 
 test('text that sets no column by itself, or only wraps, is not suggested first', () => {

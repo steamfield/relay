@@ -24,6 +24,14 @@ test('an order compiles to its states, marks and links, with a drawing for each 
     )
 })
 
+test('a phone keeps the short way out beside its choice, and one short enough for 288 px too', async () => {
+  const body = 'stateDiagram-v2\n[*] --> Paid\nstate c <<choice>>\nPaid --> c\nc --> Sent : in stock\nc --> Refunded : sold out'
+  const { boxes, width } = value(await compile(body)).layouts.compact
+  const [sent, refunded] = ['Sent', 'Refunded'].map((id) => boxes.find((box) => box.id === id))
+  assert.equal(width, 328)
+  assert.ok(refunded.x > sent.x + sent.w && refunded.y < sent.y)
+})
+
 test('its figure draws the names and says each link as a sentence', async () => {
   const html = value(renderFigure(value(await compile(source)), { instanceId: 'order' }))
   const drawings = [...html.matchAll(/<svg[\s\S]*?<\/svg>/g)].map(([svg]) => svg)
