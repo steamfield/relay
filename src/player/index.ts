@@ -3,9 +3,7 @@ import { decodeScene } from '../payload/index.js'
 import { readOptions } from '../render/options.js'
 import { controls } from './controls.js'
 import { painter } from './draw.js'
-import type { Controller, Options, Internal as Playback } from './types.js'
-
-type Internal = Playback & { palette?: Diagram['palette'] }
+import type { Controller, Options, Internal } from './types.js'
 
 const mounted = new WeakSet<HTMLElement>()
 function malformed() {

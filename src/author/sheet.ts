@@ -138,7 +138,7 @@ export function renderSheet(roots: PreparedRoot[], options: SheetOptions = {}): 
     )
   const { layout, theme, column, palette, warnings } = read.value
   // A document prepared in a team's colors brings them along.
-  const pageColors = (palette ?? roots[0]?.views[0].scene.palette ?? { light, dark })[theme]
+  const pageColors = (palette ?? roots.flatMap((root) => root.views)[0]?.scene.palette ?? { light, dark })[theme]
 
   const drawings: Drawing[] = []
   for (const view of roots.flatMap((root) => root.views)) {

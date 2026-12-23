@@ -24,12 +24,10 @@ function path(points: Point[], from: number, to: number) {
   return d + 'L' + inset(points.at(-1)!, points.at(-2)!, to)
 }
 
-/** Dotted links around a queue or worker carry work that nobody is waiting for. */
+/** Dotted links around a queue or worker carry work that nobody is waiting for. One to a note carries nothing. */
 export function deferred(view: Diagram, edge: Edge) {
-  return (
-    edge.style === 'dotted' &&
-    view.nodes.some((n) => (n.id === edge.from || n.id === edge.to) && job(n) === 'later')
-  )
+  const ends = view.nodes.filter((n) => n.id === edge.from || n.id === edge.to)
+  return edge.style === 'dotted' && ends.some((n) => job(n) === 'later') && ends.every((n) => n.shape !== 'note')
 }
 
 function linkText(edge: Edge, label: NonNullable<Route['label']>, p: Plates['ordinary']) {

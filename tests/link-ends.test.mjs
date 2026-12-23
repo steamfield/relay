@@ -62,6 +62,11 @@ test('text and a name for the link go with any ends', async () => {
 const story = (arrow, ...steps) =>
   ['flowchart LR', 'shop[Shop] ' + arrow + ' bank[Bank]', '%%@relay 1', ...steps].join('\n')
 
+test('a note with the name of a part is called a note in the text', async () => {
+  const scene = value(await compile('flowchart LR\na[Orders] --- n@{ shape: note, label: "Orders" }'))
+  assert.match(value(renderSvg(scene)), /Orders \(service, a\) — Orders \(note, n\)/)
+})
+
 test('a delivery shows its own mark where it arrives, and the written end comes back after it', async () => {
   const source = story(
     'o--x',

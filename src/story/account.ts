@@ -10,7 +10,7 @@ export function names(view: View) {
       const label = oneLine(node.label)
       const repeated = view.nodes.some((other) => other !== node && oneLine(other.label) === label)
       const group = view.groups.find((g) => g.id === node.group)
-      const role = node.shape === 'cylinder' ? 'store' : node.kind
+      const role = node.shape === 'cylinder' ? 'store' : node.shape === 'note' ? 'note' : node.kind
       const qualifier = [group?.label, role, node.id].filter(Boolean).join(', ')
       return [node.id, repeated ? label + ' (' + qualifier + ')' : label]
     }),

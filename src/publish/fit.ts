@@ -1,5 +1,5 @@
 /** Tells an author that a drawing lost its direction or outgrew its column, and what to change. */
-import type { Diagnostic, View } from '../contract.js'
+import { oneLine, type Diagnostic, type View } from '../contract.js'
 import type { Fit, Saving } from '../layout/fit.js'
 import type { ParsedView } from '../source/index.js'
 
@@ -12,7 +12,7 @@ const SUGGESTIONS = 3
 function shorten(view: View, savings: Saving[], labels: number, extra: number) {
   const step = (labels ? 'Shorten its link labels (up to ' + labels + ' px). Or t' : 'T') + 'ake a step out of its longest path.'
   if (!savings.length) return 'It has to lose ' + extra + ' px. ' + step
-  const names = new Map(view.nodes.map((n) => [n.id, n.label]))
+  const names = new Map(view.nodes.map((n) => [n.id, oneLine(n.label)]))
   const parts = savings.slice(0, SUGGESTIONS).map(({ id, saves }) => names.get(id) + ' (up to ' + saves + ' px)')
   return (
     'To save ' +

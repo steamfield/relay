@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { compile, renderFigure, renderSvg } from 'relay-diagrams'
+import { checkMarkdown } from 'relay-diagrams/author'
 import { layout } from 'relay-diagrams/layout'
+import { prepareDocument } from 'relay-diagrams/publish'
 import { parse } from 'relay-diagrams/source'
 import { value } from './fixtures.mjs'
 import { clear } from './geometry.mjs'
@@ -82,6 +84,32 @@ test('text that can break is one line wherever there is room for one', async () 
   assert.equal(reader.ownerLines[1].lines.join(' '), 'Locked by Order desk')
   assert.match(scene.transcript[0].events[0], /^Order desk → Card reader · Pay/)
   assert.doesNotMatch(value(renderFigure(scene, { instanceId: 'x' })).match(/<figcaption>[\s\S]*<\/figcaption>/)[0], /desk\n|Order\n/)
+})
+
+const fence = (...lines) => ['```mermaid', 'flowchart LR', ...lines, '```', ''].join('\n')
+
+test('a part with a break in its name opens, and its view has the name on one line', async () => {
+  const markdown =
+    fence('web[Web] --> o["Order<br/>desk"]', '%%@relay 1', '%%@view shop "Shop"') +
+    fence('web["Web<br/>shop"] --> pack[Pack]', '%%@relay 1', '%%@view shop.o')
+  const { roots, report } = value(await prepareDocument(markdown))
+  assert.deepEqual(roots[0].views.map(({ scene }) => scene.title), ['Shop', 'Order desk'])
+  assert.deepEqual(report.diagnostics.map(({ code }) => code), ['W_BOUNDARY'])
+})
+
+test('what an author is told about a part has its name on one line', async () => {
+  const names = ['One long name', 'Another long name', 'A third long name', 'The last long name']
+  const chain = names.map((name, i) => `p${i}["${name}<br/>and then some"]`).join(' --> ')
+  const { report } = value(await prepareDocument(fence(chain, '%%@relay 1'), { width: 480 }))
+  const [{ code, repair }] = report.diagnostics
+  assert.equal(code, 'W_FOLD')
+  assert.match(repair, /long name and then some \(up to/)
+  assert.doesNotMatch(repair, /\n/)
+})
+
+test('a drawing is as wide as its wrapped text, not as the same text on one line', async () => {
+  const { diagrams } = value(await checkMarkdown(fence(`a -->|${long}| b`, '%%@relay 1').replace('LR', 'TB')))
+  assert.ok(diagrams[0][0].wide.width < 640)
 })
 
 for (const [name, graph, code, text] of [

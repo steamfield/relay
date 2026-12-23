@@ -18,7 +18,12 @@ export type Controller = {
   snapshot(): Checkpoint
   destroy(): void
 }
-export type Internal = Options & { checkpoint?: Checkpoint; open?: (id: string) => void }
+/** What the explorer adds when it mounts a figure. A section's palette stands in for one the scene doesn't have. */
+export type Internal = Options & {
+  checkpoint?: Checkpoint
+  open?: (id: string) => void
+  palette?: Diagram['palette']
+}
 export type Paint = (
   frame: Frame,
   mode: { since: number; accent: number | null; reduced: boolean; playing: boolean },

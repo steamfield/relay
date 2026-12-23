@@ -1,4 +1,5 @@
 /** Resolve %%@same: a part of this view that already lives in an earlier view of its run. */
+import { oneLine } from '../contract.js'
 import { join, lastId, parentOf, spelledId, spelledPath } from '../paths.js'
 import { issue } from '../source/diagnostic.mjs'
 
@@ -89,7 +90,7 @@ export function borrow(run, view, neighbors) {
       return {
         problem: issue(
           'E_CONFLICT',
-          'The ID ' + spelledId(id) + ' already means ' + neighbor.label + ', a neighbor of the opened part.',
+          'The ID ' + spelledId(id) + ' already means ' + oneLine(neighbor.label) + ', a neighbor of the opened part.',
           'Remove this command, or use another ID for a different part.',
           range,
           neighbor.range,
@@ -119,7 +120,7 @@ export function borrow(run, view, neighbors) {
       warnings.push({
         ...issue(
           'W_SAME',
-          'This part is called ' + source.label + ' in its own view.',
+          'This part is called ' + oneLine(source.label) + ' in its own view.',
           'Use the same name, or remove %%@same if it is a different part.',
           node.range,
           source.range,

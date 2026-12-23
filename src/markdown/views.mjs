@@ -1,4 +1,5 @@
 /** Resolve connected interiors within one continuous run of sibling fences. */
+import { oneLine } from '../contract.js'
 import { join, segment, spelledPath } from '../paths.js'
 import { issue } from '../source/diagnostic.mjs'
 import { childDeclaration } from '../source/selection.mjs'
@@ -88,7 +89,7 @@ function attach(run, view, report) {
     if (original && node.labelRange && node.label !== original.label) {
       const warning = issue(
         'W_BOUNDARY',
-        'This ID refers to ' + original.label + ' in the parent.',
+        'This ID refers to ' + oneLine(original.label) + ' in the parent.',
         'Keep the ID for the same part or choose another ID for a new internal part.',
         node.range,
         original.range,
@@ -106,7 +107,7 @@ function attach(run, view, report) {
         view.pathRange,
       ),
     )
-  view.title = target.label
+  view.title = oneLine(target.label)
   run.views.set(view.path, view)
   run.root.views.push(view)
 }

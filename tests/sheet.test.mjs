@@ -93,6 +93,7 @@ test('a document with nothing to draw gives a page that says so', () => {
   const { html, pictures } = value(renderSheet([]))
   assert.match(html, /<body><h1>There are no diagrams to show\.<\/h1><\/body>/)
   assert.deepEqual(pictures, [])
+  assert.deepEqual(value(renderSheet([{ views: [] }])).pictures, [])
 })
 
 for (const [mistake, roots, options] of [

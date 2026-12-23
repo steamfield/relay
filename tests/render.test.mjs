@@ -173,6 +173,11 @@ test('the legend explains only the kinds of parts and lines a drawing uses', asy
   ])
   // A note says something about the system and does no work in it.
   assert.deepEqual(await words('flowchart LR\na[(Orders)] -.- n@{ shape: note, label: "Kept a year" }'), ['keeps data'])
+  // A dotted link from a queue to a note isn't background work either.
+  assert.deepEqual(
+    await words('flowchart LR\nq[Jobs] -.- n@{ shape: note, label: "Kept a week" }\n%%@relay 1\n%%@kind q queue'),
+    ['background work'],
+  )
   assert.deepEqual(await words(cases.shop), [])
 })
 

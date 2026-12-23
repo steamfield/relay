@@ -615,6 +615,8 @@ Test cases:
 - 23 December: lane 4/b merged. 178 of Mermaid's 405 cases parse, up from 149. It merged into this branch before its lane review, once both gates passed, and the review runs beside phase 5. Its patch for files it didn't own is in the merge. A numeric entity is now checked by itself, so `#128;` is refused and `#65533;` is allowed. The retry in `stack.mjs` lets an unexpected error through. A note no longer puts "does work" in the legend. Accepted: link text of up to 40 characters without a break stays on one line, so today's drawings don't move. `layout.mjs` is 282 lines.
 - 23 December: the startup test in `packaging.test.mjs` counted a file that adds no bytes to the VS Code bundle. It counts only code that ends up there now, and still fails on a real parser import.
 
+- 23 December: phase 4 review, four blocks and three follow-ups. Fixed: a part with a break in its name opens, a dotted link to a note isn't background work, `renderSheet` takes a root with no views, messages to authors keep a name on one line, a note is called a note in the text, and the player has one `Internal`. The width of a drawing with wrapped text has a test. Rejected: a test that the phone crop counts every line of link text. A part grows to hold the text beside its loop, so no drawing today can show the difference.
+
 ## Follow-ups
 
 - `subgraph one`, a group with no title in brackets, is ordinary Mermaid and needs no new drawing. First thing in the flowchart half of run 2.
