@@ -35,6 +35,15 @@ function simplify(points) {
   return out
 }
 
+/** What a link can end on, and how it's outlined. A group is a plain rectangle there. */
+function endsIn(view, geometry) {
+  const outlines = geometry.groups.map((group) => [group.id, { ...group, rows: [] }])
+  return {
+    boxes: new Map([...outlines, ...geometry.boxes.map((box) => [box.id, box])]),
+    shapes: new Map([...outlines.map(([id]) => [id, 'square']), ...view.nodes.map(({ id, shape }) => [id, shape])]),
+  }
+}
+
 /** A step in a link this small reads as a mistake. */
 const kink = 8
 /** The least space between two links on one side of a part, and from a link to the end of that side. */
@@ -66,8 +75,7 @@ function straighten(points, box, shape, others) {
 
 /** Takes small steps out of the links that have room for it. */
 function straightened(view, geometry) {
-  const boxes = new Map(geometry.boxes.map((box) => [box.id, box]))
-  const shapes = new Map(view.nodes.map(({ id, shape }) => [id, shape]))
+  const { boxes, shapes } = endsIn(view, geometry)
   const routes = geometry.routes.map((route) => ({ ...route, points: [...route.points] }))
   for (const [i, { points }] of routes.entries()) {
     const { from, to } = view.edges[i]
@@ -95,8 +103,7 @@ export function finish(view, geometry, solves) {
 }
 
 function attach(view, geometry, solves) {
-  const boxes = new Map(geometry.boxes.map((box) => [box.id, box]))
-  const shapes = new Map(view.nodes.map(({ id, shape }) => [id, shape]))
+  const { boxes, shapes } = endsIn(view, geometry)
   const decisions = new Set(view.nodes.filter((n) => n.shape === 'diamond').map((n) => n.id))
   for (const [i, route] of geometry.routes.entries()) {
     const { from, to } = view.edges[i]

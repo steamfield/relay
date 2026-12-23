@@ -1,36 +1,25 @@
-import { heading } from '../contract.js'
 /** Project nested ELK coordinates into one SVG and reserve clear group labels. */
-import { trace } from './routes.mjs'
-import { textWidth } from './measure.mjs'
+import { morePlaces, trace } from './routes.mjs'
+import { headingArea, placeHeading } from './headings.js'
+import { groupStyle, ownGroup, usesGroupTree } from './nesting.js'
+import { piecesOf, straightOut } from './own-group.js'
 import { trim } from './trim.mjs'
 import { LayoutError } from './error.js'
 
-function headingBounds(group, rect, paths) {
-  const width = textWidth(heading(group))
-  const blocked = []
-  for (const { sections } of paths) {
-    const { startPoint, endPoint, bendPoints = [] } = sections[0]
-    const points = [startPoint, ...bendPoints, endPoint]
-    for (const [i, b] of points.slice(1).entries()) {
-      const a = points[i]
-      if (Math.max(a.y, b.y) < rect.y - 2 || Math.min(a.y, b.y) > rect.y + 28) continue
-      blocked.push({ left: Math.min(a.x, b.x) - 10, right: Math.max(a.x, b.x) + 10 })
-    }
-  }
-  let x = rect.x + 12
-  for (const { left, right } of blocked.sort((a, b) => a.left - b.left)) {
-    if (x + width > left && x < right) x = right
-  }
-  if (x + width > rect.x + rect.w - 10) {
-    throw new LayoutError(
-      'A link would cross the ' + group.label + ' heading.',
-      'Widen the diagram or shorten the group name.',
-    )
-  }
-  rect.headingX = x
-  rect.headingWidth = width
-  rect.headingY = rect.y + 19
-  return { x, y: rect.y + 4, w: width, h: 19 }
+const section = ([startPoint, ...rest]) => ({
+  sections: [{ startPoint, bendPoints: rest.slice(0, -1), endPoint: rest.at(-1) }],
+})
+
+/** Covers the pixels that the engine's fractions reach into, so what is inside keeps its distance. */
+function wholePixels(group) {
+  return { ...group, w: Math.ceil(group.w), h: Math.ceil(group.h) }
+}
+
+/** Moves an end to the outline of its group, past what rounding left between them. */
+function snap(point, next, group) {
+  const horizontal = point.y === next.y
+  const [axis, size] = horizontal ? ['x', 'w'] : ['y', 'h']
+  point[axis] = next[axis] < group[axis] + group[size] / 2 ? group[axis] : group[axis] + group[size]
 }
 
 /**
@@ -53,25 +42,39 @@ export function project(view, boxes, graph, slot) {
   const origin = { x: Math.floor((width - graph.width) / 2), y: 0 }
   visit(graph, origin.x, origin.y)
   const positions = boxes.map((b, i) => ({ ...b, ...placed.get('n' + i) }))
-  const groups = view.groups.map((g, i) => ({ id: g.id, ...placed.get('g' + i) }))
-  const links = view.edges.map(({ from, to }, i) => {
+  const tree = usesGroupTree(view)
+  const outlines = view.groups.map((g, i) => {
+    const outline = { id: g.id, ...placed.get('g' + i) }
+    return tree ? wholePixels(outline) : outline
+  })
+  const byId = new Map([...positions, ...outlines].map((area) => [area.id, area]))
+  const links = view.edges.map((link, i) => {
+    if (tree && ownGroup(view.groups, link) !== undefined) return
+    const { from, to } = link
     const edge = paths.get('e' + i)
     if (edge?.sections?.length !== 1)
       throw new LayoutError('Missing route from ' + from + ' to ' + to + '.', 'Simplify the connections.')
     const { x, y } = placed.get(edge.container) ?? origin
     const translate = (point) => ({ x: Math.round(point.x + x), y: Math.round(point.y + y) })
     const { startPoint, bendPoints = [], endPoint } = edge.sections[0]
-    return {
-      sections: [
-        {
-          startPoint: translate(startPoint),
-          bendPoints: bendPoints.map(translate),
-          endPoint: translate(endPoint),
-        },
-      ],
-    }
+    const points = [startPoint, ...bendPoints, endPoint].map(translate)
+    if (outlines.includes(byId.get(from))) snap(points[0], points[1], byId.get(from))
+    if (outlines.includes(byId.get(to))) snap(points.at(-1), points.at(-2), byId.get(to))
+    return points
   })
-  const headings = groups.map((g, i) => headingBounds(view.groups[i], g, links))
-  const routes = trace(view.edges, links, 0, [...positions, ...headings], width, height)
+  const passing = links.filter(Boolean)
+  const groups = outlines.map((outline, i) => placeHeading(view.groups[i], outline, passing, groupStyle(view, false)))
+  const headings = groups.map(headingArea)
+  const pieces = passing.flatMap(piecesOf)
+  for (const [i, link] of view.edges.entries()) {
+    if (links[i]) continue
+    const group = ownGroup(view.groups, link)
+    const inner = byId.get(link.from === group ? link.to : link.from)
+    const others = [...positions.filter((box) => box !== inner), ...headings]
+    links[i] = straightOut(link, inner, byId.get(group), others, pieces)
+    pieces.push(...piecesOf(links[i]))
+  }
+  const places = tree ? morePlaces : undefined
+  const routes = trace(view.edges, links.map(section), 0, [...positions, ...headings], width, height, places)
   return trim({ width, height, boxes: positions, groups, routes }, view.edges)
 }

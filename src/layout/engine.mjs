@@ -5,6 +5,8 @@ import ELK from 'elkjs/lib/elk.bundled.js'
 import { connect } from './ports.mjs'
 import { textWidth } from './measure.mjs'
 import { LayoutError } from './error.js'
+import { usesGroupTree } from './nesting.js'
+import { solveTree } from './tree.js'
 
 const elk = new ELK()
 const loopSpacing = '22'
@@ -66,7 +68,18 @@ function directedGraph(boxes, edges, across, plain) {
 /** ELK puts the parts in a group 20 px apart, which has no room for a mark at both ends of a link. */
 const markedGap = { 'elk.layered.spacing.nodeNodeBetweenLayers': '44', 'elk.layered.spacing.edgeNodeBetweenLayers': '16' }
 
-function nest(graph, { nodes, groups, edges }, boxes, { reserve, tight }) {
+/**
+ * ELK also leaves only 10 px between a part and the first turn of a link, and an arrow needs 12. Crowded
+ * graphs meet that. The others keep their drawings.
+ */
+const roomySpacing = {
+  ...markedGap,
+  'elk.spacing.edgeNode': '14',
+  'elk.spacing.edgeEdge': '12',
+  'elk.layered.spacing.edgeEdgeBetweenLayers': '12',
+}
+
+function nest(graph, { nodes, groups, edges }, boxes, { reserve, tight, roomy }) {
   const side = tight ? 10 : 14
   const member = new Set()
   const shapeOf = new Map(nodes.map((node) => [node.id, node.shape]))
@@ -81,6 +94,7 @@ function nest(graph, { nodes, groups, edges }, boxes, { reserve, tight }) {
       id: 'g' + i,
       children,
       layoutOptions: {
+        ...(roomy && roomySpacing),
         ...(edges.some((e) => e.ends && [e.from, e.to].every((id) => group.nodes.includes(id))) && markedGap),
         // The other parts are at least as wide as the title. A circle isn't, so the group has to be.
         ...(group.nodes.some((id) => circular(shapeOf.get(id))) && {
@@ -101,10 +115,15 @@ function nest(graph, { nodes, groups, edges }, boxes, { reserve, tight }) {
  * @throws {LayoutError} When the engine cannot resolve all requested connections.
  */
 export async function solve(view, boxes, policy) {
+  if (usesGroupTree(view)) return solveTree(view, boxes, { ...policy, options: options(policy) }, place)
   const { fixed, layer, across } = policy
   const graph = fixed ? connect(boxes, view.edges, layer) : directedGraph(boxes, view.edges, across, policy.plain)
   nest(graph, view, boxes, policy)
   graph.layoutOptions = options(policy)
+  return place(graph)
+}
+
+async function place(graph) {
   try {
     return await elk.layout(graph)
   } catch (cause) {

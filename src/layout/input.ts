@@ -1,5 +1,6 @@
 /** Check the placement inventory before building any engine objects. */
-import type { Inside, SequenceItem, View } from '../contract.js'
+import { partsWithin } from '../groups.js'
+import type { Group, Inside, SequenceItem, View } from '../contract.js'
 import { shapes } from '../outline.js'
 import { LayoutError } from './error.js'
 
@@ -73,6 +74,23 @@ export function validateWidth(width: number) {
 const opens = (inside: Inside | null) =>
   inside === null || (inside && Number.isInteger(inside.count) && inside.count > 0 && inside.count <= 100)
 
+/** Groups can hold each other this deep. */
+const mostLevels = 4
+
+/** Every group is in one that exists, not inside itself, and has a part at some level. */
+function validateLevels(groups: Group[]) {
+  const byId = new Map(groups.map((group) => [group.id, group]))
+  for (const group of groups) {
+    let level = 1
+    for (let next = group; next.parent !== undefined; level++) {
+      const around = byId.get(next.parent)
+      if (!around || level === mostLevels) invalid('group')
+      next = around
+    }
+    if (!partsWithin(groups, group.id).length) invalid('group')
+  }
+}
+
 /** @throws {LayoutError} If the graph is malformed or exceeds the renderer bounds. */
 export function validateGraph(view: View) {
   const allowed = view?.type === 'sequence' ? sequence : flowchart
@@ -116,6 +134,7 @@ export function validateGraph(view: View) {
   }
   const groups = new Set<string>()
   const members = new Set<string>()
+  const directions = ['LR', 'RL', 'TB', 'BT']
   for (const group of view.groups) {
     if (
       !group ||
@@ -125,8 +144,9 @@ export function validateGraph(view: View) {
       !text(group.label, 80) ||
       (!group.label.trim() && view.type !== 'sequence') ||
       !Array.isArray(group.nodes) ||
-      !group.nodes.length ||
-      group.nodes.length > ids.size
+      group.nodes.length > ids.size ||
+      (view.type === 'sequence' && group.parent !== undefined) ||
+      (group.direction !== undefined && !directions.includes(group.direction))
     )
       invalid('group')
     groups.add(group.id)
@@ -139,6 +159,9 @@ export function validateGraph(view: View) {
     const parent = view.groups.find((group) => group.nodes.includes(n.id))
     if ((parent?.id ?? null) !== n.group) invalid('group membership')
   }
+  validateLevels(view.groups)
+  // A message goes from one participant to another, and never to a box around them.
+  const ends = view.type === 'sequence' ? ids : new Set([...ids, ...groups])
   const links = new Set<string>()
   for (const edge of view.edges) {
     if (
@@ -147,8 +170,9 @@ export function validateGraph(view: View) {
       !edge.id.trim() ||
       !edge.id.isWellFormed() ||
       /\p{Cc}/u.test(edge.id) ||
-      !ids.has(edge.from) ||
-      !ids.has(edge.to) ||
+      !ends.has(edge.from) ||
+      !ends.has(edge.to) ||
+      (edge.from === edge.to && groups.has(edge.from)) ||
       !['solid', 'dotted'].includes(edge.style) ||
       !['normal', 'thick'].includes(edge.weight) ||
       typeof edge.heavy !== 'boolean' ||

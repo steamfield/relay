@@ -8,21 +8,11 @@ import { solve } from './engine.mjs'
 import { project } from './project.mjs'
 import { finish } from './terminals.mjs'
 import { stack } from './stack.mjs'
+import { column } from './column.js'
+import { ownGroupLinks, usesGroupTree } from './nesting.js'
+import { readsAcross } from './tree.js'
+import { ranks } from './ranks.js'
 import { tallest } from './trim.mjs'
-
-function ranks(view) {
-  const remaining = new Set(view.nodes.map((n) => n.id))
-  const layers = []
-  const links = view.edges.filter((e) => e.from !== e.to)
-  while (remaining.size) {
-    const blocked = new Set(links.filter((e) => remaining.has(e.from)).map((e) => e.to))
-    const row = view.nodes.filter((n) => remaining.has(n.id) && !blocked.has(n.id))
-    if (!row.length) return null
-    layers.push(row)
-    for (const { id } of row) remaining.delete(id)
-  }
-  return layers
-}
 
 /** The smallest space between columns that every link label fits in. */
 function leastGap(view, { compact, tight }) {
@@ -55,12 +45,23 @@ function preferred(node, group, nodes, { compact, tight, snug, split }) {
 
 function shape(view, slot, rows, { compact, across, tight, snug, split = compact && !tight, cap = Infinity }, cache) {
   const nodes = new Map(view.nodes.map((n) => [n.id, n]))
+  const tree = usesGroupTree(view)
+  const own = ownGroupLinks(view)
+  // A link between a group and its own part takes no place among the others at that part.
+  const links = view.edges.filter((edge) => !own.has(edge.id))
+  const acrossAt = tree ? readsAcross(view, across) : () => across
+  // In a tree the group itself is as wide as its title.
+  const titled = (id) => (tree ? undefined : groupOf(view, id))
   const byRow = across && rows
   const fixed = !!byRow && !view.groups.length
   const layer = new Map()
   let expected = 20
   const boxes = (byRow || view.nodes.map((n) => [n])).flatMap((row, r) => {
-    const natural = (n) => preferred(n, groupOf(view, n.id), nodes, { compact, tight, snug, split })
+    const natural = (n) => {
+      const wanted = preferred(n, titled(n.id), nodes, { compact, tight, snug, split })
+      // Without the title to widen it, a queue could be too narrow for a word.
+      return tree && n.shape !== 'diamond' ? Math.max(wanted, wordWidth(n, snug)) : wanted
+    }
     // A circle keeps its own size, so it neither takes the width of its column nor sets it for the others.
     const plates = row.filter((n) => !circular(n.shape))
     const uniform = Math.max(0, ...plates.map(natural))
@@ -85,7 +86,7 @@ function shape(view, slot, rows, { compact, across, tight, snug, split = compact
     const room = Math.floor((slot - 42 * (peers - 1)) / peers)
     const words = Math.max(...row.map((n) => (n.shape === 'diamond' ? 0 : wordWidth(n, snug))))
     const widest = words <= room ? Math.max(limit, words) : limit
-    const spread = (n) => spreadWidth(n, view.edges, across)
+    const spread = (n) => spreadWidth(n, links, acrossAt(n.id))
     const plate = Math.max(Math.min(uniform, widest), ...plates.map(spread))
     const widthOf = (n) => (circular(n.shape) ? Math.max(Math.min(natural(n), widest), spread(n)) : plate)
     const width = Math.max(...row.map(widthOf))
@@ -99,7 +100,7 @@ function shape(view, slot, rows, { compact, across, tight, snug, split = compact
       if (!cache.has(key)) cache.set(key, measure(n, nodes, own, snug))
       return { ...cache.get(key) }
     })
-    const heightOf = (b) => Math.max(b.h, portRoom(nodes.get(b.id), view.edges, fixed, across))
+    const heightOf = (b) => Math.max(b.h, portRoom(nodes.get(b.id), links, fixed, acrossAt(b.id)))
     const h = Math.max(...measured.filter((b) => !circular(nodes.get(b.id).shape)).map(heightOf))
     for (const b of measured) {
       const node = nodes.get(b.id)
@@ -210,14 +211,14 @@ const worded = (view, width) => ({
 })
 
 /** Stacks the parts, with link text as wide as the lanes beside them allow. */
-function stacked(authored, ranked, width, solves) {
+function stacked(authored, ranked, width, solves, place = stack) {
   const widths = width < 500 ? narrowText : [wideText, ...narrowText]
   let failure
   for (const [i, room] of widths.entries()) {
     const view = worded(authored, room)
     if (i && !tallest(view.edges)) break
     try {
-      const geometry = stack(view, ranked, width)
+      const geometry = place(view, ranked, width)
       orient(view, geometry, false)
       return finish(view, geometry, solves)
     } catch (error) {
@@ -248,23 +249,15 @@ function sidewaysAttempt(view, geometry, plan, gap) {
   }
 }
 
-/**
- * Lay out all visible faces and directional connections in CSS pixel space. Beside the geometry, say
- * whether it reads across, and what the narrowest rejected left-to-right attempt measured.
- * @throws {LayoutError} When input is outside the working range or cannot fit safely.
- */
-export async function layout(authored, width) {
-  const view = worded(authored, width < 500 ? narrowText[0] : wideText)
+/** Tries plans until a drawing fits, and keeps what the others found. */
+async function attempt(view, width, rows, plans) {
   // The cache lives for one view, so role, content, inventory and metric revision are constant.
   const cache = new Map()
-  const rows = ranks(view)
-  const dense = !view.story && !view.path?.includes('.') && view.nodes.length >= 18
   let solves = 0,
     overflow,
     failure,
     sideways
-  const laidOut = (geometry, across) => ({ geometry, across, dense, sideways })
-  for (const plan of plans(view, rows, width, dense)) {
+  for (const plan of plans) {
     if (solves === maxSolves) break
     try {
       const { boxes, policy } = shape(view, width, rows, plan, cache)
@@ -276,8 +269,8 @@ export async function layout(authored, width) {
       geometry.routes = view.edges.map((e) => links.get(e.id))
       orient(view, geometry, policy.across)
       const result = finish(view, geometry, solves)
-      if (result.width <= width) return laidOut(result, !!plan.across)
-      if (plan.across && !(sideways?.width <= result.width)) 
+      if (result.width <= width) return { drawn: result, across: !!plan.across, solves, sideways }
+      if (plan.across && !(sideways?.width <= result.width))
         sideways = sidewaysAttempt(view, result, plan, policy.gap)
       if (!overflow || result.width < overflow.width) overflow = result
     } catch (error) {
@@ -285,13 +278,44 @@ export async function layout(authored, width) {
       failure = error
     }
   }
-  if (overflow && dense) return laidOut({ ...overflow, solves }, false)
-  if (failure && dense) throw failure
+  return { solves, overflow, failure, sideways }
+}
+
+/** Plans for a crowded graph whose groups left no room for the ends of its links. */
+const roomier = [
+  { layered: true, compact: true, bound: 4, roomy: true },
+  { layered: true, compact: true, bound: 1, weighted: true, roomy: true },
+]
+
+/**
+ * Lay out all visible faces and directional connections in CSS pixel space. Beside the geometry, say
+ * whether it reads across, and what the narrowest rejected left-to-right attempt measured.
+ * @throws {LayoutError} When input is outside the working range or cannot fit safely.
+ */
+export async function layout(authored, width) {
+  const view = worded(authored, width < 500 ? narrowText[0] : wideText)
+  const rows = ranks(view)
+  const ranked = rows?.flat() ?? view.nodes
+  const dense = !view.story && !view.path?.includes('.') && view.nodes.length >= 18
+  const tree = usesGroupTree(view)
+  // On a phone, groups in groups leave no room for parts beside each other.
+  const first = await attempt(view, width, rows, tree && width < 500 ? [] : plans(view, rows, width, dense))
+  const { sideways } = first
+  let { solves, overflow, failure } = first
+  const laidOut = (geometry, across) => ({ geometry, across, dense, sideways })
+  if (first.drawn) return laidOut(first.drawn, first.across)
+  if (overflow && dense && !tree) return laidOut({ ...overflow, solves }, false)
+  if (dense && !tree && view.groups.length) {
+    const second = await attempt(view, width, rows, width < 500 ? roomier.slice(1) : roomier)
+    if (second.drawn) return laidOut(second.drawn, false)
+    solves = second.solves
+    overflow = second.overflow
+  }
   try {
-    return laidOut(stacked(authored, rows?.flat() ?? view.nodes, width, solves), false)
+    return laidOut(stacked(authored, ranked, width, solves, tree || dense ? column : stack), false)
   } catch (error) {
     if (!(error instanceof LayoutError)) throw error
     if (overflow) return laidOut({ ...overflow, solves }, false)
-    throw failure?.cause ? failure : error
+    throw failure?.cause || (failure && (tree || dense)) ? failure : error
   }
 }
