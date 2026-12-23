@@ -165,7 +165,13 @@ function roomy(view, rows, width) {
   )
     return []
   if (['LR', 'RL'].includes(view.direction) && width >= 500)
-    return [{ across: true }, { across: true, compact: true, cap: 164 }, { compact: true }]
+    return [
+      { across: true },
+      { across: true, compact: true, cap: 164 },
+      // Before the drawing has to turn, give the links in its groups the room an arrow needs.
+      ...(view.groups.length ? [{ across: true, compact: true, cap: 164, roomy: true }] : []),
+      { compact: true },
+    ]
   if (width < 500 && rows?.some((r) => r.length > 1)) {
     const cap = Math.floor((width - 42) / 2)
     return [

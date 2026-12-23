@@ -255,3 +255,13 @@ test('text on a link keeps off the outlines of the groups it enters', async () =
   for (const line of groups.flatMap((group) => [group.y, bottom(group)]))
     assert.ok(label.y + 4 < line || label.y - 12 > line, `${line} runs through text at ${label.y}`)
 })
+
+test('a short graph stays left to right when a link leaves its group', async () => {
+  const parts = { orders: null, pay: 'money', ledger: 'money', mail: null }
+  const { find } = await draw(
+    viewOf(parts, { money: null }, [['orders', 'pay'], ['pay', 'ledger'], ['pay', 'mail']], 'LR'),
+    900,
+  )
+  assert.ok(right(find('orders')) < find('pay').x && right(find('pay')) < find('ledger').x)
+  assert.ok(right(find('money')) < find('mail').x)
+})

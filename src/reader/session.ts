@@ -396,14 +396,14 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
       compiler.stop()
       return chosen
     }
-    const { palette, warnings } = chosen.value
+    const { palette, swatches, warnings } = chosen.value
     if (!article) clear()
     // A requested destination opens once, in the finished article.
     const direct = path !== undefined || blockIndex !== undefined
     const live = () => token === generation
     const result = await compiler.run(
       markdown,
-      { ...opts, theme, palette, warnings },
+      { ...opts, theme, palette, swatches, warnings },
       article
         ? undefined
         : {
@@ -412,7 +412,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
           },
     )
     if (!live()) return obsolete()
-    const replaced = result.ok ? replace(result.value, id, JSON.stringify([theme, palette]), path, blockIndex) : result
+    const replaced = result.ok ? replace(result.value, id, JSON.stringify([theme, palette, swatches]), path, blockIndex) : result
     if (!replaced.ok && !article) clear()
     return replaced
   }

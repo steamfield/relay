@@ -11,7 +11,7 @@ import type {
 import type { Diagnostic, Edge, Part, Span, View } from '../../contract.js'
 import { encoded, linkId } from '../../links.js'
 import { fail } from '../syntax.mjs'
-import { ignoredWarnings, readClicks, type Ignored } from './clicks.js'
+import { ignoredWarnings, readClicks, targetsOf, type Ignored } from './clicks.js'
 import { readLink, spacerWarnings } from './connectors.js'
 import { readEmbed, type Embed } from './embeds.js'
 import { readGroupHeader, resolveGroups, type FlowGroup as Group, type GroupMentions } from './groups.js'
@@ -207,6 +207,7 @@ function readStatement(reading: Reading, statement: FlowStatementNode, group?: G
   refuseKeyword(source, statement.range.start, false, locate)
   if (about.has(statement.type)) {
     const { start, end } = statement.range
+    for (const { id, ...range } of targetsOf(statement, source)) reading.mentions.push({ id, range: locate(range) })
     // Without a tooltip Mermaid ends the range before the closing parenthesis, or before both.
     const tail = statement.type === 'Click' && statement.callback && /^(?:\([ \t]*)?\)/.exec(source.slice(end))
     return advance(reading, { start, end: tail ? end + tail[0].length : end })
@@ -261,6 +262,7 @@ export function readFlowchart(source: string): Graph {
     return href ? { ...node, href } : node
   })
   const groups = [...reading.groups.values()]
+  const named = new Set([...nodes, ...groups.filter((group) => !group.generated)].map(({ id }) => id))
   warnings.push(...spacerWarnings(reading.spacerLabels))
   warnings.push(...resolveGroups(model, groups, nodes, reading.groupMentions))
   if (!nodes.length) fail('E_SYNTAX', locate(header.range), 'Graph has no nodes.', 'Declare a node.')
@@ -284,6 +286,7 @@ export function readFlowchart(source: string): Graph {
     ...(reading.spacers.length && { spacers: reading.spacers }),
     styles,
     embeds: reading.embeds,
-    mentions: reading.mentions,
+    // A style can name a link, or something that isn't there.
+    mentions: reading.mentions.filter(({ id }) => named.has(id)),
   }
 }

@@ -98,6 +98,17 @@
   :is(.relay-figure, .relay-camera) svg [data-stroke=own] {
     stroke: CanvasText !important;
   }
+  :is(.relay-figure, .relay-camera) svg [data-node]:has([data-fill=own], [data-stroke=own]) {
+    & [data-fill] {
+      fill: Canvas !important;
+    }
+    & text[data-fill] {
+      fill: CanvasText !important;
+    }
+    & [data-stroke] {
+      stroke: CanvasText !important;
+    }
+  }
   :is(.relay-figure, .relay-camera) svg [data-terminal][data-fill=own] {
     fill: CanvasText !important;
   }

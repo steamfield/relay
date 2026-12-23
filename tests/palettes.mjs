@@ -20,3 +20,16 @@ export function toHex(computed) {
   const [r, g, b, a = 1] = computed.match(/[\d.]+/g)?.map(Number) ?? []
   return b === undefined || a === 0 ? undefined : hex(r * 65536 + g * 256 + b)
 }
+
+/** WCAG's own formula, so a mistake in Relay's can't hide here. */
+export function ratio(a, b) {
+  const [high, low] = [a, b]
+    .map((color) => {
+      const [r, g, b] = [1, 3, 5]
+        .map((at) => parseInt(color.slice(at, at + 2), 16) / 255)
+        .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    })
+    .sort((x, y) => y - x)
+  return (high + 0.05) / (low + 0.05)
+}

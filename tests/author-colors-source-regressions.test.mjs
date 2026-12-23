@@ -1,6 +1,9 @@
 /** Cases where Mermaid's statement ranges and the written values differ. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { compile } from 'relay-diagrams'
+import { renamePart } from 'relay-diagrams/author'
+import { compileDocument } from 'relay-diagrams/markdown'
 import { parse } from 'relay-diagrams/source'
 import { value } from './fixtures.mjs'
 
@@ -14,7 +17,7 @@ test('a named swatch replaces the default fill until a style supplies another on
   const source = 'graph LR\na:::green --> b:::red\nstyle b fill:gold\nclassDef default fill:blue,stroke:navy'
   const { parts } = value(parse(source)).styles
   const colors = [...parts.values()].map(({ swatch, fill, line }) => [swatch?.name, fill?.color, line.color])
-  assert.deepEqual(colors, [['green', undefined, 'navy'], [undefined, 'gold', 'navy']])
+  assert.deepEqual(colors, [['green', 'blue', 'navy'], [undefined, 'gold', 'navy']])
 })
 
 test('two boxes with the same label keep their own colors after they get numbers', () => {
@@ -56,4 +59,34 @@ test('the second length of a dash pattern is part of the same ignored property',
   const { styles, warnings } = value(parse(source))
   assert.equal(styles.links.get('a>b').line.color, 'navy')
   assert.deepEqual(warnings.map(({ range }) => source.slice(range.start, range.end)), ['stroke-dasharray'])
+})
+
+test('a class name before shape data has its own range', () => {
+  const source = 'graph LR\na:::red@{ shape: docs }'
+  const { range } = value(parse(source)).styles.parts.get('a').swatch
+  assert.equal(source.slice(range.start, range.end), 'red')
+})
+
+test('a part keeps the default color when nobody defines its class', async () => {
+  const { nodes } = value(await compile('graph LR\na:::missing --> b\nclassDef default fill:ivory'))
+  assert.deepEqual(nodes.map(({ paint }) => paint.fill.light), ['#fffff0', '#fffff0'])
+})
+
+test('a renamed part keeps its colors and its web link, and a part that is spelled like one keeps its own', () => {
+  const body = (id) =>
+    `flowchart LR\n${id}[Pay] --> aa:::red\nclass aa,${id} green\nstyle ${id} stroke:navy\nclick aa,${id} "/a"\nstyle gone fill:red`
+  const document = value(compileDocument('```mermaid\n' + body('a') + '\n```'))
+  const { markdown } = value(renamePart(document, { root: 0, view: 'diagram', id: 'a' }, 'card'))
+  assert.equal(markdown, '```mermaid\n' + body('card') + '\n```')
+})
+
+test('a rect without a color, or with one Mermaid takes for a comment, still draws', () => {
+  const read = (rect) => value(parse(`sequenceDiagram\n${rect}\na->>b: Pay\nend`))
+  assert.deepEqual(read('rect').warnings, [])
+  for (const [line, lost] of [['rect #ff0000', '#ff0000'], ['box #abc Shop\nparticipant c', '#abc']]) {
+    const { warnings } = value(parse(`sequenceDiagram\n${line}\nend\na->>b: Pay`))
+    assert.deepEqual(warnings.map(({ code, range }) => [code, range.line, range.endColumn - range.column]), [
+      ['W_IGNORED', 2, lost.length],
+    ])
+  }
 })

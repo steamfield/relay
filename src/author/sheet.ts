@@ -58,7 +58,7 @@ function readSheetOptions(input: SheetOptions): Result<Settings> {
 
 /** Whether this is a root of a publication, for callers without type checking. */
 function isPrepared(root: PreparedRoot | undefined): boolean {
-  return Array.isArray(root?.views) && root.views.every((view) => view?.scene && view.range && view.fit)
+  return Array.isArray(root?.views) && root.views.every((view) => view?.scene && view.range && view.fit && view.notes)
 }
 
 function draw({ scene }: PreparedView, { layout, theme, colors, warnings }: Settings): Result<Drawing> {

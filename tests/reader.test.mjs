@@ -461,6 +461,24 @@ test('the worker and explorer keep the team’s paper when a reader opens a part
   ])
 })
 
+for (const name of ['the worker', 'the page'])
+  test('an update redraws an unchanged diagram when only a named color changes, on ' + name, async (t) => {
+    const { page } = await harness(t)
+    const fills = await page.evaluate(async (inWorker) => {
+      const colors = (light) => ({ swatches: { broken: { light, dark: '#803939' } } })
+      const worker = inWorker ? { worker: () => new Worker('./worker.js', { type: 'module' }) } : {}
+      const session = Relay.mountReader(document.querySelector('aside'), { colors: colors('#ffbbaa'), ...worker }).value
+      const markdown = '```mermaid\nflowchart LR\na:::broken\n```'
+      const fill = async (options) => {
+        const { value } = await session.update(markdown, options)
+        const own = document.querySelector('aside [data-fill="own"]')
+        return [value.roots[0].views[0].scene.nodes[0].paint.fill.light, own.getAttribute('fill')]
+      }
+      return [await fill(), await fill({ colors: colors('#aabbcc') }), await fill()]
+    }, name === 'the worker')
+    assert.deepEqual(fills, ['#ffbbaa', '#aabbcc', '#ffbbaa'].map((color) => [color, color]))
+  })
+
 test('a palette in a hidden scene conflicts with the section before any view opens', async (t) => {
   const { page } = await harness(t)
   const colors = { light: { store: '#ffd6a5' } }

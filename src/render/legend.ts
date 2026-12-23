@@ -174,7 +174,9 @@ function authorEntry(label: string, paint: Paint, p: Plates['ordinary'], story: 
   const lines = wrap(label, Math.max(20, available - 40))
   const line = `${stroke(own(paint.line, p.stroke))} stroke-width="1.25"`
   const box = 'width="30" height="20" rx="3"'
-  const sample = offset('rect', box, 4, own(paint.fill, p.face), p.face, line, story)
+  // Only a class that colors nothing but words has a text color here.
+  const letters = paint.text ? text('Aa', 15, 14.5, own(paint.text, p.ink), 650, 12, 'text-anchor="middle"') : ''
+  const sample = offset('rect', box, 4, own(paint.fill, p.face), p.face, line, story) + letters
   const words = lines.map((s, i) => text(s, 40, 15 + i * messageLine, p.heading)).join('')
   // The gap between entries leaves room for a wider font. A wrapped label takes the full row.
   const width = (c: string) => c === ' ' ? 4 : /[mw]/.test(c) ? 10 : Math.floor(roomOf(c))

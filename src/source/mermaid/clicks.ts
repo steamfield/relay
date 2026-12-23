@@ -37,6 +37,18 @@ export function* statementsIn(children: FlowStatementNode[]): Generator<FlowStat
   }
 }
 
+/** Finds each part, group or link that a `click`, `class` or `style` line names, in the order it names them. */
+export function targetsOf(statement: FlowStatementNode, source: string): (Range & { id: string })[] {
+  if (statement.type !== 'Click' && statement.type !== 'Class' && statement.type !== 'Style') return []
+  const ids = statement.type === 'Class' ? statement.refs.slice(0, -1) : statement.refs
+  let cursor = statement.range.start + statement.type.length
+  return ids.map((id) => {
+    const start = source.indexOf(id, cursor)
+    cursor = start + id.length
+    return { id, start, end: cursor }
+  })
+}
+
 /** Finds actual parts. Mermaid also makes a vertex for a `style` with a misspelled target. */
 export function partIds({ document, model }: Tree) {
   const ids = new Set<string>()
@@ -81,15 +93,12 @@ export function readClicks(tree: Tree, source: string, ignored: Ignored): Map<st
   for (const statement of statementsIn(document.children)) {
     if (statement.type !== 'Click') continue
     const { range, refs, callback } = statement
-    let cursor = range.start + 'click'.length
-    for (const id of refs) {
-      const start = source.indexOf(id, cursor)
-      cursor = start + id.length
-      if (!parts.has(id))
-        fail('E_REFERENCE', locate({ start, end: cursor }), 'No part is called ' + id + '.', 'Name a part here.')
-    }
+    const targets = targetsOf(statement, source)
+    for (const target of targets)
+      if (!parts.has(target.id))
+        fail('E_REFERENCE', locate(target), 'No part is called ' + target.id + '.', 'Name a part here.')
     if (callback) {
-      const start = source.indexOf(callback.name, cursor)
+      const start = source.indexOf(callback.name, targets.at(-1)!.end)
       ignore(ignored, 'click callbacks', locate({ start, end: start + callback.name.length }))
       continue
     }

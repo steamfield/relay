@@ -65,7 +65,8 @@ Locked on 23 December 2026 with the [light](mocks/032/colors.html) and [dark](mo
 - It replaces the job color. The part keeps its shape and icon, so a red store still looks like a store.
 - A gateway or status board keeps its dark plate. Its color shows at the edge even in a still.
 - Only parts without an authored fill count toward the job key. The author's entries start 32 px below the last row, on 30 by 20 px rectangular swatches offset 4 px. They follow the same fill and edge rule as the drawing.
-- A solid color stays the same in both modes. A team swatch can have two colors. Mix transparent colors with that mode's paper.
+- A group, a sequence box or a `rect` has lines and words on it. Fade its color until links reach 3 to 1 and headings 4.5 to 1: toward the page in light mode, and darker with the same hue in dark mode. No warning, because the color still means the same.
+- Any other solid color stays the same in both modes. A team swatch can have two colors. Mix transparent colors with that mode's paper.
 - Names need 4.5 to 1 against the fill in a still, the face in a story or the plate on a gateway or board. Use the other mode's ink if the usual ink disappears. Outlines and links need 3 to 1 against paper. Replace a failing authored color only in the mode where it fails.
 
 ### What makes the cards feel specific

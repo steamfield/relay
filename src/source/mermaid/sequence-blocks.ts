@@ -114,6 +114,18 @@ function headingColor({ source, locate, graph }: Reading, { start, end }: Range)
   return paint
 }
 
+/** Warns about a hex color after `box` or `rect`, which never reaches Mermaid's tree. */
+function warnLostColor({ source, locate, notices }: Reading, { start }: Range) {
+  const written = /^\w+[ \t]+(#[\da-f]{3,8})\b/i.exec(source.slice(start, start + 40))
+  if (!written) return
+  const end = start + written[0].length
+  warn(
+    notices, 'hex color', locate({ start: end - written[1].length, end }),
+    'Mermaid reads # as the start of a comment, so it drops the rest of this line.',
+    'Use a color name or rgb().',
+  )
+}
+
 /** Reads the ground a `rect` puts under its messages. */
 export function readGround(
   reading: Reading,
@@ -124,7 +136,9 @@ export function readGround(
   checkDepth(reading, range, place)
   const color = reading.headings.get(range.start)
   const key = nextKey(reading, range)
-  if (color) reading.graph.styles.grounds.set(key, headingColor(reading, color))
+  if (color && reading.source.slice(color.start, color.end).trim())
+    reading.graph.styles.grounds.set(key, headingColor(reading, color))
+  else warnLostColor(reading, range)
   const items: SequenceItem[] = []
   place.items.push({ type: 'ground', key, items })
   readInside(children, { items, blocks: place.blocks, depth: place.depth + 1 })
@@ -197,6 +211,7 @@ export function refuseUnsettled({ awaiting: [waiting] }: Pick<Reading, 'awaiting
 function boxLabelRange(reading: Reading, { range, color }: SequenceBoxStmt): Range | undefined {
   const { source, headings } = reading
   const heading = headings.get(range.start)
+  warnLostColor(reading, range)
   if (!heading) return
   const written = color ?? /^transparent(?=\s|$)/.exec(source.slice(heading.start, heading.end))?.[0]
   if (!written) return heading

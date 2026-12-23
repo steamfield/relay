@@ -217,17 +217,16 @@ function surfaceOf(n: Part, state: State): keyof Plates {
 }
 
 function lettering(p: Surface, ordinary: Plates['ordinary'], flat: boolean, kind?: Job, paint?: Part['paint']) {
-  if (paint?.text) {
-    const ink = own(paint.text, p.ink)
-    return { ...p, ink, muted: ink, action: flat && paint.fill ? ink : p.action }
-  }
-  if (!flat || !kind || kind === 'gateway') return p
-  return {
+  // In a still the words of a store or a queue are on its color.
+  const printed = !flat || !kind || kind === 'gateway' ? p : {
     ...p,
     ink: ordinary[`${kind}Ink`],
     muted: ordinary[`${kind}Muted`],
     action: ordinary[`${kind}Action`],
   }
+  if (!paint?.text) return printed
+  const ink = own(paint.text, p.ink)
+  return { ...printed, ink, muted: ink, action: flat && paint.fill ? ink : printed.action }
 }
 
 /** A settled plate keeps the exact same bounds as every other step. */

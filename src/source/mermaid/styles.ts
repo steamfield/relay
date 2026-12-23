@@ -3,7 +3,7 @@ import type { FlowSimpleStmt } from '@mermaid-js/diagram-flowchart/language'
 import { readColor } from '../../color/value.js'
 import type { Authored, Edge, Span, Styles } from '../../contract.js'
 import { fail } from '../syntax.mjs'
-import { ignore, partIds, statementsIn, type Ignored } from './clicks.js'
+import { ignore, partIds, statementsIn, targetsOf, type Ignored } from './clicks.js'
 import type { Locate, Tree } from './parse.js'
 
 /** The colors of one source, before its links have their final IDs. */
@@ -91,11 +91,10 @@ interface Assignment {
   range: Span
 }
 
-/** A named swatch and an explicit fill compete for the same place. */
+/** A named swatch and an explicit fill compete for the same place. An earlier fill stays for a name nobody defines. */
 function apply<K>(map: Map<K, Authored>, id: K, paint: Authored) {
   const previous = map.get(id)
   const merged = { ...previous, ...paint }
-  if (paint.swatch) delete merged.fill
   if (paint.fill) delete merged.swatch
   if (Object.keys(merged).length) map.set(id, merged)
 }
@@ -141,8 +140,9 @@ export function readStyles(tree: Tree, source: string, ignored: Ignored): Writte
       for (const child of statement.children) {
         if (child.type !== 'Node' || !child.className) continue
         const name = child.className
-        const { end } = child.range
-        assignments.push({ targets: [child.name], name, range: locate({ start: end - name.length, end }) })
+        // Shape data such as @{ shape: docs } can follow the name.
+        const start = source.lastIndexOf(':::' + name, child.range.end) + ':::'.length
+        assignments.push({ targets: [child.name], name, range: locate({ start, end: start + name.length }) })
       }
     } else if (statement.type === 'Class') {
       const name = statement.refs.at(-1)!
@@ -155,8 +155,7 @@ export function readStyles(tree: Tree, source: string, ignored: Ignored): Writte
     } else if (statement.type === 'Style') {
       const [target] = statement.refs
       if (!parts.has(target) && !model.subgraphs.some(({ id }) => id === target)) {
-        const start = tree.code.indexOf(target, statement.range.start + 'style'.length)
-        ignore(ignored, 'styles for missing parts', locate({ start, end: start + target.length }))
+        ignore(ignored, 'styles for missing parts', locate(targetsOf(statement, source)[0]))
       } else apply(direct, target, declarations(statement, source, locate, ignored).paint)
     } else if (statement.type === 'LinkStyle') {
       const { target, paint } = declarations(statement, source, locate, ignored)

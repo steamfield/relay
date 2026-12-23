@@ -3,7 +3,7 @@ import type { Authored, Diagnostic, Diagram, Paint, Part, SequenceItem, Shade } 
 import { dark, light, type Palette, type Token } from '../render/ink.js'
 import { ground, job } from '../render/parts.js'
 import { lineRatio, textRatio } from './derive.js'
-import { contrast, readColor } from './value.js'
+import { contrast, mix, readColor, shade } from './value.js'
 import { ownSwatches } from './roles.js'
 
 /** What an author's colors are drawn with and checked against. */
@@ -29,15 +29,31 @@ function inkOn(background: string, palette: Palette, mode: Mode) {
     .find(ink => contrast(ink, background) >= textRatio)!
 }
 
+/** Fades the color of an area, only as far as the lines and words on top of it need. */
+function groundFor(fill: Shade, palette: Palette): Shade {
+  const faded = (mode: Mode) => {
+    const { paper, stroke, heading } = palette[mode]
+    for (let share = 0; share < 1; share += 1 / 32) {
+      // A pale color mixed with a dark page turns gray, so there it gets darker and keeps its hue.
+      const ground = mode === 'dark' ? shade(fill.dark, [-share, 1]) : mix(fill.light, paper, share)
+      if (contrast(stroke, ground) >= lineRatio && contrast(heading, ground) >= textRatio) return ground
+    }
+    return paper
+  }
+  return { light: faded('light'), dark: faded('dark') }
+}
+
 /** Returns the colors to draw with and each written color replaced because it was too hard to read. */
 export function readable(
-  paint: Paint,
+  written: Paint,
   of: Target,
   place: Place,
   palette: Palette,
   surface?: Token,
 ): { paint: Paint; swaps: Swap[] } {
   const swaps: Swap[] = []
+  const area = of === 'group' && written.fill
+  const paint = area ? { ...written, fill: groundFor(area, palette) } : written
   const line = paint.line && { ...paint.line }
   const flat = of === 'group' || (of === 'part' && place === 'plain' && surface !== 'plate')
   const behind = flat ? paint.fill : undefined
@@ -59,11 +75,6 @@ export function readable(
 
 function resolve(written: Authored, { palette, swatches }: HostColors, notes: Set<string>) {
   const paint: Paint = {}
-  if (written.swatch && !written.fill) {
-    const { name } = written.swatch
-    if (Object.hasOwn(swatches, name)) paint.fill = swatches[name]
-    else notes.add(`No color is defined for the class “${name}”.`)
-  }
   for (const property of ['fill', 'line', 'text'] as const) {
     const value = written[property]
     if (!value) continue
@@ -71,6 +82,11 @@ function resolve(written: Authored, { palette, swatches }: HostColors, notes: Se
       light: readColor(value.color, palette.light.paper)!,
       dark: readColor(value.color, palette.dark.paper)!,
     }
+  }
+  if (written.swatch) {
+    const { name } = written.swatch
+    if (Object.hasOwn(swatches, name)) paint.fill = swatches[name]
+    else notes.add(`No color is defined for the class “${name}”.`)
   }
   return paint
 }
@@ -141,15 +157,18 @@ export function paintScene(
   if (scene.sequence) {
     const items = paintGrounds(scene.sequence.items, key => {
       const written = styles.grounds.get(key)
-      return written && resolve(written, colors, notes).fill
+      const fill = written && resolve(written, colors, notes).fill
+      return fill && groundFor(fill, colors.palette)
     })
     painted.sequence = { ...scene.sequence, items }
   }
   const legend = styles.legend.flatMap(({ label, color }) => {
-    const sample = paint({ ...color, text: undefined }, 'part')
+    // In a sequence every color belongs to an area.
+    const sample = paint(color, scene.sequence ? 'group' : 'part')
     if (!sample) return []
     const { text, ...swatch } = sample
-    return [{ label, paint: swatch }]
+    // A class that only colors words needs a sample of them.
+    return [{ label, paint: swatch.fill || swatch.line ? swatch : { text } }]
   })
   return {
     scene: legend.length ? { ...painted, legend } : painted,

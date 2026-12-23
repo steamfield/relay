@@ -157,7 +157,7 @@ To explain the pink background, add these two lines below the graph.
 
 Write `class pay,bank broken` to mark several parts at once. You can put the definition before or after the parts. For a ready-made color, use `:::red` or `:::green`. A [team swatch](docs/install.md#named-colors-for-authors) can replace either one. A `classDef` in this diagram takes precedence over both. If nobody defines the name, the drawing keeps its usual colors and the author gets a note.
 
-Choose each property separately. `fill` colors a part, `stroke` its outline and `color` its words. A group's fill and outline belong to the group alone. Use a color name such as `salmon` or a hex value such as `#f4a6a0`. A translucent color such as `#ff000080` blends with the page. An unreadable value, a variable, a gradient or a URL gives `E_SYNTAX`.
+Choose each property separately. `fill` colors a part, `stroke` its outline and `color` its words. A group's fill and outline belong to the group alone. Relay fades the fill of a group, a sequence box or a `rect` when the links and words on it would be hard to see. Use a color name such as `salmon` or a hex value such as `#f4a6a0`. A translucent color such as `#ff000080` blends with the page. An unreadable value, a variable, a gradient or a URL gives `E_SYNTAX`.
 
 1. Start with Relay's colors and any choices the team made for the site.
 2. Set a starting color for all parts with `classDef default fill:ivory,stroke:gray`.
@@ -249,7 +249,7 @@ A `title:` or `title` line replaces the title in front matter. The last title wi
 
 For Relay settings, put `%%@relay 1` first, then an optional `%%@view`, then any `%%@summary`, `%%@legend`, `%%@kind`, `%%@subtitle` and `%%@same` settings. Put them all after the header and before the first message. Participant declarations can go between them.
 
-Use `box red Bank` to color the area around a set of participants or `rect blue` behind a set of messages. Close each with `end`. A heading can also take a color such as `rgb(230, 240, 255)`. In a sequence, `%%@legend blue "In progress"` names the color word from a box or rect. Put it before the first message even if the color comes later.
+Use `box red Bank` to color the area around a set of participants or `rect blue` behind a set of messages. A hex color doesn't work here, because Mermaid reads `#` as the start of a comment. Relay warns with `W_IGNORED`. Close each with `end`. A heading can also take a color such as `rgb(230, 240, 255)`. In a sequence, `%%@legend blue "In progress"` names the color word from a box or rect. Put it before the first message even if the color comes later.
 
 The text version lists named addresses from `link` and `links`. It uses the same [address rules](#web-links) as a flowchart and skips unsafe or unnamed entries with a warning.
 
