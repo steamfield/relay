@@ -1,7 +1,7 @@
 /** Reads what comes before a diagram's statements: front matter, directives, the type and the direction. */
 import type { FlowHeader } from '@mermaid-js/diagram-flowchart/language'
 import { parseYaml, preprocess, type PreprocessResult, type YamlPair } from '@mermaid-js/core/preprocess'
-import type { Diagnostic, DiagramType, Span, View } from '../../contract.js'
+import type { Diagnostic, DiagramType, View } from '../../contract.js'
 import { issue } from '../diagnostic.mjs'
 import { fail } from '../syntax.mjs'
 import { codeOf, type Locate, type Range } from './parse.js'
@@ -69,14 +69,6 @@ function readTitle(pair: YamlPair | undefined, title: string | undefined, locate
   const range = locate(pair.value.range)
   if (pair.value.kind !== 'scalar')
     fail('E_UNSUPPORTED', range, 'Relay can’t show a list as a title.', 'Write the title as one line of text.')
-  return titleText(title, range)
-}
-
-/**
- * Reads a single line for the diagram title.
- * @throws A positioned diagnostic for several lines or more than 80 code points.
- */
-export function titleText(title: string, range: Span) {
   const text = title.replaceAll('\t', ' ').trim()
   if (/\p{Cc}/u.test(text))
     fail('E_UNSUPPORTED', range, 'Relay can’t show a title with several lines.', 'Write it as one line of text.')

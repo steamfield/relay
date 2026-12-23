@@ -3,13 +3,15 @@ import type {
   SequenceMessageStmt,
   SequenceParticipantStmt,
   SequenceStatementNode,
+  SequenceTextStmt,
 } from '@mermaid-js/diagram-sequence/language'
-import type { Edge, End, Part, Sequence, View } from '../../contract.js'
+import { oneLine, type Edge, type End, type Part, type Sequence, type View } from '../../contract.js'
 import { linkId } from '../../links.js'
 import { fail } from '../syntax.mjs'
 import type { Graph } from './flowchart.js'
+import { readLines } from './labels.js'
 import { parseSequence, type Locate, type Range, type SequenceTree } from './parse.js'
-import { readPreamble, titleText } from './preamble.js'
+import { readPreamble } from './preamble.js'
 import {
   messageText,
   participantLabel,
@@ -39,7 +41,7 @@ interface Reading {
   numbers: { next: number; step: number; visible: boolean }
 }
 
-const limits = { participants: 12, messages: 60 }
+const limits = { participants: 12, messages: 60, title: 80, description: 300 }
 
 function appearance(kind: Model['participants'][number]['kind']): Pick<Part, 'kind' | 'shape'> {
   if (kind === 'actor') return { kind: 'person', shape: 'square' }
@@ -137,6 +139,12 @@ function addMessage(reading: Reading, statement: SequenceMessageStmt) {
   numbers.next = Math.round((numbers.next + numbers.step) * 100) / 100
 }
 
+/** Reads a title or a description as one paragraph, however the author broke it. */
+function paragraph({ locate }: Reading, { text, range }: SequenceTextStmt, limit: number) {
+  const read = readLines({ text: text.replace(/\s+/g, ' '), markdown: false, range }, limit, locate)
+  return oneLine(read.text)
+}
+
 function readStatement(reading: Reading, statement: SequenceStatementNode) {
   const { graph, numbers, locate } = reading
   switch (statement.type) {
@@ -151,10 +159,13 @@ function readStatement(reading: Reading, statement: SequenceStatementNode) {
       if (statement.step) numbers.step = statement.step
       return
     case 'Title':
-      graph.title = titleText(statement.text, locate(statement.range))
+      graph.title = paragraph(reading, statement, limits.title)
       return
     case 'AccTitle':
+      graph.accessible = { ...graph.accessible, title: paragraph(reading, statement, limits.title) }
+      return
     case 'AccDescr':
+      graph.accessible = { ...graph.accessible, description: paragraph(reading, statement, limits.description) }
       return
     default:
       unsupported(reading, statement.range)
@@ -181,9 +192,6 @@ export function readSequence(source: string): SequenceGraph {
     mentions: [],
     sequence: { items: [] },
   }
-  const { accTitle, accDescr } = model
-  if (accTitle || accDescr)
-    graph.accessible = { ...(accTitle && { title: accTitle }), ...(accDescr && { description: accDescr }) }
   const reading: Reading = {
     source,
     locate,
