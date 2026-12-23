@@ -37,18 +37,6 @@ for (const [name, place, change] of [
     s.path = 'shop.orders'
     s.nodes[0].self = true
   }],
-  ['steps, which no state diagram can play yet', '$.story', (s) => {
-    const idle = { state: 'idle', detail: '', owner: null }
-    const checkpoint = Object.fromEntries(s.nodes.map(({ id }) => [id, idle]))
-    const phase = { depart: 0, arrive: 0, transfers: [], writes: [] }
-    s.story = {
-      total: 1500,
-      poster: 0,
-      steps: [{ id: 'pay', caption: 'Pay', start: 0, settleAt: 0, end: 1500, checkpoint, timed: [phase] }],
-    }
-    s.focus = [{ nodes: [], routes: [], steps: ['pay'] }]
-    s.transcript = [{ id: 'pay', caption: 'Pay', events: [], outcome: '' }]
-  }],
 ])
   test('a scene refuses ' + name, () => {
     const order = structuredClone(scene)

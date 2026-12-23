@@ -164,7 +164,7 @@ function measurePart(node, nodes, width, snug) {
 /** From the outline of a state to its name, on both sides. */
 const stateInset = 16
 /** What the name of a state gives up to the word "Now", in a story. */
-const nowRoom = 60
+export const nowRoom = 60
 /** The widest a state gets in a wide drawing. */
 const widestState = 240
 /** What measureBox keeps free beside a name, and beside a subtitle. */
@@ -174,6 +174,9 @@ const insideLine = 28
 
 /** The least width of a state that says what it opens, with the arrow after it. Nothing for any other. */
 export const openingWidth = (node) => (node.inside ? textWidth(insideText(node.inside)) + 56 : 0)
+
+/** The width that keeps a name's words whole beside "Now", up to the same limit as on a wide page. */
+export const storyWordWidth = (node) => Math.min(widestState, wordWidth(node) - plateInset + 2 * stateInset + nowRoom)
 
 /** The width a state takes on a wide page: its name on one line, when that fits. */
 export function stateWidth(node, playing) {

@@ -8,6 +8,8 @@ import { mention } from './reading.js'
 import type { StateGraph } from './state.js'
 import { apply, assign, declarations, type Assignment } from './styles.js'
 
+const colorsOfMarks = 'colors for starts, ends, choices, forks and joins'
+
 /** Mermaid keeps blanks after a comma in the list of IDs of a class. */
 function targets(statement: StateSimpleStmt, source: string) {
   return targetsOf({ ...statement, refs: statement.refs.map((ref) => ref.trim()) }, source)
@@ -39,19 +41,23 @@ export function readSimpleStyles(
 ) {
   const { styles } = graph
   const parts = new Set(graph.nodes.filter((node) => !node.attached && !node.mark).map(({ id }) => id))
+  const marks = new Set(graph.nodes.filter(({ mark }) => mark).map(({ id }) => id))
   const groups = new Set(graph.groups.filter((group) => !group.region).map(({ id }) => id))
   const ignored: Ignored = new Map()
   const assignments: Assignment[] = []
   const direct = new Map<string, Authored>()
+  const addClass = (targets: string[], name: string, end: number) => {
+    const range = locate({ start: end - name.length, end })
+    if (targets.some((id) => marks.has(id))) ignore(ignored, colorsOfMarks, range)
+    assignments.push({ targets, name, range })
+  }
   for (const statement of statements) {
     if (statement.type === 'Transition') {
       for (const { name: id, className: name, range: { end } } of statement.children)
-        if (name) assignments.push({ targets: [id], name, range: locate({ start: end - name.length, end }) })
+        if (name) addClass([id], name, end)
     } else if (statement.type === 'Class') {
       const name = statement.refs.at(-1)!
-      const { end } = statement.range
-      const ids = targets(statement, source).map(({ id }) => id)
-      assignments.push({ targets: ids, name, range: locate({ start: end - name.length, end }) })
+      addClass(targets(statement, source).map(({ id }) => id), name, statement.range.end)
     } else if (statement.type === 'ClassDef') {
       const { paint } = declarations(statement, source, locate, ignored)
       for (const name of statement.refs) styles.classes.set(name, { ...styles.classes.get(name), ...paint })
@@ -59,6 +65,7 @@ export function readSimpleStyles(
       const { paint } = declarations(statement, source, locate, ignored)
       for (const target of targets(statement, source)) {
         if (parts.has(target.id) || groups.has(target.id)) apply(direct, target.id, paint)
+        else if (marks.has(target.id)) ignore(ignored, colorsOfMarks, locate(target))
         else ignore(ignored, 'styles for missing parts', locate(target))
       }
     } else if (statement.type === 'Click') linkState(graph, statement, source, locate)

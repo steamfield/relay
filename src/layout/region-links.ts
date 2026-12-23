@@ -130,27 +130,48 @@ export function linksByScope(view: MeasuredView, isApart: (id: string) => boolea
 function placesOn(length: number, count: number, taken: number[]): number[] {
   const middle = Math.round(length / 2)
   const places: number[] = []
-  for (let away = 0; places.length < count && away < 8 * length; away += 4)
+  for (let away = 0; places.length < count && away <= middle - portPitch; away += 4)
     for (const place of away ? [middle - away, middle + away] : [middle])
-      if (places.length < count && [...taken, ...places].every((other) => Math.abs(other - place) >= portPitch))
+      if (places.length < count && place <= length - portPitch &&
+        [...taken, ...places].every((other) => Math.abs(other - place) >= portPitch))
         places.push(place)
   return places.sort((a, b) => a - b)
 }
 
-/** Gives every port of a composite state its place: where a region has the link, or near the middle of the side. */
-export function placePorts(ports: ElkPort[], { width, height, crossings }: ReturnType<typeof stackRegions>) {
+const sideOf = (port: ElkPort) => port.layoutOptions!['elk.port.side']
+
+/** The top and bottom ports spread out from the middle, one pitch at a time on each side. */
+export function portWidth(ports: ElkPort[], heading: number): number {
+  const count = (side: string) => ports.filter((port) => sideOf(port) === side).length
+  const top = count('NORTH')
+  const steps = Math.floor(Math.max(top, count('SOUTH')) / 2)
+  const corners = (steps + 1) * portPitch
+  // At the top the heading can go after the last port, with 10 px on each side.
+  const beside = top ? Math.floor((top - 1) / 2) * portPitch + heading + 20 : 0
+  return 2 * Math.max(corners, beside)
+}
+
+/** Fits the side ports around the links through the regions before placing the bottom ports. */
+export function placePorts(ports: ElkPort[], outline: ReturnType<typeof stackRegions>) {
+  const { width, height, crossings } = outline
   for (const side of ['WEST', 'EAST', 'NORTH', 'SOUTH']) {
     const upright = side === 'WEST' || side === 'EAST'
-    const here = ports.filter((port) => port.layoutOptions!['elk.port.side'] === side)
+    const here = ports.filter((port) => sideOf(port) === side)
     const free = here.filter((port) => !crossings.has(port.id))
     const taken = here.flatMap((port) => crossings.get(port.id)?.y ?? [])
-    const places = placesOn(upright ? height : width, free.length, taken)
-    const across = { WEST: 0, NORTH: 0, EAST: width, SOUTH: height }[side]
+    let places = placesOn(upright ? outline.height : width, free.length, taken)
+    while (upright && places.length < free.length) {
+      outline.height += (free.length - places.length) * portPitch
+      places = placesOn(outline.height, free.length, taken)
+    }
+    const across = { WEST: 0, NORTH: 0, EAST: width, SOUTH: outline.height }[side]
     for (const port of here) {
       const along = crossings.get(port.id)?.y ?? places[free.indexOf(port)]
       Object.assign(port, upright ? { x: across, y: along } : { x: along, y: across })
     }
   }
+  // Keep the last region the usual distance from the bottom without moving any crossing.
+  if (outline.height > height) outline.contents.children.at(-1)!.height! += outline.height - height
 }
 
 /**
@@ -161,7 +182,6 @@ export function placePorts(ports: ElkPort[], { width, height, crossings }: Retur
  */
 export function longBar(bar: ElkNode, crossings: Crossings): ElkNode | undefined {
   const heightOf = (port: string) => crossings.get(facing(port))?.y
-  const sideOf = (port: ElkPort) => port.layoutOptions!['elk.port.side']
   const sides = Map.groupBy(bar.ports ?? [], sideOf)
   if ([...sides.keys()].some((side) => side !== 'WEST' && side !== 'EAST')) return
   const aligned = [...sides.values()].find((ports) => ports.filter(({ id }) => heightOf(id) !== undefined).length > 1)

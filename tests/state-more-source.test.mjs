@@ -356,8 +356,7 @@ for (const [what, body, expected] of [
 for (const [name, count] of [['accTitle', 81], ['accDescr', 301]])
   test('a flowchart refuses ' + count + ' characters of ' + name, () => {
     const [code, at, line] = problem('a --> b\n' + name + ': ' + 'x'.repeat(count), flowchart)
-    assert.deepEqual([code, line], ['E_LIMIT', 3])
-    assert.ok(at.includes('x'.repeat(count)), at)
+    assert.deepEqual([code, at, line], ['E_LIMIT', 'x'.repeat(count), 3])
   })
 
 for (const [type, first] of [['flowchart', flowchart], ['state diagram', header]])

@@ -52,6 +52,21 @@ export function addRegion(
   return group.id
 }
 
+/**
+ * A block can be written again without a region in it, and a state in there would be in none of them.
+ * @throws A positioned diagnostic at the first state beside the regions of its composite state.
+ */
+export function checkRegions({ nodes, groups }: StateGraph) {
+  const split = new Set(groups.filter(({ region }) => region).map(({ parent }) => parent))
+  const beside = nodes.find(({ group, attached }) => group && !attached && split.has(group)) ??
+    groups.find(({ parent, region }) => parent && !region && split.has(parent))
+  if (beside)
+    fail(
+      'E_UNSUPPORTED', beside.idRange, 'This is in a composite state with regions, but in none of them.',
+      'Move it into the block with the regions, on one side of a --.',
+    )
+}
+
 type Dot = Extract<Mark, 'start' | 'end'>
 
 /** The level that owns each generated start or end ID. */

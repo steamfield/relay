@@ -657,9 +657,9 @@ Settled in the scaffold:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/source/state-commands.ts, src/source/scanner.mjs, src/source/commands.mjs, src/source/arguments.mjs, src/source/graph.mjs, src/source/mermaid/state.ts, src/story/, Language.md, tests/state-story-regressions.test.mjs | contracts, src/source/sequence-commands.ts | tests/state-story.test.mjs, tests/states-at.test.mjs, tests/story.test.mjs, tests/published.test.mjs | opus | running | deliver/mermaid-run-3-3a | story tests pass |
-| b | M | src/player/, src/render/, scripts/bundles.mjs, DESIGN.md, tests/state-play-regressions.test.mjs | contracts, src/story/states.ts | tests/state-play.test.mjs, tests/state-play-page.test.mjs, tests/interactive.test.mjs, tests/controls.test.mjs | opus | pending | | play tests pass, compared with the mocks |
-| c | S | src/payload/, tests/state-story-payload-regressions.test.mjs | contracts, src/story/states.ts | tests/state-story-payload.test.mjs, tests/payload.test.mjs | codex | pending | | payload tests pass |
-| d | S | src/layout/, tests/state-story-layout-regressions.test.mjs | contracts, src/state-words.ts | tests/state-story-layout.test.mjs, tests/state-layout.test.mjs, tests/state-more-layout.test.mjs | codex | pending | | layout tests pass, stills unchanged |
+| b | M | src/player/, src/render/, scripts/bundles.mjs, DESIGN.md, tests/state-play-regressions.test.mjs | contracts, src/story/states.ts | tests/state-play.test.mjs, tests/state-play-page.test.mjs, tests/interactive.test.mjs, tests/controls.test.mjs | opus | running | deliver/mermaid-run-3-3b | play tests pass, compared with the mocks |
+| c | S | src/payload/, tests/state-story-payload-regressions.test.mjs | contracts, src/story/states.ts | tests/state-story-payload.test.mjs, tests/payload.test.mjs | codex | running | deliver/mermaid-run-3-3c | payload tests pass |
+| d | S | src/layout/, tests/state-story-layout-regressions.test.mjs | contracts, src/state-words.ts | tests/state-story-layout.test.mjs, tests/state-layout.test.mjs, tests/state-more-layout.test.mjs | codex | merged | deliver/mermaid-run-3-3d | layout tests pass, stills unchanged |
 
 #### Lane 3a brief
 
@@ -1005,14 +1005,17 @@ The first fourteen change what a reader sees or hears.
 - 23 December: phase 1's review of layout and drawing, by Codex: six findings, all correct, one of them the missing `direction` again. A state beside a choice can lead back up. A choice that comes round to itself says "this point again". A chain of 30 states that all go back to the first took 7 s, so ranks aren't bounded once links pass more than 300 of them. A long word widens the phone's column, and the legend widens a narrow drawing.
 - 23 December: lanes a, c and d of phase 2 merged. Opus reviewed lane d: five findings, all correct. Seven checks of published states, notes and regions now have a test that fails without them. A line break in a composite state's name is joined, a rename takes any name Mermaid takes in a link, and what a rename compares is in `author/meaning.ts`. A last `click` took Relay's commands with it, because Mermaid counts the comments under it as part of the line.
 - 23 December: lane b of phase 2 merged. A drawing with regions that is too wide folds into rows in Relay's own code, because ELK's folding leaves it as wide. The regions module had three jobs, so it's split: `regions.ts` stacks, `region-links.ts` takes links in and out, `folding.ts` makes rows. The published page now takes a composite state's link to itself, and a heading by itself is measured at the size it's drawn.
+- 23 December: phase 2's review of reading and the page format, by Opus: five findings, all correct. Comments inside `accDescr { … }` were read aloud, in a sequence too. A block written again without a region put a state beside the regions, which can't be laid out, so it's refused at its name. A color on a mark and `view: collapsed` give a warning. An error in `accTitle` points at the text.
+- 23 December: phase 2's review of layout and drawing, by Codex: six findings. Notes were missing from the text version of a diagram without groups, a strip that failed its last check wasn't followed by the next one, ports could pass the end of a side, regions had different left edges on a phone, a link moved one region's heading, and an author's legend broke its words. Lane 3d fixed the four in the layout, and lane 3b has the two in the drawing.
+- 23 December: lane d of phase 3 merged.
 
 ## Follow-ups
 
 - The index of a published page doesn't say which groups are regions, so a page changed by hand can open one. A compiled page can't.
+- In 400 random dense state diagrams nothing overlapped, but 12 came out up to 20 px too wide for a phone, 4 were too wide at 1088 px, and 2 got the phone's column there.
+- An ordinary composite state can put the start of a loop in the middle of its row. Regions don't.
 
 Carried over from run 2, and not part of this run:
 - 70 labeled links between 19 parts of a flowchart take about 15 s for both widths.
 - A flowchart too wide for a phone scrolls, and its first part can start off screen. The strip keeps the three new types within a few pixels of a phone, so it could be tried for flowcharts too.
 - Links into the lid of a cylinder stop up to 2.6 px short.
-- In 400 random dense state diagrams nothing overlapped, but 12 came out up to 20 px too wide for a phone, 4 were too wide at 1088 px, and 2 got the phone's column there.
-- An ordinary composite state can put the start of a loop in the middle of its row. Regions don't.
