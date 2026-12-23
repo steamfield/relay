@@ -137,7 +137,9 @@ for (const [entry, options] of [
       for (const link of file.imports)
         if (!link.external && link.kind !== 'dynamic-import') startup.add(outputs[link.path])
     }
-    const inputs = [...startup].flatMap((file) => Object.keys(file.inputs))
+    // An entry that only passes a helper on is listed too, with nothing of its own in the bundle.
+    const inputs = [...startup].flatMap((file) =>
+      Object.entries(file.inputs).flatMap(([path, { bytesInOutput }]) => (bytesInOutput ? [path] : [])))
     assert.ok(inputs.includes('dist/render/svg.js'))
     const parser = /node_modules\/(@mermaid-js|markdown-it|remark-parse)\//
     assert.deepEqual(inputs.filter((path) => parser.test(path)), [])
