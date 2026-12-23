@@ -192,16 +192,18 @@ Locked on 23 December 2026 for [RFC 032](RFCs/032-mermaid.md). The mocks are [ch
 
 ### Gantt charts
 
-Locked on 23 December 2026 with the [ten-task plan](mocks/032/gantt.html), [dark](mocks/032/gantt-dark.html), [a long plan](mocks/032/gantt-long.html), and arriving at [the shop](mocks/032/gantt-arrive.html), [a story](mocks/032/gantt-arrive-story.html) and [states](mocks/032/gantt-arrive-state.html). Not built yet.
+Locked on 23 December 2026 with the [ten-task plan](mocks/032/gantt.html), [dark](mocks/032/gantt-dark.html), [a long plan](mocks/032/gantt-long.html), and arriving at [the shop](mocks/032/gantt-arrive.html), [a story](mocks/032/gantt-arrive-story.html) and [states](mocks/032/gantt-arrive-state.html). The drawing, its legend, its text version and the sections that open on a phone are built. Today's line, the links to a system, arriving and the way back aren't.
 
 - **A section** is a group: a full outline, an offset ground and its name inside. Each task has a paper strip on that ground, and the strip leads the eye from the name to the bar. There are no row lines or day lines.
 - **Wide:** the name and its dates on the left, the bar on the right, week or month dates along the top. Past 12 tasks the dates repeat at the bottom.
-- **Phone:** the name, a line with the dates, then the strip at full width. The line adds "done" or "under way", or for a task that hasn't started, what it comes after.
+- **Phone:** the name, a line with the dates, then the strip at full width. The line adds ", done" or ", under way", or for a task that hasn't started, what it comes after.
 - **Bars:** done is a quiet fill with a check. Under way is a blue outline with blue out of register, like the current state. Not started is a plain outline. Critical has a 3 px outline. A milestone is a filled diamond, "key date" in the legend, centered on its day. A bar is at least 8 px wide, and one too short for its check has it beside the bar.
-- **A task that changes a system** says so in blue under its name, "Changes Payments and Card provider →". Parts that aren't on the outermost map also name where they are, "Changes Paid and Refunded in Orders →". The stack icon stays for a task with a diagram inside it.
+- **A task that changes a system** says so in blue under its name, "Changes Payments and Card provider →". Parts that aren't on the outermost map also name where they are, "Changes Paid and Refunded in Orders →". The stack icon stays for a task with a diagram inside it, in front of "2 inside" on a line of its own.
 - **Days off** are a pale band in the strips, and are left out under 4 px a day.
-- **Today** is a blue line with its name under the dates. An author's marker is a dashed ink line. Both pass behind the bars. On a phone they show only in the strips, so they never cross text.
-- **A long plan on a phone** opens the sections with a task under way. Every other section is one line and one bar: "5 tasks, all done, 4 January to 22 February". This starts past 12 tasks.
+- **Today** is a blue line with its name under the dates. An author's marker is a dashed ink line that starts beside its name. Both pass behind the bars. On a phone they show only in the strips, so they never cross text.
+- **A long plan on a phone** opens the sections with a task under way. Every other section is one line and one bar: "5 tasks, all done, 4 January to 22 February". This starts past 12 tasks. The whole heading opens and closes it, its chevron points down when closed and up when open, and the focus ring goes around the section.
+- **The legend** has only the marks in the drawing, in the order done, under way, not started, critical, key date, days off.
+- **The text version** starts with the dates of the whole plan, lists the tasks under their sections with their dates, state and what they come after, and ends with the marked days.
 - **Arriving** shows the map with a "Changes" tag on each part, in ink, over the part's top right corner. If the tag would cover a name or an arrow, it moves above the part or to its other corner. The tag has no legend entry, because it is a word.
 - **The way back** is a tinted, fully outlined line above the figure: "Move to the new card provider changes Payments and Card provider, 11 to 22 January", with a button, "Return to Checkout rebuild". The part names in it scroll to their part.
 

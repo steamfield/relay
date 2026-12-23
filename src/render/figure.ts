@@ -7,6 +7,7 @@ import { outcome } from '../story/index.js'
 import { describe, relations } from './description.js'
 import { escape, type Palette } from './ink.js'
 import { windowFor } from './window.js'
+import { sectioned } from './gantt-sections.js'
 import { nowLine } from './state-now.js'
 import { summary } from './summary.js'
 import { drawing } from './drawing.js'
@@ -64,8 +65,12 @@ export function figure(
   if (!encoded.ok) return encoded
   try {
     const { title, record } = describe(view, poster.value)
+    const mode = theme === 'dark' ? 'dark' : 'light'
     const drawings = (['wide', 'compact'] as const)
-      .map((layout) => drawing(types, view, poster.value, layout, theme === 'dark' ? 'dark' : 'light', id))
+      .map((layout) =>
+        layout === 'compact' && view.layouts.compact.plan?.sections
+          ? sectioned(view, id, mode)
+          : drawing(types, view, poster.value, layout, mode, id))
       .join('')
     const threshold = Math.ceil(windowFor(view, view.layouts.wide).width / 64) * 64
     const preview = record
@@ -74,8 +79,8 @@ export function figure(
     const data = encoded.value
       ? `<script type="application/json" data-relay-scene>${encoded.value}</script>`
       : ''
-    // Tells a page which code it needs to play this, before it reads the data.
-    const type = view.type && view.story ? ` data-type="${view.type}"` : ''
+    // Tells a page which code it needs to play this, before it reads the data. A plan never plays, but has code too.
+    const type = view.type && (view.story || view.plan) ? ` data-type="${view.type}"` : ''
     const style = view.palette && !shared ? ` style="${paletteStyle(view.palette)}"` : ''
     const region = view.type || view.accessible?.title ? escape(title) : 'System diagram'
     const label = view.title || (!record ? title : '')

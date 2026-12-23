@@ -5,6 +5,7 @@ import { groupsAround } from '../groups.js'
 import { branchWords, endWords, notTaken, stateWords, unnamedGroup } from '../sequence-words.js'
 import type { Frame } from '../story/sample.js'
 import { names } from '../story/account.js'
+import { planText } from './gantt-text.js'
 import { escape } from './ink.js'
 import { stateNames } from '../story/state-names.js'
 import {
@@ -124,8 +125,8 @@ function partName(n: Part, labels: Map<string, string>) {
     .join(' · ')
 }
 
-/** A state, ER or class diagram says each link as a sentence, and lists its parts by group. */
-const inSentences = ({ type }: Diagram) => type === 'state' || type === 'er' || type === 'class'
+/** A state, ER or class diagram says each link as a sentence, and lists its parts by group. So does a plan. */
+const inSentences = ({ type }: Diagram) => type === 'state' || type === 'er' || type === 'class' || type === 'gantt'
 
 const namesOf = (view: Diagram) => (inSentences(view) ? stateNames(view) : names(view))
 
@@ -208,7 +209,20 @@ function connections(view: Diagram, labels: Map<string, string>) {
   )
 }
 
+/** The sections of a plan with their tasks. The ones before the first section stand on their own. */
+const planEntries = (view: Diagram) => planText(view).sections.flatMap(({ name, tasks }) => {
+  const items = tasks.map((task) => entry(task))
+  return name === undefined ? items : [entry(name, items)]
+})
+
+function planInventory(view: Diagram) {
+  const { opening, sections, markers } = planText(view)
+  const said = sections.map(({ name, tasks }) => (name === undefined ? '' : name + ': ') + tasks.join(' '))
+  return [view.accessible?.description, opening, ...said, markers].flatMap((part) => part || []).reduce(sentence)
+}
+
 function inventoryOf(view: Diagram, labels: Map<string, string>) {
+  if (view.plan) return planInventory(view)
   const said = members(view, labels)
   if (view.sequence) return [...said, ...conversation(view, labels).map(spoken)].reduce(sentence)
   const links = connections(view, labels)
@@ -224,6 +238,7 @@ export function describe(view: Diagram, frame: Frame) {
   const record = view.transcript.find((entry) => entry.id === frame.step)
   const title =
     view.accessible?.title || view.title || frame.caption ||
+    (view.plan ? 'Plan' : '') ||
     titled(view).slice(0, 3).map((n) => labels.get(n.id)).join(' · ')
   const description = [view.summary, inventory, record?.caption, ...(record?.events ?? []), record?.outcome]
     .flatMap((part) => part || [])
@@ -238,6 +253,12 @@ export function relations(view: Diagram): string {
     href ? [`<a href="${escape(href)}" rel="noopener noreferrer">${escape(labels.get(id)!)}</a>`] : [],
   )
   const extra = addresses.length ? `<p>${addresses.join(' · ')}</p>` : ''
+  if (view.plan) {
+    const { opening, markers } = planText(view)
+    const paragraphs = (words: (string | undefined)[]) => words.map((text) => (text ? `<p>${escape(text)}</p>` : '')).join('')
+    const lead = paragraphs([view.accessible?.description, opening])
+    return `<div class="relay-relations">${lead}${nestedList(planEntries(view))}${paragraphs([markers])}${extra}</div>`
+  }
   if (listsByGroup(view)) {
     const links = connections(view, labels).join(inSentences(view) ? ' ' : '. ')
     const description = view.accessible?.description ? `<p>${escape(view.accessible.description)}</p>` : ''

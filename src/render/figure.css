@@ -67,6 +67,54 @@
   font-size: 14px;
   margin-block: 0.4rem;
 }
+/* A long plan on a phone. The drawing is cut into sections, and each frame fits its section open or closed. */
+.relay-sections {
+  margin: auto;
+}
+.relay-map .relay-sections svg {
+  margin: 0;
+}
+.relay-section {
+  position: relative;
+  isolation: isolate;
+  border-radius: 7px;
+  outline: 1px solid var(--relay-border);
+  outline-offset: -1px;
+}
+.relay-section::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 6px -6px -6px 6px;
+  border-radius: 7px;
+  background: var(--relay-work-ground);
+}
+.relay-section summary {
+  display: block;
+  list-style: none;
+  cursor: pointer;
+  outline: none;
+}
+.relay-section summary::-webkit-details-marker {
+  display: none;
+}
+.relay-section:has(> summary:focus-visible) {
+  outline: 2px solid var(--relay-action);
+}
+.relay-section[open] .relay-closed {
+  display: none;
+}
+.relay-section[open] .relay-chevron {
+  transform: scaleY(-1);
+}
+.relay-hidden {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
 @media print {
   .relay-figure {
     print-color-adjust: exact;
