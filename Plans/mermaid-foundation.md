@@ -196,7 +196,7 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/layout/, tests/layout.test.mjs | contracts | tests/repeated-links.test.mjs, tests/geometry.mjs | opus | running | deliver/mermaid-foundation-2a | repeated and self links draw clear at every width |
+| a | M | src/layout/, tests/layout.test.mjs | contracts | tests/repeated-links.test.mjs, tests/geometry.mjs | opus | merged | deliver/mermaid-foundation-2a | repeated and self links draw clear at every width |
 | b | M | src/source/, src/markdown/document.ts, tests/source.test.mjs, tests/mermaid.test.mjs, tests/markdown.test.mjs, tests/publish.test.mjs, tests/review.test.mjs | contracts | tests/mermaid-cases.test.mjs, tests/mermaid/ | opus | merged | deliver/mermaid-foundation-2b | table test passes with a recorded count |
 | c | M | src/author/, src/markdown/views.mjs, src/markdown/same.mjs, src/payload/check.ts, src/payload/views.ts, src/publish/prepare.ts, src/publish/checks.ts, src/explorer/targets.ts, src/explorer/navigation.ts, src/explorer/index.ts, src/reader/session.ts, tests/payload.test.mjs, tests/rename.test.mjs, tests/same.test.mjs, tests/explorer.test.mjs | contracts | tests/quoted-ids.test.mjs | opus | merged | deliver/mermaid-foundation-2c | quoted IDs work through rename, paths and the explorer |
 

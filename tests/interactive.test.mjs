@@ -36,9 +36,9 @@ async function setup(t, phone = false) {
   })
   return page
 }
-async function mount(t, key = 'rr') {
+async function mount(t, key = 'rr', source = cases[key]) {
   const page = await setup(t)
-  const html = value(renderFigure(value(await compile(cases[key])), { instanceId: 'qa' }))
+  const html = value(renderFigure(value(await compile(source)), { instanceId: 'qa' }))
   await page.setContent(html)
   for (const file of ['figure', 'interactive'])
     await page.addStyleTag({ path: new URL(import.meta.resolve('relay-diagrams/' + file + '.css')).pathname })
@@ -97,6 +97,22 @@ test('a paused rr broadcast survives resize and focus switching, then teardown r
     }),
     [true, 'E_LIFECYCLE', true, 'Play from start'],
   )
+})
+test('a reply sent back over the second of two links travels that link, from its far end', async (t) => {
+  const source = 'flowchart LR\na[Shop] -- order --> b[Bank]\na e2@-- refund --> b\n%%@relay 1\n%%@step back "Refund"\n%%@send b -> a via e2 "Paid"'
+  const page = await mount(t, 'refund', source)
+  const seen = await page.evaluate(() => {
+    const player = Relay.mount(figure).value
+    return [200, 500].map((time) => {
+      player.seek(time)
+      const [dot, ...others] = figure.querySelectorAll('[data-packet]')
+      const path = figure.querySelector('[data-route="e2"] path')
+      const start = path.getPointAtLength(0)
+      return [dot.dataset.packet, others.length, Math.hypot(dot.cx.baseVal.value - start.x, dot.cy.baseVal.value - start.y)]
+    })
+  })
+  assert.deepEqual(seen.map(([link, others]) => [link, others]), [['e2', 0], ['e2', 0]])
+  assert.ok(seen[0][2] > seen[1][2], 'it moves toward Shop')
 })
 test('malformed or repeated enhancement leaves the original DOM or active cursor untouched', async (t) => {
   const page = await mount(t, 'checkout')
