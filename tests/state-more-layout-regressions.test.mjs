@@ -1,6 +1,7 @@
 /** What drawing regions and notes brought to light, beyond the cases in state-more-layout.test.mjs. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { compile } from 'relay-diagrams'
 import { layout } from 'relay-diagrams/layout'
 import { parse } from 'relay-diagrams/source'
 import { value } from './fixtures.mjs'
@@ -219,3 +220,13 @@ for (const [name, [what, view]] of Object.entries(refused)) {
     assert.equal(result.diagnostics[0].message, 'Invalid ' + what + ' for layout.')
   })
 }
+
+for (const direction of ['LR', 'TB'])
+  test('two links from a state back to itself stay on its outline, running ' + direction, async () => {
+    const source = `stateDiagram-v2\ndirection ${direction}\ns0 : Paid\ns1 : On its way\ns0 --> s0\ns0 --> s1\ns0 --> s0`
+    const { boxes, routes } = value(await compile(source)).layouts.wide
+    const { x, y, w, h } = boxes.find(({ id }) => id === 's0')
+    for (const { points } of routes.filter(({ key }) => key.startsWith('s0>s0')))
+      for (const end of [points[0], points.at(-1)])
+        assert.ok(end.x >= x && end.x <= x + w && end.y >= y && end.y <= y + h, JSON.stringify(end))
+  })
