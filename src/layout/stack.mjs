@@ -28,7 +28,8 @@ function interval(edge, ids) {
   return { edge, start: Math.min(start, end), end: Math.max(start, end), forward: start < end }
 }
 
-function channelCost(side, current) {
+/** How bad it is to put a link on a side: crossings count most, then how full the side is. */
+export function channelCost(side, current) {
   const crossings = side.filter((link) => conflict(link, current)).length
   return 100 * crossings + side.length
 }
@@ -80,7 +81,8 @@ function columnWidth(room, sides) {
   return Math.min(312, room)
 }
 
-function portsAt(side, index) {
+/** The links that meet one side of the part at `index`, from the top down. */
+export function portsAt(side, index) {
   const incident = side.flatMap((s) => [
     ...(s.start === index ? [s] : []),
     ...(s.end === index ? [s] : []),
@@ -95,12 +97,13 @@ function portsAt(side, index) {
 }
 
 /** The least space between the ports on one side of a part. Text of several lines beside a loop needs more. */
-function leastPitch(incident) {
+export function leastPitch(incident) {
   const rise = tallest(incident.filter((s) => s.start === s.end).map((s) => s.edge))
   return rise ? Math.ceil((loopText + rise) / 2) : 12
 }
 
-function endpoint(side, boxes, link, left, start) {
+/** Where a link in a side lane meets its part. */
+export function endpoint(side, boxes, link, left, start) {
   const index = start ? link.start : link.end
   const box = boxes[index]
   const incident = portsAt(side, index)
@@ -198,7 +201,7 @@ export function stack(view, ranked, width) {
 }
 
 /** Widens a circle by what its links add to its height, and keeps its text in the middle. */
-function grow(box, extra, room) {
+export function grow(box, extra, room) {
   if (box.w + extra > room)
     throw new LayoutError('Connections crowd ' + box.id + '.', 'Reduce the number of branches.')
   box.w += extra

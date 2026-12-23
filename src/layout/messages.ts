@@ -1,6 +1,7 @@
 /** Place delivery labels beside a clear lane. Crowded lanes get a keyed line below the drawing. */
 import { oneLine } from '../contract.js'
 import type { Geometry, Point, View } from '../contract.js'
+import { linkEnds } from '../groups.js'
 import { labelWidth, ownerText, sizeOf, textArea } from './type.mjs'
 
 interface Area extends Point {
@@ -59,7 +60,8 @@ function beside(geometry: Geometry, areas: Area[], points: Point[], w: number, l
 export function messages(view: View, geometry: Geometry) {
   if (!view.story) return
   const fixed = obstacles(view, geometry)
-  const names = new Map(view.nodes.map((n) => [n.id, oneLine(n.label)]))
+  const ends = linkEnds(view)
+  const nameOf = (id: string) => oneLine(ends.get(id)!)
   for (const step of view.story.steps) {
     const areas = [...fixed]
     const active = new Map(step.timed.flatMap((phase) => phase.transfers).map((t) => [t.key, t]))
@@ -73,7 +75,7 @@ export function messages(view: View, geometry: Geometry) {
             x: 0,
             y: 0,
             lines: [
-              ...ownerText(names.get(t.from) + ' → ' + names.get(t.to), geometry.width - 28),
+              ...ownerText(nameOf(t.from) + ' → ' + nameOf(t.to), geometry.width - 28),
               ...ownerText(t.label, geometry.width - 28),
             ],
           }

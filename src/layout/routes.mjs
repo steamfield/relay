@@ -18,7 +18,10 @@ function segmentsOf({ points, key }) {
   })
 }
 
-function anchors(segment, { w: width, rise }, loop, labelRight) {
+/** Where along an upright link its text can go. Links around groups in groups are long and have more places. */
+export const morePlaces = [1 / 2, 1 / 4, 3 / 4, 1 / 8, 3 / 8, 5 / 8, 7 / 8]
+
+function anchors(segment, { w: width, rise }, loop, labelRight, places) {
   const { x, y, w, h } = segment
   if (w >= width + 24) {
     const end = width / 2 + 12
@@ -31,7 +34,7 @@ function anchors(segment, { w: width, rise }, loop, labelRight) {
   if (h >= (loop ? 12 : 36)) {
     const gap = (labelRight ? 1 : -1) * (width / 2 + 10)
     // Text of several lines has fewer clear places, so it can go nearer to either end too.
-    const shares = rise ? [1 / 2, 1 / 4, 3 / 4] : [1 / 2]
+    const shares = places ?? (rise ? [1 / 2, 1 / 4, 3 / 4] : [1 / 2])
     return shares.flatMap((share) => {
       const baseline = y + h * share + 4 - rise / 2
       return [
@@ -43,10 +46,10 @@ function anchors(segment, { w: width, rise }, loop, labelRight) {
   return []
 }
 
-function placeLabel(route, edge, obstacles, width, height, labelRight) {
+function placeLabel(route, edge, obstacles, width, height, labelRight, places) {
   const segments = segmentsOf(route).sort((a, b) => b.w - a.w || b.h - a.h)
   for (const segment of segments) {
-    for (const label of anchors(segment, edge.text, edge.from === edge.to, labelRight)) {
+    for (const label of anchors(segment, edge.text, edge.from === edge.to, labelRight, places)) {
       const area = textArea(label, edge.text)
       if (area.x < 5 || area.y < 5 || area.x + area.w > width - 5 || area.y + area.h > height - 5) continue
       if (obstacles.some((o) => intersects(area, o, 5))) continue
@@ -74,9 +77,10 @@ function routeOf(edge, section, offset) {
 
 /**
  * Project authored paths in source order, leaving labels clear of occupied space.
+ * @param places - Where to try the text along upright links, as shares of their length.
  * @throws {LayoutError} When a route cuts through a plate or a label cannot fit.
  */
-export function trace(edges, paths, offset, boxes, width, height) {
+export function trace(edges, paths, offset, boxes, width, height, places) {
   const routes = edges.map((edge, i) => routeOf(edge, paths[i].sections[0], offset))
   const segments = routes.flatMap(segmentsOf)
   for (const segment of segments) {
@@ -89,7 +93,7 @@ export function trace(edges, paths, offset, boxes, width, height) {
   const obstacles = [...boxes, ...segments]
   for (const [i, edge] of edges.entries()) {
     if (!edge.label) continue
-    routes[i].label = placeLabel(routes[i], edge, obstacles, width, height, paths[i].sections[0].labelRight)
+    routes[i].label = placeLabel(routes[i], edge, obstacles, width, height, paths[i].sections[0].labelRight, places)
   }
   return routes
 }

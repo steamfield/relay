@@ -1,7 +1,8 @@
 /** Finds the columns of a sequence: how wide its names are and how far apart its lifelines stand. */
+import { heading, insideText } from '../contract.js'
 import type { Box, Edge, Part, SequenceGeometry, View } from '../contract.js'
 import { measure, minimumWidth, textWidth } from './measure.mjs'
-import { ownerText, sheetsOf, wordWidth } from './type.mjs'
+import { footerWidth, ownerText, sheetsOf, wordWidth } from './type.mjs'
 
 /** A message with the number written before its text, if it has one. */
 export interface Message {
@@ -123,7 +124,7 @@ function spread(spans: Span[], floors: number[], cap: number): number[] {
 /** The widest names that leave every column room. One stays wider than the rest when a word of it would split. */
 function nameWidths({ nodes }: View, spans: Span[], width: number): number[] {
   // Even widths keep the middle of a name on a whole pixel.
-  const word = (node: Part) => 2 * Math.ceil((wordWidth(node) - nameSlack) / 2)
+  const word = (node: Part) => 2 * Math.ceil((Math.max(wordWidth(node), footerWidth(node)) - nameSlack) / 2)
   const narrowest = nodes.map((node) => Math.min(widestName, Math.max(minimumWidth, word(node))))
   const loop = Math.max(0, ...spans.filter(({ to }) => to === nodes.length).map(({ full }) => full))
   const widthsAt = (w: number) => narrowest.map((least) => Math.max(least, w))
@@ -200,13 +201,32 @@ function wideNames({ nodes }: View, centers: number[], widths: number[]): Box[] 
   })
 }
 
+/** The last line of a small name that opens something. */
+const openLine = 18
+/** On a phone, from the left and right of a name to its text. */
+const smallMargin = 10
+/** How wide a small name has to be to say what it opens on one line. */
+function openWidth(node: Part): number {
+  if (!node.inside) return 0
+  return 2 * Math.ceil((textWidth(insideText(node.inside)) + smallMargin + sheetsOf(node)) / 2)
+}
+
 /** The columns of a phone by the number of participants. A color slips 5 px out on the right. */
 function phonePlan(nodes: Part[]) {
-  if (nodes.length <= 3) return { names: 'row', first: 53, step: 110, w: 100 } as const
-  if (nodes.length === 4) return { names: 'staggered', first: 58, step: 69, w: 112 } as const
-  if (nodes.length === 5) return { names: 'staggered', first: 53, step: 55, w: 100 } as const
+  const open = Math.max(...nodes.map(openWidth))
+  const count = nodes.length
+  if (count <= 2) {
+    const w = Math.max(100, open)
+    return { names: 'row', first: w / 2 + 3, step: w + 10, w } as const
+  }
+  // Three names say what they open in up to 90 px beside each other. A longer one needs two rows.
+  if (count === 3 && open <= 100) return { names: 'row', first: 53, step: 110, w: 100 } as const
+  if (count === 3) return { names: 'staggered', first: 62, step: 102, w: open } as const
+  if (count === 4)
+    return { names: 'staggered', first: open > 112 ? 60 : 58, step: 69, w: Math.max(112, open) } as const
+  if (count === 5 && open <= 100) return { names: 'staggered', first: 53, step: 55, w: 100 } as const
   // A drawing that scrolls anyway has room for a word like "Notifications".
-  const w = nodes.every((node) => smallName(node, 88).whole) ? 88 : 100
+  const w = Math.max(nodes.every((node) => smallName(node, 88).whole) ? 88 : 100, open)
   return { names: 'scroll', first: w / 2 + 8, step: w + 16, w } as const
 }
 
@@ -221,14 +241,14 @@ export function phoneColumns({ nodes }: View): Columns {
   const h = Math.max(...measured.map((name) => name.h))
   const lower = names === 'staggered' ? h + 12 : 0
   const boxes = nodes.map(({ id }, i): Box => {
-    const { lines, above, lid } = measured[i]
+    const { lines, above, lid, foot } = measured[i]
     return {
       id,
       x: first + step * i - w / 2,
       y: phoneTop + (i % 2) * lower,
       w,
       h,
-      titleY: lid / 2 + (above ? 36 : h / 2 + 5 - 8 * (lines.length - 1)),
+      titleY: lid / 2 + (above ? 36 : (h - foot) / 2 + 5 - 8 * (lines.length - 1)),
       lines,
       subtitle: [],
       detailY: h,
@@ -258,7 +278,9 @@ function smallName(node: Part, w: number) {
   // Text is measured for the widest system font. Being 7 px over in that one beats splitting a word in all.
   if (!whole(space) && whole(space + 7)) space += 7
   const lines = ownerText(node.label, space)
-  return { lines, above, lid, whole: whole(space), h: Math.max(46, lid + (above ? 30 : 14) + 16 * lines.length) }
+  const foot = node.inside ? openLine : 0
+  const h = Math.max(46, lid + (above ? 30 : 14) + 16 * lines.length) + foot
+  return { lines, above, lid, foot, whole: whole(space), h }
 }
 
 /**
@@ -273,7 +295,8 @@ export function nameGroups({ groups }: View, columns: Columns) {
     for (const box of boxes) box.y += drop
     columns.bottom += drop
   }
-  return groups.map(({ id, nodes, label }) => {
+  return groups.map((group) => {
+    const { id, nodes, label } = group
     const members = boxes.filter((box) => nodes.includes(box.id))
     const first = members[0]
     const last = members.at(-1)!
@@ -286,7 +309,7 @@ export function nameGroups({ groups }: View, columns: Columns) {
     const w = Math.min(right, last.x + last.w + 14) - x
     const y = staggered ? 0 : 12
     const h = staggered ? columns.bottom : first.h + 44
-    const full = label ? textWidth(label) : 0
+    const full = label ? textWidth(heading(group)) : 0
     const headingWidth = Math.min(w - 24, full)
     const listed = !staggered && full > headingWidth
     return { id, x, y, w, h, headingX: x + 14, headingY: y + 5, headingWidth, ...(listed && { listed }) }

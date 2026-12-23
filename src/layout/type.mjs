@@ -128,7 +128,8 @@ function titleInset(node, snug) {
   return sheetsOf(node) + (node.kind === 'service' ? 28 : 52) - (snug ? 8 : 0)
 }
 
-function footerWidth(node) {
+/** The least width of a part that says what it opens, with its arrow. */
+export function footerWidth(node) {
   return node.inside ? Math.ceil(advance(insideText(node.inside), bold)) + 56 : 0
 }
 
