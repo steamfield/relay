@@ -18,7 +18,7 @@ import {
 } from './reading.js'
 import { mentionTargets, readSimpleStyles } from './simple-styles.js'
 import {
-  addRegion, checkGeneratedIds, lostMark, markFace, namedMark, recordDot, stateScopes, type Dots,
+  addRegion, checkGeneratedIds, checkRegions, lostMark, markFace, namedMark, recordDot, stateScopes, type Dots,
 } from './state-marks.js'
 import { addNote, noteTarget } from './state-notes.js'
 import { noStyles } from './styles.js'
@@ -227,7 +227,12 @@ function addWarnings({ graph, locate, model, lost, parts }: Reading) {
       repair: 'Use the ID on its own or in a link.',
     }
   })
-  graph.warnings.push(...notices([...warnings, ...lost], locate))
+  const folded = model.states.flatMap(({ id, folded }) => folded ? {
+    code: 'FOLDED', range: graph.mentions.findLast((mention) => mention.id === id)!.range,
+    message: 'Relay draws a state the same way with and without view: collapsed.',
+    repair: 'Remove the setting, or keep it for Mermaid.',
+  } : [])
+  graph.warnings.push(...notices([...warnings, ...lost, ...folded], locate))
   if (parts > playing.parts)
     graph.warnings.push({
       code: 'W_CROWDED', places: [graph.headerRange], message: () => 'This diagram has ' + parts + ' states.',
@@ -268,6 +273,7 @@ export function readState(source: string, { story }: { story: boolean }): StateG
   }
   for (const statement of statements) readStatement(reading, statement, 0)
   checkGeneratedIds(graph, reading.dots)
+  checkRegions(graph)
   resolveMembership(graph)
   if (!reading.parts)
     fail('E_SYNTAX', graph.headerRange, 'The diagram has no states.', 'Add a state or a transition.')
