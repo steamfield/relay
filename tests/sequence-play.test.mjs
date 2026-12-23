@@ -343,3 +343,24 @@ test('a repeated participant name at the foot of the drawing cannot open a view'
   await button(map, 'Explore Payments').click()
   assert.equal(await page.evaluate(() => explorer.current()), 'diagram.payments')
 })
+
+test('the automatic slider moves by message with the keyboard and by time with a pointer', async (t) => {
+  const page = await open(t, { html: figure(automaticScene(60)) })
+  const slider = page.getByRole('slider')
+  await slider.press('Home')
+  for (const [key, ms] of [
+    ['ArrowRight', 1800], ['ArrowUp', 3600], ['ArrowLeft', 1800], ['ArrowDown', 0],
+    ['End', 106200], ['Home', 0],
+  ]) {
+    await slider.press(key)
+    assert.equal(await time(page), ms, key)
+  }
+  assert.ok(await page.getByRole('slider', { name: 'Message', exact: true }).isVisible())
+  const box = await slider.boundingBox()
+  await page.mouse.move(box.x + 8, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.41, box.y + box.height / 2)
+  await page.mouse.up()
+  const dragged = await time(page)
+  assert.ok(dragged > 40000 && dragged < 50000 && dragged % 1800 !== 0)
+})

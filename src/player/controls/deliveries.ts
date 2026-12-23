@@ -35,13 +35,15 @@ export function deliveries(
       const status = document.createElement('span')
       button.append(route, status)
       const changed = batch.length === 1 && [to, from].find((id) => before[id]?.state !== after[id]?.state)
+      const part = changed || waiting
+      const describe = (verb: string, facts: typeof before) =>
+        verb + (part ? ' · ' + names.get(part) + ' ' + facts[part].state : '')
+      const transit = describe('In transit', before)
+      const outcome = describe(tone === 'blocked' ? 'Blocked' : 'Delivered', after)
       function update(t: number) {
-        button.hidden = t < depart
-        const pending = t < arrive
-        const facts = pending ? before : after
-        const verb = pending ? 'In transit' : tone === 'blocked' ? 'Blocked' : 'Delivered'
-        const part = changed || waiting
-        status.textContent = verb + (part ? ' · ' + names.get(part) + ' ' + facts[part].state : '')
+        button.style.visibility = t < depart ? 'hidden' : ''
+        status.textContent = t < arrive ? transit : outcome
+        button.dataset.reserve = t < arrive ? outcome : transit
       }
       return { button, update }
     })

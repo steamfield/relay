@@ -42,3 +42,79 @@ end`)
   assert.match(await position.innerText(), / 2 of 2$/)
   assert.ok(await page.getByRole('heading', { name: 'B to C: Receipt. B to D: Pack it.' }).isVisible())
 })
+
+for (const width of [360, 900]) {
+  test('deliveries and state changes keep checkout in place at ' + width + ' px', async (t) => {
+    const page = await open(t, { html: await drawn(source), width })
+    const tops = await map(page).evaluate((area, phone) => {
+      const top = () => area.querySelector('svg[data-layout]').getBoundingClientRect().top
+      const positions = phone ? [] : [top()]
+      for (const time of [0, 700, 1400, 3200, 4600]) {
+        player.seek(time)
+        positions.push(top())
+      }
+      return positions
+    }, width === 360)
+    assert.equal(new Set(tops).size, 1, tops.join(', '))
+  })
+}
+
+const relay = Array.from({ length: 11 }, (_, i) => 'P' + i + '->>P' + (i + 1) + ': Send ' + i).join('\n')
+
+test('a phone follows the packet and both lifelines without scrolling the page', async (t) => {
+  const html = await drawn('sequenceDiagram\n%%@relay 1\n' + relay)
+  const page = await open(t, { html, width: 360 })
+  await page.addStyleTag({ content: 'body { padding-block: 450px }' })
+  const visible = await map(page).evaluate((area) => {
+    const { left, right } = area.getBoundingClientRect()
+    const inside = (element) => {
+      const box = element.getBoundingClientRect()
+      return box.left >= left && box.right <= right
+    }
+    return Array.from({ length: 11 }, (_, i) => {
+      player.seek(i * 1800 + 350)
+      const names = area.querySelectorAll('[data-pin]')
+      return inside(area.querySelector('[data-packet]')) && inside(names[i]) && inside(names[i + 1])
+        && scrollY === 0 && scrollX === 0
+    })
+  })
+  assert.deepEqual(visible, Array(11).fill(true))
+})
+
+test('a phone keeps the sender and label of a long reply together', async (t) => {
+  const html = await drawn('sequenceDiagram\n%%@relay 1\n' + relay + '\nP11-->>P0: All clear')
+  const page = await open(t, { html, width: 360, reducedMotion: 'reduce' })
+  await page.evaluate(() => player.select('message-12'))
+  const area = await map(page).boundingBox()
+  for (const item of [map(page).locator('[data-pin=P11]'), map(page).getByText('All clear', { exact: true })]) {
+    const box = await item.boundingBox()
+    assert.ok(box.x >= area.x && box.x + box.width <= area.x + area.width, String(item))
+  }
+})
+
+test('a phone respects a reader’s scroll until the next step', async (t) => {
+  const html = await drawn(`sequenceDiagram
+%%@relay 1
+%%@step pass "Pass along"
+P0->>P1: Send
+P1->>P2: Send
+P2->>P3: Send
+P3->>P4: Send
+P4->>P5: Send
+%%@step finish "Finish"
+P5->>P6: Finish`)
+  const page = await open(t, { html, width: 360 })
+  const positions = await map(page).evaluate((area) => {
+    player.seek(0)
+    player.seek(700)
+    const visible = area.scrollLeft
+    area.scrollLeft = 50
+    player.seek(3000)
+    const during = area.scrollLeft
+    player.select('finish')
+    return [visible, during, area.scrollLeft]
+  })
+  assert.equal(positions[0], 0)
+  assert.equal(positions[1], 50)
+  assert.ok(positions[2] > 300)
+})

@@ -12,6 +12,7 @@ export interface Playable {
   draw: Draw
   scene: SceneType
   focus?: (scene: Diagram, frame: Frame, svg: SVGSVGElement, full: boolean) => string
+  follow?: (scene: Diagram, map: HTMLElement) => ((frame: Frame, svg: SVGSVGElement) => void) | undefined
   motion?: Motion
   summary?: typeof summary
   message?: (scene: Diagram, transfer: Transfer, before: Facts) => { label: string; waiting?: string }

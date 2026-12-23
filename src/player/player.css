@@ -55,3 +55,7 @@
 .relay-map .relay-name svg { margin: 0; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.6 }
 .relay-name:is([data-state=waiting],[data-state=running]) svg { fill: currentColor; stroke: none }
 .relay-name small { display: block; font: 400 12px/16px system-ui, sans-serif }
+.relay-pin-states { display: grid }
+.relay-pin-states > div { grid-area: 1 / 1 }
+.relay-pin-states [data-reserve] { visibility: hidden }
+.relay-pin-states [data-reserve]::after { content: attr(data-reserve) }

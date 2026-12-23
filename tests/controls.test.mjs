@@ -275,3 +275,15 @@ test('a narrow figure keeps the blocked delivery in view without moving the page
     0,
   ])
 })
+
+test('flowchart receipts reserve space before the later deliveries depart', async (t) => {
+  const page = await stage(t, 'shop')
+  const heights = await page.locator('.relay-deliveries').evaluate((list) => {
+    list.style.width = '192px'
+    return [6400, 7100, 7800, 8500].map((time) => {
+      player.seek(time)
+      return list.offsetHeight
+    })
+  })
+  assert.equal(new Set(heights).size, 1, heights.join(', '))
+})
