@@ -248,6 +248,8 @@ Every phase depends on the one before, so ownership only has to be disjoint insi
 
 ### Phase 1: A still sequence, wide and on a phone
 
+Scaffold: 6817b10
+
 Demo: put the shop's messages from [the still mock](../mocks/032/sequence-still.html), without its blocks, in a fence. `npm run diagrams -- demo.md --out out --phone` draws it both ways with one line per message. Remove `%%@relay 1` and open the same file in Read: it still draws.
 
 Before the lanes start, the scaffold adds `@mermaid-js/diagram-sequence` 13.0.0 to `package.json` and the lockfile, the types, the stubs, and `tests/sequence-fixtures.mjs`: one literal `View` with its literal wide and phone `Geometry`, checked by hand against the mock. Where the brief and the fixture differ, the fixture wins. Lanes b, c and d test on those, so none waits for another. `tests/sequence.test.mjs` goes from Markdown to a figure, fails in the scaffold and passes when all four land. The scaffold also updates `Architecture.md`.
