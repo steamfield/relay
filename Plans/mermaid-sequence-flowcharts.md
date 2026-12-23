@@ -276,7 +276,7 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/source/mermaid/sequence.ts, src/source/mermaid/sequence-text.ts, src/source/mermaid/parse.ts, src/source/mermaid/preamble.ts, src/source/scanner.mjs, src/source/selection.mjs, src/source/graph.mjs, src/source/parse.ts, Language.md, tests/sequence-source-regressions.test.mjs | contracts, src/source/mermaid/flowchart.ts, src/source/mermaid/labels.ts | tests/sequence-source.test.mjs, tests/source.test.mjs, tests/mermaid.test.mjs, tests/mermaid-cases.test.mjs | opus | pending | | source tests pass |
+| a | M | src/source/mermaid/sequence.ts, src/source/mermaid/sequence-text.ts, src/source/mermaid/parse.ts, src/source/mermaid/preamble.ts, src/source/scanner.mjs, src/source/selection.mjs, src/source/graph.mjs, src/source/parse.ts, Language.md, tests/sequence-source-regressions.test.mjs | contracts, src/source/mermaid/flowchart.ts, src/source/mermaid/labels.ts | tests/sequence-source.test.mjs, tests/source.test.mjs, tests/mermaid.test.mjs, tests/mermaid-cases.test.mjs | opus | running | deliver/mermaid-run-2-1a | source tests pass |
 | b | M | src/layout/sequence.ts, src/layout/place.ts, src/layout/input.ts, src/core/prepare.ts, tests/sequence-layout-regressions.test.mjs | contracts, src/layout/type.mjs, src/layout/measure.mjs | tests/sequence-layout.test.mjs, tests/layout.test.mjs, tests/fit.test.mjs | opus | pending | | layout tests pass |
 | c | M | src/render/sequence.ts, src/render/svg.ts, src/render/ends.ts, src/render/glyphs.ts, src/render/legend.ts, src/render/description.ts, src/render/figure.ts, src/render/routes.ts, src/render/window.ts, DESIGN.md, tests/sequence-render-regressions.test.mjs | contracts, src/render/parts.ts | tests/sequence-render.test.mjs, tests/render.test.mjs, tests/link-ends.test.mjs | opus | pending | | render tests pass, compared with the mock |
 | d | M | src/payload/, tests/sequence-payload-regressions.test.mjs | contracts, src/outline.ts | tests/sequence-payload.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | opus | pending | | payload tests pass |
@@ -294,6 +294,10 @@ Test cases:
   - `%%@send` and `%%@then` are an error: the message lines already do this. `%%@owner` and `%%@rows` are an error: not supported in a sequence.
   - `participant Long name as L` gives a warning at the statement: "Mermaid reads this as one name." The repair is `participant L as Long name`. Warn only when an `as` is left inside the ID.
   - `select()` turns `E_LIMIT` into a warning for an unmarked fence, as it does for `E_UNSUPPORTED`.
+  - Kinds come only from `actor` and `@{ "type": … }`. An unknown type draws a plain part with one `W_IGNORED` at the type.
+  - `labels.ts` decodes only `&…;`, so `#59;` has to become `&#59;` before it, without moving a range. `labels.ts` isn't yours: do it in `sequence-text.ts`.
+  - `project()` marks a chain of solid links `heavy`. A sequence never has a heavy message.
+  - A half head follows the side it is written on: `/|-` is `half-top` at the sender.
 - Entry points: `scan`, `select`, `childDeclaration`, `parse`, `toView` (it copies a fixed list of fields, so `type`, `sequence` and `accessible` have to be added), `project`, `refuseOtherDiagram`. `compileDocument` reaches all of them.
 - Invalid inputs: an arrow with no colon; an unknown participant type; `create participant D` with no message, which Mermaid accepts without a word; a header in capitals; CRLF; a null character; the `%%@relay` line after a message.
 - Mutations: text read from the model; a range that covers the arrow too; `%%@` inside message text taken as a command; an ID counted per pair in either direction.
@@ -327,7 +331,7 @@ Test cases:
 - Interface: `sequence(view, geometry, moment, plates)`, where `moment` is always null in this phase. `drawing()` in `svg.ts` calls it in place of `enclosures` and the link layer.
 - Behavior:
   - Participants go through `plate` in `parts.ts`, so color, icon and outline follow the flowchart rules. The person icon is the path in the mock's tool: `M8 1.5a3 3 0 1 1 0 6a3 3 0 1 1 0 -6 M2 15v-1.5a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4V15Z`.
-  - Lifelines are 1.25 px in `border`. Messages are 1.5 px. A reply's dash is `4 5`. The open tip is `M-8 -5L0 0L-8 5` at 1.75 px. Half heads are the upper or lower half of the ordinary head.
+  - Lifelines are 1.25 px in `border`. Messages are 1.5 px. A reply's dash is `4 5`. The open tip is `M-8 -5L0 0L-8 5` at 1.75 px. Half heads are the upper or lower half of the ordinary head as the reader sees it, whichever way the message points. A mark turned around by 180 degrees swaps the two.
   - The pink rule for dotted links that touch a queue (`deferred()` in `routes.ts`) is off in a sequence. Pink is for an `open` end on a one-way message.
   - One `[data-node]`, one `data-route` and one `data-terminal` per participant or message, in order, because the player and explorer require it. The repeated names carry none of those and have `aria-hidden="true"`.
   - A two-way message has a head at both ends.
