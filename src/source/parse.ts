@@ -27,6 +27,14 @@ export interface Action {
   range: Span
   argumentRanges: Span[]
 }
+/** One `%%@changes` as its author wrote it. Nothing outside the chart has been looked up. */
+export interface Requested {
+  task: NamedRange
+  /** Each path with the IDs along it. The first ID is the name of a diagram. */
+  paths: { segments: NamedRange[]; range: Span }[]
+  /** The whole command. */
+  range: Span
+}
 export interface ParsedView extends View {
   /** Where this view's own source is. */
   range: Span
@@ -40,6 +48,8 @@ export interface ParsedView extends View {
   /** What an author might want to know that isn't a problem, one sentence each. */
   notes: string[]
   actions: Action[]
+  /** What the tasks of a plan ask to be linked to, in source order. Left out for none, and never published. */
+  requested?: Requested[]
   /** Every place the graph or a command names a node or group of this view, in source order. */
   mentions: NamedRange[]
   /** `same` is the path of the original when this part is borrowed from an earlier view. */

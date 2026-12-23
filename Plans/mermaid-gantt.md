@@ -166,7 +166,9 @@ The errors of `%%@changes`, which come once every diagram in the document has co
 
 | Mistake | Code and place | Message | Repair |
 | --- | --- | --- | --- |
-| No such part | `E_REFERENCE`, the path | There is no shop.payment in this document. | Did you mean shop.payments or shop.orders? |
+| No such part | `E_REFERENCE`, the path | There is no shop.payment in this document. | Did you mean shop.payments? |
+| No such part, and no name is close | `E_REFERENCE`, the path | There is no shop.warehouse in this document. | Use a part of shop, such as shop.checkout, shop.orders or shop.payments. |
+| The diagram has an error of its own | `E_REFERENCE`, the path | shop has an error of its own. | Fix that first. |
 | A borrowed part | `E_REFERENCE`, the path | shop.payments.bank belongs to shop. | Write shop.bank. |
 | No `%%@view` on the plan | `E_REFERENCE`, the command | This plan has no name, so a reader couldn't come back to it. | Add %%@view plan under %%@relay 1. |
 | No `%%@view` on the target | `E_REFERENCE`, the path | No diagram in this document is called shop. | Add %%@view shop "Shop" to the diagram you mean. |
@@ -175,9 +177,13 @@ The errors of `%%@changes`, which come once every diagram in the document has co
 | Two diagrams with that name | `E_CONFLICT`, the path | Two diagrams are called shop. | Give one of them another name in %%@view. |
 | Parts of two systems | `E_CONFLICT`, the first path of the second | One task can lead to one system. | Make this a task of its own. |
 | Also a diagram inside | `E_CONFLICT`, the command | This task already opens a diagram of its own. | Remove %%@changes or the diagram at plan.provider. |
+| Also a `click` with an address | `E_CONFLICT`, the command | This task already has a link of its own. | Remove %%@changes or the click line. |
 | Seven paths | `E_LIMIT`, the seventh | A task can change up to six parts. | Name the group around them. |
-| The same path twice, or a second line for one task | `E_CONFLICT`, the second | This is already in the list. / This task already has a %%@changes. | Remove it. / Put all its parts on one line. |
-| A path to a task, a note, a mark or a region | `E_REFERENCE`, the path | A plan can't change a note. | Choose a part or a group. |
+| The same path twice | `E_CONFLICT`, the second path | This is already in the list. | Remove it. |
+| A second line for one task | `E_CONFLICT`, the second command | This task already has a %%@changes. | Put all its parts on one line. |
+| No path at all | `E_SYNTAX`, the command | Malformed or misplaced changes command. | Name at least one part after the task. |
+| A path to a note, a mark, a region, a task or a whole plan | `E_REFERENCE`, the path | A plan can't change a note. The last word is note, mark, region, task or plan. | Choose a part or a group. |
+| In any other type of diagram | `E_UNSUPPORTED`, the command's name | Only a task in a Gantt chart can say what it changes. | Remove this command. |
 
 An author names a task without an ID by its name in quotes: `%%@changes "Cut the build time" shop.orders`. That is how Relay knows which line to rewrite. The new ID is the first word of the name in small letters, or `task` with a number when that's taken or can't be an ID.
 
@@ -198,6 +204,7 @@ The types land in `src/contract.ts` in phase 1's scaffold, all of them, so no la
         gantt/days-off.ts             excludes, includes and weekend to a question about one day
         gantt/schedule.ts             when each task starts and ends, in UTC
         gantt/problems.ts             the messages and repairs above
+      source/letters.ts               how far apart two words are
       markdown/changes.ts             resolves %%@changes once every diagram has compiled (phase 2)
       markdown/closest.ts             the closest names to a wrong one (phase 2)
       layout/gantt.ts                 picks wide or phone, and gives an Arrangement
@@ -347,6 +354,9 @@ How it behaves:
 ```ts
 // markdown/changes.ts. After group(). Adds changes to the views it's given, before they are frozen.
 export function resolveChanges(roots: Root[], fences: Block[], report: (problem: Diagnostic) => void): void
+// source/parse.ts. On ParsedView as `requested`, left out for none and never published
+/** One `%%@changes` as its author wrote it. Nothing outside the chart has been looked up. */
+export interface Requested { task: NamedRange; paths: { segments: NamedRange[]; range: Span }[]; range: Span }
 // publish/root.ts
 export interface ArrangedRoot { root: Root; id: string; views: PreparedView[]; index?: ViewIndex }
 export async function arrange(doc: Document, root: Root, opts: CheckedOptions, errors: Finding[]): Promise<ArrangedRoot | undefined>
@@ -357,24 +367,28 @@ export type Ties = ReadonlyMap<string, ViewTies>
 export interface ViewTies { links?: TaskLink[]; planned?: Planned[] }
 /** `to` is the path of the view that opens. `figureId` is left out when it can't be reached. */
 export interface TaskLink { task: string; to: string; figureId?: string }
-/** `written` has the figure ID of every view that has HTML, by path. */
-export function tiesBetween(doc: Document, written: ReadonlyMap<string, string>): ReadonlyMap<Root, Ties>
+/** `written` has the figure ID of every view that has HTML, by its root and then its path. Two roots can have one name. */
+export function tiesBetween(doc: Document, written: ReadonlyMap<Root, ReadonlyMap<string, string>>): ReadonlyMap<Root, Ties>
 /** Everything in the ties a reader can see or follow, without figure IDs. Goes on PreparedRoot as `ties`, left out for none. */
 export function tiesText(root: Root, ties: Ties): string
 // render/figure.ts, one more argument at the end
 export function figure(…, shared = false, ties?: ViewTies): Result<string>
-// render/drawing.ts, one more argument for `drawing()` and for `Draw`: the address of each task
-links?: ReadonlyMap<string, string>
+// author/changes.ts. Every mention of a part of `run` in the %%@changes of the whole document, its own plans included
+export function changesMentions(document: Document, run: Root): Mention[]
 ```
 
 - The view that opens is the longest path that holds every named part. `shop.payments.retries` alone opens `shop.payments`. With `shop.orders` it opens `shop`, and the tags are on Payments and Orders. `shop` alone, or with others of `shop`, opens `shop`.
-- The words name what gets a tag, so what a reader reads and what they then see agree: "Changes Payments and Orders". The text version also says where inside: "It changes Retries, inside Payments, and Orders."
+- The words name what gets a tag, so what a reader reads and what they then see agree: "Changes Payments and Orders". The text version also says where inside: "Changes Retries, inside Payments, and Orders."
 - `place` gives "Changes Paid and Refunded in Orders", and "Changes Online shop" when there are no parts.
-- A linked row is `<a data-task="provider" data-relay-to="shop.payments" href="#figure-id" tabindex="-1">`. `drawing()` only takes links that start with `<a href=` out of the tab order, so this one says it itself, in both drawings and in a section's own. The text version has the same link without `tabindex`. `figure()` gives the addresses to `drawing()` and to `sectioned()`. A row that names parts but leads nowhere is `<g data-task="provider">` with the same words in `muted` and no arrow. The room for the arrow stays.
+- A linked row has `<a data-task="provider" data-relay-to="shop" href="#figure-id" tabindex="-1">` inside its `<g data-node>`, around the face and all the words. The face is as big as the row, lies over the strip and the bar, and takes the pointer, so a click anywhere on the task follows the link. The strip and the bar aren't in the `<a>`, because lines for days have to pass between them. `drawing()` only takes links that start with `<a href=` out of the tab order, so this one says it itself, in both drawings and in a section's own. The text version has the same link without `tabindex`, around "Changes …".
+- `drawing()` and `Draw` don't change. `render/drawing.ts` is in the bootstrap, which has 34 bytes left. `figure()` gives `drawing()` a table of types whose `gantt` already knows the addresses, and hands them to `sectioned()`.
+- A row that names parts but leads nowhere is `<g data-task="provider">` with the same words in `muted` and no arrow. The room for the arrow stays.
 - `assembleParsed` arranges and writes each root as it does now, and `ready` gets a plan without links. When the queue is empty, it writes again only the roots with ties. A document without `%%@changes` stops at one check.
 - Links lead only to views that have HTML after the first writing, never to one that was only laid out. What a task says comes from the compiled document, so it's there when a drawing failed.
+- `fitWarning` belongs to `arrange`, or a root that's written twice warns twice. `write` gives its diagnostics the range of the view that failed.
+- A drawing without a figure has nowhere to lead: `renderSvg`, `renderSheet` and `npm run diagrams` draw every "Changes …" in `muted`, without an arrow. So does `renderFigure`. `compile` and `parse` see one chart and leave `changes` out.
 - If writing again fails, the root keeps its first HTML, without links, and the diagnostic is reported at the plan's fence as any render error is. The other roots aren't affected, because that root's figures are still there under the same IDs.
-- A target whose drawing failed, or was never emitted because its parent failed, gives one `W_LINK` at the path: "Shop couldn't be drawn, so this task leads nowhere." Repair: "Fix the error in shop first."
+- A target whose drawing failed, or was never emitted because its parent failed, gives one `W_LINK` for each task, at its first path: "Shop couldn't be drawn, so this task leads nowhere." Repair: "Fix the error in shop first." The message has the title of the view that would open, and the repair its path.
 - `tiesText` is JSON of plain lists, in the order of the views: for each link the task, `to`, whether it can be reached, and the words "Changes …"; for each planned task its words, its plan's path and whether it can be reached. No figure ID is in it, because those change with every edit of the other root.
 - In a strict build an error anywhere already stops everything, so this only shows in the reader and VS Code.
 
@@ -544,7 +558,7 @@ A plan doesn't count toward `W_CROWDED` and never gives `W_FOLD`. It has no dire
 | Bootstrap, gzip | 35,626 bytes | 35,840, not raised. 35,715 with everything the scaffold adds, tried |
 | Player, explorer | 29,184 and 34,926 | Same limit |
 | What a page loads for a plan | new | 6 KiB |
-| `validate` | 241,099 | 256,000. 249,395 with the parser. Relay's own code adds an estimated 5 to 6 KB |
+| `validate` | 241,099 | 266,240, raised from 256,000 in phase 2's scaffold. It was 254,923 after phase 1 |
 | Layout of 60 tasks, both widths | new | 100 ms CPU |
 
 The bootstrap has 125 bytes left after that, and how the lazy file is written decides it. These were all built and measured:
@@ -558,7 +572,7 @@ The bootstrap has 125 bytes left after that, and how the lazy file is written de
 
 The last two are over because esbuild then makes a third chunk of what both share. So `payload/plan-data.ts` has a small check of its own and imports nothing. The prototype kept the table of limits by type in `views.ts` and of nouns in `insideText`, which saves 31 bytes.
 
-`validate` is estimated at about 255,000. For scale, reading ER diagrams is 2.4 KB. If it ends over the limit, first look for messages that say the same twice, and then raise that one limit to 260 KiB and write it in the log. It runs in VS Code and in builds, and no reader downloads it.
+`validate` has 1,077 bytes left under the old limit, and reading `%%@changes` with its messages needs more. It runs in VS Code and in builds, and no reader downloads it. If it nears 260 KiB, look for messages that say the same twice.
 
 ## Phases
 
@@ -605,6 +619,9 @@ Test cases:
 | c | M | src/layout/gantt.ts, src/layout/gantt-wide.ts, src/layout/gantt-phone.ts, src/layout/gantt-axis.ts, src/layout/gantt-bars.ts, src/layout/place.ts, src/layout/input.ts, src/core/prepare.ts, tests/gantt-layout-regressions.test.mjs | contracts, src/layout/rows.ts | tests/gantt-layout.test.mjs, tests/layout.test.mjs, tests/fit.test.mjs | opus | merged | deliver/mermaid-run-4-1c | layout tests pass, other drawings unchanged |
 | d | M | src/render/gantt.ts, src/render/gantt-bars.ts, src/render/gantt-legend.ts, src/render/gantt-sections.ts, src/render/gantt-text.ts, src/render/description.ts, src/render/figure.ts, src/render/figure.css, src/render/window.ts, DESIGN.md, tests/gantt-render-regressions.test.mjs | contracts, src/render/tables.ts | tests/gantt-render.test.mjs, tests/gantt-sections.test.mjs, tests/render.test.mjs | opus | merged | deliver/mermaid-run-4-1d | drawings match the mocks, light and dark |
 | e | S | src/payload/, tests/gantt-payload-regressions.test.mjs | contracts, src/payload/tables-scene.ts | tests/gantt-payload.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | codex | merged | deliver/mermaid-run-4-1e | payload tests pass, bootstrap under its limit |
+
+Scaffold: f1f3320
+Tag: mermaid-run-4-phase-1
 
 #### Lane 1a brief
 
@@ -741,13 +758,17 @@ export interface Places { id(task: number): Span; field(task: number, field: 'st
 Demo: `Examples/plan.md` has its `%%@changes` lines again. Build it into a page with no script at all. "Changes Payments and Card provider →" is under the task in blue. Clicking anywhere on the task goes to the shop's drawing, and the browser's Back returns. Rename `payments` in the shop, and the plan follows.
 Depends on: phase 1
 
-The scaffold puts the `%%@changes` lines back into `Examples/plan.md`, adds the stubs of this phase, moves `buildRoot` into `publish/root.ts` without changing it, and adds a scene with linked and unlinked tasks to `tests/gantt-fixtures.mjs`.
+The scaffold puts the `%%@changes` lines back into `Examples/plan.md`, adds the stubs of this phase, and moves `buildRoot` into `publish/root.ts` without changing it. `tests/gantt-fixtures.mjs` has `linkedPlan`: the ten tasks with the mock's four "Changes" lines, and `ties` that link three of them and leave the fourth without a figure. No stub is called, so every other document compiles and publishes as before.
+
+Red until the lanes land, all in `tests/gantt.test.mjs`: "the example draws a plan and the shop it is about" (lane a), "its tasks lead to the shop from both drawings and from the text" (a, b and d), and "a new name for a part of the shop reaches the plan" (a and c).
+
+Lanes a and d start together. Lane b can make its first commit, the split, at once, and needs a and d for the rest. Lane c starts when a has merged. Tests and code of a lane go to separate agents, tests first, as in phase 1.
 
 Test cases:
 - The example's two tasks link to the figure of `shop`, whether the shop comes before or after the plan and with any text between.
 - Every row of the table of errors gives its code, message, repair and range.
 - `:24d` gives the whole line back with an ID, in the words the author wrote, and pasting that line works.
-- `shop.payments.retries` alone opens `shop.payments` and says "Changes Retries in Payments". With `shop.orders` it opens `shop` and says "Changes Payments and Orders".
+- `shop.payments.retries` alone opens `shop.payments` and says "Changes Retries in Payments". With `shop.orders` it opens `shop` and says "Changes Payments and Orders", and the text version says "Changes Retries, inside Payments, and Orders."
 - `shop` alone says "Changes Online shop".
 - A group is a target, also one with a diagram inside. So is a state, a table, a class and a participant.
 - A path to a neighbor in `shop.payments` names `shop.bank`.
@@ -758,7 +779,7 @@ Test cases:
 - A shop that lays out and then can't be written leaves the plan without a link to it. A plan that can't be written a second time keeps its first drawing, with the diagnostic.
 - Renaming a label in the shop changes `ties`, and editing anything a reader doesn't see in the plan doesn't.
 - `progress.ready` gets a plan without links, and the finished publication has them.
-- With `remarkRelay`, the links are in the page, and a site that splits the document leaves words without a link.
+- With `remarkRelay`, the links are in the page. A site that gives Relay the plan without the shop gets the error for a name no diagram has, and its build stops.
 - A figure's links stay out of the tab order in the drawing, and the text version has the same link once.
 - Renaming `payments`, from the shop or from `%%@changes`, edits both runs. Renaming a task edits its declaration, `after`, `until`, `click` and `%%@changes`. A name Mermaid can't read is refused.
 - An error in a run the rename doesn't touch doesn't stop it. An error in the plan does.
@@ -766,19 +787,103 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/markdown/, src/source/commands.mjs, src/source/arguments.mjs, src/source/scanner.mjs, src/source/graph.mjs, src/source/parse.ts, src/source/gantt/problems.ts, Language.md, tests/gantt-changes-regressions.test.mjs | contracts, src/paths.ts | tests/gantt-changes.test.mjs, tests/markdown.test.mjs, tests/same.test.mjs | codex | pending | deliver/mermaid-run-4-2a | every error in the table, word for word |
-| b | M | src/publish/, tests/gantt-links-regressions.test.mjs | contracts, src/payload/plan-data.ts | tests/gantt-links.test.mjs, tests/publish.test.mjs, tests/published.test.mjs, tests/site.test.mjs | opus | pending | deliver/mermaid-run-4-2b | links on a page without scripts, other documents unchanged |
+| a | M | src/markdown/, src/source/commands.mjs, src/source/arguments.mjs, src/source/scanner.mjs, src/source/graph.mjs, src/source/parse.ts, src/source/letters.ts, src/source/gantt/, src/source/mermaid/gantt.ts, Language.md, tests/gantt-changes-regressions.test.mjs | contracts, src/paths.ts | tests/gantt-changes.test.mjs, tests/gantt-source.test.mjs, tests/markdown.test.mjs, tests/same.test.mjs | codex | pending | deliver/mermaid-run-4-2a | every error in the table, word for word |
+| b | M | src/publish/, tests/gantt-links-regressions.test.mjs | contracts, src/plan-words.ts | tests/gantt-links.test.mjs, tests/publish.test.mjs, tests/published.test.mjs, tests/site.test.mjs | opus | pending | deliver/mermaid-run-4-2b | links on a page without scripts, other documents unchanged |
 | c | M | src/author/, src/source/mermaid/ids.ts, tests/gantt-rename-regressions.test.mjs | contracts, src/markdown/document.ts | tests/gantt-rename.test.mjs, tests/rename.test.mjs, tests/author.test.mjs | codex | pending | deliver/mermaid-run-4-2c | a rename follows in every run |
-| d | S | src/render/, src/layout/gantt-wide.ts, src/layout/gantt-phone.ts, src/layout/gantt.ts, DESIGN.md, tests/gantt-changes-render-regressions.test.mjs | contracts, src/plan-words.ts | tests/gantt-changes-render.test.mjs, tests/gantt-layout.test.mjs, tests/gantt-render.test.mjs | opus | pending | deliver/mermaid-run-4-2d | rows match the mocks, linked and not |
+| d | M | src/render/, src/plan-words.ts, src/layout/gantt-wide.ts, src/layout/gantt-phone.ts, src/layout/gantt.ts, DESIGN.md, tests/gantt-changes-render-regressions.test.mjs | contracts, src/payload/plan-wire.ts | tests/gantt-changes-render.test.mjs, tests/gantt-layout.test.mjs, tests/gantt-render.test.mjs, tests/gantt-sections.test.mjs, tests/plan-words.test.mjs | opus | pending | deliver/mermaid-run-4-2d | rows match the mocks, linked and not |
 
-What the briefs have to say, besides the contracts:
+Scaffold: b4bde66
 
-- Lane a: `parseCommands` reads the paths with `names(n)` and keeps their ranges on the view as `requested`, never published. `resolveChanges` runs after `group()` and before `freeze`. A path is looked up in `root.views` by its longest view, then in that view's nodes and groups. A root that failed to compile isn't in `roots`, so the message for an unknown name has to look in `fences` too: "shop has an error of its own." Repair: "Fix that first." Adds `changes` to nothing when any path of the task is wrong. `src/source/gantt/problems.ts` already counts the letters between two words for an unknown task: the scaffold moves that to one place both use. Closest names: at most three by edit distance, none over half the name's length.
-- Lane b: the scaffold has moved `buildRoot`. Splitting it into `arrange` and `write` comes first, as a commit of its own with the published tests green. The plan's `data-relay-plan` script goes after `figcaption`. It lists every task that names parts, linked or not, because `href` in the drawing says whether it is. `renderFigure` for one scene has no links.
-- Lane c: `mentionsIn(run)` is for one run. `author/changes.ts` gives the mentions in other runs' `%%@changes` for a run, and `renamePart` adds them to the family, recompiles once, and verifies every run it edited. `partAt` on a path in `%%@changes` gives the part in its own run, so the editor starts the same rename. `summary.ts` says "10 tasks", and a note for each task that leads somewhere isn't needed.
-- Lane d: the row is one `<a>` around the name, the strip and the bar. The arrow is held to the last word with a fixed blank. The focus ring is 2 px in `action` around the row. On hover the line under the name gets its underline, and nothing moves.
-- Mutations for the tests: the plan resolved before a shop that comes later; the first of two `shop` diagrams taken; the arrow left on a task that leads nowhere; `ready` called twice for a plan; a rename that edits the plan and doesn't check it; a hidden link that can still be reached with Tab.
-- Review: lane, for a and b. One is syntax authors write, the other the published page.
+#### Lane 2a brief
+
+- Goal: `%%@changes` becomes `Task.changes`, or an error at the exact word.
+- Interface: `ParsedView.requested` for lanes b and c. `resolveChanges(roots, fences, report)`, called by `compileDocument` after the loop that sets `root.index` and before `freeze`. `closest(name, names): string[]` in `markdown/closest.ts`, on top of `changesBetween` in `source/letters.ts`.
+- Behavior, while the chart is read. These errors are thrown, so the plan isn't drawn, as for any broken command:
+  - The task is `ref(0, true)`, which also adds it to `mentions`. When no ID matches, a task without an ID whose name on one line is the quoted text gives "This task has no ID." Any other gives the unknown task's message, as now.
+  - Paths are read with `names(n)`. A path is compared by its stored form, so `shop."payments"` and `shop.payments` are the same.
+  - Look for the seventh path before anything about the paths themselves. The order after that is the order in the source.
+  - `requested` is built in `project()` with every range through `locate`. The segments don't go on `actions`, because `mentionsIn` would then take them for parts of the plan's own run.
+  - The finished line is the author's own: the name, the tags, the new ID, a start and the end. `:24d` has no start, so it becomes `after` the task above, or that task's end as a date in the chart's own format when it has no ID. `:crit, 2027-01-04, 5d` becomes `:crit, cut, 2027-01-04, 5d`. The repair has no full stop, because it's pasted.
+  - The new ID is the first word of the name in small letters without punctuation. When it's taken, a tag, `after`, `until`, or has anything but letters, digits, `_` and `-`, it's `task1`, `task2` and so on.
+- Behavior, once all roots are there. These are reported, so the plan is drawn without that line, and its fence keeps `selected`:
+  - One error for each command, the first in this order: no name for the plan, a diagram inside, a `click`, then the paths from left to right, and last the parts of two systems.
+  - The plan has no name when its root has no `index`. A plan inside a part of an unnamed diagram has one, so it's allowed.
+  - A target is a root whose `%%@view` is in the source (`views[0].pathRange`). `diagram.orders` names nothing.
+  - A path is followed through `root.views` by its longest view, and its last ID is a node or a group there. A group with an ID Mermaid or Relay chose is no such part.
+  - A borrowed part is a node with `outside` or `self`. `original()` in `same.mjs` finds its home, and is exported for that.
+  - A diagram that failed isn't in `roots`. Look in the fences with disposition `error` for its `%%@view`, through `outerSource`, and for a broken view further in as well. The message names the longest path that failed.
+  - `view` is the longest view that holds every path, compared by ID and not by letters: `shop.pay` doesn't hold `shop.payments`. `parts` are the next ID of each path below it, each once. A path that is the view itself adds no part.
+  - Names are `oneLine` of the label, or the ID when the label is empty. `place` is left out when `view` is the root's own and there are parts.
+  - Close names are the parts of the view that was reached, at most three, none further than half the letters of the wrong ID. With none, the first three in the source.
+- Entry points: `argumentsFor`, `refuseUnknown`, `parseCommands`, `unique`, `project`, `compileDocument`, `group`. `toView` copies a fixed list, so `requested` never leaves.
+- Invalid inputs: `%%@changes` alone; a path of one ID that is a part; `shop.`; `shop..orders`; an ID in quotes with a dot; seven paths of which the third is wrong; a plan above, below and inside its target; a target in a list or a quote; CRLF; two unnamed tasks with one name; a plan that names a part of itself; `%%@changes` in all five other types.
+- Decisions already made: an error in one command doesn't stop the others in the same chart. `compile` and `parse` accept the command and leave `changes` out. A part and something inside it can both be named: the drawing says the part once.
+- Mutations: the plan resolved before a shop that comes later; the first of two `shop` diagrams taken; the range of the command given in place of the path's; the seventh path accepted; `shop.payments` held to be inside `shop.pay`.
+- Out of scope: figure IDs, links, rename. Don't touch `src/payload/`, which checks `Changes` already.
+- Done when: the listed tests pass, and Language.md has the command, its limits and its errors, and no longer calls it unavailable. The test "%%@changes waits for a later version" in `tests/gantt-source.test.mjs` goes away with the refusal it covers. `node scripts/bundles.mjs` passes.
+- Review: lane. It's syntax authors write.
+
+#### Lane 2b brief
+
+- Goal: every task leads to the figure it names, on a page with no script.
+- Interface: `arrange`, `write`, `Ties`, `tiesBetween`, `tiesText`, and `ties?: string` on `PreparedRoot`. It calls `figure(…, ties)` from lane d.
+- Behavior:
+  - The split of `buildRoot` is the first commit, alone, with `tests/publish.test.mjs` and `tests/published.test.mjs` green. `arrange` compiles the scenes, decides which views can be reached and gives advice about fit. `write` makes the HTML and the index.
+  - `assembleParsed` writes each root once without ties and gives it to `ready`. When the queue is empty it asks `tiesBetween` for ties and writes only those roots again. No tie at all ends there.
+  - Look the target up by its root and then its path. The root is the one whose `views[0].path` is the first ID and which has a `pathRange`.
+  - A plan and its target can be in one root. The link then goes to another figure in the same section, and the root is written again once.
+  - `links` has every task with `changes`, in the order of the plan. `figureId` is left out when the view has no HTML, and that is when `W_LINK` is given, with severity `warning` and stage `render`.
+  - The range for `W_LINK` is `requested` of that task on the parsed view, its first path.
+  - `tiesText` has the ties by view, in the order of the views, and the words from `changesWords`. Two builds that differ only in figure IDs give the same text.
+  - A `signal` that's aborted between the first and the second writing gives `E_CANCELLED`.
+- Entry points: `assemble`, `assembleParsed`, `prepareDocument`, `remarkRelay`, `Progress` in the reader, `summarize` in the author entry.
+- Invalid inputs: a plan that isn't drawn itself, which gives no `W_LINK`; two plans with a task `provider`; two plans called `plan`; a shop that lays out and can't be written; a second writing that fails; `instanceId` set and not set; a document with only a plan.
+- Decisions already made: the HTML is written again and never edited. The first HTML stays when the second fails. A figure keeps its ID through both.
+- Mutations: `ready` called twice for a plan; a link to a view that was laid out and never written; `fitWarning` given twice; a figure ID in `tiesText`; ties kept from another plan's task with the same ID.
+- Out of scope: the markup of a row, the page's script, `Planned`, `src/reader/`.
+- Done when: the listed tests pass, the five hashes hold, and the page of `Examples/plan.md` was opened in a browser with scripts off: both tasks go to the shop, and Back returns.
+- Review: lane. It's the published page.
+
+#### Lane 2c brief
+
+- Goal: a new name reaches every diagram that uses it, or nothing changes.
+- Interface: `changesMentions(document, run)`. `partAt` and `renamePart` keep their signatures.
+- Behavior:
+  - `changesMentions` reads `requested` of every plan, also one in `run` itself, whose first ID is `run.path`. The first ID names the diagram and isn't a mention. Every ID after it is a mention of a part in the view the path has reached, with syntax `command` and the same `part` as in `mentionsIn`.
+  - `partAt` on such an ID gives the index of the run that has the part. On the task it gives the task in the plan's run, which already works through `mentions`.
+  - `renamePart` adds these mentions to the family and compiles once. It then compares every run it edited, and the run of the part.
+  - Compare by the index of the fence and not by its offset. A plan above the shop moves the shop when its line gets longer.
+  - `meaningOf` compares `plan` too: tasks with their new IDs, dates, marks, markers and days off. Without `changes`, whose words come from the other run. It compares `requested` instead, spelled with the new name.
+  - An error in the run, or in a fence that would be edited, stops the rename and is what's returned. A plan that didn't compile has no view to ask, so look in its fence for a `%%@changes` line with a path that starts with the run's name.
+  - `badId` has no case for `gantt`, so a new task ID meets the flowchart's rule: `end`, `click` and `style` are refused though Mermaid takes them, and `done`, `crit` and `a,b` are refused for the wrong reason. Send it to `refusal(name, 'gantt')`.
+  - `refusal` also refuses an ID with a blank, because `until a b` is two tasks: "A task ID can't have a blank in it."
+  - `ViewSummary.type` gains `gantt`, so `describe` says "10 tasks".
+- Entry points: `partAt`, `mentionsIn`, `checkMentions`, `spellMention`, `spellingAfter`, `verify`, `changedView`, `fencesOf`, `recompile`.
+- Invalid inputs: `end`, `click`, `style` (taken); `done`, `crit`, `a,b`, `a b`, an empty name, `été` (taken); an ID another task has; a new name for Payments that needs quotes in the path; a part named at two depths of one path; a plan before, after and inside the shop; two runs called `shop`.
+- Decisions already made: a diagram's own ID still can't be renamed. The edits are in source order across runs. Tasks count in the total of parts, as states do.
+- Mutations: a rename that edits the plan and doesn't check it; a plan with an error left with the old name; a date that changes unnoticed; the shop looked up at its old offset; a second run with a part of the same name edited too.
+- Out of scope: the editor's own commands, which phase 5 checks.
+- Done when: the listed tests pass, and renaming `payments` in `Examples/plan.md` from the shop, from the inner diagram and from `%%@changes` gives the same text.
+
+#### Lane 2d brief
+
+- Goal: a task that leads somewhere looks like it, and one that doesn't says so without looking like a link.
+- Interface: `figure(…, ties)`. It throws on ties in the scaffold.
+- Behavior:
+  - The addresses are `'#' + figureId` for each entry of `ties.links` that has one. `data-relay-to` is `to`.
+  - Linked: the row's `<a>` as in the contract, "Changes … →" in `action`, weight 650. The arrow follows the last word after a fixed blank. Unlinked: `<g data-task="provider">` with the words in `muted`, the same weight, no arrow. A task without `changes` has neither element.
+  - The words take the same place with and without the arrow. `wrapChanges` keeps the room, so nothing in layout has to change for it.
+  - The focus ring is 2 px in `action` around the whole row, also in a section that opens. On hover the "Changes" line is underlined and nothing moves. Both are in `figure.css`, for the rows of a plan only.
+  - The text version puts the link around "Changes Payments and Card provider" and keeps the full stop outside. Unlinked, the same words are plain. `describe`, which writes the description of a drawing, has only the words.
+  - A path further in than its part is said as "Retries, inside Payments,": "Changes Retries, inside Payments, and Orders." The new words are in `plan-words.ts` beside `changesWords`, which stays as it is for the drawings.
+  - `figure()` writes `<script type="application/json" data-relay-plan>` after `figcaption`, encoded with `encodePlan`. `tasks` has every task with `changes`, linked or not, and `when` from `dateWords`. `today` has `first` and `last` of the drawings and the edges of both, and is left out for `today: false` or `without`. A plan with neither tasks nor `today` gets no script.
+  - `PlanData.title` is empty when the view's title is "Plan", which is what a plan without a title is called.
+- Entry points: `figure`, `renderFigure`, `sectioned`, `relations`, `describe`, `planEntries`, `types` in `svg.ts`.
+- Invalid inputs: ties for a task that isn't there; a figure ID at its longest; "Changes" on two and three lines at 328 px; six parts; a name with `<` and `&`; a name in Arabic; a linked task in a closed section; a task with a subtitle and "Changes".
+- Decisions already made: `renderSvg` and `renderSheet` draw the unlinked look. A linked task never has a diagram inside or an `href`, because the payload refuses both. The numbers in `linkedPlan` are the mock's. Layout's own row with "Changes" is 48 high and the mock's is 46, because all of layout's lines are 18 apart.
+- Mutations: the arrow left on a task that leads nowhere; a hidden link that can still be reached with Tab; the text version's link missing or there twice; a click on the bar or the empty strip that does nothing; a script without the unlinked task.
+- Out of scope: what a click does with scripts, tags, today's line. Don't change `render/drawing.ts`.
+- Done when: the listed tests pass, screenshots of `linkedPlan` at 1088 and 328 px, light and dark, were compared with `gantt.html` and `gantt-dark.html`, DESIGN.md says what is built, and the bootstrap is no bigger than 35,806 bytes.
 
 ### Phase 3: Arriving and returning
 
@@ -824,7 +929,7 @@ Test cases:
 
 What the briefs have to say, besides the contracts:
 
-- Lane a wires the others through their stubs. `gantt-rows.ts` puts an `<a class="relay-enter">` over each linked row with the same `href` and the name "Move to the new card provider, changes Payments and Card provider". A click with a modifier key or the middle button is the browser's. A row in a closed section has none.
+- Lane a wires the others through their stubs. `gantt-rows.ts` puts an `<a class="relay-enter">` over each linked row with the same `href` and the name "Move to the new card provider, changes Payments and Card provider". A click with a modifier key or the middle button is the browser's. A row in a closed section has none. When a task's target isn't on the page, because a site split the document after Relay drew it, `gantt-rows.ts` takes the link off and the task looks unlinked. Test it.
 - Lane b: the day is made from the reader's local year, month and day, and is placed with `first`, `last` and the two edges. The line is drawn again when a page comes back into sight on another day.
 - Lane c: `place` is a function of rectangles and has a table of cases. A browser test runs it over the documents of the trial. For several tags, each counts the ones already placed as words.
 - Lane d: `relink` is a module of its own, because `session.ts` is long already. In `Architecture.md`, "Leave the host's URL and browser Back behavior alone" becomes: leave the URL alone, and add one entry for a jump from a plan, unless the host says no.
@@ -953,6 +1058,15 @@ No question is left for the owner.
 ## Log
 
 - 23 December: phase 1 is merged and reviewed by Codex and Opus, each on the other's lanes. Fixed: a plan with times that got no date along the top on a phone, days off without times in a plan with times, tasks of no length, a marker at midnight in the payload's check, long subtitles, marker lines through names, the opener over dates, wide section names, 59 names to wait for, and types such as `__proto__`. Renaming a task by a flowchart's rules goes to lane 2c. Rejected: an excluded moment such as `202701051200` moves tasks in Mermaid only when they reach that exact minute. Relay takes off whole days and warns about the word.
+- 23 December: phase 2's scaffold. Bootstrap 35,806, explorer 35,100, `validate` 254,923 and its limit raised to 260 KiB. Three tests wait for lanes. Found against the code and changed above:
+  - `drawing()` can't take the addresses, because it's in the bootstrap. The table of types carries them.
+  - `tiesBetween` gets figure IDs by root, because two diagrams with one name are allowed until a task points at one.
+  - The row's `<a>` doesn't hold the strip and the bar. Its face lies over them.
+  - The page's script for a plan is written by `figure()`, so it's lane d's and not lane b's.
+  - A site that splits a document before Relay reads it can't have "words without a link": the name is unknown, which is an error by the table. One that splits the finished page keeps a link to nothing. gantt.md wants that task to look like plain words, so `gantt-rows.ts` in phase 3 should take the link off when its target isn't on the page.
+  - "Did you mean shop.payments or shop.orders?" broke the rule that a close name is within half the letters. The table now has a row for each case.
+  - New rows: no path, a `click` on the same task, a diagram with an error of its own, and `%%@changes` in another type.
+  - The text version keeps phase 1's "Changes Payments", without "It".
 - 23 December: phase 1's scaffold is f1f3320. Bootstrap 35,790 of 35,840, explorer 35,084, validate 241,211. 46 tests wait for lanes. Three choices after reading it: a name may use the room its own dates leave, `Plan.off` covers the weeks around the tasks because the mock shades the weekend after the last one, and `toggle` needs no listener because the map's size changes.
 - 23 December: Codex critiqued the plan against the code. Ten findings, all held, all applied: routes that aren't drawn, `<details>` in the explorer, what `ties` compares, links after a rebuild, a second writing that fails, `open()` that hides a failure, two jumps in the history, links in the tab order, `%%@view plan` without a title, and one pair of ends for both widths.
 - 23 December: written on `plan/mermaid-run-4` from the approved plan and mocks, against e48d8a4. The package was installed in that worktree only, and no manifest changed. Tried there with scripts: the package's sizes in each bundle, the date cases in three time zones, Relay's arithmetic against Mermaid's on its own cases and 60,000 random charts, the bootstrap with everything it will hold, the tags on every part in the documents, and history with focus and scroll on a small page. All prototypes were removed. Not tried: a drawing of a plan, `<details>` in a Relay figure, `relink` in the reader, tags on groups, and any phone or screen reader. No product code changed, and the repository's gate wasn't run.

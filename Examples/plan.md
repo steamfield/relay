@@ -9,6 +9,8 @@ gantt
   excludes weekends
   %%@relay 1
   %%@view plan
+  %%@changes provider shop.payments shop.bank
+  %%@changes retries shop.payments
 
   section Payments
   Retry failed charges          :done, retries, 2027-01-04, 5d
