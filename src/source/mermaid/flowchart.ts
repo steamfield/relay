@@ -10,6 +10,8 @@ import type {
 } from '@mermaid-js/diagram-flowchart/language'
 import type { Diagnostic, Edge, Part, Span, View } from '../../contract.js'
 import { encoded, linkId } from '../../links.js'
+import { stillGraph, storyGraph } from '../../payload/limits.js'
+import { issue } from '../diagnostic.mjs'
 import { fail } from '../syntax.mjs'
 import { ignoredWarnings, readClicks, targetsOf, type Ignored } from './clicks.js'
 import { readLink, spacerWarnings } from './connectors.js'
@@ -45,6 +47,7 @@ export interface Graph {
 }
 /** A graph being read, statement by statement in source order. */
 interface Reading {
+  limits: typeof stillGraph
   source: string
   /** The source with everything but the diagram blanked. */
   code: string
@@ -65,7 +68,7 @@ interface Reading {
   mentions: Graph['mentions']
 }
 
-const limits = { nodes: 24, edges: 40, groups: 6, title: 80 }
+const titleLimit = 80
 
 /** Parses the graph, and explains a keyword used as an ID better than Mermaid's own error does. */
 function parseNamed(source: string, locate: Locate): Tree {
@@ -102,6 +105,13 @@ function advance(reading: Reading, range: Range) {
   reading.end = Math.max(end, range.end)
 }
 
+/** Stop at the first excess token, before reading the rest of the graph. */
+function checkCount(count: number, limit: number, what: string, range: Span) {
+  if (count <= limit) return
+  const message = 'This flowchart can have up to ' + limit + ' ' + what + '.'
+  fail('E_LIMIT', range, message, 'Move some parts into another diagram.')
+}
+
 /** Adds one mention of a part, and checks it against the earlier ones. */
 function addPart(reading: Reading, part: Omit<Node, 'group'>, group?: Group) {
   const { nodes, groupMentions, parts, model } = reading
@@ -123,7 +133,7 @@ function addPart(reading: Reading, part: Omit<Node, 'group'>, group?: Group) {
       previous.idRange,
     )
   if (!previous || declared) nodes.set(id, { ...part, group: null })
-  if (nodes.size > limits.nodes) fail('E_LIMIT', idRange, 'Too many nodes.', 'Split the explanation.')
+  checkCount(nodes.size, reading.limits.parts, 'parts', idRange)
 }
 
 /** Adds the next link. A written ID stays its own, and the others count the links between the same parts. */
@@ -138,8 +148,7 @@ function addLink(reading: Reading, statement: FlowEdge) {
     spacers.push({ from, to, length: length >= 3 ? 3 : length === 2 ? 2 : 1 })
     if (statement.label) reading.spacerLabels.push(locate(statement.label.range))
     // Spacers don't use up the drawn links, but each one costs the layout as much.
-    if (spacers.length > limits.edges)
-      fail('E_LIMIT', locate(statement.linkRange), 'Too many invisible links.', 'Remove some of them.')
+    checkCount(spacers.length, reading.limits.links, 'invisible links', locate(statement.linkRange))
     return
   }
   const link = readLink(statement, source, locate)
@@ -148,7 +157,7 @@ function addLink(reading: Reading, statement: FlowEdge) {
   const ordinal = edges.filter((edge) => edge.from === from && edge.to === to).length + 1
   const id = made.isUserDefinedId ? encoded(made.id) : linkId(from, to, ordinal)
   edges.push({ id, number, from, to, ...link })
-  if (edges.length > limits.edges) fail('E_LIMIT', link.range, 'Too many links.', 'Split the explanation.')
+  checkCount(edges.length, reading.limits.links, 'links', link.range)
 }
 
 const placeOf = (child: FlowNodeStmt | FlowEdge) => (child.type === 'Node' ? child.range : child.linkRange)
@@ -178,7 +187,7 @@ function readGroup(reading: Reading, statement: FlowSubgraph, parent?: Group) {
   if (parent) group.parent = parent.id
   groups.set(group.id, group)
   if (!group.generated) mentions.push({ id: group.id, range: group.idRange })
-  if (groups.size > limits.groups) fail('E_LIMIT', group.range, 'Too many groups.', 'Split the explanation.')
+  checkCount(groups.size, reading.limits.groups, 'groups', group.range)
 
   for (const child of statement.children) readStatement(reading, child, group)
   const end = { start: statement.range.end - 'end'.length, end: statement.range.end }
@@ -226,13 +235,14 @@ function readStatement(reading: Reading, statement: FlowStatementNode, group?: G
  *
  * @throws An error with a `diagnostic` at the exact token Relay can't draw.
  */
-export function readFlowchart(source: string, _: { story: boolean }): Graph {
+export function readFlowchart(source: string, { story }: { story: boolean }): Graph {
   const locate = locator(source)
   refuseOtherDiagram(codeOf(source), locate)
   const tree = parseNamed(source, locate)
   const { document, model, code } = tree
   const { title, warnings } = readPreamble(source, locate)
   const reading: Reading = {
+    limits: story ? storyGraph : stillGraph,
     source,
     code,
     end: 0,
@@ -267,7 +277,13 @@ export function readFlowchart(source: string, _: { story: boolean }): Graph {
   warnings.push(...spacerWarnings(reading.spacerLabels))
   warnings.push(...resolveGroups(model, groups, nodes, reading.groupMentions))
   if (!nodes.length) fail('E_SYNTAX', locate(header.range), 'Graph has no nodes.', 'Declare a node.')
-  const long = nodes.find(({ label }) => [...label].length > limits.title)
+  const headerRange = locate(header.range)
+  if (nodes.length > storyGraph.parts) {
+    const message = 'This diagram has ' + nodes.length + ' parts.'
+    const repair = 'Move some of them inside another part.'
+    warnings.push({ ...issue('W_CROWDED', message, repair, headerRange), severity: 'warning' })
+  }
+  const long = nodes.find(({ label }) => [...label].length > titleLimit)
   if (long)
     fail(
       'E_LIMIT',
@@ -279,7 +295,7 @@ export function readFlowchart(source: string, _: { story: boolean }): Graph {
     title,
     warnings: [...warnings, ...pictureWarnings(reading.pictures), ...ignoredWarnings(ignored)],
     direction,
-    headerRange: locate(header.range),
+    headerRange,
     statements: document.children.map(({ range }) => ({ range: locate(range), end: range.end })),
     nodes,
     groups,

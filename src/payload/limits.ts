@@ -30,11 +30,15 @@ export const phaseLimits = { transfers: 6, writes: 48 }
 /** How many levels of groups a diagram can have, the outermost included. */
 export const groupLevels = 4
 
+/** A story keeps a checkpoint for every part at every step. */
+export const storyGraph = { parts: 24, links: 40, groups: 6 }
+
+/** A flowchart without steps can hold more. The published index also uses these bounds. */
+export const stillGraph = { parts: 60, links: 100, groups: 16 }
+
 /** Used when a view has no `type`. */
 export const flowchartLimits: Limits = {
-  parts: 24,
-  links: 40,
-  groups: 6,
+  ...stillGraph,
   labelLines: 5,
   unnamedGroups: false,
   nestedGroups: true,

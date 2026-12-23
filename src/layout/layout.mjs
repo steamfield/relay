@@ -1,4 +1,5 @@
 /** Fit an authored view into a measured article slot without scaling its type. */
+import { storyGraph } from '../payload/limits.js'
 import { circular } from '../outline.js'
 import { LayoutError } from './error.js'
 import { sheetsOf, sizeOf, wordWidth, wrapLinkText } from './type.mjs'
@@ -126,16 +127,19 @@ function shape(view, slot, rows, { compact, across, tight, snug, split = compact
   return { boxes, policy: { fixed, layer, ordered, across, gap, compact, tight, tall, plain: !view.story } }
 }
 
-function plans(view, rows, width, dense) {
+function plans(view, rows, width, dense, large) {
   if (dense) {
     const wide = { layered: true, compact: true, bound: 4, reverse: true }
-    const medium = { layered: true, compact: true, bound: 1, weighted: true }
-    return [
-      ...(width >= 800 ? [wide, { ...wide, reverse: false }] : []),
-      medium,
-      { ...medium, weighted: false },
-      { ...wide, reserve: true },
-    ]
+    const choices = width >= 800 ? [wide, { ...wide, reverse: false }] : []
+    if (!large) {
+      const medium = { layered: true, compact: true, bound: 1, weighted: true }
+      choices.push(medium, { ...medium, weighted: false })
+    } else if (!view.groups.length) {
+      // Reserving space for headings repeats the first solve. A single fan also gains little from reordering.
+      const fan = rows?.length === 2 && rows.some((row) => row.length === 1)
+      return fan || !choices.length ? [wide] : choices
+    }
+    return [...choices, { ...wide, reserve: true }]
   }
   // Without messages to place, a phone can keep the authored direction or put branches side by side.
   if (width < 500 && !view.story) {
@@ -303,16 +307,18 @@ export async function layout(authored, width) {
   const view = worded(authored, width < 500 ? narrowText[0] : wideText)
   const rows = ranks(view)
   const ranked = rows?.flat() ?? view.nodes
-  const dense = !view.story && !view.path?.includes('.') && view.nodes.length >= 18
+  const large = view.nodes.length > storyGraph.parts
+  const dense = large || (!view.story && !view.path?.includes('.') && view.nodes.length >= 18)
   const tree = usesGroupTree(view)
-  // On a phone, groups in groups leave no room for parts beside each other.
-  const first = await attempt(view, width, rows, tree && width < 500 ? [] : plans(view, rows, width, dense))
+  // Small trees stack directly on a phone. Large ones may need a scrolling drawing if the stack fails.
+  const choices = tree && width < 500 && !large ? [] : plans(view, rows, width, dense, large)
+  const first = await attempt(view, width, rows, choices)
   const { sideways } = first
   let { solves, overflow, failure } = first
   const laidOut = (geometry, across) => ({ geometry, across, dense, sideways })
   if (first.drawn) return laidOut(first.drawn, first.across)
   if (overflow && dense && !tree) return laidOut({ ...overflow, solves }, false)
-  if (dense && !tree && view.groups.length) {
+  if (dense && !large && !tree && view.groups.length) {
     const second = await attempt(view, width, rows, width < 500 ? roomier.slice(1) : roomier)
     if (second.drawn) return laidOut(second.drawn, false)
     solves = second.solves

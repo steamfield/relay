@@ -19,7 +19,7 @@ import {
   type Rule,
 } from './check.js'
 import { checkGeometry, geometryFields } from './geometry.js'
-import { flowchartLimits, type Limits } from './limits.js'
+import { flowchartLimits, storyGraph, type Limits } from './limits.js'
 import { paint, palette } from './palette.js'
 import { checkStory, storyFields } from './story.js'
 import { flag, graph, inside, link, mark } from './views.js'
@@ -121,8 +121,20 @@ export interface SceneType {
   rule: Rule<Diagram>
   check?(view: Diagram): void
 }
+
+const flowchartRule = (limits: Limits) => record(sceneFields(limits, record(geometryFields(limits))))
+const still = flowchartRule(flowchartLimits)
+const animated = flowchartRule({ ...flowchartLimits, ...storyGraph })
+
+/** Only an explicit null story allows the larger arrays, including in both drawings. */
 export const flowchartScene: SceneType = {
-  rule: record(sceneFields(flowchartLimits, record(geometryFields(flowchartLimits)))),
+  rule(input, at) {
+    // Choose the bounds before reading any array, without invoking a getter on the input.
+    if (Object.getOwnPropertyDescriptor(input, 'story')?.value !== null) return animated(input, at)
+    const view = still(input, at)
+    check(view.story === null, at + '.story')
+    return view
+  },
 }
 
 /**

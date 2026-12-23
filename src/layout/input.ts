@@ -1,6 +1,7 @@
 /** Check the placement inventory before building any engine objects. */
 import { partsWithin } from '../groups.js'
 import type { Group, Inside, SequenceItem, View } from '../contract.js'
+import { stillGraph, storyGraph } from '../payload/limits.js'
 import { shapes } from '../outline.js'
 import { LayoutError } from './error.js'
 
@@ -24,7 +25,8 @@ const ends = ['none', 'arrow', 'open', 'circle', 'cross']
 const kinds = ['service', 'gateway', 'worker', 'queue', 'client', 'host', 'external']
 
 /** How much each type can hold, and the ends and kinds of part it has. */
-const flowchart = { parts: 24, groups: 6, links: 40, lines: 5, ends, kinds }
+const flowchart = { ...stillGraph, lines: 5, ends, kinds }
+const animated = { ...flowchart, ...storyGraph }
 const sequence = {
   parts: 12,
   groups: 12,
@@ -93,7 +95,7 @@ function validateLevels(groups: Group[]) {
 
 /** @throws {LayoutError} If the graph is malformed or exceeds the renderer bounds. */
 export function validateGraph(view: View) {
-  const allowed = view?.type === 'sequence' ? sequence : flowchart
+  const allowed = view?.type === 'sequence' ? sequence : view?.story ? animated : flowchart
   if (
     !view ||
     !Array.isArray(view.nodes) ||

@@ -7,6 +7,8 @@ flowchart LR
   app[Checkout] --> api[Orders API] --> db[(Order store)]
 ```
 
+A flowchart can have up to 60 parts, 100 links and 16 groups. With story steps, the limits are 24 parts, 40 links and 6 groups. Each diagram [inside a part](large-systems.md) has its own limits. Above 24 parts, Relay warns that the drawing may be hard to follow.
+
 **Paste a flowchart.** Links can repeat, double back or connect several parts with `&`. IDs can contain dashes and dots. Use `<br/>` for line breaks and `title` in front matter to name the diagram.
 
 ```mermaid

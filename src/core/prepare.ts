@@ -5,19 +5,22 @@ import type { Fit } from '../layout/fit.js'
 import { place, type Placement } from '../layout/place.js'
 import { parse, toView } from '../source/index.js'
 import { account } from '../story/account.js'
+import { storyGraph } from '../payload/limits.js'
 import { validateScene } from '../payload/index.js'
+
+/** Sequences and large flowcharts use one phone width, scrolling when needed. */
+const onePhoneWidth = (view: View) => view.type === 'sequence' || view.nodes.length > storyGraph.parts
 
 /** Fit a phone, or take the narrowest layout that works and let the drawing scroll in its own region. */
 async function phoneLayout(parsed: View, wide: Result<Placement>, width: number) {
   // Even when a phone borrows a wider slot, it ignores spacing meant for a wide page.
   const spaced = parsed.spacers?.length || parsed.edges.some((edge) => edge.length)
   const phone = spaced ? drawnOnly(parsed) : parsed
-  // A sequence has one drawing for every phone, which scrolls by itself when it has to.
-  for (const slot of parsed.type === 'sequence' ? [328] : [328, 480, 688]) {
+  for (const slot of onePhoneWidth(parsed) ? [328] : [328, 480, 688]) {
     const result = await place(phone, slot)
     if (result.ok || result.diagnostics.some((d) => d.cause)) return result
   }
-  return spaced ? place(phone, width) : wide
+  return spaced && !onePhoneWidth(parsed) ? place(phone, width) : wide
 }
 
 /** Finalize a resolved graph after boundary identities and child counts are available. */
@@ -65,7 +68,7 @@ export async function prepareFitted(
     // 16px margins, try a narrower composition before accepting local scrolling.
     const drawn = windowFor(view, compact.value.geometry).width
     let phone = compact.value.geometry
-    if (view.type !== 'sequence' && drawn > 288 && drawn <= 328) {
+    if (!onePhoneWidth(view) && drawn > 288 && drawn <= 328) {
       const narrower = await place(parsed, 288)
       if (narrower.ok && windowFor(view, narrower.value.geometry).width <= 288)
         phone = narrower.value.geometry
