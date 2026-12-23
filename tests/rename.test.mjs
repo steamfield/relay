@@ -442,3 +442,66 @@ test('a participant or a box written with an entity code is found and renamed', 
     assert.equal(value(renamePart(document, part, next)).markdown, edited)
   }
 })
+
+const er = (graph, ...commands) => fence(graph, ...commands).replace('flowchart LR', 'erDiagram')
+
+test('a renamed table changes in its links, colors, commands and paths, and not in the same text', () => {
+  const source = (ID) =>
+    er(
+      `${ID}["order"] {
+int order FK "order"
+}
+customer ||--o{ ${ID} : order
+${ID}:::order ||--|{ item : "order"
+subgraph sales["order"]
+${ID}
+end
+style ${ID} stroke:navy
+class customer,${ID} order
+classDef order fill:pink`,
+      '%%@view shop "order"',
+      `%%@subtitle ${ID} "order"`,
+      '%%@legend order "order"',
+    ) + er('job ||--|| task : order', `%%@view shop.${ID}`)
+  assert.equal(renamed(source('order'), 'shop', 'order', 'purchase'), source('purchase'))
+})
+
+test('a renamed subgraph changes in its links, its colors and the path of the view inside', () => {
+  const source = (ID) =>
+    er(
+      `subgraph ${ID}\norder\nend\n${ID} ||--o{ bill : sales\nstyle ${ID} fill:pink`,
+      '%%@view shop "Shop"',
+    ) + er('job ||--|| task : does', `%%@view shop.${ID}`)
+  assert.equal(renamed(source('sales'), 'shop', 'sales', 'front'), source('front'))
+})
+
+const lineItems = (name) =>
+  er(
+    `order ||--|{ ${name} : holds\n${name} {\nint id PK\n}\nsubgraph sales\n${name}\nend`,
+    '%%@view shop "Shop"',
+    `%%@subtitle ${name} "One thing"`,
+  ) + er('job ||--|| task : does', `%%@view shop.${name}`)
+
+test('a table’s new name with a space gets quotes everywhere, and a plain one loses them', () => {
+  assert.equal(renamed(lineItems('item'), 'shop', 'item', 'Order line'), lineItems('"Order line"'))
+  assert.equal(renamed(lineItems('"Order line"'), 'shop', 'Order line', 'item'), lineItems('item'))
+})
+
+test('a cursor in a table’s quoted name names the table', () => {
+  assert.deepEqual(named('"Order| line" : holds', lineItems('"Order line"')), [
+    'shop', 'Order line', '"Order line"',
+  ])
+})
+
+for (const [name, graph, next] of [
+  ['with a character that quotes can’t hold', 'order ||--|| item : has', '50% off'],
+  ['with a quote in it', 'order ||--|| item : has', 'the "order"'],
+  // Mermaid takes no quotes in these two lines.
+  ['with a space when a style line names it', 'order ||--|| item : has\nstyle order fill:pink', 'an order'],
+  ['with a space when a class line names it', 'order ||--|| item : has\nclass item,order hot', 'an order'],
+])
+  test('a table cannot get a name ' + name, () => {
+    assert.deepEqual(refusal(er(graph, '%%@view shop "Shop"'), 'shop', 'order', next), [
+      ['E_SYNTAX', 'order', undefined],
+    ])
+  })
