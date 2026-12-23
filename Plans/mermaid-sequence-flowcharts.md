@@ -917,7 +917,7 @@ Test cases:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | docs/, README.md, Plans/README.md, RFCs/README.md, Apps.md, Architecture.md, Product.md, .claude/rules/diagrams.md, tests/docs-regressions.test.mjs | Language.md, DESIGN.md | tests/docs.test.mjs, tests/guides.test.mjs | codex | merged | deliver/mermaid-run-2-6a | every example compiles |
-| b | M | apps/web/playground/, apps/web/read/, apps/web/app.css, apps/vscode/src/, tests/apps-sequence-regressions.test.mjs | contracts, src/author/index.ts | tests/apps-sequence.test.mjs, tests/playground.test.mjs, tests/read.test.mjs, tests/vscode.test.mjs | codex | running | deliver/mermaid-run-2-6b | app tests pass, checked by hand |
+| b | M | apps/web/playground/, apps/web/read/, apps/web/app.css, apps/vscode/src/, tests/apps-sequence-regressions.test.mjs | contracts, src/author/index.ts | tests/apps-sequence.test.mjs, tests/playground.test.mjs, tests/read.test.mjs, tests/vscode.test.mjs | codex | merged | deliver/mermaid-run-2-6b | app tests pass, checked by hand |
 | c | M | apps/landing/src/, apps/landing/e2e/scale.spec.ts, apps/landing/e2e/start.spec.ts, apps/landing/e2e/compare.spec.ts, apps/landing/e2e/hosts.spec.ts, apps/landing/README.md | .claude/rules/landing.md, Examples/checkout.md | apps/landing/e2e/demos.spec.ts, apps/landing/e2e/access.spec.ts, apps/landing/e2e/fit.spec.ts | codex | running | deliver/mermaid-run-2-6c | the landing gate passes |
 
 #### Lane 6a brief
