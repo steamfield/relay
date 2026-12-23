@@ -237,10 +237,8 @@ test('a choice declared after a link names it stays a plain state, as in Mermaid
   )
 })
 
-// Phase 2 draws these. The notes, regions, colors and classes of whole diagrams are in state-cases.test.mjs.
+// Phase 2 draws these.
 for (const [keyword, body, line] of [
-  [':::', 'a:::hot --> b', 2],
-  ['click', 'a --> b\nclick a "https://example.com" "Open"', 3],
   ['mermaid', 'a --> pay\nmermaid pay["Payments"] {\nflowchart LR\ncard\n}', 3],
 ])
   test(keyword + ' is refused there until phase 2', () => {

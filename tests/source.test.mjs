@@ -329,9 +329,9 @@ test('via needs the ID of a link, and the repair offers an unused one', () => {
 })
 
 test('a part with an emoji in its label or a comment before it keeps UTF-16 positions', () => {
-  const source = body('a["🚀"]; b["`**é**`"]\n%% 🚀\nc["🚀🚀"]-->d;accTitle: Pay')
+  const source = body('a["🚀"]; b["`**é**`"]\n%% 🚀\nc["🚀🚀"]-->d;subgraph x;end')
   const { range } = problem(source, 'E_UNSUPPORTED')
-  assert.deepEqual([valueAt(source, range), range.line, range.column], ['accTitle: Pay', 4, 15])
+  assert.deepEqual([valueAt(source, range), range.line, range.column], ['x', 4, 24])
   assert.equal(problem(body('🚀 --> b'), 'E_SYNTAX').range.column, 1)
 })
 

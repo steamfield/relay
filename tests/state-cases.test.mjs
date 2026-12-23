@@ -15,64 +15,6 @@ const examples = [...page.matchAll(/^```mermaid\n([\s\S]*?)^```$/gm)].map(([, so
   source,
 }))
 
-/**
- * Valid in Mermaid, and drawn from phase 2 of Plans/mermaid-structure.md: notes, regions, colors and a group's link to itself. Until
- * then each is refused at the text here. Phase 2 deletes this list and its test, and nothing else.
- */
-const phaseTwo = {
-  'state-cases/edge/crlf': 'note',
-  'state-cases/edge/entity in note': 'note',
-  'state-cases/edge/note id with comment': 'note',
-  'state-cases/edge/style semicolon drop': 'style',
-  'state-cases/edge/class forms': 'class',
-  'state-cases/edge/style ids': 'style',
-  'state-cases/edge/note end forms': 'note',
-  'state-cases/edge/note odd text': 'note',
-  'v12-specs/parser/state-parser.spec.js#14': 'note',
-  'v12-specs/parser/state-parser.spec.js#15': 'note',
-  'v12-specs/parser/state-style.spec.js#1': 'classDef',
-  'v12-specs/parser/state-style.spec.js#2': 'classDef',
-  'v12-specs/parser/state-style.spec.js#3': 'classDef',
-  'v12-specs/parser/state-style.spec.js#4': 'classDef',
-  'v12-specs/parser/state-style.spec.js#5': 'classDef',
-  'v12-specs/parser/state-style.spec.js#22': 'style',
-  'v12-specs/parser/state-style.spec.js#23': 'style',
-  'v12-specs/parser/state-style.spec.js#24': 'style',
-  'v12-specs/stateDiagram-colorIndex.spec.ts#3': '--',
-  'v12-specs/stateDiagram-colorIndex.spec.ts#5': '--',
-  'v12-specs/stateDiagram-colorIndex.spec.ts#6': 'classDef',
-  'v12-specs/stateDiagram-colorIndex.spec.ts#7': '--',
-  'v12-specs/stateDiagram-colorIndex.spec.ts#8': 'classDef',
-  'v12-specs/stateDiagram-colorIndex.spec.ts#9': 'style',
-  'v12-specs/stateDiagram-v2.spec.js#22': '--',
-  'v12-specs/stateDiagram-v2.spec.js#23': '--',
-  'v12-specs/stateDiagram-v2.spec.js#25': 'note',
-  'v12-specs/stateDiagram-v2.spec.js#26': 'note',
-  'v12-specs/stateDiagram-v2.spec.js#29': 'note',
-  'v12-specs/stateDiagram.spec.js#22': '--',
-  'v12-specs/stateDiagram.spec.js#23': '--',
-  'v12-specs/stateDiagram.spec.js#25': 'note',
-  'v12-specs/stateDiagram.spec.js#26': 'note',
-  'v12-specs/stateDiagram.spec.js#29': 'note',
-  'v12-specs/stateNoteEdge.spec.ts#1': 'note',
-  'v12-specs/stateNoteNode.spec.js#1': 'note',
-  'v12-docs/stateDiagram.md#16': 'note',
-  'v12-docs/stateDiagram.md#17': '--',
-  'v12-docs/stateDiagram.md#20': 'classDef',
-  'v12-docs/stateDiagram.md#21': 'classDef',
-  'v12-docs/stateDiagram.md#22': 'classDef',
-  'docs example 13': 'note',
-  'docs example 14': '--',
-  'docs example 17': 'classDef',
-  'docs example 18': 'classDef',
-  'docs example 19': 'classDef',
-  // A composite state that links to itself.
-  'v12-specs/stateDiagram-colorIndex.spec.ts#10': 'Loop --> Loop',
-  'v12-specs/stateDiagram-v2.spec.js#20': 'State3 --> State3 : Failed',
-  'v12-specs/stateDiagram-v2.spec.js#30': 'Active --> Active: LOG',
-  'v12-specs/stateDiagram.spec.js#20': 'State3 --> State3 : Failed',
-}
-
 const noStates = ['E_SYNTAX', 'stateDiagram-v2']
 /** Valid in Mermaid, and never drawn by Relay: the code, and the text it points at. */
 const exceptions = {
@@ -86,7 +28,7 @@ const exceptions = {
   'state-cases/edge/fork join choice': noStates,
   // Only a title for screen readers.
   'state-cases/edge/acc at end': noStates,
-  // Only colors. These are in the list above until phase 2.
+  // Only colors.
   'state-cases/edge/style semicolon drop': noStates,
   'state-cases/edge/class forms': noStates,
   'state-cases/edge/style ids': noStates,
@@ -107,12 +49,39 @@ const exceptions = {
 /** Relay gives the drawing a newline for each way Mermaid writes one. */
 const lines = (text) => text.replace(/\s*(?:<br\s*\/?>|\\n|\n)\s*/gi, '\n')
 
-/** Mermaid calls the start of A `A_start`, which an author can write too. Relay calls it `start of A`. */
-function namer({ states }) {
-  const marks = states.filter(({ kind }) => kind === 'start' || kind === 'end')
-  const names = new Map(marks.map(({ id, kind, parent }) => [id, kind + ' of ' + (parent ?? 'diagram')]))
+/** Mermaid's regions with something in them, counted again for each composite state. */
+function regionsOf({ regions, states }) {
+  const filled = regions.filter(({ id }) => states.some(({ parent }) => parent === id))
+  return filled.map(({ id, parent }) => {
+    const together = filled.filter((region) => region.parent === parent)
+    return { id, parent, index: together.findIndex((region) => region.id === id) + 1, count: together.length }
+  })
+}
+
+/**
+ * Mermaid calls the start of A `A_start`, which an author can write too. Relay calls it `start of A`, or
+ * `start of A 1` in the first region, which is `A:region1` to Mermaid and `A region 1` to Relay.
+ */
+function namer(model) {
+  const regions = new Map(regionsOf(model).map((region) => [region.id, region]))
+  const names = new Map([...regions].map(([id, { parent, index }]) => [id, parent + ' region ' + index]))
+  for (const { id, kind, parent } of model.states) {
+    if (kind !== 'start' && kind !== 'end') continue
+    const region = regions.get(parent)
+    names.set(id, kind + ' of ' + (region ? region.parent + ' ' + region.index : (parent ?? 'diagram')))
+  }
   return (id) => names.get(id) ?? id
 }
+
+/** Mermaid's notes as Relay's rows. One about a composite state is in it, any other beside its state. */
+const notesOf = ({ notes, states }, named) =>
+  notes.map(({ target, text }, index) => {
+    const { kind, parent } = states.find(({ id }) => id === target)
+    const group = kind === 'composite' ? target : parent
+    // The only entity in the notes of these cases.
+    const label = lines(text).replace('&semi;', ';')
+    return ['note ' + (index + 1), label, named(target), group ? named(group) : null]
+  })
 
 const sorted = (rows) => rows.toSorted((a, b) => (a[0] < b[0] ? -1 : 1))
 
@@ -120,20 +89,33 @@ function assertDrawn(source, model) {
   const { nodes, groups, edges, direction } = value(toView(value(parse(source))))
   const named = namer(model)
   const states = model.states.filter(({ kind }) => kind !== 'composite')
+  const notes = notesOf(model, named)
+  const isNote = ({ shape }) => shape === 'note'
   assert.deepEqual(
-    nodes.map(({ id, mark, group }) => [id, mark ?? 'plain', group]),
-    states.map(({ id, kind, parent }) => [named(id), kind, parent ?? null]),
+    nodes.filter((node) => !isNote(node)).map(({ id, mark, group }) => [id, mark ?? 'plain', group]),
+    states.map(({ id, kind, parent }) => [named(id), kind, parent ? named(parent) : null]),
   )
   assert.deepEqual(
-    sorted(groups.map(({ id, label, parent, nodes }) => [id, label, parent, nodes.toSorted()])),
+    nodes.filter(isNote).map(({ id, label, attached, group }) => [id, label, attached, group]),
+    notes,
+  )
+  const membersOf = (id) =>
+    [
+      ...states.filter(({ parent }) => parent === id).map((state) => named(state.id)),
+      ...notes.filter(([, , , group]) => group === named(id)).map(([note]) => note),
+    ].toSorted()
+  assert.deepEqual(
     sorted(
-      model.states
-        .filter(({ kind }) => kind === 'composite')
-        .map(({ id, descriptions, parent }) => {
-          const members = states.filter((state) => state.parent === id).map((state) => named(state.id))
-          return [id, lines(descriptions[0] ?? id), parent, members.toSorted()]
-        }),
+      groups.map(({ id, label, parent, nodes, region }) => [id, label, parent, nodes.toSorted(), region]),
     ),
+    sorted([
+      ...model.states
+        .filter(({ kind }) => kind === 'composite')
+        .map(({ id, descriptions, parent }) =>
+          [id, lines(descriptions[0] ?? id), parent && named(parent), membersOf(id), undefined]),
+      ...regionsOf(model).map(({ id, parent, index, count }) =>
+        [named(id), 'Together, ' + index + ' of ' + count, parent, membersOf(id), { index, count }]),
+    ]),
   )
   assert.deepEqual(
     edges.map(({ from, to, label }) => [from, to, label]),
@@ -168,11 +150,6 @@ for (const { id, source } of [...cases, ...specs, ...examples]) {
         ? [error.range.start, error.range.end]
         : [last - 1, last]
       assert.deepEqual([code, start, end], ['E_SYNTAX', ...at])
-    })
-  else if (phaseTwo[id])
-    test('Mermaid’s ' + id + ' is refused at ' + phaseTwo[id] + ' until phase 2', () => {
-      const { code, at } = refusal(source)
-      assert.deepEqual([code, at], ['E_UNSUPPORTED', phaseTwo[id]])
     })
   else if (exceptions[id])
     test('Mermaid’s ' + id + ' has nothing Relay can draw', () => {
