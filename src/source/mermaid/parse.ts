@@ -4,6 +4,8 @@ import { preprocess } from '@mermaid-js/core/preprocess'
 import { parseFlowchart, type FlowDocument, type FlowModel } from '@mermaid-js/diagram-flowchart/language'
 import {
   parseSequence as parseMessages,
+  SequenceTokenKind,
+  sequenceTokens,
   type SequenceDocument,
   type SequenceParseResult,
 } from '@mermaid-js/diagram-sequence/language'
@@ -34,6 +36,8 @@ export interface SequenceTree {
   model: SequenceParseResult['model']
   /** The source with front matter, directives and comments blanked. */
   code: string
+  /** The rest of the line after a block, branch, box or rect, by where its keyword starts. */
+  headings: ReadonlyMap<number, Range>
   locate: Locate
 }
 
@@ -132,9 +136,18 @@ function repairFor({ code, expected = [] }: Problem, found: string) {
   return choices.length ? 'Add ' + choices.join(' or ') + '.' : 'Correct or remove this text.'
 }
 
+const sequenceRepairs = new Map([
+  ['UNEXPECTED_END', 'Remove end, or open a block above it.'],
+  ['UNCLOSED_BLOCK', 'Add end below what belongs in it.'],
+  ['SEQUENCE_PARTICIPANT_DATA', 'Use settings such as @{ "type": "queue" }.'],
+  ['SEQUENCE_INACTIVE', 'Remove it, or activate the participant above it.'],
+  ['SEQUENCE_CREATE_MESSAGE', 'Put it right above the first message to the participant.'],
+  ['SEQUENCE_DESTROY_MESSAGE', 'Put it right above the last message of the participant.'],
+])
+
 function sequenceRepair(problem: Problem) {
-  if (problem.code === 'UNEXPECTED_END') return 'Remove end, or open a block above it.'
-  if (problem.code === 'SEQUENCE_PARTICIPANT_DATA') return 'Use settings such as @{ "type": "queue" }.'
+  const known = sequenceRepairs.get(problem.code)
+  if (known) return known
   if (problem.code === 'UNEXPECTED' && problem.expected?.length)
     return 'Add ' + problem.expected.join(' or ').replaceAll('`', '') + '.'
   return 'Correct or remove this sequence statement.'
@@ -171,6 +184,17 @@ export function parseGraph(source: string): Tree {
   return { document: ast, model, code, locate }
 }
 
+/** Mermaid's tree has the text of a heading without its place, so this takes the places from the tokens. */
+function headingsIn(source: string) {
+  const headings = new Map<number, Range>()
+  let keyword = 0
+  for (const { kind, range } of sequenceTokens(source)) {
+    if (kind === SequenceTokenKind.RestOfLine) headings.set(keyword, range)
+    keyword = range.start
+  }
+  return headings
+}
+
 /**
  * Parses a sequence diagram with Mermaid 13.
  *
@@ -181,5 +205,5 @@ export function parseSequence(source: string): SequenceTree {
   const code = codeOf(source)
   const { ast, model, diagnostics } = parseMessages(source)
   checkSyntax(source, code, locate, diagnostics, sequenceRepair)
-  return { document: ast, model, code, locate }
+  return { document: ast, model, code, headings: headingsIn(source), locate }
 }

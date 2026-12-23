@@ -5,7 +5,15 @@ import type {
   SequenceStatementNode,
   SequenceTextStmt,
 } from '@mermaid-js/diagram-sequence/language'
-import { oneLine, type Edge, type End, type Part, type Sequence, type View } from '../../contract.js'
+import {
+  oneLine,
+  type Edge,
+  type End,
+  type Part,
+  type Sequence,
+  type Span,
+  type View,
+} from '../../contract.js'
 import { linkId } from '../../links.js'
 import { fail } from '../syntax.mjs'
 import type { Graph } from './flowchart.js'
@@ -13,16 +21,32 @@ import { readLines } from './labels.js'
 import { parseSequence, type Locate, type Range, type SequenceTree } from './parse.js'
 import { readPreamble } from './preamble.js'
 import {
+  nameBoxes,
+  nextKey,
+  readActivation,
+  readBox,
+  readFragment,
+  readGround,
+  readLifeChange,
+  readMenu,
+  readNote,
+  refuseUnsettled,
+  settleLifeChanges,
+  type Place,
+} from './sequence-blocks.js'
+import {
+  addMermaidWarnings,
   messageText,
+  noticeWarnings,
   participantLabel,
-  participantWarnings,
   sequenceLabel,
   type Notices,
 } from './sequence-text.js'
 
 type Participant = Graph['nodes'][number] & Pick<Part, 'kind'>
 type Model = SequenceTree['model']
-type Message = Extract<Model['statements'][number], { kind: 'message' }>
+type Statement = Model['statements'][number]
+type Message = Extract<Statement, { kind: 'message' }>
 
 /** A sequence before Relay commands. Participants are nodes and messages are edges. */
 export interface SequenceGraph extends Graph {
@@ -32,13 +56,21 @@ export interface SequenceGraph extends Graph {
   accessible?: View['accessible']
 }
 
-interface Reading {
+/** A sequence being read, statement by statement in source order. */
+export interface Reading {
   source: string
   locate: Locate
   model: Model
+  headings: SequenceTree['headings']
+  /** Mermaid's messages at every depth, by the ID of their statement. */
+  messages: Map<string, Message>
   graph: SequenceGraph
   notices: Notices
   numbers: { next: number; step: number; visible: boolean }
+  /** How many items and branches have a key. Messages have an ID of their own. */
+  keys: number
+  /** The names in `create` and `destroy` lines that no message has followed yet. */
+  awaiting: { part: string; range: Span; created: boolean }[]
 }
 
 const limits = { participants: 12, messages: 60, title: 80, description: 300 }
@@ -111,22 +143,14 @@ function unsupported({ source, locate }: Reading, range: Range) {
   )
 }
 
-function addMessage(reading: Reading, statement: SequenceMessageStmt) {
-  const { graph, locate, source, model, numbers } = reading
-  const { edges, sequence } = graph
+function addMessage(reading: Reading, statement: SequenceMessageStmt, { items }: Place) {
+  const { graph, locate, source, messages, numbers } = reading
+  const { edges } = graph
   const range = locate(statement.range)
   if (edges.length === limits.messages)
     fail('E_LIMIT', range, 'A sequence can have up to 60 messages.', 'Split the explanation.')
-  const message = model.statements.find(
-    (item): item is Message => item.kind === 'message' && item.ast === statement.id,
-  )!
-  const { from, to, arrow, central, activation } = message
-  if (central || activation) {
-    const { start, end } = statement.arrowRange
-    const at = central ? source.indexOf('()', start) : end - 1
-    unsupported(reading, { start: at, end })
-  }
-  for (const child of statement.children) mention(reading, child.name, child.range)
+  const { from, to, arrow, central, activation } = messages.get(statement.id)!
+  settleLifeChanges(reading, from, to)
   const { text: label, range: labelRange } = messageText(source, statement.range, locate)
   const ordinal = edges.filter((edge) => edge.from === from && edge.to === to).length + 1
   const id = linkId(from, to, ordinal)
@@ -134,7 +158,11 @@ function addMessage(reading: Reading, statement: SequenceMessageStmt) {
   const ends = arrowEnds(arrow)
   edges.push({ id, from, to, label, labelRange, range, style, weight: 'normal', ...(ends && { ends }) })
   const number = numbers.visible ? String(numbers.next) : undefined
-  sequence.items.push({ type: 'message', key: id, ...(number && { number }) })
+  items.push({ type: 'message', key: id, ...(number && { number }), ...(central && { central }) })
+  if (activation) {
+    const on = activation === 'activate'
+    items.push({ type: 'busy', key: nextKey(reading, statement.range), part: on ? to : from, on })
+  }
   // Mermaid counts hidden messages too, rounding fractional steps to two places.
   numbers.next = Math.round((numbers.next + numbers.step) * 100) / 100
 }
@@ -151,14 +179,48 @@ function paragraph({ locate }: Reading, { text, range }: SequenceTextStmt, limit
   return oneLine(read.text)
 }
 
-function readStatement(reading: Reading, statement: SequenceStatementNode) {
+function readParticipant(reading: Reading, statement: SequenceParticipantStmt, place: Place) {
+  const { create, keyword } = statement
+  if (keyword !== 'destroy') declare(reading, statement)
+  if (create || keyword === 'destroy') readLifeChange(reading, statement, place)
+}
+
+function mentionAll(reading: Reading, names: SequenceMessageStmt['children']) {
+  for (const { name, range } of names) mention(reading, name, range)
+}
+
+/** Reads statements in source order into the block, ground or sequence they are directly in. */
+function readStatements(reading: Reading, statements: readonly SequenceStatementNode[], place: Place) {
+  for (const statement of statements) readStatement(reading, statement, place)
+}
+
+function readStatement(reading: Reading, statement: SequenceStatementNode, place: Place) {
   const { graph, numbers, locate } = reading
+  const readInside = (children: readonly SequenceStatementNode[], inside: Place) =>
+    readStatements(reading, children, inside)
   switch (statement.type) {
     case 'Participant':
-      if (statement.create || statement.keyword === 'destroy') return unsupported(reading, statement.range)
-      return declare(reading, statement)
+      return readParticipant(reading, statement, place)
     case 'Message':
-      return addMessage(reading, statement)
+      mentionAll(reading, statement.children)
+      return addMessage(reading, statement, place)
+    case 'Note':
+      mentionAll(reading, statement.children)
+      return readNote(reading, statement, place)
+    case 'Links':
+    case 'Link':
+    case 'Properties':
+    case 'Details':
+      mentionAll(reading, statement.children)
+      return readMenu(reading, statement)
+    case 'Activation':
+      return readActivation(reading, statement, place)
+    case 'Fragment':
+      return readFragment(reading, statement, place, readInside)
+    case 'Rect':
+      return readGround(reading, statement, place, readInside)
+    case 'Box':
+      return readBox(reading, statement, place, readInside)
     case 'Autonumber':
       numbers.visible = statement.visible
       if (statement.start) numbers.next = statement.start
@@ -176,13 +238,32 @@ function readStatement(reading: Reading, statement: SequenceStatementNode) {
   }
 }
 
+/** Lists Mermaid's messages in source order, through every block and rect. */
+function messagesIn(statements: readonly Statement[]): Message[] {
+  return statements.flatMap((statement) => {
+    if (statement.kind === 'message') return [statement]
+    if (statement.kind === 'rect') return messagesIn(statement.statements)
+    if (statement.kind !== 'fragment') return []
+    return statement.sections.flatMap((branch) => messagesIn(branch.statements))
+  })
+}
+
+/** A participant without an alias is called what its ID says, with any entities decoded. */
+function nameParticipants({ source, locate, graph }: Reading) {
+  for (const part of graph.nodes) {
+    if (part.labelRange) continue
+    const { start, end } = part.idRange
+    part.label = sequenceLabel(source.slice(start, end), part.idRange, locate).text
+  }
+}
+
 /**
  * Reads a sequence diagram.
  *
  * @throws An error with a diagnostic at the first statement Mermaid refuses or Relay doesn't draw.
  */
 export function readSequence(source: string): SequenceGraph {
-  const { document, model, locate } = parseSequence(source)
+  const { document, model, headings, locate } = parseSequence(source)
   const [header, ...statements] = document.children
   const graph: SequenceGraph = {
     ...readPreamble(source, locate),
@@ -200,18 +281,21 @@ export function readSequence(source: string): SequenceGraph {
     source,
     locate,
     model,
+    headings,
+    messages: new Map(messagesIn(model.statements).map((message) => [message.ast, message])),
     graph,
     notices: new Map(),
     numbers: { next: 1, step: 1, visible: false },
+    keys: 0,
+    awaiting: [],
   }
-  for (const statement of statements) readStatement(reading, statement)
+  readStatements(reading, statements, { items: graph.sequence.items, blocks: 0, depth: 0 })
+  refuseUnsettled(reading)
   if (!graph.nodes.length)
     fail('E_SYNTAX', graph.headerRange, 'The sequence has no participants.', 'Add a participant or a message.')
-  for (const part of graph.nodes) {
-    if (part.labelRange) continue
-    const { start, end } = part.idRange
-    part.label = sequenceLabel(source.slice(start, end), part.idRange, locate).text
-  }
-  graph.warnings.push(...participantWarnings(reading.notices))
+  nameParticipants(reading)
+  nameBoxes(graph)
+  addMermaidWarnings(model.warnings, reading.notices, locate)
+  graph.warnings.push(...noticeWarnings(reading.notices))
   return graph
 }
