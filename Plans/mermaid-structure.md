@@ -536,7 +536,7 @@ Test cases:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/source/mermaid/state.ts, src/source/mermaid/state-marks.ts, src/source/mermaid/state-notes.ts, src/source/mermaid/simple-styles.ts, src/source/mermaid/accessible.ts, src/source/mermaid/styles.ts, src/source/mermaid/clicks.ts, src/source/mermaid/flowchart.ts, src/source/mermaid/sequence.ts, Language.md, tests/state-more-source-regressions.test.mjs | contracts, src/source/mermaid/reading.ts | tests/state-more-source.test.mjs, tests/state-cases.test.mjs, tests/accessible.test.mjs, tests/mermaid-cases.test.mjs | codex | pending | | source tests pass, no state syntax is left out |
-| b | M | src/layout/structure.ts, src/layout/marks.ts, src/layout/strip.ts, src/layout/strip-rows.ts, src/layout/strip-lanes.ts, src/layout/attached.ts, src/layout/regions.ts, tests/state-more-layout-regressions.test.mjs | contracts, src/layout/tree.ts, src/layout/nesting.ts | tests/state-more-layout.test.mjs, tests/state-layout.test.mjs | opus | pending | | layout tests pass |
+| b | M | src/layout/structure.ts, src/layout/marks.ts, src/layout/strip.ts, src/layout/strip-rows.ts, src/layout/strip-lanes.ts, src/layout/attached.ts, src/layout/regions.ts, src/layout/input.ts, src/layout/tree.ts, src/layout/engine.mjs, src/layout/project.mjs, src/layout/clearance.ts, src/layout/measure.mjs, tests/state-more-layout-regressions.test.mjs | contracts, src/layout/nesting.ts | tests/state-more-layout.test.mjs, tests/state-layout.test.mjs | opus | running | deliver/mermaid-run-3-2b | layout tests pass |
 | c | S | src/render/, DESIGN.md, tests/state-more-render-regressions.test.mjs | contracts, src/groups.ts | tests/state-more-render.test.mjs, tests/state-render.test.mjs, tests/render.test.mjs | opus | pending | | drawings match the regions mock, light and dark |
 | d | M | src/source/mermaid/embeds.ts, src/source/mermaid/ids.ts, src/source/selection.mjs, src/markdown/, src/author/, src/payload/, tests/diagram-types.mjs, tests/any-inside-any.test.mjs, docs/large-systems.md, tests/state-inside-regressions.test.mjs | contracts, src/parts.ts | tests/state-inside.test.mjs, tests/embeds.test.mjs, tests/rename.test.mjs, tests/same.test.mjs, tests/inside-payload.test.mjs, tests/published.test.mjs | codex | pending | | every type opens from every other |
 
@@ -558,6 +558,7 @@ Test cases:
 #### Lane 2b brief
 
 - Goal: regions, bars between them, and notes.
+- A note on a state has its state's `group`, and one on a composite state is directly in that group. `input.ts` counts notes with marks, 20 together, lets a note have 200 characters and lets a composite state link to itself. The regions fixture has the mock's own gaps. The numbers here win.
 - Behavior:
   - Regions stay one below the other, whatever the direction. ELK puts groups without a link between them where it likes, so each region is laid out by itself and stacked, 12 px apart and 12 from the outline (8 on a phone). The composite state is one box to the engine, with a port for each link that crosses, at the height the region gives it. All regions are as wide as the widest.
   - A link between two regions of one state is valid Mermaid. It runs outside both, on the right.
