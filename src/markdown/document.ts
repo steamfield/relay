@@ -45,13 +45,14 @@ function viewIndex(root: Root): ViewIndex {
     ...(type && { type }),
     path,
     title,
-    nodes: nodes.map(({ id, outside, inside, self, same, shape }) => ({
+    nodes: nodes.map(({ id, outside, inside, self, same, shape, mark }) => ({
       id,
       outside,
       inside,
       ...(self && { self }),
       ...(same && { same }),
       ...(shape === 'note' && { note: true as const }),
+      ...(mark && { mark: true as const }),
     })),
     groups: groups.map(({ id, nodes, inside, parent }) => ({ id, nodes, inside, ...(parent && { parent }) })),
     edges: edges.map(({ id, from, to }) => ({ id, from, to })),
