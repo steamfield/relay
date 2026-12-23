@@ -2,10 +2,10 @@
 import { scan } from './scanner.mjs'
 import { issue } from './diagnostic.mjs'
 import { project } from './graph.mjs'
-import { isFlowchart } from './mermaid/preamble.js'
+import { diagramType } from './mermaid/preamble.js'
 import { readPath, segment } from '../paths.js'
 
-const orphan = /^[ \t]*%%@(view|step|send|then|state|kind|poster|owner|summary|rows|subtitle|same)(?=\s|$)/m
+const orphan = /^[ \t]*%%@(view|step|take|send|then|state|kind|poster|owner|summary|rows|subtitle|same)(?=\s|$)/m
 
 function span(block, start, size) {
   const before = block.body.slice(0, start)
@@ -69,10 +69,15 @@ export function select(block, mode) {
       ),
     }
   }
-  if (!marked && mode !== 'direct' && (mode === 'marker' || !isFlowchart(body)))
-    return null
-  if (body.length > 32768 || new TextEncoder().encode(body).length > 32768)
-    return { problem: issue('E_LIMIT', 'Block exceeds 32 KiB.', 'Split the explanation.', range) }
+  if (!marked && mode === 'marker') return null
+  const fallback = mode === 'plain' && !marked
+  const type = fallback ? diagramType(body) : undefined
+  if (fallback && !type) return null
+  if (body.length > 32768 || new TextEncoder().encode(body).length > 32768) {
+    const problem = issue('E_LIMIT', 'Block exceeds 32 KiB.', 'Split the explanation.', range)
+    if (fallback) problem.severity = 'warning'
+    return { problem }
+  }
   if (!block.closed)
     return {
       problem: issue('E_SYNTAX', 'Unclosed mermaid fence.', 'Close the fence with the opening delimiter.', range),
@@ -83,14 +88,14 @@ export function select(block, mode) {
     }
   let problem
   try {
-    const view = project(scan(body), block)
+    const view = project(scan(body, type), block)
     problem = standalone(view, mode)
     if (!problem) return { view: mode === 'direct' ? view : titledByParent(view) }
   } catch (error) {
     if (!error.diagnostic?.range) throw error
     problem = scannerIssue(block, error.diagnostic)
   }
-  if (problem.code === 'E_UNSUPPORTED' && mode === 'plain' && !marked) problem.severity = 'warning'
+  if (fallback && ['E_UNSUPPORTED', 'E_LIMIT'].includes(problem.code)) problem.severity = 'warning'
   return { problem }
 }
 

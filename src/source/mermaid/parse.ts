@@ -2,7 +2,11 @@
 import { sourceView } from '@mermaid-js/core/parser-kit'
 import { preprocess } from '@mermaid-js/core/preprocess'
 import { parseFlowchart, type FlowDocument, type FlowModel } from '@mermaid-js/diagram-flowchart/language'
-import type { SequenceDocument, SequenceParseResult } from '@mermaid-js/diagram-sequence/language'
+import {
+  parseSequence as parseMessages,
+  type SequenceDocument,
+  type SequenceParseResult,
+} from '@mermaid-js/diagram-sequence/language'
 import type { Span } from '../../contract.js'
 import { fail } from '../syntax.mjs'
 
@@ -128,6 +132,32 @@ function repairFor({ code, expected = [] }: Problem, found: string) {
   return choices.length ? 'Add ' + choices.join(' or ') + '.' : 'Correct or remove this text.'
 }
 
+function sequenceRepair(problem: Problem) {
+  if (problem.code === 'UNEXPECTED_END') return 'Remove end, or open a block above it.'
+  if (problem.code === 'SEQUENCE_PARTICIPANT_DATA') return 'Use settings such as @{ "type": "queue" }.'
+  if (problem.code === 'UNEXPECTED' && problem.expected?.length)
+    return 'Add ' + problem.expected.join(' or ').replaceAll('`', '') + '.'
+  return 'Correct or remove this sequence statement.'
+}
+
+function checkSyntax(
+  source: string,
+  code: string,
+  locate: Locate,
+  diagnostics: readonly Problem[],
+  repair: typeof repairFor,
+) {
+  const problem = diagnostics.find(({ severity }) => severity === 'error')
+  if (!problem) return
+  // Mermaid puts this one at the end of the text, and the opening line in what it's related to.
+  const opening = problem.code === 'UNCLOSED_FRONT_MATTER' ? problem.related?.[0].range : undefined
+  const range = visible(source, code, opening ?? problem.range)
+  if (limits.has(problem.code))
+    fail('E_LIMIT', locate(range), 'Too many nodes, links or nested groups.', 'Split the explanation.')
+  const message = problem.message.replace(/\s*\n\s*/g, ' ')
+  fail('E_SYNTAX', locate(range), message, repair(problem, source.slice(range.start, range.end)))
+}
+
 /**
  * Parses a flowchart with Mermaid 13.
  *
@@ -137,16 +167,7 @@ export function parseGraph(source: string): Tree {
   const locate = locator(source)
   const code = codeOf(source)
   const { ast, model, diagnostics } = parseFlowchart(forgiving(source))
-  const problem = diagnostics.find(({ severity }) => severity === 'error')
-  if (problem) {
-    // Mermaid puts this one at the end of the text, and the opening line in what it's related to.
-    const opening = problem.code === 'UNCLOSED_FRONT_MATTER' ? problem.related?.[0].range : undefined
-    const range = visible(source, code, opening ?? problem.range)
-    if (limits.has(problem.code))
-      fail('E_LIMIT', locate(range), 'Too many nodes, links or nested groups.', 'Split the explanation.')
-    const message = problem.message.replace(/\s*\n\s*/g, ' ')
-    fail('E_SYNTAX', locate(range), message, repairFor(problem, source.slice(range.start, range.end)))
-  }
+  checkSyntax(source, code, locate, diagnostics, repairFor)
   return { document: ast, model, code, locate }
 }
 
@@ -156,5 +177,9 @@ export function parseGraph(source: string): Tree {
  * @throws An error with a `diagnostic` at the first problem Mermaid reports.
  */
 export function parseSequence(source: string): SequenceTree {
-  throw new Error('not implemented: ' + source.length)
+  const locate = locator(source)
+  const code = codeOf(source)
+  const { ast, model, diagnostics } = parseMessages(source)
+  checkSyntax(source, code, locate, diagnostics, sequenceRepair)
+  return { document: ast, model, code, locate }
 }

@@ -21,7 +21,7 @@ function emphasis({ nodes, edges, steps }) {
 
 function components(graph, story, locate) {
   const nodes = new Map(
-    graph.nodes.map(({ id, label, shape, group, idRange, labelRange }) => [
+    graph.nodes.map(({ id, label, shape, group, kind = 'service', idRange, labelRange }) => [
       id,
       {
         id,
@@ -30,7 +30,7 @@ function components(graph, story, locate) {
         group,
         range: locate(idRange),
         labelRange: labelRange && locate(labelRange),
-        kind: 'service',
+        kind,
         subtitle: '',
         rows: [],
         outside: false,
@@ -73,7 +73,7 @@ export function project(graph, block) {
   const { locate, range } = block
   const declaration = graph.metadata.find((action) => action.name === 'view')
   const summary = graph.metadata.find((action) => action.name === 'summary')
-  const heavy = new Set(emphasis(graph).resting)
+  const heavy = new Set(graph.sequence ? [] : emphasis(graph).resting)
   const edges = graph.edges.map(({ id, from, to, label, ends, style, weight, labelRange, range }) => ({
     id,
     from,
@@ -115,6 +115,8 @@ export function project(graph, block) {
       ...(name === 'same' && { segments: named(segments) }),
     })),
     mentions: named(graph.mentions),
+    ...(graph.sequence && { type: graph.type, sequence: graph.sequence }),
+    ...(graph.accessible && { accessible: graph.accessible }),
     direction: graph.direction,
     groups,
     edges,

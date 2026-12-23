@@ -1,7 +1,7 @@
-/** Reads what comes before a flowchart's statements: front matter, directives, the type and the direction. */
+/** Reads what comes before a diagram's statements: front matter, directives, the type and the direction. */
 import type { FlowHeader } from '@mermaid-js/diagram-flowchart/language'
 import { parseYaml, preprocess, type PreprocessResult, type YamlPair } from '@mermaid-js/core/preprocess'
-import type { Diagnostic, DiagramType, View } from '../../contract.js'
+import type { Diagnostic, DiagramType, Span, View } from '../../contract.js'
 import { issue } from '../diagnostic.mjs'
 import { fail } from '../syntax.mjs'
 import { codeOf, type Locate, type Range } from './parse.js'
@@ -13,21 +13,19 @@ const directions = new Map<string, View['direction']>([
   ['TB', 'TB'],
   ['BT', 'BT'],
 ])
-const otherDiagram = /^(?:sequenceDiagram\b|classDiagram\b|stateDiagram(?:-v2)?\b)/
+const otherDiagram = /^(?:classDiagram\b|stateDiagram(?:-v2)?\b)/
 const flowchartHeader = /^(?:flowchart|graph)(?=[\s;<>^]|$)/
 
 /**
- * Tells whether a source is a flowchart, looking past front matter, directives and comments. Broken ones
- * can hide the header, so then any line that looks like one counts.
+ * Looks past front matter, directives and comments. Broken ones can hide the header, so when nothing
+ * is left, use the first line that looks like a header.
  */
-export function isFlowchart(source: string) {
-  const code = codeOf(source).trim()
-  return code ? flowchartHeader.test(code) : /^[ \t]*(?:flowchart|graph)(?=[\s;]|$)/m.test(source)
-}
-
-/** Tells which diagram a source is, the way `isFlowchart` does. Nothing for a type Relay doesn't draw. */
 export function diagramType(source: string): DiagramType | undefined {
-  throw new Error('not implemented: ' + source.length)
+  const code =
+    codeOf(source).trim() || /^[ \t]*(flowchart|graph|sequenceDiagram)(?=[\s;]|$)/m.exec(source)?.[1]
+  if (!code) return
+  if (flowchartHeader.test(code)) return 'flowchart'
+  if (/^sequenceDiagram(?=[\s;]|$)/.test(code)) return 'sequence'
 }
 
 /**
@@ -39,6 +37,14 @@ export function diagramType(source: string): DiagramType | undefined {
 export function refuseOtherDiagram(code: string, locate: Locate) {
   const start = code.search(/\S/)
   const [first] = code.slice(start).split('\n', 1)
+  const sequence = /^sequencediagram\b/i.exec(first)
+  if (sequence)
+    fail(
+      'E_SYNTAX',
+      locate({ start, end: start + sequence[0].length }),
+      'Expected sequenceDiagram.',
+      'Write sequenceDiagram with a capital D.',
+    )
   if (otherDiagram.test(first))
     fail(
       'E_UNSUPPORTED',
@@ -63,6 +69,14 @@ function readTitle(pair: YamlPair | undefined, title: string | undefined, locate
   const range = locate(pair.value.range)
   if (pair.value.kind !== 'scalar')
     fail('E_UNSUPPORTED', range, 'Relay can’t show a list as a title.', 'Write the title as one line of text.')
+  return titleText(title, range)
+}
+
+/**
+ * Reads a single line for the diagram title.
+ * @throws A positioned diagnostic for several lines or more than 80 code points.
+ */
+export function titleText(title: string, range: Span) {
   const text = title.replaceAll('\t', ' ').trim()
   if (/\p{Cc}/u.test(text))
     fail('E_UNSUPPORTED', range, 'Relay can’t show a title with several lines.', 'Write it as one line of text.')

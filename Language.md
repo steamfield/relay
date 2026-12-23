@@ -1,6 +1,6 @@
 # Diagram source
 
-Use a `mermaid` fenced code block in Markdown. Pass just its contents when using JavaScript. The graph comes first. Optional instructions follow as full-line comments. Relay owns the meaning of `%%@` in selected blocks. It does not change the Mermaid specification.
+Use a `mermaid` fenced code block in Markdown. Pass just its contents when using JavaScript. In a flowchart, optional instructions follow the graph. In a [sequence diagram](#sequence-diagrams), settings go before the first message. Write each instruction as a full-line comment. Relay owns the meaning of `%%@` in selected blocks. It does not change the Mermaid specification.
 
 ## A complete example
 
@@ -141,7 +141,7 @@ These are valid Mermaid that Relay doesn't draw. Each is `E_UNSUPPORTED`:
 - `accTitle` and `accDescr`
 - a member that appears outside its group first
 - a diagram drawn inside another with `mermaid id { … }`. Use [views](#view-declarations) for that
-- every other diagram type
+- diagram types other than flowcharts and sequence diagrams
 
 ```text E_UNSUPPORTED
 flowchart LR
@@ -156,9 +156,58 @@ For a static graph containing `==>`, emphasize only those explicit links. Withou
 
 In a story, reserve heavy ink for active ownership, always paired with a lock and holder. Keep authored `==>` in the source and use it as an alignment preference only. Draw it at resting weight until an actual hold exists. Explain this distinction in the author guide. Adding a story must never fabricate a hold. An ordinary Mermaid viewer still sees the authored thick edge.
 
+## Sequence diagrams
+
+Start with `sequenceDiagram` after any front matter, directives and comments. Each message goes from the name on the left to the name on the right. Read from top to bottom.
+
+```mermaid
+sequenceDiagram
+  actor buyer as Customer
+  participant shop as Shop
+  %%@relay 1
+  %%@subtitle shop "Online orders"
+  autonumber
+  buyer->>shop: Place order
+  shop->>bank: Charge card
+  bank-->>shop: Approved
+  shop-->>buyer: Order confirmed
+```
+
+A participant gets a column the first time it appears, even in a message. Here the bank gets the third column. You can declare participants without any messages. A header alone is an error.
+
+Write the ID first and the name after `as`, as in `participant L as Long name`. Mermaid reads `participant Long name as L` as one name and Relay warns about it. A later alias replaces the earlier one in the same column. IDs can include spaces, hyphens, dots and slashes. Follow the [quoting rules](#ids) in Relay commands, as in `%%@kind "card provider" external`.
+
+Use `actor` for a person. A declaration can also give a type and a name together, as in `participant jobs@{ "type": "queue", "alias": "Print jobs" }`. The types `actor`, `queue` and `collections` draw a person, a queue and a stack. Both `database` and `entity` draw a store. The types `participant`, `boundary` and `control` draw a plain part. An unknown type draws a plain part with a warning.
+
+### Messages
+
+Write a colon after the receiver, even for an empty message. Text after the colon keeps any further colons, arrows and `%%@` marks. Use `<br/>` for a new line and `#59;` for a semicolon. A literal semicolon starts another statement. Two messages between the same participants get separate lines, and a message to the sender itself makes a loop.
+
+| Solid | Dotted | Ends |
+| --- | --- | --- |
+| `->>` | `-->>` | Arrow at the receiver |
+| `->` | `-->` | No heads |
+| `-x` | `--x` | Cross at the receiver |
+| `-)` | `--)` | Open head at the receiver, for a message sent without waiting |
+| `<<->>` | `<<-->>` | Arrows at both ends |
+| `-\|\`, `-\\` | `--\|\`, `--\\` | Upper half at the receiver |
+| `-\|/`, `-//` | `--\|/`, `--//` | Lower half at the receiver |
+| `/\|-`, `//-` | `/\|--`, `//--` | Upper half at the sender |
+| `\\|-`, `\\-` | `\\|--`, `\\--` | Lower half at the sender |
+
+Dotted lines show replies. A chain of messages keeps its ordinary weight. Use `autonumber` to show message numbers, or `autonumber 10 5` to start at 10 and count by 5. Counting continues while `autonumber off` hides the numbers.
+
+### Sequence settings
+
+A `title:` or `title` line replaces the title in front matter. The last title wins. Use `accTitle:` and `accDescr:` for a screen reader. A description can span several lines inside `accDescr { … }`.
+
+For Relay settings, put `%%@relay 1` first, then an optional `%%@view`, then any `%%@summary`, `%%@kind`, `%%@subtitle` and `%%@same` settings. Put them all after the header and before the first message. Participant declarations can go between them.
+
+Sequences are still drawings. The message lines already give the order, so leave out `%%@send` and `%%@then`. Relay refuses playback commands, `%%@rows`, `%%@owner`, blocks, notes, boxes, activations, central connections, participant creation and destruction, and menu statements in a sequence.
+
 ## Story language
 
-Each line begins with `%%@` immediately followed by the command. Arguments are separated by spaces or tabs. Text goes in double quotes with `\"` and `\\` as the only escapes, on one line, without HTML, entity codes or Markdown marks. A simple graph needs no commands. If commands appear, `%%@relay 1` appears once after the graph and before any other command. Graph statements cannot resume. Ordinary comments and blank lines remain legal.
+Each line begins with `%%@` immediately followed by the command. Arguments are separated by spaces or tabs. Text goes in double quotes with `\"` and `\\` as the only escapes, on one line, without HTML, entity codes or Markdown marks. A simple graph needs no commands. In a flowchart with commands, `%%@relay 1` appears once after the graph and before any other command. Graph statements cannot resume. Ordinary comments and blank lines remain legal.
 
 | Command in source order | Meaning |
 | --- | --- |
@@ -199,13 +248,13 @@ For the checkout example, `waiting` begins at 3200 ms. At 3899 ms the API is run
 
 ## Selecting Markdown blocks
 
-The default transform claims `mermaid` blocks with a standalone `%%@relay` command, including malformed versions so authors see the error. Before passing through any unmarked `mermaid` block, check for a standalone known Relay command such as `%%@view`, `%%@step` or `%%@send`. If present, return `E_SYNTAX` at the first such line with the suggested marker, even if the marker was misspelled. Match exact command names followed by whitespace or end of line. Ordinary prose comments and unknown comment prefixes alone remain untouched. This check precedes both selection modes. A site can also opt into plain `graph` and `flowchart` blocks in `mermaid` fences with `plain: true`. In that mode, leave an unmarked flowchart using recognized unsupported syntax with the existing renderer and issue a positioned warning. Fail malformed selected source. A marked diagram always fails on unsupported syntax. Never send a marked story to another renderer as error recovery. Run the transform before the site's ordinary Mermaid renderer. The direct JS compiler always treats its input as selected.
+The default transform claims `mermaid` blocks with a standalone `%%@relay` command, including malformed versions so authors see the error. Before passing through any unmarked `mermaid` block, check for a standalone known Relay command such as `%%@view`, `%%@step` or `%%@send`. If present, return `E_SYNTAX` at the first such line with the suggested marker, even if the marker was misspelled. Match exact command names followed by whitespace or end of line. Ordinary prose comments and unknown comment prefixes alone remain untouched. This check precedes both selection modes. A site can also opt into plain `graph`, `flowchart` and `sequenceDiagram` blocks in `mermaid` fences with `plain: true`. In that mode, leave an unmarked diagram with unsupported syntax or one over a limit with the existing renderer and issue a positioned warning. Fail malformed selected source. A marked diagram always fails on unsupported syntax. Never send a marked story to another renderer as error recovery. Run the transform before the site's ordinary Mermaid renderer. The direct JS compiler always treats its input as selected.
 
-For example, `a([Start])` is a shape Relay doesn't draw. Leave an unmarked block with it alone in marker-only mode. In plain opt-in mode warn and pass it to the ordinary renderer, or keep escaped source when none is installed. In a marked block or direct compile return `E_UNSUPPORTED`. A missing endpoint (`a -->`) is malformed and fails when selected, and so does a graph over a limit. A recognized orphan command always takes precedence. Other diagram types without a marker pass through without a message.
+For example, `a([Start])` is a shape Relay doesn't draw. Leave an unmarked block with it alone in marker-only mode. In plain opt-in mode warn and pass it to the ordinary renderer, or keep escaped source when none is installed. In a marked block or direct compile return `E_UNSUPPORTED`. A missing endpoint (`a -->`) is malformed and fails when selected. A marked diagram or direct compile over a limit fails with `E_LIMIT`. A recognized orphan command always takes precedence. Other diagram types without a marker pass through without a message.
 
 ### Selection by host
 
-Keep one source format. The standalone reader, Playground document view and dedicated Relay editor preview opt into supported plain flowcharts. Remark builds use marker-only by default. The [VS Code side preview](Apps.md#3-work-in-vs-code) uses the standalone reader policy. Relay leaves the standard preview to its existing handlers. A reader without a Mermaid handler preserves unrelated diagrams as escaped code. A host with a handler passes them through once. Interactive previews isolate a selected error to its block. A site build fails on that error.
+Keep one source format. The standalone reader, Playground document view and dedicated Relay editor preview opt into supported plain flowcharts and sequences. Remark builds use marker-only by default. The [VS Code side preview](Apps.md#3-work-in-vs-code) uses the standalone reader policy. Relay leaves the standard preview to its existing handlers. A reader without a Mermaid handler preserves unrelated diagrams as escaped code. A host with a handler passes them through once. Interactive previews isolate a selected error to its block. A site build fails on that error.
 
 Only a real fenced Markdown code block with `mermaid` as its first info word qualifies. Use the host parser’s positions for backtick and tilde fences, nested lists and quotes. Ignore inline code, indented samples and apparent fences nested inside longer literal examples. In an interactive draft, flag an unclosed selected fence at its opening line and preserve the source through end of input. A build rejects that selected fence. Do not invent a closing delimiter.
 
@@ -238,7 +287,7 @@ A warning leaves the drawing in place:
 | A borrowed part, or an outside neighbor, with a label that differs from the original's | `W_SAME`, `W_BOUNDARY` |
 | A team's colors that are hard to read, or set for one mode only | `W_CONTRAST`, `W_COLORS` |
 
-Limits per block are 32 KiB of UTF-8, 24 nodes, 40 links, six groups, 40 steps and six simultaneous sends per phase. Allow 80 Unicode code points per node name, group title, view title or link text, 40 per subtitle, transfer label or status detail, 140 per caption and 300 per summary. Each pair that `&` makes counts as a link. Reject empty groups and graphs without nodes. These are bounds on work. Legibility still depends on the layout checks.
+Each block can hold 32 KiB of UTF-8. A flowchart can have 24 nodes, 40 links, six groups, 40 steps and six simultaneous sends per phase. A sequence can have 12 participants and 60 messages, with up to 80 Unicode code points per participant name or message. Allow 80 Unicode code points per node name, group title, view title or link text, 40 per subtitle, transfer label or status detail, 140 per caption and 300 per summary. Each pair that `&` makes counts as a link. Reject empty groups and graphs without nodes. These are bounds on work. Legibility still depends on the layout checks.
 
 ## View declarations
 
