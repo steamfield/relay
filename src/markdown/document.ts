@@ -4,6 +4,7 @@ import { select } from '../source/selection.mjs'
 import type { ViewIndex } from '../payload/index.js'
 import type { ParsedView } from '../source/index.js'
 import { blocks } from './blocks.mjs'
+import { resolveChanges } from './changes.js'
 import { group } from './views.mjs'
 
 export type Host = 'markdown-it' | 'remark'
@@ -147,6 +148,8 @@ export function compileDocument(markdown: unknown, options: Options = {}): Resul
     }
     for (const fence of fences)
       if (fence.disposition === 'selected' && !resolved.has(fence.range.start)) fence.disposition = 'error'
+    if (roots.some((root) => root.views.some((view) => view.requested)))
+      resolveChanges(roots, fences, (problem) => diagnostics.push(problem), diagnostics)
     if (strict && diagnostics.some((d) => d.severity === 'error')) return { ok: false, diagnostics }
     return success(freeze({ roots, diagnostics, markdown, revision, host, blocks: fences }))
   } catch (cause) {

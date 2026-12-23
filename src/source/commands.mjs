@@ -1,6 +1,7 @@
 /** Resolve ordered actions against the graph. Ownership changes belong to the timeline. */
 import { identifier, fail } from './syntax.mjs'
 import { argumentsFor } from './arguments.mjs'
+import { readChanges } from './gantt/changes.js'
 import { linkBetween } from '../links.js'
 
 const arrows = { dotted: '-.->', solid: '-->' }
@@ -25,12 +26,14 @@ function refuseNote(part, range) {
  * @param classes - The classes a legend can explain, by name.
  * @param {ReturnType<typeof import('./state-commands.js').stateCommands>} [states] - State diagram sends.
  * @param {typeof import('./still-commands.js').refuseStillCommand} [refuse] - Commands this type can't use.
- * @param plan - A Gantt chart can supply its own title and only names tasks with a written ID.
+ * @param {import('./mermaid/gantt.js').GanttGraph['taskLine']} [taskLine] - Repairs an unnamed Gantt task.
  * @throws A diagnostic at the first invalid command.
  */
 export function parseCommands(
-  rows, nodes, ends, edges, mentions, classes, sequence = false, states, refuse = states?.refuse, plan = false,
+  rows, nodes, ends, edges, mentions, classes, sequence = false, states, refuse = states?.refuse, taskLine,
 ) {
+  const plan = !!taskLine
+  const requested = []
   const steps = []
   const metadata = []
   const seen = new Map()
@@ -51,7 +54,7 @@ export function parseCommands(
   for (const { row, name, range, span } of rows) {
     refuse?.(row, name, span, plan)
     const command = argumentsFor(
-      row, name, range, span, name === 'send' ? ends : nodes, version, mentions, sequence,
+      row, name, range, span, name === 'send' ? ends : nodes, version, mentions, sequence, taskLine,
     )
     const { syntax, count, value, token, quoted, ref, names, namedLink, enumValue, unique, newPhase, action } =
       command
@@ -152,6 +155,10 @@ export function parseCommands(
           count(2)
           quoted(1, 80)
         } else count(1)
+      } else if (name === 'changes') {
+        const request = readChanges(command)
+        requested.push(request)
+        key += ':' + request.task.id
       } else if (name === 'summary') {
         count(1)
         quoted(0, 300)
@@ -224,5 +231,5 @@ export function parseCommands(
   finishPhase()
   if (!sequence && poster && !stepIds.has(poster.id))
     fail('E_REFERENCE', poster.range, 'Poster step is missing.', 'Choose a declared step.')
-  return { version, metadata, steps, actions }
+  return { version, metadata, steps, actions, requested }
 }
