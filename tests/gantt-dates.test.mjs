@@ -432,13 +432,16 @@ const excluded = [
   'E_CONFLICT', 'Every day is excluded, so this task never ends.', 'Leave a day out of excludes.',
 ]
 
+/** Relay's messages have a curly apostrophe. */
+const straight = text => text.replaceAll('’', "'")
+
 function diagnostic(run, range, code, message, repair) {
   assert.throws(run, error => {
     const problem = error.diagnostic ?? error
     if (!problem.code) throw error
     assert.equal(problem.code, code)
     assert.deepEqual(problem.range, range)
-    if (message) assert.deepEqual([problem.message, problem.repair], [message, repair])
+    if (message) assert.deepEqual([problem.message, problem.repair].map(straight), [message, repair])
     return true
   })
 }
