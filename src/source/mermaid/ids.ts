@@ -1,5 +1,6 @@
 /** Mermaid's rules for names that an author can write without quotes. */
 import { flowchartLanguage } from '@mermaid-js/diagram-flowchart/language'
+import { stateLanguage } from '@mermaid-js/diagram-state/language'
 import type { DiagramType } from '../../contract.js'
 import { parseSequence } from './parse.js'
 
@@ -17,6 +18,7 @@ export function refusal(
 ) {
   if (type === 'flowchart') return flowchartLanguage.isValidId(id, 'node')
   if (!id || !id.isWellFormed() || /\p{Cc}/u.test(id)) return 'Expected a name on one line.'
+  if (type === 'state') return stateLanguage.isValidId(id, 'state')
   if (kind === 'group') {
     const { document } = parseSequence(`sequenceDiagram\nbox ${id}\nparticipant P\nend`)
     const box = document.children[1]

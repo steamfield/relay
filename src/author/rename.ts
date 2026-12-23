@@ -84,7 +84,7 @@ function groupNames(view: ParsedView, id: (name: string) => string) {
     label && !parts.has(label) && labels.filter((other) => other === label).length === 1
   return new Map(
     view.groups.map((group, index) => {
-      if (!group.generated) return [group.id, id(group.id)]
+      if (!group.generated || group.region) return [group.id, id(group.id)]
       if (view.type !== 'sequence') return [group.id, group.id]
       return [group.id, isUsable(group.label) ? group.label : 'box number ' + index]
     }),
@@ -93,6 +93,18 @@ function groupNames(view: ParsedView, id: (name: string) => string) {
 
 const written = ({ fill, line, text, swatch }: Authored) =>
   [fill?.color, line?.color, text?.color, swatch?.name]
+
+/** A region or dot gets its ID from its enclosing state. Compare it by position when that state changes. */
+function namesIn(view: ParsedView, spelling: Spelling) {
+  const generated = new Map<string, string>()
+  if (view.type === 'state') {
+    for (const [i, group] of view.groups.entries())
+      if (group.region) generated.set(group.id, '\0region' + i)
+    for (const [i, node] of view.nodes.entries())
+      if (node.mark === 'start' || node.mark === 'end') generated.set(node.id, '\0dot' + i)
+  }
+  return (name: string) => generated.get(name) ?? spelling.id(view.path, name)
+}
 
 /** Lists the author's colors with what each one is for. */
 function colorsOf(
@@ -119,7 +131,7 @@ function colorsOf(
  * out, so a difference is found in the view that causes it.
  */
 function meaningOf(view: ParsedView, spelling: Spelling): string {
-  const id = (name: string) => spelling.id(view.path, name)
+  const id = namesIn(view, spelling)
   const idOrNull = (name: string | null) => name && id(name)
   const groups = groupNames(view, id)
   const links = new Map(
@@ -165,17 +177,21 @@ function meaningOf(view: ParsedView, spelling: Spelling): string {
       // Without a label a part is drawn with its ID, and a copy with the name of its original.
       label: labelRange ? node.label : '',
       group: node.group && groups.get(node.group),
+      attached: node.attached && id(node.attached),
       rows: node.rows.map(id),
       owners: node.owners.map(id),
       same: node.same && spelling.path(node.same),
     })),
-    groups: view.groups.map(({ range, labelRange, inside, generated, ...group }) => ({
-      ...group,
-      id: groups.get(group.id),
-      label: !generated && range.start === labelRange?.start ? id(group.label) : group.label,
-      parent: group.parent && groups.get(group.parent),
-      nodes: group.nodes.map(id),
-    })),
+    groups: view.groups.map(({ range, labelRange, inside, generated, ...group }) => {
+      const usesId = view.type === 'state' ? !labelRange && !group.region : range.start === labelRange?.start
+      return {
+        ...group,
+        id: groups.get(group.id),
+        label: !generated && usesId ? id(group.label) : group.label,
+        parent: group.parent && groups.get(group.parent),
+        nodes: group.nodes.map(id),
+      }
+    }),
     edges: view.edges.map(({ range, labelRange, ...edge }) => ({
       ...edge,
       id: links.get(edge.id)!,
@@ -272,6 +288,11 @@ export function renamePart(document: Document, part: PartName, next: string): Re
 
   const mentions = mentionsIn(run)
   const view = run.views.find(({ path }) => path === part.view)
+  const target = holderOf(view, part.id)
+  if (target && ('nodes' in target ? target.region : target.mark || target.attached))
+    return failure('E_REFERENCE', 'Only a state can be renamed.', 'Choose a state or composite state.', {
+      range: target.range,
+    })
   const generated = view?.groups.find((group) => group.id === part.id && group.generated)
   if (generated) {
     const { message, repair } = generatedNameProblem(view)

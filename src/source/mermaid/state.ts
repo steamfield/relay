@@ -10,6 +10,7 @@ import { inOrder } from '../notices.js'
 import { fail } from '../syntax.mjs'
 import type { Graph } from './flowchart.js'
 import { addAccessible } from './accessible.js'
+import { readStateEmbed } from './embeds.js'
 import { parseState, type Locate, type Range } from './parse.js'
 import { readPreamble } from './preamble.js'
 import {
@@ -173,6 +174,15 @@ function readStatement(
   const { graph, source, locate } = reading
   const { type, range } = statement
   switch (type) {
+    case 'Embed': {
+      const embed = readStateEmbed(statement, source, locate)
+      graph.embeds ??= []
+      graph.embeds.push(embed)
+      readStateId(reading, { ...statement, type: 'State', range: statement.nameRange }, scope)
+      if (embed.labelRange)
+        reading.names.set(embed.id, { quoted: { text: embed.label, range: embed.labelRange }, descriptions: [] })
+      return
+    }
     case 'State': return readStateId(reading, statement, scope)
     case 'Composite': return readComposite(reading, statement, depth + 1)
     case 'Transition': return readTransition(reading, statement, scope)

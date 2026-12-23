@@ -73,7 +73,7 @@ function badId(document: Document, view: ParsedView, mentions: Mention[], next: 
   const name = typeof next === 'string' ? next : ''
   const where = spelledPath(view.path)
   try {
-    if (view.type === 'sequence') {
+    if (view.type === 'sequence' || view.type === 'state') {
       const aliased = mentions.some(
         ({ syntax, range }) => syntax === 'sequence' && ALIAS.test(document.markdown.slice(range.end)),
       )
@@ -111,12 +111,12 @@ export function checkMentions(document: Document, run: Root, family: Mention[], 
 }
 
 /**
- * Spell a name in a command, a sequence or a flowchart.
+ * Spell a name in a command or a diagram.
  * Beside a flowchart link, Mermaid reads an `o` or `x` as a circle or cross, and a dash or dot as more line.
  */
 export function spellMention(markdown: string, { range: { start, end }, syntax }: Mention, next: string) {
   if (syntax === 'command') return spelledId(next)
-  if (syntax === 'sequence') return next
+  if (syntax !== 'flowchart') return next
   const before = /[-=.~]/.test(markdown[start - 1] ?? '') && /^[ox<>=.~-]/.test(next)
   const after = /[-=.~<]/.test(markdown[end] ?? '') && /[ox<=.~-]$/.test(next)
   return (before ? ' ' : '') + next + (after ? ' ' : '')

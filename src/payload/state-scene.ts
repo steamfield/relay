@@ -1,10 +1,10 @@
 /** The checks only a state diagram needs. A page that plays flowcharts doesn't load them. */
-import type { Mark, Part } from '../contract.js'
-import { markNames } from '../state-words.js'
-import { check, id, lines, list, oneOf, optional, record, text, type Rule } from './check.js'
+import type { Group, Mark, Part } from '../contract.js'
+import { markNames, regionLabel } from '../state-words.js'
+import { check, id, lines, list, number, oneOf, optional, record, type Rule } from './check.js'
 import { geometryFields } from './geometry.js'
 import { stateLimits } from './limits.js'
-import { nodeFields, sceneFields, type SceneType } from './scene.js'
+import { accessible, groupFields, nodeFields, sceneFields, type SceneType } from './scene.js'
 
 const shapes: Record<Mark, Part['shape']> = {
   start: 'circle',
@@ -16,6 +16,8 @@ const shapes: Record<Mark, Part['shape']> = {
 
 const node = record({
   ...nodeFields,
+  label: lines(200),
+  attached: optional(id),
   mark: optional(oneOf('start', 'end', 'choice', 'fork', 'join')),
   subtitle: lines(80, true),
   status: oneOf(false),
@@ -26,19 +28,51 @@ const node = record({
 
 const statePart: Rule<Part> = (input, at) => {
   const part = node(input, at)
-  check(part.shape === (part.mark ? shapes[part.mark] : 'round'), at + '.shape')
-  if (part.mark) {
-    check(part.label === markNames[part.mark], at + '.label')
-    check(!part.subtitle && !part.href && !part.inside && !part.outside, at)
+  const note = part.shape === 'note'
+  check(note === !!part.attached && !(note && part.mark), at)
+  if (!note) {
+    check([...part.label].length <= 80, at + '.label')
+    check(part.shape === (part.mark ? shapes[part.mark] : 'round'), at + '.shape')
   }
+  if (part.mark || note) check(!part.subtitle && !part.href && !part.inside && !part.outside, at)
+  if (part.mark) check(part.label === markNames[part.mark], at + '.label')
   return part
 }
 
-/** Checks a still state diagram and the marks at the ends of its links. */
+const group = record({
+  ...groupFields(stateLimits),
+  region: optional(record({ index: number(1, stateLimits.groups), count: number(2, stateLimits.groups) })),
+})
+
+function checkRegions(groups: Group[]) {
+  for (const [i, { parent, region, inside, label }] of groups.entries()) {
+    if (!region) continue
+    const at = '$.groups[' + i + ']'
+    check(parent && !groups.find((g) => g.id === parent)?.region && !inside, at)
+    const siblings = groups.filter((g) => g.region && g.parent === parent)
+    check(region.count === siblings.length && region.index <= region.count, at + '.region')
+    check(siblings.filter((g) => g.region!.index === region.index).length === 1, at + '.region')
+    check(label === regionLabel(region), at + '.label')
+  }
+}
+
+/** Checks a still state diagram, its regions, notes and the marks at the ends of its links. */
 export const stateScene: SceneType = {
   rule: record({
     ...sceneFields(stateLimits, record(geometryFields(stateLimits)), 'state', statePart),
     type: oneOf('state'),
-    accessible: optional(record({ title: optional(text(80)), description: optional(text(300)) })),
+    groups: list(group, stateLimits.groups),
+    accessible,
   }),
+  check({ nodes, groups, edges }) {
+    checkRegions(groups)
+    const targets = new Set([
+      ...nodes.filter((n) => !n.mark && !n.attached).map((n) => n.id),
+      ...groups.filter((g) => !g.region).map((g) => g.id),
+    ])
+    for (const [i, node] of nodes.entries())
+      if (node.attached) check(targets.has(node.attached), '$.nodes[' + i + '].attached')
+    for (const node of nodes) if (node.mark) targets.add(node.id)
+    for (const edge of edges) check(targets.has(edge.from) && targets.has(edge.to), '$.edges')
+  },
 }

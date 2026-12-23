@@ -53,7 +53,7 @@ function scannerIssue(block, diagnostic) {
   const location = block.locate(range)
   const problem = issue(code, message, repair, location, related && block.locate(related))
   if (message.startsWith('Unclosed block:') && message.includes('`mermaid '))
-    problem.repair = 'Close the block with } on its own line. A { at the end of a message opens another level.'
+    problem.repair = 'Close the block with } on its own line. A { at the end of a line opens another level.'
   // A choice is only safe to apply at an exact token.
   if (diagnostic.expected && location !== block.range) return { ...problem, expected: diagnostic.expected }
   return problem
@@ -107,7 +107,7 @@ function missingOuterMarker(child) {
   if (!command) return
   return issue(
     'E_SYNTAX',
-    'An embedded command needs a marker on the outer flowchart.',
+    'An embedded command needs a marker on the outer diagram.',
     'Add %%@relay 1 after the outer graph.',
     span(child, command.index + command[0].indexOf('%'), command[1].length),
   )
@@ -123,7 +123,7 @@ function childrenOf(graph, block, context, depth) {
           'E_UNSUPPORTED',
           'This graph holds several diagrams.',
           'Wrap the graph in a Mermaid fence and use compileDocument.',
-          at,
+          span(block, embed.range.start, 'mermaid'.length),
         ),
       }
     if (depth >= maxDepth || ++context.count > maxViews) {
