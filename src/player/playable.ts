@@ -1,15 +1,24 @@
 /** The types of diagram this page can play. Every page can play a flowchart, and loads the others when it has one. */
 import { failure, success, type Diagram, type DiagramType, type Result } from '../contract.js'
+import type { Facts, Transfer } from '../contract.js'
 import { flowchartScene, sceneDecoder, sceneRule, type SceneType } from '../payload/scene.js'
+import { summary } from '../render/summary.js'
+import type { Frame } from '../story/index.js'
+import type { Motion } from './motion.js'
 import { flowchart, type Draw } from '../render/drawing.js'
 
 /** What it takes to play one type. */
 export interface Playable {
   draw: Draw
   scene: SceneType
+  focus?: (scene: Diagram, frame: Frame, svg: SVGSVGElement, full: boolean) => string
+  motion?: Motion
+  summary?: typeof summary
+  message?: (scene: Diagram, transfer: Transfer, before: Facts) => { label: string; waiting?: string }
+  count?: (scene: Diagram, steps: HTMLElement, slider: HTMLInputElement) => (index: number) => void
 }
 
-const playable: Record<string, Playable> = { flowchart: { draw: flowchart, scene: flowchartScene } }
+const playable: Record<string, Playable> = { flowchart: { draw: flowchart, scene: flowchartScene, summary } }
 const loaders: Record<Exclude<DiagramType, 'flowchart'>, () => Promise<Playable>> = {
   sequence: async () => (await import('./sequence.js')).sequence,
 }
@@ -18,6 +27,9 @@ const loaders: Record<Exclude<DiagramType, 'flowchart'>, () => Promise<Playable>
 export function register(type: DiagramType, parts: Playable) {
   playable[type] = parts
 }
+
+/** The loaded behavior for a validated scene. */
+export const playerFor = (scene: Diagram) => playable[scene.type ?? 'flowchart']
 
 /** How to draw each type this page can play. */
 export const drawings = (): Record<string, Draw> =>

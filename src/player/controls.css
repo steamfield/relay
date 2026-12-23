@@ -219,3 +219,15 @@
 @media (max-height:480px) {
   .relay-controls .relay-dock { position: static }
 }
+
+.relay-controls .relay-quiet { color: var(--relay-muted) }
+.relay-controls .relay-scrub .relay-range {
+  position: static;
+  display: block;
+  width: 100%;
+  height: 24px;
+  clip-path: none;
+  accent-color: var(--relay-action);
+}
+.relay-scrub:has(.relay-range) { flex: 1 0 100% }
+.relay-steps > span { font-variant-numeric: tabular-nums; text-align: center; min-width: 9ch }

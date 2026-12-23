@@ -1,6 +1,7 @@
+/** Binds the playback controls and describes the current frame. */
+import { playerFor } from './playable.js'
 import { names } from '../story/account.js'
-import { sample } from '../story/sample.js'
-import { summary } from '../render/summary.js'
+import { sample, still } from '../story/sample.js'
 import { clock, type Cursor } from './clock.js'
 import { deliveries } from './controls/deliveries.js'
 import { track } from './controls/track.js'
@@ -65,8 +66,9 @@ export const controls: Controls = (host, view, paint, options) => {
   slider.max = String(story.total)
   elapsed.style.minWidth = seconds(story.total).length * 2 + 6 + 'ch'
 
-  // All captions occupy the same grid cell. The longest one reserves its own space on resize.
-  const entries = story.steps.map((step) => {
+  const type = playerFor(view)
+  const count = story.automatic ? type.count?.(view, steps, slider) : undefined
+  function stop(step: (typeof story.steps)[number]) {
     const button = document.createElement('button')
     button.type = 'button'
     button.textContent = readable(step.id)
@@ -75,6 +77,12 @@ export const controls: Controls = (host, view, paint, options) => {
     button.className = 'relay-stop'
     button.addEventListener('click', () => choose(step), { signal })
     steps.insertBefore(button, next)
+    return button
+  }
+
+  // All captions occupy the same grid cell. The longest one reserves its own space on resize.
+  const entries = story.steps.map((step) => {
+    const button = count ? undefined : stop(step)
     const heading = document.createElement('h2')
     heading.textContent = step.caption
     element('headings').append(heading)
@@ -82,24 +90,41 @@ export const controls: Controls = (host, view, paint, options) => {
     return { button, heading, list }
   })
 
-  const line = track(steps, story, (time) => player.seek(time), signal)
+  const line = !count && track(steps, story, (time) => player.seek(time), signal)
 
   let previous = ''
   let playing = false
-  let current = -1
+  let current: number | undefined
   let target: string | undefined
+  function showStep(index: number) {
+    current = index
+    if (count) count(index)
+    element('headings').classList.toggle('relay-quiet', index < 0)
+    // Keep the controls in the tab order even at the ends of the story.
+    prev.setAttribute('aria-disabled', String(index <= 0))
+    next.setAttribute('aria-disabled', String(index === entries.length - 1))
+    entries.forEach(({ button, heading }, i) => {
+      heading.style.visibility = i === Math.max(0, index) ? 'visible' : 'hidden'
+      if (!button) return
+      const selected = i === index
+      button.setAttribute('aria-pressed', String(selected))
+      if (selected) button.setAttribute('aria-current', 'step')
+      else button.removeAttribute('aria-current')
+    })
+    messages.replaceChildren(...(entries[index]?.list ?? []).map((d) => d.button))
+  }
+
   function update(cursor: Cursor) {
     const { poster, reduced, time } = cursor
-    // A preview shows a moment of the story before any of it has played, so it is labeled with that moment.
-    const shown = poster ? story.poster : time
-    const frame = sample(view, shown)
+    const frame = poster ? still(view) : sample(view, time)
+    const shown = frame.t
     if (reduced) frame.flights = []
     paint(frame, cursor)
     if (signal.aborted) return
     playing = cursor.playing
     const timeText = seconds(shown) + ' / ' + seconds(story.total) + ' s'
     slider.value = String(Math.floor(shown))
-    line(shown)
+    if (line) line(shown)
     elapsed.textContent = timeText
     const state = poster ? 'Preview' : playing ? 'Playing' : time === story.total ? 'Complete' : 'Paused'
     const key = [frame.step, state, frame.outcomes.length, reduced].join(':')
@@ -111,24 +136,14 @@ export const controls: Controls = (host, view, paint, options) => {
     const root = host.getRootNode() as ShadowRoot | Document
     const focusStep = reduced && (transport.contains(root.activeElement) || scrub.contains(root.activeElement))
     transport.hidden = scrub.hidden = reduced
-    position.textContent = state + ' · Step ' + (index + 1) + ' of ' + entries.length
+    const unit = count ? 'message' : 'step'
+    position.textContent = index < 0
+      ? entries.length + ' ' + unit + (entries.length === 1 ? '' : 's')
+      : count ? state : state + ' · Step ' + (index + 1) + ' of ' + entries.length
     steps.setAttribute('aria-label', reduced ? 'Inspect a step' : 'Play one step')
-    if (current !== index) {
-      current = index
-      // Keep the controls in the tab order even at the ends of the story.
-      prev.setAttribute('aria-disabled', String(!index))
-      next.setAttribute('aria-disabled', String(index === entries.length - 1))
-      entries.forEach(({ button, heading }, i) => {
-        const selected = i === index
-        button.setAttribute('aria-pressed', String(selected))
-        heading.style.visibility = selected ? 'visible' : 'hidden'
-        if (selected) button.setAttribute('aria-current', 'step')
-        else button.removeAttribute('aria-current')
-      })
-      messages.replaceChildren(...entries[index].list.map((d) => d.button))
-    }
-    for (const entry of entries[index].list) entry.update(frame.t)
-    element('holds').innerHTML = summary(view, frame.facts)
+    if (current !== index) showStep(index)
+    for (const entry of entries[index]?.list ?? []) entry.update(frame.t)
+    if (type.summary) element('holds').innerHTML = type.summary(view, frame.facts)
     target = [...frame.outcomes, ...frame.flights]
       .reverse()
       .flatMap((t) => [t.from, t.to])
@@ -138,7 +153,7 @@ export const controls: Controls = (host, view, paint, options) => {
     const label = poster ? 'Play from start' : playing ? 'Pause' : time === story.total ? 'Replay' : 'Continue'
     play.querySelector('span')!.textContent = label
     play.querySelector('path')!.setAttribute('d', playing ? 'M3 2H7V14H3ZM10 2H14V14H10Z' : 'M3 1 15 8 3 15Z')
-    if (focusStep) entries[index].button.focus()
+    if (focusStep) (entries[index]?.button ?? next).focus()
     revealLatest()
   }
 
@@ -155,7 +170,7 @@ export const controls: Controls = (host, view, paint, options) => {
     host.dispatchEvent(new CustomEvent('relay-select', { bubbles: true, detail: { step: step.id } }))
   }
   function adjacent(delta: number) {
-    const step = story.steps[current + delta]
+    const step = story.steps[current! + delta]
     if (step) choose(step)
   }
   prev.addEventListener('click', () => adjacent(-1), { signal })
