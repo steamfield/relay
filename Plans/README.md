@@ -17,7 +17,8 @@
 | [Mermaid 13 and flowcharts](mermaid-flowcharts.md) | 032, foundation and full flowchart syntax | Done |
 | [Sequence diagrams](sequence.md) | 032 | Done |
 | [Colors people can set](theming.md) | 032 | Done |
-| [State, ER and class diagrams](structure-diagrams.md) | 032 | Proposed |
+| [State, ER and class diagrams, as lanes](mermaid-structure.md) | 032, step 6 as one delivery | Built, in final review, not merged |
+| [State, ER and class diagrams](structure-diagrams.md) | 032 | Built, in final review, not merged |
 | [Gantt charts](gantt.md) | 032, with links from a task to the system it changes | Proposed |
 | [Charts and other types](pictures.md) | 032, drawn by Mermaid | Proposed |
 

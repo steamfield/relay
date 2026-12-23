@@ -1,6 +1,8 @@
 # Write a Relay diagram
 
-Put a diagram in a `mermaid` fence in Markdown. A flowchart shows the parts of a system and how they connect. A [sequence diagram](#sequence-diagrams) shows who says what, in order.
+Put a diagram in a `mermaid` fence in Markdown. A [flowchart](#flowcharts) shows the parts of a system and how they connect, and a [sequence diagram](#sequence-diagrams) who says what, in order. A [state diagram](#state-diagrams) follows one thing through its stages. An [ER diagram](#er-diagrams) shows what a system keeps, and a [class diagram](#class-diagrams) how its code fits together.
+
+Start with a flowchart:
 
 ```mermaid
 flowchart LR
@@ -129,7 +131,123 @@ Put `%%@relay 1` before the first message. Alone, it plays the messages one by o
 
 On a phone, playing shows one step at a time with the names above it. Six or more participants scroll sideways.
 
-`accTitle:` and `accDescr:` describe a sequence to screen readers. A flowchart refuses them, so use `%%@summary "One sentence"` after `%%@relay 1`.
+## State diagrams
+
+Each arrow is something that can happen next, and `[*]` is the start or the end.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Draft
+  Draft --> Review : ready
+  Review --> Draft : needs changes
+  Review --> Published : approved
+```
+
+Braces put states inside another, and `--` separates things that happen at the same time. For a decision, write `state check <<choice>>` before a link uses `check`. `<<fork>>` splits and `<<join>>` waits for every path.
+
+```mermaid
+stateDiagram-v2
+  state "In progress" as busy {
+    [*] --> Packed
+    Packed --> Delivered
+    --
+    [*] --> Invoiced
+    Invoiced --> Paid
+  }
+  [*] --> Ordered
+  Ordered --> busy : in stock
+  note right of Ordered : Can be cancelled
+```
+
+A semicolon ends the text after a colon, so write `#59;` for one. Relay warns when it leaves out `scale`, a note without a state, or a `state Lost` that nothing else mentions.
+
+To play it, send along the arrows. `start` is the `[*]` outside all braces.
+
+```mermaid
+stateDiagram-v2
+  state check <<choice>>
+  [*] --> Received
+  Received --> check
+  check --> Repair : worth fixing
+  check --> Recycled : too old
+  state Repair {
+    [*] --> Waiting
+    Waiting --> Fixing : part arrives
+  }
+  %%@relay 1
+  %%@step arrive "The laptop arrives"
+  %%@send start -> Received
+  %%@step decide "It's worth fixing, but needs a part"
+  %%@send Received -> check
+  %%@then
+  %%@send check -> Repair
+  %%@step fix "The part arrives and the repair starts"
+  %%@send Waiting -> Fixing
+```
+
+A send starts where something is now and follows the arrow's direction. `%%@then` makes the next move in the same step, because a step can't stop on a choice. Entering Repair moves on to Waiting by itself.
+
+## ER diagrams
+
+This reads "One customer places any number of orders":
+
+```mermaid
+erDiagram
+  Customer ||..o{ Order : places
+```
+
+At the right end, `||` means one, `o|` one or none, `o{` any number and `|{` at least one. Turn them around for the left end, as in `}o`.
+
+Use `..` when both can exist alone and `--` when one can't exist without the other. In braces, write each field's type, then its name. `PK` tells records apart, `FK` points to another table and `UK` is never repeated.
+
+```mermaid
+erDiagram
+  customer["Customer"] {
+    int id PK
+    string email UK "Where the receipt goes"
+  }
+  order["Order"] {
+    int id PK
+    int customer_id FK
+  }
+  customer ||..o{ order : places
+  order ||--|{ "Order line" : contains
+```
+
+A table or class draws ten rows and counts the rest. The text version has them all, with the comments. ER diagrams have no steps.
+
+## Class diagrams
+
+Keep these for readers who work on the code. This reads "Card is a kind of Payment":
+
+```mermaid
+classDiagram
+  Card --|> Payment
+```
+
+Relay writes the meaning on each link, unless you put your own words after a colon. `--|>` says "is a kind of", `..|>` "acts as", `--*` "is part of", `--o` "belongs to", `-->` "knows about" and `..>` "uses".
+
+List fields, then methods with parentheses. `+` means anyone can use it and `-` only the class itself. Quotes at the ends of a link say how many.
+
+```mermaid
+classDiagram
+  class PaymentMethod {
+    <<interface>>
+    +pay(amount) Receipt
+  }
+  class Card {
+    -String lastFour
+    +pay(amount) Receipt
+  }
+  class Order {
+    +total() Money
+  }
+  Card ..|> PaymentMethod
+  Order ..> PaymentMethod
+  Customer "1" --> "0..*" Order : places
+```
+
+Class diagrams have no steps, and callbacks are left out with a warning.
 
 ## Colors
 
@@ -145,29 +263,59 @@ flowchart LR
 
 `:::red` and `:::green` need no `classDef`. `fill` colors a part, `stroke` its outline and `color` its words. Relay ignores fonts, sizes, line widths, dashes and other properties, and warns you. In a story the color shows at the part's edge.
 
+## Screen readers
+
+In any type, `accTitle:` names the diagram and `accDescr:` describes it for people who can't see it.
+
 ## Open a part
 
-Name the outer diagram with `%%@view`, then put the inside of `lab` in the next fence as `repairs.lab`, with no prose between them. Reusing the ID `desk` shows where the outside connection enters.
+Any type can go inside a part, participant, state, table or class. Name the outer diagram with `%%@view`, then put the inside of `lab` in a following fence as `repairs.lab`, with no prose between them.
 
 ```mermaid
 flowchart LR
-  desk[Help desk] --> lab[Repair lab]
+  desk[Help desk] --> lab[Repair lab] --> records[(Records)]
+  desk --> app[Booking app]
   %%@relay 1
   %%@view repairs "Repairs"
 ```
 
 ```mermaid
-flowchart LR
-  desk[Help desk] --> intake[Intake] --> bench[Workbench]
+sequenceDiagram
+  %%@relay 1
+  %%@view repairs.desk
+  desk->>lab: Can you fix this?
+  lab-->>desk: Ready on Friday
+```
+
+```mermaid
+stateDiagram-v2
+  [*] --> Waiting
+  Waiting --> Fixing : part arrives
   %%@relay 1
   %%@view repairs.lab
 ```
 
-Either diagram can be a sequence. There, both lines go before the first message.
+```mermaid
+erDiagram
+  Customer ||..o{ Repair : "asks for"
+  %%@relay 1
+  %%@view repairs.records
+```
+
+```mermaid
+classDiagram
+  Booking --> Customer
+  %%@relay 1
+  %%@view repairs.app
+```
+
+In the sequence, `lab` is the Repair lab outside, because flowcharts and sequences share their neighbors' IDs. A sequence takes both lines before its first message, the other types at the end.
 
 ## Limits and errors
 
 A flowchart can have 60 parts, 100 links and 16 groups, or 24, 40 and 6 with a story. A sequence can have 12 participants and 60 messages.
+
+A state diagram can have 30 states and 60 links, or 24 and 40 with a story. An ER or class diagram can have 30 tables or classes and 60 links, with 40 rows in each.
 
 An error gives a code, a line and a repair. Renaming a part doesn't change captions, so update those yourself.
 

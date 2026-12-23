@@ -18,6 +18,16 @@ You can't see what Relay drew, so ask it:
 3. Fix each warning. `W_FOLD` means a left-to-right drawing turned into a column. Shorten the names it lists or take out a step.
 4. Add `--out <folder>` and look at the pictures of the views you changed.
 
-Use a flowchart for what the parts are and a sequence for who says what, in order. A sequence can go inside a part.
+Pick the type by the question it answers, and put any type inside a part of any other:
 
-Keep the outermost view to about ten parts and put detail inside them. Write names a non-engineer knows. The `kind` of a part sets its color and its line in the legend, so an agent or a service isn't a `worker` unless it does background work. In a waiting reason, name what the part waits for: `waiting "For the bank's answer"`. An author's color needs a `%%@legend` line. In a sequence `#` starts a comment, so `box` and `rect` need a color name.
+| Question | Type | Plays steps |
+| --- | --- | --- |
+| What are the parts, and how do they connect? | Flowchart | Yes, with `%%@send` |
+| Who says what, in order? | Sequence | Yes, its messages |
+| What stages does one thing go through? | State | Yes, with `%%@send` along an arrow |
+| What does the system keep? | ER | No |
+| How does the code fit together? | Class | No |
+
+Start with a flowchart that everyone can read. Put an ER or class diagram inside a part, because its field and method names are for people who work on the system. Between a flowchart and a sequence, a neighbor's ID means the same part. Between other different types it doesn't, so write `%%@same`.
+
+Keep the outermost view to about ten parts and put detail inside them. Write names a non-engineer knows. The `kind` of a part sets its color and its line in the legend, so an agent or a service isn't a `worker` unless it does background work. In a waiting reason, name what the part waits for: `waiting "For the bank's answer"`. An author's color needs a `%%@legend` line. In a sequence `#` starts a comment, so `box` and `rect` need a color name. In a state diagram `;` ends the text after a colon.
