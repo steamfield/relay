@@ -528,10 +528,10 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/markdown/views.mjs, src/markdown/same.mjs, src/markdown/document.ts, src/publish/prepare.ts, src/author/rename.ts, src/author/mentions.ts, src/author/summary.ts, src/author/describe.ts, src/source/mermaid/ids.ts, docs/large-systems.md, tests/inside-regressions.test.mjs | contracts, src/paths.ts | tests/inside.test.mjs, tests/rename.test.mjs, tests/same.test.mjs, tests/author.test.mjs, tests/markdown.test.mjs | opus | pending | | view, rename and summary tests pass |
-| b | M | src/payload/, src/explorer/, src/player/index.ts, src/player/controls.ts, Product.md, tests/inside-payload-regressions.test.mjs | contracts, src/render/parts.ts | tests/inside-payload.test.mjs, tests/explorer.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | opus | pending | | payload and explorer tests pass |
-| c | M | src/source/mermaid/flowchart.ts, src/source/mermaid/groups.ts, src/source/graph.mjs, src/source/scanner.mjs, src/source/commands.mjs, src/story/, src/render/svg.ts, src/render/parts.ts, src/render/routes.ts, src/render/description.ts, Language.md, DESIGN.md, tests/nested-groups-regressions.test.mjs | contracts, src/links.ts, src/groups.ts | tests/nested-groups.test.mjs, tests/source.test.mjs, tests/render.test.mjs, tests/story.test.mjs, tests/mermaid-cases.test.mjs | opus | pending | | group source and render tests pass |
-| d | M | src/layout/, src/outline.ts, tests/nested-layout-regressions.test.mjs | contracts | tests/nested-layout.test.mjs, tests/layout.test.mjs, tests/fit.test.mjs, tests/sequence-layout.test.mjs | opus | pending | | layout tests pass |
+| a | M | src/markdown/views.mjs, src/markdown/same.mjs, src/markdown/document.ts, src/publish/prepare.ts, src/author/rename.ts, src/author/mentions.ts, src/author/summary.ts, src/author/describe.ts, src/source/mermaid/ids.ts, docs/large-systems.md, tests/inside-regressions.test.mjs | contracts, src/paths.ts | tests/inside.test.mjs, tests/rename.test.mjs, tests/same.test.mjs, tests/author.test.mjs, tests/markdown.test.mjs | opus | running | | view, rename and summary tests pass |
+| b | M | src/payload/, src/explorer/, src/player/index.ts, src/player/controls.ts, Product.md, tests/inside-payload-regressions.test.mjs | contracts, src/render/parts.ts | tests/inside-payload.test.mjs, tests/explorer.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | opus | running | | payload and explorer tests pass |
+| c | M | src/render/sequence.ts, src/render/sequence-blocks.ts, src/render/legend.ts, tests/mermaid.test.mjs, src/source/mermaid/flowchart.ts, src/source/mermaid/groups.ts, src/source/graph.mjs, src/source/scanner.mjs, src/source/commands.mjs, src/story/, src/render/svg.ts, src/render/parts.ts, src/render/routes.ts, src/render/description.ts, Language.md, DESIGN.md, tests/source.test.mjs, tests/nested-groups-regressions.test.mjs | contracts, src/links.ts, src/groups.ts | tests/nested-groups.test.mjs, tests/render.test.mjs, tests/story.test.mjs, tests/mermaid-cases.test.mjs | opus | running | | group source and render tests pass |
+| d | M | src/layout/, src/outline.ts, tests/nested-layout-regressions.test.mjs | contracts | tests/nested-layout.test.mjs, tests/layout.test.mjs, tests/fit.test.mjs, tests/sequence-layout.test.mjs | opus | running | | layout tests pass |
 
 #### Lane 3a brief
 
@@ -543,7 +543,8 @@ Test cases:
   - `sourceOf`, `original` in `same.mjs`, and `meaningOf` treat `self` like a neighbor's copy. `%%@same` to the opened part keeps its own error.
   - `resolve()` and `renamePart` refuse a group or box marked `generated`.
   - A box, and `subgraph one`, has its ID as its label. Renaming one changes both, so `meaningOf` compares the label as an ID when it is one. Today the rename is refused with an `E_CONFLICT` that says something else.
-  - `refusal()` in `source/mermaid/ids.ts` knows only flowchart IDs. Give it the diagram's type. For a sequence, parse `participant <name>` with Mermaid and check that the same name comes back. `renamePart` asks for every diagram it would edit before it edits one, and spells the name in each diagram's own way.
+  - `refusal()` in `source/mermaid/ids.ts` knows only flowchart IDs. Give it the diagram's type. For a sequence, parse `participant <name>` and a message from and to it with Mermaid, and check that the same name comes back each time: `note` and `a+b` pass the first and break the second. A flowchart can't hold `API Gateway`, so that rename is refused when one of the diagrams is a flowchart.
+  - A participant with the opened group's own ID is `self` too. A `self` part isn't counted again in the document's total. Opening one with `%%@view` is `E_REFERENCE`. `renamePart` asks for every diagram it would edit before it edits one, and spells the name in each diagram's own way.
   - The summary has `messages` for a sequence, and `describe` writes "3 parts, 5 messages".
 - Entry points: `compileDocument`, `renamePart`, `partAt`, `summarize`, `describe`, `checkMarkdown`, `prepareDocument`, the VS Code worker through `partAt`.
 - Invalid inputs: `%%@view` into a `self` part; a group and a participant with the same ID; a renamed ID that hits a member of the opened group; a parent that failed to lay out.
@@ -562,7 +563,7 @@ Test cases:
   - `parent` names another group, with no cycle, at most four levels. A part is in one group. A link can end on a group, and its route ends on that group's outline.
   - `payload/story.ts` takes a transfer that ends on a group. `checkFocus` requires both ends in `focus.nodes` today. A group's end passes when all its parts are there.
   - `boundary()` counts a link to the opened group itself and to a group around it. Follow what `neighbors()` in `views.mjs` does. Both use `neighborsOf` in `src/groups.ts`.
-  - The explorer finds the button by `insideText`. Focus goes back to the part that was opened.
+  - The explorer finds the button by `insideText`. Focus goes back to the part that was opened. A box can be in the legend instead of on a frame, with its text on several lines, so the button goes over the first line of the one `data-group` element.
 - Entry points: `encodeIndex`, `decodeIndex`, `validateScene`, `mountExplorer`, `resolve` in `targets.ts`, `targets` in `player/index.ts`, the walkthrough's part list.
 - Invalid inputs: a parent cycle; a link from a group to itself; a group with no parts and no groups; a sequence whose `self` part also has `inside`.
 - Mutations: the bare number dropped, which changes published bytes; the count checked by parts for every type.
@@ -574,11 +575,13 @@ Test cases:
 
 - Goal: nested groups and links to groups from source to drawing.
 - Behavior:
-  - Mermaid's `model.subgraphs` is innermost first and its members are reversed. Take order and nesting from the tree.
+  - Mermaid's `model.subgraphs` is innermost first and its members are reversed. Take the order from the tree and membership from the model: `a --> two` inside `one` puts `two` in `one`, and a part named in an outer and an inner group is in the inner one, without a warning.
+  - `g --> g` on a group is `E_UNSUPPORTED` at the link. `g[Other]` for a group keeps the title its `subgraph` line gives it, as Mermaid does, with `W_IGNORED` at the text.
+  - A participant or a box can open. A small name on a phone has a last line with `insideText`, in the color and with the thicker outline a flowchart part has, and no icon. Its baseline is 10 px above the name's lower edge. A box writes `heading(group)`. Each box has exactly one `data-group` element: its frame, or its legend entry when the frame has no name (staggered names, or `listed`).
   - A group used in a link, or named by `style`, also appears in `model.vertices`. Don't draw it as a part. `tests/mermaid-cases.test.mjs` compares parts with vertices, so take groups out there.
   - Story sends accept a group at either end. `%%@state`, `%%@owner`, `%%@rows` and `%%@kind` don't.
   - `neighborhood()` for a send to a group puts all the group's parts in `focus.nodes`. A focused route may end on a group when every part in it, at any depth, is focused. Lane b's `checkFocus` holds the same rule.
-  - Headings are 14 px at +12, +21. Only the outermost ground prints. `ground()` counts all parts inside, at any depth.
+  - In a drawing with groups in groups, headings are 14 px at +12, +21. Any other drawing keeps its 13 px, and its bytes. Only the outermost ground prints. `ground()` counts all parts inside, at any depth.
   - The text version nests groups as lists.
 - Entry points: `readFlowchart`, `project`, `components`, `emphasis`, `parseCommands`, `account`, `enclosures`, `describe`, `names`.
 - Invalid inputs: a group that contains itself by name; a link from a part to the group it is in; a group with only groups; `direction XX`; `%%@send` between a group and its own part.
@@ -593,7 +596,8 @@ Test cases:
   - Wide: `nest()` builds the tree. 24 px between levels and 40 per heading. `project()` already visits children at any depth, and its lookup of `edge.container` needs no change.
   - A link to a group uses a port on the group. A link from a part to a group around it needs its own rule: ELK routes it through the inside to the far edge. Route it from the part straight to the nearest edge.
   - A group with its own `direction` needs `elk.hierarchyHandling: SEPARATE_CHILDREN`, its own algorithm options, and its links inside it. With `INCLUDE_CHILDREN`, ELK ignores the direction. That's why the rule is "no link crosses its edge".
-  - `messages()` in `layout/messages.ts` finds names among parts only. Take them from `endsOf`, so a labeled send to a group gets its note.
+  - `messages()` in `layout/messages.ts` finds names among parts only. Take them from `linkEnds`, so a labeled send to a group gets its note.
+  - A small name in a sequence that opens something gets 18 px more for its last line, which `insideText` has to fit in at 13 px, or the names get wider. All names in the row grow together. A box's heading is `heading(group)`, also when `nameGroups` decides whether it fits.
   - Phone: 8 px per level and 32 per heading, so the outlines are 316, 300, 284 and 232 or wider. `stack.mjs` keeps a group's parts together at every level.
   - Dense graphs with groups fail today with "needs more room near its terminal", at 24 parts and 40 links on a random graph. Find the cause here. A drawing that can't fit in its own direction may fall back to the column, never to a failure that hides it.
 - Entry points: `arrange`, `engine.mjs`, `project`, `stack`, `trace`, `verify`, `terminals`, `clearance`, `fitOf`, `orient`, `validateGraph`.
@@ -954,6 +958,7 @@ Each was checked at e4d7493. The plan above already allows for them.
 - 23 December: lane 2/d merged after its own review by Opus. All three blocking findings held and are fixed: a circle took the width of its column, its neighbors took its height, and the single column stretched it until the drawing was refused. Circles now take their size from their longest word. A queue is called a queue in the text version.
 - 23 December: phase 2 passed both gates. The first library run failed on one of Mermaid's cases: an empty group is valid Mermaid, so it's now `E_UNSUPPORTED` at its name, as the spec says.
 - 23 December: Codex Astra reviewed phase 2. All six findings held and are fixed: a `destroy` no message carried out crashed the layout, a long box name ran out of its frame (the legend has it now, through `listed` on a group's geometry), words beside a cross met the far end's name, one message that creates and ends a participant failed to draw, a box framed a participant that isn't in it, and a page could put a small created name on its message. Words beside a cross also move off an arrow that leaves on that side.
+- 23 December: phase 3's tests are in, 212 of them, each lane's by the provider that won't write its code. They found what the briefs left out, and the briefs have it now: nobody drew what a participant or a box opens, a sender can't have every name a participant can, and membership comes from Mermaid's model. Lane b merges first, because publishing refuses `self` and `parent` until then.
 
 ## Follow-ups
 

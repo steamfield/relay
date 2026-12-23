@@ -78,8 +78,8 @@ export const wide = {
     box('cache', 500, 172, 172, 'Cache'),
   ],
   groups: [
-    { id: 'backend', x: 260, y: 12, w: 460, h: 256, headingX: 272, headingY: 33, headingWidth: 57 },
-    { id: 'data', x: 476, y: 52, w: 220, h: 192, headingX: 488, headingY: 73, headingWidth: 32 },
+    { id: 'backend', x: 260, y: 12, w: 460, h: 256, headingX: 272, headingY: 33, headingWidth: 64 },
+    { id: 'data', x: 476, y: 52, w: 220, h: 192, headingX: 488, headingY: 73, headingWidth: 36 },
   ],
   routes: [
     route('shop>backend', [192, 122], [260, 122], 68, note(226, 112)),
@@ -100,8 +100,8 @@ export const phone = {
     box('cache', 84, 348, 160, 'Cache'),
   ],
   groups: [
-    { id: 'backend', x: 6, y: 100, w: 316, h: 312, headingX: 18, headingY: 121, headingWidth: 57 },
-    { id: 'data', x: 14, y: 228, w: 300, h: 176, headingX: 26, headingY: 249, headingWidth: 32 },
+    { id: 'backend', x: 6, y: 100, w: 316, h: 312, headingX: 18, headingY: 121, headingWidth: 64 },
+    { id: 'data', x: 14, y: 228, w: 300, h: 176, headingX: 26, headingY: 249, headingWidth: 36 },
   ],
   routes: [
     route('shop>backend', [164, 60], [164, 100], 40, note(200, 84)),
@@ -156,7 +156,7 @@ export const scene = {
   focus: [
     {
       nodes: ['shop', 'api', 'orders', 'cache'],
-      routes: ['shop>backend', 'orders>cache', 'api>data'],
+      routes: ['shop>backend'],
       steps: ['order'],
     },
   ],
