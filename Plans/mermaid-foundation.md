@@ -99,6 +99,7 @@ On the wire, `edges[].id` is optional. The encoder leaves it out when it equals 
 ### Phase 1: Mermaid's parser and link IDs
 
 Demo: `npm run diagrams -- Examples/shop.md --out .qa/phase1` draws the same pictures as before. A typo shows Mermaid's message at the exact token.
+Scaffold: b2ef4e08b64ce82da677deb6923e02cfb8e1ea92
 Test cases:
 - Published bytes: `Examples/*.md` and the landing page's `shop.md` and `checkout.md` give the recorded hashes. Passes before and after the phase.
 - A prepared drawing whose link has the ID `pay` keeps it through encode and decode, in the route key, the transfer and `data-route`. An ID equal to `from>to` isn't in the JSON.
@@ -115,9 +116,9 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/story/account.ts, src/story/compile.ts, src/layout/layout.mjs, src/layout/routes.mjs, src/layout/messages.ts, src/layout/input.ts, src/layout/place.ts, src/payload/views.ts, src/payload/geometry.ts, src/payload/scene.ts, src/payload/story.ts, src/payload/index.ts, src/render/routes.ts, src/render/window.ts, src/explorer/targets.ts, src/author/rename.ts, src/markdown/document.ts, tests/payload.test.mjs, tests/story.test.mjs, tests/layout.test.mjs | src/links.ts, src/contract.ts | tests/links.test.mjs, tests/published.test.mjs | opus | pending | | link and published tests pass, no `from + '>' + to` left outside links.ts |
-| b | M | src/source/, tests/source.test.mjs, tests/review.test.mjs, tests/markdown.test.mjs, tests/publish.test.mjs, tests/guides.test.mjs, tests/guides-regressions.test.mjs, scripts/bundles.mjs | src/links.ts, src/contract.ts | tests/mermaid.test.mjs, tests/published.test.mjs | opus | pending | | mermaid, source and published tests pass, chain.mjs is gone |
-| c | M | src/reader/session.ts, tests/reader.test.mjs, apps/web/app.mjs, apps/web/playground/, apps/web/read/, apps/vscode/src/, tests/playground.test.mjs, tests/read.test.mjs, tests/vscode.test.mjs, tests/packaging.test.mjs | src/publish/validation.ts, src/publish/checks.ts | tests/published.test.mjs | opus | pending | | app and extension tests pass, first scripts have no compiler |
+| a | M | src/story/account.ts, src/story/compile.ts, src/layout/layout.mjs, src/layout/routes.mjs, src/layout/messages.ts, src/layout/input.ts, src/layout/place.ts, src/payload/views.ts, src/payload/geometry.ts, src/payload/scene.ts, src/payload/story.ts, src/payload/index.ts, src/render/routes.ts, src/render/window.ts, src/explorer/targets.ts, src/author/rename.ts, src/markdown/document.ts, tests/payload.test.mjs, tests/story.test.mjs, tests/layout.test.mjs | src/links.ts, src/contract.ts | tests/links.test.mjs, tests/published.test.mjs | opus | running | deliver/mermaid-foundation-1a | link and published tests pass, no `from + '>' + to` left outside links.ts |
+| b | M | src/source/, tests/source.test.mjs, tests/review.test.mjs, tests/markdown.test.mjs, tests/publish.test.mjs, tests/guides.test.mjs, tests/guides-regressions.test.mjs, scripts/bundles.mjs | src/links.ts, src/contract.ts | tests/mermaid.test.mjs, tests/published.test.mjs | opus | running | deliver/mermaid-foundation-1b | mermaid, source and published tests pass, chain.mjs is gone |
+| c | M | src/reader/session.ts, tests/reader.test.mjs, apps/web/app.mjs, apps/web/playground/, apps/web/read/, apps/vscode/src/, tests/playground.test.mjs, tests/read.test.mjs, tests/vscode.test.mjs, tests/packaging.test.mjs | src/publish/validation.ts, src/publish/checks.ts | tests/published.test.mjs | opus | running | deliver/mermaid-foundation-1c | app and extension tests pass, first scripts have no compiler |
 
 #### Lane a brief
 
@@ -183,7 +184,7 @@ Test cases:
 
 Demo: paste the flowchart plan's "ordinary" failures into Playground and get a drawing: `api-gateway-->db & cache;db-->db`.
 Depends on: phase 1
-Test cases (briefs and full list written during phase 1):
+Test cases:
 - Mermaid's `flowchart-cases.json` and `flowchart-v12-specs.json` at the `@mermaid-js/core@13.0.0` commit, with their license, run as one table. Valid sources compile or give `E_LIMIT` or `E_UNSUPPORTED`. Invalid ones give an error with a range inside the source. The number that compile is recorded.
 - A story sends on the second of two links between the same parts, with `via`, and the dot moves along that one in the right direction. Two sends at once on two links between the same parts work. A send on a self-link moves forward along the loop.
 - Three links between neighbors and a self-link have no overlapping lines or text, wide and at 328 px, with and without groups and labels.
@@ -193,9 +194,95 @@ Test cases (briefs and full list written during phase 1):
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/layout/layout.mjs, src/layout/engine.mjs, src/layout/ports.mjs, src/layout/stack.mjs, src/layout/routes.mjs, src/layout/decisions.mjs, src/layout/clearance.ts, src/layout/input.ts, src/payload/views.ts, tests/layout.test.mjs | contracts | tests/repeated-links.test.mjs | opus | pending | | repeated and self links draw clear at every width |
-| b | M | src/source/, tests/source.test.mjs, tests/mermaid.test.mjs | contracts | tests/mermaid-cases.test.mjs | opus | pending | | table test passes with a recorded count |
-| c | M | src/author/rename.ts, src/author/mentions.ts, src/author/sheet.ts, src/markdown/views.mjs, src/markdown/same.mjs, src/payload/check.ts, src/explorer/targets.ts, src/explorer/navigation.ts, src/explorer/index.ts, tests/rename.test.mjs, tests/same.test.mjs, tests/explorer.test.mjs | contracts | tests/quoted-ids.test.mjs | opus | pending | | quoted IDs work through rename, paths and the explorer |
+| a | M | src/layout/, tests/layout.test.mjs | contracts | tests/repeated-links.test.mjs | opus | pending | | repeated and self links draw clear at every width |
+| b | M | src/source/, src/markdown/document.ts, tests/source.test.mjs, tests/mermaid.test.mjs, tests/markdown.test.mjs | contracts | tests/mermaid-cases.test.mjs | opus | pending | | table test passes with a recorded count |
+| c | M | src/author/, src/markdown/views.mjs, src/markdown/same.mjs, src/payload/check.ts, src/payload/views.ts, src/publish/prepare.ts, src/publish/checks.ts, src/explorer/targets.ts, src/explorer/navigation.ts, src/explorer/index.ts, src/reader/session.ts, tests/payload.test.mjs, tests/rename.test.mjs, tests/same.test.mjs, tests/explorer.test.mjs | contracts | tests/quoted-ids.test.mjs | opus | pending | | quoted IDs work through rename, paths and the explorer |
+
+#### Contracts, set by the scaffold of phase 2
+
+```ts
+// paths.ts: the only file that joins, splits or spells a view path
+/** One name in a stored path. Everything outside letters, digits, _ and - is percent-encoded, dots included. */
+function segment(id: string): string
+function join(path: string, id: string): string
+/** The part IDs along a stored path. */
+function idsIn(path: string): string[]
+/** The path without its last name, or '' for a root. */
+function parentOf(path: string): string
+/** The last part ID in a path. */
+function lastId(path: string): string
+/** An ID as an author writes it in a command: bare, or in double quotes. */
+function spelledId(id: string): string
+/** A stored path as an author writes it: shop."API Gateway". */
+function spelledPath(path: string): string
+/** Reads a path as written. Returns undefined when it's malformed. Offsets count from its first character and cover the quotes. */
+function readPath(written: string): { id: string; start: number; end: number }[] | undefined
+
+// source/parse.ts
+interface NamedRange { id: string; range: Span }          // the range covers the quotes
+interface ParsedView { pathSegments?: NamedRange[]; warnings: Diagnostic[] }
+interface Action { segments?: NamedRange[] }              // on `same` only
+```
+
+The scaffold implements `paths.ts`, because lanes b and c both use it. In an action, `args` holds resolved values: an ID without its quotes, and a stored path for `view` and `same`. A mention's range covers the token as written, quotes included. The graph itself never quotes an ID.
+
+#### Lane 2a brief
+
+- Goal: repeated links and self-links draw clearly at every width.
+- Interface: `Edge.id` is the only name for a link. Geometry keeps its shape: one route for each edge, in order, with `key` equal to the edge's ID.
+- Behavior:
+  - `ranks()` ignores self-links, so one doesn't make the whole drawing give up its rows. Repeated links change nothing there.
+  - `solve()` puts both ports of a self-link on one side. ELK wraps the whole part when they're on opposite sides. `connect()` does the same with fixed positions, so `portsAt` has to count both ends when it spaces ports and when `shape()` reserves height for them.
+  - In `stack()`, only the first link between two neighbors in one direction runs straight down. The rest take a side lane. A self-link is a loop in a side lane with two separate ports on its part. `interval()`, `allocate()` and `endpoint()` treat start and end as different parts today.
+  - Labels on repeated links and on a loop get their own clear space. `labelBranches` and `verify` in `clearance.ts` hold for them too.
+  - The refusals in `layout/input.ts` go. The scaffold drops the ones in `payload/views.ts`. IDs stay unique, and a link's ends still have to exist. The rule for an ID in `layout/input.ts` uses the one in `payload/check.ts`, or takes any nonempty string without control characters, up to its limit.
+- Entry points: `ranks`, `shape`, `solve`, `directedGraph`, `connect`, `portsAt`, `distribute`, `allocate`, `endpoint`, `paths`, `labelBranches`, `verify`, `orient` (RL and BT), `messages.ts` (a send on a loop) and `terminals.mjs`.
+- Invalid inputs: a graph that is one part and a loop; two loops on one part; a loop on a diamond, a cylinder, a status board, a part in a group and a part that opens; three links with labels between neighbors in a group; `a-->b` with `b-->a` twice each. A drawing that can't fit gives the existing `E_LAYOUT` error naming the link, never overlapping lines.
+- Mutations: both loop ports on opposite sides; the second direct link running straight down; `ranks()` counting the loop.
+- Decisions already made: no new shape for a loop, only the orthogonal route with Relay's corners.
+- Out of scope: the source, `via`, longer links, link ends.
+- Done when: `tests/repeated-links.test.mjs`, `tests/layout.test.mjs`, `tests/published.test.mjs`, `tests/payload.test.mjs` pass and `npm run check` is clean. Render the cases at 1088, 720 and 328 px, look at the pictures, and give their paths in the report.
+- Review: `lane`.
+
+#### Lane 2b brief
+
+- Goal: Relay reads the ordinary Mermaid people write, wherever it needs no new drawing.
+- Interface: the phase 2 contracts, `parseGraph`, `readFlowchart`. New files `mermaid/labels.ts` (a Mermaid label as plain text) and `mermaid/preamble.ts` (front matter and directives).
+- Behavior:
+  - Accept: any spacing, `;`, `&`, a link that continues on the next line, text in the middle of a link, quoted link labels, a header without a direction (Mermaid's default, top to bottom), any node ID Mermaid accepts, written link IDs, repeated links and self-links.
+  - `labels.ts` decodes entity codes (`#35;`, `#quot;`, `&amp;`) once and drops Markdown emphasis marks from a Markdown string. `<br/>` and other tags stay refused in this phase. Decoded text is still checked: no control characters, and `<` or `>` made by an entity is plain text, not markup.
+  - Front matter `title:` is the view's title when `%%@view` gives none. Every other key, and `%%{init: …}%%`, gives one `W_IGNORED` per kind for the diagram, at its first place, and the drawing goes ahead. Broken front matter is an error at its place.
+  - `%%@send a -> b via e1 "Pay"`: `via` comes before the message. `e1` has to be a link between the two parts, in either direction, or it's `E_REFERENCE` with the IDs that would work in `expected`. A message `"via"` in quotes is still a message. Two sends at once need different links, not different parts.
+  - Commands take an ID bare or in quotes. Bare allows letters, digits, `_` and `-`. Anything else needs quotes, and the error shows the quoted spelling. Quotes around a plain ID are fine.
+  - `%%@view` and `%%@same` read paths with `readPath`, in the parser and in `childDeclaration()`.
+  - `graphId` asks `flowchartLanguage.isValidId`, so rename and the graph have one rule. Mermaid's reason goes in the message.
+  - `compatibility()` in `selection.mjs` stops refusing `@` where Mermaid 13 accepts it.
+  - `document.ts` reports a view's warnings beside its other diagnostics.
+- Entry points: `scan`, `readFlowchart`, `argumentsFor` (`ref`, `quoted`, `value`), `parseCommands` (`view`, `same`, `send`, `rows`, `owner`, `poster`), `childDeclaration`, `select` (its test for an unmarked flowchart has to see past front matter and an `init` line), `project`, `standalone`.
+- Invalid inputs: a part called `__proto__` or `constructor`; parts called `1` and `2` (an object with number-like keys changes their order, and order decides the drawing); `a.b` in a path without quotes; an unclosed quote in a path; front matter after the header; `title:` that is empty, a list or over 80 characters; `&` that makes more than 40 links; an entity for a null character; an emoji in an ID, with positions counted in UTF-16.
+- Mutations: an entity decoded twice (`&amp;lt;` must stay `&lt;`); `via` ignored; a warning reported once per line; a stored path without encoding.
+- Decisions already made: the spec's assumptions; step and poster IDs keep today's rule.
+- Out of scope: other shapes, nested groups, classes, `click`, `~~~`, longer links, link ends, `<br/>`, sequence diagrams.
+- Done when: `tests/mermaid-cases.test.mjs`, `tests/mermaid.test.mjs`, `tests/source.test.mjs`, `tests/markdown.test.mjs`, `tests/published.test.mjs` pass and `npm run check` is clean. The report gives the number of Mermaid's cases that compile, before and after, and groups the refused ones by reason.
+
+#### Lane 2c brief
+
+- Goal: a part with any ID can be renamed, opened, linked to and returned to.
+- Interface: `paths.ts` and the phase 2 contracts. `encoded` and `isWritten` from `links.ts`.
+- Behavior:
+  - Every place that joins or splits a path uses `paths.ts`. No other file has `split('.')`, `lastIndexOf('.')` or `+ '.' +` on a path.
+  - `payload/check.ts`: `id` takes any well-formed text without control characters, up to its limit. `path` takes only what `segment()` can produce, so there's one spelling for each path. `table()` keeps an ID such as `__proto__` as an own key.
+  - Selectors that hold an ID use `CSS.escape`, or compare `dataset`.
+  - `explorer/index.ts` and `reader/session.ts` accept a stored path in their options and in `open()`, and `current()` returns one.
+  - Rename picks the spelling by place: bare in the graph, quoted where a command or a path needs it. A new name Mermaid refuses in the graph is refused with Mermaid's reason. `mentions.ts` finds names from the segments the parser gives, and `isExact` accepts a name with or without quotes.
+  - Text a person reads shows `spelledPath`, never percent signs: diagnostics, the sheet, `describe` and the breadcrumbs (which show titles already).
+- Entry points: `grep -rnE "split\('\.'\)|lastIndexOf\('\.'\)|\+ '\.'|data-(node|group)=" src apps scripts`. In the lane's files: `rename.ts`, `mentions.ts`, `sheet.ts`, `describe.ts`, `views.mjs`, `same.mjs`, `check.ts`, `targets.ts`, `index.ts`, `navigation.ts`, `session.ts`, `publish/prepare.ts`, `publish/checks.ts`, `payload/views.ts` (path code only). Outside them: `camera.ts`, whose selector the scaffold escapes because phase 3 owns that file, and `layout.mjs` (one `includes('.')`, which stays right).
+- Invalid inputs: IDs `a.b`, `a%2Eb`, `API"x`, `__proto__`, `1`, an emoji, and one part `a` beside another called `a.b` with views inside both; a path with a lone `%`, a lowercase escape or an escape for a letter; rename from a plain ID to one that needs quotes and back.
+- Mutations: a selector without escaping; a path split on a dot inside a name; rename leaving a command unquoted; `path` accepting `%61`.
+- Decisions already made: today's IDs give today's paths, so nothing published changes.
+- Out of scope: renaming a link's ID, parsing, layout.
+- Done when: `tests/quoted-ids.test.mjs`, `tests/rename.test.mjs`, `tests/same.test.mjs`, `tests/explorer.test.mjs`, `tests/payload.test.mjs`, `tests/reader.test.mjs`, `tests/published.test.mjs` pass and `npm run check` is clean.
+- Review: `lane`.
 
 ### Phase 3: Colors by role
 
@@ -205,7 +292,7 @@ Depends on: phase 1
 The palette travels as `scene.palette`, an optional field on the wire. The scaffold adds the field, its rule in `payload/palette.ts`, the `theme.css` export and its line in the consumer test. `drawing()` uses the scene's palette or Relay's own, so `renderSvg`, `renderFigure` and the player need no new option here. Phase 4 adds the `colors` option and puts the palette in the index once for connected diagrams.
 
 The new attributes change the hashes in `tests/published.test.mjs`. Before recording new ones, compare the geometry and the colors of every example with the old build. The stylesheet goes by role only: no page made by an earlier build exists outside this repository.
-Test cases (briefs and full list written during phase 1):
+Test cases:
 - Two roles with the same color in light and different ones in dark come out right on an `auto` page.
 - With a palette on an `auto` page in dark mode, playing a step, opening a part and going back never shows one of Relay's colors.
 - A palette with `url()`, `var()` or an unknown role is refused in options and in published data.
@@ -217,8 +304,90 @@ Test cases (briefs and full list written during phase 1):
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/color/, tests/color-values.test.mjs | src/render/ink.ts | tests/palette.test.mjs | opus | pending | | palette tests pass |
-| b | M | src/render/svg.ts, src/render/parts.ts, src/render/routes.ts, src/render/legend.ts, src/render/figure.ts, src/render/figure.css, src/render/plates.ts, scripts/styles.mjs, DESIGN.md, tests/render.test.mjs | src/render/ink.ts | tests/color-roles.test.mjs, tests/theme.test.mjs | opus | pending | | role tests pass, theme.css is generated |
-| c | M | src/player/, src/explorer/camera.ts, src/explorer/explorer.css, src/reader/bootstrap.ts, src/reader/reader.css, tests/interactive.test.mjs, tests/controls.test.mjs | src/render/ink.ts, src/payload/palette.ts | tests/playing-colors.test.mjs | opus | pending | | a playing figure keeps its palette through every step and theme |
+| b | M | src/render/, scripts/styles.mjs, DESIGN.md, tests/render.test.mjs, tests/published.test.mjs | src/render/ink.ts | tests/color-roles.test.mjs, tests/theme.test.mjs | opus | pending | | role tests pass, theme.css is generated |
+| c | M | src/player/, src/explorer/camera.ts, src/explorer/explorer.css, src/reader/reader.css, tests/interactive.test.mjs, tests/controls.test.mjs | src/render/ink.ts, src/payload/palette.ts | tests/playing-colors.test.mjs | opus | pending | | a playing figure keeps its palette through every step and theme |
+
+#### Contracts, set by the scaffold of phase 3
+
+```ts
+// render/ink.ts keeps `light` and `dark`, and gains the tokens that were typed elsewhere:
+// plate, onPlate, plateMuted, plateStroke, plateAction, plateDone, plateFailed, row, waiting, onWaiting, waitingMuted
+type Token = keyof Ink
+interface Palette { light: Ink; dark: Ink }              // every token, as #rrggbb in lower case
+
+// contract.ts
+interface Diagram { palette?: Palette }
+
+// color/roles.ts
+type Role = 'paper' | 'ink' | 'line' | 'action' | 'store' | 'later' | 'gateway' | 'waiting' | 'done' | 'failed'
+interface Colors { light?: Partial<Record<Role, string>>; dark?: Partial<Record<Role, string>> }
+/** Works out every token from the roles a team set. */
+function finish(colors: Colors): Result<{ palette: Palette; warnings: Diagnostic[] }>
+
+// color/variables.ts, implemented in the scaffold
+/** The CSS variable that holds a token: laterLine is --relay-later-line. */
+function variable(token: Token): string
+/** The style attribute that gives a figure or a section its palette. */
+function paletteStyle(palette: Palette): string
+```
+
+**Variables.** `scripts/styles.mjs` writes, for `.relay-figure`, `[data-relay-root]` and `.relay-article`, `--relay-store: var(--relay-light-store, #8fdfe6)`, and the dark value the same way for a dark theme and for `auto` in the dark. A palette sets only `--relay-light-*` and `--relay-dark-*`. We don't use `light-dark()` here: where a browser doesn't know it, a part would turn black. The scaffold writes this block, so lanes b and c both have it.
+
+**Plates.** A gateway, a status board and a waiting part look the same in light and dark. Their tokens have one value in both, worked out from the light roles. Text on a plate that shows a state uses `plateAction`, `plateDone` and `plateFailed`.
+
+#### Lane 3a brief
+
+- Goal: ten colors from a team become a complete palette that can be read, with a warning where it can't.
+- Interface: `finish` and `Colors`. `value.ts` parses a color, blends one over another, mixes two and measures contrast.
+- Behavior:
+  - A color is hex (3, 4, 6 or 8 digits), `rgb()`, `rgba()`, `hsl()`, `hsla()` in either CSS syntax, `transparent` or a CSS name. It comes back as `#rrggbb` in lower case. A see-through color is blended with that mode's `paper` first. `paper` itself has to be opaque.
+  - A role a team leaves out keeps Relay's token, and so does everything that follows only from it. [The table in the colors plan](theming.md#phase-1-color-roles-and-host-colors) says what follows from what. A value that follows from two roles changes when either is set.
+  - Mixing ratios come from Relay's own palette: with Relay's own roles as input, a derived token should land close to the one picked by hand. Record the ratios as named constants.
+  - Line versions, `attention`, `softOn`, `actionOn` and the plate tokens are moved toward black or white until they pass their ratio against what they sit on.
+  - Warnings are `W_CONTRAST`, one for each pair that fails, with both colors, the ratio to one decimal and the mode: `ink`, `action`, `done` and `failed` on `paper` at 4.5, `line` on `paper` at 3. The palette is returned anyway.
+  - Only one mode set: the other keeps Relay's colors, and one warning lists the roles missing there. `W_CONTRAST` is the wrong code for that, so use `W_COLORS`.
+  - Nothing set, or `{}`: Relay's palette and no warning.
+- Invalid inputs, all `E_INPUT` naming the role and the value: `url(…)`, `var(…)`, `currentColor`, `calc()`, an empty string, a number, `NaN` channels, a string of 10,000 characters (no slow regular expression), an unknown role, an unknown mode, `__proto__`, a getter that throws (use `readOptions` as other options do).
+- Mutations: contrast without the sRGB curve; blending skipped; the missing-mode warning repeated per role; a derived token ignoring a changed `paper`.
+- Decisions already made: `swatches` isn't an option yet and is refused as unknown.
+- Out of scope: drawing, CSS, where the option is set.
+- Done when: `tests/palette.test.mjs`, `tests/color-values.test.mjs` pass and `npm run check` is clean.
+
+#### Lane 3b brief
+
+- Goal: every colored thing in a drawing names its role, and the stylesheet goes by role.
+- Interface: `drawing(view, frame, layout, theme, prefix)` keeps its arguments and uses `view.palette` or Relay's own. `render/plates.ts` gives the three sets a drawing uses, ordinary, plate and waiting. Each color in a set knows its value and its token.
+- Behavior:
+  - Each `fill` and `stroke` keeps its fixed color and gains `data-fill` or `data-stroke` with the token. `none` gets neither. Colors on a plate have the same value in both modes and carry their plate token.
+  - `parts.ts` stops comparing palettes by identity (`p === inverse`) and values by hex. `#f4b740` and `#1e2a33` become tokens.
+  - `styles.mjs`: the dark rules of an `auto` figure and of the camera are one rule for each token, `[data-fill=store] { fill: var(--relay-store) }`. The rules that look for a hex value go, and so does the special case for `#ffffff`. Fixed themes keep the colors in their attributes.
+  - `renderFigure` puts `paletteStyle` on the figure when the scene has a palette. `figure.css` uses variables for its own colors.
+  - `theme.css` is an `@theme` block with `--color-relay-<token>` for every token, as `light-dark(light, dark)`.
+  - DESIGN.md's token table lists every token. A test compares the table, `theme.css`, `figure.css`, `player.css`, `controls.css` and `explorer.css` with `ink.ts`: a hex color in any of them has to be one of its tokens, with the right name where it has one.
+- Entry points: `text`, `icon`, `status`, `offset`, `outline`, `lines`, `board`, `content`, `plate`, `enclosures`, `drawing`, `routes`, `legend`, `swatch`, `renderFigure`. `author/sheet.ts` imports `light` and `dark` and stays as it is.
+- Invalid inputs: a palette where two roles share a color; one where `face` equals `store`; an exported SVG opened with no stylesheet.
+- Mutations: one element without its role; a plate that turns with the theme; a stylesheet rule by value left in.
+- Decisions already made: geometry doesn't change by a pixel. Relay's own colors don't change either. Record new hashes in `tests/published.test.mjs` only after comparing both, and put the comparison in the report.
+- Out of scope: author colors in the source, `colors` as an option, player and explorer styles.
+- Done when: `tests/color-roles.test.mjs`, `tests/theme.test.mjs`, `tests/render.test.mjs`, `tests/published.test.mjs`, `node scripts/bundles.mjs` pass and `npm run check` is clean.
+
+#### Lane 3c brief
+
+- Goal: a playing figure, its controls, the breadcrumbs and the camera all keep the palette.
+- Interface: the variables the scaffold writes. No file here has a list of colors for each theme.
+- Behavior:
+  - `player.css`, `controls.css` and `explorer.css` read `--relay-*`. The short names they define today (`--ink`, `--blue`, `--line` and the rest) go, or are defined once from the new ones. Two of today's values have no token (`--line: #dce1df`, `--wash: #f4f6f5`): mix them from `paper` and `ink`, so they follow a palette.
+  - Focus rings use `action`. Fixed grays such as `#85948d` and `#94a099` become mixes of `line` or `border`.
+  - `reader.css` uses the same variables for its own marks, and article text keeps the page's color.
+  - `camera.ts`: the stage sits outside the figure, so it takes the palette from the section. When the section has none it copies the figure's.
+  - `motion.ts` and `draw.ts`: anything drawn or recolored while playing uses the scene's palette and carries its role.
+  - Changing the system between light and dark in the middle of a step changes colors and keeps the step.
+- Entry points: `painter`, `focusView`, `animate`, `controls`, the track, the deliveries list, `navigation`, `transition`, `targets` (the enter buttons), print and forced colors.
+- Invalid inputs: a page with `figure.css` older than the player (fall back to Relay's colors, never to no color); a page that sets `--ink` or `--blue` for itself, which must no longer change Relay's controls.
+- Mutations: a short name left with a fixed color; the camera without the palette; the moving dot in Relay's blue.
+- Decisions already made: motion, sizes and timing don't change. The explorer and the player stay inside their size budgets.
+- Out of scope: the drawing code in `src/render/`, the `colors` option, new controls.
+- Done when: `tests/playing-colors.test.mjs`, `tests/interactive.test.mjs`, `tests/controls.test.mjs`, `tests/explorer.test.mjs`, `tests/reader.test.mjs` pass and `npm run check` is clean. Take before and after screenshots of the shop playing, light and dark, compare the pixels, and report any difference.
 
 ### Phase 4: Shared pieces and where colors are set
 
@@ -252,4 +421,8 @@ Depends on: phase 4
 - 23 December: plan critique, eight findings, all correct about the code. Fixed: the reader pulls the compiler into the web app's first script; the palette had no path from the option to the page; phase 4's shared records had no owner; `reverse` was wrong for a send on a self-link; a written link ID could equal a generated one; a link can continue on the next line; five later lanes needed `review: lane`. Rejected in part: a stylesheet fallback for pages from an earlier build, because none exist outside this repository.
 - 23 December: baseline gate on the untouched branch: 614 tests, 0 failures, 50 seconds. `validate` was 87 KB compressed, the explorer 25 KB, the player 20 KB.
 
+- 23 December: the state, ER, class, mixed, Gantt and chart mocks are approved under Riley's go-ahead and merged into this branch. A Gantt task opens the map with its parts tagged, because the inside of one part can show only one of two changes.
+
 ## Follow-ups
+
+- `reader.css` marks quotes and notices with a line on one side, which Riley doesn't want in Relay's designs. Redraw them as full outlines in phase 5.
