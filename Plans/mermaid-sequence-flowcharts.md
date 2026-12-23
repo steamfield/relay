@@ -802,6 +802,7 @@ The tests settled these:
 - Steps that are skipped don't count toward the 60.
 - `W_CROWDED` points at the whole header, `flowchart LR`.
 - Above 24 parts, the wide layout solves at most three times and the phone's once.
+- An arrival mark stays until the step ends. A two-way dot turns around halfway through its phase, at 350 ms.
 - The words of a label that has taken effect use the ordinary face, unless it is waiting. A note that comes later is in muted ink.
 
 Left from phase 1: `payload/sequence-geometry.ts` doesn't check the words of a state label or that a phone has rows for every step. Lane b does both. The 40 `messages` of a route in `payload/geometry.ts` stay, because only a flowchart has them.
@@ -810,7 +811,7 @@ Left from phase 1: `payload/sequence-geometry.ts` doesn't check the words of a s
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/source/sequence-commands.ts, src/source/arguments.mjs, src/source/commands.mjs, src/source/scanner.mjs, src/source/graph.mjs, src/source/mermaid/sequence.ts, src/source/mermaid/sequence-blocks.ts, src/story/, src/payload/story.ts, src/payload/sequence.ts, Language.md, tests/sequence-story-regressions.test.mjs | contracts | tests/sequence-story.test.mjs, tests/sequence-branches.test.mjs, tests/story.test.mjs, tests/sequence-payload.test.mjs, tests/published.test.mjs | codex | running | deliver/mermaid-run-2-5a | story tests pass |
 | b | M | src/layout/sequence.ts, src/layout/sequence-blocks.ts, src/layout/sequence-columns.ts, src/layout/sequence-states.ts, src/render/sequence.ts, src/render/sequence-blocks.ts, src/render/sequence-states.ts, src/render/window.ts, src/render/figure.ts, src/render/description.ts, src/payload/sequence-geometry.ts, DESIGN.md, tests/sequence-moment-regressions.test.mjs | contracts, src/render/parts.ts | tests/sequence-moment.test.mjs, tests/sequence-states.test.mjs, tests/sequence-render.test.mjs, tests/sequence-layout.test.mjs, tests/render.test.mjs | codex | running | deliver/mermaid-run-2-5b | drawings match the checkout mocks |
-| c | M | src/player/, src/explorer/, Product.md, tests/sequence-play-regressions.test.mjs | contracts, src/render/window.ts | tests/sequence-play.test.mjs, tests/interactive.test.mjs, tests/controls.test.mjs, tests/explorer.test.mjs | codex | pending | | browser tests pass, bundle inside its budget |
+| c | M | src/player/, src/explorer/, Product.md, tests/sequence-play-regressions.test.mjs | contracts, src/render/window.ts | tests/sequence-play.test.mjs, tests/sequence-play-phone.test.mjs, tests/interactive.test.mjs, tests/controls.test.mjs, tests/explorer.test.mjs | codex | pending | | browser tests pass, bundle inside its budget |
 | d | M | src/layout/layout.mjs, src/layout/engine.mjs, src/layout/input.ts, src/layout/ports.mjs, src/layout/fit.ts, src/core/prepare.ts, src/source/mermaid/flowchart.ts, src/payload/check.ts, src/payload/views.ts, src/payload/scene.ts, src/payload/limits.ts, src/payload/geometry.ts, src/publish/fit.ts, docs/author-guide.md, tests/large-graphs-regressions.test.mjs | contracts, src/layout/stack.mjs | tests/large-graphs.test.mjs, tests/layout.test.mjs, tests/fit.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | codex | running | deliver/mermaid-run-2-5d | the largest graph lays out in 3 s CPU |
 
 #### Lane 5a brief
