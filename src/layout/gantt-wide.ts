@@ -74,7 +74,8 @@ export function wrapName(node: Part, room: number): string[] {
 /** Breaks the line about what a task changes, with room at its end for the arrow. */
 export function wrapChanges(changes: Changes, room: number): string[] {
   const lines: string[] = wrapRow(changesWords(changes) + '\u00a0→', room, true)
-  return lines.map((line) => line.replace(/\u00a0?→$/, '')).filter(Boolean)
+  const last = lines.pop()!.replace(/\u00a0?→$/, '')
+  return last ? [...lines, last] : lines
 }
 
 /** The ways to write a task's dates: on one line unless that is too wide, or broken before "to". */

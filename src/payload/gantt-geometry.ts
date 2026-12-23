@@ -1,6 +1,7 @@
 /** Checks the strips, bars and phone sections against the tasks and dates in a Gantt chart. */
 import type { Diagram, Geometry, Plan, PlanGeometry, PlanRow, Task } from '../contract.js'
 import { dayLength, readDay, spanOf } from '../plan-dates.js'
+import { changesWords } from '../plan-words.js'
 import { check, id, list, nullable, number, oneOf, optional, record, text, type Rule } from './check.js'
 import { geometryFields, keepsBreaks, point, position } from './geometry.js'
 import { ganttLimits } from './limits.js'
@@ -144,7 +145,8 @@ function checkRows(view: Diagram, layout: Geometry, axis: Scale, at: string) {
     check(row.id === task.id, here + '.id')
     check(keepsBreaks(row.name.lines, node.label), here + '.name')
     check((row.subtitle?.text ?? '') === node.subtitle, here + '.subtitle')
-    check(!!row.changes === !!task.changes, here + '.changes')
+    const changed = task.changes && changesWords(task.changes)
+    check(changed ? !!row.changes && keepsBreaks(row.changes.lines, changed) : !row.changes, here + '.changes')
     check(!!row.check === (task.status === 'done'), here + '.check')
     check(row.strip.y >= bottom, here + '.strip')
     bottom = row.strip.y + row.strip.h

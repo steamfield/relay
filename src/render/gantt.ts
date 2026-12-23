@@ -72,8 +72,10 @@ const ring = ({ x, y, w, h }: Box) =>
 function taskWords(task: Part, box: Box, row: PlanRow, addresses: TaskAddresses, p: Ink) {
   const { name, subtitle, when, changes } = row
   const leads = !!changes && addresses.has(task.id)
+  // A bar under way at the end of the plan has its slab 4 px past the row.
+  const reach = leads ? 4 : 0
   const words =
-    `<rect class="face" x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" fill="none"${leads ? ' pointer-events="all"' : ''}/>` +
+    `<rect class="face" x="${box.x}" y="${box.y}" width="${box.w + reach}" height="${box.h}" fill="none"${leads ? ' pointer-events="all"' : ''}/>` +
     linked(task, column(name.lines, name.x, name.y, (line, x, y) => text(line, x, y, p.ink, 650, 15))) +
     (subtitle ? column(box.subtitle, subtitle.x, subtitle.y, (line, x, y) => text(line, x, y, p.muted)) : '') +
     column(when.lines, when.x, when.y, (line, x, y) =>

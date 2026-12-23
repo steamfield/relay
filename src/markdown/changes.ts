@@ -116,8 +116,11 @@ function target(roots: Root[], failed: Set<string>, request: Path): Target | Dia
   return targetIn(root, path, request)
 }
 
-/** Open the deepest view containing all paths. Each immediate child gets one tag. */
-function together(targets: Target[], paths: Path[]): Changes {
+const secondSystem = (range: Span) =>
+  problem(range, 'One task can lead to one system.', 'Make this a task of its own.', 'E_CONFLICT')
+
+/** Opens the deepest view containing all paths. Each immediate child gets one tag. */
+function together(targets: Target[], paths: Path[]): Changes | Diagnostic {
   const { root } = targets[0]
   let view = root.views[0]
   for (const candidate of root.views) {
@@ -125,6 +128,11 @@ function together(targets: Target[], paths: Path[]): Changes {
     if (targets.every(({ path }) => path.startsWith(candidate.path + '.'))) view = candidate
   }
   const depth = view.path.split('.').length
+  // Diagrams inside two tasks of one plan have only the plan in common.
+  if (view.plan) {
+    const other = paths.find(({ segments }) => segments[depth].id !== paths[0].segments[depth].id)!
+    return secondSystem(other.range)
+  }
   const parts: Changes['parts'] = []
   for (const { segments } of paths) {
     const id = segments[depth]?.id
@@ -159,9 +167,10 @@ function resolve(
   }
   const other = targets.findIndex((item) => item.root !== targets[0].root)
   if (other >= 0)
-    return problem(paths[other].range, 'One task can lead to one system.',
-      'Make this a task of its own.', 'E_CONFLICT')
-  view.plan!.tasks[index].changes = together(targets, paths)
+    return secondSystem(paths[other].range)
+  const changes = together(targets, paths)
+  if ('code' in changes) return changes
+  view.plan!.tasks[index].changes = changes
 }
 
 /**

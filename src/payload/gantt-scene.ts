@@ -1,6 +1,7 @@
 /** Checks the tasks, dependencies and calendar of a plan before either drawing reaches the renderer. */
 import type { Changes, Diagram, Plan } from '../contract.js'
 import { readDay } from '../plan-dates.js'
+import { idsIn } from '../paths.js'
 import { check, id, lines, list, oneOf, optional, path, record, text, unique } from './check.js'
 import { checkDrawings, ganttGeometry, mostMarkers, mostIntervals } from './gantt-geometry.js'
 import { ganttLimits } from './limits.js'
@@ -50,6 +51,8 @@ function checkChanges({ parts, paths, place, view }: Changes, at: string) {
   check(parts.length || place, at + '.place')
   for (const target of paths)
     check(target.path === view || target.path.startsWith(view + '.'), at + '.paths')
+  const below = paths.filter(({ path }) => path !== view).map(({ path }) => idsIn(path.slice(view.length + 1))[0])
+  check([...new Set(below)].join('\n') === parts.map((part) => part.id).join('\n'), at + '.parts')
 }
 
 function checkCalendar({ times, tasks, off = [], markers = [] }: Plan) {

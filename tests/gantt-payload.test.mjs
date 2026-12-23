@@ -154,19 +154,28 @@ function leads(s, count) {
     place: 'Payments',
     paths: ids.map((id) => ({ path: 'shop.payments.' + id, name: 'Name of ' + id })),
   }
-  eachPlan(s, ({ rows }) => (rows[0].changes = { x: 16, y: rows[0].name.y + 5, lines: ['Changes Payments'] }))
+  const listed = ids.map((id) => 'Name of ' + id)
+  const names = listed.length > 1 ? listed.slice(0, -1).join(', ') + ' and ' + listed.at(-1) + ' in ' : ''
+  const lines = ['Changes ' + names + 'Payments']
+  eachPlan(s, ({ rows }) => (rows[0].changes = { x: 16, y: rows[0].name.y + 5, lines }))
 }
 test('a task can change six parts', () => accepted(changed(plan.scene, (s) => leads(s, 6))))
 test('a task can change a whole diagram, which has no parts to name', () => {
   accepted(changed(plan.scene, (s) => {
     leads(s, 0)
-    Object.assign(s.plan.tasks[0].changes, { view: 'shop', place: 'Shop', paths: [{ path: 'shop', name: 'Shop' }] })
+    Object.assign(s.plan.tasks[0].changes, { view: 'shop.payments', paths: [{ path: 'shop.payments', name: 'Payments' }] })
   }))
 })
 rejects('a plan', changed(plan.scene, (s) => leads(s, 6)), [
   ['a task that changes seven parts', '$.plan.tasks[0].changes', (s) => leads(s, 7)],
   ['a change in a view whose path isn’t one', '$.plan.tasks[0].changes', (s) => {
     s.plan.tasks[0].changes.view = 'shop..payments'
+  }],
+  ['a path to a part it doesn’t name', '$.plan.tasks[0].changes.parts', (s) => {
+    s.plan.tasks[0].changes.paths[0].path = 'shop.payments.bank.fees'
+  }],
+  ['a phone that names another part', '$.layouts.compact.plan.rows[0].changes', (s) => {
+    s.layouts.compact.plan.rows[0].changes.lines = ['Changes Bank']
   }],
 ])
 
@@ -551,6 +560,7 @@ unreadable(data, [
   ['a view at a path that isn’t one', (d) => (d.tasks[0].view = 'shop payments')],
   ['a broken escape in a path', (d) => (d.tasks[0].paths[0] = 'shop.%zz')],
   ['a second spelling of a path', (d) => (d.tasks[0].paths[0] = 'shop.api%2ev2')],
+  ['a path to a part it doesn’t name', (d) => (d.tasks[0].paths[1] = 'shop.carts.saved')],
   ['tasks that aren’t a list', (d) => (d.tasks = { length: 0 })],
   ['a list where a task belongs', (d) => (d.tasks[0] = [])],
   ['nothing where a task belongs', (d) => (d.tasks[0] = null)],

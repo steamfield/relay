@@ -151,6 +151,8 @@ export function compileDocument(markdown: unknown, options: Options = {}): Resul
     if (roots.some((root) => root.views.some((view) => view.requested)))
       resolveChanges(roots, fences, (problem) => diagnostics.push(problem), diagnostics)
     if (strict && diagnostics.some((d) => d.severity === 'error')) return { ok: false, diagnostics }
+    // Paths are followed last, so their problems come after those of later fences.
+    diagnostics.sort((a, b) => (a.range?.start ?? 0) - (b.range?.start ?? 0))
     return success(freeze({ roots, diagnostics, markdown, revision, host, blocks: fences }))
   } catch (cause) {
     return failure('E_INTERNAL', 'Document compilation failed.', 'Check the host parser error.', { cause })

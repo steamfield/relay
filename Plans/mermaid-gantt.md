@@ -173,9 +173,10 @@ The errors of `%%@changes`, which come once every diagram in the document has co
 | No `%%@view` on the plan | `E_REFERENCE`, the command | This plan has no name, so a reader couldn't come back to it. | Add %%@view plan under %%@relay 1. |
 | No `%%@view` on the target | `E_REFERENCE`, the path | No diagram in this document is called shop. | Add %%@view shop "Shop" to the diagram you mean. |
 | The task has no ID | `E_REFERENCE`, the first argument | This task has no ID. | Write it as Cut the build time :cut, after retries, 24d |
+| The same, when the new ID would move a date | `E_REFERENCE`, the first argument | This task has no ID. | Give it an ID before its dates, then check that no date moved. |
 | No such task | `E_REFERENCE`, the first argument | No task has the ID provder. | Use the ID of a task in this chart: provider, retries or cut. |
 | Two diagrams with that name | `E_CONFLICT`, the path | Two diagrams are called shop. | Give one of them another name in %%@view. |
-| Parts of two systems | `E_CONFLICT`, the first path of the second | One task can lead to one system. | Make this a task of its own. |
+| Parts of two systems, or inside two tasks of one plan | `E_CONFLICT`, the first path of the second | One task can lead to one system. | Make this a task of its own. |
 | Also a diagram inside | `E_CONFLICT`, the command | This task already opens a diagram of its own. | Remove %%@changes or the diagram at plan.provider. |
 | Also a `click` with an address | `E_CONFLICT`, the command | This task already has a link of its own. | Remove %%@changes or the click line. |
 | Seven paths | `E_LIMIT`, the seventh | A task can change up to six parts. | Name the group around them. |
@@ -1057,6 +1058,7 @@ No question is left for the owner.
 
 ## Log
 
+- 23 December: phase 2 is merged and reviewed, each half by the provider that didn't write it. Fixed: a rename blocked by an error that was already in another plan, a rename that missed a command without its task, a repair that moved dates, slow comparing of very long names, two copies of the rule for close names, a task that led to its own plan, a deeper part's new name that `ties` missed, arrows an author wrote that a phone dropped, prepared data whose words, parts and paths disagree, the last 3 px of a bar that weren't in its link, and problems out of source order in a strict build. Also, dates along the top now stand at least 8 px apart. Rejected: `tiesText` can't return a failed `Result`, because it only writes strings and booleans, and that can't throw.
 - 23 December: phase 1 is merged and reviewed by Codex and Opus, each on the other's lanes. Fixed: a plan with times that got no date along the top on a phone, days off without times in a plan with times, tasks of no length, a marker at midnight in the payload's check, long subtitles, marker lines through names, the opener over dates, wide section names, 59 names to wait for, and types such as `__proto__`. Renaming a task by a flowchart's rules goes to lane 2c. Rejected: an excluded moment such as `202701051200` moves tasks in Mermaid only when they reach that exact minute. Relay takes off whole days and warns about the word.
 - 23 December: phase 2's scaffold. Bootstrap 35,806, explorer 35,100, `validate` 254,923 and its limit raised to 260 KiB. Three tests wait for lanes. Found against the code and changed above:
   - `drawing()` can't take the addresses, because it's in the bootstrap. The table of types carries them.
