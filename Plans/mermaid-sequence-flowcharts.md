@@ -116,7 +116,7 @@ export interface Edge {
   from: string
   to: string
   paint?: Paint                                    // phase 4
-  length?: 2 | 3                                   // phase 5, left out for an ordinary link
+  length?: 2 | 3                                   // phase 4, left out for an ordinary link. Layout reads it, nothing is published
 }
 export interface View {
   type?: Exclude<DiagramType, 'flowchart'>
@@ -125,7 +125,7 @@ export interface View {
   /** For screen readers, from accTitle and accDescr. */
   accessible?: { title?: string; description?: string }
   legend?: { label: string; paint: Paint }[]       // phase 4
-  spacers?: { from: string; to: string; length: 1 | 2 | 3 }[]  // phase 5: `~~~`. Layout reads it, nothing is published
+  spacers?: { from: string; to: string; length: 1 | 2 | 3 }[]  // phase 4: `~~~`. Layout reads it, nothing is published
 }
 
 export type BlockKind = 'alt' | 'opt' | 'loop' | 'par' | 'critical' | 'break'
@@ -175,13 +175,17 @@ export interface SequenceGeometry {
 
 /** Six-digit hex. */
 export interface Shade { light: string; dark: string }       // phase 4
-/** What the author asked for. `color/author.ts` decides what can be drawn. */
-export interface Paint { fill?: Shade; line?: Shade; text?: Shade; swatch?: string }  // phase 4
+/** What is drawn and published, after `paintScene`. */
+export interface Paint { fill?: Shade; line?: Shade; text?: Shade }  // phase 4
 
 export interface Story {
   /** Phase 5. Steps made from messages: no button for each. */
   automatic?: true
+  /** Phase 5, sequences only. Nobody wrote `%%@poster`, so the still shows every message and branch and no moment. */
+  whole?: true
 }
+/** Phase 5. What a sequence draws. Null is the whole still. */
+export type Moment = { step: string; facts: Facts } | null
 ```
 
 How the types behave:
@@ -200,7 +204,7 @@ export function readSequence(source: string): SequenceGraph
 // layout/sequence.ts
 export function layoutSequence(view: View, width: number): { geometry: Geometry; fit: Fit }
 // render/sequence.ts. Returns the marks between the ground and the legend.
-export function sequence(view: View, geometry: Geometry, facts: Facts, plates: Plates): string
+export function sequence(view: View, geometry: Geometry, moment: Moment, plates: Plates): string
 // payload/sequence.ts
 export const sequenceRule: Rule<Sequence>
 export const sequenceGeometry: Rule<SequenceGeometry>
@@ -217,7 +221,8 @@ export function checkSequence(view: View, layouts: Diagram['layouts']): void
 | Links or messages | 100 without a story, 40 with one | 60 |
 | Groups | 16 without a story, 6 with one, 4 deep | 12 boxes, 1 deep |
 | Steps | 40 | 60 |
-| Phases one after another in a step | 4 | 8 |
+| Phases one after another in a step | 4 | 8, and one more for states before the first message |
+| Step caption | 140 | 140 written, 1,600 made from messages |
 | Sends at once | 6 | 6 |
 | Link or message text | 80 | 80 |
 | Note text | the part limit | 200 |
@@ -319,7 +324,7 @@ Test cases:
 #### Lane 1c brief
 
 - Goal: the geometry becomes Relay's drawing and its text version.
-- Interface: `sequence(view, geometry, facts, plates)`. `drawing()` in `svg.ts` calls it in place of `enclosures` and the link layer.
+- Interface: `sequence(view, geometry, moment, plates)`, where `moment` is always null in this phase. `drawing()` in `svg.ts` calls it in place of `enclosures` and the link layer.
 - Behavior:
   - Participants go through `plate` in `parts.ts`, so color, icon and outline follow the flowchart rules. The person icon is the path in the mock's tool: `M8 1.5a3 3 0 1 1 0 6a3 3 0 1 1 0 -6 M2 15v-1.5a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4V15Z`.
   - Lifelines are 1.25 px in `border`. Messages are 1.5 px. A reply's dash is `4 5`. The open tip is `M-8 -5L0 0L-8 5` at 1.75 px. Half heads are the upper or lower half of the ordinary head.
@@ -346,7 +351,7 @@ Test cases:
   - A route starts and ends on its lifeline's x, on a bar beside it, or on a created part's outline.
   - Caps come from the limits table, by type.
 - Entry points: `encodeScene`, `decodeScene`, `validateScene`, `encodeIndex`, `decodeIndex`.
-- Invalid inputs: depth 1,000; a cycle; a getter; an edge named twice; a frame past the drawing; `NaN`; `type: 'flowchart'` written out; an unknown type; a flowchart with 41 links and a story.
+- Invalid inputs: depth 1,000; a cycle; a getter; an edge named twice; a frame past the drawing; `NaN`; `type: 'flowchart'` written out; an unknown type; a flowchart with 41 links and a story; an empty group label in a flowchart, which only a sequence may have.
 - Mutations: caps raised for flowcharts too; depth checked after recursing; `type` written for a flowchart.
 - Decisions already made: version stays 1.
 - Out of scope: story rules (phase 5), `inside` (phase 3), paint (phase 4).
@@ -370,6 +375,7 @@ Test cases:
 - Bars open with `+` and `activate`, close with `-` and `deactivate`, and nest.
 - `activate` for a name nobody declared is an error at the name.
 - A created part is drawn at its row and its line starts there. An ended one has a cross and "Printer ends".
+- A box without a name draws an unnamed frame. Two boxes with one name both draw.
 - `box` frames only names. On a staggered phone the legend lists the members.
 - `rect` is a ground under its messages. Two nested ones both show.
 - `()` draws a small circle where the message meets the line.
@@ -386,7 +392,7 @@ Test cases:
 | a | M | src/source/mermaid/sequence.ts, src/source/mermaid/sequence-text.ts, src/source/mermaid/sequence-blocks.ts, src/source/mermaid/parse.ts, tests/sequence-blocks-source-regressions.test.mjs | contracts, src/source/mermaid/labels.ts | tests/sequence-blocks-source.test.mjs, tests/sequence-cases.test.mjs, tests/sequence-source.test.mjs | opus | pending | | every Mermaid case parses or names a limit |
 | b | M | src/layout/sequence.ts, src/layout/sequence-blocks.ts, tests/sequence-blocks-layout-regressions.test.mjs | contracts, src/layout/type.mjs | tests/sequence-blocks-layout.test.mjs, tests/sequence-layout.test.mjs | opus | pending | | layout tests pass |
 | c | M | src/render/sequence.ts, src/render/sequence-blocks.ts, src/render/legend.ts, src/render/description.ts, src/render/svg.ts, src/payload/sequence.ts, DESIGN.md, tests/sequence-blocks-render-regressions.test.mjs | contracts, src/render/parts.ts | tests/sequence-blocks-render.test.mjs, tests/sequence-render.test.mjs, tests/sequence-payload.test.mjs | opus | pending | | render tests pass, compared with the mocks |
-| d | M | src/source/mermaid/flowchart.ts, src/source/mermaid/parts.ts, src/source/mermaid/shapes.ts, src/outline.ts, src/layout/measure.mjs, src/layout/type.mjs, src/render/parts.ts, src/render/outlines.ts, Language.md, docs/author-guide.md, src/source/parse.ts, tests/shapes-regressions.test.mjs | contracts, src/layout/terminals.mjs | tests/shapes.test.mjs, tests/outlines.test.mjs, tests/layout.test.mjs, tests/published.test.mjs | opus | pending | | shape tests pass, compared with the mock |
+| d | M | src/source/mermaid/flowchart.ts, src/source/mermaid/parts.ts, src/source/mermaid/shapes.ts, src/outline.ts, src/layout/measure.mjs, src/layout/type.mjs, src/layout/input.ts, src/layout/terminals.mjs, src/render/parts.ts, src/render/outlines.ts, Language.md, docs/author-guide.md, src/source/parse.ts, tests/shapes-regressions.test.mjs | contracts | tests/shapes.test.mjs, tests/outlines.test.mjs, tests/layout.test.mjs, tests/published.test.mjs | opus | pending | | shape tests pass, compared with the mock |
 
 #### Lane 2a brief
 
@@ -398,6 +404,7 @@ Test cases:
   - Mermaid says nothing when `activate Z` names nobody, or when `create participant D` has no message. Both are `E_REFERENCE` at the name.
   - `()` can't be followed by `+`, because Mermaid refuses it. A central connection opens a bar by itself.
   - `box` colors and `rect` colors are read and checked. Until phase 4 draws them, each kind gives one `W_IGNORED`.
+  - A box's ID is its name when no other box or participant has it. Mermaid takes a box with no name and two with the same one, and numbers them. Those get `box-1`, `box-2` and so on, skipping names in use, and are marked `generated` like a flowchart's unnamed group. The label stays what the author wrote, and is empty for an unnamed box. The text version calls that one "Unnamed group".
   - `link` and `links` go to `Sequence.links` when the address is http, https, mailto or relative. `properties` and `details` are `W_IGNORED`.
 - Entry points: `readSequence`, and `toView`, which already copies `sequence`.
 - Invalid inputs: `create` with a message to itself; two branches that each create a part, where a message in one reaches the part from the other (Mermaid accepts it, and so does Relay); `end` missing; `else` in an `opt`; `rect` with `url(...)`.
@@ -449,6 +456,8 @@ Test cases:
   - Sizes from the mock: pill radius `h/2`, slanted 16, hexagon 16, stacked sheets 5, framed inset 5 with radius 2, ring 5 inside, note fold 12. Names are centered in pill, diamond, slanted, circle, ring and hexagon.
   - Both leanings and both trapezoids draw as the one slanted outline.
   - A circle and a hexagon need their own measuring rule, as `slope` does for the diamond. A circle with a long name grows. It never shrinks its text.
+  - `validateGraph` in `layout/input.ts` lists the shapes it takes. Read the list from `outline.ts`, so there is one.
+  - `finish()` in `terminals.mjs` moves a link's end onto the outline for diamonds only. Do it for every outline that isn't its box, along the link's own direction, also when several links share a side and none is in the middle.
   - `pipe` has the job `later` without a `%%@kind`, and the queue icon. The rest stay plain.
   - `icon` and `img` draw a rectangle with the label and give `W_IGNORED`.
 - Entry points: `readPart`, `readShapeData`, `readGroupHeader`, `job`, `outline`, `offset`, `plate`, `onlyName`, `naturalWidth`, `measure`, `onOutline`, `terminals.mjs`, `decisions.mjs` and `legend.ts` (calls `job`, no change needed).
@@ -457,13 +466,14 @@ Test cases:
 - Decisions already made: today's outlines don't move by a pixel.
 - Out of scope: nested groups, colors.
 - Done when: the listed tests pass, the sheet matches the mock, and the author guide has the full table.
+- Review: `lane`. Its outline rules decide which published geometry is accepted.
 
 ### Phase 3: Any diagram inside any other, and nested groups
 
-Demo: open the checkout document from [the sequence plan](sequence.md#how-its-written) in Read. The Payments part says "5 messages". Open it and go Back. Rename Payments in VS Code and both fences change. A flowchart with groups four deep fits a phone.
+Demo: open the checkout document from [the sequence plan](sequence.md#how-its-written), without its steps, states and `%%@take`, in Read. Those are phase 5. The Payments part says "5 messages". Open it and go Back. Rename Payments in VS Code and both fences change. A flowchart with groups four deep fits a phone.
 Depends on: phase 2
 
-The scaffold does one mechanical change alone, because it crosses every module: `inside: number` becomes `Inside | null`. The places are `contract.ts` (`heading`), `source/graph.mjs`, `markdown/views.mjs` (`attach`), `markdown/document.ts` (`viewIndex`), `payload/views.ts` and `scene.ts`, `layout/{input.ts,type.mjs,measure.mjs,layout.mjs}`, `render/{parts,description}.ts`, `publish/prepare.ts` (`prune` and the index), `explorer/targets.ts`, `player/controls.ts` and `author/rename.ts`. The pinned documents prove the bytes stay. It also adds `self`, `Group.parent` and `Group.direction`, and lets a link end on a group in the types. It adds `tests/diagram-types.mjs`, a list with one entry per type: a source to open from, a source to put inside, the ID to open and the words to expect. `tests/any-inside-any.test.mjs` runs every pair. Runs 3 and 4 add an entry each and no test code.
+The scaffold does one mechanical change alone, because it crosses every module: `inside: number` becomes `Inside | null`. The places are `contract.ts` (`heading`), `source/graph.mjs`, `markdown/views.mjs` (`attach`), `markdown/document.ts` (`viewIndex`), `payload/views.ts` and `scene.ts`, `layout/{input.ts,type.mjs,measure.mjs,layout.mjs}`, `render/{parts,description}.ts`, `publish/prepare.ts` (`prune` and the index), `explorer/targets.ts`, `player/controls.ts` and `author/rename.ts`. The pinned documents prove the bytes stay. It also adds `self`, `Group.parent` and `Group.direction`, and lets a link end on a group in the types. `src/links.ts` gets two lookups that every module uses: `endsOf(view)`, the parts and groups a link or a send can end on with their names, and `stateTargets(view)`, parts only. `scanner.mjs` passes both to `parseCommands`, which gets only the parts today. It adds `tests/diagram-types.mjs`, a list with one entry per type: a source to open from, a source to put inside, the ID to open and the words to expect. `tests/any-inside-any.test.mjs` runs every pair. Runs 3 and 4 add an entry each and no test code.
 
 Test cases:
 - Every type opens every type, through the table: parse, publish, decode, open, Back, rename, `%%@same`.
@@ -473,22 +483,24 @@ Test cases:
 - A participant that matches a neighbor is dashed.
 - A sequence with no new parts opens, and says "1 message" or "6 messages". One with no messages is refused.
 - A flowchart that shows only neighbors is still refused.
-- `box` in a sequence opens, as a group does.
+- A box with a name of its own opens, as a group does. `%%@view` or a rename on an unnamed or repeated one is an error that says to give it its own name.
+- `Payments` renamed to `API Gateway` is spelled right in the flowchart and the sequence. A name one of them can't hold is an error that says which diagram, and neither changes.
 - `%%@view` or a rename on a group with a generated ID is an error that says to write `subgraph id[Title]`.
 - A tampered index is refused: a `self` part in a flowchart, a wrong count, a wrong type.
 - Groups two, three and four deep draw wide and at 328 px. Five is `E_LIMIT` at the group.
 - Only the outermost group has a ground.
 - A link to a group ends on its outline, from outside and from a part in it.
 - `%%@send shop -> backend` travels there. `%%@state backend waiting` is an error, because state belongs to parts.
+- A labeled send from one group to another publishes, decodes, plays and stays in view on a phone, with the group's name in the transcript.
 - `direction TB` in a group is followed when no link crosses its edge, and otherwise ignored as in Mermaid.
 - A part listed in two groups stays in the first, with a warning at the second.
 - An empty group is an error at its name.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/markdown/views.mjs, src/markdown/same.mjs, src/markdown/document.ts, src/publish/prepare.ts, src/author/rename.ts, src/author/mentions.ts, src/author/summary.ts, src/author/describe.ts, docs/large-systems.md, tests/inside-regressions.test.mjs | contracts, src/paths.ts | tests/inside.test.mjs, tests/rename.test.mjs, tests/same.test.mjs, tests/author.test.mjs, tests/markdown.test.mjs | opus | pending | | view, rename and summary tests pass |
+| a | M | src/markdown/views.mjs, src/markdown/same.mjs, src/markdown/document.ts, src/publish/prepare.ts, src/author/rename.ts, src/author/mentions.ts, src/author/summary.ts, src/author/describe.ts, src/source/mermaid/ids.ts, docs/large-systems.md, tests/inside-regressions.test.mjs | contracts, src/paths.ts | tests/inside.test.mjs, tests/rename.test.mjs, tests/same.test.mjs, tests/author.test.mjs, tests/markdown.test.mjs | opus | pending | | view, rename and summary tests pass |
 | b | M | src/payload/, src/explorer/, src/player/index.ts, src/player/controls.ts, Product.md, tests/inside-payload-regressions.test.mjs | contracts, src/render/parts.ts | tests/inside-payload.test.mjs, tests/explorer.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | opus | pending | | payload and explorer tests pass |
-| c | M | src/source/mermaid/flowchart.ts, src/source/mermaid/groups.ts, src/source/graph.mjs, src/source/commands.mjs, src/story/account.ts, src/render/svg.ts, src/render/parts.ts, src/render/routes.ts, src/render/description.ts, Language.md, DESIGN.md, tests/nested-groups-regressions.test.mjs | contracts, src/links.ts | tests/nested-groups.test.mjs, tests/source.test.mjs, tests/render.test.mjs, tests/story.test.mjs, tests/mermaid-cases.test.mjs | opus | pending | | group source and render tests pass |
+| c | M | src/source/mermaid/flowchart.ts, src/source/mermaid/groups.ts, src/source/graph.mjs, src/source/scanner.mjs, src/source/commands.mjs, src/story/, src/render/svg.ts, src/render/parts.ts, src/render/routes.ts, src/render/description.ts, Language.md, DESIGN.md, tests/nested-groups-regressions.test.mjs | contracts, src/links.ts | tests/nested-groups.test.mjs, tests/source.test.mjs, tests/render.test.mjs, tests/story.test.mjs, tests/mermaid-cases.test.mjs | opus | pending | | group source and render tests pass |
 | d | M | src/layout/, src/outline.ts, tests/nested-layout-regressions.test.mjs | contracts | tests/nested-layout.test.mjs, tests/layout.test.mjs, tests/fit.test.mjs, tests/sequence-layout.test.mjs | opus | pending | | layout tests pass |
 
 #### Lane 3a brief
@@ -499,7 +511,8 @@ Test cases:
   - The count is `messages` for a sequence and local parts for a flowchart. The least is one. Each type says its own count in one function, so run 3 adds a case.
   - `mentionsIn` ties a `self` part to the original, as it does for `outside`. Its test for "is this a command" is `range.start >= actions[0]`, which is wrong when commands sit between messages. Look the range up in `view.actions`.
   - `sourceOf`, `original` in `same.mjs`, and `meaningOf` treat `self` like a neighbor's copy. `%%@same` to the opened part keeps its own error.
-  - `resolve()` and `renamePart` refuse a group marked `generated`.
+  - `resolve()` and `renamePart` refuse a group or box marked `generated`.
+  - `refusal()` in `source/mermaid/ids.ts` knows only flowchart IDs. Give it the diagram's type. For a sequence, parse `participant <name>` with Mermaid and check that the same name comes back. `renamePart` asks for every diagram it would edit before it edits one, and spells the name in each diagram's own way.
   - The summary has `messages` for a sequence, and `describe` writes "3 parts, 5 messages".
 - Entry points: `compileDocument`, `renamePart`, `partAt`, `summarize`, `describe`, `checkMarkdown`, `prepareDocument`, the VS Code worker through `partAt`.
 - Invalid inputs: `%%@view` into a `self` part; a group and a participant with the same ID; a renamed ID that hits a member of the opened group; a parent that failed to lay out.
@@ -507,6 +520,7 @@ Test cases:
 - Decisions already made: the three rules in the sequence plan.
 - Out of scope: embeds, the payload.
 - Done when: the listed tests pass.
+- Review: `lane`. It changes the exported `ViewSummary` and what rename accepts.
 
 #### Lane 3b brief
 
@@ -515,6 +529,7 @@ Test cases:
   - `views.ts` reads a bare number as a flowchart's count and an object as any other type. It refuses `{ type: 'flowchart' }`. The count is checked against the inner view: messages or local parts. The rule "needs a local part" becomes "a count of at least one".
   - `self` is allowed only in a sequence, on the opened part or a member of the opened group, and never opens.
   - `parent` names another group, with no cycle, at most four levels. A part is in one group. A link can end on a group, and its route ends on that group's outline.
+  - `payload/story.ts` takes a transfer that ends on a group. `checkFocus` requires both ends in `focus.nodes` today. A group's end passes when all its parts are there.
   - `boundary()` counts a link to the opened group itself and to a group around it. Follow what `neighbors()` in `views.mjs` does. The scaffold puts the shared rule in `src/links.ts`, so the two can't drift.
   - The explorer finds the button by `insideText`. Focus goes back to the part that was opened.
 - Entry points: `encodeIndex`, `decodeIndex`, `validateScene`, `mountExplorer`, `resolve` in `targets.ts`, `targets` in `player/index.ts`, the walkthrough's part list.
@@ -531,7 +546,7 @@ Test cases:
   - Mermaid's `model.subgraphs` is innermost first and its members are reversed. Take order and nesting from the tree.
   - A group used in a link, or named by `style`, also appears in `model.vertices`. Don't draw it as a part. `tests/mermaid-cases.test.mjs` compares parts with vertices, so take groups out there.
   - Story sends accept a group at either end. `%%@state`, `%%@owner`, `%%@rows` and `%%@kind` don't.
-  - `neighborhood()` for a send to a group keeps the group's own parts in view.
+  - `neighborhood()` for a send to a group puts all the group's parts in `focus.nodes`. A focused route may end on a group when every part in it, at any depth, is focused. Lane b's `checkFocus` holds the same rule.
   - Headings are 14 px at +12, +21. Only the outermost ground prints. `ground()` counts all parts inside, at any depth.
   - The text version nests groups as lists.
 - Entry points: `readFlowchart`, `project`, `components`, `emphasis`, `parseCommands`, `account`, `enclosures`, `describe`, `names`.
@@ -547,6 +562,7 @@ Test cases:
   - Wide: `nest()` builds the tree. 24 px between levels and 40 per heading. `project()` already visits children at any depth, and its lookup of `edge.container` needs no change.
   - A link to a group uses a port on the group. A link from a part to a group around it needs its own rule: ELK routes it through the inside to the far edge. Route it from the part straight to the nearest edge.
   - A group with its own `direction` needs `elk.hierarchyHandling: SEPARATE_CHILDREN`, its own algorithm options, and its links inside it. With `INCLUDE_CHILDREN`, ELK ignores the direction. That's why the rule is "no link crosses its edge".
+  - `messages()` in `layout/messages.ts` finds names among parts only. Take them from `endsOf`, so a labeled send to a group gets its note.
   - Phone: 8 px per level and 32 per heading, so the outlines are 316, 300, 284 and 232 or wider. `stack.mjs` keeps a group's parts together at every level.
   - Dense graphs with groups fail today with "needs more room near its terminal", at 24 parts and 40 links on a random graph. Find the cause here. A drawing that can't fit in its own direction may fall back to the column, never to a failure that hides it.
 - Entry points: `arrange`, `engine.mjs`, `project`, `stack`, `trace`, `verify`, `terminals`, `clearance`, `fitOf`, `orient`, `validateGraph`.
@@ -556,22 +572,29 @@ Test cases:
 - Out of scope: more than 24 parts (phase 5).
 - Done when: the listed tests pass. Test 50 seeded random graphs with groups for overlaps and failures. Give the seeds in the test.
 
-### Phase 4: Author colors, web links and diagrams inside a fence
+### Phase 4: Author colors, web links, longer links and diagrams inside a fence
 
 Demo: paste [the colors mock's](../mocks/032/colors.html) source in Playground: the red part is explained in the legend, and in a story it still turns amber when it waits. Paste a flowchart with `mermaid pay["Payments"] { … }` and open it.
 Depends on: phase 3
 
-The scaffold gives `ParsedView` a `fence: Span` beside `range`, which becomes the view's own body. For a view that isn't embedded, both keep today's value. It moves every caller that uses `range.start` to find a fence: `replaceFences` in `publish/remark.ts`, `finding` in `publish/checks.ts`, `resolved` in `markdown/document.ts`, `fencesOf`, `verify` and `changedView` in `author/rename.ts`, `reader/session.ts`, `apps/web/read/index.mjs`, `apps/web/playground/{index,source}.mjs` and `apps/vscode/src/worker.mjs`. It adds `ParsedView.notes: string[]`, sentences `describe` prints that aren't warnings. It adds `Paint`, wires calls to `readStyles`, `readClicks` and `readEmbeds` into `flowchart.ts` and `sequence.ts`, and stubs them, so lanes a and c don't meet there. Lane c would also meet a in `source/commands.mjs`, and doesn't touch it.
+The scaffold gives `ParsedView` a `fence: Span` beside `range`, which becomes the view's own body. For a view that isn't embedded, both keep today's value. It moves every caller that uses `range.start` to find a fence: `replaceFences` in `publish/remark.ts`, `finding` in `publish/checks.ts`, `resolved` in `markdown/document.ts`, `fencesOf`, `verify` and `changedView` in `author/rename.ts`, `reader/session.ts`, `apps/web/read/index.mjs`, `apps/web/playground/{index,source}.mjs` and `apps/vscode/src/worker.mjs`. `PreparedView` gets `fence` too, which `publish/prepare.ts` fills, because the reader only sees prepared views. In `reader/prose.mjs` the map from line to HTML is keyed by the fence, and the first view of a fence wins, so an embedded view can't blank its own root. It adds `ParsedView.notes: string[]`, sentences `describe` prints that aren't warnings. It adds `Paint`, wires calls to `readStyles`, `readClicks` and `readEmbeds` into `flowchart.ts` and `sequence.ts`, and stubs them, so lanes a and c don't meet there. It adds `Edge.length` and `View.spacers`, carries them through `project()` and `toView()`, and leaves both out of what is published. Lane d owns `flowchart.ts` after that. Lane c would also meet a in `source/commands.mjs`, and doesn't touch it.
 
 ```ts
 // source/mermaid/styles.ts
 export function readStyles(ast: FlowAst, source: string, locate: Locate): Styles
-interface Styles { parts: Map<string, Paint>; groups: Map<string, Paint>; links: Map<number, Paint>; warnings: Diagnostic[] }
+/** A color as written, alpha included, with the token to point at and the class or statement it came from. */
+interface Ink { color: string; range: SourceRange; origin: string }
+interface Authored { fill?: Ink; line?: Ink; text?: Ink; swatch?: { name: string; range: SourceRange } }
+/** `links` is keyed by Mermaid's own link number, which counts `~~~` too. */
+interface Styles { parts: Map<string, Authored>; groups: Map<string, Authored>; links: Map<number, Authored>; warnings: Diagnostic[] }
 // color/author.ts
 export type Place = 'plain' | 'story'
 /** The colors to draw with, and each one Relay replaced. */
 export function readable(paint: Paint, of: 'part' | 'group' | 'link', place: Place, palette: Palette):
   { paint: Paint; swaps: { property: 'text' | 'line'; mode: 'light' | 'dark' }[] }
+/** Mixes alpha with the palette's paper, resolves swatches, checks contrast and fills `paint`. Returns a scene without `styles`. */
+export function paintScene(scene: Diagram, colors: { palette: Palette; swatches: Record<string, Shade> }):
+  { scene: Diagram; warnings: Diagnostic[] }
 // source/mermaid/embeds.ts
 export interface Embed { id: NamedRange; title?: string; body: Span; bodyStart: number }
 export function readEmbeds(ast: FlowAst, source: string, locate: Locate): Embed[]
@@ -581,10 +604,14 @@ export interface Colors { light?: Overrides; dark?: Overrides; swatches?: Record
 
 A shape with an author color is written `fill="#f4a6a0" data-fill="own"`, with `--own` and `--own-dark` in its `style`. `figure.css` gets fixed rules for `own` in the dark theme and on an `auto` page. A host that strips `style` still shows the light color, as with a palette.
 
+Colors stay as written until the host's palette is known, because paper and swatches come from it. The scaffold adds an in-memory `styles?: Styles` to the parsed view and the prepared `Diagram`. `prepareDocument`, `renderSvg`, `renderFigure` and `renderSheet` call `paintScene` just before they draw or encode. `PreparedView.scene` keeps `styles`, so a sheet with other colors resolves them again. The encoder refuses `styles`, so a host that forgets the call fails a test and publishes nothing wrong.
+
 Test cases:
 - `classDef default`, a class and `style` on one part: the later in that list wins, property by property.
 - `linkStyle 0`, `linkStyle 0,2`, `linkStyle default` and a class on a link ID color the line and its ends.
 - A color on a group changes its ground and outline.
+- `linkStyle 2` after a `~~~` colors the link Mermaid colors.
+- `a ---> b` and `a ----> b` put `b` one and two rows further away. A longer one counts as `---->`. `~~~` places a part and draws nothing, and its ends aren't neighbors of each other.
 - White on dark red stays white in a still and turns to ink in a story, with one warning.
 - `stroke:#333` keeps its color in light and gets Relay's line in dark, with a warning that says dark.
 - `%%@legend broken "Down right now"` adds a row. A class with no legend is a note in `check`.
@@ -592,6 +619,7 @@ Test cases:
 - `:::red` and `:::green` work with no `classDef`. A team's swatch replaces ours, and an author's `classDef` replaces both.
 - `box` and `rect` in a sequence have their color.
 - `url(...)` and `var(...)` are refused in the source, in options and in published data.
+- `fill:#ff000080` mixes with the host's own paper, and gives two results on two palettes. A sheet with other colors than its document resolves both the color and the swatch again.
 - `stroke-width`, `stroke-dasharray`, fonts and themes: one `W_IGNORED` each, with the lines.
 - `click a "https://…"` makes the name a link that works without scripts. On a part that opens, opening wins and the link is in the text.
 - `javascript:` in any case, with entities or with a tab in it, never reaches the page.
@@ -601,13 +629,16 @@ Test cases:
 - Two pasted files with no `%%@view` have the roots `diagram` and `diagram-2`, and both open.
 - `%%@` in an embedded body without `%%@relay 1` outside is an error that says so. A marker only inside doesn't mark the outer diagram.
 - A fence with three embedded views is replaced once by the remark plugin.
+- In Read, pasting a diagram with no `%%@view` above another moves the second to `diagram-2`, and its links and address follow.
+- An embedded view that is broken, beside one that works: Read draws the root and the working one and shows the error at its line. Remark in strict mode fails with the same range.
 - Renaming a part in an embedded body changes only the right ranges.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/source/mermaid/styles.ts, src/source/mermaid/clicks.ts, src/source/arguments.mjs, src/source/commands.mjs, src/color/roles.ts, src/source/mermaid/sequence-blocks.ts, src/publish/options.ts, Language.md, docs/install.md, tests/author-colors-source-regressions.test.mjs | contracts, src/color/value.ts | tests/author-colors-source.test.mjs, tests/color-roles.test.mjs, tests/team-colors.test.mjs, tests/clicks.test.mjs | opus | pending | | source and option tests pass |
-| b | M | src/color/author.ts, src/render/, src/payload/, src/publish/prepare.ts, scripts/styles.mjs, DESIGN.md, tests/author-colors-render-regressions.test.mjs | contracts, src/color/derive.ts | tests/author-colors-render.test.mjs, tests/render.test.mjs, tests/payload.test.mjs, tests/playing-colors.test.mjs, tests/published.test.mjs | opus | pending | | render and payload tests pass, compared with the mock |
-| c | M | src/source/mermaid/embeds.ts, src/source/scanner.mjs, src/source/selection.mjs, src/markdown/, src/publish/remark.ts, src/publish/checks.ts, src/author/rename.ts, src/author/mentions.ts, docs/large-systems.md, tests/embeds-regressions.test.mjs | contracts, src/source/mermaid/parse.ts | tests/embeds.test.mjs, tests/markdown.test.mjs, tests/rename.test.mjs, tests/publish.test.mjs, tests/any-inside-any.test.mjs | opus | pending | | embed tests pass |
+| b | M | src/color/author.ts, src/render/, src/payload/, src/publish/prepare.ts, src/author/sheet.ts, scripts/styles.mjs, DESIGN.md, tests/author-colors-render-regressions.test.mjs | contracts, src/color/derive.ts | tests/author-colors-render.test.mjs, tests/render.test.mjs, tests/payload.test.mjs, tests/playing-colors.test.mjs, tests/published.test.mjs | opus | pending | | render and payload tests pass, compared with the mock |
+| c | M | src/source/mermaid/embeds.ts, src/source/scanner.mjs, src/source/selection.mjs, src/markdown/, src/reader/, src/publish/remark.ts, src/publish/checks.ts, src/author/rename.ts, src/author/mentions.ts, docs/large-systems.md, tests/embeds-regressions.test.mjs | contracts, src/source/mermaid/parse.ts | tests/embeds.test.mjs, tests/markdown.test.mjs, tests/rename.test.mjs, tests/publish.test.mjs, tests/any-inside-any.test.mjs | opus | pending | | embed tests pass |
+| d | S | src/source/mermaid/flowchart.ts, src/source/mermaid/connectors.ts, src/layout/engine.mjs, src/layout/layout.mjs, src/layout/input.ts, src/core/prepare.ts, docs/author-guide.md, tests/longer-links-regressions.test.mjs | contracts, src/layout/stack.mjs | tests/longer-links.test.mjs, tests/layout.test.mjs, tests/published.test.mjs | opus | pending | | longer and invisible links place parts as Mermaid does |
 
 #### Lane 4a brief
 
@@ -615,14 +646,14 @@ Test cases:
 - Behavior:
   - Mermaid gives raw strings (`vertices[].styles`, `classes[].styles`) and a range for the whole statement only. Scan the statement in the source for the property a warning is about, so the range is the exact token. Mermaid adds `fill:none` to link styles by itself. Read what the author wrote.
   - Colors go through `readColor`. One it can't read is `E_SYNTAX` at the value. `url()`, `var()` and gradients can't be read.
-  - Box and `rect` colors, which lane 2a read and warned about, now go into `Paint` and `color`.
-  - `linkStyle 5` past the last link is Mermaid's error. `style` for an unknown part is its warning. A class nobody defined gives nothing in Mermaid. Here it can be a swatch, so keep the name in `Paint.swatch`.
+  - Box and `rect` colors, which lane 2a read and warned about, now go into `Styles`, with their range.
+  - `linkStyle 5` past the last link is Mermaid's error. `style` for an unknown part is its warning. A class nobody defined gives nothing in Mermaid. Here it can be a swatch, so keep the name and its range in `Authored.swatch`.
   - `%%@legend name "Words"` takes up to 60 characters. An unknown class is `E_REFERENCE`. Two lines for one class are `E_CONFLICT`. It works in a sequence.
   - `swatches`: up to 24 names, each `{ light, dark }`. An error has the location `colors.swatches.broken.dark`.
   - `click`: http, https, mailto and relative addresses are kept, checked with `URL` after decoding, never with a prefix test. Others are `E_UNSUPPORTED` at the address. A callback is `W_IGNORED`. Mermaid is silent when `click zz` names nobody. Relay gives `E_REFERENCE`. It also adds a class called `clickable`, which isn't the author's.
   - All `W_IGNORED` of a diagram go through one list in `clicks.ts`, grouped by kind.
 - Entry points: `readStyles`, `readClicks`, `argumentsFor`, `parseCommands`, `finish`, `options`, `readOptions`. The option reaches `publish`, `remarkRelay`, `renderSvg`, `renderFigure`, `renderSheet`, `mountReader` and the worker through `finish`.
-- Invalid inputs: `fill:#12`; 10,000 characters of style; a swatch called `__proto__`; a getter in `swatches`; `//evil.example`; `java\tscript:`; a color with alpha, which mixes with paper.
+- Invalid inputs: `fill:#12`; 10,000 characters of style; a swatch called `__proto__`; a getter in `swatches`; `//evil.example`; `java\tscript:`; a color with alpha, which this lane keeps as written.
 - Mutations: the later statement losing to the earlier; the range of the whole statement; `clickable` listed as an author's class.
 - Decisions already made: the table in the colors plan. No other public option changes.
 - Out of scope: contrast, drawing.
@@ -633,8 +664,9 @@ Test cases:
 
 - Goal: author colors print like job colors, always readable, in every mode and theme.
 - Behavior:
-  - `readable` checks text at 4.5 to 1 against what is behind it: the fill in a still, the face in a story. Lines need 3 to 1 against paper. What fails turns into Relay's own color for that mode only. `prepareDocument` turns each swap into `W_CONTRAST` once per class or statement.
-  - A swatch's name is resolved from the options where the figure is made, in `prepare.ts` and in `renderSvg`/`renderFigure`. Published scenes carry the colors. An unresolved name is allowed in a scene and draws nothing special.
+  - `readable` checks text at 4.5 to 1 against what is behind it: the fill in a still, the face in a story. Lines need 3 to 1 against paper. What fails turns into Relay's own color for that mode only. `paintScene` turns each swap into `W_CONTRAST` at the color's own range, once per class or statement.
+  - `paintScene` is the only place that mixes alpha, resolves a swatch and checks contrast. Published scenes carry the colors and no names. A name with no swatch draws nothing special and is a note in `check`.
+  - `readSheetOptions` in `author/sheet.ts` keeps only `palette` and `warnings` from the options today. Pass `swatches` too, and return the sheet's own contrast warnings.
   - `job()` still decides the icon. `legend.ts` leaves out parts with a fill of their own, and puts the author's row 32 below on 30 by 20 swatches, offset 4.
   - Amber, blue and red state colors win while they last.
   - `payload`: `paint` holds six-digit hex only, `href` is checked by the same rule as in the source, `legend` has at most 24 rows.
@@ -656,6 +688,7 @@ Test cases:
   - Mermaid counts a body line that ends in `{` as an opening brace. A message that ends in `{` makes the block "Unclosed". Keep Mermaid's error and add that cause to the repair.
   - The search for `%%@relay`, `%%@view` and orphan commands skips embedded bodies. An embedded body has its view path from its place, so `%%@view` in it is an error.
   - Generated roots are `diagram`, `diagram-2` by order in the document. An authored path with that name wins, and the generated one takes the next number.
+  - `matches()` in `reader/session.ts` reuses a figure when its source is the same. With generated roots the path can change while the source doesn't, so it compares the path too.
   - Edits in `rename.ts` stay sorted and never overlap when a body is inside a fence that also changes.
 - Entry points: `compileDocument`, `parse` (direct mode: an embed is refused there with a repair that names `compileDocument`), `prepareDocument`, `remarkRelay`, `renamePart`, `partAt`, `editBlock`, `tokenAt`, `finding`.
 - Invalid inputs: an embed that is a pie chart; one with front matter; an empty body; one in a subgraph; the same ID embedded twice; a fence in a list with an embed; 50 views in one fence.
@@ -663,13 +696,30 @@ Test cases:
 - Decisions already made: four levels, and no part with both an embed and a fence.
 - Out of scope: embeds in state diagrams, changes to the apps.
 - Done when: the listed tests pass, and the any-inside-any table runs once with fences and once with embeds.
+- Review: `lane`. It changes the public document contract, `ParsedView` and `PreparedView`.
+
+#### Lane 4d brief
+
+- Goal: longer links leave more room, and `~~~` places parts without drawing.
+- Behavior:
+  - ELK has no minimum length for a link. For a link of length `n`, add a chain of `n - 1` invisible parts of 1 by 1 px between the same two ends, beside the real link, and drop the chain from the result. Tried with the installed ELK on 23 December: each one moves the target one layer further, down and right. The real link stays one route.
+  - Mermaid's `length` is 1 for `-->`, 2 for `--->`, 3 for `---->` and 4 for `----->`. Above 3 is 3.
+  - `~~~` goes in `spacers`: an invisible link in ELK, with the same chain when it is longer. It is never in `edges` and isn't published. It doesn't count for `heavy`, `components` or neighbors.
+  - Mermaid counts `~~~` when it numbers links. `addLink` finds the model's link by `edges.length`, which is wrong after the first `~~~`. Count every link statement, and look up `Styles.links` and the model by that number.
+  - On a phone, lengths change nothing.
+- Entry points: `readStatement`, `connectorOf`, `readLink`, `addLink`, `arrange`, `validateGraph`, `prepare`.
+- Invalid inputs: `a ~~~ b` as the only link between two halves; `~~~` with a label; a long link in a loop; one between two parts of a group, and one that crosses its edge.
+- Mutations: a spacer drawn; a spacer making a neighbor; a chain part left in the geometry; the style of the wrong link after a `~~~`.
+- Decisions already made: drawings with neither don't move by a pixel.
+- Out of scope: the limits, and speed (phase 5).
+- Done when: the listed tests pass, and the author guide shows both.
 
 ### Phase 5: Press Play, and graphs of 60 parts
 
 Demo: open the checkout sequence in Read. Press Play, drag, go Back a step, turn on reduced motion. Move `%%@take` to Declined and play the other ending. Then delete the steps and play the same file by messages. Draw a 60-part flowchart: `time npm run diagrams -- large.md`.
 Depends on: phase 4
 
-The scaffold adds `Story.automatic`, `Edge.length`, `View.spacers`, `State` items' geometry, stubs for `sequence-commands.ts`, `story/sequence.ts` and `player/sequence.ts`, and the sequence branch in `scanner.mjs` and `story/compile.ts`. It carries `length` and `spacers` through `project()` and `toView()`. It extends the phase 1 fixtures with a literal story, state boxes and step rows, so b and c don't wait for a. Lane d is the flowchart half. It would meet a in `payload/story.ts` and b in `render/window.ts`, and touches neither.
+The scaffold adds `Story.automatic`, `Story.whole`, `Moment`, `State` items' geometry, stubs for `sequence-commands.ts`, `story/sequence.ts` and `player/sequence.ts`, and the sequence branch in `scanner.mjs` and `story/compile.ts`. It extends the phase 1 fixtures with a literal story, state boxes and step rows, so b and c don't wait for a. It also settles the still before the lanes split. `timeline()` sets `poster` to the first step when nobody wrote one, so a player can't tell that from a chosen first step. `Story.whole` says so. A whole still has no `.relay-preview` element. `player/index.ts` and `explorer/targets.ts` refuse a story without one today, and accept it only when the decoded story is `whole`. Mounting, leaving, printing and turning scripts off all show the whole still. Play starts at the first step. Lane d is the flowchart half. It would meet a in `payload/story.ts` and b in `render/window.ts`, and touches neither.
 
 ```ts
 // source/sequence-commands.ts
@@ -685,6 +735,8 @@ Test cases:
 - `%%@take` works in `alt`, `opt`, `critical` and `break`. Two in one block are an error at the second. In a `loop`, a `par` or outside a block it is an error.
 - A taken `break` ends the story.
 - `%%@step` in a `par` is an error with a repair. Without steps, one round is one step and its caption joins the messages.
+- The longest automatic round, six messages of 80 characters between names of 80 with line breaks in them, survives encode and decode. Its caption is one line of text.
+- Eight messages in a step with a state before the first are allowed.
 - Steps in a branch not taken don't play or count, and `check` lists them.
 - A step with no messages is a pause.
 - Untaken branches fade and say "· not this time". The still shows them in full.
@@ -693,17 +745,17 @@ Test cases:
 - On a phone a step shows its rows, with the names pinned, their state and reason, and a button to open one. "Show all 5 messages" shows the rest. Seven participants scroll with their names.
 - A two-way message travels there and back.
 - Leaving mid-play and returning keeps the moment. Keyboard, reduced motion, print and no scripts work as for flowcharts.
+- With no `%%@poster`, the page shows the whole sequence before Play, in print and after Back from another view. With `%%@poster` on the first step, it shows that step and its preview line in all three. A page with a story that isn't `whole` and no preview is refused.
 - Nine messages in a step, or seven branches of a `par`, are `E_LIMIT`.
 - 60 parts, 100 links and 16 groups lay out inside the budget. The same graph with a story is `E_LIMIT` with a repair.
 - 25 parts give `W_CROWDED`. 24 don't.
-- A longer link leaves more room. `~~~` places a part and draws nothing, and its ends aren't neighbors of each other.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/source/sequence-commands.ts, src/source/arguments.mjs, src/source/scanner.mjs, src/story/, src/payload/story.ts, src/payload/sequence.ts, Language.md, tests/sequence-story-regressions.test.mjs | contracts, src/source/commands.mjs | tests/sequence-story.test.mjs, tests/story.test.mjs, tests/sequence-payload.test.mjs, tests/published.test.mjs | opus | pending | | story tests pass |
 | b | M | src/layout/sequence.ts, src/layout/sequence-blocks.ts, src/render/sequence.ts, src/render/sequence-blocks.ts, src/render/window.ts, src/render/figure.ts, src/render/description.ts, DESIGN.md, tests/sequence-moment-regressions.test.mjs | contracts, src/render/parts.ts | tests/sequence-moment.test.mjs, tests/sequence-render.test.mjs, tests/sequence-layout.test.mjs, tests/render.test.mjs | opus | pending | | drawings match the checkout mocks |
 | c | M | src/player/, src/explorer/, Product.md, tests/sequence-play-regressions.test.mjs | contracts, src/render/window.ts | tests/sequence-play.test.mjs, tests/interactive.test.mjs, tests/controls.test.mjs, tests/explorer.test.mjs | opus | pending | | browser tests pass, bundle inside its budget |
-| d | M | src/layout/layout.mjs, src/layout/engine.mjs, src/layout/input.ts, src/layout/ports.mjs, src/layout/fit.ts, src/core/prepare.ts, src/source/mermaid/flowchart.ts, src/source/mermaid/connectors.ts, src/payload/check.ts, src/payload/views.ts, src/payload/scene.ts, src/payload/geometry.ts, src/publish/fit.ts, docs/author-guide.md, tests/large-graphs-regressions.test.mjs | contracts, src/layout/stack.mjs | tests/large-graphs.test.mjs, tests/layout.test.mjs, tests/fit.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | opus | pending | | the largest graph lays out in 3 s CPU |
+| d | M | src/layout/layout.mjs, src/layout/engine.mjs, src/layout/input.ts, src/layout/ports.mjs, src/layout/fit.ts, src/core/prepare.ts, src/source/mermaid/flowchart.ts, src/payload/check.ts, src/payload/views.ts, src/payload/scene.ts, src/payload/geometry.ts, src/publish/fit.ts, docs/author-guide.md, tests/large-graphs-regressions.test.mjs | contracts, src/layout/stack.mjs | tests/large-graphs.test.mjs, tests/layout.test.mjs, tests/fit.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | opus | pending | | the largest graph lays out in 3 s CPU |
 
 #### Lane 5a brief
 
@@ -712,7 +764,8 @@ Test cases:
   - `%%@` lines are comments to Mermaid and aren't in its tree. Place each by its offset between statements, and find the branch it is in.
   - Settings come first, then the story. `%%@relay 1` is the first command. A setting after the first message is `E_SYNTAX`, "Put this before the first message."
   - In a step, messages follow one another, one phase each, 700 ms per phase with the durations `timeline()` has. A `par` round is one phase with several sends.
-  - A state before a step's first message is a phase with writes and no sends. `checkStory` refuses that today unless the step has a single phase. Allow it for the first phase of a step in a sequence.
+  - A state before a step's first message is a phase with writes and no sends. `checkStory` refuses that today unless the step has a single phase. Allow it for the first phase of a step in a sequence. It isn't one of the eight message phases, so `timed` holds nine there.
+  - `payload/story.ts` caps the caption at 140 in the step and in the transcript. Both take 1,600 when the story is `automatic`, and 140 otherwise. A made caption turns line breaks into spaces.
   - A message label isn't copied to `Transfer.label`. `events()` reads the edge.
   - `skipped` steps go to `ParsedView.notes`: "Step declined isn't played, because its branch isn't taken."
   - `account(view)` rebuilds the transcript and has to match what is published, so untaken branches are left out there and in the payload's recheck.
@@ -761,18 +814,18 @@ Test cases:
 
 #### Lane 5d brief
 
-- Goal: a pasted file with up to 60 parts draws in seconds, and longer links do what Mermaid says.
+- Goal: a pasted file with up to 60 parts draws in seconds, at the top or inside another diagram.
 - Behavior:
   - Today `plans()` in `layout.mjs` tries up to five plans for a dense graph. Two have `bound: 1` and take 12.5 to 13.1 s of CPU each at 60 parts and 90 links. The plans with `bound: 4` take 0.6 to 0.9 s. Above 24 parts, use only the cheaper ones, stop at the first that fits, and try one phone width.
   - Turning off `NETWORK_SIMPLEX` makes all of it fast and the drawing 3,912 px wide in place of 1,712. Don't.
   - Drawings up to 24 parts take the path they take today, to the pixel.
   - Limits depend on whether there is a story, in `flowchart.ts`, `input.ts` and the payload. `check.ts` caps `table()` at 24. Facts exist only with a story, so it stays.
-  - `edges[].length` is 1 to 3 and becomes ELK's minimum distance in layers. On a phone it changes nothing.
-  - `~~~` goes in `spacers`: placed by ELK, never in `edges`, not published. It doesn't count for `heavy`, `components` or neighbors.
+  - `layout()` treats a graph as dense only when it isn't inside another view (`!view.path?.includes('.')`). Drop that condition above 24 parts, so a 60-part child takes the cheap plans too.
+  - The invisible parts lane 4d adds for longer links count toward the time. Measure a graph with ten of them.
   - `W_CROWDED` points at the header: "This diagram has 31 parts. Move some of them inside another part."
-- Entry points: `layout`, `place`, `prepareFitted`, `phoneLayout`, `orient`, `fitOf`, `readStatement`, `connectorOf`, `readLink`, `fitWarning`, `validateScene`.
-- Invalid inputs: 61 parts; 60 parts with no links; one part with 59 links; 16 groups four deep; `a ~~~ b` as the only link between two halves; `~~~` with a label; a story with 25 parts.
-- Mutations: the cheap plans used for small graphs; a spacer drawn; a spacer making a neighbor.
+- Entry points: `layout`, `place`, `prepareFitted`, `phoneLayout`, `orient`, `fitOf`, `fitWarning`, `validateScene`.
+- Invalid inputs: 61 parts; 60 parts with no links; one part with 59 links; 16 groups four deep; a 60-part view inside another; a story with 25 parts.
+- Mutations: the cheap plans used for small graphs; a large child sent down the slow plans.
 - Decisions already made: a test counts solves, and only logs time, because CI machines differ. `scripts/` isn't touched. Run the timing by hand and put the CPU times in the log.
 - Out of scope: another layout engine.
 - Done when: the listed tests pass, and someone has looked at five real files of 30 to 60 parts.
@@ -851,15 +904,16 @@ Each was checked at e4d7493. The plan above already allows for them.
 11. The sequence plan counts five arrow ends and "half" among them. Mermaid has an upper and a lower half, and `End` has neither.
 12. An unmarked diagram past a limit is meant to stay source with a warning. `select()` does that only for `E_UNSUPPORTED`, so `E_LIMIT` is an error today.
 
-## Open questions
+## Decisions on the questions this plan raised
 
-1. How does a group ID that Mermaid generates, for `subgraph Some title`, behave with `%%@view` and rename? It changes when a group is added above. Recommendation: draw it, and refuse both with a repair that says to write `subgraph id[Title]`. The plan does this.
-2. What does Relay do with an empty group, which Mermaid accepts? Recommendation: an error at its name, because an empty frame tells a reader nothing. The plan does this.
-3. Is a part count of 25 to 60 allowed inside another diagram, where a phone reader arrives by tapping? The plans raise the limit "without a story" and don't say. Recommendation: allow it, with the same `W_CROWDED`.
+1. A group with an ID Mermaid generates, `subgraph Some title`, draws. `%%@view` and rename refuse it, with a repair that says to write `subgraph id[Title]`.
+2. An empty group is an error at its name.
+3. A diagram inside another can have 25 to 60 parts, with the same `W_CROWDED`.
 
 ## Log
 
 - 23 December: written on `plan/mermaid-run-2` from the approved plans and mocks. The parser, ELK and layout times were tried outside the repository. No product code changed, and the repository's tests weren't run.
+- 23 December: Codex Astra checked the plan against the code. All eight findings held and are in the plan. The still is told apart from step one (`Story.whole`). Colors stay as written until the palette is known (`paintScene`). Prepared views carry their fence. Sends to a group have a full path. Boxes without a name of their own have a generated ID. Captions made from messages have their own limit. Longer links are lane 4d. Lane 2d owns the files its tests need. Reviews were added to 2d, 3a and 4c.
 
 ## Follow-ups
 
