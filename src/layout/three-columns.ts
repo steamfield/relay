@@ -100,3 +100,23 @@ export function byRank(slabs: Slab[], links: Links, reversed: boolean): Slab[][]
   if (last >= mostColumns) return
   return inColumns(slabs, reversed ? new Map([...ranks].map(([id, rank]) => [id, last - rank])) : ranks)
 }
+
+/**
+ * Folds a chain of classes back at the end of each row when that keeps every relation between neighbors.
+ * The first row runs toward the left, so the next row reads to the right under it.
+ */
+export function foldedColumns(slabs: Slab[], links: Links): Map<string, number> | undefined {
+  if (slabs.length <= mostColumns || links.length < slabs.length - 1) return
+  const index = new Map(slabs.map(({ id }, i) => [id, i]))
+  const column = (i: number) => Math.floor(i / mostColumns) % 2 ? i % mostColumns : mostColumns - 1 - i % mostColumns
+  const pairs = new Set<string>()
+  for (const { from, to } of links) {
+    const [a, b] = [index.get(from)!, index.get(to)!].sort((a, b) => a - b)
+    const pair = a + ',' + b
+    if (a === b || pairs.has(pair)) return
+    if (b > a + 1 && (column(a) !== column(b) || b - a >= 2 * mostColumns)) return
+    pairs.add(pair)
+  }
+  for (let i = 1; i < slabs.length; i++) if (!pairs.has((i - 1) + ',' + i)) return
+  return new Map(slabs.map(({ id }, i) => [id, column(i)]))
+}

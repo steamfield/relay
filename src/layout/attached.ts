@@ -1,4 +1,4 @@
-/** Finds room for the notes of a state diagram, beside or above what they belong to. */
+/** Finds room for the notes of states and classes, beside or above what they belong to. */
 import type { Box, Part, Point, Rect, View } from '../contract.js'
 import { LayoutError } from './error.js'
 import { measure, minimumWidth } from './measure.mjs'
@@ -125,8 +125,8 @@ export function noteRoom({ notes, heights }: WidePlan, id: string, width?: numbe
   return { width: leastNote, height: height + underNote }
 }
 
-/** Puts the notes of a state above it when the drawing goes across, and beside it when it goes down. */
-function placeAtState(stack: Stack, state: Rect, direction: Direction): Box[] {
+/** Puts the notes of a state or class above it when the drawing goes across, and beside it when it goes down. */
+export function placeAtState(stack: Stack, state: Rect, direction: Direction): Box[] {
   if (direction === 'LR') return stackAt(stack, state.x, state.y - noteGap - stack.h)
   if (direction === 'RL') return stackAt(stack, state.x + state.w - stack.w, state.y - noteGap - stack.h)
   return stackAt(stack, state.x + state.w + noteGap, state.y + Math.round((state.h - stack.h) / 2))

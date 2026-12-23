@@ -7,7 +7,7 @@ import type { MeasuredEdge, TextSize } from './own-group.js'
 import type { Joined } from './table-ports.js'
 
 /** Between two columns with links, when the words don't need more. */
-const columnGap = 185
+export const columnGap = 185
 /** Between two columns without any. */
 const bareGap = 60
 /** Between the words at both ends of a link. */

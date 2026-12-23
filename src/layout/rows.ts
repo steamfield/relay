@@ -1,6 +1,7 @@
-/** Measures a part that lists rows under its name: a table with its fields. */
+/** Measures a part that lists rows under its name: fields and methods. */
 import type { Box, Part, PlacedRow, Row, Section } from '../contract.js'
-import { drawnRows } from '../table-words.js'
+import { drawnRows, fewestMethods } from '../table-words.js'
+import { measure, minimumWidth } from './measure.mjs'
 import { measureBox, nameWidth, rowWidth, wrapRow } from './type.mjs'
 
 /** How wide a table is, and how wide it can get for a name with its type. */
@@ -11,6 +12,9 @@ const pitch = 22
 const inset = 14
 /** What each key mark takes, and the gap after the last one. */
 const [keyWidth, afterKeys] = [18, 3]
+const visibilityRoom = 15
+/** Space before the methods plate, from its top to the first baseline and from the last to its bottom. */
+const plate = { afterTitle: 6, afterFields: 12, first: 20, bottom: 11, inset: 6 }
 /** A long run of wide letters can be drawn a little wider than it's measured. */
 const lineSlack = 2
 /** Between a name and its type. */
@@ -23,19 +27,31 @@ const [toFirstRow, underLastRow] = [26, 13]
 const insideLine = 28
 
 const isStrong = ({ keys }: Row) => !!keys?.includes('primary')
-const drawnIn = ({ rows }: Section) => rows.slice(0, drawnRows)
+
+/** Leaves at least three places for methods, unless there are fewer of them. */
+function drawnIn(sections: Section[]) {
+  let remaining = drawnRows
+  return sections.map(({ rows }, i) => {
+    const reserved = Math.min(fewestMethods, sections[i + 1]?.rows.length ?? 0)
+    const drawn = rows.slice(0, remaining - reserved)
+    remaining -= drawn.length
+    return drawn
+  })
+}
 
 /** Where the names in a part start, so that they line up whatever keys each row has. */
-function namesAt(sections: Section[]) {
-  const most = Math.max(0, ...sections.flatMap(drawnIn).map(({ keys }) => keys?.length ?? 0))
+function namesAt(rows: Row[]) {
+  if (rows.some(({ visibility }) => visibility)) return inset + visibilityRoom
+  const most = Math.max(0, ...rows.map(({ keys }) => keys?.length ?? 0))
   return inset + (most && most * keyWidth + afterKeys)
 }
 
 /** The width a table takes when there is room: its name and every drawn row on one line, up to a limit. */
 export function naturalTableWidth(part: Part): number {
-  const sections = part.sections ?? []
-  const start = namesAt(sections)
-  const rows = sections.flatMap(drawnIn).map((row) =>
+  if (part.shape === 'round') return minimumWidth
+  const drawn = drawnIn(part.sections ?? []).flat()
+  const start = namesAt(drawn)
+  const rows = drawn.map((row) =>
     start + rowWidth(row.name, isStrong(row)) + (row.type ? beside + rowWidth(row.type) : 0) + inset)
   return Math.min(widestTable, Math.max(tableWidth, nameWidth(part), ...rows))
 }
@@ -60,18 +76,30 @@ function placeRows(rows: Row[], first: number, start: number, width: number) {
 
 /** Sizes a table of this width around its name, its subtitle and at most ten of its rows. */
 export function measureTable(part: Part, width: number): Box {
+  if (part.shape === 'note' || part.shape === 'round')
+    return { ...measure(part, new Map(), part.shape === 'round' ? minimumWidth : width), x: 0, y: 0 }
   // Rows and what the part opens are placed here, not by the usual measuring.
   const { lines, subtitle } = measureBox({ ...part, inside: null, rows: [] }, new Map(), width)
   const sections = part.sections ?? []
-  const start = namesAt(sections)
-  let next = titleY + nameLine * (lines.length - 1) + subtitleLine * subtitle.length + toFirstRow
-  const placedSections = sections.map((section) => {
-    const { placed, next: after } = placeRows(drawnIn(section), next, start, width)
+  const drawn = drawnIn(sections)
+  const start = namesAt(drawn.flat())
+  const title = titleY + nameLine * (lines.length - 1) + subtitleLine * subtitle.length
+  let last = title + toFirstRow - pitch
+  const placedSections = sections.map((section, i) => {
+    const methods = section.kind === 'methods'
+    const top = last + (i ? plate.afterFields : plate.afterTitle)
+    const first = methods ? top + plate.first : title + toFirstRow
+    const { placed, next } = placeRows(drawn[i], first, start, width)
     const count = section.rows.length - placed.length
-    next = after + (count ? pitch : 0)
-    return { rows: placed, ...(count && { more: { y: after, count } }) }
+    last = count ? next : next - pitch
+    return {
+      rows: placed,
+      ...(methods && { plate: { y: top, h: last + plate.bottom - top } }),
+      ...(count && { more: { y: next, count } }),
+    }
   })
-  const h = next - pitch + underLastRow + (part.inside ? insideLine : 0)
+  const bottom = placedSections.at(-1)?.plate ? plate.bottom + plate.inset : underLastRow
+  const h = last + bottom + (part.inside ? insideLine : 0)
   return {
     id: part.id, x: 0, y: 0, w: width, h, titleY, lines, subtitle, detailY: h, details: [], rows: [],
     ...(sections.length && { sections: placedSections }),

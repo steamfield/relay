@@ -1,13 +1,14 @@
 /** Draws tables in up to three columns, with the links in the gaps between them. */
 import type { Box, Geometry, Route, View } from '../contract.js'
+import { noteGap, placeAtState, type WidePlan } from './attached.js'
 import { addWords, belowLine, linkText, widestWords, wholeWords, wordInset, wordsOf, writeLabel } from './end-words.js'
-import { addLabels, frame } from './link-texts.js'
+import { addLabels, frame, requireLabels } from './link-texts.js'
 import { wrapBeside } from './measure.mjs'
-import type { MeasuredEdge, MeasuredView, TextSize } from './own-group.js'
+import type { MeasuredView, TextSize } from './own-group.js'
 import { measureTable, naturalTableWidth, tableWidth } from './rows.js'
-import { gapBeside, routeThrough, type ColumnPlace } from './table-gaps.js'
-import { placePorts, portHeight, type TextUnder } from './table-ports.js'
-import { orderColumns, placeStacks, type Run } from './table-stacks.js'
+import { columnGap, gapBeside, routeThrough, type ColumnPlace } from './table-gaps.js'
+import { placePorts, portHeight, type Joined, type TextUnder } from './table-ports.js'
+import { orderColumns, placeStacks, snapUp, type Run } from './table-stacks.js'
 import { mostColumns, type Slab } from './three-columns.js'
 
 /** From the edge of the drawing to what is in it, and what that can shrink to on a narrow page. */
@@ -34,7 +35,19 @@ function runsOf({ edges }: MeasuredView, columns: Slab[][]): Run[] {
 }
 
 /** Which way a link reads where it leaves the table on its left. */
-const readsAtStart = (edge: MeasuredEdge, { left }: Run): Route['reads'] => (edge.from === left ? undefined : 'left')
+const readsAtStart = (view: MeasuredView, { i, left }: Run): Route['reads'] =>
+  view.type === 'er' && view.edges[i].from !== left ? 'left' : undefined
+
+/** A lollipop meets its only link on the side of the column facing that link. */
+function lollipopAt(box: Box, { x, w }: ColumnPlace, y: number, h: number, joined: Joined[]): Box {
+  const link = joined.find(({ run }) => run.left === box.id || run.right === box.id)
+  if (!link) return { ...box, x, y }
+  const starts = link.run.left === box.id
+  const atRight = starts || link.run.columns[0] === link.run.columns[1]
+  const port = starts ? link.start : link.end
+  const top = Math.min(y + h - box.h, Math.max(y, port.y - box.h / 2))
+  return { ...box, x: atRight ? x + w - box.w : x, y: top }
+}
 
 /** Draws the columns once, with the text of some links under them where they leave their table. */
 function drawColumns(
@@ -44,25 +57,35 @@ function drawColumns(
   runs: Run[],
   under: Map<number, TextSize>,
   isTight: boolean,
+  notes: WidePlan,
 ) {
   const rises: TextUnder = new Map([...under].map(([i, { rise }]) => [i, rise]))
   const heights = new Map([...own].map(([id, { h }]) => [id, Math.max(h, portHeight(id, runs, rises))]))
-  const columns = order.map((column) => column.map(({ id }) => ({ id, h: heights.get(id)! })))
+  // Keep the ports on their grid even when a stack of notes stands above the class.
+  const above = new Map([...notes.stacks].map(([id, stack]) => [id, snapUp(stack.h + noteGap, 0)]))
+  const columns = order.map((column) => column.map(({ id }) => ({ id, h: heights.get(id)! + (above.get(id) ?? 0) })))
   const stacks = placeStacks(columns, runs)
+  for (const [id, offset] of above) stacks.tops.set(id, stacks.tops.get(id)! + offset)
   const joined = placePorts(runs, stacks, heights, rises)
   const gaps = columns.map((_, i) =>
     gapBeside(i, joined, view.edges, under, { isLast: i === columns.length - 1, isTight }))
   const places: ColumnPlace[] = []
   let x = 0
-  for (const [i, [{ id }]] of columns.entries()) {
-    const { w } = own.get(id)!
+  for (const [i, column] of columns.entries()) {
+    const w = Math.max(...column.map(({ id }) => own.get(id)!.w))
     places.push({ x, w })
     x += w + gaps[i].w
   }
   const columnOf = new Map(columns.flatMap((column, i) => column.map(({ id }) => [id, i] as const)))
-  const boxes = view.nodes.map(({ id }): Box => {
+  const boxes = view.nodes.flatMap(({ id, shape }): Box[] => {
+    const place = places[columnOf.get(id)!]
+    const y = stacks.tops.get(id)!
+    const box = own.get(id)!
     const h = heights.get(id)!
-    return { ...own.get(id)!, x: places[columnOf.get(id)!].x, y: stacks.tops.get(id)!, h, detailY: h }
+    if (shape === 'round') return [lollipopAt(box, place, y, h, joined)]
+    const placed = { ...box, x: place.x, y, h, detailY: h }
+    const stack = notes.stacks.get(id)
+    return stack ? [placed, ...placeAtState(stack, placed, 'LR')] : [placed]
   })
   const routes = joined.map((link) => routeThrough(link, view.edges[link.run.i], places, gaps))
   addWords(view, routes)
@@ -71,7 +94,7 @@ function drawColumns(
     if (!text) continue
     const { x, w } = places[run.columns[0]]
     const at = { x: x + w + wordInset + text.w / 2, y: start.y + belowLine }
-    writeLabel(routes[run.i], at, text, readsAtStart(view.edges[run.i], run))
+    writeLabel(routes[run.i], at, text, readsAtStart(view, run))
   }
   return { width: x, height: 0, boxes, groups: [], routes }
 }
@@ -94,14 +117,14 @@ export const slabsOf = ({ nodes }: View): Slab[] =>
  * Draws tables that already have their columns. Text without a free place on its link goes under it at the table on
  * the left, which gets higher for it, so this always finds a drawing. It can be wider than the page.
  */
-export function drawTables(view: MeasuredView, columns: Slab[][], width: number): Omit<Geometry, 'solves'> {
+export function drawTables(view: MeasuredView, columns: Slab[][], width: number, notes: WidePlan): Omit<Geometry, 'solves'> {
   const own = measureColumns(view, columns)
   const runs = runsOf(view, columns)
   const order = orderColumns(columns, runs)
   const under = new Map<number, TextSize>()
   let isTight = false
   for (;;) {
-    const geometry = drawColumns(view, order, own, runs, under, isTight)
+    const geometry = drawColumns(view, order, own, runs, under, isTight, notes)
     if (!isTight && geometry.width + 2 * leastMargin > width) {
       isTight = true
       continue
@@ -115,7 +138,44 @@ export function drawTables(view: MeasuredView, columns: Slab[][], width: number)
     for (const [i, edge] of view.edges.entries()) {
       if (!missing.has(edge)) continue
       const lines = wrapBeside(edge.label, wholeWords([edge], besideTable, widestWords))
-      under.set(i, linkText(edge, readsAtStart(edge, runs[i]), lines))
+      under.set(i, linkText(edge, readsAtStart(view, runs[i]), lines))
     }
   }
+}
+
+/** Joins neighboring classes in a folded row or directly above one another. */
+function straight(from: Box, to: Box) {
+  if (from.x === to.x) {
+    const x = from.x + from.w / 2
+    return [{ x, y: from.y < to.y ? from.y + from.h : from.y }, { x, y: to.y < from.y ? to.y + to.h : to.y }]
+  }
+  const y = from.y + Math.min(from.h, to.h) / 2
+  return [{ x: from.x < to.x ? from.x + from.w : from.x, y }, { x: to.x < from.x ? to.x + to.w : to.x, y }]
+}
+
+/**
+ * Draws a chain that folds into rows of three with no bends or crossings.
+ * @throws {LayoutError} When a label needs more room than the gap between rows or columns.
+ */
+export function drawFold(view: MeasuredView, columns: Map<string, number>): Omit<Geometry, 'solves'> {
+  const boxes: Box[] = []
+  const rowGap = 92
+  let y = 0
+  for (let i = 0; i < view.nodes.length; i += mostColumns) {
+    const row = view.nodes.slice(i, i + mostColumns).map((node) => {
+      const x = columns.get(node.id)! * (tableWidth + columnGap)
+      return { ...measureTable(node, tableWidth), x, y }
+    })
+    boxes.push(...row)
+    y += Math.max(...row.map((box) => box.h)) + rowGap
+  }
+  const byId = new Map(boxes.map((box) => [box.id, box]))
+  const routes = view.edges.map(({ id, from, to }) => ({
+    key: id, points: straight(byId.get(from)!, byId.get(to)!), label: null, distances: [],
+  }))
+  const geometry = { boxes, groups: [], routes, width: 0, height: 0 }
+  addWords(view, routes)
+  requireLabels(view, geometry)
+  frame(view, geometry, margin)
+  return geometry
 }

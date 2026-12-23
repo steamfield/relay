@@ -105,17 +105,29 @@ export function inkOf(edges: MeasuredEdge[], geometry: Unfinished, unfinished = 
  *
  * @returns The links whose text has no free place.
  */
-export function addLabels({ edges }: MeasuredView, geometry: Unfinished): MeasuredEdge[] {
+export function addLabels({ edges, type }: MeasuredView, geometry: Unfinished): MeasuredEdge[] {
   const { routes } = geometry
   const ink = inkOf(edges, geometry)
   return edges.filter((edge, i) => {
     if (!edge.label || routes[i].label) return false
-    const found = placeLabel(routes[i], (reads) => linkText(edge, reads), ink)
+    const found = placeLabel(routes[i], (reads) => linkText(edge, type === 'er' ? reads : undefined), ink)
     if (!found) return true
     ink.areas.push(found.area)
-    writeLabel(routes[i], found.spot, found.spot.text, found.spot.reads)
+    writeLabel(routes[i], found.spot, found.spot.text, type === 'er' ? found.spot.reads : undefined)
     return false
   })
+}
+
+/**
+ * Places every remaining label on a drawing with no other room reserved for text.
+ * @throws {LayoutError} When a label needs another arrangement.
+ */
+export function requireLabels(view: MeasuredView, geometry: Unfinished): void {
+  const [missing] = addLabels(view, geometry)
+  if (missing)
+    throw new LayoutError(`The label on ${missing.id} has no clear space.`, 'Shorten the label or widen the diagram.', {
+      link: missing.id,
+    })
 }
 
 /** Moves everything into the page, and makes the drawing as large as it needs to be with its text. */

@@ -1,4 +1,4 @@
-/** Lays out a state or ER diagram: tries the arrangements for its width in order, and takes the first that fits. */
+/** Lays out a state, ER or class diagram: tries the arrangements for its width in order, and takes the first that fits. */
 import type { Box, Edge, Geometry, View } from '../contract.js'
 import { groupsAround, partsWithin } from '../groups.js'
 import { detach, noteLabel, noteRoom, noteSide, placeNotes, planNotes, type WidePlan } from './attached.js'
@@ -331,7 +331,7 @@ function attemptOf(view: View, geometry: Geometry, wrapped: boolean): Attempt {
 }
 
 function inOneColumn(authored: View, width: number): Arrangement {
-  if (authored.type === 'er') {
+  if (authored.type === 'er' || authored.type === 'class') {
     const geometry = layoutStrip(authored, width, ({ view, geometry }) => finishTables(view, geometry, 0))
     return { geometry, across: false, dense: false }
   }
@@ -345,10 +345,8 @@ function inOneColumn(authored: View, width: number): Arrangement {
 
 /** @throws {LayoutError} When no arrangement can draw this view. */
 export async function layoutStructure(authored: View, width: number): Promise<Arrangement> {
-  if (authored.type === 'class')
-    throw new LayoutError('Relay can’t place classes yet.', 'Use a flowchart, or keep this one for Mermaid.')
   if (width < narrowestArticle) return inOneColumn(authored, width)
-  if (authored.type === 'er') {
+  if (authored.type === 'er' || authored.type === 'class') {
     const { geometry, ...found } = await layoutTables(authored, width)
     return geometry ? { ...found, geometry } : { ...inOneColumn(authored, width), sideways: found.sideways }
   }

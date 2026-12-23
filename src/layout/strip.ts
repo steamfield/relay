@@ -169,7 +169,7 @@ interface Contents {
 }
 
 /** Tables stand in the same kind of column as states, with other sizes and with words at the ends of links. */
-const isTables = ({ type }: View | MeasuredView) => type === 'er'
+const isTables = ({ type }: View | MeasuredView) => type === 'er' || type === 'class'
 
 /** The column of a state diagram, as wide as its widest state and the text between two of them need. */
 function stateColumn(view: MeasuredView, down: MeasuredEdge[], x: number) {
@@ -186,7 +186,9 @@ function arrange(contents: Contents, width: number, textWidth: number, withBesid
   const view = worded(contents.view, textWidth)
   const besides = withBesides ? statesBeside(view, notes) : []
   const style = { ...groupStyle(view, true), ...headingRoom }
-  const items = inOrder(view, view.nodes.filter((node) => !besides.some(({ state }) => state === node)))
+  const ranked = view.nodes.filter((node) => !besides.some(({ state }) => state === node))
+  if (view.type === 'class') ranked.sort((a, b) => Number(a.shape === 'note') - Number(b.shape === 'note'))
+  const items = inOrder(view, ranked)
   const { places, direct, lanes } = distribute(view, items, besides, notes)
   const depths = view.groups.map(({ id }) => groupsAround(view.groups, id).length + 1)
   // Text in the middle of the column has the column's own width, and a very long one makes the column wider.
@@ -197,8 +199,8 @@ function arrange(contents: Contents, width: number, textWidth: number, withBesid
   const left = depths.length ? groupMargin + margin * Math.max(...depths) : undefined
   const { column, middle } = hasTables ? tableColumn(left) : stateColumn(view, down, left ?? margin)
   if (hasTables) {
-    wordDirect(down, goesUp)
-    wordLanes(lanes, textWidth, besideTables(width, column))
+    wordDirect(down, (edge) => view.type === 'er' && goesUp(edge))
+    wordLanes(lanes, textWidth, besideTables(width, column), view.type === 'er')
   }
   const { w } = column
   const boxOf = (beside: Beside) => besideBox(beside, view, column, notes.size > 0)
@@ -219,7 +221,8 @@ function arrange(contents: Contents, width: number, textWidth: number, withBesid
     row.above = Math.max(reach, enters.text ? portPitch + textLift + enters.text.rise - row.box!.h / 2 : 0)
     row.below = reach
   }
-  const placed = placeRows(rows, middle, direct, hasTables ? tableSpacing(column.x, goesUp) : undefined)
+  const spacing = hasTables ? tableSpacing(column.x, goesUp, view.type === 'class') : undefined
+  const placed = placeRows(rows, middle, direct, spacing)
   placeBeside(besides, placed, boxOf)
   const isEntered = (group: Group) => down.some((edge) => {
     const { start, end } = spanOf(edge, places)
@@ -235,6 +238,12 @@ function arrange(contents: Contents, width: number, textWidth: number, withBesid
     const own = item.type === 'close' ? undefined : notes.get(item.type === 'part' ? item.node.id : item.group.id)
     if (!own) return row
     if (item.type !== 'part') return withNotesInside(row, stackNotes(own, noteWidths.get(item.group.id) ?? w))
+    if (hasTables) {
+      const exit = down.some((edge) => spanOf(edge, places).start === place) ? middle : undefined
+      return withNotes(row, phoneStack(own, {
+        state: { x: column.x, y: 0, w, h: box!.h }, right: column.x + w, isTaken: true, exit,
+      }))
+    }
     const levels = groupsAround(view.groups, item.node.id).length
     const passing = lanes.filter(({ start, end }) => start < place && place < end)
     const leaving = new Set(ends.map(({ lane }) => lane)).size
@@ -283,7 +292,16 @@ function arrange(contents: Contents, width: number, textWidth: number, withBesid
     }
     const words = new Map<string, Pick<Route, 'ends' | 'reads'>>()
     if (hasTables) {
-      for (const edge of down) words.set(edge.id, { ...directEnds(edge, paths.get(edge.id)!), ...tableReads(edge, goesUp(edge) && 'up') })
+      for (const edge of down) {
+        const points = paths.get(edge.id)!
+        const up = goesUp(edge)
+        const upper = rows[spanOf(edge, places).start]
+        // The wire leaves the class itself. Its words start below the last note.
+        const ends = directEnds(edge, points)
+        const top = ends.ends?.[up ? 'to' : 'from']
+        if (top && upper.notes) top.y += upper.below
+        words.set(edge.id, { ...ends, ...tableReads(edge, view.type === 'er' && up && 'up') })
+      }
       for (const lane of lanes) {
         const { label, ...ends } = laneTexts(lane, paths.get(lane.edge.id)!, (side) => endOf(lane, side).end.up)
         if (label) labels.set(lane.edge.id, label)
@@ -387,7 +405,7 @@ function arrangeNotes(contents: Pick<Contents, 'view' | 'notes'>, ...rest: [numb
     }
     if (!best || strip.geometry.width < best.geometry.width) best = strip
     const over = strip.geometry.width - rest[0]
-    if (over <= 0 || !notes.size) break
+    if (over <= 0 || !notes.size || isTables(view)) break
     spare += over
   }
   return best!
@@ -402,7 +420,9 @@ export function layoutStrip(authored: View, width: number, finish: (strip: Strip
   const { bare: view, notes } = detach(authored)
   let narrowest: Geometry | undefined
   let failure: unknown
-  for (const textWidth of isTables(view) ? tableTextWidths : textWidths) {
+  const widths = isTables(view) ? tableTextWidths : textWidths
+  // Only ER labels need a second pass to make room for a reading arrow.
+  for (const textWidth of view.type === 'class' ? [widths[0]] : widths) {
     for (const withBesides of statesBeside(view as MeasuredView, notes).length ? [true, false] : [false]) {
       try {
         const drawing = finish(arrangeNotes({ view, notes }, width, textWidth, withBesides))

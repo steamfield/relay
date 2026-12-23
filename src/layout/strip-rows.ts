@@ -44,6 +44,8 @@ export interface Lane {
   own?: string
   /** Where its text goes: beside one of its ends, or on the lane when both are too small for that. */
   textAt?: 'from' | 'to' | 'lane'
+  /** Only a link between ER tables can have a reading arrow. */
+  reads?: 'left' | 'up'
   x: number
 }
 
