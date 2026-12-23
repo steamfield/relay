@@ -505,3 +505,78 @@ for (const [name, graph, next] of [
       ['E_SYNTAX', 'order', undefined],
     ])
   })
+
+const code = (graph, ...commands) => fence(graph, ...commands).replace('flowchart LR', 'classDiagram')
+
+test('a renamed class changes in its links, notes, colors, commands and paths, and not in equal text', () => {
+  const source = (ID) =>
+    code(
+      `class ${ID}~order~["order"] {
+order order
++order(order) order
+}
+${ID} : +order total
+customer "1" --> "order" ${ID}~order~ : order
+order ()-- customer
+note for ${ID} "order"
+<<order>> ${ID}
+cssClass "customer,${ID}" order
+style ${ID} stroke:navy
+classDef order fill:pink
+link ${ID} "/order"
+namespace sales["order"] {
+class ${ID}
+}`,
+      '%%@view shop "order"',
+      `%%@subtitle ${ID} "order"`,
+      '%%@legend order "order"',
+    ) + code('job --> task : order', `%%@view shop.${ID}`)
+  assert.equal(renamed(source('order'), 'shop', 'order', 'purchase'), source('purchase'))
+})
+
+const lineClass = (name, inList, inCommand) =>
+  code(
+    `class ${name}~T~ {\nint id\n}\norder --> ${name}\n${name} : int count\nnote for ${name} "One"\n` +
+      `cssClass "order,${inList}" hot\nclassDef hot fill:pink`,
+    '%%@view shop "Shop"',
+    `%%@subtitle ${inCommand} "One thing"`,
+    '%%@legend hot "Changes often"',
+  ) + code('job --> task', `%%@view shop.${inCommand}`)
+const spaced = lineClass('`Order line`', 'Order line', '"Order line"')
+
+test('a class’s new name with a space gets backticks, but not in a quoted list, and a plain one none', () => {
+  const plain = lineClass('item', 'item', 'item')
+  assert.equal(renamed(plain, 'shop', 'item', 'Order line'), spaced)
+  assert.equal(renamed(spaced, 'shop', 'Order line', 'item'), plain)
+})
+
+test('a cursor in a class’s name in backticks names the class, without its generic type', () => {
+  assert.deepEqual(named('`Order| line`~T~', spaced), ['shop', 'Order line', '`Order line`'])
+})
+
+test('a renamed namespace changes wherever it is opened and in the path of the view inside', () => {
+  const source = (ID) =>
+    code(`namespace ${ID} {\nclass sales\n}\nnamespace ${ID} {\nclass bill\n}`, '%%@view shop "Shop"') +
+    code('job --> task', `%%@view shop.${ID}`)
+  assert.equal(renamed(source('front'), 'shop', 'front', 'back'), source('back'))
+})
+
+test('a namespace that only a name with dots makes cannot be renamed, and its classes can', () => {
+  const source = (ID) => code(`namespace shop.orders {\nclass ${ID}\n}`)
+  assert.equal(renamed(source('order'), 'diagram', 'order', 'purchase'), source('purchase'))
+  const refused = refusal(source('order'), 'diagram', 'shop', 'store')
+  assert.deepEqual(refused.map(([found]) => found), ['E_REFERENCE'])
+})
+
+for (const [name, graph, next] of [
+  ['with a backtick', 'order --> item', 'the `order'],
+  // Mermaid reads this word as a keyword in backticks too.
+  ['that starts with the word note', 'order --> item', 'note order'],
+  // Mermaid takes no backticks in this line.
+  ['with a space when a style line names it', 'order --> item\nstyle order fill:pink', 'an order'],
+])
+  test('a class cannot get a name ' + name, () => {
+    assert.deepEqual(refusal(code(graph, '%%@view shop "Shop"'), 'shop', 'order', next), [
+      ['E_SYNTAX', 'order', undefined],
+    ])
+  })
