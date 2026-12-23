@@ -230,6 +230,47 @@ test('a box named in the pinned legend of a phone opens, and its button follows 
   assert.equal(await current(), 'shop.' + encodeURIComponent(long))
 })
 
+const cloud = `\`\`\`mermaid
+flowchart LR
+app[App] --> door[Front door] --> shop
+subgraph cloud[Our cloud]
+subgraph cluster[Shop cluster]
+shop[Shop] --> orders[(Orders)]
+end
+end
+orders --> mail[Mail] & bank[Bank] & ledger[Ledger] & audit[Audit]
+%%@relay 1
+%%@view system "System"
+%%@step save "The shop saves the order"
+%%@send shop -> orders "Order"
+\`\`\`
+
+\`\`\`mermaid
+flowchart LR
+form --> check
+%%@relay 1
+%%@view system.shop
+\`\`\`
+`
+
+test('on a phone, a step keeps the names of every group around its parts', async (t) => {
+  const { html } = value(await prepareDocument(cloud)).roots[0]
+  const { page, start } = await openHtml(t, html)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await start()
+  await page.getByRole('button', { name: 'Show full map' }).waitFor()
+  const cut = await page.evaluate(() => {
+    const svg = [...document.querySelectorAll('.relay-stage .relay-map > svg')].find((el) => el.getClientRects().length)
+    const { top, bottom } = svg.getBoundingClientRect()
+    const shown = (id) => {
+      const box = svg.querySelector(id).getBoundingClientRect()
+      return box.top >= top && box.bottom <= bottom
+    }
+    return ['[data-group="cloud"] text', '[data-group="cluster"] text', '[data-node="app"]'].map(shown)
+  })
+  assert.deepEqual(cut, [true, true, false])
+})
+
 const opens = changed(still, (s) => (s.groups[0].inside = { type: 'flowchart', count: 1 }))
 for (const [name, tamper] of [
   ['a second element claims a group', () => {

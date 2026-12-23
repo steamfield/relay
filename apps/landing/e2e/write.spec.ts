@@ -142,7 +142,9 @@ test.describe("the agent's session", { tag: "@desktop" }, () => {
     expect(Object.keys(expected)).toEqual(["shop", "orders", "payments", "bank", "db", "mail"]);
 
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.reload();
+    // A reload can put the old scroll position back after the jump, with the demo out of sight.
+    await page.goto("about:blank");
+    await page.goto("/");
     await jumpTo(demo(page));
     await expect(revision(page, "Parts")).toHaveAttribute("aria-current", "step", {
       timeout: DEMO_TIMEOUT,

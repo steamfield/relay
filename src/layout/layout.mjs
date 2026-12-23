@@ -245,7 +245,8 @@ function sidewaysAttempt(view, geometry, plan, gap) {
       return { id, x, w, natural: widthOf(node, group), least: widthOf(nameless, group) }
     }),
     gap,
-    unlabeledGap: leastGap({ ...view, edges: [] }, plan),
+    // Labels only take room when the gap is no wider than they need.
+    unlabeledGap: gap > leastGap(view, plan) ? gap : leastGap({ ...view, edges: [] }, plan),
   }
 }
 

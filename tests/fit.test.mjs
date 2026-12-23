@@ -147,6 +147,14 @@ test('long link labels are named when they are what takes the room', async () =>
   assert.match(report.diagnostics[0].repair, new RegExp(`^It has to lose ${needs - 700} px\\. Shorten its link labels \\(up to ${saves} px\\)\\.`))
 })
 
+test('a graph without link labels is never told to shorten them', async () => {
+  const labels = Array.from({ length: 4 }, (_, i) => 'Service number ' + i)
+  const graph = chain('LR', labels).replace('\n', '\nsubgraph cloud[Our cloud]\nsubgraph shop[Shop]\n') + '\nend\nend'
+  const { views, report } = await publish(fence(graph, '%%@relay 1', '%%@view orders "Orders"'), { width: 900 })
+  assert.deepEqual([views[0].fit.kind, views[0].fit.labels], ['turned', 0])
+  assert.doesNotMatch(report.diagnostics[0].repair, /link labels/)
+})
+
 test('a drawing with no other way to go is reported without a width', async () => {
   const drawn = { geometry: { width: 300 }, across: false, dense: false }
   assert.deepEqual(await fitOf('LR', 700, drawn, async () => undefined), { kind: 'turned', savings: [], labels: 0 })
