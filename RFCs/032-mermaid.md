@@ -78,7 +78,7 @@ Every color in a drawing belongs to a role, such as "keeps data" or "waiting". A
 
 ### 7. A task can point to parts of another diagram
 
-Until now a diagram opens what's inside its own parts. `%%@changes provider shop.payments` lets a Gantt task point to parts of a separate diagram in the same document. Clicking goes there and marks them, and Back returns. [The plan](../Plans/gantt.md) has the reader's path and what's new in the explorer.
+Until now a diagram opens what's inside its own parts. `%%@changes provider shop.payments` lets a Gantt task point to parts of a separate diagram in the same document. Clicking goes there and tags them, and a button returns. Diagrams that depend on each other across a document are new to the explorer, the reader, rename and publishing, and [the plan](../Plans/gantt.md#going-to-another-diagram) says what changes in each.
 
 ## Order of work
 

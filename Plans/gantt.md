@@ -1,10 +1,10 @@
 # Plan: Gantt charts that open the system they change
 
-**Status:** proposed, 22 December 2026. Not started. Decisions are in [RFC 032](../RFCs/032-mermaid.md). Needs [the foundation and shared pieces](mermaid-flowcharts.md), [color roles](theming.md#phase-1-color-roles-and-host-colors) and [sequence phase 2](sequence.md#phases), which lets any diagram type sit inside another.
+**Status:** proposed, 22 December 2026. Not started. Decisions are in [RFC 032](../RFCs/032-mermaid.md). Needs [the foundation, shared pieces and larger limits](mermaid-flowcharts.md), [color roles](theming.md#phase-1-color-roles-and-host-colors) and [sequence phase 2](sequence.md#phases), which lets any diagram type sit inside another.
 
 ## TL;DR
 
-Relay draws Mermaid's Gantt charts in its own style, readable on a phone. An author can say which parts of a system a task changes. Clicking the task goes to the system diagram with those parts marked, and Back returns to the same task. It's for people who have to follow a plan without knowing the system behind it.
+Relay draws Mermaid's Gantt charts in its own style, readable on a phone. An author can say which parts of a system a task changes. Clicking the task goes to the system diagram with those parts tagged, and one button returns to the same task. It's for people who have to follow a plan without knowing the system behind it.
 
 ## Problem
 
@@ -22,7 +22,7 @@ When I'm reading a plan, I want to see what a task touches, so I can judge the r
 
 When I'm writing a plan, I want to point a task at a diagram I already have, so I don't have to explain the system again in every line.
 
-It should feel obvious (a task that leads somewhere looks like it) and safe (Back always returns to where you were).
+It should feel obvious (a task that leads somewhere looks like it) and safe (there's always one clear way back).
 
 ## What it looks like
 
@@ -50,37 +50,40 @@ Any Mermaid viewer draws it as a normal Gantt chart. The `shop` diagram is somew
 
 1. They see the plan: three lines, two finished or under way, one date everything leads to.
 2. "Move to the new card provider" has the same mark as any part that opens. They click it, or tap it, or press Enter.
-3. The page goes to the shop diagram. Payments and Bank have a blue outline. A line above the drawing says "Move to the new card provider · 11 to 22 January · Back to the plan".
-4. They can open Payments from there to see more, since it's the ordinary diagram.
-5. Back puts them on the same task, with keyboard focus on it.
+3. The page goes to the shop diagram. Payments and Bank carry a small "Changes" tag. A line above the drawing says "Move to the new card provider · 11 to 22 January", with a button, "Return to Checkout rebuild".
+4. They can open Payments from there to see more, since it's the ordinary diagram. The line stays.
+5. The button, or the browser's Back, puts them on the same task, with keyboard focus on it.
 
 ### The author
 
 | Command | What it does |
 | --- | --- |
-| `%%@changes task path path…` | The parts this task changes, up to six. A path names a part or a whole view, as in `%%@same` |
+| `%%@changes task path path…` | The parts this task changes, up to six. `shop.payments` is a part or a group, even if a diagram is inside it. `shop` alone goes to that diagram and tags nothing |
 | `%%@view plan.provider` on another fence | A diagram inside the task, as in any other type. For detail that belongs only to this task |
 | `%%@summary`, `%%@subtitle`, `%%@legend` | As in a flowchart. A subtitle is a good place for who owns the task |
 
 A task can have one or the other. With both, a click would have two places to go, so it's an error.
 
-If the parts are in different views, the page opens the closest one that holds them all, and marks the part each one is inside. `shop.payments.retries` and `shop.orders` open `shop`, with Payments and Orders marked.
+If the parts are in different views, the page opens the closest one that holds them all, and tags the part each one is inside. `shop.payments.retries` and `shop.orders` open `shop`, with Payments and Orders tagged.
 
 | Mistake | What the author sees |
 | --- | --- |
 | No part with that path | An error on the path, with the closest names |
-| The task has no ID | An error that shows the line with an ID added |
+| A path to a part borrowed from another view | An error that names the original |
+| No `%%@view` on the plan or on the target | An error that shows the line to add. Without it a diagram has no path to go to |
+| The task has no ID | An error that shows the whole line rewritten. An ID only works with a start after it, so `:24d` becomes `:build, after retries, 24d` |
 | Two separate `shop` diagrams in the document | An error that asks for a different name on one, because the link would be a guess |
 
 ## How it looks
 
-**One mock first, for Riley:** the plan above with ten tasks, wide and at phone width, and the shop as it looks on arrival. After a yes, dark and a long plan.
+**One mock first, for Riley:** the plan above with ten tasks, wide and at phone width, and the shop as it looks on arrival. After a yes, dark, a long plan, and arriving at a story and at a state diagram.
 
 - **Wide:** names on the left, bars on the right, dates along the top. Sections are Relay groups with a full outline.
 - **Phone:** each task gets a full-width line with its name and dates, and its bar below at full width. Names never have to fit inside a bar.
 - **Bars** use Relay's offset print. Done is filled quietly with a check, under way is action blue, and the rest are outlined. A milestone is a diamond. The legend lists the ones in use.
 - **`crit`** gets a heavier outline and "critical" in the legend. Mermaid's bright red says something is broken, and nothing is.
-- **What waits for what:** a line for every `after` would cover the chart. Pointing at a task, or moving focus to it, marks the ones before and after it. The text version says "after Retry failed charges".
+- **What waits for what:** a line for every `after` would cover the chart. On a phone the task's line says "after Retry failed charges". The wide chart leaves it to the text version for now.
+- **The "Changes" tag** on arrival has its own shape, in ink. A blue outline already means hover, the current step and the current state.
 - **Vertical markers** are a labeled line across the chart. **Weekends and other excluded days** are a pale ground, if a day is at least 4 px wide.
 - **Colors** from an author or team work as in [other diagrams](theming.md).
 
@@ -90,22 +93,49 @@ A published page can be read months after it was built, so a "today" line drawn 
 
 ## How it works
 
-**Dates come from Mermaid.** Its scheduler handles `after`, `until`, excluded days and 20 date formats. We ran the example above through the plugin's public `layout` function and got the right dates, weekends skipped. Relay takes the start and end of each task and does its own drawing.
+**Dates come from Mermaid.** Its scheduler handles `after`, `until`, excluded days and 20 date formats. We ran the example above through the plugin's public `layout` function and got the right dates, weekends skipped. Relay takes the times and does its own drawing. Four things need care:
 
-Mermaid uses the current day when a plan leaves out a start date, so the same file would publish differently tomorrow. Relay gives it a fixed day, and warns that the plan needs a start date if the result depends on it. Plans that only use times of day are fine.
+| Case | What Relay does |
+| --- | --- |
+| A task that ends on a Friday has an `end` on Monday, and a separate `renderEnd` at the start of Saturday | Draw to `renderEnd` if there is one. That moment isn't part of the task, so the text says the day before: "11 to 22 January" |
+| Mermaid adds up in local time, so `48h` over a clock change ends at 1 in the morning | When the date format has no time of day, round to the nearest day, and publish dates and not timestamps |
+| A date that doesn't match `dateFormat` is guessed. `2027-03-20` under `DD-MM-YYYY` came out a day early in Chicago | Refuse it, with an error at the date that shows the expected format |
+| `after nope`, or a format with no year, starts at the current day, so the same file publishes differently tomorrow | An unknown task is an error. A format with no year gets a fixed one and a warning. Formats with only times are fine |
 
-**It fits the `View`.** Tasks are parts, sections are groups and `after` is a link that isn't drawn. So opening, paths, rename and the index work. Two things don't come free: Mermaid gives one range for a task's whole data, so rename has to find the ID inside it, and the explorer's check that every link is drawn has to skip this type.
+A first task with no start is already an error in Mermaid. Formats that hold an exact moment (`x`, `X`, `Z`) are shown in UTC.
 
-**Going to another diagram is new.** The explorer moves within one set of connected diagrams, and here the plan and the shop are separate sets, with text between them. So:
+**It fits the `View`.** Tasks are parts, sections are groups and `after` is a link that isn't drawn. So opening, paths and the index work, and Mermaid gives exact ranges for task IDs, which rename needs. Three rules are different from a flowchart:
 
-- `%%@changes` is resolved after every diagram in the document has compiled. The published task carries the target view and the parts to mark.
-- The task is an ordinary link to the shop's figure, so it works without scripts. With scripts, the page scrolls there, opens the right view and marks the parts.
-- Diagrams on a page find each other through one small shared list in the explorer. If the shop isn't on the page, because a site split the document, the task doesn't look clickable, and the text version still names the parts.
-- There's no zoom, because the two drawings aren't one inside the other. The scroll is instant with reduced motion on.
-- The marks sit over the drawing, like the buttons that open parts, so playing a story doesn't erase them. They go away on Back, or when the reader closes the line above the drawing.
-- In VS Code and Read, both diagrams are in the same article. Playground shows one diagram at a time, so it switches to the other.
+- The explorer's check that every link is drawn skips this type.
+- A task never becomes a neighbor. Today, an ID inside `shop.payments` that matches one of its neighbors is that neighbor, so a task called `bank` would turn into the Bank part.
+- A section with no tasks is left out, because a group can't be empty.
 
-Gantt charts don't play steps, so none of this goes into the player. The explorer gets about 1 KB and has room for it.
+### Going to another diagram
+
+This is most of the work. The explorer, the reader, rename and publishing each treat a set of connected diagrams as complete in itself, and here two sets depend on each other.
+
+| Where | What changes |
+| --- | --- |
+| Compile | Paths in `%%@changes` are checked after every diagram in the document has compiled |
+| Publish | Drawings can still fail after that, so the links are attached once all of them are laid out. If a target failed, the task is plain text with a warning. When diagrams appear one by one, tasks aren't clickable until the last one is there |
+| Editing | The reader keeps a diagram that didn't change, and figure IDs contain a hash of the whole document. So a plan counts as unchanged only if what it points to is unchanged too, and links are rewritten when either side is replaced |
+| Rename | It works within one set today. It has to collect `%%@changes` from the whole document, check every set it touches, and work when started from the plan |
+| Without scripts | The task is a link to the shop's figure, and the browser's Back returns |
+| Same set | A plan can be inside a part of the system it changes. Then it's a normal move in the explorer, with the same tags and the same line |
+| Missing target | If a site splits the document and the shop isn't on the page, the task doesn't look clickable. The text version still names the parts |
+
+If phase 2 runs long, parts in different views and the message for two `shop` diagrams can come after the rest.
+
+### Arriving and returning
+
+- **Arriving** pauses a story, turns on "Show full map" on a phone, and scrolls the first tagged part into view. Otherwise the phone's crop could hide the parts the reader came to see. Focus goes to the line above the drawing.
+- **The tags** sit over the drawing, like the buttons that open parts, so playing a story doesn't erase them. If a step crops one out, the line above still names it.
+- **"← Back"** in the explorer stays inside the shop. Arriving doesn't add to its trail. The button in the line is the way to the plan, and it says where it goes.
+- **The browser's Back** returns too, because that's what people press after a page jumps. The explorer doesn't touch browser history today, so this is the first time it does, with one entry for each jump. VS Code has no Back, so there it's only the button.
+- **There's no zoom,** because the two drawings aren't one inside the other. The scroll is instant with reduced motion on.
+- **After an edit** in VS Code, which rebuilds the preview, the tags and the line are cleared.
+
+**The page script** for all of this, plus the today line, is its own file, loaded only when a page has a Gantt chart. The main script has no room left once [the other types land](mermaid-flowcharts.md#room-in-the-player). Gantt charts don't play steps.
 
 ## Scope
 
@@ -124,7 +154,7 @@ Gantt charts don't play steps, so none of this goes into the player. The explore
 | 2. Links | Click a task and land on what it changes | The example above works both ways, by mouse, touch and keyboard, on a published page, in Read, VS Code and Playground. The landing page or a guide shows it |
 | 3. The way back | Open Payments and see "Planned: Move to the new card provider, 11 to 22 January" below the drawing | It's in the text version too, and a system with no plan looks the same as before |
 
-**Limits:** 60 tasks, 12 sections, 6 parts for each task.
+**Limits:** 60 tasks, 12 sections, 6 parts for each task. The published format stops at 24 parts and 6 groups until [flowcharts phase 4](mermaid-flowcharts.md#phase-4-embedded-diagrams-and-larger-graphs).
 
 ## Success
 
@@ -139,16 +169,19 @@ Gantt charts don't play steps, so none of this goes into the player. The explore
 | We believe | Confidence | How to check |
 | --- | --- | --- |
 | Plans and system diagrams live in the same document often enough | Low | Ask people in the pilot. If they don't, links across files move up |
-| Going to the map with parts marked is better than going straight inside the part | Medium | The mock shows both. The map gives a newcomer the surroundings |
+| Going to the map with parts tagged is better than going straight inside the part | Medium | The mock shows both. The map gives a newcomer the surroundings |
 | Authors will add the line | Medium | The agent guide can suggest it when a document has both |
 
 ## Tests
 
-- Clicking a task opens the right view with only its parts marked, and Back returns focus to that task and the old scroll position.
+- Clicking a task opens the right view with only its parts tagged, and returning, by the button or the browser, puts focus on that task and restores the scroll position. Opening Payments in between doesn't change that.
 - The link works with scripts off.
 - Parts in two different views open the one that holds both.
+- Editing only the plan, or only the shop, leaves working links. Deleting Payments makes the plan report an error.
+- On a phone, arriving at a tall story in the middle of a step shows the tagged parts.
 - Renaming Payments updates `%%@changes` in the plan.
-- A plan built in Tokyo and one built in Chicago have the same dates.
-- A plan with no start date publishes the same bytes on two different days, with a warning.
+- The example's text says "11 to 22 January".
+- A plan with `48h` over a clock change, one with `x` dates and the example publish the same dates from Tokyo and Chicago.
+- A date in the wrong format is an error and is never guessed.
 - At 328 px, a one-day task in a year-long plan can still be seen and tapped.
 - A page opened next month shows today's line in the right place.
