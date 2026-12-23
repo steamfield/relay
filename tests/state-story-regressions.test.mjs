@@ -201,3 +201,26 @@ test('nothing is said about a composite state or an end while the last thing in 
   const said = timed.map(({ depart }) => nowWords(view, whereabouts(view, { step: id, t: depart + 1 })))
   assert.deepEqual(said, ['', '', 'Now: Packing', '', ''])
 })
+
+test('nothing is said about a composite state while one inside it goes on to a state beside it', () => {
+  const graph = 'state Outer {\nstate Inner {\na\n}\nInner --> b\n}\nPlaced --> Inner'
+  const view = value(parse(play(graph, '%%@send Placed -> Inner', '%%@then', '%%@send Inner -> b')))
+  const { timed: [, leaving], id } = view.story.steps[0]
+  const said = (t) => nowWords(view, whereabouts(view, { step: id, t }))
+  assert.deepEqual([said(leaving.depart), said(leaving.arrive)], ['', 'Now: b'])
+})
+
+const targets = Array.from({ length: 13 }, (_, i) => 'many --> m' + i).join('\n')
+const forks = Array.from({ length: 13 }, (_, i) => 'f' + i)
+const inARow = [...forks.map((id) => `state ${id} <<fork>>`), ...forks.map((id, i) => id + ' --> ' + (forks[i + 1] ?? 'Done'))].join('\n')
+for (const [name, graph, long] of [
+  ['too many at once', 'state many <<fork>>\n' + targets, 'many'],
+  ['too many splits in a row', inARow, 'f0'],
+])
+  test('of two sends together, the one that leads to ' + name + ' is reported', () => {
+    const cause = '%%@send Paid -> ' + long
+    const body = play(split + '\n' + graph + `\nPaid --> ${long}\nPacking --> Sent`,
+      '%%@send Placed -> both', '%%@then', cause, '%%@send Packing -> Sent')
+    const { code, line } = problem(body)
+    assert.deepEqual([code, line], ['E_LIMIT', cause])
+  })

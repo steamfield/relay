@@ -6,7 +6,8 @@ import { escape } from '../render/ink.js'
 import { states } from '../render/state.js'
 import { nowLine } from '../render/state-now.js'
 import { arrivedAt } from '../state-words.js'
-import { whereabouts } from '../story/states.js'
+import { nowWords } from '../story/state-names.js'
+import { stops, whereabouts } from '../story/states.js'
 import type { Frame } from '../story/sample.js'
 import type { Playable } from './playable.js'
 
@@ -29,11 +30,20 @@ function current(scene: Diagram, id: string) {
   return { parts, extents }
 }
 
-/** Says where something is, with room for the longest line of the story so nothing under it moves. */
-function summary(scene: Diagram, _facts: Facts, frame: Frame) {
-  const reserved = scene.transcript.map(({ outcome }) => `<div data-reserve="${escape(outcome)}"></div>`)
-  return `<div class="relay-now">${nowLine(scene, frame)}${reserved.join('')}</div>`
+const rooms = new WeakMap<Diagram, string>()
+/** Holds every line the story will say about where something is, unseen. */
+function room(scene: Diagram): string {
+  const known = rooms.get(scene)
+  if (known !== undefined) return known
+  const lines = new Set([...stops(scene)].map((stop) => nowWords(scene, stop)))
+  const reserved = [...lines].map((words) => `<div data-reserve="${escape(words)}"></div>`).join('')
+  rooms.set(scene, reserved)
+  return reserved
 }
+
+/** Says where something is, with room for the longest line of the story so nothing under it moves. */
+const summary = (scene: Diagram, _facts: Facts, frame: Frame) =>
+  `<div class="relay-now">${nowLine(scene, frame)}${room(scene)}</div>`
 
 /** How the player draws and checks a state diagram. */
 export const state: Playable = {

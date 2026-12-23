@@ -108,7 +108,7 @@ Locked on 23 December 2026 with the [sample](mocks/032/flowchart.html), [dark](m
 
 Locked on 23 December 2026 with the [order mock](mocks/032/state.html), and [two things at once](mocks/032/state-regions.html) with its [dark](mocks/032/state-regions-dark.html) version. All of it is built.
 
-- **The current state** prints action blue 6 px out of register, as the current step does in the controls, with a blue outline of 1.75 px, a 9 px dot and the word "Now" in semibold on the line of its name, 48 and 38 px from the right edge. A state with an author's color keeps that color on its face, and its lettering for "Now". Amber keeps its one meaning, waiting.
+- **The current state** prints action blue 6 px out of register, as the current step does in the controls, with a blue outline of 1.75 px, a 9 px dot and the word "Now" in semibold on the line of its name, 48 and 38 px from the right edge. A state with an author's color has that color on its whole face while it is current, with its lettering for "Now" too, or black or white where that would be hard to read. Amber keeps its one meaning, waiting.
 - **Room for "Now"** is reserved beside every state's name, so nothing moves.
 - **A state** has corners of 14, a 1.25 px line in stroke and its name 16 px from the left. It has no job color, only an author's. One that opens a diagram says what is inside, "4 inside", in a row under its name.
 - **Start** is a filled dot 14 px across, **the end** a dot in an 18 px ring, and **a choice** a 30 px diamond in tint. The legend says "starts here", "ends here" and "one or the other", and lists only the marks in use.
