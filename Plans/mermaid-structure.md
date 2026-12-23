@@ -246,8 +246,8 @@ export interface Box {
 /** Baselines from the top of the part. `typeY` differs from `y` when the type took a row of its own. */
 export interface PlacedRow { y: number; lines: string[]; typeY?: number; type?: string[] }
 export interface Route {
-  /** Phase 4. The middle of each word's baseline. */
-  ends?: { from?: Point & { lines: string[] }; to?: Point & { lines: string[] } }
+  /** Phase 4. The point is the side of the words nearest the link, on their first baseline. */
+  ends?: { from?: EndText; to?: EndText }
   /** Phase 4. The first-named table is below or to the right, so the text gets an arrow. */
   reads?: 'up' | 'left'
 }
@@ -261,6 +261,7 @@ export interface Whereabouts {
   /** Links taken so far in this step, for their color. */
   taken: string[]
 }
+export interface EndText extends Point { lines: string[]; anchor: 'start' | 'end' }
 ```
 
 How the types behave:
@@ -740,6 +741,16 @@ Test cases:
 - The text version says "One Customer places any number of Order.", and which table depends on the other.
 - `%%@step`, `%%@kind` and `%%@rows` are errors with their own sentence.
 - 31 tables, 61 links and 41 fields are over the limit.
+
+Settled in the scaffold:
+- A table has the shape `square` and the kind `service`. Without fields it has no `sections`.
+- A diagram without a `direction` has `direction: 'TB'`, Mermaid's default, and `anyDirection` for the layout.
+- Every link has `ends`. An end Mermaid writes as `u` is `none`, and `endWords` has only the other one.
+- The words at an end are placed by the side nearest the link, with `anchor`, because layout measures text wider than most fonts draw it.
+- In the mock's wide drawing "goes to" has an arrow down. Down is how people read anyway, so there is none.
+- `relation-ends.ts` draws the four crow's feet. `ends.ts` is in the bootstrap, so its types leave them out. `reach` has 20 for all but the two with a ring, which need 23.
+- An ER figure has no loader in `playable.ts`, and `scripts/bundles.mjs` already refuses `tables`, `rows` and `relation` in the player, the explorer and the bootstrap.
+- `keyMeanings`, `lineMeanings`, `endWords`, `drawnRows`, `moreRows` and `readingArrows` are in `table-words.ts`.
 - A page with only ER diagrams loads no code to play.
 - It opens from and holds every other type, and renaming a table follows its links, styles and paths.
 
@@ -776,7 +787,7 @@ Test cases:
   - `three-columns.ts` takes the tables by number of links, and gives each the column with the least cost: 5,000 for a related table in the same column, 250 for one two columns away, and the height already there. Twelve more rounds move one table at a time. It has no randomness, and ties go to source order. A link inside a column, which only happens when four tables all relate, goes through the gap on the right.
   - A link's label for the engine is as wide as both end words with 20 px for each mark, or its text if that's more, and 38 high. After routing, `end-words.ts` puts the words 6 px past the mark and 12 above the line, or 21 below when that's taken. The text goes in the middle of the longest stretch, above the line when all three fit on it, and under it otherwise. Down, words are 14 to the right of the line, 17 below the upper table and 8 above the lower.
   - Two ports on one side of a table are at least 38 apart when both have words, and the table grows for them.
-  - `reads` is set when the first-named table isn't above or to the left. It needs 14 px in the text's width.
+  - `reads` follows the stretch of the link that its text is on, going from the first-named table: `up` where that goes up, `left` where it goes left. It needs 14 px in the text's width.
   - Phone, through `strip.ts`: tables at x 4 and 230 wide, a gap of 88 with a link and 40 without. A link to the next table runs down at x 90. Lanes start at x 294, 8 apart. Between them are 56 px for the end words and the text, wrapped, one under the other at the table's side. Up to four lanes fit at 328 px.
   - A link from a table to itself leaves and enters on the right.
 - Entry points: `layoutStructure`, `measure`, `naturalWidth`, `validateGraph`, `trace`, `finish`, `verify`, `isLarge`, `fitOf`.

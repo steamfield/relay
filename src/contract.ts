@@ -348,14 +348,23 @@ export interface Box extends Content, Point {
    */
   sections?: { plate?: { y: number; h: number }; rows: PlacedRow[]; more?: { y: number; count: number } }[]
 }
+/**
+ * Words at one end of a link. The point is on their first baseline, at the side that keeps its distance from the
+ * link: the left one with `start`, the right one with `end`. A font can be narrower than layout measures, so the
+ * middle would leave a gap.
+ */
+export interface EndText extends Point {
+  lines: string[]
+  anchor: 'start' | 'end'
+}
 export interface Route {
   key: string
   points: Point[]
   /** Where the text goes: the middle of its first baseline. `lines` is there only when it has several. */
   label: (Point & { lines?: string[] }) | null
   distances: number[]
-  /** Where the words at each end go: the middle of their first baseline. */
-  ends?: { from?: Point & { lines: string[] }; to?: Point & { lines: string[] } }
+  /** Where the words at each end go. */
+  ends?: { from?: EndText; to?: EndText }
   /** The first-named table is below or to the right, so an arrow beside the text says which way to read it. */
   reads?: 'up' | 'left'
   messages?: (Point & { step: string; lines: string[]; width: number })[]
