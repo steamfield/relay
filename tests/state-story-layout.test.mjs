@@ -103,9 +103,9 @@ test('a phone keeps the words of a name whole beside Now', async () => {
   assert.equal(g.width, 328)
 })
 
-// 169 px of heading, so the state inside doesn't decide how wide the outline is.
+// 182 px of heading at 14 px, so the state inside doesn't decide how wide the outline is.
 const courier = 'Waiting for the courier'
-const nameWidth = 169
+const nameWidth = 182
 const waiting = (direction, to, ...parts) => machine([part('Order'), ...parts, part('Paid')], [
   link('Order', to), ...parts.map(({ id }) => link(id, 'Paid')),
 ], [group('Hold', [...parts.map(({ id }) => id), 'Paid'], courier)], direction)
@@ -126,7 +126,7 @@ for (const [direction, width, to, how] of [
       assert.deepEqual(covered(view, g, heading), [])
     })
 
-for (const [width, outline] of [[1088, 235], [328, 191]])
+for (const [width, outline] of [[1088, 247], [328, 204]])
   test('a composite state with a start is as wide in a story as in a still at ' + width, async () => {
     const view = waiting('LR', 'Hold', start)
     assert.equal((await draw(view, width)).groups[0].w, outline)
@@ -205,7 +205,7 @@ for (const [width, places] of [
       'Order 203 61 84 52 31', 'split 314 56 6 62 0', 'Pay 360 50 84 52 31', 'Pack 360 127 84 52 31',
       'meet 547 47 6 62 0', 'Ship 776 52 84 52 31', 'Stop 521 127 84 52 31',
     ],
-    groups: ['752 12 132 116 764 31 34'],
+    groups: ['752 12 132 116 764 33 37'],
     links: [
       '287,87 314,87', '320,76 360,76', '320,98 340,98 340,153 360,153', '444,67 547,67',
       '444,144 489,144 489,89 547,89', '553,78 776,78', '444,84 501,84 501,144 521,144', '444,162 521,162',
@@ -218,7 +218,7 @@ for (const [width, places] of [
       'Order 10 8 124 52 31', 'split 52 87 62 6 0', 'Pay 10 139 124 52 31', 'Pack 10 215 124 52 31',
       'meet 52 313 62 6 0', 'Ship 10 411 124 52 31', 'Stop 10 495 124 52 31',
     ],
-    groups: ['2 377 140 94 14 398 34'],
+    groups: ['2 377 140 94 14 398 37'],
     links: [
       '72,60 72,87', '72,93 72,139', '94,93 94,107 146,107 146,235 134,235',
       '134,171 154,171 154,299 94,299 94,313', '72,267 72,313', '72,319 72,411',
