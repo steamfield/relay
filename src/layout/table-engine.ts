@@ -1,5 +1,6 @@
 /** Has the layout engine place tables, with room for the words at the ends of their links. */
 import type { Box, Geometry, View } from '../contract.js'
+import { groupsAround, partsWithin } from '../groups.js'
 import { addWords, linkText, wordInset } from './end-words.js'
 import { solve } from './engine.mjs'
 import { LayoutError } from './error.js'
@@ -55,6 +56,35 @@ function stackedInGroups({ nodes, groups, edges }: MeasuredView, bound: number):
       return [{ id: `${from} above ${to}`, from, to, label: '', style: 'solid', weight: 'normal', heavy: false }]
     })
   })
+}
+
+/**
+ * Turns each link that leads back to an earlier table around. A relation reads both ways, and the engine would take
+ * such a link all the way around the drawing.
+ *
+ * @returns The view for the engine, and the places of the links that were turned.
+ */
+function facingAhead(view: MeasuredView) {
+  const { nodes, groups, edges } = view
+  const order = new Map(nodes.map(({ id }, i) => [id, i]))
+  const isGroup = new Set(groups.map(({ id }) => id))
+  const placeOf = (id: string) =>
+    isGroup.has(id) ? Math.min(...partsWithin(groups, id).map((part) => order.get(part)!)) : order.get(id)!
+  /** From the outermost group in. */
+  const pathOf = (id: string) => [id, ...groupsAround(groups, id)].reverse()
+  function leadsBack({ from, to }: MeasuredEdge) {
+    const [a, b] = [pathOf(from), pathOf(to)]
+    const fork = a.findIndex((id, i) => id !== b[i])
+    // A link between a group and what is in it has no other way round.
+    return fork >= 0 && fork < b.length && placeOf(a[fork]) > placeOf(b[fork])
+  }
+  const turned = new Set(edges.flatMap((edge, i) => (leadsBack(edge) ? [i] : [])))
+  const around = (edge: MeasuredEdge): MeasuredEdge => ({
+    ...edge, from: edge.to, to: edge.from,
+    ...(edge.ends && { ends: { from: edge.ends.to, to: edge.ends.from } }),
+    ...(edge.words && { words: { from: edge.words.to, to: edge.words.from } }),
+  })
+  return { ahead: { ...view, edges: edges.map((edge, i) => (turned.has(i) ? around(edge) : edge)) }, turned }
 }
 
 /** Tells the engine what is particular to tables. */
@@ -133,20 +163,22 @@ export async function placeTables(
 ): Promise<Omit<Geometry, 'solves'>> {
   const across = isAcross(direction)
   // The drawing is read by the place of each link in the view, so nothing after them is drawn.
-  const bounded = bound ? { ...view, edges: [...view.edges, ...stackedInGroups(view, bound)] } : view
+  const { ahead, turned } = facingAhead(view)
+  const bounded = bound ? { ...ahead, edges: [...ahead.edges, ...stackedInGroups(ahead, bound)] } : ahead
   const tables = new Map(view.nodes.map((node) => [node.id, withRoom(node, bounded, across, isUnder)]))
   const roomy = [...tables.values()].map(({ box, room }): Box =>
     ({ ...box, w: box.w + room.left + room.right, h: box.h + room.top + room.bottom }))
-  const structure = policyFor(view, direction, tables, isUnder)
+  const structure = policyFor(ahead, direction, tables, isUnder)
   const engine = { compact: true, plain: true, gap: rankGap, tall: 0, layered: !!bound }
   const graph = await solve(bounded, roomy, { ...engine, across, bound, structure })
-  const placed: Omit<Geometry, 'solves'> = project(withoutText(view), roomy, graph, width, undefined, true, undefined)
+  const placed: Omit<Geometry, 'solves'> = project(withoutText(ahead), roomy, graph, width, undefined, true, undefined)
   const boxes = placed.boxes.map(({ id, x, y }): Box => {
     const { box, room } = tables.get(id)!
     return { ...box, x: x + room.left, y: y + room.top }
   })
   const geometry = { ...placed, boxes }
-  meetOutlines(view, geometry, () => across, !across)
+  meetOutlines(ahead, geometry, () => across, !across)
+  for (const i of turned) geometry.routes[i].points.reverse()
   addWords(view, geometry.routes)
   addGroupLinks(view, geometry)
   const [missing] = addLabels(view, geometry)

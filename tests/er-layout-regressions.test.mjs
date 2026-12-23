@@ -128,6 +128,14 @@ test('a table beside another one in its subgraph is linked to it straight down',
   assert.ok(points.length === 2 && points[0].x === points[1].x)
 })
 
+test('a link back to an earlier subgraph goes straight, and not around the drawing', async () => {
+  const nodes = [table('A', 'G', 1), table('B', 'H', 1)]
+  const g = await draw(store(nodes, [link('B', 'A')]), 1088)
+  const [{ points, reads }] = g.routes
+  assert.deepEqual([points.length, reads], [2, 'up'])
+  assert.ok(points[0].y > points[1].y)
+})
+
 test('a wide store with links to its subgraph runs the engine at most five times, the most a page can carry', async () => {
   // Too wide across, because of the chain, and too wide down, because of the ten.
   const chain = ['A', 'B', 'C', 'Hub']
