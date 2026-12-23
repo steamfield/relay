@@ -78,10 +78,10 @@ export function byType<T>(rules: Record<string, Rule<T>>, usual?: string): Rule<
 }
 
 /** Dynamic keys are legal only for the node-keyed checkpoint table. */
-export function table<T>(rule: Rule<T>): Rule<Record<string, T>> {
+export function table<T>(rule: Rule<T>, most: number): Rule<Record<string, T>> {
   return (raw, at) => {
     const ids = keys(raw, at)
-    check(ids.length > 0 && ids.length <= 24, at)
+    check(ids.length > 0 && ids.length <= most, at)
     return Object.fromEntries(ids.map((key) => [id(key, at), rule(own(raw as object, key, at), at)]))
   }
 }

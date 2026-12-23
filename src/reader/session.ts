@@ -6,6 +6,7 @@ import { readOptions } from '../render/options.js'
 import { options, type CheckedOptions } from '../publish/options.js'
 import { register } from '../player/playable.js'
 import { sequence } from '../player/sequence.js'
+import { state } from '../player/state.js'
 import { enhance, type Instance, type Current } from './bootstrap.js'
 import type { Article, ArticleOptions, Pending } from './render.js'
 
@@ -185,6 +186,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
   if (!checked.ok) return checked
   const opts = checked.value
   register('sequence', sequence)
+  register('state', state)
   readers.add(container)
   const compiler = execution(worker)
   let article: Article | undefined, documentId: string | undefined, look: string | undefined

@@ -16,6 +16,10 @@ export interface StoryLimits {
   steps: number
   /** Phases one after another in a step. */
   phases: number
+  /** Messages or moves that leave together, in one phase. */
+  sends: number
+  /** Parts in a checkpoint, marks included. */
+  checkpoint: number
   /** Characters in the caption of a step someone wrote. */
   caption: number
   /** The same for a step made from messages, which joins what each of them says. */
@@ -24,8 +28,8 @@ export interface StoryLimits {
   length: number
 }
 
-/** What can happen in one phase. */
-export const phaseLimits = { transfers: 6, writes: 48 }
+/** How many changes of state and ownership can land together. */
+export const mostWrites = 48
 
 /** How many levels of groups a diagram can have, the outermost included. */
 export const groupLevels = 4
@@ -42,7 +46,7 @@ export const flowchartLimits: Limits = {
   labelLines: 5,
   unnamedGroups: false,
   nestedGroups: true,
-  story: { steps: 40, phases: 4, caption: 140, madeCaption: 140, length: 600_000 },
+  story: { steps: 40, phases: 4, sends: 6, checkpoint: 24, caption: 140, madeCaption: 140, length: 600_000 },
 }
 
 /** Participants, messages and boxes. A message of 80 characters can wrap to one on each line. */
@@ -54,7 +58,7 @@ export const sequenceLimits: Limits = {
   unnamedGroups: true,
   nestedGroups: false,
   // Eight messages in a row, after one phase for the states written before the first.
-  story: { steps: 60, phases: 9, caption: 140, madeCaption: 1600, length: 900_000 },
+  story: { steps: 60, phases: 9, sends: 6, checkpoint: 24, caption: 140, madeCaption: 1600, length: 900_000 },
 }
 
 const states = 30
@@ -70,4 +74,15 @@ export const stateLimits = {
   unnamedGroups: false,
   nestedGroups: true,
   story: { ...flowchartLimits.story, steps: 0 },
+}
+
+/** A story in a state diagram, which can hold less. An author writes four phases, and Relay adds up to eight. */
+export const stateStoryLimits = {
+  ...stateLimits,
+  states: storyGraph.parts,
+  marks: 16,
+  parts: storyGraph.parts + 16,
+  links: storyGraph.links,
+  groups: storyGraph.groups,
+  story: { ...flowchartLimits.story, phases: 12, sends: 12, checkpoint: storyGraph.parts + 16 },
 }

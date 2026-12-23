@@ -130,6 +130,10 @@ export const sceneFields = (
 export interface SceneType {
   rule: Rule<Diagram>
   check?(view: Diagram): void
+  /** What each step's transcript says, and which parts a phone shows. Left out when the usual one will do. */
+  account?(view: Diagram): Pick<Diagram, 'focus' | 'transcript'>
+  /** What a story of this type has to obey besides the rules for every story. */
+  checkStory?(view: Diagram): void
 }
 
 const flowchartRule = (limits: Limits) => record({
@@ -159,8 +163,10 @@ export function sceneRule(types: Record<string, SceneType>): Rule<Diagram> {
   const schema = byType<Diagram>(Object.fromEntries(rules), 'flowchart')
   return (input, at) => {
     const view = schema(input, at)
-    checkScene(view, at)
-    types[view.type ?? 'flowchart'].check?.(view)
+    const type = types[view.type ?? 'flowchart']
+    checkScene(view, at, type)
+    type.check?.(view)
+    if (view.story) type.checkStory?.(view)
     return view
   }
 }
@@ -176,7 +182,7 @@ export const sceneDecoder =
     }, text)
 
 /** What holds for a diagram of any type. */
-function checkScene(view: Diagram, at: string) {
+function checkScene(view: Diagram, at: string, { account }: SceneType) {
   graph(view, at)
   const parts = new Map(view.nodes.map((n) => [n.id, n]))
   for (const [i, part] of view.nodes.entries()) {
@@ -194,7 +200,7 @@ function checkScene(view: Diagram, at: string) {
       check(parts.has(id) && id !== part.id && linkBetween(view.edges, part.id, id), here, 'Expected a direct neighbor.')
     for (const peer of part.rows) check(parts.get(peer)?.status, here + '.rows')
   }
-  checkStory(view, parts)
+  checkStory(view, parts, account)
   checkGeometry(view.layouts.wide, view, '$.layouts.wide')
   checkGeometry(view.layouts.compact, view, '$.layouts.compact')
 }

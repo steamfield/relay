@@ -1,6 +1,7 @@
 /** The checks only a state diagram needs. A page that plays flowcharts doesn't load them. */
 import type { Group, Mark, Part } from '../contract.js'
 import { markNames, regionLabel } from '../state-words.js'
+import { stateAccount } from '../story/state-account.js'
 import { check, id, lines, list, number, oneOf, optional, record, type Rule } from './check.js'
 import { geometryFields } from './geometry.js'
 import { stateLimits } from './limits.js'
@@ -74,6 +75,7 @@ export const stateScene: SceneType = {
     groups: list(group, stateLimits.groups),
     accessible,
   }),
+  account: stateAccount,
   check({ nodes, groups, edges }) {
     checkMembership(groups, nodes)
     const targets = new Set([

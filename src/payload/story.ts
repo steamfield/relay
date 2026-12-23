@@ -18,7 +18,7 @@ import {
   unique,
   type Rule,
 } from './check.js'
-import { phaseLimits, type Limits } from './limits.js'
+import { mostWrites, type Limits } from './limits.js'
 import { flag } from './views.js'
 
 const state = oneOf('idle', 'running', 'waiting', 'done', 'failed')
@@ -46,14 +46,13 @@ const mark = optional(oneOf(true))
 export function storyFields({ parts, links, story: most }: Limits, type?: View['type']) {
   const ms = number(0, most.length)
   const caption = text(most.madeCaption)
-  const { transfers, writes } = phaseLimits
   const rounds = type === 'sequence' ? most.phases - 1 : most.phases
   const phase = record({
     depart: ms,
     arrive: ms,
-    transfers: list(transfer, transfers),
-    writes: list(write, writes),
-    ...(type === 'sequence' && { states: optional(list(id, writes, 1)) }),
+    transfers: list(transfer, most.sends),
+    writes: list(write, mostWrites),
+    ...(type === 'sequence' && { states: optional(list(id, mostWrites, 1)) }),
   })
   const step = record({
     id,
@@ -61,7 +60,7 @@ export function storyFields({ parts, links, story: most }: Limits, type?: View['
     start: ms,
     settleAt: ms,
     end: ms,
-    checkpoint: table(record({ state, detail, owner })),
+    checkpoint: table(record({ state, detail, owner }), most.checkpoint),
     timed: list(phase, most.phases, 1),
   })
   const marks = type === 'sequence' && { automatic: mark, whole: mark }
@@ -77,7 +76,7 @@ export function storyFields({ parts, links, story: most }: Limits, type?: View['
       record({
         id,
         caption,
-        events: list(text(65536), rounds * (transfers + writes)),
+        events: list(text(65536), rounds * (most.sends + mostWrites)),
         outcome: text(65536, true),
       }),
       most.steps,
@@ -177,8 +176,17 @@ function apply(
   }
 }
 
-/** @throws Invalid if a seek would observe different state from forward playback. */
-export function checkStory(view: Diagram, parts: Map<string, Part>) {
+/**
+ * Checks a story against what its own steps say.
+ *
+ * @param tell - How the type of this diagram writes its transcript.
+ * @throws Invalid if a seek would observe different state from forward playback.
+ */
+export function checkStory(
+  view: Diagram,
+  parts: Map<string, Part>,
+  tell: (view: Diagram) => Pick<Diagram, 'transcript'> = account,
+) {
   const routes = new Map(view.edges.map((edge) => [edge.id, edge]))
   const areas = checkFocus(view, routes, parts)
   const steps = view.story?.steps ?? []
@@ -223,7 +231,7 @@ export function checkStory(view: Diagram, parts: Map<string, Part>) {
     check(step.settleAt === cursor && step.end - cursor >= 800, at + '.settleAt')
     cursor = step.end
   }
-  const expected = account(view).transcript
+  const expected = tell(view).transcript
   for (const [i, entry] of expected.entries()) {
     const actual = view.transcript[i]
     check(

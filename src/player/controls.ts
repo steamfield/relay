@@ -166,7 +166,7 @@ export const controls: Controls = (host, view, paint, options) => {
     steps.setAttribute('aria-label', reduced ? 'Inspect a step' : 'Play one step')
     if (current !== index) showStep(index)
     for (const entry of entries[displayed()].list) entry.update(frame.t)
-    if (type.summary) element('holds').innerHTML = type.summary(view, frame.facts)
+    if (type.summary) element('holds').innerHTML = type.summary(view, frame.facts, frame)
     target = [...frame.outcomes, ...frame.flights]
       .reverse()
       .flatMap((t) => [t.from, t.to])

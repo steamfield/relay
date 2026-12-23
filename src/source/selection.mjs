@@ -123,7 +123,7 @@ function childrenOf(graph, block, context, depth) {
           'E_UNSUPPORTED',
           'This graph holds several diagrams.',
           'Wrap the graph in a Mermaid fence and use compileDocument.',
-          span(block, embed.range.start, 'mermaid'.length),
+          at,
         ),
       }
     if (depth >= maxDepth || ++context.count > maxViews) {

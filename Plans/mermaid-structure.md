@@ -292,9 +292,18 @@ export const tables: Draw
 export const stateScene: SceneType
 export const erScene: SceneType
 export const classScene: SceneType
-// story/states.ts
-export function whereabouts(view: View, frame: Frame): Whereabouts
-export function follow(view: View, send: Transfer, now: string[]): Transfer[][]
+// story/states.ts. One phase is `arrive(view, depart(view, place, sends), sends)`, and `follow` after it.
+export function whereabouts(view: View, frame: Pick<Frame, 'step' | 't'>): Whereabouts
+export function begin(view: View, from: string): Place
+export function canLeave(view: View, place: Place, from: string): boolean
+export function depart(view: View, place: Place, sends: Send[]): Place
+export function arrive(view: View, place: Place, sends: Send[]): Place
+export function follow(view: View, place: Place, most: number): { phases: Transfer[][]; place: Place }
+// story/state-names.ts. "Now: On its way and Invoice due", and empty between two states.
+export function nowWords(view: View, at: Whereabouts): string
+export function stateNames(view: View): Map<string, string>
+// state-words.ts. "1 of 2 here", and where its dot and words start beside a bar.
+export const arrivedText, arrivedAt
 // parts.ts
 export function shareParts(outer: DiagramType, inner: DiagramType): boolean
 // player/playable.ts, phase 3. Both get the frame, because idle facts don't say where something is.
@@ -634,6 +643,16 @@ Test cases:
 - On a page with both, either file can fail and the other story still plays. The error names the type that failed.
 - A published story that sends from where nothing is, or leaves a join early, is refused.
 
+Settled in the scaffold:
+- A story can begin inside a composite state. The state it leaves is then current first, with the other regions at their starts.
+- A start with several links out waits for the author's `%%@send`, as one that leads to a choice does.
+- `now` lists states, marks and composite states: the parts in source order, then the groups. A region or a join is never in it.
+- The words name states. A composite state is named only when nothing in it can be, and says "finished" when each of its regions has ended. With nothing else current, a join that waits says "Now: 1 of 2 here", and an end says "Now: finished". Between two states there are no words.
+- In the transcript a choice, a split and a join are called by what led there when something leaves them, and by their meaning in the legend when something goes to them: "Placed → one or the other", "Placed → Charging", "Charging and Packing → Shipping". A start is "Start" or "Start of Shipping", an end "End" or "End of Shipping". The link's own text follows, after " · ". `Transfer.label` stays empty.
+- A phone shows the parts a step travels between, every part in a composite state it enters or leaves, and the notes of the states among them.
+- `tests/state-play-fixtures.mjs` has both mocks' sources with where each step ends, and the second as a finished scene with its story, `focus` and `transcript`. Its two drawings have the mock's room for "Now".
+- `stateStoryLimits` has the limits of a story, for lanes a and c. `stateLimits` keeps `steps: 0`, and lane c chooses between the two, as `flowchartScene` does.
+
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/source/state-commands.ts, src/source/scanner.mjs, src/source/commands.mjs, src/source/arguments.mjs, src/source/graph.mjs, src/source/mermaid/state.ts, src/story/, Language.md, tests/state-story-regressions.test.mjs | contracts, src/source/sequence-commands.ts | tests/state-story.test.mjs, tests/states-at.test.mjs, tests/story.test.mjs, tests/published.test.mjs | opus | pending | | story tests pass |
@@ -677,7 +696,7 @@ Test cases:
 - Entry points: `loaders`, `register`, `drawsAll`, `enhance`, `painter`, `focusView`, `animate`, `pulses`, `summary` in `figure.ts` and in `controls.ts`.
 - Invalid inputs: a step with three states current at 328 px; a story on a page whose loader failed; a team color as pale as paper.
 - Mutations: "Now" on the composite state and on the state in it; `focusView` cutting off the heading of a current composite state.
-- Done when: the listed tests pass, the bootstrap is under 35,500 bytes, and the pictures match both mocks.
+- Done when: the listed tests pass, the bootstrap is under 35,500 bytes (35,371 after the scaffold, because the two files that load later share a third), and the pictures match both mocks.
 
 #### Lane 3c brief
 

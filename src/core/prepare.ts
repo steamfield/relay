@@ -6,6 +6,7 @@ import { place, type Placement } from '../layout/place.js'
 import { isLarge } from '../layout/size.js'
 import { parse, toView } from '../source/index.js'
 import { account } from '../story/account.js'
+import { stateAccount } from '../story/state-account.js'
 import { validateScene } from '../payload/index.js'
 
 /** Sequences, state diagrams and large flowcharts use one phone width, scrolling when needed. */
@@ -80,7 +81,7 @@ export async function prepareFitted(
       version: 1,
       metrics: 'system-1',
       layouts: { wide: wide.value.geometry, compact: phone },
-      ...account(view),
+      ...(view.type === 'state' ? stateAccount : account)(view),
     }, colors)
     const checked = validateScene(scene)
     if (!checked.ok) return checked

@@ -25,7 +25,7 @@ before(async () => {
         window.relay = { mount, loadPlayers, mountExplorer }`,
       resolveDir: process.cwd(),
     },
-    bundle: true, write: false, splitting: true, format: 'esm', outdir: 'out', chunkNames: '[name]',
+    bundle: true, write: false, splitting: true, format: 'esm', outdir: 'out', chunkNames: '[name]-[hash]',
   })
   for (const file of bundle.outputFiles) files.set('/' + basename(file.path), file.text)
 })
@@ -83,8 +83,8 @@ export async function open(t, {
       body: '<!doctype html><meta charset="utf-8"><style>body{margin:16px}' + css +
         '</style>' + html + '<script type="module" src="/stdin.js"></script>',
     })
-    if (path === '/sequence.js') {
-      requests.push(path)
+    if (/^\/sequence-\w+\.js$/.test(path)) {
+      requests.push('/sequence.js')
       if (missing) return route.abort()
     }
     if (!files.has(path)) return route.fulfill({ status: 404 })

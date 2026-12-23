@@ -2,6 +2,7 @@
 import { oneLine, type Diagram, type Edge, type Group, type Mark, type Part } from '../contract.js'
 import { groupsAround } from '../groups.js'
 import { markMeanings } from '../state-words.js'
+import { ordinals, stateNames } from '../story/state-names.js'
 
 /** The marks that links go through. A start and an end are where they begin and stop. */
 type Junction = Exclude<Mark, 'start' | 'end'>
@@ -16,34 +17,11 @@ interface Telling {
 
 // The limit on groups allows one composite state with 15 regions.
 const counts = ('two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen').split(' ')
-const ordinals = ('first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth ' +
-  'thirteenth fourteenth fifteenth').split(' ')
-
 type Region = NonNullable<Group['region']>
 /** What a composite state with regions says about itself. */
 export const atOnce = (name: string, { count }: Region) => `${name} holds ${counts[count - 2]} things at once`
 /** What introduces the states of one region. */
 export const inRegion = ({ index }: Region) => `In the ${ordinals[index - 1]}:`
-
-/**
- * Names every state, composite state and region, and tells two states with the same name apart. Marks and
- * notes have no name to say.
- */
-export function stateNames(view: Diagram): Map<string, string> {
-  const named = [...view.nodes.filter((node) => !node.mark && !node.attached), ...view.groups.filter((g) => !g.region)]
-  const labels = named.map(({ label }) => oneLine(label))
-  const names = new Map(named.map(({ id }, i) => {
-    const label = labels[i]
-    if (labels.indexOf(label) === labels.lastIndexOf(label)) return [id, label]
-    const around = groupsAround(view.groups, id).map((outer) => view.groups.find((group) => group.id === outer)!)
-      .find((group) => !group.region)
-    const place = around ? oneLine(around.label) + ', ' : ''
-    return [id, `${label} (${place}${id})`]
-  }))
-  for (const { id, region, parent } of view.groups)
-    if (region) names.set(id, `the ${ordinals[region.index - 1]} thing in ${names.get(parent!)}`)
-  return names
-}
 
 function junctionAt({ parts }: Telling, id: string): Junction | undefined {
   const mark = parts.get(id)?.mark

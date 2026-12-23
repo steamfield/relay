@@ -14,13 +14,15 @@ export interface Playable {
   focus?: (scene: Diagram, frame: Frame, svg: SVGSVGElement, full: boolean) => string
   follow?: (scene: Diagram, map: HTMLElement) => ((frame: Frame, svg: SVGSVGElement) => void) | undefined
   motion?: Motion
-  summary?: typeof summary
+  /** The words under the caption, as HTML. In a state diagram only the frame says where something is. */
+  summary?: (scene: Diagram, facts: Facts, frame: Frame) => string
   message?: (scene: Diagram, transfer: Transfer, before: Facts) => { label: string; waiting?: string }
 }
 
 const playable: Record<string, Playable> = { flowchart: { draw: flowchart, scene: flowchartScene, summary } }
-const loaders: Record<Exclude<DiagramType, 'flowchart' | 'state'>, () => Promise<Playable>> = {
+const loaders: Record<Exclude<DiagramType, 'flowchart'>, () => Promise<Playable>> = {
   sequence: async () => (await import('./sequence.js')).sequence,
+  state: async () => (await import('./state.js')).state,
 }
 
 /** Adds a type for a host that already has its code, such as a reader that also compiles. */

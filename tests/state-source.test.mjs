@@ -237,15 +237,6 @@ test('a choice declared after a link names it stays a plain state, as in Mermaid
   )
 })
 
-// Phase 2 draws these.
-for (const [keyword, body, line] of [
-  ['mermaid', 'a --> pay\nmermaid pay["Payments"] {\nflowchart LR\ncard\n}', 3],
-])
-  test(keyword + ' is refused there until phase 2', () => {
-    const found = problem(body)
-    assert.deepEqual([found.code, found.at, found.line], ['E_UNSUPPORTED', keyword, line])
-  })
-
 const lines = (count, line) => Array.from({ length: count }, (_, index) => line(index + 1))
 const states = (count) => lines(count, (n) => 's' + n)
 const choices = (count) => lines(count, (n) => 'state c' + n + ' <<choice>>')

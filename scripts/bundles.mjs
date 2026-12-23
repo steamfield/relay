@@ -53,7 +53,8 @@ for (const name of [
     target: 'es2023',
   })
   const { outputs } = bundle.metafile
-  const entry = Object.keys(outputs).find((file) => outputs[file].entryPoint && !outputs[file].entryPoint.endsWith('player/sequence.js'))
+  const later = /player\/(sequence|state)\.js$/
+  const entry = Object.keys(outputs).find((file) => outputs[file].entryPoint && !later.test(outputs[file].entryPoint))
   const first = downloaded(outputs, entry)
   const files = [...new Set(first.flatMap((file) => Object.keys(outputs[file].inputs)))]
   report[name] = { ...total(bundle, first), files }
@@ -74,6 +75,7 @@ for (const name of [
         /dist\/(render|payload)\/(sequence|state|structure)/,
         `${name} carries another type of diagram through ${file}`,
       )
+      assert.doesNotMatch(file, /dist\/story\/state/, `${name} carries the rules of state stories through ${file}`)
     }
     if (['payload', 'story', 'render'].includes(name))
       assert.doesNotMatch(file, /dist\/(source|core)\/|node_modules\//)
@@ -87,11 +89,12 @@ for (const name of [
   if (['player', 'explorer', 'bootstrap'].includes(name)) assert.ok(report[name].gzip < 35 * 1024, name + ' exceeds 35 KiB')
   console.log(name, report[name].bytes, 'bytes,', report[name].gzip, 'gzip')
   if (name === 'bootstrap') {
-    const later = Object.keys(outputs).find((file) => outputs[file].entryPoint?.endsWith('player/sequence.js'))
-    const files = downloaded(outputs, later).filter((file) => !first.includes(file))
-    const sequence = total(bundle, files)
-    console.log('sequence, when a page has one', sequence.bytes, 'bytes,', sequence.gzip, 'gzip')
-    assert.ok(sequence.gzip < 12 * 1024, 'What plays a sequence exceeds 12 KiB')
+    for (const [type, limit] of [['sequence', 12], ['state', 9]]) {
+      const extra = Object.keys(outputs).find((file) => outputs[file].entryPoint?.endsWith(`player/${type}.js`))
+      const { bytes, gzip } = total(bundle, downloaded(outputs, extra).filter((file) => !first.includes(file)))
+      console.log(type + ', when a page has one', bytes, 'bytes,', gzip, 'gzip')
+      assert.ok(gzip < limit * 1024, `What plays a ${type} exceeds ${limit} KiB`)
+    }
   }
 }
 if (process.argv.includes('--record'))

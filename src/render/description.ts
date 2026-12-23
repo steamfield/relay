@@ -6,7 +6,8 @@ import { branchWords, endWords, notTaken, stateWords, unnamedGroup } from '../se
 import type { Frame } from '../story/sample.js'
 import { names } from '../story/account.js'
 import { escape } from './ink.js'
-import { atOnce, inRegion, linkSentences, stateNames } from './structure-text.js'
+import { stateNames } from '../story/state-names.js'
+import { atOnce, inRegion, linkSentences } from './structure-text.js'
 
 function endpoints(edge: Edge, labels: Map<string, string>) {
   const { from, to } = endsOf(edge)
