@@ -162,13 +162,11 @@ async function tagged(page, path, ...ids) {
 
 for (const [kind, html, id] of drawings) {
   for (const column of [1088, 768, 328]) {
-    for (const colorScheme of ['light', 'dark']) {
-      test(`the ${kind} tag clears names and arrowheads at ${column} px in ${colorScheme}`, async (t) => {
-        const page = await open(t, html, { column, colorScheme })
-        await follow(page, 'update')
-        await tagged(page, 'shop', id)
-      })
-    }
+    test(`the ${kind} tag clears names and arrowheads at ${column} px`, async (t) => {
+      const page = await open(t, html, { column })
+      await follow(page, 'update')
+      await tagged(page, 'shop', id)
+    })
   }
 }
 

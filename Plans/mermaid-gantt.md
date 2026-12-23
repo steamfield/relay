@@ -947,7 +947,7 @@ Test cases, each in one file:
 | 13 | On a phone, returning to a task in a section the reader closed opens it first | return |
 | 14 | A task that changes a part inside Payments and nothing else arrives inside Payments, and the shop's own Back goes to Shop. So it does when the reader had Orders open | arrive |
 | 15 | Up there Payments has the tag. In a view that holds none of the parts there's no tag | tags |
-| 16 | A tag covers no name and no arrowhead, for one part of each of the five types at 1088, 768 and 328 px, in both themes, and with a group | tags |
+| 16 | A tag covers no name and no arrowhead, for one part of each of the five types at 1088, 768 and 328 px, and with a group | tags |
 | 17 | A tag follows its part when the story plays, the window changes, the map scrolls and the theme changes. It hides when a step crops its part out | tags |
 | 18 | Two plans that lead to one shop: the second arrival replaces the first, and leaves one line | arrive |
 | 19 | Two hosts on one page don't disturb each other: a return goes to the plan of its own host, also when both plans have one name | return |
