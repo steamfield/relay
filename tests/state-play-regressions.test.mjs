@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
+import { compile } from 'relay-diagrams'
 import { frameAt, outcome } from 'relay-diagrams/story'
 import { drawing } from '../dist/render/drawing.js'
 import { types } from '../dist/render/svg.js'
@@ -66,6 +67,22 @@ test('Now takes the lettering of a state with a color of its own, where blue cou
   await show('place', { input })
   assert.equal(await said('Now').getAttribute('fill'), '#fefefe')
 })
+
+const played = async (graph, ...commands) => value(await compile(
+  ['stateDiagram-v2', graph, '%%@relay 1', '%%@step go "Go"', ...commands].join('\n'),
+))
+
+for (const [name, style, ink] of [
+  ['dark lettering that was fine at rest', 'fill:#121816,color:#ffffff', '#ffffff'],
+  ['no lettering of its own', 'fill:#121816', '#ffffff'],
+])
+  test('a current state on its own color can be read with ' + name, async () => {
+    const input = await played('A --> B\nstyle B ' + style, '%%@send A -> B')
+    await show('go', { input })
+    const state = page.locator('[data-node="B"]')
+    assert.deepEqual(await state.locator('text').evaluateAll((words) => words.map((w) => w.getAttribute('fill'))), [ink, ink])
+    assert.equal(await state.locator('.face').getAttribute('fill'), style.slice(5, 12))
+  })
 
 /** The position of each arrowhead and starting dot of one link. */
 const ends = (key) => page.locator(`[data-terminal="${key}"]`).evaluate((group) => ({
@@ -184,4 +201,35 @@ test('a phone keeps what a join says under a bar that stands', async (t) => {
   const words = await map(page).getByText('1 of 2 here').boundingBox()
   const drawing = await map(page).boundingBox()
   assert.ok(words.y + words.height <= drawing.y + drawing.height)
+})
+
+test('with reduced motion, the heading of a composite state is silent whenever the words under the caption are', async (t) => {
+  const input = await played('state Busy {\na --> b\nb --> c\n}\nPlaced --> Busy', '%%@send a -> b', '%%@then', '%%@send b -> c')
+  const page = await open(t, { html: figure(input), width: 360, reducedMotion: 'reduce' })
+  await page.evaluate(() => player.seek(700))
+  assert.equal(await page.locator('.relay-controls').getByText(/^Now:/).count(), 0)
+  assert.equal(await map(page).getByText('Now', { exact: true }).count(), 0)
+})
+
+test('a phone crops a tall diagram to its step even when the wide drawing is narrow enough to fit', async (t) => {
+  const input = await played('direction TB\nA --> B\nB --> C\nC --> D\nD --> E\nE --> F\nF --> G\nG --> H', '%%@send A -> B')
+  const page = await open(t, { html: figure(input), width: 360 })
+  await page.evaluate(() => player.select('go'))
+  assert.ok(await button(page, 'Show all 8 states').isVisible())
+  assert.ok(await heightOf(map(page)) <= 440)
+})
+
+test('the map stays where it is while a state with a long name is current for part of a step', async (t) => {
+  const name = 'Waiting for the customer to answer the letter that the shop sent them last week'
+  const input = await played(
+    `state both <<fork>>\nA --> both\nboth --> B\nboth --> C\nC : ${name}\nB --> D\nC --> E`,
+    '%%@send A -> both', '%%@then', '%%@send B -> D', '%%@then', '%%@send C -> E',
+  )
+  const page = await open(t, { html: figure(input), width: 360 })
+  const tops = []
+  for (const time of [350, 1400, 1750, 2100, 2450, 2800]) {
+    await page.evaluate((ms) => player.seek(ms), time)
+    tops.push(await map(page).evaluate((el) => el.getBoundingClientRect().top + scrollY))
+  }
+  assert.deepEqual(new Set(tops).size, 1, tops.join())
 })

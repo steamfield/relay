@@ -688,7 +688,7 @@ Settled in the scaffold:
 
 - Goal: the current state is drawn and played.
 - Behavior:
-  - A current state prints `action` 6 px out of register, with a line of 1.75 and "Now": a dot of 4.5 at the width minus 48, the word at minus 38, weight 650. A colored state keeps its author's color, and `action` prints the slab and the line.
+  - A current state prints `action` 6 px out of register, with a line of 1.75 and "Now": a dot of 4.5 at the width minus 48, the word at minus 38, weight 650. A colored state has its author's color on its face, with lettering that can be read on it, and `action` prints the slab and the line.
   - A composite state that is current has its outline in `action` at 1.75. A join prints blue with "1 of 2 here" beside it. An end that was reached has a blue ring.
   - Links taken in this step are blue, with the starts they ran through.
   - `player/state.ts` exports a `Playable` with `draw`, `scene`, `summary` and `focus`. `summary` writes "Now: …" from the frame, in place of what waits and what is held.

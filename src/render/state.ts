@@ -10,7 +10,9 @@ import { routes } from './routes.js'
 import { stateLegend } from './state-legend.js'
 import { drawMark } from './state-marks.js'
 import { noteLines } from './state-notes.js'
-import { arrivals, currentHeadings, currentLine, currentOutline, nowInHeading, nowInState, seats } from './state-now.js'
+import {
+  arrivals, currentHeadings, currentInk, currentLine, currentOutline, nowInHeading, nowInState, seats,
+} from './state-now.js'
 
 const inset = 16
 const nameLine = 20
@@ -19,7 +21,8 @@ const subtitleLine = 18
 /** Colors and dashes come from a flowchart's part. A state has its own corners and margin, and no icon. */
 function state(n: Part, box: Box, p: Plates['ordinary'], still: boolean, now: boolean) {
   const { paint, inside, outside } = n
-  const letters = lettering(p, p, still || now, undefined, paint)
+  const printed = now && paint?.fill && currentInk(paint.fill, paint, p.ink)
+  const letters = printed ? { ink: printed, muted: printed, action: printed } : lettering(p, p, still, undefined, paint)
   const lined = { ...p, stroke: own(paint?.line, p.stroke) }
   const slab = paint?.fill && own(paint.fill, p.face)
   const nameEnd = box.titleY + (box.lines.length - 1) * nameLine
@@ -42,7 +45,7 @@ export const states: Draw = (view, frame, layout, plates) => {
   const boxes = new Map(geometry.boxes.map((box) => [box.id, box]))
   const joins = new Map(at.joins.map((join) => [join.id, join]))
   const passed = new Set(view.edges.filter(({ id }) => at.taken.includes(id)).map(({ from }) => from))
-  const headings = currentHeadings(view, at, frame.flights)
+  const headings = currentHeadings(view, at)
 
   function markup(n: Part, box: Box) {
     const now = at.now.includes(n.id)
