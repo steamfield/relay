@@ -1,6 +1,6 @@
 /** Draws a part and the story information inside it. */
 import { insideText } from '../contract.js'
-import type { Box, Content, Facts, Group, Part, State, View } from '../contract.js'
+import type { Box, Content, Facts, Group, Inside, Part, State, View } from '../contract.js'
 import { partsWithin } from '../groups.js'
 import { circular, fold, innerWidth, sheet } from '../outline.js'
 import { paths, second } from './outlines.js'
@@ -89,7 +89,7 @@ export function hatching(w: number, h: number, color: Color) {
 }
 
 /** A story, or a plate, shows only the slipped edge of its color. */
-function outline(n: Part, box: Box, p: Surface, held: boolean, plain: boolean, edge: boolean, slab?: Color) {
+export function outline(n: Part, box: Box, p: Surface, held: boolean, plain: boolean, edge: boolean, slab?: Color) {
   const back = n.shape === 'stacked' ? 2 * sheet : 0
   const w = box.w - back
   const h = box.h - back
@@ -116,7 +116,8 @@ function outline(n: Part, box: Box, p: Surface, held: boolean, plain: boolean, e
   return `<g class="shell" transform="translate(0 ${back})">${sheets}${body}</g>`
 }
 
-function lines(
+/** Draws wrapped text, with room between the lines for its size. */
+export function lines(
   content: string[],
   x: number,
   y: number,
@@ -156,10 +157,17 @@ function board(box: Content, facts: Facts, { ordinary, plate, waiting }: Plates)
   )
 }
 
-function linked(n: Part, name: string) {
+/** Makes a name a link, unless the part opens a diagram instead. */
+export function linked(n: Part, name: string) {
   return n.href && !n.inside
     ? `<a href="${escape(n.href)}" rel="noopener noreferrer">${name}</a>`
     : name
+}
+
+/** Says what a part opens, along its bottom edge. The explorer checks these words before it adds its button. */
+export function opening(inside: Inside, w: number, bottom: number, inset: number, color: Color) {
+  return text(insideText(inside), inset, bottom - 15, color, 650) +
+    icon(glyphs.inside, w - 16 - inset, bottom - 28, color)
 }
 
 function content(n: Part, b: Content, facts: Facts, plates: Plates, p: Surface, center: boolean) {
@@ -197,8 +205,7 @@ function content(n: Part, b: Content, facts: Facts, plates: Plates, p: Surface, 
     const curved = circular(n.shape) || n.shape === 'pill'
     const inset = curved ? Math.max(0, (b.h - innerWidth(n.shape, b.h) - 24) / 2) : 0
     const bottom = b.h - (n.shape === 'document' ? 8 : inset)
-    body += text(insideText(n.inside), 14, bottom - 15, p.action, 650) +
-      icon(glyphs.inside, b.w - 30, bottom - 28, p.action)
+    body += opening(n.inside, b.w, bottom, 14, p.action)
   }
   return body
 }
@@ -220,7 +227,8 @@ export function surfaceOf(n: Part, state: State): keyof Plates {
   return n.kind === 'gateway' ? 'plate' : 'ordinary'
 }
 
-function lettering(p: Surface, ordinary: Plates['ordinary'], flat: boolean, kind?: Job, paint?: Part['paint']) {
+/** The colors of the text on a part, which follow its fill in a still. */
+export function lettering(p: Surface, ordinary: Plates['ordinary'], flat: boolean, kind?: Job, paint?: Part['paint']) {
   // In a still the words of a store or a queue are on its color.
   const printed = !flat || !kind || kind === 'gateway' ? p : {
     ...p,
@@ -254,14 +262,14 @@ export function plate(n: Part, b: Box, facts: Facts, plates: Plates, centered: b
     n.kind === 'external'
       ? `paint-order="stroke" ${stroke(flat && paint?.fill ? slab! : p.face)} stroke-width="3" stroke-linejoin="round"`
       : ''
-  const opening = `<g data-node="${escape(n.id)}" data-state="${fact.state}" transform="translate(${b.x} ${b.y})">`
+  const start = `<g data-node="${escape(n.id)}" data-state="${fact.state}" transform="translate(${b.x} ${b.y})">`
   if (n.shape === 'note') return (
-    opening + noteOutline(n, b, ordinary, !flat, slab) +
+    start + noteOutline(n, b, ordinary, !flat, slab) +
     linked(n, lines(b.lines, 12, b.titleY, printed.ink)) +
     lines(b.subtitle, 12, b.titleY + 18 * b.lines.length, printed.muted) + '</g>'
   )
   return (
-    opening +
+    start +
     outline(n, b, outlineInk, !!fact.owner, plain, !flat, slab) +
     `<g transform="${place}" ${halo}>` +
     content(n, inner, facts, plates, printed, center) +

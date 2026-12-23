@@ -1,7 +1,8 @@
-/** Explains the marks a state diagram uses, under the map. */
+/** Explains the marks and the author's colors a state diagram uses, under the map. */
 import type { Diagram, Mark } from '../contract.js'
 import { markMeanings } from '../state-words.js'
 import { text } from './ink.js'
+import { authorEntry } from './legend.js'
 import { fill, stroke, type Plates } from './plates.js'
 import { drawMark } from './state-marks.js'
 
@@ -38,20 +39,30 @@ export function stateLegend(
 ): { markup: string; height: number } {
   const used = new Set(view.nodes.map((node) => node.mark))
   const shown = wordRoom.filter(([mark]) => used.has(mark))
-  if (!shown.length) return { markup: '', height: 0 }
+  const colors = view.legend ?? []
+  if (!shown.length && !colors.length) return { markup: '', height: 0 }
   let x = margin, y = firstRow, markup = ''
-  for (const [mark, room] of shown) {
-    // A bar has links on both sides, so its words start further right.
-    const words = mark === 'fork' || mark === 'join' ? wordsAt + 8 : wordsAt
-    const size = words + room
+  function add(content: string, size: number) {
     if (x > margin && x + size > width - margin) {
       x = margin
       y += rowHeight
     }
-    markup +=
-      `<g transform="translate(${left + x} ${top + y})">${sample(mark, p)}` +
-      text(markMeanings[mark], words, 15, p.heading) + '</g>'
+    markup += `<g transform="translate(${left + x} ${top + y})">${content}</g>`
     x += size + 20
+  }
+  for (const [mark, room] of shown) {
+    // A bar has links on both sides, so its words start further right.
+    const words = mark === 'fork' || mark === 'join' ? wordsAt + 8 : wordsAt
+    add(sample(mark, p) + text(markMeanings[mark], words, 15, p.heading), words + room)
+  }
+  if (shown.length && colors.length) {
+    x = margin
+    y += rowHeight
+  }
+  for (const { label, paint } of colors) {
+    const entry = authorEntry(label, paint, p, !!view.story, width - 2 * margin)
+    add(entry.markup, entry.size)
+    y += entry.extra
   }
   return { markup: `<g data-legend="">${markup}</g>`, height: y + lastRow }
 }

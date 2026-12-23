@@ -1,5 +1,5 @@
-/** Writes each link of a state diagram as a sentence, for its text version. */
-import { oneLine, type Diagram, type Edge, type Mark, type Part } from '../contract.js'
+/** Says the states of a state diagram, what goes on at once and each link, for its text version. */
+import { oneLine, type Diagram, type Edge, type Group, type Mark, type Part } from '../contract.js'
 import { groupsAround } from '../groups.js'
 import { markMeanings } from '../state-words.js'
 
@@ -11,19 +11,38 @@ interface Telling {
   edges: Edge[]
   parts: Map<string, Part>
   names: Map<string, string>
+  regions: Set<string>
 }
 
-/** Names every state and composite state, and tells two with the same name apart. Marks have no name to say. */
+// The limit on groups allows one composite state with 15 regions.
+const counts = ('two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen').split(' ')
+const ordinals = ('first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth ' +
+  'thirteenth fourteenth fifteenth').split(' ')
+
+type Region = NonNullable<Group['region']>
+/** What a composite state with regions says about itself. */
+export const atOnce = (name: string, { count }: Region) => `${name} holds ${counts[count - 2]} things at once`
+/** What introduces the states of one region. */
+export const inRegion = ({ index }: Region) => `In the ${ordinals[index - 1]}:`
+
+/**
+ * Names every state, composite state and region, and tells two states with the same name apart. Marks and
+ * notes have no name to say.
+ */
 export function stateNames(view: Diagram): Map<string, string> {
-  const named = [...view.nodes.filter((node) => !node.mark), ...view.groups]
+  const named = [...view.nodes.filter((node) => !node.mark && !node.attached), ...view.groups.filter((g) => !g.region)]
   const labels = named.map(({ label }) => oneLine(label))
-  return new Map(named.map(({ id }, i) => {
+  const names = new Map(named.map(({ id }, i) => {
     const label = labels[i]
     if (labels.indexOf(label) === labels.lastIndexOf(label)) return [id, label]
-    const around = view.groups.find((group) => group.id === groupsAround(view.groups, id)[0])
+    const around = groupsAround(view.groups, id).map((outer) => view.groups.find((group) => group.id === outer)!)
+      .find((group) => !group.region)
     const place = around ? oneLine(around.label) + ', ' : ''
     return [id, `${label} (${place}${id})`]
   }))
+  for (const { id, region, parent } of view.groups)
+    if (region) names.set(id, `the ${ordinals[region.index - 1]} thing in ${names.get(parent!)}`)
+  return names
 }
 
 function junctionAt({ parts }: Telling, id: string): Junction | undefined {
@@ -93,6 +112,8 @@ function before(telling: Telling, id: string, junction: Junction) {
   return `After ${sources.length > 1 ? 'all of ' : ''}${listed(sources, 'and')}, `
 }
 
+const capitalized = (words: string) => words[0].toUpperCase() + words.slice(1)
+
 /** One sentence for all the links of a choice, a split or a join, so the mark needs no name. */
 function junctionSentence(telling: Telling, id: string, junction: Junction) {
   const targets = telling.edges.filter((edge) => edge.from === id).flatMap(({ to, label }) => {
@@ -105,14 +126,18 @@ function junctionSentence(telling: Telling, id: string, junction: Junction) {
   const several = junction === 'join' ? 'it goes to ' + listed(targets, 'and')
     : `${markMeanings[junction]}: ${targets.join(', ')}`
   const rest = !targets.length ? 'nothing follows' : targets.length > 1 ? several : 'it goes to ' + targets[0]
-  return opening ? opening + rest : rest[0].toUpperCase() + rest.slice(1)
+  return opening ? opening + rest : capitalized(rest)
 }
 
 function linkSentence(telling: Telling, { from, to, label }: Edge) {
   const { names, parts } = telling
   const text = label ? ': ' + oneLine(label) : ''
-  if (parts.get(from)?.mark === 'start')
-    return `${ownerOf(telling, from) ?? 'It'} starts at ${place(telling, to)}${text}`
+  if (parts.get(from)?.mark === 'start') {
+    const owner = ownerOf(telling, from) ?? 'It'
+    // An author's name keeps its own first letter. Relay wrote the name of a region.
+    const subject = telling.regions.has(parts.get(from)!.group ?? '') ? capitalized(owner) : owner
+    return `${subject} starts at ${place(telling, to)}${text}`
+  }
   if (parts.get(to)?.mark === 'end') {
     const owner = ownerOf(telling, to)
     return `${names.get(from)} is an end${owner ? ' of ' + owner : ''}${text}`
@@ -126,6 +151,7 @@ export function linkSentences(view: Diagram): string[] {
     edges: view.edges,
     parts: new Map(view.nodes.map((node) => [node.id, node])),
     names: stateNames(view),
+    regions: new Set(view.groups.filter((group) => group.region).map((group) => group.id)),
   }
   const told = new Set<string>()
   const sentences = view.edges.flatMap((edge) => {
