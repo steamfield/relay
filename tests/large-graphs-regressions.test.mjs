@@ -8,6 +8,29 @@ import { value } from './fixtures.mjs'
 
 const fan = (count, link) =>
   'flowchart TD\n' + Array.from({ length: count }, (_, i) => `hub ${link(i)} p${i}`).join('\n')
+
+/** A graph like the ones people paste: mostly links to what comes next, with teams, shapes and link text. */
+function pasted(seed) {
+  let state = seed * 7919
+  const random = (most) => ((state = (state * 48271) % 2147483647) / 2147483647) * most
+  const pick = (list) => list[Math.floor(random(list.length))]
+  const count = 25 + Math.floor(random(36))
+  const teams = seed % 2 ? 0 : 2 + Math.floor(random(7))
+  const part = (i) => 'p' + i + pick(['[Payment service]', '[(Customer data)]', '{Is it paid?}', '((Start))'])
+  const parts = Array.from({ length: count }, (_, i) => part(i))
+  const lines = teams
+    ? Array.from({ length: teams }, (_, team) =>
+        [`subgraph t${team}[Team ${team}]`, ...parts.filter((_, i) => i % teams === team), 'end']).flat()
+    : parts
+  for (let i = 0; i < count * 1.4; i++) {
+    const from = Math.floor(random(count - 1))
+    const to = random(1) < 0.7 ? Math.min(count - 1, from + 1 + Math.floor(random(5))) : Math.floor(random(count))
+    const words = pick(['', '', '|yes|', '|Send request|', '|Submit request to customer portal|'])
+    if (from !== to) lines.push(`p${from} -->${words} p${to}`)
+  }
+  return 'flowchart TD\n' + lines.join('\n')
+}
+
 const drawn = async (source) => value(await compile(source))
 
 test('a large graph full of longer links draws as if they were ordinary, on every page', async () => {
@@ -48,3 +71,10 @@ test('layout refuses more invisible links than a drawing can have', async () => 
   const refused = await layout({ ...view, spacers }, 1088)
   assert.equal(refused.ok, false)
 })
+
+for (const seed of [2, 3, 6, 8, 9, 13]) {
+  test('a pasted graph with link text' + (seed % 2 ? '' : ' and groups') + ' draws, number ' + seed, async () => {
+    const { layouts } = await drawn(pasted(seed))
+    assert.ok(layouts.wide && layouts.compact)
+  })
+}

@@ -127,9 +127,18 @@ function shape(view, slot, rows, { compact, across, tight, snug, split = compact
   return { boxes, policy: { fixed, layer, ordered, across, gap, compact, tight, tall, plain: !view.story } }
 }
 
+/** Where along an upright link its text can go in a large graph, the middle first. */
+const manyPlaces = [1 / 2, ...Array.from({ length: 19 }, (_, i) => (i + 1) / 20)]
+
+/**
+ * A large graph can't try many arrangements, so each one leaves room for whole lines of text and for the
+ * ends of links in groups.
+ */
+const crowded = { roomy: true, textRoom: true, places: manyPlaces }
+
 function plans(view, rows, width, dense, large) {
   if (dense) {
-    const wide = { layered: true, compact: true, bound: 4, reverse: true }
+    const wide = { layered: true, compact: true, bound: 4, reverse: true, ...(large && crowded) }
     const choices = width >= 800 ? [wide, { ...wide, reverse: false }] : []
     if (!large) {
       const medium = { layered: true, compact: true, bound: 1, weighted: true }
@@ -288,7 +297,7 @@ async function attempt(view, width, rows, plans) {
       const ordered = { ...view, edges: arrangeEdges(view, plan) }
       solves++
       const graph = await solve(ordered, boxes, { ...policy, ...plan, phone: width < 500 })
-      const geometry = project(ordered, boxes, graph, width)
+      const geometry = project(ordered, boxes, graph, width, plan.places)
       const links = new Map(geometry.routes.map((r) => [r.key, r]))
       geometry.routes = view.edges.map((e) => links.get(e.id))
       orient(view, geometry, policy.across)
