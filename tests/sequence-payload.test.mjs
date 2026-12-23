@@ -250,7 +250,7 @@ function addParticipant(s) {
 function groupPart(s, i) {
   const id = 'box-' + (i + 1)
   s.nodes[i].group = id
-  s.groups.push({ id, label: '', inside: 0, nodes: [s.nodes[i].id] })
+  s.groups.push({ id, label: '', inside: null, nodes: [s.nodes[i].id] })
   for (const layout of Object.values(s.layouts)) {
     const { x, y, w, h } = layout.boxes[i]
     layout.groups.push({ id, x, y, w, h, headingX: x, headingY: y, headingWidth: 0 })
@@ -308,7 +308,7 @@ const chart = changed(fullIndex, ({ views: [v] }) => {
   delete v.type
   v.groups.length = 6
   v.edges.length = 40
-  for (let i = 13; i <= 24; i++) v.nodes.push({ id: 'p' + i, inside: 0, outside: false })
+  for (let i = 13; i <= 24; i++) v.nodes.push({ id: 'p' + i, inside: null, outside: false })
 })
 test('a flowchart index still carries 24 parts, six groups and 40 links', () => {
   assert.deepEqual(value(decodeIndex(value(encodeIndex(chart)))), chart)

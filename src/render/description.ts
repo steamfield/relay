@@ -1,5 +1,5 @@
 /** Describes the view and its current step for readers without the drawing. */
-import { endsOf, heading, oneLine, type Diagram, type Edge, type End, type SequenceItem } from '../contract.js'
+import { endsOf, heading, insideText, oneLine, type Diagram, type Edge, type End, type SequenceItem } from '../contract.js'
 import { branchWords, endWords, unnamedGroup } from '../sequence-words.js'
 import type { Frame } from '../story/sample.js'
 import { names } from '../story/account.js'
@@ -97,7 +97,7 @@ function sentence(text: string, part: string) {
 /** The parts and groups of a view, each in one phrase. */
 function members(view: Diagram, labels: Map<string, string>) {
   const parts = view.nodes.map((n) =>
-    [labels.get(n.id), n.subtitle, n.outside ? 'outside' : null, n.inside ? n.inside + ' inside' : null]
+    [labels.get(n.id), n.subtitle, n.outside ? 'outside' : null, n.inside ? insideText(n.inside) : null]
       .filter(Boolean)
       .join(' · '),
   )

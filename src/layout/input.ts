@@ -1,5 +1,5 @@
 /** Check the placement inventory before building any engine objects. */
-import type { SequenceItem, View } from '../contract.js'
+import type { Inside, SequenceItem, View } from '../contract.js'
 import { shapes } from '../outline.js'
 import { LayoutError } from './error.js'
 
@@ -69,6 +69,10 @@ export function validateWidth(width: number) {
   )
 }
 
+/** What a part opens has a type and at least one thing in it. */
+const opens = (inside: Inside | null) =>
+  inside === null || (inside && Number.isInteger(inside.count) && inside.count > 0 && inside.count <= 100)
+
 /** @throws {LayoutError} If the graph is malformed or exceeds the renderer bounds. */
 export function validateGraph(view: View) {
   const allowed = view?.type === 'sequence' ? sequence : flowchart
@@ -97,9 +101,7 @@ export function validateGraph(view: View) {
       !allowed.kinds.includes(n.kind) ||
       typeof n.status !== 'boolean' ||
       typeof n.outside !== 'boolean' ||
-      !Number.isInteger(n.inside) ||
-      n.inside < 0 ||
-      n.inside > 24 ||
+      !opens(n.inside) ||
       !Array.isArray(n.rows) ||
       n.rows.length > 6 ||
       !n.rows.every((key) => ids.has(key)) ||

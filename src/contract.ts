@@ -81,6 +81,18 @@ export interface Story {
   poster: number
   steps: Step[]
 }
+/** What a part or a group opens. A flowchart counts its own parts, a sequence its messages. */
+export interface Inside {
+  type: DiagramType
+  count: number
+}
+/** Says what opens: "3 inside" or "6 messages". Measuring, drawing and the text version all use it. */
+export function insideText({ type, count }: Inside) {
+  if (type === 'sequence') return count + (count === 1 ? ' message' : ' messages')
+  return count + ' inside'
+}
+/** Tells whether two parts open the same thing, or both nothing. */
+export const sameInside = (a: Inside | null, b: Inside | null) => a?.type === b?.type && a?.count === b?.count
 export interface Part {
   id: string
   /** A break in the name is a `\n`. */
@@ -105,7 +117,10 @@ export interface Part {
   subtitle: string
   rows: string[]
   outside: boolean
-  inside: number
+  /** The part this view opens, drawn as itself. Never with `outside`, and it opens nothing. */
+  self?: true
+  /** Null when nothing opens. */
+  inside: Inside | null
   status: boolean
   owners: string[]
   details: string[]
@@ -115,6 +130,7 @@ export type End = 'none' | 'arrow' | 'open' | 'circle' | 'cross' | 'half-top' | 
 export interface Edge {
   /** Unique in its view. `from>to` unless the author named the link or there are several. */
   id: string
+  /** A part or a group. They share one set of IDs. */
   from: string
   to: string
   /** A break in the text is a `\n`. */
@@ -136,12 +152,17 @@ export function oneLine(text: string) {
 export interface Group {
   id: string
   label: string
+  /** The parts directly in it. The parts of a group inside it are only in that one. */
   nodes: string[]
-  inside: number
+  /** The group around this one. Left out on the outermost. */
+  parent?: string
+  /** Its own direction. Left out when it has none, or when a link crosses its edge. */
+  direction?: View['direction']
+  inside: Inside | null
 }
 /** Use the same heading for measurement, drawing and the text inventory. */
 export function heading(group: Group) {
-  return group.inside ? group.label + ' · ' + group.inside + ' inside' : group.label
+  return group.inside ? group.label + ' · ' + insideText(group.inside) : group.label
 }
 export type BlockKind = 'alt' | 'opt' | 'loop' | 'par' | 'critical' | 'break'
 /**

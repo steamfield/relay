@@ -75,8 +75,8 @@ for (const host of ['markdown-it', 'remark']) {
     assert.deepEqual(
       [
         orders.title,
-        map.nodes.find((n) => n.id === 'orders').inside,
-        orders.nodes.find((n) => n.id === 'payclient').inside,
+        map.nodes.find((n) => n.id === 'orders').inside.count,
+        orders.nodes.find((n) => n.id === 'payclient').inside.count,
       ],
       ['Purchases', 6, 4],
     )
@@ -87,7 +87,7 @@ for (const host of ['markdown-it', 'remark']) {
       ['E_CONFLICT', 1, 'db'],
     )
     const repaired = doc(repeated.replace('db[Different store]', 'localDb[Different store]'), { strict: true })
-    assert.equal(repaired.roots[0].views[0].nodes.find((n) => n.id === 'orders').inside, 7)
+    assert.equal(repaired.roots[0].views[0].nodes.find((n) => n.id === 'orders').inside.count, 7)
   })
 
   test(host + ' retains healthy siblings and associates a descendant with a failed parent', () => {
@@ -125,7 +125,7 @@ for (const host of ['markdown-it', 'remark']) {
         ['x.people', 'Staff', ['c', 'd']],
       ],
     ])
-    assert.equal(roots[0].views[0].groups[0].inside, 2)
+    assert.equal(roots[0].views[0].groups[0].inside.count, 2)
     assert.deepEqual(
       diagnostics.map((d) => [d.code, d.severity, d.related?.line]),
       [

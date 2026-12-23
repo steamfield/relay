@@ -52,7 +52,7 @@ test('same-name roots retain counts and roles in static output without leaking s
   )
   const [shop, platform] = await Promise.all(roots.map(async (root) => value(await prepare(root.views[0]))))
   assert.deepEqual(
-    [shop, platform].map((view) => view.nodes.find((n) => n.id === 'orders').inside),
+    [shop, platform].map((view) => view.nodes.find((n) => n.id === 'orders').inside.count),
     [3, 6],
   )
   const article = value(renderFigure(shop, { instanceId: roots[0].index.views[0].figureId }))

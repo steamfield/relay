@@ -28,7 +28,7 @@ const work = (...commands) => fence(workGraph, '%%@view shop.work', ...commands)
 const borrowed = shop + orders + work('%%@same stripe shop.stripe')
 
 const partsOf = (view) => view.nodes.map(({ id, outside }) => (outside ? id + ' (outside)' : id))
-const insideOf = (view, id) => view.nodes.find((node) => node.id === id).inside
+const insideOf = (view, id) => view.nodes.find((node) => node.id === id).inside?.count ?? 0
 const indexOf = (root) => value(decodeIndex(root.html.match(/data-relay-index>([^<]+)/)[1]))
 const viewsOf = (markdown) => value(compileDocument(markdown)).roots.flatMap((root) => root.views)
 
@@ -55,10 +55,10 @@ test('a borrowed part is drawn as one from elsewhere and is not counted again', 
   assert.deepEqual(partsOf(inner), ['orders (outside)', 'refunds', 'stripe (outside)', 'mailer'])
   assert.equal(insideOf(root, 'work'), 2)
   assert.deepEqual(indexOf(roots[0]).views[2].nodes, [
-    { id: 'orders', inside: 0, outside: true },
-    { id: 'refunds', inside: 0, outside: false },
-    { id: 'stripe', inside: 0, outside: true, same: 'shop.stripe' },
-    { id: 'mailer', inside: 0, outside: false },
+    { id: 'orders', inside: null, outside: true },
+    { id: 'refunds', inside: null, outside: false },
+    { id: 'stripe', inside: null, outside: true, same: 'shop.stripe' },
+    { id: 'mailer', inside: null, outside: false },
   ])
 })
 

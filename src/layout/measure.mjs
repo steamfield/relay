@@ -1,6 +1,6 @@
 /** Reserve measured room for ownership, component outlines and changing status lines. */
 import { circular, frame, innerWidth, slopeWidth } from '../outline.js'
-import { oneLine } from '../contract.js'
+import { insideText, oneLine } from '../contract.js'
 import { measureBox, preferredWidth, nameWidth, wordWidth, labelWidth, ownerText, sheetsOf } from './type.mjs'
 import { LayoutError } from './error.js'
 
@@ -86,7 +86,7 @@ export function naturalWidth(node, nodes, compact, tight, snug, split) {
       subtitle,
       details,
       node.status ? 124 : tight ? 84 : 96,
-      node.inside ? textWidth(node.inside + ' inside') + 56 : 0,
+      node.inside ? textWidth(insideText(node.inside)) + 56 : 0,
     ),
   )
 }

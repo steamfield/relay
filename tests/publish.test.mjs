@@ -161,7 +161,7 @@ test('two broken views leave their independent siblings available for enhancemen
     index.views.map((v) => v.title),
     ['Shop', 'Orders'],
   )
-  assert.equal(index.views[0].nodes.find((n) => n.id === 'payments').inside, 0)
+  assert.equal(index.views[0].nodes.find((n) => n.id === 'payments').inside, null)
   assert.deepEqual(await prepareDocument(source, { strict: true }), {
     ok: false,
     diagnostics: result.diagnostics,

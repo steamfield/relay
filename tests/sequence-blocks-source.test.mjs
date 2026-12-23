@@ -194,7 +194,7 @@ test('a message after destroy stays in the diagram with a warning at that messag
 test('a named box groups just its members, including a participant first seen outside', () => {
   const body = 'participant A\nbox Service team\nparticipant A as Agent\nactor B as Buyer\nend\nB->>C: Order'
   const { groups, nodes } = value(toView(read(body)))
-  assert.deepEqual(groups, [{ id: 'Service team', label: 'Service team', nodes: ['A', 'B'], inside: 0 }])
+  assert.deepEqual(groups, [{ id: 'Service team', label: 'Service team', nodes: ['A', 'B'], inside: null }])
   assert.deepEqual(nodes.map(({ id, group }) => [id, group]), [
     ['A', 'Service team'], ['B', 'Service team'], ['C', null],
   ])

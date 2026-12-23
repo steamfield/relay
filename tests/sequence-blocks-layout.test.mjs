@@ -40,7 +40,7 @@ function scene(ids, items, boxes = []) {
       })
     return made
   }
-  const groups = boxes.map(([label, ...nodes], i) => ({ id: 'box-' + (i + 1), label, nodes, inside: 0 }))
+  const groups = boxes.map(([label, ...nodes], i) => ({ id: 'box-' + (i + 1), label, nodes, inside: null }))
   const groupOf = (id) => groups.find(({ nodes }) => nodes.includes(id))?.id ?? null
   const nodes = ids.map((id) => {
     return { ...view.nodes[0], id, label: id.toUpperCase(), group: groupOf(id) }

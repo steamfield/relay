@@ -1,18 +1,14 @@
 /** Resolve connected interiors within one continuous run of sibling fences. */
 import { oneLine } from '../contract.js'
-import { isOwnPart } from '../parts.js'
+import { neighborsOf } from '../groups.js'
+import { contentsOf } from '../parts.js'
 import { join, segment, spelledPath } from '../paths.js'
 import { issue } from '../source/diagnostic.mjs'
 import { childDeclaration } from '../source/selection.mjs'
 import { borrow } from './same.mjs'
 
 function neighbors(view, destination) {
-  const members = new Set(destination.nodes ?? [destination.id])
-  const outside = new Set()
-  for (const { from, to } of view.edges) {
-    if (members.has(from) && !members.has(to)) outside.add(to)
-    if (members.has(to) && !members.has(from)) outside.add(from)
-  }
+  const outside = neighborsOf(view, destination.id)
   return new Map(view.nodes.filter((node) => outside.has(node.id)).map((node) => [node.id, node]))
 }
 
@@ -98,8 +94,9 @@ function attach(run, view, report) {
       report({ ...warning, severity: 'warning' })
     }
   }
-  target.inside = view.nodes.filter(isOwnPart).length
-  if (!target.inside)
+  const contents = contentsOf(view)
+  if (contents.count) target.inside = contents
+  else
     return unavailable(
       issue(
         'E_REFERENCE',

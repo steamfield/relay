@@ -273,7 +273,7 @@ for (const [written, title] of [
     assert.deepEqual([group.label, group.nodes, group.generated], [title, ['a'], true])
     assert.equal(parsed.nodes[0].group, group.id)
     assert.equal(source.slice(group.labelRange.start, group.labelRange.end), title)
-    assert.deepEqual(value(toView(parsed)).groups, [{ id: group.id, label: title, nodes: ['a'], inside: 0 }])
+    assert.deepEqual(value(toView(parsed)).groups, [{ id: group.id, label: title, nodes: ['a'], inside: null }])
     assert.ok(value(renderSvg(value(await compile(source)))).includes('>' + title + '<'))
   })
 

@@ -151,7 +151,10 @@ test('IDs that JavaScript treats as special open and play like any other', async
     fence('a[Inside]', '%%@view shop.__proto__')
   const [{ html, views }] = value(await prepareDocument(markdown, { strict: true })).roots
   const [{ scene }] = views
-  assert.deepEqual(scene.nodes.map(({ id, inside }) => [id, inside]), [['1', 0], ['__proto__', 1], ['constructor', 0]])
+  assert.deepEqual(
+    scene.nodes.map(({ id, inside }) => [id, inside]),
+    [['1', null], ['__proto__', { type: 'flowchart', count: 1 }], ['constructor', null]],
+  )
   assert.deepEqual(Object.keys(scene.story.steps[0].checkpoint).sort(), ['1', '__proto__', 'constructor'])
   const { page, errors } = await openPage(t, html)
   const section = page.locator('section')

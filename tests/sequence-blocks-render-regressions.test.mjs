@@ -142,7 +142,7 @@ test('a long list of box members wraps inside a phone, above the rest of the leg
     s.nodes[0].label = 'W'.repeat(40)
     for (const { boxes } of layouts(s)) boxes[0].lines = [s.nodes[0].label]
     for (const node of s.nodes) node.group = 'ours'
-    s.groups = [{ id: 'ours', label: 'Everything that we run', nodes: s.nodes.map((n) => n.id), inside: 0 }]
+    s.groups = [{ id: 'ours', label: 'Everything that we run', nodes: s.nodes.map((n) => n.id), inside: null }]
     for (const layout of layouts(s))
       layout.groups = [{ id: 'ours', x: 0, y: 0, w: 320, h: 70, headingX: 14, headingY: 5, headingWidth: 150 }]
     s.layouts.compact.sequence.names = 'staggered'

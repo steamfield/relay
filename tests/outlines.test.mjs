@@ -128,7 +128,7 @@ test('a note is not counted as a part inside another part', async () => {
     )
   const note = 'why@{ shape: note, label: "Deleted after 30 days" }'
   const publication = value(await child('disk[Disk] -.- ' + note))
-  assert.equal(publication.roots[0].views[0].scene.nodes.find(({ id }) => id === 'files').inside, 1)
+  assert.equal(publication.roots[0].views[0].scene.nodes.find(({ id }) => id === 'files').inside.count, 1)
   assert.equal(summarize(publication).diagrams[0][1].parts, 1)
   assert.match(publication.roots[0].html, /1 inside/)
   value(await prepareDocument(fence(note, '%%@view shop "Shop"'), { strict: true }))

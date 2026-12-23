@@ -1,6 +1,6 @@
 /** Prepares each view and publishes only destinations that readers can reach. */
 import { join, parentOf } from '../paths.js'
-import { failure, success, type Diagram, type Result, type Span } from '../contract.js'
+import { failure, success, type Diagram, type Inside, type Result, type Span } from '../contract.js'
 import { prepareFitted } from '../core/prepare.js'
 import type { Fit } from '../layout/fit.js'
 import type { Document, Root } from '../markdown/index.js'
@@ -60,8 +60,8 @@ async function buildRoot(doc: Document, root: Root, opts: CheckedOptions, errors
   const scenes = new Map<string, { scene: Diagram; fit: Fit }>()
   for (const view of [...root.views].reverse()) {
     if (opts.signal?.aborted) return
-    const prune = <T extends { inside: number; id: string }>(part: T) =>
-      part.inside && !scenes.has(join(view.path, part.id)) ? { ...part, inside: 0 } : part
+    const prune = <T extends { inside: Inside | null; id: string }>(part: T) =>
+      part.inside && !scenes.has(join(view.path, part.id)) ? { ...part, inside: null } : part
     const prepared = await prepareFitted(
       { ...view, nodes: view.nodes.map(prune), groups: view.groups.map(prune) },
       width,

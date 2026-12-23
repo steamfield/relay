@@ -13,11 +13,12 @@ import {
   unique,
   type Rule,
 } from './check.js'
-import type { Part, Group, Edge, View } from '../contract.js'
+import { sameInside, type Inside, type Part, type Group, type Edge, type View } from '../contract.js'
 import { join, lastId, parentOf } from '../paths.js'
 import type { Palette } from '../render/ink.js'
 import { flowchartLimits, sequenceLimits, type Limits } from './limits.js'
 import { palette } from './palette.js'
+import { neighborsOf } from '../groups.js'
 import { linkId } from '../links.js'
 
 interface Entry {
@@ -61,8 +62,22 @@ export function withoutDerivedIds<E extends Pick<Edge, 'id' | 'from' | 'to'>>(ed
   return edges.map(({ id, ...edge }) => (id === linkId(edge.from, edge.to) ? edge : { id, ...edge }))
 }
 
-/** An interior count cannot exceed the maximum number of nodes. */
-export const inside = number(0, 24)
+const mostInside = { flowchart: flowchartLimits.parts, sequence: sequenceLimits.links }
+const opened = record({ type: oneOf('flowchart', 'sequence'), count: number(1, 100) })
+/** What a part opens. A bare number counts the parts of a flowchart, and 0 is nothing. */
+export const inside: Rule<Inside | null> = (raw, at) => {
+  if (raw === null || raw === 0) return null
+  const read = opened(typeof raw === 'number' ? { type: 'flowchart', count: raw } : raw, at)
+  check(read.count <= mostInside[read.type], at)
+  return read
+}
+
+/** Writes what a flowchart holds as a bare number, as pages did before other types could open. */
+export const compactInside = <T extends { inside: Inside | null }>(targets: T[]) =>
+  targets.map((target) => ({
+    ...target,
+    inside: !target.inside ? 0 : target.inside.type === 'flowchart' ? target.inside.count : target.inside,
+  }))
 /** Boolean fields never coerce numbers or strings. */
 export const flag = oneOf(true, false)
 const entryFields = (limits: Limits) => ({
@@ -112,12 +127,7 @@ function boundary(parent: Entry, target: string, at: string) {
   const group = parent.groups.find((g) => g.id === target)
   const node = parent.nodes.find((n) => n.id === target)
   check(group || (node && !node.outside), at, 'Invalid view destination.')
-  const members = new Set(group?.nodes ?? [target])
-  const outside = new Set<string>()
-  for (const { from, to } of parent.edges) {
-    if (members.has(from) !== members.has(to)) outside.add(members.has(from) ? to : from)
-  }
-  return outside
+  return neighborsOf(parent, target)
 }
 
 /**
@@ -137,7 +147,7 @@ export const indexRule: Rule<ViewIndex> = (input, at) => {
   const index = schema(input, at)
   check(/^[A-Za-z][\w-]*$/.test(index.scope), '$.scope')
   const visited = new Map<string, Entry>()
-  const counts = new Map<string, number>()
+  const contents = new Map<string, Inside>()
   for (const [i, view] of index.views.entries()) {
     const here = '$.views[' + i + ']'
     graph(view, here)
@@ -165,13 +175,13 @@ export const indexRule: Rule<ViewIndex> = (input, at) => {
     }
     const count = view.nodes.filter((n) => !n.outside && !n.note).length
     check(count || !home, here + '.nodes', 'An interior needs a local part.')
-    counts.set(view.path, count)
+    contents.set(view.path, view.type === 'sequence' ? { type: view.type, count: view.edges.length } : { type: 'flowchart', count })
     visited.set(view.path, view)
   }
   for (const view of index.views) {
     for (const target of [...view.groups, ...view.nodes])
       check(
-        target.inside === (counts.get(join(view.path, target.id)) ?? 0),
+        sameInside(target.inside, contents.get(join(view.path, target.id)) ?? null),
         '$.views',
         'Incorrect interior count.',
       )

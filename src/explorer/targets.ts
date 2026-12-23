@@ -1,6 +1,6 @@
 /** Matches published views to their figures and positions buttons over the parts that open. */
 import { join, spelledPath } from '../paths.js'
-import { failure, success, type Story, type Result } from '../contract.js'
+import { failure, insideText, sameInside, success, type Inside, type Story, type Result } from '../contract.js'
 import { decodeIndex, decodeScene, type ViewIndex } from '../payload/index.js'
 
 type Entry = ViewIndex['views'][number]
@@ -48,7 +48,7 @@ export function resolve(root: HTMLElement): Result<Section> {
     for (const layout of ['wide', 'compact']) {
       const svg = Array.from(maps).find((el) => el.dataset.layout === layout)
       if (!svg || svg.id !== figure.id + ':' + layout) return missing()
-      const matches = (key: 'node' | 'group', parts: { id: string; inside: number }[]) => {
+      const matches = (key: 'node' | 'group', parts: { id: string; inside: Inside | null }[]) => {
         const elements = Array.from(svg.querySelectorAll<SVGGElement>('[data-' + key + ']'))
         return (
           elements.length === parts.length &&
@@ -56,7 +56,7 @@ export function resolve(root: HTMLElement): Result<Section> {
             const found = elements.filter((el) => el.dataset[key] === id)
             if (found.length !== 1) return false
             const target = found[0].querySelectorAll(key === 'node' ? '.face' : 'text')
-            return target.length === 1 && (!inside || found[0].textContent?.includes(inside + ' inside'))
+            return target.length === 1 && (!inside || found[0].textContent?.includes(insideText(inside)))
           })
         )
       }
@@ -91,7 +91,7 @@ export function resolve(root: HTMLElement): Result<Section> {
         !scene.story ||
         scene.path !== entry.path ||
         ![...entry.nodes, ...entry.groups].every(({ id, inside }) =>
-          [...scene.nodes, ...scene.groups].some((part) => part.id === id && part.inside === inside),
+          [...scene.nodes, ...scene.groups].some((part) => part.id === id && sameInside(part.inside, inside)),
         )
       )
         return missing()
@@ -118,7 +118,7 @@ export function targets(map: HTMLElement, view: View, views: Views, open: (id: s
     button.type = 'button'
     button.className = 'relay-enter'
     button.setAttribute('aria-label', 'Explore ' + destination.title)
-    button.title = destination.title + ' · ' + inside + ' inside'
+    button.title = destination.title + ' · ' + insideText(inside)
     button.onclick = () => open(id)
     buttons.set(id, button)
     map.append(button)

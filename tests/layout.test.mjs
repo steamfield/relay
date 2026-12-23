@@ -334,7 +334,7 @@ function boardWithLoop(label) {
 
 test('a phone keeps separate loop ports on a status board and a part that opens', async () => {
   const view = boardWithLoop('retry')
-  view.nodes.find((n) => n.id === 'c').inside = 2
+  view.nodes.find((n) => n.id === 'c').inside = { type: 'flowchart', count: 2 }
   view.edges.push({ ...view.edges[1], id: 'check', from: 'c', label: 'check' })
   const g = unwrap(await layout(view, 328))
   assert.equal(g.width, 328)
@@ -451,7 +451,7 @@ test('the text of a loop stays between the other links of its part', async () =>
 
 test('a stack is 10 px wider and taller than a part with the same content, which sits on its front sheet', async () => {
   const view = structuredClone(graph('a["Order desk"] --> s@{ shape: docs, label: "Order desk" }'))
-  view.nodes.forEach((node) => Object.assign(node, { kind: 'worker', subtitle: 'Night shift', inside: 3 }))
+  view.nodes.forEach((node) => Object.assign(node, { kind: 'worker', subtitle: 'Night shift', inside: { type: 'flowchart', count: 3 } }))
   const { boxes: [part, stack] } = unwrap(await layout({ ...view, direction: 'TB' }, 1088))
   assert.deepEqual([stack.w - part.w, stack.h - part.h, stack.titleY - part.titleY], [10, 10, 10])
   assert.deepEqual(stack.lines, part.lines)

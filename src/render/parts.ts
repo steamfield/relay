@@ -1,5 +1,5 @@
 /** Draws a part and the story information inside it. */
-import type { Box, Content, Facts, Group, Part, State } from '../contract.js'
+import { insideText, type Box, type Content, type Facts, type Group, type Part, type State } from '../contract.js'
 import { circular, fold, innerWidth, sheet } from '../outline.js'
 import { paths, second } from './outlines.js'
 import { glyphs, marks } from './glyphs.js'
@@ -183,7 +183,7 @@ function content(n: Part, b: Content, facts: Facts, plates: Plates, p: Surface, 
     const curved = circular(n.shape) || n.shape === 'pill'
     const inset = curved ? Math.max(0, (b.h - innerWidth(n.shape, b.h) - 24) / 2) : 0
     const bottom = b.h - (n.shape === 'document' ? 8 : inset)
-    body += text(n.inside + ' inside', 14, bottom - 15, p.action, 650) +
+    body += text(insideText(n.inside), 14, bottom - 15, p.action, 650) +
       icon(glyphs.inside, b.w - 30, bottom - 28, p.action)
   }
   return body

@@ -2,7 +2,7 @@
 import type { Diagram, Result } from '../contract.js'
 import { check, guarded } from './check.js'
 import { sceneRule } from './scene.js'
-import { indexRule, withoutDerivedIds, type ViewIndex } from './views.js'
+import { compactInside, indexRule, withoutDerivedIds, type ViewIndex } from './views.js'
 import { decode, encode } from './wire.js'
 
 export type { ViewIndex } from './views.js'
@@ -14,7 +14,12 @@ export function validateScene(input: unknown): Result<Diagram> {
 
 /** Encode for an inert application/json script body. Use separate escaping for HTML attributes. */
 export function encodeScene(input: unknown): Result<string> {
-  return encode(sceneRule, input, (view) => ({ ...view, edges: withoutDerivedIds(view.edges) }))
+  return encode(sceneRule, input, (view) => ({
+    ...view,
+    edges: withoutDerivedIds(view.edges),
+    nodes: compactInside(view.nodes),
+    groups: compactInside(view.groups),
+  }))
 }
 
 /** Bind the scene to the metric profile of the host's existing static figure. */
@@ -30,7 +35,12 @@ export function decodeScene(text: unknown, expectedMetrics: unknown = 'system-1'
 export function encodeIndex(input: unknown): Result<string> {
   return encode(indexRule, input, (index) => ({
     ...index,
-    views: index.views.map((view) => ({ ...view, edges: withoutDerivedIds(view.edges) })),
+    views: index.views.map((view) => ({
+      ...view,
+      edges: withoutDerivedIds(view.edges),
+      nodes: compactInside(view.nodes),
+      groups: compactInside(view.groups),
+    })),
   }))
 }
 

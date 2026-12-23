@@ -12,7 +12,7 @@ const part = (id, label) => ({
   subtitle: '',
   rows: [],
   outside: false,
-  inside: 0,
+  inside: null,
   status: false,
   owners: [],
   details: [],

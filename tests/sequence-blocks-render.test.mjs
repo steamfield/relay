@@ -329,7 +329,7 @@ for (const [id, nodes, x, small] of [
   ['box-2', ['bank', 'shop'], 520, 157],
 ]) {
   for (const node of boxed.nodes) if (nodes.includes(node.id)) node.group = id
-  boxed.groups.push({ id, nodes, label: 'Team', inside: 0 })
+  boxed.groups.push({ id, nodes, label: 'Team', inside: null })
   wide.groups.push({ id, x, y: 12, w: 430, h: 92, headingX: x + 14, headingY: 17, headingWidth: 40 })
   compact.groups.push({ id, x: small, y: 0, w: 170, h: 100, headingX: small, headingY: 0, headingWidth: 40 })
 }

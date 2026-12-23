@@ -1,6 +1,6 @@
 /** Size each plate once for the complete story, using the 002 system font envelope. */
 import metrics from './advances.json' with { type: 'json' }
-import { oneLine } from '../contract.js'
+import { insideText, oneLine } from '../contract.js'
 import { circular, fold, labelLine, sheet, slopeWidth } from '../outline.js'
 import { LayoutError } from './error.js'
 
@@ -129,7 +129,7 @@ function titleInset(node, snug) {
 }
 
 function footerWidth(node) {
-  return node.inside ? Math.ceil(advance(node.inside + ' inside', bold)) + 56 : 0
+  return node.inside ? Math.ceil(advance(insideText(node.inside), bold)) + 56 : 0
 }
 
 /** Preferred plate width before adapting the ranks to the article. */

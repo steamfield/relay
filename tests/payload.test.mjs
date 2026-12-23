@@ -15,14 +15,18 @@ const invalid = (location, message = 'Invalid prepared value.') => ({
   ok: false,
   diagnostics: [{ code: 'E_PAYLOAD', severity: 'error', repair, location, message }],
 })
-// The recorded pages are from before links had IDs. Reading one gives each link the ID its parts give it.
-const withIds = (view) => ({
+// The recorded pages are from before links had IDs and before a part could open anything but a flowchart.
+// Reading one gives each link the ID its parts give it, and each number in `inside` its type.
+const typed = (part) => ({ ...part, inside: part.inside ? { type: 'flowchart', count: part.inside } : null })
+const asRead = (view) => ({
   ...view,
   edges: view.edges.map((edge) => ({ id: edge.from + '>' + edge.to, ...edge })),
+  nodes: view.nodes.map(typed),
+  groups: view.groups.map(typed),
 })
 const success = (value) => ({
   ok: true,
-  value: value.views ? { ...value, views: value.views.map(withIds) } : withIds(value),
+  value: value.views ? { ...value, views: value.views.map(asRead) } : asRead(value),
 })
 
 test('a lease and a reversed reply survive serialization without exposing editable data', () => {

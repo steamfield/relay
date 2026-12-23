@@ -159,7 +159,7 @@ refuses('a cross before the last message even when its arrow meets a bar', ended
 function boxed(label, headingWidth) {
   return changed(scene, (s) => {
     s.nodes[1].group = 'box-1'
-    s.groups = [{ id: 'box-1', label, inside: 0, nodes: ['payments'] }]
+    s.groups = [{ id: 'box-1', label, inside: null, nodes: ['payments'] }]
     const { wide, compact } = s.layouts
     wide.boxes[1].y = 40
     wide.sequence.lines[1].top = 88
