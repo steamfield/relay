@@ -304,9 +304,9 @@ export interface PlanRow {
   subtitle?: Point & { text: string }
   when: Point & { lines: string[]; anchor: 'start' | 'end' }
   changes?: Point & { lines: string[] }
-  strip: Rect
+  strip: Omit<Rect, 'id'>
   /** For a milestone, the square around its diamond. */
-  bar: Rect
+  bar: Omit<Rect, 'id'>
   /** The top left of the check, 12 by 12. */
   check?: Point
 }
@@ -317,7 +317,7 @@ export interface PlanSection {
   bottom: number
   open: boolean
   /** What stands under the heading when it's closed. `row.when` holds "5 tasks, all done, 4 January to 22 February". */
-  closed: { height: number; when: Point & { lines: string[] }; strip: Rect; bar: Rect; check?: Point; status?: 'done' | 'active' }
+  closed: { height: number; when: Point & { lines: string[] }; strip: Omit<Rect, 'id'>; bar: Omit<Rect, 'id'>; check?: Point; status?: 'done' | 'active' }
 }
 
 /** What a page's script reads, in one `<script type="application/json" data-relay-plan>` in the plan's figure. */
