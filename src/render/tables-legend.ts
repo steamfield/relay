@@ -1,12 +1,12 @@
-/** Explains the key marks, the lines and the author's colors that a diagram of tables uses, under the map. */
-import type { Diagram, Edge } from '../contract.js'
+/** Explains the marks, the lines and the author's colors that a diagram of tables or classes uses, under the map. */
+import { endsOf, type Diagram, type Edge } from '../contract.js'
 import { messageLine } from '../outline.js'
-import { keyMeanings, lineMeanings } from '../table-words.js'
+import { keyMeanings, lineMeanings, memberMeanings, relationWords, visibilities } from '../table-words.js'
 import { text } from './ink.js'
 import { authorEntry, wrap } from './legend.js'
-import type { Plates } from './plates.js'
-import { relationLine } from './relation-ends.js'
-import { keyMark, visibleRows } from './rows.js'
+import { fill, stroke, type Plates } from './plates.js'
+import { relationEnd, relationGap, relationLine } from './relation-ends.js'
+import { keyMark, memberStyle, visibilityMark, visibleRows } from './rows.js'
 
 interface Entry {
   sample: string
@@ -19,14 +19,26 @@ interface Entry {
 
 const keyRoom = { primary: 106, foreign: 151, unique: 111 }
 const lineRoom = { solid: 215, dotted: 136 }
+const visibilityRoom = { public: 131, private: 100, protected: 164, package: 218 }
+const memberRoom = { methods: 107, abstract: 219, static: 128 }
+const relationRoom = {
+  triangle: { solid: 83, dotted: 54 },
+  diamond: { solid: 69, dotted: 69 },
+  'hollow-diamond': { solid: 80, dotted: 80 },
+  open: { solid: 96, dotted: 35 },
+}
 const firstRow = 16
 const rowHeight = 30
 const lastRow = 34
 const between = 20
 
-function keyEntries(view: Diagram, layout: 'wide' | 'compact', p: Plates['ordinary']): Entry[] {
+function drawnRows(view: Diagram, layout: 'wide' | 'compact') {
   const parts = new Map(view.nodes.map((n) => [n.id, n]))
-  const rows = view.layouts[layout].boxes.flatMap((box) => visibleRows(parts.get(box.id)!, box))
+  return view.layouts[layout].boxes.flatMap((box) => visibleRows(parts.get(box.id)!, box))
+}
+
+function keyEntries(view: Diagram, layout: 'wide' | 'compact', p: Plates['ordinary']): Entry[] {
+  const rows = drawnRows(view, layout)
   const used = new Set(rows.flatMap(({ keys = [] }) => keys))
   return (['primary', 'foreign', 'unique'] as const).filter((key) => used.has(key)).map((key) => ({
     sample: keyMark(key, 0, 3, p.stroke), words: keyMeanings[key], wordsAt: 24, room: keyRoom[key],
@@ -42,11 +54,55 @@ function lineEntries({ edges }: Diagram, p: Plates['ordinary']): Entry[] {
   }))
 }
 
-/** Lists only what this drawing uses. The words at each end of a link already explain its marks. */
+function memberEntries(view: Diagram, layout: 'wide' | 'compact', p: Plates['ordinary']): Entry[] {
+  const rows = drawnRows(view, layout)
+  const hasPlate = view.layouts[layout].boxes.some(({ sections = [] }) => sections.some(({ plate }) => plate))
+  const plate =
+    `<rect width="30" height="20" rx="3" ${fill(p.face)} ${stroke(p.stroke)} stroke-width="1.25"/>` +
+    `<rect x="3" y="8" width="24" height="9" rx="1" ${fill(p.tint)}/>`
+  const marks = (['public', 'private', 'protected', 'package'] as const)
+    .filter((visibility) => rows.some((row) => row.visibility === visibility))
+    .map((visibility) => ({
+      sample: visibilityMark(visibility, 2, 15, p.muted), words: visibilities[visibility].meaning,
+      wordsAt: 22, room: visibilityRoom[visibility],
+    }))
+  const styles = (['abstract', 'static'] as const).filter((style) => rows.some((row) => row[style])).map((style) => ({
+    sample: text('abc', 0, 15, p.ink, 400, 13, memberStyle({ [style]: true })), words: memberMeanings[style],
+    wordsAt: 34, room: memberRoom[style],
+  }))
+  const methods = { sample: plate, words: memberMeanings.methods, wordsAt: 40, room: memberRoom.methods }
+  return [...(hasPlate ? [methods] : []), ...marks, ...styles]
+}
+
+/** Names each mark that has no words of Relay's on its link. Its end is on the right, so it reads the same way. */
+function relationEntries({ edges }: Diagram, p: Plates['ordinary']): Entry[] {
+  const unnamed = edges.filter(({ relation }) => !relation).flatMap((edge) => {
+    const { from, to } = endsOf(edge)
+    return [from, to].map((end) => ({ end, style: edge.style }))
+  })
+  const found = new Map<string, Entry>()
+  for (const end of ['triangle', 'diamond', 'hollow-diamond', 'open'] as const)
+    for (const style of ['solid', 'dotted'] as const) {
+      const words = relationWords[end][style]
+      // A diamond says the same with either line.
+      if (found.has(words) || !unnamed.some((mark) => mark.end === end && mark.style === style)) continue
+      const line = relationLine(`M0 10H${30 - relationGap(end)}`, style, p.stroke)
+      const tip = relationEnd(end, { x: 30, y: 10 }, { x: 0, y: 10 }, p)
+      found.set(words, { sample: line + tip, words, wordsAt: 40, room: relationRoom[end][style] })
+    }
+  return [...found.values()]
+}
+
+function entriesOf(view: Diagram, layout: 'wide' | 'compact', p: Plates['ordinary']) {
+  if (view.type === 'class') return [...memberEntries(view, layout, p), ...relationEntries(view, p)]
+  return [...keyEntries(view, layout, p), ...lineEntries(view, p)]
+}
+
+/** Lists only what this drawing uses. The words at each end of a link between tables already explain its marks. */
 export function tablesLegend(
   view: Diagram, layout: 'wide' | 'compact', { ordinary: p }: Plates, left: number, top: number, width: number,
 ): { markup: string; height: number } {
-  const shown = [...keyEntries(view, layout, p), ...lineEntries(view, p)]
+  const shown = entriesOf(view, layout, p)
   const colors = view.legend ?? []
   if (!shown.length && !colors.length) return { markup: '', height: 0 }
   // It starts under the left edge of the first part.

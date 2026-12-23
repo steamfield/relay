@@ -141,12 +141,12 @@ Locked on 23 December 2026 with the [order store](mocks/032/er.html) and [dark](
 
 ### Class diagrams
 
-Locked on 23 December 2026 with the [order code](mocks/032/class.html) and [dark](mocks/032/class-dark.html) mocks. Not built yet.
+Locked on 23 December 2026 with the [order code](mocks/032/class.html) and [dark](mocks/032/class-dark.html) mocks.
 
-- **A class** uses the same rows as a table. Its methods sit on one pale plate inset 6 px from the outline, and the legend says "what it can do". The plate is what separates them from the fields, in place of UML's rules.
+- **A class** uses the same rows as a table. Its methods sit on one pale plate in tint, inset 6 px from the outline, with corners of 2 and no line. The legend says "what it can do". The plate is what separates them from the fields, in place of UML's rules. An author's color changes the class but not the plate, so the text on the plate keeps Relay's inks.
 - **An annotation** such as "interface" is the subtitle.
-- **Visibility** keeps its mark in front of the name. The legend explains the ones in use: `+` "anyone can use it", `−` "only for itself", `#` "for itself and its kinds", `~` "for code in the same package".
-- **Abstract** is italic, "each kind does it its own way". **Static** is underlined, "one shared by all".
+- **Visibility** keeps its mark in front of the name, in semibold secondary ink. One mark in a class moves all its names 15 px to the right, so they line up. The legend explains the ones in use: `+` "anyone can use it", `−` "only for itself", `#` "for itself and its kinds", `~` "for code in the same package".
+- **Abstract** is italic, "each kind does it its own way". **Static** is underlined, "one shared by all". Both are in ordinary ink, so an underline doesn't look like a link.
 - **A link says what it means,** and the words always read toward the mark at its end:
 
 | Relation | End and line | Words |
@@ -160,9 +160,12 @@ Locked on 23 December 2026 with the [order code](mocks/032/class.html) and [dark
 | Plain link | No end, solid | is linked to |
 | Plain dashed link | No end, dashed | is related to |
 
-- **An author's own words** replace those on the link, as "places" does in the mock. Only then does the legend name the mark, drawn with its end on the right so it reads the same way.
+- **An author's own words** replace those on the link, as "places" does in the mock. Only then does the legend name the mark, drawn with its end on the right so it reads the same way. A link with a mark at both ends has no words from Relay, and the legend names both marks.
+- **Marks:** a triangle takes the last 13 px of the link, a diamond 20, and an open arrow is a tip on the end of its line. A hollow mark is filled with paper, so nothing shows through it.
+- **A lollipop** is a small round part with its name centered and a plain link. **A note** is the pale sheet of a flowchart. One for a class is joined to it by a dotted 1.5 px line without ends, and a free one stands alone.
 - **Cardinality** uses the ER words where they fit: `1`, `0..1`, `*` and `1..*`. Other values stay as written.
 - **On a phone** classes follow the ER rules for the column and its lane.
+- **The text version** lists each class in sentences: "PaymentMethod, interface. It can: pay(amount), gives Receipt, each kind does it its own way." Fields come after "It has:", and visibility is a word: "private: number, String." A link says the words that are on it, with the number at each end: "At least one OrderLine is part of one Order." One with a mark at both ends and no words is said once each way.
 
 ### Sequence diagrams
 

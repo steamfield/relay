@@ -7,7 +7,9 @@ import type { Frame } from '../story/sample.js'
 import { names } from '../story/account.js'
 import { escape } from './ink.js'
 import { stateNames } from '../story/state-names.js'
-import { atOnce, inRegion, linkSentences, relationSentences, rowText } from './structure-text.js'
+import {
+  atOnce, classSentences, ended, inRegion, linkSentences, memberText, relationSentences, rowText, sectionLead,
+} from './structure-text.js'
 
 function endpoints(edge: Edge, labels: Map<string, string>) {
   const { from, to } = endsOf(edge)
@@ -28,8 +30,11 @@ interface Entry {
   text: string
   link?: { label: string; href: string }
   items: Entry[]
-  /** Set on a composite state whose regions run at once, and on each region in it. */
-  role?: 'together' | 'region'
+  /**
+   * Set on a composite state whose regions run at once and on each region in it, and on a class and on its fields
+   * or methods.
+   */
+  role?: 'together' | 'region' | 'class' | 'section'
 }
 type Message = Extract<SequenceItem, { type: 'message' }>
 
@@ -89,6 +94,8 @@ function conversation(view: Diagram, labels: Map<string, string>): Entry[] {
 /** Writes an entry on one line. What a branch holds goes in brackets, so its end can be heard. */
 function spoken({ text, link, items, role }: Entry): string {
   if (role === 'region') return text + ' ' + items.map(spoken).join(', ')
+  if (role === 'section') return text + ' ' + items.map(spoken).reduce(sentence)
+  if (role === 'class') return [text, ...items.map(spoken)].reduce(sentence)
   const inside = items.length ? ' (' + items.map(spoken).reduce(sentence) + ')' : ''
   return text + (link ? `${link.label} (${link.href})` : '') + inside
 }
@@ -117,8 +124,8 @@ function partName(n: Part, labels: Map<string, string>) {
     .join(' · ')
 }
 
-/** A state or ER diagram says each link as a sentence, and lists its parts by group. */
-const inSentences = ({ type }: Diagram) => type === 'state' || type === 'er'
+/** A state, ER or class diagram says each link as a sentence, and lists its parts by group. */
+const inSentences = ({ type }: Diagram) => type === 'state' || type === 'er' || type === 'class'
 
 const namesOf = (view: Diagram) => (inSentences(view) ? stateNames(view) : names(view))
 
@@ -127,6 +134,9 @@ const namesOf = (view: Diagram) => (inSentences(view) ? stateNames(view) : names
  * attached note after what it belongs to.
  */
 const named = (view: Diagram) => view.nodes.filter((n) => !n.mark && !n.attached)
+
+/** The parts a view without a title is called after. A free note in a class diagram isn't one of its classes. */
+const titled = (view: Diagram) => named(view).filter((n) => view.type !== 'class' || n.shape !== 'note')
 
 const notesOn = (view: Diagram, id: string) =>
   view.nodes.filter((n) => n.attached === id).map((n) => entry('Note: ' + oneLine(n.label)))
@@ -138,7 +148,23 @@ const rowsOf = ({ sections = [] }: Part) => sections.flatMap(({ rows }) => rows.
  * then the groups.
  */
 const listsByGroup = (view: Diagram) =>
-  view.groups.some((g) => g.parent || view.type === 'state') || view.nodes.some((n) => n.attached) || view.type === 'er'
+  view.type === 'er' || view.type === 'class' || view.nodes.some((n) => n.attached) ||
+  view.groups.some((g) => g.parent || view.type === 'state')
+
+/** A class in sentences: "PaymentMethod, interface. It can: pay(amount), gives Receipt." */
+function classEntry(view: Diagram, labels: Map<string, string>, n: Part): Entry {
+  // Nothing else says that a note without a class is one.
+  if (n.shape === 'note') return entry('Note: ' + oneLine(n.label))
+  const sections = (n.sections ?? []).map(({ kind, rows }): Entry =>
+    ({ ...entry(sectionLead[kind], rows.map((row) => entry(memberText(row, kind)))), role: 'section' }))
+  const name = [labels.get(n.id), n.subtitle, n.inside && insideText(n.inside)].filter(Boolean).join(', ')
+  return { ...entry(ended(name), [...sections, ...notesOn(view, n.id)]), role: 'class' }
+}
+
+function partEntry(view: Diagram, labels: Map<string, string>, n: Part): Entry {
+  if (view.type === 'class') return classEntry(view, labels, n)
+  return entry(partName(n, labels), [...rowsOf(n), ...notesOn(view, n.id)])
+}
 
 function groupEntry(view: Diagram, labels: Map<string, string>, group: Group): Entry {
   const items = [...notesOn(view, group.id), ...contents(view, labels, group.id)]
@@ -155,7 +181,7 @@ function contents(view: Diagram, labels: Map<string, string>, parent?: string): 
   const parts = named(view).filter(here)
   const groups = view.groups.filter(here)
   return [
-    ...parts.map((n) => entry(partName(n, labels), [...rowsOf(n), ...notesOn(view, n.id)])),
+    ...parts.map((n) => partEntry(view, labels, n)),
     ...groups.map((g) => groupEntry(view, labels, g)),
   ]
 }
@@ -175,6 +201,7 @@ function members(view: Diagram, labels: Map<string, string>) {
 function connections(view: Diagram, labels: Map<string, string>) {
   if (view.type === 'state') return linkSentences(view)
   if (view.type === 'er') return relationSentences(view, labels)
+  if (view.type === 'class') return classSentences(view, labels)
   return view.edges.map((edge) =>
     [endpoints(edge, labels), oneLine(edge.label)].filter(Boolean).join(' · '),
   )
@@ -196,7 +223,7 @@ export function describe(view: Diagram, frame: Frame) {
   const record = view.transcript.find((entry) => entry.id === frame.step)
   const title =
     view.accessible?.title || view.title || frame.caption ||
-    named(view).slice(0, 3).map((n) => labels.get(n.id)).join(' · ')
+    titled(view).slice(0, 3).map((n) => labels.get(n.id)).join(' · ')
   const description = [view.summary, inventory, record?.caption, ...(record?.events ?? []), record?.outcome]
     .flatMap((part) => part || [])
     .reduce(sentence)
