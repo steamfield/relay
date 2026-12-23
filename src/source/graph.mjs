@@ -24,7 +24,7 @@ function emphasis({ nodes, edges, steps, groups }) {
 
 function components(graph, story, locate) {
   const nodes = new Map(
-    graph.nodes.map(({ id, label, shape, group, kind = 'service', href, idRange, labelRange }) => [
+    graph.nodes.map(({ id, label, shape, group, mark, subtitle = '', kind = 'service', href, idRange, labelRange }) => [
       id,
       {
         id,
@@ -34,7 +34,8 @@ function components(graph, story, locate) {
         range: locate(idRange),
         labelRange: labelRange && locate(labelRange),
         kind,
-        subtitle: '',
+        ...(mark && { mark }),
+        subtitle,
         rows: [],
         outside: false,
         inside: null,
@@ -77,7 +78,7 @@ export function project(graph, block) {
   const { locate, range } = block
   const declaration = graph.metadata.find((action) => action.name === 'view')
   const summary = graph.metadata.find((action) => action.name === 'summary')
-  const heavy = new Set(graph.sequence ? [] : emphasis(graph).resting)
+  const heavy = new Set(graph.type ? [] : emphasis(graph).resting)
   const edges = graph.edges.map(({ id, from, to, label, ends, style, weight, length, labelRange, range }) => ({
     id,
     from,
@@ -126,7 +127,9 @@ export function project(graph, block) {
       ...(name === 'same' && { segments: named(segments) }),
     })),
     mentions: named(graph.mentions),
-    ...(graph.sequence && { type: graph.type, sequence: graph.sequence }),
+    ...(graph.type && { type: graph.type }),
+    ...(graph.sequence && { sequence: graph.sequence }),
+    ...(graph.anyDirection && { anyDirection: graph.anyDirection }),
     ...(graph.accessible && { accessible: graph.accessible }),
     ...(graph.spacers?.length && { spacers: graph.spacers }),
     ...(styles && { styles }),

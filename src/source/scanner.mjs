@@ -43,7 +43,7 @@ function commandRows(source) {
 /** Says whether there is a story, before the commands are read. A flowchart with one has lower limits. */
 const hasStep = (source) => rowsOf(source).some(({ row }) => /^%%@step(?![^ \t])/.test(row))
 
-/** Checks that all the commands follow the last flowchart statement. */
+/** Checks that all the commands follow the last diagram statement. */
 function commandsAfterGraph(commands, { statements }) {
   if (!commands.length) return
   const [{ range: first }] = commands
@@ -74,6 +74,8 @@ export function scan(source, type, outer = source) {
   }
   commandsAfterGraph(rows, graph)
   const { edges, mentions, styles } = graph
-  const commands = parseCommands(rows, stateTargets(graph), linkEnds(graph), edges, mentions, styles.classes)
+  const commands = parseCommands(
+    rows, stateTargets(graph), linkEnds(graph), edges, mentions, styles.classes, false, graph.type,
+  )
   return { ...graph, ...commands }
 }

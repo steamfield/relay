@@ -47,6 +47,14 @@ export function afterSequenceHeader(source: string): number {
 export function refuseOtherDiagram(code: string, locate: Locate) {
   const start = code.search(/\S/)
   const [first] = code.slice(start).split('\n', 1)
+  const state = /^statediagram(?:-v2)?\b/i.exec(first)
+  if (state)
+    fail(
+      'E_SYNTAX',
+      locate({ start, end: start + state[0].length }),
+      'Expected a state diagram header.',
+      'Write stateDiagram or stateDiagram-v2 with a capital D.',
+    )
   const sequence = /^sequencediagram\b/i.exec(first)
   if (sequence)
     fail(
@@ -60,7 +68,7 @@ export function refuseOtherDiagram(code: string, locate: Locate) {
       'E_UNSUPPORTED',
       locate({ start, end: start + first.trimEnd().length }),
       'Relay doesn’t draw ' + /^[\w-]+/.exec(first)![0] + ' yet.',
-      'Use a flowchart or a sequence diagram, or keep this one for Mermaid.',
+      'Use a flowchart, sequence or state diagram, or keep this one for Mermaid.',
     )
 }
 

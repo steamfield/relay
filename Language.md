@@ -1,6 +1,6 @@
 # Diagram source
 
-Use a `mermaid` fenced code block in Markdown. Pass just its contents when using JavaScript. In a flowchart, optional instructions follow the graph. In a [sequence diagram](#sequence-diagrams), settings go before the first message. Write each instruction as a full-line comment. Relay owns the meaning of `%%@` in selected blocks. It does not change the Mermaid specification.
+Use a `mermaid` fenced code block in Markdown. Pass just its contents when using JavaScript. In a flowchart or [state diagram](#state-diagrams), optional instructions follow the graph. In a [sequence diagram](#sequence-diagrams), settings go before the first message. Write each instruction as a full-line comment. Relay owns the meaning of `%%@` in selected blocks. It does not change the Mermaid specification.
 
 ## A complete example
 
@@ -184,8 +184,8 @@ These are valid Mermaid that Relay doesn't draw. Each is `E_UNSUPPORTED`:
 
 - a link from a group to itself
 - settings on a link, such as `e1@{ animate: true }`
-- `accTitle` and `accDescr`, which work in a sequence
-- diagram types other than flowcharts and sequence diagrams
+- `accTitle` and `accDescr`, which work in sequences and state diagrams
+- diagram types other than flowcharts, sequences and state diagrams
 
 ```text E_UNSUPPORTED
 flowchart LR
@@ -197,7 +197,7 @@ In a block without `%%@relay`, `E_UNSUPPORTED` and `E_LIMIT` are warnings and th
 
 ### Route emphasis
 
-For a static graph containing `==>`, emphasize only those explicit links. Without any, automatic emphasis is allowed only when the **entire** graph forms a single directed chain of at least two nodes with exclusively solid edges. Check connectivity, a unique start and end, and one incoming and outgoing edge per interior node. Branches, joins, cycles, dotted paths and disconnected graphs stay neutral. Source order, route length and labels never decide importance. Layout may align a branch without giving it semantic weight.
+For a static flowchart containing `==>`, emphasize only those explicit links. Without any, automatic emphasis is allowed only when the **entire** graph forms a single directed chain of at least two nodes with exclusively solid edges. Check connectivity, a unique start and end, and one incoming and outgoing edge per interior node. Branches, joins, cycles, dotted paths and disconnected graphs stay neutral. Source order, route length and labels never decide importance. Layout may align a branch without giving it semantic weight.
 
 In a story, reserve heavy ink for active ownership, always paired with a lock and holder. Keep authored `==>` in the source and use it as an alignment preference only. Draw it at resting weight until an actual hold exists. Explain this distinction in the author guide. Adding a story must never fabricate a hold. An ordinary Mermaid viewer still sees the authored thick edge.
 
@@ -294,6 +294,36 @@ Put a step heading before a `par` block. A step heading inside `par` is an error
 
 Steps and states in skipped branches stay out of playback. Step IDs must still be unique across the diagram. Messages after the block continue the last step that played. Relay lists skipped steps in the author notes.
 
+## State diagrams
+
+Start with `stateDiagram-v2` or `stateDiagram`. Each arrow says what can happen next.
+
+```text
+stateDiagram-v2
+  [*] --> placed
+  state "Order placed" as placed
+  placed : Waiting for payment
+  state check <<choice>>
+  placed --> check : card approved
+  state Shipping {
+    [*] --> packing
+    packing --> shipped
+  }
+  check --> Shipping : in stock
+  check --> refunded : sold out
+  refunded --> [*]
+```
+
+Write a state ID on its own or use it in a link. A single description such as `placed : Order placed` gives the state its name. With two or more descriptions, the ID stays the name and the descriptions form a subtitle, joined with spaces. The first quoted name in `state "Order placed" as placed` takes precedence, and all descriptions then form the subtitle. Use `<br/>` or `\n` for a line break. After a colon, `#` is ordinary text and a semicolon ends the text. Write `#59;` for a literal semicolon.
+
+On the left of a link `[*]` means start, and on the right it means end. Each composite state has its own start and end. Relay calls these marks `start of diagram`, `end of Shipping` and so on. Choose another ID if a state or group would give two things the same name. Write `state check <<choice>>` before the first link that names `check` to show a choice. Use `<<fork>>` to split into parallel paths and `<<join>>` to wait for them. Double square brackets such as `[[join]]` work too. A late declaration leaves the state plain and gives a warning. Relay also warns about `state X` without a use of X, floating notes and `scale`. You can leave out `hide empty description`.
+
+Put states inside `state Shipping { … }` to group them. Give a composite state at most one name or description for its heading. Repeating the block adds to it. A state mentioned in several groups belongs to the last one. Links outside a group leave membership alone. Use `direction LR`, `RL`, `TB` or `BT` to choose a direction. Without one, Relay chooses what fits. A group's own direction applies unless a link crosses its boundary.
+
+Use `accTitle:` and `accDescr:` for screen readers. Put `%%@relay 1` and any `%%@view`, `%%@summary`, `%%@subtitle` and `%%@same` settings after the diagram. A subtitle command replaces the subtitle on a state. Marks have no subtitle. State diagrams are stills. Relay doesn't yet draw regions (`--`), attached notes, colors, web links or diagrams embedded inside a state.
+
+A state diagram can hold 30 states, 20 marks, 60 links and 16 composite states up to four levels deep. Names, subtitles and link text can each have 80 Unicode code points. A diagram with more than 24 states gives `W_CROWDED`.
+
 ## Story language
 
 Each line begins with `%%@` immediately followed by the command. Arguments are separated by spaces or tabs. Text goes in double quotes with `\"` and `\\` as the only escapes, on one line, without HTML, entity codes or Markdown marks. A simple graph needs no commands. In a flowchart with commands, `%%@relay 1` appears once after the graph and before any other command. Graph statements cannot resume. Ordinary comments and blank lines remain legal.
@@ -305,7 +335,7 @@ Each line begins with `%%@` immediately followed by the command. Arguments are s
 | `%%@summary "One sentence"` | Optional plain-language overview, at most once. Always include a generated text inventory of relations as well. |
 | `%%@legend broken "Down right now"` | Explain a [class or sequence color](#colors-and-the-legend) once, in up to 60 characters. |
 | `%%@kind id worker` | Optional kind for a rectangular, rounded, stacked or bare node, once per node. Choose `service`, `client`, `worker`, `queue`, `host`, `gateway` or `external`. A kind controls design, never scheduling. |
-| `%%@subtitle id "Short context"` | One stable secondary line on any node, such as a command, role or deployment region. |
+| `%%@subtitle id "Short context"` | A subtitle on a part, such as a command, role or deployment region. Marks have no subtitle. |
 | `%%@rows id a b c` | Add an ordered status summary to a rectangular, rounded or stacked node. Name one to six distinct direct neighbors of any kind, once per summary node. Each row mirrors the neighbor’s name and current state. The list is explicit so a large graph can highlight just the relevant peers. |
 | `%%@same id shop.stripe` | The part `id` here is the part at that path in an earlier view, once per node. Works on a node of any shape. See [borrowed parts](#view-declarations). |
 | `%%@poster stepId` | Optional, once. Choose a named step's settled outcome for the initial still. Flowcharts default to the first step and sequences to the whole drawing. A poster without a matching step is an error. |
@@ -338,13 +368,13 @@ For the checkout example, `waiting` begins at 3200 ms. At 3899 ms the API is run
 
 ## Selecting Markdown blocks
 
-The default transform claims `mermaid` blocks with a standalone `%%@relay` command, including malformed versions so authors see the error. Before passing through any unmarked `mermaid` block, check for a standalone known Relay command such as `%%@view`, `%%@step` or `%%@send`. If present, return `E_SYNTAX` at the first such line with the suggested marker, even if the marker was misspelled. Match exact command names followed by whitespace or end of line. Ordinary prose comments and unknown comment prefixes alone remain untouched. This check precedes both selection modes. A site can also opt into plain `graph`, `flowchart` and `sequenceDiagram` blocks in `mermaid` fences with `plain: true`. In that mode, leave an unmarked diagram with unsupported syntax or one over a limit with the existing renderer and issue a positioned warning. Fail malformed selected source. A marked diagram always fails on unsupported syntax. Never send a marked story to another renderer as error recovery. Run the transform before the site's ordinary Mermaid renderer. The direct JS compiler always treats its input as selected.
+The default transform claims `mermaid` blocks with a standalone `%%@relay` command, including malformed versions so authors see the error. Before passing through any unmarked `mermaid` block, check for a standalone known Relay command such as `%%@view`, `%%@step` or `%%@send`. If present, return `E_SYNTAX` at the first such line with the suggested marker, even if the marker was misspelled. Match exact command names followed by whitespace or end of line. Ordinary prose comments and unknown comment prefixes alone remain untouched. This check precedes both selection modes. A site can also opt into plain `graph`, `flowchart`, `sequenceDiagram`, `stateDiagram` and `stateDiagram-v2` blocks in `mermaid` fences with `plain: true`. In that mode, leave an unmarked diagram with unsupported syntax or one over a limit with the existing renderer and issue a positioned warning. Fail malformed selected source. A marked diagram always fails on unsupported syntax. Never send a marked story to another renderer as error recovery. Run the transform before the site's ordinary Mermaid renderer. The direct JS compiler always treats its input as selected.
 
 For example, Relay doesn't read `accTitle` in a flowchart. Leave an unmarked block with it alone in marker-only mode. In plain opt-in mode warn and pass it to the ordinary renderer, or keep escaped source when none is installed. In a marked block or direct compile return `E_UNSUPPORTED`. A missing endpoint (`a -->`) is malformed and fails when selected. A marked diagram or direct compile over a limit fails with `E_LIMIT`. A recognized orphan command always takes precedence. Other diagram types without a marker pass through without a message.
 
 ### Selection by host
 
-Keep one source format. The standalone reader, Playground document view and dedicated Relay editor preview opt into supported plain flowcharts and sequences. Remark builds use marker-only by default. The [VS Code side preview](Apps.md#3-work-in-vs-code) uses the standalone reader policy. Relay leaves the standard preview to its existing handlers. A reader without a Mermaid handler preserves unrelated diagrams as escaped code. A host with a handler passes them through once. Interactive previews isolate a selected error to its block. A site build fails on that error.
+Keep one source format. The standalone reader, Playground document view and dedicated Relay editor preview opt into supported plain flowcharts, sequences and state diagrams. Remark builds use marker-only by default. The [VS Code side preview](Apps.md#3-work-in-vs-code) uses the standalone reader policy. Relay leaves the standard preview to its existing handlers. A reader without a Mermaid handler preserves unrelated diagrams as escaped code. A host with a handler passes them through once. Interactive previews isolate a selected error to its block. A site build fails on that error.
 
 Only a real fenced Markdown code block with `mermaid` as its first info word qualifies. Use the host parser’s positions for backtick and tilde fences, nested lists and quotes. Ignore inline code, indented samples and apparent fences nested inside longer literal examples. In an interactive draft, flag an unclosed selected fence at its opening line and preserve the source through end of input. A build rejects that selected fence. Do not invent a closing delimiter.
 
@@ -377,7 +407,7 @@ A warning leaves the drawing in place:
 | A borrowed part, or an outside neighbor, with a label that differs from the original's | `W_SAME`, `W_BOUNDARY` |
 | A team's colors that are hard to read, or set for one mode only | `W_CONTRAST`, `W_COLORS` |
 
-Each block can hold 32 KiB of UTF-8. A flowchart can have 60 nodes, 100 links and 16 groups up to four levels deep. With a story it can have 24 nodes, 40 links, six groups, 40 steps and six simultaneous sends per phase. Above 24 nodes a warning, `W_CROWDED`, suggests moving some of them inside another part. Every view has these limits to itself. A sequence can have 12 participants and 60 messages, with up to 80 Unicode code points per participant name or message. Allow 80 Unicode code points per node name, group title, view title or link text, 40 per subtitle, transfer label or status detail, 140 per written caption and 300 per summary. Each pair that `&` makes counts as a link. Reject empty groups and graphs without nodes. These are bounds on work. Legibility still depends on the layout checks.
+Each block can hold 32 KiB of UTF-8. A flowchart can have 60 nodes, 100 links and 16 groups up to four levels deep. With a story it can have 24 nodes, 40 links, six groups, 40 steps and six simultaneous sends per phase. Above 24 nodes a warning, `W_CROWDED`, suggests moving some of them inside another part. Every view has these limits to itself. A sequence can have 12 participants and 60 messages, with up to 80 Unicode code points per participant name or message. Allow 80 Unicode code points per node name, group title, view title or link text, 40 per subtitle (80 in a state diagram), transfer label or status detail, 140 per written caption and 300 per summary. Each pair that `&` makes counts as a link. Reject empty groups and graphs without nodes. These are bounds on work. Legibility still depends on the layout checks.
 
 ## View declarations
 
