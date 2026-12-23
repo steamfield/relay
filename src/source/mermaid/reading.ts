@@ -3,11 +3,13 @@ import { ampEntities } from '@mermaid-js/core/parser-kit/support'
 import type { Span } from '../../contract.js'
 import { groupsAround, partsWithin } from '../../groups.js'
 import { groupLevels } from '../../payload/limits.js'
-import { thenLines, type Notice } from '../notices.js'
+import { inOrder, thenLines, type Notice } from '../notices.js'
 import { fail } from '../syntax.mjs'
 import type { Graph } from './flowchart.js'
 import { readLines } from './labels.js'
 import type { Locate, Range } from './parse.js'
+import { readPreamble } from './preamble.js'
+import { noStyles } from './styles.js'
 
 /**
  * Records an ID exactly where it was written, including a repeated mention.
@@ -92,4 +94,36 @@ export function notices(warnings: Warning[], locate: Locate) {
     })
   }
   return [...kinds.values()]
+}
+
+/**
+ * Starts an ER or class graph with the ranges that separate its statements from Relay commands.
+ * @throws A positioned diagnostic for invalid front matter.
+ */
+export function tableGraph(
+  source: string, locate: Locate, nodes: { type: string; range: Range }[],
+  direction: Graph['direction'], ends?: Map<number, number>,
+) {
+  return {
+    ...readPreamble(source, locate), direction,
+    ...(!nodes.some((node) => node.type === 'Direction') && { anyDirection: true as const }),
+    headerRange: locate(nodes[0].range),
+    statements: nodes.map(({ type, range }) => ({
+      range: locate(range), end: type === 'Subgraph' ? ends!.get(range.end)! : range.end,
+    })),
+    nodes: [], edges: [], groups: [], mentions: [], styles: noStyles(),
+  }
+}
+
+/** Warns about crowded tables or classes, counting only the parts with room for rows. */
+export function tableWarnings(
+  graph: Graph, warnings: Warning[], locate: Locate, what: 'tables' | 'classes', count: number,
+) {
+  graph.warnings.push(...notices(warnings, locate))
+  if (count >= 16)
+    graph.warnings.push({
+      code: 'W_CROWDED', places: [graph.headerRange], message: () => 'This diagram has ' + count + ' ' + what + '.',
+      repair: 'Move some ' + what + ' into another diagram.',
+    })
+  graph.warnings = inOrder(graph.warnings)
 }

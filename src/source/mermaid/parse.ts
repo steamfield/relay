@@ -1,6 +1,7 @@
 /** The only place that calls a Mermaid parser. Turns its positions and errors into Relay's. */
 import { sourceView } from '@mermaid-js/core/parser-kit'
 import { preprocess } from '@mermaid-js/core/preprocess'
+import { parseClass as parseClasses } from '@mermaid-js/diagram-class/language'
 import { parseEr as parseTables } from '@mermaid-js/diagram-er/language'
 import { parseFlowchart, type FlowDocument, type FlowModel } from '@mermaid-js/diagram-flowchart/language'
 import {
@@ -237,5 +238,23 @@ export function parseEr(source: string) {
   const locate = locator(source)
   const { ast, model, symbols, diagnostics } = parseTables(source)
   checkSyntax(source, source, locate, diagnostics, repairFor)
+  return { document: ast, model, symbols, locate }
+}
+
+function classRepair({ code, expected }: Problem) {
+  if (code === 'UNCLOSED_BODY' || code === 'UNCLOSED_NAMESPACE') return 'Add } to close the block.'
+  if (code === 'UNKNOWN_CLASS') return 'Declare the class before giving it an annotation.'
+  if (expected?.includes('a namespace')) return 'Put it after the namespace.'
+  return 'Correct or remove this class diagram statement.'
+}
+
+/**
+ * Parses a class diagram with Mermaid 13.
+ * @throws An error with a diagnostic at the first problem Mermaid reports.
+ */
+export function parseClass(source: string) {
+  const locate = locator(source)
+  const { ast, model, symbols, diagnostics } = parseClasses(source)
+  checkSyntax(source, source, locate, diagnostics, classRepair)
   return { document: ast, model, symbols, locate }
 }

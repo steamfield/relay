@@ -1,6 +1,6 @@
 # Diagram source
 
-Use a `mermaid` fenced code block in Markdown. Pass just its contents when using JavaScript. In a flowchart, [state diagram](#state-diagrams) or [ER diagram](#er-diagrams), optional instructions follow the graph. In a [sequence diagram](#sequence-diagrams), settings go before the first message. Write each instruction as a full-line comment. Relay owns the meaning of `%%@` in selected blocks. It does not change the Mermaid specification.
+Use a `mermaid` fenced code block in Markdown. Pass just its contents when using JavaScript. In a flowchart, [state diagram](#state-diagrams), [ER diagram](#er-diagrams) or [class diagram](#class-diagrams), optional instructions follow the graph. In a [sequence diagram](#sequence-diagrams), settings go before the first message. Write each instruction as a full-line comment. Relay owns the meaning of `%%@` in selected blocks. It does not change the Mermaid specification.
 
 ## A complete example
 
@@ -188,7 +188,7 @@ These are valid Mermaid that Relay doesn't draw. Each is `E_UNSUPPORTED`:
 
 - a link from a group to itself
 - settings on a link, such as `e1@{ animate: true }`
-- diagram types other than flowcharts, sequences, state diagrams and ER diagrams
+- diagram types other than flowcharts, sequences, state diagrams, ER diagrams and class diagrams
 
 ```text E_UNSUPPORTED
 flowchart LR
@@ -455,6 +455,49 @@ Use `classDef`, `class`, `style` and `:::` for [colors](#colors-and-the-legend),
 
 An ER diagram can hold 30 tables, 60 links and 16 groups up to four levels deep. Each table can have 40 fields. Names, link text and field types can each have 80 Unicode code points, subtitles 40 and comments 200. From 16 tables Relay gives `W_CROWDED`.
 
+## Class diagrams
+
+Start with `classDiagram` or `classDiagram-v2` to show what each kind of thing knows and what it can do. Read the last line as “A card payment is a kind of payment.”
+
+```text
+classDiagram
+  class Payment {
+    -Money amount
+    +refund() Receipt
+  }
+  class CardPayment["Card payment"] {
+    lastFour: String
+  }
+  CardPayment --|> Payment
+```
+
+Write `class Payment` to name a class. A link or a line such as `Payment : +refund() Receipt` also creates it. The last name in square brackets wins. Put an ID with spaces in backticks in the diagram and double quotes in commands and view paths. Write `Box~Item~` for `Box<Item>` and use `Box` as its ID. An annotation such as `<<interface>>` goes under the name. Separate lines add more annotations, joined with commas.
+
+Write a field as `Money amount` or `amount: Money`. A field that Relay can't split stays in one piece. Use parentheses for a method and put its return type after them. Start a line with `+` for public, `-` for private, `#` for protected or `~` for package access. End it with `$` for static (underlined) or `*` for abstract (italic). Fields come first, then methods. The drawing shows up to ten rows, saving room for at least three methods if there are that many. The text version lists every row.
+
+| Link | Read it as |
+| --- | --- |
+| `A --\|> B` | A is a kind of B |
+| `A ..\|> B` | A acts as B |
+| `A --* B` | A is part of B |
+| `A --o B` | A belongs to B |
+| `A --> B` | A knows about B |
+| `A ..> B` | A uses B |
+| `A -- B` | A is linked to B |
+| `A .. B` | A is related to B |
+
+Read toward the mark, so `B <|-- A` also means “A is a kind of B.” A diamond means the same on a dashed line. With marks at both ends Relay adds no words. Write your own words after a colon to read from the first class, as in `Customer "1" --> "0..*" Order : places`. In quotes, `1` means one, `0..1` one or none, `*` or `0..*` any number and `1..*` at least one. Other counts stay as written.
+
+Group classes inside `namespace Shop.Orders { … }` to put Orders inside Shop. You can also nest namespaces or reopen one. Each class belongs to the last namespace that contains it. Leave no group empty. Write links after the closing brace. Use `direction LR`, `RL`, `TB` or `BT` to choose a direction or let Relay choose what fits.
+
+Write `note for Payment "Keep the receipt"` to attach a note, or `note "Keep the receipt"` to let it stand alone. Use `\n` in notes and labels for a new line. Each `Payment --() Receipt` puts a small round part called Receipt at the end of its own link, even if another link uses that name. A mark at the other end still applies. For example, `Receipt ()--|> Document` says “Receipt is a kind of Document.” A link with `()` at both ends has two round parts. Include at least one class in the diagram.
+
+Use `classDef`, `cssClass "A,B" hot`, `:::` and `style` for [colors](#colors-and-the-legend). Use `link Payment "/guide"` or `click Payment href "/guide"` for a web link. Relay warns about callbacks and leaves them out. Use `accTitle:` and `accDescr:` for [screen readers](#text-for-screen-readers).
+
+A class or namespace can open another view. Put `%%@relay 1` and any `%%@view`, `%%@summary`, `%%@subtitle`, `%%@same` and `%%@legend` settings after the diagram. Class diagrams have no steps.
+
+A diagram can hold 30 classes, 60 links, 16 namespaces up to four levels deep and 20 notes and round ends combined. Each class can have 40 fields and methods combined. Names, types and link text can each have 80 Unicode code points, subtitles and counts 40 and notes 200. From 16 classes Relay gives `W_CROWDED`.
+
 ## Story language
 
 Each line begins with `%%@` immediately followed by the command. Arguments are separated by spaces or tabs. Text goes in double quotes with `\"` and `\\` as the only escapes, on one line, without HTML, entity codes or Markdown marks. A simple graph needs no commands. In a flowchart with commands, `%%@relay 1` appears once after the graph and before any other command. Graph statements cannot resume. Ordinary comments and blank lines remain legal.
@@ -499,13 +542,13 @@ For the checkout example, `waiting` begins at 3200 ms. At 3899 ms the API is run
 
 ## Selecting Markdown blocks
 
-The default transform claims `mermaid` blocks with a standalone `%%@relay` command, including malformed versions so authors see the error. Before passing through any unmarked `mermaid` block, check for a standalone known Relay command such as `%%@view`, `%%@step` or `%%@send`. If present, return `E_SYNTAX` at the first such line with the suggested marker, even if the marker was misspelled. Match exact command names followed by whitespace or end of line. Ordinary prose comments and unknown comment prefixes alone remain untouched. This check precedes both selection modes. A site can also opt into plain `graph`, `flowchart`, `sequenceDiagram`, `stateDiagram`, `stateDiagram-v2` and `erDiagram` blocks in `mermaid` fences with `plain: true`. In that mode, leave an unmarked diagram with unsupported syntax or one over a limit with the existing renderer and issue a positioned warning. Fail malformed selected source. A marked diagram always fails on unsupported syntax. Never send a marked story to another renderer as error recovery. Run the transform before the site's ordinary Mermaid renderer. The direct JS compiler always treats its input as selected.
+The default transform claims `mermaid` blocks with a standalone `%%@relay` command, including malformed versions so authors see the error. Before passing through any unmarked `mermaid` block, check for a standalone known Relay command such as `%%@view`, `%%@step` or `%%@send`. If present, return `E_SYNTAX` at the first such line with the suggested marker, even if the marker was misspelled. Match exact command names followed by whitespace or end of line. Ordinary prose comments and unknown comment prefixes alone remain untouched. This check precedes both selection modes. A site can also opt into plain `graph`, `flowchart`, `sequenceDiagram`, `stateDiagram`, `stateDiagram-v2`, `erDiagram`, `classDiagram` and `classDiagram-v2` blocks in `mermaid` fences with `plain: true`. In that mode, leave an unmarked diagram with unsupported syntax or one over a limit with the existing renderer and issue a positioned warning. Fail malformed selected source. A marked diagram always fails on unsupported syntax. Never send a marked story to another renderer as error recovery. Run the transform before the site's ordinary Mermaid renderer. The direct JS compiler always treats its input as selected.
 
 For example, consider a flowchart with animation settings on a link. In marker-only mode, leave the block alone if it has no marker. In plain opt-in mode warn and pass it to the ordinary renderer, or keep escaped source when none is installed. In a marked block or direct compile return `E_UNSUPPORTED`. A missing endpoint (`a -->`) is malformed and fails when selected. A marked diagram or direct compile over a limit fails with `E_LIMIT`. A recognized orphan command always takes precedence. Other diagram types without a marker pass through without a message.
 
 ### Selection by host
 
-Keep one source format. The standalone reader, Playground document view and dedicated Relay editor preview opt into supported plain flowcharts, sequences, state diagrams and ER diagrams. Remark builds use marker-only by default. The [VS Code side preview](Apps.md#3-work-in-vs-code) uses the standalone reader policy. Relay leaves the standard preview to its existing handlers. A reader without a Mermaid handler preserves unrelated diagrams as escaped code. A host with a handler passes them through once. Interactive previews isolate a selected error to its block. A site build fails on that error.
+Keep one source format. The standalone reader, Playground document view and dedicated Relay editor preview opt into supported plain flowcharts, sequences, state diagrams, ER diagrams and class diagrams. Remark builds use marker-only by default. The [VS Code side preview](Apps.md#3-work-in-vs-code) uses the standalone reader policy. Relay leaves the standard preview to its existing handlers. A reader without a Mermaid handler preserves unrelated diagrams as escaped code. A host with a handler passes them through once. Interactive previews isolate a selected error to its block. A site build fails on that error.
 
 Only a real fenced Markdown code block with `mermaid` as its first info word qualifies. Use the host parser’s positions for backtick and tilde fences, nested lists and quotes. Ignore inline code, indented samples and apparent fences nested inside longer literal examples. In an interactive draft, flag an unclosed selected fence at its opening line and preserve the source through end of input. A build rejects that selected fence. Do not invent a closing delimiter.
 

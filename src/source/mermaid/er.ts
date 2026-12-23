@@ -1,7 +1,7 @@
 /** Reads tables, fields, relationships and groups from a Mermaid ER diagram. */
 import { ErTokenKind, erTokens } from '@mermaid-js/diagram-er/language'
 import type {
-  ErAttribute, ErAttributeNode, ErEntityNode, ErModel, ErRelationshipNode, ErSimpleNode,
+  ErAttribute, ErAttributeNode, ErEntityNode, ErModel, ErRelationshipNode,
   ErStatementNode, ErSubgraphNode,
 } from '@mermaid-js/diagram-er/language'
 import { oneLine, type Part, type Row } from '../../contract.js'
@@ -9,15 +9,12 @@ import { groupsAround } from '../../groups.js'
 import { linkId } from '../../links.js'
 import { erLimits, mostRows } from '../../payload/limits.js'
 import { endWords } from '../../table-words.js'
-import { inOrder } from '../notices.js'
 import { fail } from '../syntax.mjs'
 import { addAccessible } from './accessible.js'
 import type { Graph } from './flowchart.js'
 import { parseEr, type Locate, type Range } from './parse.js'
-import { readPreamble } from './preamble.js'
-import { checkCount, mention, notices, readText, resolveMembership } from './reading.js'
-import { readSimpleStyles } from './simple-styles.js'
-import { noStyles, type Assignment } from './styles.js'
+import { checkCount, mention, notices, readText, resolveMembership, tableGraph, tableWarnings } from './reading.js'
+import { readSimpleStyles, tableStyles } from './simple-styles.js'
 
 /** An ER diagram before Relay commands. Tables are nodes with one section of fields, and subgraphs are groups. */
 export interface ErGraph extends Graph {
@@ -162,24 +159,6 @@ function* statementsIn(nodes: ErStatementNode[]): Generator<ErStatementNode> {
   }
 }
 
-/** Mermaid's class statements put the targets and the colors in one list. Its symbols tell them apart. */
-function stylesIn(nodes: ErStatementNode[], symbols: ReturnType<typeof parseEr>['symbols'], locate: Locate) {
-  const styles: (ErSimpleNode | Assignment)[] = []
-  let cursor = 0
-  for (const node of nodes) {
-    if (node.type === 'Style' || node.type === 'ClassDef') styles.push(node)
-    if (node.type !== 'Class' && !(node.type === 'Entity' && node.classNames)) continue
-    while (symbols[cursor]?.range.start < node.range.start) cursor++
-    const targets: string[] = []
-    while (symbols[cursor]?.range.start < node.range.end) {
-      const { kind, name, range } = symbols[cursor++]
-      if (kind === 'class') styles.push({ targets, name, range: locate(range) })
-      else targets.push(name)
-    }
-  }
-  return styles
-}
-
 function readStatements(reading: Reading, nodes: ErStatementNode[]) {
   const { source, graph, locate } = reading
   for (const node of nodes) {
@@ -206,17 +185,6 @@ function readStatements(reading: Reading, nodes: ErStatementNode[]) {
     fail('E_SYNTAX', graph.headerRange, 'The diagram has no tables.', 'Add a table or a relationship.')
 }
 
-function addWarnings({ graph, warnings, locate }: Reading) {
-  graph.warnings.push(...notices(warnings, locate))
-  const count = graph.nodes.length
-  if (count >= 16)
-    graph.warnings.push({
-      code: 'W_CROWDED', places: [graph.headerRange], message: () => 'This diagram has ' + count + ' tables.',
-      repair: 'Move some tables into another diagram.',
-    })
-  graph.warnings = inOrder(graph.warnings)
-}
-
 /**
  * Reads an ER diagram.
  * @throws An error with a diagnostic at the first statement Mermaid refuses or Relay doesn't draw.
@@ -225,14 +193,7 @@ export function readEr(source: string): ErGraph {
   const { document, model, symbols, locate } = parseEr(source)
   const { titles, ends } = groupRanges(source, model)
   const graph: ErGraph = {
-    ...readPreamble(source, locate), type: 'er', direction: model.direction,
-    ...(!document.children.some((node) => node.type === 'Direction') && { anyDirection: true }),
-    headerRange: locate(document.children[0].range),
-    statements: document.children.map(({ type, range }) => ({
-      range: locate(range),
-      end: type === 'Subgraph' ? ends.get(range.end)! : range.end,
-    })),
-    nodes: [], edges: [], groups: [], mentions: [], styles: noStyles(),
+    ...tableGraph(source, locate, document.children, model.direction, ends), type: 'er',
   }
   const reading: Reading = {
     source, graph, locate, model, titles, warnings: [...model.warnings],
@@ -242,7 +203,7 @@ export function readEr(source: string): ErGraph {
     if (kind === 'entity' || kind === 'subgraph') mention(graph, name, locate(range))
   const nodes = [...statementsIn(document.children)]
   readStatements(reading, nodes)
-  readSimpleStyles(graph, stylesIn(nodes, symbols, locate), source, locate)
-  addWarnings(reading)
+  readSimpleStyles(graph, tableStyles(nodes, symbols, locate, 'class'), source, locate)
+  tableWarnings(graph, reading.warnings, locate, 'tables', graph.nodes.length)
   return graph
 }

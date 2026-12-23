@@ -2,7 +2,7 @@
 import { join, parentOf, readPath, segment, spelledId, spelledPath } from '../paths.js'
 import type { NamedRange, ParsedView } from '../source/index.js'
 import { failure, type Diagnostic, type DiagramType, type Span } from '../contract.js'
-import { refusal, spellErId } from '../source/mermaid/ids.js'
+import { refusal, spellClassId, spellErId } from '../source/mermaid/ids.js'
 import { graphId } from '../source/names.mjs'
 import type { Document, Root } from '../markdown/index.js'
 
@@ -67,6 +67,8 @@ export function mentionsIn(run: Root): Mention[] {
 
 /** The start of a line that gives colors, up to one of the names in it. */
 const STYLES = /(?:^|;)[ \t>]*(?:class|style)[ \t][^;]*$/
+const CLASS_STYLE = /(?:^|;)[ \t>]*style[ \t][^;]*$/i
+const CSS_LIST = /(?:^|;)[ \t>]*cssClass[ \t]+"[^"]*$/i
 const lineBefore = (markdown: string, end: number) => markdown.slice(markdown.lastIndexOf('\n', end - 1) + 1, end)
 const ALIAS = /^(?:[ \t]*@\{|[ \t]+as[ \t])/
 
@@ -76,17 +78,20 @@ function badId(document: Document, view: ParsedView, mentions: Mention[], next: 
   const name = typeof next === 'string' ? next : ''
   const where = spelledPath(view.path)
   try {
-    if (view.type === 'sequence' || view.type === 'state' || view.type === 'er') {
+    if (view.type === 'sequence' || view.type === 'state' || view.type === 'er' || view.type === 'class') {
       const aliased = mentions.some(
         ({ syntax, range }) => syntax === 'sequence' && ALIAS.test(document.markdown.slice(range.end)),
       )
-      const styled = mentions.some(({ range }) => STYLES.test(lineBefore(document.markdown, range.start)))
+      const styles = view.type === 'class' ? CLASS_STYLE : STYLES
+      const styled = mentions.some(({ range }) => styles.test(lineBefore(document.markdown, range.start)))
       const reason = refusal(name, view.type, kind, { aliased, styled })
       if (reason) return failure('E_SYNTAX', reason, 'Choose another name for ' + where + '.', { range })
     } else graphId(name, range, kind, document.markdown)
   } catch (error) {
     const { diagnostic } = error as { diagnostic?: Diagnostic }
     if (!diagnostic) throw error
+    if (view.type === 'class')
+      return failure('E_SYNTAX', 'This class diagram cannot use this name.', 'Choose another name.', { range })
     if (view.type === 'er')
       return failure('E_SYNTAX', 'This ER diagram cannot use this name.', 'Choose another name.', { range })
     if (view.type === 'sequence') {
@@ -122,6 +127,7 @@ export function checkMentions(document: Document, run: Root, family: Mention[], 
  */
 export function spellMention(markdown: string, { range: { start, end }, syntax }: Mention, next: string) {
   if (syntax === 'command') return spelledId(next)
+  if (syntax === 'class') return CSS_LIST.test(lineBefore(markdown, start)) ? next : spellClassId(next)
   if (syntax === 'er') return spellErId(next)
   if (syntax !== 'flowchart') return next
   const before = /[-=.~]/.test(markdown[start - 1] ?? '') && /^[ox<>=.~-]/.test(next)
@@ -133,6 +139,7 @@ export function spellMention(markdown: string, { range: { start, end }, syntax }
 function isExact(markdown: string, { id, range, syntax }: Mention) {
   const written = markdown.slice(range.start, range.end)
   if (written === id) return true
+  if (syntax === 'class') return written === '`' + id + '`'
   // A name in a sequence can be written with entity codes, but it stays on one line and a fence never does.
   if (syntax === 'sequence') return !/[\r\n]/.test(written)
   const names = readPath(written)

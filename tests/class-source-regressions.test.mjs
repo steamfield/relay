@@ -1,0 +1,83 @@
+/** Class source ranges, renames and the local identities of lollipops. */
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { renamePart } from 'relay-diagrams/author'
+import { parse } from 'relay-diagrams/source'
+import { compileDocument } from 'relay-diagrams/markdown'
+import { value } from './fixtures.mjs'
+
+const fence = (body, path) => '```mermaid\nclassDiagram\n' + body + '\n%%@relay 1\n%%@view ' + path + '\n```\n'
+const shop = fence('Checkout --() Pay', 'shop "Shop"')
+
+test('the view index counts classes and leaves out the small end of a lollipop link', () => {
+  const { roots: [root] } = value(compileDocument(shop, { strict: true }))
+  assert.deepEqual(root.index.views[0].nodes, [
+    { id: 'Checkout', outside: false, inside: null },
+    { id: 'interface 1', outside: false, inside: null, note: true },
+  ])
+})
+
+test('two lollipops numbered 1 in adjacent views keep their own names and stay local', () => {
+  const inside = fence('Card --() Refund', 'shop.Checkout')
+  const { roots: [root], diagnostics } = value(compileDocument(shop + inside, { strict: true }))
+  assert.deepEqual(diagnostics, [])
+  assert.deepEqual(root.views.map(({ nodes }) => {
+    const { id, label, outside } = nodes.find(({ shape }) => shape === 'round')
+    return [id, label, outside]
+  }), [['interface 1', 'Pay', false], ['interface 1', 'Refund', false]])
+  assert.deepEqual(root.index.views[1].nodes, [
+    { id: 'Card', outside: false, inside: null },
+    { id: 'interface 1', outside: false, inside: null, note: true },
+  ])
+})
+
+test('a subtitle over 40 characters points at the annotation that took it over the limit', () => {
+  const source = 'classDiagram\nclass A <<interface>>\nclass A {\n  <<' + 'x'.repeat(30) + '>>\n}'
+  const { diagnostics } = parse(source)
+  assert.deepEqual(diagnostics.map(({ code, range }) => [code, source.slice(range.start, range.end)]), [
+    ['E_LIMIT', '<<' + 'x'.repeat(30) + '>>'],
+  ])
+})
+
+test('renaming a namespace with a space keeps its quoted ID in the path to the inside', () => {
+  const source = fence('namespace `Old shop` {\nclass Sale\n}', 'shop "Shop"') +
+    fence('class Item', 'shop."Old shop"')
+  const part = { root: 0, view: 'shop', id: 'Old shop' }
+  const renamed = value(renamePart(value(compileDocument(source, { strict: true })), part, 'New shop'))
+  assert.equal(renamed.markdown,
+    fence('namespace `New shop` {\nclass Sale\n}', 'shop "Shop"') + fence('class Item', 'shop."New shop"'))
+})
+
+test('a member with only a line break has no name to draw', () => {
+  const source = 'classDiagram\nclass Order {\n<br>\n}'
+  const { diagnostics } = parse(source)
+  assert.deepEqual(diagnostics.map(({ code, range }) => [code, source.slice(range.start, range.end)]), [
+    ['E_UNSUPPORTED', '<br>'],
+  ])
+})
+
+test('a lollipop keeps the mark at the far end and the words that read toward it', () => {
+  const { nodes, edges, mentions } = value(parse('classDiagram\nbar ()--|> Foo'))
+  assert.deepEqual(nodes.map(({ id, shape, label }) => [id, shape, label]), [
+    ['Foo', 'square', 'Foo'], ['interface 1', 'round', 'bar'],
+  ])
+  assert.deepEqual(mentions.map(({ id }) => id), ['Foo'])
+  assert.deepEqual(edges.map(({ from, to, ends, label, relation }) => [from, to, ends, label, relation]), [
+    ['interface 1', 'Foo', { from: 'none', to: 'triangle' }, 'is a kind of', true],
+  ])
+})
+
+test('renaming a backticked word leaves the generic and the same word on a lollipop alone', () => {
+  const source = fence('class `Car`~T~\n`Car` ()--|> `Car`', 'shop "Shop"')
+  const part = { root: 0, view: 'shop', id: 'Car' }
+  const renamed = value(renamePart(value(compileDocument(source, { strict: true })), part, 'New car'))
+  assert.equal(renamed.markdown, fence('class `New car`~T~\n`Car` ()--|> `New car`', 'shop "Shop"'))
+})
+
+test('a lollipop needs a visible name', () => {
+  const source = 'classDiagram\nA --() `   `'
+  const { diagnostics } = parse(source)
+  assert.deepEqual(diagnostics.map(({ code, range }) => [code, source.slice(range.start, range.end)]), [
+    ['E_UNSUPPORTED', '`   `'],
+  ])
+})

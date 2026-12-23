@@ -51,7 +51,7 @@ function viewIndex(root: Root): ViewIndex {
       inside,
       ...(self && { self }),
       ...(same && { same }),
-      ...(shape === 'note' && { note: true as const }),
+      ...((shape === 'note' || (type === 'class' && shape === 'round')) && { note: true as const }),
       ...(mark && { mark: true as const }),
     })),
     groups: groups.map(({ id, nodes, inside, parent }) => ({ id, nodes, inside, ...(parent && { parent }) })),
