@@ -32,9 +32,22 @@ for (const { id, source } of [...cases, ...specs])
     const parsed = parse(source)
     if (parsed.ok) {
       assert.ok(valid, 'Mermaid refuses this')
+      // Mermaid lists a group with the parts when a link names it.
+      const groups = new Set(model.subgraphs.map((group) => group.id))
       assert.deepEqual(
         parsed.value.nodes.map((node) => node.id).sort(),
-        model.vertices.map((vertex) => vertex.id).sort(),
+        model.vertices.map((vertex) => vertex.id).filter((id) => !groups.has(id)).sort(),
+      )
+      assert.deepEqual(
+        parsed.value.groups
+          .flatMap(({ id, nodes, parent }) => [[id, parent ?? null], ...nodes.map((node) => [node, id])])
+          .sort(),
+        model.subgraphs
+          .flatMap(({ id, nodes }) => [
+            ...(model.subgraphs.some((group) => group.nodes.includes(id)) ? [] : [[id, null]]),
+            ...nodes.map((node) => [node, id]),
+          ])
+          .sort(),
       )
       assert.deepEqual(
         parsed.value.edges.map(({ from, to }) => [from, to]),
