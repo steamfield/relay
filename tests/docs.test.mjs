@@ -31,11 +31,11 @@ function examples(markdown) {
   })
 }
 
-for (const path of ['docs/author-guide.md', 'docs/large-systems.md', 'Language.md', 'Product.md', 'README.md', 'RFCs/README.md'])
+for (const path of [...guides, 'Language.md', 'Product.md', 'README.md', 'RFCs/README.md'])
   test('every diagram in ' + path + ' draws, or gives the code it names', async () => {
     const markdown = read(path)
     const expected = examples(markdown)
-    assert.ok(expected.length, 'no diagrams found')
+    if (path !== 'docs/install.md') assert.ok(expected.length, 'no diagrams found')
     // The examples that fail are diagrams too, once Relay is asked to draw them.
     const { roots, diagnostics } = value(
       await prepareDocument(markdown.replace(/^```text (?=E_)/gm, '```mermaid '), { plain: true }),
