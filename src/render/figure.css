@@ -38,7 +38,6 @@
 .relay-preview {
   line-height: 1.45;
   padding: 0.85rem 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--relay-line) 31%, transparent);
   margin-bottom: 1rem;
 }
 .relay-preview div {
@@ -62,7 +61,6 @@
 }
 .relay-transcript > li {
   padding: 0.8rem 0;
-  border-top: 1px solid color-mix(in srgb, var(--relay-line) 31%, transparent);
 }
 .relay-transcript ul {
   padding-inline-start: 1.3rem;

@@ -33,7 +33,6 @@
 .relay-article :where(th, td) {
   text-align: left;
   padding: 5px 12px;
-  border-bottom: 1px solid color-mix(in srgb, var(--relay-border) 40%, transparent);
 }
 .relay-article blockquote {
   border: 1px solid color-mix(in srgb, var(--relay-border) 40%, transparent);

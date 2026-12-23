@@ -36,7 +36,7 @@
 .pg-color small { grid-column:1/-1; color:var(--relay-attention); font-size:13px; overflow-wrap:anywhere }
 .pg-color small:not(:empty) { padding:4px 0 8px }
 .pg-color:has([aria-invalid=true]) small { color:var(--relay-failed) }
-.pg-reset { display:flex; gap:16px; margin:8px 0 0 -10px }
+.pg-reset { display:flex; gap:16px; margin-top:8px }
 .pg .pg-reset button:first-child,.pg .pg-palette .pg-options {
   padding:0 9px;
   background:var(--relay-paper);

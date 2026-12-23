@@ -175,6 +175,3 @@ body { margin: 0 }
 #article { margin-top: 32px }
 #article .relay-article > :is(p, ol, ul) { max-width: 76ch }
 #article [tabindex="-1"] { scroll-margin-top: 18px }
-
-.relay-article :is(th, td, .relay-preview, .relay-transcript > li) { border: none }
-.relay-controls .relay-deliveries button span:first-child { text-decoration: none; color: var(--relay-action) }

@@ -105,6 +105,8 @@
 .pg-key { color:var(--relay-action) }
 .pg-string { color:var(--relay-done) }
 .pg-article { overflow:auto; min-width:0; flex:1; padding: 12px clamp(16px,2vw,42px) 36px }
+/* A team's own background reaches past the drawing, so nothing touches its edge. */
+.pg-article :is([data-relay-active],[data-relay-block] > .relay-figure) { box-shadow:0 0 0 12px var(--relay-paper) }
 .pg-issues {
   padding:10px 16px;
   background:var(--soft);

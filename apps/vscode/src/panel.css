@@ -13,7 +13,6 @@ header {
   align-items: center;
   background: var(--vscode-editor-background);
   padding: 10px 0;
-  border-bottom: 1px solid var(--vscode-panel-border);
   margin-bottom: 18px;
 }
 #target {

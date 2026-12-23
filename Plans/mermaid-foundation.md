@@ -534,7 +534,7 @@ Test cases:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | apps/landing/src/, apps/landing/e2e/, apps/landing/README.md | DESIGN.md, .claude/rules/landing.md | | opus | running | deliver/mermaid-foundation-5a | landing gate passes, no typed copy of a Relay color left |
-| b | M | apps/web/, tests/playground.test.mjs | DESIGN.md | | opus | running | deliver/mermaid-foundation-5b | panel sets, resets and copies a palette |
+| b | M | apps/web/, tests/playground.test.mjs | DESIGN.md | | opus | merged | deliver/mermaid-foundation-5b | panel sets, resets and copies a palette |
 | c | M | docs/author-guide.md, docs/install.md, Product.md, Language.md, Apps.md, Architecture.md, README.md, RFCs/README.md, tests/docs.test.mjs | RFCs/032-mermaid.md | | opus | merged | deliver/mermaid-foundation-5c | docs match what shipped, and every example in them compiles |
 
 #### Lane 5a brief
@@ -620,6 +620,8 @@ Test cases:
 - 23 December: review of lane 4/b, five blocks, all correct. The first is the one the phase review found too. Also fixed: two texts of three lines beside a group have a layout, links keep off the folded corner of a note and a published page can't end one there, `label` in `@{…}` reads entity codes as brackets do, and two mutations the tests let through are caught (a front sheet of the full width, and link text reserved at one line).
 
 - 23 December: lane 5/c merged. `docs.test.mjs` compiles every example, so the older test of the author guide in `guides.test.mjs` is gone. The Colors item in Apps.md describes lane 5/b from its brief and has to be checked against the panel.
+
+- 23 December: lane 5/b merged. The Colors item in Apps.md matches the panel. The lane hid the reader's one-sided lines in the web app only, so they're gone at the source now: under the preview line, between walkthrough steps, under table rows, and under the VS Code panel's header. A team's own background reaches 12 px past the drawing in Playground.
 
 ## Follow-ups
 
