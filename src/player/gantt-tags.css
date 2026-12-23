@@ -1,11 +1,37 @@
 /* The "Changes" tag over a part, in ink with a pointed left edge. */
 .relay-tag {
   position: absolute;
+  isolation: isolate;
   box-sizing: border-box;
   width: 82px;
   height: 22px;
+  padding-left: 20px;
   color: var(--relay-paper);
+  font: 650 13px/22px system-ui, sans-serif;
+  white-space: nowrap;
+  /* A click goes to the button of the part under it. */
   pointer-events: none;
+}
+.relay-map .relay-tag svg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: currentColor;
+}
+/* A map that doesn't scroll lets a tag reach above it. */
+.relay-map.relay-roomy {
+  overflow: visible;
+}
+/* The outline keeps the tag apart from the lines it crosses. */
+.relay-tag path {
+  fill: var(--relay-ink);
+  stroke: currentColor;
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
 }
 @media print {
   .relay-tag {
