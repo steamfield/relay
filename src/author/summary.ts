@@ -18,7 +18,7 @@ export interface DrawnSize {
 export interface ViewSummary {
   path: string
   title: string
-  /** Where its fence starts. */
+  /** Where its source starts. */
   line: number
   /** The parts that belong to this view. A part drawn here that lives elsewhere isn't one of them. */
   parts: number
@@ -27,6 +27,8 @@ export interface ViewSummary {
   wide: DrawnSize
   fit: Fit
   phone: DrawnSize & { scrolls: boolean }
+  /** What its author might want to know that isn't a problem. Left out when there is nothing. */
+  notes?: string[]
 }
 /** What Relay drew for a whole document, and what it found wrong. */
 export interface Summary {
@@ -49,7 +51,7 @@ function sizeOf(scene: Diagram, layout: 'wide' | 'compact'): DrawnSize {
 }
 
 /** Sums up one drawn view. */
-export function summarizeView({ scene, range, fit }: PreparedView): ViewSummary {
+export function summarizeView({ scene, range, fit, notes }: PreparedView): ViewSummary {
   const phone = sizeOf(scene, 'compact')
   return {
     path: scene.path,
@@ -60,6 +62,7 @@ export function summarizeView({ scene, range, fit }: PreparedView): ViewSummary 
     wide: sizeOf(scene, 'wide'),
     fit,
     phone: { ...phone, scrolls: phone.width > PHONE_WIDTH },
+    ...(notes.length && { notes }),
   }
 }
 

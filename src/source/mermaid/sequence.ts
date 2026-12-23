@@ -42,6 +42,7 @@ import {
   sequenceLabel,
   type Notices,
 } from './sequence-text.js'
+import { noStyles } from './styles.js'
 
 type Participant = Graph['nodes'][number] & Pick<Part, 'kind'>
 type Model = SequenceTree['model']
@@ -156,9 +157,10 @@ function addMessage(reading: Reading, statement: SequenceMessageStmt, { items }:
   const id = linkId(from, to, ordinal)
   const style = arrow.includes('dotted') ? 'dotted' : 'solid'
   const ends = arrowEnds(arrow)
-  edges.push({ id, from, to, label, labelRange, range, style, weight: 'normal', ...(ends && { ends }) })
-  const number = numbers.visible ? String(numbers.next) : undefined
-  items.push({ type: 'message', key: id, ...(number && { number }), ...(central && { central }) })
+  const number = edges.length
+  edges.push({ id, number, from, to, label, labelRange, range, style, weight: 'normal', ...(ends && { ends }) })
+  const shown = numbers.visible ? String(numbers.next) : undefined
+  items.push({ type: 'message', key: id, ...(shown && { number: shown }), ...(central && { central }) })
   if (activation) {
     const on = activation === 'activate'
     items.push({ type: 'busy', key: nextKey(reading, statement.range), part: on ? to : from, on })
@@ -274,6 +276,7 @@ export function readSequence(source: string): SequenceGraph {
     nodes: [],
     edges: [],
     groups: [],
+    styles: noStyles(),
     mentions: [],
     sequence: { items: [] },
   }

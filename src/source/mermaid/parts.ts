@@ -73,8 +73,9 @@ export function refuseKeyword(source: string, at: number, token: boolean, locate
 function readOutline(node: FlowNodeStmt, source: string, locate: Locate): Part['shape'] {
   const outline = node.shape === undefined ? undefined : outlines.get(node.shape)
   const drawn = outline && node.label ? node.label.range.end + outline.close.length : node.nameRange.end
-  // An outline Relay can't draw is left over, and so is a class or `@{…}` after one it can.
-  const extra = source.slice(drawn, node.range.end).trimStart()
+  // An outline Relay can't draw is left over, and so is `@{…}` after one it can.
+  const written = source.slice(drawn, node.range.end).trimStart()
+  const extra = node.className === undefined ? written : written.replace(/^:::\S+$/, '')
   if (extra)
     fail(
       'E_UNSUPPORTED',

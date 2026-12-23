@@ -1,5 +1,5 @@
 /** Checks a team's color options and reports the pairs that are hard to read. */
-import { failure, success, type Diagnostic, type Result } from '../contract.js'
+import { failure, success, type Diagnostic, type Result, type Shade } from '../contract.js'
 import { dark, light, type Ink, type Palette } from '../render/ink.js'
 import { readOptions } from '../render/options.js'
 import { derive, plates, textRatio, lineRatio } from './derive.js'
@@ -15,7 +15,12 @@ type Overrides = Partial<Record<Role, string>>
 export interface Colors {
   light?: Overrides
   dark?: Overrides
+  /** Named colors for authors. `api:::broken` uses the one called `broken`. */
+  swatches?: Record<string, Shade>
 }
+
+/** The named colors every diagram has, unless a team or an author gives the name another one. */
+export const ownSwatches: Record<string, Shade> = Object.freeze({})
 
 function describe(input: unknown): string {
   if (typeof input === 'string') return JSON.stringify(input.length > 80 ? input.slice(0, 80) + '…' : input)
@@ -89,7 +94,12 @@ function checkContrast(mode: keyof Palette, colors: Ink): Diagnostic[] {
  * Returns every color a drawing needs, with a warning for each pair that's hard to read.
  * An unknown role or a color Relay can't use is an E_INPUT error that names both.
  */
-export function finish(colors: Colors): Result<{ palette: Palette; warnings: Diagnostic[] }> {
+export function finish(colors: Colors): Result<{
+  palette: Palette
+  /** Relay's own named colors, with the team's in place of any it shares a name with. */
+  swatches: Record<string, Shade>
+  warnings: Diagnostic[]
+}> {
   const read = options(colors === undefined ? {} : colors, 'colors', ['light', 'dark'])
   if (!read.ok) return read
   const day = overrides(read.value.light, 'light')
@@ -125,5 +135,5 @@ export function finish(colors: Colors): Result<{ palette: Palette; warnings: Dia
       location: 'colors.' + missing,
     })
   }
-  return success({ palette, warnings })
+  return success({ palette, swatches: ownSwatches, warnings })
 }

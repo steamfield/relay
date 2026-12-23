@@ -96,7 +96,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, change
   function active() {
     if (!draft?.target || !draft.article) return reader.current()
     const start = draft.article.document.blocks[draft.target.index]?.range.start
-    const index = draft.article.roots.findIndex((root) => root.views.some((v) => v.range.start === start))
+    const index = draft.article.roots.findIndex((root) => root.views.some((v) => v.fence.start === start))
     return reader.current(index)
   }
   function selected() {
@@ -288,7 +288,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, change
     const selectedView = selected()
     if (!selectedView) return
     const { article } = draft
-    const index = article.document.blocks.findIndex((b) => b.range.start === selectedView.view.range.start)
+    const index = article.document.blocks.findIndex((b) => b.range.start === selectedView.view.fence.start)
     const target = scope(article.document, index)
     if (!target) return announce('Unable to isolate this view. Edit the whole document.')
     saved = { raw: draft.raw, selection: [input.selectionStart, input.selectionEnd], scroll: input.scrollTop }

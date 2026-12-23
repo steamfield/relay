@@ -36,7 +36,7 @@ const DECLARES_VIEW = /^[ \t]*%%@view(?=\s|$)/m
  */
 function fencesOf(document: Document, run: Root): Block[] {
   const [root] = run.views
-  const first = document.blocks.findIndex((block) => block.range.start === root.range.start)
+  const first = document.blocks.findIndex((block) => block.range.start === root.fence.start)
   const following = root.pathRange ? document.blocks.slice(first + 1) : []
   const end = following.findIndex((block) => !block.adjacent || DECLARES_ROOT.test(block.body))
   const touching = end < 0 ? following : following.slice(0, end)
@@ -187,7 +187,7 @@ function changedView(
   next: string,
   range: Span,
 ) {
-  const block = document.blocks.findIndex((candidate) => candidate.range.start === view.range.start)
+  const block = document.blocks.findIndex((candidate) => candidate.range.start === view.fence.start)
   const [problem] = errorsIn(edited, edited.blocks[block])
   if (problem?.code === 'E_LIMIT') return failure(problem.code, problem.message, problem.repair, { range })
   const parent = run.views.find(({ path }) => path === parentOf(view.path))
@@ -210,7 +210,7 @@ function verify(
   if (!compiled.ok) return compiled
   const edited = compiled.value
   // Every edit is inside the run's fences, so the run still starts where it did.
-  const after = edited.roots.find(({ views }) => views[0].range.start === run.views[0].range.start)
+  const after = edited.roots.find(({ views }) => views[0].fence.start === run.views[0].fence.start)
   const meanings = new Set(after?.views.map((view) => meaningOf(view, AS_WRITTEN)))
   const spelling = spellingAfter(family, next)
   const changed = run.views.find((view) => !meanings.has(meaningOf(view, spelling)))

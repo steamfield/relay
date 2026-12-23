@@ -1,6 +1,7 @@
 /** Project scanner records into the JSON vocabulary shared by layout and playback. */
 
 import { quoted, timeline } from '../story/compile.js'
+import { placeStyles } from './mermaid/styles.js'
 
 function emphasis({ nodes, edges, steps, groups }) {
   const explicit = edges.filter((edge) => edge.weight === 'thick')
@@ -22,7 +23,7 @@ function emphasis({ nodes, edges, steps, groups }) {
 
 function components(graph, story, locate) {
   const nodes = new Map(
-    graph.nodes.map(({ id, label, shape, group, kind = 'service', idRange, labelRange }) => [
+    graph.nodes.map(({ id, label, shape, group, kind = 'service', href, idRange, labelRange }) => [
       id,
       {
         id,
@@ -39,6 +40,7 @@ function components(graph, story, locate) {
         status: false,
         owners: [],
         details: [],
+        ...(href && { href }),
       },
     ]),
   )
@@ -75,7 +77,7 @@ export function project(graph, block) {
   const declaration = graph.metadata.find((action) => action.name === 'view')
   const summary = graph.metadata.find((action) => action.name === 'summary')
   const heavy = new Set(graph.sequence ? [] : emphasis(graph).resting)
-  const edges = graph.edges.map(({ id, from, to, label, ends, style, weight, labelRange, range }) => ({
+  const edges = graph.edges.map(({ id, from, to, label, ends, style, weight, length, labelRange, range }) => ({
     id,
     from,
     to,
@@ -83,6 +85,7 @@ export function project(graph, block) {
     ...(ends && { ends }),
     style,
     weight,
+    ...(length && { length }),
     heavy: heavy.has(id),
     range: locate(range),
     labelRange: labelRange && locate(labelRange),
@@ -99,18 +102,24 @@ export function project(graph, block) {
     labelRange: labelRange && locate(labelRange),
   }))
   const story = timeline(graph)
+  const legend = graph.metadata
+    .filter((action) => action.name === 'legend')
+    .map(({ args: [name, words] }) => ({ name, label: quoted(words) }))
+  const { styles, notes } = placeStyles(graph.styles, graph.edges, legend, locate)
   const named = (names) => names.map(({ id, range }) => ({ id, range: locate(range) }))
   return {
     path: declaration?.args[0] ?? 'diagram',
     title: quoted(declaration?.args[1]) || graph.title,
     summary: quoted(summary?.args[0]),
     range,
+    fence: block.fence ?? range,
     pathRange: declaration && locate(declaration.argumentRanges[0]),
     pathSegments: declaration && named(declaration.segments),
     warnings: graph.warnings.map(({ range, line, column, ...warning }) => {
       const place = locate(range)
       return { ...warning, line: place.line, column: place.column, range: place }
     }),
+    notes,
     actions: graph.actions.map(({ name, args, range, argumentRanges, segments }) => ({
       name,
       args,
@@ -121,6 +130,8 @@ export function project(graph, block) {
     mentions: named(graph.mentions),
     ...(graph.sequence && { type: graph.type, sequence: graph.sequence }),
     ...(graph.accessible && { accessible: graph.accessible }),
+    ...(graph.spacers?.length && { spacers: graph.spacers }),
+    ...(styles && { styles }),
     direction: graph.direction,
     groups,
     edges,

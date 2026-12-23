@@ -22,9 +22,10 @@ function refuseNote(part, range) {
 
 /**
  * Adds every part a command names to `mentions`, after the ones in the graph.
+ * @param _classes - The classes a legend can explain, by name.
  * @throws A diagnostic at the first invalid command.
  */
-export function parseCommands(rows, nodes, ends, edges, mentions) {
+export function parseCommands(rows, nodes, ends, edges, mentions, _classes) {
   const steps = []
   const metadata = []
   const seen = new Map()

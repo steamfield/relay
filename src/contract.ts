@@ -81,6 +81,40 @@ export interface Story {
   poster: number
   steps: Step[]
 }
+/** One color for each mode, as six-digit hex. */
+export interface Shade {
+  light: string
+  dark: string
+}
+/** An author's colors as they are drawn and published. Each is left out when the author set none. */
+export interface Paint {
+  fill?: Shade
+  line?: Shade
+  text?: Shade
+}
+/** A color as an author wrote it, alpha included. `origin` is the class or statement it came from. */
+export interface WrittenColor {
+  color: string
+  range: Span
+  origin: string
+}
+/** What an author asked for on one part, group or link. A class nobody defined can name a team's swatch. */
+export interface Authored {
+  fill?: WrittenColor
+  line?: WrittenColor
+  text?: WrittenColor
+  swatch?: { name: string; range: Span }
+}
+/** An author's colors before a host's own colors are known. They stay in memory and are never published. */
+export interface Styles {
+  parts: Map<string, Authored>
+  groups: Map<string, Authored>
+  /** By the link's ID. */
+  links: Map<string, Authored>
+  /** The colors behind a `rect` of a sequence, by the key of its ground. */
+  grounds: Map<string, Authored>
+  legend: { label: string; color: Authored }[]
+}
 /** What a part or a group opens. A flowchart counts its own parts, a sequence its messages. */
 export interface Inside {
   type: DiagramType
@@ -124,6 +158,9 @@ export interface Part {
   status: boolean
   owners: string[]
   details: string[]
+  paint?: Paint
+  /** An http, https, mailto or relative address that the name links to. */
+  href?: string
 }
 /** What a link draws where it meets a part. `open` and the two halves are for messages in sequence diagrams. */
 export type End = 'none' | 'arrow' | 'open' | 'circle' | 'cross' | 'half-top' | 'half-bottom'
@@ -140,6 +177,9 @@ export interface Edge {
   style: 'solid' | 'dotted'
   weight: 'normal' | 'thick'
   heavy: boolean
+  paint?: Paint
+  /** How many rows a longer link leaves. Layout reads it, and it's never published. */
+  length?: 2 | 3
 }
 /** The ends of a link, with the usual ones filled in. */
 export function endsOf({ ends }: Pick<Edge, 'ends'>): { from: End; to: End } {
@@ -159,6 +199,7 @@ export interface Group {
   /** Its own direction. Left out when it has none, or when a link crosses its edge. */
   direction?: View['direction']
   inside: Inside | null
+  paint?: Paint
 }
 /** Use the same heading for measurement, drawing and the text inventory. */
 export function heading(group: Group) {
@@ -175,7 +216,7 @@ export type SequenceItem =
   | { type: 'busy'; key: string; part: string; on: boolean }
   | { type: 'create' | 'end'; key: string; part: string }
   | { type: 'state'; key: string; part: string; state: State; detail: string }
-  | { type: 'ground'; key: string; items: SequenceItem[] }
+  | { type: 'ground'; key: string; items: SequenceItem[]; color?: Shade }
   | { type: 'block'; key: string; kind: BlockKind; branches: Branch[] }
 /** One path through a block. */
 export interface Branch {
@@ -204,6 +245,12 @@ export interface View {
   edges: Edge[]
   nodes: Part[]
   story: Story | null
+  /** What the author's colors mean, in the order written. */
+  legend?: { label: string; paint: Paint }[]
+  /** Places that `~~~` keeps two parts apart. Layout reads them, and they are never published. */
+  spacers?: { from: string; to: string; length: 1 | 2 | 3 }[]
+  /** The author's colors as written. They are never published. */
+  styles?: Styles
 }
 export interface Point {
   x: number

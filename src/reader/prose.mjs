@@ -27,8 +27,9 @@ export function prose(doc, roots, diagnostics, settings, pending = false) {
   const fences = new Map()
   for (const [index, root] of roots.entries()) {
     for (const [j, view] of root.views.entries()) {
+      if (fences.has(view.fence.line)) continue
       fences.set(
-        view.range.line,
+        view.fence.line,
         j
           ? ''
           : pending

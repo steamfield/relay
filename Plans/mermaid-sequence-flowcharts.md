@@ -615,32 +615,32 @@ Depends on: phase 3
 
 The scaffold gives `ParsedView` a `fence: Span` beside `range`, which becomes the view's own body. For a view that isn't embedded, both keep today's value. It moves every caller that uses `range.start` to find a fence: `replaceFences` in `publish/remark.ts`, `finding` in `publish/checks.ts`, `resolved` in `markdown/document.ts`, `fencesOf`, `verify` and `changedView` in `author/rename.ts`, `reader/session.ts`, `apps/web/read/index.mjs`, `apps/web/playground/{index,source}.mjs` and `apps/vscode/src/worker.mjs`. `PreparedView` gets `fence` too, which `publish/prepare.ts` fills, because the reader only sees prepared views. In `reader/prose.mjs` the map from line to HTML is keyed by the fence, and the first view of a fence wins, so an embedded view can't blank its own root. It adds `ParsedView.notes: string[]`, sentences `describe` prints that aren't warnings. It adds `Paint`, wires calls to `readStyles`, `readClicks` and `readEmbeds` into `flowchart.ts` and `sequence.ts`, and stubs them, so lanes a and c don't meet there. It adds `Edge.length` and `View.spacers`, carries them through `project()` and `toView()`, and leaves both out of what is published. Lane d owns `flowchart.ts` after that. Lane c would also meet a in `source/commands.mjs`, and doesn't touch it.
 
+As the scaffold has it, which differs in places from what was first planned here:
+
 ```ts
+// contract.ts: Shade, Paint, WrittenColor, Authored and Styles. Styles.links is keyed by link ID.
 // source/mermaid/styles.ts
-export function readStyles(ast: FlowAst, source: string, locate: Locate): Styles
-/** A color as written, alpha included, with the token to point at and the class or statement it came from. */
-interface Ink { color: string; range: SourceRange; origin: string }
-interface Authored { fill?: Ink; line?: Ink; text?: Ink; swatch?: { name: string; range: SourceRange } }
-/** `links` is keyed by Mermaid's own link number, which counts `~~~` too. */
-interface Styles { parts: Map<string, Authored>; groups: Map<string, Authored>; links: Map<number, Authored>; warnings: Diagnostic[] }
+export function readStyles(tree: Tree, source: string, ignored: Ignored): WrittenStyles   // links by Mermaid's number, and `classes`
+/** Called by `project()`. Moves ranges through the block, gives links their IDs, joins the legend to its classes. */
+export function placeStyles(written, edges, legend: LegendLine[], locate): { styles?: Styles; notes: string[] }
+// source/mermaid/clicks.ts. `Ignored` is Map<kind, Span[]>, and both readers add to one.
+export function readClicks(tree: Tree, source: string, ignored: Ignored): Map<string, string>
+export function ignoredWarnings(ignored: Ignored): Diagnostic[]
+// source/mermaid/embeds.ts. One statement at a time, because its part takes its place in the graph.
+export function readEmbed(statement, source: string, locate: Locate): Embed   // Named & { body: Range }
 // color/author.ts
-export type Place = 'plain' | 'story'
-/** The colors to draw with, and each one Relay replaced. */
-export function readable(paint: Paint, of: 'part' | 'group' | 'link', place: Place, palette: Palette):
-  { paint: Paint; swaps: { property: 'text' | 'line'; mode: 'light' | 'dark' }[] }
-/** Mixes alpha with the palette's paper, resolves swatches, checks contrast and fills `paint`. Returns a scene without `styles`. */
-export function paintScene(scene: Diagram, colors: { palette: Palette; swatches: Record<string, Shade> }):
-  { scene: Diagram; warnings: Diagnostic[] }
-// source/mermaid/embeds.ts
-export interface Embed { id: NamedRange; title?: string; body: Span; bodyStart: number }
-export function readEmbeds(ast: FlowAst, source: string, locate: Locate): Embed[]
-// color/roles.ts
-export interface Colors { light?: Overrides; dark?: Overrides; swatches?: Record<string, Shade> }
+export interface HostColors { palette: Palette; swatches: Record<string, Shade> }
+export function readable(paint, of: 'part' | 'group' | 'link', place: 'plain' | 'story', palette): { paint; swaps }
+export function paintScene(scene, colors: HostColors): { scene; warnings; notes: string[] }
+export function repainted(scene, colors?: HostColors): { scene; warnings }
+// color/roles.ts: Colors.swatches, ownSwatches, and `finish` returns `swatches` too
 ```
+
+`graph.embeds` from `scan()` has each embedded body for `select()`. A sequence's colors go into `graph.styles`, `grounds` by the key of the item. `parseCommands` gets the classes as its last argument. In a sequence, which has no classes, `%%@legend` names the color word a box or `rect` was given. `describe` prints notes as `file:line note sentence`, from `ParsedView.notes` and from `paintScene`.
 
 A shape with an author color is written `fill="#f4a6a0" data-fill="own"`, with `--own` and `--own-dark` in its `style`. `figure.css` gets fixed rules for `own` in the dark theme and on an `auto` page. A host that strips `style` still shows the light color, as with a palette.
 
-Colors stay as written until the host's palette is known, because paper and swatches come from it. The scaffold adds an in-memory `styles?: Styles` to the parsed view and the prepared `Diagram`. `prepareDocument`, `renderSvg`, `renderFigure` and `renderSheet` call `paintScene` just before they draw or encode. `PreparedView.scene` keeps `styles`, so a sheet with other colors resolves them again. The encoder refuses `styles`, so a host that forgets the call fails a test and publishes nothing wrong.
+Colors stay as written until the host's palette is known, because paper and swatches come from it. `prepareFitted` paints every scene, with Relay's colors or the ones `prepareDocument` was given, and keeps `styles` in memory beside the paint. `renderSvg` and `renderFigure` go through `repainted`: with `colors` they paint again, and without them they keep the paint and take `styles` off. `renderSheet` has to do the same with its own colors (lane b). The encoder refuses `styles`, so a host that forgets the call fails a test and publishes nothing wrong.
 
 Test cases:
 - `classDef default`, a class and `style` on one part: the later in that list wins, property by property.

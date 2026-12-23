@@ -1,7 +1,7 @@
 /** What a caller may set, checked without loading a parser, so a page can check it before it compiles. */
 import { finish, type Colors } from '../color/roles.js'
 import type { Palette } from '../render/ink.js'
-import { failure, freeze, success, type Diagnostic, type Result } from '../contract.js'
+import { failure, freeze, success, type Diagnostic, type Result, type Shade } from '../contract.js'
 import type { Host } from '../markdown/index.js'
 
 /** The column a site gets unless it says otherwise. */
@@ -22,7 +22,11 @@ export interface PublishOptions extends ValidationOptions {
 }
 
 /** Settings ready to pass to every drawing in a publication. */
-export type CheckedOptions = Omit<PublishOptions, 'colors'> & { palette?: Palette; warnings: Diagnostic[] }
+export type CheckedOptions = Omit<PublishOptions, 'colors'> & {
+  palette?: Palette
+  swatches?: Record<string, Shade>
+  warnings: Diagnostic[]
+}
 
 /** Keep untrusted option getters out of both validation and rendering. */
 export function options(input: unknown, publish = false): Result<CheckedOptions> {

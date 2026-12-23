@@ -57,6 +57,8 @@ export function describe(name: string, summary: Summary): string {
   const views = diagrams.flat()
   const heading = `${name}: ${totals(summary)}`
   const blocks = [views.length ? [heading, '', ...table(views.map(row))].join('\n') : `${name}: ${message}`]
+  for (const view of views)
+    for (const text of view.notes ?? []) blocks.push(`${name}:${view.line} note ${text}`)
   for (const { code, severity, range, message, repair } of findings)
     blocks.push(`${name}:${range?.line ?? 1} ${severity} ${code} ${message}\n  ${repair}`)
   return blocks.join('\n\n')

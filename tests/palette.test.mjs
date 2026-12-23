@@ -29,8 +29,10 @@ function ratio(a, b) {
 }
 
 test('nothing set is Relay’s own palette, which passes every check', () => {
-  for (const colors of [{}, { light: {}, dark: {} }])
-    assert.deepEqual(value(finish(colors)), { palette: { light, dark }, warnings: [] })
+  for (const colors of [{}, { light: {}, dark: {} }]) {
+    const { palette, warnings } = value(finish(colors))
+    assert.deepEqual([palette, warnings], [{ light, dark }, []])
+  }
   const own = (palette) =>
     Object.fromEntries(
       ['paper', 'ink', 'line', 'action', 'store', 'later', 'gateway', 'waiting', 'done', 'failed'].map((role) => [role, palette[role]]),

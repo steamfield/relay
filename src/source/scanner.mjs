@@ -84,7 +84,8 @@ export function scan(source, type) {
   const rows = commandRows(source)
   if (graph.sequence) sequenceCommands(rows, graph)
   else commandsAfterGraph(rows, graph)
-  const commands = parseCommands(rows, stateTargets(graph), linkEnds(graph), graph.edges, graph.mentions)
+  const { edges, mentions, styles } = graph
+  const commands = parseCommands(rows, stateTargets(graph), linkEnds(graph), edges, mentions, styles.classes)
   if (graph.sequence) graph.mentions.sort((a, b) => a.range.start - b.range.start)
   return { ...graph, ...commands }
 }

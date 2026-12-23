@@ -80,8 +80,8 @@ export function proposal(compiler, raw, target) {
 export function copyText(article, current, whole) {
   const { markdown, blocks } = article.document
   const { root, view } = current
-  const start = (whole ? root.views[0] : view).range.start
-  const end = (whole ? root.views.at(-1) : view).range.end
+  const start = (whole ? root.views[0] : view).fence.start
+  const end = (whole ? root.views.at(-1) : view).fence.end
   const block = blocks.find((b) => b.range.start === start)
   const first = start - block.range.column + 1
   const source = markdown.slice(first, end)

@@ -19,7 +19,8 @@ function replacement(root: PreparedRoot): Paragraph {
 function replaceFences(tree: Root, roots: PreparedRoot[]) {
   const edits = new Map<number, Paragraph | null>()
   for (const root of roots)
-    for (const [i, view] of root.views.entries()) edits.set(view.range.start, i ? null : replacement(root))
+    for (const [i, { fence }] of root.views.entries())
+      if (!edits.has(fence.start)) edits.set(fence.start, i ? null : replacement(root))
   function visit(parent: { children: RootContent[] }) {
     const children: RootContent[] = []
     for (const child of parent.children) {

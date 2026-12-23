@@ -11,14 +11,17 @@ import type {
 import type { Diagnostic, Edge, Part, Span, View } from '../../contract.js'
 import { encoded, linkId } from '../../links.js'
 import { fail } from '../syntax.mjs'
+import { ignoredWarnings, readClicks, type Ignored } from './clicks.js'
 import { readLink } from './connectors.js'
+import { readEmbed, type Embed } from './embeds.js'
 import { readGroupHeader, resolveGroups, type FlowGroup as Group, type GroupMentions } from './groups.js'
 import { codeOf, locator, parseGraph, type Locate, type Range, type Tree } from './parse.js'
 import { readPart, refuseKeyword } from './parts.js'
 import { pictureWarnings, shapeRange, type Pictures } from './shapes.js'
 import { readDirection, readPreamble, refuseOtherDiagram } from './preamble.js'
+import { readStyles, type WrittenStyles } from './styles.js'
 
-type Node = ReturnType<typeof readPart> & Pick<Part, 'group'>
+type Node = ReturnType<typeof readPart> & Pick<Part, 'group' | 'href'>
 /** What a flowchart says before any Relay command is read. */
 export interface Graph {
   /** The title in the front matter, or an empty string. */
@@ -31,7 +34,12 @@ export interface Graph {
   statements: { range: Span; end: number }[]
   nodes: Node[]
   groups: Group[]
-  edges: (Omit<Edge, 'heavy'> & { range: Span; labelRange?: Span })[]
+  /** `number` is Mermaid's own, which `linkStyle` uses and which counts `~~~` too. */
+  edges: (Omit<Edge, 'heavy' | 'paint'> & { number: number; range: Span; labelRange?: Span })[]
+  spacers?: View['spacers']
+  styles: WrittenStyles
+  /** The diagrams written inside this one, in source order. Only a flowchart holds any. */
+  embeds?: Embed[]
   /** Every place the graph names a part or a group, in source order. */
   mentions: { id: string; range: Span }[]
 }
@@ -51,6 +59,7 @@ interface Reading {
   groups: Map<string, Group>
   groupMentions: GroupMentions
   edges: Graph['edges']
+  embeds: Embed[]
   mentions: Graph['mentions']
 }
 
@@ -125,7 +134,8 @@ function addLink(reading: Reading, statement: FlowEdge) {
   if (from === to && model.subgraphs.some((g) => g.id === from))
     fail('E_UNSUPPORTED', link.range, 'A group can’t link to itself.', 'Link to a part in the group instead.')
   const ordinal = edges.filter((edge) => edge.from === from && edge.to === to).length + 1
-  edges.push({ id: made.isUserDefinedId ? encoded(made.id) : linkId(from, to, ordinal), from, to, ...link })
+  const id = made.isUserDefinedId ? encoded(made.id) : linkId(from, to, ordinal)
+  edges.push({ id, number: edges.length, from, to, ...link })
   if (edges.length > limits.edges) fail('E_LIMIT', link.range, 'Too many links.', 'Split the explanation.')
 }
 
@@ -163,12 +173,27 @@ function readGroup(reading: Reading, statement: FlowSubgraph, parent?: Group) {
   advance(reading, end)
 }
 
+function readEmbedded(reading: Reading, statement: Extract<FlowStatementNode, { type: 'Embed' }>, group?: Group) {
+  const { source, locate, embeds, mentions } = reading
+  advance(reading, statement.range)
+  const embed = readEmbed(statement, source, locate)
+  const { body, ...part } = embed
+  embeds.push(embed)
+  mentions.push({ id: part.id, range: part.idRange })
+  addPart(reading, { ...part, shape: 'square', declared: true }, group)
+}
+
+/** Statements about parts and links that stand elsewhere. They are read once the whole graph is. */
+const about = new Set(['Style', 'ClassDef', 'Class', 'LinkStyle', 'Click'])
+
 function readStatement(reading: Reading, statement: FlowStatementNode, group?: Group) {
   const { source, locate } = reading
   if (statement.type === 'Chain') return readChain(reading, statement, group)
   if (statement.type === 'Subgraph') return readGroup(reading, statement, group)
   if (statement.type === 'Direction' && group) return advance(reading, statement.range)
+  if (statement.type === 'Embed') return readEmbedded(reading, statement, group)
   refuseKeyword(source, statement.range.start, false, locate)
+  if (about.has(statement.type)) return advance(reading, statement.range)
   fail(
     'E_UNSUPPORTED',
     locate(statement.range),
@@ -185,7 +210,8 @@ function readStatement(reading: Reading, statement: FlowStatementNode, group?: G
 export function readFlowchart(source: string): Graph {
   const locate = locator(source)
   refuseOtherDiagram(codeOf(source), locate)
-  const { document, model, code } = parseNamed(source, locate)
+  const tree = parseNamed(source, locate)
+  const { document, model, code } = tree
   const { title, warnings } = readPreamble(source, locate)
   const reading: Reading = {
     source,
@@ -199,6 +225,7 @@ export function readFlowchart(source: string): Graph {
     groups: new Map(),
     groupMentions: { labels: [], members: [] },
     edges: [],
+    embeds: [],
     mentions: [],
   }
   const [header, ...statements] = document.children as [FlowHeader, ...FlowStatementNode[]]
@@ -207,7 +234,13 @@ export function readFlowchart(source: string): Graph {
   for (const statement of statements) readStatement(reading, statement)
   advance(reading, { start: source.length, end: source.length })
 
-  const nodes = [...reading.nodes.values()]
+  const ignored: Ignored = new Map()
+  const styles = readStyles(tree, source, ignored)
+  const addresses = readClicks(tree, source, ignored)
+  const nodes = [...reading.nodes.values()].map((node) => {
+    const href = addresses.get(node.id)
+    return href ? { ...node, href } : node
+  })
   const groups = [...reading.groups.values()]
   warnings.push(...resolveGroups(model, groups, nodes, reading.groupMentions))
   if (!nodes.length) fail('E_SYNTAX', locate(header.range), 'Graph has no nodes.', 'Declare a node.')
@@ -221,13 +254,15 @@ export function readFlowchart(source: string): Graph {
     )
   return {
     title,
-    warnings: [...warnings, ...pictureWarnings(reading.pictures)],
+    warnings: [...warnings, ...pictureWarnings(reading.pictures), ...ignoredWarnings(ignored)],
     direction,
     headerRange: locate(header.range),
     statements: document.children.map(({ range }) => ({ range: locate(range), end: range.end })),
     nodes,
     groups,
     edges: reading.edges,
+    styles,
+    embeds: reading.embeds,
     mentions: reading.mentions,
   }
 }

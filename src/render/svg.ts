@@ -1,3 +1,4 @@
+import { repainted } from '../color/author.js'
 import { finish, type Colors } from '../color/roles.js'
 import { readOptions } from './options.js'
 import { failure, success, type Diagram, type Result } from '../contract.js'
@@ -33,9 +34,10 @@ export function renderSvg(input: Diagram, options: SvgOptions = {}): Result<stri
   const read = readOptions(options, ['theme', 'step', 'layout', 'colors'])
   if (!read.ok) return read
   const { colors, ...settings } = read.value
-  if (colors === undefined) return still(input, settings)
+  if (colors === undefined) return still(repainted(input).scene, settings)
   const checked = finish(colors)
-  return checked.ok ? still(input, settings, checked.value.palette) : checked
+  if (!checked.ok) return checked
+  return still(repainted(input, checked.value).scene, settings, checked.value.palette)
 }
 
 /** Draw one still with the palette prepared for this export or the whole sheet. */

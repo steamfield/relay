@@ -1,5 +1,6 @@
 /** Prepares each view and publishes only destinations that readers can reach. */
 import { join, parentOf } from '../paths.js'
+import { relayColors, repainted } from '../color/author.js'
 import { failure, success, type Diagram, type Inside, type Result, type Span } from '../contract.js'
 import { prepareFitted } from '../core/prepare.js'
 import type { Fit } from '../layout/fit.js'
@@ -23,10 +24,15 @@ import { fitWarning } from './fit.js'
 
 export interface PreparedView {
   id: string
+  /** Where the view's own source is. */
   range: Span
+  /** The whole fence around it. The same as `range`, unless the view is written inside another one. */
+  fence: Span
   scene: Diagram
   /** How the wide drawing sits in the column it was composed for. */
   fit: Fit
+  /** What the author might want to know that isn't a problem, one sentence each. */
+  notes: string[]
 }
 export interface PreparedRoot {
   id: string
@@ -57,7 +63,8 @@ async function buildRoot(doc: Document, root: Root, opts: CheckedOptions, errors
   const document = opts.instanceId ?? doc.revision
   const scope = opts.instanceId ? opts.instanceId + '-' + root.id : root.id
   const width = opts.width ?? DEFAULT_WIDTH
-  const scenes = new Map<string, { scene: Diagram; fit: Fit }>()
+  const colors = opts.palette && { palette: opts.palette, swatches: opts.swatches ?? relayColors.swatches }
+  const scenes = new Map<string, Pick<PreparedView, 'scene' | 'fit' | 'notes'>>()
   for (const view of [...root.views].reverse()) {
     if (opts.signal?.aborted) return
     const prune = <T extends { inside: Inside | null; id: string }>(part: T) =>
@@ -65,9 +72,13 @@ async function buildRoot(doc: Document, root: Root, opts: CheckedOptions, errors
     const prepared = await prepareFitted(
       { ...view, nodes: view.nodes.map(prune), groups: view.groups.map(prune) },
       width,
+      colors,
     )
-    if (prepared.ok) scenes.set(view.path, prepared.value)
-    else
+    if (prepared.ok) {
+      const { scene, fit, notes, warnings } = prepared.value
+      scenes.set(view.path, { scene, fit, notes: [...view.notes, ...notes] })
+      for (const warning of warnings) errors.push(finding(doc, document, warning, 'render'))
+    } else
       for (const d of prepared.diagnostics)
         errors.push(finding(doc, document, { ...d, range: d.range ?? view.range }, 'layout'))
   }
@@ -80,9 +91,9 @@ async function buildRoot(doc: Document, root: Root, opts: CheckedOptions, errors
   for (const [i, view] of root.views.entries()) {
     const prepared = scenes.get(view.path)
     if (!prepared || (i && !emitted.has(parentOf(view.path)))) continue
-    const { scene, fit } = prepared
+    const { scene, fit, notes } = prepared
     const id = root.index ? scope + '-v' + views.length : scope
-    const html = figure(scene, id, opts.theme, opts.palette, !!root.index)
+    const html = figure(repainted(scene).scene, id, opts.theme, opts.palette, !!root.index)
     if (!html.ok) {
       for (const d of html.diagnostics)
         errors.push(finding(doc, document, { ...d, range: view.range }, 'render'))
@@ -102,7 +113,7 @@ async function buildRoot(doc: Document, root: Root, opts: CheckedOptions, errors
       })
     }
     const drawing = opts.palette ? Object.freeze({ ...scene, palette: opts.palette }) : scene
-    views.push({ id, range: view.range, scene: drawing, fit })
+    views.push({ id, range: view.range, fence: view.fence, scene: drawing, fit, notes })
     figures.push(html.value)
   }
   if (!views.length) return

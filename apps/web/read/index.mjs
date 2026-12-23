@@ -96,7 +96,7 @@ function navigation(reader, doc, stage, edit) {
       let index
       const update = () => {
         const view = reader.current(root)?.view
-        const next = doc.blocks.findIndex((b) => b.range.start === view?.range.start)
+        const next = doc.blocks.findIndex((b) => b.range.start === view?.fence.start)
         if (next < 0 || index === next) return
         index = next
         const block = doc.blocks[index]
@@ -300,7 +300,7 @@ export function mountRead({ worker, beginEdit, notify, theme }) {
     restore(request) {
       const button = [...host.querySelectorAll('.read-source button')].find((el) => {
         const index = Number(el.parentElement.previousElementSibling.dataset.relayBlock)
-        return session.reader.current(index)?.view.range.start === request.range.start
+        return session.reader.current(index)?.view.fence.start === request.range.start
       })
       const target = request.anchor.isConnected ? request.anchor : button || get('paste')
       target.focus({ preventScroll: true })

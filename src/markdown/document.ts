@@ -138,7 +138,7 @@ export function compileDocument(markdown: unknown, options: Options = {}): Resul
     const resolved = new Set<number>()
     for (const root of roots) {
       if (root.views[0].pathRange && !root.path.includes('.')) root.index = viewIndex(root)
-      for (const view of root.views) resolved.add(view.range.start)
+      for (const view of root.views) resolved.add(view.fence.start)
     }
     for (const fence of fences)
       if (fence.disposition === 'selected' && !resolved.has(fence.range.start)) fence.disposition = 'error'

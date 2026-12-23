@@ -1,4 +1,5 @@
-import { failure, freeze, success, type Diagram, type Result, type View } from '../contract.js'
+import { paintScene, relayColors, type HostColors } from '../color/author.js'
+import { failure, freeze, success, type Diagnostic, type Diagram, type Result, type View } from '../contract.js'
 import { windowFor } from '../render/window.js'
 import type { Fit } from '../layout/fit.js'
 import { place, type Placement } from '../layout/place.js'
@@ -22,11 +23,26 @@ export async function prepare(parsed: View, width = 1088): Promise<Result<Diagra
   return prepared.ok ? success(prepared.value.scene) : prepared
 }
 
+/** A prepared view, with what its author should hear about its colors. */
+interface Prepared {
+  /** Painted, with the author's own words for the colors still in `styles`. */
+  scene: Diagram
+  fit: Fit
+  warnings: Diagnostic[]
+  notes: string[]
+}
+
+/** Takes off what only the layout reads. */
+function drawnOnly({ spacers, edges, ...view }: View): View {
+  return { ...view, edges: edges.map(({ length, ...edge }) => edge) }
+}
+
 /** The same, with how the wide drawing fits its column. A phone drawing turns by design. */
 export async function prepareFitted(
   parsed: View,
   width = 1088,
-): Promise<Result<{ scene: Diagram; fit: Fit }>> {
+  colors: HostColors = relayColors,
+): Promise<Result<Prepared>> {
   if (
     !Array.isArray(parsed?.nodes) ||
     !parsed.nodes.length ||
@@ -52,15 +68,17 @@ export async function prepareFitted(
         phone = narrower.value.geometry
       else if (!narrower.ok && narrower.diagnostics.some((d) => d.cause)) return narrower
     }
-    const scene: Diagram = {
-      ...view,
+    const { scene, warnings, notes } = paintScene({
+      ...drawnOnly(view),
       version: 1,
       metrics: 'system-1',
       layouts: { wide: wide.value.geometry, compact: phone },
       ...account(view),
-    }
+    }, colors)
     const checked = validateScene(scene)
-    return checked.ok ? success(freeze({ scene: checked.value, fit: await wide.value.fit() })) : checked
+    if (!checked.ok) return checked
+    const kept = view.styles ? { ...checked.value, styles: view.styles } : checked.value
+    return success(freeze({ scene: kept, fit: await wide.value.fit(), warnings, notes }))
   } catch (cause) {
     return failure('E_PREPARE', 'Could not prepare this diagram.', 'Check the resolved graph and try again.', {
       cause,

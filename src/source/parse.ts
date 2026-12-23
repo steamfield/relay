@@ -28,12 +28,17 @@ export interface Action {
   argumentRanges: Span[]
 }
 export interface ParsedView extends View {
+  /** Where this view's own source is. */
   range: Span
+  /** The whole fence around it. The same as `range`, unless the view is written inside another one. */
+  fence: Span
   pathRange?: Span
   /** The IDs along the path, when the source declares one. */
   pathSegments?: NamedRange[]
   /** What the drawing leaves out of the source. */
   warnings: Diagnostic[]
+  /** What an author might want to know that isn't a problem, one sentence each. */
+  notes: string[]
   actions: Action[]
   /** Every place the graph or a command names a node or group of this view, in source order. */
   mentions: NamedRange[]
@@ -117,6 +122,8 @@ export function toView(parsed: View): Result<View> {
         direction,
         ...(parsed.type && { type: parsed.type, sequence: parsed.sequence }),
         ...(parsed.accessible && { accessible: parsed.accessible }),
+        ...(parsed.spacers && { spacers: parsed.spacers }),
+        ...(parsed.styles && { styles: parsed.styles }),
         story,
         nodes: parsed.nodes.map(strip<Part>),
         groups: parsed.groups.map(strip<Group>),

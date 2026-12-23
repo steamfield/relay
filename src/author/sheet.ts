@@ -1,4 +1,5 @@
 /** Lays the drawings of a prepared document out on one page, and each one alone at its own size. */
+import { repainted } from '../color/author.js'
 import type { Colors } from '../color/roles.js'
 import { failure, success, type Diagnostic, type Result } from '../contract.js'
 import { DEFAULT_WIDTH, options as publishOptions } from '../publish/checks.js'
@@ -60,7 +61,7 @@ function isPrepared(root: PreparedRoot | undefined): boolean {
 }
 
 function draw({ scene }: PreparedView, { layout, theme, palette }: Settings): Result<Drawing> {
-  const svg = still(scene, { layout, theme }, palette)
+  const svg = still(repainted(scene).scene, { layout, theme }, palette)
   if (!svg.ok) return svg
   // Only the renderer knows how much room the legend and the notes took.
   const [, width, height] = /^<svg [^>]*? width="([\d.]+)" height="([\d.]+)"/.exec(svg.value)!

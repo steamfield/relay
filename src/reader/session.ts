@@ -114,9 +114,9 @@ function execution(factory?: () => Worker) {
 
 function identity(article: Article) {
   return article.roots.map((root) => {
-    const first = root.views[0].range.start
+    const first = root.views[0].fence.start
     const index = article.document.blocks.findIndex((b) => b.range.start === first)
-    const source = article.document.markdown.slice(first, root.views.at(-1)!.range.end)
+    const source = article.document.markdown.slice(first, root.views.at(-1)!.fence.end)
     return { index, source, path: root.path }
   })
 }
@@ -267,14 +267,14 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
     if (blockIndex !== undefined) {
       const block = next.document.blocks[blockIndex]
       if (!block) return failure('E_CONFLICT', 'The selected block is missing.', 'Reopen the current source.')
-      const target = next.roots.flatMap((r) => r.views).find((v) => v.range.start === block.range.start)
+      const target = next.roots.flatMap((r) => r.views).find((v) => v.fence.start === block.range.start)
       path = target?.scene.path
     }
     const destinations = next.roots.map((root) =>
       root.views.some(
         (v) =>
           v.scene.path === path &&
-          (blockIndex === undefined || v.range.start === next.document.blocks[blockIndex].range.start),
+          (blockIndex === undefined || v.fence.start === next.document.blocks[blockIndex].range.start),
       ),
     )
     const requested = destinations.filter(Boolean).length === 1 ? destinations.indexOf(true) : -1
@@ -291,7 +291,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
       const { prior, same } = map[i]
       const before = instances[prior]
       const repaired =
-        priorStale && next.roots[i].views[0].range.start === next.document.blocks[edited].range.start
+        priorStale && next.roots[i].views[0].fence.start === next.document.blocks[edited].range.start
       const saved = before?.current() ?? (repaired ? priorStale : undefined)
       if (before && same && look === style && (requested !== i || path === saved?.path)) {
         keep.add(before)
@@ -315,7 +315,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
     const notice = template.querySelector<HTMLElement>('[data-relay-error="' + edited + '"]')
     if (previous && notice && next.document.blocks[edited]?.disposition === 'error') {
       const before = previous.roots.findIndex(
-        (r) => r.views[0].range.start === previous.document.blocks[edited].range.start,
+        (r) => r.views[0].fence.start === previous.document.blocks[edited].range.start,
       )
       const last = instances[before]
       if (last && !keep.has(last)) {

@@ -34,7 +34,8 @@ export function panelTarget(result, message) {
 
 export function cursorTarget(result, offset) {
   if (!Number.isSafeInteger(offset) || offset < 0) return
-  return result?.views?.flat().find((v) => v.range.start <= offset && offset < v.range.end)
+  // A view written inside another one comes after it, and its source is the smaller of the two.
+  return result?.views?.flat().findLast((v) => v.range.start <= offset && offset < v.range.end)
 }
 
 export function revised(text, finding, replacement) {
