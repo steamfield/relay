@@ -6,6 +6,24 @@ The [quality bar](Quality-bar.md) takes precedence over layout engine convenienc
 
 This describes the code as it is, with the reasons for the decisions that would be expensive to reverse. The [project tracker](README.md#project-tracker) says what's next. The [engineering guide](RFCs/README.md#module-handoffs) records what each module promises the others.
 
+## Reading Mermaid
+
+`src/source/mermaid/` is the only folder that imports a Mermaid package, all pinned at 13.0.0. `parse.ts` calls the flowchart parser and turns its ranges and errors into Relay's. `flowchart.ts` walks the syntax tree with a list of what Relay draws, and refuses everything else at its token. `preamble.ts` reads the header, front matter and directives, `parts.ts` and `shapes.ts` a part, `connectors.ts` a link, and `labels.ts` text. `ids.ts` has Mermaid's reason for refusing an ID. Outside the folder, `scanner.mjs` splits the `%%@` lines from the graph and joins what each half says.
+
+The parser is in the compiler, never in the player, the explorer or the bootstrap. The web app loads it after its first script, and VS Code in a worker. `scripts/bundles.mjs` checks each entry.
+
+Three small modules hold rules that several folders share:
+
+- `links.ts` names links. An ID an author wrote is kept, and the others are `from>to`, then `from>to#2`. `linkBetween` decides which link two parts mean. A published page leaves out an ID equal to `from>to`.
+- `paths.ts` joins, splits and spells view paths. A stored path is percent-encoded IDs joined with dots, so a dot inside an ID can't split it. An author writes the same path with quotes, and `spelledPath` turns one into the other wherever a person reads it.
+- `outline.ts` has the sizes that layout, the payload check and the drawing must agree on, such as the sheets of a stack and where a link can meet a part.
+
+## Colors
+
+`src/render/ink.ts` holds Relay's own colors, light and dark, and the build writes the figure's variables and `theme.css` from it. `src/color/` turns a team's ten roles into a palette with the same tokens. `value.ts` parses, blends and measures, `derive.ts` works out the shades that follow from each role, and `roles.ts` checks the option and collects the warnings.
+
+A palette is worked out once, when a document is prepared. Every colored shape carries its token next to its fixed color. An exported file uses the color, and a page's stylesheet goes by the token, so two roles with the same value can still differ in the dark. The player redraws from the palette in the published data, which `src/payload/palette.ts` checks first.
+
 ## Phase 5 implementation
 
 The [reader](evidence/020/README.md) selects Markdown blocks before loading layout. It uses the same positioned document and publication pipeline as remark. The standalone prose renderer escapes authored HTML and uses image descriptions in place of external requests. The reader returns HTML separately from editable source metadata. The [precompiled bootstrap](src/reader/bootstrap.ts) has no parser or graph engine.
@@ -77,7 +95,9 @@ A figure ID is a stable, page-unique prefix from the host or Markdown block ordi
 | --- | --- | --- |
 | `src/core` | Compose parsing, story compilation, layout and serialization for standalone and document consumers. | Owns the compiler entry. No host imports. |
 | `src/payload` | Validate and serialize versioned prepared data. | Browser decoder stays independent of the compiler. |
-| `src/source` | Scan lines and labels, parse the shared grammar, map offsets and validate references. | Pure. Does not load Mermaid at runtime. |
+| `src/source` | Read the graph with Mermaid's parser and the `%%@` lines with Relay's, map offsets and validate references. | Pure. Only `mermaid/` imports a Mermaid package. |
+| `src/links.ts`, `src/paths.ts`, `src/outline.ts` | Name links, spell view paths, and keep the sizes of outlines. | Pure. No parser, so the browser entries can use them. |
+| `src/color` | Check a team's colors, work out the palette and warn about contrast. | Pure. Knows `ink.ts`, not the drawing. |
 | `src/story` | Compile immutable snapshots and sample `frameAt`. Derive the transcript from the same resolved actions. | No geometry, timers or DOM. |
 | `src/layout` | Measure node variants, place ranks and ports, route links, verify free space, build distance tables. | Knows sizes and graph IDs. Receives no running clock. |
 | `src/render` | Generate escaped SVG and semantic HTML. Share attribute and text decisions between static output and dynamic patches. | Consumes prepared data. No calls back into layout. |
@@ -120,11 +140,13 @@ Store a per-instance visit stack, active path and per-view checkpoint with playe
 
 ## Decisions and tradeoffs
 
-### Own a small grammar and the scene
+### Use Mermaid's grammar and own the scene
 
-Parse the documented forms with a bounded line scanner and tokens for delimiters, quoted labels and arrows. Resolve node declarations, group membership and links before commands. Give each edge a key made from its ordered ID pair. Keep declaration order for stable ties. Preserve source spans through validation. Collect independent errors in source order and suppress cascades from an invalid declaration.
+Mermaid's parser reads the graph, and Relay reads its own `%%@` lines. Resolve node declarations, group membership and links before commands. Give every link an ID, because two parts can have several. Keep declaration order for stable ties. Preserve source spans through validation. Report the first problem in a block.
 
-A custom parser carries compatibility cost. Using Mermaid's rendered SVG as an animation surface would tie state and hit targets to generated element structure, and would leave insufficient control over label measurement and responsive ports. The [parser comparison](evidence/003/README.md) matched 15 reference flowcharts. Neither tested Mermaid API provided original graph spans and both platform parses needed a DOM. Use a bounded scanner in the compiler. Keep Mermaid 11.16.1 and 12.4.1 as pinned development oracles. Reconsider if a maintained parser exposes positioned flowcharts without browser globals. Check topology, labels and group membership with and without annotations. Advertise the tested subset.
+Mermaid 13's parsers give the exact range of every name and need no browser, which a parser of our own existed to provide. They also keep Relay right as the syntax grows. The costs are size, in the compiler only, and a syntax tree that Mermaid doesn't document as stable. Pinning the exact version and keeping it in one folder contain that. Before an upgrade, run `tests/mermaid-cases.test.mjs`, which reads Mermaid's own 405 flowchart sources: each has to match Mermaid's parts and links, or be refused at an exact place. [RFC 032](RFCs/032-mermaid.md#1-use-mermaid-13s-parsers-instead-of-extending-ours) has the comparison.
+
+Using Mermaid's rendered SVG as an animation surface would tie state and hit targets to generated element structure, and would leave insufficient control over label measurement and responsive ports. So Relay draws its own scene.
 
 ### Compile snapshots so seeking has no history
 

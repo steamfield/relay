@@ -14,7 +14,7 @@ flowchart LR
   %%@state jobs done
 ```
 
-**Status, 22 December 2026.** The library, player, reader, Playground, VS Code extension and landing page work and are tested. Nothing is published: the npm package is private, and the name, logo and domain are undecided. Next are [quality and accessibility checks](RFCs/025-assurance.md), the [participant pilot](RFCs/026-pilot.md) and [distribution](RFCs/027-release.md), which need a new release candidate because the drawings and the public entries have changed since [516076b44fe0](evidence/024/README.md). [Agent tools](Plans/agent-tools.md) plans a command, Playground links, a skill and an MCP server.
+**Status, 23 December 2026.** The library, player, reader, Playground, VS Code extension and landing page work and are tested. Relay reads flowcharts with Mermaid 13's parser, draws [the ordinary syntax and a few shapes](Language.md#supported-graph-language), and takes a team's own colors. It doesn't draw other diagram types yet. Nothing is published: the npm package is private, and the name, logo and domain are undecided. Next are [quality and accessibility checks](RFCs/025-assurance.md), the [participant pilot](RFCs/026-pilot.md) and [distribution](RFCs/027-release.md), which need a new release candidate because the drawings and the public entries have changed since [516076b44fe0](evidence/024/README.md). [RFC 032](RFCs/032-mermaid.md) has the other diagram types. [Agent tools](Plans/agent-tools.md) plans a command, Playground links, a skill and an MCP server.
 
 ## Try it
 
@@ -95,7 +95,7 @@ States are Ready, Active, Waiting, Blocked, Done and Later. "Awaiting review" me
 | [031 · Authoring large systems](RFCs/031-authoring.md) | 018, 023 | Done | Claude | [Delivery record](Plans/authoring.md) |
 | [Agent tools](Plans/agent-tools.md) | 031, then 027 to go public | Ready, planned after 032 | Unassigned | An agent with only the package draws a large system without warnings |
 | [Hosted MCP server](Plans/agent-tools-hosted.md) | Agent tools, a domain and a host | Blocked | Unassigned | A chat app draws a diagram with nothing installed |
-| [032 · Mermaid 13, the diagram types people use](RFCs/032-mermaid.md) | 031 | Proposed | Unassigned | [Flowcharts](Plans/mermaid-flowcharts.md), [colors](Plans/theming.md), [sequence](Plans/sequence.md), [state, ER and class](Plans/structure-diagrams.md), [Gantt](Plans/gantt.md) and [pictures](Plans/pictures.md) each have their own finish line |
+| [032 · Mermaid 13, the diagram types people use](RFCs/032-mermaid.md) | 031 | Active | Claude | Steps 1 to 3 are built: [parser, link IDs, color roles and shared pieces](Plans/mermaid-foundation.md). Sequence diagrams and the rest of flowcharts are next. [Flowcharts](Plans/mermaid-flowcharts.md), [colors](Plans/theming.md), [sequence](Plans/sequence.md), [state, ER and class](Plans/structure-diagrams.md), [Gantt](Plans/gantt.md) and [pictures](Plans/pictures.md) each have their own finish line |
 
 ### Optional follow-up after v1
 
@@ -116,6 +116,7 @@ The custom rr and Foreman diagrams set the minimum design and UX quality. The [r
 | Where to open, paste, edit and publish Markdown | [Reader, Playground and VS Code](Apps.md) |
 | What each host must preserve | [Mixed Markdown example](Examples/relay-walkthrough.md) |
 | What to type in a Markdown fence | [Language contract](Language.md) |
+| How to set your own colors | [Install guide](docs/install.md#use-your-own-colors) |
 | What the reference diagrams must show | [Complete source examples and expected outcomes](Scenarios.md) |
 | How the library should look and behave | [Design system](DESIGN.md) |
 | How to judge the result | [Quality bar](Quality-bar.md) |
@@ -127,7 +128,7 @@ The custom rr and Foreman diagrams set the minimum design and UX quality. The [r
 | Area | Start with | What could change the decision |
 | --- | --- | --- |
 | Composition | [ELK Layered](evidence/001/README.md) with Relay assigning ports and checking whole layouts. Use [system text measurements](evidence/002/README.md#layout-retest) with a 1 px allowance per line. | A custom router proves necessary, system type misses the visual floor, or phone stories lose labels or context. Compare Atkinson at the same size. |
-| Source | A [bounded scanner](evidence/003/README.md) checked against two Mermaid versions. Let each host parse Markdown and [verify source ranges](evidence/005/README.md) before edits. | An accepted graph loses meaning, authors repeatedly need help, or edits cannot preserve surrounding Markdown. |
+| Source | [Mermaid 13's own parser](RFCs/032-mermaid.md#1-use-mermaid-13s-parsers-instead-of-extending-ours) for the graph, and a scanner for `%%@` lines. Let each host parse Markdown and [verify source ranges](evidence/005/README.md) before edits. | A Mermaid upgrade breaks its syntax tree, an accepted graph loses meaning, authors repeatedly need help, or edits cannot preserve surrounding Markdown. |
 | Playback and interiors | [Step checkpoints with timed changes](evidence/004/README.md#scale-retest), a guarded playback controller and [one history per figure](evidence/007/README.md#motion-preference-retest). | Real SVG misses frame budgets, an arrival repeats, or readers lose their place returning to a parent. |
 | Hosts | One reader for local Markdown, Playground and the [dedicated VS Code preview](evidence/006/README.md). Precompile published articles with remark. | A packaged extension cannot work offline, preserve ordinary Mermaid or restore source positions. |
 | Reuse | Compare the generated result against the [matched alternatives](evidence/008/README.md). | An existing tool meets the design, comprehension, accessibility and integration requirements with less custom work. |

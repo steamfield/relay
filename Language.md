@@ -1,4 +1,4 @@
-# Diagram source · v1 implementation target
+# Diagram source
 
 Use a `mermaid` fenced code block in Markdown. Pass just its contents when using JavaScript. The graph comes first. Optional instructions follow as full-line comments. Relay owns the meaning of `%%@` in selected blocks. It does not change the Mermaid specification.
 
@@ -33,27 +33,130 @@ To show a second attempt, insert this step immediately before `saved`. The store
 
 ## Supported graph language
 
-The first version promises this subset. It makes no claim of general Mermaid compatibility. The [upstream flowchart syntax](https://mermaid.js.org/syntax/flowchart.html) is the reference for the shared forms.
+Relay reads a flowchart with Mermaid 13.0.0's own parser, so the graph has to be valid Mermaid 13. Mermaid's [flowchart syntax](https://mermaid.js.org/syntax/flowchart.html) is the reference for the forms below. Relay draws these and [refuses the rest](#what-relay-refuses) at the exact token.
 
-| Form | Contract |
+| Form | What it means |
 | --- | --- |
-| `flowchart LR`, `graph TD` | Required first meaningful line. Allow `LR`, `RL`, `TB`, `TD` and `BT`. Treat `TD` as `TB`. Respect reading direction on wide layouts. |
-| `api`, `api[Orders API]`, `api["Orders API"]`, `api(Orders API)` | A bare ID creates or references a service. One explicit declaration can supply its name, including inline. Later references use the ID. Default title is the ID. Parentheses request rounded corners. |
-| `db[(Orders)]`, `pick{Available?}` | Store and decision. Keep their meanings distinct when styled. |
-| `a --> b`, `a -->\|lookup\| b`, `a --> b --> c` | Directed links. Also accept `a -.-> b` as a dotted connection. Its dashes carry no implied timing. Each hop may have one plain label between vertical bars. A chain expands left to right. |
-| `a ==> b`, `a ==>\|write\| b` | Directed thick link with the same resolution, label and chaining rules as a solid link. Preserve its authored weight in the graph. |
-| `subgraph local[Your laptop]` followed by lines and `end` | One level of named groups. Declare members inside before referring to them outside. No links to the group itself. |
-| `%% ordinary comment` | Ignore a full comment line. Blank lines and surrounding horizontal whitespace are immaterial. |
+| `flowchart LR`, `graph TD`, `flowchart` | The first line after any front matter, directives and comments. The direction is `LR`, `RL`, `TB`, `TD` or `BT`. `TD` is `TB`, and so is a header without a direction. A wide drawing keeps the direction when its column has room. |
+| `api`, `api[Orders API]`, `api(Orders API)` | A part. Without a label its name is its ID. Parentheses ask for rounded corners. |
+| `db[(Orders)]`, `pick{Available?}` | A store and a decision. |
+| `files@{ shape: docs, label: "Files" }` | A part with a [named shape](#shapes). |
+| `a --> b --> c`, `a & b --> c & d` | Links. `&` links every part on its left to every part on its right. Spaces around a link are optional, and a link can continue on the next line. |
+| `a -.-> b`, `a ==> b` | A dotted link and a thick one. The dashes carry no timing. |
+| `a --- b`, `a --o b`, `a --x b` | A link that ends with nothing, a circle or a cross. |
+| `a <--> b`, `a o--o b`, `a x--x b`, `a o--x b` | Marks at both ends, in any pair, also on dotted and thick links. The text under the drawing names each circle and cross. |
+| `a -->\|lookup\| b`, `a -- lookup --> b` | A link with text. |
+| `a pay@--> b` | A link with an [ID of its own](#links-between-the-same-parts). |
+| `subgraph local[Your laptop]`, members, `end` | A named group, one level deep. Declare members inside it before using them outside. |
+| `%% comment` | A comment on a line of its own. |
 
-Use one statement per line. Match case. Normalize CRLF before parsing and retain original source offsets. IDs match `[A-Za-z][A-Za-z0-9_]*`. Reserve `end`, `subgraph`, `graph`, `flowchart` and `direction`. Require whitespace around connectors. Node and group IDs share a namespace. Each node belongs to at most one group. Directed cycles are valid. Reject self-links and duplicate links in the same direction. Opposite directed links are distinct.
+Put statements on separate lines, or separate them with `;`. Case matters. Give a part one label or shape, and use its bare ID everywhere else: a second declaration is `E_CONFLICT`. Parts and groups share one set of IDs, and a part belongs to at most one group. Cycles are fine.
 
-**Portable IDs.** Additionally exclude `style`, `linkStyle`, `class`, `classDef`, `interpolate`, `click`, `call` and `href` as node IDs. Exclude `default` and `interpolate` as group IDs. Match the exact spelling only. These [graph restrictions](evidence/003/README.md#keyword-retest) leave display labels and Relay-only names such as step IDs available. Some labeled declarations parse but a later bare reference loses the connection. A marked block or direct compiler call reports `E_UNSUPPORTED` on the offending ID. Suggest a free ID and update all references together, including interior paths. For example, `style_id["style"]` keeps the label. Never rename silently. In plain opt-in mode warn and leave the original block to the host’s fallback.
+### IDs
 
-**Portable graph labels.** A rectangular node can keep `@` by quoting its label, as in `a["team@dev"]`. For v1, treat bare `@` in node, edge and group labels and parentheses in group titles as outside the portable subset. Quoted group and edge labels are also outside this subset. In marked or direct input report `E_UNSUPPORTED` at the label. Suggest the quoted rectangular form where applicable, otherwise suggest a plain name such as `App US`. Never silently change a shape or label. These restrictions concern graph syntax. Relay commentary stays plain text. See the [cross-parser cases](evidence/003/README.md#cross-parser-cases).
+Any ID Mermaid accepts works: `api-gateway`, `api.v2`, `2fa` and `café` are all fine. An ID can't hold a space, a bracket or an arrow.
 
-Titles, labels and details are nonempty single-line plain text. Disallow control characters, HTML, entity escapes and Markdown formatting syntax that would change the visible label in Mermaid. Bare labels exclude delimiters, quotes and backticks. Quoted rectangular labels permit brackets. Directive strings use double quotes with `\"` and `\\` escapes only. A string containing only whitespace is empty.
+A command takes an ID bare when it has only ASCII letters, digits, `_` and `-`. Put any other ID in double quotes, also inside a view path. The graph itself never quotes an ID.
 
-Excluded graph forms include frontmatter, directives such as `%%{init}%%`, class and style rules, click actions, edge IDs and attributes, implicit multi-edges with `&`, custom icons, nested groups and other diagram families. Preserve unsupported diagrams for their existing renderer when unselected. In selected input, report the first unsupported construct and offer a concrete alternative. Never silently discard meaning.
+```mermaid
+flowchart LR
+  api-gateway[Gateway] --> api.v2[Orders API]
+  %%@relay 1
+  %%@step order "The gateway passes the order on"
+  %%@send api-gateway -> "api.v2"
+```
+
+Mermaid keeps some words for itself. `end`, `subgraph`, `graph` and `flowchart` as an ID are `E_SYNTAX`. So that a later bare reference can't lose its link, `style`, `linkStyle`, `class`, `classDef`, `interpolate`, `click`, `call` and `href` are `E_UNSUPPORTED` as part IDs, and `default` and `interpolate` as group IDs. The repair suggests a free ID, such as `style_id`. Only the exact spelling counts, and a label can say anything: `style_id[style]`.
+
+An `x` or an `o` that touches a link can be read as the link's end. Put a space between them: `x --> b` and `a --- ops` work, `x-->b` and `a---ops` don't.
+
+Step IDs are stricter: ASCII letters, digits and `_`, starting with a letter, and none of `end`, `subgraph`, `graph`, `flowchart` and `direction`.
+
+### Links between the same parts
+
+Two parts can have several links, and a part can link to itself. Links in opposite directions are separate links.
+
+An ID before `@` names a link, so a story can say which one it uses with `via`:
+
+```mermaid
+flowchart LR
+  till[Till] card@-->|card| bank[Bank]
+  till cash@-->|cash| bank
+  bank -->|settle| bank
+  %%@relay 1
+  %%@step pay "The customer pays by card"
+  %%@send till -> bank via card "Charge"
+  %%@step settle "The bank settles its accounts"
+  %%@send bank -> bank
+```
+
+Without `via`, a send takes the first link from the sender to the receiver, or else the first one the other way. `via` comes before the message and takes a link in either direction. It accepts only an ID the author wrote, quoted by the rule for parts, and anything else is `E_REFERENCE`. When two links have the same ID, the first keeps it and the other has none, which is Mermaid's rule. A link's ID can't also be used as a part.
+
+### Names and link text
+
+`<br/>` starts a new line in a part's name and in link text. Where a name has room for one line, such as a status row or the walkthrough, the break becomes a space.
+
+Quote a label that holds brackets: `a["Pay (card)"]`. Entity codes such as `#quot;` and `&amp;` become their characters. A Markdown label, `` a["`**Pay** now`"] ``, loses its marks for bold and italic and keeps the words. Other HTML, links and lists in a label are `E_UNSUPPORTED`.
+
+A part's name and a link's text can have 80 characters each, counting a break as one, and link text can have five lines. More is `E_LIMIT`. A group's title is one line of up to 80.
+
+### Shapes
+
+`@{ shape, label }` takes these names. Any other shape, and any other setting, is `E_UNSUPPORTED`.
+
+| Relay draws | Names |
+| --- | --- |
+| Rectangle | `rect`, `proc`, `process`, `rectangle` |
+| Rounded rectangle | `rounded`, `event` |
+| Decision | `diam`, `decision`, `diamond`, `question` |
+| Store | `cyl`, `db`, `database`, `cylinder` |
+| Stack of sheets | `docs`, `documents`, `st-doc`, `stacked-document`, `st-rect`, `procs`, `processes`, `stacked-rectangle` |
+| Note | `note`, `comment`, `brace`, `brace-l` |
+
+A note says something about the system and isn't a part of it. `%%@kind`, `%%@rows`, `%%@owner` and `%%@state` on a note are `E_CONFLICT`.
+
+```mermaid
+flowchart LR
+  scan[Scanner] --> files@{ shape: docs, label: "Scanned pages" }
+  why@{ shape: note, label: "Deleted after<br/>30 days" } -.- files
+```
+
+### Front matter and directives
+
+The `title` in front matter names the diagram, unless `%%@view` gives it a title. Relay ignores the other keys and every `%%{…}%%` directive, colors and layout included. It reports each kind once, as a `W_IGNORED` warning at the first one:
+
+```mermaid W_IGNORED
+---
+title: Shop
+config:
+  theme: forest
+---
+flowchart LR
+  shop[Shop] --> pay[Payments]
+```
+
+A view inside a part is titled by that part, so a front matter title there is `W_IGNORED` too. `compile` returns a drawing without its warnings. Use `prepareDocument` or `validateDocument` to see them.
+
+### What Relay refuses
+
+These are valid Mermaid that Relay doesn't draw. Each is `E_UNSUPPORTED`:
+
+- shapes outside the table, such as `a([Start])`, `a((Hub))` and `a{{Prepare}}`
+- `classDef`, `class`, `:::`, `style`, `linkStyle` and `click`
+- a group inside a group, a group without `id[Title]`, `direction` inside a group, and a link to a group
+- longer links such as `a ---> b`, and invisible ones, `a ~~~ b`
+- settings on a link, such as `e1@{ animate: true }`
+- `accTitle` and `accDescr`
+- a member that appears outside its group first
+- a diagram drawn inside another with `mermaid id { … }`. Use [views](#view-declarations) for that
+- every other diagram type
+
+```text E_UNSUPPORTED
+flowchart LR
+  start([Start]) --> pay[Payments]
+```
+
+In a block without `%%@relay`, `E_UNSUPPORTED` is a warning and the block stays with the host's Mermaid. With the marker it's an error, so nothing the author wrote disappears without a word.
 
 ### Route emphasis
 
@@ -63,21 +166,22 @@ In a story, reserve heavy ink for active ownership, always paired with a lock an
 
 ## Story language
 
-Each line begins with `%%@` immediately followed by the command. Arguments are separated by spaces or tabs. A simple graph needs no commands. If commands appear, `%%@relay 1` appears once after the graph and before any other command. Graph statements cannot resume. Ordinary comments and blank lines remain legal.
+Each line begins with `%%@` immediately followed by the command. Arguments are separated by spaces or tabs. Text goes in double quotes with `\"` and `\\` as the only escapes, on one line, without HTML, entity codes or Markdown marks. A simple graph needs no commands. If commands appear, `%%@relay 1` appears once after the graph and before any other command. Graph statements cannot resume. Ordinary comments and blank lines remain legal.
 
 | Command in source order | Meaning |
 | --- | --- |
 | `%%@relay 1` | Opt in to version 1. A valid graph followed by only the marker renders statically. Unknown or missing versions fail. |
 | `%%@view shop "Shop"` or `%%@view shop.orders` | Optional, once immediately after the marker. See [view declarations](#view-declarations). |
 | `%%@summary "One sentence"` | Optional plain-language overview, at most once. Always include a generated text inventory of relations as well. |
-| `%%@kind id worker` | Optional kind for a rectangular, rounded or bare node, once per node. Choose `service`, `client`, `worker`, `queue`, `host`, `gateway` or `external`. A kind controls design, never scheduling. |
+| `%%@kind id worker` | Optional kind for a rectangular, rounded, stacked or bare node, once per node. Choose `service`, `client`, `worker`, `queue`, `host`, `gateway` or `external`. A kind controls design, never scheduling. |
 | `%%@subtitle id "Short context"` | One stable secondary line on any node, such as a command, role or deployment region. |
-| `%%@rows id a b c` | Add an ordered status summary to a rectangular or rounded node. Name one to six distinct direct neighbors of any kind, once per summary node. Each row mirrors the neighbor’s name and current state. The list is explicit so a large graph can highlight just the relevant peers. |
+| `%%@rows id a b c` | Add an ordered status summary to a rectangular, rounded or stacked node. Name one to six distinct direct neighbors of any kind, once per summary node. Each row mirrors the neighbor’s name and current state. The list is explicit so a large graph can highlight just the relevant peers. |
 | `%%@same id shop.stripe` | The part `id` here is the part at that path in an earlier view, once per node. Works on a node of any shape. See [borrowed parts](#view-declarations). |
 | `%%@poster stepId` | Optional, once. Choose a named step's settled outcome for the initial still. Default to the first step. A poster without a matching step is an error. |
-| `%%@step id "Caption"` | Start a step. The next step or end of input closes it. IDs follow the node spelling rules in a separate, unique namespace. A caption alone is a valid reading pause. |
+| `%%@step id "Caption"` | Start a step. The next step or end of input closes it. Step IDs are separate from part IDs, and [stricter](#ids). A caption alone is a valid reading pause. |
 | `%%@step id "Caption" for 4000ms` | Optional total step duration in whole milliseconds, 1500 through 15000 inclusive. Default 3200 ms. |
-| `%%@send a -> b` | Always write sender first. Prefer the declared edge from a to b. If only the opposite edge exists, travel back along it. Require a link between the two. |
+| `%%@send a -> b` | Always write sender first. Take the first link declared from a to b. If links exist only the other way, travel back along the first of those. Require a link between the two. |
+| `%%@send a -> b via e1 "Question"` | Use the link whose author named it `e1`, in either direction. A label and a tone can follow. |
 | `%%@send a -> b "Question" attention` | An optional label names this transfer. An optional tone after a label can be `attention` or `blocked`. Attention marks a delivered request requiring notice. Blocked means an unsuccessful attempt at the receiving end. Neither changes a node by itself. |
 | `%%@then` | Start the next group of simultaneous actions in this same step. Keep the caption and one index entry. |
 | `%%@owner resource caller` | Show who holds any connected resource. Requires an unowned node and a link in either direction. `%%@owner resource -` releases an existing hold. Ownership is independent of work status. |
@@ -87,7 +191,7 @@ Each line begins with `%%@` immediately followed by the command. Arguments are s
 
 Metadata (view, summary, kinds, subtitles, rows, borrowed parts and poster) precedes all steps. Commands after a step heading belong to that step until the next heading or end of source. A step has one to four phases separated by `%%@then`. A single phase may be a caption-only pause. In a multi-phase step every phase must send at least one message. Reject empty, leading, trailing or consecutive separators.
 
-All sends in a phase start together. Allow one traversal per physical link, one state write and one independent owner write per node per phase. Reject duplicate writes even if equal. Opposite directed graph edges count as two distinct links. Use the declared direction first, including for owner-to-resource routes. Releasing a hold clears only the owner. To transfer ownership, release and acquire in order. Only nodes targeted by owner commands display a free or held indicator. A blocked attempt can coexist with a state change, such as a caller entering Waiting, but cannot grant the attempted resource to that caller in the same phase.
+All sends in a phase start together. Allow one traversal per physical link, one state write and one independent owner write per node per phase. Reject duplicate writes even if equal. Each declared link counts by itself, so two links between the same parts can each carry a send in one phase. Use the declared direction first, including for owner-to-resource routes. Releasing a hold clears only the owner. To transfer ownership, release and acquire in order. Only nodes targeted by owner commands display a free or held indicator. A blocked attempt can coexist with a state change, such as a caller entering Waiting, but cannot grant the attempted resource to that caller in the same phase.
 
 Resolve all references, including the poster, before playback. Unknown IDs never create nodes. Validate ownership against the preceding phase and reject holding oneself. Rows display only a neighbor's name and state, never its own rows. Row order does not reorder the graph. The renderer derives rows and owner labels on every snapshot, including after renames.
 
@@ -103,9 +207,9 @@ For the checkout example, `waiting` begins at 3200 ms. At 3899 ms the API is run
 
 ## Selecting Markdown blocks
 
-The default transform claims `mermaid` blocks with a standalone `%%@relay` command, including malformed versions so authors see the error. Before passing through any unmarked `mermaid` block, check for a standalone known Relay command such as `%%@view`, `%%@step` or `%%@send`. If present, return `E_SYNTAX` at the first such line with the suggested marker, even if the marker was misspelled. Match exact command names followed by whitespace or end of line. Ordinary prose comments and unknown comment prefixes alone remain untouched. This check precedes both selection modes. A site can also opt into plain `graph` and `flowchart` blocks in `mermaid` fences. In that mode, leave an unmarked flowchart using recognized unsupported syntax with the existing renderer and issue a positioned warning. Fail malformed selected source. A marked diagram always fails on unsupported syntax. Never send a marked story to another renderer as error recovery. Run the transform before the site's ordinary Mermaid renderer. The direct JS compiler always treats its input as selected.
+The default transform claims `mermaid` blocks with a standalone `%%@relay` command, including malformed versions so authors see the error. Before passing through any unmarked `mermaid` block, check for a standalone known Relay command such as `%%@view`, `%%@step` or `%%@send`. If present, return `E_SYNTAX` at the first such line with the suggested marker, even if the marker was misspelled. Match exact command names followed by whitespace or end of line. Ordinary prose comments and unknown comment prefixes alone remain untouched. This check precedes both selection modes. A site can also opt into plain `graph` and `flowchart` blocks in `mermaid` fences with `plain: true`. In that mode, leave an unmarked flowchart using recognized unsupported syntax with the existing renderer and issue a positioned warning. Fail malformed selected source. A marked diagram always fails on unsupported syntax. Never send a marked story to another renderer as error recovery. Run the transform before the site's ordinary Mermaid renderer. The direct JS compiler always treats its input as selected.
 
-For example, an otherwise valid `a-->b` lacks Relay’s required spaces. Leave an unmarked block alone in marker-only mode. In plain opt-in mode warn and pass it to the ordinary renderer, or keep escaped source when none is installed. In a marked block or direct compile return `E_UNSUPPORTED` and suggest `a --> b`. A missing endpoint (`a -->`) is malformed and fails when selected. A recognized orphan command always takes precedence. Distinguish known outside-subset syntax from malformed input before the host decides what to do.
+For example, `a([Start])` is a shape Relay doesn't draw. Leave an unmarked block with it alone in marker-only mode. In plain opt-in mode warn and pass it to the ordinary renderer, or keep escaped source when none is installed. In a marked block or direct compile return `E_UNSUPPORTED`. A missing endpoint (`a -->`) is malformed and fails when selected, and so does a graph over a limit. A recognized orphan command always takes precedence. Other diagram types without a marker pass through without a message.
 
 ### Selection by host
 
@@ -115,9 +219,9 @@ Only a real fenced Markdown code block with `mermaid` as its first info word qua
 
 Only Playground accepts a bare graph as a paste shortcut. Source beginning with a graph header can be tried as a complete graph. On ambiguous input keep the original text and offer a document view. A document's ordinary prose must never be replaced on a guess. [Apps](Apps.md) defines copy and export behavior.
 
-## Interoperability checks
+## In other Mermaid viewers
 
-For the full checkout block, stories A, B and C and the three flowcharts in the [mixed document](Examples/relay-walkthrough.md), the local Mermaid 11.16.1 and 12.4.1 parsers returned matching node IDs, labels, shapes, ordered edges, edge labels and group membership with and without the `%%@` lines. Both versions also recognized the untouched sequence diagram in that file. That check covers graph interpretation only. Test visual output and the actual target Markdown host before declaring support for a particular integration.
+Mermaid treats `%%@` lines as comments, so a viewer with Mermaid 13 shows the graph without the story. An older viewer can refuse syntax newer than it is. Taking the comments out left the graph unchanged in Mermaid 11.16.1 and 12.4.1 for the first example here, the [reference stories](Scenarios.md), the [mixed document](Examples/relay-walkthrough.md), the [shop](Examples/shop.md) and the [platform](Examples/platform.md). That covers the graph, not how each viewer looks. Test the actual host before announcing support for it.
 
 ## Diagnostics and limits
 
@@ -127,13 +231,22 @@ Return a stable code, a one-based source range, a short message and a repair. Fo
 | --- | --- | --- |
 | Missing, non-string or blank source, invalid option types | `E_INPUT` | Provide a graph string and valid options. |
 | Broken label, malformed command, unexpected order or missing marker | `E_SYNTAX` | Show the expected form at the offending token. |
-| Unsupported feature, version, kind, tone or state | `E_UNSUPPORTED` | Name the supported values or suggest leaving the block with Mermaid. |
-| Missing node, group used as a node, missing link or unknown poster or nonadjacent row | `E_REFERENCE` | Point to the matching graph statement or step if one exists. |
+| Valid Mermaid that Relay doesn't draw, or an unsupported version, kind, tone or state | `E_UNSUPPORTED` | Name the supported values or suggest leaving the block with Mermaid. |
+| Missing node, group named in a command, missing link, unknown link after `via`, unknown poster or nonadjacent row | `E_REFERENCE` | Point to the matching graph statement or step if one exists. |
 | Duplicate ID, overlapping membership, conflicting actions or invalid ownership transition | `E_CONFLICT` | Show both lines. Split concurrent writes into steps. |
 | Limit exceeded | `E_LIMIT` | Identify the limit and recommend splitting the explanation. |
 | Unreadable layout after documented fallbacks | `E_LAYOUT` | Identify competing labels or paths and suggest a shorter label or smaller graph. |
 
-Proposed limits per block are 32 KiB of UTF-8, 24 nodes, 40 links, six groups, 40 steps and six simultaneous sends per phase. Allow 80 Unicode code points per node or group title, 40 per link label, subtitle, transfer label or status detail, 140 per caption and 300 per summary. Reject empty groups and graphs without nodes. These are bounds on work. Legibility still depends on the layout checks. Revisit the bounds against actual author examples before release.
+A warning leaves the drawing in place:
+
+| Condition | Code |
+| --- | --- |
+| Front matter, a directive or a title that Relay leaves out | `W_IGNORED` |
+| A sideways drawing that had to turn, or one wider than its column | `W_FOLD`, `W_WIDE` |
+| A borrowed part, or an outside neighbor, with a label that differs from the original's | `W_SAME`, `W_BOUNDARY` |
+| A team's colors that are hard to read, or set for one mode only | `W_CONTRAST`, `W_COLORS` |
+
+Limits per block are 32 KiB of UTF-8, 24 nodes, 40 links, six groups, 40 steps and six simultaneous sends per phase. Allow 80 Unicode code points per node name, group title, view title or link text, 40 per subtitle, transfer label or status detail, 140 per caption and 300 per summary. Each pair that `&` makes counts as a link. Reject empty groups and graphs without nodes. These are bounds on work. Legibility still depends on the layout checks.
 
 ## View declarations
 
@@ -147,7 +260,7 @@ Use one metadata line immediately after the marker in each participating fence. 
 | `%%@view shop.payments` | The interior of node or named group `payments` in Shop. Inherit its title. |
 | `%%@view shop.payments.retry` | Inside Payments, resolve `retry` against that diagram's local IDs. |
 
-Use existing ID and title rules for each segment and root title. One segment requires a title. Longer paths take no title. Dots separate segments and are never part of a graph ID. Views are metadata, independent of steps. Include `view` in missing-marker detection. A single-block compiler can parse a declaration and render the local diagram. Connecting views requires document context.
+Use existing ID and title rules for each segment and root title. One segment requires a title. Longer paths take no title. Dots separate segments. An ID with a dot of its own goes in quotes, as in `shop."api.v2"`. Views are metadata, independent of steps. Include `view` in missing-marker detection. A single-block compiler can parse a declaration and render the local diagram. Connecting views requires document context.
 
 A root starts a run of sibling fences under one Markdown parent. Allow blank lines. End the run at another root, a block without a view declaration, prose or a change of Markdown parent. Never gather diagrams across an article by matching names. A child needs an earlier parent in that run. Show children in source order. The same root ID may be used in a separate run. Every path extends its parent by exactly one component, making containment acyclic even when the underlying graph has cycles. A group header can own a view while its members still have their own local identities. Ordinary `subgraph` syntax keeps its existing meaning.
 
@@ -162,5 +275,3 @@ The [platform fixture](Examples/platform.md) has 23 parts in the root, six insid
 Report `E_SYNTAX` for a malformed path or misplaced declaration, `E_REFERENCE` at the first unresolved segment, and `E_CONFLICT` at a duplicate destination with both source locations. Suggest placing a detached child immediately after its parent or correcting the relevant ID. A valid root with no children renders alone. Apply the existing per-block and document limits before layout. Resolve paths locally, never as URLs, file names or executable actions.
 
 In a live document, retain an unambiguous child declaration and its span even if its graph body fails. Mark that branch unavailable, link dependent errors to the failed parent and keep later valid siblings. A missing or ambiguous declaration cannot establish a new relationship. Never attach through intervening prose or a new root. A strict build reports the original error. Separate runs with the same root ID always get independent indexes.
-
-Mermaid 11.16.1 and 12.4.1 returned identical IDs, labels, shapes, directed edges and edge labels before and after removing Relay comments in the four shop fences and the three platform fences. Both preserved the platform’s six, four and four thick edges respectively. This only checks the underlying graphs. The navigation harness uses a placeholder parser. Integrated host rendering remains untested.

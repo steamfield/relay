@@ -49,7 +49,7 @@ flowchart TB
   payload --> render
 ```
 
-The second graph continues at the document and rendering boundaries. Both diagrams use the supported plain-flowchart subset.
+The second graph continues at the document and rendering boundaries. Both diagrams are plain flowcharts.
 
 ```mermaid
 flowchart TB
@@ -90,11 +90,11 @@ The foundation RFC owns the initial typed samples and dependency checks. These a
 
 | Producer | Output or operation | Consumer and invariant |
 | --- | --- | --- |
-| 011 | Parsed block with node and group tables, ordered edges, commands, spans and diagnostics. Retain an unambiguous view declaration on body failure | 012 and 014 consume local IDs. 016 owns orchestration. Preserve source offsets separately from rendered labels. |
+| 011 | Parsed block with node and group tables, ordered edges with an ID each, commands, spans and diagnostics. Retain an unambiguous view declaration on body failure | 012 and 014 consume local IDs. 016 owns orchestration. Preserve source offsets separately from rendered labels. Everyone names a link by its ID and finds one between two parts with `linkBetween`. |
 | 012 | Prepared story with separate start, final arrival and end times, step outcomes, sampler, state inventory and transcript | 013 measures the inventory. 017 samples elapsed time. Public story results carry no DOM or timer handles. |
 | 013 | Layout variants with component bounds, group boxes, routes, arc lengths, label boxes and semantic target IDs | 016 writes SVG. 017 switches between prepared paths. No runtime graph solve. |
 | 014 | Ordered document blocks, selection, source maps, view index, outside neighbors and errors | 019 uses the index. 018 provides block parsing and final preparation. The resolver consumes records and never imports a host or renderer. |
-| 015 | Versioned scene and view index encoders and decoders, bounded fields, typed validation results | 016 emits scene data. 018 emits the index, including for static trees. 017 and 019 validate before attaching. 019 checks root-local DOM targets. Avoid pulling server compilation into the browser. |
+| 015 | Versioned scene and view index encoders and decoders, bounded fields, typed validation results | 016 emits scene data. 018 emits the index, including for static trees. 017 and 019 validate before attaching. 019 checks root-local DOM targets. Avoid pulling server compilation into the browser. A team's palette travels once: in the index of connected views, or in the scene of a story on its own. |
 | 016 | Parse, finalize with optional resolved context, serialize, plus the [single-block public API](../Architecture.md#public-boundary) | 018 resolves sibling context between parse and finalize. A standalone call skips document resolution. Both paths produce the same still for the same context. |
 | 017 and 019 | Per-figure controller, checkpoint operations and one explorer per connected root | 020 mounts each root once. Only the active child can run. A checkpoint records time, mode and selected step with the scoped view identity. |
 | 018 | Prepared article, scoped figures, ordered fallback, diagnostics and remark transform | 020 consumes the shared preparation entry. A strict site rejects a selected failure. An interactive article preserves valid neighbors. |
