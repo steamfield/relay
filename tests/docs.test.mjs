@@ -48,7 +48,8 @@ for (const path of ['docs/author-guide.md', 'docs/large-systems.md', 'Language.m
       }
     })
     assert.deepEqual(found, expected)
-    const drawn = roots.flatMap(({ views }) => views).length
+    // A fence can hold several views.
+    const drawn = new Set(roots.flatMap(({ views }) => views.map(({ fence }) => fence.start))).size
     assert.equal(drawn, expected.filter(({ codes }) => !codes.some((code) => code.startsWith('E_'))).length)
   })
 
