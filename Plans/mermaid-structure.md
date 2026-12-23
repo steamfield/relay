@@ -387,6 +387,7 @@ Every phase depends on the one before, so ownership only has to be disjoint insi
 ### Phase 1: A still state diagram, wide and on a phone
 
 Scaffold: ae1dda1
+Tag: mermaid-run-3-phase-1
 Demo: put the order from [the state mock](../mocks/032/state.html) in a fence with `direction LR`, without steps. `npm run diagrams -- demo.md --out out --phone` draws it both ways, with its dots, its choice and Shipping as a group. The same file opens in Read.
 
 The scaffold adds the parser, the types, the words in `state-words.ts`, the stubs and the registration for `state`, and copies Mermaid's state cases. It writes `tests/state-fixtures.mjs`: one literal `View` with its literal wide and phone `Geometry`, checked by hand against the mock. Where a brief and the fixture differ, the fixture wins, except that its two drawings are an example. Lane b doesn't have to reproduce their numbers. Lanes c and d test on it, and lane b on views written as literals, so none waits for another. Tests and code of a lane go to separate agents, tests first. `tests/state.test.mjs` goes from Markdown to a figure, fails in the scaffold and passes when all four land. The scaffold also changes `tests/markdown.test.mjs` and `tests/mermaid.test.mjs`, which use a state diagram as a type Relay refuses, and updates Architecture.md. Phase 5's scaffold does the same for `classDiagram` in the second.
