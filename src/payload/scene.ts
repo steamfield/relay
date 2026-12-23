@@ -1,10 +1,26 @@
 /** Validate every target that a later player will resolve inside one figure. */
-import type { Diagram, Edge } from '../contract.js'
+import type { Diagram, Edge, Geometry } from '../contract.js'
 import { linkBetween } from '../links.js'
-import { check, id, lines, list, nullable, oneOf, optional, path, record, text, unique, type Rule } from './check.js'
-import { checkGeometry, geometry } from './geometry.js'
+import {
+  byType,
+  check,
+  id,
+  lines,
+  list,
+  nullable,
+  oneOf,
+  optional,
+  path,
+  record,
+  text,
+  unique,
+  type Rule,
+} from './check.js'
+import { checkGeometry, checkTerminals, geometryFields } from './geometry.js'
+import { flowchartLimits, sequenceLimits, type Limits } from './limits.js'
 import { palette } from './palette.js'
-import { sequenceRule } from './sequence.js'
+import { checkSequence, sequenceRule } from './sequence.js'
+import { sequenceGeometry } from './sequence-geometry.js'
 import { checkStory, story, focus, transcript } from './story.js'
 import { flag, graph, inside, link } from './views.js'
 
@@ -31,35 +47,50 @@ const ends: Rule<Edge['ends']> = (input, at) => {
   check(read.from !== 'none' || read.to !== 'arrow', at)
   return read
 }
-const edge = link({
-  from: id,
-  to: id,
-  label: lines(80, true, 5),
-  ends,
-  style: oneOf('solid', 'dotted'),
-  weight: oneOf('normal', 'thick'),
-  heavy: flag,
-})
-const group = record({ id, label: text(80), nodes: list(id, 24, 1), inside })
-const schema = record({
+const edge = (limits: Limits) =>
+  link({
+    from: id,
+    to: id,
+    label: lines(80, true, limits.labelLines),
+    ends,
+    style: oneOf('solid', 'dotted'),
+    weight: oneOf('normal', 'thick'),
+    heavy: flag,
+  })
+const group = (limits: Limits) =>
+  record({ id, label: text(80, limits.unnamedGroups), nodes: list(id, limits.parts, 1), inside })
+/** What every type of diagram carries, inside the limits of one. */
+const sceneFields = (limits: Limits, geometry: Rule<Geometry>) => ({
   version: oneOf(1),
   metrics: oneOf('system-1'),
   palette: optional(palette),
-  type: optional(oneOf('sequence')),
-  sequence: optional(sequenceRule),
-  accessible: optional(record({ title: optional(text(80)), description: optional(text(300)) })),
   path,
   title: text(80, true),
   summary: text(300, true),
   direction: oneOf('LR', 'RL', 'TB', 'BT'),
-  nodes: list(node, 24, 1),
-  edges: list(edge, 40),
-  groups: list(group, 6),
+  nodes: list(node, limits.parts, 1),
+  edges: list(edge(limits), limits.links),
+  groups: list(group(limits), limits.groups),
   story,
   layouts: record({ wide: geometry, compact: geometry }),
   focus,
   transcript,
 })
+const schema = byType<Diagram>(
+  {
+    flowchart: record(sceneFields(flowchartLimits, record(geometryFields(flowchartLimits)))),
+    sequence: record({
+      ...sceneFields(
+        sequenceLimits,
+        record({ ...geometryFields(sequenceLimits), sequence: sequenceGeometry }),
+      ),
+      type: oneOf('sequence'),
+      sequence: sequenceRule,
+      accessible: optional(record({ title: optional(text(80)), description: optional(text(300)) })),
+    }),
+  },
+  'flowchart',
+)
 
 /** Only the validated copies reach the renderer. The caller retains its own input. */
 export const sceneRule: Rule<Diagram> = (input, at) => {
@@ -80,5 +111,10 @@ export const sceneRule: Rule<Diagram> = (input, at) => {
   checkStory(view, parts)
   checkGeometry(view.layouts.wide, view, '$.layouts.wide')
   checkGeometry(view.layouts.compact, view, '$.layouts.compact')
+  if (view.type) checkSequence(view, view.layouts)
+  else {
+    checkTerminals(view.layouts.wide, view, '$.layouts.wide')
+    checkTerminals(view.layouts.compact, view, '$.layouts.compact')
+  }
   return view
 }

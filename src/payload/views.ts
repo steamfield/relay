@@ -1,12 +1,28 @@
 /** Structural identities belong to exactly one ordered, document-local run. */
-import { check, id, list, number, oneOf, optional, path, record, text, unique, type Rule } from './check.js'
-import type { Part, Group, Edge } from '../contract.js'
+import {
+  byType,
+  check,
+  id,
+  list,
+  number,
+  oneOf,
+  optional,
+  path,
+  record,
+  text,
+  unique,
+  type Rule,
+} from './check.js'
+import type { Part, Group, Edge, View } from '../contract.js'
 import { join, lastId, parentOf } from '../paths.js'
 import type { Palette } from '../render/ink.js'
+import { flowchartLimits, sequenceLimits, type Limits } from './limits.js'
 import { palette } from './palette.js'
 import { linkId } from '../links.js'
 
 interface Entry {
+  /** Left out for a flowchart. */
+  type?: View['type']
   figureId: string
   path: string
   title: string
@@ -49,14 +65,25 @@ export function withoutDerivedIds<E extends Pick<Edge, 'id' | 'from' | 'to'>>(ed
 export const inside = number(0, 24)
 /** Boolean fields never coerce numbers or strings. */
 export const flag = oneOf(true, false)
-const entry = record({
+const entryFields = (limits: Limits) => ({
   figureId: text(128),
   path,
   title: text(80),
-  nodes: list(record({ id, inside, outside: flag, same: optional(path), note: optional(oneOf(true)) }), 24, 1),
-  groups: list(record({ id, inside, nodes: list(id, 24, 1) }), 6),
-  edges: list(link({ from: id, to: id }), 40),
+  nodes: list(
+    record({ id, inside, outside: flag, same: optional(path), note: optional(oneOf(true)) }),
+    limits.parts,
+    1,
+  ),
+  groups: list(record({ id, inside, nodes: list(id, limits.parts, 1) }), limits.groups),
+  edges: list(link({ from: id, to: id }), limits.links),
 })
+const entry = byType<Entry>(
+  {
+    flowchart: record(entryFields(flowchartLimits)),
+    sequence: record({ ...entryFields(sequenceLimits), type: oneOf('sequence') }),
+  },
+  'flowchart',
+)
 const schema = record({ version: oneOf(1), scope: text(124), palette: optional(palette), views: list(entry, 50, 1) })
 
 /** Both wire formats carry the graph needed to resolve boundary and ownership relations. */

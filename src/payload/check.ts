@@ -63,6 +63,20 @@ export function record<S extends Record<string, Rule<unknown>>>(
   }
 }
 
+/**
+ * Reads `type` and hands the value to the rule of that name.
+ *
+ * @param usual - The name to use when `type` is left out. Its own rule has no such field, so it can't be written.
+ */
+export function byType<T>(rules: Record<string, Rule<T>>, usual?: string): Rule<T> {
+  return (raw, at) => {
+    keys(raw, at)
+    const type = own(raw as object, 'type', at + '.type') ?? usual
+    check(typeof type === 'string' && Object.hasOwn(rules, type), at + '.type', 'Unsupported type.')
+    return rules[type](raw, at)
+  }
+}
+
 /** Dynamic keys are legal only for the node-keyed checkpoint table. */
 export function table<T>(rule: Rule<T>): Rule<Record<string, T>> {
   return (raw, at) => {
