@@ -503,9 +503,9 @@ export interface PlanRow {
   subtitle?: Point & { text: string }
   when: Point & { lines: string[]; anchor: 'start' | 'end' }
   changes?: Point & { lines: string[] }
-  strip: Rect
+  strip: Omit<Rect, 'id'>
   /** For a milestone, the square around its diamond. */
-  bar: Rect
+  bar: Omit<Rect, 'id'>
   /** The top left of the check, 12 by 12. */
   check?: Point
 }
@@ -522,8 +522,8 @@ export interface PlanSection {
   closed: {
     height: number
     when: Point & { lines: string[] }
-    strip: Rect
-    bar: Rect
+    strip: Omit<Rect, 'id'>
+    bar: Omit<Rect, 'id'>
     check?: Point
     status?: 'done' | 'active'
   }
