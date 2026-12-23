@@ -1,5 +1,5 @@
 /** Plays a sequence. A page loads this file only when it has one. */
-import { insideText, oneLine, type Diagram, type Facts, type State, type Route } from '../contract.js'
+import { heading, insideText, oneLine, type Diagram, type Facts, type State, type Route } from '../contract.js'
 import { messageLine } from '../outline.js'
 import { sequenceScene } from '../payload/sequence-scene.js'
 import { marks } from '../render/glyphs.js'
@@ -22,16 +22,27 @@ function names(scene: Diagram, facts: Facts) {
     row.style.paddingRight = Math.max(0, width - 2 * Math.abs(second.x - first.x)) + 'px'
   }
   row.style.gridTemplateColumns = `repeat(${nodes.length + Number(stagger)},1fr)`
+  // A box can leave the step's rows, and it has to stay in sight to open.
+  const opening = scene.groups.filter((group) => group.inside)
+  for (const group of opening) {
+    const cell = document.createElement('div')
+    const members = nodes.flatMap(({ id }, i) => group.nodes.includes(id) ? [i + 1] : [])
+    const end = Math.max(...members) + 1 + Number(stagger)
+    cell.className = 'relay-frame-name'
+    cell.dataset.pin = group.id
+    cell.style.gridArea = `1 / ${Math.min(...members)} / 2 / ${end}`
+    cell.textContent = heading(group)
+    row.append(cell)
+  }
+  const top = opening.length ? 2 : 1
   for (const [i, part] of nodes.entries()) {
     const cell = document.createElement('div')
     cell.className = 'relay-name'
     cell.dataset.pin = part.id
     cell.toggleAttribute('data-outside', part.outside)
     cell.dataset.kind = part.kind
-    if (stagger) {
-      cell.style.gridColumn = i + 1 + ' / span 2'
-      cell.style.gridRow = String(i % 2 + 1)
-    }
+    cell.style.gridColumn = i + 1 + ' / span ' + (stagger ? 2 : 1)
+    cell.style.gridRow = String(top + (stagger ? i % 2 : 0))
     cell.textContent = part.label
     const { state, detail } = facts[part.id]
     cell.dataset.state = state

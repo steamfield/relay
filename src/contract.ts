@@ -195,6 +195,11 @@ export interface Edge {
 export function endsOf({ ends }: Pick<Edge, 'ends'>): { from: End; to: End } {
   return ends ?? { from: 'none', to: 'arrow' }
 }
+/** Who sends a message and who gets it. An arrow with its only end at the start, `A/|-B`, comes from B. */
+export function direction({ from, to, ends }: Pick<Edge, 'from' | 'to' | 'ends'>) {
+  const written = endsOf({ ends })
+  return written.from !== 'none' && written.to === 'none' ? { from: to, to: from } : { from, to }
+}
 /** A name for a place with room for one line. */
 export function oneLine(text: string) {
   return text.replaceAll('\n', ' ')

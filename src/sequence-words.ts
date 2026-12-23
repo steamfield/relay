@@ -1,5 +1,5 @@
 /** The words Relay adds to a sequence, the same ones for measuring, drawing, checking and describing it. */
-import { endsOf, oneLine, type BlockKind, type State, type View } from './contract.js'
+import { direction, oneLine, type BlockKind, type State, type View } from './contract.js'
 
 /**
  * Names the participant at the right end of a message, for a drawing that can scroll it out of sight.
@@ -8,9 +8,7 @@ import { endsOf, oneLine, type BlockKind, type State, type View } from './contra
 export function farWords(view: Pick<View, 'nodes'>, edge: View['edges'][number]): string {
   const from = view.nodes.findIndex((node) => node.id === edge.from)
   const to = view.nodes.findIndex((node) => node.id === edge.to)
-  const ends = endsOf(edge)
-  const backwards = ends.from !== 'none' && ends.to === 'none'
-  const arrives = from < to !== backwards
+  const arrives = (from < to) === (direction(edge).from === edge.from)
   return (arrives ? 'to ' : 'from ') + oneLine(view.nodes[Math.max(from, to)].label)
 }
 

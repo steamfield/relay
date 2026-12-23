@@ -1,15 +1,15 @@
 /** Draws the participants and the messages between their lifelines in a sequence. */
-import { endsOf, insideText } from '../contract.js'
+import { endsOf, insideText, type State } from '../contract.js'
 import type { Box, Diagram, Edge, End, Geometry, Moment, Part, Point, Route, SequenceItem } from '../contract.js'
 import { messageLine, sheet } from '../outline.js'
 import { momentOf } from '../story/moment.js'
 import type { Draw } from './drawing.js'
 import { gap, messageHead } from './ends.js'
-import { glyphs } from './glyphs.js'
+import { glyphs, marks } from './glyphs.js'
 import { escape, text } from './ink.js'
 import { boxEntries } from './legend.js'
-import { hatching, job, offset, plate } from './parts.js'
-import { fill, stroke, type Color, type Plates } from './plates.js'
+import { hatching, job, offset, plate, surfaceOf } from './parts.js'
+import { fill, stroke, type Color, type Plates, type Surface } from './plates.js'
 import { deferred, path } from './routes.js'
 import { blocks, boxes, crosses, halo } from './sequence-blocks.js'
 import { quietInks, stateLabels, type Quiet } from './sequence-states.js'
@@ -19,12 +19,11 @@ const centralRadius = 4.5
 /** Room for the cross where a line ends, so the mark of the message beside it can be seen. */
 const crossRoom = 10
 
-function smallOutline(n: Part, { w, h }: Box, plates: Plates) {
-  const p = n.kind === 'gateway' ? plates.plate : plates.ordinary
+function smallOutline(n: Part, { w, h }: Box, p: Surface, plates: Plates) {
   const dash = n.outside ? ' stroke-dasharray="5 4"' : ''
   const line = `${stroke(n.outside ? p.muted : p.stroke)} stroke-width="${n.inside ? 2 : 1.25}"${dash}`
   const face = n.outside ? p.outside : p.face
-  const color = job(n)
+  const color = p === plates.waiting ? undefined : job(n)
   const drum = n.shape === 'cylinder'
   const tag = drum ? 'path' : 'rect'
   const back = n.shape === 'stacked' ? 2 * sheet : 0
@@ -43,12 +42,22 @@ function smallOutline(n: Part, { w, h }: Box, plates: Plates) {
   return behind.join('') + `<g transform="translate(0 ${back})">${front}</g>`
 }
 
-function small(n: Part, box: Box, plates: Plates) {
+/** A small name has no line for its state, so the state's mark sits on its lower edge. */
+function badge(state: State, { w, h }: Box, p: Surface) {
+  const filled = state === 'waiting' || state === 'running'
+  return (
+    `<circle cx="${w - 13}" cy="${h}" r="8.5" ${fill(p.face)} ${stroke(p.stroke)} stroke-width="1.25"/>` +
+    `<path transform="translate(${w - 17.8} ${h - 4.8}) scale(.8)" d="${marks[state]}" ` +
+    `${filled ? fill(p.ink) : `fill="none" ${stroke(p.ink)} stroke-width="1.8"`}/>`
+  )
+}
+
+function small(n: Part, box: Box, state: State, plates: Plates) {
   const { x, y, lines, titleY, h } = box
-  const p = n.kind === 'gateway' ? plates.plate : plates.ordinary
+  const p = plates[surfaceOf(n, state)]
   // Layout drops the first baseline to 36 px when the icon needs a row of its own.
   const beside = n.kind !== 'service' && titleY < 36
-  let body = smallOutline(n, box, plates)
+  let body = smallOutline(n, box, p, plates)
   if (n.kind !== 'service') {
     const top = beside && lines.length === 1 ? (n.inside ? titleY - 12 : h / 2 - 7) : 7
     body +=
@@ -58,7 +67,8 @@ function small(n: Part, box: Box, plates: Plates) {
   for (const [i, line] of lines.entries())
     body += text(line, beside ? 27 : 9, titleY + i * messageLine, n.outside ? p.muted : p.ink, 650)
   if (n.inside) body += text(insideText(n.inside), 9, h - 10, p.action, 650)
-  return `<g data-node="${escape(n.id)}" data-state="idle" transform="translate(${x} ${y})">${body}</g>`
+  if (state !== 'idle') body += badge(state, box, p)
+  return `<g data-node="${escape(n.id)}" data-state="${state}" transform="translate(${x} ${y})">${body}</g>`
 }
 
 function participants(view: Diagram, geometry: Geometry, moment: Moment, plates: Plates, created: Set<string>) {
@@ -70,7 +80,7 @@ function participants(view: Diagram, geometry: Geometry, moment: Moment, plates:
   const boxes = new Map(geometry.boxes.map((b) => [b.id, b]))
   const draw = (n: Part) => {
     const box = boxes.get(n.id)!
-    if (names) return small(n, box, plates)
+    if (names) return small(n, box, facts[n.id].state, plates)
     return plate(moment ? n : { ...n, status: false }, box, facts, plates, false, false)
   }
   const row = view.nodes.map(draw).join('')

@@ -213,7 +213,8 @@ export function onlyName(n: Part, b: Box) {
 }
 
 /** A board stays a board while it waits. Anything else that waits turns amber, a gateway too. */
-function surfaceOf(n: Part, state: State): keyof Plates {
+/** What a part is drawn on: the board, amber while it waits, or ordinary paper. */
+export function surfaceOf(n: Part, state: State): keyof Plates {
   if (n.rows.length) return 'plate'
   if (state === 'waiting') return 'waiting'
   return n.kind === 'gateway' ? 'plate' : 'ordinary'

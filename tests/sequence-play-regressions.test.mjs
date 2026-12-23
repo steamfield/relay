@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { compile } from 'relay-diagrams'
+import { prepareDocument } from 'relay-diagrams/publish'
 import { value } from './fixtures.mjs'
 import { source } from './sequence-play-fixtures.mjs'
 import { button, figure, open } from './sequence-page.mjs'
@@ -144,13 +145,35 @@ P5->>P6: Finish`)
   assert.ok(positions[2] > 300)
 })
 
-test('a phone hatches the pinned name of someone else’s part', async (t) => {
-  const html = await drawn(source.replace('%%@relay 1', '%%@relay 1\n%%@kind bank external'))
-  const page = await open(t, { html, width: 360, reducedMotion: 'reduce' })
-  await page.evaluate(() => player.seek(0))
-  const hatched = await map(page).locator('[data-pin]').evaluateAll((cells) =>
-    cells.filter((cell) => getComputedStyle(cell).backgroundImage !== 'none').map((cell) => cell.dataset.pin))
-  assert.deepEqual(hatched, ['bank'])
+test('a phone hatches the pinned name of someone else’s part, also while it waits', async (t) => {
+  const waits = source.replace('%%@relay 1', '%%@relay 1\n%%@kind bank external\n%%@kind payments external')
+  const page = await open(t, { html: await drawn(waits), width: 360, reducedMotion: 'reduce' })
+  await page.evaluate(() => player.select('charge'))
+  const cells = await map(page).locator('[data-pin]').evaluateAll((names) =>
+    names.map((name) => [name.dataset.pin, name.dataset.state, getComputedStyle(name).backgroundImage !== 'none']))
+  assert.deepEqual(cells, [['checkout', 'idle', false], ['payments', 'waiting', true], ['bank', 'idle', true]])
+})
+
+test('a message whose arrow is at its start travels, and is told, from its other end', async (t) => {
+  const page = await open(t, { html: await drawn('sequenceDiagram\n%%@relay 1\nA/|-B: Answer') })
+  const packet = (time) => page.evaluate((at) => {
+    player.seek(at)
+    return document.querySelector('[data-packet]').getBoundingClientRect().x
+  }, time)
+  assert.ok(await packet(600) < await packet(100))
+  assert.ok(await page.getByRole('heading', { name: 'B to A: Answer' }).isVisible())
+  assert.match(await page.locator('.relay-transcript').textContent(), /B → A · Answer/)
+})
+
+test('a name in the small drawing shows that its participant waits', async (t) => {
+  const page = await open(t, { html: await drawn(source), width: 570 })
+  await page.evaluate(() => player.select('charge'))
+  const states = await map(page).locator('svg[data-layout=compact] [data-node]').evaluateAll((parts) =>
+    parts.map((part) => [part.dataset.node, part.dataset.state, getComputedStyle(part.querySelector('.face')).fill]))
+  const [checkout, payments, bank] = states
+  assert.deepEqual([checkout[1], payments[1], bank[1]], ['idle', 'waiting', 'idle'])
+  assert.notEqual(payments[2], checkout[2])
+  assert.equal(bank[2], checkout[2])
 })
 
 for (const width of [360, 1120]) {
@@ -168,5 +191,37 @@ for (const width of [360, 1120]) {
         .map((part) => part.dataset.node)
     })
     assert.deepEqual(hatched, ['bank'])
+  })
+}
+
+for (const names of [['bank'], ['bank', 'mail', 'log']]) {
+  test(`on a phone, a box around two of ${names.length + 2} participants opens during a step`, async (t) => {
+    const document = `\`\`\`mermaid
+sequenceDiagram
+%%@relay 1
+%%@view shop "Shop"
+box Backend
+participant api
+participant store
+end
+${names.map((name) => 'participant ' + name).join('\n')}
+%%@step save "Save it"
+api->>store: Order
+%%@step pay "Pay for it"
+store->>bank: Charge
+\`\`\`
+
+\`\`\`mermaid
+flowchart LR
+queue --> worker
+%%@relay 1
+%%@view shop.Backend
+\`\`\``
+    const { roots } = value(await prepareDocument(document, { strict: true }))
+    const page = await open(t, { html: roots[0].html, width: 360, reducedMotion: 'reduce' })
+    await page.evaluate(() => player.select('pay'))
+    assert.equal(await page.locator('[data-pin=Backend]').innerText(), 'Backend · 2 inside')
+    await button(page, 'Explore Backend').click()
+    await button(page, 'Back to Shop').waitFor()
   })
 }

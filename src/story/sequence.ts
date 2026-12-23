@@ -1,9 +1,9 @@
 /** Groups a sequence's chosen messages and state changes into steps for the shared clock. */
-import { oneLine, type Edge, type Sequence, type Span, type Story } from '../contract.js'
+import { direction, oneLine, type Edge, type Sequence, type Span, type Story } from '../contract.js'
 import { reject, type Action, type Commands, type Heading } from './compile.js'
 import { pathThrough, takenLists, type Headings } from './rounds.js'
 
-type Message = Pick<Edge, 'id' | 'from' | 'to' | 'label'> & { range: Span }
+type Message = Pick<Edge, 'id' | 'from' | 'to' | 'ends' | 'label'> & { range: Span }
 type Draft = Heading & { phases: Commands[] }
 interface Conversation {
   nodes: { id: string; label: string }[]
@@ -12,10 +12,12 @@ interface Conversation {
 }
 
 /** Describes a round using the participants’ visible names and the text of each message. */
-export function automaticCaption(messages: Pick<Edge, 'from' | 'to' | 'label'>[], names: Map<string, string>) {
-  const sentences = messages.map(({ from, to, label }) =>
-    oneLine(names.get(from)! + ' to ' + names.get(to)! + (label ? ': ' + label : '')),
-  )
+export function automaticCaption(messages: Pick<Edge, 'from' | 'to' | 'ends' | 'label'>[], names: Map<string, string>) {
+  const sentences = messages.map((message) => {
+    const { from, to } = direction(message)
+    const { label } = message
+    return oneLine(names.get(from)! + ' to ' + names.get(to)! + (label ? ': ' + label : ''))
+  })
   return sentences.length === 1 ? sentences[0] : sentences.join('. ') + '.'
 }
 
@@ -32,7 +34,9 @@ export function recaptioned(story: Story, { nodes, edges }: Pick<Conversation, '
 
 function phase(messages: Message[]): Commands {
   const sends = new Map<string, Action>()
-  for (const { id, from, to, range } of messages) {
+  for (const message of messages) {
+    const { id, range } = message
+    const { from, to } = direction(message)
     if (sends.size === 6)
       reject('E_LIMIT', range, 'Only six messages can travel together.', 'Split the parallel block.')
     sends.set(id, { name: 'send', args: [from, '->', to], range, argumentRanges: [] })

@@ -1,4 +1,5 @@
 /** Checks the items of a published sequence, and that they agree with its parts, messages and drawings. */
+import { direction } from '../contract.js'
 import type { Branch, Diagram, Sequence, SequenceItem, View } from '../contract.js'
 import { byType, check, id, lines, list, oneOf, optional, record, same, text, unique, type Rule } from './check.js'
 import { pathThrough } from '../story/rounds.js'
@@ -128,7 +129,7 @@ function checkBranches({ branches, kind }: Extract<SequenceItem, { type: 'block'
 }
 
 /** Replays the choices independently of the timeline. A skipped message or label must never play. */
-function checkPath(items: SequenceItem[], story: NonNullable<View['story']>) {
+function checkPath(items: SequenceItem[], story: NonNullable<View['story']>, edges: Map<string, View['edges'][number]>) {
   const { events } = pathThrough(items)
   const at = '$.story.steps'
   if (story.whole) check(story.poster === story.steps[0].settleAt, '$.story.poster')
@@ -148,7 +149,7 @@ function checkPath(items: SequenceItem[], story: NonNullable<View['story']>) {
         const round = events[cursor++]
         check(round?.type === 'round' && round.keys.length === transfers.length, at)
         for (const [j, t] of transfers.entries())
-          check(t.key === round.keys[j] && !t.reverse && !t.label && !t.tone, at)
+          check(t.key === round.keys[j] && t.from === direction(edges.get(t.key)!).from && !t.label && !t.tone, at)
       }
       check(states.length === writes.length, at)
       for (const [j, key] of states.entries()) {
@@ -227,7 +228,7 @@ export function checkSequence(view: View, layouts: Diagram['layouts']): void {
     ended: new Set(),
   }
   collect(items, 0, found, { open: new Map(), awaited: [], playing: !!view.story })
-  if (view.story) checkPath(items, view.story)
+  if (view.story) checkPath(items, view.story, new Map(view.edges.map((edge) => [edge.id, edge])))
   const at = '$.sequence.items'
   unique(found.keys, at)
   same(found.messages, new Set(view.edges.map((edge) => edge.id)), at)
@@ -242,6 +243,7 @@ export function checkSequence(view: View, layouts: Diagram['layouts']): void {
     '$.sequence',
     'Unknown participant.',
   )
+  check(layouts.compact.sequence!.names, '$.layouts.compact', 'A phone’s names have no arrangement.')
   checkSequenceGeometry(layouts.wide, view, found, '$.layouts.wide')
   checkSequenceGeometry(layouts.compact, view, found, '$.layouts.compact')
 }

@@ -182,3 +182,8 @@ refuses('other words for the far end', scrolled, (s) => (farOf(s)[0].lines = ['t
 refuses('the far end of a message named twice', scrolled, (s) => farOf(s).push(farOf(s)[0]))
 refuses('a far end below the drawing', scrolled, (s) => (farOf(s)[0].y = 310))
 refuses('a far end where nothing scrolls', scrolled, (s) => (s.layouts.compact.sequence.names = 'row'))
+
+refuses('a phone drawing that doesn’t say how its names sit', scene, (s) => {
+  delete s.layouts.compact.sequence.names
+  s.layouts.compact.sequence.rows = []
+})
