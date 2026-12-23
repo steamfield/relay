@@ -1,6 +1,7 @@
 /** Tables in subgraphs, links between a table and its subgraph, and text that needs more room than usual. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { compile } from 'relay-diagrams'
 import { layout } from 'relay-diagrams/layout'
 import { view as shop } from './er-fixtures.mjs'
 import { value } from './fixtures.mjs'
@@ -174,4 +175,40 @@ test('two tables share one of two columns', async () => {
 test('two columns keep their distance when only a link to the third passes between them', async () => {
   const nodes = [10, 3, 14, 8, 7].map((fields, i) => table('T' + i, null, fields))
   await draw(store(nodes, [link('T0', 'T2'), link('T0', 'T0'), link('T4', 'T1'), link('T3', 'T1')], 'TB'), 1088)
+})
+
+const wideOf = async (lines) => value(await compile(['erDiagram', ...lines].join('\n'))).layouts.wide
+const boxIn = ({ boxes }, id) => boxes.find((box) => box.id === id)
+const twice = ['Customer ||--o{ Order : places', 'Order }o..|| Customer : "placed by"']
+
+test('a subgraph keeps its own direction beside a table without links', async () => {
+  const drawing = await wideOf(['subgraph Sales', 'direction LR', ...twice, 'end', 'Report'])
+  const [customer, order] = ['Customer', 'Order'].map((id) => boxIn(drawing, id))
+  assert.ok(customer.x + customer.w < order.x)
+  assert.equal(customer.y, order.y)
+})
+
+test('five relations with a direction of their own stand above their table', async () => {
+  const names = ['Order', 'Address', 'Phone', 'Payment', 'Review']
+  const drawing = await wideOf(['direction BT', ...names.map((name) => `Customer ||--o{ ${name} : has`)])
+  const { y } = boxIn(drawing, 'Customer')
+  for (const name of names) assert.ok(boxIn(drawing, name).y + boxIn(drawing, name).h < y, name)
+})
+
+test('three tables that don’t fit across don’t scroll sideways', async () => {
+  const drawing = await wideOf(
+    ['direction LR', 'subgraph Shop', 'Customer', 'Order', 'end', ...twice, 'Order ||--o{ Payment : has'])
+  assert.ok(drawing.width <= 1088)
+})
+
+test('the text of a link to an outer subgraph stays off the outline of an inner one', async () => {
+  const drawing = await wideOf([
+    'direction LR', 'subgraph Shop', 'subgraph Sales', 'Order', 'end', 'Payment', 'end', 'Bank',
+    'Order ||--o{ Payment : needs', 'Order ||--o{ Shop : has',
+  ])
+  const { label } = drawing.routes[1]
+  const { x, y, w, h } = drawing.groups.find(({ id }) => id === 'Sales')
+  const text = { x: label.x - widths.has / 2, y: label.y - 10, w: widths.has, h: 12 }
+  for (const side of [{ x, y, w, h: 0 }, { x, y: y + h, w, h: 0 }, { x, y, w: 0, h }, { x: x + w, y, w: 0, h }])
+    assert.equal(touches(text, side), false)
 })

@@ -53,6 +53,8 @@ export interface Ink {
   areas: Area[]
   marks: Area[]
   lines: { key: string; piece: Area }[]
+  /** The four sides of every group. */
+  outlines: Area[]
 }
 
 /** Tells whether an area is inside another one. */
@@ -67,13 +69,16 @@ export function placeLabel(route: Route, text: Parameters<typeof spots>[1], ink:
   for (const spot of spots(route.points, text)) {
     const area = textArea(spot, spot.text)
     if (around && !isWithin(area, around)) continue
-    if (ink.marks.some((mark) => near(area, mark, 1))) continue
+    if ([...ink.marks, ...ink.outlines].some((other) => near(area, other, 1))) continue
     if ([...ink.areas, ...others].some((other) => near(area, other, textClear))) continue
     if (own.some((piece, i) => i !== spot.i && near(area, piece, textClear))) continue
     return { spot, area }
   }
 }
 
+const sidesOf = ({ x, y, w, h }: Area): Area[] => [
+  { x, y, w, h: 0 }, { x, y: y + h, w, h: 0 }, { x, y, w: 0, h }, { x: x + w, y, w: 0, h },
+]
 const linesOf = (routes: Route[]) =>
   routes.flatMap(({ key, points }) => piecesOf(points).map((piece) => ({ key, piece })))
 /** What the headings of the groups cover. */
@@ -96,6 +101,7 @@ export function inkOf(edges: MeasuredEdge[], geometry: Unfinished, unfinished = 
     marks: areasOf(true),
     areas: [...geometry.boxes, ...headingsOf(geometry), ...areasOf(false), ...labels],
     lines: linesOf(drawn.map(({ route }) => route)),
+    outlines: geometry.groups.flatMap(sidesOf),
   }
 }
 

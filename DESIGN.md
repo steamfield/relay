@@ -128,7 +128,7 @@ Locked on 23 December 2026 with the [order mock](mocks/032/state.html), and [two
 
 Locked on 23 December 2026 with the [order store](mocks/032/er.html) and [dark](mocks/032/er-dark.html) mocks.
 
-- **A table** is a plain part, 230 px wide or up to 300 when its rows need it, with corners of 4 and a 1.25 px line in stroke. Its name is above its fields, 15 px in semibold and 14 px from the left. It has no job color, because every table keeps data, and also none when it's opened from a cylinder. Only an author's color changes it. Weight, space and columns separate the name from the fields. There are no rules, stripes or cells.
+- **A table** is a plain part, 230 px wide or up to 300 when its rows need it (wider only when the words at several upright links need the room), with corners of 4 and a 1.25 px line in stroke. Its name is above its fields, 15 px in semibold and 14 px from the left. It has no job color, because every table keeps data, and also none when it's opened from a cylinder. Only an author's color changes it. Weight, space and columns separate the name from the fields. There are no rules, stripes or cells.
 - **A field** is one 22 px row: key marks, the name as written, and the type at the right in secondary ink. A field's name is 13 px in ink, and semibold when it tells records apart. The type is 13 px too. A type that doesn't fit beside its name goes on the next line. Names in a table line up, past the most key marks any of its drawn fields has.
 - **A long table** draws ten fields and says how many are left, "6 more", in secondary ink where the next name would be. The text version has them all.
 - **A table that opens** says what is inside, "2 tables", on its last line, under the fields.

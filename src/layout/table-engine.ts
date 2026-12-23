@@ -11,7 +11,7 @@ import { project } from './project.mjs'
 import { addGroupLinks } from './table-group-links.js'
 import { besideUpright, roomAtGroup, withRoom, wordsHigh, type Roomy } from './table-room.js'
 import { ranksOf } from './three-columns.js'
-import type { StructurePolicy } from './tree.js'
+import { directionAt, type StructurePolicy } from './tree.js'
 
 type Direction = View['direction']
 export const isAcross = (direction: Direction) => direction === 'LR' || direction === 'RL'
@@ -91,12 +91,13 @@ function facingAhead(view: MeasuredView) {
 function policyFor(
   view: MeasuredView,
   direction: Direction,
+  directionOf: (id: string) => Direction,
   tables: Map<string, Roomy>,
   isUnder: boolean,
   notes: WidePlan,
 ): StructurePolicy {
-  const besideAt = isUnder || isAcross(direction) ? 'V_BOTTOM H_CENTER' : 'H_RIGHT V_CENTER'
-  const groups = new Map(view.groups.map(({ id }) => [id, roomAtGroup(view, id, isAcross(direction))]))
+  const besideAt = (id: string) => (isUnder || isAcross(directionOf(id)) ? 'V_BOTTOM H_CENTER' : 'H_RIGHT V_CENTER')
+  const groups = new Map(view.groups.map(({ id }) => [id, roomAtGroup(view, id, isAcross(directionOf(id)))]))
   const ahead = Math.max(0, ...[...groups.values()].map((room) => room.ahead))
   return {
     direction,
@@ -113,14 +114,15 @@ function policyFor(
     // A link from a table to itself leaves and enters on the right.
     tipOf: ({ from, to }) => {
       if (from !== to || groups.has(from)) return
-      return direction === 'LR' ? 'ahead' : direction === 'RL' ? 'behind' : 'right'
+      const way = directionOf(from)
+      return way === 'LR' ? 'ahead' : way === 'RL' ? 'behind' : 'right'
     },
     isShared: () => false,
     partOptions: (id) => ({
       'elk.portAlignment.default': 'CENTER',
       'elk.spacing.individual': 'elk.spacing.portPort:' + tables.get(id)!.pitch,
-      'elk.nodeLabels.placement': 'OUTSIDE ' + besideAt,
-      ...(notes.stacks.has(id) && noteSide(direction)),
+      'elk.nodeLabels.placement': 'OUTSIDE ' + besideAt(id),
+      ...(notes.stacks.has(id) && noteSide(directionOf(id))),
     }),
     groupOptions(id): Record<string, string> {
       const { pitch } = groups.get(id)!
@@ -130,7 +132,7 @@ function policyFor(
       const table = tables.get(id)
       if (!table) return
       const { room, beside } = table
-      return beside ?? noteLabel(notes, id, isAcross(direction), room.top + room.bottom)
+      return beside ?? noteLabel(notes, id, isAcross(directionOf(id)), room.top + room.bottom)
     },
     noteRoom(id) {
       const { width } = groups.get(id)!
@@ -169,26 +171,28 @@ export async function placeTables(
   notes: WidePlan,
   { bound, isUnder = false }: Bounds = {},
 ): Promise<Omit<Geometry, 'solves'>> {
-  const across = isAcross(direction)
+  // A group that no link crosses can go its own way.
+  const directionOf = directionAt(view, direction)
+  const isLevelAt = (id: string) => isAcross(directionOf(id))
   // The drawing is read by the place of each link in the view, so nothing after them is drawn.
   const { ahead, turned } = facingAhead(view)
   const bounded = bound ? { ...ahead, edges: [...ahead.edges, ...stackedInGroups(ahead, bound)] } : ahead
-  const tables = new Map(view.nodes.map((node) => [node.id, withRoom(node, bounded, across, isUnder)]))
+  const tables = new Map(view.nodes.map((node) => [node.id, withRoom(node, bounded, isLevelAt(node.id), isUnder)]))
   const roomy = [...tables.values()].map(({ box, room }): Box =>
     ({ ...box, w: box.w + room.left + room.right, h: box.h + room.top + room.bottom }))
-  const structure = policyFor(ahead, direction, tables, isUnder, notes)
+  const structure = policyFor(ahead, direction, directionOf, tables, isUnder, notes)
   const engine = { compact: true, plain: true, gap: rankGap, tall: 0, layered: !!bound }
-  const graph = await solve(bounded, roomy, { ...engine, across, bound, structure })
+  const graph = await solve(bounded, roomy, { ...engine, across: isAcross(direction), bound, structure })
   const placed: Omit<Geometry, 'solves'> = project(withoutText(ahead), roomy, graph, width, undefined, true, undefined)
   const boxes = placed.boxes.map(({ id, x, y }): Box => {
     const { box, room } = tables.get(id)!
     return { ...box, x: x + room.left, y: y + room.top }
   })
   const geometry = { ...placed, boxes }
-  meetOutlines(ahead, geometry, () => across, !across)
+  meetOutlines(ahead, geometry, isLevelAt, !isAcross(direction), (id) => tables.get(id)!.pitch)
   for (const i of turned) geometry.routes[i].points.reverse()
   for (const [id, stack] of notes.stacks)
-    boxes.push(...placeAtState(stack, boxes.find((box) => box.id === id)!, direction))
+    boxes.push(...placeAtState(stack, boxes.find((box) => box.id === id)!, directionOf(id)))
   addWords(view, geometry.routes)
   addGroupLinks(view, geometry)
   requireLabels(view, geometry)

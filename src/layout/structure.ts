@@ -18,7 +18,7 @@ import { project } from './project.mjs'
 import { inRegionOrder, regionsInset, regionsOf, regionsTop } from './regions.js'
 import { layoutStrip } from './strip.js'
 import { finishTables, layoutTables } from './table-plans.js'
-import { readsAcross, type StructurePolicy } from './tree.js'
+import { directionAt, type StructurePolicy } from './tree.js'
 import { sizeOf, wrapLinkText } from './type.mjs'
 
 /** A column narrower than this is composed like a phone. */
@@ -56,17 +56,6 @@ function plansFor({ direction, anyDirection, groups }: View): Plan[] {
     ? { direction: ahead, fold: true }
     : { direction: ahead, wrap: 2.5 }
   return [{ direction: ahead }, folded, { direction: ahead, wrap: 1.2 }, ...down]
-}
-
-/** The way the drawing goes where something is. A group that no link crosses can have its own. */
-const directionAt = (view: View, direction: Direction) => {
-  const across = readsAcross(view, isAcross(direction))
-  return (id: string) => {
-    const turned = groupsAround(view.groups, id)
-      .map((around) => view.groups.find((group) => group.id === around)!.direction)
-      .find((own) => own && isAcross(own) === across(id))
-    return across(id) === isAcross(direction) ? direction : (turned ?? direction)
-  }
 }
 
 /**
@@ -348,7 +337,11 @@ export async function layoutStructure(authored: View, width: number): Promise<Ar
   if (width < narrowestArticle) return inOneColumn(authored, width)
   if (authored.type === 'er' || authored.type === 'class') {
     const { geometry, ...found } = await layoutTables(authored, width)
-    return geometry ? { ...found, geometry } : { ...inOneColumn(authored, width), sideways: found.sideways }
+    if (geometry && geometry.width <= width) return { ...found, geometry }
+    const column = inOneColumn(authored, width)
+    // A few tables under each other are easier to read than a page that scrolls sideways. Many are not.
+    const isShort = column.geometry.width <= width && column.geometry.height <= width
+    return geometry && !isShort ? { ...found, geometry } : { ...column, sideways: found.sideways }
   }
   const textOf = ({ label }: Edge) => label && sizeOf(wrapLinkText(label, widestText))
   const edges = authored.edges.map((edge) => ({ ...edge, text: textOf(edge) }))

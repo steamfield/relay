@@ -29,7 +29,7 @@ const mostLinksToBound = 40
 const usualBound = 4
 /**
  * Links that pass tables in a group make it wider, so fewer tables in a rank can still fit. A published drawing can
- * take five runs of the engine, and with these two a view never takes more.
+ * take five runs of the engine, and with these a view never takes more.
  */
 const groupBounds = [usualBound, 2]
 
@@ -50,15 +50,17 @@ function plansFor(view: MeasuredView, width: number, notes: WidePlan): Plan[] {
     if (fold) shared.unshift({ across: true, solves: 0, draw: () => drawFold(view, fold) })
   }
   const upright = isAcross(direction) ? 'TB' : direction
-  const bounds = isFlat ? [usualBound] : groupBounds
   const hasGroupLinks = edges.some((edge) => ownGroup(groups, edge) !== undefined)
+  // With one in a rank, a group that goes across still fits above a table beside it.
+  const bounds = isFlat ? [usualBound] : hasGroupLinks ? groupBounds : [...groupBounds, 1]
   const down = [
     engine(upright),
     ...(hasGroupLinks ? [engine(upright, { isUnder: true })] : []),
     ...(edges.length > mostLinksToBound ? [] : bounds.map((bound) => engine(upright, { bound }))),
   ]
   if (anyDirection) return [...shared, ...down]
-  if (!isAcross(direction)) return [down[0], ...shared, ...down.slice(1)]
+  // The columns go across, so they come last.
+  if (!isAcross(direction)) return [...down, ...shared]
   const ranked = isFlat ? byRank(slabs, edges, direction === 'RL') : undefined
   const ahead = ranked ? inColumns(ranked, true) : engine(direction)
   return [ahead, ...shared, ...down]

@@ -121,13 +121,16 @@ const kink = 8
 const portGap = 12
 
 /** Moves the start of a link along the side of its state, when that takes a small step out of it. */
-function straighten(points: Point[], area: Rect, others: Point[]) {
+function straighten(points: Point[], area: Rect, others: Point[], gap: number) {
   const [end, , step, next] = points
   if (!next) return
   const [along, side, across] = isFlat(points) ? (['y', 'h', 'x'] as const) : (['x', 'w', 'y'] as const)
   const inside = step[along] - area[along]
   if (Math.abs(step[along] - end[along]) > kink || Math.min(inside, area[side] - inside) < portGap) return
-  if (others.some((other) => other[across] === end[across] && Math.abs(other[along] - step[along]) < portGap)) return
+  if (others.some((other) => {
+    const [before, after] = [end, step].map((point) => Math.abs(other[along] - point[along]))
+    return other[across] === end[across] && (after < portGap || (after < gap && after < before))
+  })) return
   points.splice(0, 3, { ...end, [along]: step[along] })
 }
 
@@ -152,12 +155,14 @@ export function distancesAlong(points: Point[]): number[] {
  *
  * @param across - Tells whether links meet a part at its left and right.
  * @param smooth - Take small steps out of the links.
+ * @param gapAt - Between two links on one side of a part, when words beside them need more than usual.
  */
 export function meetOutlines(
   { nodes, edges }: Pick<View, 'nodes' | 'edges'>,
   { boxes, groups, routes }: Pick<Geometry, 'boxes' | 'groups' | 'routes'>,
   across: (id: string) => boolean,
   smooth: boolean,
+  gapAt: (id: string) => number = () => portGap,
 ): void {
   const areas = new Map<string, Rect>([...groups, ...boxes].map((area) => [area.id, area]))
   const parts = new Map(nodes.map((node) => [node.id, node]))
@@ -183,7 +188,7 @@ export function meetOutlines(
     const part = parts.get(end.id)
     if (!smooth || !part || part.mark) continue
     const others = ends.filter(({ route }) => route !== end.route).map(pointOf)
-    from(end, (points) => straighten(points, areas.get(end.id)!, others))
+    from(end, (points) => straighten(points, areas.get(end.id)!, others, gapAt(end.id)))
   }
   for (const { id, mark } of nodes)
     if (isBar(mark)) fitBar(areas.get(id)!, ends.filter((end) => end.id === id).map(pointOf), across(id))
