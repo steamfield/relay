@@ -1047,3 +1047,4 @@ Carried over from run 2, and not part of this run:
 - 70 labeled links between 19 parts of a flowchart take about 15 s for both widths.
 - A flowchart too wide for a phone scrolls, and its first part can start off screen. The strip keeps the three new types within a few pixels of a phone, so it could be tried for flowcharts too.
 - Links into the lid of a cylinder stop up to 2.6 px short.
+- 23 December: phase 3's review, by Codex: six findings, all correct. A current state on a dark color of its own had dark words. The heading said "Now" with reduced motion while something was on its way, and the caption named the composite state around one that had just been left. A tall diagram whose wide drawing fits a phone wasn't cropped. The map moved when a state with a long name was current for part of a step. A limit on what moves at once blamed the last send, not the one that caused it.
