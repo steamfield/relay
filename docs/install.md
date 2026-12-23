@@ -51,10 +51,6 @@ writeFileSync('checkout.svg', svg.value)
 
 The SVG shows how the diagram looks once that step has finished. It needs no stylesheet or script.
 
-Pass the same `colors` option to `renderSvg`, `renderFigure`, `prepareDocument`, `remarkRelay`, `renderMarkdown`, `mountReader` or `renderSheet`. For example, `colors: { light: { store: '#ffd6a5' }, dark: { store: '#7a4a1a' } }` changes the color of stores. In VS Code, set `relay.colors` to the same object.
-
-`renderSvg` and `renderFigure` return only the markup on success. Check `prepareDocument` diagnostics or `renderSheet` warnings for colors that are hard to read.
-
 ### Read a failed compile
 
 This source sends to `apii`, which the graph does not declare:
@@ -80,7 +76,7 @@ E_REFERENCE at 6:18 Unknown node apii. Use one of: app, api.
 
 ## Publish Markdown with remark
 
-Put `remarkRelay` before any other Mermaid plugin. By default it converts only fences containing a Relay command. Pass `plain: true` to convert ordinary flowcharts too. Other Mermaid blocks stay as they are.
+Put `remarkRelay` before any other Mermaid plugin. By default it converts only fences with `%%@relay 1`, and leaves every other block as it is. See [ordinary flowcharts](#draw-ordinary-flowcharts) to convert those too.
 
 ```sh
 npm install remark-parse@11.0.0 remark-rehype@11.1.2 rehype-stringify@10.0.1 unified@11.0.5
@@ -129,6 +125,12 @@ writeFileSync(
 ```
 
 A broken diagram makes `process` throw, so the build fails instead of publishing it. Give each document on a page its own `instanceId`. If you sanitize HTML, do it before Relay's output is added, because removing its attributes or data breaks playback.
+
+### Draw ordinary flowcharts
+
+Pass `plain: true` to `remarkRelay`, `prepareDocument` or `validateDocument`, and Relay also draws Mermaid flowcharts that have no Relay command in them. The default is `false`. The reader, `renderMarkdown`, Playground and the VS Code preview draw them unless you pass `plain: false`.
+
+An unmarked flowchart that uses something Relay doesn't draw stays in place for your Mermaid plugin, with an `E_UNSUPPORTED` warning. Other diagram types stay too, without one. A flowchart with a syntax error or over a limit still fails the build.
 
 ## Put a diagram in a plain HTML page
 
@@ -202,6 +204,74 @@ globalThis.playback = {
 }
 ```
 
+## Use your own colors
+
+Pass `colors` once and every drawing follows, in light and in dark, playing or still. Each color belongs to a role. Set the ones you want, and Relay's own color stays on the rest.
+
+| Role | What it colors |
+| --- | --- |
+| `paper` | The background |
+| `ink` | Text, and the dark panels of gateways and status boards |
+| `line` | Links and outlines |
+| `action` | The current step and keyboard focus |
+| `store` | Parts that keep data |
+| `later` | Queues and workers, and dotted links to them |
+| `gateway` | Parts that route traffic |
+| `waiting` | Parts that wait |
+| `done`, `failed` | Finished and failed work |
+
+Relay works out the shades that go with a role, such as the pale ground behind a group. A color is hex, `rgb()`, `hsl()` or a CSS name. A see-through one is blended with `paper`, which has to be solid itself. An unknown role, or a value such as `var(--brand)`, is `E_INPUT`. VS Code draws in Relay's colors then, and says what to fix.
+
+```js run
+import { prepareDocument } from 'relay-diagrams/publish'
+
+const markdown = `\`\`\`mermaid
+flowchart LR
+  shop[Shop] --> orders[(Orders)]
+\`\`\`
+`
+const colors = {
+  light: { store: '#ffd6a5', action: '#c77dff' },
+  dark: { store: '#7a4a1a', action: '#b79aff' },
+}
+const document = await prepareDocument(markdown, { plain: true, colors })
+if (!document.ok) throw new Error(document.diagnostics[0].message)
+for (const { code, message, repair } of document.value.diagnostics) console.log(`${code} ${message} ${repair}`)
+```
+
+This purple is too pale for text on white, so it prints:
+
+```text
+W_CONTRAST In light mode, action #c77dff on paper #ffffff has 2.7:1 contrast. Choose colors with at least 4.5:1 contrast.
+```
+
+Relay checks `ink`, `action`, `done` and `failed` as text on `paper`, at 4.5:1, and `line` at 3:1. Text on a colored part is made dark or light enough to read. `W_COLORS` means you set roles for one mode and none for the other, which then keeps Relay's colors. Gateways, status boards and waiting parts look the same in both modes and take their colors from `light`, so `W_COLORS` also reports a `dark.waiting` that differs. A warning never stops a build, and the drawing uses your colors.
+
+| Where | How to set it | Where warnings go |
+| --- | --- | --- |
+| A Markdown build | `remarkRelay({ colors })` or `prepareDocument(markdown, { colors })` | The build's messages, or `diagnostics` |
+| The reader | `mountReader(element, { colors })` or `renderMarkdown(markdown, { colors })` | `report.diagnostics` |
+| One drawing | `renderSvg(diagram, { colors })` or `renderFigure(diagram, { instanceId, colors })` | Nowhere, so check the colors with `prepareDocument` |
+| Every view on one page | `renderSheet(roots, { colors })` | `warnings` |
+| VS Code | `"relay.colors": { "light": { "store": "#ffd6a5" } }` in settings | Above the preview |
+
+Colors are set for a site or an app. Relay doesn't read `classDef` or `style` in a diagram yet, and fonts and sizes are fixed, because it measures text before it draws.
+
+### Match a Tailwind site
+
+`relay-diagrams/theme.css` gives a Tailwind 4 site Relay's own colors as utilities, such as `bg-relay-store` and `text-relay-ink`. Diagrams don't need it, and it doesn't follow your `colors`.
+
+```css
+@import "tailwindcss";
+@import "relay-diagrams/theme.css";
+
+:root {
+  color-scheme: light dark;
+}
+```
+
+Every color has a light and a dark value, and the page's `color-scheme` picks one.
+
 ## Embed the reader
 
 Use the reader when Markdown arrives in the browser. It shows nothing when scripts are off, so build pages with fixed content as above. Save this as `reader.js` and use it on a page with a `main` element:
@@ -263,6 +333,8 @@ Open a Markdown file and run **Relay: Open Side Preview**. This preview draws Re
 
 **Relay: Show All Views** draws every diagram in the file on one page, with its size and anything to fix. If your site's column is narrower than 1088 pixels, set `relay.columnWidth` to its width, and Relay draws and warns for that. **Rename Symbol** (F2) on a part's ID changes it everywhere the part appears.
 
+Set `relay.colors` to draw in [your own colors](#use-your-own-colors).
+
 **Relay: Insert Relay Diagram** adds a working example. **Relay: Export Diagram as SVG** saves the diagram under the cursor.
 
 ## Content security policy
@@ -293,13 +365,13 @@ Keep the previous candidate's files until the new one has been checked.
 | Web build or example site | Replace the whole directory with the previous one | Delete the directory |
 | VS Code extension | `code --install-extension <previous.vsix> --force`, then reload | `code --uninstall-extension relay-local.relay-diagrams` |
 
-Rebuild pages and scripts together, since a script can refuse figures from another version with `E_PAYLOAD`. Your Markdown needs no change: without Relay, the fences are ordinary Mermaid flowcharts and the `%%@` lines are comments.
+Rebuild pages, stylesheets and scripts together, since a script can refuse figures from another version with `E_PAYLOAD`. Your Markdown needs no change: without Relay, the fences are ordinary Mermaid flowcharts and the `%%@` lines are comments.
 
 ## Known limits
 
 - Relay has no project license yet, so this candidate grants no right to redistribute it. `THIRD-PARTY-NOTICES.txt` in each artifact covers its dependencies.
 - GitHub rendering is unverified. GitHub does not run Relay, so expect at most the plain Mermaid graph there.
-- Relay supports a subset of Mermaid flowcharts and no other diagram type.
+- Relay draws Mermaid 13 flowcharts, except for some shapes, nested groups, links to a group, longer links, and colors or click actions in the source. It draws no other diagram type.
 - A diagram can have 24 nodes, 40 links, six groups, 40 steps and 32 KiB of source. A document can have 50 selected diagrams and 2 MiB of text. Going over reports `E_LIMIT`.
 - The reader escapes raw HTML, shows images as their alt text and does not open relative links. With remark, your own pipeline decides.
 - Screen readers, physical phones and tablets, and third-party HTML sanitizers have not been tested.

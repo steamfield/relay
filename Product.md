@@ -8,7 +8,7 @@ Build a JavaScript library for developers explaining systems on product pages an
 
 **The release bar is the quality of the illustration and the experience of reading it.** Relay must be a substantial improvement over stock Mermaid even on an unannotated diagram. For animated stories, the custom rr and Foreman experiences are the minimum acceptable quality on desktop and phone. A library that saves engineering time but produces a visibly cheaper result fails. [Quality-bar.md](Quality-bar.md) defines the comparisons that can block release.
 
-**First audience.** A developer needs a “How it works” diagram that survives the next code review. They can paste a graph into a browser before installing anything. A reviewer can read the same Markdown document in VS Code or the web reader. A maintainer can adopt one diagram on an existing page. Keep the rest of the site's Mermaid renderer working. Broad replacement of every Mermaid diagram type is outside v1.
+**First audience.** A developer needs a “How it works” diagram that survives the next code review. They can paste a graph into a browser before installing anything. A reviewer can read the same Markdown document in VS Code or the web reader. A maintainer can adopt one diagram on an existing page. Keep the rest of the site's Mermaid renderer working. Relay draws flowcharts. [RFC 032](RFCs/032-mermaid.md) plans the other types people use, and until each is built it stays with the site's Mermaid.
 
 ## First use
 
@@ -46,8 +46,8 @@ The poster shows the API waiting and the store working. “Play from start” be
 | ID | Required behavior | Acceptance |
 | --- | --- | --- |
 | P0 | Match or exceed each reference experience and decisively improve on Mermaid in appearance and readability. | Pass the [visual and UX review](Quality-bar.md) on default output. No per-example styles, bespoke components or manual path adjustments. |
-| P1 | Render the [supported flowchart subset](Language.md) without annotations, style code, coordinates or a theme choice. | The plain checkout graph works on a server and in a browser. It has a readable text equivalent and no inactive player. |
-| P2 | Keep the graph and optional story in one source block. | A standard compatible Mermaid parser accepts the annotated examples as graphs. Relay reports unsupported syntax with a location and a repair. |
+| P1 | Render the [Mermaid flowcharts Relay supports](Language.md#supported-graph-language) without annotations, style code, coordinates or a theme choice. | The plain checkout graph works on a server and in a browser. It has a readable text equivalent and no inactive player. |
+| P2 | Keep the graph and optional story in one source block. | Mermaid 13 accepts the annotated examples as graphs, and Relay reads them with Mermaid's own parser. It reports syntax it doesn't draw with a location and a repair, and warns about anything it leaves out. |
 | P3 | Let a named step contain several hops and simultaneous transfers. Show the message, refusal or delivery, continuing work and independent ownership. Reuse subtitles and status summaries across roles. | All three stories can be authored without per-example components, custom CSS or JavaScript. A replay and a backward jump agree on all facts. |
 | P4 | Give the reader control over pace. | Play from start, Pause, Continue, Replay and named step selection work with a keyboard and pointer. A manual pause survives leaving the page and coming back. |
 | P5 | Preserve meaning across device sizes, themes and motion preferences. | Both reference posters pass the [design checks](DESIGN.md) at 360 and 1120 px. Print, no-script and reduced-motion readers get the story in order. |
@@ -57,6 +57,7 @@ The poster shows the API waiting and the store working. “Play from start” be
 | P9 | Paste a graph, fence or document into Playground and get a local preview without setup. | Copy a marked fence, edit a single block in context and download a selected SVG or revised document without uploading the source. |
 | P10 | Open a Markdown buffer beside the source with **Relay: Open Side Preview** in the installable VS Code extension. | Unsaved edits, positioned diagnostics, repair, insertion and SVG export work beside ordinary Mermaid without requiring a project build. |
 | P11 | Open a component or named group as its own system diagram in the same Markdown document. | Navigate three levels by diagram or outline, jump to a sibling and return to the exact paused frame. Print and no-script views retain every explanation. Pass R6 in addition to cross-host checks. |
+| P12 | Set a team's [colors](docs/install.md#use-your-own-colors) once for a site, an app or the editor. | Ten roles, for light and dark. Every drawing follows, playing or still, with connected views and exports included. A pair that is hard to read gives a warning and never blocks a build. |
 
 ## Reading and authoring
 
@@ -70,7 +71,7 @@ The [nested diagram requirements](specs/2026-12-14-nested-diagrams.md) and [06d]
 
 ## Publishing choices
 
-**Markdown sites.** Install the transform once. By default it processes only `mermaid` fences containing the Relay marker. A recognized Relay command without the marker triggers a build diagnostic so an edit cannot silently erase the story. Add `%%@relay 1` alone for a static opt-in. A site can opt into supported plain flowcharts. Pass unsupported unmarked forms back to Mermaid with a warning. The host sets autoplay and loop policies when mounting the player, independently of the Markdown source. Keep unrelated diagrams with the site's current renderer. No arbitrary script or third-party request comes from a diagram.
+**Markdown sites.** Install the transform once. By default it processes only `mermaid` fences containing the Relay marker. A recognized Relay command without the marker triggers a build diagnostic so an edit cannot silently erase the story. Add `%%@relay 1` alone for a static opt-in. A site can opt into plain flowcharts with `plain: true`. Pass unsupported unmarked forms back to Mermaid with a warning. The host sets autoplay and loop policies when mounting the player, independently of the Markdown source. Keep unrelated diagrams with the site's current renderer. No arbitrary script or third-party request comes from a diagram.
 
 **JavaScript pages.** Pass the block body to the compiler, render a figure during the build or on the server, then mount the player if desired. A browser-only page can run the same compiler. No account or hosted editor is required. Use the reusable reader for full documents and Playground to check edits.
 
@@ -102,7 +103,7 @@ After a proceed decision, work through these milestones.
 4. **Authoring milestone.** Use the reader, Playground and the packaged VS Code extension on one unchanged Markdown document. Check the actual site build and external fallback.
 5. **First release.** Package the verified interfaces, documentation, accessibility behavior and examples once both reference cases, the billing case, nested walkthrough and an unfamiliar author-supplied diagram pass.
 
-Consider native Mermaid `step` import, additional shapes and additional site adapters after observing real migrations. Defer native `sequenceDiagram` lifelines, other Mermaid families, arbitrary CSS, visual editing, log ingestion, simulation, runtime choice between alternate storylines, GIF/video export and framework wrappers. The first release animates exchanges on a fixed system map. A diagram with no story stays still because topology alone cannot tell us event order.
+The remaining flowchart syntax, colors written in a diagram, and sequence, state, ER, class and Gantt diagrams follow the order in [RFC 032](RFCs/032-mermaid.md#order-of-work). Consider native Mermaid `step` import and additional site adapters after observing real migrations. Defer arbitrary CSS, visual editing, log ingestion, simulation, runtime choice between alternate storylines, GIF/video export and framework wrappers. The first release animates exchanges on a fixed system map. A diagram with no story stays still because topology alone cannot tell us event order.
 
 ## How we will judge it
 
