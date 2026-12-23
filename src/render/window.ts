@@ -1,3 +1,4 @@
+/** Finds the horizontal extent of a drawing on a page. */
 import type { View, Geometry } from '../contract.js'
 
 /** Trim only provably blank margins in articles. Keep standalone export dimensions exact. */
@@ -18,7 +19,8 @@ export function windowFor(view: View, geometry: Geometry) {
     }
     if (route.label) {
       const label = view.edges.find((e) => e.id === route.key)!.label
-      const half = Array.from(label).length * 10
+      const lines = route.label.lines ?? [label]
+      const half = Math.max(...lines.map((line) => Array.from(line).length)) * 10
       span(route.label.x - half, 2 * half)
     }
   }

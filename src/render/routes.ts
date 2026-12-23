@@ -1,25 +1,27 @@
 /** Draws the links, their messages and the current direction of each delivery. */
 import { linkBetween } from '../links.js'
-import type { Diagram, Edge, Point, Route } from '../contract.js'
+import type { Diagram, Edge, Point, Route, Transfer } from '../contract.js'
+import { labelLine } from '../outline.js'
 import type { Frame } from '../story/sample.js'
+import { gap, mark, marksFor } from './ends.js'
 import { escape, text } from './ink.js'
 import { job } from './parts.js'
 import { fill, stroke, type Color, type Plates } from './plates.js'
 
-function inset(a: Point, b: Point) {
+function inset(a: Point, b: Point, distance = 10) {
   const x = b.x - a.x,
     y = b.y - a.y,
-    k = Math.min(0.5, 10 / Math.hypot(x, y))
+    k = Math.min(0.5, distance / Math.hypot(x, y))
   return a.x + x * k + ' ' + (a.y + y * k)
 }
 
-function path(points: Point[]) {
-  let d = 'M' + points[0].x + ' ' + points[0].y
+function path(points: Point[], from: number, to: number) {
+  let d = 'M' + inset(points[0], points[1], from)
   for (let i = 1; i < points.length - 1; i++) {
     const point = points[i]
     d += 'L' + inset(point, points[i - 1]) + 'Q' + point.x + ' ' + point.y + ' ' + inset(point, points[i + 1])
   }
-  return d + 'L' + points.at(-1)!.x + ' ' + points.at(-1)!.y
+  return d + 'L' + inset(points.at(-1)!, points.at(-2)!, to)
 }
 
 /** Dotted links around a queue or worker carry work that nobody is waiting for. */
@@ -28,6 +30,49 @@ export function deferred(view: Diagram, edge: Edge) {
     edge.style === 'dotted' &&
     view.nodes.some((n) => (n.id === edge.from || n.id === edge.to) && job(n) === 'later')
   )
+}
+
+function linkText(edge: Edge, label: NonNullable<Route['label']>, p: Plates['ordinary']) {
+  const { x, y, lines = [edge.label] } = label
+  const outline =
+    `text-anchor="middle" paint-order="stroke" ${stroke(p.paper)} stroke-width="4" stroke-linejoin="round"`
+  return lines.map((line, i) => text(line, x, y + i * labelLine, p.muted, 600, 12, outline)).join('')
+}
+
+function wire(
+  view: Diagram,
+  edge: Edge,
+  points: Point[],
+  t: Transfer | undefined,
+  held: boolean,
+  flying: boolean,
+  p: Plates['ordinary'],
+) {
+  const resting = deferred(view, edge) ? p.laterLine : view.story ? p.line : p.stroke
+  const color = t ? (t.tone ? p.attention : p.action) : held || edge.heavy ? p.ink : resting
+  const weight = held ? 3 : edge.heavy ? 2 : t ? 2.5 : 1.5
+  const dash = edge.style === 'dotted' ? 'stroke-dasharray="4 5" stroke-linecap="round"' : ''
+  const { from, to } = marksFor(edge, t)
+  const d = path(points, gap[from], gap[to])
+  const key = escape(edge.id)
+  const line =
+    `<g data-route="${key}" fill="none">` +
+    `<path d="${d}" ${stroke(color)} stroke-width="${weight}" ${dash}/></g>`
+  const first = points[0]
+  const last = points.at(-1)!
+  const start = t?.reverse ? last : first
+  const dot =
+    view.story && (t?.reverse ? to : from) === 'none'
+      ? `<circle cx="${start.x}" cy="${start.y}" r="2.75"/>`
+      : ''
+  const outcome = flying ? 'in-transit' : t ? t.tone || 'delivered' : held ? 'held' : 'rest'
+  const ends =
+    `<g ${fill(color)} data-terminal="${key}" data-outcome="${outcome}">` +
+    dot +
+    mark(from, first, points[1], color, p.paper) +
+    mark(to, last, points.at(-2)!, color, p.paper) +
+    '</g>'
+  return { color, line, ends }
 }
 
 /** Keep ownership on its physical edge, even when a separate reply link exists. */
@@ -49,48 +94,24 @@ export function routes(view: Diagram, geometry: Route[], frame: Frame, p: Plates
       ?.timed.flatMap((phase) => phase.transfers)
       .map((t) => [t.key, t]),
   )
-  // Without packets to follow, the line and its arrowhead already show where a link starts and ends.
-  const plain = !view.story
   const footnotes: { lines: string[]; color: Color }[] = []
   let wires = '',
     labels = '',
     marks = ''
-  for (const route of geometry) {
-    const { key, points, label } = route
-    const edge = edges.get(key)!,
-      t = latest.get(key)
-    const held = holds.has(key)
-    const resting = deferred(view, edge) ? p.laterLine : plain ? p.stroke : p.line
-    const color = t ? (t.tone ? p.attention : p.action) : held || edge.heavy ? p.ink : resting
-    const weight = held ? 3 : edge.heavy ? 2 : t ? 2.5 : 1.5
-    const d = path(points)
-    const dash = edge.style === 'dotted' ? 'stroke-dasharray="4 5" stroke-linecap="round"' : ''
-    wires += `<g data-route="${escape(key)}" fill="none"><path d="${d}" ${stroke(color)} stroke-width="${weight}" ${dash}/></g>`
+  for (const { key, points, label, messages } of geometry) {
+    const edge = edges.get(key)!
+    const t = latest.get(key)
+    const { line, ends, color } = wire(view, edge, points, t, holds.has(key), flying.has(key), p)
+    wires += line
+    marks += ends
     const final = last.get(key)
     const note =
       t && final?.label === t.label && final.reverse === t.reverse
-        ? route.messages?.find((m) => m.step === frame.step)
+        ? messages?.find((m) => m.step === frame.step)
         : undefined
     if (note?.y) labels += text(note.lines[0], note.x, note.y, color, 600, 12, 'text-anchor="middle"')
     else if (note) footnotes.push({ lines: note.lines, color })
-    if (label)
-      labels += text(
-        edge.label,
-        label.x,
-        label.y,
-        p.muted,
-        600,
-        12,
-        `text-anchor="middle" paint-order="stroke" ${stroke(p.paper)} stroke-width="4" stroke-linejoin="round"`,
-      )
-    const start = t?.reverse ? points.at(-1)! : points[0]
-    const end = t?.reverse ? points[0] : points.at(-1)!
-    const before = t?.reverse ? points[1] : points.at(-2)!
-    const angle = (Math.atan2(end.y - before.y, end.x - before.x) * 180) / Math.PI
-    let head = 'M0 0L-8 -4.5V4.5Z'
-    if (t?.tone === 'blocked') head = 'M-2 -6H-4V6H-2Z M-5 0L-13 -4.5V4.5Z'
-    if (t?.tone === 'attention') head += ' M-11 0V10H-16L-14 8L-16 6H-9.5V0Z'
-    marks += `<g ${fill(color)} data-terminal="${escape(key)}" data-outcome="${flying.has(key) ? 'in-transit' : t ? t.tone || 'delivered' : held ? 'held' : 'rest'}">${plain ? '' : `<circle cx="${start.x}" cy="${start.y}" r="2.75"/>`}<path transform="translate(${end.x} ${end.y}) rotate(${angle})" d="${head}"/></g>`
+    if (label) labels += linkText(edge, label, p)
   }
   return { wires, labels, marks, footnotes }
 }

@@ -1,5 +1,5 @@
 /** Derive the text alternative and compact memberships from the same settled writes. */
-import type { Diagram, Facts, Step, View } from '../contract.js'
+import { oneLine, type Diagram, type Facts, type Step, type View } from '../contract.js'
 import { linkBetween } from '../links.js'
 import { sample } from './sample.js'
 
@@ -7,11 +7,12 @@ import { sample } from './sample.js'
 export function names(view: View) {
   return new Map(
     view.nodes.map((node) => {
-      const repeated = view.nodes.some((other) => other !== node && other.label === node.label)
+      const label = oneLine(node.label)
+      const repeated = view.nodes.some((other) => other !== node && oneLine(other.label) === label)
       const group = view.groups.find((g) => g.id === node.group)
       const role = node.shape === 'cylinder' ? 'store' : node.kind
       const qualifier = [group?.label, role, node.id].filter(Boolean).join(', ')
-      return [node.id, repeated ? node.label + ' (' + qualifier + ')' : node.label]
+      return [node.id, repeated ? label + ' (' + qualifier + ')' : label]
     }),
   )
 }
