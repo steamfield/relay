@@ -2,7 +2,7 @@
 import { labelBranches } from './decisions.mjs'
 import { verify } from './clearance.js'
 import { LayoutError } from './error.js'
-import { onOutline } from '../outline.js'
+import { inset, onOutline } from '../outline.js'
 
 function distances(points) {
   const cumulative = [0]
@@ -13,15 +13,13 @@ function distances(points) {
   return cumulative
 }
 
-function diamond(point, box) {
-  const { x, y, w, h } = box
-  if (point.x === x || point.x === x + w) {
-    const inset = (Math.abs(point.y - y - h / 2) * w) / h
-    point.x += point.x === x ? inset : -inset
-  } else {
-    const inset = (Math.abs(point.x - x - w / 2) * h) / w
-    point.y += point.y === y ? inset : -inset
-  }
+function attachEnd(point, next, box, shape) {
+  const horizontal = point.y === next.y
+  const axis = horizontal ? 'x' : 'y'
+  const far = point[axis] > box[axis]
+  const along = horizontal ? point.y - box.y : point.x - box.x
+  const distance = inset(shape, box, horizontal, far, along)
+  point[axis] += far ? -distance : distance
 }
 
 /** Remove redundant hierarchy bends before sampling the SVG's rounded corners. */
@@ -97,13 +95,14 @@ export function finish(view, geometry, solves) {
 }
 
 function attach(view, geometry, solves) {
-  const decisions = new Map(
-    view.nodes.filter((n) => n.shape === 'diamond').map((n) => [n.id, geometry.boxes.find((b) => b.id === n.id)]),
-  )
+  const boxes = new Map(geometry.boxes.map((box) => [box.id, box]))
+  const shapes = new Map(view.nodes.map(({ id, shape }) => [id, shape]))
+  const decisions = new Set(view.nodes.filter((n) => n.shape === 'diamond').map((n) => n.id))
   for (const [i, route] of geometry.routes.entries()) {
     const { from, to } = view.edges[i]
-    if (decisions.has(from)) diamond(route.points[0], decisions.get(from))
-    if (decisions.has(to)) diamond(route.points.at(-1), decisions.get(to))
+    const { points } = route
+    attachEnd(points[0], points[1], boxes.get(from), shapes.get(from))
+    attachEnd(points.at(-1), points.at(-2), boxes.get(to), shapes.get(to))
     route.distances = distances(route.points)
   }
   if (decisions.size) labelBranches(geometry, view, decisions)

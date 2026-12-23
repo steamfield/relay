@@ -39,7 +39,7 @@ export interface ParsedView extends View {
   mentions: NamedRange[]
   /** `same` is the path of the original when this part is borrowed from an earlier view. */
   nodes: (Positioned<Part> & { same?: string })[]
-  groups: Positioned<Group>[]
+  groups: (Positioned<Group> & { generated?: true; idRange?: Span })[]
   edges: Positioned<Edge>[]
 }
 
@@ -70,7 +70,18 @@ export function parse(source: unknown): Result<ParsedView> {
   }
   try {
     const selection = select(block, 'direct')
-    if (selection?.view) return success(freeze(selection.view as ParsedView))
+    if (selection?.view) {
+      const view = selection.view as ParsedView
+      // A generated group has a title in the source, but no mention of its ID.
+      if (!view.type) {
+        const written = new Set(view.mentions.map(({ id }) => id))
+        for (const group of view.groups) {
+          if (written.has(group.id)) group.idRange = group.range
+          else group.generated = true
+        }
+      }
+      return success(freeze(view))
+    }
     return { ok: false, diagnostics: [{ ...selection?.problem, ...childDeclaration(block) }] }
   } catch (cause) {
     return failure('E_INTERNAL', 'Graph compilation failed.', 'Check the compiler error.', { cause })
@@ -97,8 +108,10 @@ export function toView(parsed: View): Result<View> {
       range,
       labelRange,
       same,
+      generated,
+      idRange,
       ...visible
-    }: T & { range?: Span; labelRange?: Span; same?: string }) {
+    }: T & { range?: Span; labelRange?: Span; same?: string; generated?: true; idRange?: Span }) {
       return visible as T
     }
     return success(

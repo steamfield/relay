@@ -1,4 +1,5 @@
 /** Fit an authored view into a measured article slot without scaling its type. */
+import { circular } from '../outline.js'
 import { LayoutError } from './error.js'
 import { sheetsOf, sizeOf, wordWidth, wrapLinkText } from './type.mjs'
 import { measure, naturalWidth, textWidth } from './measure.mjs'
@@ -91,6 +92,16 @@ function shape(view, slot, rows, { compact, across, tight, snug, split = compact
     const h = Math.max(...measured.map((b) => Math.max(b.h, portRoom(nodes.get(b.id), view.edges, fixed, across))))
     for (const b of measured) {
       const node = nodes.get(b.id)
+      if (circular(node.shape) || node.shape === 'pill') {
+        const height = Math.max(b.h, portRoom(node, view.edges, fixed, across))
+        const shift = (height - b.h) / 2
+        b.w = Math.max(b.w, height)
+        b.h = height
+        b.titleY += shift
+        b.detailY += shift
+        if (b.ownerLines) b.ownerY += shift
+        continue
+      }
       if (node.shape === 'note' || (!view.story && !b.rows.length && !b.subtitle.length && !node.inside))
         b.titleY += (h - b.h) / 2
       b.h = h

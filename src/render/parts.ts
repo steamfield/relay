@@ -1,5 +1,7 @@
+/** Draws a part and the story information inside it. */
 import type { Box, Content, Facts, Group, Part, State } from '../contract.js'
-import { fold, sheet } from '../outline.js'
+import { circular, fold, innerWidth, sheet } from '../outline.js'
+import { paths, second } from './outlines.js'
 import { glyphs, marks } from './glyphs.js'
 import { escape, text } from './ink.js'
 import { fill, stroke, type Color, type Plates, type Surface } from './plates.js'
@@ -28,7 +30,7 @@ export type Job = 'store' | 'gateway' | 'later'
 export function job(n: Part): Job | undefined {
   if (n.shape === 'note') return undefined
   if (n.kind === 'gateway') return 'gateway'
-  if (n.kind === 'queue' || n.kind === 'worker') return 'later'
+  if (n.shape === 'pipe' || n.kind === 'queue' || n.kind === 'worker') return 'later'
   return n.shape === 'cylinder' ? 'store' : undefined
 }
 
@@ -84,14 +86,14 @@ function outline(n: Part, box: Box, p: Surface, held: boolean, plain: boolean, e
     slab
       ? offset(tag, geometry, 6, slab, face, border, edge)
       : `<${tag} class="face" ${fill(face)} ${border} ${geometry}/>`
-  if (n.shape === 'diamond') return shape('path', `d="M0 ${h / 2}L${w / 2} 0L${w} ${h / 2}L${w / 2} ${h}Z"`)
-  if (n.shape === 'cylinder')
-    return (
-      shape('path', `d="M0 7C0 -2 ${w} -2 ${w} 7V${h - 7}c0 9 -${w} 9 -${w} 0Z"`) +
-      `<path fill="none" ${line} d="M0 7c0 9 ${w} 9 ${w} 0"/>`
-    )
-  const rounding = `rx="${n.shape === 'round' ? 14 : 4}"`
-  let body = shape('rect', `width="${w}" height="${h}" ${rounding}`)
+  const path = paths(n.shape, w, h)
+  if (path) {
+    const inner = path.inner ? `<path fill="none" ${line} d="${path.inner}"/>` : ''
+    return shape('path', `d="${path.face}"`) + inner
+  }
+  const capsule = circular(n.shape) || n.shape === 'pill'
+  const rounding = `rx="${capsule ? h / 2 : n.shape === 'round' ? 14 : 4}"`
+  let body = shape('rect', `width="${w}" height="${h}" ${rounding}`) + second(n.shape, w, h, line)
   if (n.kind === 'external') {
     let d = ''
     for (let i = 0; i < w + h; i += 7) {
@@ -149,9 +151,10 @@ function board(box: Content, facts: Facts, { ordinary, plate, waiting }: Plates)
 function content(n: Part, b: Content, facts: Facts, plates: Plates, p: Surface, center: boolean) {
   const fact = facts[n.id],
     held = !!fact.owner
-  const role = n.kind !== 'service'
+  const kind = n.shape === 'pipe' ? 'queue' : n.kind
+  const role = kind !== 'service'
   const titleEnd = b.titleY + (b.lines.length - 1) * 20
-  let body = n.kind !== 'service' ? icon(held ? glyphs.lock : glyphs[n.kind], 14, b.titleY - 14, p.ink) : ''
+  let body = kind !== 'service' ? icon(held ? glyphs.lock : glyphs[kind], 14, b.titleY - 14, p.ink) : ''
   body += lines(
     b.lines,
     center ? b.w / 2 : role ? 38 : 14,
@@ -176,10 +179,13 @@ function content(n: Part, b: Content, facts: Facts, plates: Plates, p: Surface, 
       600,
     )
   }
-  if (n.inside)
-    body +=
-      text(n.inside + ' inside', 14, b.h - 15, p.action, 650) +
-      icon(glyphs.inside, b.w - 30, b.h - 28, p.action)
+  if (n.inside) {
+    const curved = circular(n.shape) || n.shape === 'pill'
+    const inset = curved ? Math.max(0, (b.h - innerWidth(n.shape, b.h) - 24) / 2) : 0
+    const bottom = b.h - (n.shape === 'document' ? 8 : inset)
+    body += text(n.inside + ' inside', 14, bottom - 15, p.action, 650) +
+      icon(glyphs.inside, b.w - 30, bottom - 28, p.action)
+  }
   return body
 }
 
@@ -187,7 +193,7 @@ function content(n: Part, b: Content, facts: Facts, plates: Plates, p: Surface, 
 export function onlyName(n: Part, b: Box) {
   const { subtitle, rows, details, ownerLines } = b.content ?? b
   return (
-    n.kind === 'service' &&
+    n.shape !== 'pipe' && n.kind === 'service' &&
     ![n.status, n.inside, ownerLines, subtitle.length, rows.length, details.length].some(Boolean)
   )
 }
@@ -228,8 +234,11 @@ export function plate(n: Part, b: Box, facts: Facts, plates: Plates, centered: b
         }
       : p
   // The text of a stack goes on its front sheet, which starts at the left of the box.
-  const inner = b.content ?? (n.shape === 'stacked' ? { ...b, w: b.w - 2 * sheet } : b)
-  const place = `translate(${b.content ? (b.w - inner.w) / 2 : 0} ${(b.h - inner.h) / 2})`
+  const stack = n.shape === 'stacked'
+  const w = stack ? b.w - 2 * sheet : innerWidth(n.shape, b.w)
+  const inner = b.content ?? { ...b, w }
+  const center = centered || (n.shape === 'diamond' && !b.content) || (w < b.w && !stack)
+  const place = `translate(${stack ? 0 : (b.w - inner.w) / 2} ${(b.h - inner.h) / 2})`
   const halo =
     n.kind === 'external'
       ? `paint-order="stroke" ${stroke(p.face)} stroke-width="3" stroke-linejoin="round"`
@@ -240,7 +249,7 @@ export function plate(n: Part, b: Box, facts: Facts, plates: Plates, centered: b
     opening +
     outline(n, b, p, !!fact.owner, plain, !flat, kind && ordinary[kind]) +
     `<g transform="${place}" ${halo}>` +
-    content(n, inner, facts, plates, on, centered || (n.shape === 'diamond' && !b.content)) +
+    content(n, inner, facts, plates, on, center) +
     '</g></g>'
   )
 }

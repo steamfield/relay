@@ -31,15 +31,16 @@ test('Mermaid’s names for a stack and a note give those outlines, and others g
   assert.equal(view('a@{ shape: docs }').nodes[0].label, 'a')
 })
 
-for (const [name, graph, text] of [
-  ['a shape Relay doesn’t draw', 'a@{ shape: bolt, label: "x" }', 'bolt'],
-  ['another setting', 'a@{ shape: docs, icon: "fa:x" }', 'icon'],
-])
-  test(name + ' is refused where it’s named', () => {
-    const source = 'flowchart LR\n' + graph
-    const [{ code, range }] = parse(source).diagnostics
-    assert.deepEqual([code, source.slice(range.start, range.end)], ['E_UNSUPPORTED', text])
-  })
+test('a communication link has a slanted outline', () => {
+  assert.equal(view('a@{ shape: bolt, label: "x" }').nodes[0].shape, 'slanted')
+})
+
+test('an icon setting gives a rectangle and a warning at the setting', () => {
+  const graph = 'a@{ shape: docs, icon: "fa:x" }'
+  const { nodes, warnings } = view(graph)
+  assert.equal(nodes[0].shape, 'square')
+  assert.deepEqual(warnings.map(({ code, column }) => [code, column]), [['W_IGNORED', 18]])
+})
 
 test('a note takes no commands about a part of the system', async () => {
   for (const command of ['%%@kind n queue', '%%@step go "Go"\n%%@state n done']) {
