@@ -1009,10 +1009,10 @@ The first fourteen change what a reader sees or hears.
 ## Follow-ups
 
 - The index of a published page doesn't say which groups are regions, so a page changed by hand can open one. A compiled page can't.
+- In 400 random dense state diagrams nothing overlapped, but 12 came out up to 20 px too wide for a phone, 4 were too wide at 1088 px, and 2 got the phone's column there.
+- An ordinary composite state can put the start of a loop in the middle of its row. Regions don't.
 
 Carried over from run 2, and not part of this run:
 - 70 labeled links between 19 parts of a flowchart take about 15 s for both widths.
 - A flowchart too wide for a phone scrolls, and its first part can start off screen. The strip keeps the three new types within a few pixels of a phone, so it could be tried for flowcharts too.
 - Links into the lid of a cylinder stop up to 2.6 px short.
-- In 400 random dense state diagrams nothing overlapped, but 12 came out up to 20 px too wide for a phone, 4 were too wide at 1088 px, and 2 got the phone's column there.
-- An ordinary composite state can put the start of a loop in the middle of its row. Regions don't.
