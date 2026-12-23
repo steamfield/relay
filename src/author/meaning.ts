@@ -1,5 +1,6 @@
 /** Writes down what a view means under a given spelling of its names, so a rename can be checked. */
 import type { Authored } from '../contract.js'
+import { segment } from '../paths.js'
 import { isWritten, linkId } from '../links.js'
 import type { ParsedView } from '../source/index.js'
 
@@ -133,6 +134,15 @@ export function meaningOf(view: ParsedView, spelling: Spelling): string {
       id: links.get(edge.id)!,
       from: id(edge.from),
       to: id(edge.to),
+    })),
+    plan: view.plan && {
+      ...view.plan,
+      tasks: view.plan.tasks.map(({ changes, ...task }) => ({ ...task, id: id(task.id) })),
+    },
+    // A target's displayed name can change with its ID. Compare the paths the author chose.
+    requested: view.requested?.map(({ task, paths }) => ({
+      task: id(task.id),
+      paths: paths.map(({ segments }) => spelling.path(segments.map((name) => segment(name.id)).join('.'))),
     })),
     colors: colorsOf(view, id, groups, links),
     story: view.story && { ...view.story, steps },

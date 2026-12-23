@@ -22,8 +22,8 @@ export interface ViewSummary {
   line: number
   /** The parts that belong to this view. A part drawn here that lives elsewhere isn't one of them. */
   parts: number
-  /** How to name the parts when they are states, tables or classes. */
-  type?: 'state' | 'er' | 'class'
+  /** How to name the parts when they are states, tables, classes or tasks. */
+  type?: 'state' | 'er' | 'class' | 'gantt'
   /** Only a sequence has messages. */
   messages?: number
   wide: DrawnSize
@@ -60,7 +60,7 @@ export function summarizeView({ scene, range, fit, notes }: PreparedView): ViewS
     title: scene.title,
     line: range.line,
     parts: scene.nodes.filter((node) => isOwnPart(node) && !node.self).length,
-    ...((scene.type === 'state' || scene.type === 'er' || scene.type === 'class') && { type: scene.type }),
+    ...(scene.type && scene.type !== 'sequence' && { type: scene.type }),
     ...(scene.type === 'sequence' && { messages: contentsOf(scene).count }),
     wide: sizeOf(scene, 'wide'),
     fit,

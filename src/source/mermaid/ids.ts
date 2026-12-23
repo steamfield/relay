@@ -40,6 +40,7 @@ export function refusal(
   if (type === 'flowchart') return flowchartLanguage.isValidId(id, 'node')
   if (!id || !id.isWellFormed() || /\p{Cc}/u.test(id)) return 'Expected a name on one line.'
   if (type === 'gantt') {
+    if (/\s/.test(id)) return 'A task ID can’t have a blank in it.'
     const { model } = parseGantt('gantt\nTask :' + id + ', 2027-01-04, 1d')
     const task = model.tasks[0]
     if (task?.fields.length !== 3 || task.id !== id) return 'Mermaid reads part of this task ID as syntax.'
