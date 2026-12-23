@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { compile } from 'relay-diagrams'
+import { parse } from 'relay-diagrams/source'
 import { prepareDocument } from 'relay-diagrams/publish'
 import { value } from './fixtures.mjs'
 
@@ -37,4 +38,36 @@ sequenceDiagram
   const captions = ['Web shop to Payment service: Pay', 'Payment service to Bank: Charge']
   assert.deepEqual(story.steps.map((step) => step.caption), captions)
   assert.deepEqual(transcript.map((step) => step.caption), captions)
+})
+
+test('a mistyped command after a message is unknown, and stays where it was written', () => {
+  const source = 'sequenceDiagram\n%%@relay 1\nShop->>Bank: Pay\n%%@stat Bank done'
+  const [{ code, message, range }] = parse(source).diagnostics
+  assert.deepEqual([code, message, source.slice(range.start, range.end)],
+    ['E_UNSUPPORTED', 'Unknown Relay command.', 'stat'])
+})
+
+test('a step after a taken break says that the story has ended, and one in another branch says why too', () => {
+  const { notes } = value(parse(`sequenceDiagram
+%%@relay 1
+%%@step pay "Pay"
+Shop->>Bank: Pay
+break Refused
+  %%@take
+  Bank-->>Shop: No
+end
+%%@step ship "Ship"
+opt Gift
+  Shop->>Shop: Wrap
+end
+alt Post
+  Shop->>Bank: Bill
+else Courier
+  %%@step courier "Courier"
+  Shop->>Bank: Bill more
+end`))
+  assert.deepEqual(notes, [
+    'Step ship isn’t played, because the story ends at a break before it.',
+    'Step courier isn’t played, because its branch isn’t taken.',
+  ])
 })

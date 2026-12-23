@@ -3,6 +3,7 @@ import type { Branch, SequenceItem, Span, State } from '../contract.js'
 import { quoted } from '../story/compile.js'
 import type { Headings } from '../story/rounds.js'
 import { sequenceSteps } from '../story/sequence.js'
+import { refuseUnknown } from './arguments.mjs'
 import { parseCommands } from './commands.mjs'
 import { nextKey } from './mermaid/sequence-blocks.js'
 import type { Range } from './mermaid/parse.js'
@@ -33,6 +34,7 @@ function settingsFirst(rows: Row[], { edges, headerRange }: SequenceGraph) {
   const firstMessage = edges[0]?.range.start ?? Infinity
   let started = false
   for (const { name, range, span } of rows) {
+    refuseUnknown(name, span, true)
     const at = span(3, name.length)
     if (['send', 'then'].includes(name))
       fail('E_UNSUPPORTED', at, 'The messages already give the order.', 'Use one message per line.')

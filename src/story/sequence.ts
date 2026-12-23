@@ -1,7 +1,7 @@
 /** Groups a sequence's chosen messages and state changes into steps for the shared clock. */
 import { oneLine, type Edge, type Sequence, type Span, type Story } from '../contract.js'
 import { reject, type Action, type Commands, type Heading } from './compile.js'
-import { pathThrough, type Headings } from './rounds.js'
+import { pathThrough, takenLists, type Headings } from './rounds.js'
 
 type Message = Pick<Edge, 'id' | 'from' | 'to' | 'label'> & { range: Span }
 type Draft = Heading & { phases: Commands[] }
@@ -107,6 +107,10 @@ export function sequenceSteps(
   if (!steps.length && events[0]?.type === 'state')
     reject('E_SYNTAX', states.get(events[0].key)!.range, 'No step for this state.', 'Add a step.')
   for (const step of steps) if (!step.phases.length) step.phases.push(phase([]))
-  const skipped = [...unused.keys()].map((id) => 'Step ' + id + ' isn’t played, because its branch isn’t taken.')
+  const onPath = new Set(takenLists(sequence.items).flatMap((items) => [...(headings.get(items)?.values() ?? [])].flat()))
+  const skipped = [...unused.keys()].map((id) => {
+    const reason = onPath.has(id) ? 'the story ends at a break before it' : 'its branch isn’t taken'
+    return 'Step ' + id + ' isn’t played, because ' + reason + '.'
+  })
   return { steps, automatic, skipped }
 }

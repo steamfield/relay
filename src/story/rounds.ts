@@ -61,3 +61,13 @@ export function pathThrough(items: SequenceItem[], headings?: Headings): Path {
   }
   return { events, stopped: false }
 }
+
+/** Lists the item lists on the chosen path, whether or not a taken break ends the story before them. */
+export function takenLists(items: SequenceItem[]): SequenceItem[][] {
+  const inner = items.flatMap((item) => {
+    if (item.type === 'ground') return takenLists(item.items)
+    if (item.type !== 'block') return []
+    return item.branches.filter((branch) => branch.taken).flatMap((branch) => takenLists(branch.items))
+  })
+  return [items, ...inner]
+}
