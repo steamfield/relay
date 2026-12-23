@@ -26,13 +26,13 @@ function refuseNote(part, range) {
  * @param classes - The classes a legend can explain, by name.
  * @param {ReturnType<typeof import('./state-commands.js').stateCommands>} [states] - State diagram sends.
  * @param {typeof import('./still-commands.js').refuseStillCommand} [refuse] - Commands this type can't use.
- * @param {import('./mermaid/gantt.js').GanttGraph['taskLine']} [taskLine] - Repairs an unnamed Gantt task.
+ * @param {import('./mermaid/gantt.js').GanttGraph['idRepair']} [idRepair] - Repairs an unnamed Gantt task.
  * @throws A diagnostic at the first invalid command.
  */
 export function parseCommands(
-  rows, nodes, ends, edges, mentions, classes, sequence = false, states, refuse = states?.refuse, taskLine,
+  rows, nodes, ends, edges, mentions, classes, sequence = false, states, refuse = states?.refuse, idRepair,
 ) {
-  const plan = !!taskLine
+  const plan = !!idRepair
   const requested = []
   const steps = []
   const metadata = []
@@ -54,7 +54,7 @@ export function parseCommands(
   for (const { row, name, range, span } of rows) {
     refuse?.(row, name, span, plan)
     const command = argumentsFor(
-      row, name, range, span, name === 'send' ? ends : nodes, version, mentions, sequence, taskLine,
+      row, name, range, span, name === 'send' ? ends : nodes, version, mentions, sequence, idRepair,
     )
     const { syntax, count, value, token, quoted, ref, names, namedLink, enumValue, unique, newPhase, action } =
       command

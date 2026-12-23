@@ -78,3 +78,21 @@ for (const [name, width] of [['desktop', 1280], ['phone', 390]])
       await page.waitForURL('http://relay.test/')
     }
   })
+
+test('a new name for a deeper part changes what a live build compares, though the drawing says the same', async () => {
+  const source = (label) => plan('shop.payments.retries shop.orders') +
+    flow('shop "Online shop"', 'orders --> payments') + flow('shop.payments', `retries[${label}] --> cards`)
+  const [before, after] = await Promise.all(['Retries', 'Refunds'].map(async (label) =>
+    value(await prepareDocument(source(label))).roots[0]))
+  assert.ok(after.html.includes('Changes Refunds, inside payments, and orders'))
+  assert.notEqual(before.ties, after.ties)
+})
+
+test('problems are in the order of the source, in a strict build too', async () => {
+  const source = plan('shop.unknown') + flow('shop "Online shop"', 'orders --> payments') +
+    plan('shop.payments', 'later').replace('5d', 'soon')
+  const strict = await prepareDocument(source, { strict: true })
+  assert.equal(strict.ok, false)
+  for (const result of [strict, value(await prepareDocument(source))])
+    assert.deepEqual(result.diagnostics.map(({ code }) => code), ['E_REFERENCE', 'E_SYNTAX'])
+})

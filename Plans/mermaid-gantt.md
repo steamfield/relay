@@ -173,9 +173,10 @@ The errors of `%%@changes`, which come once every diagram in the document has co
 | No `%%@view` on the plan | `E_REFERENCE`, the command | This plan has no name, so a reader couldn't come back to it. | Add %%@view plan under %%@relay 1. |
 | No `%%@view` on the target | `E_REFERENCE`, the path | No diagram in this document is called shop. | Add %%@view shop "Shop" to the diagram you mean. |
 | The task has no ID | `E_REFERENCE`, the first argument | This task has no ID. | Write it as Cut the build time :cut, after retries, 24d |
+| The same, when the new ID would move a date | `E_REFERENCE`, the first argument | This task has no ID. | Give it an ID before its dates, then check that no date moved. |
 | No such task | `E_REFERENCE`, the first argument | No task has the ID provder. | Use the ID of a task in this chart: provider, retries or cut. |
 | Two diagrams with that name | `E_CONFLICT`, the path | Two diagrams are called shop. | Give one of them another name in %%@view. |
-| Parts of two systems | `E_CONFLICT`, the first path of the second | One task can lead to one system. | Make this a task of its own. |
+| Parts of two systems, or inside two tasks of one plan | `E_CONFLICT`, the first path of the second | One task can lead to one system. | Make this a task of its own. |
 | Also a diagram inside | `E_CONFLICT`, the command | This task already opens a diagram of its own. | Remove %%@changes or the diagram at plan.provider. |
 | Also a `click` with an address | `E_CONFLICT`, the command | This task already has a link of its own. | Remove %%@changes or the click line. |
 | Seven paths | `E_LIMIT`, the seventh | A task can change up to six parts. | Name the group around them. |
@@ -702,7 +703,7 @@ export interface Places { id(task: number): Span; field(task: number, field: 'st
 - Both:
   - The chart starts at the week or month of the first day and ends at the end of the last one's. That is decided once, from the dates that fit on a phone's strip, and used at both widths, so today's line has one pair of ends: whole weeks when a phone has room for days or weeks, whole months otherwise. Whole hours or days for a plan with times. At a wide width, dates that are weeks then start at the first whole week inside.
   - Dates along the top are at the smallest of these steps that puts 64 px between them: 1, 5, 15, 30 minutes; 1, 3, 6, 12 hours; 1 day; 1, 2 weeks; 1, 2, 3, 6 months; 1, 2, 5, 10, 20, 50 years. Seconds and milliseconds continue below that. "4 Jan", "Mar" or "09:30". The first says the year, "4 Jan 2027", and one that would then touch it is dropped. Past 12 tasks they repeat below.
-  - For the example at 1088 the chart is 4 to 31 January, 24.25 px a day, with "4 Jan 2027", "11 Jan", "18 Jan" and "25 Jan". On a phone the same four don't touch at 74 px, so they stay.
+  - For the example at 1088 the chart is 4 to 31 January, 24.25 px a day, with "4 Jan 2027", "11 Jan", "18 Jan" and "25 Jan". On a phone the first two would be 6 px apart and read as one, so the dates go every two weeks: "4 Jan 2027" and "18 Jan". Dates stand at least 8 px apart.
   - Bars are 18 high in the middle of their strip, 1 px inside their dates on each side, and at least 8 wide. In the example: x 385 and 119 wide, x 555 and 289 wide, and the milestone's middle at 905. On a phone: 13 and 51, 87 and 125, 239.
   - A bar that would pass the right edge because it's 8 wide moves left. A diamond reaches 9 px each way and is kept inside the strip the same way.
   - A check is in the middle of a bar of 22 px or more and 5 px beside a smaller one. It goes on the left when the right has no room.
@@ -793,6 +794,7 @@ Test cases:
 | d | M | src/render/, src/plan-words.ts, src/layout/gantt-wide.ts, src/layout/gantt-phone.ts, src/layout/gantt.ts, DESIGN.md, tests/gantt-changes-render-regressions.test.mjs | contracts, src/payload/plan-wire.ts | tests/gantt-changes-render.test.mjs, tests/gantt-layout.test.mjs, tests/gantt-render.test.mjs, tests/gantt-sections.test.mjs, tests/plan-words.test.mjs | opus | merged | deliver/mermaid-run-4-2d | rows match the mocks, linked and not |
 
 Scaffold: b4bde66
+Tag: mermaid-run-4-phase-2
 
 #### Lane 2a brief
 
@@ -1057,6 +1059,7 @@ No question is left for the owner.
 
 ## Log
 
+- 23 December: phase 2 is merged and reviewed, each half by the provider that didn't write it. Fixed: a rename blocked by an error that was already in another plan, a rename that missed a command without its task, a repair that moved dates, slow comparing of very long names, two copies of the rule for close names, a task that led to its own plan, a deeper part's new name that `ties` missed, arrows an author wrote that a phone dropped, prepared data whose words, parts and paths disagree, the last 3 px of a bar that weren't in its link, and problems out of source order in a strict build. Also, dates along the top now stand at least 8 px apart. Rejected: `tiesText` can't return a failed `Result`, because it only writes strings and booleans, and that can't throw.
 - 23 December: phase 1 is merged and reviewed by Codex and Opus, each on the other's lanes. Fixed: a plan with times that got no date along the top on a phone, days off without times in a plan with times, tasks of no length, a marker at midnight in the payload's check, long subtitles, marker lines through names, the opener over dates, wide section names, 59 names to wait for, and types such as `__proto__`. Renaming a task by a flowchart's rules goes to lane 2c. Rejected: an excluded moment such as `202701051200` moves tasks in Mermaid only when they reach that exact minute. Relay takes off whole days and warns about the word.
 - 23 December: phase 2's scaffold. Bootstrap 35,806, explorer 35,100, `validate` 254,923 and its limit raised to 260 KiB. Three tests wait for lanes. Found against the code and changed above:
   - `drawing()` can't take the addresses, because it's in the bootstrap. The table of types carries them.

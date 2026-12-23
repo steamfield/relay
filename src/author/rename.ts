@@ -136,14 +136,16 @@ function verify(
   const spelling = spellingAfter(family, next)
   const hasEdit = ({ fence }: ParsedView) =>
     family.some(({ range }) => fence.start <= range.start && range.start < fence.end)
+  // An error that was already there isn't about the new name.
+  const hasNewError = (view: ParsedView) =>
+    errorsIn(edited, blockAfter(document, edited, view)).length > errorsIn(document, { range: view.fence }).length
   const touched = document.roots.filter((root) => root === run || root.views.some(hasEdit))
   for (const root of touched) {
     const first = blockAfter(document, edited, root.views[0])
     const after = edited.roots.find(({ views }) => views[0].fence.start === first.range.start)
     const meanings = new Set(after?.views.map((view) => meaningOf(view, AS_WRITTEN)))
     const changed = root.views.find(
-      (view) =>
-        !meanings.has(meaningOf(view, spelling)) || errorsIn(edited, blockAfter(document, edited, view)).length,
+      (view) => !meanings.has(meaningOf(view, spelling)) || hasNewError(view),
     )
     if (changed) return changedView(document, edited, root, changed, next, family[0].range)
   }

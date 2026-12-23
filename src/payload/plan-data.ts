@@ -81,8 +81,13 @@ function task(value: unknown, ids: Set<string>) {
     if (!fields(part, ['id', 'name']) || !id(part.id) || !words(part.name) || partIds.has(part.id)) return false
     partIds.add(part.id)
   }
-  return paths.length > 0 && new Set(paths).size === paths.length &&
-    paths.every((target) => path(target) && (target === view || target.startsWith(view + '.')))
+  if (!paths.length || new Set(paths).size !== paths.length) return false
+  const below = new Set<string>()
+  for (const target of paths) {
+    if (!path(target) || (target !== view && !target.startsWith(view + '.'))) return false
+    if (target !== view) below.add(decodeURIComponent(target.slice(view.length + 1).split('.')[0]))
+  }
+  return below.size === partIds.size && [...below].every((part) => partIds.has(part))
 }
 
 /** Checks a plan's script data before writing it or using it on a page. */

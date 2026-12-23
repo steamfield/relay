@@ -31,8 +31,12 @@ export function namesRun(body: string, run: Root): boolean {
   // Even a plain ID can be quoted. Only the first segment needs to be complete.
   const names = [spelledId(id), JSON.stringify(id)]
   for (const [, line] of body.matchAll(/^[ \t]*%%@changes[ \t]+([^\r\n]*)/gm)) {
-    const [, ...paths] = line.match(/(?:"(?:[^"\\]|\\.)*"|[^"\s])+/g) ?? []
+    // Commas and brackets are errors here, but the path beside one still has to be found.
+    const words = line.match(/(?:"(?:[^"\\]|\\.)*"|[^"\s,()[\]])+/g) ?? []
+    const [first = '', ...paths] = words
     if (paths.some((path) => names.some((name) => path === name || path.startsWith(name + '.')))) return true
+    // The first word is the task, unless the author forgot it.
+    if (!paths.length && names.some((name) => first.startsWith(name + '.'))) return true
   }
   return false
 }

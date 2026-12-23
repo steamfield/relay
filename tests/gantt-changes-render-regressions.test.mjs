@@ -71,3 +71,35 @@ test('the link in the text can be read on dark paper', async (t) => {
   const color = await page.locator('figcaption a').evaluate((a) => getComputedStyle(a).color)
   assert.equal(color, 'rgb(149, 186, 255)')
 })
+
+test('an arrow in the name of a part stays where a phone breaks the line after it', async (t) => {
+  const view = structuredClone(linkedPlan.view)
+  const part = { id: 'payments', name: 'Payments → TokenizationServiceForAllCards' }
+  view.plan.tasks[1].changes = { view: 'shop', parts: [part], paths: [{ path: 'shop.payments', name: part.name }] }
+  const page = await show(t, view, toShop('provider'), { width: 328 })
+  const lines = await page.locator('[data-node=provider] a:visible .relay-changes').allTextContents()
+  assert.ok(lines.length > 1)
+  assert.equal(lines.join(' '), 'Changes ' + part.name + '\u00a0→')
+})
+
+for (const width of [1088, 328])
+  test(`the slab of a bar that ends with the plan is part of the link at ${width} px`, async (t) => {
+    const view = structuredClone(linkedPlan.view)
+    const [task] = view.plan.tasks
+    const { changes } = view.plan.tasks[1]
+    view.nodes = [view.nodes[0]]
+    view.groups = []
+    view.nodes[0].group = null
+    view.edges = []
+    view.plan.tasks = [{ id: task.id, from: '2027-01-04', to: '2027-01-11', status: 'active', changes }]
+    delete view.plan.off
+    const page = await show(t, view, toShop(task.id), { width })
+    const slab = await page.locator('.relay-map svg:visible rect').evaluateAll((rects) =>
+      Math.max(...rects.filter((e) => e.getBBox().height === 18).map((e) => e.getBoundingClientRect().right)))
+    const y = await page.locator('a .face:visible').evaluate((e) => {
+      const { top, height } = e.getBoundingClientRect()
+      return top + height / 2
+    })
+    const hit = ([x, y]) => document.elementFromPoint(x, y).closest('a')?.dataset.task
+    assert.equal(await page.evaluate(hit, [slab - 1, y]), task.id)
+  })

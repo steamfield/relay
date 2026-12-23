@@ -39,8 +39,8 @@ test('a broken interior does not make the generated root name available', () => 
     'launch --> bank', '%%@relay 1')
   const { diagnostics } = value(compileDocument(plan('diagram.launch.a') + unnamed))
   assert.deepEqual(diagnostics.map(({ code, message }) => [code, message]), [
-    ['E_SYNTAX', 'Expected a node id, got the end of the text.'],
     ['E_REFERENCE', 'No diagram in this document is called diagram.'],
+    ['E_SYNTAX', 'Expected a node id, got the end of the text.'],
   ])
 })
 
@@ -48,4 +48,37 @@ test('a letter outside the basic multilingual plane counts once in a suggested n
   const shop = fence('classDiagram', 'class `𐐀a`', '%%@relay 1', '%%@view shop "Shop"')
   const { diagnostics } = value(compileDocument(plan('shop."𐐀b"') + shop))
   assert.deepEqual(diagnostics.map(({ repair }) => repair), ['Did you mean shop."𐐀a"?'])
+})
+
+for (const [what, ...lines] of [
+  ['another task would mean a different one by its made-up ID',
+    'A :a, 2027-01-04, 5d', 'Cut :3d', 'D :9d', 'C :c, after task1, 2d'],
+  ['the start has a time the date format can’t write',
+    'One :2027-01-04, 12h', 'Cut :12h', 'Three :crit, 12h', 'Four :12h'],
+])
+  test('no line to paste is given when ' + what, () => {
+    const parsed = parse(['gantt', '%%@relay 1', '%%@changes "Cut" shop', ...lines].join('\n'))
+    assert.deepEqual(parsed.diagnostics.map(({ message, repair }) => [message, repair]),
+      [['This task has no ID.', 'Give it an ID before its dates, then check that no date moved.']])
+  })
+
+test('very long names are refused without comparing them letter by letter', () => {
+  const [long, wrong] = ['p', 'q'].map((letter) => letter.repeat(30_000))
+  const shop = fence('flowchart LR', long + '[Pay] --> bank', '%%@relay 1', '%%@view shop "Shop"')
+  const started = performance.now()
+  const { diagnostics } = value(compileDocument(plan('shop.' + wrong) + shop))
+  assert.deepEqual(diagnostics.map(({ code }) => code), ['E_REFERENCE'])
+  assert.ok(performance.now() - started < 2000)
+})
+
+test('parts inside two tasks of one plan aren’t one system', () => {
+  const markdown = fence('gantt', '%%@relay 1', '%%@view plan', '%%@changes a plan.b.queue plan.b.provider plan.c.db',
+    'A :a, 2027-01-04, 5d', 'B :b, 2027-01-11, 5d', 'C :c, 2027-01-18, 5d') +
+    fence('flowchart LR', 'queue --> provider', '%%@relay 1', '%%@view plan.b') +
+    fence('flowchart LR', 'db --> disk', '%%@relay 1', '%%@view plan.c')
+  const { diagnostics } = value(compileDocument(markdown))
+  assert.deepEqual(
+    diagnostics.map(({ code, message, range }) => [code, message, markdown.slice(range.start, range.end)]),
+    [['E_CONFLICT', 'One task can lead to one system.', 'plan.c.db']],
+  )
 })

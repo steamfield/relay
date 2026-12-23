@@ -17,6 +17,8 @@ const phoneStrip = 296
 const leastStep = 64
 /** Measuring adds 1 px to every text, so without it two dates still don't touch. */
 const guard = 1
+/** Closer than this, two dates read as one. */
+const betweenDates = 8
 
 /** About how long each unit is, in milliseconds. */
 const lengths = {
@@ -143,23 +145,34 @@ function labelOf(plan: Plan, { unit, length }: Step, time: number, before?: numb
   return time === startOfDay(time) ? day : day + ', ' + clock
 }
 
-/** Picks the dates that have room between the edges of the strips. */
-export function datesAlong(plan: Plan, axis: Axis, left: number, right: number): PlanGeometry['dates'] {
+/** Every date of one step that fits between the edges, and whether the ones left out were only too close. */
+function datesOf(plan: Plan, axis: Axis, step: Step, left: number, right: number) {
   const [start, end] = [readDay(axis.first)!, readDay(axis.last)!]
-  const step = stepFor(plan, end - start, right - left)
   const place = scaleOf(axis, left, right)
   const dates: PlanGeometry['dates'] = []
+  let crowded = false
   let before: number | undefined
   let free = left
   for (let time = firstDate(step, start, plan.week); time < end; time = nextDate(step, time)) {
     const x = Math.round(place(time))
     const label = labelOf(plan, step, time, before)
     const labelEnd = x + rowWidth(label) - guard
+    if (x < free) crowded = true
     if (x < free || labelEnd > right) continue
     dates.push({ x, label })
     before = time
-    free = labelEnd
+    free = labelEnd + betweenDates
   }
+  return { dates, crowded }
+}
+/** Picks the dates along the top. They stand further apart when one with its year comes too close to the next. */
+export function datesAlong(plan: Plan, axis: Axis, left: number, right: number): PlanGeometry['dates'] {
+  const start = readDay(axis.first)!
+  const step = stepFor(plan, readDay(axis.last)! - start, right - left)
+  const { dates, crowded } = datesOf(plan, axis, step, left, right)
+  const wider = crowded && steps.find((next) => next.length > step.length && canSay(plan, next))
+  const spread = wider ? datesOf(plan, axis, wider, left, right) : undefined
+  if (spread && !spread.crowded && spread.dates.length > 1) return spread.dates
   // A few days can have no Monday with room for its date. The first day then says when the chart starts.
   return dates.length ? dates : [{ x: left, label: labelOf(plan, step, start) }]
 }

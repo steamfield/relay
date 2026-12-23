@@ -57,7 +57,7 @@ test('each task reaches its own view even when the commands are in reverse task 
   const items = JSON.parse(schedule.ties).flat(Infinity)
   assert.deepEqual(items.filter((item) => item !== 'plan'), [
     'retry', 'shop.payments', true, 'Changes Retries in Payments',
-    'provider', 'shop', true, 'Changes Payments and Orders',
+    'provider', 'shop', true, 'Changes Retries, inside Payments, and Orders',
   ])
 })
 

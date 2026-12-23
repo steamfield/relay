@@ -39,14 +39,14 @@ const example = {
   },
 }
 
-for (const [width, left, end, ticks, bars, middle] of [
-  [1088, 384, 1063, [384, 554, 724, 893], [[385, 119], [555, 289]], 905],
-  [328, 12, 308, [12, 86, 160, 234], [[13, 51], [87, 125]], 239],
+for (const [width, left, end, labels, ticks, bars, middle] of [
+  [1088, 384, 1063, ['4 Jan 2027', '11 Jan', '18 Jan', '25 Jan'], [384, 554, 724, 893], [[385, 119], [555, 289]], 905],
+  [328, 12, 308, ['4 Jan 2027', '18 Jan'], [12, 160], [[13, 51], [87, 125]], 239],
 ]) {
   test(`the checkout example covers 4 through 31 January at ${width} px`, async () => {
     const p = await chart(example, width)
     assert.deepEqual([p.first, p.last, p.left, p.right], ['2027-01-04', '2027-02-01', left, end])
-    assert.deepEqual(p.dates.map(d => d.label), ['4 Jan 2027', '11 Jan', '18 Jan', '25 Jan'])
+    assert.deepEqual(p.dates.map(d => d.label), labels)
     assert.deepEqual(p.dates.map(d => d.x), ticks)
     clearDates(p, width)
     for (const { strip } of p.rows) assert.deepEqual([strip.x, right(strip)], [left, end])
@@ -212,11 +212,11 @@ test('a ten-week plan keeps the same whole months when the page labels weeks', a
   }
 })
 
-test('the first date keeps its year when the next weekly label would overlap it', async () => {
+test('the first date keeps its year, and the dates are two weeks apart when the next would overlap it', async () => {
   const view = viewOf([{ from: '2027-09-13', to: '2027-10-11' }])
   const p = await chart(view, 328)
   clearDates(p, 328)
-  assert.deepEqual(p.dates.map(d => d.label), ['13 Sept 2027', '27 Sept', '4 Oct'])
+  assert.deepEqual(p.dates.map(d => d.label), ['13 Sept 2027', '27 Sept'])
 })
 
 test('a single day without a section uses the week the author chose', async () => {

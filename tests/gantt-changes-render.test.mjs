@@ -168,11 +168,12 @@ test('the focused link encloses all the words and outlines the whole wide row', 
   assert.deepEqual(await link.locator('text').allTextContents(), [
     'Move to the new card provider', '11 to 22 Jan', provider + arrow,
   ])
+  // The slab of a bar under way can stand 4 px past the row.
   const face = await link.locator('.face').evaluate((e) => {
     const { x, y, width, height } = e.getBBox()
     return [x, y, width, height]
   })
-  assert.deepEqual(face, [14, 132, 1049, 46])
+  assert.deepEqual(face, [14, 132, 1053, 46])
   const shapes = await link.locator('rect').evaluateAll((rects) =>
     rects.map((rect) => [rect.getBBox().width, rect.getBBox().height]))
   assert.ok(!shapes.some(([w, h]) => (w === 679 && h === 46) || (w === 192 && h === 18)),

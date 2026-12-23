@@ -2,7 +2,7 @@
 import type { Diagnostic, TaskLink, ViewTies } from '../contract.js'
 import type { Document, Root } from '../markdown/index.js'
 import { parentOf, spelledPath } from '../paths.js'
-import { changesWords } from '../plan-words.js'
+import { changesInFull } from '../plan-words.js'
 import type { ParsedView } from '../source/index.js'
 
 /** The figure ID of every view that has HTML, by the root it's in and then by its path. */
@@ -88,7 +88,7 @@ export function tiesText(root: Root, ties: Ties): string {
     const links = ties.get(path)?.links
     if (!links) return []
     const changes = new Map(plan?.tasks.map((task) => [task.id, task.changes]))
-    return [[path, links.map(({ task, to, figureId }) => [task, to, !!figureId, changesWords(changes.get(task)!)])]]
+    return [[path, links.map(({ task, to, figureId }) => [task, to, !!figureId, changesInFull(changes.get(task)!)])]]
   })
   return JSON.stringify(views)
 }
