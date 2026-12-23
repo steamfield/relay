@@ -28,7 +28,7 @@ function entries(view: Diagram): Entry[] {
   if (jobs.has('gateway')) special.unshift('gateway')
   if (!special.length) return []
   const usual: Entry[] = []
-  if (view.nodes.some((n) => n.kind === 'service' && n.shape !== 'diamond' && !job(n) && !n.outside))
+  if (view.nodes.some((n) => n.kind === 'service' && !['diamond', 'note'].includes(n.shape) && !job(n) && !n.outside))
     usual.push('service')
   if (view.nodes.some((n) => n.shape === 'diamond')) usual.push('decision')
   special.splice(jobs.has('gateway') ? 1 : 0, 0, ...usual)

@@ -247,7 +247,6 @@ const refusal = (statement) => {
 for (const [what, statement, at] of [
   ['a word Mermaid passes over', 'a\nclick\n', 'click'],
   ['a directive that is never closed', 'a\n%%{init: {}\nb', '%%{'],
-  ['a line break in a label', 'a["Pay<br/>now"]', 'Pay<br/>now'],
   ['a written line break', 'a["Pay\\nnow"]', 'Pay\\nnow'],
   ['a link in a Markdown label', 'a["`[Pay](https://example.com)`"]', '[Pay](https://example.com)'],
   ['a blank label', 'a[" "]', ' '],

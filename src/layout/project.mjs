@@ -2,6 +2,7 @@ import { heading } from '../contract.js'
 /** Project nested ELK coordinates into one SVG and reserve clear group labels. */
 import { trace } from './routes.mjs'
 import { textWidth } from './measure.mjs'
+import { trim } from './trim.mjs'
 import { LayoutError } from './error.js'
 
 function headingBounds(group, rect, paths) {
@@ -72,5 +73,5 @@ export function project(view, boxes, graph, slot) {
   })
   const headings = groups.map((g, i) => headingBounds(view.groups[i], g, links))
   const routes = trace(view.edges, links, 0, [...positions, ...headings], width, height)
-  return { width, height, boxes: positions, groups, routes }
+  return trim({ width, height, boxes: positions, groups, routes }, view.edges)
 }

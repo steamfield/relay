@@ -1,4 +1,5 @@
 /** Anchor horizontal connections on distinct ports in authored rank order. */
+import { sheetsOf } from './type.mjs'
 
 function center(box) {
   if (!box.rows.length) return box.h / 2
@@ -9,29 +10,61 @@ function center(box) {
 const normalPitch = 16
 const loopPitch = 24
 const labelPitch = 32
+/** Space around the text of a loop, up to the next link. */
+const loopText = 14
 
 function endsAt(id, edges, input, across) {
   const ports = []
-  for (const [i, { from, to, label }] of edges.entries()) {
+  for (const [i, { from, to, label, text }] of edges.entries()) {
     if (from === to) {
-      if (from === id && !input) ports.push({ id: 'out' + i, peer: id }, { id: 'in' + i, peer: id })
+      if (from === id && !input) ports.push({ id: 'out' + i, peer: id, text }, { id: 'in' + i, peer: id, text })
     } else if (across && (input ? to : from) === id) {
-      ports.push({ id: (input ? 'in' : 'out') + i, peer: input ? from : to, label })
+      ports.push({ id: (input ? 'in' : 'out') + i, peer: input ? from : to, label, text })
     }
   }
   const repeated = ports.some((p) => p.label && ports.some((q) => p !== q && p.peer === q.peer))
-  const pitch = repeated ? labelPitch : ports.some((p) => p.peer === id) ? loopPitch : normalPitch
+  const rise = Math.max(0, ...ports.map((p) => p.text?.rise ?? 0))
+  // The text of a loop is centered on it, so half of it reaches past each of its two ends.
+  const loop = Math.max(loopPitch, Math.ceil((loopText + rise / 2) / 1.5))
+  const pitch = repeated ? labelPitch + rise : ports.some((p) => p.peer === id) ? loop : normalPitch
   return { ports, pitch }
 }
 
 /** Reserve a half pitch at either end for fixed ports. ELK leaves a full pitch at each end. */
-export function portHeight(id, edges, fixed, across) {
+function portHeight(id, edges, fixed, across) {
   function height(input) {
     const { ports, pitch } = endsAt(id, edges, input, across)
     if (!fixed && pitch === normalPitch) return 0
     return pitch * (fixed ? ports.length : ports.length + 1)
   }
   return Math.max(height(true), height(false))
+}
+
+/**
+ * The least size at which ELK, which spreads ports evenly over a side, keeps them `corner` px from its ends.
+ *
+ * @returns No size for a side without links.
+ */
+function spreadSize(id, edges, across, corner) {
+  const sideways = [true, false].map((input) => endsAt(id, edges, input, across).ports.length)
+  const others = edges.filter(({ from, to }) => from !== to && !across)
+  const upright = [others.filter(({ to }) => to === id), others.filter(({ from }) => from === id)]
+  const size = (count) => count && (count + 1) * (corner + 1)
+  return { w: size(Math.max(...upright.map((links) => links.length))), h: size(Math.max(...sideways)) }
+}
+
+/** The height a part needs for its links, clear of the corners a stack leaves empty. */
+export function portRoom(node, edges, fixed, across) {
+  const room = portHeight(node.id, edges, fixed, across)
+  const corner = sheetsOf(node)
+  if (!corner) return room
+  return fixed ? room + 2 * corner : Math.max(room, spreadSize(node.id, edges, across, corner).h)
+}
+
+/** The width a stack needs for links above or below it. Other parts take links right up to their corners. */
+export function spreadWidth(node, edges, across) {
+  const corner = sheetsOf(node)
+  return corner && spreadSize(node.id, edges, across, corner).w
 }
 
 function portsAt(box, edges, input, { index, layer }) {

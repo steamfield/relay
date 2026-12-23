@@ -68,7 +68,20 @@ test('a header without a direction runs top to bottom', () => {
 test('entity codes and Markdown marks become the text they stand for, once', () => {
   const [a, b, c] = view('a["C#35; &amp; #quot;Go#quot;"] --> b["1 &amp;lt; 2"] --> c["`**Pay** _now_`"]').nodes
   assert.deepEqual([a.label, b.label, c.label], ['C# & "Go"', '1 &lt; 2', 'Pay now'])
-  assert.deepEqual(problem('flowchart LR\na["x#0;"]')[0], 'E_SYNTAX')
+})
+
+for (const [what, label] of [
+  ['a null character', 'x#0;'],
+  ['a null character beside a written replacement mark', '\ufffd #0;'],
+  ['half of a pair', 'x#55357;'],
+  ['a line break', 'x#10;y'],
+  ['a control character past the first set', 'x#128;'],
+])
+  test('an entity for ' + what + ' is refused', () =>
+    assert.equal(problem(`flowchart LR\na["${label}"]`)[0], 'E_SYNTAX'))
+
+test('the replacement mark can be written by its number', () => {
+  assert.equal(view('a["x #65533; &#xFFFD;"]').nodes[0].label, 'x \ufffd \ufffd')
 })
 
 test('links between the same parts are numbered, and a written ID is kept', () => {

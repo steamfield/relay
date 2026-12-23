@@ -1,13 +1,17 @@
 /** Size each plate once for the complete story, using the 002 system font envelope. */
 import metrics from './advances.json' with { type: 'json' }
+import { oneLine } from '../contract.js'
+import { fold, labelLine, sheet } from '../outline.js'
 import { LayoutError } from './error.js'
 
 const graphemes = new Intl.Segmenter('en', { granularity: 'grapheme' })
 const title = { size: 15, weight: 600 }
 const small = { size: 13, weight: 400 }
 const bold = { size: 13, weight: 600 }
+const linkText = { size: 12, weight: 600 }
 const rowInset = 20 + 84 + 10
 const lineGuard = 1
+const noteMargin = 12
 
 function advance(text, { size, weight }) {
   const adv = metrics[weight]
@@ -22,12 +26,48 @@ function advance(text, { size, weight }) {
   return em * size
 }
 
-/** Reserve horizontal space in CSS pixels for a link label. */
-export function labelWidth(text) {
-  return Math.ceil(advance(text, { size: 12, weight: 600 }) + lineGuard)
+/** The advance of the longest line, where the author broke the text. */
+function longest(text, face) {
+  return Math.max(...text.split('\n').map((line) => advance(line, face)))
 }
 
+/** Reserve horizontal space in CSS pixels for a link label. */
+export function labelWidth(text) {
+  return Math.ceil(longest(text, linkText) + lineGuard)
+}
+
+/** Text up to this long stays on one line unless its author broke it. */
+const shortText = 40
+/** The most lines beside a link. The parser refuses more breaks than this leaves room for. */
+const mostLines = 5
+
+/**
+ * Wraps the text of a link.
+ *
+ * @param width - How wide a line can be. It grows when the text would take more than five lines.
+ */
+export function wrapLinkText(text, width) {
+  if (!text.includes('\n') && [...text].length <= shortText) return [text]
+  const lines = wrap(text, linkText, width)
+  return lines.length > mostLines ? wrapLinkText(text, width + 8) : lines
+}
+
+/** The size of link text. `rise` is how much taller it is than one line. */
+export function sizeOf(lines) {
+  return { lines, w: labelWidth(lines.join('\n')), rise: labelLine * (lines.length - 1) }
+}
+
+/** The area link text covers, given the middle of its first baseline. */
+export function textArea({ x, y }, { w, rise }) {
+  return { x: x - w / 2, y: y - 12, w, h: 16 + rise }
+}
+
+/** Starts a line at each break, and wraps every line on its own. */
 function wrap(text, face, width) {
+  return text.split('\n').flatMap((line) => wrapLine(line, face, width))
+}
+
+function wrapLine(text, face, width) {
   const lines = []
   let line = ''
   let used = lineGuard
@@ -58,13 +98,13 @@ function wrap(text, face, width) {
 
 /** Narrowest plate that keeps every word of the name on one line. Identifiers may break at separators. */
 export function wordWidth(node, snug) {
-  const words = node.label.normalize('NFC').split(/(?<=[-_./])| /u)
-  return Math.ceil(Math.max(...words.map((word) => advance(word, title))) + lineGuard) + titleInset(node, snug)
+  const words = node.label.normalize('NFC').split(/(?<=[-_./])|[ \n]/u)
+  return Math.ceil(Math.max(...words.map((word) => advance(word, nameFace(node)))) + lineGuard) + titleInset(node, snug)
 }
 
-/** Width of a plate whose whole name fits on one line. */
+/** Width of a plate whose name wraps only where its author broke it. */
 export function nameWidth(node, snug) {
-  return Math.ceil(advance(node.label, title) + lineGuard) + titleInset(node, snug)
+  return Math.ceil(longest(node.label, nameFace(node)) + lineGuard) + titleInset(node, snug)
 }
 
 /** Ownership receives the same grapheme-safe wrapping and weight as board names. */
@@ -72,8 +112,15 @@ export function ownerText(label, width) {
   return wrap(label, bold, width)
 }
 
+/** A note is a remark, so it reads as ordinary text instead of a name. */
+const nameFace = (node) => (node.shape === 'note' ? small : title)
+
+/** How much wider and taller a stack is than its front sheet. */
+export const sheetsOf = (node) => (node.shape === 'stacked' ? 2 * sheet : 0)
+
 function titleInset(node, snug) {
-  return (node.kind === 'service' ? 28 : 52) - (snug ? 8 : 0)
+  if (node.shape === 'note') return noteMargin + fold
+  return sheetsOf(node) + (node.kind === 'service' ? 28 : 52) - (snug ? 8 : 0)
 }
 
 function footerWidth(node) {
@@ -85,17 +132,17 @@ export function preferredWidth(node, nodes) {
   const board = node.rows.length > 0
   const min = board ? 272 : node.kind === 'worker' ? 212 : node.kind === 'client' ? 180 : 148
   const content = Math.max(
-    advance(node.label, title) + titleInset(node),
+    longest(node.label, nameFace(node)) + titleInset(node),
     advance(node.subtitle, small) + 28,
     ...node.details.map((text) => advance(text, small) + (board ? 40 : 28)),
-    ...node.rows.map((id) => advance(nodes.get(id).label, bold) + rowInset),
+    ...node.rows.map((id) => advance(oneLine(nodes.get(id).label), bold) + rowInset),
   )
   return Math.max(min, footerWidth(node), Math.min(board ? 320 : 276, Math.ceil(content + lineGuard)))
 }
 
 function boardRows(node, nodes, w, top) {
   return node.rows.map((id) => {
-    const lines = wrap(nodes.get(id).label, bold, w - rowInset)
+    const lines = wrap(oneLine(nodes.get(id).label), bold, w - rowInset)
     const h = 30 + 18 * (lines.length - 1)
     const row = { id, lines, y: top, h }
     top += h + 8
@@ -112,7 +159,7 @@ export function measureBox(node, nodes, w, snug) {
   if (w < footerWidth(node) || (node.status && w < 120)) {
     throw new LayoutError('The plate has too little room for its status or count.', 'Widen the diagram.')
   }
-  const lines = wrap(node.label, title, w - titleInset(node, snug))
+  const lines = wrap(node.label, nameFace(node), w - titleInset(node, snug))
   const subtitle = wrap(node.subtitle, small, w - 28)
   const last = 25 + 20 * (lines.length - 1) + 18 * subtitle.length + (node.status ? 23 : 0)
   const rows = boardRows(node, nodes, w, last + 14)

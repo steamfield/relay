@@ -1,12 +1,13 @@
 /** Fit an authored view into a measured article slot without scaling its type. */
 import { LayoutError } from './error.js'
-import { labelWidth, wordWidth } from './type.mjs'
+import { sheetsOf, sizeOf, wordWidth, wrapLinkText } from './type.mjs'
 import { measure, naturalWidth, textWidth } from './measure.mjs'
-import { portHeight } from './ports.mjs'
+import { portRoom, spreadWidth } from './ports.mjs'
 import { solve } from './engine.mjs'
 import { project } from './project.mjs'
 import { finish } from './terminals.mjs'
 import { stack } from './stack.mjs'
+import { tallest } from './trim.mjs'
 
 function ranks(view) {
   const remaining = new Set(view.nodes.map((n) => n.id))
@@ -26,7 +27,7 @@ function ranks(view) {
 function leastGap(view, { compact, tight }) {
   return Math.max(
     tight ? 36 : compact ? 56 : 76,
-    ...view.edges.map((e) => (e.label ? labelWidth(e.label) + 44 : 0)),
+    ...view.edges.map((e) => (e.text ? e.text.w + 44 : 0)),
   )
 }
 
@@ -59,7 +60,7 @@ function shape(view, slot, rows, { compact, across, tight, snug, split = compact
     const limit = Math.max(
       cap,
       ...row.map((n) =>
-        n.shape === 'diamond'
+        sheetsOf(n) + (n.shape === 'diamond'
           ? naturalWidth(n, nodes, compact, tight, snug, split)
           : n.rows.length
             ? 226
@@ -69,14 +70,15 @@ function shape(view, slot, rows, { compact, across, tight, snug, split = compact
                 ? 116
                 : tight
                   ? 84
-                  : 96,
+                  : 96),
       ),
     )
     // A column can grow for a whole word while its peers still fit beside it.
     const peers = rows?.find((peer) => peer.includes(row[0])).length ?? 1
     const room = Math.floor((slot - 42 * (peers - 1)) / peers)
     const words = Math.max(...row.map((n) => (n.shape === 'diamond' ? 0 : wordWidth(n, snug))))
-    const width = Math.min(uniform, words <= room ? Math.max(limit, words) : limit)
+    const fitted = Math.min(uniform, words <= room ? Math.max(limit, words) : limit)
+    const width = Math.max(fitted, ...row.map((n) => spreadWidth(n, view.edges, across)))
     if (tight && !split && words > width)
       throw new LayoutError('A narrow column would split a word.', 'Widen the diagram or shorten the name.')
     expected += width
@@ -86,9 +88,10 @@ function shape(view, slot, rows, { compact, across, tight, snug, split = compact
       if (!cache.has(key)) cache.set(key, measure(n, nodes, width, snug))
       return { ...cache.get(key) }
     })
-    const h = Math.max(...measured.map((b) => Math.max(b.h, portHeight(b.id, view.edges, fixed, across))))
+    const h = Math.max(...measured.map((b) => Math.max(b.h, portRoom(nodes.get(b.id), view.edges, fixed, across))))
     for (const b of measured) {
-      if (!view.story && !b.rows.length && !b.subtitle.length && !row.find((n) => n.id === b.id).inside)
+      const node = nodes.get(b.id)
+      if (node.shape === 'note' || (!view.story && !b.rows.length && !b.subtitle.length && !node.inside))
         b.titleY += (h - b.h) / 2
       b.h = h
     }
@@ -96,7 +99,8 @@ function shape(view, slot, rows, { compact, across, tight, snug, split = compact
   })
   const ordered = !!byRow
   const gap = rankGap(view, byRow ? rows : null, slot - expected, { compact, across, tight })
-  return { boxes, policy: { fixed, layer, ordered, across, gap, compact, tight, plain: !view.story } }
+  const tall = tallest(view.edges)
+  return { boxes, policy: { fixed, layer, ordered, across, gap, compact, tight, tall, plain: !view.story } }
 }
 
 function plans(view, rows, width, dense) {
@@ -166,10 +170,40 @@ function orient(view, geometry, across) {
     if (horizontal) g.headingX = size - g.headingX - g.headingWidth
     else g.headingY = g.y + g.h - 12
   }
-  for (const r of geometry.routes) {
+  for (const [i, r] of geometry.routes.entries()) {
     for (const point of r.points) point[axis] = size - point[axis]
-    if (r.label) r.label[axis] = size - r.label[axis] + (horizontal ? 0 : 8)
+    if (r.label) r.label[axis] = size - r.label[axis] + (horizontal ? 0 : 8 - view.edges[i].text.rise)
   }
+}
+
+/** How wide a line of link text can be in the wide drawing. */
+const wideText = 140
+/** What a phone has beside its parts, from the most readable to the least. */
+const narrowText = [120, 108, 96]
+
+/** Gives every link its text, wrapped to a width. */
+const worded = (view, width) => ({
+  ...view,
+  edges: view.edges.map((edge) => ({ ...edge, text: edge.label && sizeOf(wrapLinkText(edge.label, width)) })),
+})
+
+/** Stacks the parts, with link text as wide as the lanes beside them allow. */
+function stacked(authored, ranked, width, solves) {
+  const widths = width < 500 ? narrowText : [wideText, ...narrowText]
+  let failure
+  for (const [i, room] of widths.entries()) {
+    const view = worded(authored, room)
+    if (i && !tallest(view.edges)) break
+    try {
+      const geometry = stack(view, ranked, width)
+      orient(view, geometry, false)
+      return finish(view, geometry, solves)
+    } catch (error) {
+      if (!(error instanceof LayoutError)) throw error
+      failure ??= error
+    }
+  }
+  throw failure
 }
 
 // Prepared drawings record at most this many placement attempts.
@@ -198,13 +232,14 @@ function sidewaysAttempt(view, geometry, plan, gap) {
  * whether it reads across, and what the narrowest rejected left-to-right attempt measured.
  * @throws {LayoutError} When input is outside the working range or cannot fit safely.
  */
-export async function layout(view, width) {
+export async function layout(authored, width) {
   if (!Number.isInteger(width) || width < 288 || width > 1120) {
     throw new LayoutError(
       'The article width is outside the supported range.',
       'Use a whole number from 288 to 1120 pixels.',
     )
   }
+  const view = worded(authored, width < 500 ? narrowText[0] : wideText)
   // The cache lives for one view, so role, content, inventory and metric revision are constant.
   const cache = new Map()
   const rows = ranks(view)
@@ -238,9 +273,7 @@ export async function layout(view, width) {
   if (overflow && dense) return laidOut({ ...overflow, solves }, false)
   if (failure && dense) throw failure
   try {
-    const geometry = stack(view, rows?.flat() ?? view.nodes, width)
-    orient(view, geometry, false)
-    return laidOut(finish(view, geometry, solves), false)
+    return laidOut(stacked(authored, rows?.flat() ?? view.nodes, width, solves), false)
   } catch (error) {
     if (!(error instanceof LayoutError)) throw error
     if (overflow) return laidOut({ ...overflow, solves }, false)

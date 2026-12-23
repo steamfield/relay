@@ -50,6 +50,12 @@ function resolve(run, view) {
       ),
     }
   }
+  if (target.shape === 'note') {
+    const message = 'A note isn’t a part of the system, so nothing is inside it.'
+    return {
+      problem: issue('E_CONFLICT', message, 'Open another part.', parts.at(-1).range, target.range),
+    }
+  }
   return { parent, target }
 }
 

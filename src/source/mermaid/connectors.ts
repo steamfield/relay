@@ -2,12 +2,11 @@
 import type { FlowEdge } from '@mermaid-js/diagram-flowchart/language'
 import type { Edge, End, Span } from '../../contract.js'
 import { fail } from '../syntax.mjs'
-import { readLabel } from './labels.js'
+import { readLinkText } from './labels.js'
 import type { Locate } from './parse.js'
 
 type Connector = Pick<Edge, 'style' | 'weight' | 'ends'>
 
-const textLimit = 80
 const lines = new Map<string, Connector>([
   ['--', { style: 'solid', weight: 'normal' }],
   ['-.', { style: 'dotted', weight: 'normal' }],
@@ -68,7 +67,7 @@ export function readLink(
     )
   }
   const range = locate({ start, end: start + link.length })
-  const label = edge.label && readLabel(edge.label, textLimit, source, locate)
+  const label = edge.label && readLinkText(edge.label, source, locate)
   if (!label?.text) return { ...connector, label: '', range }
   return { ...connector, label: label.text, range, labelRange: label.range }
 }

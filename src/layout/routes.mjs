@@ -1,6 +1,6 @@
 /** Find clear label positions on ELK routes. */
 import { LayoutError } from './error.js'
-import { labelWidth } from './type.mjs'
+import { textArea } from './type.mjs'
 
 function intersects(a, b, clearance) {
   return (
@@ -18,36 +18,40 @@ function segmentsOf({ points, key }) {
   })
 }
 
-function anchors(segment, width, loop, labelRight) {
+function anchors(segment, { w: width, rise }, loop, labelRight) {
   const { x, y, w, h } = segment
   if (w >= width + 24) {
     const end = width / 2 + 12
     const positions = [x + w / 2, x + w - end, x + end]
     return positions.flatMap((x) => [
-      { x, y: y - 10 },
+      { x, y: y - 10 - rise },
       { x, y: y + 20 },
     ])
   }
   if (h >= (loop ? 12 : 36)) {
     const gap = (labelRight ? 1 : -1) * (width / 2 + 10)
-    return [
-      { x: x + gap, y: y + h / 2 + 4 },
-      { x: x - gap, y: y + h / 2 + 4 },
-    ]
+    // Text of several lines has fewer clear places, so it can go nearer to either end too.
+    const shares = rise ? [1 / 2, 1 / 4, 3 / 4] : [1 / 2]
+    return shares.flatMap((share) => {
+      const baseline = y + h * share + 4 - rise / 2
+      return [
+        { x: x + gap, y: baseline },
+        { x: x - gap, y: baseline },
+      ]
+    })
   }
   return []
 }
 
 function placeLabel(route, edge, obstacles, width, height, labelRight) {
-  const w = labelWidth(edge.label)
   const segments = segmentsOf(route).sort((a, b) => b.w - a.w || b.h - a.h)
   for (const segment of segments) {
-    for (const label of anchors(segment, w, edge.from === edge.to, labelRight)) {
-      const area = { x: label.x - w / 2, y: label.y - 12, w, h: 16 }
-      if (area.x < 5 || area.y < 5 || area.x + w > width - 5 || area.y + area.h > height - 5) continue
+    for (const label of anchors(segment, edge.text, edge.from === edge.to, labelRight)) {
+      const area = textArea(label, edge.text)
+      if (area.x < 5 || area.y < 5 || area.x + area.w > width - 5 || area.y + area.h > height - 5) continue
       if (obstacles.some((o) => intersects(area, o, 5))) continue
       obstacles.push(area)
-      return label
+      return edge.text.rise ? { ...label, lines: edge.text.lines } : label
     }
   }
   throw labelError(route.key)

@@ -14,6 +14,12 @@ function naming({ from, to, style, weight }, nodes, edges) {
   return 'Give the link an ID in the graph: ' + from + ' e' + number + '@' + arrow + ' ' + to + '.'
 }
 
+/** A note says something about the system and isn't a part of it, so it does nothing in a story. */
+function refuseNote(part, range) {
+  if (part.shape === 'note')
+    fail('E_CONFLICT', range, 'A note isn’t a part of the system.', 'Remove this command, or give the part another shape.')
+}
+
 /**
  * Adds every part a command names to `mentions`, after the ones in the graph.
  * @throws A diagnostic at the first invalid command.
@@ -97,6 +103,8 @@ export function parseCommands(rows, nodes, edges, mentions) {
         const resource = ref(0)
         unique(phase.owners, resource)
         const holder = value(1) === '-' ? '-' : ref(1)
+        refuseNote(nodes.get(resource), token(0))
+        if (holder !== '-') refuseNote(nodes.get(holder), token(1))
         // The story takes this name for no holder at all.
         if (holder === '-' && value(1) !== '-')
           fail('E_UNSUPPORTED', token(1), 'A part called - can’t hold another yet.', 'Give the part another ID.')
@@ -107,6 +115,7 @@ export function parseCommands(rows, nodes, edges, mentions) {
       } else {
         count(2, 3)
         const target = ref(0)
+        refuseNote(nodes.get(target), token(0))
         enumValue(1)
         if (action.args.length === 3) quoted(2, 40)
         unique(phase.states, target)
@@ -146,7 +155,8 @@ export function parseCommands(rows, nodes, edges, mentions) {
               'Use a view path, a dot and a part ID, such as shop.orders.',
             )
         } else {
-          if (!['square', 'round'].includes(nodes.get(target).shape)) {
+          refuseNote(nodes.get(target), token(0))
+          if (!['square', 'round', 'stacked'].includes(nodes.get(target).shape)) {
             fail(
               'E_UNSUPPORTED',
               token(0),
@@ -159,6 +169,7 @@ export function parseCommands(rows, nodes, edges, mentions) {
             const neighbors = new Map()
             for (let index = 1; index < action.args.length; index++) {
               const neighbor = ref(index)
+              refuseNote(nodes.get(neighbor), token(index))
               if (neighbor === target || !linkBetween(edges, target, neighbor))
                 fail(
                   'E_REFERENCE',

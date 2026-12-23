@@ -17,7 +17,7 @@ import { codeOf, locator, parseGraph, type Locate, type Range, type Tree } from 
 import { readId, readPart, refuseKeyword, type Named } from './parts.js'
 import { readDirection, readPreamble, refuseOtherDiagram } from './preamble.js'
 
-type Node = Named & Pick<Part, 'shape' | 'group'>
+type Node = ReturnType<typeof readPart> & Pick<Part, 'group'>
 type Group = Named & { nodes: string[] }
 /** What a flowchart says before any Relay command is read. */
 export interface Graph {
@@ -87,7 +87,7 @@ function advance(reading: Reading, range: Range) {
 /** Adds one mention of a part, and checks it against the earlier ones. */
 function addPart(reading: Reading, part: Omit<Node, 'group'>, group?: Group) {
   const { nodes, groups, parts } = reading
-  const { id, idRange, labelRange } = part
+  const { id, idRange, declared } = part
   if (!parts.has(id))
     fail('E_UNSUPPORTED', idRange, 'This is the ID of a link, not of a part.', 'Give the part another ID.')
   if (groups.has(id))
@@ -101,7 +101,7 @@ function addPart(reading: Reading, part: Omit<Node, 'group'>, group?: Group) {
       'Declare group members first and in one group.',
       previous.idRange,
     )
-  if (labelRange && previous?.labelRange)
+  if (declared && previous?.declared)
     fail(
       'E_CONFLICT',
       idRange,
@@ -110,7 +110,7 @@ function addPart(reading: Reading, part: Omit<Node, 'group'>, group?: Group) {
       previous.idRange,
     )
   if (!previous && group) group.nodes.push(id)
-  if (!previous || labelRange) nodes.set(id, { ...part, group: group?.id ?? previous?.group ?? null })
+  if (!previous || declared) nodes.set(id, { ...part, group: group?.id ?? previous?.group ?? null })
   if (nodes.size > limits.nodes) fail('E_LIMIT', idRange, 'Too many nodes.', 'Split the explanation.')
 }
 

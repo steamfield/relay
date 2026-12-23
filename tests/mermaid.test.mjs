@@ -40,7 +40,7 @@ test('only the first of several errors is reported', () => {
 
 for (const [what, graph, at] of [
   ['a hexagon', 'a --> b{{Prepare}}', '{{Prepare}}'],
-  ['a named shape', 'a --> b@{ shape: cyl }', '@{ shape: cyl }'],
+  ['a shape by a name Relay doesn’t draw', 'a --> b@{ shape: bolt }', 'bolt'],
   ['a class on a part', 'a:::red --> b', ':::red'],
   ['a class definition', 'a --> b\nclassDef red fill:#f00', 'classDef red fill:#f00'],
   ['a style', 'a --> b\nstyle a fill:#f00', 'style a fill:#f00'],
@@ -77,5 +77,5 @@ test('Windows line endings do not move an error', () => {
 
 test('Relay reads as many of Mermaid’s own cases as it did before', () => {
   // Raise this number when Relay draws more of Mermaid. It never goes down.
-  assert.equal([...cases, ...specs].filter(({ source }) => parse(source).ok).length, 149)
+  assert.equal([...cases, ...specs].filter(({ source }) => parse(source).ok).length, 178)
 })
