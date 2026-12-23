@@ -1,7 +1,10 @@
 /** Derive the text alternative and compact memberships from the same settled writes. */
-import { oneLine, type Diagram, type Facts, type Step, type View } from '../contract.js'
+import { oneLine, type Diagram, type Facts, type Part, type Step, type View } from '../contract.js'
 import { linkBetween } from '../links.js'
 import { sample } from './sample.js'
+
+/** What an outline says a part is, whatever kind it has. */
+const roles: Partial<Record<Part['shape'], string>> = { cylinder: 'store', pipe: 'queue', note: 'note' }
 
 /** Disambiguate two parts sharing a visible name, even within the same group. */
 export function names(view: View) {
@@ -10,7 +13,7 @@ export function names(view: View) {
       const label = oneLine(node.label)
       const repeated = view.nodes.some((other) => other !== node && oneLine(other.label) === label)
       const group = view.groups.find((g) => g.id === node.group)
-      const role = node.shape === 'cylinder' ? 'store' : node.shape === 'note' ? 'note' : node.kind
+      const role = roles[node.shape] ?? node.kind
       const qualifier = [group?.label, role, node.id].filter(Boolean).join(', ')
       return [node.id, repeated ? label + ' (' + qualifier + ')' : label]
     }),

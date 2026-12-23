@@ -5,7 +5,7 @@ import { isKeyword, graphId } from '../names.mjs'
 import { fail } from '../syntax.mjs'
 import { readLines, readName } from './labels.js'
 import type { Locate, Range } from './parse.js'
-import { readShapeData } from './shapes.js'
+import { readShapeData, type Pictures } from './shapes.js'
 
 /** A part or a group as the graph names it. */
 export interface Named {
@@ -23,6 +23,17 @@ const outlines = new Map<string, { shape: Part['shape']; close: string }>([
   ['round', { shape: 'round', close: ')' }],
   ['diamond', { shape: 'diamond', close: '}' }],
   ['cylinder', { shape: 'cylinder', close: ')]' }],
+  ['stadium', { shape: 'pill', close: '])' }],
+  ['ellipse', { shape: 'pill', close: '-)' }],
+  ['circle', { shape: 'circle', close: '))' }],
+  ['doublecircle', { shape: 'ring', close: ')))' }],
+  ['hexagon', { shape: 'hexagon', close: '}}' }],
+  ['subroutine', { shape: 'framed', close: ']]' }],
+  ['lean_right', { shape: 'slanted', close: '/]' }],
+  ['lean_left', { shape: 'slanted', close: '\\]' }],
+  ['trapezoid', { shape: 'slanted', close: '\\]' }],
+  ['inv_trapezoid', { shape: 'slanted', close: '/]' }],
+  ['odd', { shape: 'slanted', close: ']' }],
 ])
 
 /**
@@ -75,9 +86,9 @@ function readOutline(node: FlowNodeStmt, source: string, locate: Locate): Part['
 }
 
 /** Reads the outline and the label, from the brackets or from `@{…}`. */
-function readFace(node: FlowNodeStmt, source: string, locate: Locate) {
+function readFace(node: FlowNodeStmt, source: string, locate: Locate, pictures: Pictures) {
   if (node.dataRange && !node.shape && node.dataRange.end === node.range.end) {
-    const { shape, label } = readShapeData(source, node.dataRange, locate)
+    const { shape, label } = readShapeData(source, node.dataRange, locate, pictures)
     return { shape, name: label && readLines(label, titleLimit, locate) }
   }
   const shape = readOutline(node, source, locate)
@@ -94,9 +105,10 @@ export function readPart(
   node: FlowNodeStmt,
   source: string,
   locate: Locate,
+  pictures: Pictures,
 ): Named & Pick<Part, 'shape'> & { declared: boolean } {
   const id = readId(node.name, node.nameRange, 'node', source, locate)
-  const { shape, name } = readFace(node, source, locate)
+  const { shape, name } = readFace(node, source, locate, pictures)
   const part = { id, shape: shape ?? 'square', idRange: locate(node.nameRange), range: locate(node.range) }
   if (!name) return { ...part, label: id, declared: !!shape }
   const { text, range } = name

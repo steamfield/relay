@@ -47,7 +47,7 @@ Relay reads a flowchart with Mermaid 13.0.0's own parser, so the graph has to be
 | `a <--> b`, `a o--o b`, `a x--x b`, `a o--x b` | Marks at both ends, in any pair, also on dotted and thick links. The text under the drawing names each circle and cross. |
 | `a -->\|lookup\| b`, `a -- lookup --> b` | A link with text. |
 | `a pay@--> b` | A link with an [ID of its own](#links-between-the-same-parts). |
-| `subgraph local[Your laptop]`, members, `end` | A named group, one level deep. Declare members inside it before using them outside. |
+| `subgraph local[Your laptop]`, members, `end` | A named group, one level deep. Declare members inside it before using them outside. `subgraph one` uses `one` for both ID and title. Mermaid assigns an ID to `subgraph Some title` or `subgraph "Two words"`. Give a group an explicit ID to keep it stable as groups move. |
 | `%% comment` | A comment on a line of its own. |
 
 Put statements on separate lines, or separate them with `;`. Case matters. Give a part one label or shape, and use its bare ID everywhere else: a second declaration is `E_CONFLICT`. Parts and groups share one set of IDs, and a part belongs to at most one group. Cycles are fine.
@@ -94,16 +94,17 @@ A part's name and a link's text can have 80 characters each, counting a break as
 
 ### Shapes
 
-`@{ shape, label }` takes these names. Any other shape, and any other setting, is `E_UNSUPPORTED`.
+Relay maps every Mermaid 13 flowchart shape name to one of 14 outlines. The [author guide](docs/author-guide.md#shapes) lists all the names. Write `a@{ shape: doc, label: "Receipt" }` or use brackets where available.
 
-| Relay draws | Names |
+| Brackets | Outline |
 | --- | --- |
-| Rectangle | `rect`, `proc`, `process`, `rectangle` |
-| Rounded rectangle | `rounded`, `event` |
-| Decision | `diam`, `decision`, `diamond`, `question` |
-| Store | `cyl`, `db`, `database`, `cylinder` |
-| Stack of sheets | `docs`, `documents`, `st-doc`, `stacked-document`, `st-rect`, `procs`, `processes`, `stacked-rectangle` |
-| Note | `note`, `comment`, `brace`, `brace-l` |
+| `a[Pay]`, `a(Pay)`, `a([Pay])`, `a(-Pay-)` | Rectangle, rounded rectangle, then two ways to draw a pill |
+| `a((Hub))`, `a(((End)))` | Circle, double circle |
+| `a{Ready?}`, `a{{Prepare}}` | Diamond, hexagon |
+| `a[(Orders)]`, `a[[Charge]]` | Store, framed rectangle |
+| `a[/Input/]`, `a[\Input\]`, `a[/Input\]`, `a[\Input/]`, `a>Input]` | Slanted |
+
+A horizontal cylinder (`das`) draws a queue. A setting for an icon or image (`icon` or `img`) draws a rectangle with the label. Relay reports `W_IGNORED` once per kind of picture. An unknown shape name gives `E_SYNTAX` at the name.
 
 A note says something about the system and isn't a part of it. `%%@kind`, `%%@rows`, `%%@owner` and `%%@state` on a note are `E_CONFLICT`. The number of parts inside another part leaves notes out, and a view can't hold only notes.
 
@@ -133,9 +134,8 @@ A view inside a part is titled by that part, so a front matter title there is `W
 
 These are valid Mermaid that Relay doesn't draw. Each is `E_UNSUPPORTED`:
 
-- shapes outside the table, such as `a([Start])`, `a((Hub))` and `a{{Prepare}}`
 - `classDef`, `class`, `:::`, `style`, `linkStyle` and `click`
-- a group inside a group, a group without `id[Title]`, `direction` inside a group, and a link to a group
+- a group inside a group, `direction` inside a group, and a link to a group
 - longer links such as `a ---> b`, and invisible ones, `a ~~~ b`
 - settings on a link, such as `e1@{ animate: true }`
 - `accTitle` and `accDescr`
@@ -145,7 +145,7 @@ These are valid Mermaid that Relay doesn't draw. Each is `E_UNSUPPORTED`:
 
 ```text E_UNSUPPORTED
 flowchart LR
-  start([Start]) --> pay[Payments]
+  start([Start]) ---> pay[Payments]
 ```
 
 In a block without `%%@relay`, `E_UNSUPPORTED` is a warning and the block stays with the host's Mermaid. With the marker it's an error, so nothing the author wrote disappears without a word.
@@ -250,7 +250,7 @@ For the checkout example, `waiting` begins at 3200 ms. At 3899 ms the API is run
 
 The default transform claims `mermaid` blocks with a standalone `%%@relay` command, including malformed versions so authors see the error. Before passing through any unmarked `mermaid` block, check for a standalone known Relay command such as `%%@view`, `%%@step` or `%%@send`. If present, return `E_SYNTAX` at the first such line with the suggested marker, even if the marker was misspelled. Match exact command names followed by whitespace or end of line. Ordinary prose comments and unknown comment prefixes alone remain untouched. This check precedes both selection modes. A site can also opt into plain `graph`, `flowchart` and `sequenceDiagram` blocks in `mermaid` fences with `plain: true`. In that mode, leave an unmarked diagram with unsupported syntax or one over a limit with the existing renderer and issue a positioned warning. Fail malformed selected source. A marked diagram always fails on unsupported syntax. Never send a marked story to another renderer as error recovery. Run the transform before the site's ordinary Mermaid renderer. The direct JS compiler always treats its input as selected.
 
-For example, `a([Start])` is a shape Relay doesn't draw. Leave an unmarked block with it alone in marker-only mode. In plain opt-in mode warn and pass it to the ordinary renderer, or keep escaped source when none is installed. In a marked block or direct compile return `E_UNSUPPORTED`. A missing endpoint (`a -->`) is malformed and fails when selected. A marked diagram or direct compile over a limit fails with `E_LIMIT`. A recognized orphan command always takes precedence. Other diagram types without a marker pass through without a message.
+For example, Relay doesn't draw the longer link in `a ---> b`. Leave an unmarked block with it alone in marker-only mode. In plain opt-in mode warn and pass it to the ordinary renderer, or keep escaped source when none is installed. In a marked block or direct compile return `E_UNSUPPORTED`. A missing endpoint (`a -->`) is malformed and fails when selected. A marked diagram or direct compile over a limit fails with `E_LIMIT`. A recognized orphan command always takes precedence. Other diagram types without a marker pass through without a message.
 
 ### Selection by host
 

@@ -1,4 +1,5 @@
 /** Reserve measured room for ownership, component outlines and changing status lines. */
+import { circular, frame, innerWidth, slopeWidth } from '../outline.js'
 import { oneLine } from '../contract.js'
 import { measureBox, preferredWidth, nameWidth, wordWidth, labelWidth, ownerText, sheetsOf } from './type.mjs'
 import { LayoutError } from './error.js'
@@ -60,6 +61,21 @@ export function naturalWidth(node, nodes, compact, tight, snug, split) {
     const word = split ? 0 : Math.ceil(wordWidth(node) / (1 - slope)) + 1
     return Math.min(260, Math.max(node.status || node.inside ? 240 : 180, name + 50, word))
   }
+  if (circular(node.shape) || node.shape === 'pill') {
+    const ring = node.shape === 'ring' ? 2 * frame : 0
+    const min = node.shape === 'pill' ? (compact ? 96 : 140) : node.shape === 'ring' ? 72 : 64
+    // A circle is as high as it is wide, so its name wraps between words before the circle grows.
+    const label = circular(node.shape) ? wordWidth(node) : nameWidth(node)
+    const text = Math.max(label, owner, subtitle, details, node.status || node.inside ? 124 : 0)
+    let width = Math.max(min, Math.min(228, Math.ceil(text * Math.SQRT2) + ring))
+    // Extra lines, including an owner's name, can need a larger diameter than the longest word.
+    while (!fitsCurve(node, nodes, width)) width += 8
+    return width
+  }
+  if (node.shape === 'hexagon' || node.shape === 'slanted') {
+    const text = Math.max(nameWidth(node), owner, subtitle, details, node.status || node.inside ? 124 : 0)
+    return Math.min(300, Math.max(compact ? 96 : 140, text + 2 * slopeWidth))
+  }
   const base = Math.min(300, Math.max(preferredWidth(node, nodes), owner))
   if (!compact || node.rows.length) return base
   return Math.min(
@@ -80,9 +96,33 @@ export function naturalWidth(node, nodes, compact, tight, snug, split) {
  * @throws {LayoutError} When the available slot cannot contain the part.
  */
 export function measure(node, nodes, width, snug) {
-  if (width < minimumWidth)
+  if (width < (circular(node.shape) ? 64 : minimumWidth))
     throw new LayoutError('No room for ' + oneLine(node.label) + '.', 'Widen the diagram or split the graph.')
-  return measurePart(node, nodes, width, snug)
+  if (circular(node.shape) || node.shape === 'pill') {
+    const box = fitsCurve(node, nodes, width)
+    if (box) return box
+    throw new LayoutError('The text does not fit the curved outline.', 'Widen the diagram or shorten the label.')
+  }
+  const box = measurePart(node, nodes, innerWidth(node.shape, width), snug)
+  box.w = width
+  if (node.shape === 'document') box.h += 8
+  return box
+}
+
+/** The corners of the text block must fit within the central square, even on the busiest step. */
+function fitsCurve(node, nodes, width) {
+  const inner = innerWidth(node.shape, width)
+  const box = measurePart(node, nodes, inner)
+  // The ordinary plate already has 12 px clear at the top and bottom of its text.
+  const needed = box.h - 24
+  if (needed > inner) return
+  const h = node.shape === 'pill' ? Math.max(54, box.h, Math.ceil(needed * Math.SQRT2)) : width
+  if (h > width) return
+  const shift = (h - box.h) / 2
+  box.titleY += shift
+  box.detailY += shift
+  if (box.ownerLines) box.ownerY += shift
+  return { ...box, w: width, h }
 }
 
 function measurePart(node, nodes, width, snug) {
@@ -99,7 +139,8 @@ function measurePart(node, nodes, width, snug) {
   const box = measureBox(node, nodes, width - inset, snug)
   const plain = !node.status && !node.subtitle && !node.inside && !node.rows.length && !node.owners?.length
   box.w = width
-  box.h = Math.max(box.h, 48) + cap
+  const min = ['hexagon', 'slanted', 'pipe', 'framed'].includes(node.shape) ? 54 : 48
+  box.h = Math.max(box.h, min) + cap
   box.detailY += cap
   if (decision) box.h = Math.max(90, box.h * 2 + 18)
   box.titleY = plain ? (box.h + cap) / 2 + 5 - 10 * (box.lines.length - 1) : 25 + cap

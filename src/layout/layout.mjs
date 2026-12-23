@@ -1,4 +1,5 @@
 /** Fit an authored view into a measured article slot without scaling its type. */
+import { circular } from '../outline.js'
 import { LayoutError } from './error.js'
 import { sheetsOf, sizeOf, wordWidth, wrapLinkText } from './type.mjs'
 import { measure, naturalWidth, textWidth } from './measure.mjs'
@@ -46,6 +47,12 @@ const groupOf = (view, id) => view.groups.find((group) => group.nodes.includes(i
 /** Allow the heading to occupy a clear interval between adjacent entering ports. */
 const headingWidth = (group, snug) => (group ? textWidth(group.label) + (snug ? 2 : 4) : 0)
 
+/** The width a part would like. A group's title sits above its parts, so they are as wide as it, except circles. */
+function preferred(node, group, nodes, { compact, tight, snug, split }) {
+  const own = naturalWidth(node, nodes, compact, tight, snug, split)
+  return circular(node.shape) ? own : Math.max(headingWidth(group, snug), own)
+}
+
 function shape(view, slot, rows, { compact, across, tight, snug, split = compact && !tight, cap = Infinity }, cache) {
   const nodes = new Map(view.nodes.map((n) => [n.id, n]))
   const byRow = across && rows
@@ -53,10 +60,10 @@ function shape(view, slot, rows, { compact, across, tight, snug, split = compact
   const layer = new Map()
   let expected = 20
   const boxes = (byRow || view.nodes.map((n) => [n])).flatMap((row, r) => {
-    const widths = row.map((n) => {
-      return Math.max(headingWidth(groupOf(view, n.id), snug), naturalWidth(n, nodes, compact, tight, snug, split))
-    })
-    const uniform = Math.max(...widths)
+    const natural = (n) => preferred(n, groupOf(view, n.id), nodes, { compact, tight, snug, split })
+    // A circle keeps its own size, so it neither takes the width of its column nor sets it for the others.
+    const plates = row.filter((n) => !circular(n.shape))
+    const uniform = Math.max(0, ...plates.map(natural))
     const limit = Math.max(
       cap,
       ...row.map((n) =>
@@ -77,20 +84,35 @@ function shape(view, slot, rows, { compact, across, tight, snug, split = compact
     const peers = rows?.find((peer) => peer.includes(row[0])).length ?? 1
     const room = Math.floor((slot - 42 * (peers - 1)) / peers)
     const words = Math.max(...row.map((n) => (n.shape === 'diamond' ? 0 : wordWidth(n, snug))))
-    const fitted = Math.min(uniform, words <= room ? Math.max(limit, words) : limit)
-    const width = Math.max(fitted, ...row.map((n) => spreadWidth(n, view.edges, across)))
+    const widest = words <= room ? Math.max(limit, words) : limit
+    const spread = (n) => spreadWidth(n, view.edges, across)
+    const plate = Math.max(Math.min(uniform, widest), ...plates.map(spread))
+    const widthOf = (n) => (circular(n.shape) ? Math.max(Math.min(natural(n), widest), spread(n)) : plate)
+    const width = Math.max(...row.map(widthOf))
     if (tight && !split && words > width)
       throw new LayoutError('A narrow column would split a word.', 'Widen the diagram or shorten the name.')
     expected += width
     const measured = row.map((n) => {
       layer.set(n.id, r)
-      const key = n.id + ':' + width + (snug ? ':snug' : '')
-      if (!cache.has(key)) cache.set(key, measure(n, nodes, width, snug))
+      const own = widthOf(n)
+      const key = n.id + ':' + own + (snug ? ':snug' : '')
+      if (!cache.has(key)) cache.set(key, measure(n, nodes, own, snug))
       return { ...cache.get(key) }
     })
-    const h = Math.max(...measured.map((b) => Math.max(b.h, portRoom(nodes.get(b.id), view.edges, fixed, across))))
+    const heightOf = (b) => Math.max(b.h, portRoom(nodes.get(b.id), view.edges, fixed, across))
+    const h = Math.max(...measured.filter((b) => !circular(nodes.get(b.id).shape)).map(heightOf))
     for (const b of measured) {
       const node = nodes.get(b.id)
+      if (circular(node.shape) || node.shape === 'pill') {
+        const height = heightOf(b)
+        const shift = (height - b.h) / 2
+        b.w = Math.max(b.w, height)
+        b.h = height
+        b.titleY += shift
+        b.detailY += shift
+        if (b.ownerLines) b.ownerY += shift
+        continue
+      }
       if (node.shape === 'note' || (!view.story && !b.rows.length && !b.subtitle.length && !node.inside))
         b.titleY += (h - b.h) / 2
       b.h = h
@@ -212,8 +234,7 @@ const maxSolves = 5
 /** What a rejected left-to-right attempt measured, for the author to act on. */
 function sidewaysAttempt(view, geometry, plan, gap) {
   const nodes = new Map(view.nodes.map((n) => [n.id, n]))
-  const widthOf = (node, group) =>
-    Math.max(headingWidth(group, plan.snug), naturalWidth(node, nodes, plan.compact, plan.tight, plan.snug, plan.split))
+  const widthOf = (node, group) => preferred(node, group, nodes, plan)
   return {
     width: geometry.width,
     parts: geometry.boxes.map(({ id, x, w }) => {

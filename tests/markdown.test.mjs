@@ -167,12 +167,15 @@ for (const host of ['markdown-it', 'remark']) {
       sample.blocks.map((b) => b.disposition),
       ['selected', 'selected', 'selected', 'selected'],
     )
+    for (const s of ['a{{team@dev}} --> n', 'subgraph API Gateway\na\nend']) {
+      const graph = doc(fence('graph LR\n' + s))
+      assert.deepEqual(graph.diagnostics, [])
+      assert.equal(graph.blocks[0].disposition, 'selected')
+    }
     for (const s of [
       'a ~~~ b',
-      'a{{team@dev}} --> n',
       'click --> n',
       'style["x"] --> b',
-      'subgraph API Gateway\na\nend',
     ]) {
       const body = 'graph LR\n' + s
       const plain = doc(fence(body))

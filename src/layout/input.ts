@@ -1,5 +1,6 @@
 /** Check the placement inventory before building any engine objects. */
 import type { SequenceItem, View } from '../contract.js'
+import { shapes } from '../outline.js'
 import { LayoutError } from './error.js'
 
 function invalid(what: string): never {
@@ -92,7 +93,7 @@ export function validateGraph(view: View) {
       !lines(n.label, 80) ||
       !n.label.trim() ||
       !text(n.subtitle, 40) ||
-      !['square', 'round', 'cylinder', 'diamond', 'stacked', 'note'].includes(n.shape) ||
+      !shapes.includes(n.shape) ||
       !allowed.kinds.includes(n.kind) ||
       typeof n.status !== 'boolean' ||
       typeof n.outside !== 'boolean' ||

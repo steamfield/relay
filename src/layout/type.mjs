@@ -1,7 +1,7 @@
 /** Size each plate once for the complete story, using the 002 system font envelope. */
 import metrics from './advances.json' with { type: 'json' }
 import { oneLine } from '../contract.js'
-import { fold, labelLine, sheet } from '../outline.js'
+import { circular, fold, labelLine, sheet, slopeWidth } from '../outline.js'
 import { LayoutError } from './error.js'
 
 const graphemes = new Intl.Segmenter('en', { granularity: 'grapheme' })
@@ -99,7 +99,9 @@ function wrapLine(text, face, width) {
 /** Narrowest plate that keeps every word of the name on one line. Identifiers may break at separators. */
 export function wordWidth(node, snug) {
   const words = node.label.normalize('NFC').split(/(?<=[-_./])|[ \n]/u)
-  return Math.ceil(Math.max(...words.map((word) => advance(word, nameFace(node)))) + lineGuard) + titleInset(node, snug)
+  const width = Math.ceil(Math.max(...words.map((word) => advance(word, nameFace(node)))) + lineGuard)
+  const sides = node.shape === 'hexagon' || node.shape === 'slanted' ? 2 * slopeWidth : 0
+  return width + sides + titleInset(node, snug)
 }
 
 /** Width of a plate whose name wraps only where its author broke it. */
@@ -120,6 +122,9 @@ export const sheetsOf = (node) => (node.shape === 'stacked' ? 2 * sheet : 0)
 
 function titleInset(node, snug) {
   if (node.shape === 'note') return noteMargin + fold
+  if (node.shape === 'pipe') return 56
+  if (node.shape === 'hexagon' || node.shape === 'slanted') return 4
+  if (circular(node.shape) || node.shape === 'pill') return 4
   return sheetsOf(node) + (node.kind === 'service' ? 28 : 52) - (snug ? 8 : 0)
 }
 

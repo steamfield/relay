@@ -15,6 +15,7 @@ import { readLink } from './connectors.js'
 import { readLabel } from './labels.js'
 import { codeOf, locator, parseGraph, type Locate, type Range, type Tree } from './parse.js'
 import { readId, readPart, refuseKeyword, type Named } from './parts.js'
+import { pictureWarnings, shapeRange, type Pictures } from './shapes.js'
 import { readDirection, readPreamble, refuseOtherDiagram } from './preamble.js'
 
 type Node = ReturnType<typeof readPart> & Pick<Part, 'group'>
@@ -46,6 +47,7 @@ interface Reading {
   model: FlowModel
   /** The IDs Mermaid made parts of. A word that names a link isn't one. */
   parts: Set<string>
+  pictures: Pictures
   nodes: Map<string, Node>
   groups: Map<string, Group>
   edges: Graph['edges']
@@ -59,7 +61,12 @@ function parseNamed(source: string, locate: Locate): Tree {
   try {
     return parseGraph(source)
   } catch (error) {
-    const at = (error as { diagnostic?: { range: Range } }).diagnostic?.range.start
+    const problem = (error as { diagnostic?: Diagnostic }).diagnostic
+    const at = problem?.range?.start
+    if (problem?.range && problem.message.startsWith('No such shape:')) {
+      const name = shapeRange(source, problem.range, locate)
+      if (name) fail('E_SYNTAX', name, problem.message, 'Use a Mermaid shape name such as rect.')
+    }
     if (at !== undefined) refuseKeyword(source, at, true, locate)
     throw error
   }
@@ -137,16 +144,18 @@ function readChain(reading: Reading, chain: FlowChainStmt, group?: Group) {
       addLink(reading, child)
       continue
     }
-    const part = readPart(child, source, locate)
+    const part = readPart(child, source, locate, reading.pictures)
     mentions.push({ id: part.id, range: part.idRange })
     addPart(reading, part, group)
   }
 }
 
-/** Reads `subgraph id[Title]`, and refuses every other way to open a group. */
+/** A group can have an explicit ID, share its title as its ID, or take the ID Mermaid assigns it. */
 function readGroupHeader({ source, code, locate }: Reading, { range, name, title }: FlowSubgraph): Group {
-  const before = title && /^(subgraph\s+)(\S+?)\s*\[\s*$/.exec(code.slice(range.start, title.range.start))
-  if (!title || before?.[2] !== name) {
+  const prefix = title && code.slice(range.start, title.range.start)
+  const bare = prefix && /^subgraph\s+$/.test(prefix)
+  const before = prefix && /^(subgraph\s+)(\S+?)\s*\[\s*$/.exec(prefix)
+  if (!title || (!bare && before?.[2] !== name)) {
     const row = locate(range)
     const header = source.slice(row.start, row.end).trimEnd()
     const rest = header.slice('subgraph'.length).trim()
@@ -158,14 +167,18 @@ function readGroupHeader({ source, code, locate }: Reading, { range, name, title
       'Use subgraph id[Title] with no nesting.',
     )
   }
-  const idStart = range.start + before[1].length
-  const idAt = { start: idStart, end: idStart + name.length }
-  const id = readId(name, idAt, 'group', source, locate)
-  const { text, range: labelRange } = readLabel(title, limits.title, source, locate)
+  // Mermaid removes the quotes from a bare title but reports it as unquoted text.
+  const quoted = bare && source[title.range.start] === '"'
+  const label = quoted ? { ...title, type: 'string' as const } : title
+  const { text, range: labelRange } = readLabel(label, limits.title, source, locate)
   if (!text) fail('E_UNSUPPORTED', labelRange, 'Relay can’t draw a group without a title.', 'Write a title.')
-  const end = code.indexOf(']', title.range.end) + 1
+  const start = before ? range.start + before[1].length : labelRange.start
+  const idRange = before ? locate({ start, end: start + name.length }) : labelRange
+  const generated = !before && name !== title.text
+  const id = generated ? name : readId(name, idRange, 'group', source, locate)
+  const end = before ? code.indexOf(']', title.range.end) + 1 : title.range.end
   const header = locate({ start: range.start, end })
-  return { id, label: text, nodes: [], idRange: locate(idAt), labelRange, range: header }
+  return { id, label: text, nodes: [], idRange, labelRange, range: header, ...(generated && { generated: true }) }
 }
 
 function readGroup(reading: Reading, statement: FlowSubgraph) {
@@ -176,7 +189,7 @@ function readGroup(reading: Reading, statement: FlowSubgraph) {
   if (previous)
     fail('E_UNSUPPORTED', group.idRange, 'Group ID already used.', 'Rename this group.', previous.idRange)
   groups.set(group.id, group)
-  mentions.push({ id: group.id, range: group.idRange })
+  if (!group.generated) mentions.push({ id: group.id, range: group.idRange })
   if (groups.size > limits.groups) fail('E_LIMIT', group.range, 'Too many groups.', 'Split the explanation.')
 
   for (const child of statement.children) readStatement(reading, child, group)
@@ -221,6 +234,7 @@ export function readFlowchart(source: string): Graph {
     end: 0,
     locate,
     model,
+    pictures: new Map(),
     parts: new Set(model.vertices.map(({ id }) => id)),
     nodes: new Map(),
     groups: new Map(),
@@ -245,7 +259,7 @@ export function readFlowchart(source: string): Graph {
     )
   return {
     title,
-    warnings,
+    warnings: [...warnings, ...pictureWarnings(reading.pictures)],
     direction,
     headerRange: locate(header.range),
     statements: document.children.map(({ range }) => ({ range: locate(range), end: range.end })),

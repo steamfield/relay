@@ -1,13 +1,13 @@
 # Write a Relay diagram
 
-A Relay diagram is a Mermaid flowchart with optional story steps underneath. Put it in a `mermaid` fence in Markdown. The graph alone is a complete diagram:
+Put a flowchart in a `mermaid` fence in Markdown. Story steps are optional.
 
 ```mermaid
 flowchart LR
   app[Checkout] --> api[Orders API] --> db[(Order store)]
 ```
 
-**Bring a flowchart you have.** Paste an ordinary Mermaid flowchart and Relay draws it as it is. Links work without spaces, with `&`, twice between the same parts and back to the same part. An ID can hold dashes or dots, `<br/>` breaks a name or a link's text into lines, and a `title` in front matter becomes the diagram's title.
+**Paste a flowchart.** Links can repeat, double back or connect several parts with `&`. IDs can contain dashes and dots. Use `<br/>` for line breaks and `title` in front matter to name the diagram.
 
 ```mermaid
 flowchart LR
@@ -18,7 +18,7 @@ flowchart LR
 
 The reader, Playground and VS Code draw it unmarked. A site needs `%%@relay 1` after the graph, or `plain: true` in its build.
 
-**Say what a part or a link is.** `docs` draws a stack of sheets and `note` a comment about the system. A link can end in an arrow, a circle (`--o`), a cross (`--x`) or nothing (`---`), at either end.
+**Choose a [shape](#shapes).** Either end of a link can have an arrow, circle (`--o`), cross (`--x`) or nothing (`---`).
 
 ```mermaid
 flowchart LR
@@ -99,17 +99,33 @@ flowchart LR
   %%@view repairs.lab
 ```
 
-**In a viewer that only knows Mermaid**, `%%` lines are comments. Readers see each graph with its names and arrows, and no captions, states or playback. Nested views appear as separate diagrams.
+**Mermaid alone** treats `%%` lines as comments and shows each graph separately without playback.
 
-**What Relay doesn't draw yet.** Other diagram types, shapes such as `([Start])`, colors and classes, `click`, links longer than `-->`, links to a group, and nested groups. Write a group as `subgraph id[Title]`. This one fails with `E_UNSUPPORTED`:
+**Group parts** with `subgraph one`, `subgraph Your laptop` or `subgraph local[Your laptop]`. Finish with `end`.
 
-```text E_UNSUPPORTED
-flowchart LR
-  start([Start]) --> pay[Payments]
-```
-
-Without `%%@relay 1`, such a diagram stays with Mermaid and you get a warning.
+Relay doesn't draw nested groups, links to groups, colors, classes, `click` or longer links (`--->`). These give `E_UNSUPPORTED`. For unmarked diagrams, Relay warns and leaves the drawing to Mermaid.
 
 A thick arrow (`==>`) marks the main route in a plain graph. A story draws it at normal weight, because heavy lines there mean a part is held.
 
 **When something is wrong**, the message gives a code, a line and a repair. `E_REFERENCE`, for example, means a step names a part or link the graph doesn't have. Renaming a label does not change captions, so update those yourself.
+
+## Shapes
+
+Use any name below in `a@{ shape: doc, label: "Receipt" }`. Relay keeps the label for `icon` and `img` and warns about omitted pictures.
+
+Outline | Mermaid shape names
+--- | ---
+Rectangle | `rect`, `proc`, `process`, `rectangle`, `console`, `browser`, `person`, `text`, `bpmn-activity`, `tag-rect`, `tagged-rectangle`, `tag-proc`, `tagged-process`, `notch-rect`, `card`, `notched-rectangle`, `icon`
+Rounded | `rounded`, `event`, `state`, `delay`, `half-rounded-rectangle`, `cloud`
+Pill | `stadium`, `terminal`, `pill`
+Circle | `circle`, `circ`, `sm-circ`, `start`, `small-circle`, `f-circ`, `junction`, `filled-circle`, `cross-circ`, `summary`, `crossed-circle`, `fork`, `join`, `anchor`, `bang`, `bpmn-start`
+Double circle | `dbl-circ`, `double-circle`, `doublecircle`, `fr-circ`, `stop`, `framed-circle`, `bpmn-intermediate`, `bpmn-boundary`, `bpmn-end`
+Diamond | `diam`, `decision`, `diamond`, `question`, `choice`, `bpmn-gateway`
+Hexagon | `hex`, `hexagon`, `prepare`, `notch-pent`, `loop-limit`, `notched-pentagon`
+Store | `cyl`, `db`, `database`, `cylinder`, `lin-cyl`, `disk`, `lined-cylinder`, `bow-rect`, `stored-data`, `bow-tie-rectangle`, `datastore`, `data-store`, `bucket`, `bpmn-data-store`, `win-pane`, `internal-storage`, `window-pane`
+Queue | `h-cyl`, `das`, `horizontal-cylinder`
+Slanted | `lean-r`, `lean-right`, `in-out`, `lean-l`, `lean-left`, `out-in`, `trap-b`, `priority`, `trapezoid-bottom`, `trapezoid`, `trap-t`, `manual`, `trapezoid-top`, `inv-trapezoid`, `sl-rect`, `manual-input`, `sloped-rectangle`, `curv-trap`, `curved-trapezoid`, `display`, `flip-tri`, `manual-file`, `flipped-triangle`, `bolt`, `com-link`, `lightning-bolt`, `tri`, `extract`, `triangle`, `hourglass`, `collate`, `odd`
+Document | `doc`, `document`, `tag-doc`, `tagged-document`, `lin-doc`, `lined-document`, `flag`, `paper-tape`, `bpmn-data`
+Stack | `st-rect`, `procs`, `processes`, `stacked-rectangle`, `docs`, `documents`, `st-doc`, `stacked-document`, `folder`, `directory`
+Framed | `fr-rect`, `subprocess`, `subproc`, `framed-rectangle`, `subroutine`, `composite`, `lin-rect`, `lined-rectangle`, `lined-process`, `lin-proc`, `shaded-process`, `div-rect`, `div-proc`, `divided-rectangle`, `divided-process`
+Note | `note`, `comment`, `brace`, `brace-l`, `brace-r`, `braces`, `bpmn-annotation`

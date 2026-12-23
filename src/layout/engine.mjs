@@ -1,4 +1,5 @@
 import { heading } from '../contract.js'
+import { circular } from '../outline.js'
 /** Translate measured nodes to ELK's layered model. Engine identifiers never escape. */
 import ELK from 'elkjs/lib/elk.bundled.js'
 import { connect } from './ports.mjs'
@@ -65,9 +66,10 @@ function directedGraph(boxes, edges, across, plain) {
 /** ELK puts the parts in a group 20 px apart, which has no room for a mark at both ends of a link. */
 const markedGap = { 'elk.layered.spacing.nodeNodeBetweenLayers': '44', 'elk.layered.spacing.edgeNodeBetweenLayers': '16' }
 
-function nest(graph, { groups, edges }, boxes, { reserve, tight }) {
+function nest(graph, { nodes, groups, edges }, boxes, { reserve, tight }) {
   const side = tight ? 10 : 14
   const member = new Set()
+  const shapeOf = new Map(nodes.map((node) => [node.id, node.shape]))
   const clusters = groups.map((group, i) => {
     const inset = reserve ? textWidth(heading(group)) + 24 : side
     const children = group.nodes.map((id) => {
@@ -80,6 +82,12 @@ function nest(graph, { groups, edges }, boxes, { reserve, tight }) {
       children,
       layoutOptions: {
         ...(edges.some((e) => e.ends && [e.from, e.to].every((id) => group.nodes.includes(id))) && markedGap),
+        // The other parts are at least as wide as the title. A circle isn't, so the group has to be.
+        ...(group.nodes.some((id) => circular(shapeOf.get(id))) && {
+          'elk.nodeSize.constraints': 'MINIMUM_SIZE',
+          'elk.nodeSize.minimum': `(${textWidth(heading(group)) + 28}, 0)`,
+          'elk.contentAlignment': 'H_CENTER',
+        }),
         'elk.spacing.nodeSelfLoop': loopSpacing,
         'elk.padding': '[top=36,left=' + inset + ',bottom=14,right=' + side + ']',
       },
