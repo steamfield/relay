@@ -64,7 +64,9 @@ export function naturalWidth(node, nodes, compact, tight, snug, split) {
   if (circular(node.shape) || node.shape === 'pill') {
     const ring = node.shape === 'ring' ? 2 * frame : 0
     const min = node.shape === 'pill' ? (compact ? 96 : 140) : node.shape === 'ring' ? 72 : 64
-    const text = Math.max(nameWidth(node), owner, subtitle, details, node.status || node.inside ? 124 : 0)
+    // A circle is as high as it is wide, so its name wraps between words before the circle grows.
+    const label = circular(node.shape) ? wordWidth(node) : nameWidth(node)
+    const text = Math.max(label, owner, subtitle, details, node.status || node.inside ? 124 : 0)
     let width = Math.max(min, Math.min(228, Math.ceil(text * Math.SQRT2) + ring))
     // Extra lines, including an owner's name, can need a larger diameter than the longest word.
     while (!fitsCurve(node, nodes, width)) width += 8

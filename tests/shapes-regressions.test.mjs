@@ -53,3 +53,50 @@ test('a page rejects a link in the empty corner above the rounded top of a docum
     assert.equal(encodeScene(scene).ok, accepted)
   }
 })
+
+const draw = async (graph, direction = 'LR') => value(await compile(`flowchart ${direction}\n${graph}`))
+const boxesOf = (scene, layout) => Object.fromEntries(scene.layouts[layout].boxes.map((box) => [box.id, box]))
+
+test('a circle beside wider and lower parts keeps its own size, and they keep theirs', async () => {
+  const wider = await draw(
+    'user[A customer with a rather long name] --> pay[Take the payment]\ngo((Go)) --> pay\n' +
+      'pay --> done(((End)))\npay --> mail[Send the receipt by email today]',
+  )
+  const taller = await draw('pay[Pay] --> yes[Ship]\npay --> wait((Waits for the customer))')
+  const alone = await draw('pay[Pay] --> yes[Ship]')
+  for (const layout of ['wide', 'compact']) {
+    const { go, done } = boxesOf(wider, layout)
+    assert.deepEqual([go.w, go.h, done.w, done.h], [64, 64, 72, 72], layout)
+    assert.equal(boxesOf(taller, layout).yes.h, boxesOf(alone, layout).yes.h, layout)
+  }
+})
+
+test('a group’s title fits above a circle without stretching it', async () => {
+  const scene = await draw('subgraph g [The parts customers see]\ns((Go))\nend\ns --> b[Pay]')
+  const { s } = boxesOf(scene, 'wide')
+  const [group] = scene.layouts.wide.groups
+  assert.deepEqual([s.w, s.h], [64, 64])
+  assert.ok(group.headingX + group.headingWidth <= group.x + group.w)
+})
+
+test('a circle with more links than its side has room for grows and stays round, in a single column too', async () => {
+  const links = (n) => Array.from({ length: n }, (_, i) => `n${i} --> s`).join('\n')
+  for (const graph of [
+    links(8) + '\ns((Go))\ns -->|one<br/>two<br/>three<br/>four| s',
+    'subgraph g [Group]\ns((Go))\nend\n' + links(15),
+  ]) {
+    const scene = await draw(graph, 'TB')
+    for (const layout of ['wide', 'compact']) {
+      const { s } = boxesOf(scene, layout)
+      assert.equal(s.w, s.h)
+      assert.ok(s.w > 64, 'the circle did not grow')
+    }
+  }
+})
+
+test('two parts with one name are told apart as a queue and a service in the text version', async () => {
+  const scene = await draw('a@{ shape: das, label: "Jobs" } --> b[Jobs]\n%%@relay 1\n%%@step go "Go"\n%%@send a -> b "Work"')
+  const text = JSON.stringify(scene)
+  assert.match(text, /Jobs \(queue, a\)/)
+  assert.match(text, /Jobs \(service, b\)/)
+})

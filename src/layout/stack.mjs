@@ -1,7 +1,8 @@
 import { heading } from '../contract.js'
 /** Single-column fallback with explicit side lanes for bypasses and reverse paths. */
 import { labelError, trace } from './routes.mjs'
-import { measure, minimumWidth, textWidth } from './measure.mjs'
+import { measure, minimumWidth, naturalWidth, textWidth } from './measure.mjs'
+import { circular } from '../outline.js'
 import { LayoutError } from './error.js'
 import { tallest, trim } from './trim.mjs'
 
@@ -117,20 +118,22 @@ function directX({ text }, width) {
   return Math.max(cornerRoom, Math.floor((width - text.w - textGap) / 2))
 }
 
-function paths({ sides, direct }, boxes, inset, spread) {
+function paths({ sides, direct }, boxes, inset, spread, column) {
   const sections = new Map()
   for (const { start, end, edge } of direct) {
     const a = boxes[start],
       b = boxes[end]
-    const x = a.x + directX(edge, a.w)
-    sections.set(edge, { labelRight: x < a.x + a.w / 2, startPoint: { x, y: a.y + a.h }, endPoint: { x, y: b.y } })
+    const middle = column.x + column.w / 2
+    // Text of several lines pushes its link left, but never past the end of a part that is narrower than the column.
+    const x = Math.min(middle, Math.max(column.x + directX(edge, column.w), a.x + cornerRoom, b.x + cornerRoom))
+    sections.set(edge, { labelRight: x < middle, startPoint: { x, y: a.y + a.h }, endPoint: { x, y: b.y } })
   }
   for (const [index, side] of sides.entries()) {
     for (const link of side) {
       const { forward, edge, offset } = link
       const a = endpoint(side, boxes, link, !index, forward)
       const b = endpoint(side, boxes, link, !index, !forward)
-      const x = a.x + (index ? 1 : -1) * (20 + inset + offset)
+      const x = index ? column.x + column.w + 20 + inset + offset : column.x - 20 - inset - offset
       sections.set(edge, {
         labelRight: index === 1 && (spread || link.outsideLabel),
         startPoint: a,
@@ -145,13 +148,13 @@ function paths({ sides, direct }, boxes, inset, spread) {
   return sections
 }
 
-function groupOutline(group, boxes) {
+function groupOutline(group, boxes, column) {
   const children = boxes.filter((b) => group.nodes.includes(b.id))
   const first = children[0],
     last = children.at(-1)
   const y = first.y - 34
   if (
-    textWidth(heading(group)) > first.w ||
+    textWidth(heading(group)) > column.w ||
     boxes.slice(boxes.indexOf(first), boxes.indexOf(last) + 1).length !== children.length
   )
     throw new LayoutError(
@@ -160,11 +163,11 @@ function groupOutline(group, boxes) {
     )
   return {
     id: group.id,
-    x: first.x - 12,
+    x: column.x - 12,
     y,
-    w: first.w + 24,
+    w: column.w + 24,
     h: last.y + last.h + 12 - y,
-    headingX: first.x,
+    headingX: column.x,
     headingY: y + 19,
     headingWidth: textWidth(heading(group)),
   }
@@ -194,6 +197,16 @@ export function stack(view, ranked, width) {
   throw failure
 }
 
+/** Widens a circle by what its links add to its height, and keeps its text in the middle. */
+function grow(box, extra, room) {
+  if (box.w + extra > room)
+    throw new LayoutError('Connections crowd ' + box.id + '.', 'Reduce the number of branches.')
+  box.w += extra
+  box.titleY += extra / 2
+  box.detailY += extra / 2
+  if (box.ownerLines) box.ownerY += extra / 2
+}
+
 function arrange(view, ranked, width, { spread, apart }) {
   // Keep a group contiguous even when an external peer belongs to an intermediate rank.
   const ordered = []
@@ -217,25 +230,28 @@ function arrange(view, ranked, width, { spread, apart }) {
     const group = view.groups.find((g) => g.nodes.includes(node.id))
     const previous = ordered[i - 1]
     if (group && !group.nodes.includes(previous?.id)) y += 34
-    const box = measure(node, nodes, measureWidth)
+    const round = circular(node.shape)
+    const box = measure(node, nodes, round ? Math.min(measureWidth, naturalWidth(node, nodes)) : measureWidth)
     const needed = plan.sides.map((side) => {
       const incident = portsAt(side, i)
       return 24 + leastPitch(incident) * (incident.length - 1)
     })
     const extra = Math.max(0, Math.max(...needed) - box.h)
-    if (!node.status && !node.subtitle && !node.inside && !node.rows.length && !node.owners.length)
+    if (round) grow(box, extra, measureWidth)
+    else if (!node.status && !node.subtitle && !node.inside && !node.rows.length && !node.owners.length)
       box.titleY += extra / 2
     box.h += extra
-    const placed = { ...box, x, y }
+    const placed = { ...box, x: x + (measureWidth - box.w) / 2, y }
     const edge = plan.direct.find((s) => s.start === i)?.edge
     y += box.h + (edge?.label ? 52 + edge.text.rise : edge ? 40 : 18) + apart
     if (group && !group.nodes.includes(ordered[i + 1]?.id)) y += 12
     return placed
   })
   const height = y - 6 + tall
-  const groups = view.groups.map((group) => groupOutline(group, boxes))
+  const column = { x, w: measureWidth }
+  const groups = view.groups.map((group) => groupOutline(group, boxes, column))
   const headings = groups.map((g) => ({ x: g.headingX, y: g.y, w: g.w - 24, h: 24 }))
-  const sections = paths(plan, boxes, inset, spread)
+  const sections = paths(plan, boxes, inset, spread, column)
   const links = view.edges.map((edge) => ({ sections: [sections.get(edge)] }))
   const routes = trace(view.edges, links, 0, [...boxes, ...headings], width, height)
   return trim({ width, height, boxes, groups, routes }, view.edges)
