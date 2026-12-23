@@ -794,6 +794,7 @@ Test cases:
 | d | M | src/render/, src/plan-words.ts, src/layout/gantt-wide.ts, src/layout/gantt-phone.ts, src/layout/gantt.ts, DESIGN.md, tests/gantt-changes-render-regressions.test.mjs | contracts, src/payload/plan-wire.ts | tests/gantt-changes-render.test.mjs, tests/gantt-layout.test.mjs, tests/gantt-render.test.mjs, tests/gantt-sections.test.mjs, tests/plan-words.test.mjs | opus | merged | deliver/mermaid-run-4-2d | rows match the mocks, linked and not |
 
 Scaffold: b4bde66
+Tag: mermaid-run-4-phase-2
 
 #### Lane 2a brief
 
