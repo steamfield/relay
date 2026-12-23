@@ -610,6 +610,7 @@ Test cases:
 
 ### Phase 4: Author colors, web links, longer links and diagrams inside a fence
 
+Tag: mermaid-run-2-phase-4
 Demo: paste [the colors mock's](../mocks/032/colors.html) source in Playground: the red part is explained in the legend, and in a story it still turns amber when it waits. Paste a flowchart with `mermaid pay["Payments"] { … }` and open it.
 Depends on: phase 3
 
