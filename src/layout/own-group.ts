@@ -11,8 +11,18 @@ export interface Area extends Point {
   h: number
 }
 
-/** A link with its text measured. `text` is empty without one. */
-export type MeasuredEdge = Edge & { text?: '' | { w: number; rise: number } }
+/** Text in lines. `rise` is how much taller it is than one line. */
+export interface TextSize {
+  lines: string[]
+  w: number
+  rise: number
+}
+
+/** A link with its text measured. `text` is empty without one, and `words` are at its ends. */
+export type MeasuredEdge = Edge & {
+  text?: '' | { w: number; rise: number }
+  words?: { from?: TextSize; to?: TextSize }
+}
 /** A view whose link text is measured. */
 export type MeasuredView = Omit<View, 'edges'> & { edges: MeasuredEdge[] }
 

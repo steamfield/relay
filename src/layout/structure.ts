@@ -1,4 +1,4 @@
-/** Lays out a state diagram: tries the arrangements for its width in order, and takes the first that fits. */
+/** Lays out a state or ER diagram: tries the arrangements for its width in order, and takes the first that fits. */
 import type { Box, Edge, Geometry, View } from '../contract.js'
 import { groupsAround, partsWithin } from '../groups.js'
 import { detach, noteLabel, noteRoom, noteSide, placeNotes, planNotes, type WidePlan } from './attached.js'
@@ -17,6 +17,7 @@ import { portRoom } from './ports.mjs'
 import { project } from './project.mjs'
 import { inRegionOrder, regionsInset, regionsOf, regionsTop } from './regions.js'
 import { layoutStrip } from './strip.js'
+import { finishTables, layoutTables } from './table-plans.js'
 import { readsAcross, type StructurePolicy } from './tree.js'
 import { sizeOf, wrapLinkText } from './type.mjs'
 
@@ -330,6 +331,10 @@ function attemptOf(view: View, geometry: Geometry, wrapped: boolean): Attempt {
 }
 
 function inOneColumn(authored: View, width: number): Arrangement {
+  if (authored.type === 'er') {
+    const geometry = layoutStrip(authored, width, ({ view, geometry }) => finishTables(view, geometry, 0))
+    return { geometry, across: false, dense: false }
+  }
   const ordered = { ...authored, nodes: inReadingOrder(authored) }
   const geometry = layoutStrip(ordered, width, ({ view, geometry, shared }) => {
     const allowed = { onOwnLink: true, isShared: (id: string) => shared.has(id) }
@@ -340,9 +345,11 @@ function inOneColumn(authored: View, width: number): Arrangement {
 
 /** @throws {LayoutError} When no arrangement can draw this view. */
 export async function layoutStructure(authored: View, width: number): Promise<Arrangement> {
-  if (authored.type === 'er')
-    throw new LayoutError('Relay can’t place tables yet.', 'Use a flowchart, or keep this one for Mermaid.')
   if (width < narrowestArticle) return inOneColumn(authored, width)
+  if (authored.type === 'er') {
+    const { geometry, ...found } = await layoutTables(authored, width)
+    return geometry ? { ...found, geometry } : { ...inOneColumn(authored, width), sideways: found.sideways }
+  }
   const textOf = ({ label }: Edge) => label && sizeOf(wrapLinkText(label, widestText))
   const edges = authored.edges.map((edge) => ({ ...edge, text: textOf(edge) }))
   const view: MeasuredView = { ...authored, nodes: inReadingOrder(authored), edges }
