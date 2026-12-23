@@ -277,9 +277,9 @@ Test cases:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/source/mermaid/sequence.ts, src/source/mermaid/sequence-text.ts, src/source/mermaid/parse.ts, src/source/mermaid/preamble.ts, src/source/scanner.mjs, src/source/selection.mjs, src/source/graph.mjs, src/source/parse.ts, Language.md, tests/sequence-source-regressions.test.mjs | contracts, src/source/mermaid/flowchart.ts, src/source/mermaid/labels.ts | tests/sequence-source.test.mjs, tests/source.test.mjs, tests/mermaid.test.mjs, tests/mermaid-cases.test.mjs | opus | running | deliver/mermaid-run-2-1a | source tests pass |
-| b | M | src/layout/sequence.ts, src/layout/place.ts, src/layout/input.ts, src/core/prepare.ts, tests/sequence-layout-regressions.test.mjs | contracts, src/layout/type.mjs, src/layout/measure.mjs | tests/sequence-layout.test.mjs, tests/layout.test.mjs, tests/fit.test.mjs | opus | pending | | layout tests pass |
-| c | M | src/render/sequence.ts, src/render/svg.ts, src/render/ends.ts, src/render/glyphs.ts, src/render/legend.ts, src/render/description.ts, src/render/figure.ts, src/render/routes.ts, src/render/window.ts, DESIGN.md, tests/sequence-render-regressions.test.mjs | contracts, src/render/parts.ts | tests/sequence-render.test.mjs, tests/render.test.mjs, tests/link-ends.test.mjs | opus | pending | | render tests pass, compared with the mock |
-| d | M | src/payload/, tests/sequence-payload-regressions.test.mjs | contracts, src/outline.ts | tests/sequence-payload.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | opus | pending | | payload tests pass |
+| b | M | src/layout/sequence.ts, src/layout/place.ts, src/layout/input.ts, src/core/prepare.ts, tests/sequence-layout-regressions.test.mjs | contracts, src/layout/type.mjs, src/layout/measure.mjs | tests/sequence-layout.test.mjs, tests/layout.test.mjs, tests/fit.test.mjs | opus | running | deliver/mermaid-run-2-1b | layout tests pass |
+| c | M | src/render/sequence.ts, src/render/svg.ts, src/render/ends.ts, src/render/glyphs.ts, src/render/legend.ts, src/render/description.ts, src/render/figure.ts, src/render/routes.ts, src/render/window.ts, DESIGN.md, tests/sequence-render-regressions.test.mjs | contracts, src/render/parts.ts | tests/sequence-render.test.mjs, tests/render.test.mjs, tests/link-ends.test.mjs | opus | running | deliver/mermaid-run-2-1c | render tests pass, compared with the mock |
+| d | M | src/payload/, tests/sequence-payload-regressions.test.mjs | contracts, src/outline.ts | tests/sequence-payload.test.mjs, tests/payload.test.mjs, tests/published.test.mjs | opus | running | deliver/mermaid-run-2-1d | payload tests pass |
 
 #### Lane 1a brief
 
@@ -315,7 +315,7 @@ Test cases:
   - A column gap is 248 between centers, as in the still mock, or more when the widest message that crosses it needs more, found left to right. The first and last names are 32 from the edges. When that is wider than the column, the 32 goes down to 14, then gaps shrink to what their text and names need, then names shrink. A drawing is never stretched to its column. A longer message shares its need over the gaps it spans. Past the column's limit, text wraps before the gap grows.
   - A loop to the same part is 30 wide and 22 high with a radius of 6. Its text starts 8 beyond.
   - A lifeline runs 26 past the last row. When the drawing is taller than 640, `repeat` is set.
-- Behavior, phone: 328 wide. Rows are 46 apart, and the first is 12 below the names. Up to three names are 100 by 46 at 13 px in one row, with centers at 53, 163 and 273. A color slips 5 px, not 6. Four or five are 112 wide in two rows, 58 apart, with an icon above a name too long to share its line. Six or more sit in 104 px columns with 88 px names, the first at 52, and the drawing is wider than 328. Message text gets the full width above its line. In a scrolling drawing it starts at the left end plus 10, and "to Card provider" goes 18 below.
+- Behavior, phone: 328 wide. Rows are 46 apart, and the first is 12 below the names. Up to three names are 100 by 46 at 13 px in one row, with centers at 53, 163 and 273. A color slips 5 px, not 6. Four are 112 wide with centers at 58, 127, 196 and 265. Five are 100 wide, because three of them share a row, with centers at 53, 108, 163, 218 and 273. Both sit in two rows, 58 apart, with an icon above a name too long to share its line. Six or more sit in 104 px columns with 88 px names, the first at 52, and the drawing is wider than 328. Message text gets the full width above its line. In a scrolling drawing it starts at the left end plus 10, and "to Card provider" goes 18 below.
   - `prepareFitted` asks for one phone width. It doesn't try 480 and 688.
   - `fit` is `fits` or `wide`. A sequence is never turned.
 - Entry points: `layout`, `place`, `prepare`, `prepareFitted`, `phoneLayout`, `validateGraph` (caps per type), `fitOf`.
@@ -335,6 +335,10 @@ Test cases:
   - The pink rule for dotted links that touch a queue (`deferred()` in `routes.ts`) is off in a sequence. Pink is for an `open` end on a one-way message.
   - One `[data-node]`, one `data-route` and one `data-terminal` per participant or message, in order, because the player and explorer require it. The repeated names carry none of those and have `aria-hidden="true"`.
   - A two-way message has a head at both ends.
+  - Every message has the mock's dot where it starts, unless a mark is there. On a participant the color shows only as an edge that slips out, in a still too, as in the mocks.
+  - `label.lines` never holds the number: the drawing writes it before the first line. In a drawing where `names` is `scroll`, a message over more than one column names its other end below the arrow, "to Card provider", or "from" when it points left. No geometry says so.
+  - "message" is in the legend only beside another entry about messages. A dotted message with an open end is "without waiting" and not "reply". A cross reads in the text version as it does for a flowchart.
+  - The SVG of a sequence sets `direction="ltr"`, so a right to left page doesn't move its text. A flowchart's bytes don't change.
   - Legend widths are in the mock's tool: "message" 56, "reply" 34, "without waiting" 96. On a phone the legend wraps to 328 and sits outside the scrolling part.
   - The text version lists messages in order with their numbers: "Shop → Bank: Charge $42". `accessible` replaces "System diagram" as the label.
 - Entry points: `renderSvg`, `renderFigure`, `figure`, `drawing`, `describe`, `legend`, `windowFor`, the sheet.
@@ -353,6 +357,7 @@ Test cases:
   - Every message item names one edge, every edge has one item, and order in `items` is the order of `edges`. Keys are unique. Parts in items exist. A block has 1 to 60 branches, and depth is checked before recursing.
   - Geometry matches: a line per participant, a frame per branch, a note per note item, all inside the drawing. Text in lines equals the text in the view, as `rendered()` does.
   - A route starts and ends on its lifeline's x, on a bar beside it, or on a created part's outline.
+  - A bar has the key of the `busy` item that opens it. A frame's `heading.lines` is the author's text without Relay's words before it, and empty for an empty text.
   - Caps come from the limits table, by type.
 - Entry points: `encodeScene`, `decodeScene`, `validateScene`, `encodeIndex`, `decodeIndex`.
 - Invalid inputs: depth 1,000; a cycle; a getter; an edge named twice; a frame past the drawing; `NaN`; `type: 'flowchart'` written out; an unknown type; a flowchart with 41 links and a story; an empty group label in a flowchart, which only a sequence may have.
