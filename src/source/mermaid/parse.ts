@@ -9,6 +9,7 @@ import {
   type SequenceDocument,
   type SequenceParseResult,
 } from '@mermaid-js/diagram-sequence/language'
+import { parseState as parseStates } from '@mermaid-js/diagram-state/language'
 import type { Span } from '../../contract.js'
 import { fail } from '../syntax.mjs'
 
@@ -206,4 +207,23 @@ export function parseSequence(source: string): SequenceTree {
   const { ast, model, diagnostics } = parseMessages(source)
   checkSyntax(source, code, locate, diagnostics, sequenceRepair)
   return { document: ast, model, code, headings: headingsIn(source), locate }
+}
+
+function stateRepair({ code }: Problem, found: string) {
+  if (code === 'UNCLOSED_COMPOSITE') return 'Add } after the last state in this group.'
+  if (code === 'COMPOSITE_DESCRIPTION') return 'Keep one description for the composite state.'
+  if (found.startsWith('"')) return 'Give the state a name with state "Waiting" as W and use W in links.'
+  if (found === '-') return 'Write a transition as a --> b.'
+  return 'Correct or remove this state diagram statement.'
+}
+
+/**
+ * Parses a state diagram with Mermaid 13.
+ * @throws An error with a diagnostic at the first problem Mermaid reports.
+ */
+export function parseState(source: string) {
+  const locate = locator(source)
+  const { ast, model, diagnostics } = parseStates(source)
+  checkSyntax(source, source, locate, diagnostics, stateRepair)
+  return { document: ast, model, locate }
 }

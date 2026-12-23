@@ -94,7 +94,7 @@ function inside(block, context, depth) {
       problem: issue(
         'E_UNSUPPORTED',
         'Relay can’t draw this kind of diagram.',
-        'Start with flowchart or sequenceDiagram.',
+        'Start with flowchart, sequenceDiagram or stateDiagram-v2.',
         span(block, first.index, first[0].length),
       ),
     }

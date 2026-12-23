@@ -20,12 +20,21 @@ function refuseNote(part, range) {
     fail('E_CONFLICT', range, 'A note isn’t a part of the system.', 'Remove this command, or give the part another shape.')
 }
 
+function checkStateCommand(name, span) {
+  const at = span(3, name.length)
+  if (['step', 'send', 'then', 'poster'].includes(name))
+    fail('E_UNSUPPORTED', at, 'Relay can’t play a state diagram yet.', 'Remove the story commands.')
+  if (['state', 'take', 'kind', 'rows', 'owner', 'legend'].includes(name))
+    fail('E_UNSUPPORTED', at, 'A state diagram can’t use %%@' + name + '.', 'Remove this command.')
+}
+
 /**
  * Adds every part a command names to `mentions`, after the ones in the graph.
  * @param classes - The classes a legend can explain, by name.
+ * @param {string} [type] - The diagram type for commands that follow the graph.
  * @throws A diagnostic at the first invalid command.
  */
-export function parseCommands(rows, nodes, ends, edges, mentions, classes, sequence = false) {
+export function parseCommands(rows, nodes, ends, edges, mentions, classes, sequence = false, type) {
   const steps = []
   const metadata = []
   const seen = new Map()
@@ -44,6 +53,7 @@ export function parseCommands(rows, nodes, ends, edges, mentions, classes, seque
   }
 
   for (const { row, name, range, span } of rows) {
+    if (type === 'state') checkStateCommand(name, span)
     const { syntax, count, value, token, quoted, ref, names, namedLink, enumValue, unique, newPhase, action } =
       argumentsFor(row, name, range, span, name === 'send' ? ends : nodes, version, mentions, sequence)
     actions.push(action)
@@ -161,7 +171,9 @@ export function parseCommands(rows, nodes, ends, edges, mentions, classes, seque
         count(2, name === 'rows' ? 7 : 2)
         const target = ref(0)
         key += ':' + target
-        if (name === 'subtitle') quoted(1, 40)
+        if (nodes.get(target).mark)
+          fail('E_UNSUPPORTED', token(0), 'This command needs a state.', 'Choose a state instead of a mark.')
+        if (name === 'subtitle') quoted(1, type === 'state' ? 80 : 40)
         else if (name === 'same') {
           const path = names(1)
           action.segments = path
