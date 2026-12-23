@@ -274,6 +274,22 @@ test('an explicit source block distinguishes identically named nested destinatio
   assert.deepEqual(selected, [['shop', 'shop.payments', line], 'valid', 'shop', 'shop.payments', line])
 })
 
+test('a part whose ID needs quotes opens by its path and stays open through an update', async (t) => {
+  const { page } = await harness(t)
+  const fence = (graph, view) => '```mermaid\nflowchart LR\n' + graph + '\n%%@relay 1\n%%@view ' + view + '\n```\n\n'
+  const markdown = fence('web[Website] --> api.v2[New API]', 'shop "Shop"') + fence('web --> rules[Rules]', 'shop."api.v2"')
+  const opened = await page.evaluate(
+    async ([before, after]) => [
+      await show(before, { path: 'shop.api%2Ev2' }),
+      reader.current()?.path,
+      await show(after),
+      reader.current()?.path,
+    ],
+    [markdown, markdown.replace('[Rules]', '[Policy]')],
+  )
+  assert.deepEqual(opened, ['valid', 'shop.api%2Ev2', 'valid', 'shop.api%2Ev2'])
+})
+
 test('editing a single unnamed view restores the explicit step and pauses at its outcome', async (t) => {
   const { page } = await harness(t)
   await page.evaluate((md) => show(md, { blockIndex: 0 }), examples.foreman)

@@ -386,3 +386,21 @@ test('renaming a part to a numbered ID leaves each drawing with its own file nam
     'shop.png', 'shop.api.png', 'shop-2.png', 'shop.api-2.png', 'shop-3.png', 'shop.api-2-2.png',
   ])
 })
+
+test('a drawing deep inside parts with long names still gets a file name that fits', async () => {
+  const [outer, inner] = ['支払い処理サービス係', '注文の受付と確認の係']
+  const quoted = (...ids) => ids.map((id) => '"' + id + '"').join('.')
+  const markdown = [
+    ['a --> ' + outer, 'shop "Shop"'],
+    ['b --> ' + inner, 'shop.' + quoted(outer)],
+    ['c --> ' + outer + '\nc --> ' + inner, 'shop.' + quoted(outer, inner)],
+    ['d', 'shop.' + quoted(outer, inner, outer)],
+    ['e', 'shop.' + quoted(outer, inner, inner)],
+  ]
+    .map(([graph, view]) => '```mermaid\nflowchart LR\n' + graph + '\n%%@relay 1\n%%@view ' + view + '\n```\n')
+    .join('\n')
+  const { roots } = value(await prepareDocument(markdown, { strict: true }))
+  const names = value(renderSheet(roots)).pictures.map(({ name }) => name)
+  assert.equal(new Set(names).size, 5)
+  for (const name of names) assert.ok(name.length < 255 && !/%[^0-9A-F]|%.[^0-9A-F]/.test(name), name)
+})

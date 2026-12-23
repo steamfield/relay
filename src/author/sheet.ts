@@ -63,13 +63,17 @@ function draw({ scene }: PreparedView, { layout, theme }: Required<SheetOptions>
   })
 }
 
+/** File systems stop at 255 bytes, and a path spells one Japanese character with nine. */
+const nameLimit = 200
+
 /** Numbers only names already taken, including ones a part such as api-2 can claim. */
 function pictureNames(views: ViewSummary[]): string[] {
   const used = new Set<string>()
   return views.map(({ path }) => {
-    let name = path
+    const base = path.slice(0, nameLimit).replace(/%.?$/, '')
+    let name = base
     let count = 1
-    while (used.has(name.toLowerCase())) name = path + '-' + ++count
+    while (used.has(name.toLowerCase())) name = base + '-' + ++count
     used.add(name.toLowerCase())
     return name + '.png'
   })

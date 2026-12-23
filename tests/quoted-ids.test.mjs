@@ -104,6 +104,29 @@ test('people read a path the way they would write it', async () => {
   assert.ok(orphan.some(({ message }) => message.includes('shop."api.v2"')), JSON.stringify(orphan))
 })
 
+const later = fence('x[X] --> y[Y]', '%%@view shop."pay/bank"')
+const unwritable = [
+  ['a missing part', 'shop."api.v2".gone', /The part gone is missing/, /"?rules"?|v2/],
+  ['a missing view', 'shop."api.v3".gone', /no view shop\."api\.v3"/, /earlier view/],
+  ['a later view', 'shop."pay/bank".x', /View shop\."pay\/bank" comes later/, /earlier view/],
+  ['a borrowed copy', 'shop."api.v2"."pay/bank"', /shop\."api\.v2"\."pay\/bank" belongs to another view/, /Use shop\."pay\/bank"\./],
+]
+for (const [name, target, message, repair] of unwritable)
+  test('a reference to ' + name + ' is explained with the path as it is written', () => {
+    const inside = shop.replace('web --> v2[Prices]', 'web --> v2[Prices]\nv2 --> pay/bank')
+    const markdown = inside.replace('%%@same bank shop."pay/bank"', '%%@same bank ' + target) + '\n' + later
+    const [problem] = value(compileDocument(markdown)).diagnostics
+    assert.match(problem.message, message)
+    assert.match(problem.repair, repair)
+  })
+
+test('a rename that clashes inside a quoted part names that part as it is written', () => {
+  const inside = shop.replace('web --> v2[Prices]', 'web --> v2[Prices]\nv2 --> cost[Cost]')
+  const refused = rename(inside, 'shop', 'web', 'cost')
+  assert.equal(refused.ok, false)
+  assert.match(refused.diagnostics[0].message, /around shop\."api\.v2"\./)
+})
+
 test('IDs that JavaScript treats as special open and play like any other', async () => {
   const markdown =
     fence('1[First] --> __proto__[Second]\n__proto__ --> constructor[Third]', '%%@view shop "Shop"', '%%@step go "Go"', '%%@send 1 -> __proto__ "Hi"', '%%@state __proto__ done "Ready"') +
