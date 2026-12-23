@@ -221,6 +221,22 @@ test('a header in capitals is an error that shows the right one, and a document 
   assert.deepEqual([blocks[0].disposition, diagnostics], ['preserve', []])
 })
 
+test('a state with the ID Relay gives a mark in the same diagram is refused at that name', () => {
+  const { code, at } = problem('state "Ready" as start of diagram\n[*] --> a')
+  assert.deepEqual([code, at], ['E_UNSUPPORTED', 'start of diagram'])
+  assert.deepEqual(rows(read('state "Ready" as start of diagram\na').nodes, 'id'), [['start of diagram'], ['a']])
+})
+
+test('a choice declared after a link names it stays a plain state, as in Mermaid, with a warning', () => {
+  const body = 'a --> c\nstate c <<choice>>\nc --> d'
+  const { nodes, warnings } = read(body)
+  assert.equal(nodes[1].mark, undefined)
+  assert.deepEqual(
+    warnings.map(({ code, range }) => [code, textAt(header + body, range)]),
+    [['W_IGNORED', '<<choice>>']],
+  )
+})
+
 // Phase 2 draws these. The notes, regions, colors and classes of whole diagrams are in state-cases.test.mjs.
 for (const [keyword, body, line] of [
   [':::', 'a:::hot --> b', 2],

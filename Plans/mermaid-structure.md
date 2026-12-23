@@ -100,7 +100,7 @@ State diagrams:
 | `click a "address"`, `href` | A link, as in flowcharts. On a composite state, a mark or a missing state it's `E_REFERENCE` |
 | `mermaid a["Title"] { … }` | An embedded diagram, as in flowcharts |
 | `scale`, `hide empty description` | `W_IGNORED` for `scale`. Nothing for the other, because it asks for what Relay does |
-| `#` | Starts a comment, as in a sequence. The guide says to write `#35;` |
+| `#` | Starts a comment only at the start of a line or after a whole statement. In text after a colon it's an ordinary character, unlike in a sequence. `;` ends that text |
 
 ER diagrams:
 
@@ -423,8 +423,11 @@ Test cases:
   - `parseState` comes from `@mermaid-js/diagram-state/language` and returns `{ ast, model, diagnostics, symbols }`. Take membership, kinds and directions from `model`, order and ranges from `ast`.
   - Name and subtitle can't come from the model, which puts `state "Name" as a` and `a : text` in one list, `descriptions`. Read which statement each came from in the tree. A composite state has one description at most, and it's the heading.
   - Each `[*]` is read from the tree with the composite state and region it is in. The left side of a link is a start, the right side an end. IDs come from `state-marks.ts`.
-  - Text goes through `labels.ts`. `#` starts a comment and `;` ends a description or a link's text. `warnCutText` in `sequence-text.ts` warns when a `#` cuts a word off. Use it here too, with the same sentence.
-  - `<br>` is a line break in a name, a subtitle and a link's text. `id@{ view: collapsed }` changes nothing, because the reader opens parts, and gives `W_IGNORED`.
+  - Text goes through `labels.ts`. Mermaid 13 keeps a `#` in text after a colon, so `Order #42` is read whole and nothing warns. `;` ends a description or a link's text.
+  - `<br>` is a line break in a name, a subtitle and a link's text. `id@{ view: collapsed }` belongs to embedded diagrams, so it comes with them in phase 2.
+  - An author can write an ID with spaces, such as `state "x" as start of diagram`. When it's also the ID of a mark in this diagram, it's `E_UNSUPPORTED` at the name, with the repair to call it something else.
+  - A state that was named before its `<<choice>>`, `<<fork>>` or `<<join>>` stays an ordinary state in Mermaid. Relay draws that and gives `W_IGNORED` at the `<<…>>`, with the repair to move the line above the first link that names it.
+  - Take kinds from the tree where the model merges a `[*]` with a state called `root_start`.
   - `anyDirection` is set when no top-level `direction` is written. The model gives `TB` either way, so look for the statement.
   - `reading.ts` gets what ER and class will need too: checking an ID, counting against a limit at the first token over, collecting `mentions`, and turning Mermaid's warnings into notices.
   - `%%@step`, `%%@send`, `%%@then` and `%%@poster` are `E_UNSUPPORTED` until phase 3: "Relay can't play a state diagram yet."
@@ -882,7 +885,7 @@ Test cases:
 
 - Goal: someone can write each type from the guides alone, and each owning document says what is now true.
 - Behavior:
-  - `docs/author-guide.md` gets a section for each type: when to use it, one small example, one that uses what people ask for, and what Relay leaves out. The section on states ends with a story of three steps. It says that `#` starts a comment in a state diagram.
+  - `docs/author-guide.md` gets a section for each type: when to use it, one small example, one that uses what people ask for, and what Relay leaves out. The section on states ends with a story of three steps. It says that `;` ends a text in a state diagram.
   - It says `accTitle` and `accDescr` work everywhere, in place of the sentence that a flowchart refuses them.
   - `docs/large-systems.md` says when an ID inside means the neighbor outside, and when to write `%%@same`.
   - `docs/install.md` lists the types, limits, and that only sequences and state stories load code.
