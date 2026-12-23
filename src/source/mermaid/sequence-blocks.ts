@@ -1,9 +1,8 @@
-/** Reads what a sequence has besides messages: blocks, notes, boxes, bars, menus, and parts that start or end. */
+/** Reads what a sequence has besides messages: blocks, notes, boxes, bars, and parts that start or end. */
 import type {
   SequenceActivationStmt,
   SequenceBoxStmt,
   SequenceFragmentStmt,
-  SequenceMenuStmt,
   SequenceNoteStmt,
   SequenceParticipantStmt,
   SequenceRectStmt,
@@ -13,7 +12,6 @@ import type {
 import { readColor } from '../../color/value.js'
 import { oneLine, type Branch, type SequenceItem, type Span } from '../../contract.js'
 import { fail } from '../syntax.mjs'
-import { readLines } from './labels.js'
 import type { Range } from './parse.js'
 import type { Reading, SequenceGraph } from './sequence.js'
 import { labelIn, textRange, warn } from './sequence-text.js'
@@ -28,25 +26,22 @@ export interface Place {
 }
 type ReadInside = (statements: readonly SequenceStatementNode[], place: Place) => void
 
-/** `depth`, `branches`, `items` and `address` are as much as a published sequence can hold. */
+/** `depth`, `branches` and `items` are as much as a published sequence can hold. */
 const limits = {
   blocks: 4,
   depth: 8,
   branches: 60,
   items: 900,
-  links: 60,
   note: 200,
   heading: 200,
   box: 80,
-  linkName: 80,
-  address: 2048,
 }
 
 /** Colors are only checked here, so what is behind a see-through one doesn't matter. */
 const anyPaper = '#ffffff'
 
 /** Finds the word that opens a statement. */
-function keywordRange({ source }: Reading, { start }: Range): Range {
+export function keywordRange({ source }: Reading, { start }: Range): Range {
   return { start, end: start + /^\w+/.exec(source.slice(start))![0].length }
 }
 
@@ -255,56 +250,5 @@ export function nameBoxes({ groups, nodes, mentions }: SequenceGraph) {
       box.generated = true
     }
     for (const part of nodes) if (box.nodes.includes(part.id)) part.group = box.id
-  }
-}
-
-/** Tells whether an address is http, https, mailto or relative. A blank could hide another scheme. */
-const isSafe = (href: string) =>
-  !!href &&
-  !/[\s\p{Cc}]/u.test(href) &&
-  (/^(?:https?|mailto):/i.test(href) || !/^[a-z][a-z\d+.-]*:/i.test(href))
-
-/** Reads one entry of a menu, or returns nothing when it has no name or an address Relay doesn't list. */
-function readMenuLink({ locate }: Reading, label: string, href: unknown, range: Range) {
-  if (typeof href !== 'string' || !isSafe(href)) return
-  // Mermaid has already turned #35; into &#35; in both.
-  const decode = (text: string, limit: number) =>
-    readLines({ text, markdown: false, range }, limit, locate).text
-  const link = { label: oneLine(decode(label, limits.linkName)), href: decode(href, limits.address) }
-  if (link.label && isSafe(link.href)) return link
-}
-
-/** Reads `link` and `links` for the text version. `properties` and `details` have no place in it. */
-export function readMenu(reading: Reading, statement: SequenceMenuStmt) {
-  const { source, locate, notices, graph } = reading
-  const { type, participant: part, range, text, links = {} } = statement
-  if (type === 'Properties' || type === 'Details') {
-    const keyword = locate(keywordRange(reading, range))
-    const message = 'Relay ignores ' + type.toLowerCase() + '.'
-    warn(notices, type, keyword, message, 'Remove it, or keep it for Mermaid.')
-    return
-  }
-  const written = text ? textRange(source, range) : range
-  // Mermaid makes a name out of the address when `link` has no name before an @.
-  const nameless = type === 'Link' && text.indexOf('@') < 1
-  for (const [label, href] of Object.entries(links)) {
-    const link = nameless ? undefined : readMenuLink(reading, label, href, written)
-    if (!link) {
-      warn(
-        notices, 'link', locate(written),
-        'Relay leaves out a link without a name or a safe address.',
-        'Write a name, and an http, https, mailto or relative address.',
-      )
-      continue
-    }
-    const listed = (graph.sequence.links ??= [])
-    if (listed.length === limits.links)
-      fail(
-        'E_LIMIT',
-        locate(written),
-        'A sequence can have up to ' + limits.links + ' links in menus.',
-        'Remove some of them.',
-      )
-    listed.push({ part, ...link })
   }
 }

@@ -28,12 +28,12 @@ import {
   readFragment,
   readGround,
   readLifeChange,
-  readMenu,
   readNote,
   refuseUnsettled,
   settleLifeChanges,
   type Place,
 } from './sequence-blocks.js'
+import { readMenu } from './sequence-menus.js'
 import {
   addMermaidWarnings,
   messageText,
