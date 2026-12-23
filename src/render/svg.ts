@@ -1,4 +1,4 @@
-import { repainted } from '../color/author.js'
+import { repainted, type HostColors } from '../color/author.js'
 import { finish, type Colors } from '../color/roles.js'
 import { readOptions } from './options.js'
 import { failure, success, type Diagram, type Result } from '../contract.js'
@@ -7,6 +7,7 @@ import { validateScene } from '../payload/index.js'
 import { describe } from './description.js'
 import { drawing, flowchart, type Draw } from './drawing.js'
 import { escape, type Palette } from './ink.js'
+import { boxEntries } from './legend.js'
 import { sequence } from './sequence.js'
 
 export type SvgOptions = { layout?: 'wide' | 'compact'; theme?: 'light' | 'dark'; step?: string; colors?: Colors }
@@ -16,7 +17,11 @@ export const types: Record<string, Draw> = {
   flowchart,
   sequence(view, _frame, layout, plates) {
     const geometry = view.layouts[layout]
-    return { markup: sequence(view, geometry, null, plates), height: geometry.height }
+    return {
+      markup: sequence(view, geometry, null, plates),
+      height: geometry.height,
+      boxes: position => boxEntries(view, geometry, plates, position),
+    }
   },
 }
 
@@ -24,6 +29,15 @@ export const types: Record<string, Draw> = {
 function descriptionOf(view: Diagram, frame: Frame) {
   const { title, description } = describe(view, frame)
   return `<title id="relay-title">${escape(title)}</title><desc id="relay-desc">${escape(description)}</desc>`
+}
+
+/** Keeps unreadable in-memory styles on the same error path as malformed published paint. */
+export function forDrawing(input: Diagram, colors?: HostColors) {
+  try {
+    return success(repainted(input, colors))
+  } catch (cause) {
+    return failure('E_PAYLOAD', 'Could not read the diagram’s colors.', 'Recompile the graph.', { cause })
+  }
 }
 
 /**
@@ -34,10 +48,10 @@ export function renderSvg(input: Diagram, options: SvgOptions = {}): Result<stri
   const read = readOptions(options, ['theme', 'step', 'layout', 'colors'])
   if (!read.ok) return read
   const { colors, ...settings } = read.value
-  if (colors === undefined) return still(repainted(input).scene, settings)
-  const checked = finish(colors)
+  const checked = colors === undefined ? success(undefined) : finish(colors)
   if (!checked.ok) return checked
-  return still(repainted(input, checked.value).scene, settings, checked.value.palette)
+  const ready = forDrawing(input, checked.value)
+  return ready.ok ? still(ready.value.scene, settings, checked.value?.palette) : ready
 }
 
 /** Draw one still with the palette prepared for this export or the whole sheet. */

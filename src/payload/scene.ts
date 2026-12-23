@@ -1,4 +1,5 @@
 /** Validate every target that a later player will resolve inside one figure. */
+import { isSafeAddress } from '../address.js'
 import type { Diagram, Edge, Geometry, Result } from '../contract.js'
 import { linkBetween } from '../links.js'
 import { parentOf } from '../paths.js'
@@ -19,12 +20,21 @@ import {
 } from './check.js'
 import { checkGeometry, geometryFields } from './geometry.js'
 import { flowchartLimits, type Limits } from './limits.js'
-import { palette } from './palette.js'
+import { paint, palette } from './palette.js'
 import { checkStory, story, focus, transcript } from './story.js'
 import { flag, graph, inside, link, mark } from './views.js'
 import { decode } from './wire.js'
 
+/** Checks a web, mail or relative address before it can be drawn as a link. */
+export const address: Rule<string> = (raw, at) => {
+  const href = text(2048)(raw, at)
+  check(isSafeAddress(href), at)
+  return href
+}
+
 const node = record({
+  paint: optional(paint),
+  href: optional(address),
   id,
   label: lines(80),
   shape: oneOf(
@@ -72,6 +82,7 @@ const edge = (limits: Limits) =>
     style: oneOf('solid', 'dotted'),
     weight: oneOf('normal', 'thick'),
     heavy: flag,
+    paint: optional(paint),
   })
 const direction = oneOf('LR', 'RL', 'TB', 'BT')
 const group = (limits: Limits) =>
@@ -81,12 +92,14 @@ const group = (limits: Limits) =>
     nodes: list(id, limits.parts),
     ...(limits.nestedGroups && { parent: optional(id), direction: optional(direction) }),
     inside,
+    paint: optional(paint),
   })
 /** What every type of diagram carries, inside the limits of one. */
 export const sceneFields = (limits: Limits, geometry: Rule<Geometry>) => ({
   version: oneOf(1),
   metrics: oneOf('system-1'),
   palette: optional(palette),
+  legend: optional(list(record({ label: text(60), paint }), 24, 1)),
   path,
   title: text(80, true),
   summary: text(300, true),

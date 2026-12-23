@@ -88,3 +88,17 @@
     break-inside: avoid;
   }
 }
+@media (forced-colors: active) {
+  :is(.relay-figure, .relay-camera) svg [data-fill=own] {
+    fill: Canvas !important;
+  }
+  :is(.relay-figure, .relay-camera) svg text[data-fill=own] {
+    fill: CanvasText !important;
+  }
+  :is(.relay-figure, .relay-camera) svg [data-stroke=own] {
+    stroke: CanvasText !important;
+  }
+  :is(.relay-figure, .relay-camera) svg [data-terminal][data-fill=own] {
+    fill: CanvasText !important;
+  }
+}

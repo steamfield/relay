@@ -1,11 +1,11 @@
 /** Lays the drawings of a prepared document out on one page, and each one alone at its own size. */
-import { repainted } from '../color/author.js'
+import type { HostColors } from '../color/author.js'
 import type { Colors } from '../color/roles.js'
 import { failure, success, type Diagnostic, type Result } from '../contract.js'
 import { DEFAULT_WIDTH, options as publishOptions } from '../publish/checks.js'
 import type { PreparedRoot, PreparedView } from '../publish/prepare.js'
-import { dark, escape, light, type Ink, type Palette } from '../render/ink.js'
-import { still } from '../render/svg.js'
+import { dark, escape, light, type Ink } from '../render/ink.js'
+import { forDrawing, still } from '../render/svg.js'
 import { readOptions } from '../render/options.js'
 import { facts, totals } from './describe.js'
 import { partsIn, summarizeView, type ViewSummary } from './summary.js'
@@ -41,7 +41,7 @@ interface Drawing {
   height: number
 }
 
-type Settings = Required<Omit<SheetOptions, 'colors'>> & { palette?: Palette; warnings: Diagnostic[] }
+type Settings = Required<Omit<SheetOptions, 'colors'>> & { colors?: HostColors; warnings: Diagnostic[] }
 
 function readSheetOptions(input: SheetOptions): Result<Settings> {
   const read = readOptions(input, ['layout', 'theme', 'column', 'colors'])
@@ -51,8 +51,9 @@ function readSheetOptions(input: SheetOptions): Result<Settings> {
     return failure('E_INPUT', 'Unknown sheet layout or theme.', 'Use wide or compact and light or dark.')
   const checked = publishOptions({ width: column, colors: read.value.colors }, true)
   if (!checked.ok) return checked
-  const { palette, warnings } = checked.value
-  return success({ layout, theme, column, palette, warnings })
+  const { palette, swatches, warnings } = checked.value
+  const colors = palette && swatches ? { palette, swatches } : undefined
+  return success({ layout, theme, column, colors, warnings: [...warnings] })
 }
 
 /** Whether this is a root of a publication, for callers without type checking. */
@@ -60,8 +61,11 @@ function isPrepared(root: PreparedRoot | undefined): boolean {
   return Array.isArray(root?.views) && root.views.every((view) => view?.scene && view.range && view.fit)
 }
 
-function draw({ scene }: PreparedView, { layout, theme, palette }: Settings): Result<Drawing> {
-  const svg = still(repainted(scene).scene, { layout, theme }, palette)
+function draw({ scene }: PreparedView, { layout, theme, colors, warnings }: Settings): Result<Drawing> {
+  const ready = forDrawing(scene, colors)
+  if (!ready.ok) return ready
+  warnings.push(...ready.value.warnings)
+  const svg = still(ready.value.scene, { layout, theme }, colors?.palette)
   if (!svg.ok) return svg
   // Only the renderer knows how much room the legend and the notes took.
   const [, width, height] = /^<svg [^>]*? width="([\d.]+)" height="([\d.]+)"/.exec(svg.value)!
@@ -137,9 +141,9 @@ export function renderSheet(roots: PreparedRoot[], options: SheetOptions = {}): 
       'Expected a list of prepared diagrams.',
       'Pass the roots of a prepared document.',
     )
-  const { layout, theme, column, palette, warnings } = read.value
+  const { layout, theme, column, colors, warnings } = read.value
   // A document prepared in a team's colors brings them along.
-  const pageColors = (palette ?? roots.flatMap((root) => root.views)[0]?.scene.palette ?? { light, dark })[theme]
+  const pageColors = (colors?.palette ?? roots.flatMap((root) => root.views)[0]?.scene.palette ?? { light, dark })[theme]
 
   const drawings: Drawing[] = []
   for (const view of roots.flatMap((root) => root.views)) {

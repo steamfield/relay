@@ -6,7 +6,7 @@ import type { Frame } from '../story/sample.js'
 import { gap, mark, marksFor } from './ends.js'
 import { escape, text } from './ink.js'
 import { job } from './parts.js'
-import { fill, stroke, type Color, type Plates } from './plates.js'
+import { fill, own, stroke, type Color, type Plates } from './plates.js'
 
 function inset(a: Point, b: Point, distance: number) {
   const x = b.x - a.x,
@@ -37,7 +37,8 @@ function linkText(edge: Edge, label: NonNullable<Route['label']>, p: Plates['ord
   const { x, y, lines = [edge.label] } = label
   const outline =
     `text-anchor="middle" paint-order="stroke" ${stroke(p.paper)} stroke-width="4" stroke-linejoin="round"`
-  return lines.map((line, i) => text(line, x, y + i * labelLine, p.muted, 600, 12, outline)).join('')
+  const ink = own(edge.paint?.text, p.muted)
+  return lines.map((line, i) => text(line, x, y + i * labelLine, ink, 600, 12, outline)).join('')
 }
 
 function wire(
@@ -50,7 +51,8 @@ function wire(
   p: Plates['ordinary'],
 ) {
   const resting = deferred(view, edge) ? p.laterLine : view.story ? p.line : p.stroke
-  const color = t ? (t.tone ? p.attention : p.action) : held || edge.heavy ? p.ink : resting
+  const color = t ? (t.tone ? p.attention : p.action)
+    : held ? p.ink : own(edge.paint?.line, edge.heavy ? p.ink : resting)
   const weight = held ? 3 : edge.heavy ? 2 : t ? 2.5 : 1.5
   const dash = edge.style === 'dotted' ? 'stroke-dasharray="4 5" stroke-linecap="round"' : ''
   const { from, to } = marksFor(edge, t)

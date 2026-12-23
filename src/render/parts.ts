@@ -6,7 +6,7 @@ import { circular, fold, innerWidth, sheet } from '../outline.js'
 import { paths, second } from './outlines.js'
 import { glyphs, marks } from './glyphs.js'
 import { escape, text } from './ink.js'
-import { fill, stroke, type Color, type Plates, type Surface } from './plates.js'
+import { fill, own, stroke, type Color, type Plates, type Surface } from './plates.js'
 
 function icon(path: string, x: number, y: number, color: Color, solid = false) {
   return `<path transform="translate(${x} ${y})" d="${path}" ${solid ? fill(color) : 'fill="none"'} ${stroke(color)} stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>`
@@ -67,12 +67,14 @@ function sheetsBehind(w: number, h: number, look: string) {
 }
 
 /** A pale sheet with its corner folded down. */
-function noteOutline({ w, h }: Box, { ordinary: p }: Plates, dash: string) {
-  const line = `${stroke(p.border)} stroke-linejoin="round" ${dash}`
-  return (
-    `<path class="face" ${fill(p.tint)} ${line} d="M0 0H${w - fold}L${w} ${fold}V${h}H0Z"/>` +
-    `<path fill="none" ${line} d="M${w - fold} 0V${fold}H${w}"/>`
-  )
+function noteOutline(n: Part, { w, h }: Box, p: Plates['ordinary'], edge: boolean, slab?: Color) {
+  const dash = n.outside ? 'stroke-dasharray="5 4"' : ''
+  const line = `${stroke(own(n.paint?.line, p.border))} stroke-linejoin="round" ${dash}`
+  const shape = `d="M0 0H${w - fold}L${w} ${fold}V${h}H0Z"`
+  const face = slab
+    ? offset('path', shape, 6, slab, p.tint, line, edge)
+    : `<path class="face" ${fill(p.tint)} ${line} ${shape}/>`
+  return face + `<path fill="none" ${line} d="M${w - fold} 0V${fold}H${w}"/>`
 }
 
 /** A story, or a plate, shows only the slipped edge of its color. */
@@ -80,7 +82,7 @@ function outline(n: Part, box: Box, p: Surface, held: boolean, plain: boolean, e
   const back = n.shape === 'stacked' ? 2 * sheet : 0
   const w = box.w - back
   const h = box.h - back
-  const color = held ? p.ink : n.outside ? p.muted : p.stroke
+  const color = held ? p.ink : n.outside && !n.paint?.line ? p.muted : p.stroke
   const line = `${stroke(color)} stroke-width="${held ? 2.3 : n.inside ? 2 : 1.25}"`
   // Without a story, a fill separates decisions from the parts that do the work.
   const face = n.outside && !slab ? p.outside : plain && n.shape === 'diamond' ? p.tint : p.face
@@ -151,6 +153,12 @@ function board(box: Content, facts: Facts, { ordinary, plate, waiting }: Plates)
   )
 }
 
+function linked(n: Part, name: string) {
+  return n.href && !n.inside
+    ? `<a href="${escape(n.href)}" rel="noopener noreferrer">${name}</a>`
+    : name
+}
+
 function content(n: Part, b: Content, facts: Facts, plates: Plates, p: Surface, center: boolean) {
   const fact = facts[n.id],
     held = !!fact.owner
@@ -158,7 +166,7 @@ function content(n: Part, b: Content, facts: Facts, plates: Plates, p: Surface, 
   const role = kind !== 'service'
   const titleEnd = b.titleY + (b.lines.length - 1) * 20
   let body = kind !== 'service' ? icon(held ? glyphs.lock : glyphs[kind], 14, b.titleY - 14, p.ink) : ''
-  body += lines(
+  body += linked(n, lines(
     b.lines,
     center ? b.w / 2 : role ? 38 : 14,
     b.titleY,
@@ -166,7 +174,7 @@ function content(n: Part, b: Content, facts: Facts, plates: Plates, p: Surface, 
     650,
     15,
     center ? 'text-anchor="middle"' : '',
-  )
+  ))
   body += lines(b.subtitle, 14, titleEnd + 18, p.muted)
   if (n.status) body += status(fact.state, 14, titleEnd + 18 * b.subtitle.length + 23, p)
   if (b.rows.length) body += board(b, facts, plates)
@@ -208,15 +216,18 @@ function surfaceOf(n: Part, state: State): keyof Plates {
   return n.kind === 'gateway' ? 'plate' : 'ordinary'
 }
 
-/** Prints a note: its text, then its subtitle. */
-function note(n: Part, b: Box, plates: Plates) {
-  const outside = n.outside ? 'stroke-dasharray="5 4"' : ''
-  const { ink, muted } = plates.ordinary
-  return (
-    noteOutline(b, plates, outside) +
-    lines(b.lines, 12, b.titleY, ink) +
-    lines(b.subtitle, 12, b.titleY + 18 * b.lines.length, muted)
-  )
+function lettering(p: Surface, ordinary: Plates['ordinary'], flat: boolean, kind?: Job, paint?: Part['paint']) {
+  if (paint?.text) {
+    const ink = own(paint.text, p.ink)
+    return { ...p, ink, muted: ink, action: flat && paint.fill ? ink : p.action }
+  }
+  if (!flat || !kind || kind === 'gateway') return p
+  return {
+    ...p,
+    ink: ordinary[`${kind}Ink`],
+    muted: ordinary[`${kind}Muted`],
+    action: ordinary[`${kind}Action`],
+  }
 }
 
 /** A settled plate keeps the exact same bounds as every other step. */
@@ -224,18 +235,12 @@ export function plate(n: Part, b: Box, facts: Facts, plates: Plates, centered: b
   const fact = facts[n.id]
   const surface = surfaceOf(n, fact.state)
   const { ordinary, [surface]: p } = plates
-  const kind = surface === 'waiting' ? undefined : job(n)
+  const paint = surface === 'waiting' ? undefined : n.paint
+  const kind = surface === 'waiting' || paint?.fill ? undefined : job(n)
+  const slab = paint?.fill ? own(paint.fill, p.face) : kind && ordinary[kind]
   const flat = plain && surface === 'ordinary'
-  // In a plain drawing the text crosses the color, so it takes the set that can be read there.
-  const on =
-    flat && (kind === 'store' || kind === 'later')
-      ? {
-          ...p,
-          ink: ordinary[`${kind}Ink` as const],
-          muted: ordinary[`${kind}Muted` as const],
-          action: ordinary[`${kind}Action` as const],
-        }
-      : p
+  const printed = lettering(p, ordinary, flat, kind, paint)
+  const outlineInk = { ...p, stroke: own(paint?.line, p.stroke) }
   // The text of a stack goes on its front sheet, which starts at the left of the box.
   const stack = n.shape === 'stacked'
   const w = stack ? b.w - 2 * sheet : innerWidth(n.shape, b.w)
@@ -244,15 +249,19 @@ export function plate(n: Part, b: Box, facts: Facts, plates: Plates, centered: b
   const place = `translate(${stack ? 0 : (b.w - inner.w) / 2} ${(b.h - inner.h) / 2})`
   const halo =
     n.kind === 'external'
-      ? `paint-order="stroke" ${stroke(p.face)} stroke-width="3" stroke-linejoin="round"`
+      ? `paint-order="stroke" ${stroke(flat && paint?.fill ? slab! : p.face)} stroke-width="3" stroke-linejoin="round"`
       : ''
   const opening = `<g data-node="${escape(n.id)}" data-state="${fact.state}" transform="translate(${b.x} ${b.y})">`
-  if (n.shape === 'note') return opening + note(n, b, plates) + '</g>'
+  if (n.shape === 'note') return (
+    opening + noteOutline(n, b, ordinary, !flat, slab) +
+    linked(n, lines(b.lines, 12, b.titleY, printed.ink)) +
+    lines(b.subtitle, 12, b.titleY + 18 * b.lines.length, printed.muted) + '</g>'
+  )
   return (
     opening +
-    outline(n, b, p, !!fact.owner, plain, !flat, kind && ordinary[kind]) +
+    outline(n, b, outlineInk, !!fact.owner, plain, !flat, slab) +
     `<g transform="${place}" ${halo}>` +
-    content(n, inner, facts, plates, on, center) +
+    content(n, inner, facts, plates, printed, center) +
     '</g></g>'
   )
 }

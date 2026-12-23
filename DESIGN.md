@@ -59,12 +59,14 @@ Draw a legend under the map in the map's own shapes when a drawing has a colored
 
 ### Author colors
 
-Locked on 23 December 2026 with the [light](mocks/032/colors.html) and [dark](mocks/032/colors-dark.html) mocks. Not built yet. [The plan](Plans/theming.md) has the syntax.
+Locked on 23 December 2026 with the [light](mocks/032/colors.html) and [dark](mocks/032/colors-dark.html) mocks. [The plan](Plans/theming.md) has the syntax.
 
 - An author's color prints like a job color: it fills the part in a plain drawing and shows only at the edge in a story. Amber stays the strongest color, and a state wins while it lasts.
 - It replaces the job color. The part keeps its shape and icon, so a red store still looks like a store.
-- The author's words get their own row in the legend, after Relay's entries, on a plain swatch.
-- The color itself is the same in light and dark. In a plain drawing the text on it takes whichever ink can be read there.
+- A gateway or status board keeps its dark plate. Its color shows at the edge even in a still.
+- Only parts without an authored fill count toward the job key. The author's entries start 32 px below the last row, on 30 by 20 px rectangular swatches offset 4 px. They follow the same fill and edge rule as the drawing.
+- A solid color stays the same in both modes. A team swatch can have two colors. Mix transparent colors with that mode's paper.
+- Names need 4.5 to 1 against the fill in a still, the face in a story or the plate on a gateway or board. Use the other mode's ink if the usual ink disappears. Outlines and links need 3 to 1 against paper. Replace a failing authored color only in the mode where it fails.
 
 ### What makes the cards feel specific
 
@@ -236,7 +238,7 @@ These are the colors Relay ships and every approved mock uses. The names are the
 | ink | `#121816` | `#EDF3F0` | Titles and captions |
 | heading | `#3B4843` | `#D4E0DA` | Group headings, message and legend text |
 | muted | `#52605B` | `#BAC9C2` | Metadata, calm status text |
-| line | `#63726C` | `#96A8A1` | Resting routes in a story. Never small text |
+| line | `#63726C` | `#96A8A1` | Resting routes in a story and replacement for a faint authored line. Never small text |
 | stroke | `#36443E` | `#A9BBB2` | Part outlines, routes in a plain drawing |
 | border | `#7B8983` | `#71857C` | Group, block and lifeline outlines |
 | plate / onPlate | `#121816` / `#FFFFFF` | the same | Gateway and status board, and the names on them |

@@ -1,11 +1,11 @@
 import { heading, oneLine } from '../contract.js'
-import type { Diagram, Group, SequenceGeometry, SequenceItem } from '../contract.js'
+import type { Diagram, Geometry, Group, Paint, SequenceGeometry, SequenceItem } from '../contract.js'
 import { partsWithin } from '../groups.js'
 import { messageLine } from '../outline.js'
 import { messageHead } from './ends.js'
 import { escape, text } from './ink.js'
 import { ground, job, offset } from './parts.js'
-import { fill, stroke, type Color, type Plates } from './plates.js'
+import { fill, own, stroke, type Color, type Plates } from './plates.js'
 import { deferred } from './routes.js'
 
 // Fixed words need no measuring. Each width leaves room for a wide system font at 13 px.
@@ -36,12 +36,13 @@ function hasBar(items: SequenceItem[]): boolean {
 
 /** List only what this drawing uses, and stay silent when every part is the same ordinary kind. */
 function entries(view: Diagram): Entry[] {
-  const jobs = new Set(view.nodes.map(job))
+  const nodes = view.nodes.filter(n => !n.paint?.fill)
+  const jobs = new Set(nodes.map(job))
   const heavy = view.edges.filter((e) => e.heavy).length
   const special: Entry[] = []
   if (jobs.has('store')) special.push('store')
   if (jobs.has('later')) special.push('later')
-  if (view.nodes.some((n) => n.kind === 'external')) special.push('external')
+  if (nodes.some((n) => n.kind === 'external')) special.push('external')
   if (jobs.has('gateway')) special.unshift('gateway')
   if (view.type === 'sequence') {
     const messages: Entry[] = []
@@ -53,9 +54,9 @@ function entries(view: Diagram): Entry[] {
   }
   if (!special.length) return []
   const usual: Entry[] = []
-  if (view.nodes.some((n) => n.kind === 'service' && !['diamond', 'note'].includes(n.shape) && !job(n) && !n.outside))
+  if (nodes.some((n) => n.kind === 'service' && !['diamond', 'note'].includes(n.shape) && !job(n) && !n.outside))
     usual.push('service')
-  if (view.nodes.some((n) => n.shape === 'diamond')) usual.push('decision')
+  if (nodes.some((n) => n.shape === 'diamond')) usual.push('decision')
   special.splice(jobs.has('gateway') ? 1 : 0, 0, ...usual)
   if (heavy && heavy < view.edges.length) special.push('main')
   if (view.edges.some((e) => deferred(view, e))) special.push('deferred')
@@ -143,16 +144,49 @@ function boxEntry(view: Diagram, group: Group, { ordinary: p }: Plates, room: nu
   const members = view.nodes.filter((n) => ids.includes(n.id)).map((n) => oneLine(n.label)).join(', ')
   const lines = wrap(group.label ? heading(group) + ': ' + members : members, room - 40)
   const box = 'width="30" height="20" rx="3"'
-  const sample = offset('rect', box, 4, p[ground(group, view)], undefined, stroke(p.border))
+  const color = own(group.paint?.fill, p[ground(group, view)])
+  const sample = offset('rect', box, 4, color, undefined, stroke(own(group.paint?.line, p.border)))
   const words = lines.map((line, i) => text(line, 40, 15 + i * messageLine, p.heading)).join('')
   return { markup: sample + words, height: 28 + (lines.length - 1) * messageLine }
+}
+
+type Position = { x: number; y: number; room: number }
+
+/** Lists the sequence boxes a phone or a short frame cannot name, with their own swatches. */
+export function boxEntries(view: Diagram, geometry: Geometry, plates: Plates, { x, y, room }: Position) {
+  const staggered = geometry.sequence?.names === 'staggered'
+  const unnamed = geometry.groups.filter(({ listed }) => listed).map(({ id }) => id)
+  let markup = '', height = 0
+  for (const group of view.groups) {
+    if (!staggered && !unnamed.includes(group.id)) continue
+    const entry = boxEntry(view, group, plates, room)
+    const at = `translate(${x} ${y + height})`
+    markup += `<g data-group="${escape(group.id)}" transform="${at}">${entry.markup}</g>`
+    height += entry.height
+  }
+  return { markup, height }
+}
+
+/** How the sequence renderer adds its boxes to the key. */
+export type BoxKey = (position: Position) => ReturnType<typeof boxEntries>
+
+function authorEntry(label: string, paint: Paint, p: Plates['ordinary'], story: boolean, available: number) {
+  const lines = wrap(label, Math.max(20, available - 40))
+  const line = `${stroke(own(paint.line, p.stroke))} stroke-width="1.25"`
+  const box = 'width="30" height="20" rx="3"'
+  const sample = offset('rect', box, 4, own(paint.fill, p.face), p.face, line, story)
+  const words = lines.map((s, i) => text(s, 40, 15 + i * messageLine, p.heading)).join('')
+  // The gap between entries leaves room for a wider font. A wrapped label takes the full row.
+  const width = (c: string) => c === ' ' ? 4 : /[mw]/.test(c) ? 10 : Math.floor(roomOf(c))
+  const size = lines.length > 1 ? available : 40 + [...label].reduce((sum, c) => sum + width(c), 0)
+  return { markup: sample + words, size, extra: (lines.length - 1) * messageLine }
 }
 
 /**
  * Draw the key below the map in the map's own shapes, wrapping to its width.
  *
  * @param names - How a sequence shows its names on a phone. Left out for any other drawing.
- * @param unnamed - The boxes of a sequence whose own name isn't on their frame.
+ * @param boxes - Draws the boxes a sequence lists in its key.
  */
 export function legend(
   view: Diagram,
@@ -161,36 +195,40 @@ export function legend(
   top: number,
   width: number,
   names?: SequenceGeometry['names'],
-  unnamed: string[] = [],
+  boxes?: BoxKey,
 ) {
   const shown = entries(view)
-  const listed = view.groups.filter(({ id }) => names === 'staggered' || unnamed.includes(id))
-  if (!shown.length && !listed.length) return { markup: '', height: 0 }
   const sequence = view.type === 'sequence'
   const margin = names ? 2 : 14
   const right = width - (sequence ? 4 : margin)
-  let x = margin,
-    y = sequence ? 14 : 16,
-    markup = ''
+  let x = margin, y = sequence ? 14 : 16
+  const listed = boxes?.({ x: left + x, y: top + y, room: right - margin })
+  let markup = listed?.markup ?? ''
+  if (!shown.length && !markup && !view.legend) return { markup: '', height: 0 }
+  y += listed?.height ?? 0
   const row = sequence ? 28 : 32
-  for (const group of listed) {
-    const entry = boxEntry(view, group, plates, right - margin)
-    const at = `translate(${left + x} ${top + y})`
-    markup += `<g data-group="${escape(group.id)}" transform="${at}">${entry.markup}</g>`
-    y += entry.height
+  function add(content: string, size: number, spacing: number) {
+    if (x > margin && x + size > right) {
+      x = margin
+      y += spacing
+    }
+    markup += `<g transform="translate(${left + x} ${top + y})">${content}</g>`
+    x += size + 20
   }
   for (const entry of shown) {
     const [label, room] = labels[entry]
-    const size = 40 + room
-    if (x > margin && x + size > right) {
-      x = margin
-      y += row
-    }
     const sample = swatch(entry, plates, sequence || !!view.story)
-    const words = text(label, 40, 15, plates.ordinary.heading)
-    markup += `<g transform="translate(${left + x} ${top + y})">${sample}${words}</g>`
-    x += size + 20
+    add(sample + text(label, 40, 15, plates.ordinary.heading), 40 + room, row)
   }
-  if (!shown.length) y -= row
+  if (!shown.length && !view.legend) y -= row
+  if (shown.length && view.legend) {
+    x = margin
+    y += 32
+  }
+  for (const { label, paint } of view.legend ?? []) {
+    const entry = authorEntry(label, paint, plates.ordinary, !!view.story, right - margin)
+    add(entry.markup, entry.size, 32)
+    y += entry.extra
+  }
   return { markup: `<g data-legend="">${markup}</g>`, height: y + (sequence ? 34 : 38) }
 }

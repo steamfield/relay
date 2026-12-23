@@ -8,7 +8,7 @@ import { fold, messageLine } from '../outline.js'
 import { branchWords } from '../sequence-words.js'
 import { escape, text } from './ink.js'
 import { ground, offset } from './parts.js'
-import { fill, stroke, type Color, type Plates } from './plates.js'
+import { fill, own, stroke, type Color, type Plates } from './plates.js'
 
 type Ink = Plates['ordinary']
 type Frame = SequenceGeometry['frames'][number]
@@ -118,9 +118,9 @@ export function blocks(view: Diagram, { sequence }: Geometry, p: Ink): Blocks {
           break
         case 'ground': {
           // One ground in another goes back to paper, so both can be seen.
-          const color = on.token === 'tint' ? p.paper : p.tint
+          const color = own(item.color, on.token === 'tint' ? p.paper : p.tint)
           drawn.areas += `<rect ${place(grounds.get(item.key)!)} rx="4" ${fill(color)}/>`
-          walk(item.items, color)
+          walk(item.items, item.color ? p.paper : color)
           break
         }
         case 'block':
@@ -155,7 +155,9 @@ export function boxes(view: Diagram, { width, groups, sequence }: Geometry, p: I
     const group = boxed.get(area.id)!
     // On a phone a box can reach the edge of the drawing, which would cut its color off.
     const by = Math.min(slip.wide, width - area.x - area.w)
-    const frame = offset('rect', `${place(area)} rx="7"`, by, p[ground(group, view)], undefined, stroke(p.border))
+    const background = own(group.paint?.fill, p[ground(group, view)])
+    const line = stroke(own(group.paint?.line, p.border))
+    const frame = offset('rect', `${place(area)} rx="7"`, by, background, undefined, line)
     if (area.listed) return frame
     if (!group.label) return `<g data-group="${escape(area.id)}">${frame}</g>`
     const { headingX: x, headingY: y, headingWidth } = area

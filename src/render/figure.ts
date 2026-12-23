@@ -1,4 +1,3 @@
-import { repainted } from '../color/author.js'
 import { finish, type Colors } from '../color/roles.js'
 import { readOptions } from './options.js'
 import { failure, success, type Diagram, type Result } from '../contract.js'
@@ -10,7 +9,7 @@ import { escape, type Palette } from './ink.js'
 import { windowFor } from './window.js'
 import { summary } from './summary.js'
 import { drawing } from './drawing.js'
-import { types } from './svg.js'
+import { forDrawing, types } from './svg.js'
 
 export type FigureOptions = { instanceId: string; theme?: 'auto' | 'light' | 'dark'; colors?: Colors }
 
@@ -33,10 +32,10 @@ export function renderFigure(input: Diagram, options: FigureOptions): Result<str
   const read = readOptions(options, ['theme', 'instanceId', 'colors'])
   if (!read.ok) return read
   const { instanceId, theme, colors } = read.value
-  if (colors === undefined) return figure(repainted(input).scene, instanceId, theme)
-  const checked = finish(colors)
+  const checked = colors === undefined ? success(undefined) : finish(colors)
   if (!checked.ok) return checked
-  return figure(repainted(input, checked.value).scene, instanceId, theme, checked.value.palette)
+  const ready = forDrawing(input, checked.value)
+  return ready.ok ? figure(ready.value.scene, instanceId, theme, checked.value?.palette) : ready
 }
 
 /** A section supplies the drawing colors but owns the variables and saved palette itself. */
