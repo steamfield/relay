@@ -147,7 +147,7 @@ function checkScene(view: Diagram, at: string) {
     unique(part.rows, here + '.rows')
     unique(part.owners, here + '.owners')
     for (const id of [...part.rows, ...part.owners])
-      check(id !== part.id && linkBetween(view.edges, part.id, id), here, 'Expected a direct neighbor.')
+      check(parts.has(id) && id !== part.id && linkBetween(view.edges, part.id, id), here, 'Expected a direct neighbor.')
     for (const peer of part.rows) check(parts.get(peer)?.status, here + '.rows')
   }
   checkStory(view, parts)

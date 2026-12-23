@@ -10,10 +10,19 @@ export type Views = Map<string, View>
 /** All the destinations in a section and the palette they share. */
 export type Section = Pick<ViewIndex, 'palette'> & { views: Views }
 
-/** Whether a drawing has these words. The legend can break them over several lines, which leaves out a space. */
+/** Finds a part or a group in one of the two drawings. The legend of a wide sequence is a drawing beside it. */
+function drawnAs(map: HTMLElement, layout: string, id: string) {
+  const name = CSS.escape(id)
+  return map.querySelector(
+    `:scope > [data-layout="${layout}"] :is([data-node="${name}"], [data-group="${name}"])`,
+  )
+}
+
+/** Whether a target shows these words. The legend can break them over several lines, which leaves out a space. */
 function says(drawn: Element, words: string) {
   const bare = (text: string) => text.replace(/\s/g, '')
-  return bare(drawn.textContent!).includes(bare(words))
+  const shown = Array.from(drawn.querySelectorAll('text'), (line) => line.textContent).join('')
+  return bare(shown).includes(bare(words))
 }
 
 /** Validate the complete static run before hiding even one figure. */
@@ -52,10 +61,9 @@ export function resolve(root: HTMLElement): Result<Section> {
       return missing()
     const map = figure.querySelector<HTMLElement>('.relay-map')!
     if (!drawsAll(figure, map, entry)) return missing()
-    for (const svg of map.querySelectorAll(':scope > svg')) {
+    for (const layout of ['wide', 'compact']) {
       for (const { id, inside } of [...entry.nodes, ...entry.groups]) {
-        const name = CSS.escape(id)
-        const drawn = svg.querySelector(`[data-node="${name}"], [data-group="${name}"]`)!
+        const drawn = drawnAs(map, layout, id)!
         const faces = drawn.querySelectorAll('.face').length
         if ((drawn.matches('[data-node]') && faces !== 1) || (inside && !says(drawn, insideText(inside))))
           return missing()
@@ -134,12 +142,12 @@ export function targets(map: HTMLElement, view: View, views: Views, open: (id: s
           map.clientWidth / 2
     }
     wasOverflowing = overflow
-    const bounds = svg?.getBoundingClientRect()
     const origin = map.getBoundingClientRect()
     for (const [id, button] of buttons) {
-      const name = CSS.escape(id)
-      const face = svg?.querySelector(`[data-node="${name}"] .face, [data-group="${name}"] text`)
+      const drawn = svg && drawnAs(map, svg.dataset.layout!, id)
+      const face = drawn?.querySelector<SVGGraphicsElement>(drawn.matches('[data-node]') ? '.face' : 'text')
       const box = face?.getBoundingClientRect()
+      const bounds = face?.ownerSVGElement!.getBoundingClientRect()
       button.hidden =
         !box?.width ||
         !box.height ||
@@ -160,12 +168,15 @@ export function targets(map: HTMLElement, view: View, views: Views, open: (id: s
   }
   const resize = new ResizeObserver(position)
   resize.observe(map)
+  // A pinned legend stays put while the map scrolls under it.
+  map.addEventListener('scroll', position)
   view.figure.addEventListener('relay-draw', position)
   position()
   return {
     buttons,
     destroy() {
       resize.disconnect()
+      map.removeEventListener('scroll', position)
       map.classList.remove('relay-overflow')
       view.figure.removeEventListener('relay-draw', position)
       for (const button of buttons.values()) {

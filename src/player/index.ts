@@ -14,31 +14,39 @@ function malformed() {
   )
 }
 
-type Targets = Record<'nodes' | 'groups' | 'edges', { id: string }[]>
+type Targets = Record<'nodes' | 'groups' | 'edges', { id: string }[]> & Partial<Pick<Diagram, 'layouts'>>
 
 /**
  * Tells whether a figure has its two drawings, and in each one every target of a view exactly once.
  * It also checks the figure's ID, which goes into markup.
  *
- * @param view - Left out to check the drawings alone.
+ * @param view - Left out to check the drawings alone. A view with its layouts also gives the order they are drawn in.
  */
 export function drawsAll(figure: HTMLElement, map: HTMLElement, view?: Targets) {
   const copies = map.querySelectorAll(':scope > svg')
   if (copies.length !== 2 || !/^[A-Za-z][A-Za-z0-9_-]{0,127}$/.test(figure.id)) return false
-  return ['wide', 'compact'].every((name) => {
+  return (['wide', 'compact'] as const).every((name) => {
     const svg = map.querySelector(`:scope > svg[data-layout="${name}"]`)
     if (svg?.id !== figure.id + ':' + name) return false
-    // The legend can hold a group, so the order in a drawing isn't the order in the view.
-    const matches = (attribute: string, expected: { id: string }[]) => {
-      const drawn = [...svg.querySelectorAll(`g[data-${attribute}]`)].map((el) => el.getAttribute('data-' + attribute))
-      return drawn.length === expected.length && expected.every(({ id }) => drawn.includes(id))
+    if (!view) return true
+    const matches = (attribute: string, ids: string[], ordered: boolean) => {
+      const drawn = [...map.querySelectorAll(`:scope > [data-layout="${name}"] [data-${attribute}]`)]
+      const names = drawn.map((el) => el.getAttribute('data-' + attribute))
+      return (
+        drawn.length === ids.length &&
+        drawn.every((el) => el.matches('g')) &&
+        ids.every((id, i) => (ordered ? names[i] === id : names.includes(id)))
+      )
     }
+    const ordered = !!view.layouts
+    const links = view.layouts?.[name].routes.map((route) => route.key) ?? view.edges.map((edge) => edge.id)
+    const idsOf = (items: { id: string }[]) => items.map((item) => item.id)
     return (
-      !view ||
-      (matches('node', view.nodes) &&
-        matches('group', view.groups) &&
-        matches('route', view.edges) &&
-        matches('terminal', view.edges))
+      matches('node', idsOf(view.nodes), ordered) &&
+      // Outer groups are painted first and the legend can hold one, so theirs can differ.
+      matches('group', idsOf(view.groups), false) &&
+      matches('route', links, ordered) &&
+      matches('terminal', links, ordered)
     )
   })
 }
