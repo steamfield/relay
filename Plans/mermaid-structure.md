@@ -509,6 +509,7 @@ Test cases:
 
 ### Phase 2: Everything else a state diagram can hold, and every type inside every other
 
+Scaffold: 04e2789
 Demo: [the regions mock](../mocks/032/state-regions.html)'s source draws with both regions, the split, the join and its notes. A flowchart part opens to it, and a state in it opens to a flowchart. A flowchart with `accTitle` draws.
 Depends on: phase 1
 
