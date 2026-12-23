@@ -519,6 +519,7 @@ Test cases:
 ### Phase 2: Everything else a state diagram can hold, and every type inside every other
 
 Scaffold: 04e2789
+Tag: mermaid-run-3-phase-2
 Demo: [the regions mock](../mocks/032/state-regions.html)'s source draws with both regions, the split, the join and its notes. A flowchart part opens to it, and a state in it opens to a flowchart. A flowchart with `accTitle` draws.
 Depends on: phase 1
 
@@ -545,7 +546,7 @@ Test cases:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/source/mermaid/state.ts, src/source/mermaid/state-marks.ts, src/source/mermaid/state-notes.ts, src/source/mermaid/simple-styles.ts, src/source/mermaid/accessible.ts, src/source/mermaid/styles.ts, src/source/mermaid/clicks.ts, src/source/mermaid/flowchart.ts, src/source/mermaid/sequence.ts, src/source/mermaid/reading.ts, src/source/mermaid/parse.ts, src/source/commands.mjs, src/source/graph.mjs, src/source/parse.ts, src/contract.ts, Language.md, tests/state-more-source-regressions.test.mjs | contracts, src/source/mermaid/reading.ts | tests/state-more-source.test.mjs, tests/state-cases.test.mjs, tests/accessible.test.mjs, tests/mermaid-cases.test.mjs | codex | merged | deliver/mermaid-run-3-2a | source tests pass, no state syntax is left out |
-| b | M | src/layout/structure.ts, src/layout/marks.ts, src/layout/strip.ts, src/layout/strip-rows.ts, src/layout/strip-lanes.ts, src/layout/attached.ts, src/layout/regions.ts, src/layout/input.ts, src/layout/tree.ts, src/layout/engine.mjs, src/layout/project.mjs, src/layout/clearance.ts, src/layout/measure.mjs, tests/state-more-layout-regressions.test.mjs | contracts, src/layout/nesting.ts | tests/state-more-layout.test.mjs, tests/state-layout.test.mjs | opus | running | deliver/mermaid-run-3-2b | layout tests pass |
+| b | M | src/layout/structure.ts, src/layout/marks.ts, src/layout/strip.ts, src/layout/strip-rows.ts, src/layout/strip-lanes.ts, src/layout/attached.ts, src/layout/regions.ts, src/layout/input.ts, src/layout/tree.ts, src/layout/engine.mjs, src/layout/project.mjs, src/layout/clearance.ts, src/layout/measure.mjs, tests/state-more-layout-regressions.test.mjs | contracts, src/layout/nesting.ts | tests/state-more-layout.test.mjs, tests/state-layout.test.mjs | opus | merged | deliver/mermaid-run-3-2b | layout tests pass |
 | c | S | src/render/, DESIGN.md, tests/state-more-render-regressions.test.mjs | contracts, src/groups.ts | tests/state-more-render.test.mjs, tests/state-render.test.mjs, tests/render.test.mjs | opus | merged | deliver/mermaid-run-3-2c | drawings match the regions mock, light and dark |
 | d | M | src/source/mermaid/embeds.ts, src/source/mermaid/ids.ts, src/source/selection.mjs, src/markdown/, src/author/, src/payload/, tests/diagram-types.mjs, tests/any-inside-any.test.mjs, docs/large-systems.md, tests/state-inside-regressions.test.mjs | contracts, src/parts.ts | tests/state-inside.test.mjs, tests/embeds.test.mjs, tests/rename.test.mjs, tests/same.test.mjs, tests/inside-payload.test.mjs, tests/published.test.mjs | codex | merged | deliver/mermaid-run-3-2d | every type opens from every other |
 
@@ -1003,6 +1004,7 @@ The first fourteen change what a reader sees or hears.
 - 23 December: phase 1's review of reading and the page format, by Opus: six findings, all correct. A diagram without a `direction` didn't compile, because `anyDirection` reached the page, and no test compiled one. Every valid case of Mermaid's is now compiled, not only read. A composite state that links to itself and a diagram with only marks are refused at the source. A bar takes a link from the group around it. `W_FOLD` names `direction TB`. A choice that a description turns into a state gives a warning.
 - 23 December: phase 1's review of layout and drawing, by Codex: six findings, all correct, one of them the missing `direction` again. A state beside a choice can lead back up. A choice that comes round to itself says "this point again". A chain of 30 states that all go back to the first took 7 s, so ranks aren't bounded once links pass more than 300 of them. A long word widens the phone's column, and the legend widens a narrow drawing.
 - 23 December: lanes a, c and d of phase 2 merged. Opus reviewed lane d: five findings, all correct. Seven checks of published states, notes and regions now have a test that fails without them. A line break in a composite state's name is joined, a rename takes any name Mermaid takes in a link, and what a rename compares is in `author/meaning.ts`. A last `click` took Relay's commands with it, because Mermaid counts the comments under it as part of the line.
+- 23 December: lane b of phase 2 merged. A drawing with regions that is too wide folds into rows in Relay's own code, because ELK's folding leaves it as wide. The regions module had three jobs, so it's split: `regions.ts` stacks, `region-links.ts` takes links in and out, `folding.ts` makes rows. The published page now takes a composite state's link to itself, and a heading by itself is measured at the size it's drawn.
 
 ## Follow-ups
 
@@ -1012,3 +1014,5 @@ Carried over from run 2, and not part of this run:
 - 70 labeled links between 19 parts of a flowchart take about 15 s for both widths.
 - A flowchart too wide for a phone scrolls, and its first part can start off screen. The strip keeps the three new types within a few pixels of a phone, so it could be tried for flowcharts too.
 - Links into the lid of a cylinder stop up to 2.6 px short.
+- In 400 random dense state diagrams nothing overlapped, but 12 came out up to 20 px too wide for a phone, 4 were too wide at 1088 px, and 2 got the phone's column there.
+- An ordinary composite state can put the start of a loop in the middle of its row. Regions don't.
