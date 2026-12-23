@@ -1,7 +1,7 @@
-/** Prepares each view of one root and publishes only destinations that readers can reach. */
+/** Lays out the views of one root that readers can reach, and writes their HTML. */
 import { join, parentOf } from '../paths.js'
 import { relayColors, repainted } from '../color/author.js'
-import type { Diagram, Inside, Span } from '../contract.js'
+import { success, type Diagnostic, type Diagram, type Inside, type Result, type Span } from '../contract.js'
 import { prepareFitted } from '../core/prepare.js'
 import type { Fit } from '../layout/fit.js'
 import type { Document, Root } from '../markdown/index.js'
@@ -31,8 +31,27 @@ export interface PreparedRoot {
   html: string
 }
 
-/** Compile one view at a time. Remove failed destinations before measuring their parent. */
-export async function buildRoot(doc: Document, root: Root, opts: CheckedOptions, errors: Finding[]) {
+/** A root that has its layouts and its IDs, but no HTML yet. */
+export interface ArrangedRoot {
+  root: Root
+  id: string
+  /** The scenes as they were drawn. The author's palette isn't in them yet. */
+  views: PreparedView[]
+  /** Left out for a diagram on its own. */
+  index?: ViewIndex
+}
+
+/**
+ * Lays out one view at a time, the innermost first, so a view that fails is gone before its parent is measured.
+ * @param errors - Gets every problem and all advice about how the drawings fit.
+ * @returns Undefined when no view can be shown, or the build was cancelled.
+ */
+export async function arrange(
+  doc: Document,
+  root: Root,
+  opts: CheckedOptions,
+  errors: Finding[],
+): Promise<ArrangedRoot | undefined> {
   const document = opts.instanceId ?? doc.revision
   const scope = opts.instanceId ? opts.instanceId + '-' + root.id : root.id
   const width = opts.width ?? DEFAULT_WIDTH
@@ -57,22 +76,15 @@ export async function buildRoot(doc: Document, root: Root, opts: CheckedOptions,
   }
 
   const views: PreparedView[] = []
-  const figures: string[] = []
   const index: ViewIndex = { version: 1, scope, views: [] }
-  if (root.index && opts.palette) index.palette = opts.palette
-  const emitted = new Set<string>()
+  if (opts.palette) index.palette = opts.palette
+  const reached = new Set<string>()
   for (const [i, view] of root.views.entries()) {
     const prepared = scenes.get(view.path)
-    if (!prepared || (i && !emitted.has(parentOf(view.path)))) continue
+    if (!prepared || (i && !reached.has(parentOf(view.path)))) continue
     const { scene, fit, notes } = prepared
     const id = root.index ? scope + '-v' + views.length : scope
-    const html = figure(repainted(scene).scene, id, opts.theme, opts.palette, !!root.index)
-    if (!html.ok) {
-      for (const d of html.diagnostics)
-        errors.push(finding(doc, document, { ...d, range: view.range }, 'render'))
-      return
-    }
-    emitted.add(view.path)
+    reached.add(view.path)
     // A view nobody can see gets no advice about its shape. A reader would find it on the empty fence.
     const warning = fitWarning(view, fit, width)
     if (warning) errors.push(finding(doc, document, warning, 'layout'))
@@ -85,26 +97,38 @@ export async function buildRoot(doc: Document, root: Root, opts: CheckedOptions,
         groups: entry.groups.map((g, j) => ({ ...g, inside: scene.groups[j].inside })),
       })
     }
-    const drawing = opts.palette ? Object.freeze({ ...scene, palette: opts.palette }) : scene
-    views.push({ id, range: view.range, fence: view.fence, scene: drawing, fit, notes })
-    figures.push(html.value)
+    views.push({ id, range: view.range, fence: view.fence, scene, fit, notes })
   }
   if (!views.length) return
-  let html = figures.join('')
-  if (root.index) {
+  return { root, id: scope, views, ...(root.index && { index }) }
+}
+
+/** Writes the HTML of an arranged root. A diagnostic has the range of the view that couldn't be written. */
+export function write({ root, id, views, index }: ArrangedRoot, opts: CheckedOptions): Result<PreparedRoot> {
+  const { palette, theme } = opts
+  let html = ''
+  for (const view of views) {
+    const drawn = figure(repainted(view.scene).scene, view.id, theme, palette, !!index)
+    if (!drawn.ok) return at(view.range, drawn.diagnostics)
+    html += drawn.value
+  }
+  if (index) {
     const encoded = encodeIndex(index)
-    if (!encoded.ok) {
-      for (const d of encoded.diagnostics)
-        errors.push(finding(doc, document, { ...d, range: views[0].range }, 'render'))
-      return
-    }
+    if (!encoded.ok) return at(views[0].range, encoded.diagnostics)
     const style = index.palette ? ` style="${paletteStyle(index.palette)}"` : ''
     html =
-      `<section data-relay-root="${scope}"${style}>` +
+      `<section data-relay-root="${id}"${style}>` +
       html +
       '<script type="application/json" data-relay-index>' +
       encoded.value +
       '</script></section>'
   }
-  return { id: scope, path: root.path, views, html }
+  const painted = palette
+    ? views.map((view) => ({ ...view, scene: Object.freeze({ ...view.scene, palette }) }))
+    : views
+  return success({ id, path: root.path, views: painted, html })
+}
+
+function at(range: Span, diagnostics: Diagnostic[]): Result<never> {
+  return { ok: false, diagnostics: diagnostics.map((d) => ({ ...d, range })) }
 }

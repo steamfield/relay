@@ -5,6 +5,7 @@ import type { CheckedOptions } from './options.js'
 import {
   analyze,
   DEFAULT_WIDTH,
+  finding,
   findings,
   options,
   report,
@@ -12,7 +13,7 @@ import {
   type PublishOptions,
   type ValidationReport,
 } from './checks.js'
-import { buildRoot, type PreparedRoot } from './root.js'
+import { arrange, write, type PreparedRoot } from './root.js'
 
 export type { PreparedRoot, PreparedView } from './root.js'
 
@@ -58,10 +59,16 @@ export async function assembleParsed(
     const index = progress ? await progress.next(queue) : queue[0]
     if (opts.signal?.aborted) return cancelled()
     queue.splice(queue.indexOf(index), 1)
-    const result = await buildRoot(doc, doc.roots[index], opts, diagnostics)
+    const arranged = await arrange(doc, doc.roots[index], opts, diagnostics)
     if (opts.signal?.aborted) return cancelled()
-    built[index] = result
-    if (result) progress?.ready(index, result)
+    if (!arranged) continue
+    const result = write(arranged, opts)
+    if (!result.ok) {
+      diagnostics.push(...result.diagnostics.map((d) => finding(doc, id, d, 'render')))
+      continue
+    }
+    built[index] = result.value
+    progress?.ready(index, result.value)
   }
   // Completion order never affects the published order.
   const roots = doc.roots.flatMap((_, index) => built[index] ?? [])
