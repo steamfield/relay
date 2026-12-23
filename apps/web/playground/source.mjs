@@ -55,7 +55,7 @@ function classify(raw, { compileDocument }) {
   const issue = parsed.value.diagnostics.find((item) => item.severity === 'error')
   const problem = issue ?? parsed.value.diagnostics[0]
   const line = normalize(source).split('\n')[(problem?.range?.line ?? 1) - 1]
-  const prose = problem?.code === 'E_SYNTAX' && !/--|==>|-\.->|%%@|^\s*\S+[[({]/.test(line)
+  const prose = problem?.code === 'E_SYNTAX' && !/--|==>|-\.->|%%@|^\s*[^\s[\](){}]+[[({]/.test(line)
   if (!parsed.value.roots.length && prose) return markdown
   return { source, prefix, kind: 'Graph' }
 }

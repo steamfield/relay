@@ -129,6 +129,7 @@ test('a note is not counted as a part inside another part', async () => {
   assert.equal(publication.roots[0].views[0].scene.nodes.find(({ id }) => id === 'files').inside, 1)
   assert.equal(summarize(publication).diagrams[0][1].parts, 1)
   assert.match(publication.roots[0].html, /1 inside/)
+  value(await prepareDocument(fence(note, '%%@view shop "Shop"'), { strict: true }))
   const only = value(await child('web -.- ' + note)).report
   assert.equal(only.status, 'invalid')
 })

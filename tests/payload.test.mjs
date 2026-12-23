@@ -396,6 +396,11 @@ test('a part on a loop is refused as its own owner or row', async () => {
   }
 })
 
+test('link text with a combining accent can be published', async () => {
+  const scene = value(await compile('flowchart LR\na -->|Cafe\u0301| b'))
+  assert.equal(value(decodeScene(value(encodeScene(scene)))).edges[0].label, 'Cafe\u0301')
+})
+
 test('prepared text keeps every break its author wrote, up to five lines on a link', async () => {
   const scene = value(await compile('flowchart LR\na[Front<br/>desk] -->|Line<br/>two| b'))
   const refused = (change) => {

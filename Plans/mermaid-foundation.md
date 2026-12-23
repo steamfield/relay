@@ -628,6 +628,8 @@ Test cases:
 
 - 23 December: final review by three reviewers, 20 findings, all correct. Reading: a title is text whatever marks it has, a label of open brackets no longer takes quadratic time, a rename adds a space where the new ID would run into its link, and notes aren't counted as parts. Drawing: marks have room inside a group, a step of up to 8 px before a part is taken out, and a note shows its subtitle. Pages: a part can't own itself through a loop, prepared text keeps its author's breaks, and an article's links and notices take the site's colors. Hosts: `reader.update` takes `colors`, which replaced Playground's own preview, so a color change keeps the place in every diagram, and Playground calls a flowchart Relay can't draw a graph. `npm run diagrams` draws unmarked flowcharts.
 
+- 23 December: fix review. 12 of the 13 fixes held, and it found three regressions. Fixed: many links with marks widen a part, link text with a combining accent publishes, a Markdown link after a flowchart is still Markdown, and a named diagram can hold only a note. `Examples/platform` has a new recorded page: three links lost a step of 1 to 7 px.
+
 ## Follow-ups
 
 - On a phone, a note whose author broke its text can wrap again inside a line and leave one word alone.

@@ -14,6 +14,8 @@ const labelPitch = 32
 /** Space around the text of a loop, up to the next link. */
 const loopText = 14
 
+/** How wide a circle or a cross is across its link, with a little space. */
+const markWidth = 13
 const marked = (end) => end === 'circle' || end === 'cross'
 
 function endsAt(id, edges, input, across) {
@@ -72,10 +74,14 @@ export function portRoom(node, edges, fixed, across) {
   return Math.max(room, spreadSize(node.id, edges, across, corner).h)
 }
 
-/** The width a stack or a note needs for links above or below it. Other parts take links right up to their corners. */
+/**
+ * The width a part needs for links above or below it, to keep them off the corners of a stack or a note and
+ * to keep circles and crosses apart. Other links go right up to a part's corners.
+ */
 export function spreadWidth(node, edges, across) {
-  const corner = cornerOf(node)
-  return corner && spreadSize(node.id, edges, across, corner).w
+  const crowded = edges.filter(({ from, to, ends }) => [from, to].includes(node.id) && (marked(ends?.from) || marked(ends?.to)))
+  const space = Math.max(cornerOf(node), crowded.length > 1 ? markWidth : 0)
+  return space && spreadSize(node.id, edges, across, space).w
 }
 
 function portsAt(box, edges, input, { index, layer }) {

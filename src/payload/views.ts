@@ -137,7 +137,7 @@ export const indexRule: Rule<ViewIndex> = (input, at) => {
       )
     }
     const count = view.nodes.filter((n) => !n.outside && !n.note).length
-    check(count, here + '.nodes', 'An interior needs a local part.')
+    check(count || !home, here + '.nodes', 'An interior needs a local part.')
     counts.set(view.path, count)
     visited.set(view.path, view)
   }

@@ -150,7 +150,7 @@ export function checkGeometry(layout: Geometry, view: View, at: string) {
       const { x, y, lines = [] } = route.label
       check(x <= layout.width && y + labelLine * Math.max(0, lines.length - 1) <= layout.height, at + '.routes')
       const written = edges.get(route.key)!.label
-      check(keepsBreaks(lines.length ? lines : [written], written), at + '.routes')
+      check(lines.length ? keepsBreaks(lines, written) : !written.includes('\n'), at + '.routes')
     }
     const here = at + '.routes[' + i + ']'
     const notes = new Map(route.messages?.map((note) => [note.step, note]))

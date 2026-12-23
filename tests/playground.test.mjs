@@ -403,7 +403,7 @@ test('a flowchart Relay can’t draw is still a graph, and prose about one is no
     '---\ntitle: Pay\n---\n%% note\ngraph TD\na[Start',
   ])
     assert.equal(kind(raw), 'Graph', raw)
-  for (const raw of ['graph theory is fun', 'Flowchart LR\nis how you start one', '# Pay\n\nflowchart LR'])
+  for (const raw of ['graph theory is fun', 'Flowchart LR\nis how you start one', '# Pay\n\nflowchart LR', 'flowchart LR\na --> b\n\n[Docs](https://example.org)'])
     assert.equal(kind(raw), 'Markdown', raw)
 })
 

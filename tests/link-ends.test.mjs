@@ -118,7 +118,7 @@ test('an open arrowhead draws, though no flowchart can ask for one', async () =>
 })
 
 test('marks at both ends of a link never touch, inside a group and with several links', async () => {
-  const links = ['x--x', 'o--o', 'x--x', '<-->'].map((arrow) => 'a ' + arrow + ' b').join('\n')
+  const links = ['x--x', 'o--o', 'x--x', '<-->', 'x--x', 'x--x', 'x--x', 'x--x'].map((arrow) => 'a ' + arrow + ' b').join('\n')
   for (const direction of ['LR', 'TB']) {
     const scene = value(await compile('flowchart ' + direction + '\nsubgraph g[Team]\na[Shop]\nb[Bank]\n' + links + '\nend'))
     for (const [name, { routes }] of Object.entries(scene.layouts)) {
