@@ -4,7 +4,7 @@ import { button } from './ui.mjs'
 export function diagnostics(ui, draft, { copy, jump, repair, compiler }) {
   const { issues } = ui
   const { report, raw } = draft
-  const findings = report?.diagnostics ?? []
+  const findings = report.diagnostics.filter((item) => !item.location?.startsWith('colors.'))
   issues.replaceChildren()
   issues.hidden = findings.length === 0 && report?.status !== 'none'
   if (issues.hidden) return

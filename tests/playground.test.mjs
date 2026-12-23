@@ -379,3 +379,92 @@ test('a failed compiler load leaves the draft editable and explains how to retry
   await page.locator('.pg-foot [data-state=ready]').waitFor({ state: 'attached' })
   assert.equal(await editor.inputValue(), draft)
 })
+
+test('pasted flowcharts accept Mermaid headers, front matter and directives', async () => {
+  const compiler = (await loadCompiler()).value
+  for (const raw of [
+    'flowchart\na --> b',
+    '---\ntitle: Delivery\n---\ngraph LR\na --> b',
+    '%%{init: {}}%%\nflowchart TD\na --> b',
+    'flowchart LR; a --> b',
+  ]) {
+    assert.deepEqual(proposal(compiler, raw).value, {
+      kind: 'Graph', source: '```mermaid\n' + raw + '\n```', prefix: '```mermaid\n',
+    }, raw)
+  }
+})
+
+test('a color edit keeps the open step and puts the same background in the SVG', async (t) => {
+  const { page, get, wait } = await app(t)
+  const press = (name) => page.getByRole('button', { name, exact: true }).first().click()
+  await press('Explore Payments')
+  await press('Explore Retries')
+  await press('Attempt')
+  await press('Colors')
+  const paper = page.getByRole('textbox', { name: 'Background', exact: true })
+  await paper.fill('papayawhip')
+  await wait()
+  assert.match(await get('still').innerText(), /shop.payments.retry · attempt · light/)
+  const background = get('article').locator('svg[data-layout]:visible [data-fill=paper]').first()
+  assert.equal(await background.getAttribute('fill'), '#ffefd5')
+  await paper.fill('#fe')
+  assert.equal(await paper.getAttribute('aria-invalid'), 'true')
+  assert.equal(await background.getAttribute('fill'), '#ffefd5')
+  const [file] = await Promise.all([page.waitForEvent('download'), get('svg').click()])
+  assert.match(await readFile(await file.path(), 'utf8'), /fill="#ffefd5" data-fill="paper"/)
+})
+
+test('phone colors warn beside the field and copy only chosen options across modes', async (t) => {
+  const { page, wait, get } = await app(t, 390)
+  const button = (name) => page.getByRole('button', { name, exact: true })
+  await button('Colors').press('Enter')
+  const text = page.getByRole('textbox', { name: 'Text', exact: true })
+  await text.fill('#fafafa')
+  await wait()
+  const warning = await text.getAttribute('aria-describedby')
+  assert.match(await page.locator('#' + warning).innerText(), /contrast/i)
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
+  await button('Dark').press('Space')
+  await page.getByLabel('Pick Background', { exact: true }).fill('#201932')
+  await wait()
+  await button('Copy as options').click()
+  await get('notice').waitFor()
+  const copied = await page.evaluate(() => navigator.clipboard.readText())
+  assert.match(copied, /^colors: /)
+  const colors = JSON.parse(copied.slice('colors: '.length))
+  assert.deepEqual(colors, { light: { ink: '#fafafa' }, dark: { paper: '#201932' } })
+  const published = await prepareDocument(examples.checkout, { colors, plain: true })
+  assert.ok(published.ok)
+  assert.equal(published.value.roots[0].views[0].scene.palette.dark.paper, '#201932')
+  await button('Preview').click()
+  assert.match(await get('still').innerText(), / · dark · /)
+})
+
+test('saved colors survive reload, reset to Relay and can be restored', async (t) => {
+  const { page, get, wait } = await app(t)
+  const press = (name) => page.getByRole('button', { name, exact: true }).click()
+  await press('Colors')
+  const paper = page.getByRole('textbox', { name: 'Background', exact: true })
+  const original = await paper.inputValue()
+  await paper.fill('#eef0ff')
+  await page.reload()
+  await wait()
+  await press('Colors')
+  assert.equal(await paper.inputValue(), '#eef0ff')
+  const background = get('article').locator('svg[data-layout]:visible [data-fill=paper]').first()
+  assert.equal(await background.getAttribute('fill'), '#eef0ff')
+  await press('Relay’s colors')
+  await wait()
+  assert.equal(await paper.inputValue(), original)
+  assert.equal(await background.getAttribute('fill'), original)
+  await press('Undo')
+  await wait()
+  assert.equal(await background.getAttribute('fill'), '#eef0ff')
+})
+
+test('the export and explanation spell a quoted view name as written', async (t) => {
+  const { get, put, copied } = await app(t)
+  await put('flowchart LR\na --> b\n%%@relay 1\n%%@view "shop.v2" "Shop"')
+  assert.match(await get('still').innerText(), /^"shop\.v2" · /)
+  assert.match(await copied('explain'), /^"shop\.v2"\n/)
+})

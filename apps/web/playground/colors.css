@@ -1,0 +1,52 @@
+/* Keep each color beside its name and give any advice the full width of the row. */
+.pg-palette {
+  overflow:auto;
+  padding:0 clamp(20px,2vw,28px) 16px;
+  font-size:14px;
+}
+.pg .pg-palette .pg-bar { justify-content:space-between; padding:0; margin-bottom:8px }
+.pg-palette .pg-bar [role=group] { display:flex; gap:4px }
+.pg-color {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 44px minmax(90px,30%) 54px;
+  gap:0 8px;
+  min-height:52px;
+  align-items:center;
+}
+.pg-color label { overflow-wrap:anywhere; line-height:1.25; font-weight:500 }
+.pg-color input {
+  width:100%;
+  min-width:0;
+  height:44px;
+  border:1px solid var(--edge);
+  border-radius:6px;
+  background:var(--relay-paper);
+  color:var(--relay-ink);
+  font:var(--code);
+  padding:0 8px;
+}
+.pg-color input[type=color] { padding:4px; cursor:pointer }
+.pg-color input::-webkit-color-swatch-wrapper { padding:0 }
+.pg-color input::-webkit-color-swatch { border:1px solid var(--edge); border-radius:3px }
+.pg-color input::-moz-color-swatch { border:1px solid var(--edge); border-radius:3px }
+.pg-color input:focus-visible { outline:2px solid var(--relay-action); outline-offset:2px }
+.pg-color input[aria-invalid=true] { border-color:var(--relay-failed) }
+.pg-color span,.pg-palette p { color:var(--relay-muted); font-size:13px; text-align:center }
+.pg .pg-color button,.pg .pg-reset button { color:var(--relay-action); padding:0 4px }
+.pg-color small { grid-column:1/-1; color:var(--relay-attention); font-size:13px; overflow-wrap:anywhere }
+.pg-color small:not(:empty) { padding:4px 0 8px }
+.pg-color:has([aria-invalid=true]) small { color:var(--relay-failed) }
+.pg-reset { display:flex; gap:16px; margin:8px 0 0 -10px }
+.pg .pg-reset button:first-child,.pg .pg-palette .pg-options {
+  padding:0 9px;
+  background:var(--relay-paper);
+  border:1px solid var(--edge);
+  color:var(--relay-ink);
+}
+.pg .pg-reset button:first-child:disabled { background:none; cursor:default; color:var(--relay-muted) }
+.pg-palette p { text-align:left; margin:0 }
+@media(max-width:760px) {
+  .pg .pg-palette .pg-bar button { min-height:44px; font-size:14px }
+  .pg-color { gap:0 6px }
+  .pg-color input[type=text] { font-size:16px; padding:0 5px }
+}

@@ -1,27 +1,16 @@
+/* The reader stylesheet supplies the generated Relay variables on .relay-article. */
 :root {
   --bar-height: 66px;
-  --ink: #141b19;
-  --muted: #56635f;
-  --line: #dce2df;
-  --paper: #fff;
-  --soft: #f4f6f5;
-  --blue: #204dbd;
-  --danger: #9b3033;
+  --edge: color-mix(in srgb, var(--relay-border) 42%, var(--relay-paper));
+  --soft: color-mix(in srgb, var(--relay-tint) 65%, var(--relay-paper));
   --gutter: clamp(16px, 2.4vw, 40px);
   color-scheme: light;
-  color: var(--ink);
-  background: var(--paper);
+  color: var(--relay-ink);
+  background: var(--relay-paper);
   font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
 }
 :root[data-theme=dark] {
   color-scheme: dark;
-  --ink: #edf3f0;
-  --muted: #b7c5bf;
-  --line: #39443f;
-  --paper: #141b19;
-  --soft: #202b27;
-  --blue: #9ebeff;
-  --danger: #ffb0aa;
 }
 * { box-sizing: border-box }
 [hidden] { display: none !important }
@@ -33,25 +22,24 @@ body { margin: 0 }
 .shell {
   height: var(--bar-height);
   gap: clamp(18px, 3vw, 48px);
-  border-bottom: 1px solid var(--line);
   padding: 0 var(--gutter);
 }
 .brand { gap: 9px; letter-spacing: -1.2px; font-size: 23px; font-weight: 730 }
-.brand svg { color: var(--blue) }
-.shell nav { height: 100%; gap: clamp(16px, 2.25vw, 32px) }
+.brand svg { color: var(--relay-action) }
+.shell nav { height: 100%; gap: 4px }
 .shell nav a {
   display: grid;
   align-items: center;
-  height: 100%;
+  min-height: 44px;
+  padding-inline: 10px;
+  border-radius: 6px;
   font-size: 14px;
   font-weight: 570;
-  color: var(--muted);
+  color: var(--relay-muted);
   text-decoration: none;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -2px;
 }
-.shell nav a[aria-current] { color: var(--ink); border-bottom-color: currentColor }
-.shell nav a:hover, .read-source summary:hover { color: var(--blue) }
+.shell nav a[aria-current] { color: var(--relay-ink); background: var(--soft) }
+.shell nav a:hover, .read-source summary:hover { color: var(--relay-action) }
 .shell-tools { margin-left: auto; gap: 6px }
 .action {
   gap: 7px;
@@ -60,15 +48,15 @@ body { margin: 0 }
   padding: 0 10px;
   min-height: 36px;
   background: transparent;
-  color: var(--ink);
+  color: var(--relay-ink);
   border-radius: 7px;
   font: 550 14px/1.4 system-ui, sans-serif;
   position: relative;
 }
 .action:is(:hover,:focus-within) { background: var(--soft) }
-.action.outlined { border: 1px solid var(--line) }
-.action.primary { background: #204dbd; color: #fff }
-.action.primary:hover { background: #163c9f }
+.action.outlined { border: 1px solid var(--edge) }
+.action.primary { background: var(--relay-action); color: var(--relay-paper) }
+.action.primary:hover { background: color-mix(in srgb, var(--relay-action) 85%, var(--relay-ink)) }
 .action svg {
   stroke: currentColor;
   fill: none;
@@ -81,27 +69,28 @@ body { margin: 0 }
 .action .chevron { width: 14px }
 .action select { width: 100%; height: 100%; position: absolute; inset: 0; opacity: 0; cursor: pointer }
 .action:has(:focus-visible), .action:focus-visible, .shell a:focus-visible, #paste-source:focus-visible {
-  outline: 3px solid #8db3ff;
+  outline: 2px solid var(--relay-action);
   outline-offset: 2px;
 }
-#theme[aria-pressed=true] { color: var(--blue); background: var(--soft) }
+#theme[aria-pressed=true] { color: var(--relay-action); background: var(--soft) }
 #read { width: min(100% - 2 * var(--gutter), 990px); margin: auto; padding-bottom: 96px }
-.read-tools { gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap }
-#filename { color: var(--muted); margin-right: auto; font-size: 14px; overflow-wrap: anywhere }
+.read-tools { gap: 12px; padding: 16px 0; flex-wrap: wrap }
+#filename { color: var(--relay-muted); margin-right: auto; font-size: 14px; overflow-wrap: anywhere }
 #contents { margin-left: -10px }
 #notice { position: sticky; top: 0; z-index: 10; justify-content: center; background: var(--soft); gap: 12px; padding: 6px 16px; overflow-wrap: anywhere }
-#notice[data-error] { color: var(--danger) }
+#notice[data-error] { color: var(--relay-failed) }
 #notice[data-error] ~ main { margin-top: 0 }
 #issues:not(:empty) { margin-top: 16px }
 .read-issue {
-  border-left: 3px solid var(--blue);
+  border: 1px solid var(--relay-action);
+  border-radius: 6px;
   padding: 10px 14px;
   margin: 8px 0;
   background: var(--soft);
   font-size: 14px;
   overflow-wrap: anywhere;
 }
-.read-issue[data-error] { border-color: var(--danger) }
+.read-issue[data-error] { border-color: var(--relay-failed) }
 .read-issue pre, #article .read-source pre {
   font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
   white-space: pre;
@@ -117,24 +106,24 @@ body { margin: 0 }
 .read-issue footer { display: flex; flex-wrap: wrap; gap: 8px; margin-left: -10px }
 .read-source { position: relative; justify-content: space-between; padding-top: 6px; gap: 8px; margin-bottom: 28px }
 .read-source details { width: 100%; min-width: 0 }
-.read-source summary { display: list-item; color: var(--muted); font-size: 13px; cursor: pointer; max-width: calc(100% - 122px); line-height: 36px }
-.read-source button { position: absolute; top: 6px; right: 0; color: var(--blue); font-size: 13px }
+.read-source summary { display: list-item; color: var(--relay-muted); font-size: 13px; cursor: pointer; max-width: calc(100% - 122px); line-height: 36px }
+.read-source button { position: absolute; top: 6px; right: 0; color: var(--relay-action); font-size: 13px }
 #paste-dialog {
   width: min(640px, 94vw);
   padding: 24px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 14px;
-  color: var(--ink);
-  background: var(--paper);
-  box-shadow: 0 18px 80px #07141324;
+  color: var(--relay-ink);
+  background: var(--relay-paper);
+  box-shadow: 0 18px 80px color-mix(in srgb, var(--relay-plate) 14%, transparent);
 }
-#paste-dialog::backdrop { background: #101b184d }
+#paste-dialog::backdrop { background: color-mix(in srgb, var(--relay-plate) 30%, transparent) }
 #paste-dialog h2 { margin: 0; font-size: 20px; letter-spacing: -.5px }
-#paste-dialog p { color: var(--muted); margin-top: 6px; font-size: 14px }
+#paste-dialog p { color: var(--relay-muted); margin-top: 6px; font-size: 14px }
 #paste-dialog div { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px }
 #paste-source {
   background: var(--soft);
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 8px;
   color: inherit;
   width: 100%;
@@ -148,11 +137,11 @@ body { margin: 0 }
   inset: 8px;
   display: grid;
   place-content: center;
-  background: color-mix(in srgb, var(--paper) 95%, transparent);
-  color: var(--blue);
+  background: color-mix(in srgb, var(--relay-paper) 95%, transparent);
+  color: var(--relay-action);
   font-size: 18px;
   font-weight: 600;
-  border: 2px dashed var(--blue);
+  border: 2px dashed var(--relay-action);
   z-index: 30;
 }
 @media (max-width: 760px) {
@@ -162,7 +151,7 @@ body { margin: 0 }
   .shell-tools span, .shell .chevron { display: none }
   .shell-tools .action { padding-inline: 8px }
   .brand { font-size: 20px; gap: 6px }
-  .shell nav { gap: 14px }
+  .shell nav { gap: 0 }
   .shell nav a { font-size: 13px }
   .read-tools { gap: 6px; padding: 10px 0 }
   .read-tools .action { font-size: 13px; padding: 0 7px }
@@ -176,7 +165,7 @@ body { margin: 0 }
 }
 @media (max-width: 350px) {
   .shell { gap: 8px }
-  .shell nav { gap: 10px }
+  .shell nav a { padding-inline: 6px }
   .shell-tools .action { padding: 0 6px }
 }
 @media print {
@@ -186,3 +175,6 @@ body { margin: 0 }
 #article { margin-top: 32px }
 #article .relay-article > :is(p, ol, ul) { max-width: 76ch }
 #article [tabindex="-1"] { scroll-margin-top: 18px }
+
+.relay-article :is(th, td, .relay-preview, .relay-transcript > li) { border: none }
+.relay-controls .relay-deliveries button span:first-child { text-decoration: none; color: var(--relay-action) }

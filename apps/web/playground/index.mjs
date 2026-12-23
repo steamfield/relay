@@ -1,21 +1,20 @@
-// The reader entry also re-exports renderMarkdown, which esbuild puts in a shared startup chunk.
-import { mountReader } from '../../../dist/reader/session.js'
+/** Coordinate source edits, preview navigation and exports. */
+import { preview } from './preview.ts'
+import { mountColors } from './colors.ts'
+import { spelledPath } from '../../../dist/paths.js'
 import { renderSvg } from 'relay-diagrams/render'
 import { loadCompiler, scopeReport, scope, proposal, copyText, normalize, preserveLines } from './source.mjs'
 import { markup, highlight, copyText as copyClipboard, download } from './ui.mjs'
 import { diagnostics } from './diagnostics.mjs'
 import './style.css'
+import './colors.css'
 
-export function mountPlayground(container, { onApply, onCancel, onChange, worker }) {
+/** Mount a draft editor and its diagram preview in the workspace. */
+export function mountPlayground(container, { onApply, onCancel, onChange, changeTheme, worker }) {
   container.classList.add('pg')
   container.innerHTML = markup
   const ui = Object.fromEntries([...container.querySelectorAll('[data-pg]')].map((el) => [el.dataset.pg, el]))
-  const mounted = mountReader(ui.article, { instanceId: 'playground', plain: true, worker })
-  if (!mounted.ok) {
-    container.textContent = mounted.diagnostics[0].message
-    throw new Error(container.textContent)
-  }
-  const reader = mounted.value
+  const reader = preview(ui.article, worker)
   const input = ui.input
   let draft,
     host,
@@ -36,6 +35,11 @@ export function mountPlayground(container, { onApply, onCancel, onChange, worker
     toast = setTimeout(() => (ui.notice.hidden = true), 3600)
   }
   const copy = (text) => copyClipboard(ui, text, announce)
+  const palette = mountColors(ui.panel, theme, {
+    copy,
+    changeTheme,
+    redraw: () => schedule(false, undefined, null),
+  })
   const sync = () => {
     ui.numbers.style.transform = 'translateY(' + -input.scrollTop + 'px)'
     ui.colors.style.transform = 'translate(' + -input.scrollLeft + 'px,' + -input.scrollTop + 'px)'
@@ -45,19 +49,22 @@ export function mountPlayground(container, { onApply, onCancel, onChange, worker
     ui.position.textContent =
       'Ln ' + text.split('\n').length + '   Col ' + (text.length - text.lastIndexOf('\n'))
   }
-  function pane(preview) {
+  function pane(preview, colors = false) {
+    ui.panel.hidden = !colors
+    ui.paletteTab.setAttribute('aria-pressed', String(colors))
     container.classList.toggle('pg-preview', preview)
     ui.previewTab.setAttribute('aria-pressed', String(preview))
-    ui.sourceTab.setAttribute('aria-pressed', String(!preview))
+    ui.sourceTab.setAttribute('aria-pressed', String(!preview && !colors))
     if (preview && draft?.article && draft.scrollToTarget && active()) {
       active().element.scrollIntoView({ block: 'start' })
       draft.scrollToTarget = false
     }
-    if (!preview) {
+    if (!preview && !colors) {
       input.focus({ preventScroll: true })
       sync()
     }
   }
+  ui.paletteTab.onclick = () => pane(false, true)
   ui.previewTab.onclick = () => pane(true)
   ui.sourceTab.onclick = () => pane(false)
   ui.expand.onclick = () => {
@@ -130,7 +137,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, worker
     ui.copyLabel.textContent = current?.connected ? 'Copy system' : 'Copy Markdown'
     if (current) {
       const { scene, layout, label } = current
-      ui.still.textContent = [scene.path, label, theme, layout].filter(Boolean).join(' · ')
+      ui.still.textContent = [spelledPath(scene.path), label, theme, layout].filter(Boolean).join(' · ')
     } else if (!pending) ui.still.textContent = invalid ? 'Resolve errors to export' : 'No diagram selected'
   }
 
@@ -138,7 +145,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, worker
     const loaded = await loadCompiler()
     if (version !== sequence || destroyed) return
     if (!loaded.ok) {
-      if (phone.matches) pane(false)
+      if (phone.matches || !ui.panel.hidden) pane(false)
       return finish(loaded)
     }
     const parsed = proposal(loaded.value, draft.raw, draft.target)
@@ -149,7 +156,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, worker
           theme,
           ...(path && { path }),
           ...(target && { blockIndex: target.index }),
-        })
+        }, palette.colors)
       : parsed
     if (version === sequence && !destroyed) finish(result, loaded.value)
   }
@@ -182,7 +189,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, worker
       for (const [index, element] of entries.entries()) {
         const root = draft.article.roots[element.dataset.relayBlock]
         const label = root
-          ? 'Line ' + root.views[0].range.line + ' · ' + (root.views[0].scene.title || root.path)
+          ? 'Line ' + root.views[0].range.line + ' · ' + (root.views[0].scene.title || spelledPath(root.path))
           : element.textContent
         ui.jump.add(new Option(label, index))
       }
@@ -225,7 +232,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, worker
     ui.status.dataset.state = 'busy'
     actions()
     if (immediate) return render(version, path, target)
-    timer = setTimeout(() => render(version), 155)
+    timer = setTimeout(() => render(version, path, target), 155)
   }
 
   function change() {
@@ -259,7 +266,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, worker
     position()
     sync()
     if (container.classList.contains('pg-wide')) ui.expand.click()
-    if (phone.matches) pane(preview)
+    if (phone.matches || !ui.panel.hidden) pane(phone.matches && preview)
     if (target) input.focus({ preventScroll: true })
     return schedule(true, path)
   }
@@ -339,7 +346,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, worker
     if (!result.ok) return announce(result.diagnostics[0].message)
     if (explain) {
       const xml = new DOMParser().parseFromString(result.value, 'image/svg+xml')
-      const selectedOutcome = [scene.path, label, xml.querySelector('desc')?.textContent].filter(Boolean)
+      const selectedOutcome = [spelledPath(scene.path), label, xml.querySelector('desc')?.textContent].filter(Boolean)
       const ordered = scene.transcript.map((item, i) =>
         [`${i + 1}. ${item.caption}`, ...item.events, item.outcome].join('\n'),
       )
@@ -369,6 +376,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, worker
       ((saved?.raw ?? draft.raw) !== host.original || (!!saved && draft.raw !== draft.target.body)),
     setTheme(next) {
       theme = next
+      palette.setTheme(next)
       // Recoloring keeps the visible view. Unfinished work still has to reach the edited one.
       if (draft) return schedule(true, undefined, pending ? draft.target : null)
     },
