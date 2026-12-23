@@ -5,7 +5,7 @@ import type { Diagram, Moment, SequenceGeometry, SequenceItem } from '../contrac
 import { messageLine } from '../outline.js'
 import { marks } from './glyphs.js'
 import { dark, escape, light, type Ink } from './ink.js'
-import { fill, own, stroke, type Color, type Plates } from './plates.js'
+import { fill, stroke, type Color, type Plates } from './plates.js'
 
 type StateItem = Extract<SequenceItem, { type: 'state' }>
 type Label = SequenceGeometry['states'][number]
@@ -34,10 +34,12 @@ export function quietInks(view: Diagram, p: Pens): Quiet {
   const palette = view.palette ?? { light, dark }
   const day = faded(palette.light, light, '#b3bdb8', '#6a7772')
   const night = faded(palette.dark, dark, '#4c5c55', '#8fa39a')
-  return {
-    line: own({ light: day.line, dark: night.line }, p.line),
-    words: own({ light: day.words, dark: night.words }, p.muted),
+  const { mode } = p.line
+  function quiet(key: keyof Quiet): Color {
+    const shade = { light: day[key], dark: night[key] }
+    return { value: shade[mode], token: 'quiet', mode, shade }
   }
+  return { line: quiet('line'), words: quiet('words') }
 }
 
 function stateLabel({ x, y, w, h, lines }: Label, item: StateItem, face: Color, line: Color, ink: Color) {

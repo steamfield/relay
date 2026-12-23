@@ -1,5 +1,5 @@
 /** Checks where a published sequence puts its lifelines, blocks, notes and bars, and where its messages end. */
-import type { Box, Geometry, Point, Rect, SequenceGeometry, SequenceItem, View } from '../contract.js'
+import type { Box, Geometry, Point, Rect, Route, SequenceGeometry, SequenceItem, View } from '../contract.js'
 import { messageLine, onOutline } from '../outline.js'
 import { endWords, farWords, stateWords } from '../sequence-words.js'
 import { check, id, list, number, oneOf, optional, record, same, type Rule } from './check.js'
@@ -166,6 +166,76 @@ function checkStates({ states, lines, names }: SequenceGeometry, view: View, at:
   visit(view.sequence!.items)
 }
 
+/** How far a phone frame’s color extends below its outline. */
+export const phoneFrameOffset = 6
+
+/**
+ * The rows occupied by a message, including every turn of a loop and every line of its label.
+ * @param headRoom - Half an arrowhead in pixels. Layout measures its margins from the line itself.
+ */
+export function messageBounds({ points, label }: Route, headRoom = 6) {
+  const ys = points.map(({ y }) => y)
+  ys.push(ys[0] - headRoom, ys.at(-1)! + headRoom)
+  if (label) ys.push(label.y - 12, label.y + messageLine * ((label.lines?.length ?? 1) - 1) + 4)
+  return { top: Math.min(...ys), bottom: Math.max(...ys) }
+}
+
+/** Associates each mark with its step and each note with the last message to leave on its path. */
+export function playedMarks(view: View) {
+  const steps = new Map<string, number>()
+  const notes = new Map<string, string>()
+  const order = new Map<string, number>()
+  for (const [i, step] of view.story!.steps.entries()) {
+    for (const { transfers, states } of step.timed) {
+      for (const { key } of transfers) {
+        steps.set(key, i)
+        order.set(key, order.size)
+      }
+      for (const key of states ?? []) steps.set(key, i)
+    }
+  }
+  function visit(items: SequenceItem[], previous?: string): string | undefined {
+    for (const item of items) {
+      if (item.type === 'message' && order.has(item.key)) previous = item.key
+      if (item.type === 'note') {
+        if (previous) notes.set(item.key, previous)
+        steps.set(item.key, previous ? steps.get(previous)! : 0)
+      }
+      if (item.type === 'ground') previous = visit(item.items, previous)
+      if (item.type !== 'block') continue
+      const before = previous
+      for (const branch of item.branches) {
+        if (!branch.taken) continue
+        const last = visit(branch.items, item.kind === 'par' ? before : previous)
+        if (last && (!previous || order.get(last)! > order.get(previous)!)) previous = last
+      }
+    }
+    return previous
+  }
+  visit(view.sequence!.items)
+  return { steps, notes }
+}
+
+function checkRows(layout: Geometry, view: View, namesBottom: number, at: string) {
+  const { rows, names, states, far = [] } = layout.sequence!
+  const steps = names ? view.story?.steps ?? [] : []
+  check(rows.length === steps.length, at)
+  if (!rows.length) return
+  for (const [i, { step, top, bottom }] of rows.entries())
+    check(step === steps[i].id && namesBottom <= top && top < bottom && bottom <= layout.height, at)
+  const indices = playedMarks(view).steps
+  function contains(key: string, top: number, bottom: number) {
+    const index = indices.get(key)
+    if (index !== undefined) check(rows[index].top <= top && bottom <= rows[index].bottom, at)
+  }
+  for (const route of layout.routes) {
+    const { top, bottom } = messageBounds(route)
+    contains(route.key, top, bottom)
+  }
+  for (const { key, y, lines } of far) contains(key, y - 12, y + messageLine * (lines.length - 1) + 4)
+  for (const { id, y, h } of states) contains(id, y, y + h)
+}
+
 /**
  * Checks one drawing of a sequence against its items.
  *
@@ -173,11 +243,12 @@ function checkStates({ states, lines, names }: SequenceGeometry, view: View, at:
  */
 export function checkSequenceGeometry(layout: Geometry, view: View, found: Inventory, at: string) {
   const here = at + '.sequence'
-  const { frames, grounds, notes, bars, states, rows, repeat = 0 } = layout.sequence!
+  const { frames, grounds, notes, bars, states, repeat = 0 } = layout.sequence!
   checkLines(layout, view, found, here + '.lines')
   // Only the names in the first row repeat.
   const first = layout.boxes.filter((box) => !found.created.has(box.id))
-  const names = Math.max(...first.map((box) => box.y + box.h)) - Math.min(...first.map((box) => box.y))
+  const namesBottom = Math.max(...first.map((box) => box.y + box.h))
+  const names = namesBottom - Math.min(...first.map((box) => box.y))
   check(!repeat || (first.length && repeat + names <= layout.height), here + '.repeat')
   checkAreas(frames, found.branches.keys(), layout, here + '.frames')
   checkAreas(grounds, found.grounds, layout, here + '.grounds')
@@ -192,10 +263,7 @@ export function checkSequenceGeometry(layout: Geometry, view: View, found: Inven
     check(within(heading.x, x, w) && within(heading.y, y, h), here + '.frames')
   }
   for (const note of notes) check(keepsBreaks(note.lines, found.notes.get(note.id)!), here + '.notes')
-  const steps = layout.sequence!.names ? view.story?.steps ?? [] : []
-  check(rows.length === steps.length, here + '.rows')
-  for (const [i, { step, top, bottom }] of rows.entries())
-    check(step === steps[i].id && top < bottom && bottom <= layout.height, here + '.rows')
+  checkRows(layout, view, namesBottom, here + '.rows')
   checkFar(layout, view, here + '.far')
   checkEnds(layout, view, found, at)
 }

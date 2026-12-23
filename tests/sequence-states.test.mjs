@@ -133,7 +133,7 @@ test('a phone includes the first outline on entry and the last untaken branch on
   assert.equal(height, 574)
 })
 
-test('a step with only a state gets its own 20 px margins instead of borrowing a message', async () => {
+test('a step with only a state leaves the preceding arrow out and the state out of the preceding step', async () => {
   const input = structuredClone(view)
   const [charge, answer] = input.story.steps
   const last = charge.timed[1]
@@ -152,8 +152,8 @@ test('a step with only a state gets its own 20 px margins instead of borrowing a
     phase.arrive += 3200
   }
   assert.deepEqual((await draw(input)).sequence.rows, [
-    { step: 'charge', top: 64, bottom: 172 },
-    { step: 'wait', top: 144, bottom: 210 },
+    { step: 'charge', top: 64, bottom: 163 },
+    { step: 'wait', top: 158, bottom: 210 },
     { step: 'answer', top: 194, bottom: 528 },
   ])
 })
@@ -205,6 +205,12 @@ for (const [problem, change] of [
   ['another participant', ({ compact }) => {
     compact.states[0].lines = ['Checkout waiting · For the bank’s answer']
   }],
+  ['a crop over the pinned names', ({ compact }) => { compact.rows[1].top = 0 }],
+  ['a crop missing its messages', ({ compact }) => {
+    Object.assign(compact.rows[0], { top: 400, bottom: 420 })
+  }],
+  ['a crop missing the first message label', ({ compact }) => { compact.rows[0].top = 100 }],
+  ['a crop clipping a state label', ({ compact }) => { compact.rows[0].bottom = 189 }],
   ['phone rows in the wrong order', ({ compact }) => compact.rows.reverse()],
   ['one missing phone row', ({ compact }) => compact.rows.pop()],
   ['no phone rows', ({ compact }) => { compact.rows = [] }],
@@ -222,3 +228,11 @@ for (const [problem, change] of [
     assert.equal(result.diagnostics[0].cause, undefined)
   })
 }
+
+test('published geometry refuses a crop that cuts off half an arrowhead', () => {
+  const input = automaticScene(2)
+  input.layouts.compact.sequence.rows[0].bottom = 106
+  const result = validateScene(input)
+  assert.equal(result.ok, false)
+  assert.equal(result.diagnostics[0].code, 'E_PAYLOAD')
+})

@@ -42,3 +42,28 @@ end`)
   assert.match(await position.innerText(), / 2 of 2$/)
   assert.ok(await page.getByRole('heading', { name: 'B to C: Receipt. B to D: Pack it.' }).isVisible())
 })
+
+test('forced colors keep skipped marks and future states legible in gray during playback', async (t) => {
+  const html = await drawn(source.replace('%%@relay 1', '%%@relay 1\n  autonumber'))
+  const page = await open(t, { html })
+  await page.emulateMedia({ forcedColors: 'active' })
+  await page.evaluate(() => player.seek(1000))
+  const colors = await map(page).locator('svg[data-layout]:visible').evaluate((svg) => {
+    const text = [...svg.querySelectorAll('text')]
+    const heading = text.find((node) => node.textContent.startsWith('Or Declined'))
+    const message = text.find((node) => node.textContent.endsWith('Declined'))
+    const done = text.find((node) => node.textContent === 'Done')
+    const head = svg.querySelector('[data-terminal="bank>payments#2"] path')
+    const outline = svg.querySelector('rect[rx="7"][y="458"]')
+    const gray = document.createElement('span')
+    gray.style.color = 'GrayText'
+    document.body.append(gray)
+    return {
+      expected: getComputedStyle(gray).color,
+      fills: [heading, ...heading.children, message, message.firstElementChild, done, head]
+        .map((node) => getComputedStyle(node).fill),
+      stroke: getComputedStyle(outline).stroke,
+    }
+  })
+  assert.deepEqual([...new Set([...colors.fills, colors.stroke])], [colors.expected])
+})
