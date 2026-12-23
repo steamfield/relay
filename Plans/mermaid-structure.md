@@ -978,6 +978,7 @@ Test cases:
   - `apps/web/read` and the reader's worker need no list of types. Check that they have none.
   - VS Code: the grammar and commands don't change. Check the preview's bundle, the rename message for a mark and the diagnostics.
   - The reader has all players in it, through `register`.
+  - `apps/vscode/src/panel.mjs` mounts nothing when one player's file fails to load. The other diagrams still have to work, as on a page.
   - No app moves its cursor when a part is chosen. None does so today.
 - Entry points: `classify`, `copyText`, `scope`, `proposal`, `session.ts`, `worker.mjs`, `rename.mjs`, `views.mjs`.
 - Invalid inputs: prose that starts with "class" or "state"; a body with CRLF; an empty `classDiagram`.
@@ -991,6 +992,7 @@ Test cases:
   - In `shop.md`, the large system in the scale section, `shop.orders` is a flowchart already and stays. Three of its parts open: Order writer to an order's life, with a story of four steps (`shop.orders.writer`), Order store to six tables (`shop.orders.db`), and Order API to six classes (`shop.orders.http`). Names come from the mocks.
   - The text beside the drawing names the three in words a visitor knows: "an order's life", "what the shop remembers", "how the code fits together". No new section, no row of cards.
   - The scale section's buttons and links use paths, so check `links.ts`, `pointing.ts` and their tests.
+  - `apps/landing/src/demo/players.ts` says "A sequence" for every player that fails to load. It names the type that failed.
   - `mountDiagram` already awaits `loadPlayers`. Keep it so for a view that opens later.
   - `reserve.ts` holds a height while a drawing changes. A table view is far higher than a flowchart on a phone, so look at the jump.
 - Invalid inputs: scripts off; the state file blocked; a 320 px screen.
