@@ -85,7 +85,7 @@ function fitBar(bar: Rect, meets: Point[], across: boolean): void {
 }
 
 /** Drops the points where a link doesn't turn. */
-function corners(points: Point[]): Point[] {
+export function corners(points: Point[]): Point[] {
   const kept: Point[] = []
   for (const point of points) {
     const [before, last] = [kept.at(-2), kept.at(-1)]

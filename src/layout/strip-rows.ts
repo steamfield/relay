@@ -1,10 +1,12 @@
 /** What stands in a phone's column: how high each part gets for the links and text at its right, and where it goes. */
 import type { Box, Part, Point } from '../contract.js'
+import { underNote, type Stack } from './attached.js'
 import type { Item } from './column-lanes.js'
 import { barPitch, barReach, markSize } from './marks.js'
 import { measureState } from './measure.mjs'
 import type { GroupStyle } from './nesting.js'
 import type { MeasuredEdge, MeasuredView } from './own-group.js'
+import { regionGap } from './regions.js'
 
 export const narrowestState = 124
 export const widestState = 150
@@ -66,6 +68,8 @@ export interface Row {
   /** Room for text and links above and below the box itself. */
   above: number
   below: number
+  /** The notes of a state, from the top of its box, or those of a composite state, from the top of its outline. */
+  notes?: Box[]
 }
 
 /** A state beside a choice, instead of in the column. */
@@ -164,6 +168,19 @@ function bandRow(item: Item, ends: End[], style: GroupStyle): Row {
   return { item, ends, above: 0, below: ends.length ? Math.max(least, top + last + portPitch) : least }
 }
 
+/** Makes room for the notes of a state. They are placed from the top of its box, and from the left of the drawing. */
+export function withNotes(row: Row, notes: Box[]): Row {
+  const above = Math.max(row.above, ...notes.map(({ y }) => -y))
+  const below = Math.max(row.below, ...notes.map(({ y, h }) => y + h - row.box!.h))
+  return { ...row, above, below, notes }
+}
+
+/** Makes room for the notes of a composite state under its heading. */
+export function withNotesInside(row: Row, { boxes, h }: Stack): Row {
+  const notes = boxes.map((box) => ({ ...box, y: row.below + box.y }))
+  return { ...row, below: row.below + h + underNote, notes }
+}
+
 /** Measures what stands at one place, as tall as the links at its right need. */
 export function rowAt(
   item: Item,
@@ -233,7 +250,8 @@ export function placeRows(rows: Row[], middle: number, direct: Map<number, Measu
     if (item.type === 'open' || !next || next.item.type === 'close') continue
     const link = direct.get(parts)
     const isMark = ({ item }: Row) => item.type === 'part' && !!item.node.mark
-    const gap = gapFor(link, isMark(rows[i]) || isMark(next))
+    const isRegion = ({ item }: Row) => item.type !== 'part' && !!item.group.region
+    const gap = isRegion(rows[i]) && isRegion(next) ? regionGap : gapFor(link, isMark(rows[i]) || isMark(next))
     if (link?.text) placed.labels.set(link.id, { x: middle, y: y + textDrop })
     y += gap
   }

@@ -39,15 +39,49 @@ const sequence = {
 
 /** A mark takes its shape from what it is. */
 const markShapes = { start: 'circle', end: 'circle', choice: 'diamond', fork: 'square', join: 'square' }
-/** Marks are counted apart from the states. */
+/** Marks and notes are counted apart from the states. */
 const stillStates = { ...flowchart, parts: 30, marks: 20, links: 60, groups: 16, subtitle: 80, kinds: ['service'] }
 const animatedStates = { ...stillStates, parts: 24, marks: 16, links: 40, groups: 6 }
+
+/** What belongs to a state or a composite state, and has no links. */
+const isNote = (node: View['nodes'][number]) => node?.attached !== undefined
 
 /** How much a view can hold, by its type and whether it plays. */
 function limitsFor(view: View): typeof flowchart & { marks?: number; subtitle?: number } {
   if (view?.type === 'sequence') return sequence
   if (view?.type === 'state') return view.story ? animatedStates : stillStates
   return view?.story ? animated : flowchart
+}
+
+/**
+ * Only a state diagram has attached notes. One holds nothing but its text, and is in the group of its state, or
+ * directly in the composite state it belongs to.
+ */
+function validateNote(view: View, note: View['nodes'][number]) {
+  if (note.attached === undefined) return
+  const { attached, shape, subtitle, inside, status, rows, owners, group } = note
+  if (view.type !== 'state' || shape !== 'note') invalid('note')
+  if (subtitle || inside || status || rows.length || owners.length) invalid('note')
+  const state = view.nodes.find(({ id }) => id === attached)
+  const composite = view.groups.find(({ id }) => id === attached)
+  const isPlaced = state
+    ? !state.mark && !isNote(state) && state.group === group
+    : composite && !composite.region && group === attached
+  if (!isPlaced || view.edges.some(({ from, to }) => from === note.id || to === note.id)) invalid('note')
+}
+
+/** A composite state holds its regions and its notes, and nothing beside them. */
+function validateRegions({ type, groups, nodes }: View) {
+  for (const { id, parent, region } of groups) {
+    if (region && (type !== 'state' || parent === undefined)) invalid('region')
+    const inner = groups.filter((group) => group.parent === id)
+    const regions = inner.filter((group) => group.region)
+    if (!regions.length) continue
+    const places = regions.map((group) => group.region!.index).sort((a, b) => a - b)
+    if (places.some((place, i) => place !== i + 1) || regions.length < inner.length) invalid('region')
+    if (regions.some((group) => group.region!.count !== regions.length)) invalid('region')
+    if (nodes.some((node) => node.group === id && !isNote(node))) invalid('region')
+  }
 }
 
 /** Only a state diagram has marks, and a mark holds nothing. */
@@ -98,6 +132,7 @@ const opens = (inside: Inside | null) =>
 
 /** Groups can hold each other this deep. */
 const mostLevels = 4
+const longestNote = 200
 
 /** Every group is in one that exists, not inside itself, and has a part at some level. */
 function validateLevels(groups: Group[]) {
@@ -120,8 +155,8 @@ export function validateGraph(view: View) {
     !view ||
     !Array.isArray(view.nodes) ||
     !view.nodes.length ||
-    view.nodes.filter((node) => !node?.mark).length > allowed.parts ||
-    view.nodes.filter((node) => node?.mark).length > (allowed.marks ?? view.nodes.length) ||
+    view.nodes.filter((node) => !node?.mark && !isNote(node)).length > allowed.parts ||
+    view.nodes.filter((node) => node?.mark || isNote(node)).length > (allowed.marks ?? view.nodes.length) ||
     !Array.isArray(view.groups) ||
     view.groups.length > allowed.groups ||
     !Array.isArray(view.edges) ||
@@ -135,7 +170,7 @@ export function validateGraph(view: View) {
     if (
       !n ||
       !id(n.id) ||
-      !lines(n.label, 80) ||
+      !lines(n.label, isNote(n) ? longestNote : 80) ||
       !n.label.trim() ||
       !text(n.subtitle, allowed.subtitle ?? 40) ||
       !shapes.includes(n.shape) ||
@@ -204,7 +239,7 @@ export function validateGraph(view: View) {
       /\p{Cc}/u.test(edge.id) ||
       !ends.has(edge.from) ||
       !ends.has(edge.to) ||
-      (edge.from === edge.to && groups.has(edge.from)) ||
+      (edge.from === edge.to && groups.has(edge.from) && view.type !== 'state') ||
       !['solid', 'dotted'].includes(edge.style) ||
       !['normal', 'thick'].includes(edge.weight) ||
       typeof edge.heavy !== 'boolean' ||
@@ -217,4 +252,6 @@ export function validateGraph(view: View) {
   }
   if (links.size !== view.edges.length) invalid('duplicate edge')
   validateSequence(view)
+  validateRegions(view)
+  for (const node of view.nodes) validateNote(view, node)
 }

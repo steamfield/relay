@@ -1,6 +1,7 @@
 /** Lays out a state diagram: tries the arrangements for its width in order, and takes the first that fits. */
 import type { Box, Edge, Geometry, View } from '../contract.js'
 import { groupsAround, partsWithin } from '../groups.js'
+import { detach, noteLabel, noteRoom, noteSide, placeNotes, planNotes, type WidePlan } from './attached.js'
 import { verify, type Allowances } from './clearance.js'
 import { labelBranches } from './decisions.mjs'
 import { solve } from './engine.mjs'
@@ -8,9 +9,11 @@ import { LayoutError } from './error.js'
 import type { Arrangement, Attempt } from './fit.js'
 import { barPitch, markSize, meetOutlines, mostAtOneSide, tipsOf, type Tips } from './marks.js'
 import { measureState, stateWidth } from './measure.mjs'
-import type { MeasuredEdge, MeasuredView } from './own-group.js'
+import { groupStyle } from './nesting.js'
+import type { Area, MeasuredEdge, MeasuredView } from './own-group.js'
 import { portRoom } from './ports.mjs'
 import { project } from './project.mjs'
+import { foldIntoRows, inRegionOrder, regionsInset, regionsOf, regionsTop } from './regions.js'
 import { layoutStrip } from './strip.js'
 import { readsAcross, type StructurePolicy } from './tree.js'
 import { sizeOf, wrapLinkText } from './type.mjs'
@@ -34,17 +37,22 @@ interface Plan {
   direction: Direction
   /** Fold the ranks into rows, toward this ratio of width to height. */
   wrap?: number
+  /** Fold the ranks into rows around the regions, which the engine can't. */
+  fold?: true
   /** The most states side by side. */
   bound?: number
 }
 
 /** The arrangements in the order a reader would want them. */
-function plansFor({ direction, anyDirection }: View): Plan[] {
+function plansFor({ direction, anyDirection, groups }: View): Plan[] {
   const upright = isAcross(direction) ? 'TB' : direction
   const down = [{ direction: upright }, { direction: upright, bound: 4 }] satisfies Plan[]
   if (!anyDirection && !isAcross(direction)) return down
   const ahead = isAcross(direction) ? direction : 'LR'
-  return [{ direction: ahead }, { direction: ahead, wrap: 2.5 }, { direction: ahead, wrap: 1.2 }, ...down]
+  const folded: Plan = groups.some(({ region }) => region)
+    ? { direction: ahead, fold: true }
+    : { direction: ahead, wrap: 2.5 }
+  return [{ direction: ahead }, folded, { direction: ahead, wrap: 1.2 }, ...down]
 }
 
 /** The way the drawing goes where something is. A group that no link crosses can have its own. */
@@ -89,7 +97,13 @@ function measured(view: View, across: (id: string) => boolean): Box[] {
 }
 
 /** Tells the engine what is particular to a state diagram. */
-function policyFor(view: MeasuredView, direction: Direction, tips: Tips): StructurePolicy {
+function policyFor(
+  view: MeasuredView,
+  direction: Direction,
+  tips: Tips,
+  notes: WidePlan,
+  directionOf: (id: string) => Direction,
+): StructurePolicy {
   const marks = new Map(view.nodes.map(({ id, mark }) => [id, mark]))
   const groups = new Set(view.groups.map(({ id }) => id))
   const spread = { 'elk.portAlignment.default': 'CENTER', 'elk.spacing.individual': 'elk.spacing.portPort:' + barPitch }
@@ -98,9 +112,16 @@ function policyFor(view: MeasuredView, direction: Direction, tips: Tips): Struct
     options: { 'elk.layered.cycleBreaking.strategy': 'MODEL_ORDER' },
     gap: markGap,
     ...tips,
-    partOptions: (id) => (['fork', 'join'].includes(marks.get(id) ?? '') ? spread : {}),
+    partOptions: (id) => ({
+      ...(['fork', 'join'].includes(marks.get(id) ?? '') && spread),
+      ...(notes.stacks.has(id) && noteSide(directionOf(id))),
+    }),
+    noteLabel: (id) => noteLabel(notes, id, isAcross(directionOf(id)), stateRoom),
+    noteRoom: (id, width) => noteRoom(notes, id, width),
     // The engine leaves a gap on both sides of a text. Without text, an empty one keeps a group's own distance.
     textSize({ from, to, text }: MeasuredEdge, across) {
+      // A composite state's link to itself turns at its right, with the text beside it.
+      if (text && from === to && groups.has(from)) return { width: text.w + 16, height: 16 + text.rise }
       if (text) return across
         ? { width: Math.max(1, text.w + 44 - 2 * markGap), height: 20 + text.rise }
         : { width: text.w + 6, height: 2 + text.rise }
@@ -181,11 +202,43 @@ export function inReadingOrder({ nodes, groups, edges }: View): View['nodes'] {
   const starts = [...entriesOf(), ...nodes.map(({ id }) => id)].filter((id) => reach(id, reached).length)
   const seen = new Set<string>()
   // The last start goes first, so what several of them lead to comes after all of them.
-  return starts.toReversed().map((id) => reach(id, seen)).toReversed().flat().map((id) => byId.get(id)!)
+  const order = starts.toReversed().map((id) => reach(id, seen)).toReversed().flat().map((id) => byId.get(id)!)
+  return inRegionOrder(order, groups)
 }
 
-/** Runs the engine once. The result can be wider than the page. */
-async function arrange(view: MeasuredView, width: number, plan: Plan, solves: number): Promise<Geometry> {
+/** How often the engine runs to find how high the notes under a heading get. */
+const mostPasses = 3
+
+/** Draws a view one way. The result can be wider than the page. */
+async function arrange(
+  authored: MeasuredView,
+  width: number,
+  plan: Plan,
+  solves: number,
+  folded: MeasuredView,
+): Promise<Geometry> {
+  const { bare, notes } = detach(folded)
+  let planned = planNotes(notes, bare.groups)
+  for (let pass = 1; ; pass++) {
+    const { heights } = planned
+    const { geometry, needed, finished } = await arrangeOnce(authored, bare, width, plan, planned)
+    const isOff = (by: (id: string, height: number) => boolean) => [...needed].some(([id, height]) => by(id, height))
+    const isTight = !isOff((id, height) => height !== heights.get(id))
+    const isLast = pass === mostPasses
+    if (isTight || (isLast && !isOff((id, height) => height > heights.get(id)!))) return finished(geometry, solves)
+    if (isLast) throw new LayoutError('A note has too little room.', 'Shorten the note or move it to a state.')
+    planned = { ...planned, heights: needed }
+  }
+}
+
+/** Runs the engine once. */
+async function arrangeOnce(
+  authored: MeasuredView,
+  view: MeasuredView,
+  width: number,
+  plan: Plan,
+  notes: WidePlan,
+) {
   const { direction, wrap, bound } = plan
   const tips = tipsOf(view)
   const at = directionAt(view, direction)
@@ -196,15 +249,36 @@ async function arrange(view: MeasuredView, width: number, plan: Plan, solves: nu
     if (!roomy.has(box.id)) return box
     return across(box.id) ? { ...box, w: box.w + stateRoom } : { ...box, h: box.h + stateRoom }
   })
-  const structure = policyFor(view, direction, tips)
+  const structure = policyFor(view, direction, tips, notes, at)
   const engine = { compact: true, plain: !view.story, gap: markGap, tall: 0, layered: !!bound }
   const policy = { ...engine, across: isAcross(direction), bound, wrap, structure }
   const graph = await solve(view, boxes, policy)
-  const geometry: Unfinished = project(view, boxes, graph, width, undefined, true)
-  for (const [i, box] of geometry.boxes.entries()) shrink(box, own[i], at(box.id))
+  let needed = new Map<string, number>()
+  const geometry: Unfinished = project(view, boxes, graph, width, undefined, true, notesFor)
+  for (const [i, box] of own.entries()) shrink(geometry.boxes[i], box, at(box.id))
   const choices = new Set(view.nodes.filter(({ mark }) => mark === 'choice').map(({ id }) => id))
   labelBranches(geometry, view, choices)
-  return finish(view, geometry, across, { isShared: tips.isShared }, solves)
+  const finished = (drawn: Unfinished, solves: number) => {
+    const nodes = drawn.boxes.map(({ id }) => authored.nodes.find((node) => node.id === id)!)
+    return finish({ ...authored, nodes }, drawn, across, { isShared: tips.isShared }, solves)
+  }
+  return { geometry, needed, finished }
+
+  function notesFor(placed: Box[], groups: Geometry['groups'], links: Area[]): Box[] {
+    const states = new Map(placed.map((box, i) => {
+      const state = { ...box }
+      shrink(state, own[i], at(box.id))
+      return [box.id, state]
+    }))
+    const style = groupStyle(view, false)
+    const bands = new Map(groups.map(({ id, x, y, w }) => {
+      const [side, top] = regionsOf(view.groups, id).length ? [regionsInset, regionsTop] : [style.side, style.top]
+      return [id, { x: x + side, y: y + top, w: w - 2 * side }]
+    }))
+    const result = placeNotes(notes, { states, bands, links, directionAt: at })
+    needed = result.needed
+    return result.boxes
+  }
 }
 
 /** From here on, bounding the ranks takes the engine seconds, and it seldom gets the drawing to fit. */
@@ -220,7 +294,7 @@ function crossings({ edges }: View, { boxes }: Geometry) {
 /** What a drawing across was too wide by, for the author to act on. */
 function attemptOf(view: View, geometry: Geometry, wrapped: boolean): Attempt {
   const nodes = new Map(view.nodes.map((node) => [node.id, node]))
-  const states = wrapped ? [] : geometry.boxes.filter(({ id }) => !nodes.get(id)!.mark)
+  const states = wrapped ? [] : geometry.boxes.filter(({ id }) => !nodes.get(id)!.mark && !nodes.get(id)!.attached)
   const widthOf = (id: string, extra: object) => stateWidth({ ...nodes.get(id)!, ...extra }, !!view.story)
   const texts = (view as MeasuredView).edges.flatMap(({ text }) => (text ? [text.w] : []))
   const unlabeledGap = markGap + stateRoom
@@ -250,14 +324,19 @@ export async function layoutStructure(authored: View, width: number): Promise<Ar
   let sideways: Attempt | undefined
   let down: Geometry | undefined
   let solves = 0
+  let inOneRow: Geometry | undefined
   for (const plan of plansFor(authored)) {
     if (plan.bound && down && crossings(view, down) > mostCrossings) break
+    const folded = plan.fold ? inOneRow && foldIntoRows(view, inOneRow, width) : view
+    if (!folded) continue
     try {
-      const geometry = await arrange(view, width, plan, ++solves)
+      const geometry = await arrange(view, width, plan, ++solves, folded)
       const across = isAcross(plan.direction)
       if (geometry.width <= width) return { geometry, across, dense: false, sideways }
       if (!across) down = geometry
-      if (across && !(sideways && sideways.width <= geometry.width)) sideways = attemptOf(view, geometry, !!plan.wrap)
+      inOneRow ??= geometry
+      if (across && !(sideways && sideways.width <= geometry.width))
+        sideways = attemptOf(view, geometry, !!plan.wrap || !!plan.fold)
       if (!narrowest || geometry.width < narrowest.geometry.width) narrowest = { geometry, across, dense: false }
     } catch (error) {
       if (!(error instanceof LayoutError)) throw error
