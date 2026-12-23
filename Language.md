@@ -56,15 +56,7 @@ Put statements on separate lines, or separate them with `;`. Case matters. Give 
 
 Any ID Mermaid accepts works: `api-gateway`, `api.v2`, `2fa` and `café` are all fine. An ID can't hold a space, a bracket or an arrow.
 
-A command takes an ID bare when it has only ASCII letters, digits, `_` and `-`. Put any other ID in double quotes, also inside a view path. The graph itself never quotes an ID.
-
-```mermaid
-flowchart LR
-  api-gateway[Gateway] --> api.v2[Orders API]
-  %%@relay 1
-  %%@step order "The gateway passes the order on"
-  %%@send api-gateway -> "api.v2"
-```
+A command takes an ID bare when it has only ASCII letters, digits, `_` and `-`. Put any other ID in double quotes: `%%@send api-gateway -> "api.v2"`. The same goes for each ID in a view path, as in `shop."api.v2"`. The graph itself never quotes an ID.
 
 Mermaid keeps some words for itself. `end`, `subgraph`, `graph` and `flowchart` as an ID are `E_SYNTAX`. So that a later bare reference can't lose its link, `style`, `linkStyle`, `class`, `classDef`, `interpolate`, `click`, `call` and `href` are `E_UNSUPPORTED` as part IDs, and `default` and `interpolate` as group IDs. The repair suggests a free ID, such as `style_id`. Only the exact spelling counts, and a label can say anything: `style_id[style]`.
 
@@ -118,7 +110,7 @@ A note says something about the system and isn't a part of it. `%%@kind`, `%%@ro
 ```mermaid
 flowchart LR
   scan[Scanner] --> files@{ shape: docs, label: "Scanned pages" }
-  why@{ shape: note, label: "Deleted after<br/>30 days" } -.- files
+  why@{ shape: note, label: "Deleted after 30 days" } -.- files
 ```
 
 ### Front matter and directives
