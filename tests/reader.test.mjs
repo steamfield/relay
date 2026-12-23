@@ -64,7 +64,7 @@ test('reader rejects unknown policies and preserves literal content without acti
   for (const opts of [
     null,
     { theme: 'unknown' },
-    { plainFlowcharts: 0 },
+    { plain: 0 },
     { host: 'remark' },
     { strict: true },
   ])
@@ -422,4 +422,56 @@ test('a delayed local renderer respects cancellation, destruction and a newer up
   release.resolve()
   assert.equal(await page.evaluate(async () => (await latest).ok), true)
   assert.equal(await page.locator('aside').innerText(), 'Current')
+})
+
+test('the worker and explorer keep the team’s paper when a reader opens a part and returns', async (t) => {
+  const { page } = await harness(t)
+  await page.addStyleTag({ url: new URL('./reader.css', page.url()).href })
+  await page.emulateMedia({ colorScheme: 'dark' })
+  const shown = await page.evaluate(async (markdown) => {
+    const session = Relay.mountReader(document.querySelector('aside'), {
+      colors: { light: { paper: '#fffaf2' }, dark: { paper: '#1b1524' } },
+      worker: () => new Worker('./worker.js', { type: 'module' }),
+    }).value
+    const paper = () => {
+      const { element, player, path } = session.current()
+      player.seek(350)
+      const rect = element.querySelector('figure:not([data-relay-away]) .relay-map svg rect')
+      return [path, getComputedStyle(rect).fill]
+    }
+    const visits = []
+    for (const theme of ['light', 'dark', 'auto']) {
+      const article = await session.update(markdown, { theme })
+      if (!article.ok) return article.diagnostics
+      visits.push(paper())
+      session.current().element.querySelector('[aria-label="Explore Payments"]').click()
+      visits.push(paper())
+      session.current().element.querySelector('[aria-label="Back to Shop"]').click()
+      visits.push(paper())
+    }
+    session.destroy()
+    return visits
+  }, examples.shop)
+  const light = 'rgb(255, 250, 242)'
+  const dark = 'rgb(27, 21, 36)'
+  assert.deepEqual(shown, [
+    ['shop', light], ['shop.payments', light], ['shop', light],
+    ['shop', dark], ['shop.payments', dark], ['shop', dark],
+    ['shop', dark], ['shop.payments', dark], ['shop', dark],
+  ])
+})
+
+test('a palette in a hidden scene conflicts with the section before any view opens', async (t) => {
+  const { page } = await harness(t)
+  const colors = { light: { store: '#ffd6a5' } }
+  const { html } = (await renderMarkdown(examples.shop, { colors })).value
+  const result = await page.evaluate((html) => {
+    target.innerHTML = html
+    const index = JSON.parse(target.querySelector('[data-relay-index]').textContent)
+    const script = [...target.querySelectorAll('[data-relay-scene]')].at(-1)
+    script.textContent = JSON.stringify({ ...JSON.parse(script.textContent), palette: index.palette })
+    const mounted = Relay.mountArticle(target)
+    return [mounted.diagnostics?.[0].code, target.querySelectorAll('[data-relay-away]').length]
+  }, html)
+  assert.deepEqual(result, ['E_PAYLOAD', 0])
 })

@@ -70,7 +70,7 @@ export function editorApi({ document, theme, panel, saving }) {
       onDidOpenTextDocument: nothing,
       onDidCloseTextDocument: nothing,
       onDidChangeConfiguration: nothing,
-      getConfiguration: () => ({ get: () => 1088 }),
+      getConfiguration: () => ({ get: (key) => key === 'columnWidth' ? 1088 : undefined }),
       fs: { writeFile: async (uri, bytes) => seen.saved.push(bytes.toString()) },
     },
     languages: {

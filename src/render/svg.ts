@@ -1,16 +1,17 @@
+import { finish, type Colors } from '../color/roles.js'
 import { readOptions } from './options.js'
 import { heading, failure, success, type Diagram, type Result } from '../contract.js'
 import { outcome, type Frame } from '../story/index.js'
 import { validateScene } from '../payload/index.js'
 import { describe } from './description.js'
-import { escape, text, light, dark } from './ink.js'
+import { escape, text, light, dark, type Palette } from './ink.js'
 import { windowFor } from './window.js'
 import { legend } from './legend.js'
 import { ground, offset, onlyName, plate } from './parts.js'
 import { fill, platesFor, stroke, type Plates } from './plates.js'
 import { routes } from './routes.js'
 
-export type SvgOptions = { layout?: 'wide' | 'compact'; theme?: 'light' | 'dark'; step?: string }
+export type SvgOptions = { layout?: 'wide' | 'compact'; theme?: 'light' | 'dark'; step?: string; colors?: Colors }
 
 function enclosures(view: Diagram, layout: 'wide' | 'compact', p: Plates['ordinary']) {
   return view.layouts[layout].groups
@@ -88,19 +89,34 @@ export function drawing(
   )
 }
 
-/** Render an offline SVG with fixed colors, a title and a text equivalent. */
+/**
+ * Render an offline SVG with fixed colors, a title and a text equivalent.
+ * Use prepareDocument or renderSheet for color warnings.
+ */
 export function renderSvg(input: Diagram, options: SvgOptions = {}): Result<string> {
-  const read = readOptions(options, ['theme', 'step', 'layout'])
+  const read = readOptions(options, ['theme', 'step', 'layout', 'colors'])
   if (!read.ok) return read
-  const { layout = 'wide', theme = 'light', step } = read.value
+  const { colors, ...settings } = read.value
+  if (colors === undefined) return still(input, settings)
+  const checked = finish(colors)
+  return checked.ok ? still(input, settings, checked.value.palette) : checked
+}
+
+/** Draw one still with the palette prepared for this export or the whole sheet. */
+export function still(
+  input: Diagram,
+  { layout = 'wide', theme = 'light', step }: Omit<SvgOptions, 'colors'>,
+  palette?: Palette,
+): Result<string> {
   if ((layout !== 'wide' && layout !== 'compact') || (theme !== 'light' && theme !== 'dark'))
     return failure('E_INPUT', 'Unknown SVG layout or theme.', 'Use wide or compact and light or dark.')
   const scene = validateScene(input)
   if (!scene.ok) return scene
-  const frame = outcome(scene.value, step)
+  const view = palette ? { ...scene.value, palette } : scene.value
+  const frame = outcome(view, step)
   if (!frame.ok) return frame
   try {
-    return success(drawing(scene.value, frame.value, layout, theme))
+    return success(drawing(view, frame.value, layout, theme))
   } catch (cause) {
     return failure('E_PAYLOAD', 'The prepared drawing is inconsistent.', 'Recompile the graph.', { cause })
   }

@@ -21,7 +21,7 @@ export interface ValidationReport {
 }
 
 export function analyze(markdown: unknown, opts: ValidationOptions) {
-  return compileDocument(markdown, { host: opts.host, mode: opts.plainFlowcharts ? 'plain' : 'marker' })
+  return compileDocument(markdown, { host: opts.host, mode: opts.plain ? 'plain' : 'marker' })
 }
 
 /** A malformed closer is a clue only. Never generate an edit that could consume later prose. */
@@ -70,6 +70,14 @@ export function finding(
     document: id,
     revision: doc.revision,
   }
+}
+
+/** Settings apply to the document as a whole, before any finding with a source location. */
+export function findings(doc: Document, id: string, warnings: Diagnostic[]) {
+  return [
+    ...warnings.map((d) => finding(doc, id, d, 'render')),
+    ...doc.diagnostics.map((d) => finding(doc, id, d)),
+  ]
 }
 
 export function report(

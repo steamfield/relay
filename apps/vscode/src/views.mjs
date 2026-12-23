@@ -14,7 +14,8 @@ const message = (text) => blank(`<p role="status">${escaped(text)}</p>`)
 /** What to fix in the document, for above its drawings. */
 function problems(findings) {
   const items = findings.map(
-    ({ range, message, repair }) => `<li>${escaped(`Line ${range?.line ?? 1}: ${message} ${repair}`)}</li>`,
+    ({ range, message, repair }) =>
+      `<li>${range ? 'Line ' + range.line + ': ' : ''}${escaped(message + ' ' + repair)}</li>`,
   )
   return items.length ? `<ul aria-label="Problems">${items.join('')}</ul>` : ''
 }

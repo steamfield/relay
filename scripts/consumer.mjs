@@ -57,7 +57,7 @@ try {
     const md=compileDocument('~~~mermaid\\n'+graph+'\\n~~~')
     assert.deepEqual(md.value.roots[0].views[0].nodes.map(n=>n.label),['Radio','Speaker'])
     const {prepareDocument}=await import('relay-diagrams/publish')
-    const publication=await prepareDocument('~~~mermaid\\n'+graph+'\\n~~~',{plainFlowcharts:true})
+    const publication=await prepareDocument('~~~mermaid\\n'+graph+'\\n~~~',{plain:true})
     assert.match(publication.value.roots[0].html,/Radio.*Speaker/s)
     const {renderMarkdown}=await import('relay-diagrams/reader')
     const article=await renderMarkdown('# Consumer\\n\\n'+md.value.markdown)

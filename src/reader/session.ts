@@ -3,7 +3,7 @@ import { isPath } from '../payload/check.js'
 import { failure, success, type Result } from '../contract.js'
 import type { PreparedRoot, PreparedView } from '../publish/prepare.js'
 import { readOptions } from '../render/options.js'
-import { options } from '../publish/options.js'
+import { options, type CheckedOptions } from '../publish/options.js'
 import { enhance, type Instance, type Current } from './bootstrap.js'
 import type { Article, ArticleOptions, Pending } from './render.js'
 
@@ -39,7 +39,7 @@ function execution(factory?: () => Worker) {
   }
   function run(
     markdown: string,
-    opts: ReaderOptions,
+    opts: CheckedOptions,
     pending?: Omit<Pending, 'visible'>,
   ): Promise<Result<Article>> {
     if (cancel) stop()
@@ -172,13 +172,14 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
   if (typeof HTMLElement === 'undefined' || !(container instanceof HTMLElement)) return invalid()
   if (readers.has(container))
     return failure('E_LIFECYCLE', 'A reader already owns this element.', 'Destroy it before mounting again.')
-  const read = readOptions(input, ['instanceId', 'theme', 'plainFlowcharts', 'worker'])
+  const read = readOptions(input, ['instanceId', 'theme', 'plain', 'colors', 'width', 'worker'])
   if (!read.ok) return read
-  const { worker, ...opts } = read.value
+  const { worker, ...settings } = read.value
   if (worker !== undefined && typeof worker !== 'function') return invalid()
-  opts.instanceId ??= 'reader-' + ++serial
-  const checked = options(opts, true)
+  settings.instanceId ??= 'reader-' + ++serial
+  const checked = options(settings, true)
   if (!checked.ok) return checked
+  const opts = checked.value
   readers.add(container)
   const compiler = execution(worker)
   let article: Article | undefined, documentId: string | undefined, theme: Theme
@@ -378,6 +379,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
     const { documentId: id = 'default', theme: style = opts.theme, path, blockIndex } = args.value
     if (
       typeof markdown !== 'string' ||
+      (style !== undefined && !['auto', 'light', 'dark'].includes(style)) ||
       typeof id !== 'string' ||
       !id ||
       (blockIndex !== undefined && (!Number.isSafeInteger(blockIndex) || blockIndex < 0)) ||

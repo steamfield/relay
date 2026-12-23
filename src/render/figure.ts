@@ -1,15 +1,16 @@
+import { finish, type Colors } from '../color/roles.js'
 import { readOptions } from './options.js'
 import { failure, success, type Diagram, type Result } from '../contract.js'
 import { paletteStyle } from '../color/variables.js'
 import { validateScene, encodeScene } from '../payload/index.js'
 import { outcome } from '../story/index.js'
 import { describe } from './description.js'
-import { escape } from './ink.js'
+import { escape, type Palette } from './ink.js'
 import { windowFor } from './window.js'
 import { summary } from './summary.js'
 import { drawing } from './svg.js'
 
-export type FigureOptions = { instanceId: string; theme?: 'auto' | 'light' | 'dark' }
+export type FigureOptions = { instanceId: string; theme?: 'auto' | 'light' | 'dark'; colors?: Colors }
 
 function sequence(view: Diagram) {
   if (!view.story) return ''
@@ -25,11 +26,24 @@ function sequence(view: Diagram) {
   return '<ol class="relay-transcript">' + steps.join('') + '</ol>'
 }
 
-/** Emit fully readable HTML. Include inert scene data only for a story. */
+/** Emit fully readable HTML. Use prepareDocument or renderSheet for color warnings. */
 export function renderFigure(input: Diagram, options: FigureOptions): Result<string> {
-  const read = readOptions(options, ['theme', 'instanceId'])
+  const read = readOptions(options, ['theme', 'instanceId', 'colors'])
   if (!read.ok) return read
-  const { instanceId: id, theme = 'auto' } = read.value
+  const { instanceId, theme, colors } = read.value
+  if (colors === undefined) return figure(input, instanceId, theme)
+  const checked = finish(colors)
+  return checked.ok ? figure(input, instanceId, theme, checked.value.palette) : checked
+}
+
+/** A section supplies the drawing colors but owns the variables and saved palette itself. */
+export function figure(
+  input: Diagram,
+  id: string,
+  theme: FigureOptions['theme'] = 'auto',
+  palette?: Palette,
+  shared = false,
+): Result<string> {
   if (typeof id !== 'string' || !/^[A-Za-z][A-Za-z0-9_-]{0,127}$/.test(id))
     return failure(
       'E_INPUT',
@@ -40,10 +54,10 @@ export function renderFigure(input: Diagram, options: FigureOptions): Result<str
     return failure('E_INPUT', 'Unknown figure theme.', 'Use light, dark or auto.')
   const scene = validateScene(input)
   if (!scene.ok) return scene
-  const view = scene.value,
-    poster = outcome(view)
+  const view = palette ? { ...scene.value, palette } : scene.value
+  const poster = outcome(view)
   if (!poster.ok) return poster
-  const encoded = view.story ? encodeScene(view) : success('')
+  const encoded = view.story ? encodeScene(shared ? scene.value : view) : success('')
   if (!encoded.ok) return encoded
   try {
     const { title, inventory, record } = describe(view, poster.value)
@@ -57,7 +71,7 @@ export function renderFigure(input: Diagram, options: FigureOptions): Result<str
     const data = encoded.value
       ? `<script type="application/json" data-relay-scene>${encoded.value}</script>`
       : ''
-    const style = view.palette ? ` style="${paletteStyle(view.palette)}"` : ''
+    const style = view.palette && !shared ? ` style="${paletteStyle(view.palette)}"` : ''
     const label = view.title || (!record ? title : '')
     return success(
       `<figure class="relay-figure" id="${id}" data-theme="${theme}" data-metrics="${view.metrics}"${style}>${preview}` +

@@ -66,6 +66,108 @@
           "maximum": 1088,
           "scope": "resource",
           "markdownDescription": "The width, in pixels, of the column your site shows diagrams in. Relay draws for it, and warns when a drawing doesn't fit. Use 480 to 1088: Relay uses the nearest limit for anything outside that."
+        },
+        "relay.colors": {
+          "type": "object",
+          "scope": "resource",
+          "additionalProperties": false,
+          "markdownDescription": "Colors for diagrams, sheets and SVG exports. Use CSS colors such as `#ffd6a5`. Omit a role to keep its Relay color.",
+          "properties": {
+            "light": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "Colors for light mode.",
+              "properties": {
+                "paper": {
+                  "type": "string",
+                  "description": "Background of the drawing."
+                },
+                "ink": {
+                  "type": "string",
+                  "description": "Text and dark panels."
+                },
+                "line": {
+                  "type": "string",
+                  "description": "Links and outlines."
+                },
+                "action": {
+                  "type": "string",
+                  "description": "Current step and keyboard focus."
+                },
+                "store": {
+                  "type": "string",
+                  "description": "Parts that keep data."
+                },
+                "later": {
+                  "type": "string",
+                  "description": "Work that runs in the background."
+                },
+                "gateway": {
+                  "type": "string",
+                  "description": "Parts that route traffic."
+                },
+                "waiting": {
+                  "type": "string",
+                  "description": "Waiting parts and marks. The light fill applies in both modes."
+                },
+                "done": {
+                  "type": "string",
+                  "description": "Completed work."
+                },
+                "failed": {
+                  "type": "string",
+                  "description": "Failed work."
+                }
+              }
+            },
+            "dark": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "Colors for dark mode.",
+              "properties": {
+                "paper": {
+                  "type": "string",
+                  "description": "Background of the drawing."
+                },
+                "ink": {
+                  "type": "string",
+                  "description": "Text and dark panels."
+                },
+                "line": {
+                  "type": "string",
+                  "description": "Links and outlines."
+                },
+                "action": {
+                  "type": "string",
+                  "description": "Current step and keyboard focus."
+                },
+                "store": {
+                  "type": "string",
+                  "description": "Parts that keep data."
+                },
+                "later": {
+                  "type": "string",
+                  "description": "Work that runs in the background."
+                },
+                "gateway": {
+                  "type": "string",
+                  "description": "Parts that route traffic."
+                },
+                "waiting": {
+                  "type": "string",
+                  "description": "Waiting parts and marks. The light fill applies in both modes."
+                },
+                "done": {
+                  "type": "string",
+                  "description": "Completed work."
+                },
+                "failed": {
+                  "type": "string",
+                  "description": "Failed work."
+                }
+              }
+            }
+          }
         }
       }
     }

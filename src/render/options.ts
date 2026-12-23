@@ -3,7 +3,7 @@ import { failure, success, type Result } from '../contract.js'
 /** Copy only own data properties. Never run user accessors or emit a second read of an option. */
 export function readOptions<T extends object>(input: T, keys: (keyof T)[]): Result<T> {
   const invalid = () =>
-    failure('E_INPUT', 'Invalid render options.', 'Use a plain object with documented options.')
+    failure('E_INPUT', 'Invalid render options.', 'Use a plain object with ' + keys.join(', ') + '.')
   try {
     if (
       !input ||

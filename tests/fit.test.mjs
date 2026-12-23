@@ -172,7 +172,7 @@ test('text that sets no column by itself, or only wraps, is not suggested first'
 
 test('an author who never opted in to Relay gets no advice about shape', async () => {
   const plain = fence(chain('LR'))
-  const { views, report } = await publish(plain, { width: 700, plainFlowcharts: true })
+  const { views, report } = await publish(plain, { width: 700, plain: true })
   assert.equal(views[0].fit.kind, 'turned')
   assert.deepEqual(report.diagnostics, [])
 })

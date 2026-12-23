@@ -307,7 +307,7 @@ export async function openRemark(t, session, markdown, { theme = 'light' } = {})
   try {
     await unified()
       .use(parse.default)
-      .use(remarkRelay, { instanceId: 'article', plainFlowcharts: true, theme })
+      .use(remarkRelay, { instanceId: 'article', plain: true, theme })
       .use(rehype.default)
       .use(publishedRanges(ranges))
       .use(stringify.default)

@@ -125,7 +125,7 @@ function fakePanel() {
 }
 
 /** Starts the extension with one Markdown document open, and returns what a person can do and see. */
-function launch(t, { markdown, cursor = 0, columnWidth = 1088 }) {
+function launch(t, { markdown, cursor = 0, columnWidth = 1088, colors }) {
   const open = (text) => ({
     text,
     uri: 'file:///shop.md',
@@ -160,6 +160,10 @@ function launch(t, { markdown, cursor = 0, columnWidth = 1088 }) {
       document.isClosed = true
       document = open(saved)
       listeners.open.forEach((cb) => cb(document))
+    },
+    setColors(next) {
+      colors = next
+      listeners.settings.forEach((cb) => cb({ affectsConfiguration: (name) => name === 'relay.colors' }))
     },
     setColumnWidth(width) {
       columnWidth = width
@@ -223,7 +227,7 @@ function launch(t, { markdown, cursor = 0, columnWidth = 1088 }) {
       showErrorMessage: async (message) => assert.fail(message),
     },
     workspace: {
-      getConfiguration: () => ({ get: () => columnWidth }),
+      getConfiguration: () => ({ get: (key) => ({ columnWidth, colors })[key] }),
       onDidChangeConfiguration: listen(listeners.settings),
       onDidChangeTextDocument: listen(listeners.change),
       onDidOpenTextDocument: listen(listeners.open),
@@ -290,6 +294,56 @@ test(
     assert.deepEqual(editor.warnings, ['The diagram changed. Select the current diagram and export again.'])
   },
 )
+
+test('the editor redraws with team colors and falls back once for a bad setting', { timeout: 20000 }, async (t) => {
+  const colors = { light: { paper: '#fffaf2' }, dark: { paper: '#1b1524' } }
+  const editor = launch(t, {
+    markdown: shop,
+    colors: new Proxy(colors, {}),
+    cursor: shop.indexOf('orders[Orders]'),
+  })
+  await editor.commands.get('relay.openSidePreview')()
+  const panel = editor.panels['relay.preview']
+  const rendered = () => panel.until((message) => message.op === 'render')
+  const first = rendered()
+  await panel.receive({ op: 'ready' })
+  assert.match((await first).html, /fill="#fffaf2"/)
+  await editor.commands.get('relay.exportSvg')()
+  assert.match(editor.outputs[0][1], /fill="#fffaf2"/)
+  const next = rendered()
+  editor.setColors('red')
+  const fallback = await next
+  assert.match(fallback.html, /fill="#ffffff"/)
+  assert.doesNotMatch(fallback.html, /#fffaf2/)
+  assert.equal(fallback.findings.length, 1)
+  assert.match(fallback.findings[0].message, /relay\.colors/)
+})
+
+test('the export dialog spells a quoted path and the panel keeps its stored ID', { timeout: 20000 }, async (t) => {
+  const markdown = [
+    '```mermaid', 'flowchart LR', 'web --> api.v2[New API]', '%%@relay 1', '%%@view shop "Shop"', '```',
+    '', '```mermaid', 'flowchart LR', 'web --> rules[Rules]', '%%@relay 1', '%%@view shop."api.v2"', '```',
+  ].join('\n')
+  const editor = launch(t, { markdown })
+  await editor.commands.get('relay.openSidePreview')()
+  const panel = editor.panels['relay.preview']
+  const drawn = panel.until((message) => message.op === 'render')
+  await panel.receive({ op: 'ready' })
+  const { ticket, roots } = await drawn
+  const path = roots[0][1].path
+  assert.equal(path, 'shop.api%2Ev2')
+  await panel.receive({ op: 'export', ticket, root: 0, path })
+  assert.deepEqual(editor.dialogs, ['Export shop."api.v2" · poster · light · wide?'])
+})
+
+test('Show All Views uses the editor palette around each drawing', { timeout: 20000 }, async (t) => {
+  const colors = { light: { paper: '#fffaf2' }, dark: { paper: '#1b1524' } }
+  const editor = launch(t, { markdown: shop, colors })
+  await editor.commands.get('relay.showAllViews')()
+  const page = await editor.panels['relay.allViews'].until((html) => html.includes('<h1>4 diagrams'))
+  assert.equal(page.includes('background:#fffaf2'), true)
+  assert.equal(page.includes('%23fffaf2'), true)
+})
 
 test(
   'Show All Views draws every view, then follows edits and the column width',

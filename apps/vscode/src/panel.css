@@ -42,7 +42,7 @@ header button:disabled {
   display: block;
   line-height: 1.5;
   text-align: left;
-  border-left: 3px solid var(--vscode-errorForeground);
+  border: 1px solid var(--vscode-errorForeground);
   margin-bottom: 8px;
 }
 .relay-article {

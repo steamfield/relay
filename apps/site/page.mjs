@@ -32,7 +32,7 @@ ${content}
 export async function articlePage(name, markdown) {
   const article = await unified()
     .use(remarkParse)
-    .use(remarkRelay, { instanceId: name, plainFlowcharts: true })
+    .use(remarkRelay, { instanceId: name, plain: true })
     .use(remarkRehype)
     .use(stringify)
     .process(markdown)

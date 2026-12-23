@@ -49,8 +49,12 @@ function location({ range }: Diagnostic) {
 export const remarkRelay: Plugin<[RemarkOptions?], Root> = function (input = {}) {
   return async (tree, file) => {
     const checked = options(input, true)
-    if (!checked.ok || 'host' in checked.value || 'strict' in checked.value)
-      return file.fail('Invalid Relay options. Use instanceId, plainFlowcharts, theme or signal.')
+    if (!checked.ok) {
+      const issue = checked.diagnostics[0]
+      return file.fail(issue.message + ' ' + issue.repair, { ruleId: issue.code, source: 'relay' })
+    }
+    if ('host' in checked.value || 'strict' in checked.value)
+      return file.fail('Invalid Relay options. Use instanceId, plain, colors, theme, width or signal.')
     const result = await assemble(String(file), { ...checked.value, host: 'remark', strict: true })
     const diagnostics = result.ok ? result.value.diagnostics : result.diagnostics
     file.data.relay = result.ok

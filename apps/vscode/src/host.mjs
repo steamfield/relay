@@ -2,6 +2,7 @@ import * as vscode from 'vscode'
 import { randomBytes } from 'node:crypto'
 import { compiler } from './compiler.mjs'
 import { basename } from 'node:path'
+import { spelledPath } from 'relay-diagrams/source'
 import { renderSvg } from 'relay-diagrams/render'
 import { matches, panelTarget, cursorTarget } from './protocol.mjs'
 import { renamer } from './rename.mjs'
@@ -62,7 +63,7 @@ function notice(error) {
 async function save(view, step, valid) {
   const { scene } = view
   const label =
-    scene.path === 'diagram' ? (scene.title || 'Diagram') + ' · line ' + view.range.line : scene.path
+    scene.path === 'diagram' ? (scene.title || 'Diagram') + ' · line ' + view.range.line : spelledPath(scene.path)
   const palette = theme()
   const target = label + ' · ' + (step || 'poster') + ' · ' + palette + ' · wide'
   const choice = await window.showInformationMessage(
@@ -142,7 +143,9 @@ function preview(context, diagnostics, initial, closed) {
     result = next
     diagnostics.set(
       editor.document.uri,
-      result.findings.map((item) => problem(editor.document, item)),
+      result.findings
+        .filter((item) => !item.location?.startsWith('colors'))
+        .map((item) => problem(editor.document, item)),
     )
     show()
   }
@@ -327,6 +330,8 @@ export function activate(context) {
       if (!current()) return
       const view = cursorTarget(result, offset)
       if (result?.error) return window.showErrorMessage(result.error)
+      const setting = result?.findings?.find((item) => item.location?.startsWith('colors'))
+      if (!cached && setting) void window.showWarningMessage(setting.message + ' ' + setting.repair)
       if (!view)
         return window.showInformationMessage('Place the cursor inside a valid Relay fence and try again.')
       return save(view, undefined, current)
