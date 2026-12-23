@@ -8,7 +8,8 @@ const keeps = {
   docs: "Keeps everything. The steps play, Payments opens to show what is inside it, and the diagram can use your site’s colors.",
   editor:
     "Keeps everything, beside the file. With Relay’s extension the drawing follows your edits.",
-  github: "Keeps the parts and links, drawn by Mermaid. The steps, states and colors don’t show.",
+  github:
+    "Keeps the parts, the links and your own colors, drawn by Mermaid. The steps, states and color key don’t show.",
   svg: "Keeps one diagram at one step, as a picture. It needs no scripts.",
 };
 
@@ -145,6 +146,10 @@ test("GitHub shows Mermaid’s drawing", async ({ page }) => {
   const section = page.getByRole("region", { name: "Where it works" });
   await expect(caption(section, captions.paid)).toHaveCount(0);
   await expect(mermaidDrawing(page)).toBeVisible();
+  // Mermaid shows the author's color too, without the key that says what it means.
+  const colored = mermaidDrawing(page).locator(".card:visible");
+  await expect(colored).toHaveText(["Payments", "Bank"]);
+  await expect(mermaidDrawing(page).getByText("Handles card details")).toHaveCount(0);
   await expect(mermaidDrawing(page).locator(".nodeLabel:visible")).toHaveText([
     "Shop",
     "Orders",
@@ -161,6 +166,7 @@ test("an SVG file shows the step where the order waits", async ({ page }) => {
   await expectOnly(page, "SVG file", keeps.svg);
   await expect(still(page)).toBeVisible();
   await expect(still(page).getByText("Retry in 1 min", { exact: true })).toBeVisible();
+  await expect(still(page).getByText("Handles card details", { exact: true })).toBeVisible();
 });
 
 test("changing the place moves nothing below it", async ({ page }) => {

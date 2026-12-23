@@ -1,25 +1,44 @@
 ---
 /**
  * The page's argument in one place: the checkout file, Mermaid's own drawing of it, and Relay's. It
- * goes from the first to the second once by itself, and the switch goes back and forth.
+ * goes from the first to the second once by itself, and a switch goes back and forth. The other switch
+ * changes the example to a sequence. Both examples share their room, so the taller one holds it.
+ * Without scripts every drawing and both files follow each other.
  */
 import SectionHeading from "../../components/SectionHeading.astro";
 import Switch from "../../components/Switch.astro";
 import checkout from "../../diagrams/checkout.md?raw";
 import { mermaidDrawing } from "../../diagrams/mermaid";
+import payment from "../../diagrams/payment.md?raw";
 import { publish } from "../../diagrams/publish";
-import { listFirstDiagram } from "./listing";
+import { listFirstDiagram, listInOrder } from "./listing";
 import { relayStill } from "./still";
 
 const relay = relayStill(await publish(checkout, { id: "compare", width: 768 }));
 const listing = listFirstDiagram(checkout);
+const sequence = relayStill(await publish(payment, { id: "compare-sequence", width: 768 }));
 
+const examples = [
+  { value: "flowchart", label: "Flowchart" },
+  { value: "sequence", label: "Sequence" },
+] as const;
 const choices = [
   { value: "mermaid", label: "Mermaid" },
   { value: "relay", label: "Relay" },
 ] as const;
 /** A line of the file. Where it has to wrap, the rest of it is indented. */
 const line = "block pl-[4ch] -indent-[4ch]";
+/** The lines only Relay reads. They fade while Mermaid's drawing shows. */
+const relayLines =
+  "bg-wash group-data-[drawing=mermaid]/compare:text-relay-muted text-relay-ink transition-colors duration-500";
+const command =
+  "text-relay-action group-data-[drawing=mermaid]/compare:text-relay-muted transition-colors duration-500";
+/** One example's place in the room both share. Some of what is in it sets its own visibility. */
+const example =
+  "min-w-0 scripted:col-start-1 scripted:row-start-1 scripted:not-data-chosen:invisible scripted:not-data-chosen:**:invisible!";
+const drawnBy = "text-relay-ink mb-3 font-semibold scripted:hidden";
+/** Mermaid's drawing has its own paper where no script moves it. */
+const paper = "border-line rounded-part mb-10 border bg-white";
 ---
 
 <section
@@ -38,57 +57,120 @@ const line = "block pl-[4ch] -indent-[4ch]";
 
   <div class="mt-10 grid gap-x-12 gap-y-10 lg:mt-14 xl:grid-cols-[minmax(0,1fr)_51rem]">
     <div data-compare-demo class="min-w-0 xl:sticky xl:top-8 xl:order-last xl:self-start">
-      <Switch legend="Drawn by" name="drawn-by" choices={choices} chosen="relay" />
+      <div class="flex flex-wrap gap-x-8 gap-y-3">
+        <Switch
+          legend="Example"
+          showLegend
+          name="compare-example"
+          choices={examples}
+          chosen="flowchart"
+        />
+        <Switch legend="Drawn by" showLegend name="drawn-by" choices={choices} chosen="relay" />
+      </div>
 
-      <div data-stage class="@container relative mt-5 overflow-clip">
-        {/* Mermaid's default theme is drawn for white paper, so it gets that in dark mode too.
-          On a narrow screen the paper ends where the drawing does. */}
-        <div
-          data-sheet
-          class="border-line rounded-part mermaid-shown:visible invisible absolute inset-x-0 top-0 h-[calc((100cqw-1.5rem)*0.3645+3rem)] border bg-white drawing:h-full"
-        ></div>
-        <div
-          data-drawn-by="mermaid"
-          class="mermaid-shown:visible invisible absolute inset-0 px-3 py-6 drawing:grid drawing:place-items-center"
-        >
-          <div
-            role="img"
-            aria-label="A flowchart of six plain boxes. Shop leads to Orders. Orders leads to Payments, Orders DB and Receipts. Payments leads to Bank."
-            class="mx-auto w-full group-data-moving/compare:[&>svg]:overflow-visible drawing:max-w-[46.5rem]"
-            set:html={mermaidDrawing("compare-mermaid")}
-          />
-        </div>
-        <div
-          data-drawn-by="relay"
-          role="img"
-          aria-label="The same system after an order. Shop leads to Orders, which is closed. Payments is paid and has a diagram of three parts inside. Orders DB keeps the order, Receipts has sent one in the background, and Bank belongs to someone else."
-          class="relay-hidden:invisible relative py-6"
-        >
-          <div class="relay-figure bg-transparent" data-theme="auto">
+      <div class="grid scripted:mt-5">
+        <div data-example="flowchart" data-chosen class={example}>
+          <div data-stage class="@container relative overflow-clip">
+            {/* Mermaid's default theme is drawn for white paper, so it gets that in dark mode too.
+              On a narrow screen the paper ends where the drawing does. */}
             <div
-              class="relay-map overflow-visible group-data-moving/compare:[&>svg]:overflow-visible [&>svg>rect:first-child]:fill-transparent"
-              data-fit={relay.fit}
-              set:html={relay.svgs}
-            />
+              data-sheet
+              class="border-line rounded-part mermaid-shown:visible invisible absolute inset-x-0 top-0 hidden h-[calc((100cqw-1.5rem)*0.3645+3rem)] border bg-white drawing:h-full scripted:block"
+            ></div>
+            <p class={drawnBy}>Drawn by Mermaid</p>
+            <div
+              data-drawn-by="mermaid"
+              class:list={[
+                paper,
+                "mermaid-shown:visible px-3 py-6 scripted:invisible scripted:absolute scripted:inset-0 scripted:mb-0 scripted:border-0 scripted:bg-transparent drawing:grid drawing:place-items-center",
+              ]}
+            >
+              <div
+                role="img"
+                aria-label="A flowchart of six plain boxes. Shop leads to Orders. Orders leads to Payments, Orders DB and Receipts. Payments leads to Bank."
+                class="mx-auto w-full group-data-moving/compare:[&>svg]:overflow-visible drawing:max-w-[46.5rem]"
+                set:html={mermaidDrawing("checkout", "compare-mermaid")}
+              />
+            </div>
+            <p class={drawnBy}>Drawn by Relay</p>
+            <div
+              data-drawn-by="relay"
+              role="img"
+              aria-label="The same system after an order. Shop leads to Orders, which is closed. Payments is paid and has a diagram of three parts inside. Orders DB keeps the order, Receipts has sent one in the background, and Bank belongs to someone else."
+              class="relay-hidden:invisible relative py-6"
+            >
+              <div class="relay-figure bg-transparent" data-theme="auto">
+                <div
+                  class="relay-map overflow-visible group-data-moving/compare:[&>svg]:overflow-visible [&>svg>rect:first-child]:fill-transparent"
+                  data-fit={relay.fit}
+                  set:html={relay.svgs}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div data-example="sequence" class={example}>
+          <div class="grid scripted:items-start">
+            <p class={drawnBy}>Drawn by Mermaid</p>
+            <div class="border-line rounded-part mermaid-shown:visible mb-10 border bg-white px-3 py-6 scripted:invisible scripted:col-start-1 scripted:row-start-1 scripted:mb-0 dark:bg-relay-paper">
+              <div
+                role="img"
+                aria-label="Mermaid’s drawing of the payment. Orders asks Stripe to take the payment, and Stripe asks Bank to charge $42. A dotted frame labeled alt holds both answers."
+                class="mx-auto max-w-[40.625rem]"
+              >
+                <div class="dark:hidden" set:html={mermaidDrawing("payment", "compare-payment")} />
+                <div
+                  class="hidden dark:block"
+                  set:html={mermaidDrawing("payment", "compare-payment-dark", "dark")}
+                />
+              </div>
+            </div>
+            <p class={drawnBy}>Drawn by Relay</p>
+            <div
+              role="img"
+              aria-label="Relay’s drawing of the payment. Orders asks Stripe to take the payment, Stripe asks Bank to charge $42 and waits for the answer. Either the bank approves and Stripe tells Orders it is paid, or the bank declines."
+              class="relay-hidden:invisible py-6 scripted:col-start-1 scripted:row-start-1"
+            >
+              <div class="relay-figure bg-transparent" data-theme="auto">
+                <div
+                  class="relay-map overflow-visible [&>svg]:h-auto [&>svg]:max-w-full [&>svg>rect:first-child]:fill-transparent"
+                  data-fit={sequence.fit}
+                  set:html={sequence.svgs}
+                />
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
-    <figure class="min-w-0">
-      <figcaption class="text-relay-ink flex min-h-11 items-center font-semibold">
-        The Markdown behind both drawings
-      </figcaption>
-      <div class="drawing:max-xl:grid-cols-[18rem_minmax(0,1fr)] mt-5 grid gap-x-12 gap-y-5 font-mono text-code leading-5">
-        <pre class="text-relay-ink whitespace-pre-wrap"><code>{["```mermaid", ...listing.mermaid].map((text) => <span class={line} set:text={text} />)}</code></pre>
-        <div class="min-w-0">
-          <p class="text-soft font-sans text-label">
-            Relay reads these lines too. Mermaid skips them.
-          </p>
-          <pre class="bg-wash group-data-[drawing=mermaid]/compare:text-relay-muted text-relay-ink mt-2 py-3 pr-3 whitespace-pre-wrap transition-colors duration-500"><code>{listing.relay.map(({ command, rest }) => <span class={line}><span class="text-relay-action group-data-[drawing=mermaid]/compare:text-relay-muted transition-colors duration-500" set:text={command} /><Fragment set:text={rest} /></span>)}</code></pre>
+    <div class="grid min-w-0 gap-y-10">
+      <figure data-example="flowchart" data-chosen class={example}>
+        <figcaption class="text-relay-ink flex min-h-11 items-center font-semibold">
+          The Markdown behind both drawings
+        </figcaption>
+        <div class="drawing:max-xl:grid-cols-[18rem_minmax(0,1fr)] mt-5 grid gap-x-12 gap-y-5 font-mono text-code leading-5">
+          <pre class="text-relay-ink whitespace-pre-wrap"><code>{["```mermaid", ...listing.mermaid].map((text) => <span class={line} set:text={text} />)}</code></pre>
+          <div class="min-w-0">
+            <p class="text-soft font-sans text-label">
+              Relay reads these lines too. Mermaid skips them.
+            </p>
+            <pre
+              class:list={[relayLines, "mt-2 py-3 pr-3 whitespace-pre-wrap"]}
+            ><code>{listing.relay.map((text) => <span class={line}><span class={command} set:text={text.command} /><Fragment set:text={text.rest} /></span>)}</code></pre>
+          </div>
         </div>
-      </div>
-    </figure>
+      </figure>
+
+      <figure data-example="sequence" class={example}>
+        <figcaption class="text-relay-ink flex min-h-11 items-center font-semibold">
+          The Markdown behind both drawings
+        </figcaption>
+        <p class="text-soft mt-5 text-label leading-5">Mermaid skips the shaded lines.</p>
+        <pre class="text-relay-ink mt-4 font-mono text-code leading-5 whitespace-pre-wrap"><code><span class="block">```mermaid</span>{listInOrder(payment).map((run) => run.reader === "relay" ? <span class:list={[relayLines, "block py-1 pr-3"]}>{run.lines.map((text) => <span class={line}><span class={command} set:text={text.command} /><Fragment set:text={text.rest} /></span>)}</span> : run.lines.map((text) => <span class={line} set:text={text} />))}<span class="block">```</span></code></pre>
+      </figure>
+    </div>
   </div>
 </section>
 

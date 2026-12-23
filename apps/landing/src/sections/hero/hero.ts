@@ -17,12 +17,12 @@ const REPLAY = ".relay-play, .relay-restart";
  * Starts the first screen. A diagram Relay refuses stays a drawing.
  * @throws {Error} When the hero or its diagram is missing.
  */
-export function startHero(): void {
+export async function startHero(): Promise<void> {
   const host = find(document, "[data-hero]");
   const show = () => {
     host.dataset.pressed = "";
   };
-  const mounted = mountDiagram(host, "the hero");
+  const mounted = await mountDiagram(host, "the hero");
   if (!mounted) {
     show();
     return;

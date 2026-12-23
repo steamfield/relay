@@ -1,38 +1,74 @@
 ---
 /**
- * The end of the page: the one thing left to do is try it. An ordinary Mermaid flowchart, with none of
- * Relay's lines in it, shows what a visitor's own would look like.
+ * The end of the page: the one thing left to do is try it. An ordinary Mermaid flowchart and an
+ * ordinary sequence, with none of Relay's lines in them, show what a visitor's own would look like.
+ * They share one grid cell, so the taller holds the height. Without scripts they follow each other.
  */
 import Button from "../../components/Button.astro";
 import SectionHeading from "../../components/SectionHeading.astro";
+import Switch from "../../components/Switch.astro";
 import Diagram from "../../diagrams/Diagram.astro";
+import order from "../../diagrams/order.md?raw";
 import { publish } from "../../diagrams/publish";
 import repairs from "../../diagrams/repairs.md?raw";
 import { firstDiagram } from "../../diagrams/source";
 import { site } from "../../site";
 
-const diagram = await publish(repairs, { id: "start", width: 896, plain: true, mustFit: true });
-const source = ["```mermaid", ...firstDiagram(repairs), "```"];
+const pasted = { width: 896, plain: true, mustFit: true };
+const examples = [
+  {
+    value: "flowchart",
+    label: "Flowchart",
+    caption: "An ordinary Mermaid flowchart works as it is, with nothing added",
+    markdown: repairs,
+    diagram: await publish(repairs, { id: "start", ...pasted }),
+  },
+  {
+    value: "sequence",
+    label: "Sequence",
+    caption: "An ordinary Mermaid sequence diagram works as it is, with nothing added",
+    markdown: order,
+    diagram: await publish(order, { id: "start-sequence", ...pasted }),
+  },
+] as const;
+const listed = (markdown: string) => ["```mermaid", ...firstDiagram(markdown), "```"];
 ---
 
 <section id="start" aria-labelledby="start-title" class="page pt-24 lg:pt-36" data-reveal>
   <SectionHeading id="start-title" title="Try it with your own diagram" alignTop>
     <p>
-      Paste a Mermaid flowchart into the playground and see it drawn. It runs in your browser, so
-      the diagram stays on your computer.
+      Paste a Mermaid flowchart or sequence diagram into the playground and see it drawn. It runs in
+      your browser, so the diagram stays on your computer.
     </p>
     <Button href={site.playground} plate="store" size="large" class="mt-8">
       Open the playground
     </Button>
   </SectionHeading>
 
-  <div class="mt-10 grid gap-x-12 gap-y-8 lg:mt-14 xl:grid-cols-[minmax(0,1fr)_56rem]">
-    <figure class="min-w-0">
-      <figcaption class="text-relay-ink font-semibold">
-        An ordinary Mermaid flowchart works as it is, with nothing added
-      </figcaption>
-      <pre class="text-relay-ink mt-4 font-mono text-code leading-5 whitespace-pre-wrap"><code>{source.map((text) => <span class="block pl-[4ch] -indent-[4ch]" set:text={text} />)}</code></pre>
-    </figure>
-    <Diagram diagram={diagram} data-start-diagram class="[&_figcaption]:sr-only" />
+  <div class="mt-10 lg:mt-14">
+    <Switch legend="Example" name="start-example" choices={examples} chosen="flowchart" />
+  </div>
+  <div class="grid gap-y-14 scripted:mt-6">
+    {examples.map(({ value, caption, markdown, diagram }, index) => (
+      <div
+        data-example={value}
+        data-chosen={index === 0 ? "" : undefined}
+        class="grid min-w-0 content-start gap-x-12 gap-y-8 scripted:col-start-1 scripted:row-start-1 scripted:not-data-chosen:invisible xl:grid-cols-[minmax(0,1fr)_56rem]"
+      >
+        <figure class="min-w-0">
+          <figcaption class="text-relay-ink font-semibold">{caption}</figcaption>
+          <pre class="text-relay-ink mt-4 font-mono text-code leading-5 whitespace-pre-wrap"><code>{listed(markdown).map((text) => <span class="block pl-[4ch] -indent-[4ch]" set:text={text} />)}</code></pre>
+        </figure>
+        <Diagram diagram={diagram} data-start-diagram class="[&_figcaption]:sr-only" />
+      </div>
+    ))}
   </div>
 </section>
+
+<script>
+  import { find } from "../../dom/find";
+  import { followSwitch, showExample } from "../../dom/follow-switch";
+
+  const section = find(document, "#start");
+  followSwitch(section, "start-example", (value) => showExample(section, value));
+</script>

@@ -1,5 +1,6 @@
 /** Switches the docs site's diagram between the site's colors and Relay's. */
 import { find } from "../../dom/find";
+import { followSwitch } from "../../dom/follow-switch";
 
 /** Relay publishes a palette as these variables on the diagram, and uses its own colors without them. */
 const PALETTE_VARIABLE = /^--relay-(?:light|dark)-/;
@@ -22,11 +23,5 @@ export function startPaletteSwitch(site: HTMLElement): void {
     }
   }
 
-  const control = find(site, "[data-switch]");
-  for (const choice of control.querySelectorAll<HTMLInputElement>("[data-choice]")) {
-    choice.addEventListener("change", () => show(choice.value));
-    // A reload can bring back the reader's last choice.
-    if (choice.checked) show(choice.value);
-  }
-  control.classList.remove("invisible");
+  followSwitch(site, "docs-colors", show);
 }

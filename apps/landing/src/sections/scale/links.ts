@@ -9,7 +9,10 @@ const MARKS = ["data-lit", "data-quiet"] as const;
 /** The two parts a link joins. */
 type Ends = readonly [from: string, to: string];
 
-/** Every link's ends, by the id of the figure it is in and then by its own id. */
+/**
+ * Every link's ends, by the id of the figure it is in and then by its own id. Sequences aren't in it:
+ * their messages go to nearly every part, and fading some would hide the story.
+ */
 export type LinkEnds = ReadonlyMap<string, ReadonlyMap<string, Ends>>;
 
 /**
@@ -20,10 +23,12 @@ export function readLinkEnds(index: string): LinkEnds {
   const read = decodeIndex(index);
   if (!read.ok) throw new Error("The diagram's links can't be read.", { cause: read.diagnostics });
   return new Map(
-    read.value.views.map(({ figureId, edges }) => [
-      figureId,
-      new Map(edges.map(({ id, from, to }) => [id, [from, to]] as const)),
-    ]),
+    read.value.views
+      .filter(({ type }) => type !== "sequence")
+      .map(({ figureId, edges }) => [
+        figureId,
+        new Map(edges.map(({ id, from, to }) => [id, [from, to]] as const)),
+      ]),
   );
 }
 
@@ -33,17 +38,18 @@ export function clearLinks(root: Element): void {
     for (const element of root.querySelectorAll(`[${mark}]`)) element.removeAttribute(mark);
 }
 
-/** Marks one part's links and neighbors in every layout of a view. */
+/** Marks one part's links and neighbors in every layout of a view. A sequence gets no marks. */
 export function lightLinks(figure: Element, part: string, ends: LinkEnds): void {
   clearLinks(figure);
   const links = ends.get(figure.id);
+  if (!links) return;
   for (const svg of figure.querySelectorAll(".relay-map > svg")) {
     const near = new Set([part]);
     const mark = (element: Element, lit: boolean) =>
       element.setAttribute(lit ? "data-lit" : "data-quiet", "");
 
     for (const link of svg.querySelectorAll<SVGGElement>("[data-route], [data-terminal]")) {
-      const joined = links?.get(link.dataset.route ?? link.dataset.terminal ?? "");
+      const joined = links.get(link.dataset.route ?? link.dataset.terminal ?? "");
       const connected = joined?.includes(part) ?? false;
       mark(link, connected);
       if (joined && connected) for (const end of joined) near.add(end);

@@ -11,6 +11,8 @@ export type Drawing = "mermaid" | "relay";
 export type Morph = {
   /** Goes to a drawing from wherever the parts are now. `onSettled` is dropped if they turn around. */
   moveTo: (drawing: Drawing, onSettled?: () => void) => void;
+  /** Shows a drawing at once, for when the movement can't be seen. */
+  jumpTo: (drawing: Drawing) => void;
   hold: () => void;
   resume: () => void;
   /** Ends any movement where it was going. */
@@ -81,6 +83,10 @@ export function createMorph(
       head(movement, destination);
       // GSAP reports no end for a movement turned around before its first frame.
       if (movement.timeline.progress() === (drawing === "relay" ? 1 : 0)) finish();
+    },
+    jumpTo(drawing) {
+      finish();
+      destination = drawing;
     },
     hold: () => movement?.timeline.pause(),
     resume: () => movement && head(movement, destination),

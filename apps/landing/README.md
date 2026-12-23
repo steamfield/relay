@@ -24,6 +24,14 @@ Style with utility classes. Relay's stylesheets sit in a cascade layer under the
 
 Relay's colors come from `relay-diagrams/theme.css` as utilities such as `bg-relay-paper`, and code gets them from `src/styles/relay-colors.ts`. Never type one: a unit test finds it. `global.css` adds only the few colors Relay doesn't have. The docs site in the Hosts section has a palette of its own in `src/sections/hosts/site-colors.ts`, which its diagram gets through `colors`. Its `style` puts the page's utilities in the same palette, so the site can't drift from its diagram.
 
+## Examples
+
+Every example is a Markdown file in `src/diagrams`. `shop.md` has 91 parts in the shop's drawing and the 15 inside it, which the Scale section's copy repeats: `npm run diagrams -- apps/landing/src/diagrams/shop.md` in the root counts them. `checkout-colors.md` is `checkout.md` with a color and its legend, for the Hosts section, and a unit test holds the two together.
+
+The `*.mermaid.svg` files are Mermaid's own drawings, in its default and dark themes. After a change to an example, export its drawings again. `npm run mermaid` does it for `checkout.md` with the Mermaid that the pilot pins, 12.4.1. `checkout-colors` was exported the same way with 12.4.1, and `payment` with Mermaid 13.0.0. The script doesn't cover those two yet: run it on a copy that has the other file name, and for `payment` the id `mermaid-payment` and the `mermaid.min.js` from `npm pack mermaid@13.0.0`.
+
+A sequence with a story plays with code that flowcharts don't need. `mountDiagram` loads it first, so mounting is asynchronous. If it doesn't arrive, the sequence stays a drawing with its steps in words.
+
 ## Tests
 
 Pure logic is tested beside the code in `*.test.ts`. What a visitor sees is tested against the built page in `e2e`, one spec per topic, with helpers in `e2e/support`. Import `test` from `e2e/support/test`: it fails any page that logs an error.

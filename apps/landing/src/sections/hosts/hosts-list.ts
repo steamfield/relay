@@ -18,7 +18,8 @@ export const hosts: readonly Host[] = [
   {
     id: "github",
     name: "GitHub",
-    keeps: "Keeps the parts and links, drawn by Mermaid. The steps, states and colors don’t show.",
+    keeps:
+      "Keeps the parts, the links and your own colors, drawn by Mermaid. The steps, states and color key don’t show.",
   },
   {
     id: "svg",

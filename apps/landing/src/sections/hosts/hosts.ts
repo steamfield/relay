@@ -3,7 +3,7 @@
  * the two live diagrams.
  */
 import { createTabs } from "@steamfield/ui/tabs";
-import { mountDiagram } from "../../demo/mount";
+import { type MountedDiagram, mountDiagram } from "../../demo/mount";
 import { createDemo } from "../../demo/run";
 import { find } from "../../dom/find";
 import { createMarker } from "../../motion/marker";
@@ -17,9 +17,11 @@ const LOOK = 1.8;
 
 /** Mounts the live diagrams. Returns the function that pauses whatever the reader left playing. */
 function mountLive(section: HTMLElement): () => void {
-  const live = [...section.querySelectorAll<HTMLElement>("[data-diagram]")].flatMap(
-    (host) => mountDiagram(host, `the ${host.dataset.live} choice`) ?? [],
-  );
+  const live: MountedDiagram[] = [];
+  for (const host of section.querySelectorAll<HTMLElement>("[data-diagram]"))
+    mountDiagram(host, `the ${host.dataset.live} choice`).then((mounted) => {
+      if (mounted) live.push(mounted);
+    });
   return () => {
     for (const { explorer } of live) explorer.player()?.pause();
   };

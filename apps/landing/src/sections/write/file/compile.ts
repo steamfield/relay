@@ -26,13 +26,16 @@ export async function compile(markdown: string, id: string): Promise<Compiled> {
   });
   const diagnostics = result.ok ? result.value.diagnostics : result.diagnostics;
   const root = result.ok ? result.value.roots[0] : undefined;
-  // A plain flowchart Relay can't read is only a warning, because the page keeps Mermaid's drawing.
+  // A plain diagram Relay can't read is only a warning, because the page keeps Mermaid's drawing.
   const problem =
     diagnostics.find(({ severity }) => severity === "error") ?? (root ? undefined : diagnostics[0]);
   if (problem) return { ok: false, problem: problemOf(problem) };
   if (!root) {
     const message = "There is no diagram in the file.";
-    return { ok: false, problem: { message, repair: "Add a flowchart in a mermaid block." } };
+    return {
+      ok: false,
+      problem: { message, repair: "Add a flowchart or a sequence diagram in a mermaid block." },
+    };
   }
   const view = root.views[0];
   return { ok: true, drawing: { html: root.html, steps: view ? timesOf(view.scene) : [] } };

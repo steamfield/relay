@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { publish } from "../../diagrams/publish";
+import shop from "../../diagrams/shop.md?raw";
 import { readLinkEnds } from "./links";
 
 const repeated = `\`\`\`mermaid
@@ -29,4 +30,14 @@ it("finds the parts of named and repeated links in every view", async () => {
     "api>web-app": ["api", "web-app"],
   });
   expect(inner).toEqual({ "web-app>check": ["web-app", "check"] });
+});
+
+it("leaves a sequence out, so pointing at one of its participants fades nothing", async () => {
+  const { html, times } = await publish(shop, { id: "shop" });
+  const ends = readLinkEnds(/data-relay-index>(.*?)<\/script>/s.exec(html)?.[1] ?? "");
+  const sequence = /<figure[^>]*data-type="sequence"[^>]*>/.exec(html)?.[0] ?? "";
+  const id = /id="([^"]+)"/.exec(sequence)?.[1] ?? "";
+  expect(id).not.toBe("");
+  expect(ends.has(id)).toBe(false);
+  expect(ends.size).toBe(Object.keys(times).length - 1);
 });

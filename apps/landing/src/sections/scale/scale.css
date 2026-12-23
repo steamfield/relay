@@ -29,9 +29,12 @@
     }
   }
 
-  /* This list names every part and link of a drawing with no story. It is for screen readers here. */
+  /*
+   * This list names every part and link of a drawing. It is for screen readers here. A story keeps the
+   * rest of its caption, which tells its steps in words where it can't be played.
+   */
   [data-scale-diagram] .relay-relations,
-  .js [data-scale-diagram] figcaption {
+  .js [data-scale-diagram] figure:not([data-type]) figcaption {
     @apply sr-only;
   }
 }

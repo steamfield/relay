@@ -1,11 +1,13 @@
 ---
 /**
  * Two choices side by side, drawn like one of Relay's parts, with the chosen one printed in ink. It
- * stays out of sight until the section's script removes `invisible`.
+ * holds its place, out of sight, until `followSwitch` connects it. Without scripts it isn't there.
  */
 interface Props {
   /** Names the choice for a screen reader. */
   legend: string;
+  /** Prints the legend beside the choices too, where two switches have to be told apart. */
+  showLegend?: boolean;
   /** Unique on the page: it ties the two choices together. */
   name: string;
   choices: readonly [Choice, Choice];
@@ -13,28 +15,35 @@ interface Props {
   chosen: string;
 }
 type Choice = { value: string; label: string };
-const { legend, name, choices, chosen } = Astro.props;
+const { legend, showLegend = false, name, choices, chosen } = Astro.props;
 ---
 
-<fieldset data-switch class="group/switch invisible">
+<fieldset data-switch={name} class="group/switch invisible hidden scripted:block">
   <legend class="sr-only">{legend}</legend>
-  <div class="border-relay-stroke rounded-part relative isolate inline-grid grid-cols-2 border">
-    <div
-      aria-hidden="true"
-      class="bg-relay-ink ease-press rounded-[3px] absolute inset-y-0 left-0 -z-10 w-1/2 group-has-[label:last-child>:checked]/switch:translate-x-full motion-safe:transition-[translate] motion-safe:duration-500"
-    ></div>
-    {choices.map(({ value, label }) => (
-      <label class="text-relay-ink has-checked:text-relay-paper relative grid h-11 min-w-28 cursor-pointer place-items-center px-4 text-label font-semibold whitespace-nowrap transition-colors duration-300 sm:px-5">
-        <input
-          type="radio"
-          name={name}
-          value={value}
-          checked={value === chosen}
-          data-choice
-          class="rounded-part absolute inset-0 cursor-pointer appearance-none"
-        />
-        {label}
-      </label>
-    ))}
+  <div class="flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-x-3">
+    {showLegend && (
+      <span aria-hidden="true" class="max-sm:w-[4.25rem] text-label whitespace-nowrap">
+        {legend}
+      </span>
+    )}
+    <div class="border-relay-stroke rounded-part relative isolate inline-grid grid-cols-2 border">
+      <div
+        aria-hidden="true"
+        class="bg-relay-ink ease-press rounded-[3px] absolute inset-y-0 left-0 -z-10 w-1/2 group-has-[label:last-child>:checked]/switch:translate-x-full motion-safe:transition-[translate] motion-safe:duration-500"
+      ></div>
+      {choices.map(({ value, label }) => (
+        <label class="text-relay-ink has-checked:text-relay-paper relative grid h-11 min-w-28 cursor-pointer place-items-center px-4 text-label font-semibold whitespace-nowrap transition-colors duration-300 sm:px-5">
+          <input
+            type="radio"
+            name={name}
+            value={value}
+            checked={value === chosen}
+            data-choice
+            class="rounded-part absolute inset-0 cursor-pointer appearance-none"
+          />
+          {label}
+        </label>
+      ))}
+    </div>
   </div>
 </fieldset>

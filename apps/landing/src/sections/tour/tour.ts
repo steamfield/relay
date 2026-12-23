@@ -17,12 +17,12 @@ const LAST = moments.length - 1;
  * Starts the section on its last moment. Without motion it stays there until the reader picks another.
  * @throws {Error} When the section or one of its pieces is missing.
  */
-export function startTour(): void {
+export async function startTour(): Promise<void> {
   const section = find(document, "[data-tour]");
   const host = find(section, "[data-tour-diagram]");
   const replay = find<HTMLButtonElement>(section, "[data-replay]");
   const buttons = [...section.querySelectorAll<HTMLButtonElement>("[data-moment]")];
-  const mounted = mountDiagram(host, "the tour");
+  const mounted = await mountDiagram(host, "the tour");
   if (!mounted) {
     for (const button of buttons) button.disabled = true;
     return;

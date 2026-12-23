@@ -1,6 +1,7 @@
 /** The checkout file drawn by Mermaid turns into Relay's drawing, and the switch shows either one. */
 import type { Page } from "@playwright/test";
 import { jumpTo } from "./support/diagram";
+import { footerTop, heightSettles } from "./support/measure";
 import { expect, test } from "./support/test";
 
 type Drawing = "mermaid" | "relay";
@@ -132,4 +133,40 @@ test.describe("with reduced motion", () => {
     expect(visible).toEqual(["mermaid"]);
     await expectOnly(page, "mermaid");
   });
+});
+
+test("a sequence chosen while the parts move leaves them arrived, and nothing below moves", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expectOnly(page, "mermaid");
+  const drawn = await places(page, "relay");
+  await jumpTo(demo(page));
+  await expectMoving(page);
+  // Read in the same task as the press, before the parts could arrive by themselves.
+  const stillMoving = await demo(page)
+    .getByRole("radio", { name: "Sequence" })
+    .evaluate((input: HTMLInputElement) => {
+      input.click();
+      return input.closest("[data-compare]")?.hasAttribute("data-moving");
+    });
+  expect(stillMoving).toBe(false);
+  await expect(page.getByRole("img", { name: /^Relay’s drawing of the payment/ })).toBeVisible();
+  await heightSettles(page);
+  const before = await footerTop(page);
+
+  await demo(page).getByRole("radio", { name: "Flowchart" }).check();
+  await expectOnly(page, "relay");
+  expect(await places(page, "relay")).toEqual(drawn);
+  expect(await footerTop(page)).toBe(before);
+});
+
+test("the two switches have names of their own", { tag: "@desktop" }, async ({ page }) => {
+  await page.goto("/");
+  await expect(demo(page).getByRole("group", { name: "Example" }).getByRole("radio")).toHaveCount(
+    2,
+  );
+  await expect(demo(page).getByRole("group", { name: "Drawn by" }).getByRole("radio")).toHaveCount(
+    2,
+  );
 });

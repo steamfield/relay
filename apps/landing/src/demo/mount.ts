@@ -3,20 +3,26 @@ import { type Explorer, mountExplorer } from "relay-diagrams/explorer";
 import type { StepTimes } from "../diagrams/times";
 import { find } from "../dom/find";
 import { easeHeight } from "./ease-height";
-import { reserveViews } from "./reserve";
+import { preparePlayers } from "./players";
+import { reserveStories, reserveViews } from "./reserve";
 
 export type MountedDiagram = { root: HTMLElement; explorer: Explorer; times: StepTimes };
 
 /**
- * Mounts the diagram inside `host`. When Relay refuses the figure, the static drawing stays and
- * this returns null. Every view gets the tallest one's room, unless the diagram has `ownHeights`.
+ * Mounts the diagram inside `host`, once the code its stories need is here. When Relay refuses the
+ * figure, the static drawing stays and this returns null. Every view gets the tallest one's room,
+ * unless the diagram has `ownHeights`.
  *
  * @param label Names the section in the logged error.
  * @throws {Error} When `host` has no published diagram in it.
  */
-export function mountDiagram(host: HTMLElement, label: string): MountedDiagram | null {
+export async function mountDiagram(
+  host: HTMLElement,
+  label: string,
+): Promise<MountedDiagram | null> {
   const root = find(host, "[data-relay-root]");
   const times: StepTimes = JSON.parse(host.dataset.times ?? "{}");
+  await preparePlayers(root, label);
   const unused = root.cloneNode(true);
   const mounted = mountExplorer(root);
   if (!mounted.ok) {
@@ -25,6 +31,9 @@ export function mountDiagram(host: HTMLElement, label: string): MountedDiagram |
     return null;
   }
   if (host.dataset.ownHeights === undefined) reserveViews(host, { root, unused, times });
-  else easeHeight(host, label);
+  else {
+    reserveStories(host, { root, unused, times });
+    easeHeight(host, label);
+  }
   return { root, explorer: mounted.value, times };
 }

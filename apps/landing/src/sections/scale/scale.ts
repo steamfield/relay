@@ -14,12 +14,12 @@ const PRINT_SECONDS = 1.2;
  * Starts the section, once its markup is on the page.
  * @throws {Error} When the section has no diagram in it.
  */
-export function startScale(): void {
+export async function startScale(): Promise<void> {
   const host = find(document, "[data-scale-diagram]");
   const show = () => {
     host.dataset.pressed = "";
   };
-  if (!mountDiagram(host, "the large system")) {
+  if (!(await mountDiagram(host, "the large system"))) {
     show();
     return;
   }
