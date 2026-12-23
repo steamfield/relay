@@ -497,6 +497,16 @@ test('a cancelled Quick Fix returns no suggestions and a later request still wor
   assert.deepEqual((await actions()).map((fix) => fix.title), ['Replace missing with b'])
 })
 
+test('two places that ask for a Quick Fix at once both get it', async (t) => {
+  const { actions } = await quickFixes(t)
+  const live = () => ({ isCancellationRequested: false, onCancellationRequested: () => ({ dispose() {} }) })
+  const answers = await Promise.all([actions(live()), actions(live())])
+  assert.deepEqual(
+    answers.map((fixes) => fixes.map((fix) => fix.title)),
+    [['Replace missing with b'], ['Replace missing with b']],
+  )
+})
+
 test('a repair worker exit reports the failure and the next Quick Fix can retry', async (t) => {
   const { editor, actions } = await quickFixes(t)
   const errors = []

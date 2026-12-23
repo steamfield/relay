@@ -252,6 +252,8 @@ export function activate(context) {
   const rename = renamer(context, notice)
   const suggestions = compiler(context, notice)
   const repairs = compiler(context, notice)
+  // VS Code can ask for fixes from two places at once. A compiler answers only its newest request, so they wait in line.
+  let lastSuggestion = Promise.resolve()
   let active,
     views,
     operation = 0
@@ -354,7 +356,12 @@ export function activate(context) {
         const items = candidates.map(({ item }) => item)
         let checked
         try {
-          checked = await suggestions.request(doc, result.ticket, { op: 'repair', items }, token)
+          const answer = lastSuggestion.then(() => {
+            if (!token?.isCancellationRequested && active?.current(doc) === result)
+              return suggestions.request(doc, result.ticket, { op: 'repair', items }, token)
+          })
+          lastSuggestion = answer.catch(() => {})
+          checked = await answer
         } catch (error) {
           if (!token?.isCancellationRequested && active?.current(doc) === result) notice(error)
           return []

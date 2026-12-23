@@ -322,6 +322,8 @@ test('a repair says what to write without Mermaid’s own notation', () => {
   for (const [statement, repair] of [
     ['a -->', 'Add a node id.'],
     ['a[Pay', 'Add ] to close it.'],
+    ['a[Pay (card)]', 'Put the label in double quotes, as in a["Pay (card)"].'],
+    ['a[Pay "card"]', 'Put the quotes around the whole label, or take them out.'],
     ['a["Pay', 'Add a closing quote.'],
     ['a -> b', 'Use a --> b, a -.-> b or a ==> b.'],
     ['a --> b c', 'Add a line break.'],

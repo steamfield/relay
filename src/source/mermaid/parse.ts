@@ -41,12 +41,24 @@ export function withoutComments(source: string) {
   return source.replace(/^[ \t]*%%[^\n]*/gm, (comment) => ' '.repeat(comment.length))
 }
 
+/** Counts the lines that start at or before an offset. A long graph asks for thousands, so it halves the list. */
+function linesUpTo(lineStarts: number[], offset: number) {
+  let low = 0
+  let high = lineStarts.length
+  while (low < high) {
+    const middle = (low + high) >> 1
+    if (lineStarts[middle] <= offset) low = middle + 1
+    else high = middle
+  }
+  return low
+}
+
 /** Returns a function that finds the line and column of any range in this source. */
 export function locator(source: string): Locate {
   const lineStarts = [0]
   for (const { index } of source.matchAll(/\n/g)) lineStarts.push(index + 1)
   return ({ start, end }) => {
-    const line = lineStarts.findLastIndex((lineStart) => lineStart <= start) + 1
+    const line = linesUpTo(lineStarts, start)
     const column = start - lineStarts[line - 1] + 1
     const { length } = source.slice(start, end).split(/\r?\n/, 1)[0]
     return { start, end: start + length, line, column, endColumn: column + length }
@@ -81,6 +93,10 @@ function repairFor({ code, expected = [] }: Problem, found: string) {
     .map((choice) => (wording.get(choice) ?? choice).replaceAll('`', ''))
   const closing = choices.find((choice) => choice !== 'label text')
   if (code === 'UNCLOSED' && closing) return 'Add ' + closing + ' to close it.'
+  if (choices.includes('label text')) {
+    if (found.startsWith('"')) return 'Put the quotes around the whole label, or take them out.'
+    if (/^[()[\]{}]/.test(found)) return 'Put the label in double quotes, as in a["Pay (card)"].'
+  }
   if (choices[0] === 'a line break' && /^[-=.<~]/.test(found)) return 'Use a --> b, a -.-> b or a ==> b.'
   return choices.length ? 'Add ' + choices.join(' or ') + '.' : 'Correct or remove this text.'
 }

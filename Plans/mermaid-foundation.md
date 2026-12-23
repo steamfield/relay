@@ -428,6 +428,9 @@ Depends on: phase 4
 
 - 23 December: lane 1/b merged. It adds `mermaid/parts.ts` and moves `mermaid/preamble.ts` up from phase 2. Accepted: a bare `%%` line and blanks after a group title are rewritten before Mermaid sees them, with no offset moved. Four rare forms the old scanner took are now errors, because Mermaid 13 refuses them or reads them differently: `accDescr{Text}`, round labels such as `a(- item)`, `a["%%{x}%%"]`, and group titles with `|` or a leading backslash. `subgraph s[App (US)]` is Mermaid's own syntax error now.
 
+- 23 December: phase 1 review, no blocking findings and three follow-ups, all fixed: two Quick Fix requests at once both get an answer, the repair for brackets in a plain label says to quote it, and finding a line no longer slows down with the length of the graph.
+- 23 December: the landing gate's `write.spec.ts:135` fails about half the time on this machine while other projects' tests load it. It fails as often on the commit before this work, so it doesn't block a tag.
+
 ## Follow-ups
 
 - Rename: once lane 1/b reads `e1@-->`, test that renaming a part keeps a written link ID (phase 2, lane c).
