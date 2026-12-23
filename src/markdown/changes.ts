@@ -2,9 +2,9 @@
 import { oneLine, type Changes, type Diagnostic, type Span } from '../contract.js'
 import { join, parentOf, readPath, segment, spelledId, spelledPath } from '../paths.js'
 import { issue } from '../source/diagnostic.mjs'
+import { closest } from '../source/letters.js'
 import { outerSource } from '../source/mermaid/embeds.js'
 import type { ParsedView, Requested } from '../source/parse.js'
-import { closest } from './closest.js'
 import type { Block, Root } from './document.js'
 import { original } from './same.mjs'
 

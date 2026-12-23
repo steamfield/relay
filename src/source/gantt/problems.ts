@@ -1,7 +1,7 @@
 /** What Relay says about dates and tasks it can't use: the message and the repair, at the place it's given. */
 import type { Span } from '../../contract.js'
 import { readDay } from '../../plan-dates.js'
-import { changesBetween } from '../letters.js'
+import { closest } from '../letters.js'
 import { fail } from '../syntax.mjs'
 import type { DateFormat } from './date-format.js'
 
@@ -39,14 +39,9 @@ export function wrongDate(range: Span, found: string, format: Written): never {
  */
 export function unknownTask(range: Span, id: string, ids: string[]): never {
   // Past half the letters nothing is close, and the order of the source says more.
-  const distance = (other: string) => Math.min(changesBetween(id, other), id.length / 2)
-  const closest = ids
-    .map((other) => ({ other, far: distance(other) }))
-    .sort((a, b) => a.far - b.far)
-    .slice(0, 3)
-    .map(({ other }) => other)
-  const last = closest.pop()
-  const choices = closest.length ? closest.join(', ') + ' or ' + last : last
+  const nearest = [...new Set([...closest(id, ids), ...ids])].slice(0, 3)
+  const last = nearest.pop()
+  const choices = nearest.length ? nearest.join(', ') + ' or ' + last : last
   const repair = last
     ? 'Use the ID of a task in this chart: ' + choices + '.'
     : 'Give the task you mean an ID, such as Write the plan :write, 2027-01-04, 5d.'

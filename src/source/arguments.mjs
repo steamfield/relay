@@ -41,9 +41,9 @@ export function refuseUnknown(name, span, sequence, plan = false) {
 }
 
 /** @throws Diagnostic on an unknown command, missing marker or malformed token. */
-export function argumentsFor(row, name, range, span, nodes, version, mentions, sequence = false, taskLine) {
+export function argumentsFor(row, name, range, span, nodes, version, mentions, sequence = false, idRepair) {
   const syntax = (repair) => fail('E_SYNTAX', range, 'Malformed or misplaced ' + name + ' command.', repair)
-  refuseUnknown(name, span, sequence, !!taskLine)
+  refuseUnknown(name, span, sequence, !!idRepair)
   if (name !== 'relay' && version === undefined) syntax('Put %%@relay 1 before Relay commands.')
   const args = []
   let cursor = 3 + name.length
@@ -105,8 +105,8 @@ export function argumentsFor(row, name, range, span, nodes, version, mentions, s
     }
     action.args[index] = name
     if (plan && !nodes.has(name)) {
-      const line = action.name === 'changes' && value(index).startsWith('"') && taskLine(name)
-      if (line) fail('E_REFERENCE', token(index), 'This task has no ID.', 'Write it as ' + line)
+      const repair = action.name === 'changes' && value(index).startsWith('"') && idRepair(name)
+      if (repair) fail('E_REFERENCE', token(index), 'This task has no ID.', repair)
       unknownTask(token(index), name, [...nodes.keys()])
     }
     if (!nodes.has(name))

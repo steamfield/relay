@@ -51,3 +51,29 @@ test('a character code in a new task ID is refused at its declaration', () => {
   assert.deepEqual([code, message, markdown.slice(range.start, range.end)],
     ['E_SYNTAX', 'Mermaid reads part of this task ID as syntax.', 'move'])
 })
+
+const chart = (view, ...lines) => ['```mermaid', 'gantt', '%%@relay 1', '%%@view ' + view, ...lines, '```', ''].join('\n')
+const map = (view, ...lines) => ['```mermaid', 'flowchart LR', ...lines, '%%@relay 1', '%%@view ' + view, '```', ''].join('\n')
+
+test('an error in another plan of the same system doesn’t stop a rename', () => {
+  const source = (id) =>
+    map('shop "Shop"', id + '[Pay] --> bank') + '\nText.\n\n' +
+    map('sys "System"', 'a --> b') +
+    chart('sys.a', 'Move :move, 2027-01-04, 5d', `%%@changes move shop.${id}`) +
+    chart('sys.b', 'Move :move, 2027-01-04, 5d', '%%@changes move zoo.nope')
+  const compiled = value(compileDocument(source('payments')))
+  assert.equal(compiled.roots.length, 2)
+  const renamed = value(renamePart(compiled, { root: 0, view: 'shop', id: 'payments' }, 'charges'))
+  assert.equal(renamed.markdown, source('charges'))
+})
+
+for (const words of ['shop.payments', 'move,shop.payments', 'move (shop.payments)'])
+  test('a rename stops at “%%@changes ' + words + '”, which has an error but names the shop', () => {
+    const compiled = value(compileDocument(
+      map('shop "Shop"', 'payments --> bank') + '\nText.\n\n' +
+      chart('plan', 'Move :move, 2027-01-04, 5d', '%%@changes ' + words),
+    ))
+    const rename = renamePart(compiled, { root: 0, view: 'shop', id: 'payments' }, 'charges')
+    assert.equal(rename.ok, false)
+    assert.deepEqual(rename.diagnostics, compiled.diagnostics)
+  })

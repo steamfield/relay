@@ -22,7 +22,8 @@ import { noStyles } from './styles.js'
 export interface GanttGraph extends Graph {
   type: 'gantt'
   plan: Plan
-  taskLine(name: string): string | undefined
+  /** How to give the task with this name an ID, when it has none. */
+  idRepair(name: string): string | undefined
 }
 
 type Task = GanttModel['tasks'][number]
@@ -216,6 +217,19 @@ function calendar(graph: GanttGraph, model: GanttModel, format: DateFormat, rang
   if (model.todayMarker.trim() === 'off') plan.today = false
 }
 
+/** Tells whether an edited chart has the dates it had. A new ID renumbers the ones Mermaid makes up. */
+function movesNothing(source: string, before: Times[], format: DateFormat) {
+  try {
+    const tree = parseGantt(source)
+    const places = taskPlaces(tree)
+    const after = schedule(prepareTasks(tree, places), places, format)
+    return after.every(({ from, to }, i) => from === before[i].from && to === before[i].to)
+  } catch (error) {
+    if (!(error as { diagnostic?: unknown }).diagnostic) throw error
+    return false
+  }
+}
+
 /**
  * Reads a Gantt chart with tasks in source order.
  * @throws A positioned diagnostic for the first problem in the chart, its dates included.
@@ -238,7 +252,12 @@ export function readGantt(source: string): GanttGraph {
   const dates = schedule(model, places, format)
   const graph: GanttGraph = {
     ...readPreamble(source, locate), type: 'gantt', direction: 'LR', headerRange,
-    taskLine: (name) => taskLine(name, graph, model, places, dates, format),
+    idRepair(name) {
+      const suggested = taskLine(name, graph, model, places, dates, format)
+      return suggested && (movesNothing(suggested.chart, dates, format)
+        ? 'Write it as ' + suggested.line
+        : 'Give it an ID before its dates, then check that no date moved.')
+    },
     statements: document.children.map(({ range }) => ({ range: locate(range), end: range.end })),
     nodes: [], groups: [], edges: [], mentions: [], styles: noStyles(), plan: { tasks: [] },
   }

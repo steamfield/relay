@@ -19,7 +19,10 @@ function unusedId(name: string, taken: Set<string>) {
   return 'task' + number
 }
 
-/** Insert an ID before the first field, retaining the author's spelling of the name, tags and dates. */
+/**
+ * Inserts an ID before the first field of a task without one, and keeps the author's spelling of the rest.
+ * @returns The line, and the chart with that line in it. Nothing when no such task has this name.
+ */
 export function taskLine(
   name: string, graph: GanttGraph, { tasks, source }: GanttModel, places: Places, dates: Times[], format: DateFormat,
 ) {
@@ -36,7 +39,8 @@ export function taskLine(
     const start = written.has(previous) ? 'after ' + previous : format.write(dates[index - 1].next)
     insert += start + ', '
   }
-  return source.slice(task.range.start, at) + insert + source.slice(at, task.range.end).trimEnd()
+  const line = source.slice(task.range.start, at) + insert + source.slice(at, task.range.end).trimEnd()
+  return { line, chart: source.slice(0, task.range.start) + line + source.slice(task.range.end) }
 }
 
 /**
