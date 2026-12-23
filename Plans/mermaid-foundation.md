@@ -400,6 +400,7 @@ function paletteStyle(palette: Palette): string
 Demo: a published document, the reader and VS Code each show a team palette, and a flowchart uses `a o--x b`, `<br/>`, an 80 character link text, a note and a stacked part.
 Depends on: phase 2, phase 3
 Scaffold: ccc49cb907dfdc61bd23d3e49d7cfe6f521a2b67
+Tag: mermaid-foundation-phase-4
 
 Test cases:
 - Every pair of ends Mermaid can write (`---`, `-->`, `--o`, `--x`, `<-->`, `o--o`, `x--x`) and a mixed pair (`o--x`), on solid, dotted and thick links, in LR and TB, draws the marks in the mock and reads as text without the picture.
@@ -415,7 +416,7 @@ Test cases:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/source/mermaid/connectors.ts, src/render/routes.ts, src/render/ends.ts, src/render/legend.ts, src/render/description.ts, src/render/window.ts, src/story/account.ts, src/player/draw.ts, src/player/motion.ts | contracts | tests/link-ends.test.mjs | opus | merged | deliver/mermaid-foundation-4a | every end draws and reads as text |
-| b | M | src/source/mermaid/labels.ts, src/source/mermaid/parts.ts, src/source/mermaid/shapes.ts, src/layout/, src/render/parts.ts, tests/layout.test.mjs | contracts | tests/wrapped-text.test.mjs, tests/outlines.test.mjs | opus | running | deliver/mermaid-foundation-4b | lines, long link text and both outlines draw clear |
+| b | M | src/source/mermaid/labels.ts, src/source/mermaid/parts.ts, src/source/mermaid/shapes.ts, src/layout/, src/render/parts.ts, tests/layout.test.mjs | contracts | tests/wrapped-text.test.mjs, tests/outlines.test.mjs | opus | merged | deliver/mermaid-foundation-4b | lines, long link text and both outlines draw clear |
 | c | M | src/publish/, src/payload/views.ts, src/payload/index.ts, src/explorer/index.ts, src/explorer/targets.ts, src/color/roles.ts, src/reader/render.ts, src/reader/session.ts, src/reader/worker.ts, src/reader/bootstrap.ts, src/author/sheet.ts, src/render/options.ts, src/render/figure.ts, src/render/svg.ts, src/player/index.ts, apps/vscode/, apps/site/page.mjs, apps/web/playground/index.mjs, apps/web/read/index.mjs, apps/landing/src/sections/write/file/compile.ts, scripts/demo/compile.mjs, scripts/consumer.mjs, docs/install.md, Architecture.md, tests/publish.test.mjs, tests/reader.test.mjs, tests/fit.test.mjs, tests/vscode.test.mjs, tests/sheet.test.mjs, tests/candidate/ | contracts | tests/team-colors.test.mjs | opus | merged | deliver/mermaid-foundation-4c | every host takes `colors` and `plain` |
 
 `review: lane` in phases 2 and 4, because each changes the published format or a public option: 2/a, 2/c, 4/b and 4/c.
@@ -532,9 +533,9 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | apps/landing/src/, apps/landing/e2e/, apps/landing/README.md | DESIGN.md, .claude/rules/landing.md | | opus | pending | | landing gate passes, no typed copy of a Relay color left |
-| b | M | apps/web/, tests/playground.test.mjs | DESIGN.md | | opus | pending | | panel sets, resets and copies a palette |
-| c | M | docs/author-guide.md, docs/install.md, Product.md, Language.md, Apps.md, Architecture.md, README.md, RFCs/README.md, tests/docs.test.mjs | RFCs/032-mermaid.md | | opus | pending | | docs match what shipped, and every example in them compiles |
+| a | M | apps/landing/src/, apps/landing/e2e/, apps/landing/README.md | DESIGN.md, .claude/rules/landing.md | | opus | running | deliver/mermaid-foundation-5a | landing gate passes, no typed copy of a Relay color left |
+| b | M | apps/web/, tests/playground.test.mjs | DESIGN.md | | opus | running | deliver/mermaid-foundation-5b | panel sets, resets and copies a palette |
+| c | M | docs/author-guide.md, docs/install.md, Product.md, Language.md, Apps.md, Architecture.md, README.md, RFCs/README.md, tests/docs.test.mjs | RFCs/032-mermaid.md | | opus | running | deliver/mermaid-foundation-5c | docs match what shipped, and every example in them compiles |
 
 #### Lane 5a brief
 
@@ -610,6 +611,9 @@ Test cases:
 
 - 23 December: lane 4/a merged. 149 of Mermaid's 405 cases parse, up from 109. A reply over a plain arrow turns that arrow around, as it did before, so published drawings don't change.
 - 23 December: lane 4/c merged after review, two blocks and a follow-up, all fixed: a warning about the colors no longer lands on line 1 of the document and names `relay.colors`, the remark plugin's refusals are tested, and a sheet takes the palette its documents were prepared in. `apps/vscode/package.json` changed for the setting only.
+
+- 23 December: lane 4/b merged. 178 of Mermaid's 405 cases parse, up from 149. It merged into this branch before its lane review, once both gates passed, and the review runs beside phase 5. Its patch for files it didn't own is in the merge. A numeric entity is now checked by itself, so `#128;` is refused and `#65533;` is allowed. The retry in `stack.mjs` lets an unexpected error through. A note no longer puts "does work" in the legend. Accepted: link text of up to 40 characters without a break stays on one line, so today's drawings don't move. `layout.mjs` is 282 lines.
+- 23 December: the startup test in `packaging.test.mjs` counted a file that adds no bytes to the VS Code bundle. It counts only code that ends up there now, and still fails on a real parser import.
 
 ## Follow-ups
 
