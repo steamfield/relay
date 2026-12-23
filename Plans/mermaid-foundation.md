@@ -638,5 +638,3 @@ Test cases:
 
 - On a phone, three links between neighbors in a group leave the group's outline and come back. It reads, but lanes inside the outline would look better.
 - `scripts/preview.mjs` splits a view path on dots. It's a local gallery of fixed examples with plain IDs.
-- `apps/landing/src/sections/scale/links.ts` splits `data-route` on `>` to find a link's parts, which fails for named and repeated links. Fix before the landing page shows either (phase 5, lane a).
-- `classify()` in `apps/web/playground/source.mjs` recognizes a pasted flowchart by a header with a direction. It has to accept what phase 2 accepts.
