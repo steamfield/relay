@@ -25,9 +25,10 @@ function snap(point, next, group) {
 /**
  * Read link sections relative to their engine containers and translate once.
  * @param places - Where to try the text along upright links, as shares of their length.
+ * @param tree - The engine placed the groups as a tree.
  * @throws {LayoutError} When an edge or group cannot be represented safely.
  */
-export function project(view, boxes, graph, slot, places = usesGroupTree(view) ? morePlaces : undefined) {
+export function project(view, boxes, graph, slot, places, tree = usesGroupTree(view)) {
   const width = Math.max(slot, Math.ceil(graph.width))
   const height = Math.ceil(graph.height)
   const placed = new Map()
@@ -43,7 +44,6 @@ export function project(view, boxes, graph, slot, places = usesGroupTree(view) ?
   const origin = { x: Math.floor((width - graph.width) / 2), y: 0 }
   visit(graph, origin.x, origin.y)
   const positions = boxes.map((b, i) => ({ ...b, ...placed.get('n' + i) }))
-  const tree = usesGroupTree(view)
   const outlines = view.groups.map((g, i) => {
     const outline = { id: g.id, ...placed.get('g' + i) }
     return tree ? wholePixels(outline) : outline
@@ -77,6 +77,6 @@ export function project(view, boxes, graph, slot, places = usesGroupTree(view) ?
     pieces.push(...piecesOf(links[i]))
   }
   const plates = [...positions, ...headings]
-  const routes = trace(view.edges, links.map(section), 0, plates, width, height, places, tree ? groups : [])
+  const routes = trace(view.edges, links.map(section), 0, plates, width, height, places ?? (tree ? morePlaces : undefined), tree ? groups : [])
   return trim({ width, height, boxes: positions, groups, routes }, view.edges)
 }

@@ -11,7 +11,7 @@ import { solveTree } from './tree.js'
 const elk = new ELK()
 const loopSpacing = '22'
 
-function options({ across, compact, layered, ordered, gap, bound, tight, snug, tall }) {
+function options({ across, compact, layered, ordered, gap, bound, tight, snug, tall, wrap }) {
   const margin = tight ? 6 : 10
   const lane = tight ? '10' : '12'
   return {
@@ -40,6 +40,13 @@ function options({ across, compact, layered, ordered, gap, bound, tight, snug, t
           'elk.layered.nodePromotion.strategy': 'NIKOLOV',
         }
       : {}),
+    // Folds a long chain into rows, toward this ratio of width to height. Looking back for a place to cut keeps
+    // the last row from holding only the end of the diagram.
+    ...(wrap && {
+      'elk.layered.wrapping.strategy': 'MULTI_EDGE',
+      'elk.layered.wrapping.validify.strategy': 'LOOK_BACK',
+      'elk.aspectRatio': String(wrap),
+    }),
   }
 }
 
@@ -153,7 +160,7 @@ export async function solve(view, boxes, policy) {
     if (!policy.phone) spaceLayers(graph, view, boxes)
     return place(graph)
   }
-  if (usesGroupTree(view)) return solveTree(view, boxes, { ...policy, options: options(policy) }, arrange)
+  if (policy.structure || usesGroupTree(view)) return solveTree(view, boxes, { ...policy, options: options(policy) }, arrange)
   const { fixed, layer, across } = policy
   const flat = policy.plain && !policy.textRoom
   const graph = fixed ? connect(boxes, view.edges, layer) : directedGraph(boxes, view.edges, across, flat)
