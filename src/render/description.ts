@@ -7,7 +7,7 @@ import type { Frame } from '../story/sample.js'
 import { names } from '../story/account.js'
 import { escape } from './ink.js'
 import { stateNames } from '../story/state-names.js'
-import { atOnce, inRegion, linkSentences } from './structure-text.js'
+import { atOnce, inRegion, linkSentences, relationSentences, rowText } from './structure-text.js'
 
 function endpoints(edge: Edge, labels: Map<string, string>) {
   const { from, to } = endsOf(edge)
@@ -117,7 +117,10 @@ function partName(n: Part, labels: Map<string, string>) {
     .join(' · ')
 }
 
-const namesOf = (view: Diagram) => (view.type === 'state' ? stateNames(view) : names(view))
+/** A state or ER diagram says each link as a sentence, and lists its parts by group. */
+const inSentences = ({ type }: Diagram) => type === 'state' || type === 'er'
+
+const namesOf = (view: Diagram) => (inSentences(view) ? stateNames(view) : names(view))
 
 /**
  * The parts that have a name to say. A mark is said by what it does, in the sentences about its links, and an
@@ -128,12 +131,14 @@ const named = (view: Diagram) => view.nodes.filter((n) => !n.mark && !n.attached
 const notesOn = (view: Diagram, id: string) =>
   view.nodes.filter((n) => n.attached === id).map((n) => entry('Note: ' + oneLine(n.label)))
 
+const rowsOf = ({ sections = [] }: Part) => sections.flatMap(({ rows }) => rows.map((row) => entry(rowText(row))))
+
 /**
- * Whether each part is listed with its notes and under its group. Any other drawing names all its parts, and
+ * Whether each part is listed with its rows and notes and under its group. Any other drawing names all its parts, and
  * then the groups.
  */
 const listsByGroup = (view: Diagram) =>
-  view.groups.some((g) => g.parent || view.type === 'state') || view.nodes.some((n) => n.attached)
+  view.groups.some((g) => g.parent || view.type === 'state') || view.nodes.some((n) => n.attached) || view.type === 'er'
 
 function groupEntry(view: Diagram, labels: Map<string, string>, group: Group): Entry {
   const items = [...notesOn(view, group.id), ...contents(view, labels, group.id)]
@@ -150,7 +155,7 @@ function contents(view: Diagram, labels: Map<string, string>, parent?: string): 
   const parts = named(view).filter(here)
   const groups = view.groups.filter(here)
   return [
-    ...parts.map((n) => entry(partName(n, labels), notesOn(view, n.id))),
+    ...parts.map((n) => entry(partName(n, labels), [...rowsOf(n), ...notesOn(view, n.id)])),
     ...groups.map((g) => groupEntry(view, labels, g)),
   ]
 }
@@ -169,6 +174,7 @@ function members(view: Diagram, labels: Map<string, string>) {
 
 function connections(view: Diagram, labels: Map<string, string>) {
   if (view.type === 'state') return linkSentences(view)
+  if (view.type === 'er') return relationSentences(view, labels)
   return view.edges.map((edge) =>
     [endpoints(edge, labels), oneLine(edge.label)].filter(Boolean).join(' · '),
   )
@@ -178,7 +184,7 @@ function inventoryOf(view: Diagram, labels: Map<string, string>) {
   const said = members(view, labels)
   if (view.sequence) return [...said, ...conversation(view, labels).map(spoken)].reduce(sentence)
   const links = connections(view, labels)
-  if (view.type === 'state') return [...said, ...links].reduce(sentence)
+  if (inSentences(view)) return [...said, ...links].reduce(sentence)
   return [...said, ...links].filter(Boolean).join('. ')
 }
 
@@ -205,7 +211,7 @@ export function relations(view: Diagram): string {
   )
   const extra = addresses.length ? `<p>${addresses.join(' · ')}</p>` : ''
   if (listsByGroup(view)) {
-    const links = connections(view, labels).join(view.type === 'state' ? ' ' : '. ')
+    const links = connections(view, labels).join(inSentences(view) ? ' ' : '. ')
     const description = view.accessible?.description ? `<p>${escape(view.accessible.description)}</p>` : ''
     const list = description + nestedList(contents(view, labels))
     return `<div class="relay-relations">${list}${links ? `<p>${escape(links)}</p>` : ''}${extra}</div>`

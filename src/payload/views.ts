@@ -100,7 +100,7 @@ const entryFields = (limits: Limits, type?: View['type']) => ({
       outside: flag,
       self: mark,
       same: optional(path),
-      note: mark,
+      ...(type !== 'er' && { note: mark }),
       ...(type === 'state' && { mark }),
     }),
     limits.parts,

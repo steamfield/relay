@@ -2,7 +2,7 @@
 import { join, parentOf, readPath, segment, spelledId, spelledPath } from '../paths.js'
 import type { NamedRange, ParsedView } from '../source/index.js'
 import { failure, type Diagnostic, type DiagramType, type Span } from '../contract.js'
-import { refusal } from '../source/mermaid/ids.js'
+import { refusal, spellErId } from '../source/mermaid/ids.js'
 import { graphId } from '../source/names.mjs'
 import type { Document, Root } from '../markdown/index.js'
 
@@ -76,7 +76,7 @@ function badId(document: Document, view: ParsedView, mentions: Mention[], next: 
   const name = typeof next === 'string' ? next : ''
   const where = spelledPath(view.path)
   try {
-    if (view.type === 'sequence' || view.type === 'state') {
+    if (view.type === 'sequence' || view.type === 'state' || view.type === 'er') {
       const aliased = mentions.some(
         ({ syntax, range }) => syntax === 'sequence' && ALIAS.test(document.markdown.slice(range.end)),
       )
@@ -87,6 +87,8 @@ function badId(document: Document, view: ParsedView, mentions: Mention[], next: 
   } catch (error) {
     const { diagnostic } = error as { diagnostic?: Diagnostic }
     if (!diagnostic) throw error
+    if (view.type === 'er')
+      return failure('E_SYNTAX', 'This ER diagram cannot use this name.', 'Choose another name.', { range })
     if (view.type === 'sequence') {
       const message = 'The sequence ' + where + ' cannot use this name.'
       return failure(diagnostic.code, message, 'Choose another participant or box name.', { range })
@@ -120,6 +122,7 @@ export function checkMentions(document: Document, run: Root, family: Mention[], 
  */
 export function spellMention(markdown: string, { range: { start, end }, syntax }: Mention, next: string) {
   if (syntax === 'command') return spelledId(next)
+  if (syntax === 'er') return spellErId(next)
   if (syntax !== 'flowchart') return next
   const before = /[-=.~]/.test(markdown[start - 1] ?? '') && /^[ox<>=.~-]/.test(next)
   const after = /[-=.~<]/.test(markdown[end] ?? '') && /[ox<=.~-]$/.test(next)

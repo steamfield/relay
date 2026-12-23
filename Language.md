@@ -1,6 +1,6 @@
 # Diagram source
 
-Use a `mermaid` fenced code block in Markdown. Pass just its contents when using JavaScript. In a flowchart or [state diagram](#state-diagrams), optional instructions follow the graph. In a [sequence diagram](#sequence-diagrams), settings go before the first message. Write each instruction as a full-line comment. Relay owns the meaning of `%%@` in selected blocks. It does not change the Mermaid specification.
+Use a `mermaid` fenced code block in Markdown. Pass just its contents when using JavaScript. In a flowchart, [state diagram](#state-diagrams) or [ER diagram](#er-diagrams), optional instructions follow the graph. In a [sequence diagram](#sequence-diagrams), settings go before the first message. Write each instruction as a full-line comment. Relay owns the meaning of `%%@` in selected blocks. It does not change the Mermaid specification.
 
 ## A complete example
 
@@ -188,7 +188,7 @@ These are valid Mermaid that Relay doesn't draw. Each is `E_UNSUPPORTED`:
 
 - a link from a group to itself
 - settings on a link, such as `e1@{ animate: true }`
-- diagram types other than flowcharts, sequences and state diagrams
+- diagram types other than flowcharts, sequences, state diagrams and ER diagrams
 
 ```text E_UNSUPPORTED
 flowchart LR
@@ -416,6 +416,45 @@ The first send of a story can leave from anywhere except a split or a join. Ever
 | `%%@state`, `%%@owner`, `%%@take`, `%%@kind` and `%%@rows`. The error for `%%@state` shows a send to use instead. | `E_UNSUPPORTED` |
 | More than 40 steps, or a step with more than four phases of your own, 12 with the ones Relay adds, or 12 sends at the same time | `E_LIMIT` |
 
+## ER diagrams
+
+Start with `erDiagram` to show what a system keeps and how the records fit together. Read the last line here as “One customer places any number of orders.”
+
+```text
+erDiagram
+  customer["Customer"] {
+    int id PK
+    string email UK "Where the receipt goes"
+  }
+  order["Order"] {
+    int id PK
+    int customer_id FK
+    date placed_on
+  }
+  customer ||..o{ order : places
+```
+
+Use a table ID on its own, in a link or before a block of fields. Put an ID with spaces in double quotes, as in `"Order line"`, including in commands and view paths. Quote a word such as `"one"` too when it names a table. The first alias in square brackets gives the table its name. Without one, or with only blanks in it, the ID is the name.
+
+Write the type first and the field name second. Add `PK` for a primary key, `FK` for a foreign key or `UK` for a unique value. Separate several keys with commas. A comment in double quotes goes in the text version. Further blocks for the same table add fields in order. The drawing shows the first ten and counts the rest. The text version lists them all.
+
+Each end of a link says how many records can go with one at the other end. You can write the marks or the words.
+
+| Left end | Right end | In words | What readers see |
+| --- | --- | --- | --- |
+| `\|\|` | `\|\|` | `one` | one |
+| `\|o` | `o\|` | `zero or one` | one or none |
+| `}o` | `o{` | `zero or more` | any number |
+| `}\|` | `\|{` | `one or more` | at least one |
+
+Use `--` or `to` for a solid line when one record depends on the other for its identity. Use `..`, `.-`, `-.` or `optionally to` for a dashed line when each can exist alone. Write the link text after a colon, or `: ""` to leave it blank. Relay leaves an end written as `u` plain and gives `W_IGNORED`.
+
+Group tables with `subgraph sales["Sales"]` and `end`. Each group needs a distinct ID and at least one table, directly or in a group inside it. A table belongs to the first group that closes around it. After `end`, a link can name the group itself. Use `direction LR`, `RL`, `TB` or `BT` to choose a direction. Otherwise Relay chooses what fits. A group's own direction applies unless a link crosses its boundary.
+
+Use `classDef`, `class`, `style` and `:::` for [colors](#colors-and-the-legend), and `accTitle:` and `accDescr:` for [screen readers](#text-for-screen-readers). A `class` or `style` line needs unquoted IDs. Put `%%@relay 1` and any `%%@view`, `%%@summary`, `%%@subtitle`, `%%@same` and `%%@legend` settings after the diagram. A table or group can open another view. ER diagrams have no steps. Relay gives `E_UNSUPPORTED` for `%%@step`, `%%@send`, `%%@then`, `%%@poster`, `%%@state`, `%%@take`, `%%@owner`, `%%@kind` and `%%@rows`.
+
+An ER diagram can hold 30 tables, 60 links and 16 groups up to four levels deep. Each table can have 40 fields. Names, link text and field types can each have 80 Unicode code points, subtitles 40 and comments 200. From 16 tables Relay gives `W_CROWDED`.
+
 ## Story language
 
 Each line begins with `%%@` immediately followed by the command. Arguments are separated by spaces or tabs. Text goes in double quotes with `\"` and `\\` as the only escapes, on one line, without HTML, entity codes or Markdown marks. A simple graph needs no commands. In a flowchart with commands, `%%@relay 1` appears once after the graph and before any other command. Graph statements cannot resume. Ordinary comments and blank lines remain legal.
@@ -460,13 +499,13 @@ For the checkout example, `waiting` begins at 3200 ms. At 3899 ms the API is run
 
 ## Selecting Markdown blocks
 
-The default transform claims `mermaid` blocks with a standalone `%%@relay` command, including malformed versions so authors see the error. Before passing through any unmarked `mermaid` block, check for a standalone known Relay command such as `%%@view`, `%%@step` or `%%@send`. If present, return `E_SYNTAX` at the first such line with the suggested marker, even if the marker was misspelled. Match exact command names followed by whitespace or end of line. Ordinary prose comments and unknown comment prefixes alone remain untouched. This check precedes both selection modes. A site can also opt into plain `graph`, `flowchart`, `sequenceDiagram`, `stateDiagram` and `stateDiagram-v2` blocks in `mermaid` fences with `plain: true`. In that mode, leave an unmarked diagram with unsupported syntax or one over a limit with the existing renderer and issue a positioned warning. Fail malformed selected source. A marked diagram always fails on unsupported syntax. Never send a marked story to another renderer as error recovery. Run the transform before the site's ordinary Mermaid renderer. The direct JS compiler always treats its input as selected.
+The default transform claims `mermaid` blocks with a standalone `%%@relay` command, including malformed versions so authors see the error. Before passing through any unmarked `mermaid` block, check for a standalone known Relay command such as `%%@view`, `%%@step` or `%%@send`. If present, return `E_SYNTAX` at the first such line with the suggested marker, even if the marker was misspelled. Match exact command names followed by whitespace or end of line. Ordinary prose comments and unknown comment prefixes alone remain untouched. This check precedes both selection modes. A site can also opt into plain `graph`, `flowchart`, `sequenceDiagram`, `stateDiagram`, `stateDiagram-v2` and `erDiagram` blocks in `mermaid` fences with `plain: true`. In that mode, leave an unmarked diagram with unsupported syntax or one over a limit with the existing renderer and issue a positioned warning. Fail malformed selected source. A marked diagram always fails on unsupported syntax. Never send a marked story to another renderer as error recovery. Run the transform before the site's ordinary Mermaid renderer. The direct JS compiler always treats its input as selected.
 
 For example, consider a flowchart with animation settings on a link. In marker-only mode, leave the block alone if it has no marker. In plain opt-in mode warn and pass it to the ordinary renderer, or keep escaped source when none is installed. In a marked block or direct compile return `E_UNSUPPORTED`. A missing endpoint (`a -->`) is malformed and fails when selected. A marked diagram or direct compile over a limit fails with `E_LIMIT`. A recognized orphan command always takes precedence. Other diagram types without a marker pass through without a message.
 
 ### Selection by host
 
-Keep one source format. The standalone reader, Playground document view and dedicated Relay editor preview opt into supported plain flowcharts, sequences and state diagrams. Remark builds use marker-only by default. The [VS Code side preview](Apps.md#3-work-in-vs-code) uses the standalone reader policy. Relay leaves the standard preview to its existing handlers. A reader without a Mermaid handler preserves unrelated diagrams as escaped code. A host with a handler passes them through once. Interactive previews isolate a selected error to its block. A site build fails on that error.
+Keep one source format. The standalone reader, Playground document view and dedicated Relay editor preview opt into supported plain flowcharts, sequences, state diagrams and ER diagrams. Remark builds use marker-only by default. The [VS Code side preview](Apps.md#3-work-in-vs-code) uses the standalone reader policy. Relay leaves the standard preview to its existing handlers. A reader without a Mermaid handler preserves unrelated diagrams as escaped code. A host with a handler passes them through once. Interactive previews isolate a selected error to its block. A site build fails on that error.
 
 Only a real fenced Markdown code block with `mermaid` as its first info word qualifies. Use the host parser’s positions for backtick and tilde fences, nested lists and quotes. Ignore inline code, indented samples and apparent fences nested inside longer literal examples. In an interactive draft, flag an unclosed selected fence at its opening line and preserve the source through end of input. A build rejects that selected fence. Do not invent a closing delimiter.
 
@@ -517,7 +556,7 @@ Use existing ID and title rules for each segment and root title. One segment req
 
 A root starts a run of sibling fences under one Markdown parent. Allow blank lines. End the run at another root, a block without a view declaration, prose or a change of Markdown parent. Never gather diagrams across an article by matching names. A child needs an earlier parent in that run. Show children in source order. The same root ID may be used in a separate run. Every path extends its parent by exactly one component, making containment acyclic even when the underlying graph has cycles. A group header can own a view while its members still have their own local identities. Ordinary `subgraph` syntax keeps its existing meaning.
 
-**Outside connections.** In a child, reusing the ID of a direct neighbor of the opened node identifies that neighbor at the boundary. For a group, take the union of neighbors outside its membership. Only draw neighbors present in the child source. All other IDs are local. Use a different ID for an unrelated part. For example, `db` in the Orders interior means the store connected to Orders in the parent. Write `localDb[(Orders)]` for a new internal store with the same name. Declare each node explicitly at most once within a block and use bare IDs for later references. Ignore labels for identity. A copy without a label of its own takes the name of its original. Never copy an edge, status or clock across views. A boundary part can connect again in the next interior. Exclude it from the interior count and from child destinations. Report `E_REFERENCE` on a view targeting a boundary. Qualify ambiguous visible names with role or group in the text equivalent.
+**Outside connections.** Two views share neighbors when they have the same diagram type or when one is a flowchart and the other a sequence. Between other types, use `%%@same` to share a part. In a child that shares neighbors, reusing the ID of a direct neighbor of the opened node identifies that neighbor at the boundary. For a group, take the union of neighbors outside its membership. Only draw neighbors present in the child source. All other IDs are local. Use a different ID for an unrelated part. For example, `db` in the Orders interior means the store connected to Orders in the parent. Write `localDb[(Orders)]` for a new internal store with the same name. In a flowchart, declare each node explicitly at most once within a block and use bare IDs for later references. Ignore labels for identity. A copy without a label of its own takes the name of its original. Never copy an edge, status or clock across views. A boundary part can connect again in the next interior. Exclude it from the interior count and from child destinations. Report `E_REFERENCE` on a view targeting a boundary. Qualify ambiguous visible names with role or group in the text equivalent.
 
 **Borrowed parts.** A part that isn't a neighbor of the opened node can still live in an earlier view. `%%@same stripe shop.stripe` says that `stripe` in this view is the `stripe` drawn in `shop`. The path is the path of an earlier view in the same run, a dot and a part ID, and it must lead to the view where the part is local. The local ID may differ from the original's. A borrowed part is drawn like a boundary part, is excluded from the interior count and can't hold a view. IDs that merely match stay separate parts. The command changes nothing in the graph, so an ordinary Mermaid viewer shows the same drawing.
 

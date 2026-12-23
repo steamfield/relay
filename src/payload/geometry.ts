@@ -14,7 +14,8 @@ export const point = { x: position, y: position }
 export const rect = { id, w: extent, h: extent }
 /** Text as it was broken into lines for drawing. */
 export const lines = list(text(256), 256)
-const content = {
+/** Fields of the text and rows inside a box. */
+export const content = {
   ...rect,
   titleY: position,
   lines,
@@ -25,6 +26,14 @@ const content = {
   ownerLines: optional(list(record({ id: nullable(id), lines }), 24, 1)),
   ownerY: optional(position),
 }
+/** Fields of a link's path and its text. */
+export const routeFields = (limits: Limits) => ({
+  key: text(32768),
+  points: list(record(point), 512, 2),
+  label: nullable(record({ ...point, lines: optional(list(text(80), limits.labelLines, 2)) })),
+  messages: optional(list(record({ ...point, step: id, lines, width: position }), 40)),
+  distances: list(number(0, 50000000, false), 512, 2),
+})
 /** Physical coordinates use CSS pixels. Bound every dimension and point before arithmetic. */
 export const geometryFields = (limits: Limits) => ({
   width: extent,
@@ -42,16 +51,7 @@ export const geometryFields = (limits: Limits) => ({
     }),
     limits.groups,
   ),
-  routes: list(
-    record({
-      key: text(32768),
-      points: list(record(point), 512, 2),
-      label: nullable(record({ ...point, lines: optional(list(text(80), limits.labelLines, 2)) })),
-      messages: optional(list(record({ ...point, step: id, lines, width: position }), 40)),
-      distances: list(number(0, 50000000, false), 512, 2),
-    }),
-    limits.links,
-  ),
+  routes: list(record(routeFields(limits)), limits.links),
 })
 
 function rendered(lines: string[], original: string) {
@@ -60,7 +60,9 @@ function rendered(lines: string[], original: string) {
 }
 
 /** Whether prepared lines are the original text with every break its author wrote. Wrapping can only add breaks. */
-export function keepsBreaks(lines: string[], original: string) {
+export function keepsBreaks(written: string[], original: string) {
+  // Joined again for every line, so blanks go first.
+  const lines = written.map((line) => line.replace(/\s/g, ''))
   let next = 0
   return (
     original.split('\n').every((written) => {

@@ -1,6 +1,7 @@
 /** The only place that calls a Mermaid parser. Turns its positions and errors into Relay's. */
 import { sourceView } from '@mermaid-js/core/parser-kit'
 import { preprocess } from '@mermaid-js/core/preprocess'
+import { parseEr as parseTables } from '@mermaid-js/diagram-er/language'
 import { parseFlowchart, type FlowDocument, type FlowModel } from '@mermaid-js/diagram-flowchart/language'
 import {
   parseSequence as parseMessages,
@@ -226,4 +227,15 @@ export function parseState(source: string) {
   const { ast, model, diagnostics } = parseStates(source)
   checkSyntax(source, source, locate, diagnostics, stateRepair)
   return { document: ast, model, locate }
+}
+
+/**
+ * Parses an ER diagram with Mermaid 13.
+ * @throws An error with a diagnostic at the first problem Mermaid reports.
+ */
+export function parseEr(source: string) {
+  const locate = locator(source)
+  const { ast, model, symbols, diagnostics } = parseTables(source)
+  checkSyntax(source, source, locate, diagnostics, repairFor)
+  return { document: ast, model, symbols, locate }
 }

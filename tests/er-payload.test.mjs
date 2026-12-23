@@ -120,7 +120,8 @@ test('a long name breaks into lines, and its type can take a line under it', () 
     s.nodes[0].sections[0].rows[3] = field
     eachBox(s, 0, ({ sections }) => {
       const halves = (letter) => [letter.repeat(40), letter.repeat(40)]
-      sections[0].rows[3] = { y: 75, lines: halves('n'), typeY: 108, type: halves('t') }
+      for (const [i, row] of sections[0].rows.entries()) row.y = 30 + i * 10
+      sections[0].rows[3] = { y: 60, lines: halves('n'), typeY: 96, type: halves('t') }
     })
   }))
 })
@@ -196,6 +197,7 @@ rejects('a drawing of eleven fields', tableOf(11), [
     delete more(s).more
   }],
   ['“more” below the table', top, (s) => (more(s).more.y = 291)],
+  ['“more” among the fields', top, (s) => (more(s).more.y = 251)],
 ])
 
 /** Adds a link that is one to any number, drawn along these corners with its words at these two points. */
@@ -283,7 +285,7 @@ rejects('a drawing', scene, [['words 25 px from the end of their link', line, (s
 /** The store is paid for at the right edge of the page, and an address is at its lower edge. */
 const atEdges = changed(scene, ({ layouts: { wide } }) => {
   draw(wide.routes[3], [[659, 64], [1084, 64], [1084, 80], [1074, 80]])
-  Object.assign(wide.routes[3].ends.to, { x: 1086, y: 70 })
+  Object.assign(wide.routes[3].ends.to, { x: 1086, y: 70, anchor: 'start' })
   draw(wide.routes[1], [[129, 146], [129, 200], [280, 200], [280, 420], [244, 420]])
   Object.assign(wide.routes[1].ends.to, { x: 250, y: 435 })
 })

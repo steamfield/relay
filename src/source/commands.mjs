@@ -23,11 +23,13 @@ function refuseNote(part, range) {
 /**
  * Adds every part a command names to `mentions`, after the ones in the graph.
  * @param classes - The classes a legend can explain, by name.
- * @param {ReturnType<typeof import('./state-commands.js').stateCommands>} [states] - How a state diagram reads
- *   its commands. Left out for the other types.
+ * @param {ReturnType<typeof import('./state-commands.js').stateCommands>} [states] - State diagram sends.
+ * @param {typeof import('./still-commands.js').refuseStillCommand} [refuse] - Commands this type can't use.
  * @throws A diagnostic at the first invalid command.
  */
-export function parseCommands(rows, nodes, ends, edges, mentions, classes, sequence = false, states) {
+export function parseCommands(
+  rows, nodes, ends, edges, mentions, classes, sequence = false, states, refuse = states?.refuse,
+) {
   const steps = []
   const metadata = []
   const seen = new Map()
@@ -46,7 +48,7 @@ export function parseCommands(rows, nodes, ends, edges, mentions, classes, seque
   }
 
   for (const { row, name, range, span } of rows) {
-    states?.refuse(row, name, span)
+    refuse?.(row, name, span)
     const command = argumentsFor(
       row, name, range, span, name === 'send' ? ends : nodes, version, mentions, sequence,
     )

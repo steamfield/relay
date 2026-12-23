@@ -3,6 +3,7 @@ import { linkEnds, stateTargets } from '../groups.js'
 import { fail } from './syntax.mjs'
 import { sequenceCommands } from './sequence-commands.js'
 import { parseCommands } from './commands.mjs'
+import { refuseStillCommand } from './still-commands.js'
 import { stateCommands } from './state-commands.js'
 import { diagramType } from './mermaid/preamble.js'
 import { readSequence } from './mermaid/sequence.js'
@@ -80,6 +81,7 @@ export function scan(source, type, outer = source) {
   const states = graph.type === 'state' ? stateCommands(graph) : undefined
   const commands = parseCommands(
     rows, stateTargets(graph), linkEnds(graph), edges, mentions, styles.classes, false, states,
+    graph.type === 'er' ? refuseStillCommand : undefined,
   )
   return { ...graph, ...commands, ...(states && { steps: states.play(commands.steps) }) }
 }
