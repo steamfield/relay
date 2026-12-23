@@ -1,7 +1,7 @@
 import { failure, success, type Result } from '../contract.js'
 import type { PreparedRoot, PreparedView } from '../publish/prepare.js'
 import { readOptions } from '../render/options.js'
-import { options } from '../publish/checks.js'
+import { options } from '../publish/options.js'
 import { enhance, type Instance, type Current } from './bootstrap.js'
 import { render, type Article, type ArticleOptions, type Pending } from './render.js'
 

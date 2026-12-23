@@ -1,7 +1,8 @@
 /** Scan the supported Mermaid subset one line at a time, preserving raw offsets. */
 import { id, plain, fail } from './syntax.mjs'
 import { parseCommands } from './commands.mjs'
-import { scanChain, graphId } from './chain.mjs'
+import { scanChain } from './chain.mjs'
+import { graphId } from './names.mjs'
 function commandLine(line) {
   return /^[ \t]*%%@([^ \t\r\n]+)(?=[ \t\r\n]|$)/.exec(line)
 }

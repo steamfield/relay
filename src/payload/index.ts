@@ -2,7 +2,7 @@
 import type { Diagram, Result } from '../contract.js'
 import { check, guarded } from './check.js'
 import { sceneRule } from './scene.js'
-import { indexRule, type ViewIndex } from './views.js'
+import { indexRule, withoutDerivedIds, type ViewIndex } from './views.js'
 import { decode, encode } from './wire.js'
 
 export type { ViewIndex } from './views.js'
@@ -14,7 +14,7 @@ export function validateScene(input: unknown): Result<Diagram> {
 
 /** Encode for an inert application/json script body. Use separate escaping for HTML attributes. */
 export function encodeScene(input: unknown): Result<string> {
-  return encode(sceneRule, input)
+  return encode(sceneRule, input, (view) => ({ ...view, edges: withoutDerivedIds(view.edges) }))
 }
 
 /** Bind the scene to the metric profile of the host's existing static figure. */
@@ -28,7 +28,10 @@ export function decodeScene(text: unknown, expectedMetrics: unknown = 'system-1'
 
 /** Encode one root with its scoped figure identifiers in source order. */
 export function encodeIndex(input: unknown): Result<string> {
-  return encode(indexRule, input)
+  return encode(indexRule, input, (index) => ({
+    ...index,
+    views: index.views.map((view) => ({ ...view, edges: withoutDerivedIds(view.edges) })),
+  }))
 }
 
 /** Reject a broken root independently of all other figures on the page. */

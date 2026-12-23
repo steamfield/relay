@@ -46,7 +46,7 @@ function viewIndex(root: Root): ViewIndex {
     title,
     nodes: nodes.map(({ id, outside, inside, same }) => ({ id, outside, inside, ...(same && { same }) })),
     groups: groups.map(({ id, nodes, inside }) => ({ id, nodes, inside })),
-    edges: edges.map(({ from, to }) => ({ from, to })),
+    edges: edges.map(({ id, from, to }) => ({ id, from, to })),
   }))
   return { version: 1, scope, views }
 }

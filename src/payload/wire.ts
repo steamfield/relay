@@ -14,9 +14,9 @@ function bounded(raw: unknown): string {
 }
 
 /** Escape raw-text HTML terminators without relying on HTML entity decoding. */
-export function encode<T>(rule: Rule<T>, input: unknown) {
+export function encode<T>(rule: Rule<T>, input: unknown, compact: (value: T) => unknown) {
   return guarded(() => {
-    const value = rule(input, '$')
+    const value = compact(rule(input, '$'))
     let remaining = limit
     const json = JSON.stringify(value, (key, field) => {
       remaining -= key.length + (typeof field === 'string' ? field.length : 1)

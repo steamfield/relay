@@ -1,6 +1,7 @@
 /** Structural identities belong to exactly one ordered, document-local run. */
 import { check, id, list, number, oneOf, optional, path, record, text, unique, type Rule } from './check.js'
 import type { Part, Group, Edge } from '../contract.js'
+import { linkId } from '../links.js'
 
 interface Entry {
   figureId: string
@@ -9,13 +10,32 @@ interface Entry {
   /** `same` is the path of the original, on a part borrowed from an earlier view. */
   nodes: (Pick<Part, 'id' | 'inside' | 'outside'> & { same?: string })[]
   groups: Pick<Group, 'id' | 'nodes' | 'inside'>[]
-  edges: Pick<Edge, 'from' | 'to'>[]
+  edges: Pick<Edge, 'id' | 'from' | 'to'>[]
 }
 
 export interface ViewIndex {
   version: 1
   scope: string
   views: Entry[]
+}
+
+/**
+ * A link's ID is on the wire only when it differs from the one its parts give it. Reading fills it in,
+ * so nothing after this module has to know that.
+ */
+export function link<S extends Record<string, Rule<unknown>> & { from: Rule<string>; to: Rule<string> }>(
+  fields: S,
+) {
+  const rule = record({ id: optional(text(32768)), ...fields })
+  return (raw: unknown, at: string) => {
+    const edge = rule(raw, at)
+    return { ...edge, id: (edge.id as string | undefined) ?? linkId(edge.from as string, edge.to as string) }
+  }
+}
+
+/** Drops each ID that reading would fill in again, so a page without named links publishes no IDs. */
+export function withoutDerivedIds<E extends Pick<Edge, 'id' | 'from' | 'to'>>(edges: E[]) {
+  return edges.map(({ id, ...edge }) => (id === linkId(edge.from, edge.to) ? edge : { id, ...edge }))
 }
 
 /** An interior count cannot exceed the maximum number of nodes. */
@@ -28,7 +48,7 @@ const entry = record({
   title: text(80),
   nodes: list(record({ id, inside, outside: flag, same: optional(path) }), 24, 1),
   groups: list(record({ id, inside, nodes: list(id, 24, 1) }), 6),
-  edges: list(record({ from: id, to: id }), 40),
+  edges: list(link({ from: id, to: id }), 40),
 })
 const schema = record({ version: oneOf(1), scope: text(124), views: list(entry, 50, 1) })
 

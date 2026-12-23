@@ -1,5 +1,6 @@
 /** Project scanner records into the JSON vocabulary shared by layout and playback. */
 
+import { linkId } from '../links.js'
 import { quoted, timeline } from '../story/compile.js'
 
 function emphasis({ nodes, edges, steps }) {
@@ -76,6 +77,7 @@ export function project(graph, block) {
   const summary = graph.metadata.find((action) => action.name === 'summary')
   const heavy = new Set(emphasis(graph).resting)
   const edges = graph.edges.map(({ from, to, label, style, weight, labelRange, range }) => ({
+    id: linkId(from, to),
     from,
     to,
     label,

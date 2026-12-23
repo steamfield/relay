@@ -3,7 +3,7 @@ import type { Diagram } from '../contract.js'
 import { check, id, list, nullable, oneOf, path, record, text, unique, type Rule } from './check.js'
 import { checkGeometry, geometry } from './geometry.js'
 import { checkStory, story, focus, transcript } from './story.js'
-import { flag, graph, inside } from './views.js'
+import { flag, graph, inside, link } from './views.js'
 
 const node = record({
   id,
@@ -19,7 +19,7 @@ const node = record({
   owners: list(id, 23),
   details: list(text(40), 160),
 })
-const edge = record({
+const edge = link({
   from: id,
   to: id,
   label: text(40, true),

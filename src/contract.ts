@@ -92,6 +92,8 @@ export interface Part {
   details: string[]
 }
 export interface Edge {
+  /** Unique in its view. `from>to` unless the author named the link or there are several. */
+  id: string
   from: string
   to: string
   label: string

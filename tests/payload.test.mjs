@@ -9,7 +9,15 @@ const invalid = (location, message = 'Invalid prepared value.') => ({
   ok: false,
   diagnostics: [{ code: 'E_PAYLOAD', severity: 'error', repair, location, message }],
 })
-const success = (value) => ({ ok: true, value })
+// The recorded pages are from before links had IDs. Reading one gives each link the ID its parts give it.
+const withIds = (view) => ({
+  ...view,
+  edges: view.edges.map((edge) => ({ id: edge.from + '>' + edge.to, ...edge })),
+})
+const success = (value) => ({
+  ok: true,
+  value: value.views ? { ...value, views: value.views.map(withIds) } : withIds(value),
+})
 
 test('a lease and a reversed reply survive serialization without exposing editable data', () => {
   const original = structuredClone(scene)

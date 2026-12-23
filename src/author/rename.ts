@@ -1,7 +1,8 @@
 /** Renames a part everywhere a document means it, or explains why that would change something else. */
 import { failure, success, type Diagnostic, type Result, type Span } from '../contract.js'
 import { compileDocument, type Block, type Document, type Root } from '../markdown/index.js'
-import { graphId } from '../source/chain.mjs'
+import { graphId } from '../source/names.mjs'
+import { linkId } from '../links.js'
 import type { ParsedView } from '../source/index.js'
 import { isExact, mentionsIn, type Mention, type PartName } from './mentions.js'
 
@@ -127,6 +128,7 @@ function meaningOf(view: ParsedView, spelling: Spelling): string {
     })),
     edges: view.edges.map(({ range, labelRange, ...edge }) => ({
       ...edge,
+      id: linkId(id(edge.from), id(edge.to)),
       from: id(edge.from),
       to: id(edge.to),
     })),

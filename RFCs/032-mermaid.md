@@ -120,6 +120,8 @@ The agent tools come after the six types, so their guide and checks are written 
 
 These own the current scope and change in the same commit as the behavior: [Product.md](../Product.md) (defers sequence diagrams and other types), [Language.md](../Language.md) (the supported syntax, and a check against Mermaid 11 and 12), [Apps.md](../Apps.md) and the [install guide](../docs/install.md) (both say sequences stay as source), [DESIGN.md](../DESIGN.md) and the [author guide](../docs/author-guide.md).
 
+Each step also puts what it adds on the landing page, as a live example, before it's called done. Riley asked for that on 23 December 2026. A type with steps plays there, and one that opens another type opens it there.
+
 ## Not doing
 
 - Copying Mermaid's look, named themes, `themeVariables` or layout options.
