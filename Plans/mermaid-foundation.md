@@ -292,6 +292,7 @@ The scaffold implements `paths.ts`, `source/mermaid/ids.ts` (Mermaid's reason fo
 Demo: one figure with a palette in its scene, light and dark, playing and still, with none of Relay's colors in it.
 Depends on: phase 1
 Scaffold: c9111fc791900f0c0f81fa023e66274f45fda668
+Tag: mermaid-foundation-phase-3
 
 The palette travels as `scene.palette`, an optional field on the wire. The scaffold adds the field, its rule in `payload/palette.ts`, the `theme.css` export and its line in the consumer test. `drawing()` uses the scene's palette or Relay's own, so `renderSvg`, `renderFigure` and the player need no new option here. Phase 4 adds the `colors` option and puts the palette in the index once for connected diagrams.
 
@@ -398,6 +399,7 @@ function paletteStyle(palette: Palette): string
 
 Demo: a published document, the reader and VS Code each show a team palette, and a flowchart uses `a o--x b`, `<br/>`, an 80 character link text, a note and a stacked part.
 Depends on: phase 2, phase 3
+Scaffold: ccc49cb907dfdc61bd23d3e49d7cfe6f521a2b67
 
 Test cases:
 - Every pair of ends Mermaid can write (`---`, `-->`, `--o`, `--x`, `<-->`, `o--o`, `x--x`) and a mixed pair (`o--x`), on solid, dotted and thick links, in LR and TB, draws the marks in the mock and reads as text without the picture.
