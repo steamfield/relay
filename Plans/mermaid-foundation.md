@@ -416,7 +416,7 @@ Test cases:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/source/mermaid/connectors.ts, src/render/routes.ts, src/render/ends.ts, src/render/legend.ts, src/render/description.ts, src/render/window.ts, src/story/account.ts, src/player/draw.ts, src/player/motion.ts | contracts | tests/link-ends.test.mjs | opus | merged | deliver/mermaid-foundation-4a | every end draws and reads as text |
 | b | M | src/source/mermaid/labels.ts, src/source/mermaid/parts.ts, src/source/mermaid/shapes.ts, src/layout/, src/render/parts.ts, tests/layout.test.mjs | contracts | tests/wrapped-text.test.mjs, tests/outlines.test.mjs | opus | running | deliver/mermaid-foundation-4b | lines, long link text and both outlines draw clear |
-| c | M | src/publish/, src/payload/views.ts, src/payload/index.ts, src/explorer/index.ts, src/explorer/targets.ts, src/color/roles.ts, src/reader/render.ts, src/reader/session.ts, src/reader/worker.ts, src/reader/bootstrap.ts, src/author/sheet.ts, src/render/options.ts, src/render/figure.ts, src/render/svg.ts, src/player/index.ts, apps/vscode/, apps/site/page.mjs, apps/web/playground/index.mjs, apps/web/read/index.mjs, apps/landing/src/sections/write/file/compile.ts, scripts/demo/compile.mjs, scripts/consumer.mjs, docs/install.md, Architecture.md, tests/publish.test.mjs, tests/reader.test.mjs, tests/fit.test.mjs, tests/vscode.test.mjs, tests/sheet.test.mjs, tests/candidate/ | contracts | tests/team-colors.test.mjs | opus | running | deliver/mermaid-foundation-4c | every host takes `colors` and `plain` |
+| c | M | src/publish/, src/payload/views.ts, src/payload/index.ts, src/explorer/index.ts, src/explorer/targets.ts, src/color/roles.ts, src/reader/render.ts, src/reader/session.ts, src/reader/worker.ts, src/reader/bootstrap.ts, src/author/sheet.ts, src/render/options.ts, src/render/figure.ts, src/render/svg.ts, src/player/index.ts, apps/vscode/, apps/site/page.mjs, apps/web/playground/index.mjs, apps/web/read/index.mjs, apps/landing/src/sections/write/file/compile.ts, scripts/demo/compile.mjs, scripts/consumer.mjs, docs/install.md, Architecture.md, tests/publish.test.mjs, tests/reader.test.mjs, tests/fit.test.mjs, tests/vscode.test.mjs, tests/sheet.test.mjs, tests/candidate/ | contracts | tests/team-colors.test.mjs | opus | merged | deliver/mermaid-foundation-4c | every host takes `colors` and `plain` |
 
 `review: lane` in phases 2 and 4, because each changes the published format or a public option: 2/a, 2/c, 4/b and 4/c.
 
@@ -607,6 +607,9 @@ Test cases:
 - 23 December: lane 4/c also owns `src/color/roles.ts` and `src/explorer/targets.ts`, at its request, so a bad color carries its location from the start and a section's palette is checked where the index is read.
 
 - 23 December: the flaky landing test at `write.spec.ts:135` had a 5 second wait for a demo that takes longer on a busy machine. It uses `DEMO_TIMEOUT` now, like the tests beside it.
+
+- 23 December: lane 4/a merged. 149 of Mermaid's 405 cases parse, up from 109. A reply over a plain arrow turns that arrow around, as it did before, so published drawings don't change.
+- 23 December: lane 4/c merged after review, two blocks and a follow-up, all fixed: a warning about the colors no longer lands on line 1 of the document and names `relay.colors`, the remark plugin's refusals are tested, and a sheet takes the palette its documents were prepared in. `apps/vscode/package.json` changed for the setting only.
 
 ## Follow-ups
 

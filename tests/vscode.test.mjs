@@ -319,6 +319,16 @@ test('the editor redraws with team colors and falls back once for a bad setting'
   assert.match(fallback.findings[0].message, /relay\.colors/)
 })
 
+test('a warning about the colors names the setting and leaves the document clean', { timeout: 20000 }, async (t) => {
+  const editor = launch(t, { markdown: '# Title\n\n' + shop, colors: { light: { store: '#ffd6a5' } } })
+  await editor.commands.get('relay.openSidePreview')()
+  const panel = editor.panels['relay.preview']
+  const drawn = panel.until((message) => message.op === 'render')
+  await panel.receive({ op: 'ready' })
+  assert.deepEqual((await drawn).findings.map(({ code, message }) => [code, /relay\.colors/.test(message)]), [['W_COLORS', true]])
+  assert.deepEqual(editor.problems, [])
+})
+
 test('the export dialog spells a quoted path and the panel keeps its stored ID', { timeout: 20000 }, async (t) => {
   const markdown = [
     '```mermaid', 'flowchart LR', 'web --> api.v2[New API]', '%%@relay 1', '%%@view shop "Shop"', '```',

@@ -8,12 +8,16 @@ import { revised } from './protocol.mjs'
 const reading = { instanceId: 'editor', plain: true }
 const refusal = ({ message, repair }) => ({ refused: message + ' ' + repair })
 
+const aboutColors = ({ location }) => !!location?.startsWith('colors')
+/** Says which setting a problem with the colors comes from. */
+const named = (item) => (aboutColors(item) ? { ...item, message: 'Check relay.colors. ' + item.message } : item)
+
 /** An invalid setting belongs to the editor. The document can still be drawn in Relay's colors. */
 async function withColors(colors, draw) {
   const result = await draw(colors)
-  if (result.ok || !result.diagnostics[0].location?.startsWith('colors')) return { result, warnings: [] }
+  if (result.ok || !aboutColors(result.diagnostics[0])) return { result, warnings: [] }
   const { message, repair, location, code } = result.diagnostics[0]
-  const warning = { code, location, severity: 'warning', message: 'Check relay.colors. ' + message, repair }
+  const warning = named({ code, location, severity: 'warning', message, repair })
   return { result: await draw(undefined), warnings: [warning] }
 }
 
@@ -29,7 +33,7 @@ async function preview({ text, theme, width, colors }) {
       return { range, scene, declaration: parsed?.pathRange ?? range }
     }),
   )
-  return { html, views, findings: [...warnings, ...report.diagnostics] }
+  return { html, views, findings: [...warnings, ...report.diagnostics.map(named)] }
 }
 
 async function sheet({ text, theme, width, colors }) {
@@ -43,7 +47,7 @@ async function sheet({ text, theme, width, colors }) {
     renderSheet(roots, { theme, column: width, colors }),
   )
   if (!page.ok) return refusal(page.diagnostics[0])
-  return { page: page.value.html, findings: [...warnings, ...page.value.warnings, ...findings] }
+  return { page: page.value.html, findings: [...warnings, ...page.value.warnings.map(named), ...findings] }
 }
 
 /** The part under the cursor. Nothing outside a diagram, so another extension can rename there. */

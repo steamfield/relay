@@ -79,6 +79,7 @@ function checkContrast(mode: keyof Palette, colors: Ink): Diagnostic[] {
       message: `In ${mode} mode, ${role} ${colors[role]} on paper ${colors.paper} ` +
         `has ${ratio.toFixed(1)}:1 contrast.`,
       repair: `Choose colors with at least ${minimum}:1 contrast.`,
+      location: `colors.${mode}.${role}`,
     })
   }
   return warnings
@@ -112,6 +113,7 @@ export function finish(colors: Colors): Result<{ palette: Palette; warnings: Dia
       message: `Waiting parts are ${palette.light.waiting} in both modes, so dark.waiting ${waiting} ` +
         'only colors words and marks on the page.',
       repair: 'Set light.waiting to change the parts.',
+      location: 'colors.dark.waiting',
     })
   if (hasLight !== hasDark) {
     const missing = hasLight ? 'dark' : 'light'
@@ -120,6 +122,7 @@ export function finish(colors: Colors): Result<{ palette: Palette; warnings: Dia
       code: 'W_COLORS', severity: 'warning',
       message: `No ${missing} colors were set for ${names}. Relay uses its own colors in ${missing} mode.`,
       repair: `Set colors.${missing} for these roles.`,
+      location: 'colors.' + missing,
     })
   }
   return success({ palette, warnings })

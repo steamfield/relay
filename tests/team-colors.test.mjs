@@ -78,6 +78,13 @@ test('a drawing, a figure and the author’s sheet take the same option', async 
   }
 })
 
+test('a sheet of documents already in a team’s colors puts them on that team’s page', async () => {
+  const { roots } = value(await prepareDocument(shop, { colors }))
+  const { html } = value(renderSheet(roots, { theme: 'dark' }))
+  assert.ok(html.includes('background:' + colors.dark.paper))
+  assert.ok(!html.includes(dark.paper))
+})
+
 test('a pair that is hard to read is reported once, and the build goes on', async () => {
   const weak = { light: { action: '#ffe680' }, dark: { action: '#ffe680' } }
   const { roots, diagnostics } = value(await prepareDocument(markdown, { colors: weak, strict: true }))
@@ -103,6 +110,7 @@ test('a color Relay can’t use is refused by name, and by every host', async ()
     assert.deepEqual([refused.ok, refused.diagnostics?.[0].code], [false, 'E_INPUT'])
     assert.match(refused.diagnostics[0].message, /store/)
   }
+  await assert.rejects(hosts['the remark plugin']({ colors: bad }), ({ ruleId, reason }) => ruleId === 'E_INPUT' && /store/.test(reason))
   for (const colors of [null, [], 'red', { light: null }, { sepia: {} }])
     assert.equal((await prepareDocument(markdown, { colors })).ok, false, JSON.stringify(colors))
 })
@@ -114,6 +122,7 @@ test('`plain` decides whether an unmarked flowchart is drawn, and the old name s
   const old = await prepareDocument(unmarked, { ['plain' + 'Flowcharts']: true })
   assert.equal(old.ok, false)
   assert.match(old.diagnostics[0].repair, /\bplain\b/)
+  await assert.rejects(hosts['the remark plugin']({ ['plain' + 'Flowcharts']: true }), /\bplain\b/)
 })
 
 test('VS Code offers the ten roles for light and dark', () => {
