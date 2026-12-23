@@ -6,7 +6,8 @@ import { parseSequence } from './parse.js'
 
 /**
  * Returns why Mermaid would read a name as something else. Before ` as ` or `@{`, a participant's name
- * can't have a space, so say when it is `aliased`.
+ * can't have a space, so say when it is `aliased`. A state named in a `class` or `style` line is `styled`, and
+ * Mermaid allows only letters, digits and `_` there.
  *
  * @throws An error with a diagnostic when the sequence syntax is invalid.
  */
@@ -14,11 +15,14 @@ export function refusal(
   id: string,
   type: DiagramType = 'flowchart',
   kind: 'node' | 'group' = 'node',
-  aliased = false,
+  { aliased = false, styled = false } = {},
 ) {
   if (type === 'flowchart') return flowchartLanguage.isValidId(id, 'node')
   if (!id || !id.isWellFormed() || /\p{Cc}/u.test(id)) return 'Expected a name on one line.'
-  if (type === 'state') return stateLanguage.isValidId(id, 'state')
+  if (type === 'state') {
+    const reason = stateLanguage.isValidId(id, 'state')
+    return !styled && reason?.includes('cannot be named in `class` or `style`') ? undefined : reason
+  }
   if (kind === 'group') {
     const { document } = parseSequence(`sequenceDiagram\nbox ${id}\nparticipant P\nend`)
     const box = document.children[1]

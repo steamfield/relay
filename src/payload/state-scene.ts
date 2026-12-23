@@ -44,7 +44,7 @@ const group = record({
   region: optional(record({ index: number(1, stateLimits.groups), count: number(2, stateLimits.groups) })),
 })
 
-function checkRegions(groups: Group[]) {
+function checkMembership(groups: Group[], nodes: Part[]) {
   for (const [i, { parent, region, inside, label }] of groups.entries()) {
     if (!region) continue
     const at = '$.groups[' + i + ']'
@@ -53,6 +53,16 @@ function checkRegions(groups: Group[]) {
     check(region.count === siblings.length && region.index <= region.count, at + '.region')
     check(siblings.filter((g) => g.region!.index === region.index).length === 1, at + '.region')
     check(label === regionLabel(region), at + '.label')
+  }
+  const split = new Set(groups.filter((g) => g.region).map((g) => g.parent))
+  for (const [i, g] of groups.entries()) check(g.region || !split.has(g.parent), '$.groups[' + i + '].parent')
+  for (const [i, { group, attached }] of nodes.entries()) {
+    const at = '$.nodes[' + i + '].group'
+    // Beside its regions a composite state holds only its own notes.
+    check(!group || !split.has(group) || attached === group, at)
+    if (!attached) continue
+    const state = nodes.find((n) => n.id === attached)
+    check(!state || group === state.group, at)
   }
 }
 
@@ -65,7 +75,7 @@ export const stateScene: SceneType = {
     accessible,
   }),
   check({ nodes, groups, edges }) {
-    checkRegions(groups)
+    checkMembership(groups, nodes)
     const targets = new Set([
       ...nodes.filter((n) => !n.mark && !n.attached).map((n) => n.id),
       ...groups.filter((g) => !g.region).map((g) => g.id),

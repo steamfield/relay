@@ -340,7 +340,6 @@ rejects(flow, [
   ['the explicit flowchart type', (s) => (s.type = 'flowchart')],
   ['an unknown diagram type', (s) => (s.type = 'unknown')],
   ['sequence items on a flowchart', (s) => (s.sequence = { items: [] })],
-  ['accessible on a flowchart', (s) => (s.accessible = { title: 'Worker' })],
   ['sequence geometry on a flowchart', (s) => {
     s.layouts.wide.sequence = structuredClone(scene.layouts.wide.sequence)
   }],

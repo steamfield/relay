@@ -3,7 +3,7 @@ import type {
   StateCompositeStmt, StateModel, StateRegionNode, StateStatementNode,
   StateStmt, StateTransitionStmt,
 } from '@mermaid-js/diagram-state/language'
-import type { Mark, Part, Span } from '../../contract.js'
+import { oneLine, type Mark, type Part, type Span } from '../../contract.js'
 import { linkId } from '../../links.js'
 import { groupLevels, storyGraph } from '../../payload/limits.js'
 import { inOrder } from '../notices.js'
@@ -88,7 +88,9 @@ function giveNames({ graph, names, locate }: Reading) {
     if ('nodes' in part ? part.region : part.mark || part.attached) continue
     const { quoted, descriptions = [] } = names.get(part.id) ?? {}
     const name = quoted ?? (descriptions.length === 1 ? descriptions[0] : undefined)
-    part.label = name?.text || readText(part.id, part.idRange, locate).text
+    const label = name?.text || readText(part.id, part.idRange, locate).text
+    // A heading is one line.
+    part.label = 'nodes' in part ? oneLine(label) : label
     part.labelRange = name?.range
     if ('nodes' in part || (!quoted && name)) continue
     let subtitle = ''
@@ -234,6 +236,11 @@ function addWarnings({ graph, locate, model, lost, parts }: Reading) {
   graph.warnings = inOrder(graph.warnings)
 }
 
+/** Mermaid counts the comments under a last `click` as part of it, and Relay's commands are comments. */
+function endOf({ type, range: { start, end } }: { type: string; range: Range }, source: string) {
+  return type === 'Click' ? start + source.slice(start, end).split(/\r?\n/, 1)[0].length : end
+}
+
 /**
  * Reads a state diagram.
  *
@@ -249,7 +256,9 @@ export function readState(source: string, { story }: { story: boolean }): StateG
     direction: model.direction,
     ...(!statements.some((s) => s.type === 'Direction') && { anyDirection: true }),
     headerRange: locate(header.range),
-    statements: document.children.map(({ range }) => ({ range: locate(range), end: range.end })),
+    statements: document.children.map((statement) => ({
+      range: locate(statement.range), end: endOf(statement, source),
+    })),
     nodes: [], edges: [], groups: [], mentions: [], styles: noStyles(),
   }
   const reading: Reading = {

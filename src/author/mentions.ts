@@ -65,6 +65,9 @@ export function mentionsIn(run: Root): Mention[] {
     .sort((a, b) => a.range.start - b.range.start)
 }
 
+/** The start of a line that gives colors, up to one of the names in it. */
+const STYLES = /(?:^|;)[ \t>]*(?:class|style)[ \t][^;]*$/
+const lineBefore = (markdown: string, end: number) => markdown.slice(markdown.lastIndexOf('\n', end - 1) + 1, end)
 const ALIAS = /^(?:[ \t]*@\{|[ \t]+as[ \t])/
 
 function badId(document: Document, view: ParsedView, mentions: Mention[], next: unknown) {
@@ -77,7 +80,8 @@ function badId(document: Document, view: ParsedView, mentions: Mention[], next: 
       const aliased = mentions.some(
         ({ syntax, range }) => syntax === 'sequence' && ALIAS.test(document.markdown.slice(range.end)),
       )
-      const reason = refusal(name, view.type, kind, aliased)
+      const styled = mentions.some(({ range }) => STYLES.test(lineBefore(document.markdown, range.start)))
+      const reason = refusal(name, view.type, kind, { aliased, styled })
       if (reason) return failure('E_SYNTAX', reason, 'Choose another name for ' + where + '.', { range })
     } else graphId(name, range, kind, document.markdown)
   } catch (error) {
