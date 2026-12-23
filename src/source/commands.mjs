@@ -1,12 +1,13 @@
 /** Resolve ordered actions against the graph. Ownership changes belong to the timeline. */
 import { identifier, fail } from './syntax.mjs'
 import { argumentsFor } from './arguments.mjs'
+import { linkBetween } from '../links.js'
 
 /**
  * Adds every part a command names to `mentions`, after the ones in the graph.
  * @throws A diagnostic at the first invalid command.
  */
-export function parseCommands(rows, nodes, links, mentions) {
+export function parseCommands(rows, nodes, edges, mentions) {
   const steps = []
   const metadata = []
   const seen = new Map()
@@ -16,7 +17,6 @@ export function parseCommands(rows, nodes, links, mentions) {
   let phase
   let poster
   let version
-  const connected = (a, b) => links.has(a + '>' + b) || links.has(b + '>' + a)
   function finishPhase() {
     if (!phase) return
     if (step.phases.length > 1 && !phase.sends.size) {
@@ -73,21 +73,20 @@ export function parseCommands(rows, nodes, links, mentions) {
         const from = ref(0)
         const to = ref(2)
         if (value(1) !== '->') syntax('Use sender -> receiver.')
-        if (!connected(from, to))
+        const link = linkBetween(edges, from, to)
+        if (!link)
           fail('E_REFERENCE', token(2), 'Send has no graph link.', 'Declare a link between these nodes.')
         if (action.args.length > 3) quoted(3, 40)
         if (action.args.length === 5) enumValue(4)
-        const forward = from + '>' + to
-        const link = links.has(forward) ? forward : to + '>' + from
-        unique(phase.sends, link)
-        phase.sends.set(link, action)
+        unique(phase.sends, link.id)
+        phase.sends.set(link.id, action)
         if (phase.sends.size > 6) fail('E_LIMIT', range, 'Too many simultaneous sends.', 'Split the phase.')
       } else if (name === 'owner') {
         count(2)
         const resource = ref(0)
         unique(phase.owners, resource)
         const holder = value(1) === '-' ? '-' : ref(1)
-        if (holder !== '-' && holder !== resource && !connected(resource, holder)) {
+        if (holder !== '-' && holder !== resource && !linkBetween(edges, resource, holder)) {
           fail('E_REFERENCE', token(1), 'Holder has no graph link to the resource.', 'Connect the two nodes.')
         }
         phase.owners.set(resource, action)
@@ -146,7 +145,7 @@ export function parseCommands(rows, nodes, links, mentions) {
             const neighbors = new Map()
             for (let index = 1; index < action.args.length; index++) {
               const neighbor = ref(index)
-              if (!connected(target, neighbor))
+              if (!linkBetween(edges, target, neighbor))
                 fail(
                   'E_REFERENCE',
                   token(index),

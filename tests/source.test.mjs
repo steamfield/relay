@@ -188,7 +188,6 @@ test('unknown forms, conflicting writes and invalid inputs produce useful diagno
     'a[team@dev] --> b',
     'a -->|a@b| b',
     'a -->|"Label"| n',
-    'subgraph s[App (US)]\na\nend',
     'a\n%%@relay 2',
     'a\n%%@relay 1\n%%@kind a bus',
     story + '%%@state a impossible',
@@ -196,7 +195,7 @@ test('unknown forms, conflicting writes and invalid inputs produce useful diagno
   ])
     problem(body(invalid), 'E_UNSUPPORTED')
   assert.equal(result(body('a["team@dev"] --> b')).nodes[0].label, 'team@dev')
-  for (const invalid of ['a -->', 'a[', 'a[<svg>]', 'a[""]', story + '%%@then', 'a\n%%@view x "x"'])
+  for (const invalid of ['subgraph s[App (US)]\na\nend', 'a -->', 'a[', 'a[<svg>]', 'a[""]', story + '%%@then', 'a\n%%@view x "x"'])
     problem(body(invalid), 'E_SYNTAX')
   for (const invalid of [
     'a --> a',
@@ -241,4 +240,108 @@ test('a bare ID used as a visible label respects the title limit and renames sug
   problem(body('a'.repeat(81)), 'E_LIMIT')
   const error = problem(body('style --> style_id'), 'E_UNSUPPORTED')
   assert.match(error.repair, /style_id2/)
+})
+
+/** The code and the text of the first problem, for one graph line or several. */
+const refusal = (statement) => {
+  const source = body(statement)
+  const { code, range } = parse(source).diagnostics?.[0] ?? {}
+  return [code, range && valueAt(source, range)]
+}
+
+for (const [what, statement, at] of [
+  ['a link that continues on the next line', 'a -->\nb --> c', '-->'],
+  ['a link over a comment', 'a -->\n%% note\nb', '-->'],
+  ['a link without spaces', 'a-->b', '-->'],
+  ['two statements on one line', 'a; b', ';'],
+  ['a semicolon at the end', 'a --> b;', ';'],
+  ['several parts at once', 'a --> b & c', '&'],
+  ['text in the middle of a link', 'a -- pay --> b', '-- pay -->'],
+  ['text away from the arrow', 'a --> |pay| b', '--> |pay|'],
+  ['quotes on a link', 'a -->|"pay"| b', '"pay"'],
+  ['a named link', 'a e1@--> b', 'e1@'],
+  ['an ID with a dash', 'api-gateway --> b', 'api-gateway'],
+  ['a directive in the middle of a line', 'a %%{init: {}}%%', '%%{init:'],
+  ['a class after a label', 'a[Pay]:::red --> b', ':::red'],
+  ['quotes in another shape', 'a("Pay")', 'Pay'],
+  ['a group without an ID', 'subgraph API Gateway\na\nend', 'API Gateway'],
+  ['a diagram inside a part', 'a\nmermaid x {\nflowchart LR\nb\n}', 'mermaid x {'],
+])
+  test(what + ' waits for a later version instead of being misread', () => {
+    assert.deepEqual(refusal(statement), ['E_UNSUPPORTED', at])
+  })
+
+test('a header without a direction and a semicolon after one are refused where they are', () => {
+  for (const [source, at] of [
+    ['flowchart\na', 'flowchart'],
+    ['flowchart LR;\na', ';'],
+    ['---\ntitle: Shop\n---\nflowchart LR\na', '---'],
+    ['%%{init: {}}%%\nflowchart LR\na', '%%{init: {}}%%'],
+  ])
+    assert.equal(valueAt(source, problem(source, 'E_UNSUPPORTED').range), at)
+  problem('flowchart LR', 'E_SYNTAX')
+  problem('%% only a comment', 'E_SYNTAX')
+})
+
+test('blank comments and blanks at the end of a line change nothing', () => {
+  const graph = result('%%\nflowchart LR  \n  %%\nsubgraph s[Shop] \t\r\na[Pay]  \n%%\nend \n%%\na --> b ')
+  assert.deepEqual(
+    [graph.nodes.map((n) => [n.id, n.group, n.range.line]), graph.groups.map((g) => [g.label, g.range.line])],
+    [
+      [
+        ['a', 's', 5],
+        ['b', null, 9],
+      ],
+      [['Shop', 4]],
+    ],
+  )
+})
+
+test('a label is the text as written, and an entity in it is refused at the label', () => {
+  assert.equal(result(body('a["Pay #1, 50% & more"] --> b')).nodes[0].label, 'Pay #1, 50% & more')
+  for (const label of ['#35;', 'x &amp; y', '#quot;hi#quot;'])
+    assert.deepEqual(refusal('a["' + label + '"] --> b'), ['E_SYNTAX', label])
+})
+
+test('an error at the end of the text points at the last character of the graph', () => {
+  const source = body('a --> b\r\nb -->\r\n\r\n%% note\r\n%%@relay 1\r\n%%@view shop "Shop"\r\n')
+  const { range } = problem(source, 'E_SYNTAX')
+  assert.deepEqual([valueAt(source, range), range.line, range.column, range.endColumn], ['>', 3, 5, 6])
+})
+
+test('an error over several Windows lines ends before the line break', () => {
+  const source = 'flowchart LR\r\nsubgraph one[One]\r\nsubgraph two[Two]\r\na\r\nend\r\nend'
+  const { range } = problem(source, 'E_UNSUPPORTED')
+  assert.deepEqual(
+    [valueAt(source, range), range.line, range.column, range.endColumn],
+    ['subgraph two[Two]', 3, 1, 18],
+  )
+})
+
+test('a repair says what to write without Mermaid’s own notation', () => {
+  for (const [statement, repair] of [
+    ['a -->', 'Add a node id.'],
+    ['a[Pay', 'Add ] to close it.'],
+    ['a["Pay', 'Add a closing quote.'],
+    ['a -> b', 'Use a --> b, a -.-> b or a ==> b.'],
+    ['a --> b c', 'Add a line break.'],
+    ['a\nend', 'Remove end, or add a subgraph above it.'],
+    ['subgraph s[Shop]\na', 'Add end after its members.'],
+  ])
+    assert.equal(problem(body(statement), 'E_SYNTAX').repair, repair)
+})
+
+test('commands stay after the graph and outside its groups', () => {
+  for (const [statement, at] of [
+    ['subgraph s[Shop]\na\n%%@relay 1\nend', '%%@relay 1'],
+    ['a\n%%@relay 1\nb', 'b'],
+  ])
+    assert.deepEqual(refusal(statement), ['E_SYNTAX', at])
+})
+
+test('every link has an ID made from its two parts', () => {
+  assert.deepEqual(
+    result(body('a --> b --> a')).edges.map((e) => e.id),
+    ['a>b', 'b>a'],
+  )
 })

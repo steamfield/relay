@@ -2,7 +2,10 @@
 export const id = '[A-Za-z][A-Za-z0-9_]*'
 const idPattern = new RegExp('^' + id + '$')
 const reserved = new Set(['end', 'subgraph', 'graph', 'flowchart', 'direction'])
-/** @throws A single diagnostic, retaining the original declaration when known. */
+/**
+ * @throws A single diagnostic, retaining the original declaration when known.
+ * @returns {never}
+ */
 export function fail(code, range, message, repair, related) {
   const diagnostic = { code, range, message, repair }
   if (related) diagnostic.related = related
