@@ -138,8 +138,7 @@ function meaningOf(view: ParsedView, spelling: Spelling): string {
     nodes: view.nodes.map(({ range, labelRange, inside, ...node }) => ({
       ...node,
       id: id(node.id),
-      // Without a label of its own, a part is drawn with its ID.
-      label: labelRange ? node.label : id(node.label),
+      label: labelRange ? node.label : unwrittenName(node, id),
       group: node.group && groups.get(node.group),
       rows: node.rows.map(id),
       owners: node.owners.map(id),
@@ -160,6 +159,11 @@ function meaningOf(view: ParsedView, spelling: Spelling): string {
     })),
     story: view.story && { ...view.story, steps },
   })
+}
+
+/** Without a label, a part is drawn with its ID, and a copy with the name of its original, which is compared there. */
+function unwrittenName(part: { label: string; outside?: boolean; self?: true }, id: (old: string) => string) {
+  return part.outside || part.self ? '' : id(part.label)
 }
 
 function applied(markdown: string, edits: Edit[]): string {

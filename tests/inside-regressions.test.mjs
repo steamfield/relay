@@ -23,6 +23,20 @@ test('a sequence with only neighbors opens with its count of messages', () => {
   assert.deepEqual(roots[0].index.views[0].nodes[1].inside, { type: 'sequence', count: 1 })
 })
 
+test('a part repeated without a label keeps the name it has in the drawing above', () => {
+  const root = shop.replace('buyer --> payments --> bank', 'buyer[Customer] --> payments[Payments] --> bank[bnk]\nlog[Audit log]')
+  const inside = sequence('%%@same file shop.log', 'buyer->>payments: Pay', 'payments->>bank: Charge', 'payments->>file: Write')
+  const doc = value(compileDocument(root + inside))
+  assert.deepEqual(doc.diagnostics, [])
+  assert.deepEqual(doc.roots[0].views[1].nodes.map(({ label }) => label), ['Customer', 'Payments', 'bnk', 'Audit log'])
+  // The bank's name stays, even when it is the ID that changes.
+  const { markdown } = value(renamePart(doc, { root: 0, view: 'shop', id: 'bank' }, 'acquirer'))
+  assert.deepEqual(value(compileDocument(markdown)).roots[0].views[1].nodes.map(({ id, label }) => [id, label])[2], [
+    'acquirer',
+    'bnk',
+  ])
+})
+
 test('a participant cannot borrow another identity for the opened part', () => {
   const markdown = shop + sequence('%%@same payments shop.bank', 'buyer->>payments: Pay')
   const { diagnostics } = value(compileDocument(markdown))

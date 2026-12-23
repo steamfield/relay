@@ -121,7 +121,8 @@ export function borrow(run, view, inherited) {
     drawn.set(target, node)
     node.same = target
     node.outside = true
-    if (node.labelRange && node.label !== source.label)
+    if (!node.labelRange) node.label = source.label
+    else if (node.label !== source.label)
       warnings.push({
         ...issue(
           'W_SAME',

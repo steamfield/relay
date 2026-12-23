@@ -103,7 +103,7 @@ flowchart LR
 
 **Group parts** with `subgraph one`, `subgraph Your laptop` or `subgraph local[Your laptop]`. Finish with `end`.
 
-**Leave more room.** On a wide page, `--->` skips one column and `---->` skips two. In a top-to-bottom drawing they skip rows. Extra dashes beyond that make no difference.
+**Leave more room.** On a wide page, `--->` skips a column and `---->` skips two.
 
 ```mermaid
 flowchart LR
@@ -111,7 +111,7 @@ flowchart LR
   ship ~~~ receipt[Receipt]
 ```
 
-The invisible link `~~~` puts Receipt after Ship without drawing a line. Use `~~~~` or `~~~~~` to skip one or two columns. An invisible link can't carry a message. A label on it gives `W_IGNORED`. On a phone Relay ignores the extra spacing and invisible links.
+`~~~` puts Receipt after Ship without drawing a line. Phones ignore both.
 
 A thick arrow (`==>`) marks the main route in a plain graph. A story draws it at normal weight, because heavy lines there mean a part is held.
 

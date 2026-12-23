@@ -82,6 +82,14 @@ function destination(parent, { id, range }) {
   return { parent, target }
 }
 
+/** A part written as only an ID keeps the name readers saw in the parent. */
+function nameFromParent(view, inherited) {
+  for (const node of view.nodes) {
+    const original = (node.outside || node.self) && inherited.get(node.id)
+    if (original && !node.labelRange) node.label = original.label
+  }
+}
+
 function warnAboutLabels(view, inherited, report) {
   for (const node of view.nodes) {
     const original = node.outside && inherited.get(node.id)
@@ -130,6 +138,7 @@ function attach(run, view, report, enclosing) {
   const borrowed = borrow(run, view, inherited)
   if (borrowed.problem) return unavailable(borrowed.problem)
   borrowed.warnings.forEach(report)
+  nameFromParent(view, inherited)
   warnAboutLabels(view, inherited, report)
   const contents = contentsOf(view)
   if (!contents.count) {
