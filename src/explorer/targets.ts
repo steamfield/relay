@@ -176,9 +176,9 @@ export function targets(map: HTMLElement, view: View, views: Views, open: (id: s
       })
     }
   }
-  // A section that opens changes the size of the map too.
+  // A map at its greatest height keeps it when a section opens, but what is inside it doesn't.
   const resize = new ResizeObserver(position)
-  resize.observe(map)
+  for (const el of [map, ...map.querySelectorAll('.relay-sections')]) resize.observe(el)
   // A pinned legend stays put while the map scrolls under it.
   map.addEventListener('scroll', position)
   view.figure.addEventListener('relay-draw', position)

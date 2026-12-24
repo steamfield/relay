@@ -150,6 +150,24 @@ test('closing a section moves the rows below it when the map keeps its height', 
   assert.equal(over, ring)
 })
 
+test('closing a section moves the way into a task below it when the map keeps its height', async (t) => {
+  const inside = fence('flowchart LR', 'a[A] --> b[B]', '%%@relay 1', '%%@view plan.dates')
+  const page = await open(t, await article(long.replace(/^```mermaid\ngantt[^]*?^```\n/m, (plan) => plan + '\n' + inside)), { column: 288 })
+  const map = system(page, 'A new shop').locator('.relay-map:visible')
+  const explore = button(map, 'Explore Show delivery dates')
+  assert.ok(await explore.isVisible())
+  const before = await map.evaluate((el) => el.offsetHeight)
+  await map.locator('details').filter({ has: page.locator('[data-node="provider"]') }).locator('summary').click()
+  await settled(page)
+  assert.equal(await map.evaluate((el) => el.offsetHeight), before)
+  const [face, over] = await Promise.all([task(page, 'dates').locator('.face'), explore]
+    .map((found) => found.evaluate((el) => {
+      const { top, bottom } = el.getBoundingClientRect()
+      return Math.round((top + bottom) / 2)
+    })))
+  assert.equal(over, face)
+})
+
 test('Back and Forward leave another article’s copy of the plan alone after its own is removed', async (t) => {
   const page = await open(t, short + await article(example, { instanceId: 'second' }))
   await follow(page.locator('main').nth(1), 'provider')
