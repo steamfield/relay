@@ -96,3 +96,9 @@ for (const [type, ...lines] of [
     assert.deepEqual(diagnostics.map(({ code, repair }) => [code, repair]),
       [['E_REFERENCE', 'Did you mean shop.a?']])
   })
+
+test('groups inside groups in a path to a part are all left out of the repair', () => {
+  const shop = fence('stateDiagram-v2', 'state S {', 'state T {', 'a --> b', '}', '}', '%%@relay 1', '%%@view shop "Shop"')
+  const { diagnostics } = value(compileDocument(plan('shop.S.T.a') + shop))
+  assert.deepEqual(diagnostics.map(({ repair }) => repair), ['Did you mean shop.a?'])
+})
