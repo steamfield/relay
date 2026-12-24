@@ -20,6 +20,8 @@ interface Names {
 
 const wideSize: Size = { width: 720, height: 340 }
 const phoneSize: Size = { width: 328, height: 280 }
+/** Room for a scale, the names under it and a title. */
+const leastHeight = 160
 /** The font size of the names, as a share of the 12 px that `labelWidth` measures. */
 const nameScale = 14 / 12
 const nameLine = 16
@@ -55,12 +57,12 @@ function isLying({ source, options }: Picture): boolean {
   return (written ?? options.chartOrientation) === 'horizontal'
 }
 
-/** The size its author or Relay chose, made smaller for a narrow column. Nothing is narrower than on a phone. */
+/** The size its author or Relay chose, made smaller for a narrow column, but never too small to draw. */
 function chosenSize({ options }: Picture, column: number): Size {
   const width = Number(options.width ?? wideSize.width)
   const height = Number(options.height ?? wideSize.height)
   const scale = Math.min(1, Math.max(column, phoneSize.width) / width)
-  return { width: Math.round(width * scale), height: Math.round(height * scale) }
+  return { width: Math.round(width * scale), height: Math.max(leastHeight, Math.round(height * scale)) }
 }
 
 /** What the numbers of the value axis take beside standing bars. */

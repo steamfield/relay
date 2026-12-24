@@ -93,7 +93,7 @@ test('each series spans the entire numeric axis independently', () => {
   })
 })
 
-test('a late x axis warns at the axis in Markdown and leaves earlier points in place', () => {
+test('a late x axis warns at the axis in Markdown and still places the points above it', () => {
   const body = 'xychart\nline "Goal" [2, 4]\n  x-axis [Jan, Feb]'
   const markdown = 'Orders\n\n```mermaid\n' + body + '\n```\n'
   const { blocks, roots, diagnostics } = value(compileDocument(markdown, { mode: 'plain' }))
@@ -102,7 +102,7 @@ test('a late x axis warns at the axis in Markdown and leaves earlier points in p
     'W_IGNORED', 'x-axis [Jan, Feb]', 'Mermaid places “Goal” before it reads this axis.',
     'Put the axes above the bars and lines.',
   ])
-  assert.deepEqual(roots[0].views[0].picture.data.series[0].points, [{ x: '1', y: 2 }, { x: '2', y: 4 }])
+  assert.deepEqual(roots[0].views[0].picture.data.series[0].points, [{ x: 'Jan', y: 2 }, { x: 'Feb', y: 4 }])
 })
 
 test('a late y axis needs no warning', () => {

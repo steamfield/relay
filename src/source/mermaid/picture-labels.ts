@@ -34,6 +34,8 @@ export interface PictureLabel {
   markdown: boolean
   /** Where its words are in the source. */
   range: Span
+  /** Whether to keep its line breaks. Otherwise its words are on one line. */
+  keepsLines?: boolean
 }
 
 function matchAt(pattern: RegExp, text: string, at: number) {
@@ -93,13 +95,15 @@ function readLine(line: string, reading: Reading): string {
 }
 
 /**
- * Returns the words of a label on one line. Tags Mermaid doesn't draw stay as the text they are, and Markdown marks
+ * Returns the words of a label, on one line unless it keeps its own. Tags Mermaid doesn't draw stay as the text they are, and Markdown marks
  * go.
  *
  * @param ignored - Takes the kinds of things in the label that Relay leaves out, such as `math`.
  * @throws An error with a `diagnostic` at a label of more than 80 characters.
  */
-export function pictureText({ text: written, markdown: marked, range }: PictureLabel, ignored: Set<string>): string {
+export function pictureText(
+  { text: written, markdown: marked, range, keepsLines }: PictureLabel, ignored: Set<string>,
+): string {
   const { text, markup } = labelSource(written, { markdown: marked })
   const markdown = markup === 'markdown'
   for (const [what, pattern] of leftOut) if (pattern.test(text)) ignored.add(what)
@@ -107,10 +111,10 @@ export function pictureText({ text: written, markdown: marked, range }: PictureL
   const lines = markdown ? markdownLines(text) : text.split(lineBreak).map((source) => ({ source, bullet: undefined }))
   const words = lines
     .map(({ source, bullet }) =>
-      (bullet === undefined ? '' : bullets[bullet]) + readLine(source, reading).trim())
-    .join(' ')
+      (bullet === undefined ? '' : bullets[bullet]) + readLine(source, reading))
     // A soft hyphen shows only where a line breaks, and a drawing has no control characters.
-    .replace(/[^\S\u00a0]+/g, ' ').replace(/[\p{Cc}\u00ad]/gu, '').trim()
+    .map((line) => line.replace(/[^\S\u00a0]+/g, ' ').replace(/[\p{Cc}\u00ad]/gu, '').trim())
+    .join(keepsLines ? '\n' : ' ').replace(/ +/g, ' ').trim()
   if ([...words].length > textLimit)
     fail('E_LIMIT', range, 'Text exceeds ' + textLimit + ' code points.', 'Shorten the text.')
   return words

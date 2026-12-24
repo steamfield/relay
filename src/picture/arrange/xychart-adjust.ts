@@ -38,6 +38,8 @@ const leastBar = 20
 const besideNumber = 8
 /** How far apart two places can be that Mermaid rounded from the same number. */
 const rounding = 0.05
+/** How much of the distance to the next bar a bar takes, when Mermaid's own is too broad. */
+const filled = 0.8
 
 const inner = String.raw`(?:<(?!/?g[ >])[^>]*>|[^<])*`
 const plotGroup = new RegExp(
@@ -75,12 +77,22 @@ function withoutCrampedValues(group: string, lying: boolean, hasValuesOutside: b
   })
 }
 
+/** The breadth all bars at one place can have, or `Infinity` with one place. Without names Mermaid lets them overlap. */
+function mostBreadth(groups: readonly string[], lying: boolean): number {
+  const middles = groups.flatMap(boxesOf)
+    .map(({ x, y, width, height }) => (lying ? y + height / 2 : x + width / 2)).toSorted((a, b) => a - b)
+  const distances = middles.slice(1).map((middle, i) => middle - middles[i])
+  return Math.min(...distances.filter((distance) => distance > 2 * rounding)) * filled
+}
+
 /** Gives a bar its own share of the place that Mermaid gives to the bars of every series. */
-function inItsShare(group: string, place: number, count: number, lying: boolean): string {
+function inItsShare(group: string, place: number, { count, most }: { count: number; most: number }, lying: boolean) {
   return group.replace(bar, (_, tag, x, y, width, height) => {
-    const share = (lying ? height : width) / count
-    const box = lying ? { x, y: short(+y + place * share), width, height: short(share) }
-      : { x: short(+x + place * share), y, width: short(share), height }
+    const breadth = lying ? +height : +width
+    const share = Math.min(breadth, most) / count
+    const start = (breadth - share * count) / 2 + place * share
+    const box = lying ? { x, y: short(+y + start), width, height: short(share) }
+      : { x: short(+x + start), y, width: short(share), height }
     return `${tag}x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}"`
   })
 }
@@ -99,18 +111,22 @@ function plotsApart(svg: string, { series, hasValuesOutside }: Chart, lying: boo
     throw new Error('Mermaid drew other series than the chart has.')
   const bars = groups.filter(({ type }) => type === 'bar').map(({ markup }) => markup)
   const lines = groups.filter(({ type }) => type === 'line').map(({ markup }) => markup)
-  const room = roomForPoints(svg, lying)
-  const named = pointNamesApart(lines, room, lying)
+  const forNames = roomForPoints(svg, lying)
+  const named = pointNamesApart(lines, forNames, lying)
+  const room = { count: bars.length, most: mostBreadth(bars, lying) }
+  const areNarrow = bars.some((markup) => boxesOf(markup).some((box) => (lying ? box.height : box.width) > room.most))
+  // Mermaid sized the values for the bars it drew.
+  const valuesIn = (markup: string) =>
+    (areNarrow ? markup.replace(placedText, '') : withoutCrampedValues(markup, lying, hasValuesOutside))
   const ordered = [
-    ...bars.map((markup, i) =>
-      inItsShare(withoutCrampedValues(markup, lying, hasValuesOutside), i, bars.length, lying)),
+    ...bars.map((markup, i) => inItsShare(valuesIn(markup), i, room, lying)),
     ...named.lines,
   ]
   const drawn = svg.replace(plotGroup, () => ordered.shift()!)
   const hasNames = lines.some((markup) => markup.includes('<text '))
   // Mermaid keeps room on both sides for names over the first and last points, which are now inside.
   const trimmed = hasNames && !lying
-    ? drawn.replace(/viewBox="[-\d.]+ ([-\d.]+) [-\d.]+/, `viewBox="0 $1 ${room.right + 1}`) : drawn
+    ? drawn.replace(/viewBox="[-\d.]+ ([-\d.]+) [-\d.]+/, `viewBox="0 $1 ${forNames.right + 1}`) : drawn
   return withRoom(trimmed, { left: 0, right: named.reach, bottom: 0 })
 }
 

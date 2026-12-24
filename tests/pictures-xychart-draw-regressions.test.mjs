@@ -376,3 +376,28 @@ test('names of points don’t make a chart wider than a phone', async () => {
   const scene = value(await compile(`xychart\nx-axis [Q1, Q2, Q3]\nline [25 "${name}", 45, 90 "${name}"]`))
   assert.equal(scene.layouts.compact.width, 328)
 })
+
+for (const header of ['xychart', 'xychart horizontal'])
+  for (const plots of [1, 2])
+    test(`sixty places without names keep the bars of ${plots} series in an ${header} apart`, async () => {
+      const values = Array.from({ length: 60 }, (_, i) => (i % 2 ? 10 : 1)).join(', ')
+      const source = header + `\nbar [${values}]`.repeat(plots)
+      for (const { picture } of Object.values(value(await compile(source)).layouts)) {
+        const [start, breadth] = header === 'xychart' ? ['x', 'width'] : ['y', 'height']
+        const bars = barsIn(picture.svg).flat().toSorted((a, b) => a[start] - b[start])
+        assert.equal(bars.length, 60 * plots)
+        for (const [i, bar] of bars.slice(1).entries())
+          assert.ok(bars[i][start] + bars[i][breadth] <= bar[start] + 0.01, `bar ${i} runs into the next`)
+      }
+    })
+
+test('names of two lines have room on a phone', async () => {
+  const names = Array.from({ length: 10 }, (_, i) => `"Week<br>Day ${i + 1}"`).join(', ')
+  const { svg } = value(await compile(`xychart\nx-axis [${names}]\nbar [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]`)).layouts.compact.picture
+  assert.ok(numbers(/viewBox="0 [-\d.]+ ([\d.]+)/g, svg)[0][0] > 328)
+})
+
+test('a chart much wider than it is high can be drawn on a phone', async () => {
+  const source = '---\nconfig:\n  xyChart:\n    width: 2000\n    height: 200\n---\nxychart\nx-axis [A, B, C]\nbar [-3, 0, 6]'
+  value(await compile(source, { width: 328 }))
+})

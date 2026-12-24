@@ -1,5 +1,5 @@
 /** What an XY chart says: a table with a column for each series. */
-import type { PictureData, PictureSeries } from '../../contract.js'
+import { oneLine, type PictureData, type PictureSeries } from '../../contract.js'
 import { seriesNames } from '../../picture/series-names.js'
 import type { PictureWords } from '../picture-text.js'
 import { table } from './markup.js'
@@ -9,8 +9,22 @@ type ChartData = Extract<PictureData, { kind: 'xychart' }>
 /** What the table has where a series has no value. */
 const missing = '–'
 
-/** Leaves out the last digits of a place such as 0.30000000000000004, so two series can share it. */
-const roundPlace = (x: string) => String(Number(Number(x).toPrecision(12)))
+/**
+ * Gives places that differ only by rounding, such as 0.3 and 0.30000000000000004, the same text, so two series can
+ * share a row. How much is rounding depends on the length of the axis.
+ */
+function placesOnNumbers(series: PictureSeries[]): (x: string) => string {
+  const places = series.flatMap(({ points }) => points.map(({ x }) => Number(x)))
+  const least = Math.min(...places)
+  const rounding = (Math.max(...places) - least) * 1e-9 || 1
+  const texts = new Map<number, string>()
+  return (x) => {
+    const step = Math.round((Number(x) - least) / rounding)
+    const short = Number(Number(x).toPrecision(12))
+    if (!texts.has(step)) texts.set(step, String(Math.abs(short - Number(x)) < rounding ? short : Number(x)))
+    return texts.get(step)!
+  }
+}
 
 /** Gives each place a key of its own, such as "2:Jan" for the second Jan, because names on an axis can repeat. */
 function keysOf(places: string[]): string[] {
@@ -40,13 +54,14 @@ const cellOf = ({ y, label }: PictureSeries['points'][number]) =>
 
 /** One row for each place where a value is plotted, in the order of the axis. */
 function rowsOf({ x: { names }, series }: ChartData): string[][] {
+  const textOf = names ? (x: string) => x : placesOnNumbers(series)
   const columns = series.map(({ points }) => {
-    const keys = keysOf(points.map(({ x }) => (names ? x : roundPlace(x))))
+    const keys = keysOf(points.map(({ x }) => textOf(x)))
     return new Map(points.map((point, i) => [keys[i], cellOf(point)]))
   })
   const keys = [...new Set(columns.flatMap((column) => [...column.keys()]))]
   const sorted = names ? alongNames(keys, names) : alongNumbers(keys, series)
-  return sorted.map((key) => [placeOf(key), ...columns.map((column) => column.get(key) ?? missing)])
+  return sorted.map((key) => [oneLine(placeOf(key)), ...columns.map((column) => column.get(key) ?? missing)])
 }
 
 export function xyChartWords(data: ChartData): PictureWords {

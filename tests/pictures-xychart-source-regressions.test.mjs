@@ -113,8 +113,8 @@ test('a missing value has no y, a value too many is left out, and both warn at t
 
 test('series above the x axis are one warning at the axis, and the y axis can be anywhere', () => {
   const axis = 'x-axis [a, b, c]'
-  assert.deepEqual(warned(`xychart\nbar "A" [1]\nbar "B" [1]\nline "C" [1]\n${axis}\nbar "D" [1, 2, 3]`), [[
-    'W_IGNORED', 'Mermaid places “A”, “B” and “C” before it reads this axis.',
+  assert.deepEqual(warned(`xychart\nbar "A" [1, 2, 3]\nbar "B, b" [1, 2, 3]\nline "C, c" [1, 2, 3]\n${axis}\nbar "D" [1, 2, 3]`), [[
+    'W_IGNORED', 'Mermaid places “A”, “B, b” and “C, c” before it reads this axis.',
     'Put the axes above the bars and lines.', axis,
   ]])
   assert.deepEqual(warned(`xychart\n${axis}\nbar "A" [1, 2, 3]\ny-axis "Orders" 0 --> 5`), [])
@@ -125,6 +125,46 @@ test('names that are used again are told apart where Mermaid reads them, and sta
   assert.equal(picture.source, 'xychart\nx-axis [M, J, "J\u200b", "J\u200b\u200b", "`J`"]\nline [1, 2, 3, 4, 5]')
   assert.deepEqual(picture.data.x.names, ['M', 'J', 'J', 'J', 'J'])
   assert.deepEqual(picture.data.series[0].points.map(({ x }) => x), ['M', 'J', 'J', 'J', 'J'])
+})
+
+test('a name with the hidden character in it stays different from the ones Relay hides it in', () => {
+  const { picture } = read('xychart\nx-axis ["`A`", "`A`", "`A\u200b`"]\nbar [1, 2, 3]')
+  assert.equal(picture.source.split('\n')[1], 'x-axis ["`A`", "`A\u200b\u200b`", "`A\u200b`"]')
+})
+
+test('series above and below an axis are all placed on the last one', () => {
+  const { picture } = read('xychart\nx-axis [A, B]\nbar [1, 2]\nx-axis 0 --> 10\nline [3, 4]')
+  assert.deepEqual(picture.data.x, { title: '' })
+  for (const { points } of picture.data.series) assert.deepEqual(points.map(({ x }) => x), ['0', '10'])
+  assert.match(picture.source, /^xychart\nx-axis \[A, B\]\nx-axis 0 --> 10\nbar/)
+})
+
+test('a line break in a name is kept for the drawing, and left out of the table', () => {
+  const source = 'xychart\nx-axis ["Week<br>Day 1", B]\nbar [1, 2]'
+  assert.deepEqual(read(source).picture.data.x.names, ['Week\nDay 1', 'B'])
+  assert.deepEqual(cells(source)[1], ['Week Day 1', '1'])
+})
+
+test('places on a long axis of large numbers have a row each', () => {
+  assert.deepEqual(cells('xychart\nx-axis 1000000000000 --> 1000000000002\nbar [1, 2, 3]\nline [4, 5]').slice(1),
+    [['1000000000000', '1', '4'], ['1000000000001', '2', '–'], ['1000000000002', '3', '5']])
+})
+
+for (const [range, values, drawn] of [
+  ['0 --> 10', '5, 20, 90', '-0.00009 --> 90'],
+  ['10 --> 50', '-5, 20', '-5 --> 50'],
+])
+  test(`the axis ${range} becomes longer for the values ${values}, and says so`, () => {
+    const source = `xychart\ny-axis "Orders" ${range}\nbar [${values}]`
+    assert.equal(read(source).picture.source.split('\n').at(-1), 'y-axis "Orders" ' + drawn)
+    const furthest = values.includes('90') ? 90 : -5
+    assert.deepEqual(warned(source), [['W_IGNORED',
+      `The value ${furthest} is outside this axis, so Relay makes the axis longer.`,
+      'Write a range with every value in it.', range]])
+  })
+
+test('a chart of only lines gets a longer axis too, in its own direction', () => {
+  assert.equal(read('xychart\ny-axis 10 --> 0\nline [5, 20]').picture.source.split('\n').at(-1), 'y-axis 20 --> 0')
 })
 
 // The range.
@@ -172,6 +212,11 @@ for (const [what, source, expected] of [
   ['the wrong capitals', '«Xychart»\nbar [1]', ['E_SYNTAX', 'Expected xychart.', 'Write xychart in small letters.']],
   ['61 names', `xychart\nx-axis [${list(60, (i) => 'n' + i)}, «last»]\nbar [1]`, most('60 names on an axis')],
   ['61 values', `xychart\nbar [${list(60, String)}, «61»]`, most('60 values in one series')],
+  ['61 names on an axis it doesn’t use',
+    `xychart\nx-axis [${list(60, () => 'A')}, «A»]\nx-axis [A, B]\nbar [1, 2]`, most('60 names on an axis')],
+  ['61 values for two names', `xychart\nx-axis [A, B]\nbar [${list(60, String)}, «61»]`, most('60 values in one series')],
+  ['an axis without a length', 'xychart\ny-axis «0 --> 0»\nbar [0, 2]',
+    ['E_SYNTAX', 'This axis starts and ends at 0.', 'Write a range such as 0 --> 100.']],
   ['9 series', 'xychart\n' + 'line [1]\n'.repeat(8) + '«bar [2]»', most('8 bars and lines')],
   ['a value over 1e300', `xychart\nbar [1, «${'9'.repeat(301)}»]`, tooLarge],
   ['a range over 1e300', `xychart\nx-axis «0 --> ${'9'.repeat(400)}»\nbar [1]`, tooLarge],

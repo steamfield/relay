@@ -44,20 +44,37 @@ function roundRange(values: number[]): { low: number; high: number } {
   return { low, high: high || low ? high : 1 }
 }
 
+const valuesOf = (series: PictureSeries[]) => series.flatMap(({ points }) => points.flatMap(({ y }) => y ?? []))
+
+/** Lists the values that aren't within a range, the furthest first. */
+export function valuesOutside(series: PictureSeries[], { min, max }: { min: string; max: string }): number[] {
+  const [least, most] = [Number(min), Number(max)].toSorted((a, b) => a - b)
+  const distance = (value: number) => Math.max(least - value, value - most)
+  return valuesOf(series).filter((value) => distance(value) > 0).toSorted((a, b) => distance(b) - distance(a))
+}
+
 /**
  * Returns the line that gives Mermaid the range, or nothing when its own is right. It repeats the title, because an
- * axis written again loses it.
+ * axis written again loses it. A range that leaves out a value becomes longer, because Mermaid draws a bar outside
+ * it only up to the end, as if that was its value.
  */
 export function rangeLine(series: PictureSeries[], { title, range }: WrittenAxis): string | undefined {
-  if (!series.some(({ type }) => type === 'bar')) return
-  const line = (low: number, high: string) => ['y-axis', title, plain(low), '-->', high].filter(Boolean).join(' ')
-  if (range) {
-    // On an axis from high to low Mermaid would draw the longest bar for the smallest value.
-    const falls = Number(range.min) > Number(range.max)
-    const [least, most] = falls ? [range.max, range.min] : [range.min, range.max]
-    if (Number(least) === 0 && Number(most) > 0) return line(justUnderZero(Number(most)), most)
-    return falls ? line(Number(least), most) : undefined
+  const line = (low: string, high: string) => ['y-axis', title, low, '-->', high].filter(Boolean).join(' ')
+  const hasBars = series.some(({ type }) => type === 'bar')
+  if (!range) {
+    if (!hasBars) return
+    const { low, high } = roundRange(valuesOf(series))
+    return line(plain(low || justUnderZero(high)), plain(high))
   }
-  const { low, high } = roundRange(series.flatMap(({ points }) => points.flatMap(({ y }) => y ?? [])))
-  return line(low || justUnderZero(high), plain(high))
+  const falls = Number(range.min) > Number(range.max)
+  let [least, most] = falls ? [range.max, range.min] : [range.min, range.max]
+  const outside = valuesOutside(series, range)
+  const low = Math.min(...outside, Number(least))
+  const high = Math.max(...outside, Number(most))
+  if (low < Number(least)) least = plain(low)
+  if (high > Number(most)) most = plain(high)
+  if (hasBars && Number(least) === 0 && Number(most) > 0) least = plain(justUnderZero(Number(most)))
+  // On an axis from high to low Mermaid would draw the longest bar for the smallest value.
+  const written = falls && !hasBars ? [most, least] : [least, most]
+  return written[0] === range.min && written[1] === range.max ? undefined : line(written[0], written[1])
 }
