@@ -18,6 +18,8 @@ jobs:
       - run: npm ci
       - run: npm --prefix apps/cli ci
       - run: node_modules/.bin/playwright-core install --with-deps chromium
+      # `relay sheet --png` uses an installed Chrome, which the runner comes with. Playwright's Chromium may not start there.
+      - run: google-chrome --version
       - run: npm run build:cli
       - run: npm run verify
       - run: npm --prefix apps/cli run verify

@@ -172,6 +172,41 @@ test('a failed install is reported as the npm error for that project and leaves 
   assert.deepEqual(readdirSync(temporary), [])
 })
 
+/** The command's own install: a folder with a manifest, a lockfile and one linked dependency. */
+const commandFiles = {
+  'apps/cli/package.json': JSON.stringify({ name: 'command', version: '1.0.0', dependencies: { radio: 'file:radio' } }),
+  'apps/cli/package-lock.json': JSON.stringify({
+    name: 'command',
+    version: '1.0.0',
+    lockfileVersion: 3,
+    requires: true,
+    packages: {
+      '': { name: 'command', version: '1.0.0', dependencies: { radio: 'file:radio' } },
+      'node_modules/radio': { resolved: 'radio', link: true },
+      radio: { version: '2.0.0' },
+    },
+  }),
+  'apps/cli/radio/package.json': JSON.stringify({ name: 'radio', version: '2.0.0' }),
+}
+
+test('a clean export installs the command from its own lockfile', async (t) => {
+  const { project } = checkout(t, commandFiles)
+  const source = await exportSource({ project, allowDirty: false })
+  t.after(source.close)
+  const installed = JSON.parse(readFileSync(join(source.directory, 'apps/cli/node_modules/radio/package.json'), 'utf8'))
+  assert.deepEqual(installed, { name: 'radio', version: '2.0.0' })
+})
+
+test('a command that cannot be installed is reported by its own folder and leaves nothing behind', async (t) => {
+  const { project } = checkout(t, { ...commandFiles, 'apps/cli/package-lock.json': '{}' })
+  await assert.rejects(exportSource({ project, allowDirty: false }), (error) => {
+    assert.ok(error.message.includes(join(project, 'apps/cli')), error.message)
+    assert.match(error.message, /npm error/)
+    return true
+  })
+  assert.deepEqual(readdirSync(temporary), [])
+})
+
 const stepNames = ['guides', 'extension', 'site', 'library', 'web']
 const kinds = { guides: 'guide', extension: 'extension', site: 'site', library: 'library', web: 'web' }
 const stepsWith = (changes = {}) => ({
