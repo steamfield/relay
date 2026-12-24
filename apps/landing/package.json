@@ -7,32 +7,42 @@
     "dev": "astro dev",
     "build": "astro build && node scripts/playground.mjs",
     "preview": "astro preview",
+    "serve": "wrangler dev",
+    "test:worker": "node --test tests/worker.test.mjs",
+    "deploy": "npm --prefix ../.. run build:web && PUBLIC_POSTHOG_KEY=phc_ydp4qxgAzjHBKiH6oGe8WzCfnPtVc4hwF3NHY3VK3Uca npm run build && npm run test:worker && wrangler deploy",
     "mermaid": "node scripts/mermaid.mjs",
-    "check": "astro check && biome check src e2e scripts",
-    "format": "biome check --write src e2e scripts && prettier --write 'src/**/*.astro'",
+    "check": "astro check && biome check src e2e scripts tests",
+    "format": "biome check --write src e2e scripts tests && prettier --write 'src/**/*.astro'",
     "test": "vitest run",
     "e2e": "playwright test",
-    "verify": "npm run check && npm run test && npm run build && npm run e2e"
+    "verify": "npm run check && npm run test && npm run build && npm run test:worker && npm run e2e"
   },
   "dependencies": {
+    "@astrojs/markdown-remark": "^7.4.0",
+    "@astrojs/sitemap": "^3.7.8",
     "@fontsource-variable/commissioner": "^5.3.1",
+    "@steamfield/relay": "file:../..",
     "@steamfield/ui": "0.7.0",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.13",
     "gsap": "^3.15.1",
-    "@steamfield/relay": "file:../..",
-    "tailwindcss": "^4.3.5"
+    "posthog-js": "1.467.13",
+    "tailwindcss": "^4.3.5",
+    "unist-util-visit": "^5.2.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "^4.14.0",
     "@biomejs/biome": "^2.6.8",
     "@playwright/test": "1.63.0",
+    "@types/hast": "^3.0.5",
+    "@types/mdast": "^4.0.4",
     "@types/node": "^24.19.5",
     "prettier": "^3.10.1",
     "prettier-plugin-astro": "^1.1.2",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.1",
+    "wrangler": "^4.177.0"
   },
   "overrides": {
     "playwright-core": "1.63.0"

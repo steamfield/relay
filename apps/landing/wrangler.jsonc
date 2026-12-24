@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // A Cloudflare Worker that serves the static build at relay.steamfield.io. `npm run deploy` here
+  // builds, tests what the Worker serves, and uploads it.
+  "name": "relay",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "routes": [{ "pattern": "relay.steamfield.io", "custom_domain": true }]
+}

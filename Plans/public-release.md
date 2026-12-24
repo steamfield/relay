@@ -3,7 +3,7 @@
 Skill: deliver. Profile: deliver. On resume, re-read shared/lane-dag.md before anything else.
 plan_graph: /Users/riley/.claude/plugins/cache/claude-essentials/ce/6.3.2/shared/scripts/plan_graph.py
 Started: 24 December 2026. Timebox: none. Landing branch: deliver/public-release.
-Gate: `rr verify && rr cli && rr landing`. Filtered tests: `rr t tests/<file>.test.mjs`, `npm --prefix apps/landing run test -- <file>`, `npm --prefix apps/cli run test -- <file>`. Typecheck: `npm run check`, `npm --prefix apps/landing run check`, `npm --prefix apps/cli run typecheck`.
+Gate: `rr verify && rr cli && rr landing` (about 3 min, 20 s and 6 min). Filtered tests: `rr t tests/<file>.test.mjs`, and `rr page e2e/<file>.spec.ts` for the site, which also runs its unit tests. Typecheck: `npm run check`, `npm --prefix apps/landing run check`, `npm --prefix apps/cli run typecheck`.
 Runner: `rr` on the `prod` host for tests. Builds and typechecks run locally.
 Worktree setup: `npm ci --no-audit --no-fund --silent && npm --prefix apps/cli ci --no-audit --no-fund --silent && npm --prefix apps/landing ci --no-audit --no-fund --silent && npm run build:web --silent && node apps/cli/build.mjs`.
 
@@ -125,10 +125,99 @@ Depends on: phase 1
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | docs/, tests/docs.test.mjs, tests/docs-regressions.test.mjs, tests/guides.test.mjs, tests/guides-regressions.test.mjs, tests/gantt-guides.test.mjs, tests/gantt-guides-regressions.test.mjs, tests/pictures-guides.test.mjs, tests/pictures-guides-regressions.test.mjs, tests/structure-guides.test.mjs, tests/structure-guides-regressions.test.mjs, apps/cli/tests/skill.test.ts, README.md, Product.md, Apps.md, apps/vscode/README.md | contracts | | opus | pending | | every docs test passes and docs/install.md is gone |
-| b | M | apps/landing/src/docs/, apps/landing/src/pages/docs/, apps/landing/src/pages/llms.txt.ts, apps/landing/src/pages/llms-full.txt.ts, apps/landing/src/pages/robots.txt.ts, apps/landing/src/layouts/DocsLayout.astro, apps/landing/src/layouts/BaseLayout.astro, apps/landing/src/layouts/SiteHeader.astro, apps/landing/src/layouts/SiteFooter.astro, apps/landing/src/styles/docs.css, apps/landing/src/content.config.ts, apps/landing/astro.config.mjs, apps/landing/e2e/docs.spec.ts | contracts, apps/landing/README.md | | opus | pending | | docs unit and browser tests pass |
+| a | M | docs/, Language.md, Architecture.md, Plans/tracker.md, scripts/candidate/steps.mjs, tests/candidate/build.test.mjs, tests/candidate/policy.test.mjs, tests/docs.test.mjs, tests/docs-regressions.test.mjs, tests/guides.test.mjs, tests/guides-regressions.test.mjs, tests/gantt-guides.test.mjs, tests/gantt-guides-regressions.test.mjs, tests/pictures-guides.test.mjs, tests/pictures-guides-regressions.test.mjs, tests/structure-guides.test.mjs, tests/structure-guides-regressions.test.mjs, apps/cli/tests/skill.test.ts, README.md, Product.md, Apps.md, apps/vscode/README.md | contracts | | opus | pending | | every docs test passes and docs/install.md is gone |
+| b | M | apps/landing/src/docs/, apps/landing/src/pages/docs/, apps/landing/src/pages/llms.txt.ts, apps/landing/src/pages/llms-full.txt.ts, apps/landing/src/pages/robots.txt.ts, apps/landing/src/layouts/DocsLayout.astro, apps/landing/src/layouts/BaseLayout.astro, apps/landing/src/layouts/SiteHeader.astro, apps/landing/src/layouts/SiteFooter.astro, apps/landing/src/styles/docs.css, apps/landing/src/content.config.ts, apps/landing/src/components/docs/, apps/landing/astro.config.mjs, apps/landing/e2e/docs.spec.ts | contracts, apps/landing/README.md | | opus | pending | | docs unit and browser tests pass |
 | c | M | apps/landing/src/analytics/, apps/landing/e2e/analytics.spec.ts | contracts | | opus | pending | | analytics tests pass |
-| d | M | scripts/release/, tests/release.test.mjs, .github/, CONTRIBUTING.md, SECURITY.md, CHANGELOG.md | contracts, scripts/candidate/library.mjs | | opus | pending | | release tests pass |
+| d | M | scripts/release/, tests/release.test.mjs, .github/, CONTRIBUTING.md, SECURITY.md, CHANGELOG.md, AGENTS.md | contracts, scripts/candidate/library.mjs, tests/packed.mjs | | opus | pending | | release tests pass |
+
+Lanes write their own tests in the test files they own, from the behavior and mutations in their briefs.
+
+#### Lane a brief: the user docs
+
+- Goal: split `docs/install.md` into one page per task, written for an engineer who has never heard of Relay, and delete it. The pages in the contracts exist as placeholders; keep their file names.
+- Interface: every page opens with one `# Title` and then one plain paragraph of at most 160 characters that says what the page is for. The site uses both. Links between pages are relative Markdown links (`publish.md#anchor`, `../Language.md`), so they work on GitHub too. `author-guide.md` and `large-systems.md` also ship inside the command, so they link only to each other or to `https://` addresses.
+- Behavior:
+  - `getting-started.md`: what Relay is in two sentences, try it in Playground (https://relay.steamfield.io/playground/) with nothing installed, `npm install @steamfield/relay`, one small Markdown file with a `mermaid` fence, `npx @steamfield/relay check`, then `link` or `sheet`, then which page to read for each goal. Someone finishes it in five minutes.
+  - The other pages take the content of `docs/install.md` as the contracts describe. Keep facts, code and tables that are still true. `reader.md` says what `connect-src` it needs. `limits.md` has the runtimes, the limits, the content security policy, no JavaScript, and what GitHub shows.
+  - `vscode.md`: it isn't in the Marketplace. Clone the repository, `npm ci`, `npm run build`, `node apps/vscode/build.mjs`, install the VSIX that lands in `.qa/`. Run those commands to check them.
+  - Gone: candidate files, SHA-256 lists, `relay-web.zip`, `relay-example-site.zip`, the roll-back table (keep one sentence in `publish.md`: rebuild pages, styles and scripts together, or a script can refuse a figure with `E_PAYLOAD`), "no license", "nothing is published".
+  - `agents.md`: `npx @steamfield/relay skill install`, then the MCP server. Show a config that works from an npm install, and check it by starting the server that way. `draw_diagram` gives a Playground link that holds the diagram in the address; nothing is uploaded.
+  - `Language.md` and `author-guide.md` are published as they are. Fix links, and any sentence that only makes sense to someone who worked on Relay. Don't restructure them. Remove links from `Language.md` prose into `Plans/` when the reader doesn't need them.
+  - `README.md`, `Product.md`, `Apps.md`, `Architecture.md`, `Plans/tracker.md`, `apps/vscode/README.md`: only repoint links to the deleted page. Phase 3 rewrites the README.
+- Entry points: every reader of `docs/install.md`: `git grep -n "install\.md\|INSTALL\.md"`. The candidate's `guides` step stops shipping `INSTALL.md`, and `tests/candidate/policy.test.mjs` reads the policy from `docs/limits.md`. `tests/manifest*.test.mjs` only use the name as sample data; leave them.
+- Tests: every `js run` example on every page runs against the packed library, in reading order. The example pages still play with scripts and show steps without. Every link and anchor in every docs page resolves. Every docs page has a title and a first paragraph of at most 160 characters. Every import in an example is exported. Every error code named exists. No page says "candidate", "VSIX from", "unpublished" or "no public address". Every page in `apps/landing/src/docs/pages.ts` exists, and every file in `docs/` is listed there.
+- Invalid inputs: none; these are documents.
+- Mutations: a wrong import path in `render.md`; a broken anchor in `colors.md`; a `js run` example in `reader.md` or `publish.md` that throws; a docs file missing from `pages.ts`.
+- Decisions: voice is plain and specific, the way a colleague explains it. No marketing words, no emoji, no em dashes, no bold-label bullets. Short sentences. Say what a command prints. Run every command you document and paste its real output.
+- Out of scope: new features, API reference pages, badges, a FAQ, changing library code.
+- Done when: `rr t tests/docs.test.mjs tests/docs-regressions.test.mjs tests/guides.test.mjs tests/guides-regressions.test.mjs tests/gantt-guides.test.mjs tests/gantt-guides-regressions.test.mjs tests/pictures-guides.test.mjs tests/pictures-guides-regressions.test.mjs tests/structure-guides.test.mjs tests/structure-guides-regressions.test.mjs` passes, `rr cli` passes, and `git grep` finds no use of the deleted page outside `RFCs/`, `Plans/` (except the tracker) and the two manifest tests.
+
+#### Lane b brief: the docs on the site
+
+- Goal: publish the pages in `src/docs/pages.ts` at `/docs/<id>/`, drawn by Relay itself, with their Markdown beside them for agents.
+- Interface: the stubs in `src/docs/` with their signatures, `site` from `src/site.ts`, `remarkRelay` from `@steamfield/relay/publish`. `src/docs/entries.ts` is yours to design: it returns `DocsText` for each page and is the one place that checks the list against the files.
+- Behavior:
+  - `astro.config.mjs`: `site`, `@astrojs/sitemap` (pages only, no 404), and `markdown.processor: unified({ remarkPlugins })` from `@astrojs/markdown-remark`, because the default processor has no remark plugins. The order is `sourceListing`, then `remarkRelay` with `plain: true`. Check the installed 7.4 types for the exact option names. Relay finds a fence by its offset in the source, so remove the page's `# Title` from the tree, never from the text. `instanceId` has to differ between documents.
+  - Pages come from the repository root through a content collection (`src/content.config.ts`), only the files in `pages.ts`.
+  - `sourceListing`: a reader learning the syntax has to see the source and the drawing. One listing above each run of adjacent `mermaid` fences that Relay joins into one figure; separate figures get their own. In a listing, the info string's codes (`mermaid W_IGNORED`) don't show. A `text E_...` fence stays a listing.
+  - A drawing wider than the column scrolls inside its own box; the page never scrolls sideways at 320, 390 or 1440 px. Compose drawings for the article's column with the `width` option.
+  - Figures play: a page script calls `loadPlayers`, then `mountArticle`. If that fails, drawings stay readable and the failure is logged once with `console.error`. Pages without figures load no player code.
+  - `siteLink`: see its comment. It handles `../`, anchors, `Language.md`, folders (GitHub `tree`), files (GitHub `blob`, on `main`), `mailto:` and `https:`. Applied to rendered links and to the Markdown export, where links are absolute.
+  - `DocsLayout`: sidebar by group with the current page marked, the page's h2s, previous and next, "View as Markdown" and an "Edit on GitHub" link. Below 1024 px the sidebar is a `<details>` that opens without JavaScript. `/docs/` lists every page by group with its description.
+  - Code blocks are readable in both themes and have a copy button that shows only when scripts run. A copied install command (`site.install`) is a button with the attribute `data-copy-install`; analytics counts that attribute.
+  - `BaseLayout`: `description`, canonical, Open Graph and Twitter tags (image `/og.png`, 1200x630, which phase 3 adds), and `<link rel="alternate" type="text/markdown">` on docs pages. Keep the `startAnalytics` call. No canonical on the 404 page, which gets `noindex`.
+  - Header: Docs, Playground, GitHub. Footer: Docs, Playground, GitHub, npm (`https://www.npmjs.com/package/@steamfield/relay`), "MIT license" (the LICENSE on GitHub). Everything fits at 320 px, with targets of at least 24 px.
+  - `llms.txt` follows llmstxt.org: title, summary, install line, pages by group linking to the `.md` addresses. `robots.txt` allows everything and names the sitemap.
+- Entry points: `BaseLayout` is used by `pages/index.astro`, `pages/404.astro` and `DocsLayout`. The landing page must look the same apart from the header and footer.
+- Invalid inputs, each failing the build with the file named: a page in the list without a file, a file in `docs/` that isn't in the list, a page without a title or first paragraph, a link that leaves the repository or names an unpublished docs page, a link to an anchor that doesn't exist, a diagram with an error. A Relay warning doesn't fail the build.
+- Tests: unit tests beside each pure module; `e2e/docs.spec.ts` for what a visitor sees: every page answers and has one h1, a flowchart plays, a page works with scripts off, the phone menu, no sideways scroll, no axe violations in both themes, the Markdown export, llms.txt. Import `test` from `e2e/support/test`.
+- Mutations: `sourceListing` keeps the copy's `position`; `siteLink` drops the anchor; two adjacent fences of one document get two listings; `mountArticle` runs before `loadPlayers` finishes on `author-guide`, which has sequences.
+- Decisions: the visual language is the landing page's (`src/styles/global.css`, `DESIGN.md`): flat color, Commissioner, `text-relay-*` tokens. The owner reads left bars, bottom rules, dividers, brackets, small uppercase labels above headings, and rows of cards as machine-made, so use none of them; mark the current page with weight and color, and separate groups with space. Relay's own drawings and layout don't change.
+- The pages are placeholders on your branch. Test with `author-guide`, `large-systems` and `language`, which are real, and don't assert the text of the others. Lane a may change headings, so tests don't name them.
+- Out of scope: search, versions, a blog, comments, React, MDX, editing files in `docs/`, `wrangler.jsonc`, `public/`, `src/site.ts`, `src/analytics/`.
+- Done when: `rr page e2e/docs.spec.ts e2e/access.spec.ts e2e/start.spec.ts e2e/theme.spec.ts` and `npm --prefix apps/landing run check` pass, and you have looked at screenshots of three docs pages at 390 and 1440 px in both themes.
+
+#### Lane c brief: analytics without cookies
+
+- Goal: know how many people visit, which pages they read, and whether they copy the install command or open Playground, without storing anything on their device.
+- Interface: the stubs in `src/analytics/`, already called from `BaseLayout`. `events.ts` is settled.
+- Behavior:
+  - No key: `startAnalytics` returns at once. No posthog chunk is requested and nothing is logged. This is the state in dev, tests and CI.
+  - With a key: `start.ts` loads `client.ts` with a dynamic import, sends one page view per page load, and listens for clicks once per document, in the capture phase, including the middle button. A click before the client has loaded is sent once it has.
+  - `client.ts` sets `cookieless_mode: "always"`, `api_host: "https://us.i.posthog.com"`, `person_profiles: "identified_only"`, `disable_capture_url_hashes: true`. Off: autocapture, session recording, heatmaps, dead clicks, exceptions, web vitals and network timing, surveys, conversations, product tours, feature flags, console logs. `~/Projects/decks/site/src/lib/analytics.ts` in the main machine's checkout isn't readable from your worktree, so read posthog-js's own types for the names. Nothing may be written to cookies, localStorage or sessionStorage.
+  - Every event carries `site: "relay"`, because several sites share the project. Page addresses are sent without query and hash. Referrers are sent as an origin only.
+  - Events wait for the first real input through `@steamfield/ui/human-gate`, so crawlers aren't counted. Read that module's types and README for its use.
+  - `eventOf`: `[data-copy-install]` is `install_copied`; a link whose path starts with `/playground/` is `playground_opened`; a link into `site.repo` is `repository_opened`; a link to the package on npmjs.com is `package_opened`; anything else is `null`. `surface` is `header` or `footer` when the element is inside one, else `docs` when the path starts with `/docs/`, else `landing`. The click can land on a child of the link.
+- Entry points: `BaseLayout` only. Playground and Read are a separate build that never loads this; a test holds that.
+- Invalid inputs: an empty key, a blocked posthog script, a posthog that throws in `init`, a link with a malformed `href`, a link to another repository that starts with the same text (`steamfield/relay-other`). None of them breaks the page or logs an error.
+- Tests: unit tests for `clicks.ts`. `e2e/analytics.spec.ts` builds the page once with a test key into a temporary folder, serves it, answers PostHog's addresses itself with `page.route`, and checks the requests, the storage and the cookies. It also checks that the ordinary build sends nothing and that nothing under `dist/playground/` mentions PostHog.
+- Mutations: `cookieless_mode` set to `"on_reject"`; the listener calls `eventOf` with the link's path instead of the page's; the page view is sent before any input; the hash isn't removed.
+- Decisions: no consent banner, because nothing is stored and nobody is identified.
+- Out of scope: a privacy page (reported to the owner), more events, a proxy, Playground.
+- Done when: `rr page e2e/analytics.spec.ts` and `npm --prefix apps/landing run check` pass.
+
+#### Lane d brief: release machinery and contributor files
+
+- Goal: a tag `vX.Y.Z` on `main` becomes an npm version and a GitHub release, and the bytes on npm are the ones that were tested.
+- Interface:
+  - `scripts/release/check.mjs`: `checkRelease({ tag, version, changelog })` returns `{ ok: true, notes }` or `{ ok: false, message }`, where `notes` is the text of that version's section. Pure.
+  - `scripts/release/publish.mjs`: `publishArchive({ folder, npm, wait })`, with `npm` (runs npm, returns exit code, stdout and stderr) and `wait` passed in. It reads `release.json` (`name`, `version`, `filename`, `integrity`, `sha256`) and recomputes both hashes from the file first.
+  - `scripts/release/cli.mjs`: `pack <folder>` (uses `packLibrary` from `scripts/candidate/library.mjs`, writes `release.json`, prints the SHA-256), `check <tag>`, `notes <tag>`, `publish <folder>`. Exit 1 with one sentence that says what to do.
+- Behavior:
+  - `publish` asks `npm view <spec> dist.integrity --json`. Not there: publish. Same integrity: say so and exit 0. Different: exit 1, never publish. Only an explicit E404 means "not there"; a network error or E5xx is retried up to four times, then fails.
+  - It publishes with `npm publish <archive> --access public --tag latest` (`rc` for `-rc.N`), with npm's input and output passed through, because the first version is published by hand and npm asks for a one-time password in the terminal. No `--provenance` flag: npm adds it by itself under trusted publishing, and the flag fails on a laptop. Verify this in npm's docs.
+  - After publishing it waits until npm shows the version with the same integrity, up to about five minutes, then warns and exits 0, because npm accepted it.
+  - `release.yml`: on tags `v*`. `verify` (tag, version and changelog agree, the commit is on `main`, the `Relay library` workflow passed on it), `build` (packs once, installs the archive in an empty folder, runs `npx @steamfield/relay --help`, `check` and `link` on a small file, uploads the folder), `publish` (the only job with `id-token: write`, downloads that folder, npm 11.5.1 or newer), `github-release` (`contents: write`, notes from the changelog, the archive attached, safe to rerun). Actions pinned by full commit SHA with the version in a comment, `persist-credentials: false`, no secrets, no `${{ }}` of an untrusted value inside a `run` script.
+  - `library.yml`: pin its actions the same way and run it on pushes to `main` and on pull requests, not on tags. Keep its jobs.
+  - `CONTRIBUTING.md`: set up, build, test (`npm run verify`, without the owner's private `rr` host), where things are, what a good bug report has (the Markdown and a Playground link). `SECURITY.md`: report privately with GitHub's private vulnerability reporting; no email address. `CHANGELOG.md`: `## 0.1.0` says what Relay does at launch, for a user. `AGENTS.md`: a "Release" paragraph under Commands and a row for it, that the package is public, and that there is a remote; the rest of that file belongs to phase 3.
+- Entry points: `scripts/candidate/library.mjs` is used, not changed.
+- Invalid inputs: a tag without `v`, a version that isn't semver, a changelog without the section or with an empty one, a `release.json` that doesn't match its archive, a folder without one, npm printing something that isn't JSON.
+- Tests: `tests/release.test.mjs` runs `publishArchive` with a stand-in `npm`, runs `cli.mjs` as a process for its exit codes and messages, and reads `release.yml` to hold: only `publish` has `id-token: write`, every `uses` is pinned to a 40-character SHA, `publish` never builds.
+- Mutations: a different integrity on npm is treated as published; a network error is treated as "not there"; the archive's hash isn't recomputed; `id-token: write` moves to the top of the workflow.
+- Decisions: the root `package.json` stays `private`. The first version is published by hand from the workflow's archive.
+- Out of scope: running anything against the real registry other than `npm view`, version bumping, a deploy workflow, VSIX publishing, issue templates, a code of conduct.
+- Done when: `rr t tests/release.test.mjs` passes and `actionlint` accepts both workflows if it is installed.
+- Review: `lane`, because it holds the identity that publishes to npm.
 
 ### Phase 3: what a newcomer sees first
 
@@ -158,8 +247,6 @@ Depends on: phase 3
 5. Download that archive, compare its hash with the one the workflow printed, and publish it with the owner's npm login. A version can't be reused, so a bad one is deprecated and followed by 0.1.1.
 6. The owner sets the trusted publisher on npm. Rerun the failed job: it finds the same integrity on npm, does nothing, and the GitHub release follows.
 7. Install from npm in an empty folder and run the commands in the docs.
-
-(Briefs and test cases for phase 2 are written before its dispatch, and phase 3's while phase 2 runs.)
 
 ## Log
 

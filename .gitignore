@@ -2,3 +2,4 @@
 /dist/
 /.qa/
 /.claude/settings.local.json
+.wrangler/

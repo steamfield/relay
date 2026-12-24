@@ -51,3 +51,6 @@ tasks:
   landing:
     description: The landing page's gate
     run: "([ apps/landing/node_modules/.package-lock.json -nt apps/landing/package-lock.json ] || npm --prefix apps/landing ci --no-audit --no-fund --silent) && npm run build:web && npm --prefix apps/landing run verify"
+  page:
+    description: "The landing page's unit tests, then the browser specs given: rr page e2e/docs.spec.ts"
+    run: "([ apps/landing/node_modules/.package-lock.json -nt apps/landing/package-lock.json ] || npm --prefix apps/landing ci --no-audit --no-fund --silent) && npm run build:web >/dev/null && cd apps/landing && npx vitest run && npm run build && npx playwright test {args}"
