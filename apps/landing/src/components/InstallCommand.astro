@@ -1,0 +1,42 @@
+---
+/**
+ * The command that installs Relay, on the same ground as the docs' code, with a button that copies it.
+ * Without scripts there is only the command, which can be selected.
+ */
+import { site } from "../site";
+
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+---
+
+<div
+  data-install
+  class:list={[
+    "bg-wash rounded-part inline-flex min-h-11 max-w-full items-center gap-x-1 pr-1.5 pl-3.5",
+    className,
+  ]}
+>
+  <code class="text-relay-ink py-1.5 font-mono text-code leading-5" set:text={site.install} />
+  <button
+    type="button"
+    data-copy-install
+    aria-live="polite"
+    class="text-relay-ink hover:text-relay-action rounded-part invisible hidden min-h-8 min-w-[4.75rem] shrink-0 cursor-pointer px-2 text-sm font-medium transition-colors scripted:block"
+  >
+    Copy
+  </button>
+</div>
+
+<script>
+  import { find } from "../dom/find";
+  import { copyOnPress } from "./copy-text";
+
+  for (const box of document.querySelectorAll("[data-install]")) {
+    const button = find<HTMLButtonElement>(box, "[data-copy-install]");
+    // The button has room for one word.
+    copyOnPress(button, find(box, "code"), "Selected");
+    button.classList.remove("invisible");
+  }
+</script>

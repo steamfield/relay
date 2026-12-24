@@ -1,0 +1,14 @@
+---
+/** A link inside a sentence. It wraps with the words around it, which a `Button` doesn't. */
+interface Props {
+  href: string;
+}
+const { href } = Astro.props;
+---
+
+<a
+  href={href}
+  class="text-relay-ink decoration-line hover:decoration-relay-ink underline underline-offset-4 transition-colors"
+>
+  <slot />
+</a>

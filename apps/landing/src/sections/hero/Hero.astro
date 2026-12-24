@@ -5,6 +5,7 @@
  */
 import Button from "../../components/Button.astro";
 import Headline from "../../components/Headline.astro";
+import InstallCommand from "../../components/InstallCommand.astro";
 import checkout from "../../diagrams/checkout.md?raw";
 import Pointer from "../../demo/Pointer.astro";
 import Diagram from "../../diagrams/Diagram.astro";
@@ -19,15 +20,15 @@ const diagram = await publish(checkout, { id: "hero", width: 832 });
   class="page drawing:pt-3 drawing:grid-cols-1 drawing:gap-y-3 grid items-start gap-x-10 gap-y-5 pt-3 md:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_52rem] xl:pt-14"
 >
   {/* Between the two breakpoints the text lies flat, so the whole drawing fits under it. */}
-  <div class="drawing:max-xl:grid drawing:max-xl:grid-cols-[27rem_1fr] drawing:max-xl:items-center drawing:max-xl:gap-x-12">
+  <div class="drawing:max-xl:grid drawing:max-xl:grid-cols-[27rem_1fr] drawing:max-xl:gap-x-12">
     <Headline
       id="hero-title"
       level="h1"
       now
-      text="Better system diagrams, written in Mermaid."
+      text={site.headline}
       class="drawing:max-xl:text-[2.375rem] text-[2.375rem] leading-[1.02] sm:text-5xl xl:text-[3.5rem]"
     />
-    <p class="drawing:max-xl:row-span-2 drawing:max-xl:mt-0 drawing:max-xl:text-base mt-4 max-w-copy text-base sm:mt-5 sm:text-lg xl:mt-7">
+    <p class="drawing:max-xl:mt-0 drawing:max-xl:text-base mt-4 max-w-copy text-base sm:mt-5 sm:text-lg xl:mt-7">
       Mermaid made diagrams easy to write, for people and for agents. Relay keeps the syntax and
       draws them better. You can also animate what happens, one step at a time, and put a diagram
       inside any part.
@@ -38,6 +39,7 @@ const diagram = await publish(checkout, { id: "hero", width: 832 });
       </Button>
       <Button href="#tour">See how it works</Button>
     </p>
+    <InstallCommand class="drawing:max-xl:mt-3 drawing:max-xl:justify-self-start mt-6" />
   </div>
 
   <Diagram diagram={diagram} press data-hero class="min-h-[62rem] drawing:min-h-[47.5rem]">
