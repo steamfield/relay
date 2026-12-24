@@ -10,8 +10,6 @@ flowchart LR
 %%@view shop "Shop"
 ```
 
-What people ask Support about:
-
 ```mermaid
 pie showData
   title Why customers call

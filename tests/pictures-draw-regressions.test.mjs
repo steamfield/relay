@@ -4,7 +4,6 @@ import { once } from 'node:events'
 import { registerHooks } from 'node:module'
 import { test } from 'node:test'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
-import { pictureScene } from '../dist/payload/picture-scene.js'
 import { marked } from '../dist/picture/marks.js'
 import { parseMarked } from '../dist/picture/svg.js'
 import { paintedPieScene, pieDrawings, pieLayouts, pieTrees, pieView, shiftedDrawing } from './pictures-fixtures.mjs'
@@ -12,14 +11,6 @@ import { paintedPieScene, pieDrawings, pieLayouts, pieTrees, pieView, shiftedDra
 const script = (code) => 'data:text/javascript,' + encodeURIComponent(code)
 /** Modules that are replaced when they load, by the end of their address. */
 const replaced = new Map()
-
-// `prepare` ends with a check of the scene that another change adds. Until it's there, the scene passes as it is.
-try {
-  pictureScene.rule({}, '$')
-} catch (cause) {
-  if (cause.message === 'not implemented')
-    replaced.set('/dist/payload/picture-scene.js', () => script('export const pictureScene = { rule: (raw) => raw }'))
-}
 registerHooks({
   resolve(specifier, context, next) {
     const found = next(specifier, context)

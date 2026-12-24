@@ -2,15 +2,14 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, before, test } from 'node:test'
+import { renderFigure, renderSvg } from 'relay-diagrams/render'
+import { validateScene, encodeIndex } from 'relay-diagrams/payload'
+import { describe as describeSummary, renderSheet } from 'relay-diagrams/author'
 import { chromium } from 'playwright-core'
 import { value } from './fixtures.mjs'
 import { ratio, relays, strange, toHex } from './palettes.mjs'
 import { paintedPieScene, pieScene } from './pictures-fixtures.mjs'
-import { entry } from './pictures-standins.mjs'
 
-const { renderFigure, renderSvg } = await entry('render')
-const { validateScene, encodeIndex } = await entry('payload')
-const { describe: describeSummary, renderSheet } = await entry('author')
 const { picturePaint } = await import('../dist/picture/paint.js')
 const { repainted } = await import('../dist/color/author.js')
 const { inlined } = await import('../dist/render/picture.js')

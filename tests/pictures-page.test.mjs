@@ -1,14 +1,13 @@
 /** What readers see in a pie, in the camera's copy and in the numbers below it. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { renderFigure, renderSvg } from 'relay-diagrams/render'
+import { encodeIndex } from 'relay-diagrams/payload'
+import { compile } from 'relay-diagrams'
 import { value } from './fixtures.mjs'
 import { light, ratio, toHex } from './palettes.mjs'
 import { paintedPieScene, pieScene, shiftedDrawing } from './pictures-fixtures.mjs'
-import { entry, standing } from './pictures-standins.mjs'
 
-const { renderFigure, renderSvg } = await entry('render')
-const { encodeIndex } = await entry('payload')
-const { compile } = await entry()
 const { open } = await import('./gantt-page.mjs')
 
 const figure = (scene = pieScene, theme = 'auto', instanceId = 'calls') =>
@@ -37,28 +36,7 @@ test('an authored slice has one style for both its fill and its outline', async 
   assert.notEqual(outline, stroke)
 })
 
-async function shifted() {
-  if (standing) {
-    // The stand-in parser only knows pies. Supply the checked form of shiftedDrawing until it lands.
-    const { inlined } = await import('../dist/render/picture.js')
-    const { platesFor } = await import('../dist/render/plates.js')
-    const drawing = {
-      viewBox: { x: -10, y: 40, width: 200, height: 100 },
-      attributes: { 'font-family': 'system-ui, sans-serif', 'font-size': '16' },
-      children: [
-        { name: 'rect', attributes: {
-          x: '-10', y: '40', width: '200', height: '100',
-          fill: 'fill1', stroke: 'stroke', 'stroke-width': '1.25',
-        }, children: [] },
-        { name: 'text', attributes: {
-          x: '90', y: '95', fill: 'ink', 'text-anchor': 'middle',
-        }, children: ['Late & lost'] },
-      ],
-    }
-    const colors = new Map([['fill1', 'gateway'], ['ink', 'ink'], ['stroke', 'stroke']])
-    const markup = inlined(drawing, 150, colors, platesFor(light, 'light'))
-    return '<svg width="150" height="75">' + markup + '</svg>'
-  }
+function shifted() {
   const scene = structuredClone(pieScene)
   const { wide } = scene.layouts
   Object.assign(wide, { width: 150, height: 75, picture: { svg: shiftedDrawing, width: 150, height: 75 } })
@@ -67,8 +45,10 @@ async function shifted() {
 }
 
 test('a shifted view box fills the drawing and its words inherit the root size', async (t) => {
-  const page = await open(t, await shifted(), { scripts: false })
+  const page = await open(t, shifted(), { scripts: false })
   const rect = page.locator('svg rect').last()
+  // The outline is drawn half outside the shape, so this compares the shape without it.
+  await rect.evaluate(element => (element.style.stroke = 'none'))
   assert.deepEqual(await rect.boundingBox(), await page.locator('svg').boundingBox())
   assert.deepEqual(await page.locator('svg text').evaluate(text =>
     [text.textContent, getComputedStyle(text).fontSize]), ['Late & lost', '16px'])

@@ -2,14 +2,13 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, before, test } from 'node:test'
+import { renderFigure, renderSvg } from 'relay-diagrams/render'
+import { renderSheet } from 'relay-diagrams/author'
 import { chromium } from 'playwright-core'
 import { value } from './fixtures.mjs'
 import { dark, light, ratio, relays, strange, toHex } from './palettes.mjs'
 import { paintedPieScene, pieScene } from './pictures-fixtures.mjs'
-import { entry, standing } from './pictures-standins.mjs'
 
-const { renderFigure, renderSvg } = await entry('render')
-const { renderSheet } = await entry('author')
 // The four slices in the stand-in drawings don't exercise the other eight fills or any line roles.
 const { picturePaint } = await import('../dist/picture/paint.js')
 const palette = { light, dark }
@@ -91,11 +90,8 @@ function authored(fill, legend) {
       name: 'pieLegendTextColor', color: legend, use: 'text', on: 'paper',
       range: { start: 16, end: 23, line: 1, column: 17, endColumn: 24 },
     })
-    // The stand-in knows only the original drawing. The real parser can also read the authored key.
-    if (!standing) {
-      for (const { picture } of Object.values(scene.layouts))
-        picture.svg = picture.svg.replaceAll('@heading', '@own2')
-    }
+    for (const { picture } of Object.values(scene.layouts))
+      picture.svg = picture.svg.replaceAll('@heading', '@own2')
   }
   return scene
 }

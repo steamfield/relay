@@ -4,23 +4,12 @@ import { execFileSync } from 'node:child_process'
 import { once } from 'node:events'
 import { after, test } from 'node:test'
 import { Worker } from 'node:worker_threads'
-import { pictureScene } from '../dist/payload/picture-scene.js'
+import { prepare } from 'relay-diagrams'
+import { layout } from 'relay-diagrams/layout'
 import { parseMarked } from '../dist/picture/svg.js'
 import { value } from './fixtures.mjs'
-import { paintedPieScene, pieDrawings, pieScene, pieTrees, pieView, shiftedDrawing } from './pictures-fixtures.mjs'
+import { paintedPieScene, pieDrawings, pieTrees, pieView, shiftedDrawing } from './pictures-fixtures.mjs'
 
-// The scaffold has no payload reader yet. Only while it is a stub, let prepare return the layout it made.
-try {
-  pictureScene.rule(pieScene, '$')
-} catch (error) {
-  if (error.message !== 'not implemented') throw error
-  const original = pictureScene.rule
-  after(() => { pictureScene.rule = original })
-  pictureScene.rule = (view) => structuredClone(view)
-}
-
-const { layout } = await import('relay-diagrams/layout')
-const { prepare } = await import('relay-diagrams')
 const withPicture = (changes) => ({ ...pieView, picture: { ...pieView.picture, ...changes } })
 const draw = async (view, width) => value(await layout(view, width))
 
