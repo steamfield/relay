@@ -34,16 +34,16 @@ test('the payments history keeps authored names and gives only the drawing extra
   commit id: "Card form"
   commit id: "Refunds" tag: "Trial"
   checkout main
-  commit msg: "Fix the totals" id:"Fix the totals"
-  commit id:" "
+  commit msg: "Fix the totals" id:'5'
+  commit id:'6'
   merge payments tag: "Version 1"
 ` + ' '.repeat(10) + '\n' + ' '.repeat(15) + '\n' + ' '.repeat(45) + '\n')
 })
 
 test('two Fix messages and two nameless commits keep separate places before a later authored Fix ID', async t => {
   const source = 'gitGraph\ncommit "Fix"\ncommit msg:"Fix"\ncommit\ncommit\ncommit id:"Fix" msg:"Later"'
-  assert.equal(read(source).source, 'gitGraph\ncommit "Fix" id:"Fix "\ncommit msg:"Fix" id:"Fix  "\n' +
-    'commit id:" "\ncommit id:"  "\ncommit id:"Fix" msg:"Later"')
+  assert.equal(read(source).source, `gitGraph\ncommit "Fix" id:'1'\ncommit msg:"Fix" id:'2'\n` +
+    `commit id:'3'\ncommit id:'4'\ncommit id:"Fix" msg:"Later"`)
   const scene = value(await compile(source))
   const page = await open(t, value(renderSvg(scene)), { scripts: false })
   const labels = await page.locator('svg text').allTextContents()
@@ -85,7 +85,7 @@ cherry-pick id:"Card form"`
 test('a copy gets a readable tag only when the author left the tag out', () => {
   const tagged = '\ncherry-pick id:"Card form" tag:"Trial"\ncherry-pick id:"Card form" tag:""'
   const picture = read(copies + tagged)
-  assert.equal(picture.source, copies + ' tag:"Copy of Card form"' + tagged)
+  assert.equal(picture.source, copies + ` tag:'copy'` + tagged)
   assert.deepEqual(picture.data.commits.slice(2), [
     { branch: 'main', copies: 'Card form', tags: [] },
     { branch: 'main', copies: 'Card form', tags: ['Trial'] },

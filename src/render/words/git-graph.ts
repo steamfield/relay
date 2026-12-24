@@ -1,12 +1,14 @@
 /** What a Git graph says: its commits in order, in words. */
 import type { PictureCommit, PictureData } from '../../contract.js'
+import { nameOf } from '../../picture/arrange/git-graph-names.js'
 import { nestedList, type PictureWords } from './markup.js'
 
 /** What happened, for someone who sees neither the lines nor the dots. */
-function sentence({ id, message, branch, merges, copies }: PictureCommit, place: number): string {
+function sentence(commit: PictureCommit, place: number): string {
+  const { id, message, branch, merges, copies } = commit
   if (merges !== undefined) return `${id ? id + ': ' : ''}${merges} merged into ${branch}`
   if (copies !== undefined) return `${copies} copied to ${branch}`
-  const name = id && message && id !== message ? `${id}: ${message}` : id ?? message ?? 'Commit ' + (place + 1)
+  const name = id && message && id !== message ? `${id}: ${message}` : nameOf(commit, place)
   return `${name}, on ${branch}`
 }
 

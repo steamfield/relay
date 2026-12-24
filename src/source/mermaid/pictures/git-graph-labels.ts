@@ -1,127 +1,107 @@
 /**
- * Gives Mermaid the labels and tags it would otherwise make up, by adding to the author's own statements. Nothing the
- * author wrote is moved or replaced.
+ * Makes the source Mermaid draws a Git graph from. Mermaid gets a short ID for each commit without one, and a tag for
+ * each copy without one. What a label or a tag says is written on the drawing later, from the picture's data, so no
+ * words have to pass through here. Nothing the author wrote is moved, and only blank tags are left out.
  */
-import type { GitCommitNode, GitStatementNode, parseGitGraph } from '@mermaid-js/diagram-gitgraph/language'
+import type { GitStatementNode, GitValue, parseGitGraph } from '@mermaid-js/diagram-gitgraph/language'
 
 /** What a Git graph says, as Mermaid read it. */
 export type GitModel = ReturnType<typeof parseGitGraph>['model']
 export type GitCommit = GitModel['commits'][number]
 
-/** An option for the end of a statement. Of two IDs in one statement Mermaid uses the last. */
-interface Addition {
-  /** Where the statement ends. */
-  at: number
-  /** The commit it's for, by its place in the model. */
-  place: number
-  option: 'id' | 'tag'
-  /** What Mermaid reads from `quoted`. */
-  value: string
-  quoted: string
-}
-
-/** A Git graph without mistakes, and how to parse the same one with additions. */
+/** A Git graph without mistakes, and how to parse the same one with changes. */
 export interface UnlabelledGraph {
   /** The source with everything blanked that isn't the header or a statement. */
   code: string
   model: GitModel
   statements: ReadonlyMap<string, GitStatementNode>
+  /** Whether nobody would see anything of these words. */
+  isBlank(words: string): boolean
   /** Returns nothing when Mermaid finds a mistake. */
   parse(code: string): GitModel | undefined
 }
 
-/** Writes words as Mermaid reads them. When they have both kinds of quotes, the double ones go. */
-function quoted(words: string): string {
-  const text = words.replaceAll('\\', '\\\\')
-  if (!text.includes('"')) return `"${text}"`
-  return text.includes("'") ? `"${text.replaceAll('"', '')}"` : `'${text}'`
+/** One change to the source, where `text` takes the place of what is between two offsets. */
+interface Edit {
+  start: number
+  end: number
+  text: string
 }
 
-/** What Mermaid reads from the result of `quoted`. */
-const kept = (words: string) => (words.includes('"') && words.includes("'") ? words.replaceAll('"', '') : words)
-
-/** Finds an ID nobody has, for a commit that shows its message or nothing. Blanks at the end of an ID aren't seen. */
-function freeId({ message }: GitCommitNode, code: string, taken: Set<string>) {
-  const words = message?.value.trim() ? message : undefined
-  const literal = words ? code.slice(words.range.start, words.range.end) : '" "'
-  const value = words?.value ?? ' '
-  let blanks = ''
-  while (taken.has(value + blanks)) blanks += ' '
-  taken.add(value + blanks)
-  return { value: value + blanks, quoted: literal.slice(0, -1) + blanks + literal.slice(-1) }
+/** The changes to the statement of one commit, and what Mermaid has to read from it then. */
+interface Rewritten {
+  edits: Edit[]
+  /** Left out when Mermaid still makes up the ID. */
+  id?: string
+  /** How many tags it draws. */
+  tags: number
 }
 
-/** What a commit's label says in the source, or "Commit 3" for one without a label. */
-function nameOf(commit: GitCommit, place: number, statements: UnlabelledGraph['statements']): string {
-  if (commit.customId && commit.id.trim()) return commit.id.trim()
-  const node = statements.get(commit.astId)
-  const message = node?.type === 'Commit' ? node.message?.value.trim() : undefined
-  return message || 'Commit ' + (place + 1)
+/** Finds a short ID nobody has. `taken` has only the author's, because the number is different for each commit. */
+function freeId(place: number, taken: ReadonlySet<string>): string {
+  let id = String(place + 1)
+  while (taken.has(id)) id += '_'
+  return id
 }
 
-/** Lists what to add, in source order. IDs an author wrote are taken first, because cherry-picks name them. */
-function additionsTo({ code, model, statements }: UnlabelledGraph): Addition[] {
-  const written = [...statements.values()].flatMap((node) =>
-    (node.type === 'Commit' || node.type === 'Merge') && node.commitId ? [node.commitId.value] : [])
-  const taken = new Set(written)
-  return model.commits.flatMap((commit, place): Addition[] => {
-    const node = statements.get(commit.astId)!
-    const at = node.range.end
-    if (node.type === 'Commit' && !commit.customId)
-      return [{ at, place, option: 'id', ...freeId(node, code, taken) }]
-    if (node.type !== 'CherryPick' || node.tags.length) return []
-    const source = model.commits.findIndex(({ id }) => id === node.commitId?.value)
-    const value = kept('Copy of ' + nameOf(model.commits[source], source, statements))
-    return [{ at, place, option: 'tag', value, quoted: quoted(value) }]
-  })
+const emptied = (text: string) => text.replace(/[^\r\n]/g, ' ')
+
+/** Takes a blank tag out. A copy keeps an empty one, because Mermaid makes one up for a copy that has none. */
+function withoutTag({ range: { start, end } }: GitValue, code: string, isCopy: boolean): Edit {
+  if (isCopy) return { start, end, text: code[start] + code[end - 1] + emptied(code.slice(start + 2, end)) }
+  const option = code.lastIndexOf('tag:', start)
+  return { start: option, end, text: emptied(code.slice(option, end)) }
 }
 
 /**
- * Writes the same words without what Mermaid looks for across a whole source: tags such as `<a title="x">`, whose
- * quotes it changes, and lines that start with `%%`. It draws an entity as its character.
+ * Adds an option at the end of a statement. Of two IDs in one statement Mermaid uses the last. The quotes are single
+ * because Mermaid pairs double ones across the whole source where it finds something like `<a title="x">`.
  */
-function plain(addition: Addition): Addition {
-  const value = kept(addition.value)
-    .replace(/[\r\n]+/g, ' ').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('=', '&equals;')
-  return { ...addition, value, quoted: quoted(value) }
+const added = ({ range: { end } }: GitStatementNode, option: string, value: string): Edit =>
+  ({ start: end, end, text: ` ${option}:'${value}'` })
+
+function rewrite(commit: GitCommit, place: number, graph: UnlabelledGraph, taken: ReadonlySet<string>): Rewritten {
+  const node = graph.statements.get(commit.astId)!
+  const isCopy = node.type === 'CherryPick'
+  const all = 'tags' in node ? node.tags : []
+  const blank = all.filter(({ value }) => graph.isBlank(value))
+  const edits = blank.map((tag) => withoutTag(tag, graph.code, isCopy))
+  const tags = all.length - blank.length
+  if (node.type === 'Commit' && !commit.customId) {
+    const id = freeId(place, taken)
+    return { edits: [...edits, added(node, 'id', id)], id, tags }
+  }
+  if (isCopy && !all.length) return { edits: [added(node, 'tag', 'copy')], tags: 1 }
+  return { edits, tags, ...(commit.customId && { id: commit.id }) }
 }
 
-function added(code: string, additions: readonly Addition[]): string {
+function edited(code: string, edits: readonly Edit[]): string {
   let text = ''
-  let end = 0
-  for (const { at, option, quoted } of additions) {
-    text += `${code.slice(end, at)} ${option}:${quoted}`
-    end = at
+  let done = 0
+  for (const { start, end, text: written } of edits) {
+    text += code.slice(done, start) + written
+    done = end
   }
-  return text + code.slice(end)
+  return text + code.slice(done)
 }
 
-/** What has to stay as it was. A comment inside quotes is blank in `code`, so blanks count as one. */
-const looks = ({ id, branch, type, customType, tags }: GitCommit) =>
-  JSON.stringify([id, branch, type, customType, tags]).replace(/(?:\s|\\[nrt])+/g, ' ')
+/** A comment inside quotes is blank in `code`, so blanks don't count. */
+const seen = (id: string) => id.replace(/\s/g, '')
 
-/** Whether Mermaid reads the additions as they were meant and everything else as it was. */
-function isAsMeant(before: GitModel, after: GitModel | undefined, additions: readonly Addition[]): boolean {
-  if (after?.commits.length !== before.commits.length) return false
-  const meant = new Map(additions.map((addition) => [addition.place, addition]))
-  return before.commits.every((commit, place) => {
-    const now = after.commits[place]
-    const addition = meant.get(place)
-    const isMadeUp = !commit.customId && addition?.option !== 'id'
-    const id = addition?.option === 'id' ? addition.value : isMadeUp ? now.id : commit.id
-    const tags = addition?.option === 'tag' ? [addition.value] : commit.tags
-    return now.customId !== isMadeUp && looks(now) === looks({ ...commit, id, tags })
-  })
+/** Whether Mermaid reads a commit as it was before, with the ID and the number of tags it was given. */
+function isAsMeant(before: GitCommit, now: GitCommit, { id, tags }: Rewritten): boolean {
+  const isSameId = id === undefined ? !now.customId : now.customId && seen(now.id) === seen(id)
+  return isSameId && now.tags.length === tags && now.branch === before.branch && now.type === before.type &&
+    now.customType === before.customType
 }
 
-/**
- * Returns the source for Mermaid, where a commit without an ID is labelled with its message or with blanks, and the tag
- * of a copy says what it copies. Nothing is returned when Mermaid would read an addition as something else.
- */
+/** Returns the source for Mermaid, or nothing when Mermaid would read something else in it than in the author's. */
 export function withLabels(graph: UnlabelledGraph): string | undefined {
-  const additions = additionsTo(graph)
-  for (const attempt of [additions, additions.map(plain)]) {
-    const code = added(graph.code, attempt)
-    if (isAsMeant(graph.model, graph.parse(code), attempt)) return code
-  }
+  const { commits } = graph.model
+  const taken = new Set(commits.filter(({ customId }) => customId).map(({ id }) => id))
+  const rewritten = commits.map((commit, place) => rewrite(commit, place, graph, taken))
+  const code = edited(graph.code, rewritten.flatMap(({ edits }) => edits))
+  const now = graph.parse(code)?.commits
+  if (now?.length !== commits.length) return
+  return commits.every((commit, place) => isAsMeant(commit, now[place], rewritten[place])) ? code : undefined
 }

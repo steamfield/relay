@@ -1,7 +1,10 @@
 /** How a Git graph is drawn: across or down, with room for labels and level tags. */
-import type { Picture, PictureCommit, PictureData } from '../../contract.js'
+import type { Picture, PictureData } from '../../contract.js'
 import type { Arrange, Arrangement } from '../arrangement.js'
 import { adjustAcross, adjustDown } from './git-graph-adjust.js'
+import type { CommitWords } from './git-graph-commits.js'
+import { labelOf, tagsOf } from './git-graph-names.js'
+import { tagStep } from './git-graph-tags.js'
 import { textWidth } from './mermaid-svg.js'
 
 type GitGraph = Extract<PictureData, { kind: 'gitGraph' }>
@@ -25,18 +28,21 @@ const header = /^(\s*(?:%%[^\n]*\n\s*)*)gitGraph(?:[^\S\n]*(LR|TB|BT))?(?:[^\S\n
 
 const sizeOf = ({ options }: Picture, name: string) => Number(options[name] ?? labelSize)
 
-/** What is written in the tags of a commit. The reader gives a copy a tag that says what it copies. */
-const tagsOf = ({ tags, copies }: PictureCommit) => (copies && !tags.length ? ['Copy of ' + copies] : tags)
-const labelOf = ({ id, message }: PictureCommit) => id ?? message ?? ''
+/** What Relay writes on the label and the tags of each commit. */
+function wordsOf({ options }: Picture, { commits }: GitGraph): CommitWords[] {
+  const hasLabels = options.showCommitLabel !== false
+  return commits.map((commit) => ({
+    label: hasLabels ? labelOf(commit) : '', tags: tagsOf(commit), canLackTags: !commit.tags.length,
+  }))
+}
 
 /** The widths of the labels and tags above and below each commit, as wide as a reader's font can make them. */
-function measure(picture: Picture, { commits }: GitGraph) {
-  const hasLabels = picture.options.showCommitLabel !== false
-  return commits.map((commit) => ({
-    branch: commit.branch,
-    label: hasLabels && labelOf(commit) ? textWidth(labelOf(commit), sizeOf(picture, 'commitLabelFontSize')) : 0,
-    tag: Math.max(0, ...tagsOf(commit).map((tag) => textWidth(tag, sizeOf(picture, 'tagLabelFontSize')))),
-    tags: tagsOf(commit).length,
+function measure(picture: Picture, data: GitGraph) {
+  return wordsOf(picture, data).map(({ label, tags }, i) => ({
+    branch: data.commits[i].branch,
+    label: label ? textWidth(label, sizeOf(picture, 'commitLabelFontSize')) : 0,
+    tag: Math.max(0, ...tags.map((tag) => textWidth(tag, sizeOf(picture, 'tagLabelFontSize')))),
+    tags: tags.length,
   }))
 }
 type Measured = ReturnType<typeof measure>
@@ -66,7 +72,8 @@ function gapAcross(picture: Picture, { branches }: GitGraph, commits: Measured):
   const label = picture.options.rotateCommitLabel === false ? 16 + 1.3 * size : turned
   const tags = Math.max(0, ...below.map(({ tags }) => tags))
   // Half a commit, or the tags, which stand on each other.
-  const tag = tags ? 21 + 0.6 * sizeOf(picture, 'tagLabelFontSize') + 20 * (tags - 1) : 8
+  const tagSize = sizeOf(picture, 'tagLabelFontSize')
+  const tag = tags ? 21 + 0.6 * tagSize + tagStep(tagSize) * (tags - 1) : 8
   return longest ? label + tag + clear : 0
 }
 
@@ -95,7 +102,7 @@ function across(picture: Picture, data: GitGraph): Arrangement | undefined {
   const width = nameRoom(data)
   return {
     sizes: { fontSize: branchNameSize, gitBranchLabelPaddingX: width, gitBranchLabelPaddingY: height },
-    adjust: (svg) => adjustAcross(svg, { width, height }),
+    adjust: (svg) => adjustAcross(svg, { width, height }, wordsOf(picture, data)),
   }
 }
 
@@ -106,7 +113,7 @@ function down(picture: Picture, data: GitGraph, direction: string, options: Pict
     options: { rotateCommitLabel: false, ...options },
     sizes: { fontSize: branchNameSize, gitBranchLabelPaddingX: width },
     source: picture.source.replace(header, `$1gitGraph ${direction}:`),
-    adjust: (svg) => adjustDown(svg, { width, height: 0 }),
+    adjust: (svg) => adjustDown(svg, { width, height: 0 }, wordsOf(picture, data), sizeOf(picture, 'tagLabelFontSize')),
   }
 }
 

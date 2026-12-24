@@ -4,6 +4,7 @@ import {
   parseGitGraph, type GitGraphDocument, type GitStatementNode, type GitTextNode, type GitValue,
 } from '@mermaid-js/diagram-gitgraph/language'
 import type { Picture, PictureCommit, PictureData } from '../../../contract.js'
+import { nameOf } from '../../../picture/arrange/git-graph-names.js'
 import { pictureTypes } from '../../../picture/kinds.js'
 import { thenLines, type Notice } from '../../notices.js'
 import { fail } from '../../syntax.mjs'
@@ -30,6 +31,10 @@ interface GitTree {
 }
 
 const textLimit = 80
+/** Longer than any entity's name by more than a text can have. Reading one letter by letter takes long. */
+const endlessEntity = /&[a-z\d]{100}/i
+/** Words that end at the first quote of the kind they start with. A name can have no quotes at all. */
+const wholeText = /^(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[^"'].*)$/s
 const isError = ({ severity }: Problem) => severity === 'error'
 
 /** The mistakes that are a name nothing has. */
@@ -49,6 +54,30 @@ function checkGit(problem: Problem | undefined, locate: Locate) {
   fail('E_SYNTAX', locate(problem.range), message, 'Correct this line, or remove it.')
 }
 
+/** Every name and text of a statement that can be in quotes. */
+function valuesOf(node: GitStatementNode): GitValue[] {
+  const found = [
+    'name' in node && node.name, 'branch' in node && node.branch, 'commitId' in node && node.commitId,
+    'message' in node && node.message, 'parent' in node && node.parent, ...('tags' in node ? node.tags : []),
+  ]
+  return found.filter((value) => !!value)
+}
+
+/**
+ * Mermaid takes `<b="…">` for HTML wherever its parts are, and turns those double quotes into single ones. A text with
+ * one of them then goes on to a later quote, over the statements between.
+ *
+ * @throws An error with a diagnostic at the first text that goes on after its own quote.
+ */
+function checkQuotes({ children }: GitGraphDocument, code: string, locate: Locate) {
+  const cut = children.flatMap(valuesOf).find(({ range }) => !wholeText.test(code.slice(range.start, range.end)))
+  if (cut)
+    fail(
+      'E_SYNTAX', locate(cut.range), 'Mermaid reads < and = in this text as HTML, and misses where the text ends.',
+      'Write &lt; for <, and only single quotes inside double ones.',
+    )
+}
+
 /** @throws An error with a diagnostic at the first problem Mermaid reports. */
 function parseGit(source: string, locate: Locate, options: Picture['options']): GitTree {
   const code = codeOf(source)
@@ -56,6 +85,8 @@ function parseGit(source: string, locate: Locate, options: Picture['options']): 
   const header = ast.children.find(({ type }) => type === 'Header')?.range
   const problems = placed(diagnostics, header)
     .map((problem) => ({ ...problem, message: problem.message.replaceAll('`', '') }))
+  // First, because a statement inside such a text is missing, and Mermaid blames a later line.
+  checkQuotes(ast, code, locate)
   checkGit(problems.find(isError), locate)
   checkSyntax(source, code, locate, problems, repair)
   const statements = new Map(ast.children.map((node) => [node.id, node]))
@@ -73,9 +104,9 @@ const shown = (written: string) => decodeEntities(written).replace(/\s+/g, ' ').
 
 /** @throws An error with a diagnostic at a text of more than 80 characters. */
 function readWords({ value, range }: GitValue, { code, locate }: GitTree): string {
-  const words = shown(value)
+  const words = endlessEntity.test(value) ? undefined : shown(value)
   const quote = /["']/.test(code[range.start]) ? 1 : 0
-  if ([...words].length > textLimit)
+  if (words === undefined || [...words].length > textLimit)
     fail(
       'E_LIMIT', locate({ start: range.start + quote, end: range.end - quote }),
       'Text exceeds ' + textLimit + ' code points.', 'Shorten the text.',
@@ -83,24 +114,42 @@ function readWords({ value, range }: GitValue, { code, locate }: GitTree): strin
   return words
 }
 
-/** @throws An error with a diagnostic at the thirteenth branch, or at a name that is too long or has no words. */
+/**
+ * Lists the branches as they are drawn.
+ * @throws An error with a diagnostic at the thirteenth branch, or at a name that is too long, blank or there already.
+ */
 function readBranches(tree: GitTree): string[] {
   const { document, model, locate } = tree
-  // The main branch has no statement.
-  let count = 1
+  // Only the main branch has no statement.
+  const names = new Set(model.branches.filter(({ astId }) => !astId).map(({ name }) => shown(name)))
   for (const node of document.children) {
     if (node.type !== 'Branch') continue
-    checkCount(++count, pictureTypes.gitGraph.limits.branches, 'branches', locate(node.range))
-    if (!readWords(node.name, tree))
-      fail('E_UNSUPPORTED', locate(node.name.range), 'This branch has no name.', 'Give it a name.')
+    checkCount(names.size + 1, pictureTypes.gitGraph.limits.branches, 'branches', locate(node.range))
+    const name = readWords(node.name, tree)
+    const range = locate(node.name.range)
+    if (!name) fail('E_UNSUPPORTED', range, 'This branch has no name.', 'Give it a name.')
+    if (names.has(name))
+      fail('E_UNSUPPORTED', range, `Another branch is called “${name}” too.`, 'Give this branch another name.')
+    names.add(name)
   }
   return model.branches.map(({ name }) => shown(name))
 }
 
+/** @throws An error with a diagnostic at a later commit with the ID, which takes the place of the copied one. */
+function copiedName(id: string, before: readonly PictureCommit[], { model, statements, locate }: GitTree): string {
+  const place = model.commits.findIndex((commit) => commit.id === id)
+  if (place < before.length) return nameOf(before[place], place)
+  const again = statements.get(model.commits[place].astId)!
+  const range = locate('commitId' in again && again.commitId ? again.commitId.range : again.range)
+  return fail(
+    'E_REFERENCE', range, `The ID “${shown(id)}” is used again here, so the commit that was copied is gone.`,
+    'Give each commit its own ID.',
+  )
+}
+
 /** Reads one commit without the names and messages Mermaid makes up. */
 function readCommit(commit: GitCommit, before: readonly PictureCommit[], tree: GitTree): PictureCommit {
-  const { model, statements } = tree
-  const node = statements.get(commit.astId)!
+  const node = tree.statements.get(commit.astId)!
   const read = (value: GitValue | undefined) => value && readWords(value, tree)
   const id = node.type === 'Commit' || node.type === 'Merge' ? read(node.commitId) : undefined
   const message = node.type === 'Commit' ? read(node.message) : undefined
@@ -112,9 +161,7 @@ function readCommit(commit: GitCommit, before: readonly PictureCommit[], tree: G
   }
   if (node.type === 'Merge') return { ...written, merges: shown(node.branch.value) }
   if (node.type !== 'CherryPick') return written
-  const place = model.commits.findIndex(({ id }) => id === node.commitId!.value)
-  const source = before[place]
-  return { ...written, copies: source.id ?? source.message ?? 'Commit ' + (place + 1) }
+  return { ...written, copies: copiedName(node.commitId!.value, before, tree) }
 }
 
 /**
@@ -154,32 +201,48 @@ function readTitle({ document, locate, code }: GitTree, ignored: Set<string>): s
   return pictureText({ text: title.text, markdown: false, range }, ignored)
 }
 
-/** @throws An error with a diagnostic when a label can't be added without changing something else. */
+/** @throws An error with a diagnostic when Mermaid reads something else once each commit has an ID. */
 function drawnOf({ document, model, code, header, statements, locate }: GitTree, options: Picture['options']): string {
   const isSaid = ({ type }: GitStatementNode) => /^(?:Title|AccTitle|AccDescr)$/.test(type)
   const drawn = withLabels({
     code: only(code, document.children.filter((node) => !isSaid(node)).map(({ range }) => range)),
     model, statements,
+    isBlank: (words) => !shown(words),
     parse(written) {
       const { model, diagnostics } = parseGitGraph(written, mainBranch(options))
       return diagnostics.some(isError) ? undefined : model
     },
   })
   return drawn ?? fail(
-    'E_UNSUPPORTED', locate(header), 'Relay can’t add labels to this Git graph.',
-    'Give each commit an ID, and take HTML out of the messages.',
+    'E_UNSUPPORTED', locate(header), 'Relay can’t give the commits of this Git graph IDs.',
+    'Give each commit an ID, and take HTML out of the texts.',
   )
 }
+
+/** Leaves out a name for the main branch that shows nothing. Only this reader knows what a name shows. */
+function withoutBlankMain(options: Picture['options']): Picture['options'] {
+  const { mainBranchName, ...rest } = options
+  return typeof mainBranchName === 'string' && !shown(mainBranchName) ? rest : options
+}
+
+/** Says it as `readSettings` does for every other setting that can't be used, which has no place for this one. */
+const ignoredMainBranch = ({ header, locate }: GitTree): Notice => ({
+  code: 'W_IGNORED', places: [locate(header)],
+  message: () => 'Relay ignores these settings: mainBranchName.',
+  repair: 'Remove them, or keep them for Mermaid.',
+})
 
 function readGitGraph(source: string): PictureGraph {
   const locate = locator(source)
   const settings = readSettings('gitGraph', source, locate)
-  const tree = parseGit(source, locate, settings.options)
+  const options = withoutBlankMain(settings.options)
+  const tree = parseGit(source, locate, options)
   const ignored = new Set<string>()
   const data: PictureData = { kind: 'gitGraph', branches: readBranches(tree), commits: readCommits(tree) }
   return pictureGraph({
-    source, header: tree.header, statements: tree.document.children, locate, settings, ignored,
-    title: readTitle(tree, ignored), data, drawn: drawnOf(tree, settings.options), warnings: repeatedIds(tree),
+    source, header: tree.header, statements: tree.document.children, locate, ignored,
+    settings: { ...settings, options }, title: readTitle(tree, ignored), data, drawn: drawnOf(tree, options),
+    warnings: [...(options === settings.options ? [] : [ignoredMainBranch(tree)]), ...repeatedIds(tree)],
   })
 }
 

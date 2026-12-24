@@ -8,8 +8,8 @@ import { pictureTypes, seriesOf, variablesOf, type OptionRule, type PictureType,
 
 /** The most bytes a fence can have. */
 const mostSource = 32_768
-/** How many more its source can have where the reader writes a range, an ID or a tag for Mermaid. */
-const mostAdded: Partial<Record<PictureKind, number>> = { xychart: 8192, gitGraph: 16_384 }
+/** How many more its source can have where the reader writes a range, or a short ID or tag for each commit. */
+const mostAdded: Partial<Record<PictureKind, number>> = { xychart: 8192, gitGraph: 2048 }
 const farthest = 0x7fff_ffff
 
 /** Whether Mermaid would look for settings at the top. It passes blank lines and comments on the way. */
