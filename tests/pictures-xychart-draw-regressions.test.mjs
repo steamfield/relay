@@ -1,0 +1,327 @@
+/** What Relay changes in Mermaid's XY charts: bars have to stand for their numbers, and names have to be readable. */
+import assert from 'node:assert/strict'
+import { after, before, test } from 'node:test'
+import { layout } from 'relay-diagrams/layout'
+import { chromium } from 'playwright-core'
+import { seriesLegend } from '../dist/render/picture-legend.js'
+import { pictures } from '../dist/render/picture.js'
+import { drawing } from '../dist/render/drawing.js'
+import { adjustXyChart } from '../dist/picture/arrange/xychart-adjust.js'
+import { platesFor } from '../dist/render/plates.js'
+import { value } from './fixtures.mjs'
+import { light, team } from './palettes.mjs'
+import { typeExamples } from './pictures-types-fixtures.mjs'
+
+const { view: example } = typeExamples.xychart
+const abc = ['A', 'B', 'C']
+
+/** A chart as its reader hands it over. `range` is the line the reader adds. */
+function chart({ names = abc, series, range = '-0.0005 --> 50', header = 'xychart', options = {}, own = [], x = '' }) {
+  const axis = x || `x-axis [${names.map((name) => `"${name.replaceAll('\n', '<br>')}"`).join(', ')}]`
+  const plots = series.map(({ type = 'bar', name = '', values }) => `${type} "${name}" [${values.join(', ')}]`)
+  return {
+    ...example,
+    picture: {
+      kind: 'xychart',
+      source: [header, axis, ...plots, `y-axis ${range}`].join('\n'),
+      options,
+      own,
+      data: {
+        kind: 'xychart',
+        x: { title: '', ...(x ? {} : { names }) },
+        y: { title: '' },
+        series: series.map(({ type = 'bar', name = '', values }) => ({
+          type,
+          name,
+          points: values.map((y, i) => ({ x: names[i] ?? String(i), y })),
+        })),
+      },
+    },
+  }
+}
+const svgOf = async (view, width = 720) => value(await layout(view, width)).picture.svg
+const numbers = (pattern, svg) => [...svg.matchAll(pattern)].map((match) => match.slice(1).map(Number))
+
+/** The bars of each series, in the order they are drawn. */
+function barsIn(svg) {
+  const groups = new Map()
+  const rects = /<rect x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)" fill="@(\w+)"/g
+  for (const [, x, y, width, height, role] of svg.matchAll(rects))
+    groups.set(role, [...(groups.get(role) ?? []), { x: +x, y: +y, width: +width, height: +height }])
+  return [...groups.values()]
+}
+/** Where the drawing has the numbers of its value axis, which say what a bar's length means. */
+function scaleOf(svg, isLying) {
+  const anchored = isLying ? 'dominant-baseline="text-before-edge" text-anchor="middle"' : 'dominant-baseline="middle" text-anchor="end"'
+  const labels = numbers(new RegExp(`${anchored} transform="translate\\(([-\\d.]+),([-\\d.]+)\\) rotate\\(0\\)">(-?[\\d.]+)</text>`, 'g'), svg)
+    .map(([x, y, number]) => ({ at: isLying ? x : y, number }))
+  const [one, other] = [labels[0], labels.at(-1)]
+  return (number) => one.at + ((number - one.number) * (other.at - one.at)) / (other.number - one.number)
+}
+/** Where a name of one letter is along its axis, which is the middle of its bars. */
+const middleOf = (svg, name, isLying) =>
+  numbers(new RegExp(`translate\\(([-\\d.]+),([-\\d.]+)\\) rotate\\(0\\)">${name}<`, 'g'), svg)[0][isLying ? 1 : 0]
+const axisLineIn = (svg) => numbers(/<path d="M([-\d.]+),([-\d.]+)L([-\d.]+),([-\d.]+)" fill="none" stroke="@line"/g, svg)[0]
+const near = (actual, expected, what) => assert.ok(Math.abs(actual - expected) < 0.1, `${what}: ${actual}, not ${expected}`)
+
+const charts = {
+  'values above zero': { range: '-0.0005 --> 50', values: [[10, 25, 50], [40, 5, 30], [20, 45, 15]] },
+  'values below zero': { range: '-50 --> 0', values: [[-10, -25, -50], [-40, -5, -30], [-20, -45, -15]] },
+  'values on both sides': { range: '-30 --> 50', values: [[10, -25, 50], [-30, 5, 30], [20, -15, -5]] },
+  'zeros': { range: '-0.0005 --> 50', values: [[0, 25, 0], [40, 0, 0], [0, 0, 15]] },
+  'only zeros': { range: '-0.000001 --> 1', values: [[0, 0, 0], [0, 0, 0], [0, 0, 0]] },
+  'missing values': { range: '-30 --> 50', values: [[10, 25], [-20], [30, -15, 40]] },
+}
+for (const header of ['xychart', 'xychart horizontal'])
+  for (const [name, { range, values }] of Object.entries(charts))
+    for (const count of [1, 2, 3])
+      test(`${header} with ${name} draws ${count} bar series to scale, side by side`, async () => {
+        const isLying = header.endsWith('horizontal')
+        const svg = await svgOf(chart({ header, range, series: values.slice(0, count).map((one) => ({ values: one })) }))
+        const scale = scaleOf(svg, isLying)
+        const [start, length, along, thick] = isLying ? ['x', 'width', 'y', 'height'] : ['y', 'height', 'x', 'width']
+        const middles = abc.map((name) => middleOf(svg, name, isLying))
+        const series = barsIn(svg)
+        assert.deepEqual(series.map((bars) => bars.length), values.slice(0, count).map((one) => one.length))
+        for (const [s, bars] of series.entries())
+          for (const [i, bar] of bars.entries()) {
+            const ends = [scale(0), scale(values[s][i])].sort((a, b) => a - b)
+            near(bar[start], ends[0], `start of ${values[s][i]}`)
+            near(bar[start] + bar[length], ends[1], `end of ${values[s][i]}`)
+            if (values[s][i] === 0) assert.equal(bar[length], 0)
+            const first = middles[i] - (count * bar[thick]) / 2
+            near(bar[along], first + s * bar[thick], `place of series ${s + 1}`)
+          }
+        const [x1, y1, x2, y2] = axisLineIn(svg)
+        for (const at of isLying ? [x1, x2] : [y1, y2]) near(at, scale(0), 'the axis line')
+      })
+
+test('the bars of one place keep to the middle of it, whatever lines the chart has', async () => {
+  const lines = [{ type: 'line', values: [20, 30, 40] }]
+  const svg = await svgOf(chart({ series: [...lines, { values: [10, 20, 30] }, ...lines, { values: [40, 30, 20] }] }))
+  const [[first], [second]] = barsIn(svg)
+  const [[, x]] = svg.matchAll(/<path d="M([\d.]+),[^"]*" fill="none" stroke="@line1"/g)
+  near(second.x, Number(x), 'where the bars meet')
+  near(first.x + first.width, Number(x), 'where the bars meet')
+})
+
+test('a line written above the bars is drawn in front of them', async () => {
+  const svg = await svgOf(chart({ series: [{ type: 'line', values: [20, 30, 40] }, { values: [30, 40, 50] }] }))
+  assert.ok(svg.indexOf('stroke="@line1"') > svg.lastIndexOf('fill="@fill1"'))
+})
+
+test('the axis line stays at the edge when the author’s range has no zero', async () => {
+  const svg = await svgOf(chart({ range: '100 --> 500', series: [{ values: [180, 210, 430] }] }))
+  const [[first]] = barsIn(svg)
+  assert.ok(Math.abs(axisLineIn(svg)[1] - (first.y + first.height)) <= 1.5)
+  assert.ok(first.height > 0)
+})
+
+test('the axis line stays under the bars when the author’s range runs down to zero', async () => {
+  const svg = await svgOf(chart({ range: '50 --> 0', series: [{ values: [10, 20, 30] }] }))
+  const [[first]] = barsIn(svg)
+  assert.ok(Math.abs(axisLineIn(svg)[1] - (first.y + first.height)) <= 1.5)
+})
+
+/** Mermaid writes a value in ink when it puts it beside its bar. */
+const valuesIn = (svg, role = '(?:on-fill1|ink)') =>
+  [...svg.matchAll(new RegExp(`fill="@${role}"[^>]*>([^<]*)<`, 'g'))].map(([, words]) => words)
+
+test('values are written only in bars that are large enough for them', async () => {
+  assert.deepEqual(valuesIn(await svgOf(chart({ series: [{ values: [2, 25, 50] }] }))), ['25', '50'])
+  const lying = chart({ header: 'xychart horizontal', range: '-0.0005 --> 5000', series: [{ values: [120, 2500, 4000] }] })
+  assert.deepEqual(valuesIn(await svgOf(lying)), ['2500', '4000'])
+  assert.deepEqual(valuesIn(await svgOf(chart({ range: '-50 --> 0', series: [{ values: [-2, -25, -50] }] }))), ['-25', '-50'])
+})
+
+test('two bar series, and an author who turns values off, get none', async () => {
+  const one = { values: [10, 25, 50] }
+  assert.deepEqual(valuesIn(await svgOf(chart({ series: [one, one], options: { showDataLabel: true } }))), [])
+  assert.deepEqual(valuesIn(await svgOf(chart({ series: [one], options: { showDataLabel: false } }))), [])
+})
+
+test('values the author wants beside the bars stay beside a short one', async () => {
+  const options = { showDataLabel: true, showDataLabelOutsideBar: true }
+  const svg = await svgOf(chart({ series: [{ values: [4, 25, 40] }], options }))
+  assert.deepEqual(valuesIn(svg, 'ink'), ['4', '25', '40'])
+})
+
+test('the author’s size is used, and a narrow column keeps its proportions', async () => {
+  const sizes = async (options, width) => {
+    const { width: w, height: h } = value(await layout(chart({ series: [{ values: [10, 20, 30] }], options }), width))
+    return [w, h]
+  }
+  assert.deepEqual(await sizes({ width: 900, height: 500 }, 1088), [901, 500])
+  assert.deepEqual(await sizes({ width: 900, height: 500 }, 450), [450, 249])
+  assert.deepEqual(await sizes({}, 1088), [721, 340])
+  assert.deepEqual(await sizes({}, 288), [288, 136])
+})
+
+test('words beside a point don’t make a chart scroll in a column of its own width', async () => {
+  const view = chart({ series: [{ type: 'line', values: [10, 20, 30] }] })
+  view.picture.source = view.picture.source.replace('[10, 20, 30]', '[10 "low", 20, 30]')
+  const drawn = value(await layout(view, 720))
+  assert.equal(drawn.width, 720)
+  assert.match(drawn.picture.svg, /font-size="13"[^>]*>low</)
+})
+
+test('a series with a drawing that isn’t there is refused', () => {
+  const chartOf = (series) => ({ series, names: undefined, isTurned: false, hasValuesOutside: false })
+  assert.throws(() => adjustXyChart('<svg viewBox="0 0 9 9"></svg>', chartOf(['bar'])), /other series/)
+  assert.throws(() => adjustXyChart('<svg viewBox="0 0 9 9"></svg>', chartOf([])), /no axis line/)
+})
+
+let browser
+before(async () => (browser = await chromium.launch()))
+after(() => browser?.close())
+
+/** Every text of a drawing as the browser places it: its corners, and the middle of its end. */
+async function textsOf(svg) {
+  const page = await browser.newPage()
+  try {
+    const plain = svg.replace(/viewBox="(\S+) (\S+) (\S+) (\S+)"/, '$& width="$3" height="$4"').replaceAll(/="@[\w-]+"/g, '="#000"')
+    await page.setContent(`<style>body{margin:0}</style>${plain}`)
+    return await page.evaluate(() => {
+      const root = document.querySelector('svg')
+      const { x, y, width, height } = root.viewBox.baseVal
+      const texts = [...root.querySelectorAll('text')].map((text) => {
+        const { x: left, y: top, width: w, height: h } = text.getBBox()
+        const place = text.getCTM()
+        const at = (px, py) => {
+          const { x: ax, y: ay } = new DOMPoint(px, py).matrixTransform(place)
+          return [ax, ay]
+        }
+        const corners = [at(left, top), at(left + w, top), at(left + w, top + h), at(left, top + h)]
+        return { words: text.textContent, corners, end: at(left + w, top + h / 2), start: at(left, top + h / 2), height: h }
+      })
+      return { box: { x, y, width, height }, texts }
+    })
+  } finally {
+    await page.close()
+  }
+}
+/** Whether two rectangles cover each other, turned or not, by looking for a line between them. */
+function overlap(a, b) {
+  const sides = [a, b].flatMap(([p, q, , s]) => [[q[0] - p[0], q[1] - p[1]], [s[0] - p[0], s[1] - p[1]]])
+  return sides.every(([dx, dy]) => {
+    const spans = [a, b].map((corners) => corners.map(([x, y]) => x * dx + y * dy))
+    const [first, second] = spans.map((all) => [Math.min(...all), Math.max(...all)])
+    const slack = 0.5 * Math.hypot(dx, dy)
+    return first[0] < second[1] - slack && second[0] < first[1] - slack
+  })
+}
+async function assertApart(svg, names) {
+  const { box, texts } = await textsOf(svg)
+  for (const [i, { words, corners }] of texts.entries()) {
+    // A box is as high as the font, which is more than any letter.
+    for (const [x, y] of corners)
+      assert.ok(x > -1 && y > -3 && x < box.width + 1 && y < box.height + 3, `“${words}” is cut off`)
+    for (const other of texts.slice(i + 1)) assert.ok(!overlap(corners, other.corners), `“${words}” covers “${other.words}”`)
+  }
+  const drawn = texts.map(({ words }) => words)
+  for (const name of names) assert.ok(drawn.includes(name.replaceAll('\n', '')), `“${name}” is missing`)
+  return texts
+}
+const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const long = 'A name of eighty characters that goes on and on until it has all of them, really.'.slice(0, 80)
+const many = Array.from({ length: 60 }, (_, i) => `Week ${i + 1}`)
+const nameSets = { 'six short names': months.slice(0, 6), 'twelve names': months, 'sixty names': many, 'a long name first': [long, 'B', 'C'], 'names of two lines': ['North\nEast', 'South\nWest coast', 'C', 'D', 'E', 'F', 'G', 'H\nI', 'J', 'K'] }
+for (const header of ['xychart', 'xychart horizontal'])
+  for (const [title, names] of Object.entries(nameSets))
+    for (const width of [720, 328])
+      test(`${header} at ${width} has ${title} apart and complete`, async () => {
+        const series = [{ values: names.map((_, i) => (i % 5) * 10 + 10) }]
+        await assertApart(await svgOf(chart({ header, names, series, options: { showDataLabel: false } }), width), names)
+      })
+
+test('every turned name ends under the middle of its bar', async () => {
+  const names = ['A longer name', 'Two\nlines of words', 'Another long name', 'Short', 'One more long name', 'The last long name']
+  const svg = await svgOf(chart({ names, series: [{ values: [10, 20, 30, 40, 50, 25] }], options: { showDataLabel: false } }), 328)
+  const [bars] = barsIn(svg)
+  const { box, texts } = await textsOf(svg)
+  for (const [i, name] of names.entries()) {
+    const { end } = texts.find(({ words }) => words === name.replace('\n', ''))
+    const middle = bars[i].x + bars[i].width / 2 - box.x
+    assert.ok(Math.abs(end[0] - middle) < 2, `“${name}” ends at ${end[0]}, and its bar is at ${middle}`)
+  }
+})
+
+test('turned names make a chart higher, so the bars keep their height', async () => {
+  const highest = async (names) => {
+    const [bars] = barsIn(await svgOf(chart({ names, series: [{ values: [10, 20, 50] }] })))
+    return Math.max(...bars.map(({ height }) => height))
+  }
+  assert.ok((await highest([long, 'B', 'C'])) >= (await highest(abc)) - 10)
+})
+
+test('numbers along either axis stay clear of each other and keep the zero', async () => {
+  const x = 'x-axis 1000000 --> 9000000'
+  await assertApart(await svgOf(chart({ x, series: [{ type: 'line', values: [10, 20, 30] }] }), 328), [])
+  const lying = chart({ header: 'xychart horizontal', range: '-3000000 --> 5000000', series: [{ values: [-1e6, 2e6, 3e6] }] })
+  await assertApart(await svgOf(lying, 328), ['0', ...abc])
+  await assertApart(await svgOf(chart({ range: '-30 --> 50', series: [{ values: [10, -20, 30] }] }), 328), ['0', ...abc])
+})
+
+/** The legend's entries: where each is, its sample and its lines of words. */
+function legendOf(view, width = 720, palette = light, mode = 'light') {
+  const plates = platesFor(palette, mode)
+  const colorOf = (role) => ({ value: '#' + role, token: role, mode })
+  const { markup, height } = seriesLegend(view.picture, colorOf, plates)(0, 100, width)
+  const entries = markup.split('<g transform=').slice(1).map((entry) => ({
+    at: /translate\(([\d.]+) ([\d.]+)\)/.exec(entry).slice(1).map(Number),
+    sample: /<(rect|path)/.exec(entry)[1],
+    color: /<(?:rect|path)[^>]*? (?:data-fill|data-stroke)="([^"]+)"/.exec(entry)[1],
+    words: [...entry.matchAll(/<text[^>]*>([^<]*)</g)].map(([, words]) => words),
+  }))
+  return { entries, height }
+}
+
+test('the legend names each series, and counts bars and lines apart', () => {
+  const values = [1, 2, 3]
+  const view = chart({ series: [{ values }, { type: 'line', values, name: 'Goal' }, { values }, { type: 'line', values }] })
+  assert.deepEqual(legendOf(view).entries, [
+    { at: [14, 116], sample: 'rect', color: 'fill1', words: ['Bars 1'] },
+    { at: [119, 116], sample: 'path', color: 'line1', words: ['Goal'] },
+    { at: [210, 116], sample: 'rect', color: 'fill2', words: ['Bars 2'] },
+    { at: [315, 116], sample: 'path', color: 'line2', words: ['Line 2'] },
+  ])
+})
+
+test('the legend wraps to a phone, with long names on lines of their own', () => {
+  const values = [1, 2, 3]
+  const view = chart({ series: [{ values, name: long }, { values, name: 'Last year' }, { type: 'line', values, name: 'Goal' }] })
+  const { entries, height } = legendOf(view, 328)
+  assert.ok(entries[0].words.length > 1)
+  assert.equal(entries[0].words.join(' '), long)
+  assert.ok(entries[1].at[1] >= entries[0].at[1] + entries[0].words.length * 16)
+  assert.ok(height >= entries.at(-1).at[1] - 100 + 20)
+})
+
+test('the legend and the drawing have the author’s color as it’s drawn, on Relay’s paper and a team’s', async () => {
+  const range = { start: 0, end: 7, line: 1, column: 1, endColumn: 8 }
+  const own = [{ name: 'plotColorPalette1', color: '#ffff00', use: 'line', range }]
+  const view = chart({ own, series: [{ values: [10, 20, 30] }, { type: 'line', name: 'Goal', values: [20, 30, 40] }] })
+  const scene = { ...example, ...typeExamples.xychart.scene, ...view }
+  const geometry = value(await layout(view, 720))
+  scene.layouts = { wide: geometry, compact: geometry }
+  for (const palette of [undefined, { light: { ...light, ...team.light }, dark: { ...light, ...team.dark } }]) {
+    const plates = platesFor(palette?.light ?? light, 'light')
+    const { markup, legend } = pictures({ ...scene, palette }, {}, 'wide', plates, 0)
+    const strokeOf = (svg) => /<path[^>]*data-stroke="own"[^>]*style="([^"]*)"/.exec(svg)?.[1]
+    assert.ok(strokeOf(markup))
+    assert.equal(strokeOf(legend(0, 0, 720).markup), strokeOf(markup))
+    // Yellow can't be seen on light paper. On dark paper it stays.
+    assert.doesNotMatch(strokeOf(markup), /--own:#ffff00/)
+    assert.match(strokeOf(markup), /--own-dark:#ffff00/)
+    assert.match(legend(0, 0, 720).markup, /<rect[^>]*data-fill="own"/)
+  }
+})
+
+test('one series has no legend', async () => {
+  const view = chart({ series: [{ name: 'Orders', values: [10, 20, 30] }] })
+  const geometry = value(await layout(view, 720))
+  const scene = { ...typeExamples.xychart.scene, ...view, layouts: { wide: geometry, compact: geometry } }
+  const svg = drawing({ picture: pictures }, scene, {}, 'wide', 'light')
+  assert.ok(svg.includes('data-node="picture"'))
+  assert.ok(!svg.includes('data-legend'))
+})
