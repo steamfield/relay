@@ -6,6 +6,7 @@ import { outerSource } from './mermaid/embeds.js'
 import { codeOf } from './mermaid/parse.js'
 import { diagramType } from './mermaid/preamble.js'
 import { readPath, segment } from '../paths.js'
+import { pictureNames } from '../picture/kinds.js'
 
 const maxDepth = 4
 const maxViews = 50
@@ -36,9 +37,10 @@ function standalone(view, mode) {
   )
 }
 
-/** In a document, a view inside a part has the part's name, so a title of its own is left out. */
+/** In a document, a view inside a part has the part's name. A chart keeps its own title as a heading, and others lose it. */
 function titledByParent(view) {
   if (!view.title) return view
+  if (view.picture) return { ...view, picture: { ...view.picture, title: view.title } }
   const warning = issue(
     'W_IGNORED',
     'This view is titled by the part it opens.',
@@ -94,7 +96,7 @@ function inside(block, context, depth) {
       problem: issue(
         'E_UNSUPPORTED',
         'Relay can’t draw this kind of diagram.',
-        'Start with flowchart, sequenceDiagram, stateDiagram-v2, erDiagram, classDiagram or gantt.',
+        'Start with flowchart, sequenceDiagram, stateDiagram-v2, erDiagram, classDiagram, gantt or pie.',
         span(block, first.index, first[0].length),
       ),
     }
@@ -171,6 +173,7 @@ function readView(block, type, outer, context, depth) {
   if (refused.problem) return refused
   if (depth || (context.mode !== 'direct' && view.path.includes('.'))) view = titledByParent(view)
   if (view.plan) view.title ||= 'Plan'
+  if (view.picture) view.title ||= pictureNames[view.picture.kind]
   return { view, children }
 }
 

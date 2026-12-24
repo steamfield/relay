@@ -3,7 +3,7 @@ import { linkEnds, stateTargets } from '../groups.js'
 import { fail } from './syntax.mjs'
 import { sequenceCommands } from './sequence-commands.js'
 import { parseCommands } from './commands.mjs'
-import { refuseStillCommand } from './still-commands.js'
+import { refusePictureCommand, refuseStillCommand } from './still-commands.js'
 import { stateCommands } from './state-commands.js'
 import { diagramType } from './mermaid/preamble.js'
 import { readSequence } from './mermaid/sequence.js'
@@ -82,9 +82,11 @@ export function scan(source, type, outer = source) {
     return { ...graph, ...commands }
   }
   const plan = graph.type === 'gantt'
-  if (plan && rows[0]?.range.start < graph.headerRange.start)
-    fail('E_SYNTAX', rows[0].range, 'Command before the chart.', 'Put Relay commands after gantt.')
-  if (!plan) commandsAfterGraph(rows, graph)
+  const { picture } = graph
+  const chart = plan ? 'gantt' : picture?.kind
+  if (chart && rows[0]?.range.start < graph.headerRange.start)
+    fail('E_SYNTAX', rows[0].range, 'Command before the chart.', 'Put Relay commands after ' + chart + '.')
+  if (!chart) commandsAfterGraph(rows, graph)
   const { edges, mentions, styles } = graph
   const states = graph.type === 'state' ? stateCommands(graph) : undefined
   const targets = stateTargets(graph)
@@ -92,9 +94,10 @@ export function scan(source, type, outer = source) {
     for (const node of graph.nodes) if (node.shape !== 'square') targets.delete(node.id)
   if (plan)
     for (const node of graph.nodes) if (!node.declared) targets.delete(node.id)
+  const refuseStill = plan || graph.type === 'er' || graph.type === 'class' ? refuseStillCommand : undefined
   const commands = parseCommands(
     rows, targets, linkEnds(graph), edges, mentions, styles.classes, false, states,
-    plan || graph.type === 'er' || graph.type === 'class' ? refuseStillCommand : undefined, graph.idRepair,
+    picture ? refusePictureCommand : refuseStill, graph.idRepair, !!chart,
   )
   if (plan) mentions.sort((a, b) => a.range.start - b.range.start)
   return { ...graph, ...commands, ...(states && { steps: states.play(commands.steps) }) }

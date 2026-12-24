@@ -100,3 +100,11 @@ export function ganttRepair({ code, expected }: Problem): string {
     return 'Put a colon before the dates, as in Write the plan :write, 2027-01-04, 5d.'
   return repairs.get(code) ?? 'Correct or remove this Gantt chart statement.'
 }
+
+/** Gives a repair for a statement Mermaid can't read in a pie chart. */
+export function pieRepair({ code, expected }: Problem): string {
+  if (expected?.some((text) => text.startsWith('`:` and')))
+    return 'Put a colon before the value, as in "Late parcel" : 42.'
+  if (expected?.some((text) => text.startsWith('a value'))) return 'Write a value such as 42 or 3.5.'
+  return repairs.get(code) ?? 'Write each slice on its own line, as in "Late parcel" : 42.'
+}

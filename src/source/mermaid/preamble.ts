@@ -15,7 +15,7 @@ const directions = new Map<string, View['direction']>([
   ['BT', 'BT'],
 ])
 const otherDiagram = new RegExp(
-  '^(?:pie|(?:xychart|sankey|block|packet|radar|treemap|architecture)(?:-beta)?' +
+  '^(?:(?:xychart|sankey|block|packet|radar|treemap|architecture)(?:-beta)?' +
     '|mindmap|timeline|gitGraph|journey|quadrantChart|requirementDiagram|kanban|C4[A-Z]\\w+)(?=[\\s:;]|$)',
 )
 const flowchartHeader = /^(?:flowchart|graph)(?=[\s;<>^]|$)/
@@ -26,7 +26,7 @@ const flowchartHeader = /^(?:flowchart|graph)(?=[\s;<>^]|$)/
  */
 export function diagramType(source: string): DiagramType | undefined {
   const code =
-    codeOf(source).trim() || /^[ \t]*(flowchart|graph|sequenceDiagram|stateDiagram(?:-v2)?|erDiagram|classDiagram(?:-v2)?|gantt)(?=[\s;]|$)/m.exec(source)?.[1]
+    codeOf(source).trim() || /^[ \t]*(flowchart|graph|sequenceDiagram|stateDiagram(?:-v2)?|erDiagram|classDiagram(?:-v2)?|gantt|pie)(?=[\s;]|$)/m.exec(source)?.[1]
   if (!code) return
   if (flowchartHeader.test(code)) return 'flowchart'
   if (/^sequenceDiagram(?=[\s;]|$)/.test(code)) return 'sequence'
@@ -34,6 +34,7 @@ export function diagramType(source: string): DiagramType | undefined {
   if (/^erDiagram(?=[\s;]|$)/.test(code)) return 'er'
   if (/^classDiagram(?:-v2)?(?=[\s;]|$)/.test(code)) return 'class'
   if (/^gantt(?=[\s;]|$)/.test(code)) return 'gantt'
+  if (/^pie(?=[\s:;]|$)/.test(code)) return 'picture'
 }
 
 /** Finds where Relay's line goes in a sequence: right after its header, before any message. */
@@ -56,11 +57,12 @@ export function refuseOtherDiagram(code: string, locate: Locate) {
     [/^erdiagram\b/i, 'Expected erDiagram.', 'erDiagram'],
     [/^classdiagram(?:-v2)?\b/i, 'Expected classDiagram.', 'classDiagram'],
     [/^gantt\b/i, 'Expected gantt.', 'gantt'],
+    [/^pie(?=[\s:;]|$)/i, 'Expected pie.', 'pie'],
   ] as const) {
     const written = header.exec(first)
     if (!written) continue
     const range = locate({ start, end: start + written[0].length })
-    const letters = name === 'gantt' ? ' in small letters.' : ' with a capital D.'
+    const letters = name === 'gantt' || name === 'pie' ? ' in small letters.' : ' with a capital D.'
     fail('E_SYNTAX', range, message, 'Write ' + name + letters)
   }
   if (otherDiagram.test(first))
@@ -68,7 +70,7 @@ export function refuseOtherDiagram(code: string, locate: Locate) {
       'E_UNSUPPORTED',
       locate({ start, end: start + first.trimEnd().length }),
       'Relay doesn’t draw ' + /^[\w-]+/.exec(first)![0] + ' yet.',
-      'Use a flowchart, a Gantt chart, or a sequence, state, ER or class diagram, or keep this one for Mermaid.',
+      'Use a flowchart, a Gantt chart, a pie chart, or a sequence, state, ER or class diagram, or keep this one for Mermaid.',
     )
 }
 
@@ -96,20 +98,29 @@ function readTitle(pair: YamlPair | undefined, title: string | undefined, locate
 }
 
 /**
+ * Finds the front matter and the directives, and reads the title.
+ *
+ * @returns The title or an empty string, the keys of the front matter, and what Mermaid found.
+ * @throws An error with a `diagnostic` at a title Relay can't show, or a directive that is never closed.
+ */
+export function openPreamble(source: string, locate: Locate) {
+  const preamble = preprocess(source)
+  const unclosed = preamble.diagnostics.find(({ code }) => code === 'UNCLOSED_DIRECTIVE')
+  if (unclosed)
+    fail('E_UNSUPPORTED', locate(unclosed.range), 'This directive hides the text after it.', 'Close it with }%%.')
+  const keys = frontMatterKeys(source, preamble)
+  const title = readTitle(keys.findLast(({ key }) => key === 'title'), preamble.frontMatter?.title, locate)
+  return { title, keys, preamble }
+}
+
+/**
  * Reads the front matter and the directives.
  *
  * @returns The diagram's title, or an empty string, and at most one warning for each of the two.
  * @throws An error with a `diagnostic` at a title Relay can't show, or a directive that is never closed.
  */
 export function readPreamble(source: string, locate: Locate): { title: string; warnings: Notice[] } {
-  const preamble = preprocess(source)
-  const { directives, diagnostics, frontMatter } = preamble
-  const unclosed = diagnostics.find(({ code }) => code === 'UNCLOSED_DIRECTIVE')
-  if (unclosed)
-    fail('E_UNSUPPORTED', locate(unclosed.range), 'This directive hides the text after it.', 'Close it with }%%.')
-
-  const keys = frontMatterKeys(source, preamble)
-  const title = readTitle(keys.findLast(({ key }) => key === 'title'), frontMatter?.title, locate)
+  const { title, keys, preamble: { directives, diagnostics } } = openPreamble(source, locate)
   const ignored: Ignored = new Map()
   const front = 'front matter other than the title'
   for (const pair of keys) if (pair.key !== 'title') ignore(ignored, front, locate(pair.keyRange))

@@ -27,10 +27,12 @@ function refuseNote(part, range) {
  * @param {ReturnType<typeof import('./state-commands.js').stateCommands>} [states] - State diagram sends.
  * @param {typeof import('./still-commands.js').refuseStillCommand} [refuse] - Commands this type can't use.
  * @param {import('./mermaid/gantt.js').GanttGraph['idRepair']} [idRepair] - Repairs an unnamed Gantt task.
+ * @param titled - Whether the diagram has a title of its own, so its first view needs none.
  * @throws A diagnostic at the first invalid command.
  */
 export function parseCommands(
   rows, nodes, ends, edges, mentions, classes, sequence = false, states, refuse = states?.refuse, idRepair,
+  titled = false,
 ) {
   const plan = !!idRepair
   const requested = []
@@ -151,7 +153,7 @@ export function parseCommands(
         count(1, 2)
         const path = names(0)
         action.segments = path
-        if (path.length === 1 && (!plan || action.args.length === 2)) {
+        if (path.length === 1 && (!titled || action.args.length === 2)) {
           count(2)
           quoted(1, 80)
         } else count(1)

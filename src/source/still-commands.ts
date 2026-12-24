@@ -18,3 +18,13 @@ export function refuseStillCommand(
   if (['kind', 'rows', 'owner', 'take'].includes(name) || (plan && name === 'same'))
     fail('E_UNSUPPORTED', at, 'This diagram can’t use %%@' + name + '.', 'Remove this command.')
 }
+
+/**
+ * Explains why a command can't apply to a picture, which has no parts to name.
+ * @throws A positioned diagnostic for anything but the marker, the path and the summary.
+ */
+export function refusePictureCommand(row: string, name: string, span: (at: number, size: number) => Span) {
+  refuseStillCommand(row, name, span)
+  if (!['relay', 'view', 'summary'].includes(name))
+    fail('E_UNSUPPORTED', span(3, name.length), 'This diagram can’t use %%@' + name + '.', 'Remove this command.')
+}

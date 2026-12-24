@@ -12,10 +12,13 @@ import {
   type SequenceDocument,
   type SequenceParseResult,
 } from '@mermaid-js/diagram-sequence/language'
+import { parsePie as parseSlices, type PieDocument } from '@mermaid-js/diagram-pie/language'
 import { parseState as parseStates } from '@mermaid-js/diagram-state/language'
 import type { Span } from '../../contract.js'
 import { fail } from '../syntax.mjs'
-import { classRepair, erRepair, ganttRepair, graphRepair, sequenceRepair, stateRepair, type Problem } from './repairs.js'
+import {
+  classRepair, erRepair, ganttRepair, graphRepair, pieRepair, sequenceRepair, stateRepair, type Problem,
+} from './repairs.js'
 
 /** A range as Mermaid counts it: UTF-16 offsets into the whole source, front matter included. */
 export interface Range {
@@ -50,6 +53,17 @@ export type GanttModel = GanttParseResult['model']
 export interface GanttTree {
   document: GanttDocument
   model: GanttModel
+  locate: Locate
+}
+
+/** A pie chart Mermaid accepted. */
+export interface PieTree {
+  document: PieDocument
+  model: ReturnType<typeof parseSlices>['model']
+  /** The source with front matter, directives and comments blanked. */
+  code: string
+  /** The first line's `pie` or `pie showData`. */
+  header: Range
   locate: Locate
 }
 
@@ -215,4 +229,23 @@ export function parseGantt(source: string): GanttTree {
   const { ast, model, diagnostics } = parsePlan(source)
   checkSyntax(source, source, locate, diagnostics, ganttRepair)
   return { document: ast, model, locate }
+}
+
+/**
+ * Parses a pie chart with Mermaid 13.
+ * @throws An error with a diagnostic at the first problem Mermaid reports.
+ */
+export function parsePie(source: string): PieTree {
+  const locate = locator(source)
+  const code = codeOf(source)
+  const { ast, model, diagnostics } = parseSlices(source)
+  const header = ast.children.find(({ type }) => type === 'Header')?.range
+  const problem = diagnostics.find(({ severity }) => severity === 'error')
+  if (problem?.code === 'PIE_NEGATIVE_VALUE')
+    fail('E_SYNTAX', locate(problem.range), 'A slice can’t be less than 0.', 'Write a value of 0 or more.')
+  // Mermaid finds a line that stops short at the end of the text, where there is nothing to point at.
+  const placed = problem && header && problem.range.start === problem.range.end &&
+    problem.code !== 'UNCLOSED_FRONT_MATTER' ? [{ ...problem, range: header }] : diagnostics
+  checkSyntax(source, code, locate, placed, pieRepair)
+  return { document: ast, model, code, header: header!, locate }
 }
