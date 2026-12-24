@@ -3,6 +3,7 @@ import { readOptions } from '../render/options.js'
 import { controls } from './controls.js'
 import { painter } from './draw.js'
 import { canPlay, decodeScene, stills } from './playable.js'
+import { highest, openAtStart } from './start.js'
 import type { Controller, Options, Internal } from './types.js'
 
 const mounted = new WeakSet<HTMLElement>()
@@ -54,19 +55,8 @@ export function drawsAll(figure: HTMLElement, map: HTMLElement, view?: Targets) 
 function staticMap(figure: HTMLElement): Controller {
   const map = figure.querySelector<HTMLElement>('.relay-map')!
   // An asymmetric map can otherwise open onto a blank column on a narrow screen.
-  let overflowing = false
-  const center = () => {
-    const overflow = map.scrollWidth > map.clientWidth
-    if (overflow && !overflowing) {
-      const boxes = [...map.querySelectorAll<SVGGraphicsElement>('[data-node] .face')]
-        .map((el) => el.getBoundingClientRect())
-        .filter((rect) => rect.width)
-      const first = boxes.sort((a, b) => a.top - b.top)[0]
-      if (first)
-        map.scrollLeft += first.left + first.width / 2 - map.getBoundingClientRect().left - map.clientWidth / 2
-    }
-    overflowing = overflow
-  }
+  const reveal = openAtStart(map, () => highest([...map.querySelectorAll('[data-node] .face')]))
+  const center = () => reveal(map.scrollWidth > map.clientWidth)
   // A plan reads from its left edge.
   const observer = !figure.closest('[data-relay-root], [data-type=gantt]') && new ResizeObserver(center)
   if (observer) {
