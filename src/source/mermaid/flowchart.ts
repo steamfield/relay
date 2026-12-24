@@ -21,7 +21,8 @@ import { readGroupHeader, resolveGroups, type FlowGroup as Group, type GroupMent
 import { codeOf, locator, parseGraph, type Locate, type Range, type Tree } from './parse.js'
 import { readPart, refuseKeyword } from './parts.js'
 import { pictureWarnings, shapeRange, type Pictures } from './shapes.js'
-import { readDirection, readPreamble, refuseOtherDiagram } from './preamble.js'
+import { refuseOtherDiagram } from './header.js'
+import { readDirection, readPreamble } from './preamble.js'
 import { readStyles, type WrittenStyles } from './styles.js'
 
 type Node = ReturnType<typeof readPart> & Pick<Part, 'group' | 'href'>

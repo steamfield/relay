@@ -4,7 +4,7 @@ import { issue } from './diagnostic.mjs'
 import { project } from './graph.mjs'
 import { outerSource } from './mermaid/embeds.js'
 import { codeOf } from './mermaid/parse.js'
-import { diagramType } from './mermaid/preamble.js'
+import { diagramType } from './mermaid/header.js'
 import { readPath, segment } from '../paths.js'
 import { pictureNames } from '../picture/kinds.js'
 

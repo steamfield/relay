@@ -121,6 +121,19 @@
   background: none;
   font-weight: 650;
 }
+.relay-numbers :is(ol, ul) {
+  margin: 0;
+  padding-left: 24px;
+  list-style: revert;
+}
+.relay-numbers > div > :is(ol, ul) {
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 24px;
+}
+.relay-numbers li {
+  margin: 4px 0;
+}
 /* The link over a task that leads somewhere. Only its last line looks like one, whatever the page does to links. */
 .relay-map a[data-task] {
   outline: none;

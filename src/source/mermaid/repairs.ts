@@ -11,6 +11,8 @@ const repairs = new Map([
   ['UNCLOSED_FRONT_MATTER', 'Add a line with --- after it.'],
   ['UNKNOWN_DIRECTION', 'Use flowchart LR or another supported direction.'],
 ])
+/** The repair of a problem that any type can have. */
+export const commonRepair = ({ code }: Problem) => repairs.get(code)
 /** Mermaid's words for what it expected, where a person needs simpler ones. */
 const wording = new Map([
   ['a line break or `;`', 'a line break'],
@@ -99,12 +101,4 @@ export function ganttRepair({ code, expected }: Problem): string {
   if (expected?.some((text) => text.startsWith('task data')))
     return 'Put a colon before the dates, as in Write the plan :write, 2027-01-04, 5d.'
   return repairs.get(code) ?? 'Correct or remove this Gantt chart statement.'
-}
-
-/** Gives a repair for a statement Mermaid can't read in a pie chart. */
-export function pieRepair({ code, expected }: Problem): string {
-  if (expected?.some((text) => text.startsWith('`:` and')))
-    return 'Put a colon before the value, as in "Late parcel" : 42.'
-  if (expected?.some((text) => text.startsWith('a value'))) return 'Write a value such as 42 or 3.5.'
-  return repairs.get(code) ?? 'Write each slice on its own line, as in "Late parcel" : 42.'
 }

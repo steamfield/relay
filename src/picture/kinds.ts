@@ -1,5 +1,13 @@
 /** What Relay knows about each type Mermaid draws: its words, its colors, its options and its limits. Only data. */
-import type { ColorUse, PictureKind, PictureName } from '../contract.js'
+import type { PictureData, PictureKind, PictureName, PictureSeries } from '../contract.js'
+import type { PictureType, Variable } from './type.js'
+import { gitGraph } from './types/git-graph.js'
+import { mindmap } from './types/mindmap.js'
+import { pie } from './types/pie.js'
+import { timeline } from './types/timeline.js'
+import { xychart } from './types/xychart.js'
+
+export type { OptionRule, PictureType, Variable } from './type.js'
 
 /** What a reader sees on a part that opens one. "XY" means nothing to most people, so that one is a chart. */
 export const pictureNames: Record<PictureKind, PictureName> = {
@@ -10,79 +18,31 @@ export const pictureNames: Record<PictureKind, PictureName> = {
   gitGraph: 'Git graph',
 }
 
-/** One of Mermaid's color variables. Mermaid gets a marker color for it, and the drawing gets a role. */
-export interface Variable {
-  /** Mermaid's name for it. */
-  name: string
-  /** The role where Mermaid fills with it. */
-  fill: string
-  /** The role where Mermaid draws a line with it, when that is another one. */
-  stroke?: string
-  /** What an author's color does here. Without it Relay ignores the author's. */
-  use?: ColorUse
-  /** The author's name for it, when Mermaid works this one out from another. */
-  from?: string
-  /** Only for a `text`. The role behind the words. */
-  on?: string
+/** The types Mermaid draws for Relay. */
+export const pictureTypes: Readonly<Record<PictureKind, PictureType>> = { pie, xychart, mindmap, timeline, gitGraph }
+
+/** The bars and the lines of an XY chart, in the order they are written. */
+export type SeriesTypes = readonly PictureSeries['type'][]
+
+/** The series of an XY chart. No other type has any. */
+export const seriesOf = (data: PictureData): SeriesTypes =>
+  data.kind === 'xychart' ? data.series.map(({ type }) => type) : []
+
+/**
+ * Lists the variables of a type, and for an XY chart one more for each series: `plotColorPalette0` and up. Bars and
+ * lines are counted apart, so the first line has the first line color.
+ */
+export function variablesOf(kind: PictureKind, series: SeriesTypes = []): readonly Variable[] {
+  const counts = { bar: 0, line: 0 }
+  const colors = series.map((type, i): Variable => {
+    const plot = { name: 'plotColorPalette' + i, within: 'xyChart' } as const
+    const n = ++counts[type]
+    // Eight series at most, and there are twelve fills and eight lines.
+    if (type === 'bar') return { ...plot, fill: 'fill' + n, stroke: 'stroke', use: 'area' }
+    return { ...plot, fill: 'line' + n, use: 'line', words: true }
+  })
+  return [...colors, ...pictureTypes[kind].variables]
 }
-
-/** What an option can be. `variable` is there when Mermaid has it among the theme's variables. */
-export type OptionRule = { variable?: true } & (
-  | { type: 'number'; min: number; max: number }
-  | { type: 'flag' }
-  | { type: 'text'; most: number }
-  | { type: 'choice'; choices: readonly string[] }
-)
-
-/** One type Mermaid draws. */
-export interface PictureType {
-  /** In a sentence: "This pie chart has no slices." */
-  noun: string
-  /** What Mermaid calls its part of the config. */
-  section: string
-  /**
-   * In this order. An author's color is `own0` when it's the first in the list that the author gave, and
-   * variables with the same `from` share one.
-   */
-  variables: readonly Variable[]
-  /** Theme variables that are the same in every drawing. */
-  fixed: Readonly<Record<string, string | number | boolean>>
-  /** What an author can set. */
-  options: Readonly<Record<string, OptionRule>>
-  /** The most of each thing, by its name in a sentence. */
-  limits: Readonly<Record<string, number>>
-}
-
-const twelve = Array.from({ length: 12 }, (_, i) => i + 1)
-const edge = { fill: 'stroke', use: 'line', from: 'pieStrokeColor' } as const
-
-const pie: PictureType = {
-  noun: 'pie chart',
-  section: 'pie',
-  variables: [
-    ...twelve.map((n) => ({ name: 'pie' + n, fill: 'fill' + n, stroke: 'stroke', use: 'ground' }) as const),
-    { name: 'pieStrokeColor', fill: 'stroke', use: 'line' },
-    ...twelve.map((n) => ({ name: 'pieStroke' + n, ...edge })),
-    { name: 'pieEmptyStrokeColor', ...edge },
-    { name: 'pieOuterStrokeColor', fill: 'stroke', use: 'line' },
-    { name: 'pieLegendTextColor', fill: 'heading', use: 'text', on: 'paper' },
-    { name: 'pieSectionTextColor', fill: 'ink' },
-    { name: 'pieTitleTextColor', fill: 'ink' },
-  ],
-  fixed: { pieOpacity: 1, pieStrokeWidth: 1.25, pieLegendStrokeWidth: 1.25, pieOuterStrokeWidth: 0 },
-  options: {
-    textPosition: { type: 'number', min: 0, max: 1 },
-    donutHole: { type: 'number', min: 0, max: 0.9 },
-    highlightSlice: { type: 'text', most: 80 },
-    legendPosition: { type: 'choice', choices: ['top', 'bottom', 'left', 'right', 'center'] },
-    pieStrokeWidth: { type: 'number', min: 0, max: 12, variable: true },
-    pieOuterStrokeWidth: { type: 'number', min: 0, max: 12, variable: true },
-  },
-  limits: { slices: 24 },
-}
-
-/** The types Relay draws so far. A kind without a row is refused. */
-export const pictureTypes: Partial<Record<PictureKind, PictureType>> = { pie }
 
 /** The most bytes a marked drawing can have, as UTF-8. */
 export const mostBytes = 256 * 1024

@@ -2,29 +2,15 @@
 import type { Picture, PictureData, PictureKind } from '../contract.js'
 import { readColor } from '../color/value.js'
 import { LayoutError } from '../layout/error.js'
-import { check, Invalid, lines, list, number, oneOf, optional, record, text, type Rule } from '../payload/check.js'
-import { pictureTypes, type OptionRule, type PictureType } from './kinds.js'
+import { check, Invalid, list, number, oneOf, optional, record, text, type Rule } from '../payload/check.js'
+import { dataRule, OverLimit } from './data.js'
+import { pictureTypes, seriesOf, variablesOf, type OptionRule, type PictureType, type Variable } from './kinds.js'
 
-/** The most bytes a fence can have, so what's left of it for Mermaid has no more. */
+/** The most bytes a fence can have. */
 const mostSource = 32_768
+/** How many more its source can have where the reader writes a range, an ID or a tag for Mermaid. */
+const mostAdded: Partial<Record<PictureKind, number>> = { xychart: 200, gitGraph: 16_384 }
 const farthest = 0x7fff_ffff
-
-/** More of something than Relay draws. An author hears about it in the same words as when the source is read. */
-class OverLimit extends Invalid {
-  constructor(at: string, message: string, readonly repair: string) {
-    super(at, message)
-  }
-}
-
-/** Counts a list before anything in it is read. */
-function atMost<T>(most: number, things: string, rule: Rule<T>): Rule<T[]> {
-  const read = list(rule, most, 1)
-  return (raw, at) => {
-    if (Array.isArray(raw) && raw.length > most)
-      throw new OverLimit(at, `A diagram can have up to ${most} ${things}.`, 'Split the diagram.')
-    return read(raw, at)
-  }
-}
 
 /** Whether Mermaid would look for settings at the top. It passes blank lines and comments on the way. */
 function hasFrontMatter(source: string) {
@@ -33,9 +19,11 @@ function hasFrontMatter(source: string) {
 }
 const directive = /%%\{\s*\w/
 
-const source: Rule<string> = (raw, at) => {
+const sourceRule = (kind: PictureKind): Rule<string> => (raw, at) => {
   check(typeof raw === 'string' && raw.isWellFormed(), at)
-  if (new TextEncoder().encode(raw).length > mostSource) throw new OverLimit(at, 'Block exceeds 32 KiB.', 'Split the explanation.')
+  const most = mostSource + (mostAdded[kind] ?? 0)
+  if (new TextEncoder().encode(raw).length > most)
+    throw new OverLimit(at, 'Block exceeds 32 KiB.', 'Split the explanation.')
   check(!hasFrontMatter(raw) && !directive.test(raw), at, 'A picture’s source can’t have settings.')
   return raw
 }
@@ -63,7 +51,7 @@ const ownColor = record({
 })
 
 /** Reads the colors, which are in the order of the variables because a drawing names them by their place. */
-function ownRule({ variables }: PictureType): Rule<Picture['own']> {
+function ownRule(variables: readonly Variable[]): Rule<Picture['own']> {
   const givable = variables.filter(({ use }) => use)
   const named = new Map(givable.map((variable) => [variable.from ?? variable.name, variable]))
   const order = [...named.keys()]
@@ -82,49 +70,32 @@ function ownRule({ variables }: PictureType): Rule<Picture['own']> {
   }
 }
 
-/** What each type says. A name can be empty, and a line break in it is one its author wrote. */
-const dataRules: Partial<Record<PictureKind, (type: PictureType) => Rule<PictureData>>> = {
-  pie: ({ limits }) =>
-    record({
-      kind: oneOf('pie'),
-      slices: atMost(
-        limits.slices,
-        'slices',
-        record({ name: lines(80, true), value: number(0, Number.MAX_VALUE, false) }),
-      ),
-    }),
-}
-
 const kinds = Object.keys(pictureTypes) as PictureKind[]
 const unread: Rule<unknown> = (raw) => raw
 /** The fields every type has. The rest are read by the rules of its kind. */
 const outline = record({
   kind: oneOf(...kinds),
   title: optional(text(80)),
-  source,
+  source: unread,
   options: unread,
   own: unread,
   data: unread,
 })
-const rules = new Map(
-  kinds.map((kind) => {
-    const type = pictureTypes[kind]!
-    return [kind, { options: optionsRule(type), own: ownRule(type), data: dataRules[kind]!(type) }]
-  }),
-)
-
 /**
  * Reads a picture and refuses a kind Relay doesn't draw, front matter or a directive in its source, an option or
  * a color that isn't in `kinds.ts`, and anything over its limit.
  */
 export const pictureRule: Rule<Picture> = (raw, at) => {
-  const { options, own, data, ...rest } = outline(raw, at)
-  const rule = rules.get(rest.kind)!
+  const { source, options, own, data, ...rest } = outline(raw, at)
+  const { kind } = rest
+  // The data comes first, because the series of a chart have a color each.
+  const said: PictureData = dataRule(kind)(data, at + '.data')
   return {
     ...rest,
-    options: rule.options(options, at + '.options') as Picture['options'],
-    own: rule.own(own, at + '.own'),
-    data: rule.data(data, at + '.data'),
+    source: sourceRule(kind)(source, at + '.source'),
+    options: optionsRule(pictureTypes[kind])(options, at + '.options') as Picture['options'],
+    own: ownRule(variablesOf(kind, seriesOf(said)))(own, at + '.own'),
+    data: said,
   }
 }
 

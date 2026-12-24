@@ -445,6 +445,8 @@ export interface PictureCommit {
   merges?: string
   /** What a cherry-pick copies: that commit's label, or "Commit 3". */
   copies?: string
+  /** Its type is REVERSE, which Mermaid draws with a cross. */
+  reversed?: true
 }
 /** What a picture says, for its version in words. All text is plain. */
 export type PictureData =
@@ -458,14 +460,18 @@ export type PictureData =
     }
   | { kind: 'mindmap'; topics: { name: string; depth: number }[] }
   | { kind: 'timeline'; sections: { name: string; periods: { name: string; events: string[] }[] }[] }
-  | { kind: 'gitGraph'; commits: PictureCommit[] }
+  /** `branches` are in the order they are drawn, with those that have no commit of their own. */
+  | { kind: 'gitGraph'; branches: string[]; commits: PictureCommit[] }
 /** What a chart or another type Mermaid draws adds to a view. The view's only part is called `picture`. */
 export interface Picture {
   /** The same as `data.kind`. */
   kind: PictureKind
   /** The chart's own title, when the view is inside a part and has the part's name. */
   title?: string
-  /** What Mermaid draws: only statements. Titles, settings and commands are blanked. */
+  /**
+   * What Mermaid draws: only statements. Titles, settings and commands are blanked, and a reader can change a label or
+   * add a last line, such as the range of an axis.
+   */
   source: string
   /** The author's options that Relay passes on, by the names in `picture/kinds.ts`. */
   options: Record<string, string | number | boolean>

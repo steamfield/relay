@@ -2,7 +2,9 @@
 import type { PreprocessResult, YamlPair } from '@mermaid-js/core/preprocess'
 import { readColor } from '../../color/value.js'
 import type { OwnColor, Picture, PictureKind } from '../../contract.js'
-import { pictureTypes, type OptionRule, type PictureType } from '../../picture/kinds.js'
+import {
+  pictureTypes, variablesOf, type OptionRule, type PictureType, type SeriesTypes, type Variable,
+} from '../../picture/kinds.js'
 import type { Notice } from '../notices.js'
 import type { Locate, Range } from './parse.js'
 import { openPreamble } from './preamble.js'
@@ -12,7 +14,7 @@ export interface Settings {
   /** The title in the front matter, or an empty string. */
   title: string
   options: Picture['options']
-  /** In the order of `pictureTypes[kind].variables`, with places in the source. */
+  /** In the order of `variablesOf`, with places in the source. */
   own: OwnColor[]
   warnings: Notice[]
 }
@@ -75,56 +77,90 @@ function readOption(rule: OptionRule, value: unknown): string | number | boolean
   return [...value].length <= rule.most && !/\p{Cc}/u.test(value) ? value : undefined
 }
 
-/** The colors an author can set, by the name the author uses, in the order of the type's variables. */
-function colorsOf({ variables }: PictureType) {
-  const colors = new Map<string, Pick<OwnColor, 'use' | 'on'>>()
-  for (const { name, from = name, use, on } of variables)
-    if (use && !colors.has(from)) colors.set(from, { use, ...(on && { on }) })
+/** Finds an author's name for each color that can be set, in the order of the variables. */
+function colorsOf(variables: readonly Variable[]) {
+  const colors = new Map<string, Variable>()
+  for (const variable of variables) {
+    const { name, from = name, use } = variable
+    if (use && !colors.has(from)) colors.set(from, variable)
+  }
   return colors
+}
+
+/** One color of a list such as `#0f3d5c, rgb(1, 2, 3)`, where a comma can be in a color too. */
+const listedColor = /(?:[^,(]|\([^)]*\))+/g
+
+/** Gives each color of the series a name of its own, because an author writes them as one list. */
+function eachColor(setting: Setting): Setting[] {
+  if (setting.key !== 'plotColorPalette' || typeof setting.value !== 'string') return [setting]
+  return (setting.value.match(listedColor) ?? []).map((value, i) => ({ ...setting, key: setting.key + i, value }))
 }
 
 /** Collects what Relay takes, where a later setting replaces an earlier one. Returns the settings it leaves out. */
 function take(
-  settings: Setting[], type: PictureType, options: Picture['options'], own: Map<string, OwnColor>, locate: Locate,
+  settings: Setting[], type: PictureType, colors: ReadonlyMap<string, Variable>,
+  options: Picture['options'], own: Map<string, OwnColor>, locate: Locate,
 ) {
-  const colors = colorsOf(type)
-  function takes({ key, value, valueRange }: Setting, variable: boolean) {
-    const color = variable && colors.get(key)
-    if (color) {
-      if (typeof value !== 'string' || !readColor(value, '#ffffff')) return false
-      own.set(key, { name: key, color: value.trim(), ...color, range: locate(valueRange) })
-      return true
-    }
+  function takesColor({ key, value, valueRange }: Setting, within?: string) {
+    const variable = colors.get(key)
+    if (!variable || variable.within !== within) return false
+    if (typeof value !== 'string' || !readColor(value, '#ffffff')) return false
+    own.set(key, { name: key, color: value.trim(), use: variable.use!, range: locate(valueRange) })
+    return true
+  }
+  function takesOption({ key, value }: Setting, variable: boolean) {
     const rule = Object.hasOwn(type.options, key) ? type.options[key] : undefined
     const read = rule && !!rule.variable === variable ? readOption(rule, value) : undefined
     if (read === undefined) return false
     options[key] = read
     return true
   }
+  /** A map of colors inside the theme's variables is only left out by the names in it that Relay doesn't take. */
+  function leftOfTheme(setting: Setting): Setting[] {
+    const { key, inside } = setting
+    if (inside && type.variables.some(({ within }) => within === key))
+      return inside.filter((entry) => {
+        // A list can have more colors than there are series. Those have nothing to color, as in Mermaid.
+        const taken = eachColor(entry).map((part) => takesColor(part, key))
+        return !taken.includes(true)
+      })
+    return takesColor(setting) || takesOption(setting, true) ? [] : [setting]
+  }
   return settings.flatMap((setting) => {
     const { key, inside } = setting
-    const variable = key === 'themeVariables'
-    if (!inside || (!variable && key !== type.section)) return [setting]
-    return inside.filter((entry) => !takes(entry, variable))
+    if (inside && key === 'themeVariables') return inside.flatMap(leftOfTheme)
+    if (inside && key === type.section) return inside.filter((entry) => !takesOption(entry, false))
+    return [setting]
+  })
+}
+
+/** Puts the colors in the order of the variables, and says what each text is on, which can be the author's too. */
+function inPlace(own: ReadonlyMap<string, OwnColor>, colors: ReadonlyMap<string, Variable>): OwnColor[] {
+  const given = [...colors].filter(([name]) => own.has(name))
+  return given.map(([name, { on }]) => {
+    if (!on) return own.get(name)!
+    const behind = given.findIndex(([, { use, fill }]) => use !== 'text' && fill === on)
+    return { ...own.get(name)!, on: behind < 0 ? on : 'own' + behind }
   })
 }
 
 /**
  * Reads them in Mermaid's order, where a directive wins over the front matter and the last one wins.
  *
+ * @param series - The bars and lines of an XY chart. Each has a color its author can set.
  * @throws An error with a `diagnostic` at a title Relay can't show, or a directive that is never closed.
  */
-export function readSettings(kind: PictureKind, source: string, locate: Locate): Settings {
-  const type = pictureTypes[kind]!
+export function readSettings(kind: PictureKind, source: string, locate: Locate, series?: SeriesTypes): Settings {
   const { title, keys, preamble } = openPreamble(source, locate)
   const options: Picture['options'] = {}
   const own = new Map<string, OwnColor>()
-  const left = take(written(keys, preamble, source), type, options, own, locate)
+  const colors = colorsOf(variablesOf(kind, series))
+  const left = take(written(keys, preamble, source), pictureTypes[kind], colors, options, own, locate)
   const names = [...new Set(left.map(({ key }) => key))]
   const warnings: Notice[] = names.length ? [{
     code: 'W_IGNORED', places: [locate(left[0].range)],
     message: () => 'Relay ignores these settings: ' + names.join(', ') + '.',
     repair: 'Remove them, or keep them for Mermaid.',
   }] : []
-  return { title, options, own: [...colorsOf(type).keys()].flatMap((name) => own.get(name) ?? []), warnings }
+  return { title, options, own: inPlace(own, colors), warnings }
 }

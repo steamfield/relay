@@ -281,7 +281,7 @@ function defineTests() {
     'a directive': { source: 'pie\n%%{init: {"themeCSS": "x"}}%%\n "A" : 1' },
     'a directive after a slice': { source: 'pie\n "A" : 1 %%{\n wrap }%%' },
     'an unknown kind': { kind: 'journey' },
-    'a kind without a row': { kind: 'mindmap' },
+    'a kind that isn’t the data’s': { kind: 'mindmap' },
     'data of another kind': { data: { kind: 'mindmap', topics: [] } },
     'an unknown option': { options: { themeCSS: 'x' } },
     'an option of the wrong kind': { options: { donutHole: '0.5' } },

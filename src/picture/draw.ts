@@ -3,6 +3,12 @@ import { oneLine } from '../contract.js'
 import type { Geometry, Picture, PictureGeometry, PictureKind, View } from '../contract.js'
 import { LayoutError } from '../layout/error.js'
 import type { Fit } from '../layout/fit.js'
+import { arrangeGitGraph } from './arrange/git-graph.js'
+import { arrangeMindmap } from './arrange/mindmap.js'
+import { arrangePie } from './arrange/pie.js'
+import { arrangeTimeline } from './arrange/timeline.js'
+import { arrangeXyChart } from './arrange/xychart.js'
+import type { Arrange, Arrangement, PictureMode } from './arrangement.js'
 import { checkPicture } from './input.js'
 import { mostBytes, pictureTypes } from './kinds.js'
 import { marked, variables } from './marks.js'
@@ -10,17 +16,7 @@ import type { load } from './mermaid.js'
 import { heightAt, mostPixels, parseMarked, pictureFont, type Marked, type MarkedElement } from './svg.js'
 import { withLegendRoom, withoutOverlaps } from './words.js'
 
-/** A phone gets an arrangement of its own. An article as narrow as a phone keeps the one its author chose. */
-export type PictureMode = 'wide' | 'phone'
-
 type Mermaid = Awaited<ReturnType<typeof load>>
-
-/** One way to draw a picture. What it sets wins over the author's options. */
-interface Arrangement {
-  options: Picture['options']
-  /** Mermaid's theme variables for the sizes of text. */
-  sizes: Record<string, number>
-}
 
 /** A drawing and its text, before it has a size in the column. */
 interface Drawing {
@@ -31,19 +27,12 @@ interface Drawing {
 /** The smallest text anyone has to read, in pixels as it's shown. */
 const leastText = 12
 
-const pieWith = (size: number, options: Picture['options'] = {}): Arrangement => ({
-  options,
-  sizes: { pieSectionTextSize: size, pieLegendTextSize: size },
-})
-const legendBelow = { legendPosition: 'bottom' }
-
-/** The arrangements of each type, in the order they are tried. */
-const arrangements: Partial<Record<PictureKind, (picture: Picture, mode: PictureMode) => Arrangement[]>> = {
-  pie({ options }, mode) {
-    if (mode === 'phone') return [18, 20, 22].map((size) => pieWith(size, legendBelow))
-    const asWritten = pieWith(17)
-    return options.legendPosition ? [asWritten] : [asWritten, pieWith(17, legendBelow)]
-  },
+const arranges: Record<PictureKind, Arrange> = {
+  pie: arrangePie,
+  xychart: arrangeXyChart,
+  mindmap: arrangeMindmap,
+  timeline: arrangeTimeline,
+  gitGraph: arrangeGitGraph,
 }
 
 let loading: Promise<Mermaid> | undefined
@@ -59,16 +48,29 @@ function loaded(): Promise<Mermaid> {
   return loading
 }
 
+type Settings = Readonly<Record<string, unknown>>
+const isMap = (value: unknown): value is Settings => !!value && typeof value === 'object' && !Array.isArray(value)
+
+/** Joins two parts of a config. What `over` sets wins, inside a map too. */
+function merged(under: Settings, over: Settings): Settings {
+  const inside = Object.entries(over).map(([name, value]) => {
+    const below = under[name]
+    return [name, isMap(value) && isMap(below) ? merged(below, value) : value]
+  })
+  return { ...under, ...Object.fromEntries(inside) }
+}
+
 /** The config of one call. It has every setting Mermaid gets, because the source can't have any. */
 function configOf({ kind, options }: Picture, arrangement: Arrangement, colors: Record<string, unknown>) {
-  const type = pictureTypes[kind]!
+  const type = pictureTypes[kind]
   const chosen = Object.entries({ ...options, ...arrangement.options })
   const isVariable = ([name]: [string, unknown]) => !!type.options[name].variable
+  const section = Object.fromEntries(chosen.filter((option) => !isVariable(option)))
   return {
     theme: 'base' as const,
     deterministic: true,
     output: { cssVariables: false, dataAst: false },
-    [type.section]: Object.fromEntries(chosen.filter((option) => !isVariable(option))),
+    [type.section]: [section, arrangement.config ?? {}].reduce(merged, type.config),
     themeVariables: {
       fontFamily: pictureFont,
       ...colors,
@@ -85,16 +87,16 @@ const tooLarge = (cause?: unknown) =>
 function drawingError(cause: unknown, kind: PictureKind): LayoutError {
   if (cause instanceof LayoutError) return cause
   if (cause instanceof Error && 'code' in cause && cause.code === 'LIMIT') return tooLarge(cause)
-  const message = `Relay couldn’t draw this ${pictureTypes[kind]!.noun}.`
+  const message = `Relay couldn’t draw this ${pictureTypes[kind].noun}.`
   return new LayoutError(message, 'Check it in Mermaid, or report this.', { cause })
 }
 
 async function draw(mermaid: Mermaid, picture: Picture, arrangement: Arrangement): Promise<Drawing> {
   try {
-    const { variables: colors, markers } = variables(picture.kind, picture.own)
+    const { variables: colors, markers } = variables(picture)
     const config = configOf(picture, arrangement, colors)
-    const drawn = await mermaid.render('picture', picture.source, { config })
-    const whole = marked(drawn.svg, markers)
+    const drawn = await mermaid.render('picture', arrangement.source ?? picture.source, { config })
+    const whole = marked(arrangement.adjust?.(drawn.svg) ?? drawn.svg, markers)
     const svg = picture.kind === 'pie' ? withoutOverlaps(whole) : whole
     if (Math.max(drawn.width, drawn.height) > mostPixels || new TextEncoder().encode(svg).length > mostBytes)
       throw tooLarge()
@@ -156,7 +158,7 @@ export async function layoutPicture(
   const part = { ...view.nodes[0] }
   const mermaid = await loaded()
   let drawing: Drawing | undefined
-  for (const arrangement of arrangements[picture.kind]!(picture, mode)) {
+  for (const arrangement of arranges[picture.kind](picture, mode, width)) {
     drawing = await draw(mermaid, picture, arrangement)
     if (isReadable(drawing.tree, width)) break
   }

@@ -63,7 +63,7 @@ for (const name of [
     // Mermaid's own drawing code comes only with a picture. Its parsers are in each plugin's `language` and `parser`.
     assert.doesNotMatch(
       file,
-      /@mermaid-js\/mermaid-base\/|@mermaid-js\/diagram-pie\/dist\/(index|plugin|layout|render|theme)|dist\/picture\/mermaid/,
+      /@mermaid-js\/mermaid-base\/|@mermaid-js\/diagram-(?:pie|xychart|mindmap|timeline|gitgraph)\/dist\/(index|plugin|layout|render|theme)|dist\/picture\/mermaid/,
       `${name} loads what draws a picture before there is one, through ${file}`,
     )
     assert.doesNotMatch(file, /^(proof|experiments|evidence|mocks)\//)
@@ -93,14 +93,14 @@ for (const name of [
     assert.deepEqual(parser, [], name + ' carries Mermaid to the reader')
   if (['source', 'markdown', 'validate'].includes(name))
     assert.ok(parser.length, name + ' reads a flowchart without Mermaid’s parser')
-  if (name === 'validate') assert.ok(report[name].gzip < 288 * 1024, name + ' exceeds 288 KiB')
+  if (name === 'validate') assert.ok(report[name].gzip < 300 * 1024, name + ' exceeds 300 KiB')
   if (['player', 'explorer', 'bootstrap'].includes(name)) assert.ok(report[name].gzip < 35 * 1024, name + ' exceeds 35 KiB')
   console.log(name, report[name].bytes, 'bytes,', report[name].gzip, 'gzip')
   if (name === 'layout') {
     const drawing = Object.keys(outputs).find((file) => outputs[file].entryPoint?.endsWith('picture/mermaid.js'))
     const { bytes, gzip } = total(bundle, downloaded(outputs, drawing).filter((file) => !first.includes(file)))
     console.log('What draws pictures, when a document has one', bytes, 'bytes,', gzip, 'gzip')
-    assert.ok(gzip < 150 * 1024, 'What draws pictures exceeds 150 KiB')
+    assert.ok(gzip < 215 * 1024, 'What draws pictures exceeds 215 KiB')
   }
   if (name === 'bootstrap') {
     for (const [type, limit] of [['sequence', 12], ['state', 9], ['gantt', 7]]) {

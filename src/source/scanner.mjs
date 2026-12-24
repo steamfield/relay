@@ -5,14 +5,14 @@ import { sequenceCommands } from './sequence-commands.js'
 import { parseCommands } from './commands.mjs'
 import { refusePictureCommand, refuseStillCommand } from './still-commands.js'
 import { stateCommands } from './state-commands.js'
-import { diagramType } from './mermaid/preamble.js'
+import { diagramType } from './mermaid/header.js'
 import { readSequence } from './mermaid/sequence.js'
 import { readFlowchart } from './mermaid/flowchart.js'
 import { readState } from './mermaid/state.js'
 import { readEr } from './mermaid/er.js'
 import { readClass } from './mermaid/class.js'
 import { readGantt } from './mermaid/gantt.js'
-import { readPicture } from './mermaid/pictures.js'
+import { readPicture } from './mermaid/pictures/index.js'
 
 /** Lists each line that holds more than blanks, with a `span` for any part of it. */
 function rowsOf(source) {

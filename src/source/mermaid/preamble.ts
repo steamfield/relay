@@ -1,11 +1,11 @@
-/** Reads what comes before a diagram's statements: front matter, directives, the type and the direction. */
+/** Reads what comes before a diagram's statements: front matter, directives and the direction. */
 import type { FlowHeader } from '@mermaid-js/diagram-flowchart/language'
 import { parseYaml, preprocess, type PreprocessResult, type YamlPair } from '@mermaid-js/core/preprocess'
-import type { DiagramType, View } from '../../contract.js'
+import type { View } from '../../contract.js'
 import type { Notice } from '../notices.js'
 import { fail } from '../syntax.mjs'
 import { ignore, ignoredWarnings, type Ignored } from './clicks.js'
-import { codeOf, type Locate } from './parse.js'
+import type { Locate } from './parse.js'
 
 const titleLimit = 80
 const directions = new Map<string, View['direction']>([
@@ -14,66 +14,6 @@ const directions = new Map<string, View['direction']>([
   ['TB', 'TB'],
   ['BT', 'BT'],
 ])
-const otherDiagram = new RegExp(
-  '^(?:(?:xychart|sankey|block|packet|radar|treemap|architecture)(?:-beta)?' +
-    '|mindmap|timeline|gitGraph|journey|quadrantChart|requirementDiagram|kanban|C4[A-Z]\\w+)(?=[\\s:;]|$)',
-)
-const flowchartHeader = /^(?:flowchart|graph)(?=[\s;<>^]|$)/
-
-/**
- * Looks past front matter, directives and comments. Broken ones can hide the header, so when nothing
- * is left, use the first line that looks like a header.
- */
-export function diagramType(source: string): DiagramType | undefined {
-  const code =
-    codeOf(source).trim() || /^[ \t]*(flowchart|graph|sequenceDiagram|stateDiagram(?:-v2)?|erDiagram|classDiagram(?:-v2)?|gantt|pie)(?=[\s;]|$)/m.exec(source)?.[1]
-  if (!code) return
-  if (flowchartHeader.test(code)) return 'flowchart'
-  if (/^sequenceDiagram(?=[\s;]|$)/.test(code)) return 'sequence'
-  if (/^stateDiagram(?:-v2)?(?=[\s;]|$)/.test(code)) return 'state'
-  if (/^erDiagram(?=[\s;]|$)/.test(code)) return 'er'
-  if (/^classDiagram(?:-v2)?(?=[\s;]|$)/.test(code)) return 'class'
-  if (/^gantt(?=[\s;]|$)/.test(code)) return 'gantt'
-  if (/^pie(?=[\s:;]|$)/.test(code)) return 'picture'
-}
-
-/** Finds where Relay's line goes in a sequence: right after its header, before any message. */
-export function afterSequenceHeader(source: string): number {
-  return /^\s*sequenceDiagram[^\S\n]*;?/.exec(codeOf(source))![0].length
-}
-
-/**
- * Refuses the other diagram types. Mermaid's flowchart parser would call them a mistake.
- *
- * @param code - The source with everything but the diagram blanked.
- * @throws An error with a `diagnostic` at the first line of another type.
- */
-export function refuseOtherDiagram(code: string, locate: Locate) {
-  const start = code.search(/\S/)
-  const [first] = code.slice(start).split('\n', 1)
-  for (const [header, message, name] of [
-    [/^statediagram(?:-v2)?\b/i, 'Expected a state diagram header.', 'stateDiagram or stateDiagram-v2'],
-    [/^sequencediagram\b/i, 'Expected sequenceDiagram.', 'sequenceDiagram'],
-    [/^erdiagram\b/i, 'Expected erDiagram.', 'erDiagram'],
-    [/^classdiagram(?:-v2)?\b/i, 'Expected classDiagram.', 'classDiagram'],
-    [/^gantt\b/i, 'Expected gantt.', 'gantt'],
-    [/^pie(?=[\s:;]|$)/i, 'Expected pie.', 'pie'],
-  ] as const) {
-    const written = header.exec(first)
-    if (!written) continue
-    const range = locate({ start, end: start + written[0].length })
-    const letters = name === 'gantt' || name === 'pie' ? ' in small letters.' : ' with a capital D.'
-    fail('E_SYNTAX', range, message, 'Write ' + name + letters)
-  }
-  if (otherDiagram.test(first))
-    fail(
-      'E_UNSUPPORTED',
-      locate({ start, end: start + first.trimEnd().length }),
-      'Relay doesn’t draw ' + /^[\w-]+/.exec(first)![0] + ' yet.',
-      'Use a flowchart, a Gantt chart, a pie chart, or a sequence, state, ER or class diagram, or keep this one for Mermaid.',
-    )
-}
-
 /** Lists the keys of the front matter with their places. Anything but a list of keys gives none. */
 function frontMatterKeys(source: string, { frontMatter }: PreprocessResult): YamlPair[] {
   if (!frontMatter) return []

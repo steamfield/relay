@@ -1,0 +1,595 @@
+{
+  "viewBox": {
+    "x": -102.7,
+    "y": -8,
+    "width": 234,
+    "height": 414
+  },
+  "attributes": {
+    "font-family": "system-ui, sans-serif",
+    "font-size": "15"
+  },
+  "children": [
+    {
+      "name": "g",
+      "attributes": {},
+      "children": [
+        {
+          "name": "g",
+          "attributes": {},
+          "children": [
+            {
+              "name": "line",
+              "attributes": {
+                "x1": "0",
+                "y1": "30",
+                "x2": "0",
+                "y2": "380",
+                "stroke": "border",
+                "stroke-width": "1.25",
+                "stroke-dasharray": "2"
+              },
+              "children": []
+            },
+            {
+              "name": "rect",
+              "attributes": {
+                "x": "-26.25",
+                "y": "0",
+                "width": "50.51",
+                "height": "21.25",
+                "rx": "4",
+                "ry": "4",
+                "fill": "line1"
+              },
+              "children": []
+            },
+            {
+              "name": "g",
+              "attributes": {},
+              "children": [
+                {
+                  "name": "text",
+                  "attributes": {
+                    "fill": "on-line1",
+                    "x": "-21.25",
+                    "y": "15",
+                    "text-anchor": "start"
+                  },
+                  "children": [
+                    "main"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "g",
+          "attributes": {},
+          "children": [
+            {
+              "name": "line",
+              "attributes": {
+                "x1": "76.77",
+                "y1": "30",
+                "x2": "76.77",
+                "y2": "380",
+                "stroke": "border",
+                "stroke-width": "1.25",
+                "stroke-dasharray": "2"
+              },
+              "children": []
+            },
+            {
+              "name": "rect",
+              "attributes": {
+                "x": "34.25",
+                "y": "0",
+                "width": "83.03",
+                "height": "21.25",
+                "rx": "4",
+                "ry": "4",
+                "fill": "line2"
+              },
+              "children": []
+            },
+            {
+              "name": "g",
+              "attributes": {},
+              "children": [
+                {
+                  "name": "text",
+                  "attributes": {
+                    "fill": "on-line2",
+                    "x": "39.25",
+                    "y": "15",
+                    "text-anchor": "start"
+                  },
+                  "children": [
+                    "payments"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "g",
+      "attributes": {},
+      "children": [
+        {
+          "name": "path",
+          "attributes": {
+            "d": "M0,40L0,90",
+            "fill": "none",
+            "stroke": "line1",
+            "stroke-width": "3",
+            "stroke-linecap": "round"
+          },
+          "children": []
+        },
+        {
+          "name": "path",
+          "attributes": {
+            "d": "M0,90L56.77,90A20,20 0 0,1 76.77,110L76.77,140",
+            "fill": "none",
+            "stroke": "line2",
+            "stroke-width": "3",
+            "stroke-linecap": "round"
+          },
+          "children": []
+        },
+        {
+          "name": "path",
+          "attributes": {
+            "d": "M76.77,140L76.77,190",
+            "fill": "none",
+            "stroke": "line2",
+            "stroke-width": "3",
+            "stroke-linecap": "round"
+          },
+          "children": []
+        },
+        {
+          "name": "path",
+          "attributes": {
+            "d": "M0,90L0,240",
+            "fill": "none",
+            "stroke": "line1",
+            "stroke-width": "3",
+            "stroke-linecap": "round"
+          },
+          "children": []
+        },
+        {
+          "name": "path",
+          "attributes": {
+            "d": "M0,240L0,290",
+            "fill": "none",
+            "stroke": "line1",
+            "stroke-width": "3",
+            "stroke-linecap": "round"
+          },
+          "children": []
+        },
+        {
+          "name": "path",
+          "attributes": {
+            "d": "M0,290L0,340",
+            "fill": "none",
+            "stroke": "line1",
+            "stroke-width": "3",
+            "stroke-linecap": "round"
+          },
+          "children": []
+        },
+        {
+          "name": "path",
+          "attributes": {
+            "d": "M76.77,190L76.77,320A20,20 0 0,1 56.77,340L0,340",
+            "fill": "none",
+            "stroke": "line2",
+            "stroke-width": "3",
+            "stroke-linecap": "round"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "name": "g",
+      "attributes": {},
+      "children": [
+        {
+          "name": "g",
+          "attributes": {},
+          "children": [
+            {
+              "name": "circle",
+              "attributes": {
+                "cx": "0",
+                "cy": "40",
+                "r": "8",
+                "fill": "line1",
+                "stroke": "line1"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "g",
+          "attributes": {},
+          "children": [
+            {
+              "name": "circle",
+              "attributes": {
+                "cx": "0",
+                "cy": "90",
+                "r": "8",
+                "fill": "line1",
+                "stroke": "line1"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "g",
+          "attributes": {},
+          "children": [
+            {
+              "name": "circle",
+              "attributes": {
+                "cx": "76.77",
+                "cy": "140",
+                "r": "8",
+                "fill": "line2",
+                "stroke": "line2"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "g",
+          "attributes": {},
+          "children": [
+            {
+              "name": "circle",
+              "attributes": {
+                "cx": "76.77",
+                "cy": "190",
+                "r": "8",
+                "fill": "line2",
+                "stroke": "line2"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "g",
+          "attributes": {},
+          "children": [
+            {
+              "name": "circle",
+              "attributes": {
+                "cx": "0",
+                "cy": "240",
+                "r": "8",
+                "fill": "line1",
+                "stroke": "line1"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "g",
+          "attributes": {},
+          "children": [
+            {
+              "name": "circle",
+              "attributes": {
+                "cx": "0",
+                "cy": "290",
+                "r": "8",
+                "fill": "line1",
+                "stroke": "line1"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "g",
+          "attributes": {},
+          "children": [
+            {
+              "name": "circle",
+              "attributes": {
+                "cx": "0",
+                "cy": "340",
+                "r": "8",
+                "fill": "line1",
+                "stroke": "line1"
+              },
+              "children": []
+            },
+            {
+              "name": "circle",
+              "attributes": {
+                "cx": "0",
+                "cy": "340",
+                "r": "4",
+                "fill": "paper",
+                "stroke": "paper"
+              },
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "g",
+      "attributes": {},
+      "children": [
+        {
+          "name": "g",
+          "attributes": {},
+          "children": [
+            {
+              "name": "rect",
+              "attributes": {
+                "x": "-48.46",
+                "y": "28",
+                "width": "31.46",
+                "height": "18.95",
+                "fill": "paper"
+              },
+              "children": []
+            },
+            {
+              "name": "text",
+              "attributes": {
+                "fill": "ink",
+                "font-size": "13",
+                "x": "-43.46",
+                "y": "42.95",
+                "text-anchor": "start"
+              },
+              "children": [
+                "Start"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "g",
+          "attributes": {},
+          "children": [
+            {
+              "name": "rect",
+              "attributes": {
+                "x": "-60.74",
+                "y": "78",
+                "width": "43.74",
+                "height": "18.95",
+                "fill": "paper"
+              },
+              "children": []
+            },
+            {
+              "name": "text",
+              "attributes": {
+                "fill": "ink",
+                "font-size": "13",
+                "x": "-55.74",
+                "y": "92.95",
+                "text-anchor": "start"
+              },
+              "children": [
+                "Basket"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "g",
+          "attributes": {},
+          "children": [
+            {
+              "name": "rect",
+              "attributes": {
+                "x": "-2.02",
+                "y": "128",
+                "width": "61.79",
+                "height": "18.95",
+                "fill": "paper"
+              },
+              "children": []
+            },
+            {
+              "name": "text",
+              "attributes": {
+                "fill": "ink",
+                "font-size": "13",
+                "x": "2.98",
+                "y": "142.95",
+                "text-anchor": "start"
+              },
+              "children": [
+                "Card form"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "g",
+          "attributes": {},
+          "children": [
+            {
+              "name": "rect",
+              "attributes": {
+                "x": "7.35",
+                "y": "178",
+                "width": "52.41",
+                "height": "18.95",
+                "fill": "paper"
+              },
+              "children": []
+            },
+            {
+              "name": "text",
+              "attributes": {
+                "fill": "ink",
+                "font-size": "13",
+                "x": "12.35",
+                "y": "192.95",
+                "text-anchor": "start"
+              },
+              "children": [
+                "Refunds"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "polygon",
+          "attributes": {
+            "points": "76.77,182 76.77,178 86.77,170.53 116.04,170.53 116.04,189.48 86.77,189.48",
+            "fill": "tint",
+            "stroke": "stroke",
+            "transform": "translate(12,12) rotate(45,76.77,180)"
+          },
+          "children": []
+        },
+        {
+          "name": "circle",
+          "attributes": {
+            "cx": "78.77",
+            "cy": "180",
+            "r": "1.5",
+            "fill": "ink",
+            "transform": "translate(12,12) rotate(45,76.77,180)"
+          },
+          "children": []
+        },
+        {
+          "name": "text",
+          "attributes": {
+            "fill": "ink",
+            "font-size": "13",
+            "transform": "translate(14,14) rotate(45,76.77,180)",
+            "x": "81.77",
+            "y": "183",
+            "text-anchor": "start"
+          },
+          "children": [
+            "Trial"
+          ]
+        },
+        {
+          "name": "g",
+          "attributes": {},
+          "children": [
+            {
+              "name": "rect",
+              "attributes": {
+                "x": "-94.7",
+                "y": "228",
+                "width": "77.7",
+                "height": "18.95",
+                "fill": "paper"
+              },
+              "children": []
+            },
+            {
+              "name": "text",
+              "attributes": {
+                "fill": "ink",
+                "font-size": "13",
+                "x": "-89.7",
+                "y": "242.95",
+                "text-anchor": "start"
+              },
+              "children": [
+                "Fix the totals"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "g",
+          "attributes": {},
+          "children": [
+            {
+              "name": "rect",
+              "attributes": {
+                "x": "-24.61",
+                "y": "278",
+                "width": "7.61",
+                "height": "18.95",
+                "fill": "paper"
+              },
+              "children": []
+            },
+            {
+              "name": "text",
+              "attributes": {
+                "fill": "ink",
+                "font-size": "13",
+                "x": "-19.61",
+                "y": "292.95",
+                "text-anchor": "start"
+              },
+              "children": [
+                " "
+              ]
+            }
+          ]
+        },
+        {
+          "name": "polygon",
+          "attributes": {
+            "points": "0,332 0,328 10,320.52 68.91,320.52 68.91,339.48 10,339.48",
+            "fill": "tint",
+            "stroke": "stroke",
+            "transform": "translate(12,12) rotate(45,0,330)"
+          },
+          "children": []
+        },
+        {
+          "name": "circle",
+          "attributes": {
+            "cx": "2",
+            "cy": "330",
+            "r": "1.5",
+            "fill": "ink",
+            "transform": "translate(12,12) rotate(45,0,330)"
+          },
+          "children": []
+        },
+        {
+          "name": "text",
+          "attributes": {
+            "fill": "ink",
+            "font-size": "13",
+            "transform": "translate(14,14) rotate(45,0,330)",
+            "x": "5",
+            "y": "333",
+            "text-anchor": "start"
+          },
+          "children": [
+            "Version 1"
+          ]
+        }
+      ]
+    }
+  ]
+}

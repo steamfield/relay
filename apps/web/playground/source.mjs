@@ -4,7 +4,7 @@ export async function loadCompiler() {
     const [markdown, { parse }, { afterSequenceHeader, diagramType }] = await Promise.all([
       import('relay-diagrams/markdown'),
       import('relay-diagrams/source'),
-      import('../../../dist/source/mermaid/preamble.js'),
+      import('../../../dist/source/mermaid/header.js'),
     ])
     return { ok: true, value: { ...markdown, parse, afterSequenceHeader, diagramType } }
   } catch (cause) {

@@ -1,0 +1,102 @@
+/** Checks what a picture says in words, for each type. */
+import type { PictureData, PictureKind } from '../contract.js'
+import { check, Invalid, lines, list, number, oneOf, optional, record, type Rule } from '../payload/check.js'
+import { pictureTypes } from './kinds.js'
+
+/** More of something than Relay draws. An author hears about it in the same words as when the source is read. */
+export class OverLimit extends Invalid {
+  constructor(at: string, message: string, readonly repair: string) {
+    super(at, message)
+  }
+}
+
+function checkMost(count: number, most: number, things: string, at: string) {
+  if (count > most) throw new OverLimit(at, `A diagram can have up to ${most} ${things}.`, 'Split the diagram.')
+}
+
+/** Counts a list before anything in it is read. */
+function atMost<T>(most: number, things: string, rule: Rule<T>, least = 1): Rule<T[]> {
+  const read = list(rule, most, least)
+  return (raw, at) => {
+    if (Array.isArray(raw)) checkMost(raw.length, most, things, at)
+    return read(raw, at)
+  }
+}
+
+type Data<K extends PictureKind> = Extract<PictureData, { kind: K }>
+
+/** It can be empty, and a line break in it is one its author wrote. */
+const name = lines(80, true)
+const written = lines(80)
+
+const pie: Rule<Data<'pie'>> = record({
+  kind: oneOf('pie'),
+  slices: atMost(
+    pictureTypes.pie.limits.slices, 'slices', record({ name, value: number(0, Number.MAX_VALUE, false) }),
+  ),
+})
+
+const { series, values, names } = pictureTypes.xychart.limits
+const point = record({ x: name, y: optional(number(-Number.MAX_VALUE, Number.MAX_VALUE, false)), label: optional(written) })
+const xychart: Rule<Data<'xychart'>> = record({
+  kind: oneOf('xychart'),
+  x: record({ title: name, names: optional(atMost(names, 'names on an axis', name)) }),
+  y: record({ title: name }),
+  series: atMost(
+    series, 'bars and lines',
+    record({ type: oneOf('bar', 'line'), name, points: atMost(values, 'values in one series', point) }),
+  ),
+})
+
+const topicList = record({
+  kind: oneOf('mindmap'),
+  topics: atMost(pictureTypes.mindmap.limits.topics, 'topics', record({ name, depth: number(0, 60) })),
+})
+/** One topic is in the middle, and every other one belongs to one before it. */
+const mindmap: Rule<Data<'mindmap'>> = (raw, at) => {
+  const data = topicList(raw, at)
+  for (const [i, { depth }] of data.topics.entries())
+    check(i ? depth >= 1 && depth <= data.topics[i - 1].depth + 1 : depth === 0, `${at}.topics[${i}].depth`)
+  return data
+}
+
+const { sections, periods, events } = pictureTypes.timeline.limits
+const period = record({ name, events: atMost(events, 'events', name, 0) })
+const sectionList = record({
+  kind: oneOf('timeline'),
+  sections: atMost(sections, 'sections', record({ name, periods: atMost(periods, 'periods', period, 0) })),
+})
+const timeline: Rule<Data<'timeline'>> = (raw, at) => {
+  const data = sectionList(raw, at)
+  const all = data.sections.flatMap((section) => section.periods)
+  checkMost(all.length, periods, 'periods', at + '.sections')
+  checkMost(all.flatMap((one) => one.events).length, events, 'events', at + '.sections')
+  return data
+}
+
+const { commits, branches } = pictureTypes.gitGraph.limits
+const commit = record({
+  id: optional(written),
+  message: optional(written),
+  branch: written,
+  tags: list(written, 1000),
+  merges: optional(written),
+  copies: optional(written),
+  reversed: optional(oneOf(true)),
+})
+const commitList = record({
+  kind: oneOf('gitGraph'),
+  branches: atMost(branches, 'branches', written),
+  commits: atMost(commits, 'commits', commit),
+})
+const gitGraph: Rule<Data<'gitGraph'>> = (raw, at) => {
+  const data = commitList(raw, at)
+  for (const [i, { branch, merges = branch }] of data.commits.entries())
+    check([branch, merges].every((one) => data.branches.includes(one)), `${at}.commits[${i}].branch`)
+  return data
+}
+
+const rules: Record<PictureKind, Rule<PictureData>> = { pie, xychart, mindmap, timeline, gitGraph }
+
+/** Returns the rule for what one type says. It counts what `limits` in `kinds.ts` counts. */
+export const dataRule = (kind: PictureKind): Rule<PictureData> => rules[kind]

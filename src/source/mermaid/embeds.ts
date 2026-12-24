@@ -4,7 +4,7 @@ import { stateTokens, StateTokenKind, type StateStatementNode } from '@mermaid-j
 import { readLabel } from './labels.js'
 import { readText } from './reading.js'
 import type { Locate, Range } from './parse.js'
-import { diagramType } from './preamble.js'
+import { diagramType } from './header.js'
 import { readId, type Named } from './parts.js'
 
 type EmbedStatement = Extract<FlowStatementNode, { type: 'Embed' }>

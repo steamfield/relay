@@ -9,7 +9,8 @@ import { messages } from './messages.js'
 import { validateGraph, validateWidth } from './input.js'
 import { layoutSequence } from './sequence.js'
 import { layoutStructure } from './structure.js'
-import { layoutPicture, type PictureMode } from '../picture/draw.js'
+import type { PictureMode } from '../picture/arrangement.js'
+import { layoutPicture } from '../picture/draw.js'
 
 export interface Placement {
   geometry: Geometry
