@@ -216,7 +216,7 @@ describe('mistakes', () => {
     assert.ok(Math.min(...times) < 100, times + ' ms')
   })
 
-  for (const name of ['', ' ', '&nbsp;'])
+  for (const name of ['', ' ', '&nbsp;', '&#1;'])
     test(`a main branch called "${name}" is ignored like other settings that can’t be used`, async () => {
       const source = `%%{init: ${JSON.stringify({ gitGraph: { mainBranchName: name } })}}%%\n` + graph('commit id:"ok"')
       const { warnings } = value(parse(source))
@@ -267,6 +267,15 @@ test('the main branch from the settings can be checked out and is first in the l
   const source = '%%{init: {"gitGraph": {"mainBranchName": "trunk", "mainBranchOrder": 2}}}%%\n' +
     graph('commit', 'branch b order: 1', 'commit', 'checkout trunk', 'merge b')
   assert.deepEqual((await pictureOf(source)).data.branches, ['b', 'trunk'])
+})
+
+test('the rows are in the order of the settings, also where two orders are close', async () => {
+  const source = '%%{init: {"gitGraph": {"mainBranchOrder": 1.001}}}%%\n' +
+    graph('commit', 'branch other order: 1', 'commit')
+  assert.deepEqual((await pictureOf(source)).data.branches, ['other', 'main'])
+  const { svg } = value(await compile(source)).layouts.wide.picture
+  const rowOf = (name) => +new RegExp(`<text [^>]*\\by="([-\\d.]+)"[^>]*>${name}<`).exec(svg)[1]
+  assert.ok(rowOf('other') < rowOf('main'))
 })
 
 test('the list says what happened, with the message beside an ID', async () => {

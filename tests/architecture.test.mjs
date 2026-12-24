@@ -1,6 +1,7 @@
 // The module rules of Architecture.md, checked on the source. Only values count, because types are gone at run time.
 import assert from 'node:assert/strict'
-import { existsSync, globSync, readFileSync } from 'node:fs'
+import { existsSync, globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { test } from 'node:test'
 import ts from 'typescript'
@@ -47,7 +48,7 @@ function specifiersIn(file) {
     if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) {
       if (hasValues(node)) found.push(node.moduleSpecifier.text)
     } else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
-      if (ts.isStringLiteral(node.arguments[0])) found.push(node.arguments[0].text)
+      if (ts.isStringLiteralLike(node.arguments[0])) found.push(node.arguments[0].text)
     }
     ts.forEachChild(node, visit)
   }
@@ -63,6 +64,16 @@ const importsOf = (file) =>
     assert.ok(existsSync(written), `${nameOf(file)} imports ${text}, which isn't there`)
     return nameOf(written)
   })
+
+test('an import is found however its name is quoted', () => {
+  const file = join(mkdtempSync(join(tmpdir(), 'relay-imports-')), 'a.ts')
+  try {
+    writeFileSync(file, "import 'one'\nvoid import('two')\nvoid import(`three`)\n")
+    assert.deepEqual(specifiersIn(file), ['one', 'two', 'three'])
+  } finally {
+    rmSync(dirname(file), { recursive: true })
+  }
+})
 
 const files = globSync('**/*.{ts,mjs}', { cwd: src }).filter((name) => !/\.d\.m?ts$/.test(name))
 const graph = new Map(files.map((name) => [name.replaceAll('\\', '/'), importsOf(join(src, name))]))

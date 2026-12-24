@@ -75,8 +75,8 @@ function readOption(rule: OptionRule, value: unknown): string | number | boolean
   }
   if (typeof value !== 'string') return
   if (rule.type === 'choice') return rule.choices.includes(value) ? value : undefined
-  const isSeen = decodeEntities(value).trim() !== ''
-  return isSeen && [...value].length <= rule.most && !/\p{Cc}/u.test(value) ? value : undefined
+  const shown = decodeEntities(value)
+  return shown.trim() && [...value].length <= rule.most && !/\p{Cc}/u.test(value + shown) ? value : undefined
 }
 
 /** Finds an author's name for each color that can be set, in the order of the variables. */
@@ -91,8 +91,11 @@ function colorsOf(variables: readonly Variable[]) {
 
 /** The setting that has a color for each series. */
 const colorList = 'plotColorPalette'
-/** One color of a list such as `#0f3d5c, rgb(1, 2, 3)`, where a comma can be in a color too. */
-const listedColor = /(?:[^,(]|\([^)]*\))+/g
+/**
+ * One color of a list such as `#0f3d5c, rgb(1, 2, 3)`, where a comma can be in a color too. A bracket that is never
+ * closed takes the rest of the list.
+ */
+const listedColor = /(?:[^,(]|\([^)]*\)?)+/g
 
 const isColor = (value: unknown): value is string => typeof value === 'string' && !!readColor(value, '#ffffff')
 

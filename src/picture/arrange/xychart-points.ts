@@ -64,6 +64,10 @@ function crosses({ left, right, y }: Name, a: Point, b: Point): boolean {
   return Math.min(...ends) < y + halfLetters && Math.max(...ends) > y - halfLetters
 }
 
+/** Whether the dot of a single point is on the name. */
+const hasDot = ({ left, right, y }: Name, at: Point) =>
+  left < at.x + dot && right > at.x - dot && Math.abs(at.y - y) < halfLetters + dot
+
 /** The part of the drawing that point names can use. */
 export interface Room {
   left: number
@@ -83,7 +87,9 @@ export interface Room {
 export function pointNamesApart(groups: readonly string[], bars: readonly string[], room: Room, lying: boolean) {
   const paths = groups.map(pointsOf)
   const isOnLine = (name: Name) =>
-    paths.some((points) => points.some((point, i) => i > 0 && crosses(name, points[i - 1], point)))
+    paths.some((points) => points.length === 1
+      ? hasDot(name, points[0])
+      : points.some((point, i) => i > 0 && crosses(name, points[i - 1], point)))
   const placed = valuesOf(bars)
   let reach = room.right
   const lines = groups.map((group) =>

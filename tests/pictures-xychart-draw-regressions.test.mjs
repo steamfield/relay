@@ -428,6 +428,17 @@ test('the name of a point stays clear of the values on the bars', async () => {
   }
 })
 
+test('the name of a point stays clear of the dot of another line', async () => {
+  const { layouts } = value(await compile('xychart\nx-axis [A]\ny-axis 0 --> 100\nline [50 "Goal"]\nline [53.4]'))
+  for (const { picture } of Object.values(layouts)) {
+    const dots = numbers(/<circle cx="[-\d.]+" cy="([-\d.]+)"/g, picture.svg).map(([y]) => y)
+    const [[name]] = numbers(/translate\([-\d.]+,([-\d.]+)\)[^>]*>Goal</g, picture.svg)
+    assert.equal(dots.length, 2)
+    // The letters reach 5 px up and down from their middle, and a dot 4 px from its own.
+    assert.ok(dots.every((dot) => Math.abs(dot - name) >= 9), `${name} beside ${dots}`)
+  }
+})
+
 test('a line with one point is a dot in its color', async () => {
   const svg = await svgOf(chart({ names: ['A'], series: [{ type: 'line', values: [25] }] }))
   assert.match(svg, /<circle [^>]*r="2" fill="none" stroke="@line1" stroke-width="4"\/>/)

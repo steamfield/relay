@@ -83,6 +83,12 @@ test('a later list of colors takes the place of the whole earlier one, unless it
   assert.deepEqual(colorsOf('#123, #456', 'url(x)'), ['#123', '#456'])
 })
 
+test('a color with a bracket that is never closed is left out with a warning', () => {
+  const source = palette('#abc,red(') + 'xychart\nbar [1]\nbar [2]'
+  assert.deepEqual(read(source).picture.own.map(({ color }) => color), ['#abc'])
+  assert.deepEqual(warned(source).length, 1)
+})
+
 test('a list with more colors than series warns only about the ones that count', () => {
   assert.deepEqual(warned(palette('#abc, url(x)') + 'xychart\nbar [1]'), [])
 })
