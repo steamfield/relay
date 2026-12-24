@@ -1173,6 +1173,8 @@ The files are `tests/gantt-planned.test.mjs`, `tests/gantt-planned-render.test.m
 | b | S | src/render/planned.ts, src/render/figure.css, DESIGN.md, Language.md, tests/gantt-planned-render-regressions.test.mjs | contracts, src/plan-words.ts, src/render/figure.ts | tests/gantt-planned-render.test.mjs, tests/render.test.mjs | opus | pending | deliver/mermaid-run-4-4b | reads well at both widths and in both themes |
 | c | S | src/player/gantt-planned.ts, src/player/gantt-return.ts, src/reader/planned.ts, src/reader/place.ts, tests/gantt-planned-page-regressions.test.mjs | contracts, src/player/gantt-visit.ts, src/player/gantt-rows.ts, src/player/gantt-arrive.ts, src/reader/session.ts | tests/gantt-planned-page.test.mjs, tests/gantt-return.test.mjs, tests/gantt-reader.test.mjs | opus | pending | deliver/mermaid-run-4-4c | there and back from the system's side |
 
+Scaffold: 88a2575
+
 Tests: Codex writes those of lanes b and c, Opus those of a.
 
 Lanes a and b don't need each other. A page shows nothing until both are in, so all of c is red before that, and c can't start before lane 3b is merged, because it changes `gantt-return.ts`. If a lane needs a change in a file it doesn't own, it says so in its report.
