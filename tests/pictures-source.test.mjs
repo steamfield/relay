@@ -81,7 +81,7 @@ test('the first slice wins and the repeated line is marked', () => {
 })
 
 for (const [kind, label] of [
-  ['HTML', '<b>Dogs</b>'], ['links', '`[Dogs](https://example.test)`'],
+  ['HTML', '<div>Dogs</div>'], ['links', '`[Dogs](https://example.test)`'],
   ['math', '$$x^2$$'], ['icons', 'fa:fa-dog'],
 ])
   test('the pie warns about ' + kind + ' at the header', () => {
