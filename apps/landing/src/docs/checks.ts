@@ -1,7 +1,7 @@
 /** Finds what's wrong with the docs as a whole, which no page can see by itself. */
 import { site } from "../site.ts";
 import type { DocsText } from "./exports.ts";
-import { type DocsPage, unpublishedFiles } from "./pages.ts";
+import type { DocsPage } from "./pages.ts";
 
 /**
  * Compares the list of pages with the files in `docs/`.
@@ -13,9 +13,7 @@ import { type DocsPage, unpublishedFiles } from "./pages.ts";
 export function listProblems(pages: readonly DocsPage[], files: readonly string[]): string[] {
   const listed = pages.map(({ file }) => file);
   const missing = listed.filter((file) => !files.includes(file));
-  const unlisted = files.filter(
-    (file) => !listed.includes(file) && !unpublishedFiles.includes(file),
-  );
+  const unlisted = files.filter((file) => !listed.includes(file));
   return [
     ...missing.map((file) => `src/docs/pages.ts lists ${file}, but there is no such file.`),
     ...unlisted.map((file) => `${file} isn't in src/docs/pages.ts, so nobody could find it.`),

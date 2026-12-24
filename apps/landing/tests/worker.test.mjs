@@ -102,3 +102,18 @@ test("an address without its slash leads to the one with it, and an unknown one 
   assert.equal(missing.status, 404);
   assert.match(await missing.text(), /<title>[^<]*Relay/);
 });
+
+test("the docs have one address each, their Markdown beside them, and a place in the sitemap", async () => {
+  const short = await get("/docs");
+  assert.equal(short.headers.get("location"), "/docs/");
+  const page = await get("/docs/getting-started/");
+  assert.equal(page.status, 200);
+  const markdown = await get("/docs/getting-started.md");
+  assert.match(markdown.headers.get("content-type"), /^text\/markdown/);
+  assert.match(await markdown.text(), /^# Get started\n/);
+  assert.match(await (await get("/llms.txt")).text(), /^# Relay\n/);
+  const alias = await get("/sitemap.xml");
+  assert.equal(alias.status, 301);
+  assert.equal(alias.headers.get("location"), "/sitemap-index.xml");
+  assert.match(await (await get("/sitemap-0.xml")).text(), /relay\.steamfield\.io\/docs\/render\//);
+});

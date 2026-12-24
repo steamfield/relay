@@ -1,7 +1,7 @@
 /** Turns a link between two files of the repository into an address on the site or on GitHub. */
 import { posix } from "node:path";
 import { site } from "../site.ts";
-import { docsPages, unpublishedFiles } from "./pages.ts";
+import { docsPages } from "./pages.ts";
 
 /** Where in the repository a link leads. */
 export type RepositoryTarget = {
@@ -54,7 +54,7 @@ export function siteLink(href: string, from: string): string {
   const page = docsPages.find(({ file }) => file === target.path);
   if (page) return `${site.docs}${page.id}/${target.anchor}`;
   const isDocsFile = target.path.startsWith("docs/") && !target.path.endsWith("/");
-  if (isDocsFile && !unpublishedFiles.includes(target.path))
+  if (isDocsFile)
     throw new Error(
       `${from} links to ${href}, but ${target.path} isn't published. Add it to src/docs/pages.ts or change the link.`,
     );

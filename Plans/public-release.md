@@ -94,6 +94,7 @@ Shared facts, which every page and module takes from `apps/landing/src/site.ts` 
 
 ### Phase 1: the package can be installed under its public name
 
+Tag: public-release-phase-1
 Runs inline: it is mechanical and touches files every later lane reads.
 
 Research folders: what each use becomes.
@@ -122,13 +123,14 @@ Test cases:
 
 Demo: `npm --prefix apps/landing run build`, then `npm --prefix apps/landing run serve` and open `/docs/`.
 Depends on: phase 1
+Scaffold: fa68fd3
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | docs/, Language.md, Architecture.md, Plans/tracker.md, scripts/candidate/steps.mjs, tests/candidate/build.test.mjs, tests/candidate/policy.test.mjs, tests/docs.test.mjs, tests/docs-regressions.test.mjs, tests/guides.test.mjs, tests/guides-regressions.test.mjs, tests/gantt-guides.test.mjs, tests/gantt-guides-regressions.test.mjs, tests/pictures-guides.test.mjs, tests/pictures-guides-regressions.test.mjs, tests/structure-guides.test.mjs, tests/structure-guides-regressions.test.mjs, apps/cli/tests/skill.test.ts, README.md, Product.md, Apps.md, apps/vscode/README.md | contracts | | opus | pending | | every docs test passes and docs/install.md is gone |
-| b | M | apps/landing/src/docs/, apps/landing/src/pages/docs/, apps/landing/src/pages/llms.txt.ts, apps/landing/src/pages/llms-full.txt.ts, apps/landing/src/pages/robots.txt.ts, apps/landing/src/layouts/DocsLayout.astro, apps/landing/src/layouts/BaseLayout.astro, apps/landing/src/layouts/SiteHeader.astro, apps/landing/src/layouts/SiteFooter.astro, apps/landing/src/styles/docs.css, apps/landing/src/content.config.ts, apps/landing/src/components/docs/, apps/landing/astro.config.mjs, apps/landing/e2e/docs.spec.ts | contracts, apps/landing/README.md | | opus | pending | | docs unit and browser tests pass |
-| c | M | apps/landing/src/analytics/, apps/landing/e2e/analytics.spec.ts | contracts | | opus | pending | | analytics tests pass |
-| d | M | scripts/release/, tests/release.test.mjs, .github/, CONTRIBUTING.md, SECURITY.md, CHANGELOG.md, AGENTS.md | contracts, scripts/candidate/library.mjs, tests/packed.mjs | | opus | pending | | release tests pass |
+| a | M | docs/, Language.md, Architecture.md, Plans/tracker.md, scripts/candidate/steps.mjs, tests/candidate/build.test.mjs, tests/candidate/policy.test.mjs, tests/docs.test.mjs, tests/docs-regressions.test.mjs, tests/guides.test.mjs, tests/guides-regressions.test.mjs, tests/gantt-guides.test.mjs, tests/gantt-guides-regressions.test.mjs, tests/pictures-guides.test.mjs, tests/pictures-guides-regressions.test.mjs, tests/structure-guides.test.mjs, tests/structure-guides-regressions.test.mjs, apps/cli/tests/skill.test.ts, README.md, Product.md, Apps.md, apps/vscode/README.md | contracts | | opus | merged | deliver/public-release-2a | every docs test passes and docs/install.md is gone |
+| b | M | apps/landing/src/docs/, apps/landing/src/pages/docs/, apps/landing/src/pages/llms.txt.ts, apps/landing/src/pages/llms-full.txt.ts, apps/landing/src/pages/robots.txt.ts, apps/landing/src/layouts/DocsLayout.astro, apps/landing/src/layouts/BaseLayout.astro, apps/landing/src/layouts/SiteHeader.astro, apps/landing/src/layouts/SiteFooter.astro, apps/landing/src/styles/docs.css, apps/landing/src/content.config.ts, apps/landing/src/components/docs/, apps/landing/astro.config.mjs, apps/landing/e2e/docs.spec.ts | contracts, apps/landing/README.md | | opus | merged | deliver/public-release-2b | docs unit and browser tests pass |
+| c | M | apps/landing/src/analytics/, apps/landing/e2e/analytics.spec.ts, apps/landing/e2e/support/analytics.ts | contracts | | opus | merged | deliver/public-release-2c | analytics tests pass |
+| d | M | scripts/release/, tests/release.test.mjs, tests/release-workflow.test.mjs, tests/stand-ins.mjs, .github/, CONTRIBUTING.md, SECURITY.md, CHANGELOG.md, AGENTS.md | contracts, scripts/candidate/library.mjs, tests/packed.mjs | | opus | merged | deliver/public-release-2d | release tests pass |
 
 Lanes write their own tests in the test files they own, from the behavior and mutations in their briefs.
 
@@ -228,9 +230,50 @@ Depends on: phase 2
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | README.md, .github/images/, AGENTS.md, tests/readme.test.mjs | docs/getting-started.md | | opus | pending | | README links and examples pass |
 | b | M | apps/landing/src/sections/, apps/landing/src/diagrams/plan.md, apps/landing/src/components/, apps/landing/src/site.ts, apps/landing/e2e/start.spec.ts, apps/landing/e2e/hosts.spec.ts, apps/landing/public/og.png, apps/landing/README.md | DESIGN.md | | opus | pending | | landing gate passes |
-| c | S | apps/web/, tests/playground.test.mjs, tests/read.test.mjs | contracts | | sonnet | pending | | Playground and Read tests pass |
+| c | S | apps/web/, tests/playground.test.mjs, tests/playground-shell.test.mjs | contracts | | sonnet | pending | | Playground and Read tests pass |
 
 Phase 2's scaffold adds the dependencies (`@astrojs/markdown-remark`, `posthog-js`, `wrangler`) and lockfile, the `serve` and `deploy` scripts, stubs for every new module with BaseLayout already calling `src/analytics/start.ts`, and a placeholder for every docs page so lane b builds before lane a lands. The Worker config, headers and their test are written inline while the lanes run.
+
+#### Lane a brief (phase 3): the README
+
+- Goal: someone who lands on the repository or the npm page knows in ten seconds what Relay is, sees it, and can try it in a minute.
+- Behavior: in this order: the name and one sentence; a picture of the same source drawn by Mermaid and by Relay, light and dark (`<picture>`, files in `.github/images/`); links to the site, Playground and docs; install, a small Markdown file, `npx @steamfield/relay check` with its real output; what it adds to Mermaid (steps, parts that open, links from a plan to what it changes), each with a link to its docs page; where it runs (a Markdown build, an SVG, a reader in an app, coding agents, VS Code from source); an honest limits paragraph (Node 24, GitHub shows the plain Mermaid drawing, 0.1.0 can still change); contributing, license. Under about 120 lines. The feature table moves out: the docs have it.
+- It is also the npm README, so every link and image is a full `https://` address (images from `raw.githubusercontent.com/steamfield/relay/main/`), and it makes sense without the repository around it.
+- Make the pictures with Relay's own command and the Mermaid drawings the landing page already keeps. Keep each file under 300 KB.
+- `AGENTS.md`: "What this is" and the map match the repository after phase 2: public, on npm, `docs/` is the site's source, `scripts/release/`. Keep it short.
+- Tests: `tests/readme.test.mjs`: every link into the repository or the site names a file, docs page or image that exists here; the example draws and its printed output is what `check` prints; no relative link. `tests/docs.test.mjs` also reads the README; keep it passing.
+- Mutations: a link to a docs page that isn't published; a relative image; printed output that differs from the command's.
+- Out of scope: badges, a star chart, comparisons with other tools, a logo.
+- Done when: `rr t tests/readme.test.mjs tests/docs.test.mjs tests/guides.test.mjs` passes.
+
+#### Lane b brief (phase 3): the landing page
+
+- Goal: the page gives a visitor who is convinced the next step (install, docs), and claims nothing that isn't true on launch day.
+- Behavior:
+  - Hero: beside "Open the playground", the install command with a copy button (attribute `data-copy-install`, which analytics counts; reuse lane 2/b's copy component). "See how it works" stays reachable. The first screen still shows the whole drawing at 1440x900 and at the widths `fit.spec.ts` checks.
+  - Start: after Playground, the install command and a link to "Get started" in the docs.
+  - Write: its claim about agents links to `/docs/agents/`.
+  - Hosts: VS Code's line says the extension is built from source for now and links to `/docs/vscode/`. Every tab's line is true of the package as it ships.
+  - Check every sentence on the page against what the code does.
+  - `plan.md`: set its dates so that on 24 December 2026 some tasks are done, some under way and some ahead, as its README section describes.
+  - `public/og.png`, 1200x630, under 300 KB: the name, the headline and one of Relay's own drawings on the page's paper color. It is generated by a script in `scripts/`, so it can be made again.
+  - `README.md` of the app: the new folders, the Worker, `serve`, `deploy`, the analytics key.
+- Invalid inputs: a browser that refuses the clipboard: the command stays selectable and nothing claims it was copied.
+- Tests: `start.spec.ts` and `hosts.spec.ts` for what changed, including copying the command and the refused clipboard.
+- Mutations: the button copies the docs address instead of the command; "Copied" shows after a refused write.
+- Decisions: the owner's taste rules from lane 2/b hold. Nothing is added that a visitor doesn't need: no logos, quotes, numbers or feature grid. Relay's layout doesn't change.
+- Done when: `rr page` passes for `start`, `hosts`, `fit`, `access`, `theme`, `write` and `scale`, and the page has been looked at at 390 and 1440 px in both themes.
+
+#### Lane c brief (phase 3): Playground and Read
+
+- Goal: someone who opens a shared Playground link can find out what Relay is and how to install it.
+- Behavior: the brand in the header links to the page above Playground (`../`, a relative address, because the build works under any path) and has a "Docs" link beside "Read" (`../docs/`). The title is "Relay Playground". A meta description. A favicon that the policy allows. On the phone width everything in the header still fits at 320 px.
+- Leaving with unsaved edits already has a rule in the app; a link away follows it. Find how `app.mjs` guards a draft first.
+- Served alone (`npm start`, the candidate's zip), `../docs/` doesn't exist. Use `https://relay.steamfield.io/docs/` for Docs then: simplest is to always use the full address for both links. Decide by what keeps the build relative and the policy intact, and say which.
+- Never add analytics, a request to another origin, or anything that sends the diagram.
+- Tests: `tests/playground-shell.test.mjs`: the links and title, no request leaves the origin, the header fits at 320 px.
+- Mutations: a favicon from another origin; the brand link replaces `#playground` content in the same page.
+- Done when: `rr t tests/playground-shell.test.mjs tests/playground.test.mjs` passes, with any other test that reads the header.
 
 ### Phase 4: publish
 
@@ -245,7 +288,7 @@ Depends on: phase 3
 3. Deploy the site and check it at its address. To go back: `wrangler rollback`.
 4. Push `v0.1.0`. The workflow builds and tests the archive, then its publish job fails, because npm doesn't know the package yet.
 5. Download that archive, compare its hash with the one the workflow printed, and publish it with the owner's npm login. A version can't be reused, so a bad one is deprecated and followed by 0.1.1.
-6. The owner sets the trusted publisher on npm. Rerun the failed job: it finds the same integrity on npm, does nothing, and the GitHub release follows.
+6. Limit the GitHub environment `npm` to `v*` tags, and turn on private vulnerability reporting. Rerun the failed job: it finds the same integrity on npm, does nothing, and the GitHub release follows. The owner sets up npm's trusted publisher just before 0.1.1, because npm drops one that publishes nothing within two days.
 7. Install from npm in an empty folder and run the commands in the docs.
 
 ## Log
@@ -254,5 +297,10 @@ Depends on: phase 3
 - Plan critique, opus: eight findings, all checked and applied. Two changed the design: the npm README is the root README, and the first npm version is the workflow's own archive.
 - Lane 2/d is `review: lane`, because it holds the npm publishing identity.
 - Phase 1 review, opus: six findings. Five fixed. `draw_diagram` keeps its link, which `Plans/agent-tools.md` asks for, and a test now covers it. Rejected: Mermaid as a dev dependency, because the script needs two versions and runs by hand.
+- Lanes write their own tests in phase 2 and 3, from the cases and mutations in their briefs, because the scaffold would otherwise hold every lane up.
+- Lane 2/a: accepted. `Language.md` is titled "Language reference". Published pages do need `'unsafe-inline'` styles, which the old guide got wrong.
+- Lane 2/d review, opus: five findings, all fixed on the lane. The `publish` job uses the GitHub environment `npm`, so npm can refuse a tag that skips the checks.
+- Lane 2/c: accepted, with `utm_source`, `utm_medium` and `utm_campaign` added back on the lane, or nobody could tell which post brought a visitor.
+- Lane 2/b: accepted. Drawings are composed for 768 px, docs pages jump to a heading instead of gliding, and every build draws every page again.
 
 ## Follow-ups
