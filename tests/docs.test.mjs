@@ -49,8 +49,17 @@ for (const path of [...guides, 'Language.md', 'Product.md', 'README.md', 'RFCs/R
     })
     assert.deepEqual(found, expected)
     // A fence can hold several views.
-    const drawn = new Set(roots.flatMap(({ views }) => views.map(({ fence }) => fence.start))).size
+    const views = roots.flatMap((root) => root.views)
+    const drawn = new Set(views.map(({ fence }) => fence.start)).size
     assert.equal(drawn, expected.filter(({ codes }) => !codes.some((code) => code.startsWith('E_'))).length)
+    if (guides.includes(path)) {
+      const pictures = views.filter(({ scene }) => scene.picture)
+      for (const { fence } of pictures)
+        assert.deepEqual(found.find(({ line }) => line === fence.line)?.codes, [], 'picture on line ' + fence.line)
+      if (path === 'docs/author-guide.md')
+        assert.deepEqual(new Set(pictures.map(({ scene }) => scene.picture.kind)),
+          new Set(['pie', 'xychart', 'mindmap', 'timeline', 'gitGraph']))
+    }
   })
 
 test('the color example prints the warning the install guide shows', () => {
