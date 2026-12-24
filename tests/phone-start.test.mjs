@@ -183,3 +183,34 @@ test('a wide sequence opens at the message its still shows, wherever its first p
   assert.ok(end > 0)
   assert.ok(left > end / 2, `scrolled to ${left} of ${end}`)
 })
+
+/** Shows one figure on a page that runs no script of its own. */
+async function still(t, source, width) {
+  const html = value(renderFigure(value(await compile(source)), { instanceId: 'tree' }))
+  return open(t, html, ';', width)
+}
+
+test('a wide flowchart opens at its first part without a script, and stays where a reader scrolls it', async (t) => {
+  for (const source of [withStory, flowchart(tree(24))]) {
+    const page = await still(t, source)
+    await waitInSight(page, 'q0')
+    await map(page).evaluate((el) => (el.scrollLeft = 40))
+    await page.setViewportSize({ width: 360, height: 844 })
+    assert.equal(await scrolled(page), 40)
+  }
+})
+
+test('without a script, the place where a phone opens a flowchart leaves a wide page as it is', async (t) => {
+  const page = await still(t, flowchart(tree(24)), 1600)
+  assert.equal(await scrolled(page), 0)
+  const marks = await page.locator('.relay-map').evaluate((el) => [el.scrollWidth, el.clientWidth])
+  assert.equal(marks[0], marks[1])
+})
+
+test('only a flowchart that is wider than a phone says where to open', async () => {
+  const start = async (source) =>
+    /--relay-start/.test(value(renderFigure(value(await compile(source)), { instanceId: 'a' })))
+  assert.equal(await start(flowchart(tree(24))), true)
+  assert.equal(await start(flowchart('a --> b')), false)
+  assert.equal(await start('sequenceDiagram\n' + Array.from({ length: 8 }, (_, i) => `a${i}->>a${i + 1}: Hi`).join('\n')), false)
+})

@@ -4,11 +4,12 @@ import { circular } from '../outline.js'
 import { connect } from './ports.mjs'
 import { textWidth } from './measure.mjs'
 import { usesGroupTree } from './nesting.js'
+import { quickSearch } from './size.js'
 import { solveTree } from './tree.js'
 
 const loopSpacing = '22'
 
-function options({ across, compact, layered, ordered, gap, bound, tight, snug, tall, wrap, quick }) {
+function options({ across, compact, layered, ordered, gap, bound, tight, snug, tall, wrap, quick }, search) {
   const margin = tight ? 6 : 10
   const lane = tight ? '10' : '12'
   return {
@@ -35,7 +36,7 @@ function options({ across, compact, layered, ordered, gap, bound, tight, snug, t
           'elk.layered.layering.coffmanGraham.layerBound': String(bound),
           'elk.layered.nodePlacement.strategy': quick ? 'LINEAR_SEGMENTS' : 'NETWORK_SIMPLEX',
           // Links turn more often the quick way. Looking longer for an order with few crossings makes up for some.
-          ...(quick && { 'elk.layered.thoroughness': '20' }),
+          ...(quick && { 'elk.layered.thoroughness': String(search) }),
           'elk.layered.nodePromotion.strategy': 'NIKOLOV',
         }
       : {}),
@@ -160,11 +161,12 @@ export async function solve(view, boxes, policy, place) {
     if (!policy.phone) spaceLayers(graph, view, boxes)
     return place(graph)
   }
-  if (policy.structure || usesGroupTree(view)) return solveTree(view, boxes, { ...policy, options: options(policy) }, arrange)
+  const elk = options(policy, quickSearch(view))
+  if (policy.structure || usesGroupTree(view)) return solveTree(view, boxes, { ...policy, options: elk }, arrange)
   const { fixed, layer, across } = policy
   const flat = policy.plain && !policy.textRoom
   const graph = fixed ? connect(boxes, view.edges, layer) : directedGraph(boxes, view.edges, across, flat)
   nest(graph, view, boxes, policy)
-  graph.layoutOptions = options(policy)
+  graph.layoutOptions = elk
   return arrange(graph)
 }

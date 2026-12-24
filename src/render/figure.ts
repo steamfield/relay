@@ -7,6 +7,7 @@ import { encodePlan } from '../payload/plan-wire.js'
 import { outcome } from '../story/index.js'
 import { describe, relations } from './description.js'
 import { escape, type Palette } from './ink.js'
+import { startStyle } from './start.js'
 import { windowFor } from './window.js'
 import { planData } from './gantt-data.js'
 import { addressesOf } from './gantt-links.js'
@@ -103,7 +104,7 @@ export function figure(
     const label = view.picture?.title || view.title || (!record ? title : '')
     return success(
       `<figure class="relay-figure" id="${id}" data-theme="${theme}" data-metrics="${view.metrics}"${type}${style}>${preview}` +
-        `<div class="relay-map" data-fit="${threshold}" tabindex="0" role="region" aria-label="${region}">${drawings}</div>` +
+        `<div class="relay-map" data-fit="${threshold}" tabindex="0" role="region" aria-label="${region}"${startStyle(view)}>${drawings}</div>` +
         plannedLine(ties?.planned) +
         '<figcaption>' +
         (label ? `<strong>${escape(label)}</strong>` : '') +

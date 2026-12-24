@@ -5,6 +5,7 @@ import { verify } from './clearance.js'
 import { LayoutError } from './error.js'
 import type { Arrangement, Attempt } from './fit.js'
 import { drawFold, foldedColumns } from './folded-classes.js'
+import { byGroup } from './grouped-columns.js'
 import { verifyWords } from './link-texts.js'
 import { distancesAlong } from './marks.js'
 import { ownGroup } from './nesting.js'
@@ -43,9 +44,12 @@ function plansFor(view: MeasuredView, width: number, notes: WidePlan, place: Pla
     ({ across, solves: 0, draw: () => drawTables(view, columns, width, notes) })
   const engine = (way: Direction, bounds?: Bounds): Plan =>
     ({ across: isAcross(way), solves: 1, draw: () => placeTables(view, width, way, notes, place, bounds) })
-  // The columns don't know groups.
   const isFlat = !groups.length
-  const shared = isFlat ? [inColumns(shareOut(slabs, edges), !!anyDirection)] : []
+  const grouped = isFlat || notes.stacks.size || notes.heights.size ? undefined : byGroup(view, slabs)
+  // Without a direction to follow, tall columns of tables are worse than an arrangement that goes down.
+  const isShort = grouped?.every((column) => column.reduce((sum, { h }) => sum + h, 0) <= width)
+  const shared = isFlat ? [inColumns(shareOut(slabs, edges), !!anyDirection)]
+    : grouped && (isShort || !anyDirection) ? [inColumns(grouped, true)] : []
   const fold = isFlat && anyDirection && view.type === 'class' && !notes.stacks.size && foldedColumns(view)
   if (fold) shared.unshift({ across: true, solves: 0, draw: () => drawFold(view, fold) })
   const upright = isAcross(direction) ? 'TB' : direction

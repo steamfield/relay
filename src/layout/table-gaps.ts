@@ -18,7 +18,7 @@ const overWords = aboveLine + 12 + textClear
 const bareSide = 28
 
 /** Between two upright stretches, and on a page that is too narrow. */
-const [lanePitch, tightPitch] = [12, 8]
+export const [lanePitch, tightPitch] = [12, 8]
 
 /** The gap at the right of a column. After the last column it only has links within that one. */
 export interface Gap {
@@ -27,10 +27,11 @@ export interface Gap {
   lanes: Map<number, number>
 }
 
-const isWithin = ({ run: { columns: [a, b] } }: Joined) => a === b
+/** Tells whether both ends of a link are in one column. */
+export const isWithin = ({ run: { columns: [a, b] } }: Joined) => a === b
 
 /** The parts of links that are in one gap. */
-function crossingsIn(gap: number, joined: Joined[]): Crossing[] {
+export function crossingsIn(gap: number, joined: Joined[]): Crossing[] {
   return joined.flatMap((link): Crossing[] => {
     const { run: { i, columns: [a, b] }, start, end, line } = link
     if (isWithin(link)) return a === gap ? [{ key: i, from: start.y, to: end.y, returns: true }] : []
@@ -49,7 +50,7 @@ function blocksAt(y: number, words?: TextSize, under?: TextSize): Block[] {
 }
 
 /** What stands at the left and at the right of one gap. */
-function blocksOf(gap: number, joined: Joined[], edges: MeasuredEdge[], under: Map<number, TextSize>) {
+export function blocksOf(gap: number, joined: Joined[], edges: MeasuredEdge[], under: Map<number, TextSize>) {
   const left: Block[] = []
   const right: Block[] = []
   /** What each link that is level all the way across the gap needs. */
@@ -69,7 +70,7 @@ function blocksOf(gap: number, joined: Joined[], edges: MeasuredEdge[], under: M
 }
 
 /** Keeps the whole side as wide as the widest thing in it. */
-const evenly = (blocks: Block[]): Block[] =>
+export const evenly = (blocks: Block[]): Block[] =>
   [{ top: -Infinity, bottom: Infinity, reach: Math.max(0, ...blocks.map(({ reach }) => reach)) }]
 
 /**

@@ -147,11 +147,12 @@ function plans(view, rows, width, dense, large) {
     // One part in a rank would take seconds. Then a phone gets the same choices as a wide page.
     const isTooSlow = !large && isSlow(view, 1)
     const choices = width >= 800 || isTooSlow ? [wide, { ...wide, reverse: false }] : []
-    if (isTooSlow) {
+    const isDone = large || tooLong(view, width)
+    if (!isDone && isTooSlow) {
       choices.push({ ...wide, quick: true })
       // Several pages long, so it's only better than a drawing that scrolls sideways when it fits.
       if (width >= 800) choices.push({ ...wide, bound: 1, quick: true, mustFit: true })
-    } else if (!large && !tooLong(view, width)) {
+    } else if (!isDone) {
       const medium = { layered: true, compact: true, bound: 1 }
       // Putting the heavy links first changes nothing when all are alike.
       if (view.edges.some(({ heavy }) => heavy)) choices.push({ ...medium, weighted: true })

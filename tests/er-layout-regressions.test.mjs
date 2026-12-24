@@ -131,7 +131,7 @@ test('a table beside another one in its subgraph is linked to it straight down',
 
 test('a link back to an earlier subgraph goes straight, and not around the drawing', async () => {
   const nodes = [table('A', 'G', 1), table('B', 'H', 1)]
-  const g = await draw(store(nodes, [link('B', 'A')]), 1088)
+  const g = await draw(store(nodes, [link('B', 'A')], 'TB'), 1088)
   const [{ points, reads }] = g.routes
   assert.deepEqual([points.length, reads], [2, 'up'])
   assert.ok(points[0].y > points[1].y)
@@ -233,4 +233,52 @@ test('a subgraph that reads across is drawn the same in a diagram that reads up 
   const [up, down] = [await wideOf(['direction BT', ...group]), await wideOf(['direction TB', ...group])]
   assert.deepEqual(up.boxes, down.boxes)
   assert.ok(boxIn(up, 'A').x + boxIn(up, 'A').w < boxIn(up, 'B').x)
+})
+
+const twoGroups = (direction, group = 'subgraph', end = 'end') => [
+  ...(direction ? ['direction ' + direction] : []),
+  `${group} Sales${end === '}' ? ' {' : ''}`, ...(end === '}' ? ['class Customer', 'class Order'] : ['Customer', 'Order']), end,
+  `${group} Depot${end === '}' ? ' {' : ''}`, ...(end === '}' ? ['class Product', 'class Stock'] : ['Product', 'Stock']), end,
+]
+const across = ({ groups: [a, b] }) => a.x + a.w < b.x || b.x + b.w < a.x
+const relations = ['Customer ||--o{ Order : places', 'Order }o--|| Product : "is for"', 'Product ||--o{ Stock : "held as"']
+
+for (const direction of ['', 'LR', 'RL']) {
+  test(`linked subgraphs stand side by side on a wide page ${direction && 'that reads ' + direction}`, async () => {
+    const scene = value(await compile(['erDiagram', ...twoGroups(direction), ...relations].join('\n')))
+    const { wide, compact } = scene.layouts
+    clear(scene, wide)
+    assert.ok(across(wide) && wide.width <= 1088)
+    assert.ok(!across(compact) && compact.width <= 328)
+    const [sales, depot] = ['Sales', 'Depot'].map((id) => wide.groups.find((group) => group.id === id))
+    assert.equal(sales.x < depot.x, direction !== 'RL')
+  })
+}
+
+test('linked subgraphs follow a direction that goes down', async () => {
+  const wide = await wideOf([...twoGroups('TB'), ...relations])
+  assert.ok(!across(wide))
+})
+
+test('the words of a link between two subgraphs side by side stay off both outlines', async () => {
+  const words = 'is sold and shipped as'
+  const { groups, routes } = await wideOf([...twoGroups('LR'), `Order }o--|| Product : "${words}"`])
+  const [left, right] = groups.toSorted((a, b) => a.x - b.x)
+  // A letter is at least 5 px wide on average.
+  const half = (words.length * 5) / 2
+  assert.ok(routes[0].label.x - half > left.x + left.w && routes[0].label.x + half < right.x)
+})
+
+test('linked namespaces stand side by side on a wide page', async () => {
+  const links = ['Customer --> Order : places', 'Order --> Product : contains', 'Stock --> Product : counts']
+  const scene = value(await compile(['classDiagram', ...twoGroups('', 'namespace', '}'), ...links].join('\n')))
+  clear(scene, scene.layouts.wide)
+  assert.ok(across(scene.layouts.wide) && scene.layouts.wide.width <= 1088)
+})
+
+test('four linked subgraphs go down the page, because three columns are the most', async () => {
+  const names = ['A', 'B', 'C', 'D']
+  const wide = await wideOf([...names.flatMap((name) => ['subgraph G' + name, name, 'end']),
+    ...names.slice(1).map((name, i) => `${names[i]} ||--o{ ${name} : has`)])
+  assert.ok(wide.width <= 1088)
 })
