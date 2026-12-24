@@ -58,7 +58,7 @@ function folding(
   const around = `margin:${area.y - section.top}px 0 ${section.bottom - end}px ${area.x}px;width:${area.w}px`
   return (
     `<details class="relay-section" style="${around}"${section.open ? ' open' : ''}><summary>` +
-    `<span class="relay-hidden">${escape([label, ...section.closed.when.lines].join(', '))}</span>` +
+    `<span class="relay-hidden">${escape(label + ', ' + section.closed.when.lines.join(' '))}</span>` +
     cut(frame(area.y, nameEnd), name) +
     cut(frame(nameEnd, nameEnd + section.closed.height), summed(section, plan, p), 'class="relay-closed"') +
     `</summary>${cut(frame(nameEnd, end), taskRows(view, geometry, nodes, addresses, p))}</details>`

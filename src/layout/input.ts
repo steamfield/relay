@@ -3,7 +3,7 @@ import { partsWithin } from '../groups.js'
 import type { Group, Inside, Plan, SequenceItem, View } from '../contract.js'
 import { classLimits, erLimits, ganttLimits, mostRows, stillGraph, storyGraph } from '../payload/limits.js'
 import { shapes } from '../outline.js'
-import { readDay } from '../plan-dates.js'
+import { planLimit, readDay, startOfWeek } from '../plan-dates.js'
 import { LayoutError } from './error.js'
 
 function invalid(what: string): never {
@@ -82,6 +82,7 @@ function limitsFor(view: View): typeof flowchart & { marks?: number; subtitle?: 
   if (view?.type === 'er') return tables
   if (view?.type === 'class') return classes
   if (view?.type === 'gantt') return plans
+  if (view?.type !== undefined) invalid('diagram type')
   return view?.story ? animated : flowchart
 }
 
@@ -208,6 +209,11 @@ function validatePlan({ type, plan, nodes, groups }: View) {
   for (const { label, at } of markers)
     if (!text(label, 80) || !label.trim() || !hasDates({ id: '', from: at, to: at, milestone: true }, plan.times))
       invalid('marker')
+  const dates = markers.map(({ at }) => readDay(at)!)
+  const first = Math.min(...dates, ...plan.tasks.map(({ from }) => readDay(from)!))
+  const last = Math.max(...dates, ...plan.tasks.map(({ to }) => readDay(to)!))
+  if (last > planLimit(first) || (!plan.times && new Date(startOfWeek(first, plan.week)).getUTCFullYear() < 0))
+    invalid('plan dates')
   if (!off.every(({ from, to }) => from < to && hasDates({ id: '', from, to }, plan.times))) invalid('days off')
 }
 

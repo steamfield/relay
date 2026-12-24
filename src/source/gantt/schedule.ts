@@ -1,6 +1,6 @@
 /** Works out when each task starts and ends, as Mermaid does, but in UTC and without a guess. */
 import type { Span } from '../../contract.js'
-import { dayLength, readDay, startOfDay, startOfMonth } from '../../plan-dates.js'
+import { addMonths, dayLength, mostMonths, planLimit, readDay, startOfDay } from '../../plan-dates.js'
 import type { GanttModel } from '../mermaid/parse.js'
 import type { DateFormat } from './date-format.js'
 import { daysOff } from './days-off.js'
@@ -44,18 +44,8 @@ interface Chart {
 }
 
 const mostDaysOff = 10_000
-const mostMonths = 1200
-/** The last start of a year that is written with four digits. */
-const lastYear = Date.UTC(9999, 0)
 const lengths: Record<string, number> = {
   ms: 1, s: 1000, m: 60_000, h: 3_600_000, d: dayLength, w: 7 * dayLength,
-}
-
-/** Adds whole months, and takes the last day of a month that is too short. */
-function addMonths(time: number, months: number) {
-  const sameDay = startOfMonth(time, months) + time - startOfMonth(time)
-  const lastDay = startOfMonth(time, months + 1) - dayLength + time - startOfDay(time)
-  return Math.min(sameDay, lastDay)
 }
 
 /** Adds a length such as `1.5d`. Gives nothing for any other text, and a number that is no time for one too long. */
@@ -185,7 +175,7 @@ export function schedule(model: GanttModel, places: Places, format: DateFormat):
   })
   const first = plan.reduce((earliest, { from }) => Math.min(earliest, from), Infinity)
   const last = plan.reduce((latest, { to }, task) => (to > plan[latest].to ? task : latest), 0)
-  if (plan.length && plan[last].to > Math.min(addMonths(first, mostMonths), lastYear))
+  if (plan.length && plan[last].to > planLimit(first))
     tooLong(places.field(last, 'end'))
   return plan
 }

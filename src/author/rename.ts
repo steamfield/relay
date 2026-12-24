@@ -139,8 +139,9 @@ function verify(
   // An error that was already there isn't about the new name.
   const hasNewError = (view: ParsedView) =>
     errorsIn(edited, blockAfter(document, edited, view)).length > errorsIn(document, { range: view.fence }).length
-  const touched = document.roots.filter((root) => root === run || root.views.some(hasEdit))
-  for (const root of touched) {
+  // A collision here can also break paths in a plan earlier in the document.
+  const others = document.roots.filter((root) => root !== run && root.views.some(hasEdit))
+  for (const root of [run, ...others]) {
     const first = blockAfter(document, edited, root.views[0])
     const after = edited.roots.find(({ views }) => views[0].fence.start === first.range.start)
     const meanings = new Set(after?.views.map((view) => meaningOf(view, AS_WRITTEN)))

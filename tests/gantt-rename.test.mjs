@@ -280,8 +280,15 @@ test('a task can’t take a name that would move the end of another', () => {
 
 test('a part can’t take the ID of its neighbor, from the shop or from the plan', () => {
   const markdown = apart(plan('shop.payments'), shop('payments'))
-  for (const text of [' --> |payments[Payments]', '%%@changes move shop.pay|ments'])
-    assert.deepEqual(refusal(markdown, text, 'bank'), [['E_CONFLICT', 'payments']])
+  for (const text of [' --> |payments[Payments]', '%%@changes move shop.pay|ments']) {
+    const { ok, diagnostics } = rename(markdown, text, 'bank')
+    const word = (at) => at && markdown.slice(at.start, at.end)
+    assert.equal(ok, false)
+    assert.deepEqual(diagnostics.map(({ code, range, message, related }) =>
+      [code, word(range), message, word(related)]), [
+      ['E_CONFLICT', 'payments', 'The ID bank already means another part in or around shop.', 'bank'],
+    ])
+  }
 })
 
 test('a name that fits the shop and makes the plan too long is refused', () => {

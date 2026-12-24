@@ -1,5 +1,6 @@
 /** Finds the parts of other diagrams that the tasks of a plan change, once every diagram has compiled. */
 import { oneLine, type Changes, type Diagnostic, type Span } from '../contract.js'
+import { groupsAround } from '../groups.js'
 import { join, parentOf, readPath, segment, spelledId, spelledPath } from '../paths.js'
 import { issue } from '../source/diagnostic.mjs'
 import { closest } from '../source/letters.js'
@@ -45,13 +46,14 @@ function refused(range: Span, what: string) {
   return problem(range, 'A plan can’t change a ' + what + '.', 'Choose a part or a group.')
 }
 
-function missing(view: ParsedView, id: string, path: string, range: Span) {
+function missing(view: ParsedView, id: string, path: string, range: Span, next?: string) {
   const names = [...view.nodes, ...view.groups]
     .filter((part) => !part.generated && !kind(view, part) &&
       !('shape' in part && (part.outside || part.self)))
     .sort((a, b) => a.range.start - b.range.start)
     .map((part) => part.id)
-  const near = closest(id, names)
+  const member = next && names.includes(next) && groupsAround(view.groups, next).includes(id)
+  const near = member ? [next] : closest(id, names)
   const choices = (near.length ? near : names.slice(0, 3)).map((name) => spelledPath(join(view.path, name)))
   const last = choices.pop()
   const list = choices.length ? choices.join(', ') + ' or ' + last : last
@@ -72,9 +74,10 @@ function targetIn(root: Root, path: string, { segments, range }: Path): Target |
   if (segments.length === 1)
     return view.plan ? refused(range, 'plan') : { root, path, name: view.title }
   const views = new Map(root.views.map((item) => [item.path, item]))
-  for (const { id } of segments.slice(1, -1)) {
+  for (let i = 1; i < segments.length - 1; i++) {
+    const { id } = segments[i]
     const child = views.get(join(view.path, id))
-    if (!child) return missing(view, id, path, range)
+    if (!child) return missing(view, id, path, range, segments[i + 1].id)
     view = child
   }
   const { id } = segments.at(-1)!

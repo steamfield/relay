@@ -30,6 +30,7 @@ type Task = GanttModel['tasks'][number]
 const marker = (task: Task) => task.tags.includes('vert')
 const named = (task: Task) => task.fields.length === 3
 const markerLimit = 8
+const formatLimit = 100
 const weekdays = 'sunday monday tuesday wednesday thursday friday saturday'.split(' ')
 const sectionId = (index: number) => 'section ' + (index + 1)
 
@@ -160,7 +161,7 @@ function clicks(graph: Graph, { model, locate }: GanttTree, ignored: Ignored) {
   }
 }
 
-function settings(graph: GanttGraph, tree: GanttTree, unread: string[]) {
+function settings(graph: GanttGraph, tree: GanttTree, days: ReturnType<typeof daysOff>) {
   const { model, document, locate } = tree
   const { source } = model
   const ignored: Ignored = new Map()
@@ -176,12 +177,14 @@ function settings(graph: GanttGraph, tree: GanttTree, unread: string[]) {
     if (setting === 'axisFormat' || setting === 'tickInterval' ||
         (setting === 'todayMarker' && value.trim() !== 'off'))
       ignore(ignored, setting, locate(range))
-    if (setting === 'excludes')
-      for (const word of value.matchAll(/[^,\s]+/g)) {
-        if (!unread.includes(word[0].toLowerCase())) continue
-        const start = range.end - value.length + word.index
-        ignore(ignored, 'unrecognized days in excludes', locate({ start, end: start + word[0].length }))
-      }
+    if (setting !== 'excludes' && setting !== 'includes') continue
+    const unread = setting === 'excludes' ? days.unread : days.unreadIncludes
+    const kind = setting === 'excludes' ? 'unrecognized days in excludes' : 'unrecognized dates in includes'
+    for (const word of value.matchAll(/[^,\s]+/g)) {
+      if (!unread.includes(word[0].toLowerCase())) continue
+      const start = range.end - value.length + word.index
+      ignore(ignored, kind, locate({ start, end: start + word[0].length }))
+    }
   }
   clicks(graph, tree, ignored)
   graph.warnings = inOrder([...graph.warnings, ...ignoredWarnings(ignored)])
@@ -245,7 +248,12 @@ export function readGantt(source: string): GanttGraph {
   const model = prepareTasks(parsed, places)
   const tree = { document, locate, model }
   const text = model.dateFormat
+  if ([...text].length > formatLimit)
+    fail('E_LIMIT', places.format, 'A date format can have up to ' + formatLimit + ' characters.',
+      'Shorten the format and write the dates to match.')
   const format = dateFormat(text)
+  if ('missing' in format)
+    fail('E_UNSUPPORTED', places.format, 'This format has no date or time.', 'Use a format such as YYYY-MM-DD.')
   if ('unknown' in format)
     fail('E_UNSUPPORTED', places.format, 'Relay can’t read ' + format.unknown + ' in a date format.',
       'Use YYYY, MM, DD, HH, mm or ss.')
@@ -265,9 +273,9 @@ export function readGantt(source: string): GanttGraph {
   readTasks(graph, tree, places, dates)
   readSections(graph, tree)
   dependencies(graph, tree, places)
-  const { isOff, unread } = daysOff(model, format)
+  const days = daysOff(model, format)
   if (model.excludes.length && format.without !== 'date')
-    stretches(graph.plan, dates.filter((_, index) => !marker(model.tasks[index])), isOff)
-  settings(graph, tree, unread)
+    stretches(graph.plan, dates.filter((_, index) => !marker(model.tasks[index])), days.isOff)
+  settings(graph, tree, days)
   return graph
 }

@@ -202,3 +202,27 @@ for (const [what, change] of [
     assert.equal(result.ok, false)
     assert.deepEqual(result.diagnostics.map((d) => [d.code, d.cause]), [['E_LAYOUT', undefined]])
   })
+
+test('layout refuses an unknown diagram type', async () => {
+  const view = value(toView(value(parse('flowchart LR\na --> b'))))
+  const result = await layout({ ...view, type: 'unknown' }, 1088)
+  assert.equal(result.ok, false)
+  assert.deepEqual(result.diagnostics.map(({ code, cause }) => [code, cause]), [['E_LAYOUT', undefined]])
+})
+
+for (const [what, from, to, marker] of [
+  ['a week extending before year zero', '0000-01-01', '0000-01-03'],
+  ['a week extending into year 10000', '9999-12-30', '9999-12-31'],
+  ['a task lasting 123 years', '2000-01-01', '2123-01-01'],
+  ['a marker more than a century from the start', '2000-02-29', '2000-03-01', '2100-03-01'],
+])
+  test('layout refuses ' + what, async () => {
+    const view = timed([from, to])
+    delete view.plan.times
+    if (marker) view.plan.markers = [{ label: 'End', at: marker }]
+    for (const width of [328, 1088]) {
+      const result = await layout(view, width)
+      assert.equal(result.ok, false)
+      assert.deepEqual(result.diagnostics.map(({ code, cause }) => [code, cause]), [['E_LAYOUT', undefined]])
+    }
+  })
