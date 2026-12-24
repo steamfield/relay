@@ -9,7 +9,7 @@ Worktree setup: `npm ci && npm --prefix apps/cli ci && npm run build:cli`.
 Suppressions: test.skip, test.only, test.todo, @ts-expect-error, @ts-nocheck
 Manifests: apps/landing/package.json, apps/landing/package-lock.json, apps/vscode/package.json, apps/site/package.json, apps/site/package-lock.json, apps/cli/package.json, apps/cli/package-lock.json
 
-**Status:** active, 23 December 2026. Revised after its critique, and phase 1's scaffold is next.
+**Status:** active, 23 December 2026. Phase 1 is built, and phase 2's scaffold and briefs are ready.
 
 This is run 6, the last of [RFC 032](../RFCs/032-mermaid.md), step 8. It turns [the pictures plan](pictures.md) into lanes. That plan owns the decisions, [DESIGN.md](../DESIGN.md#charts-mermaid-draws) and the [pie](../mocks/032/chart-pie.html) and [XY](../mocks/032/chart-xy.html) mocks own the look, and this file owns the order, the contracts and the tests. The mocks are locked and are acceptance criteria.
 
@@ -59,9 +59,9 @@ From the tag `mermaid@13.0.0`, copied into `tests/mermaid/` with the names earli
 | Type | Docs examples | `packages/conformance/corpus/` | Cases | Mermaid draws |
 | --- | --- | --- | --- | --- |
 | pie | 2 | `pie-cases`, `pie-v12-specs` | 174 | 118 |
-| xychart | 8 | `xychart-cases`, `xychart-recovery`, `xychart-v12-specs` | 237 | 129 |
+| xychart | 8 | `xychart-cases`, `xychart-recovery`, `xychart-v12-specs` | 237 | 102 |
 | mindmap | 15 | `mindmap-cases`, `mindmap-v12-specs` | 128 | 85 |
-| timeline | 14 | `timeline-cases`, `timeline-v12-specs` | 127 | 100 |
+| timeline | 14 | `timeline-cases`, `timeline-v12-specs` | 127 | 99 |
 | gitGraph | 35 | `gitGraph-cases`, `gitGraph-v12-specs` | 159 | 107 |
 
 The docs pages are `packages/docs/syntax/{pie,xyChart,mindmap,timeline,gitgraph}.md`. 70 of their 74 examples are in `mermaid-example` fences, which Relay leaves to the host. The copies keep them, and `docsExamples` in `tests/pictures-fixtures.mjs` reads both names. Every run over the docs checks the number in this table first, and the number of views it drew after. `tests/pictures-cases.test.mjs` runs all of them: Relay draws what Mermaid draws, apart from a literal list of exceptions with their codes, and refuses what Mermaid refuses.
@@ -106,18 +106,20 @@ Values this gives for Relay's own palette, for the tests:
 | | `pieStrokeColor`, `pieOuterStrokeColor` | stroke | the same, line |
 | | `pieLegendTextColor` | heading | the same, text |
 | | `pieSectionTextColor`, `pieTitleTextColor` | ink | – |
-| xychart, inside `xyChart` | `plotColorPalette`, in the order of the plots | bars `fillN`, lines `lineN`, each kind counted alone | the same list, ground for bars and line for lines |
+| xychart, inside `xyChart` | `plotColorPalette`, in the order of the plots | bars `fillN`, lines `lineN`, each kind counted alone | the same list, area for bars and line for lines. In `own` each color has its place, as `plotColorPalette0` |
 | | `xAxisTitleColor`, `xAxisLabelColor`, and for `yAxis` | muted | the same, text |
 | | `xAxisLineColor`, `xAxisTickColor`, and for `yAxis` | line | the same, line |
 | | `backgroundColor` | paper | – |
-| | `titleColor`, `dataLabelColor`, `dataLabelOutsideColor` | ink | – |
+| | `titleColor`, `dataLabelOutsideColor` | ink | – |
+| | `dataLabelColor` | `on-fill1` | – |
 | | `legendTextColor` | heading | – |
 | xychart, top level | `xyChartBarStrokeColor` | stroke | – |
-| mindmap | `mainBkg`, `cScale0` | face / stroke | `git0` for the first, `cScale0`, area |
+| mindmap | `mainBkg` | face / stroke | `git0`, area |
+| | `cScale0`, only the outline of the middle topic | face / stroke | – |
 | | `nodeBorder` (the root's text, and the branches) | `on-face` / line | `gitBranchLabel0`, text |
 | | `cScale1`–`11` | `fill1`–`11` / stroke | the same, area |
-| | `cScaleLabel0`, `cScaleLabel1`–`11` | `on-face`, `on-fillN` | the same, text |
-| | `textColor`, `lineColor`, `borderColorArray: [one]` | ink, line, stroke | `lineColor`, line |
+| | `cScaleLabel1`–`11` | `on-fillN` | the same, text |
+| | `textColor`, `lineColor`, `borderColorArray: [one]` | ink, line, stroke | – |
 | timeline | `timelineSlotFill0`–`11` | `fill1`–`12` | `cScale0`–`11`, area |
 | | `cScaleLabel0`–`11` | `on-fillN` | the same, text |
 | | `timelineSlotBorder0`–`11`, `borderColorArray: [twelve]` | stroke | – |
@@ -139,7 +141,7 @@ Set without a role:
 
 An author's color is used in one of four ways, following what Relay does for a part:
 - area: stays as written, and the text on it changes when it can't be read.
-- ground: one text color lies on all of them, so the color itself moves with `shade()` until ink reads. A bar without a value on it stays as written.
+- ground: one text color lies on all of them, so the color itself moves with `shade()` until ink reads. Only a pie's slices are this. A bar is an area, because values are drawn only on a chart's one bar series.
 - text: stays if it has 4.5 to 1 on what it's on, else `on-` that.
 - line: stays if it has 3 to 1 on paper, else moves until it does, keeping its hue so branches stay apart. Mermaid writes the labels on an XY line in the line's color. Where that marker fills, it stands for `text-ownN`, which needs 4.5.
 
@@ -154,28 +156,27 @@ Phone means the layout, not the width. `layout(view, 328)` is an article that ha
 | Type | Wide | Phone |
 | --- | --- | --- |
 | Pie | Legend beside it, text 17. Then legend below | Legend below, with text at 18, 20 and 22 |
-| XY | 720 × 384, or the column's width at the same proportions when that is narrower | 328 × 323 |
+| XY | 720 × 340, or the column's width when that is narrower, with values in the bars. Then without them | 328 × 280, with values in the bars. Then without them |
 | Mindmap | Topics up to 200 px wide, text 15. Then up to 120 | Topics up to 120 px, text 13 |
-| Timeline | The author's direction, text 15. Then `TD` | `TD`, text 24 |
-| Git graph | The author's direction. Then `TB` | `TB`, with level labels |
+| Timeline | The author's direction, text 15. Then `TD`, text 24 | `TD`, text 24 |
+| Git graph | The author's direction, text 15. Then `TB` with level labels | `TB`, with level labels and tags |
 
 Measured with the trial's samples and the docs: a pie of 490 × 538 comes to 12.05 px at 328. A long label makes it 527 wide and 11.2 px, which is why 20 is next. A timeline's `TD` is 610 wide whatever it says, so text of 24 becomes 12.9. A Git graph of two branches is 302 × 397 and isn't scaled. Six branches are 507 and scroll. A mindmap can't be narrower than about 750 with three levels on both sides, so it scrolls.
 
-What Relay changes in each:
+What Relay changes in each is in the brief of its lane, and measured there. The rules that a reader sees:
 - Pie: slices under 1% have no wedge in Mermaid. They are in the legend and the table.
-- XY: `showTitle` and `showLegend` false, `xAxis.showTick`, `yAxis.showTick` and `yAxis.showAxisLine` false. Relay draws the legend under the chart when there are two series or more.
-- XY: values are in the bars when there is exactly one bar series and Mermaid sizes them at 12 px or more. It draws once with them, reads their size, and draws again without them if they're smaller. With two bar series one bar covers the other's value.
-- XY: names along the bottom are turned with `labelRotation: -45` when they don't fit side by side, measured with `wordsWidth`. Mermaid lets them overlap. Turned names need 26 px each along the axis, so the chart gets wider and scrolls when the column has less.
-- XY: a chart with bars starts at zero when its author gives no range. Mermaid starts it at the smallest value, so the lowest bar has no height. Relay rewrites the `y-axis` statement to `y-axis "Title" <min(0, lowest)> --> <max(0, highest)>`, and to `0 --> 1` when every value is 0. Numbers are written without an exponent, which this parser refuses.
-- XY: no bar shows a height for a zero. When a range starts at zero, Mermaid runs each bar on to the edge of the plot, so a 0 is 8 px tall, or 9.7 lying down. Relay ends every bar at the plotted zero and puts the axis line there. With a lower bound under zero Mermaid's bars are right already. An all-zero chart is a row of flat bars on the line.
-- Timeline: `leftMargin: 0`, `padding: 10`. Mermaid's own margins leave a third of the drawing blank.
-- Git graph: the ground behind a commit's label is half see-through in Mermaid, so branch lines run through the words. Relay drops every `opacity`. A commit's label is the ID its author wrote, else the message, else nothing. Mermaid labels every commit with its ID and makes one up, such as `0-9e3779b`, so Relay writes an authored message in as the ID before layout, with blanks at its end when two are alike, and drops the label and its ground where the ID is still a made-up one. A merge without a name gets "merged branch feat into main" from Mermaid, and that isn't an authored message. On a phone `rotateCommitLabel` is false.
+- XY: bars start at zero when their author gives no range, a 0 has no height, and the axis line is at the zero. Two bar series stand side by side. Names along the bottom are turned when they don't fit side by side. Relay draws the legend under the chart when there are two series or more.
+- Mindmap: branches are 2 px thick. Mermaid's are 8 to 2 px and outweigh the topics.
+- Timeline: words are in the middle of their boxes, boxes have four round corners, and a dashed line ends at the last event.
+- Git graph: the ground behind a commit's label is half see-through in Mermaid, so branch lines run through the words. Relay drops every `opacity`. A commit's label is the ID its author wrote, else the message, else nothing. No label covers a tag, and on a phone everything is level.
 
 The author's `width` and `height` for an XY chart, `rotateCommitLabel`, `legendPosition` and the rest are used on the wide drawing. On a phone Relay's own arrangement wins, and nothing is reported.
 
+What each option does was checked by drawing with it. `disableMulticolor` gives a timeline without sections one color instead of one for each period. `colorBy: depth` colors topics by level instead of by branch. `parallelCommits` puts commits of the same age at one place. `mainBranchName` also decides which names the source can check out, so the parser needs it too. `showDataLabelOutsideBar` does nothing without `showDataLabel`.
+
 ## What Mermaid gets
 
-Only text Relay has put together, never the author's front matter or directives. `codeOf` already blanks those and comments. The reader also blanks `title`, `accTitle` and `accDescr` by their ranges, and rewrites a direction or an XY axis where the table above says so. The options go in as the config of the call.
+Only text Relay has put together, never the author's front matter or directives. `codeOf` already blanks those and comments. The reader also blanks `title`, `accTitle` and `accDescr` by their ranges. The reader of an XY chart adds a last line with the range of the y axis, and a Git graph's adds an ID or a tag at the end of a statement. An arrangement gives a drawing another direction by rewriting the header, and `picture.source` keeps the author's. The options go in as the config of the call.
 
 `Picture.source` and `options` reach Mermaid through `layout(view)` and `prepare(view)` too, and Mermaid reads front matter again when it draws. So `picture/input.ts` checks every picture before Mermaid gets it, and the payload uses the same rule. It refuses front matter, a directive, a kind or option that isn't in the table, a wrong type or range, a color that isn't one, and anything over a limit. The config is built from the checked fields.
 
@@ -201,8 +202,7 @@ So nothing in a document can set `securityLevel`, `secure`, `themeCSS`, `linkSch
 | Slice repeated | `W_IGNORED`, the line | Relay draws only the first slice called “A”. Give each slice its own name. |
 | XY without a series | `E_SYNTAX`, header | This chart has nothing to draw. Add a line such as bar [12, 18, 9]. |
 | Fewer or more values than names | `W_IGNORED`, the series | “Goal” has 5 values for 6 names. Give each name one value. |
-| Series written above an axis | `W_IGNORED`, the axis | Mermaid places “Goal” before it reads this axis. Put the axes above the bars and lines. |
-| A bar covered in full | `W_HIDDEN`, the first series | Some bars of “2026” are hidden behind “2027”. Write the taller series first, or draw one of them as a line. |
+| Series written above an x axis | `W_IGNORED`, the axis | Mermaid places “Goal” before it reads this axis. Put the axes above the bars and lines. |
 | Second root in a mindmap | `E_SYNTAX`, the topic | A mindmap has one topic in the middle, and “B” is a second one. Indent it under the first. |
 | Timeline without periods, Git graph without commits | `E_UNSUPPORTED`, header | This timeline has no periods. Add a line such as 2027 : First order. / This Git graph has no commits. Add commit id: "Start". |
 | Commit ID repeated | `W_IGNORED`, the ID | Relay draws only the last commit called “a”. Give each commit its own ID. |
@@ -249,13 +249,14 @@ The table has pale rows with 2 px between them and no rules, as in the mock. Fig
 
 A picture is a view with exactly one part, called `picture`, that nobody wrote. The trial made views with no parts instead, and had to change eight places that refuse an empty view, one that throws on it and two that count it. With one part all of those stay as they are.
 
-The drawing side is in `src/picture/`, where `kinds.ts` is the tables above as data and `mermaid.ts` is the drawing file. The reader is `source/mermaid/{pictures,settings}.ts`, the check `payload/picture-scene.ts`, and the figure `render/{picture,picture-text}.ts`. Each stub has its signature and says what it does.
+The drawing side is in `src/picture/`, where `types/` has the tables above as data and `mermaid.ts` is the drawing file. The reader is `source/mermaid/settings.ts` and a file for each type in `source/mermaid/pictures/`, the check `payload/picture-scene.ts`, and the figure `render/{picture,picture-text}.ts`. Each stub has its signature and says what it does.
 
 The types are in `src/contract.ts`, each with its rule in a comment. What isn't obvious from them:
 
 - `Inside.name` is there exactly when `type` is `picture`, is one of five names, and `sameInside` compares it. An index entry for a picture carries the same name, so a part that says "Timeline" can't open a pie.
-- `Picture.own` keeps the author's colors with their places, for the warnings. `own[n]` is what `ownN` means, in the order of the variables in `kinds.ts`.
+- `Picture.own` keeps the author's colors with their places, for the warnings. `own[n]` is what `ownN` means, in the order `variablesOf` in `kinds.ts` gives.
 - `PictureSeries.points` holds x, an optional y and an optional label for each value, where Mermaid plots it. On `x-axis 0 --> 10` three values are at 0, 5 and 10, and two are at 0 and 10, so one list of names can't serve both series. A missing value has no y.
+- `PictureData` of a Git graph has `branches`, in the order they are drawn, because a branch without a commit is drawn and counted too. A commit of the type REVERSE is `reversed`.
 - `PictureCommit` has only what the author wrote in `id` and `message`. What a merge or a copy says comes from `merges` and `copies`.
 
 `Geometry.boxes` has one box over the drawing, with the name of the part as its line, so `checkGeometry` holds. `solves` is 0 and `routes` and `groups` are empty.
@@ -297,20 +298,20 @@ The scaffold also moves every test that used one of the five as a type Relay ref
 
 ### Budgets
 
-| Bundle, gzip | Before | Scaffold | With all five | Limit |
-| --- | --- | --- | --- | --- |
-| Main script of a page | 35,832 | 35,748 | the same | 35,840, unchanged |
-| `validate` | 257,801 | 258,401 | about 287,300 | 294,912 (288 KiB) from phase 1, 266,240 before |
-| Drawing file, first request | – | 137,173 | 202,588, and 3,162 for a mindmap | 150 KiB in phase 1, 215 KiB in phase 2 |
-| `reader-worker` | 261,802 | 278,987 | | none |
+| Bundle, gzip | Before | Phase 1 | Phase 2's scaffold | With the four parsers | Limit |
+| --- | --- | --- | --- | --- | --- |
+| Main script of a page | 35,832 | 35,748 | 35,748 | the same | 35,840, unchanged |
+| `validate` | 257,801 | 258,401 in its scaffold | 269,313 | 293,295 | 307,200 (300 KiB), 294,912 in phase 1 |
+| Drawing file, first request | – | 137,173 | 202,276 | the same, and 3,162 for a mindmap | 220,160 (215 KiB), 150 KiB in phase 1 |
+| `reader-worker` | 261,802 | 278,987 in its scaffold | 290,922 | 313,335 | none |
 
-The scaffold's numbers are measured, and the others add the measured parsers to them. Relay's own new code comes on top, and the limits leave about 7 KB for it.
+All of these are measured. For the fifth column each stub called its parser. The lanes' own code comes on top. Phase 1's limit for `validate` left 1,617 bytes for four readers, so it goes up by 12 KiB. The arrangements are part of `layout` and not of the drawing file.
 
 The worker grows by 17 KB before anyone draws a picture, and so do `core`, `publish` and `author`. The parsers and the drawing file share modules of `@mermaid-js/core`, and a bundler that splits puts everything either needs in the shared part. No reader of a published page downloads any of these.
 
 The main script had 8 bytes free, and checking the names in the index costs over 120. `player`, `explorer` and `bootstrap` said the same few things in different words, so they now share shorter messages: "Already mounted.", "Session ended.", "Invalid figure." and "Rebuild the article." Their codes and causes are the same. The limit doesn't move.
 
-`validate` gets the parsers and a higher limit. The alternative is to load them when a document has a picture. `validateDocument` is synchronous, so it would have to become a promise or answer "can't tell yet", for every host that checks while someone types. That's a worse interface to save 28.9 KB, 11%, in code that only editors, builds and workers load. No published page has it.
+`validate` gets the parsers and a higher limit. The alternative is to load them when a document has a picture. `validateDocument` is synchronous, so it would have to become a promise or answer "can't tell yet", for every host that checks while someone types. That's a worse interface to save 35 KB, 12%, in code that only editors, builds and workers load. No published page has it.
 
 `scripts/bundles.mjs` also checks that no entry's first download contains `mermaid-base` or a plugin's drawing code. Phase 2 adds its plugins to that pattern.
 
@@ -325,7 +326,6 @@ A lane has to finish without the others. So its own test files use only its own 
 Demo: `npm run diagrams -- tests/fixtures/pie-inside.md --out .qa/pie`, a shop whose Support part holds the mock's pie. Then the same file in Read, and in VS Code: open Support and go back, light, dark and at 328 px. It looks like `mocks/032/chart-pie.html`.
 
 Scaffold: 7135ce9
-Tag: mermaid-pictures-phase-1
 
 Test cases:
 
@@ -453,49 +453,172 @@ Lane c worked with stand-ins for lane b's `parseMarked` and `pictureRule`, which
 Demo: `node scripts/pictures-sheet.mjs tests/mermaid/{pie,xychart,mindmap,timeline,gitGraph}-docs.md --out .qa/pictures`. The orchestrator looks at all 74 examples in light, dark and team colors, wide and on a phone, and writes what they found in the log. This step can't be skipped or handed to a lane.
 Depends on: phase 1
 
-The scaffold adds the four packages, their plugins to `mermaid.ts` and to the pattern in `bundles.mjs`, their docs and cases, and their rows in `kinds.ts` as data. It adds a fixture of each type as phase 1 has for the pie: the view, both marked drawings and their trees. After it, all contracts exist, so the lanes are the layers again. No refusal test is left to move, because phase 1's scaffold moved them all.
+The lanes are types, not layers. Each type has a file of its own in every layer, so a lane learns one type and no two lanes share a file. XY is as large as the other three together, and its two halves meet only in `PictureData` and `picture.source`, which the fixture has, so it gets two lanes.
+
+What the scaffold did, so no lane has to:
+- `source/mermaid/pictures/` has one reader for each type, with `index.ts` as the list and `graph.ts` for what they share: `pictureGraph`, `only` and `placed`. `header.ts` recognizes a type and corrects its capitals from that list. A reader with `admitted: false` leaves its type with the host, so its lane turns that to `true`.
+- `picture/types/` has each type's table, `picture/arrange/` how it's drawn, and `render/words/` what it says. `arrangement.ts` has the contract: an arrangement can add options, sizes and config, replace the source, and `adjust` Mermaid's SVG. `draw.ts` picks the first that can be read.
+- The tables were checked on all 74 examples and every case Mermaid draws: every color becomes a role.
+- `picture/data.ts` checks what each type says. `input.ts` lets the source of an XY chart and of a Git graph be longer than the fence, by the 200 bytes and 16 KiB their readers can add. `settings.ts` reads the colors in `xyChart` and a color for each series. When the author colors a ground, the text on it follows, in `marks.ts` and in `on`.
+- `words/markup.ts` has the table and nested lists, and `figure.css` their look.
+- `tests/pictures-types-fixtures.mjs` has an example of each type as source, view, drawings, trees and scene. The drawings are Mermaid's own, before any `adjust`. They are something to read and paint, and not what a lane's drawing has to equal.
 
 Test cases:
 
 | | Case | File |
 | --- | --- | --- |
-| 1 | One full example of each type gives its `PictureData`, literally | pictures-types-source |
-| 2 | The messages above for these four, at their tokens. Every sentence of Mermaid's has its backticks removed | pictures-types-source |
-| 3 | `xychart-beta`, `horizontal`, `BAR`, a line above the axis with its warning, labels on points, a missing value, and two and three values on `x-axis 0 --> 10`, at 0 and 10 and at 0, 5 and 10 | pictures-types-source |
-| 4 | A title for each type, and `title Hello` in a mindmap as the topic it is | pictures-types-source |
-| 5 | `timeline XY` draws a period called XY, as Mermaid does. A Git graph's `TB:`, `BT:` and `LR:` | pictures-types-source |
-| 6 | A bar hidden in full warns. One that shows a strip doesn't, and neither does a negative one over a positive one | pictures-types-source |
-| 7 | A Git graph with only messages, an unnamed merge, a cherry-pick, and named and unnamed commits together: only the author's words are in `commits` | pictures-types-source |
-| 8 | Limits: the largest allowed, and one more of each, 61 names on an axis and 21 sections among them | pictures-types-source |
-| 9 | Every row of the table of arrangements, at 1088, 720 and 328 and for a phone, with 12 px or a scroll | pictures-types-draw |
-| 10 | Bars by their rectangles, standing and lying: without a range they start at zero, `[0, 0]` and a 0 in `0 --> 3` have no height and stand on the axis line, all-negative and mixed ones hang from zero, and the author's range is kept. `0.0000001` draws | pictures-types-draw |
-| 11 | Values in one bar series at 720, none at 328, none with two series, none when the author turns them off | pictures-types-draw |
-| 12 | Twelve names on a phone are turned, sixty make the chart wider, and no two overlap in a browser | pictures-types-draw |
-| 13 | No topic, period or tag has text outside its box in Chromium and WebKit, with "WMWMWM" and Japanese | pictures-types-draw |
-| 14 | Git labels: an ID, else the message, else none, for each commit by itself. Two commits with the message "Fix" both say it | pictures-types-draw |
-| 15 | The largest allowed of each draws within 256 KiB and 65,536 px each way | pictures-types-draw |
-| 16 | An author's `cScale1`, `git1`, `plotColorPalette` and `tagLabelColor`, readable and not, with their text, a line's labels and white axis text, in both modes and on a team's paper | pictures-types-draw |
-| 17 | The XY legend: the author's words, bars as swatches, lines as lines, wrapped on a phone, in a team's colors | pictures-types-page |
-| 18 | The table or list of each type, literally, and what a screen reader hears. The table's rows are the plotted points | pictures-types-page |
+| 1 | The fixture's XY source gives its `PictureData` and its `picture.source`, literally | pictures-xychart-source |
+| 2 | `xychart-beta`, `horizontal`, `HORIZONTAL`, `BAR`, `Xychart` as a mistake, a title for each place, labels on points | pictures-xychart-source |
+| 3 | Points: a missing value has no y, extra values warn, and two and three values on `x-axis 0 --> 10` are at 0 and 10 and at 0, 5 and 10. A series above the x axis warns at the axis, and one above the y axis doesn't | pictures-xychart-source |
+| 4 | The range: `[180, 430]` gives `-0.0005 --> 500`, `[0, 0]` gives `-0.000001 --> 1`, `[-5, -1]` gives `-5 --> 0`, `[-1, 5]` gives `-1 --> 5`, `0.0000001` has no exponent, `0 --> 3` of the author keeps its 3, `100 --> 500` stays, and a chart of only lines gets none. The title of the axis stays | pictures-xychart-source |
+| 5 | The XY messages at their tokens, and 8 series, 60 values and 60 names, and one more of each | pictures-xychart-source |
+| 6 | The table, literally: with names, with numbers, with a missing value, a series without a name, and what a screen reader hears | pictures-xychart-source |
+| 7 | The fixture at 1088, 720, 328 and for a phone: the size, 12 px or a scroll, and values in the bars only where they are 12 px or more | pictures-xychart-draw |
+| 8 | Bars by their rectangles, standing and lying: a 0 has no height, the axis line is at the zero, negative bars hang from it, and two and three series are side by side in order without covering each other | pictures-xychart-draw |
+| 9 | No values in the bars with two bar series, when the author turns them off, or in a bar too short for its number | pictures-xychart-draw |
+| 10 | Six short names are level, twelve on a phone are turned, sixty make the chart wider, 80 characters are all there, and no two names overlap in a browser. The end of each turned name is at its bar | pictures-xychart-draw |
+| 11 | An author's `plotColorPalette`, white axis text and `xAxisLineColor`, in both modes and on a team's paper. Fewer colors than series leave Relay's on the rest | pictures-xychart-draw |
+| 12 | The legend: the author's words, bars as swatches, lines as lines, "Bars 1" without a name, wrapped on a phone, in a team's and an author's colors. One series has none | pictures-xychart-draw |
+| 13 | The fixtures' mindmap and timeline give their data and source, literally. `title Hello` in a mindmap is a topic, `timeline XY` has a period called XY, and a period above the first section has a section without a name | pictures-mindmap-timeline |
+| 14 | Their messages at their tokens, their limits and one more of each, 21 sections among them. An icon isn't drawn and warns | pictures-mindmap-timeline |
+| 15 | A mindmap wide and on a phone: 12 px, branches 2 px thick, and every topic there at the limit | pictures-mindmap-timeline |
+| 16 | A timeline: across for six periods, down for seven, `TD` as its author says, and on a phone. Words are in the middle of boxes with four round corners, and no dashed line passes the last event | pictures-mindmap-timeline |
+| 17 | No topic, period or event has text outside its box in Chromium and WebKit, with "WMWMWM" and Japanese | pictures-mindmap-timeline |
+| 18 | Their lists, literally, and what a screen reader hears. An author's `cScale1` with readable and unreadable text | pictures-mindmap-timeline |
+| 19 | The fixture's Git graph gives its data and source, literally. An ID, else the message, else none, for each commit by itself: two commits with the message "Fix" both say it, and one without either has no label | pictures-git-graph |
+| 20 | `TB:`, `BT:` and `LR:`, `mainBranchName` with a `checkout` of that name, an unnamed merge, a cherry-pick with and without a tag, REVERSE | pictures-git-graph |
+| 21 | Its messages at their tokens without backticks, and 100 commits and 12 branches, and one more of each | pictures-git-graph |
+| 22 | In a browser no label covers a tag, another label or a branch name, across and down. Two tags on neighbors send the drawing down. On a phone everything is level | pictures-git-graph |
+| 23 | Its list, literally, and what a screen reader hears. An author's `git1` and `tagLabelColor`, readable and not | pictures-git-graph |
 
 Integration cases, for the landing gate:
 
 | | Case | File |
 | --- | --- | --- |
-| 19 | All 74 docs examples and the test cases draw or give their listed code, and every color in them is a role | pictures-cases |
-| 20 | Each type inside a flowchart part, a state and a Gantt task, opened and closed | pictures-publish |
-| 21 | The largest XY chart opens and closes with the camera, and no frame of it takes longer than the largest flowchart's by more than half | pictures-publish |
+| 24 | All 74 docs examples and the cases draw or give their listed code, 102, 85, 99 and 107 of them, and every color in them is a role | pictures-cases |
+| 25 | Each type inside a flowchart part, a state and a Gantt task, opened and closed | pictures-publish |
+| 26 | The largest allowed of each draws within 256 KiB and 65,536 px each way | pictures-cases |
+| 27 | The largest XY chart opens and closes with the camera, and no frame of it takes longer than the largest flowchart's by more than half | pictures-publish |
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/source/, tests/pictures-source-regressions.test.mjs | contracts, src/picture/kinds.ts | tests/pictures-types-source.test.mjs | opus | pending | | cases 1 to 8 |
-| b | M | src/picture/, src/layout/, tests/pictures-draw-regressions.test.mjs | contracts, src/render/legend.ts | tests/pictures-types-draw.test.mjs | opus | pending | | cases 9 to 16 |
-| c | M | src/render/, src/author/, tests/pictures-page-regressions.test.mjs | contracts, src/picture/paint.ts | tests/pictures-types-page.test.mjs | codex | pending | | cases 17 and 18 |
+| a | M | src/source/mermaid/pictures/xychart.ts, src/source/mermaid/pictures/xychart-range.ts, src/render/words/xychart.ts, tests/pictures-xychart-source-regressions.test.mjs | contracts, src/source/mermaid/pictures/pie.ts | tests/pictures-xychart-source.test.mjs | opus | pending | | cases 1 to 6 |
+| b | M | src/picture/arrange/xychart.ts, src/picture/arrange/xychart-adjust.ts, src/picture/types/xychart.ts, src/render/picture-legend.ts, tests/pictures-xychart-draw-regressions.test.mjs | contracts, src/render/legend.ts | tests/pictures-xychart-draw.test.mjs | opus | pending | | cases 7 to 12 |
+| c | M | src/source/mermaid/pictures/mindmap.ts, src/source/mermaid/pictures/timeline.ts, src/picture/arrange/mindmap.ts, src/picture/arrange/timeline.ts, src/picture/types/mindmap.ts, src/picture/types/timeline.ts, src/render/words/mindmap.ts, src/render/words/timeline.ts, tests/pictures-mindmap-timeline-regressions.test.mjs | contracts, src/source/mermaid/pictures/pie.ts | tests/pictures-mindmap-timeline.test.mjs | codex | pending | | cases 13 to 18 |
+| d | M | src/source/mermaid/pictures/git-graph.ts, src/source/mermaid/pictures/git-graph-labels.ts, src/picture/arrange/git-graph.ts, src/picture/arrange/git-graph-adjust.ts, src/picture/types/git-graph.ts, src/render/words/git-graph.ts, tests/pictures-git-graph-regressions.test.mjs | contracts, src/source/mermaid/pictures/pie.ts | tests/pictures-git-graph.test.mjs | opus | pending | | cases 19 to 23 |
 
-What the briefs, written during phase 1, have to say:
-- a: `pictures.ts` may split by type when it passes 250 lines. The y axis has a source range when the author wrote one. Otherwise the new line goes after the header. A series' colors follow `model.plots`, which is in source order. A timeline's period text has trailing blanks. `customId` says whether a commit's ID is the author's. An unnamed merge has a message Mermaid made up, so read the statement and not the model for that. Mermaid's x of each value is in `plots[].data`, a missing one is a point without y, and `pointLabels` has the labels. `XYCHART_PLOT_BEFORE_AXIS` is the warning about an axis under a series. Mermaid reports a chart without a series at an empty range.
-- b: `paint.ts` is its job in this phase, for the text that follows an author's area, branch or tag, and it reads the text of a drawing for both layouts. The bar fix is part of `marks.ts`: it moves edges of `rect`s and one line, from the plotted zero that Mermaid's own ticks give. Rewriting a direction goes through the header's range. The second draw for bar values is part of the four calls.
-- c: the legend uses the drawing's `PicturePaint`, so a changed color changes there too. `Draw` returns `legend`, which `drawing.ts` already calls. A swatch is 30 × 20 with stroke at 1.25, a line sample 30 wide at 2, as in the mock.
+True for every lane:
+- A parser comes from `@mermaid-js/diagram-<type>/language` and is called in the type's own reader, which ends in `checkSyntax` as `pie.ts` does. `placed` puts an error without a place on the header. Errors with a sentence of ours are translated by their code first.
+- `pictureText` reads every label but a Git graph's. It gives one line without marks, and collects icons, math, links and HTML in `ignored`. Mermaid reads Markdown in a label written as ``"`**Fast** delivery`"``, and in a mindmap in every label. Whoever calls it takes the quotes and backticks off, and passes the range of what's left.
+- `adjust` gets Mermaid's raw SVG as text, with class names and `data-id`. `data-id` holds the author's words, and an XML entity can be in them. Replace whole attributes by their class, and never parse words. `marked` drops the classes afterwards. Return the SVG with a new `viewBox` when something reaches outside.
+- A reader's system font can be wider than the one Mermaid measures with. `picture/words.ts` makes room for a pie's legend that way, with `rowWidth`. Use the same measure where words reach the edge of a drawing or a box.
+- `adjust` throws when a pattern it needs isn't there. A drawing half corrected would be wrong without a word.
+- `labelWidth` in `layout/type.mjs` measures at 12 px, so 14 px is that times 14/12.
+- Only `picture.data` reaches the words, and only checked fields the drawing.
+
+#### Lane 2a brief
+
+- Goal: an XY chart in Markdown becomes data, a source whose bars start at zero, and a table.
+- Interface: `xychart: PictureReader` in `pictures/xychart.ts`, `xyChartWords(data)` in `words/xychart.ts`. In `xychart-range.ts`, a plain function from the series and the author's range to the line to add, or nothing.
+- Behavior:
+  - `parseXyChart(source)` gives `model.plots` in source order, each with `kind`, `name`, `values` and `data`. `data[].x` is where Mermaid plots a value, as text, and a missing value is there without `y`. It leaves out values past the last name. The labels of points are in the AST's `Plot.points[].label`, by place.
+  - `readSettings('xychart', source, locate, types)` needs the types of the series, so read the plots first.
+  - `x.names` are the categories, and left out on an axis of numbers. The header node includes `horizontal`, in any capitals.
+  - `picture.source` is `only(…)` of the header, axes and plots, then the range as a last line: `y-axis "Title" <low> --> <high>`. The last axis wins and one without a title loses the earlier title, so copy the title's own slice of the source, quotes included. `model.yAxis.explicit` says whether the author gave a range, which is `data` on the AST's axis.
+  - The range is added only when there is a bar. Mermaid draws a bar from the zero only when the lower bound is under zero or the upper one is zero. Otherwise it runs on to the edge, 8 px too far, and a 0 looks like something.
+    - Without a range of the author's: `step` is the smallest of 1, 2 or 5 times a power of ten that is at least a fifth of the largest absolute value. `high` is the largest value, or 0, rounded up to a step, and `low` the smallest, or 0, rounded down. When all are 0, `high` is 1. When `low` is 0, write it as `-high / 1000000`. The ticks still say 0.
+    - With a range from 0 up, write the same tiny step under its 0. With any other range add nothing.
+    - Numbers have no exponent: this parser stops at the `e`. Rounding can leave `0.30000000000000004`, which would be a tick, so write as many decimals as the step has.
+  - Messages: `XYCHART_NO_PLOT` is reported at an empty range after the header, and is the row "XY without a series". `XYCHART_PLOT_BEFORE_AXIS` is a warning Mermaid gives for either axis. Relay reports it only for the x axis, because where a value is plotted depends on nothing else. Its `related` names the plots.
+  - The table's first column is the x axis's title or "Name", and its rows are the plotted places in order, joined over all series. A series without a name is the y axis's title when it's the only one, else "Bars 1" or "Line 1", counted as in the legend. A missing value is "–". A label of the author's goes after the number, as in "42 (record)".
+  - Spoken: "Jan: 2027 180, Goal 200." for each row.
+- Entry points: `readPicture` through `diagramType`, `compile` without a document, `validateDocument`, and `pictureWords` from `describe` and `renderFigure`.
+- Invalid inputs: `xychart` alone; `bar [1e3]`; `bar []`; `x-axis 0 -->`; 61 names; `plotColorPalette: "#abc, url(x)"`; a title with `-->` in quotes; a value of 200 digits.
+- Mutations: leaving out the title from the added line; reading `values` instead of `data` for the places; an exponent in a range; adding a range to a chart of lines; warning about the y axis.
+- Decisions already made: the range is the reader's, because it follows from what the chart says. Relay's data has the author's numbers, never the tiny step.
+- Out of scope: anything drawn, the legend, and `src/picture/`.
+- Done when: its test files and `pictures-types-fixtures` pass. Drawing isn't there yet, so tests stop at the compiled document.
+- Review: gate.
+
+#### Lane 2b brief
+
+- Goal: a chart a person can read at any width, with a legend.
+- Interface: `arrangeXyChart` in `arrange/xychart.ts`, what it does to the SVG in `arrange/xychart-adjust.ts`, `seriesLegend` in `render/picture-legend.ts`.
+- Behavior:
+  - Sizes go in as `config: { width, height }`. Mermaid's view box is 1 to 4 px larger, which `draw.ts` scales away. The author's `width` and `height` replace 720 and 340 on the wide drawing, and a column narrower than 720 keeps the proportions. `chartOrientation` of the author's works through the options. On the phone it's 328 × 280.
+  - Two arrangements when there is exactly one bar series and the author didn't turn `showDataLabel` off: with the values and then without. Mermaid sizes a value to its bar, so a chart whose values would be under 12 px falls to the second by itself. The fixture has them wide at 14 and on a phone at 10, so not there. With two bar series there are none.
+  - A value that is higher than its bar would hang out of it, in a color chosen for the bar. Take out the text of a bar under 20 px, or lying, of one narrower than the text and 8 px. The table has the number.
+  - Bars side by side: group `bar-plot-<i>` holds the `rect`s of series i, and all series have the same x and width. With n bar series, k counted among bars only, `width / n` and `x + k · width / n`. Lying down it's `height` and `y`. Lines stay on the middle of the band.
+  - The axis line is the one `path` in `bottom-axis` › `axis-line`, or in `left-axis` › `axisl-line` when lying, as Mermaid spells it. It belongs at the zero, and Mermaid puts it 8 to 10 px beyond. The zero is the position of the value axis's own label "0", in `left-axis` or `top-axis`: `translate(48.97,158.2)`. Without a label "0" leave it.
+  - Names along the bottom are level when the widest one and 8 px fit in `(width − 48) / names`, else turned with `xAxis: { labelRotation: -45 }`. Turned names need 26 px each, so the chart is at least `48 + 26 · names` wide, and scrolls.
+  - Mermaid leaves out every name of an axis, without a word, when they need too much room. The table sets `plotReservedSpacePercent: 20`. A chart with turned names also gets higher, by `(widest + 16) · 0.71`, so the bars keep their height. Lying down, names have to be under 0.75 of the width, else the chart gets wider.
+  - Mermaid hangs a turned name by the middle of its top edge. Its `translate(x,y)` has `x` at the tick less `sin(45°) · H / 2`, with H the height of the tallest name at 16.1 px a line, so 5.7 px left of the tick for one line. `y` is under the axis by half the longest name. So a name ends nowhere near its bar. Keep `x`, set `text-anchor="end"` and make `y` the axis line plus 8, still at −45. Then the middle of its end is under the bar. A name with a `<br>` is a `text` with `tspan`s, which take the anchor from it. A long first name reaches out on the left, so widen the view box by what it needs.
+  - The legend: `drawing.ts` calls it with left, top and width. A swatch is 30 × 20 with a stroke of 1.25, a line's sample 30 wide at 2, text as in `render/legend.ts`, wrapped to the width. Names come from `picture.data`, else the words lane a's table uses. A color comes from `colorOf`: `ownN` when the author gave `plotColorPalette<i>`, else the role from `variablesOf`.
+- Entry points: `layout`, `prepare`, and `renderFigure` through `pictures`. Everything in `render/index.ts` also asks for the words, which are a stub until lane a lands. So test the legend through `pictures` in `dist/render/picture.js`, with `platesFor` and the fixture's scene.
+- Invalid inputs: a column of 100; 8 series of 60 values; a name of 80 characters among short ones; a chart of only lines; an author's range that leaves the zero out.
+- Mutations: moving bars by all series instead of the bar series; the axis line moved to the last label instead of "0"; a legend with Relay's color where the author's was changed; a turned name anchored at its middle; `height` not growing with the names.
+- Decisions already made: series stand side by side, because one behind the other hides values. There is no option to stack them.
+- Out of scope: the reader and the table. `picture.source` already has the right range.
+- Done when: its test files pass, and a screenshot of the fixture wide and at 328, light and dark, matches `mocks/032/chart-xy.html` side by side.
+- Review: lane. It changes what Mermaid drew, and a mistake there misstates numbers.
+
+#### Lane 2c brief
+
+- Goal: mindmaps and timelines, from the source to the list, with words that sit in their boxes.
+- Interface: `mindmap` and `timeline: PictureReader`, `arrangeMindmap`, `arrangeTimeline`, `mindmapWords`, `timelineWords`.
+- Behavior, mindmap:
+  - The document has no header node. The header is the first word of `codeOf(source)`. `title Hello` is a topic, and only the front matter has a title.
+  - `model.nodes` are in source order with `label`, `depth` and `parent`. A topic without brackets keeps its quotes in `label`, and Mermaid draws plain ones. Quotes around backticks go. Inside brackets the parser has taken them off already. Mermaid reads Markdown in every topic (`markdownAlwaysOn`), so pass `markdown: true` for all.
+  - `::icon(…)` and `:::class` are in the node's `decorations`, with ranges. Mermaid without icons prints the icon's name at 9 px, so blank every decoration and add `icons` to `ignored`. A class does nothing and isn't reported.
+  - `MINDMAP_SECOND_ROOT` is the row in the table, at its topic. `mindmap` alone is `UNEXPECTED` at the end of the text: "This mindmap has no topics." and "Add a topic below it, such as Our shop."
+  - A branch is a `path` with the class `edge`, 8 px thick at the first level, 6 at the next, down to 2. `adjust` makes all of them 2.
+  - A phone draws it 690 px wide for this fixture and scrolls, with its left side in view first. Mermaid's tree puts branches on both sides and has no other layout.
+- Behavior, timeline:
+  - `model.periods[].section` is a place in `model.sections`, and missing for a period above the first section. `sections` of the data then starts with one whose name is empty, and it is empty too when there are none. Texts can end with blanks. `a :: b` is an event "a :" and one "b", as Mermaid reads it.
+  - Mermaid accepts a timeline without periods and draws nothing, so the row "Timeline without periods" is ours to find. A section without periods is kept.
+  - Quotes are drawn as written, and only quotes around backticks go. `**x**` alone isn't Markdown here.
+  - `TIMELINE_EVENT_BEFORE_PERIOD` keeps Mermaid's sentence. `timeline XY` isn't a mistake: the header ends after `timeline`.
+  - Down is the same source with `timeline TD` in the header. Across, four periods are 860 px and each more adds 200. Six are shrunk to 12.95 px at 1088, and the seventh sends it down. Down is 610 px wide, whatever it says.
+  - Boxes: `g.timeline-node` has a `path.node-bkg`, `M50,116.05L50,55Q50,50 55,50L435,50Q440,50 440,55L440,116.05Z`, with square corners at the bottom, and a `text`. Write a `rect` of the same extent with `rx="5"`. Move the text so that the middle between its first and last baseline, less 0.35 of the font size, is the middle of the box. Mermaid's is 8 px too high across and 2 px too low down. The font size is on the root.
+  - Lines: `g.lineWrapper` with a `data-id="per:…"` holds a dashed line down to an arrowhead that points at nothing. End it at the top of the period's last event, so it joins the events, and take out the arrowhead. Take out both when there is no event. Keep the ones with `data-id="ev:…"` when it runs down. The line without a `data-id` is time itself, and keeps its arrow.
+  - Across, the view box starts 50 px before the first box. Start it 10 px before, and the time line with it.
+- Behavior, words: both lists come from `nestedList`. A section without a name isn't a line: its periods are at the outer level. Spoken: "Our shop. Selling: Website, Two shops in town. …" and "First year. 2023 spring: One shop in town, Orders by phone. …".
+- Entry points: `readPicture`, `layout`, `prepare`, `renderFigure`.
+- Invalid inputs: a mindmap with two roots at one indent; a decoration above the first topic; tabs and blanks mixed; `timeline` and only a title; 61 topics; 41 periods in three sections; `<br>` in every kind of label.
+- Mutations: the icon's name left in the source; a header search that takes `timeline LR` for a period; a period above the first section put into it; text centered by its first line only; the arrowhead of time taken out with the rest.
+- Decisions already made: a mindmap scrolls on a phone, and its list is right below. No topic is moved to the other side.
+- Out of scope: `title` for a mindmap, and XY and Git.
+- Done when: its test files pass, and both fixtures were looked at wide and at 328, light and dark.
+- Review: gate.
+
+#### Lane 2d brief
+
+- Goal: a Git graph someone who doesn't use Git can follow, from the source to the list.
+- Interface: `gitGraph: PictureReader`, the labels and tags it adds in `pictures/git-graph-labels.ts`, `arrangeGitGraph` with `git-graph-adjust.ts`, and `gitGraphWords`.
+- Behavior, reading:
+  - `parseGitGraph(source, { mainBranchName, mainBranchOrder })`. The parser doesn't read those from the settings, and a `checkout` of that name fails without them. So read the settings first and pass the two options on.
+  - Commits come from the statements, matched to `model.commits` by `astId`. The model says `customId`, `type`, `branch` and `parents`, but its `message` can be Mermaid's own, such as "merged branch b into main", so take the message from the statement. `commit "just text"` is a message.
+  - Mermaid draws every word of a Git graph as it's written: `<br>`, backticks and stars too. So `pictureText` is wrong here. Use the parser's value with its blanks trimmed, and stop at more than 80 characters with the same sentence as `pictureText`.
+  - `branches` is `model.branches`, sorted as they are drawn: by `order`, then as written. `reversed` is the type REVERSE. A merge has `merges`, the branch it names. A cherry-pick has `copies`: the label of the commit it names, or "Commit 3" by its place in `commits`.
+  - Mermaid labels a commit with its ID and makes one up when there is none, such as `0-9e3779b`. So the reader adds an ID at the end of the statement, where the last one wins and nothing before it moves. A commit with only a message gets ` id:` and the message's own slice of the source, quotes included. One with neither gets ` id:" "`. An ID that is taken gets blanks before its closing quote until it's free, and `"Fix"` and `"Fix "` are two commits that look the same. Authored IDs are taken first, all of them, and never change, because cherry-picks name them.
+  - A merge draws no label without an `id:`, and a cherry-pick never draws one. Neither gets an ID. A cherry-pick without a tag gets one from Mermaid, `cherry-pick:<id>|parent:<made up>`, so add ` tag:"Copy of Card form"`. One with `tag:""` keeps none. Words with a quote in them take the other quote, and lose their double quotes when they have both.
+  - `GIT_DUPLICATE_ID` is a warning, and the earlier commit is gone from the model. Codes that name something unknown (`GIT_UNKNOWN_BRANCH`, `GIT_MERGE_UNKNOWN_BRANCH`, `GIT_CHERRY_PICK_UNKNOWN_COMMIT`, `GIT_CHERRY_PICK_NOT_A_PARENT`) are `E_REFERENCE`. The other `GIT_…` errors are `E_SYNTAX`. All keep Mermaid's sentence without backticks. A graph without commits isn't an error to Mermaid, so that row is ours to find.
+  - `gitGraph LR` without its colon is a mistake, and Mermaid's sentence says so.
+- Behavior, drawing:
+  - Down is the same source with `gitGraph TB:` in the header, and `rotateCommitLabel: false`. `BT:` of the author's is kept when wide.
+  - Labels are in `g.commit-labels`, each in a `g` with the commit's `data-id`. Drop the groups whose `data-id` is only blanks, or their empty ground covers a line.
+  - Across, commits are 50 px apart and lanes 90. A label turned by 45° reaches `0.71 · width + 12` down, and a tag 31 up from the next lane. So "Fix the totals" lies on the tag "Trial". Lanes have to be `45 + 0.71 · longest label` apart. The theme's `gitBranchLabelPaddingY: P` makes them `32.4 + P` when that is more than 90, and makes the boxes of the branch names P higher. `adjust` gives each `rect.branchLabelBkg` its height back, and adds P / 2 to its y. Then take P / 2 off the view box at the top and bottom, but nothing that is drawn: the first lane's tags reach up to −30.67.
+  - Across, two tags on neighbors cover each other, because a tag is wider than 50 px. When two tags on one branch would touch, with tags centered on their commits, use only `TB`.
+  - Down, tags are turned by 45°: `polygon.tag-label-bkg`, `circle.tag-hole` and `text.tag-label` have a `transform`. Replace it with `translate(14,10)`, which puts the tag level at the right of its commit, and with `translate(18,10)` on the text. Mermaid stacks two tags of one commit 20 px apart, and they stay so. With three, the lowest can touch a tag of the next commit, which is accepted. Widen the view box to the end of the longest tag.
+  - Down, a branch name is 4 px left of the middle of its box. Center it with `text-anchor="middle"`.
+- Behavior, words: `nestedList(items, true)`. "Refunds, on payments, tagged Trial", "payments merged into main, tagged Version 1", "Card form copied to main", "Commit 6, on main", and ", undone" for `reversed`. With `id` and a different message both are said: "a1: Fix the totals, on main". Spoken: the same lines as sentences.
+- Entry points: `readPicture`, `layout`, `prepare`, `renderFigure`.
+- Invalid inputs: `merge main` on main; a cherry-pick of a merge without `parent:`; a branch in quotes; an ID of 81 characters; a message with both kinds of quotes; a message equal to the ID of a later commit; 101 commits.
+- Mutations: the made-up message of a merge in the data; an authored ID changed to make room for a message; both blank commits with the same ID; the label's ground dropped with its opacity; the padding left in the boxes of the branch names.
+- Decisions already made: an unnamed commit has no label. A made-up ID means nothing to a reader.
+- Out of scope: `commit.type` HIGHLIGHT in words.
+- Done when: its test files pass, and the fixture was looked at wide and at 328, light and dark.
+- Review: lane. It rewrites what an author wrote.
 
 ### Phase 3: Guides, examples and the landing page
 
@@ -529,7 +652,7 @@ What each document says:
 - Language.md owns the options, the variables, the commands, the limits and the messages, from the tables here, and loses the five from its list of refused types.
 - DESIGN.md gets mindmaps, timelines and Git graphs under "Charts Mermaid draws", the lines after the third, and the rule for bars that start at zero. "Not built yet" goes.
 - docs/install.md: what `plain` draws, the size of the drawing file, that publishing never sends it to a reader, and that no policy has to change. A page that sets a CSS variable of Relay's itself changes the ink, the paper and the lines of a chart, but its fills are worked out when the figure is written. To change those, pass `colors`.
-- The author guide says when each type is the right one, in a sentence each, and to write the taller bar series first.
+- The author guide says when each type is the right one, in a sentence each.
 - AGENTS.md: `picture/` in the map. Architecture.md: the marked drawing, its one parser, and the second place that imports Mermaid.
 
 ## Where the source plans are wrong about the code
@@ -547,7 +670,7 @@ What each document says:
 4. Bars start at zero, because a bar's length is what people compare.
 5. A mindmap scrolls on a phone. Mermaid has no narrow layout for it, and the list is right below.
 6. An author's fill stays and its text changes, as on a part. Only where one text color is on several fills does the fill change.
-7. A bar that can't be seen is a warning, not an error, because Mermaid accepts it and the table has it.
+7. Bars of two series stand side by side. Mermaid draws them on top of each other, where a tall bar hides a short one and the rest looks stacked. This replaces the warning the plan had first, and phase 2's scaffold decided it.
 8. The landing page's example is inside the shop, not in a section of its own.
 9. The drawing goes inline, as shapes in Relay's own SVG. With only checked shapes, text and roles left, an image protects nothing more, and it needed two copies, a wider policy and a fix for WebKit's text.
 
@@ -565,6 +688,14 @@ No question is left for the owner.
 - 23 December 2026: phase 1 had three reviews on Codex: lane 1b, the whole phase, and the fixes.
   - Fixed: layout draws a checked copy; percentages that would cover each other; room for legends in wider fonts, line by line; shares of enormous values; an outline for every slice in forced colors; the numbers table on pages that style tables; a picture is checked before new colors read it; a drawing's height has to follow from its shape; settings beside `config`; the repair in W_WIDE; warnings about colors that aren't drawn; and the source limit in bytes.
   - Not changed: a hand-made view whose source and data disagree draws harmless shapes. A page's own `svg text` rules change every Relay type. A changed index that calls a pie a timeline only shows a wrong word. A slice can have an empty name.
+- 23 December 2026: phase 2's scaffold ran every rule here against Mermaid. What it changed:
+  - A chart of two bar series is drawn side by side, so `W_HIDDEN` isn't used by a picture.
+  - Bars don't have to be moved to the zero. A lower bound just under zero makes Mermaid end them there, and only the axis line moves. An axis written again loses its title, so the added line repeats it.
+  - Mermaid leaves out every name of an axis, without a word, when they need more than half of the chart. `plotReservedSpacePercent: 20` and a taller chart keep them.
+  - The mocks' charts are 721 × 340 and 329 × 280, and the plan had 720 × 384 and 328 × 323. The mocks are locked.
+  - Mermaid draws 102 of the XY cases and 99 of the timeline ones, not 129 and 100.
+  - The colors of a chart's series depend on its series, so `variablesOf(kind, series)` lists the variables and the checks read the data first.
+  - Phase 1's limit for `validate` was too low for the four readers.
 
 ## Follow-ups
 
