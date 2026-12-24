@@ -646,7 +646,7 @@ Test cases:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | docs/, README.md, Product.md, Apps.md, Architecture.md, Language.md, DESIGN.md, AGENTS.md, .claude/rules/diagrams.md, RFCs/032-mermaid.md, Plans/README.md, Plans/pictures.md, apps/cli/src/guide/, apps/cli/README.md, tests/guides.test.mjs, tests/pictures-guides-regressions.test.mjs | contracts, Plans/mermaid-pictures.md | tests/pictures-guides.test.mjs, tests/docs.test.mjs, apps/cli/tests/pictures-guide.test.ts | opus | merged | run6/3a | someone with only the guide writes each type |
-| b | S | Examples/, apps/web/, apps/vscode/README.md, tests/apps-pictures-regressions.test.mjs | contracts, apps/web/examples.mjs | tests/apps-pictures.test.mjs, tests/playground.test.mjs | codex | pending | | the examples draw in all three apps |
+| b | S | Examples/, apps/web/, apps/vscode/README.md, tests/apps-pictures-regressions.test.mjs | contracts, apps/web/examples.mjs | tests/apps-pictures.test.mjs, tests/playground.test.mjs | codex | merged | run6/3b | the examples draw in all three apps |
 | c | S | apps/landing/src/, apps/landing/README.md, tests/published.test.mjs | contracts, .claude/rules/landing.md | apps/landing/e2e/pictures.spec.ts, apps/landing/e2e/scale.spec.ts | opus | pending | | the chart is two steps into the shop |
 
 What each document says:
