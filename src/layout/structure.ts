@@ -14,6 +14,7 @@ import { barPitch, markSize, meetOutlines, mostAtOneSide, tipsOf, type Tips } fr
 import { measureState, nowRoom, stateWidth } from './measure.mjs'
 import { groupStyle } from './nesting.js'
 import type { Area, MeasuredEdge, MeasuredView } from './own-group.js'
+import type { Placer } from './placer.js'
 import { portRoom } from './ports.mjs'
 import { project } from './project.mjs'
 import { inRegionOrder, regionsInset, regionsOf, regionsTop } from './regions.js'
@@ -229,12 +230,13 @@ async function arrange(
   plan: Plan,
   solves: number,
   folded: MeasuredView,
+  place: Placer,
 ): Promise<Geometry> {
   const { bare, notes } = detach(folded)
   let planned = planNotes(notes, bare.groups)
   for (let pass = 1; ; pass++) {
     const { heights } = planned
-    const { geometry, needed, finished } = await arrangeOnce(authored, bare, width, plan, planned)
+    const { geometry, needed, finished } = await arrangeOnce(authored, bare, width, plan, planned, place)
     const isOff = (by: (id: string, height: number) => boolean) => [...needed].some(([id, height]) => by(id, height))
     const isTight = !isOff((id, height) => height !== heights.get(id))
     const isLast = pass === mostPasses
@@ -251,6 +253,7 @@ async function arrangeOnce(
   width: number,
   plan: Plan,
   notes: WidePlan,
+  place: Placer,
 ) {
   const { direction, wrap, bound } = plan
   const tips = tipsOf(view)
@@ -265,7 +268,7 @@ async function arrangeOnce(
   const structure = policyFor(view, direction, tips, notes, at)
   const engine = { compact: true, plain: !view.story, gap: markGap, tall: 0, layered: !!bound }
   const policy = { ...engine, across: isAcross(direction), bound, wrap, structure }
-  const graph = await solve(view, boxes, policy)
+  const graph = await solve(view, boxes, policy, place)
   let needed = new Map<string, number>()
   const geometry: Unfinished = project(view, boxes, graph, width, undefined, true, notesFor)
   for (const [i, box] of own.entries()) shrink(geometry.boxes[i], box, at(box.id))
@@ -334,11 +337,15 @@ function inOneColumn(authored: View, width: number): Arrangement {
   return { geometry, across: false, dense: false }
 }
 
-/** @throws {LayoutError} When no arrangement can draw this view. */
-export async function layoutStructure(authored: View, width: number): Promise<Arrangement> {
+/**
+ * Tries the arrangements for a width in order.
+ *
+ * @throws {LayoutError} When no arrangement can draw this view.
+ */
+export async function layoutStructure(authored: View, width: number, place: Placer): Promise<Arrangement> {
   if (width < narrowestArticle) return inOneColumn(authored, width)
   if (authored.type === 'er' || authored.type === 'class') {
-    const { geometry, ...found } = await layoutTables(authored, width)
+    const { geometry, ...found } = await layoutTables(authored, width, place)
     if (geometry && geometry.width <= width) return { ...found, geometry }
     const column = inOneColumn(authored, width)
     // A few tables under each other are easier to read than a page that scrolls sideways. Many are not.
@@ -358,7 +365,7 @@ export async function layoutStructure(authored: View, width: number): Promise<Ar
     const folded = plan.fold ? inOneRow && foldIntoRows(view, inOneRow, width) : view
     if (!folded) continue
     try {
-      const geometry = await arrange(view, width, plan, ++solves, folded)
+      const geometry = await arrange(view, width, plan, ++solves, folded, place)
       const across = isAcross(plan.direction)
       if (geometry.width <= width) return { geometry, across, dense: false, sideways }
       if (!across) down = geometry

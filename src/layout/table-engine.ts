@@ -8,9 +8,11 @@ import { inLinkOrder } from './link-order.js'
 import { frame, requireLabels } from './link-texts.js'
 import { meetOutlines } from './marks.js'
 import type { MeasuredEdge, MeasuredView } from './own-group.js'
+import type { Placer } from './placer.js'
 import { project } from './project.mjs'
 import { addGroupLinks } from './table-group-links.js'
 import { besideUpright, roomAtGroup, withRoom, wordsHigh, type Roomy } from './table-room.js'
+import { isSlow } from './size.js'
 import { ranksOf } from './three-columns.js'
 import { directionAt, type StructurePolicy } from './tree.js'
 
@@ -174,6 +176,7 @@ export async function placeTables(
   width: number,
   direction: Direction,
   notes: WidePlan,
+  place: Placer,
   { bound, isUnder = false }: Bounds = {},
 ): Promise<Omit<Geometry, 'solves'>> {
   // A group that no link crosses can go its own way.
@@ -186,8 +189,8 @@ export async function placeTables(
   const roomy = [...tables.values()].map(({ box, room }): Box =>
     ({ ...box, w: box.w + room.left + room.right, h: box.h + room.top + room.bottom }))
   const structure = policyFor(ahead, direction, directionOf, tables, isUnder, notes)
-  const engine = { compact: true, plain: true, gap: rankGap, tall: 0, layered: !!bound }
-  const graph = await solve(bounded, roomy, { ...engine, across: isAcross(direction), bound, structure })
+  const engine = { compact: true, plain: true, gap: rankGap, tall: 0, layered: !!bound, quick: !!bound && isSlow(view, bound) }
+  const graph = await solve(bounded, roomy, { ...engine, across: isAcross(direction), bound, structure }, place)
   const placed: Omit<Geometry, 'solves'> = project(withoutText(ahead), roomy, graph, width, undefined, true, undefined)
   const places = new Map(placed.boxes.map((box) => [box.id, box]))
   const boxes = view.nodes.map(({ id }): Box => {

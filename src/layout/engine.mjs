@@ -1,17 +1,14 @@
 /** Translate measured nodes to ELK's layered model. Engine identifiers never escape. */
 import { heading } from '../contract.js'
 import { circular } from '../outline.js'
-import ELK from 'elkjs/lib/elk.bundled.js'
 import { connect } from './ports.mjs'
 import { textWidth } from './measure.mjs'
-import { LayoutError } from './error.js'
 import { usesGroupTree } from './nesting.js'
 import { solveTree } from './tree.js'
 
-const elk = new ELK()
 const loopSpacing = '22'
 
-function options({ across, compact, layered, ordered, gap, bound, tight, snug, tall, wrap }) {
+function options({ across, compact, layered, ordered, gap, bound, tight, snug, tall, wrap, quick }) {
   const margin = tight ? 6 : 10
   const lane = tight ? '10' : '12'
   return {
@@ -36,7 +33,9 @@ function options({ across, compact, layered, ordered, gap, bound, tight, snug, t
       ? {
           'elk.layered.layering.strategy': 'COFFMAN_GRAHAM',
           'elk.layered.layering.coffmanGraham.layerBound': String(bound),
-          'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
+          'elk.layered.nodePlacement.strategy': quick ? 'LINEAR_SEGMENTS' : 'NETWORK_SIMPLEX',
+          // Links turn more often the quick way. Looking longer for an order with few crossings makes up for some.
+          ...(quick && { 'elk.layered.thoroughness': '20' }),
           'elk.layered.nodePromotion.strategy': 'NIKOLOV',
         }
       : {}),
@@ -153,9 +152,10 @@ function spaceLayers(graph, { edges, spacers = [], groups }, boxes) {
 
 /**
  * Solve orthogonal placement with independent ports, retaining paths in authored order.
+ * @param place - Runs the engine on one graph.
  * @throws {LayoutError} When the engine cannot resolve all requested connections.
  */
-export async function solve(view, boxes, policy) {
+export async function solve(view, boxes, policy, place) {
   function arrange(graph) {
     if (!policy.phone) spaceLayers(graph, view, boxes)
     return place(graph)
@@ -167,12 +167,4 @@ export async function solve(view, boxes, policy) {
   nest(graph, view, boxes, policy)
   graph.layoutOptions = options(policy)
   return arrange(graph)
-}
-
-async function place(graph) {
-  try {
-    return await elk.layout(graph)
-  } catch (cause) {
-    throw new LayoutError('The graph could not be placed.', 'Try fewer branches or a wider slot.', { cause })
-  }
 }

@@ -11,6 +11,7 @@ import { layoutSequence } from './sequence.js'
 import { layoutStructure } from './structure.js'
 import type { PictureMode } from '../picture/arrangement.js'
 import { layoutPicture } from '../picture/draw.js'
+import { createPlacer, type Placer } from './placer.js'
 
 export interface Placement {
   geometry: Geometry
@@ -22,8 +23,14 @@ export interface Placement {
  * Place an already resolved graph once, retaining a useful location on route failure.
  *
  * @param mode - Only a picture reads it. A narrow article is as wide as a phone and gets another drawing.
+ * @param run - Shared by the drawings of one view, so the engine places no graph twice.
  */
-export async function place(view: View, width: number, mode: PictureMode = 'wide'): Promise<Result<Placement>> {
+export async function place(
+  view: View,
+  width: number,
+  mode: PictureMode = 'wide',
+  run: Placer = createPlacer(),
+): Promise<Result<Placement>> {
   try {
     validateGraph(view)
     validateWidth(width)
@@ -41,13 +48,14 @@ export async function place(view: View, width: number, mode: PictureMode = 'wide
       return success({ geometry: freeze(geometry), fit: async () => fit })
     }
     if (view.type) {
-      const drawn = await layoutStructure(view, width)
-      const fit = () => fitOf(view.direction, width, drawn, (wider) => tried(layoutStructure(view, wider)))
+      const drawn = await layoutStructure(view, width, run)
+      const fit = () => fitOf(view.direction, width, drawn, (wider) => tried(layoutStructure(view, wider, run)))
       return success({ geometry: freeze(drawn.geometry), fit })
     }
-    const drawn: Arrangement = await arrange(view, width)
+    const drawn: Arrangement = await arrange(view, width, run)
     messages(view, drawn.geometry)
-    return success({ geometry: freeze(drawn.geometry), fit: () => fitOf(view.direction, width, drawn, (wider) => tried(arrange(view, wider))) })
+    const fit = () => fitOf(view.direction, width, drawn, (wider) => tried(arrange(view, wider, run)))
+    return success({ geometry: freeze(drawn.geometry), fit })
   } catch (cause) {
     if (cause instanceof LayoutError) {
       const edge = cause.link && view.edges.find((e) => e.id === cause.link)

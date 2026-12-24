@@ -12,7 +12,7 @@ import { column } from './column.js'
 import { ownGroupLinks, usesGroupTree } from './nesting.js'
 import { readsAcross } from './tree.js'
 import { ranks } from './ranks.js'
-import { hasWideLabeledFan, isLarge, isStretched, rankBound, withinReach } from './size.js'
+import { hasWideLabeledFan, isLarge, isSlow, isStretched, rankBound, withinReach } from './size.js'
 import { tallest } from './trim.mjs'
 
 /** The smallest space between columns that every link label fits in. */
@@ -141,9 +141,17 @@ const tooLong = (view, width) => width >= 500 && isStretched(view)
 
 function plans(view, rows, width, dense, large) {
   if (dense) {
-    const wide = { layered: true, compact: true, bound: rankBound(view), reverse: true, ...(large && crowded) }
-    const choices = width >= 800 ? [wide, { ...wide, reverse: false }] : []
-    if (!large && !tooLong(view, width)) {
+    const bound = rankBound(view)
+    const quick = isSlow(view, bound)
+    const wide = { layered: true, compact: true, bound, quick, reverse: true, ...(large && crowded) }
+    // One part in a rank would take seconds. Then a phone gets the same choices as a wide page.
+    const isTooSlow = !large && isSlow(view, 1)
+    const choices = width >= 800 || isTooSlow ? [wide, { ...wide, reverse: false }] : []
+    if (isTooSlow) {
+      choices.push({ ...wide, quick: true })
+      // Several pages long, so it's only better than a drawing that scrolls sideways when it fits.
+      if (width >= 800) choices.push({ ...wide, bound: 1, quick: true, mustFit: true })
+    } else if (!large && !tooLong(view, width)) {
       const medium = { layered: true, compact: true, bound: 1 }
       // Putting the heavy links first changes nothing when all are alike.
       if (view.edges.some(({ heavy }) => heavy)) choices.push({ ...medium, weighted: true })
@@ -273,7 +281,7 @@ function sidewaysAttempt(view, geometry, plan, gap) {
 }
 
 /** Tries plans until a drawing fits, and keeps what the others found. */
-async function attempt(view, width, rows, plans) {
+async function attempt(view, width, rows, plans, place) {
   // The cache lives for one view, so role, content, inventory and metric revision are constant.
   const cache = new Map()
   let solves = 0,
@@ -286,7 +294,7 @@ async function attempt(view, width, rows, plans) {
       const { boxes, policy } = shape(view, width, rows, plan, cache)
       const ordered = { ...view, edges: arrangeEdges(view, plan) }
       solves++
-      const graph = await solve(ordered, boxes, { ...policy, ...plan, phone: width < 500 })
+      const graph = await solve(ordered, boxes, { ...policy, ...plan, phone: width < 500 }, place)
       const geometry = project(ordered, boxes, graph, width, plan.places)
       const links = new Map(geometry.routes.map((r) => [r.key, r]))
       geometry.routes = view.edges.map((e) => links.get(e.id))
@@ -295,7 +303,7 @@ async function attempt(view, width, rows, plans) {
       if (result.width <= width) return { drawn: result, across: !!plan.across, solves, sideways }
       if (plan.across && !(sideways?.width <= result.width))
         sideways = sidewaysAttempt(view, result, plan, policy.gap)
-      if (!overflow || result.width < overflow.width) overflow = result
+      if (!plan.mustFit && (!overflow || result.width < overflow.width)) overflow = result
     } catch (error) {
       if (!(error instanceof LayoutError)) throw error
       failure = error
@@ -305,17 +313,23 @@ async function attempt(view, width, rows, plans) {
 }
 
 /** Plans for a crowded graph whose groups left no room for the ends of its links. */
-const roomier = [
+const roomier = (view) => [
   { layered: true, compact: true, bound: 4, roomy: true },
-  { layered: true, compact: true, bound: 1, weighted: true, roomy: true },
+  isSlow(view, 1)
+    ? { layered: true, compact: true, bound: 4, quick: true, roomy: true }
+    : { layered: true, compact: true, bound: 1, weighted: true, roomy: true },
 ]
+
+/** The narrower of two drawings that didn't fit, where either can be missing. */
+const narrower = (a, b) => (a && !(b?.width < a.width) ? a : b)
 
 /**
  * Lay out all visible faces and directional connections in CSS pixel space. Beside the geometry, say
  * whether it reads across, and what the narrowest rejected left-to-right attempt measured.
+ * @param place - Runs the engine on one graph.
  * @throws {LayoutError} When input is outside the working range or cannot fit safely.
  */
-export async function layout(graph, width) {
+export async function layout(graph, width, place) {
   const large = isLarge(graph)
   const authored = withinReach(graph)
   const view = worded(authored, width < 500 ? narrowText[0] : wideText)
@@ -326,15 +340,16 @@ export async function layout(graph, width) {
   const tree = usesGroupTree(view)
   // Small trees stack directly on a phone. Large ones may need a scrolling drawing if the stack fails.
   const choices = tree && width < 500 && !quickOnly ? [] : plans(view, rows, width, dense, quickOnly)
-  const first = await attempt(view, width, rows, choices)
+  const first = await attempt(view, width, rows, choices, place)
   const { sideways } = first
   let { solves, overflow, failure } = first
   const laidOut = (geometry, across) => ({ geometry, across, dense, sideways })
   if (first.drawn) return laidOut(first.drawn, first.across)
   if (overflow && dense && !tree) return laidOut({ ...overflow, solves }, false)
   if (dense && !quickOnly && !tree && view.groups.length) {
-    const quick = tooLong(view, width) ? roomier.slice(0, 1) : roomier
-    const second = await attempt(view, width, rows, width < 500 ? roomier.slice(1) : quick)
+    const [bounded, narrow] = roomier(view)
+    const tries = width < 500 ? [narrow] : tooLong(view, width) ? [bounded] : [bounded, narrow]
+    const second = await attempt(view, width, rows, tries, place)
     solves = Math.min(maxSolves, solves + second.solves)
     if (second.drawn) return laidOut({ ...second.drawn, solves }, false)
     overflow = second.overflow
@@ -343,13 +358,13 @@ export async function layout(graph, width) {
     return laidOut(stacked(authored, ranked, width, solves, tree || dense ? column : stack), false)
   } catch (error) {
     if (!(error instanceof LayoutError)) throw error
-    if (overflow) return laidOut({ ...overflow, solves }, false)
-    // Rather than refuse a small graph, draw it with the room a large one has.
-    if (!quickOnly && !view.story && width >= 800) {
-      const last = await attempt(view, width, rows, plans(view, rows, width, true, true))
-      const geometry = last.drawn ?? last.overflow
+    // Rather than refuse a small graph, or draw it several pages wide, give it the room a large one has.
+    if (!quickOnly && !view.story && (overflow || width >= 800)) {
+      const last = await attempt(view, width, rows, plans(view, rows, width, true, true), place)
+      const geometry = last.drawn ?? narrower(overflow, last.overflow)
       if (geometry) return laidOut({ ...geometry, solves: Math.min(maxSolves, solves + last.solves) }, false)
     }
+    if (overflow) return laidOut({ ...overflow, solves }, false)
     throw failure?.cause || (failure && (tree || dense)) ? failure : error
   }
 }

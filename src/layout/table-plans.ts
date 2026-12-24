@@ -9,6 +9,7 @@ import { verifyWords } from './link-texts.js'
 import { distancesAlong } from './marks.js'
 import { ownGroup } from './nesting.js'
 import type { MeasuredView } from './own-group.js'
+import type { Placer } from './placer.js'
 import { naturalTableWidth, rowsTableWidth, tableWidth } from './rows.js'
 import { isAcross, placeTables, type Bounds } from './table-engine.js'
 import { drawTables, slabsOf, withWords } from './tables.js'
@@ -35,13 +36,13 @@ const usualBound = 4
 const groupBounds = [usualBound, 2]
 
 /** The arrangements in the order a reader would want them. The direction an author wrote comes first. */
-function plansFor(view: MeasuredView, width: number, notes: WidePlan): Plan[] {
+function plansFor(view: MeasuredView, width: number, notes: WidePlan, place: Placer): Plan[] {
   const { direction, anyDirection, groups, edges } = view
   const slabs = slabsOf(view)
   const inColumns = (columns: Slab[][], across: boolean): Plan =>
     ({ across, solves: 0, draw: () => drawTables(view, columns, width, notes) })
   const engine = (way: Direction, bounds?: Bounds): Plan =>
-    ({ across: isAcross(way), solves: 1, draw: () => placeTables(view, width, way, notes, bounds) })
+    ({ across: isAcross(way), solves: 1, draw: () => placeTables(view, width, way, notes, place, bounds) })
   // The columns don't know groups.
   const isFlat = !groups.length
   const shared = isFlat ? [inColumns(shareOut(slabs, edges), !!anyDirection)] : []
@@ -95,7 +96,7 @@ type Found = Omit<Arrangement, 'geometry'> & { geometry?: Geometry }
  *
  * @returns The narrowest drawing when none fits, and none when no arrangement can draw this view.
  */
-export async function layoutTables(authored: View, width: number): Promise<Found> {
+export async function layoutTables(authored: View, width: number, place: Placer): Promise<Found> {
   const { bare, notes } = detach(authored)
   // A free note in a namespace stays in the tree. The rest follow the drawing in source order.
   const free = bare.nodes.filter((node) => node.shape === 'note' && !node.group)
@@ -105,7 +106,7 @@ export async function layoutTables(authored: View, width: number): Promise<Found
   let narrowest: Arrangement | undefined
   let sideways: Attempt | undefined
   let solves = 0
-  for (const { across, draw, solves: more } of plansFor(view, width, planned)) {
+  for (const { across, draw, solves: more } of plansFor(view, width, planned, place)) {
     solves += more
     try {
       const drawn = await draw()

@@ -3,6 +3,7 @@ import { failure, freeze, success, type Diagnostic, type Diagram, type Result, t
 import { windowFor } from '../render/window.js'
 import type { Fit } from '../layout/fit.js'
 import { place, type Placement } from '../layout/place.js'
+import { createPlacer, type Placer } from '../layout/placer.js'
 import { isLarge } from '../layout/size.js'
 import { canBorrow } from '../picture/draw.js'
 import { parse, toView } from '../source/index.js'
@@ -14,18 +15,18 @@ import { validateScene } from '../payload/index.js'
 const onePhoneWidth = (view: View) => !!view.type || isLarge(view)
 
 /** Fit a phone, or take the narrowest layout that works and let the drawing scroll in its own region. */
-async function phoneLayout(parsed: View, wide: Result<Placement>, width: number) {
+async function phoneLayout(parsed: View, wide: Result<Placement>, width: number, run: Placer) {
   // Even when a phone borrows a wider slot, it ignores spacing meant for a wide page.
   const spaced = parsed.spacers?.length || parsed.edges.some((edge) => edge.length)
   const phone = spaced ? drawnOnly(parsed) : parsed
   for (const slot of onePhoneWidth(parsed) ? [328] : [328, 480, 688]) {
-    const result = await place(phone, slot, 'phone')
+    const result = await place(phone, slot, 'phone', run)
     if (result.ok) return result
     // A picture is scaled to its column, so its wide drawing can have text too small to borrow.
     if (parsed.picture && wide.ok && !canBorrow(wide.value.geometry.picture!, parsed.picture)) return result
   }
   // The engine can fail at one width and not at another, so what the wide page has is always good enough.
-  const borrowed = spaced ? await place(phone, width) : wide
+  const borrowed = spaced ? await place(phone, width, 'wide', run) : wide
   return borrowed.ok ? borrowed : wide
 }
 
@@ -66,16 +67,17 @@ export async function prepareFitted(
     const projected = toView(parsed)
     if (!projected.ok) return projected
     const view = projected.value
-    const wide = await place(parsed, width)
+    const run = createPlacer()
+    const wide = await place(parsed, width, 'wide', run)
     if (!wide.ok) return wide
-    const compact = await phoneLayout(parsed, wide, width)
+    const compact = await phoneLayout(parsed, wide, width, run)
     if (!compact.ok) return compact
     // Keep two layouts on the wire. When trim alone cannot fit a 320px phone with
     // 16px margins, try a narrower composition before accepting local scrolling.
     const drawn = windowFor(view, compact.value.geometry).width
     let phone = compact.value.geometry
     if (!onePhoneWidth(view) && drawn > 288 && drawn <= 328) {
-      const narrower = await place(parsed, 288)
+      const narrower = await place(parsed, 288, 'wide', run)
       if (narrower.ok && windowFor(view, narrower.value.geometry).width <= 288)
         phone = narrower.value.geometry
     }

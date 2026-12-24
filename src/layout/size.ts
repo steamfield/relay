@@ -1,5 +1,6 @@
 /** Tells how much work a graph is to place, and keeps the largest ones within reach. */
 import type { View } from '../contract.js'
+import { partsWithin } from '../groups.js'
 import { storyGraph } from '../payload/limits.js'
 
 /**
@@ -46,6 +47,28 @@ function largestFan({ nodes, groups, edges }: View): number {
 export function rankBound(view: View): number {
   return Math.max(usualRank, Math.ceil(largestFan(view) / mostFanRanks))
 }
+
+/**
+ * How many ranks the links of a graph can pass in all before the engine takes too long to place its parts exactly.
+ * Up to here it takes about half a second.
+ */
+const mostRanksPassed = 230
+/** The share of that time the same links take when there are groups, measured on flowcharts and on tables. */
+const groupedShare = { parts: 2 / 3, tables: 1 / 3 }
+
+/** Estimates how many ranks the links pass in all, from the order of the parts. A link's text takes a place too. */
+function ranksPassed({ type, nodes, groups, edges }: View, bound: number): number {
+  const grouped = groups.flatMap((group) => group.nodes)
+  const order = new Map([...new Set([...grouped, ...nodes.map(({ id }) => id)])].map((id, i) => [id, i]))
+  const placeOf = (id: string) => order.get(id) ?? order.get(partsWithin(groups, id)[0])!
+  const passed = edges.reduce((sum, { from, to }) => sum + Math.abs(placeOf(from) - placeOf(to)), 0)
+  const texts = edges.filter(({ label }) => label).length
+  const share = groups.length ? groupedShare[type ? 'tables' : 'parts'] : 1
+  return (share * passed * (1 + texts / nodes.length)) / bound
+}
+
+/** Tells whether a graph takes the engine too long to place exactly with this many parts in a rank. */
+export const isSlow = (view: View, bound: number): boolean => ranksPassed(view, bound) > mostRanksPassed
 
 /** Labels take layers of their own, so a wide fan of them needs the quicker plans even on a small graph. */
 export function hasWideLabeledFan(view: View): boolean {
