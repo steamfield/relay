@@ -1,5 +1,6 @@
 /** Says in words what a picture shows, as a table or a list for everyone and in sentences for a screen reader. */
-import type { View } from '../contract.js'
+import type { PictureData, View } from '../contract.js'
+import { escape } from './ink.js'
 
 /** All three are made from `picture.data`. */
 export interface PictureWords {
@@ -10,7 +11,35 @@ export interface PictureWords {
   spoken: string
 }
 
+type Slices = Extract<PictureData, { kind: 'pie' }>['slices']
+
+/** "42%". A slice that is there but too small for a whole percent is "under 1%". */
+function shareText(value: number, total: number): string {
+  const percent = (value / total) * 100
+  return percent > 0 && percent < 1 ? 'under 1%' : Math.round(percent) + '%'
+}
+
+/** Writes a table whose first column names each row. */
+function table(columns: string[], rows: string[][]): string {
+  const headings = columns.map((column) => `<th scope="col">${escape(column)}</th>`).join('')
+  const body = rows.map(([name, ...cells]) =>
+    `<tr><th scope="row">${escape(name)}</th>${cells.map((cell) => `<td>${escape(cell)}</td>`).join('')}</tr>`)
+  return `<table><thead><tr>${headings}</tr></thead><tbody>${body.join('')}</tbody></table>`
+}
+
+function pieWords(slices: Slices): PictureWords {
+  const total = slices.reduce((sum, { value }) => sum + value, 0)
+  const rows = slices.map(({ name, value }) => [name, String(value), shareText(value, total)])
+  return {
+    label: 'See the numbers',
+    html: table(['Name', 'Value', 'Share'], rows),
+    spoken: rows.map(([name, value, share]) => `${name}: ${value}, ${share}.`).join(' '),
+  }
+}
+
 /** Returns the words of a view that has a `picture`. */
 export function pictureWords(view: View): PictureWords {
-  throw new Error('not implemented')
+  const { data } = view.picture!
+  if (data.kind === 'pie') return pieWords(data.slices)
+  throw new Error('Relay has no words for a picture of the kind ' + data.kind)
 }

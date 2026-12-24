@@ -100,7 +100,7 @@ export function figure(
     const type = view.type && (view.story || view.plan || view.picture) ? ` data-type="${view.type}"` : ''
     const style = view.palette && !shared ? ` style="${paletteStyle(view.palette)}"` : ''
     const region = view.type || view.accessible?.title ? escape(title) : 'System diagram'
-    const label = view.title || (!record ? title : '')
+    const label = view.picture?.title || view.title || (!record ? title : '')
     return success(
       `<figure class="relay-figure" id="${id}" data-theme="${theme}" data-metrics="${view.metrics}"${type}${style}>${preview}` +
         `<div class="relay-map" data-fit="${threshold}" tabindex="0" role="region" aria-label="${region}">${drawings}</div>` +

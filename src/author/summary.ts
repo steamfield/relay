@@ -61,8 +61,10 @@ export function summarizeView({ scene, range, fit, notes }: PreparedView): ViewS
     path: scene.path,
     title: scene.title,
     line: range.line,
-    parts: scene.nodes.filter((node) => isOwnPart(node) && !node.self).length,
+    // The one part of a picture is made by Relay, so it isn't one of the author's.
+    parts: scene.picture ? 0 : scene.nodes.filter((node) => isOwnPart(node) && !node.self).length,
     ...(scene.type && scene.type !== 'sequence' && { type: scene.type }),
+    ...(scene.picture && { picture: scene.picture.kind }),
     ...(scene.type === 'sequence' && { messages: contentsOf(scene).count }),
     wide: sizeOf(scene, 'wide'),
     fit,
