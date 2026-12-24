@@ -5,6 +5,7 @@ import type { Edit, NamedPart } from "relay-diagrams/author";
 import { Ambiguous, RenameRefused } from "../errors";
 import { Output } from "../services/output";
 import { Source } from "../services/source";
+import { choosePart } from "./choose-part";
 import { accepted, author, markdown as markdownModule, unusable } from "./library";
 
 interface Asked {
@@ -14,32 +15,17 @@ interface Asked {
   line: Option.Option<number>;
 }
 
-const lines = (parts: NamedPart[]) =>
-  new Intl.ListFormat("en").format(parts.map((part) => String(part.line)));
-
-/** Picks the one diagram that was meant. Two in a file can have the same path. */
 function choose(name: string, asked: Asked, found: NamedPart[]) {
-  const line = Option.getOrUndefined(asked.line);
-  const matching = line === undefined ? found : found.filter((part) => part.line === line);
-  const [part] = matching;
-  if (part && matching.length === 1) return Effect.succeed(part);
-  if (!found.length)
+  const chosen = choosePart(name, asked.part, found, Option.getOrUndefined(asked.line));
+  if ("part" in chosen) return Effect.succeed(chosen.part);
+  if (chosen.problem === "missing")
     return Effect.fail(
       new RenameRefused({
-        message: `${name} has no part ${asked.part}.`,
+        message: chosen.message,
         repair: `Write a part as its diagram’s path, a dot and its ID, such as shop.orders. relay check ${asked.file} lists the paths.`,
       }),
     );
-  const several = `Diagrams with that path start on lines ${lines(found)}`;
-  return Effect.fail(
-    new Ambiguous({
-      message:
-        found.length === 1
-          ? `The diagram with that path starts on line ${lines(found)}.`
-          : `${several} of ${name}.`,
-      repair: "Rerun with --line <n>.",
-    }),
-  );
+  return Effect.fail(new Ambiguous({ message: chosen.message, repair: "Rerun with --line <n>." }));
 }
 
 /** Says where each edit was, in the words and places of the original file. */

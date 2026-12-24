@@ -6,29 +6,14 @@ import { NoPlayground, NotLinkable, OpenFailed } from "../errors";
 import { Host } from "../services/host";
 import { Output } from "../services/output";
 import { Source } from "../services/source";
-import { accepted, author, markdown as compiler, link as links, unusable } from "./library";
-
-/** Where Playground is. Empty until it has a public address. */
-const builtInPlayground = "";
-
-const isLocal = ({ protocol, hostname }: URL) =>
-  protocol === "http:" && ["localhost", "127.0.0.1"].includes(hostname);
+import { accepted, author, unusable } from "./library";
+import { linkTo, playgroundAt } from "./playground";
 
 const playgroundAddress = Effect.fnUntraced(function* () {
-  const { playgroundUrl = builtInPlayground } = yield* AppConfig;
-  if (!playgroundUrl)
-    return yield* new NoPlayground({
-      message: "This build has no Playground address.",
-      repair: "Set RELAY_PLAYGROUND_URL.",
-    });
-  const url = URL.parse(playgroundUrl);
-  if (!url || (url.protocol !== "https:" && !isLocal(url)))
-    return yield* new NoPlayground({
-      message: `RELAY_PLAYGROUND_URL is "${playgroundUrl}", which isn’t an address Relay can link to.`,
-      repair: "Use one that starts with https://, or http://localhost while testing.",
-    });
-  url.hash = "";
-  return url.href;
+  const { playgroundUrl } = yield* AppConfig;
+  const playground = playgroundAt(playgroundUrl);
+  if ("url" in playground) return playground.url;
+  return yield* new NoPlayground(playground);
 });
 
 /** Fails unless every diagram in the file draws, because the person opening the link can't fix it. */
@@ -53,21 +38,12 @@ const checked = Effect.fnUntraced(function* (file: string) {
 const makeLink = Effect.fnUntraced(function* (file: string) {
   const playground = yield* playgroundAddress();
   const markdown = yield* checked(file);
-  const { compileDocument } = yield* compiler;
-  const { diagramsOf, encodeLink, LONG_LINK } = yield* links;
-  // check selects diagrams the same way, so a link holds the ones it lists.
-  const document = yield* accepted(compileDocument(markdown, { mode: "marker" }), unusable);
-  const fragment = yield* accepted(
-    yield* Effect.promise(() => encodeLink(diagramsOf(document))),
-    unusable,
-  );
-  const url = `${playground}#${fragment}`;
-  const long = url.length > LONG_LINK;
-  if (long)
+  const made = yield* accepted(yield* Effect.promise(() => linkTo(playground, markdown)), unusable);
+  if (made.long)
     yield* (yield* Output).note(
-      `The link has ${url.length} characters, and some chat apps cut long links.`,
+      `The link has ${made.length} characters, and some chat apps cut long links.`,
     );
-  return { url, length: url.length, long };
+  return made;
 });
 
 export const link = Effect.fn("link")(function* ({ file }: { file: string }) {

@@ -6,7 +6,6 @@ import { InputError } from "../errors";
 
 // Loaded when a command needs them, so help and the guide don't wait for a layout engine.
 export const author = Effect.promise(() => import("relay-diagrams/author"));
-export const link = Effect.promise(() => import("relay-diagrams/link"));
 export const markdown = Effect.promise(() => import("relay-diagrams/markdown"));
 export const publish = Effect.promise(() => import("relay-diagrams/publish"));
 

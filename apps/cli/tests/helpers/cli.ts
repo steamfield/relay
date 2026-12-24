@@ -43,6 +43,7 @@ export async function relay(args: string[], options: RunOptions = {}) {
       (async (url) => {
         throw new Error(`The test did not expect ${url} to open.`);
       }),
+    logLine: () => {},
   });
   const app = AppLayer(
     options.env ?? {},

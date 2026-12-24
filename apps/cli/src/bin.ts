@@ -37,6 +37,7 @@ const host = Host.layer({
   guides: join(import.meta.dirname, "guide"),
   readStdin,
   openUrl,
+  logLine: (text) => process.stderr.write(`${text}\n`),
 });
 const app = AppLayer(
   process.env,

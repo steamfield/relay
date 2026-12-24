@@ -4,11 +4,11 @@ import { Effect, FileSystem, Path } from "effect";
 import type { Picture } from "relay-diagrams/author";
 import { AppConfig } from "../config";
 import { BrowserFailed, BrowserMissing, InputError } from "../errors";
-import { findBrowser } from "../platform/browser";
 import { CaptureError, capture } from "../platform/chrome";
 import { Host } from "../services/host";
 import { Output } from "../services/output";
 import { notWritten, Source } from "../services/source";
+import { browserHere, browserStopped } from "./browser";
 import { accepted, author, publish, unusable } from "./library";
 
 interface Asked {
@@ -20,23 +20,19 @@ interface Asked {
   theme: "light" | "dark";
 }
 
-const browserFailed = (page: string, total: number, { view, saved, reason }: CaptureError) =>
+const browserFailed = (page: string, total: number, error: CaptureError) =>
   new BrowserFailed({
-    message:
-      `Relay wrote ${page}, but the browser ${reason === "timeout" ? "stopped answering" : "quit"} ` +
-      `at ${view.replace(/\.png$/, "")} after ${saved} of ${total} pictures.`,
+    message: `${browserStopped(error)}, after ${error.saved} of ${total} pictures. The page is at ${page}.`,
     repair: "A sandbox may be blocking it. Run this outside the sandbox, or open the page.",
   });
 
 const chosenBrowser = Effect.fnUntraced(function* (page: string) {
   const { env } = yield* AppConfig;
   const { platform } = yield* Host;
-  const found = yield* Effect.promise(() => findBrowser(env, platform));
+  const found = yield* Effect.promise(() => browserHere(env, platform));
   if (typeof found === "string") return found;
-  return yield* new BrowserMissing({
-    message: `Relay wrote ${page}, but found no browser to take pictures with. It looked for ${found.looked.join(", ")}.`,
-    repair: "Install Chrome or Edge, or set CHROME_PATH to where one is.",
-  });
+  const { message, repair } = found;
+  return yield* new BrowserMissing({ message: `${message} The page is at ${page}.`, repair });
 });
 
 /** Runs the browser, and when interrupted waits until it's gone. */
