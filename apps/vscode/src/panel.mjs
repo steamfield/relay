@@ -10,6 +10,7 @@ const api = acquireVsCodeApi()
 const target = document.getElementById('target')
 const errors = document.getElementById('errors')
 const article = document.querySelector('main')
+article.dataset.relayHistory = 'off'
 const save = document.getElementById('save')
 const source = document.getElementById('source')
 let mounted, previous, pending

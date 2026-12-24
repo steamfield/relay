@@ -33,7 +33,7 @@ The embeddable reader renders the same document into a host element without file
 
 **Job.** I want to edit the Markdown already in my repository and see the same result I will publish, including unsaved edits.
 
-Run **Relay: Open Side Preview** from the Command Palette with a Markdown buffer open. A dedicated panel beside the source uses the shared reader for plain diagrams of the five types Relay draws and for marked stories, including unsaved edits. Keep other Mermaid, such as Gantt charts, visible there as source. The standard [Markdown preview](https://code.visualstudio.com/docs/languages/markdown) remains available for native Mermaid. Explain the two commands at installation. The [coexistence experiment](evidence/006/README.md) showed that another extension could claim every marked fence before Relay’s native hook ran.
+Run **Relay: Open Side Preview** from the Command Palette with a Markdown buffer open. A dedicated panel beside the source uses the shared reader for plain diagrams, plans and marked stories, including unsaved edits. Keep unsupported Mermaid visible there as source. The standard [Markdown preview](https://code.visualstudio.com/docs/languages/markdown) remains available for native Mermaid. Explain the two commands at installation. The [coexistence experiment](evidence/006/README.md) showed that another extension could claim every marked fence before Relay’s native hook ran.
 
 - Offer **Insert Relay Diagram** at the cursor and **Export Diagram as SVG**. From the editor, target the fence containing the cursor. From a preview, target the displayed view. With no unambiguous source target, ask the author to select one. Show the path and step before saving, especially if the preview and cursor differ. Use editor edits that undo normally. Do not rewrite an existing diagram on opening or saving.
 - **Relay: Show All Views** puts every drawing of the document on one page with its size, so an author can check a large system without opening its parts one by one. Errors and warnings are listed above the drawings, so a broken diagram is never just missing. It follows edits. `relay.columnWidth` sets the column that drawings and warnings are judged against.
@@ -51,11 +51,13 @@ Show the full view path beside the SVG export choice. Export just that diagram u
 
 ## Host behavior
 
+Following a task from a plan adds one browser history entry without changing the address. Back returns to the task. To leave history to the host, set `data-relay-history="off"` on an element around the plan before mounting it. The VS Code preview sets it on `<main>`. Readers can still return with the button above the diagram.
+
 | Destination | What to expect | Plan |
 | --- | --- | --- |
-| Relay reader and Playground | Supported plain flowcharts and sequence, state, ER and class diagrams render automatically. Marked stories render with controls. | [06a](Plans/03-motion/apps/06a-reader.md) and [06b](Plans/03-motion/apps/06b-playground.md) |
-| VS Code with Relay | **Relay: Open Side Preview** renders the same five types and marked stories. Standard preview keeps its existing handlers. | [06c](Plans/03-motion/apps/06c-vscode.md) |
-| JS and remark sites | Author-controlled build emits SVG and text. Host mounts optional playback. Marker-only by default, and `plain: true` draws unmarked diagrams of the five types too. `colors` sets the palette. | [06](Plans/03-motion/06-publishing.md) |
+| Relay reader and Playground | Supported plain flowcharts, sequence, state, ER and class diagrams and Gantt charts render automatically. Marked stories render with controls. | [06a](Plans/03-motion/apps/06a-reader.md) and [06b](Plans/03-motion/apps/06b-playground.md) |
+| VS Code with Relay | **Relay: Open Side Preview** renders the same six types and marked stories. Standard preview keeps its existing handlers. | [06c](Plans/03-motion/apps/06c-vscode.md) |
+| JS and remark sites | Author-controlled build emits SVG and text. Host mounts optional playback. Marker-only by default, and `plain: true` draws unmarked diagrams of the six types too. `colors` sets the palette. | [06](Plans/03-motion/06-publishing.md) |
 | [GitHub](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams) and [Obsidian without Relay](https://obsidian.md/help/advanced-syntax) | A compatible Mermaid version can show the underlying diagram. The comments alone do not install Relay. Offer an exported still, explanation and a link to an interactive page the author controls. | Verify and document in [08](Plans/04-release/08-package-and-handoff.md) |
 | Obsidian Reading View, then [VitePress](https://vitepress.dev/guide/markdown) | Candidates for native integration after v1. Test plugin coexistence and build output before announcing support. | [09](Plans/04-release/09-other-hosts.md) |
 
