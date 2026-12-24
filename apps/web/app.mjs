@@ -3,6 +3,7 @@ import { mountPlayground } from './playground/index.mjs'
 import { examples } from './examples.mjs'
 import { mountRead } from './read/index.mjs'
 import { openFile } from './read/files.mjs'
+import { decodeLink, isLink } from 'relay-diagrams/link'
 
 const get = (id) => document.getElementById(id)
 const worker = () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
@@ -14,6 +15,10 @@ let request
 let initialized = false
 let updating = false
 let count = 0
+// The address of the link the draft came from, until the draft is edited or replaced.
+let openedLink = ''
+// The link being read. Clearing or replacing it keeps an earlier link from opening late.
+let openingLink = ''
 const read = mountRead({ worker, theme, beginEdit, notify })
 const playground = mountPlayground(get('playground'), {
   examples,
@@ -36,6 +41,12 @@ const playground = mountPlayground(get('playground'), {
   // Typing after a replacement began means this edit is wanted. Asking later could
   // interrupt a keystroke and discard it.
   onChange() {
+    openedLink = ''
+    if (openingLink) {
+      openingLink = ''
+      notify('Stopped opening the link to keep this edit.')
+    }
+    syncAddress()
     if (request && read.cancelOpen())
       notify('Stopped opening the other document to keep this edit. Apply or cancel it, then open the file again.')
   },
@@ -54,6 +65,11 @@ function clearNotice() {
 get('dismiss').onclick = () => notify('')
 window.addEventListener('resize', clearNotice)
 
+const address = (name) => (name === 'playground' && openedLink) || '#' + name
+function syncAddress() {
+  if (location.hash !== address(page)) history.replaceState(history.state, '', address(page))
+}
+
 function show(name) {
   if (page) positions[page] = window.scrollY
   page = name
@@ -64,14 +80,31 @@ function show(name) {
     else link.removeAttribute('aria-current')
   }
   document.title = 'Relay · ' + (name === 'read' ? 'Read' : 'Diagram playground')
-  if (location.hash !== '#' + name) history.replaceState(history.state, '', '#' + name)
+  syncAddress()
   window.scrollTo(0, positions[name])
 }
 
-function startDraft(markdown) {
+function startDraft(markdown, link = '') {
   request = undefined
   initialized = true
+  openedLink = link
+  openingLink = ''
+  show('playground')
   playground.open({ markdown, documentId: 'draft-' + ++count })
+}
+
+async function openLink(link) {
+  openingLink = link
+  const decoded = await decodeLink(link)
+  if (openingLink !== link) return
+  openingLink = ''
+  const replace = () => decoded.ok && confirm('Discard your Playground changes and open this link?')
+  // An edit being applied returns to Read when it's done, so nothing may take its place.
+  if (updating || (playground.dirty() && !replace())) show(page)
+  else startDraft(decoded.value ?? examples.starter, decoded.ok ? link : '')
+  if (decoded.ok) return
+  const [{ message, repair }] = decoded.diagnostics
+  notify(message + ' ' + repair, true)
 }
 
 function beginEdit(target) {
@@ -84,6 +117,7 @@ function beginEdit(target) {
   notify('')
   request = target
   initialized = true
+  openedLink = openingLink = ''
   show('playground')
   playground.open(target)
 }
@@ -103,6 +137,7 @@ async function open(input) {
   if (request && playground.dirty() && !confirm('Discard the diagram edit and open another document?'))
     return false
   return read.open(input, () => {
+    openingLink = ''
     if (request) {
       playground.close()
       request = undefined
@@ -114,14 +149,16 @@ async function open(input) {
 }
 
 function route() {
+  openingLink = ''
   if (location.hash === '#read') {
     show('read')
     if (!read.active()) void open({ name: 'Receipt delivery.md', markdown: examples.walkthrough })
   } else {
     read.cancelOpen()
     notify('')
-    show('playground')
-    if (!initialized) startDraft(examples.starter)
+    if (isLink(location.hash) && location.hash !== openedLink) void openLink(location.hash)
+    else if (initialized) show('playground')
+    else startDraft(examples.starter)
   }
 }
 
@@ -218,7 +255,8 @@ for (const tab of document.querySelectorAll('.shell nav a')) {
   tab.addEventListener('click', (event) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
-    if (tab.hash !== location.hash) history.pushState(null, '', tab.hash)
+    const next = address(tab.hash.slice(1))
+    if (next !== location.hash) history.pushState(null, '', next)
     route()
   })
 }
