@@ -62,7 +62,7 @@ Participants are parts. Messages are links with an order. `box` is a group. The 
 
 ### 4. Mermaid draws the charts and other common types
 
-Mermaid 13 draws without a browser, and each type is its own package. So those five types are drawn by Mermaid with Relay's colors and placed as a picture inside a Relay figure. They have no steps and nothing in them opens. They can sit inside a part: we added `%%@relay` and `%%@view` under the first line of every example in Mermaid's docs, and all of them drew the same picture as before.
+Mermaid 13 draws without a browser, and each type is its own package. So those five types are drawn by Mermaid with Relay's colors, and Relay writes the shapes and text into its own SVG. Until 23 December 2026 this said they would be placed as an image. [The plan](../Plans/pictures.md#phase-1-a-picture-in-a-figure) says why that changed. They have no steps and nothing in them opens. They can sit inside a part: we added `%%@relay` and `%%@view` under the first line of every example in Mermaid's docs, and all of them drew the same picture as before.
 
 We tried OpenChart for the charts. It works for two types, and [the plan](../Plans/pictures.md#why-not-openchart) says why it isn't worth it here.
 
