@@ -2,7 +2,9 @@ import test from 'node:test'
 import { build } from 'esbuild'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { runStep } from '../scripts/candidate/run-step.mjs'
@@ -38,13 +40,42 @@ test('the library archive holds the build, its notices and the install guide as 
   const root = join(output, 'package')
   assert.deepEqual(readdirSync(root).sort(), ['README.md', 'THIRD-PARTY-NOTICES.txt', 'dist', 'package.json'])
   assert.equal(readFileSync(join(root, 'README.md'), 'utf8'), readFileSync(join(project, 'docs/install.md'), 'utf8'))
-  assert.match(readFileSync(join(root, 'THIRD-PARTY-NOTICES.txt'), 'utf8'), /elkjs 0\.12\.2[\s\S]*Eclipse Public License/)
   const packed = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
   assert.equal(packed.scripts, undefined)
   assert.equal(packed.devDependencies, undefined)
+  assert.deepEqual(packed.bin, { relay: 'dist/cli/relay.js' })
+  assert.ok(existsSync(join(root, packed.bin.relay)), packed.bin.relay)
+  for (const guide of ['author-guide.md', 'large-systems.md'])
+    assert.deepEqual(readFileSync(join(root, 'dist/cli/guide', guide)), readFileSync(join(project, 'docs', guide)))
   for (const key of ['name', 'version', 'private', 'type', 'engines', 'exports', 'dependencies'])
     assert.deepEqual(packed[key], manifest[key], key)
   for (const target of Object.values(packed.exports)) assert.ok(existsSync(join(root, target)), target)
+  const notices = readFileSync(join(root, 'THIRD-PARTY-NOTICES.txt'), 'utf8')
+  assert.match(notices, /elkjs 0\.12\.2[\s\S]*Eclipse Public License/)
+  const effect = join(project, 'apps/cli/node_modules/effect')
+  const { version } = JSON.parse(readFileSync(join(effect, 'package.json'), 'utf8'))
+  const license = readFileSync(join(effect, 'LICENSE'), 'utf8').trimEnd()
+  assert.ok(notices.includes(`\neffect ${version}\n\n${license}`), 'missing Effect license')
+})
+
+test('the packed command checks a file through the link npm creates in node_modules/.bin', async (t) => {
+  const cwd = directory(t, { 'one.md': '```mermaid\nflowchart LR\n  a[App] --> b[API]\n  %%@relay 1\n```\n' })
+  const archive = await packLibrary({ project, output: cwd })
+  const modules = join(cwd, 'node_modules')
+  const root = join(modules, 'relay-diagrams')
+  mkdirSync(root, { recursive: true })
+  execFileSync('tar', ['-xzf', archive, '--strip-components=1', '-C', root], { cwd })
+  const packed = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+  for (const name of Object.keys(packed.dependencies)) {
+    mkdirSync(dirname(join(modules, name)), { recursive: true })
+    symlinkSync(join(project, 'node_modules', name), join(modules, name))
+  }
+  const command = join(modules, '.bin/relay')
+  mkdirSync(dirname(command))
+  chmodSync(join(root, packed.bin.relay), 0o755)
+  symlinkSync(join('..', packed.name, packed.bin.relay), command)
+  const printed = execFileSync(command, ['check', 'one.md'], { cwd, encoding: 'utf8' })
+  assert.match(printed, /^one\.md: 1 diagram, 2 parts\b/)
 })
 
 test('packing twice gives the same bytes', async (t) => {
@@ -59,6 +90,28 @@ const library = {
   'dist/index.js': 'export {}',
   'docs/install.md': '# Install\n',
 }
+
+test('a library without a bin packs without a CLI build', async (t) => {
+  const output = directory(t)
+  await packLibrary({ project: directory(t, library), output })
+  assert.deepEqual(readdirSync(output), ['sample-1.0.0.tgz'])
+})
+
+for (const missing of ['dist/cli/relay.js', '.qa/cli-inputs.json']) {
+  test(`packing a bin without ${missing} asks for a CLI build and leaves no archive`, async (t) => {
+    const sample = {
+      ...library,
+      'package.json': { ...library['package.json'], bin: { relay: 'dist/cli/relay.js' } },
+      'dist/cli/relay.js': '#!/usr/bin/env node\n',
+      '.qa/cli-inputs.json': ['apps/cli/src/bin.ts'],
+    }
+    delete sample[missing]
+    const output = directory(t)
+    await assert.rejects(packLibrary({ project: directory(t, sample), output }), /npm run build:cli/)
+    assert.deepEqual(readdirSync(output), [])
+  })
+}
+
 for (const [missing, pattern] of [['docs/install.md', /docs\/install\.md/], ['dist/index.js', /dist/]]) {
   test(`packing without ${missing} fails by name and leaves no archive`, async (t) => {
     const kept = Object.fromEntries(Object.entries(library).filter(([name]) => name !== missing))
