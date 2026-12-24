@@ -593,11 +593,11 @@ A plan doesn't count toward `W_CROWDED` and never gives `W_FOLD`. It has no dire
 | --- | --- | --- |
 | Bootstrap, gzip | 35,626 bytes | 35,840, not raised, and 35,806 for phase 3, which adds nothing to it. 35,715 with everything the scaffold adds, tried |
 | Player, explorer | 29,184 and 34,926 | Same limit |
-| What a page loads for a plan | new | 6 KiB. All of phase 3 was written once, quickly, and measured: 4,946 bytes. The scaffold has 2,174. In phase 4's scaffold it's 5,024, with lane 3b still to come: see below |
+| What a page loads for a plan | new | 6.5 KiB, raised from 6 in phase 4's scaffold. All of phase 3 was written once, quickly, and measured: 4,946 bytes. The scaffold has 2,174. In phase 4's scaffold it's 5,024, with lane 3b still to come: see below |
 | `validate` | 241,099 | 266,240, raised from 256,000 in phase 2's scaffold. It was 254,923 after phase 1 |
 | Layout of 60 tasks, both widths | new | 100 ms CPU |
 
-What is left of the plan's 6 KiB doesn't hold lanes 3b and 4c. With both written quickly it was 6,155 bytes, 11 over:
+6 KiB, the first limit, doesn't hold lanes 3b and 4c. With both written quickly it was 6,155 bytes, 11 over:
 
 | | Bytes, gzip |
 | --- | --- |
@@ -605,7 +605,7 @@ What is left of the plan's 6 KiB doesn't hold lanes 3b and 4c. With both written
 | Lane 3b, as phase 3's prototype had it | about 760 |
 | Lane 4c, as a prototype | about 380 |
 
-A finished lane 3b will be larger than its prototype. Decide the limit before 4c starts. One of 6.5 KiB would leave 1,230 bytes for 3b and 400 for 4c. Only a page with a plan loads this file.
+So the limit is 6.5 KiB: up to 1,230 bytes for 3b, which will be larger than its prototype, and 400 for 4c. Only a page with a plan loads this file.
 
 The bootstrap has 125 bytes left after that, and how the lazy file is written decides it. These were all built and measured:
 
