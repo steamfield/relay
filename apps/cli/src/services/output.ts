@@ -17,19 +17,24 @@ const write = (writer: Writer, text: string) =>
     ),
   );
 
-const success = (value: Record<string, unknown>) => JSON.stringify({ ok: true, ...value });
+const success = (value: object) => JSON.stringify({ ok: true, ...value });
 
 const oneLine = (text: string) => text.replace(/\s*\n\s*/g, " ");
 
-function envelope({ _tag, message, repair, ...rest }: PrintedError, debug: boolean) {
-  const stack = debug && "stack" in rest ? rest.stack : undefined;
+/** Where a bug happened. Other errors say all there is to say in their message. */
+const stackOf = (error: PrintedError, debug: boolean) =>
+  debug && error._tag === "Defect" ? error.stack : undefined;
+
+function envelope(error: PrintedError, debug: boolean) {
+  const { _tag, message, repair, diagnostic } = error;
+  const stack = stackOf(error, debug);
   return {
     ok: false,
     error: {
       code: _tag,
       message,
       repair,
-      ...(rest.diagnostic && { diagnostic: rest.diagnostic }),
+      ...(diagnostic && { diagnostic }),
       ...(stack && { stack }),
     },
   };
@@ -41,9 +46,9 @@ export class Output extends Context.Service<
     json: boolean;
     setJson: (value: boolean) => Effect.Effect<void>;
     /** Prints what a command found once it has finished: `value` with --json, `text` without. */
-    result: (value: Record<string, unknown>, text: string, exitCode?: 0 | 1) => Effect.Effect<void>;
+    result: (value: object, text: string, exitCode?: 0 | 1) => Effect.Effect<void>;
     /** Prints a Markdown document exactly as it is, or `value` with --json. */
-    document: (value: Record<string, unknown>, markdown: string) => Effect.Effect<void>;
+    document: (value: object, markdown: string) => Effect.Effect<void>;
     /** Tells a person something about a command that worked. Dropped with --json. */
     note: (text: string) => Effect.Effect<void>;
     /** Prints the waiting result and returns the exit code. */
@@ -87,8 +92,18 @@ export class Output extends Context.Service<
         error: Effect.fnUntraced(function* (error: PrintedError, debug: boolean) {
           if (json) yield* write(stdout, `${JSON.stringify(envelope(error, debug))}\n`);
           else if (error._tag !== "Interrupted") {
-            yield* write(stderr, `relay: ${oneLine(`${error.message} ${error.repair}`)}\n`);
-            if (debug && "stack" in error && error.stack) yield* write(stderr, `${error.stack}\n`);
+            yield* write(
+              stderr,
+              `relay: ${oneLine(`${error.message} ${error.repair}`)}
+`,
+            );
+            const stack = stackOf(error, debug);
+            if (stack)
+              yield* write(
+                stderr,
+                `${stack}
+`,
+              );
           }
           return exitCodes[error._tag];
         }),

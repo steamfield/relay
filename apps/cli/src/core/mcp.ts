@@ -60,7 +60,8 @@ export const mcp = Effect.fn("mcp")(function* () {
       },
       log,
     };
-    const onError = (error: Error) => log({ error: error.message });
+    // The message can quote what the app sent, which may be the document.
+    const onError = (error: Error) => log({ error: error.name });
     const serving = serveOnStdio(() => createServer(deps), onError, signal).then(async () => {
       await Promise.all(drawing);
       resume(Effect.void);
