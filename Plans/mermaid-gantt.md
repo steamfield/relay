@@ -544,6 +544,9 @@ Marks weren't counted, because a path can't name one. The sixth type is a plan, 
 
 - So Back from a second arrival goes to the second task, with no line in the shop, and Back again goes to the first task.
 - "Return" calls `history.back()` when the current entry has our `page` and the number of the open visit. Otherwise it returns directly.
+- A router can push an entry with a copy of our state on top of ours. The button's `history.back()` then lands on the same number. The button was pressed, so that landing returns to the task. A plain Back to the same number still does nothing.
+- A browser puts back its own scroll after `popstate`, which overrides ours when a height changed. Setting `history.scrollRestoration` in the listener is too late. So `leave` sets it to `manual` before it pushes, for the entry of the plan and the new one. On `pagehide` the entry the reader is on gets the site's own value back, so a reload or a return from another page scrolls as the site wants. A site that has `manual` already keeps it. When history is left alone, so is this.
+- A page can scroll inside an element. After the window has moved by the difference, a row that still isn't in sight is brought in with `scrollIntoView({ block: 'nearest', behavior: 'instant' })`. Nothing more moves when it's in sight.
 - A visit whose plan or target is no longer on the page just ends. The listener goes when no `[data-relay-active]` on the page holds a plan any more. It can't go with the last plan that is shown, because a plan inside the shop is hidden while its reader is in Payments. A cleanup runs before the root loses the attribute, so look a microtask later.
 - An element with `data-relay-history="off"` around a plan leaves history alone. VS Code's panel has it.
 - Returning opens the plan's view with `open()`, asks `rowOf` for the row, focuses it without scrolling, then scrolls at once by the difference between its place now and the one kept. `rowOf` opens a closed section and puts the row in its place before it answers, because an observer would do that a frame too late. A plan that was rebuilt meanwhile is found again by its view path and task ID, and otherwise the visit just ends.
@@ -1027,7 +1030,7 @@ For the test writers:
   - The table under "History" is the rule. Keep the departures of this load in a list by their number. A jump from entry 1 drops everything after it, as the browser does.
   - `leave` does nothing when the plan is in `[data-relay-history="off"]`, or when `history.state` holds something that isn't an object. `back` then returns directly.
   - `back` calls `history.back()` only when the current entry is that of the open visit. The rest happens in `popstate`.
-  - To return: `end()`, then `planOf`, `open()` of its view, `rowOf`, focus without scrolling, and `scrollBy` with `behavior: 'instant'`, because a site can have smooth scrolling in its CSS. When `planOf` finds nothing, stop after `end()`.
+  - To return: `end()`, then `planOf`, `open()` of its view, `rowOf`, focus without scrolling, and `scrollBy` with `behavior: 'instant'`, because a site can have smooth scrolling in its CSS. Then look whether the row is in sight, as under "History", which also says what `scrollRestoration` and a copied state need. When `planOf` finds nothing, stop after `end()`.
   - `at` changes with every `popstate` that is ours, also when the visit is gone, or the next Back is taken for a Forward.
   - `watch` is called by each plan that is shown and keeps one listener, as under "History".
 - Behavior of today:
