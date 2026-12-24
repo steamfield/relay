@@ -13,7 +13,9 @@ import { groupStyle, headingWidth, ownGroup, type GroupStyle } from './nesting.j
 import { piecesOf, type Area, type MeasuredEdge, type MeasuredView } from './own-group.js'
 import { acrossRegions } from './region-links.js'
 import { regionStyle } from './regions.js'
+import { tableWidth } from './rows.js'
 import { endPoints, lanePitch, spreadLanes } from './strip-lanes.js'
+import { inNarrowerClasses } from './strip-narrow.js'
 import {
   corner, endsAt, gaps, isDot, margin, narrowestState, placeRows, portPitch, rowAt, stateBox, textClear, textGap,
   textLift, textOf, widestState, withNotes, withNotesInside, type Beside, type Lane, type Placed,
@@ -162,6 +164,8 @@ interface Contents {
   /** Without the attached notes. */
   view: View
   notes: Map<string, Part[]>
+  /** How wide its tables are. */
+  tables: number
   /** How wide the notes of each composite state can be, once that is known. */
   noteWidths: Map<string, number>
   /** What the notes of states leave free at the right, beside the lanes that pass them. */
@@ -188,7 +192,7 @@ function stateColumn(view: MeasuredView, down: MeasuredEdge[], x: number) {
 }
 
 function arrange(contents: Contents, width: number, textWidth: number, withBesides: boolean): Strip {
-  const { notes, noteWidths, spare } = contents
+  const { notes, tables, noteWidths, spare } = contents
   const view = worded(contents.view, textWidth)
   const besides = withBesides ? statesBeside(view, notes) : []
   const style = { ...groupStyle(view, true), ...headingRoom }
@@ -204,7 +208,7 @@ function arrange(contents: Contents, width: number, textWidth: number, withBesid
   const hasTables = isTables(view)
   const left = depths.length ? groupMargin + margin * Math.max(...depths) : undefined
   if (hasTables) wordDirect(down, (edge) => view.type === 'er' && goesUp(edge))
-  const { column, middle } = hasTables ? tableColumn(view.nodes, down, left) : stateColumn(view, down, left ?? margin)
+  const { column, middle } = hasTables ? tableColumn(view.nodes, tables, down, left) : stateColumn(view, down, left ?? margin)
   if (hasTables) {
     wordLanes(lanes, textWidth, besideTables(width, column), view.type === 'er')
   }
@@ -217,7 +221,7 @@ function arrange(contents: Contents, width: number, textWidth: number, withBesid
   })
   const rows = items.map((item, place) => {
     const ends = endsAt(place, lanes, besides)
-    if (hasTables) return noted(tableRowAt(item, ends, style, passes(place)), place)
+    if (hasTables) return noted(tableRowAt(item, tables, ends, style, passes(place)), place)
     return noted(rowAt(item, ends, view, w, down, style), place)
   })
   for (const beside of besides) {
@@ -397,17 +401,17 @@ const worded = (view: View, width: number): MeasuredView => ({
 const mostPasses = 4
 
 /** Arranges the column again until the notes fit: only a finished one says how wide it is and where its lanes run. */
-function arrangeNotes(contents: Pick<Contents, 'view' | 'notes'>, ...rest: [number, number, boolean]): Strip {
+function arrangeNotes(contents: Omit<Contents, 'noteWidths' | 'spare'>, ...rest: [number, number, boolean]): Strip {
   const { view, notes } = contents
   const isNoted = view.groups.some(({ id }) => notes.has(id))
   let spare = 0
   let best: Strip | undefined
   for (let pass = 1; pass <= mostPasses; pass++) {
-    let strip = arrange({ view, notes, noteWidths: new Map(), spare }, ...rest)
+    let strip = arrange({ ...contents, noteWidths: new Map(), spare }, ...rest)
     // The notes of a composite state go all the way across it.
     if (isNoted) {
       const noteWidths = new Map(strip.geometry.groups.map(({ id, w }) => [id, w - 2 * margin]))
-      strip = arrange({ view, notes, noteWidths, spare }, ...rest)
+      strip = arrange({ ...contents, noteWidths, spare }, ...rest)
     }
     if (!best || strip.geometry.width < best.geometry.width) best = strip
     const over = strip.geometry.width - rest[0]
@@ -425,21 +429,23 @@ function arrangeNotes(contents: Pick<Contents, 'view' | 'notes'>, ...rest: [numb
 export function layoutStrip(authored: View, width: number, finish: (strip: Strip) => Geometry): Geometry {
   const { bare: view, notes } = detach(authored)
   let narrowest: Geometry | undefined
+  let redraw: ((tables: number) => Geometry) | undefined
   let failure: unknown
   const widths = isTables(view) ? tableTextWidths : textWidths
   // Only ER labels need a second pass to make room for a reading arrow.
   for (const textWidth of view.type === 'class' ? [widths[0]] : widths) {
     for (const withBesides of statesBeside(view as MeasuredView, notes).length ? [true, false] : [false]) {
+      const draw = (tables: number) => finish(arrangeNotes({ view, notes, tables }, width, textWidth, withBesides))
       try {
-        const drawing = finish(arrangeNotes({ view, notes }, width, textWidth, withBesides))
+        const drawing = draw(tableWidth)
         if (drawing.width <= width) return drawing
-        if (!narrowest || drawing.width < narrowest.width) narrowest = drawing
+        if (!narrowest || drawing.width < narrowest.width) [narrowest, redraw] = [drawing, draw]
       } catch (error) {
         if (!(error instanceof LayoutError)) throw error
         failure ??= error
       }
     }
   }
-  if (narrowest) return narrowest
-  throw failure
+  if (!narrowest) throw failure
+  return (view.type === 'class' && inNarrowerClasses(authored.nodes, narrowest, width, redraw!)) || narrowest
 }
