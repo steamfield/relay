@@ -20,7 +20,7 @@ const entries = {
   './story': ['frameAt', 'outcome'],
   './layout': ['layout'],
   './markdown': ['compileDocument', 'editBlock', 'editToken', 'tokenAt'],
-  './author': ['checkMarkdown', 'describe', 'partAt', 'renamePart', 'renderSheet', 'summarize'],
+  './author': ['checkMarkdown', 'describe', 'partAt', 'partsNamed', 'renamePart', 'renderSheet', 'summarize'],
   './payload': ['decodeIndex', 'decodeScene', 'encodeIndex', 'encodeScene', 'validateScene'],
   './render': ['renderFigure', 'renderSvg'],
   './figure.css': 'file',

@@ -243,7 +243,7 @@ Each failure is a tagged error in `apps/cli/src/errors.ts`, and one table there 
 | Missing file, folder, no permission, not UTF-8 | `InputError` | `There is no file at x.md. Check the path.` The parked branch has the four sentences | 2 |
 | No browser for `--png` | `BrowserMissing` | The page is written. The message names the places it looked and `CHROME_PATH` | 2 |
 | The browser quits or hangs for 30 s | `BrowserFailed` | The page is written. The message names the view, how many pictures were saved, and that a sandbox may block it. It says to run the command outside the sandbox or open the page | 2 |
-| Rename refused, or no such part | `RenameRefused` | The library's message and repair. The file is untouched | 1 |
+| Rename refused, or no such part | `RenameRefused` | The library's message and repair, after `file:line` when it points at one. The file is untouched | 1 |
 | Two runs have that view path | `Ambiguous` | The line each run starts on. `Rerun with --line <n>.` | 2 |
 | The file changed while renaming | `InputError` | `x.md changed while Relay was working. Run it again.` The file is untouched | 2 |
 | No Playground address | `NoPlayground` | `This build has no Playground address. Set RELAY_PLAYGROUND_URL.` | 2 |

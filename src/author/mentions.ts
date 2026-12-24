@@ -13,6 +13,10 @@ export interface PartName {
   view: string
   id: string
 }
+/** A part an author named by its path, and the line its run starts on. */
+export interface NamedPart extends PartName {
+  line: number
+}
 /** One place that names a part. */
 export interface Mention {
   /** The view the part is in. For a segment of a path, that is the view the path has reached. */
@@ -162,4 +166,18 @@ export function partAt(document: Document, offset: number): (PartName & { range:
     )
     if (found) return { root, view: found.view, id: found.id, range: found.range }
   }
+}
+
+/**
+ * Reads a part's path as an author writes it, such as `shop.orders` or `shop."api v2"`: the view, then the ID.
+ * Returns one name for each run that has the view, whether or not the view has the part.
+ */
+export function partsNamed(document: Document, path: string): NamedPart[] {
+  const ids = readPath(path)?.map(({ id }) => id) ?? []
+  const id = ids.pop()
+  if (id === undefined || !ids.length) return []
+  const view = ids.map(segment).join('.')
+  return document.roots.flatMap(({ views }, root) =>
+    views.some((candidate) => candidate.path === view) ? [{ root, view, id, line: views[0].fence.line }] : [],
+  )
 }

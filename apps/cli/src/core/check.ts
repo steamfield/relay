@@ -3,7 +3,7 @@
 import { Effect } from "effect";
 import { Output } from "../services/output";
 import { Source } from "../services/source";
-import { accepted, author } from "./library";
+import { accepted, author, unusable } from "./library";
 
 export const check = Effect.fn("check")(function* (options: {
   file: string;
@@ -16,6 +16,7 @@ export const check = Effect.fn("check")(function* (options: {
   const { checkMarkdown, describe } = yield* author;
   const summary = yield* accepted(
     yield* Effect.promise(() => checkMarkdown(markdown, options.width)),
+    unusable,
   );
   const passed = summary.valid && !(options.strict && summary.findings.length > 0);
   yield* output.result({ file: name, ...summary }, describe(name, summary), passed ? 0 : 1);
