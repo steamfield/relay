@@ -1,12 +1,15 @@
 /** Copies one commit into a clean temporary project, so ignored files can never reach an artifact. */
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import { cp, lstat, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
 const maxGitOutputBytes = 64 * 1024 * 1024
 const maxNamedChanges = 10
+/** The command has its own lockfile. It links the library, so the root is installed first. */
+const commandFolder = 'apps/cli'
 
 /**
  * Exports and installs the project's files. Call `close` to remove the copy.
@@ -29,6 +32,8 @@ export async function exportSource({ project, allowDirty }) {
     if (dirty) await copyWorkingTree(project, directory)
     else copyCommit(project, directory)
     install(project, directory)
+    const command = join(directory, commandFolder)
+    if (existsSync(command)) install(join(project, commandFolder), command)
     const lockfile = createHash('sha256')
       .update(await readFile(join(directory, 'package-lock.json')))
       .digest('hex')

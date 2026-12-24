@@ -6,7 +6,7 @@ import { dirname, join, resolve } from 'node:path'
 import { artifactKinds, buildManifest, serialize, verifyManifest } from './manifest.mjs'
 import { exportSource } from './source.mjs'
 
-/** The site installs the packed library, and packing needs the `dist/` that the web step builds. */
+/** The site installs the packed library, and packing needs the `dist/` and command that the web step builds. */
 const stepOrder = ['web', 'library', 'site', 'extension', 'guides']
 
 /**

@@ -11,9 +11,16 @@ jobs:
         with:
           node-version-file: .node-version
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/cli/package-lock.json
+      # The command links the library and is bundled with its esbuild, so the library is installed first.
       - run: npm ci
+      - run: npm --prefix apps/cli ci
       - run: node_modules/.bin/playwright-core install --with-deps chromium
+      - run: npm run build:cli
       - run: npm run verify
+      - run: npm --prefix apps/cli run verify
   landing:
     runs-on: ubuntu-latest
     steps:
