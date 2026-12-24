@@ -1,0 +1,163 @@
+@reference "./global.css";
+
+/*
+ * The body of a docs page, which is Markdown and has no classes to style. Every rule starts from a direct
+ * child of the article, so none reaches into a drawing.
+ */
+@layer components {
+  /* A docs page is long, and its drawings change height as they load. Gliding to a heading would miss it. */
+  :root:has(.docs-article) {
+    scroll-behavior: auto;
+  }
+
+  .docs-article {
+    --docs-code-command: var(--color-relay-action);
+    --astro-code-foreground: var(--color-relay-ink);
+    --astro-code-background: var(--color-wash);
+    --astro-code-token-constant: var(--color-relay-ink);
+    --astro-code-token-string: var(--color-relay-done);
+    --astro-code-token-comment: var(--color-relay-muted);
+    --astro-code-token-keyword: var(--color-relay-later-line);
+    --astro-code-token-parameter: var(--color-relay-ink);
+    --astro-code-token-function: var(--color-relay-ink);
+    --astro-code-token-string-expression: var(--color-relay-done);
+    --astro-code-token-punctuation: var(--color-relay-muted);
+    --astro-code-token-link: var(--color-relay-action);
+
+    > :is(p, ul, ol, blockquote) {
+      @apply mt-5 max-w-[42rem];
+    }
+
+    > p:first-child {
+      @apply text-relay-ink mt-6 text-xl leading-relaxed;
+    }
+
+    > :is(h2, h3, h4) {
+      @apply scroll-mt-6 tracking-tight;
+
+      + * {
+        @apply mt-4;
+      }
+    }
+
+    > h2 {
+      @apply mt-16 text-2xl font-bold sm:text-3xl;
+    }
+
+    > h3 {
+      @apply mt-11 text-xl font-bold;
+    }
+
+    > h4 {
+      @apply mt-8 font-bold;
+    }
+
+    > ul {
+      @apply list-disc pl-6;
+    }
+
+    > ol {
+      @apply list-decimal pl-6;
+    }
+
+    > :is(ul, ol) li {
+      @apply mt-2 pl-1;
+
+      &::marker {
+        color: var(--color-relay-muted);
+      }
+    }
+
+    > :is(p, ul, ol, h2, h3, h4, blockquote, .docs-table) {
+      a {
+        @apply text-relay-action decoration-relay-action/40 hover:decoration-relay-action underline underline-offset-4;
+      }
+
+      strong {
+        @apply text-relay-ink font-semibold;
+      }
+
+      code {
+        @apply bg-wash text-relay-ink rounded-part box-decoration-clone px-1 py-0.5 font-mono text-[0.86em] wrap-anywhere;
+      }
+    }
+  }
+
+  .docs-article > .docs-table {
+    @apply mt-6 overflow-x-auto;
+
+    table {
+      @apply text-label w-full border-collapse text-left leading-6;
+    }
+
+    th {
+      @apply text-relay-ink font-semibold;
+    }
+
+    :is(th, td) {
+      @apply min-w-40 py-2 pr-6 align-top last:pr-0;
+    }
+
+    td:first-child code {
+      @apply sm:whitespace-nowrap;
+    }
+  }
+
+  .docs-article pre.astro-code {
+    @apply rounded-part text-code overflow-x-auto px-4 py-3.5 font-mono leading-5;
+  }
+
+  /* Room for the button on the first line of a block that fits. */
+  .docs-article .docs-code {
+    @apply relative;
+
+    > pre {
+      @apply pr-20;
+    }
+  }
+
+  .docs-article :is(pre.astro-code, .docs-code) {
+    @apply mt-5;
+  }
+
+  .docs-article .docs-code > pre {
+    @apply mt-0;
+  }
+
+  /* A diagram's lines wrap on a phone, with the rest of a line indented. Commands to paste scroll. */
+  @media (width < 40rem) {
+    .docs-article .docs-code > pre:is([data-language="mermaid"], [data-language="markdown"]) {
+      @apply pr-4 whitespace-pre-wrap;
+
+      .line {
+        @apply inline-block w-full pl-[4ch] -indent-[4ch] wrap-anywhere;
+      }
+    }
+  }
+
+  .docs-copy {
+    @apply bg-wash text-relay-ink rounded-part hover:text-relay-action absolute top-1.5 right-1.5 min-h-8 cursor-pointer px-2.5 text-sm font-medium transition-colors;
+  }
+
+  .docs-article > :is(.relay-figure, [data-relay-root]) {
+    @apply mt-6 mb-8;
+  }
+
+  /*
+   * Under a plain flowchart, its parts and links in words repeat the source above it. Screen readers keep
+   * them. The words under other drawings also say what a drawing leaves out, so those stay.
+   */
+  .docs-article figcaption > p.relay-relations:last-child {
+    @apply sr-only;
+  }
+
+  /* A plan's words lead to what each task changes, in the middle of a sentence. */
+  .docs-article figcaption a {
+    @apply underline underline-offset-4;
+  }
+
+  /* Connected drawings have their name in the bar above them once scripts run. */
+  .docs-article [data-relay-active] figcaption:has(> p.relay-relations:last-child) {
+    @apply sr-only;
+  }
+}

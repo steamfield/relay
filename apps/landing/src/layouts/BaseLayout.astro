@@ -14,8 +14,15 @@ import { relayColor } from "../styles/relay-colors";
 
 interface Props {
   title?: string;
+  description?: string;
+  /** The path of the same page as Markdown, when it has one. */
+  markdown?: string;
 }
-const { title = site.title } = Astro.props;
+const { title = site.title, description = site.description, markdown } = Astro.props;
+const address = new URL(Astro.url.pathname, site.url).href;
+const card = `${site.url}/og.png`;
+/** What `/404` answers stands for no page, so it has no address of its own to list. */
+const isNotFound = Astro.routePattern === "/404";
 const paper = relayColor("paper");
 ---
 
@@ -29,7 +36,29 @@ const paper = relayColor("paper");
       @layer theme, base, sf, relay, components, utilities;
     </style>
     <title>{title}</title>
-    <meta name="description" content={site.description} />
+    <meta name="description" content={description} />
+    {isNotFound ? (
+      <meta name="robots" content="noindex" />
+    ) : (
+      <>
+        <link rel="canonical" href={address} />
+        <meta property="og:url" content={address} />
+      </>
+    )}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={card} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={card} />
+    {markdown && (
+      <link rel="alternate" type="text/markdown" href={new URL(markdown, site.url).href} />
+    )}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href={latin} as="font" type="font/woff2" crossorigin />
     <meta name="theme-color" content={paper.light} media="(prefers-color-scheme: light)" />

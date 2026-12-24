@@ -1,0 +1,61 @@
+---
+/** A docs page: the list of pages, the article, its headings and what to read next. */
+import PageEnd from "../components/docs/PageEnd.astro";
+import PageList from "../components/docs/PageList.astro";
+import PageOutline from "../components/docs/PageOutline.astro";
+import type { DocsEntry } from "../docs/entries";
+import type { DocsPage } from "../docs/pages";
+import { site } from "../site";
+import "../styles/docs.css";
+import BaseLayout from "./BaseLayout.astro";
+
+interface Props {
+  page: DocsEntry;
+  previous?: DocsPage;
+  next?: DocsPage;
+}
+const { page, previous, next } = Astro.props;
+const sections = page.headings.filter(({ depth }) => depth === 2);
+/** Stays beside the article while it scrolls, and scrolls by itself when it is taller than the window. */
+const rail = "sticky top-0 max-h-screen overflow-y-auto py-10 max-lg:hidden";
+---
+
+<BaseLayout
+  title={`${page.title} · ${site.name}`}
+  description={page.description}
+  markdown={`${site.docs}${page.id}.md`}
+>
+  <div class="page grid gap-x-12 lg:grid-cols-[13rem_minmax(0,48rem)] lg:items-start xl:grid-cols-[13rem_minmax(0,48rem)_13rem] xl:justify-between">
+    <nav aria-label="Docs" class={rail}>
+      <PageList current={page.id} />
+    </nav>
+    <details class="border-relay-border rounded-part text-label mt-2 border lg:hidden">
+      <summary class="text-relay-ink cursor-pointer px-4 py-2.5 font-semibold">
+        All docs pages
+      </summary>
+      <nav aria-label="Docs" class="px-4 pt-2 pb-5">
+        <PageList current={page.id} />
+      </nav>
+    </details>
+    <div class="min-w-0 pt-8 lg:pt-9">
+      <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">{page.title}</h1>
+      <article data-docs-article class="docs-article">
+        <slot />
+      </article>
+      <PageEnd {page} {previous} {next} />
+    </div>
+    <div class:list={[rail, "max-xl:hidden"]}>
+      {sections.length > 1 && <PageOutline headings={sections} />}
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { addCopyButtons } from "../components/docs/copy-buttons";
+  import { playFigures } from "../components/docs/play-figures";
+  import { find } from "../dom/find";
+
+  const article = find(document, "[data-docs-article]");
+  addCopyButtons(article);
+  playFigures(article);
+</script>

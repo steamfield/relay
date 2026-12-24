@@ -26,3 +26,9 @@ export const docsPages: readonly DocsPage[] = [
   { id: "language", file: "Language.md", label: "Language reference", group: "Reference" },
   { id: "limits", file: "docs/limits.md", label: "Support and limits", group: "Reference" },
 ];
+
+/**
+ * Files in `docs/` that may stay unpublished without failing the build. `docs/install.md` is being split
+ * into the pages above. A link to one leads to GitHub.
+ */
+export const unpublishedFiles: readonly string[] = ["docs/install.md"];
