@@ -200,8 +200,7 @@ export const types = [
 ]
 
 /**
- * A type Mermaid draws. It never opens anything, so it has no `outside`, and its one part is made by Relay. Add it to
- * `types` once a pie is drawn.
+ * A type Mermaid draws. It never opens anything, so it has no `outside`, and its one part is made by Relay.
  */
 export const picture = {
   type: 'picture',
@@ -214,9 +213,13 @@ export const picture = {
   count: 1,
   /** The IDs in the published index, for a type where the author names no part. */
   parts: ['picture'],
+  /** The words to look for in the drawing at both page and phone widths. */
+  visible: 'Late parcel',
   inside: () => `pie
   %%@relay 1
   "Late parcel" : 42
   "Wrong size" : 27
 `,
 }
+
+types.push(picture)
