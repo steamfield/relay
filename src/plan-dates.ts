@@ -48,6 +48,21 @@ export function startOfMonth(time: number, later = 0): number {
   return date.setUTCMonth(date.getUTCMonth() + later, 1)
 }
 
+/** Adds whole months, and takes the last day of a month that is too short. */
+export function addMonths(time: number, months: number) {
+  const sameDay = startOfMonth(time, months) + time - startOfMonth(time)
+  const lastDay = startOfMonth(time, months + 1) - dayLength + time - startOfDay(time)
+  return Math.min(sameDay, lastDay)
+}
+
+/** The maximum span of a task or a whole plan, in calendar months. */
+export const mostMonths = 1200
+
+/** A plan covers at most a century and leaves room for the axis to end in a four-digit year. */
+export function planLimit(first: number): number {
+  return Math.min(addMonths(first, mostMonths), Date.UTC(9999, 0))
+}
+
 /**
  * The time some tasks cover together, from the first start to the last end. In whole days `to` is the day after
  * the last, also when a key date is last.

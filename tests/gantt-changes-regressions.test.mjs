@@ -82,3 +82,17 @@ test('parts inside two tasks of one plan aren’t one system', () => {
     [['E_CONFLICT', 'One task can lead to one system.', 'plan.c.db']],
   )
 })
+
+for (const [type, ...lines] of [
+  ['stateDiagram-v2', 'state S {', 'a --> b', '}'],
+  ['flowchart LR', 'subgraph S', 'a --> b', 'end'],
+  ['classDiagram', 'namespace S {', 'class a', '}'],
+  ['sequenceDiagram', 'box S', 'participant a', 'end', 'a->>b: Hi'],
+])
+  test('a group in a path to a part is left out of the repair for ' + type, () => {
+    const view = ['%%@relay 1', '%%@view shop "Shop"']
+    const shop = type === 'sequenceDiagram' ? fence(type, ...view, ...lines) : fence(type, ...lines, ...view)
+    const { diagnostics } = value(compileDocument(plan('shop.S.a') + shop))
+    assert.deepEqual(diagnostics.map(({ code, repair }) => [code, repair]),
+      [['E_REFERENCE', 'Did you mean shop.a?']])
+  })

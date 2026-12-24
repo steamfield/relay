@@ -1,8 +1,6 @@
-/**
- * Reads what a page's script needs about a plan. It imports no value, because the page loads it on its own and
- * the bundler would split the first download around anything the two share.
- */
+/** Reads a plan's script data using the same date reader as today's line on the page. */
 import type { PlanData } from '../contract.js'
+import { readDay } from '../plan-dates.js'
 
 const limit = 2 * 1024 * 1024
 const maxId = 32768
@@ -52,9 +50,7 @@ function path(value: unknown): value is string {
 }
 
 function day(value: unknown): value is string {
-  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\d(T\d\d:\d\d:\d\d\.\d{3})?$/.test(value)) return false
-  const time = Date.parse(value.length === 10 ? value : value + 'Z')
-  return Number.isFinite(time) && new Date(time).toISOString().slice(0, value.length) === value
+  return typeof value === 'string' && readDay(value) !== undefined
 }
 
 function edges(value: unknown) {

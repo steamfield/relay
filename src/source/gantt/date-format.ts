@@ -97,14 +97,16 @@ function timeOf(found: Record<string, string>, offset: number) {
 }
 
 /** Reads a format, or says which part of it Relay can't read. */
-export function dateFormat(format: string): DateFormat | { unknown: string } {
+export function dateFormat(format: string): DateFormat | { unknown: string } | { missing: true } {
   const parts = format.match(pieces) ?? []
   const unknown = parts.find((piece) => /^[a-z]/i.test(piece) && !part.test(piece))
   if (unknown) return { unknown }
   const has = (letters: RegExp) => parts.some((piece) => letters.test(piece))
+  const times = has(/^[HhmsSAaxX]/)
+  if (!times && !has(/^[YMD]/)) return { missing: true }
   const write = (time: number, offset = 0) => parts.map((piece) => writePart(piece, time, offset)).join('')
   return {
-    times: has(/^[HhmsSAaxX]/),
+    times,
     without: has(/^[YxX]/) ? undefined : has(/^[MD]/) ? 'year' : 'date',
     read(text) {
       const found = split(parts, text)

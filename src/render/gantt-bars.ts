@@ -1,5 +1,5 @@
 /** Draws what stands on a plan's strips: bars, diamonds, days off and the lines of markers. */
-import type { PlanGeometry, Point, Rect, Task } from '../contract.js'
+import type { Geometry, PlanGeometry, Point, Rect, Task } from '../contract.js'
 import { marks } from './glyphs.js'
 import { offset } from './grounds.js'
 import { fill, stroke, type Color, type Plates } from './plates.js'
@@ -9,8 +9,10 @@ type Place = Omit<Rect, 'id'>
 
 /** From the baseline of a name up to the top of its letters. */
 const capHeight = 10
-/** From the baseline of today's name down to its line. */
+/** From the baseline of a name to the line below it. */
 const underName = 6
+/** Space above a section heading's baseline for its letters and a small gap. */
+const aboveHeading = 16
 
 /** Whether each name stands above its strip, as on a phone, instead of beside it. */
 export const isStacked = ({ rows }: PlanGeometry) => rows[0].when.anchor === 'start'
@@ -45,19 +47,36 @@ export function taskMark(
  * Draws the line of each marker, and an empty place for today's, which says where it starts and ends. A page's
  * script fills it in.
  *
- * @param top - Where the lines start. Without it each starts beside its own name, so it crosses none above.
+ * @param top - Where to resume the lines. Without it each starts beside or below its own name.
  */
-export function timeLines(
+function timeLines(
   { markers, todayY }: PlanGeometry,
   bottom: number,
   p: Plates['ordinary'],
   top?: number,
 ): string {
   const lines = markers
-    .map(({ x, label }) => `<path d="M${x} ${top ?? label.y - capHeight}V${bottom}" fill="none" ${stroke(p.stroke)} stroke-width="1.5" stroke-dasharray="5 4"/>`)
+    .map(({ x, label }) => {
+      const beside = label.anchor === 'start' ? label.x > x : label.x < x
+      const start = top ?? label.y + (beside ? -capHeight : underName)
+      return `<path d="M${x} ${start}V${bottom}" fill="none" ${stroke(p.stroke)} stroke-width="1.5" stroke-dasharray="5 4"/>`
+    })
     .join('')
   if (todayY === undefined) return lines
   return lines + `<g data-today="line" data-top="${top ?? todayY + underName}" data-bottom="${bottom}"></g>`
+}
+
+/** Leaves a gap wherever a heading reaches the strips. Today can fall anywhere along their width. */
+export function wideLines(plan: PlanGeometry, groups: Geometry['groups'], p: Plates['ordinary']): string {
+  const last = plan.rows.at(-1)!.strip
+  let top: number | undefined
+  let lines = ''
+  for (const { headingX, headingWidth, headingY } of groups) {
+    if (headingX + headingWidth < plan.left) continue
+    lines += timeLines(plan, headingY - aboveHeading, p, top)
+    top = headingY + underName
+  }
+  return lines + timeLines(plan, last.y + last.h, p, top)
 }
 
 /** Draws the paper a bar stands on, with its days off. When names are above the strips, so are the time lines. */

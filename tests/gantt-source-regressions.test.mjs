@@ -7,7 +7,9 @@ import { value } from './fixtures.mjs'
 
 function assertRefused(body, code, at) {
   const source = 'gantt\n' + body
-  const [{ range, ...found }] = parse(source).diagnostics
+  const parsed = parse(source)
+  assert.equal(parsed.ok, false)
+  const [{ range, ...found }] = parsed.diagnostics
   assert.deepEqual([found.code, source.slice(range.start, range.end)], [code, at])
 }
 
@@ -49,4 +51,35 @@ test('commas in a setting on the line of a task don’t move its ID', () => {
   const source = 'gantt\nPack :a, 2027-01-04, %%{init: {"a":1,"b":2}}%% 1d'
   const [{ range }] = value(parse(source)).nodes
   assert.equal(source.slice(range.start, range.end), 'a')
+})
+
+test('a date format needs a date or time outside its literal words', () => {
+  const source = 'gantt\ndateFormat [Launch]\nA :a, Launch, 1d'
+  const parsed = parse(source)
+  assert.equal(parsed.ok, false)
+  assert.deepEqual(parsed.diagnostics.map(({ code, range, message, repair }) =>
+    [code, source.slice(range.start, range.end), message, repair]), [
+    ['E_UNSUPPORTED', '[Launch]', 'This format has no date or time.', 'Use a format such as YYYY-MM-DD.'],
+  ])
+})
+
+test('a date format holds up to 100 characters even on a long plan with Sundays off', () => {
+  const body = (extra) =>
+    'dateFormat YYYY-MM-DD' + extra + '\nexcludes sunday\nA :a, 2027-01-04' + extra + ', 30000d'
+  const suffix = '-'.repeat(90)
+  assertRefused(body(suffix + '-'), 'E_LIMIT', 'YYYY-MM-DD' + suffix + '-')
+  assert.deepEqual(value(parse('gantt\n' + body(suffix))).plan.tasks,
+    [{ id: 'a', from: '2027-01-04', to: '2122-11-01' }])
+})
+
+test('only a date in includes overrides a weekend', () => {
+  const chart = (day) => 'gantt\nexcludes weekends\nincludes ' + day + '\nA :a, 2027-03-05, 2d'
+  const source = chart('saturday')
+  const { warnings, plan } = value(parse(source))
+  assert.deepEqual(warnings.map(({ code, message, range }) => [code, message, source.slice(range.start, range.end)]),
+    [['W_IGNORED', 'Relay ignores unrecognized dates in includes.', 'saturday']])
+  assert.equal(plan.tasks[0].to, '2027-03-09')
+  const included = value(parse(chart('2027-03-06')))
+  assert.deepEqual(included.warnings, [])
+  assert.equal(included.plan.tasks[0].to, '2027-03-07')
 })

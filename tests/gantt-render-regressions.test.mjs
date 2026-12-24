@@ -3,8 +3,11 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
+import { compile } from 'relay-diagrams'
 import { layout } from 'relay-diagrams/layout'
+import { parse } from 'relay-diagrams/source'
 import { outcome } from 'relay-diagrams/story'
+import { prepare } from '../dist/core/prepare.js'
 import { describe, relations } from '../dist/render/description.js'
 import { drawing } from '../dist/render/drawing.js'
 import { sectioned } from '../dist/render/gantt-sections.js'
@@ -197,4 +200,40 @@ test('a linked task in an open section is a tab stop in the text version, not in
   assert.equal(await link.evaluate((element) => element.tabIndex), -1)
   await page.setContent(relations(scene))
   assert.equal(await page.getByRole('link', { name: 'Retry failed charges' }).count(), 1)
+})
+
+for (const width of [640, 1088])
+  test('a marker and today clear long names and still reach the bars at ' + width + ' px', async () => {
+    const heading = 'Transfer customer data to the new payments provider and verify transaction logs'
+    const marker = 'Freeze payments and check that all customer balances are correct'
+    const scene = value(await prepare(value(parse(`gantt
+section ${heading}
+Export records :a, 2027-01-04, 28d
+${marker} :vert, f, 2027-01-10, 0d`)), width))
+    const svg = await draw(scene, 'wide')
+    const names = await Promise.all([marker, heading].map((name) => svg.getByText(name).boundingBox()))
+    const lines = await svg.locator('path[stroke-dasharray], [data-today=line]').evaluateAll((all) =>
+      all.map((line) => {
+        if (line.dataset.today) return { top: +line.dataset.top, bottom: +line.dataset.bottom }
+        const { x, y, height } = line.getBBox()
+        return { x, top: y, bottom: y + height }
+      }))
+    const { strip } = scene.layouts.wide.plan.rows[0]
+    for (const today of [false, true]) {
+      const spans = lines.filter(({ x }) => (x === undefined) === today)
+      assert.ok(spans.some(({ top, bottom }) => top <= strip.y && bottom >= strip.y + strip.h))
+      for (const { x, top, bottom } of spans)
+        for (const box of names) {
+          if (!today && (x < box.x || x > box.x + box.width)) continue
+          assert.ok(bottom <= box.y || top >= box.y + box.height, today ? 'Today crosses text' : 'Marker crosses text')
+        }
+    }
+  })
+
+test('a screen reader gets no extra commas where the section dates wrap', async () => {
+  const scene = value(await compile('gantt\ndateFormat YYYY-MM-DD HH:mm\nsection Move\n' +
+    'A :a, 2027-09-28 08:00, 1d\n' + 'B :2h\n'.repeat(12)))
+  await phone(scene, 'light', 'light')
+  assert.equal(await page.locator('summary span').textContent(),
+    'Move, 13 tasks, 28 September, 08:00 to 30 September, 08:00')
 })

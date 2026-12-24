@@ -2,7 +2,7 @@
 import { heading, insideText } from '../contract.js'
 import type { Box, Diagram, Geometry, Part, PlanGeometry, PlanRow } from '../contract.js'
 import type { Draw } from './drawing.js'
-import { isStacked, stripGround, taskMark, timeLines } from './gantt-bars.js'
+import { isStacked, stripGround, taskMark, wideLines } from './gantt-bars.js'
 import { planLegend } from './gantt-legend.js'
 import { taskLink, type TaskAddresses } from './gantt-links.js'
 import { glyphs } from './glyphs.js'
@@ -91,7 +91,7 @@ function taskWords(task: Part, box: Box, row: PlanRow, addresses: TaskAddresses,
 /** Draws some of a plan's tasks. The strips come first, so every line in them passes behind the bars. */
 export function taskRows(
   view: Diagram,
-  { boxes, plan }: Geometry,
+  { boxes, groups, plan }: Geometry,
   ids: string[],
   addresses: TaskAddresses,
   p: Ink,
@@ -100,10 +100,9 @@ export function taskRows(
   const stacked = isStacked(geometry)
   const shown = view.nodes.flatMap((task, i) =>
     ids.includes(task.id) ? [{ task, facts: view.plan!.tasks[i], row: geometry.rows[i], box: boxes[i] }] : [])
-  const last = geometry.rows.at(-1)!.strip
   return (
     shown.map(({ row }) => stripGround(row.strip, geometry, p)).join('') +
-    (stacked ? '' : timeLines(geometry, last.y + last.h, p)) +
+    (stacked ? '' : wideLines(geometry, groups, p)) +
     shown.map(({ facts, row }) => taskMark(facts, row, p)).join('') +
     shown.map(({ task, box, row }) => taskWords(task, box, row, addresses, p)).join('')
   )

@@ -529,13 +529,13 @@ One field after the tags gives the end. The task starts when the preceding task 
 
 ### Dates in a plan
 
-Dates follow `dateFormat`, by default `YYYY-MM-DD`. The last format applies to the whole plan. Dates must match it exactly. Use `YYYY YY MMMM MMM MM M Do DD D` for dates, `HH H hh h mm m ss s SSS A a` for times and `Z ZZ` for offsets. Put literal words in square brackets. Use `x` for milliseconds since 1 January 1970 UTC or `X` for seconds. Relay calculates in UTC. A missing year means 2000 and gives one `W_DATE` warning. Times alone use a single day without a warning. Relay leaves the missing year or date out of the drawing.
+Dates follow `dateFormat`, by default `YYYY-MM-DD`. The last format applies to the whole plan. Dates must match it exactly. Use `YYYY YY MMMM MMM MM M Do DD D` for dates, `HH H hh h mm m ss s SSS A a` for times and `Z ZZ` for offsets. Put literal words in square brackets. Include at least one date or time token outside the brackets. Use `x` for milliseconds since 1 January 1970 UTC or `X` for seconds. Relay calculates in UTC. A missing year means 2000 and gives one `W_DATE` warning. Times alone use a single day without a warning. Relay leaves the missing year or date out of the drawing.
 
 An end can be a date or a length such as `5d`, `2w`, `1M`, `1y`, `48h`, `30m`, `10s` or `100ms`. A written end date is the first day after the task unless the chart says `inclusiveEndDates`. Without times in the format, Relay rounds to the nearest day after scheduling all tasks.
 
-Use `excludes weekends`, weekday names or dates to skip days. The weekend is Saturday and Sunday unless `weekend friday` moves it to Friday and Saturday. An entry in `includes` takes precedence. A task that ends just before days off can leave the next task waiting until work resumes. In the example, Retry finishes on Friday 8 January and Move starts on Monday 11 January.
+Use `excludes weekends`, weekday names or dates to skip days. The weekend is Saturday and Sunday unless `weekend friday` moves it to Friday and Saturday. Use `includes` with dates only. For example, `includes 2027-03-06` makes that Saturday a working day even with `excludes weekends`. Relay ignores `includes saturday` and warns about it. A task that ends just before days off can leave the next task waiting until work resumes. In the example, Retry finishes on Friday 8 January and Move starts on Monday 11 January.
 
-Weeks start on Monday unless `weekday` names another day. Dates appear at the top, with or without `topAxis`. Relay chooses spacing and labels to fit, and warns about `axisFormat` and `tickInterval`. Use `todayMarker off` to hide today's line. Relay warns about styles on that line and unrecognized entries in `excludes`.
+Weeks start on Monday unless `weekday` names another day. Dates appear at the top, with or without `topAxis`. Relay chooses spacing and labels to fit, and warns about `axisFormat` and `tickInterval`. Use `todayMarker off` to hide today's line. Relay warns about styles on that line and unrecognized entries in `excludes` or `includes`.
 
 ### Commands in a plan
 
@@ -551,7 +551,7 @@ Commands can name a later task. Put `%%@relay 1` first among the commands.
 | `%%@step`, `%%@send`, `%%@then`, `%%@poster`, `%%@state` | A plan has no steps. |
 | `%%@kind`, `%%@rows`, `%%@owner`, `%%@take`, `%%@same` | Unavailable in a plan. |
 
-A plan can cover 100 years and hold 60 tasks, 12 sections, 100 links from `after` and 8 markers. Each task, section or marker name can have 80 Unicode code points.
+A plan can cover 100 years and hold 60 tasks, 12 sections, 100 links from `after` and 8 markers. Each task, section or marker name can have 80 Unicode code points. The `dateFormat` limit is 100 Unicode code points.
 
 ### What a task changes
 
