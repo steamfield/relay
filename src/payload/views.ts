@@ -13,7 +13,16 @@ import {
   unique,
   type Rule,
 } from './check.js'
-import { sameInside, type DiagramType, type Inside, type Part, type Group, type Edge, type View } from '../contract.js'
+import {
+  sameInside,
+  type DiagramType,
+  type Edge,
+  type Group,
+  type Inside,
+  type Part,
+  type PictureName,
+  type View,
+} from '../contract.js'
 import { join, lastId, parentOf } from '../paths.js'
 import { shareParts } from '../parts.js'
 import type { Palette } from '../render/ink.js'
@@ -23,6 +32,7 @@ import {
   flowchartLimits,
   ganttLimits,
   groupLevels,
+  pictureLimits,
   sequenceLimits,
   stateLimits,
   type Limits,
@@ -34,6 +44,8 @@ import { linkId } from '../links.js'
 interface Entry {
   /** Left out for a flowchart. */
   type?: View['type']
+  /** What a picture is called. No other type has one. */
+  name?: PictureName
   figureId: string
   path: string
   title: string
@@ -79,6 +91,7 @@ const limitsOf: Record<DiagramType, Limits> = {
   er: erLimits,
   class: classLimits,
   gantt: ganttLimits,
+  picture: pictureLimits,
 }
 const types = Object.keys(limitsOf) as DiagramType[]
 /** How much a view can say it holds: messages in a sequence, and otherwise its parts without notes and marks. */
@@ -86,12 +99,13 @@ const mostInside = (type: DiagramType) => {
   const { links, parts, marks = 0 } = limitsOf[type]
   return type === 'sequence' ? links : parts - marks
 }
-const opened = record({ type: oneOf(...types), count: number(1, 100) })
+const pictureName = oneOf('Pie chart', 'Chart', 'Mindmap', 'Timeline', 'Git graph')
+const opened = record({ type: oneOf(...types), count: number(1, 100), name: optional(pictureName) })
 /** What a part opens. A bare number counts the parts of a flowchart, and 0 is nothing. */
 export const inside: Rule<Inside | null> = (raw, at) => {
   if (raw === null || raw === 0) return null
   const read = opened(typeof raw === 'number' ? { type: 'flowchart', count: raw } : raw, at)
-  check(read.count <= mostInside(read.type), at)
+  check(read.count <= mostInside(read.type) && !read.name === (read.type !== 'picture'), at)
   return read
 }
 
@@ -115,7 +129,7 @@ const entryFields = (limits: Limits, type: DiagramType) => ({
       inside,
       outside: flag,
       self: mark,
-      ...(type !== 'gantt' && { same: optional(path), ...(type !== 'er' && { note: mark }) }),
+      ...(type !== 'gantt' && type !== 'picture' && { same: optional(path), ...(type !== 'er' && { note: mark }) }),
       ...(type === 'state' && { mark }),
     }),
     limits.parts,
@@ -128,6 +142,7 @@ const entryFields = (limits: Limits, type: DiagramType) => ({
   // What waits for what in a plan isn't drawn, so the index leaves it out.
   edges: list(link({ from: id, to: id }), type === 'gantt' ? 0 : limits.links),
   ...(type !== 'flowchart' && { type: oneOf(type) }),
+  ...(type === 'picture' && { name: pictureName }),
 })
 const entry = byType<Entry>(
   Object.fromEntries(types.map((type) => [type, record(entryFields(limitsOf[type], type))])),
@@ -151,6 +166,7 @@ const hasMarks = (type: View['type']): type is 'state' | 'class' => type === 'st
 
 /** Both wire formats carry the graph needed to resolve boundary and ownership relations. */
 export function graph(view: Entry | View, at: string) {
+  if (view.type === 'picture') check(view.nodes[0].id === 'picture' && !view.nodes[0].inside, at + '.nodes')
   if (hasMarks(view.type)) {
     const marks = view.nodes.filter((n) =>
       n.mark || ('shape' in n ? n.shape === 'note' || (view.type === 'class' && n.shape === 'round') : n.note),
@@ -199,10 +215,10 @@ function isOpened(parent: Entry, view: Entry, id: string) {
 }
 
 /** What the part that opens a view has to say is in it. */
-function contentsOf({ type, nodes, edges }: Entry): Inside {
+function contentsOf({ type, name, nodes, edges }: Entry): Inside {
   if (type === 'sequence') return { type, count: edges.length }
   const count = nodes.filter((node) => !node.outside && !node.note && !node.mark).length
-  return { type: type ?? 'flowchart', count }
+  return { type: type ?? 'flowchart', count, name }
 }
 
 /**
@@ -215,7 +231,7 @@ function isOriginal(target: string, earlier: Map<string, Entry>, index: ViewInde
   if (!index.views.some((view) => view.path === home)) return home.startsWith(`${index.views[0].path}.`)
   const id = lastId(target)
   const view = earlier.get(home)
-  return view?.type !== 'gantt' && view?.nodes.some((node) =>
+  return view?.type !== 'gantt' && view?.type !== 'picture' && view?.nodes.some((node) =>
     node.id === id && !node.outside && !node.self && !node.mark && !(hasMarks(view.type) && node.note))
 }
 
@@ -250,7 +266,7 @@ export const indexRule: Rule<ViewIndex> = (input, at) => {
         'Invalid borrowed part.',
       )
       const opened = view.type === 'sequence' && !node.outside && outside && isOpened(parent!, view, node.id)
-      check(Boolean(node.self) === Boolean(opened), here + '.nodes', 'The opened part must say it is itself.')
+      check(!node.self === !opened, here + '.nodes', 'Invalid opened part.')
     }
     const held = contentsOf(view)
     check(held.count || !home, here + '.nodes', 'An interior needs a local part.')
@@ -260,7 +276,7 @@ export const indexRule: Rule<ViewIndex> = (input, at) => {
   for (const view of index.views) {
     for (const target of [...view.groups, ...view.nodes])
       check(
-        sameInside(target.inside, contents.get(join(view.path, target.id)) ?? null),
+        sameInside(target.inside, contents.get(join(view.path, target.id))),
         '$.views',
         'Incorrect interior count.',
       )

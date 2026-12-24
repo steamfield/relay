@@ -40,10 +40,10 @@ export function registerStill(type: DiagramType, still: Still) {
 
 const playable: Record<string, Playable> = { flowchart: { draw: flowchart, scene: flowchartScene, summary } }
 /**
- * ER and class diagrams never play, so there is nothing to load for them. A Gantt chart doesn't either, but its
- * code adds to the still.
+ * ER and class diagrams and pictures never play, so there is nothing to load for them. A Gantt chart doesn't
+ * either, but its code adds to the still.
  */
-const loaders: Record<Exclude<DiagramType, 'flowchart' | 'er' | 'class'>, () => Promise<Playable | void>> = {
+const loaders: Record<Exclude<DiagramType, 'flowchart' | 'er' | 'class' | 'picture'>, () => Promise<Playable | void>> = {
   sequence: async () => (await import('./sequence.js')).sequence,
   state: async () => (await import('./state.js')).state,
   gantt: async () => { stills.gantt = (await import('./gantt.js')).gantt(sessions) },

@@ -11,6 +11,17 @@ export const strange = {
     Object.keys(light).map((token, i) => [token, hex((plates.includes(token) ? 0x40c000 : 0xc04000) + i * 0x101)]),
   ),
 }
+/** A team's own colors, chosen to be read. `strange` is made to be told apart, and nobody could look at it. */
+export const team = {
+  light: {
+    paper: '#fffaf0', ink: '#2b1a10', line: '#8a6a50', action: '#a0361a',
+    store: '#ffd38a', later: '#d9b8ff', gateway: '#1f5f4a',
+  },
+  dark: {
+    paper: '#1c1410', ink: '#fbeee0', line: '#b89a80', action: '#ffb38a',
+    store: '#7a4a10', later: '#5a3a80', gateway: '#7fd6b4',
+  },
+}
 /** Every color Relay ships. */
 export const relays = new Set([...Object.values(light), ...Object.values(dark)])
 export { dark, light, plates }

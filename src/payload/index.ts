@@ -3,6 +3,7 @@ import type { Diagram, Result } from '../contract.js'
 import { guarded } from './check.js'
 import { flowchartScene, sceneDecoder, sceneRule } from './scene.js'
 import { ganttScene } from './gantt-scene.js'
+import { pictureScene } from './picture-scene.js'
 import { sequenceScene } from './sequence-scene.js'
 import { stateScene } from './state-scene.js'
 import { classScene, erScene } from './tables-scene.js'
@@ -18,6 +19,7 @@ const scene = sceneRule({
   er: erScene,
   class: classScene,
   gantt: ganttScene,
+  picture: pictureScene,
 })
 
 /** Return a checked, detached and immutable scene for direct in-memory rendering. */

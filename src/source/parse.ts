@@ -132,6 +132,7 @@ export function toView(parsed: View): Result<View> {
         direction,
         ...(parsed.type && { type: parsed.type }),
         ...(parsed.plan && { plan: parsed.plan }),
+        ...(parsed.picture && { picture: parsed.picture }),
         ...(parsed.sequence && { sequence: parsed.sequence }),
         ...(parsed.anyDirection && { anyDirection: parsed.anyDirection }),
         ...(parsed.accessible && { accessible: parsed.accessible }),

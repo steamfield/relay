@@ -9,6 +9,7 @@ import { messages } from './messages.js'
 import { validateGraph, validateWidth } from './input.js'
 import { layoutSequence } from './sequence.js'
 import { layoutStructure } from './structure.js'
+import { layoutPicture, type PictureMode } from '../picture/draw.js'
 
 export interface Placement {
   geometry: Geometry
@@ -16,8 +17,12 @@ export interface Placement {
   fit(): Promise<Fit>
 }
 
-/** Place an already resolved graph once, retaining a useful location on route failure. */
-export async function place(view: View, width: number): Promise<Result<Placement>> {
+/**
+ * Place an already resolved graph once, retaining a useful location on route failure.
+ *
+ * @param mode - Only a picture reads it. A narrow article is as wide as a phone and gets another drawing.
+ */
+export async function place(view: View, width: number, mode: PictureMode = 'wide'): Promise<Result<Placement>> {
   try {
     validateGraph(view)
     validateWidth(width)
@@ -29,6 +34,10 @@ export async function place(view: View, width: number): Promise<Result<Placement
       // A plan has no direction to lose, so it fits any column.
       const { geometry } = layoutGantt(view, width)
       return success({ geometry: freeze(geometry), fit: async () => ({ kind: 'fits' }) })
+    }
+    if (view.type === 'picture') {
+      const { geometry, fit } = await layoutPicture(view, width, mode)
+      return success({ geometry: freeze(geometry), fit: async () => fit })
     }
     if (view.type) {
       const drawn = await layoutStructure(view, width)

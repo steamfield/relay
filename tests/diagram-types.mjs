@@ -10,6 +10,8 @@
  *
  * `lends: false` says nothing can borrow a part of this type, and `borrows: false` that it can't borrow one.
  * Then every part of the diagram inside is its own, and `alone` is what the opener shows.
+ *
+ * A type without `outside` opens nothing, so it's only ever the one inside.
  */
 export const types = [
   {
@@ -196,3 +198,25 @@ export const types = [
 `,
   },
 ]
+
+/**
+ * A type Mermaid draws. It never opens anything, so it has no `outside`, and its one part is made by Relay. Add it to
+ * `types` once a pie is drawn.
+ */
+export const picture = {
+  type: 'picture',
+  shares: [],
+  lends: false,
+  borrows: false,
+  words: 'Pie chart',
+  alone: 'Pie chart',
+  /** The published count, for a type whose words don't start with one. */
+  count: 1,
+  /** The IDs in the published index, for a type where the author names no part. */
+  parts: ['picture'],
+  inside: () => `pie
+  %%@relay 1
+  "Late parcel" : 42
+  "Wrong size" : 27
+`,
+}

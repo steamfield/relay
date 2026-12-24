@@ -363,7 +363,7 @@ for (const [what, source, at, line] of [
   })
 
 test('another kind of diagram inside a part is refused with an ER diagram among the choices', () => {
-  const markdown = '```mermaid\nflowchart LR\nmermaid pay["Payments"] {\nmindmap\nroot\n}\n%%@relay 1\n```\n'
+  const markdown = '```mermaid\nflowchart LR\nmermaid pay["Payments"] {\njourney\ntitle Day\n}\n%%@relay 1\n```\n'
   const { diagnostics } = value(compileDocument(markdown))
   assert.deepEqual(rows(diagnostics, 'code'), [['E_UNSUPPORTED']])
   assert.match(diagnostics[0].repair, /erDiagram/)

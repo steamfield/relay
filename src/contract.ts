@@ -43,7 +43,11 @@ export function freeze<T>(value: T): T {
   return value
 }
 /** A flowchart is the default and is never written on the wire. */
-export type DiagramType = 'flowchart' | 'sequence' | 'state' | 'er' | 'class' | 'gantt'
+export type DiagramType = 'flowchart' | 'sequence' | 'state' | 'er' | 'class' | 'gantt' | 'picture'
+/** The types Mermaid draws, by its own names for them. */
+export type PictureKind = 'pie' | 'xychart' | 'mindmap' | 'timeline' | 'gitGraph'
+/** What a reader sees on a part that opens one. */
+export type PictureName = 'Pie chart' | 'Chart' | 'Mindmap' | 'Timeline' | 'Git graph'
 export type State = 'idle' | 'running' | 'waiting' | 'done' | 'failed'
 export interface Fact {
   state: State
@@ -126,11 +130,13 @@ export interface Styles {
 }
 /**
  * What a part or a group opens. A flowchart counts its own parts, a sequence its messages, a state diagram its
- * states, an ER diagram its tables, a class diagram its classes and a Gantt chart its tasks.
+ * states, an ER diagram its tables, a class diagram its classes and a Gantt chart its tasks. A picture counts as one.
  */
 export interface Inside {
   type: DiagramType
   count: number
+  /** There exactly when `type` is 'picture', and shown instead of the count. */
+  name?: PictureName
 }
 const nouns: Partial<Record<DiagramType, string>> = {
   sequence: 'message',
@@ -139,13 +145,17 @@ const nouns: Partial<Record<DiagramType, string>> = {
   class: 'class',
   gantt: 'task',
 }
-/** Says what opens: "3 inside", "6 messages", "8 states", "4 tables", "6 classes" or "9 tasks". Measuring, drawing and the text version all use it. */
-export function insideText({ type, count }: Inside) {
+/**
+ * Says what opens: "3 inside", "6 messages", "8 states", "4 tables", "6 classes", "9 tasks" or "Pie chart".
+ * Measuring, drawing and the text version all use it.
+ */
+export function insideText({ type, count, name }: Inside) {
   const noun = nouns[type]
-  return count + ' ' + (noun ? noun + (count === 1 ? '' : type === 'class' ? 'es' : 's') : 'inside')
+  return name ?? count + ' ' + (noun ? noun + (count === 1 ? '' : type === 'class' ? 'es' : 's') : 'inside')
 }
 /** Tells whether two parts open the same thing, or both nothing. */
-export const sameInside = (a: Inside | null, b: Inside | null) => a?.type === b?.type && a?.count === b?.count
+export const sameInside = (a: Inside | null | undefined, b: Inside | null | undefined) =>
+  a?.type === b?.type && a?.count === b?.count && a?.name === b?.name
 /** A small fixed drawing in a state diagram, which isn't a state. */
 export type Mark = 'start' | 'end' | 'choice' | 'fork' | 'join'
 /** What a table or a class lists under its name. */
@@ -390,6 +400,86 @@ export interface PlanData {
     paths: string[]
   }[]
 }
+/** How Relay uses a color an author gave a picture, which decides what happens when it's hard to read. */
+export type ColorUse =
+  /** A ground with text of its own. It stays, and the text changes. */
+  | 'area'
+  /** One of several grounds under the same text, so it moves until that text reads. */
+  | 'ground'
+  | 'text'
+  | 'line'
+/** A color an author gave a picture. A marked drawing names it by its place in `Picture.own`. */
+export interface OwnColor {
+  /** Mermaid's name for the variable. */
+  name: string
+  color: string
+  use: ColorUse
+  /** Only on `text`. The role it's drawn on, such as `paper` or `own2`. */
+  on?: string
+  range: Span
+}
+/** One value of a series, where Mermaid plots it. */
+export interface PlottedPoint {
+  /** A name along the axis, or a number as Mermaid writes it. */
+  x: string
+  /** Left out when the source has no value here. */
+  y?: number
+  /** The author's own words beside the point. */
+  label?: string
+}
+/** One bar series or line of an XY chart. `name` is empty when it has none. */
+export interface PictureSeries {
+  type: 'bar' | 'line'
+  name: string
+  points: PlottedPoint[]
+}
+/** One commit of a Git graph. Mermaid makes up an ID and a message for some, and those are never in here. */
+export interface PictureCommit {
+  /** As the author wrote it. It labels the commit. */
+  id?: string
+  /** As the author wrote it. It labels a commit without an ID. */
+  message?: string
+  branch: string
+  tags: string[]
+  /** The branch a merge brings in. */
+  merges?: string
+  /** What a cherry-pick copies: that commit's label, or "Commit 3". */
+  copies?: string
+}
+/** What a picture says, for its version in words. All text is plain. */
+export type PictureData =
+  | { kind: 'pie'; slices: { name: string; value: number }[] }
+  | {
+      kind: 'xychart'
+      /** `names` are the categories, and left out on an axis of numbers. */
+      x: { title: string; names?: string[] }
+      y: { title: string }
+      series: PictureSeries[]
+    }
+  | { kind: 'mindmap'; topics: { name: string; depth: number }[] }
+  | { kind: 'timeline'; sections: { name: string; periods: { name: string; events: string[] }[] }[] }
+  | { kind: 'gitGraph'; commits: PictureCommit[] }
+/** What a chart or another type Mermaid draws adds to a view. The view's only part is called `picture`. */
+export interface Picture {
+  /** The same as `data.kind`. */
+  kind: PictureKind
+  /** The chart's own title, when the view is inside a part and has the part's name. */
+  title?: string
+  /** What Mermaid draws: only statements. Titles, settings and commands are blanked. */
+  source: string
+  /** The author's options that Relay passes on, by the names in `picture/kinds.ts`. */
+  options: Record<string, string | number | boolean>
+  /** In the order of the variables in `picture/kinds.ts`. */
+  own: OwnColor[]
+  data: PictureData
+}
+/** A picture as Mermaid drew it, with roles for colors, and the size it's shown at. */
+export interface PictureGeometry {
+  /** A marked drawing, in the one form `parseMarked` reads. */
+  svg: string
+  width: number
+  height: number
+}
 export interface View {
   /** Left out for a flowchart. */
   type?: Exclude<DiagramType, 'flowchart'>
@@ -397,6 +487,8 @@ export interface View {
   sequence?: Sequence
   /** There exactly when `type` is 'gantt'. */
   plan?: Plan
+  /** There exactly when `type` is 'picture'. */
+  picture?: Picture
   /** For screen readers, from `accTitle` and `accDescr`. */
   accessible?: { title?: string; description?: string }
   path: string
@@ -560,6 +652,8 @@ export interface Geometry {
   sequence?: SequenceGeometry
   /** There exactly when the view is a Gantt chart. No link is drawn then, so `routes` is empty. */
   plan?: PlanGeometry
+  /** There exactly when the view is a picture. `boxes` has its one part, as large as the drawing. */
+  picture?: PictureGeometry
   width: number
   height: number
   solves: number

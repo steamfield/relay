@@ -1,5 +1,5 @@
 /** Checks a Markdown document and sums up what Relay drew, for an author who can't see it. */
-import { success, type Diagram, type Result } from '../contract.js'
+import { success, type Diagram, type PictureKind, type Result } from '../contract.js'
 import type { Fit } from '../layout/fit.js'
 import { contentsOf, isOwnPart } from '../parts.js'
 import { prepareDocument, type PreparedView, type Publication } from '../publish/prepare.js'
@@ -22,8 +22,10 @@ export interface ViewSummary {
   line: number
   /** The parts that belong to this view. A part drawn here that lives elsewhere isn't one of them. */
   parts: number
-  /** How to name the parts when they are states, tables, classes or tasks. */
-  type?: 'state' | 'er' | 'class' | 'gantt'
+  /** How to name the parts when they are states, tables, classes or tasks. A picture has none to name. */
+  type?: 'state' | 'er' | 'class' | 'gantt' | 'picture'
+  /** Only on a picture. */
+  picture?: PictureKind
   /** Only a sequence has messages. */
   messages?: number
   wide: DrawnSize

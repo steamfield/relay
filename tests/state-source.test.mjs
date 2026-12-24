@@ -335,7 +335,7 @@ test('a state diagram opens from a part of a flowchart, which counts its states 
 })
 
 test('another kind of diagram inside a part is refused with a state diagram among the choices', () => {
-  const body = 'flowchart LR\nmermaid pay["Payments"] {\nmindmap\nroot\n}\n%%@relay 1'
+  const body = 'flowchart LR\nmermaid pay["Payments"] {\njourney\ntitle Day\n}\n%%@relay 1'
   const { diagnostics } = document(fence(body))
   assert.deepEqual(rows(diagnostics, 'code'), [['E_UNSUPPORTED']])
   assert.match(diagnostics[0].repair, /stateDiagram/)

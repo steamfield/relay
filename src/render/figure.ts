@@ -96,7 +96,8 @@ export function figure(
       : ''
     const data = inert('scene', encoded.value) + inert('plan', encodedPlan.value)
     // Tells a page which code it needs to play this, before it reads the data. A plan never plays, but has code too.
-    const type = view.type && (view.story || view.plan) ? ` data-type="${view.type}"` : ''
+    // A picture has neither, and is named so that a page can tell it from a map.
+    const type = view.type && (view.story || view.plan || view.picture) ? ` data-type="${view.type}"` : ''
     const style = view.palette && !shared ? ` style="${paletteStyle(view.palette)}"` : ''
     const region = view.type || view.accessible?.title ? escape(title) : 'System diagram'
     const label = view.title || (!record ? title : '')

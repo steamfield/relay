@@ -52,10 +52,10 @@ export function attachExplorer(
     return failure(
       'E_INPUT',
       'Expected a connected diagram root.',
-      'Use the section containing the view index.',
+      'Pass a Relay section.',
     )
   if (sessions.has(root))
-    return failure('E_LIFECYCLE', 'This diagram is already mounted.', 'Destroy the existing explorer first.')
+    return failure('E_LIFECYCLE', 'Already mounted.', 'Destroy the previous session first.')
   const read = readOptions(options, ['autoplay', 'loop', 'path'])
   if (!read.ok) return read
   const { autoplay = false, loop = false, path } = read.value
@@ -121,7 +121,7 @@ function connect(
   let width = root.clientWidth
 
   const gone = () =>
-    failed ?? failure('E_LIFECYCLE', 'This explorer has been removed.', 'Use the current explorer.')
+    failed ?? failure('E_LIFECYCLE', 'Session ended.', 'Use the current session.')
   function finish() {
     cancel?.()
     cancel = undefined
@@ -295,7 +295,7 @@ function connect(
     return success(session)
   } catch (cause) {
     destroy()
-    return failure('E_PAYLOAD', 'Could not open this diagram.', 'Check the generated figures and index.', {
+    return failure('E_PAYLOAD', 'Could not open this diagram.', 'Rebuild the article.', {
       cause,
     })
   }

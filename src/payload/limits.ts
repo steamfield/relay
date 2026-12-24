@@ -97,6 +97,9 @@ export const mostRows = 40
 /** Tasks, what they wait for, and sections. A Gantt chart never plays. */
 export const ganttLimits: Limits = { ...erLimits, parts: 60, links: 100, groups: 12, nestedGroups: false }
 
+/** A picture is one part that nobody wrote. What's drawn in it has limits of its own, in `picture/kinds.ts`. */
+export const pictureLimits: Limits = { ...ganttLimits, parts: 1, links: 0, groups: 0 }
+
 /** A story in a state diagram, which can hold less. An author writes four phases, and Relay adds up to eight. */
 export const stateStoryLimits = {
   ...stateLimits,

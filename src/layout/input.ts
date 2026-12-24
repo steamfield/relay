@@ -1,8 +1,9 @@
 /** Check the placement inventory before building any engine objects. */
 import { partsWithin } from '../groups.js'
 import type { Group, Inside, Plan, SequenceItem, View } from '../contract.js'
-import { classLimits, erLimits, ganttLimits, mostRows, stillGraph, storyGraph } from '../payload/limits.js'
+import { classLimits, erLimits, ganttLimits, mostRows, pictureLimits, stillGraph, storyGraph } from '../payload/limits.js'
 import { shapes } from '../outline.js'
+import { checkPicture } from '../picture/input.js'
 import { planLimit, readDay, startOfWeek } from '../plan-dates.js'
 import { LayoutError } from './error.js'
 
@@ -67,6 +68,14 @@ const plans = {
   groups: ganttLimits.groups,
   kinds: ['service'],
 }
+/** The one part of a picture. What Mermaid draws in it is checked with the picture. */
+const picture = {
+  ...flowchart,
+  parts: pictureLimits.parts,
+  links: pictureLimits.links,
+  groups: pictureLimits.groups,
+  kinds: ['service'],
+}
 const mostMarkers = 8
 
 /** The longest words at the end of a link. */
@@ -82,6 +91,7 @@ function limitsFor(view: View): typeof flowchart & { marks?: number; subtitle?: 
   if (view?.type === 'er') return tables
   if (view?.type === 'class') return classes
   if (view?.type === 'gantt') return plans
+  if (view?.type === 'picture') return picture
   if (view?.type !== undefined) invalid('diagram type')
   return view?.story ? animated : flowchart
 }
@@ -215,6 +225,15 @@ function validatePlan({ type, plan, nodes, groups }: View) {
   if (last > planLimit(first) || (!plan.times && new Date(startOfWeek(first, plan.week)).getUTCFullYear() < 0))
     invalid('plan dates')
   if (!off.every(({ from, to }) => from < to && hasDates({ id: '', from, to }, plan.times))) invalid('days off')
+}
+
+/**
+ * Mermaid reads settings out of the text it draws, so a picture someone made or changed by hand is checked as
+ * strictly as one from a page.
+ */
+function validatePicture({ type, picture }: View) {
+  if ((type === 'picture') !== (picture !== undefined)) invalid('picture')
+  if (picture) checkPicture(picture)
 }
 
 /** @throws {LayoutError} If no drawing is made for a column of this width. */
@@ -362,6 +381,7 @@ export function validateGraph(view: View) {
   if (links.size !== view.edges.length) invalid('duplicate edge')
   validateSequence(view)
   validatePlan(view)
+  validatePicture(view)
   validateRegions(view)
   for (const node of view.nodes) validateNote(view, node)
 }

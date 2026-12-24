@@ -133,9 +133,9 @@ test('Mermaid refuses a second embed with the same ID at that ID', () => {
 })
 
 test('a body with an unsupported diagram names the diagram type in the source', () => {
-  const markdown = marked(embed('mix', 'pie\n"Cash" : 30\n"Card" : 70'))
+  const markdown = marked(embed('mix', 'journey\nPay: 5: Buyer'))
   const { code, range } = errorIn(markdown)
-  assert.deepEqual([code, range.line, slice(markdown, range)], ['E_UNSUPPORTED', 4, 'pie'])
+  assert.deepEqual([code, range.line, slice(markdown, range)], ['E_UNSUPPORTED', 4, 'journey'])
 })
 
 test('an empty embed reports an error at the empty block', () => {

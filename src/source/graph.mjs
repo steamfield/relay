@@ -36,7 +36,7 @@ function components(graph, story, locate) {
         group,
         range: locate(idRange),
         labelRange: labelRange && locate(labelRange),
-        ...(graph.plan && !declared && { generated: true }),
+        ...((graph.plan || graph.picture) && !declared && { generated: true }),
         kind,
         ...(mark && { mark }),
         ...(attached && { attached }),
@@ -149,6 +149,12 @@ export function project(graph, block) {
     mentions: named(graph.mentions),
     ...(graph.type && { type: graph.type }),
     ...(graph.plan && { plan: graph.plan }),
+    ...(graph.picture && {
+      picture: {
+        ...graph.picture,
+        own: graph.picture.own.map((color) => ({ ...color, range: locate(color.range) })),
+      },
+    }),
     ...(graph.sequence && { sequence: graph.sequence }),
     ...(graph.anyDirection && { anyDirection: graph.anyDirection }),
     ...(graph.accessible && { accessible: graph.accessible }),

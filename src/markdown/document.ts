@@ -2,6 +2,7 @@
 import { failure, success, freeze, type Diagnostic, type Span, type Result } from '../contract.js'
 import { select } from '../source/selection.mjs'
 import type { ViewIndex } from '../payload/index.js'
+import { pictureNames } from '../picture/kinds.js'
 import type { ParsedView } from '../source/index.js'
 import { blocks } from './blocks.mjs'
 import { resolveChanges } from './changes.js'
@@ -41,9 +42,10 @@ export interface Root {
 /** A named root or a diagram with embedded diagrams owns an index. */
 function viewIndex(root: Root): ViewIndex {
   const scope = root.id
-  const views = root.views.map(({ type, path, title, nodes, groups, edges }, ordinal) => ({
+  const views = root.views.map(({ type, path, title, picture, nodes, groups, edges }, ordinal) => ({
     figureId: scope + '-v' + ordinal,
     ...(type && { type }),
+    ...(picture && { name: pictureNames[picture.kind] }),
     path,
     title,
     nodes: nodes.map(({ id, outside, inside, self, same, shape, mark }) => ({

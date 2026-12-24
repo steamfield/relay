@@ -130,13 +130,13 @@ test('Playground copies a diagram that draws wherever sequenceDiagram is written
   }
 })
 
-test('Playground says Relay doesn’t draw a pasted pie chart yet and keeps its text', async (t) => {
+test('Playground says Relay doesn’t draw a pasted user journey yet and keeps its text', async (t) => {
   const { get } = await playground(t)
-  const pie = 'pie title Pets\n  "Dogs" : 386\n  "Cats" : 85'
-  await get('input').fill(pie)
-  await get('article').getByText('"Dogs" : 386').waitFor()
+  const journey = 'journey\n  title My day\n  Make tea: 5: Me'
+  await get('input').fill(journey)
+  await get('article').getByText('Make tea: 5: Me').waitFor()
   assert.match(await get('issues').innerText(), notDrawn)
-  assert.equal(await get('input').inputValue(), pie)
+  assert.equal(await get('input').inputValue(), journey)
 })
 
 test('an empty paste asks for text and leaves no old drawing to export', async (t) => {
@@ -432,8 +432,8 @@ test('VS Code finds a participant written inside a part', { timeout: 20000 }, as
   })
 })
 
-test('the VS Code preview says Relay doesn’t draw a pie chart yet', { timeout: 20000 }, async (t) => {
-  const { html, findings } = await editor(t, '```mermaid\npie title Pets\n  "Dogs" : 386\n```\n').preview()
-  assert.match(html, /Dogs/)
+test('the VS Code preview says Relay doesn’t draw a user journey yet', { timeout: 20000 }, async (t) => {
+  const { html, findings } = await editor(t, '```mermaid\njourney\n  Make tea: 5: Me\n```\n').preview()
+  assert.match(html, /Make tea/)
   assert.match([...findings.map(({ message, repair }) => message + ' ' + repair), html].join('\n'), notDrawn)
 })

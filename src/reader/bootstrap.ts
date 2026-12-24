@@ -84,10 +84,10 @@ export function mountArticle(container: HTMLElement, options: Start = {}): Resul
     return failure(
       'E_INPUT',
       'Expected an article element.',
-      'Pass the parent containing the prepared figures.',
+      'Pass a Relay article.',
     )
   if (mounted.has(container))
-    return failure('E_LIFECYCLE', 'This article is mounted.', 'Destroy the previous session first.')
+    return failure('E_LIFECYCLE', 'Already mounted.', 'Destroy the previous session first.')
   const checked = readOptions(options, ['path', 'rootIndex', 'step', 'selections'])
   if (!checked.ok) return checked
   const { rootIndex = 0, selections, path, step } = checked.value

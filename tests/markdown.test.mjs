@@ -310,7 +310,7 @@ test('an unmarked flowchart is found behind front matter and directives, and oth
   const disposition = (body) => compileDocument('```mermaid\n' + body + '\n```\n').value.blocks[0].disposition
   assert.equal(disposition('---\ntitle: Shop\n---\n%%{init: {\n"theme": "dark"\n}}%%\ngraph\na-->b'), 'selected')
   assert.equal(disposition('---\ntitle: Shop\nflowchart LR\na'), 'error')
-  assert.equal(disposition('mindmap\n  root\n    graph'), 'preserve')
+  assert.equal(disposition('journey\n  title graph'), 'preserve')
 })
 
 test('a title that a view inside a part can’t use is reported', () => {

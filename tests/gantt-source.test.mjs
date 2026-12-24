@@ -549,7 +549,7 @@ for (const [what, id] of [['a marker', 'sale'], ['a task without an ID', 'task1'
   })
 
 test('another kind of diagram inside a part is refused with a Gantt chart among the choices', () => {
-  const { code, repair } = trouble(fence('flowchart LR\nmermaid pay["Payments"] {\nmindmap\nroot\n}\n' + relay))
+  const { code, repair } = trouble(fence('flowchart LR\nmermaid pay["Payments"] {\njourney\ntitle Day\n}\n' + relay))
   assert.equal(code, 'E_UNSUPPORTED')
   assert.match(repair, /\bgantt\b/)
 })

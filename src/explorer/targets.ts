@@ -29,7 +29,7 @@ function says(drawn: Element, words: string) {
 /** Validate the complete static run before hiding even one figure. */
 export function resolve(root: HTMLElement): Result<Section> {
   const bad = (reason: string) =>
-    failure('E_PAYLOAD', reason, 'Rebuild the connected figures and their index together.')
+    failure('E_PAYLOAD', reason, 'Rebuild the article.')
   const scripts = root.querySelectorAll('[data-relay-index]')
   if (
     scripts.length !== 1 ||
@@ -37,18 +37,18 @@ export function resolve(root: HTMLElement): Result<Section> {
     scripts[0].parentElement !== root ||
     root.querySelector('[data-relay-root]')
   )
-    return bad('The diagram needs one local view index.')
+    return bad('Invalid view index.')
   const decoded = decodeIndex(scripts[0].textContent)
   if (!decoded.ok) return decoded
   const { scope, views, palette } = decoded.value
   const figures = root.querySelectorAll<HTMLElement>('.relay-figure')
   if (scope !== root.dataset.relayRoot || figures.length !== views.length)
-    return bad('The figure set differs from the view index.')
+    return bad('Invalid view index.')
   const result: Views = new Map()
   for (const [i, entry] of views.entries()) {
     const figure = figures[i]
     const map = figure.querySelector<HTMLElement>(':scope > .relay-map')
-    const missing = () => bad('Missing, duplicate or foreign targets in ' + spelledPath(entry.path) + '.')
+    const missing = () => bad('Invalid targets in ' + spelledPath(entry.path) + '.')
     if (
       figure.dataset.metrics !== 'system-1' ||
       !['auto', 'dark', 'light'].includes(figure.dataset.theme ?? '') ||

@@ -9,8 +9,8 @@ const mounted = new WeakSet<HTMLElement>()
 function malformed() {
   return failure(
     'E_PAYLOAD',
-    'The diagram and its saved data do not match.',
-    'Rebuild this figure from the original Markdown.',
+    'Invalid figure.',
+    'Rebuild the article.',
   )
 }
 
@@ -76,8 +76,8 @@ function staticMap(figure: HTMLElement): Controller {
   const stop = stills[figure.dataset.type!]?.(figure)
   const noop = () => {
     if (!mounted.has(figure) || dead)
-      return failure('E_LIFECYCLE', 'This figure has been removed.', 'Use the current figure.')
-    return canPlay(figure)
+      return failure('E_LIFECYCLE', 'Session ended.', 'Use the current session.')
+    return canPlay(figure) || figure.dataset.type === 'picture'
       ? failure('E_INPUT', 'This diagram has no story.', 'Select a figure with steps.')
       : failure('E_UNSUPPORTED', 'The code that plays this diagram isn’t loaded.', 'Await loadPlayers before mounting.')
   }
@@ -112,9 +112,9 @@ export function attach(figure: HTMLElement, options: Internal = {}): Result<Cont
     !(figure instanceof HTMLElement) ||
     !figure.matches('figure.relay-figure')
   )
-    return failure('E_INPUT', 'Expected a Relay figure.', 'Pass the figure element produced by renderFigure.')
+    return failure('E_INPUT', 'Expected a Relay figure.', 'Pass a Relay figure.')
   if (mounted.has(figure))
-    return failure('E_LIFECYCLE', 'This figure is already mounted.', 'Destroy its previous controller first.')
+    return failure('E_LIFECYCLE', 'Already mounted.', 'Destroy the previous session first.')
   if ([options.loop, options.autoplay].some((v) => v !== undefined && typeof v !== 'boolean'))
     return failure('E_INPUT', 'Invalid playback policy.', 'Use a boolean for autoplay and loop.')
   const original = figure.querySelector<HTMLElement>(':scope > .relay-map')
@@ -247,7 +247,7 @@ function enhance(
     return failure(
       'E_RUNTIME',
       'Could not start this diagram.',
-      'Read the static figure or remount after checking the host.',
+      'Read the static figure.',
       { cause },
     )
   }

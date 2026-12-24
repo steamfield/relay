@@ -16,7 +16,7 @@ const withSettings = (source, ...settings) =>
   source.replace('%%@relay 1\n', ['%%@relay 1', ...settings, ''].join('\n'))
 const fence = (source, ...settings) => '```mermaid\n' + withSettings(source, ...settings) + '```\n'
 
-const pairs = types.flatMap((outer) =>
+const pairs = types.filter(({ outside }) => outside).flatMap((outer) =>
   types.flatMap((inner) => {
     const { source, ...ids } = outer.outside
     const borrows = outer.lends !== false && inner.borrows !== false
@@ -114,9 +114,10 @@ for (const { title, markdown, outer, inner, opens, name, neighbor, elsewhere, bo
     const openers = views[0].nodes.filter(({ inside }) => inside)
     assert.deepEqual(
       openers.map(({ id, inside }) => [id, inside.type, inside.count]),
-      [[opens, inner.type, parseInt(words)]],
+      [[opens, inner.type, inner.count ?? parseInt(words)]],
     )
-    assert.equal(views[1].nodes.find(({ id }) => id === neighbor).outside, borrows)
+    if (inner.parts) assert.deepEqual(views[1].nodes.map(({ id }) => id), inner.parts)
+    else assert.equal(views[1].nodes.find(({ id }) => id === neighbor).outside, borrows)
   })
 
   test(title + ' opens by a click, by its address, and goes back to the part', async (t) => {

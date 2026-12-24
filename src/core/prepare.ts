@@ -18,7 +18,7 @@ async function phoneLayout(parsed: View, wide: Result<Placement>, width: number)
   const spaced = parsed.spacers?.length || parsed.edges.some((edge) => edge.length)
   const phone = spaced ? drawnOnly(parsed) : parsed
   for (const slot of onePhoneWidth(parsed) ? [328] : [328, 480, 688]) {
-    const result = await place(phone, slot)
+    const result = await place(phone, slot, 'phone')
     if (result.ok) return result
   }
   // The engine can fail at one width and not at another, so what the wide page has is always good enough.
