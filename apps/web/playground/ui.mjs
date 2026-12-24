@@ -67,7 +67,7 @@ export function highlight({ numbers, input, colors }) {
   colors.replaceChildren()
   if (plain) return
   const tokens =
-    /%%@[\w]+|^[ \t]*(?:`{3,}|~{3,}|#{1,6} ).*|"(?:[^"\n]*)"|^[ \t]*section\b|\b(?:graph|flowchart|gantt|(?:sequence|er)Diagram|(?:state|class)Diagram(?:-v2)?|subgraph|end)\b|-->|==>|-\.->|->/gm
+    /%%@[\w]+|^[ \t]*(?:`{3,}|~{3,}|#{1,6} ).*|"(?:[^"\n]*)"|^[ \t]*section\b|\b(?:graph|flowchart|gantt|pie|(?:sequence|er)Diagram|(?:state|class)Diagram(?:-v2)?|subgraph|end)\b|-->|==>|-\.->|->/gm
   const fragment = document.createDocumentFragment()
   let at = 0
   for (const match of text.matchAll(tokens)) {
