@@ -227,6 +227,7 @@ Lanes write their own tests in the test files they own, from the behavior and mu
 Demo: the README on GitHub's renderer, and the landing page from a cold start.
 Depends on: phase 2
 Scaffold: b00ae66
+Tag: public-release-phase-3
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -315,3 +316,8 @@ Depends on: phase 3
 
 - `readme`, `docs`, `guides` and `guides-regressions` tests each parse fences themselves, and the README's anchors aren't numbered when a heading repeats. Move that into one helper.
 - Astro's `svgo` has npm warnings with no fix out.
+- Node 24 or newer leaves out people on Node 22.
+- On a phone, Relay's step controls stay on screen and take about half of it (`src/player/controls.css`).
+- The site has no privacy page. It sets no cookies, but it does send page views and a few clicks to PostHog.
+- The dates in the landing page's plan (`apps/landing/src/diagrams/plan.md`) are fixed, so its "under way" task ends on 1 January 2027.
+- Not on the first day: the VS Code Marketplace, and an MCP server people don't have to install.
