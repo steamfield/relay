@@ -26,7 +26,7 @@ function checkedMindmap(source: string, code: string, header: Range, locate: Loc
   }
   const atEnd = problem?.code === 'UNEXPECTED' && problem.range.start === source.length
   if (!model.nodes.length && (!problem || atEnd))
-    fail('E_SYNTAX', locate(header), 'This mindmap has no topics.', 'Add a topic below it, such as Our shop.')
+    fail('E_UNSUPPORTED', locate(header), 'This mindmap has no topics.', 'Add a topic below it, such as Our shop.')
   checkSyntax(source, code, locate, placed(diagnostics, header), (issue) =>
     commonRepair(issue) ?? 'Write each topic on its own line, indented under its parent.')
   return { ast, model }
