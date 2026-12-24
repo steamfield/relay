@@ -1,4 +1,4 @@
-/** A failure stays with its pie. The other views and every host keep working. */
+/** Published pictures in their hosts, inside other diagrams and in the camera’s copy. */
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -14,6 +14,9 @@ import { webServer } from '../scripts/web/server.mjs'
 import { openExtension, openPage, openWeb } from './candidate/hosts.mjs'
 import { documentedPolicy } from './candidate/serve.mjs'
 import { bodies, value } from './fixtures.mjs'
+import { article, open, reader } from './gantt-page.mjs'
+import { fullWeeks, largest } from './pictures/limits.ts'
+import { typeExamples } from './pictures-types-fixtures.mjs'
 import { pieSource } from './pictures-fixtures.mjs'
 
 const fence = (source) => '```mermaid\n' + source.trimEnd() + '\n```\n'
@@ -156,3 +159,57 @@ test('the VS Code panel draws the pie with its own worker and policy', async (t)
   assert.deepEqual(seen.problems, [])
   await visiblePie(article)
 })
+
+const parents = {
+  'flowchart part': shop,
+  state: 'stateDiagram-v2\n  support: Support\n  [*] --> support\n%%@relay 1\n%%@view shop "Shop"',
+  'Gantt task': 'gantt\n  Support :support, 2027-01-04, 1d\n%%@relay 1\n%%@view shop "Shop"',
+}
+const explore = (page) => page.locator('.relay-map:visible').getByRole('button', { name: 'Explore Support' })
+const back = (page) => page.getByRole('button', { name: 'Back to Shop', exact: true })
+
+for (const [parent, body] of Object.entries(parents)) {
+  for (const [kind, label] of [
+    ['pie', 'Late parcel [42]'], ['xychart', 'Jan'], ['mindmap', 'Selling'],
+    ['timeline', 'First year'], ['gitGraph', 'Card form'],
+  ]) {
+    test(`a reader opens and closes ${kind} inside a ${parent}`, async (t) => {
+      const source = kind === 'pie' ? calls : typeExamples[kind].source.replace(/%%@view .*/, '%%@view shop.support')
+      const page = await open(t, await article(fence(body) + fence(source)))
+      const drawing = page.locator('figure[data-type=picture] svg[data-layout]:visible')
+      await explore(page).click()
+      assert.deepEqual((await reader(page)).views, ['shop.support'])
+      assert.ok(await drawing.getByText(label, { exact: true }).isVisible(), label)
+      await back(page).click()
+      assert.deepEqual((await reader(page)).views, ['shop'])
+      assert.ok(await explore(page).isVisible())
+      assert.equal(await drawing.count(), 0)
+    })
+  }
+}
+
+for (const [names, source] of [['short', fullWeeks], ['80-character', largest.xychart]]) {
+  test(`the camera carries all 480 bars with ${names} names going in and coming back`, async (t) => {
+    const child = source + '\n%%@relay 1\n%%@view shop.support'
+    const page = await open(t, await article(fence(shop) + fence(child)), { reducedMotion: 'no-preference' })
+    for (const [button, path] of [[explore(page), 'shop.support'], [back(page), 'shop']]) {
+      // Read the copy in the click's own turn, before the browser can finish the transition.
+      const copy = await button.evaluate((el) => {
+        el.click()
+        const interior = document.querySelector('.relay-camera .relay-interior')
+        if (!interior) throw new Error('Missing camera for ' + el.ariaLabel)
+        return {
+          bars: interior.querySelectorAll('.face rect[x]').length,
+          drawings: interior.querySelectorAll('svg').length,
+          elements: interior.querySelectorAll('*').length,
+        }
+      })
+      assert.equal(copy.drawings, 1)
+      assert.equal(copy.bars, 480)
+      assert.ok(copy.elements < 800, JSON.stringify(copy))
+      await page.locator('.relay-camera').waitFor({ state: 'detached' })
+      assert.deepEqual((await reader(page)).views, [path])
+    }
+    assert.ok(await explore(page).isVisible())
+  })
+}
