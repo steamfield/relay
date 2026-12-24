@@ -70,14 +70,14 @@ npx relay-diagrams skill install --project
 
 This adds a short skill to `.claude/skills` and `.agents/skills`, where Claude Code, Codex and other agents look. The agent then knows to check what it drew and look at the pictures. Without `--project` it goes in your home folder, for every project. A skill you've edited is only replaced with `--force`.
 
-For an app that can't run commands, such as Claude Desktop, `npx relay-diagrams mcp` offers the same tools over MCP: read the guide, check a diagram, draw it and rename a part. Add it to the app's settings with the full path to your project:
+For an app that can't run commands, such as Claude Desktop, `relay-diagrams mcp` offers the same tools over MCP: read the guide, check a diagram, draw it and rename a part. Add it to the app's settings with the full path to your project:
 
 ```json
 {
   "mcpServers": {
     "relay": {
-      "command": "npx",
-      "args": ["--prefix", "/path/to/your/project", "relay-diagrams", "mcp"]
+      "command": "node",
+      "args": ["/path/to/your/project/node_modules/relay-diagrams/dist/cli/relay.js", "mcp"]
     }
   }
 }
