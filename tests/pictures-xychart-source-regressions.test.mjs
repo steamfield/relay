@@ -7,6 +7,7 @@ import { validateDocument } from 'relay-diagrams/validate'
 import { pictureWords } from '../dist/render/picture-text.js'
 import { value } from './fixtures.mjs'
 import { typeExamples } from './pictures-types-fixtures.mjs'
+import { refused } from './source-findings.mjs'
 
 const relay = '%%@relay 1\n'
 const read = (source) => value(parse(source))
@@ -18,17 +19,6 @@ const words = (source) => pictureWords({ picture: read(source).picture })
 /** The cells of a table, by row, headings first. */
 const cells = (source) => words(source).html.split('</tr>').slice(0, -1)
   .map((row) => [...row.matchAll(/<t[hd][^>]*>([^<]*)<\/t[hd]>/g)].map(([, cell]) => cell))
-
-/** The only problem in a source where « and » stand around the text it has to point at. */
-function refused(written) {
-  const source = written.replace(/[«»]/g, '')
-  const parsed = parse(source)
-  assert.equal(parsed.ok, false, source)
-  assert.equal(parsed.diagnostics.length, 1)
-  const [{ code, message, repair, range }] = parsed.diagnostics
-  assert.deepEqual([range.start, range.end], [written.indexOf('«'), written.indexOf('»') - 1], message)
-  return [code, message, repair]
-}
 
 test('the example gives the complete view before layout', () => {
   const { source, view } = typeExamples.xychart

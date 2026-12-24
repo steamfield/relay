@@ -9,28 +9,13 @@ import { parse, toView } from 'relay-diagrams/source'
 import { value } from './fixtures.mjs'
 import { ratio, toHex } from './palettes.mjs'
 import { typeExamples } from './pictures-types-fixtures.mjs'
+import { finding, refusal } from './source-findings.mjs'
 
 const read = (source) => value(parse(source))
 const dataOf = (source) => read(source).picture.data
 const at = (source, range) => source.slice(range.start, range.end)
 /** `count` lines, made from the numbers 1 and up. */
 const lines = (count, line) => Array.from({ length: count }, (_, i) => line(i + 1)).join('\n')
-
-/** The only finding, with the characters underlined in the author's source. */
-function finding(source, diagnostics) {
-  assert.equal(diagnostics.length, 1, JSON.stringify(diagnostics))
-  const [{ code, message, repair, range }] = diagnostics
-  assert.ok(message && repair)
-  assert.equal(range.line, source.slice(0, range.start).split('\n').length)
-  assert.equal(range.column, range.start - source.lastIndexOf('\n', range.start - 1))
-  return [code, at(source, range), message, repair]
-}
-
-function refusal(source) {
-  const parsed = parse(source)
-  assert.equal(parsed.ok, false, source)
-  return finding(source, parsed.diagnostics)
-}
 
 // What they say
 

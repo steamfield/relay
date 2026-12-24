@@ -20,7 +20,10 @@ const shortMonths = 'Jan Feb Mar Apr May June July Aug Sept Oct Nov Dec'.split('
 /** The name of a month, where 0 is January. The short one is for the dates of a wide drawing. */
 export const monthName = (month: number, short = false) => (short ? shortMonths : months)[month]
 
-/** Joins names the way a sentence does: "Payments, Orders and Email". */
+/**
+ * Joins names the way a sentence does: "Payments, Orders and Email". This is `joined` of `sentences.ts` once more,
+ * because sharing it would give the page another file to load, and a plan has no bytes left for one.
+ */
 export const joined = (names: string[]) =>
   names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) : names.join()
 

@@ -8,17 +8,18 @@ This describes the code as it is, with the reasons for the decisions that would 
 
 ## Reading Mermaid
 
-`src/source/mermaid/` is the only folder that imports a Mermaid package, all pinned at 13.0.0. `parse.ts` calls Mermaid's parsers and turns their ranges and errors into Relay's. `flowchart.ts` walks the syntax tree with a list of what Relay draws, and refuses everything else at its token. `header.ts` finds out the type, `preamble.ts` reads the front matter, directives and direction, `pictures/` has a reader for each type Mermaid draws, `parts.ts` and `shapes.ts` a part, `connectors.ts` a link, `groups.ts` a group, `styles.ts` the colors an author writes, `clicks.ts` web links, `embeds.ts` a diagram written inside a part, and `labels.ts` text. `ids.ts` has Mermaid's reason for refusing an ID. Outside the folder, `scanner.mjs` splits the `%%@` lines from the graph and joins what each half says.
+`src/source/mermaid/` imports Mermaid's parsers, and `src/picture/mermaid.ts` what draws its charts. Nothing else imports a Mermaid package, and all of them are pinned at 13.0.0. `parse.ts` calls Mermaid's parsers and turns their ranges and errors into Relay's. `flowchart.ts` walks the syntax tree with a list of what Relay draws, and refuses everything else at its token. `header.ts` finds out the type, `preamble.ts` reads the front matter, directives and direction, `pictures/` has a reader for each type Mermaid draws, `parts.ts` and `shapes.ts` a part, `connectors.ts` a link, `groups.ts` a group, `styles.ts` the colors an author writes, `clicks.ts` web links, `embeds.ts` a diagram written inside a part, and `labels.ts` text. `ids.ts` has Mermaid's reason for refusing an ID. Outside the folder, `scanner.mjs` splits the `%%@` lines from the graph and joins what each half says.
 
 The parser is in the compiler, never in the player, the explorer or the bootstrap. The web app loads it after its first script, and VS Code in a worker. `scripts/bundles.mjs` checks each entry.
 
-Six small modules hold rules that several folders share:
+Seven small modules hold rules that several folders share. Each is about one thing, and there is no file for helpers in general:
 
 - `links.ts` names links. An ID an author wrote is kept, and the others are `from>to`, then `from>to#2`. `linkBetween` decides which link two parts mean. A published page leaves out an ID equal to `from>to`.
 - `paths.ts` joins, splits and spells view paths. A stored path is percent-encoded IDs joined with dots, so a dot inside an ID can't split it. An author writes the same path with quotes, and `spelledPath` turns one into the other wherever a person reads it.
 - `parts.ts` says which parts a view counts as its own. Neighbors from outside and notes aren't counted.
 - `groups.ts` says who is in which group, at any depth.
 - `address.ts` decides which web addresses may become links.
+- `sentences.ts` joins names and counts things in the sentences Relay writes. `plan-words.ts` has a copy of `joined`, because a page with a plan has no bytes left for a shared file.
 - `outline.ts` has the sizes that layout, the payload check and the drawing must agree on, such as the sheets of a stack and where a link can meet a part.
 
 ## Diagram types
@@ -36,6 +37,16 @@ ER and class diagrams are tables with links between them, so they share everythi
 A Gantt chart is a view too, called a plan in the code. Tasks are parts, sections are groups, and `after` is a link that is never drawn. What only it has is in `View.plan` and `Geometry.plan`. `source/mermaid/gantt.ts` reads it, and `source/gantt/` works out the dates in UTC, because Mermaid's own scheduler comes with its renderer. `date-format.ts` reads a date strictly, `days-off.ts` knows the days that don't count, `schedule.ts` says when each task starts and ends, and `problems.ts` has the messages. `layout/gantt.ts` places it with arithmetic: `gantt-wide.ts` puts names beside the bars and `gantt-phone.ts` above them, `gantt-axis.ts` picks the dates along the top and `gantt-bars.ts` places each bar. `render/gantt.ts` draws it with `gantt-bars.ts` and `gantt-legend.ts`, `gantt-text.ts` writes its text version, and `gantt-sections.ts` cuts a long one into sections that open on a phone. `payload/gantt-scene.ts` checks the result. `src/plan-dates.ts` turns a published day into a number and back, and `src/plan-words.ts` has the words Relay adds. `%%@changes` ties a task to a part of another diagram. `markdown/changes.ts` looks the part up once every diagram has compiled, `publish/links.ts` finds the figure it's in once all are written, and `author/changes.ts` finds the paths a rename has to change.
 
 A plan never plays, but a page's script adds to it. `player/playable.ts` keeps two things for that. `stills` holds what a page does with a figure that never plays, and the player calls it when the figure is shown and undoes it when it's left. `sessions` has the explorer mounted on each root, so a task can open a view of another diagram. The script gets it when it's loaded, because a link under a system can lead to a plan that hasn't been shown yet. `player/gantt.ts` is loaded only for a page with a plan. Neither it nor what it imports may take a value from a module the bootstrap has, because the bundler would then split the first download in one more piece, and that costs more bytes than are left. `payload/plan-data.ts` and `plan-wire.ts` read and write its data.
+
+Mermaid draws pie charts, XY charts, mindmaps, timelines and Git graphs, and the code calls each a picture. A picture is a view with one part named `picture`, so opening it from a part, its place in the index and the way back work as they do for any view. What it says is in `View.picture`, and the finished drawing in `Geometry.picture`. It never plays, so a page carries only its SVG and words.
+
+- `source/mermaid/pictures/` has a reader for each type. It gives the data in Relay's own form, and the source Mermaid is to draw, which never has the author's front matter or directives in it. `graph.ts` there builds the view for all five.
+- `picture/types/` has what Relay knows about each type, as data: which of Mermaid's variables is which color, the options an author may set, and the limits. `kinds.ts` collects them.
+- `picture/arrange/` has the ways to draw each type, one module per type. An arrangement can correct Mermaid's SVG in `adjust`, and the marked drawing in `refine`. What several types need for that is in `mermaid-svg.ts`: text widths, rounding and the view box. `draw.ts` takes the first arrangement whose text can be read in the column, and knows nothing about any one type.
+- `picture/marks.ts` gives Mermaid a marker for each color and replaces it with the name of a role, so one drawing serves light, dark and a team's colors. `paint.ts` works out the color of each role.
+- `picture/svg.ts` is the security boundary. `parseMarked` accepts only the few elements and attributes a marked drawing can have, and `render/picture.ts` writes new markup from what it returns. Nothing of Mermaid's SVG is copied to a page. Its text version is in `render/words/`, a module per type.
+
+To add a type, write a reader, a table in `types/`, an arrangement and its words, and add each to the list beside it.
 
 The explorer hides every view but the open one, and a browser can't scroll to a hidden one. `explorer/address.ts` opens the view that a followed link or the page's address names. An address that names no view leaves the open one alone, so a page can keep routes of its own there. The explorer loads it by itself on every page with connected views, because the first download has no room for it. If it doesn't arrive, only links to hidden views are lost.
 
@@ -74,6 +85,14 @@ The render entry consumes a checked scene without importing ELK or a Markdown pa
 Pictures come from the Chrome or Edge already on the computer, driven over a pipe so that no port is open. The MCP server in `apps/cli/src/mcp/` is plain promises over functions it's given, without Effect, so a hosted server can reuse it.
 
 `relay-diagrams/link` packs a document's diagrams into the part of a Playground address after `#`, and unpacks them. It has no Markdown parser or layout engine: a caller hands it a compiled document. The command, the MCP server and Playground share it, which is why all three leave the surrounding text out.
+
+## Module rules
+
+Values go one way between folders, and no module uses itself through others. `tests/architecture.test.mjs` has the list of what each folder may import and fails on anything else, and `scripts/bundles.mjs` checks what each entry ends up loading. Types are free, because they're gone when the code runs. If a change needs a new direction, add it to the list in the same change and say why in the commit.
+
+Something two modules need goes in the nearest folder that owns the subject, under a name that says what it's about. Two similar pieces that can change for different reasons stay two.
+
+`color/` and `picture/paint.ts` read Relay's own palette from `render/ink.ts`, which is why they depend on `render/`. The palette is data and would be better placed in `color/`.
 
 ## Data flow
 

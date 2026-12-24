@@ -1,0 +1,94 @@
+// The module rules of Architecture.md, checked on the source. Only values count, because types are gone at run time.
+import assert from 'node:assert/strict'
+import { existsSync, globSync, readFileSync } from 'node:fs'
+import { dirname, join, relative, resolve } from 'node:path'
+import { test } from 'node:test'
+import ts from 'typescript'
+
+const src = resolve(import.meta.dirname, '../src')
+
+/** The folders each folder may use. A module right in `src/` belongs to everyone, so it uses only data. */
+const allowed = {
+  shared: ['picture'],
+  story: ['payload'],
+  color: ['picture', 'render'],
+  picture: ['color', 'layout', 'payload', 'render'],
+  layout: ['payload', 'picture'],
+  payload: ['picture', 'render', 'story'],
+  render: ['color', 'payload', 'picture', 'story'],
+  source: ['color', 'payload', 'picture', 'story'],
+  link: [],
+  markdown: ['picture', 'source', 'story'],
+  core: ['color', 'layout', 'payload', 'picture', 'render', 'source', 'story'],
+  publish: ['color', 'core', 'markdown', 'payload', 'render'],
+  author: ['markdown', 'payload', 'picture', 'publish', 'render', 'source'],
+  player: ['color', 'payload', 'render', 'story'],
+  explorer: ['color', 'payload', 'player', 'render'],
+  reader: ['color', 'explorer', 'payload', 'player', 'publish', 'render'],
+}
+
+const nameOf = (file) => relative(src, file).replaceAll('\\', '/')
+const folderOf = (name) => (name.includes('/') ? name.split('/')[0] : 'shared')
+
+/** Whether an import or export is still there after compiling. */
+function hasValues(node) {
+  if (ts.isExportDeclaration(node)) return !node.isTypeOnly
+  const { importClause: clause } = node
+  if (!clause) return true
+  if (clause.isTypeOnly) return false
+  const names = clause.namedBindings?.elements
+  return Boolean(clause.name) || !names || names.some(({ isTypeOnly }) => !isTypeOnly)
+}
+
+/** The modules of Relay whose values a file imports, also the ones it loads later. */
+function importsOf(file) {
+  const found = []
+  const add = ({ text }) => {
+    if (!text.startsWith('.')) return
+    const target = join(dirname(file), text)
+    const written = existsSync(target) ? target : target.replace(/\.js$/, '.ts')
+    assert.ok(existsSync(written), `${nameOf(file)} imports ${text}, which isn't there`)
+    found.push(nameOf(written))
+  }
+  const visit = (node) => {
+    if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) {
+      if (hasValues(node)) add(node.moduleSpecifier)
+    } else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+      if (ts.isStringLiteral(node.arguments[0])) add(node.arguments[0])
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest))
+  return found
+}
+
+const files = globSync('**/*.{ts,mjs}', { cwd: src }).filter((name) => !/\.d\.m?ts$/.test(name))
+const graph = new Map(files.map((name) => [name.replaceAll('\\', '/'), importsOf(join(src, name))]))
+
+test('a folder uses only the folders it is allowed to', () => {
+  assert.ok(graph.size > 200)
+  const wrong = [...graph].flatMap(([from, targets]) =>
+    targets
+      .filter((to) => folderOf(to) !== folderOf(from) && folderOf(to) !== 'shared')
+      .filter((to) => !allowed[folderOf(from)]?.includes(folderOf(to)))
+      .map((to) => `${from} uses ${to}`))
+  assert.deepEqual(wrong, [])
+})
+
+test('no module uses itself through others', () => {
+  const done = new Set()
+  const visit = (name, path) => {
+    if (path.includes(name)) return assert.fail([...path.slice(path.indexOf(name)), name].join(' uses '))
+    if (done.has(name)) return
+    for (const target of graph.get(name) ?? []) visit(target, [...path, name])
+    done.add(name)
+  }
+  for (const name of graph.keys()) visit(name, [])
+})
+
+test('only the parsers and one other module use Mermaid', () => {
+  const users = files.filter((name) => /from '(?:@mermaid-js\/|mermaid)|import\('(?:@mermaid-js\/|mermaid)/.test(
+    readFileSync(join(src, name), 'utf8')))
+  assert.ok(users.length > 5)
+  assert.deepEqual(users.filter((name) => !name.startsWith('source/mermaid/')), ['picture/mermaid.ts'])
+})

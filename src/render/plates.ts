@@ -9,6 +9,8 @@ export interface Color {
   mode: keyof Shade
   shade?: Shade
 }
+/** The color of a role, in the mode that is drawn. */
+export type ColorOf = (role: string) => Color
 type Slot =
   | 'face'
   | 'outside'

@@ -1,7 +1,6 @@
 /** What a timeline says in a nested list and aloud. */
 import type { PictureData } from '../../contract.js'
-import type { PictureWords } from '../picture-text.js'
-import { nestedList, type Item } from './markup.js'
+import { nestedList, type Item, type PictureWords } from './markup.js'
 
 /** Lists periods under their sections, leaving any before the first section at the outer level. */
 export function timelineWords({ sections }: Extract<PictureData, { kind: 'timeline' }>): PictureWords {

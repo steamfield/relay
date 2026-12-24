@@ -7,8 +7,7 @@ import { seriesNames } from '../picture/series-names.js'
 import type { Draw } from './drawing.js'
 import { text } from './ink.js'
 import { authorEntry, wrap } from './legend.js'
-import type { ColorOf } from './picture.js'
-import { fillAndStroke, stroke, type Plates } from './plates.js'
+import { fillAndStroke, stroke, type ColorOf, type Plates } from './plates.js'
 
 const margin = 14
 const wordsAt = 40

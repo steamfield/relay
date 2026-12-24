@@ -5,28 +5,13 @@ import { compileDocument } from 'relay-diagrams/markdown'
 import { parse, toView } from 'relay-diagrams/source'
 import { bodies, value } from './fixtures.mjs'
 import { pieSource, pieView } from './pictures-fixtures.mjs'
+import { finding, refusal } from './source-findings.mjs'
 
 const read = (source) => value(parse(source))
 const one = 'pie\n"A" : 1'
 const slices = Array.from({ length: 24 }, (_, n) => `"S${n + 1}" : 1`).join('\n')
 const fence = (body) => '```mermaid\n' + body.trimEnd() + '\n```\n'
 const at = (source, range) => source.slice(range.start, range.end)
-
-/** The only finding, with the characters underlined in the author's source. */
-function finding(source, diagnostics) {
-  assert.equal(diagnostics.length, 1, JSON.stringify(diagnostics))
-  const [{ code, message, repair, range }] = diagnostics
-  assert.ok(message && repair)
-  assert.equal(range.line, source.slice(0, range.start).split('\n').length)
-  assert.equal(range.column, range.start - source.lastIndexOf('\n', range.start - 1))
-  return [code, at(source, range), message, repair]
-}
-
-function refusal(source) {
-  const parsed = parse(source)
-  assert.equal(parsed.ok, false, source)
-  return finding(source, parsed.diagnostics)
-}
 
 test('the four reasons for calling keep their values, title and showData in one chart', () => {
   assert.deepEqual(value(toView(read(pieSource))), pieView)

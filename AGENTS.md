@@ -48,6 +48,8 @@ src/
   markdown/     finds fences in a document, joins connected views, edits source by exact range
   story/        steps to snapshots; samples any instant. No geometry, no timers
   layout/       measures text, places parts, routes links (ELK). Doesn't know the clock
+  picture/      has Mermaid draw its own charts, and turns the result into a drawing Relay can check and color
+  color/        a team's and an author's colors, for light and dark
   core/         compile and prepare: source, story and layout together
   color/        a team's colors: checks them, works out the palette, warns about contrast
   payload/      validates and encodes what a published page carries. Strict: unknown fields are refused

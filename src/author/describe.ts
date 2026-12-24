@@ -2,9 +2,9 @@
 import { insideText } from '../contract.js'
 import { pictureNames } from '../picture/kinds.js'
 import { idsIn, spelledPath } from '../paths.js'
+import { counted } from '../sentences.js'
 import type { Summary, ViewSummary } from './summary.js'
 
-const plural = (count: number, word: string) => count + ' ' + word + (count === 1 ? '' : 's')
 const size = ({ width, height }: { width: number; height: number }) => width + ' x ' + height
 
 /** A diagram without a view declaration has no path of its own. */
@@ -13,7 +13,7 @@ export const nameOf = ({ path, line }: ViewSummary) => (path === 'diagram' ? 'li
 function counts({ parts, messages, type, picture }: ViewSummary) {
   if (picture) return pictureNames[picture]
   if (type) return insideText({ type, count: parts })
-  return plural(parts, 'part') + (messages === undefined ? '' : ', ' + plural(messages, 'message'))
+  return counted(parts, 'part') + (messages === undefined ? '' : ', ' + counted(messages, 'message'))
 }
 
 function note({ fit }: ViewSummary): string {
@@ -37,7 +37,7 @@ export function totals(
   layout: 'wide' | 'compact' = 'wide',
 ): string {
   const room = layout === 'compact' ? 'drawn for a phone' : `checked for a ${column} px column`
-  return [plural(diagrams.flat().length, 'diagram'), plural(parts, 'part'), room].join(', ')
+  return [counted(diagrams.flat().length, 'diagram'), counted(parts, 'part'), room].join(', ')
 }
 
 function row(view: ViewSummary): string[] {
@@ -66,7 +66,7 @@ function problems(name: string, findings: Summary['findings']): string[] {
         `${name}:${range?.line ?? 1} ${severity} ${code} ${message}\n  ${repair}`)
   const warnings = written('warning')
   const left = warnings.length - shownWarnings
-  const more = left > 0 ? [`and ${left} more warning${left === 1 ? '' : 's'}.`] : []
+  const more = left > 0 ? ['and ' + counted(left, 'more warning') + '.'] : []
   return [...written('error'), ...warnings.slice(0, shownWarnings), ...more]
 }
 

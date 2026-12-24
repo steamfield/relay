@@ -14,7 +14,6 @@ import { mostBytes, pictureTypes } from './kinds.js'
 import { marked, variables } from './marks.js'
 import type { load } from './mermaid.js'
 import { heightAt, mostPixels, parseMarked, pictureFont, type Marked, type MarkedElement } from './svg.js'
-import { withLegendRoom, withoutOverlaps } from './words.js'
 
 type Mermaid = Awaited<ReturnType<typeof load>>
 
@@ -97,14 +96,13 @@ async function draw(mermaid: Mermaid, picture: Picture, arrangement: Arrangement
     const config = configOf(picture, arrangement, colors)
     const drawn = await mermaid.render('picture', arrangement.source ?? picture.source, { config })
     const whole = marked(arrangement.adjust?.(drawn.svg) ?? drawn.svg, markers)
-    const svg = picture.kind === 'pie' ? withoutOverlaps(whole) : whole
+    const svg = arrangement.refine?.(whole) ?? whole
     if (Math.max(drawn.width, drawn.height) > mostPixels || new TextEncoder().encode(svg).length > mostBytes)
       throw tooLarge()
     const tree = parseMarked(svg, picture.own.length)
     if (!tree) throw new Error('Mermaid drew something a marked drawing can’t have.')
-    const drawing = picture.kind === 'pie' ? withLegendRoom(svg, tree) : { svg, tree }
-    if (drawing.tree.viewBox.width > mostPixels) throw tooLarge()
-    return drawing
+    if (tree.viewBox.width > mostPixels) throw tooLarge()
+    return { svg, tree }
   } catch (cause) {
     throw drawingError(cause, picture.kind)
   }

@@ -1,7 +1,6 @@
 /** What a Git graph says: its commits in order, in words. */
 import type { PictureCommit, PictureData } from '../../contract.js'
-import type { PictureWords } from '../picture-text.js'
-import { nestedList } from './markup.js'
+import { nestedList, type PictureWords } from './markup.js'
 
 /** What happened, for someone who sees neither the lines nor the dots. */
 function sentence({ id, message, branch, merges, copies }: PictureCommit, place: number): string {

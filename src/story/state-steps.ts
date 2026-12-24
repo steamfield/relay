@@ -2,8 +2,8 @@
 import { oneLine, type Edge, type Transfer } from '../contract.js'
 import { groupsAround } from '../groups.js'
 import { stateStoryLimits } from '../payload/limits.js'
+import { joined } from '../sentences.js'
 import { reject, type Action, type Commands, type Heading } from './compile.js'
-import { listed } from './state-names.js'
 import { arrive, begin, canLeave, depart, follow, type Graph as Followed, type Place } from './states.js'
 
 type Graph = Omit<Followed, 'edges'> & { edges: Pick<Edge, 'id' | 'from' | 'to' | 'label'>[] }
@@ -31,7 +31,7 @@ const markOf = ({ nodes }: Graph, id: string) => nodes.find((node) => node.id ==
 function whereNow(view: Graph, place: Place, spelled: Spelled) {
   const ids = [...view.nodes.filter(({ mark }) => mark !== 'end'), ...view.groups].map(({ id }) => id)
   const here = ids.filter((id) => canLeave(view, place, id)).map(spelled)
-  if (here.length) return 'Send from where something is now: ' + listed(here) + '.'
+  if (here.length) return 'Send from where something is now: ' + joined(here) + '.'
   if (place.arrived.size) return 'Everything waits at a join. Start the story before the split that leads there.'
   return 'Everything has ended here. Remove this send.'
 }
@@ -51,8 +51,8 @@ function checkSender(view: Graph, place: Place, { from, action }: Send, spelled:
     const missing = view.edges.filter((edge) => edge.to === from && !arrived?.has(edge.id))
     const names = [...new Set(missing.map((edge) => spelled(edge.from)))]
     reject(
-      'E_CONFLICT', at, spelled(from) + ' still waits for ' + listed(names) + '.',
-      'Send ' + listed(names) + ' to ' + spelled(from) + ' first.',
+      'E_CONFLICT', at, spelled(from) + ' still waits for ' + joined(names) + '.',
+      'Send ' + joined(names) + ' to ' + spelled(from) + ' first.',
     )
   }
   reject(

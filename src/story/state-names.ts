@@ -1,6 +1,7 @@
 /** What to call the things in a state diagram, in its story and in its text version. */
 import { oneLine, type View } from '../contract.js'
 import { groupsAround, partsWithin } from '../groups.js'
+import { joined } from '../sentences.js'
 import { arrivedText } from '../state-words.js'
 import type { Whereabouts } from './states.js'
 
@@ -28,10 +29,6 @@ export function stateNames(view: View): Map<string, string> {
   return names
 }
 
-/** Joins names the way a sentence does: "Charging, Packing and Sent". */
-export const listed = (items: string[]) =>
-  items.length > 1 ? items.slice(0, -1).join(', ') + ' and ' + items.at(-1) : items.join()
-
 /**
  * Says where something is: "Now: On its way and Invoice due". It is empty between two states.
  * A composite state is only named when none of the states in it can be, and nothing is moving inside it.
@@ -52,7 +49,7 @@ export function nowWords(view: View, { now, joins, moving = [] }: Omit<Whereabou
     const finished = parts.filter((part) => ends.includes(part)).length === regions
     places.push(names.get(id)! + (finished ? ', finished' : ''))
   }
-  if (places.length) return 'Now: ' + listed(places)
+  if (places.length) return 'Now: ' + joined(places)
   if (joins.length) return 'Now: ' + joins.map(arrivedText).join(', ')
   return ends.length && !moving.length ? 'Now: finished' : ''
 }

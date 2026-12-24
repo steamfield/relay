@@ -1,8 +1,7 @@
 /** What an XY chart says: a table with a column for each series. */
 import { oneLine, type PictureData, type PictureSeries } from '../../contract.js'
 import { seriesNames } from '../../picture/series-names.js'
-import type { PictureWords } from '../picture-text.js'
-import { table } from './markup.js'
+import { table, type PictureWords } from './markup.js'
 
 type ChartData = Extract<PictureData, { kind: 'xychart' }>
 

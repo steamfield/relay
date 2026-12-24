@@ -1,18 +1,16 @@
 /** Makes room for the words of a pie, which Mermaid measures with a narrower font than some readers have. */
-import { rowWidth } from '../layout/type.mjs'
-import type { Marked, MarkedElement } from './svg.js'
+import { parseMarked, type Marked, type MarkedElement } from '../svg.js'
+import { textWidth, withViewBox } from './mermaid-svg.js'
 
 const percentage = /<text [^>]*font-size="([\d.]+)" x="([-\d.]+)" y="([-\d.]+)" text-anchor="middle">([\d.]+%)<\/text>/g
 /** A little more than a digit takes, as a share of the size. A percent sign is wider, and a point narrower. */
 const digit = 0.68
-/** The size `rowWidth` measures. */
-const measured = 13
 
 /**
  * Drops the percentage of a slice that would cover the one of a larger slice. Mermaid writes them all in the
  * middle of their slices, however thin those are. The legend and the table still say every value.
  */
-export function withoutOverlaps(svg: string): string {
+function withoutOverlaps(svg: string): string {
   const kept: { x: number; y: number; w: number; h: number }[] = []
   const covered = new Set<number>()
   const found = [...svg.matchAll(percentage)].sort((a, b) => parseFloat(b[4]) - parseFloat(a[4]) || a.index - b.index)
@@ -46,17 +44,28 @@ function legendEnd({ children }: Marked): number {
     .filter((item) => typeof item !== 'string')
     .filter(({ name, attributes }) => name === 'text' && attributes['text-anchor'] === 'start')
   const ends = texts.flatMap((text) => {
-    const scale = Number(text.attributes['font-size']) / measured
-    return linesOf(text).map(({ x, words }) => x + rowWidth(words, false) * scale)
+    const size = Number(text.attributes['font-size'])
+    return linesOf(text).map(({ x, words }) => x + textWidth(words, size))
   })
   return Math.max(0, ...ends)
 }
 
 /** Widens a drawing on the right until its legend fits in any system font. */
-export function withLegendRoom(svg: string, tree: Marked): { svg: string; tree: Marked } {
-  const { x, y, width, height } = tree.viewBox
+function withLegendRoom(svg: string, tree: Marked): string {
+  const { x, width } = tree.viewBox
   const needed = Math.ceil(legendEnd(tree) - x)
-  if (needed <= width) return { svg, tree }
-  const viewBox = { x, y, width: needed, height }
-  return { svg: svg.replace(/viewBox="[^"]*"/, `viewBox="${x} ${y} ${needed} ${height}"`), tree: { ...tree, viewBox } }
+  return needed <= width ? svg : withViewBox(svg, { width: needed })
+}
+
+/**
+ * Corrects the words of a marked pie: no percentage covers another, and the legend fits.
+ *
+ * @param ownColors - How many colors its author gave.
+ * @throws If the drawing isn't a marked one.
+ */
+export function withRoomForWords(svg: string, ownColors: number): string {
+  const apart = withoutOverlaps(svg)
+  const tree = parseMarked(apart, ownColors)
+  if (!tree) throw new Error('Mermaid drew something a marked drawing can’t have.')
+  return withLegendRoom(apart, tree)
 }

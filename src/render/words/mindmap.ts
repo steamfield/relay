@@ -1,7 +1,6 @@
 /** What a mindmap says in a nested list and aloud. */
 import type { PictureData } from '../../contract.js'
-import type { PictureWords } from '../picture-text.js'
-import { nestedList, type Item } from './markup.js'
+import { nestedList, type Item, type PictureWords } from './markup.js'
 
 /** Reads each branch with its children, then goes into any branches below it. */
 function spoken({ text, inside = [] }: Item): string[] {

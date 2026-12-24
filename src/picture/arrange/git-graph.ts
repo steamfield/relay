@@ -1,8 +1,8 @@
 /** How a Git graph is drawn: across or down, with room for labels and level tags. */
 import type { Picture, PictureCommit, PictureData } from '../../contract.js'
-import { rowWidth } from '../../layout/type.mjs'
 import type { Arrange, Arrangement } from '../arrangement.js'
 import { adjustAcross, adjustDown } from './git-graph-adjust.js'
+import { textWidth } from './mermaid-svg.js'
 
 type GitGraph = Extract<PictureData, { kind: 'gitGraph' }>
 
@@ -13,8 +13,8 @@ const branchGap = { turned: 90, level: 50 }
 /** The least space between two things that must not touch. */
 const clear = 4
 const branchNameSize = 15
-/** The size `rowWidth` measures. */
-const measured = 13
+/** The size of labels and tags when the author chose none. */
+const labelSize = 13
 /** How far the outline of a tag reaches past its words, on both sides together. */
 const tagSides = 16
 /** Where the first commit is, and where the box of a branch's name ends when labels are turned and when they aren't. */
@@ -23,8 +23,7 @@ const nameEnd = { turned: -35, level: -5 }
 
 const header = /^(\s*(?:%%[^\n]*\n\s*)*)gitGraph(?:[^\S\n]*(LR|TB|BT))?(?:[^\S\n]*:)?/
 
-const widthOf = (words: string, size: number) => (rowWidth(words, false) * size) / measured
-const sizeOf = ({ options }: Picture, name: string) => Number(options[name] ?? measured)
+const sizeOf = ({ options }: Picture, name: string) => Number(options[name] ?? labelSize)
 
 /** What is written in the tags of a commit. The reader gives a copy a tag that says what it copies. */
 const tagsOf = ({ tags, copies }: PictureCommit) => (copies && !tags.length ? ['Copy of ' + copies] : tags)
@@ -35,8 +34,8 @@ function measure(picture: Picture, { commits }: GitGraph) {
   const hasLabels = picture.options.showCommitLabel !== false
   return commits.map((commit) => ({
     branch: commit.branch,
-    label: hasLabels && labelOf(commit) ? widthOf(labelOf(commit), sizeOf(picture, 'commitLabelFontSize')) : 0,
-    tag: Math.max(0, ...tagsOf(commit).map((tag) => widthOf(tag, sizeOf(picture, 'tagLabelFontSize')))),
+    label: hasLabels && labelOf(commit) ? textWidth(labelOf(commit), sizeOf(picture, 'commitLabelFontSize')) : 0,
+    tag: Math.max(0, ...tagsOf(commit).map((tag) => textWidth(tag, sizeOf(picture, 'tagLabelFontSize')))),
     tags: tagsOf(commit).length,
   }))
 }
@@ -63,7 +62,7 @@ function gapAcross(picture: Picture, { branches }: GitGraph, commits: Measured):
   const below = commits.filter(({ branch }) => branch !== branches[0])
   const longest = Math.max(0, ...above.map(({ label }) => label))
   // Where the lowest corner of the ground behind the longest label is, turned by 45 degrees.
-  const turned = Math.SQRT1_2 * (longest + 1.2 * (size - measured)) + 27
+  const turned = Math.SQRT1_2 * (longest + 1.2 * (size - labelSize)) + 27
   const label = picture.options.rotateCommitLabel === false ? 16 + 1.3 * size : turned
   const tags = Math.max(0, ...below.map(({ tags }) => tags))
   // Half a commit, or the tags, which stand on each other.
@@ -73,7 +72,7 @@ function gapAcross(picture: Picture, { branches }: GitGraph, commits: Measured):
 
 /** Mermaid gives the box of each branch's name this much more width, and the drawing puts half on each side. */
 function nameRoom({ branches }: GitGraph): number {
-  const longest = Math.max(...branches.map((name) => widthOf(name, branchNameSize)))
+  const longest = Math.max(...branches.map((name) => textWidth(name, branchNameSize)))
   return Math.max(0, Math.ceil(longest * 0.15 - 8))
 }
 

@@ -1,7 +1,6 @@
 /** What a pie says: a table of its slices with their shares. */
 import type { PictureData } from '../../contract.js'
-import type { PictureWords } from '../picture-text.js'
-import { table } from './markup.js'
+import { table, type PictureWords } from './markup.js'
 
 /** "42%". A slice that is there but too small for a whole percent is "under 1%". */
 function shareText(value: number, total: number): string {

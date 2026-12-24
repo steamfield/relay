@@ -6,6 +6,7 @@ import { parse } from 'relay-diagrams/source'
 import { pictureWords } from '../dist/render/picture-text.js'
 import { value } from './fixtures.mjs'
 import { typeExamples } from './pictures-types-fixtures.mjs'
+import { finding, refusal } from './source-findings.mjs'
 
 const orders = typeExamples.xychart
 const read = (source) => value(parse(source))
@@ -51,21 +52,6 @@ xychart
 test('front matter supplies the heading when the chart has none', () => {
   assert.equal(read('---\ntitle: Sales\n---\nxychart\nline [12, 18]').title, 'Sales')
 })
-
-function finding(source, diagnostics) {
-  assert.equal(diagnostics.length, 1, JSON.stringify(diagnostics))
-  const [{ code, range, message, repair }] = diagnostics
-  assert.ok(message && repair)
-  assert.equal(range.line, source.slice(0, range.start).split('\n').length)
-  assert.equal(range.column, range.start - source.lastIndexOf('\n', range.start - 1))
-  return [code, source.slice(range.start, range.end), message, repair]
-}
-
-function refusal(source) {
-  const parsed = parse(source)
-  assert.equal(parsed.ok, false, source)
-  return finding(source, parsed.diagnostics)
-}
 
 for (const [values, count, last] of [
   ['1, 2', 2, { x: 'Mar' }],

@@ -1,13 +1,13 @@
 /** Rounds the boxes of a timeline, centers their words and ends each connector at its last event. */
 import type { Arrange, Arrangement } from '../arrangement.js'
-import { fitBoxLabel } from './mindmap.js'
+import { fitBoxLabel } from './box-label.js'
+import { rounded, viewBoxOf, withViewBox } from './mermaid-svg.js'
 
 const node = /<g class="timeline-node [^"]+" data-id="([^"]+)"[^>]*>.*?<\/g>/gs
 const background = /<path class="node-bkg" d="([^"]+)"([^>]*)\/>/
 const periodLine = /<g class="lineWrapper" data-id="per:(\d+)">(.*?)<\/g>/gs
 const axis = /<g class="lineWrapper"><line [^>]*\/><path class="arrowhead" [^>]*\/><\/g>/
 const baseline = / y="([-\d.]+)"/g
-const round = (n: number) => Number(n.toFixed(3))
 
 /**
  * The first move starts at bottom left, the first curve goes round the top left, and the last
@@ -19,8 +19,8 @@ function boxOf(group: string) {
   const corners = path && /^M([-\d.]+),([-\d.]+)L[^Q]+Q[-\d.]+,([-\d.]+) .*L([-\d.]+),[-\d.]+Z$/.exec(path)
   if (!corners) throw new Error('Missing timeline box.')
   const [, left, bottom, top, right] = corners.map(Number)
-  const width = round(right - left)
-  const height = round(bottom - top)
+  const width = rounded(right - left)
+  const height = rounded(bottom - top)
   const rect = `<rect x="${left}" y="${top}" width="${width}" height="${height}" rx="5"${paint}/>`
   return { left, top, bottom, rect }
 }
@@ -36,7 +36,7 @@ function centered(group: string, middle: number, size: number) {
     return group
   }
   const shift = middle + 0.35 * size - (lines[0] + lines.at(-1)!) / 2
-  return group.replace(baseline, (_, y) => ` y="${round(Number(y) + shift)}"`)
+  return group.replace(baseline, (_, y) => ` y="${rounded(Number(y) + shift)}"`)
 }
 
 /** @throws {Error} If the connector has no line or no arrowhead. */
@@ -51,14 +51,13 @@ function endAt(line: string, top: number | undefined) {
  * @throws {Error} If the drawing has no view box or horizontal axis.
  */
 function crop(svg: string, time: string, left: number, bottom: number) {
-  const view = /viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) [\d.]+"/.exec(svg)
+  const view = viewBoxOf(svg)
   const y = / y1="([-\d.]+)"/.exec(time)
-  if (!view || !y) throw new Error('Missing timeline axis or view box.')
+  if (!y) throw new Error('Missing timeline axis.')
   const x = left - 10
-  const width = round(Number(view[1]) + Number(view[3]) - x)
-  const height = Math.ceil(Math.max(bottom, Number(y[1])) + 10 - Number(view[2]))
-  return svg.replace(time, time.replace(' x1="0"', ` x1="${x}"`))
-    .replace(view[0], `viewBox="${x} ${view[2]} ${width} ${height}"`)
+  const width = rounded(view.x + view.width - x)
+  const height = Math.ceil(Math.max(bottom, Number(y[1])) + 10 - view.y)
+  return withViewBox(svg.replace(time, time.replace(' x1="0"', ` x1="${x}"`)), { x, width, height })
 }
 
 /**
@@ -80,8 +79,8 @@ function adjust(svg: string) {
     if (id.startsWith('per:')) periods++
     const event = /^ev:(\d+)\./.exec(id)
     if (event) lastEvent.set(event[1], box.top)
-    const rounded = centered(group, (box.top + box.bottom) / 2, size).replace(background, box.rect)
-    return fitBoxLabel(rounded, size)
+    const middled = centered(group, (box.top + box.bottom) / 2, size).replace(background, box.rect)
+    return fitBoxLabel(middled, size)
   })
   if (!periods || boxes.includes('class="node-bkg"')) throw new Error('Missing timeline periods or boxes.')
   if (!time.includes(' x1="0"')) return boxes

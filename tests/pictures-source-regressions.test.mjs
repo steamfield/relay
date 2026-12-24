@@ -5,6 +5,7 @@ import { compileDocument } from 'relay-diagrams/markdown'
 import { parse, toView } from 'relay-diagrams/source'
 import { value } from './fixtures.mjs'
 import { pieSource, pieView } from './pictures-fixtures.mjs'
+import { refused } from './source-findings.mjs'
 
 const relay = '%%@relay 1\n'
 const textAt = (source, { start, end }) => source.slice(start, end)
@@ -16,17 +17,6 @@ const said = (source, diagnostics) =>
 const warned = (source) => said(source, read(source).warnings)
 const compiled = (markdown, options) => value(compileDocument(markdown, options))
 const fence = (body) => '```mermaid\n' + body + '\n```\n'
-
-/** The only problem in a source where « and » stand around the text it has to point at. */
-function refused(written) {
-  const source = written.replace(/[«»]/g, '')
-  const parsed = parse(source)
-  assert.equal(parsed.ok, false, source)
-  assert.equal(parsed.diagnostics.length, 1)
-  const [{ code, message, repair, range }] = parsed.diagnostics
-  assert.deepEqual([range.start, range.end], [written.indexOf('«'), written.indexOf('»') - 1], message)
-  return [code, message, repair]
-}
 
 test('the mock’s pie gives the complete view before layout', () => {
   assert.deepEqual(value(toView(read(pieSource))), pieView)

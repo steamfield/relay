@@ -4,6 +4,7 @@ import {
   type Diagram, type Edge, type End, type Group, type Mark, type Part, type Row, type Section,
 } from '../contract.js'
 import { groupsAround } from '../groups.js'
+import { joined } from '../sentences.js'
 import { markMeanings } from '../state-words.js'
 import { ordinals, stateNames } from '../story/state-names.js'
 import { endWords, keyMeanings, memberMeanings, relationWords, visibilities } from '../table-words.js'
@@ -41,10 +42,6 @@ function place(telling: Telling, id: string) {
   if (name) return name
   const owner = ownerOf(telling, id)
   return (telling.parts.get(id)!.mark === 'start' ? 'the start' : 'the end') + (owner ? ' of ' + owner : '')
-}
-
-function listed(items: string[], word: 'and' | 'or') {
-  return items.length < 2 ? items.join('') : items.slice(0, -1).join(', ') + ` ${word} ` + items.at(-1)
 }
 
 const inBrackets = (label: string) => (label ? ` (${oneLine(label)})` : '')
@@ -87,11 +84,11 @@ function before(telling: Telling, id: string, junction: Junction) {
     // What comes round again says so where it leaves.
     const places = beyond(telling, from, 'from', id).filter((place) => place !== again)
     const word = junctionAt(telling, from) === 'join' ? 'and' : 'or'
-    return places.length ? [listed(places, word) + inBrackets(label)] : []
+    return places.length ? [joined(places, word) + inBrackets(label)] : []
   })
   if (!sources.length) return ''
-  if (junction !== 'join') return `After ${listed(sources, 'or')}, `
-  return `After ${sources.length > 1 ? 'all of ' : ''}${listed(sources, 'and')}, `
+  if (junction !== 'join') return `After ${joined(sources, 'or')}, `
+  return `After ${sources.length > 1 ? 'all of ' : ''}${joined(sources, 'and')}, `
 }
 
 const capitalized = (words: string) => words[0].toUpperCase() + words.slice(1)
@@ -102,10 +99,10 @@ function junctionSentence(telling: Telling, id: string, junction: Junction) {
     const places = beyond(telling, to, 'to', id)
     const word = junctionAt(telling, to) === 'choice' ? 'or' : 'and'
     const text = junction === 'choice' ? condition(label) : inBrackets(label)
-    return places.length ? [listed(places, word) + text] : []
+    return places.length ? [joined(places, word) + text] : []
   })
   const opening = before(telling, id, junction)
-  const several = junction === 'join' ? 'it goes to ' + listed(targets, 'and')
+  const several = junction === 'join' ? 'it goes to ' + joined(targets, 'and')
     : `${markMeanings[junction]}: ${targets.join(', ')}`
   const rest = !targets.length ? 'nothing follows' : targets.length > 1 ? several : 'it goes to ' + targets[0]
   return opening ? opening + rest : capitalized(rest)

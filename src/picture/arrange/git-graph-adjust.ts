@@ -1,5 +1,5 @@
 /** Corrects what Mermaid drew of a Git graph: level tags, names in the middle of their boxes, and nothing cut off. */
-import { rowWidth } from '../../layout/type.mjs'
+import { textWidth, withViewBox } from './mermaid-svg.js'
 
 /** What the boxes of the branch names were given on top of their own size. */
 export interface Padding {
@@ -8,8 +8,6 @@ export interface Padding {
 }
 
 const margin = 8
-/** The size `rowWidth` measures. */
-const measured = 13
 /** Down, a tag starts this far to the right of its commit, and its words a little further. */
 const levelTag = 'translate(14,10)'
 const levelTagWords = 'translate(18,10)'
@@ -21,7 +19,7 @@ const commitLabel =
 const commitTag =
   /(<polygon class="tag-label-bkg"[^>]*>)(<circle class="tag-hole"[^>]*>)(<text class="tag-label"[^>]*>)(?:(?<=\/>)|([^<]*)<\/text>)/g
 
-const rounded = (value: number) => String(Math.round(value * 100) / 100)
+const rounded = (value: number) => Math.round(value * 100) / 100
 
 function read(tag: string, name: string): number {
   const found = new RegExp(` ${name}="([^"]*)"`).exec(tag)
@@ -59,7 +57,7 @@ const characters: Record<string, string> = { lt: '<', gt: '>', quot: '"', apos: 
 /** How wide words can be in a reader's font. Mermaid measures with a narrower one. */
 function widest(words: string, text: string): number {
   const plain = words.replace(/&(lt|gt|quot|apos|amp);/g, (_, name: string) => characters[name])
-  return (rowWidth(plain, false) * read(text, 'font-size')) / measured
+  return textWidth(plain, read(text, 'font-size'))
 }
 
 /** Gives the box of a branch's name its own height back, and puts the name in the middle. */
@@ -135,7 +133,7 @@ function moved([x, y]: Point, tag: string): Point {
 }
 
 /** Makes the view box end a little outside of everything that is drawn. All words are inside a shape. */
-function withViewBox(svg: string): string {
+function croppedToShapes(svg: string): string {
   const corners: Point[] = []
   let group = ''
   for (const [tag, name] of svg.matchAll(/<(\/?g|line|circle|rect|polygon|path)(?= |>)[^>]*>/g)) {
@@ -145,16 +143,16 @@ function withViewBox(svg: string): string {
   }
   const [xs, ys] = [corners.map(([x]) => x), corners.map(([, y]) => y)]
   const [left, top] = [Math.min(...xs) - margin, Math.min(...ys) - margin]
-  const size = [Math.max(...xs) + margin - left, Math.max(...ys) + margin - top]
-  const viewBox = [...[left, top].map(rounded), ...size.map(Math.ceil)].join(' ')
-  if (!svg.includes('viewBox="')) throw new Error('Mermaid drew a Git graph without a view box.')
-  return svg.replace(/viewBox="[^"]*"/, `viewBox="${viewBox}"`)
+  return withViewBox(svg, {
+    x: rounded(left), y: rounded(top),
+    width: Math.ceil(Math.max(...xs) + margin - left), height: Math.ceil(Math.max(...ys) + margin - top),
+  })
 }
 
 function adjusted(svg: string, padding: Padding, isAcross: boolean): string {
   const named = replaceEach(svg, branchName, 'branchLabelBkg', (box, name) => centerName(box, name, padding, isAcross))
   const labelled = replaceEach(named, commitLabel, 'commit-label-bkg', (...parts) => fitLabel(parts, isAcross))
-  return withViewBox(replaceEach(labelled, commitTag, 'tag-label-bkg', (...parts) => fitTag(parts, isAcross)))
+  return croppedToShapes(replaceEach(labelled, commitTag, 'tag-label-bkg', (...parts) => fitTag(parts, isAcross)))
 }
 
 /** @throws If Mermaid drew a part of the graph in a way Relay doesn't know. */

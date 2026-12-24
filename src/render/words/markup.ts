@@ -1,5 +1,14 @@
-/** The two shapes a picture's words take: a table and nested lists. Both escape what they are given. */
+/** What the words of a picture are, and the two shapes they take: a table and nested lists. Both escape their text. */
 import { escape } from '../ink.js'
+
+/** All three are made from `picture.data`. */
+export interface PictureWords {
+  /** The line that opens it: "See the numbers" or "See it as a list". */
+  label: string
+  /** The table or the list, escaped. */
+  html: string
+  spoken: string
+}
 
 /** Writes a table whose first column names each row. */
 export function table(columns: string[], rows: string[][]): string {

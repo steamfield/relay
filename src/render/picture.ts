@@ -5,10 +5,7 @@ import { parseMarked, type Marked, type MarkedElement } from '../picture/svg.js'
 import type { Draw } from './drawing.js'
 import { dark, escape, light } from './ink.js'
 import { seriesLegend } from './picture-legend.js'
-import { fill, fillAndStroke, own, stroke, type Color, type Plates } from './plates.js'
-
-/** The color of a role, in the mode that is drawn. */
-export type ColorOf = (role: string) => Color
+import { fill, fillAndStroke, own, stroke, type Color, type ColorOf, type Plates } from './plates.js'
 
 /** Returns the color of a role on these plates. */
 const colorsOn = (colors: PicturePaint['colors'], plates: Plates): ColorOf => (role) => {

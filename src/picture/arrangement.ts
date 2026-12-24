@@ -21,6 +21,13 @@ export interface Arrangement {
    * @throws If the SVG isn't as it expects, which is reported as a drawing that failed.
    */
   adjust?(svg: string): string
+  /**
+   * Improves the marked drawing, where only what Relay allows is left and every color is the name of a role. It has
+   * to return a marked drawing.
+   *
+   * @throws If the drawing isn't as it expects, like `adjust`.
+   */
+  refine?(svg: string): string
 }
 
 /**

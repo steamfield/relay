@@ -1,9 +1,10 @@
 /** Writes the text version of a state diagram's story, and which parts a phone shows in each step. */
 import { oneLine, type Diagram, type Part, type Step, type View } from '../contract.js'
 import { groupsAround, partsWithin } from '../groups.js'
+import { joined } from '../sentences.js'
 import { markMeanings, markNames } from '../state-words.js'
 import { focusAreas } from './account.js'
-import { listed, nowWords, stateNames } from './state-names.js'
+import { nowWords, stateNames } from './state-names.js'
 import { travels, whereabouts, type Place, type Travel } from './states.js'
 
 /** Names states, starts and ends. A choice, a split and a join have no name of their own. */
@@ -37,7 +38,7 @@ function eventsOf(view: View, journey: Travel[]): Map<Step, string[]> {
     const came = mark === 'join'
       ? view.edges.filter((edge) => arrived.get(id)?.has(edge.id)).map((edge) => edge.id)
       : reached.get(id) ?? []
-    return listed([...new Set(came.map((key) => senders.get(key)!))]) || markNames[mark!]
+    return joined([...new Set(came.map((key) => senders.get(key)!))]) || markNames[mark!]
   }
   function target(id: string) {
     const mark = marks.get(id)

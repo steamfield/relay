@@ -1,5 +1,5 @@
 /** Keeps the names an author gives the points of a line inside the chart, clear of each other and of the lines. */
-import { rowWidth } from '../../layout/type.mjs'
+import { rounded, textWidth } from './mermaid-svg.js'
 
 interface Name {
   left: number
@@ -12,7 +12,8 @@ interface Point {
 }
 
 /** Mermaid writes these names at 12 px, which a chart one pixel wider than its column would take under 12. */
-const size = { written: 'font-size="12"', drawn: 'font-size="13"' }
+const written = 'font-size="12"'
+const size = 13
 const line = 15
 const gap = 4
 /** From Mermaid's place above a standing point to the place below it. */
@@ -23,7 +24,6 @@ const mostLifts = 3
 const halfLetters = 5
 const pointName = /<text [^>]*transform="translate\(([-\d.]+),([-\d.]+)\)[^>]*>(.*?)<\/text>/gs
 
-const round = (value: number) => Math.round(value * 1000) / 1000
 const areApart = (a: Name, b: Name) =>
   a.right + gap <= b.left || b.right + gap <= a.left || Math.abs(a.y - b.y) >= line
 
@@ -66,8 +66,8 @@ export function pointNamesApart(groups: readonly string[], room: Room, lying: bo
   const placed: Name[] = []
   let reach = room.right
   const lines = groups.map((group) =>
-    group.replaceAll(size.written, size.drawn).replace(pointName, (text, x, y, words) => {
-      const width = rowWidth(words, false)
+    group.replaceAll(written, `font-size="${size}"`).replace(pointName, (text, x, y, words) => {
+      const width = textWidth(words, size)
       // Beside lying bars a name starts next to its point, and Mermaid puts the middle of it over a standing one.
       const left = lying ? +x : Math.max(room.left + gap, Math.min(+x - width / 2, room.right - width))
       const moves = [0, lying ? line : toBelow, ...Array.from({ length: mostLifts }, (_, i) => -line * (i + 1))]
@@ -78,8 +78,8 @@ export function pointNamesApart(groups: readonly string[], room: Room, lying: bo
       if (!best) return ''
       placed.push(best)
       reach = Math.max(reach, best.right)
-      const at = round(lying ? left : left + width / 2)
-      return text.replace(/translate\([^)]*\)/, `translate(${at},${round(best.y)})`)
+      const at = rounded(lying ? left : left + width / 2)
+      return text.replace(/translate\([^)]*\)/, `translate(${at},${rounded(best.y)})`)
     }))
   return { lines, reach }
 }
