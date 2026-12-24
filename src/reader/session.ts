@@ -9,6 +9,9 @@ import { sequence } from '../player/sequence.js'
 import { state } from '../player/state.js'
 import { gantt } from '../player/gantt.js'
 import { enhance, type Instance, type Current } from './bootstrap.js'
+import { matches, editedSlot } from './matches.js'
+import { relink } from './relink.js'
+import { copyPlace, focusOn } from './place.js'
 import type { Article, ArticleOptions, Pending } from './render.js'
 
 export type ReaderOptions = Omit<ArticleOptions, 'signal'> & { worker?: () => Worker }
@@ -116,37 +119,6 @@ function execution(factory?: () => Worker) {
   }
 }
 
-function identity(article: Article) {
-  return article.roots.map((root) => {
-    const first = root.views[0].fence.start
-    const index = article.document.blocks.findIndex((b) => b.range.start === first)
-    const source = article.document.markdown.slice(first, root.views.at(-1)!.fence.end)
-    return { index, source, path: root.path }
-  })
-}
-
-/** Match unchanged runs before considering a same-slot edit. Never pick among ambiguous duplicates. */
-function matches(previous: Article | undefined, next: Article) {
-  const old = previous ? identity(previous) : []
-  const fresh = identity(next)
-  const aligned = previous?.document.blocks.length === next.document.blocks.length
-  const unique = (list: typeof old, source: string) => list.filter((r) => r.source === source).length === 1
-  const used = new Set<number>()
-  const result = fresh.map(({ index, source, path }) => {
-    let prior = -1
-    if (unique(old, source) && unique(fresh, source)) prior = old.findIndex((r) => r.source === source)
-    else if (aligned) prior = old.findIndex((r) => r.index === index && r.source === source && r.path === path)
-    if (prior >= 0) used.add(prior)
-    return prior
-  })
-  return fresh.map(({ index, path }, i) => {
-    // An unnamed run that moved can have another generated address, so its figure has to be built again.
-    if (result[i] >= 0) return { prior: result[i], same: old[result[i]].path === path }
-    const prior = aligned ? old.findIndex((r) => r.index === index && r.path === path) : -1
-    return { prior: used.has(prior) ? -1 : prior, same: false }
-  })
-}
-
 /** Points a saved view at the same place in a run whose root got another address. */
 const readdressed = <T extends { path: string }>(saved: T, from: string, to: string): T => ({
   ...saved,
@@ -154,26 +126,8 @@ const readdressed = <T extends { path: string }>(saved: T, from: string, to: str
 })
 
 type Previous = { index: number; path: string; step?: string; diagram: HTMLElement }
-// A stale preview can survive consecutive edits to one bounded fence. It is
-// discarded as soon as another fence, its surrounding prose or document changes.
-function editedSlot(previous: Article | undefined, next: Article) {
-  if (!previous || previous.document.blocks.length !== next.document.blocks.length) return -1
-  const before = previous.document
-  const after = next.document
-  const index = after.blocks.findIndex((b, i) => before.blocks[i].body !== b.body)
-  if (index < 0) return before.markdown === after.markdown ? null : -1
-  const old = before.blocks[index],
-    block = after.blocks[index]
-  if (
-    !block.closed ||
-    !old.closed ||
-    block.marker !== old.marker ||
-    before.markdown.slice(0, old.range.start) !== after.markdown.slice(0, block.range.start) ||
-    before.markdown.slice(old.range.end) !== after.markdown.slice(block.range.end)
-  )
-    return -1
-  return index
-}
+
+/** Mounts an article reader and keeps its place across revisions of the same document. */
 export function mountReader(container: HTMLElement, input: ReaderOptions = {}): Result<Reader> {
   if (typeof HTMLElement === 'undefined' || !(container instanceof HTMLElement)) return invalid()
   if (readers.has(container))
@@ -289,36 +243,38 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
     const requested = destinations.filter(Boolean).length === 1 ? destinations.indexOf(true) : -1
     const keep = new Set<Instance>()
     const mounted: Instance[] = []
-    const focused = document.activeElement
+    let focused = document.activeElement
     for (const [i, element] of slots.entries()) {
-      const started = early.get(next.roots[i].id)
-      if (started) {
-        keep.add(started)
-        mounted.push(started)
-        continue
-      }
-      const { prior, same } = map[i]
-      const before = instances[prior]
-      const repaired =
-        priorStale && next.roots[i].views[0].fence.start === next.document.blocks[edited].range.start
-      const shown = before && previous && readdressed(before.current(), previous.roots[prior].path, next.roots[i].path)
-      const saved = shown ?? (repaired ? priorStale : undefined)
-      if (before && same && look === style && (requested !== i || path === saved?.path)) {
+      const root = next.roots[i]
+      const { prior, sameSource, reusable } = map[i]
+      const started = early.get(root.id)
+      const before = started ?? instances[prior]
+      const repaired = priorStale && root.views[0].fence.start === next.document.blocks[edited].range.start
+      const saved = before
+        ? readdressed(before.current(), previous?.roots[prior]?.path ?? root.path, root.path)
+        : repaired ? priorStale : undefined
+      const start = requested === i ? path : saved?.path
+      const sameView = start === saved?.path
+      // The first pass has no links. Only the finished article knows which targets were drawn.
+      const keepDrawing = started ? !root.ties : reusable && look === style
+      if (before && sameView && keepDrawing) {
         keep.add(before)
         mounted.push(before)
         continue
       }
-      const start = requested === i ? path : saved?.path
+      const copy = before && sameView && (sameSource || started)
       const result = enhance(
         element,
-        { path: start || undefined, step: start === saved?.path ? saved?.step : undefined },
+        { path: start || undefined, step: sameView ? saved?.step : undefined },
         () => changed(element),
-        before && same && start === saved?.path ? before.position() : undefined,
+        copy ? before.position() : undefined,
       )
       if (!result.ok) {
         for (const item of mounted) if (!keep.has(item)) item.destroy()
         return result
       }
+      if (copy) focused = copyPlace(before.element, element, focused)
+      if (started && used === started.element) used = element
       mounted.push(result.value)
     }
     stale = undefined
@@ -336,7 +292,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
           | HTMLElement
           | undefined
         if (diagram) {
-          for (const node of diagram.querySelectorAll('button,script')) node.remove()
+          for (const node of diagram.querySelectorAll('button,script,.relay-row,.relay-tag')) node.remove()
           for (const node of diagram.querySelectorAll('[id]')) node.removeAttribute('id')
           diagram.inert = true
           stale = { index: edited, path, step, diagram }
@@ -357,7 +313,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
     const scrolled = [...keep].flatMap((item) =>
       [...item.element.querySelectorAll('.relay-map')].map((el) => [el, el.scrollLeft, el.scrollTop] as const),
     )
-    for (const item of instances) if (!keep.has(item)) item.destroy()
+    for (const item of [...instances, ...early.values()]) if (!keep.has(item)) item.destroy()
     for (const [i, item] of mounted.entries())
       if (keep.has(item)) {
         item.element.dataset.relayBlock = String(i)
@@ -369,12 +325,13 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
     documentId = id
     look = style
     container.replaceChildren(...template.childNodes)
+    relink(container)
     for (const [el, left, top] of scrolled) el.scrollTo({ left, top, behavior: 'instant' })
     watcher?.disconnect()
     early.clear()
     seen.clear()
     used = undefined
-    if (focused instanceof HTMLElement && container.contains(focused)) focused.focus({ preventScroll: true })
+    if (focused instanceof HTMLElement && container.contains(focused)) focusOn(focused)
     notify()
     return success(next)
   }
