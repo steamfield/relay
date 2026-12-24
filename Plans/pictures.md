@@ -1,6 +1,6 @@
 # Plan: Charts and other types, drawn by Mermaid
 
-**Status:** ready, 23 December 2026. The trial worked, and [the lanes](mermaid-pictures.md) have the contracts, the tests and the exact tables. The [pie](../mocks/032/chart-pie.html) and [XY](../mocks/032/chart-xy.html) designs are locked, 23 December 2026, with rules in [DESIGN.md](../DESIGN.md#charts-mermaid-draws). No code yet. Decisions are in [RFC 032](../RFCs/032-mermaid.md). Needs [the foundation](mermaid-flowcharts.md#phase-1-parsers-and-link-ids) and [color roles](theming.md#phase-1-color-roles-and-host-colors). Comes after the [agent tools](agent-tools.md).
+**Status:** built, 24 December 2026. [The lanes](mermaid-pictures.md) have the contracts, the tests and the exact tables. The [pie](../mocks/032/chart-pie.html) and [XY](../mocks/032/chart-xy.html) designs are locked, 23 December 2026, with rules in [DESIGN.md](../DESIGN.md#charts-mermaid-draws). Where the two plans differ, the lanes are newer. Decisions are in [RFC 032](../RFCs/032-mermaid.md). Needs [the foundation](mermaid-flowcharts.md#phase-1-parsers-and-link-ids) and [color roles](theming.md#phase-1-color-roles-and-host-colors). Comes after the [agent tools](agent-tools.md).
 
 ## Which types
 
@@ -58,7 +58,7 @@ Mermaid's pie, bar chart and Gantt look at home in Relay's colors. We drew them 
 Drawing the other types for the lanes added these:
 
 - XY starts its bars at the smallest value when the author gives no range, so the lowest bar has no height. Relay asks for an axis from zero.
-- XY draws several bar series on top of each other. A bar that's hidden in full gets a warning.
+- XY draws several bar series on top of each other. Relay puts them side by side.
 - XY lets long names along the bottom overlap. Relay turns them.
 - A mindmap and a timeline have a rule under each box in Mermaid's default look. Two settings give them outlines.
 - A Git graph labels a commit without a name with a made-up number. Relay shows the author's ID or message instead, and nothing when there is neither.

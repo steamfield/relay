@@ -1,6 +1,6 @@
 # Install Relay
 
-Relay turns the flowcharts, the sequence, state, ER and class diagrams and the Gantt charts in your Markdown into readable figures, with optional step-by-step playback. This is a local candidate. Nothing is published to npm, a website or an extension marketplace, so install from the files you were given:
+Relay turns the Mermaid diagrams in your Markdown into readable figures, with optional step-by-step playback. It draws flowcharts, sequence, state, ER and class diagrams, Gantt charts, pie charts, XY charts, mindmaps, timelines and Git graphs. This is a local candidate. Nothing is published to npm, a website or an extension marketplace, so install from the files you were given:
 
 | File | Use it to |
 | --- | --- |
@@ -185,9 +185,13 @@ A broken diagram makes `process` throw, so the build fails instead of publishing
 
 ### Draw ordinary Mermaid
 
-Pass `plain: true` to `remarkRelay`, `prepareDocument` or `validateDocument`, and Relay also draws flowcharts, sequence, state, ER and class diagrams and Gantt charts that have no Relay command in them. The default is `false`. The reader, `renderMarkdown`, Playground and the VS Code preview draw them unless you pass `plain: false`.
+Pass `plain: true` to `remarkRelay`, `prepareDocument` or `validateDocument`, and Relay also draws diagrams that have no Relay command in them: flowcharts, sequence, state, ER and class diagrams, Gantt charts, pie charts, XY charts, mindmaps, timelines and Git graphs. The default is `false`. The reader, `renderMarkdown`, Playground and the VS Code preview draw them unless you pass `plain: false`.
 
 An unmarked diagram that uses something Relay doesn't draw stays in place for your Mermaid plugin, with an `E_UNSUPPORTED` warning. One over a [limit](#known-limits) stays too, with `E_LIMIT`. Other diagram types stay without a warning. A syntax error fails the build. So does a marked diagram that Relay can't draw or that is over a limit.
+
+### The code that draws charts
+
+Mermaid's own code draws the pie charts, XY charts, mindmaps, timelines and Git graphs. It's about 200 KB compressed, and Relay loads it when a document has the first of them. In a build that happens on your computer. A published page has only the finished drawing, so its readers never download that code. The [reader](#embed-the-reader) draws in the browser, so there it's one of the files that `--splitting` writes. It comes from your own site, and no [content security policy](#content-security-policy) has to change for it.
 
 ## Put a diagram in a plain HTML page
 
@@ -243,7 +247,7 @@ for (const result of [loaded, figures])
   if (!result.ok) document.querySelector('[role=status]').textContent = result.diagnostics[0].message
 ```
 
-Wait for `loadPlayers` before you call `mountArticle`, or `mount` and `mountExplorer` if you start figures yourself. It loads the code for sequences, state stories or Gantt charts when the page has one. Flowcharts need nothing more, and ER and class diagrams never play. A Gantt chart never plays either, but its tasks need this code to tag the parts they change and to bring the reader back. If that code can't load, those figures stay still and readable, and the rest play. The [reader](#embed-the-reader) doesn't need this call.
+Wait for `loadPlayers` before you call `mountArticle`, or `mount` and `mountExplorer` if you start figures yourself. It loads the code for sequences, state stories or Gantt charts when the page has one. Flowcharts need nothing more. ER and class diagrams never play, and neither do pie charts, XY charts, mindmaps, timelines and Git graphs. A Gantt chart never plays either, but its tasks need this code to tag the parts they change and to bring the reader back. If that code can't load, those figures stay still and readable, and the rest play. The [reader](#embed-the-reader) doesn't need this call.
 
 Bundle it. esbuild writes the imported CSS to `figures.css` beside the script. `--splitting` puts the code for sequences, state stories and Gantt charts in files of their own, so publish every file it writes:
 
@@ -316,6 +320,12 @@ Relay checks `ink`, `action`, `done` and `failed` as text on `paper`, at 4.5:1, 
 | One drawing | `renderSvg(diagram, { colors })` or `renderFigure(diagram, { instanceId, colors })` | Nowhere, so check the colors with `prepareDocument` |
 | Every view on one page | `renderSheet(roots, { colors })` | `warnings` |
 | VS Code | `"relay.colors": { "light": { "store": "#ffd6a5" } }` in settings | Above the preview |
+
+### The colors of a chart
+
+The first three fills in a pie chart, an XY chart, a mindmap or a timeline come from your `gateway`, `store` and `later`. The first three lines in an XY chart or a Git graph come from `line`, `action` and `later`. Relay works out the rest and makes each one readable.
+
+It does that when it writes the figure. If your page sets one of Relay's CSS variables itself, such as `--relay-ink` or `--relay-stroke`, the text or the outlines of a chart that use it change, but its fills aren't worked out again. To change those, pass `colors`.
 
 ### Named colors for authors
 
@@ -417,7 +427,7 @@ code --uninstall-extension relay-local.relay-diagrams
 
 The second command removes it. The extension is unsigned.
 
-Open a Markdown file and run **Relay: Open Side Preview**. This preview draws Relay figures and playback, follows unsaved edits and reports problems in the editor. VS Code's own **Markdown: Open Preview to the Side** is unchanged: it does not play Relay stories. Use it for Mermaid diagrams Relay doesn't draw yet, such as pie charts, which the Relay preview shows as source.
+Open a Markdown file and run **Relay: Open Side Preview**. This preview draws Relay figures and playback, follows unsaved edits and reports problems in the editor. VS Code's own **Markdown: Open Preview to the Side** is unchanged: it does not play Relay stories. Use it for Mermaid diagrams Relay doesn't draw, such as `journey`, which the Relay preview shows as source.
 
 **Relay: Show All Views** draws every diagram in the file on one page, with its size and anything to fix. If your site's column is narrower than 1088 pixels, set `relay.columnWidth` to its width, and Relay draws and warns for that. **Rename Symbol** (F2) on the ID of a part or a task changes it everywhere it appears.
 
@@ -459,11 +469,12 @@ Rebuild pages, stylesheets and scripts together, since a script can refuse figur
 
 - Relay has no project license yet, so this candidate grants no right to redistribute it. `THIRD-PARTY-NOTICES.txt` in each artifact covers its dependencies.
 - GitHub rendering is unverified. GitHub does not run Relay, so expect at most the plain Mermaid graph there.
-- Relay draws Mermaid 13 flowcharts, sequence, state, ER and class diagrams and Gantt charts. It ignores scripts and callbacks. A part, state, class or task can link to a web page, an email address or a path on the site.
-- Flowcharts, sequences and state diagrams can play steps. ER and class diagrams and Gantt charts can't.
+- Relay draws Mermaid 13 flowcharts, sequence, state, ER and class diagrams, Gantt charts, pie charts, XY charts, mindmaps, timelines and Git graphs. It ignores scripts and callbacks. A part, state, class or task can link to a web page, an email address or a path on the site.
+- Flowcharts, sequences and state diagrams can play steps. The other types can't.
 - A flowchart without a story can have 60 parts, 100 links and 16 groups. With one it can have 24 parts, 40 links, 6 groups and 40 steps. A sequence can have 12 participants, 60 messages and 60 steps.
 - A state diagram without a story can have 30 states, 60 links and 16 groups. With one it can have 24 states, 40 links, 6 groups and 40 steps. An ER diagram can have 30 tables, 60 links and 16 groups, and a class diagram 30 classes, 60 links and 16 namespaces. A table or a class can have 40 rows.
 - A Gantt chart can have 60 tasks, 12 sections, 8 markers and 100 links from `after`, and cover 100 years. A task can change up to six parts, all in one system in the same document.
+- A pie chart can have 24 slices. An XY chart can have 8 series of 60 values and 60 names on an axis. A mindmap can have 60 topics, a timeline 20 sections, 40 periods and 120 events, and a Git graph 100 commits and 12 branches.
 - A diagram can have 32 KiB of source. A document can have 50 selected diagrams and 2 MiB of text. Going over any limit reports `E_LIMIT`.
 - Relay draws from its own copy of Mermaid 13's parsers. Another Mermaid viewer needs Mermaid 13 for a diagram written inside a part with `mermaid id { … }`, and Mermaid 12 for a few shape names. `AUTHOR-GUIDE.md` lists them.
 - The reader escapes raw HTML, shows images as their alt text and does not open relative links. With remark, your own pipeline decides.

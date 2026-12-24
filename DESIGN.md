@@ -210,7 +210,7 @@ Locked on 23 December 2026 with the [ten-task plan](mocks/032/gantt.html), [dark
 
 ### Charts Mermaid draws
 
-Locked on 23 December 2026 with a [pie](mocks/032/chart-pie.html), [dark](mocks/032/chart-pie-dark.html), and an [XY chart](mocks/032/chart-xy.html), [dark](mocks/032/chart-xy-dark.html). Mermaid 13.0.0 drew both. Not built yet. Mindmaps, timelines and Git graphs have no mock.
+Locked on 23 December 2026 with a [pie](mocks/032/chart-pie.html), [dark](mocks/032/chart-pie-dark.html), and an [XY chart](mocks/032/chart-xy.html), [dark](mocks/032/chart-xy-dark.html). Mermaid 13.0.0 drew both. All five types are built. Mindmaps, timelines and Git graphs have no mock, so the rules below are their design.
 
 - **The title** is the figure's heading, in the same place and size as for any other type. It isn't drawn inside the picture.
 - **Fills**, in order. The first three are job colors in a map, but in a chart they only tell one series from another:
@@ -222,10 +222,16 @@ Locked on 23 December 2026 with a [pie](mocks/032/chart-pie.html), [dark](mocks/
 
 - **Seven to twelve** are the same six mixed half and half with paper. All twelve hold ink text at 4.5 to 1. Amber isn't used, because it means waiting.
 - **Outlines** go around every slice, bar and legend square, in stroke at 1.25 px. The fills alone don't reach 3 to 1 on paper.
-- **A line** in a chart takes stroke, then action, then laterLine. It never takes a fill color.
-- **Bars show their values** when the text is at least 12 px. Otherwise they are in the table.
+- **Lines** in a chart, and the branches of a Git graph, take stroke, action and laterLine. The fourth to sixth are store, the green and the red of the table above, moved until they have 4.5 to 1 on paper. Then the six repeat. A line never takes a fill color as it is.
+- **Text** is at least 12 px as it's shown. When a drawing would need smaller text to fit its column, it scrolls.
+- **Bars start at zero** unless their author gives a range, because a bar's length is what people compare. A bar for 0 has no height, and the axis line is at the zero. Two bar series stand side by side.
+- **Bars show their values** when the chart has one bar series and the text is at least 12 px. Otherwise they are in the table.
+- **Names along the bottom** are level when they fit side by side, and turned by 45 degrees when they don't.
 - **An XY chart's legend** is Relay's, under the chart, with the author's words. A pie keeps Mermaid's own legend, beside it when wide and below it on a phone.
-- **"See the numbers"** replaces "Read the walkthrough" on a chart, and opens a table with pale rows and no rules.
+- **A mindmap** has its middle topic in face with semibold text. Each branch takes the next fill for all its topics, with a stroke outline and corners of 5. Every connecting line is 2 px, because Mermaid's 8 px ones outweigh the topics. A wide one scrolls on a phone.
+- **A timeline** gives each section one fill for its heading, its periods and their events, or each period one when there are no sections. Boxes have four round corners and their words in the middle. When time runs across, a dashed line leads from each period to its last event. On a phone time runs down.
+- **A Git graph** has a 3 px line for each branch, with the branch's name on a box in the same color. A commit is a dot, a merge a ring, and a highlighted commit a square. A tag is a paper label in tint. A commit's label is the author's ID or message on a paper ground, so no line runs through the words. Labels are turned when the graph runs across. On a phone it runs down with every label level.
+- **"See the numbers"** replaces "Read the walkthrough" on a pie and an XY chart, and opens a table with pale rows and no rules. On the other three it says "See it as a list".
 
 ## State grammar
 
