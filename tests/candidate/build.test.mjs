@@ -38,7 +38,7 @@ after(async () => {
   if (directory) rmSync(directory, { recursive: true, force: true })
 })
 
-test('one commit builds the same candidate twice', () => {
+test('one commit builds the same candidate twice, including the relay command', () => {
   const names = readdirSync(first).sort()
   assert.deepEqual(names, [
     'AUTHOR-GUIDE.md',
@@ -51,6 +51,8 @@ test('one commit builds the same candidate twice', () => {
   ])
   assert.deepEqual(readdirSync(second).sort(), names)
   for (const name of names) assert.deepEqual(readFileSync(join(second, name)), readFileSync(join(first, name)), name)
+  const command = join(directory, 'library/package/dist/cli/relay.js')
+  assert.ok(readFileSync(command).length > 0, command)
 })
 
 test('no artifact carries local paths, private directories, source maps or stale files', () => {
