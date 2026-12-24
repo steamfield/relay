@@ -1041,7 +1041,7 @@ For the test writers:
 - Decisions already made: Back from a second arrival goes to the second task without a line in the shop. Return without an entry of ours leaves the entries as they are.
 - Mutations: focus given with scrolling, which moves the page before the scroll is put back; `replaceState` that drops the router's own state; `at` left alone when nothing is found; an entry from before a reload taken for ours; `history.back()` on a router's entry; the listener gone while the plan is hidden; today from UTC; today at midnight instead of the middle; a line on the day after the last.
 - Out of scope: the button and the row, which are lane a's.
-- Done when: the listed tests pass with lane a merged, focus and scroll are the same to the pixel, and what a page loads for a plan stays under 6 KiB.
+- Done when: the listed tests pass with lane a merged, focus and scroll are the same to the pixel, and what a page loads for a plan stays under 6,240 bytes, which leaves lane 4c its 400.
 - Review: Opus, with a router in mind.
 
 #### Lane 3c brief
