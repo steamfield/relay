@@ -4,6 +4,7 @@ import { windowFor } from '../render/window.js'
 import type { Fit } from '../layout/fit.js'
 import { place, type Placement } from '../layout/place.js'
 import { isLarge } from '../layout/size.js'
+import { canBorrow } from '../picture/draw.js'
 import { parse, toView } from '../source/index.js'
 import { account } from '../story/account.js'
 import { stateAccount } from '../story/state-account.js'
@@ -20,6 +21,8 @@ async function phoneLayout(parsed: View, wide: Result<Placement>, width: number)
   for (const slot of onePhoneWidth(parsed) ? [328] : [328, 480, 688]) {
     const result = await place(phone, slot, 'phone')
     if (result.ok) return result
+    // A picture is scaled to its column, so its wide drawing can have text too small to borrow.
+    if (parsed.picture && wide.ok && !canBorrow(wide.value.geometry.picture!, parsed.picture)) return result
   }
   // The engine can fail at one width and not at another, so what the wide page has is always good enough.
   const borrowed = spaced ? await place(phone, width) : wide

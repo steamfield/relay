@@ -51,7 +51,7 @@ export async function place(view: View, width: number, mode: PictureMode = 'wide
     if (cause instanceof LayoutError) {
       const edge = cause.link && view.edges.find((e) => e.id === cause.link)
       const range = ((edge || view) as { range?: Span } | undefined)?.range
-      return failure('E_LAYOUT', cause.message, cause.repair, {
+      return failure(cause.code ?? 'E_LAYOUT', cause.message, cause.repair, {
         ...(range && { range }),
         ...(cause.cause !== undefined && { cause: cause.cause }),
       })
