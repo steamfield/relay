@@ -18,7 +18,7 @@ const config: Partial<PostHogConfig> = {
   persistence: "memory",
   person_profiles: "identified_only",
   disable_capture_url_hashes: true,
-  // Campaign and click IDs come from the page's query, which is never sent.
+  // PostHog would also keep advertisers' click IDs. `privacy.ts` picks out the campaign.
   save_campaign_params: false,
   before_send: (event) => event && withoutVisitorDetails(event),
 
