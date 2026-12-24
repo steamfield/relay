@@ -47,11 +47,7 @@ const steps = {
   },
   async guides({ output }) {
     await copyFile(join(project, 'docs/author-guide.md'), join(output, 'AUTHOR-GUIDE.md'))
-    await copyFile(join(project, 'docs/install.md'), join(output, 'INSTALL.md'))
-    return [
-      { file: 'AUTHOR-GUIDE.md', kind: 'guide' },
-      { file: 'INSTALL.md', kind: 'guide' },
-    ]
+    return [{ file: 'AUTHOR-GUIDE.md', kind: 'guide' }]
   },
 }
 

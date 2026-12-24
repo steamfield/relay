@@ -130,12 +130,16 @@ test("--print returns the short skill as Markdown or JSON without writing anythi
   expect(await readdir(cwd)).toEqual([]);
 });
 
-const installDoc = await readFile(resolve(import.meta.dirname, "../../../docs/install.md"), "utf8");
+const docsPage = (name: string) =>
+  readFile(resolve(import.meta.dirname, "../../../docs", name), "utf8");
 
 test.each([
   ["skill", skillText],
   ["loop", loop],
-  ["install guide", installDoc],
+  ["getting started page", await docsPage("getting-started.md")],
+  ["command page", await docsPage("command.md")],
+  ["agents page", await docsPage("agents.md")],
+  ["large systems guide", await docsPage("large-systems.md")],
 ])("the %s names real commands and flags", async (_, markdown) => {
   // A flag in the prose belongs to the preceding command in the same section.
   const examples = markdown

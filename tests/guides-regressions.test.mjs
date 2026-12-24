@@ -1,30 +1,21 @@
-/** Guide promises that `guides.test.mjs` does not check: browser examples, printed output and links. */
-import test from 'node:test'
+/** Promises in the docs that need no packed library, such as browser code and the extension's commands. */
+import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { build } from 'esbuild'
+import { chromium } from 'playwright-core'
+import { documentedPolicy, serve } from './candidate/serve.mjs'
 
 const project = resolve(import.meta.dirname, '..')
 const read = (path) => readFileSync(join(project, path), 'utf8')
-const guide = read('docs/author-guide.md')
-const install = read('docs/install.md')
-const fences = (markdown, info) =>
-  [...markdown.matchAll(/^```([^\n]*)\n([\s\S]*?)^```$/gm)].filter((m) => m[1] === info).map((m) => m[2])
+const fences = (path, info) =>
+  [...read(path).matchAll(/^```([^`\n]*)\n([\s\S]*?)^```$/gm)].filter((m) => m[1] === info).map((m) => m[2])
 
-// An example without imports continues the one before it. `guides.test.mjs` runs that one in a browser.
-const browserExamples = fences(install, 'js').filter((source) => source.startsWith('import '))
-
-test('the install guide has a browser example for published pages and one for the reader', () => {
-  assert.deepEqual(
-    browserExamples.map((source) => source.match(/@steamfield\/relay\/(bootstrap|reader)'/)?.[1]),
-    ['bootstrap', 'reader'],
-  )
-})
-
-for (const [index, contents] of browserExamples.entries())
-  test(`browser example ${index + 1} bundles with its named imports and styles`, async () => {
+for (const page of ['docs/publish.md', 'docs/reader.md'])
+  test('the browser code in ' + page + ' bundles with its named imports and styles', async () => {
+    const [contents] = fences(page, 'js')
     const { warnings, outputFiles } = await build({
       stdin: { contents, resolveDir: project },
       bundle: true,
@@ -38,9 +29,39 @@ for (const [index, contents] of browserExamples.entries())
     assert.deepEqual(outputFiles.map(({ path }) => path.split('.').at(-1)).sort(), ['css', 'js'])
   })
 
-test('the failed compile prints exactly the diagnostic the install guide shows', () => {
-  const example = fences(install, 'js run').find((source) => source.includes('apii'))
-  const [documented] = fences(install, 'text')
+test('the reader page draws a document under the content policy it asks for', async (t) => {
+  mkdirSync(join(project, '.qa'), { recursive: true })
+  // Inside the project, so that the bundler finds the library by its own name.
+  const directory = mkdtempSync(join(project, '.qa/reader-page-'))
+  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  writeFileSync(join(directory, 'reader.js'), fences('docs/reader.md', 'js')[0])
+  const commands = fences('docs/reader.md', 'sh').join('').split('\n')
+  const bundling = commands.filter((line) => line.includes('--outdir'))
+  assert.equal(bundling.length, 2, 'the reader and its worker')
+  for (const command of bundling) execFileSync('sh', ['-c', command], { cwd: directory, stdio: 'pipe' })
+  writeFileSync(join(directory, 'public/index.html'), fences('docs/reader.md', 'html')[0])
+
+  const [directive] = /connect-src 'self'/.exec(read('docs/reader.md'))
+  const policy = documentedPolicy + '; ' + directive
+  const site = await serve({ directory: join(directory, 'public'), policy })
+  t.after(() => site.close())
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()))
+  await page.route('**/favicon.ico', (route) => route.fulfill({ status: 204 }))
+  const manual = '# Manual\n\n```mermaid\nflowchart LR\n  desk[Help desk] --> lab[Repair lab]\n```\n'
+  await page.route('**/manual.md', (route) => route.fulfill({ body: manual, contentType: 'text/markdown' }))
+  await page.goto(site.url)
+  await page.locator('main svg:visible').getByText('Repair lab', { exact: true }).waitFor()
+  assert.deepEqual(errors, [])
+})
+
+test('the failed compile prints exactly the diagnostic shown below it', () => {
+  const example = fences('docs/render.md', 'js run').find((source) => source.includes('apii'))
+  const [documented] = fences('docs/render.md', 'text')
   const printed = execFileSync(process.execPath, ['--input-type=module', '-e', example], {
     cwd: project,
     encoding: 'utf8',
@@ -48,19 +69,23 @@ test('the failed compile prints exactly the diagnostic the install guide shows',
   assert.equal(printed, documented)
 })
 
-test('the author guide links to nothing outside the candidate', () => {
-  const links = [...guide.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1])
-  assert.deepEqual(links.filter((link) => !/^(https:\/\/|#|INSTALL\.md$)/.test(link)), [])
-})
+for (const page of ['author-guide.md', 'large-systems.md'])
+  test(page + ' links only to what a reader of the command can open', () => {
+    const links = [...read('docs/' + page).matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1])
+    const shipped = /^(https:\/\/|#|(author-guide|large-systems)\.md(#|$))/
+    assert.deepEqual(links.filter((link) => !shipped.test(link)), [])
+  })
 
-test('the install guide gives the content policy the web server is tested with', () => {
+test('the docs give the content policy the web server is tested with', () => {
   const policy = read('scripts/web/server.mjs').match(/"(default-src [^"]+)"/)[1]
-  assert.ok(fences(install, 'text').includes(policy + '\n'))
+  assert.deepEqual(fences('docs/limits.md', 'text'), [policy + '\n'])
 })
 
-test('the install guide names every extension command and the installed extension', () => {
-  const { contributes, publisher, name } = JSON.parse(read('apps/vscode/package.json'))
+test('the VS Code page names every extension command, its file and the installed extension', () => {
+  const page = read('docs/vscode.md')
+  const { contributes, publisher, name, version } = JSON.parse(read('apps/vscode/package.json'))
   const commands = contributes.commands.map(({ category, title }) => `**${category}: ${title}**`)
-  assert.deepEqual(commands.filter((command) => !install.includes(command)), [])
-  assert.ok(install.includes(`--uninstall-extension ${publisher}.${name}`))
+  assert.deepEqual(commands.filter((command) => !page.includes(command)), [])
+  assert.ok(page.includes(`--install-extension .qa/${name}-${version}.vsix`))
+  assert.ok(page.includes(`--uninstall-extension ${publisher}.${name}`))
 })

@@ -31,7 +31,7 @@ npm run build:cli
 node dist/cli/relay.js --help              # the relay command, which ships in the package
 ```
 
-[Write a diagram](docs/author-guide.md), [draw a large system](docs/large-systems.md), [install the library or the extension](docs/install.md), or see the [example documents](Examples/shop.md).
+[Write a diagram](docs/author-guide.md), [draw a large system](docs/large-systems.md), [install Relay](docs/getting-started.md), or see the [example documents](Examples/shop.md).
 
 ## What it does, and where to read about it
 
@@ -48,8 +48,8 @@ node dist/cli/relay.js --help              # the relay command, which ships in t
 | Mindmaps, timelines and Git graphs | [Guide](docs/author-guide.md#charts-mindmaps-timelines-and-git-graphs) | [Reference](Language.md#charts-mermaid-draws) | [mindmap.md](Examples/mindmap.md), [timeline.md](Examples/timeline.md), [git-graph.md](Examples/git-graph.md) |
 | A diagram inside a part | [Guide](docs/author-guide.md#open-a-part), [large systems](docs/large-systems.md) | [Reference](Language.md#view-declarations) | [inside.md](Examples/inside.md) |
 | Colors and a legend in one diagram | [Guide](docs/author-guide.md#colors) | [Reference](Language.md#colors-and-the-legend) | [colors.md](Examples/colors.md) |
-| A team's own colors | [Install guide](docs/install.md#use-your-own-colors) | | |
-| The `relay` command, links to Playground, and tools for coding agents | [Install guide](docs/install.md#check-a-file-from-the-command-line) | | |
+| A team's own colors | [Colors](docs/colors.md) | | |
+| The `relay` command, links to Playground, and tools for coding agents | [Command](docs/command.md), [agents](docs/agents.md) | | |
 | The VS Code preview | [Extension guide](apps/vscode/README.md) | | |
 
 ## Work on it

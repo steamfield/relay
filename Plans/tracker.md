@@ -84,7 +84,7 @@ The custom rr and Foreman diagrams set the minimum design and UX quality. The [r
 | Where to open, paste, edit and publish Markdown | [Reader, Playground and VS Code](../Apps.md) |
 | What each host must preserve | [Mixed Markdown example](../Examples/relay-walkthrough.md) |
 | What to type in a Markdown fence | [Language contract](../Language.md) |
-| How to set your own colors | [Install guide](../docs/install.md#use-your-own-colors) |
+| How to set your own colors | [Use your own colors](../docs/colors.md) |
 | What the reference diagrams must show | [Complete source examples and expected outcomes](../Scenarios.md) |
 | How the library should look and behave | [Design system](../DESIGN.md) |
 | How to judge the result | [Quality bar](../Quality-bar.md) |

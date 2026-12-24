@@ -39,15 +39,19 @@ const stated = {
       [classes, uses, members],
     ],
   ],
-  'docs/install': [
+  'docs/limits': [
     [
-      /A state diagram without a story can have (\d+) states, (\d+) links and (\d+) groups\. With one it can have (\d+) states, (\d+) links, (\d+) groups/,
+      /State diagram \| (\d+) states, (\d+) links and (\d+) groups \|\n\| State diagram with steps \| (\d+) states, (\d+) links, (\d+) groups/,
       [states, moves, composites, played(states), played(moves), played(composites)],
     ],
-    [/An ER diagram can have (\d+) tables, (\d+) links and (\d+) groups/, [tables, relations, subgraphs]],
-    [/a class diagram (\d+) classes, (\d+) links and (\d+) namespaces/, [classes, uses, namespaces]],
-    [/A table or a class can have (\d+) rows\./, [fields]],
-    [/A table or a class can have (\d+) rows\./, [members]],
+    [
+      /ER diagram \| (\d+) tables, (\d+) links and (\d+) groups, with (\d+) rows in a table/,
+      [tables, relations, subgraphs, fields],
+    ],
+    [
+      /Class diagram \| (\d+) classes, (\d+) links and (\d+) namespaces, with (\d+) rows in a class/,
+      [classes, uses, namespaces, members],
+    ],
   ],
 }
 

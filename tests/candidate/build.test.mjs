@@ -43,7 +43,6 @@ test('one commit builds the same candidate twice, including the relay command', 
   const names = readdirSync(first).sort()
   assert.deepEqual(names, [
     'AUTHOR-GUIDE.md',
-    'INSTALL.md',
     'manifest.json',
     'relay-diagrams-0.1.0.vsix',
     'relay-example-site.zip',

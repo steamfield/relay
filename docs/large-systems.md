@@ -1,6 +1,8 @@
 # Draw a large system
 
-One drawing can hold about ten parts before people stop reading it. Past that, put diagrams inside the parts. A reader opens the part they care about and comes back. This page assumes you've read [Write a Relay diagram](author-guide.md).
+One drawing can hold about ten parts before people stop reading it. Past that, put diagrams inside the parts.
+
+A reader opens the part they care about and comes back. This page assumes you've read [Write a Relay diagram](author-guide.md).
 
 ## Start with the drawing everyone sees
 
@@ -186,10 +188,10 @@ A left-to-right drawing that doesn't fit its column is drawn top to bottom inste
 
 `W_WIDE` means a drawing is wider than its column and readers will have to scroll. Move some of its parts into a diagram of their own.
 
-The warnings assume a column of 1088 pixels. If your site is narrower, set `relay.columnWidth` in VS Code, or pass `width` when you publish.
+The warnings assume a column of 1088 pixels. If your site is narrower, pass `--width` to the command and `width` when you publish, or set `relay.columnWidth` in VS Code.
 
 ## Check all of it
 
-In VS Code, **Relay: Show All Views** puts every drawing on one page, with the errors and warnings above them. While **Relay: Open Side Preview** is open, they are in Problems too. In code, `checkMarkdown` from `@steamfield/relay/author` returns each view with its size, its parts and what to fix.
+`npx @steamfield/relay check` lists every drawing in a file with its size and what to fix, and `npx @steamfield/relay sheet` puts them all on one page. In VS Code, **Relay: Show All Views** does both. While **Relay: Open Side Preview** is open, the errors and warnings are in Problems too. In code, `checkMarkdown` from `@steamfield/relay/author` returns each view with its size, its parts and what to fix.
 
-To change a part's ID, put the cursor on it and use Rename Symbol. The ID changes in links, commands, view paths and every diagram that shows the part. A box or group that uses its ID as its title shows the new name. Separate labels and captions stay as you wrote them. If any diagram can’t use the new ID, Relay names that diagram and leaves the file alone.
+To change a part's ID, use `npx @steamfield/relay rename`, or in VS Code put the cursor on it and use Rename Symbol. The ID changes in links, commands, view paths and every diagram that shows the part. A box or group that uses its ID as its title shows the new name. Separate labels and captions stay as you wrote them. If any diagram can’t use the new ID, Relay names that diagram and leaves the file alone.
