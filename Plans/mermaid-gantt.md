@@ -1256,34 +1256,172 @@ For the test writers:
 
 ### Phase 5: Guides, apps and the landing page
 
-Demo: on the landing page, below the shop, a plan for the same shop. Click "Move to a new card provider", land on the shop with Orders and Stripe tagged, and return. Paste the plan into Playground, and open both in VS Code.
+Demo: on the landing page, below the shop, that shop's winter plan. Press "Move to a new card provider", land on the shop with Orders and Stripe tagged, open Stripe and read "Under way: Move to a new card provider" below it, and return to the task. Then choose the plan among Playground's examples, and open the same file in VS Code.
 Depends on: phase 4
 
-Test cases:
-- Someone with only the guide can link a task: the guide's example draws, with both ways working, and its two error examples give those errors.
-- Every fence in the guides draws without a warning the text doesn't explain.
-- A bare `gantt` body pasted in Playground is recognized, drawn, and copied as a fence that draws. The Relay line goes right after the header.
-- An error in a date puts the cursor on it in Playground and VS Code.
-- Read, the VS Code preview, Playground and a remark site draw a plan and go both ways.
-- VS Code renames a task and a part it changes, and refuses a section with a sentence.
-- `npm run diagrams` says "10 tasks" with sizes, and its picture of a long phone plan has every section open.
-- On the landing page the plan arrives and returns by mouse, touch and keyboard, at 1440, 768 and 375 px, in both themes. Without scripts the link works.
-- The landing page's scripts stay in their budget, and the plan's code loads only when the shop is near.
-- The landing page's figures have unique IDs, and the height it reserves is the plan's own.
+No scaffold: the three lanes share no file, no type and no function. Each can start as soon as lane 4c is merged. Before that Read and Playground have no "Planned" line, and the landing page's is an ordinary link, so cases 6 and 12 would stay red.
+
+What phases 1 to 4 already did: DESIGN.md, the Gantt chapter of Language.md, the "Planned" words, the "Relay also draws" line of Apps.md and most of Architecture.md. Playground recognizes a bare `gantt`, draws it, copies it as a fence that draws, and puts the cursor on a bad date. Playground, Read and the VS Code preview follow a task and return. `npm run diagrams` says "26 tasks" with both sizes, and its phone picture has every section open. None of that needs code here.
+
+What still leaves Gantt out:
+
+| File | Where |
+| --- | --- |
+| README.md | The first sentence, the status paragraph ("It doesn't draw other diagram types yet", "Gantt first") and the row of RFC 032 |
+| docs/author-guide.md | The first paragraph, a section after "Class diagrams", "Open a part" and "Limits and errors" |
+| docs/large-systems.md | "Five types" twice, and that a plan can lead into the system |
+| docs/install.md | The first sentence, `plain: true`, what `loadPlayers` loads, and three of the known limits |
+| Product.md | The first paragraph, the P1 row, and "Gantt charts, then charts Mermaid draws" |
+| Language.md | The refused types, which say "other than flowcharts, sequences, state diagrams, ER diagrams and class diagrams" |
+| Apps.md | What Rename Symbol renames |
+| Architecture.md | The row of `loadPlayers` |
+| AGENTS.md, .claude/rules/diagrams.md | The first sentence, and the table of types by question |
+| RFCs/032-mermaid.md, Plans/README.md, Plans/gantt.md | Their status |
+| apps/web/examples.mjs, app.mjs, playground/ui.mjs | The examples, their names, and the words the editor colors |
+| apps/vscode/README.md | The first paragraph, and F2 |
+| apps/landing/src/sections/start/Start.astro, apps/landing/src/demo/players.ts | "A Mermaid flowchart or sequence diagram", and the comment on what needs code |
+
+`Problem-statement.md`, `package.json` and `apps/vscode/package.json` list no types, and `Examples/plan.md` and `plan-long.md` are pinned by tests, so none of them changes.
+
+#### The landing page, as tried
+
+A prototype ran on the built page at 1440, 768 and 375 px in both themes, with motion, with reduced motion, by mouse, touch and keyboard, and without scripts. It isn't in the repository.
+
+- The plan goes below the shop, in the same section, without a heading. Above it is one paragraph: "The shop’s winter plan leads to what it changes. Press “Move to a new card provider” to see Orders and Stripe marked above, then open Stripe to read what is planned for it." It says "winter plan" because the button there says "Return to Winter plan", and the title is nowhere else on the page.
+- `plan.md` is joined to `shop.md` before Relay reads them, as one document with the ID `scale`. So the IDs are unique, and the shop knows its planned tasks. `shop.md` doesn't change, and neither does the hash in `tests/published.test.mjs`, which reads the file and not the page. On its own `plan.md` gives four `E_REFERENCE`, because the shop is in the other file.
+- No "Planned" line is under the overview, because every part the plan changes has a drawing of its own. The overview stays 513 px high at 1440 px. Lines are under Orders, Stripe, Checkout, Mobile app and Background work. Payment client has none, because its only task is done.
+- Mounting the plan made the page 175 px longer on a computer and 351 px on a phone. Relay adds the text version, 245 and 413 px, and takes back the 70 and 62 px that `diagram.css` keeps for a title bar, which a diagram with one view doesn't have. With both settled in `scale.css` the page's height doesn't change by a pixel.
+- The text version repeats every row, so it's hidden from view as the shop's is. It has links, and a keyboard would walk through them unseen, so it shows while the focus is in it. Without scripts it shows always.
+- Arriving puts the line at the top of the window and tags on Orders and Stripe, at every width. The line makes the shop 82 px taller, 142 on a phone. Returning puts the task back within a pixel, also after opening Stripe, which has another height.
+- `pointing.ts` doesn't get in the way. An arrival clears its highlight, the focus goes to the line, which isn't a `.relay-enter`, and nothing is lit or faint afterwards.
+- `scale.ts` does. The shop prints in only when it's seen. Someone who scrolls past quickly, or follows a link further down, and then presses a task gets tags floating over an empty sheet for a second. A press on a task has to end the print first, with `demo.stop()`.
+- The dates put the tasks in eight weeks, 30 November to 24 January. Ten weeks turn the axis to months and make the bars small. Dates that haven't come yet made "done" and "under way" untrue, and there was no line for today.
+- The plan's code is 7.1 KB gzip in two files, and is loaded with the shop's when the reader is within a screen of it.
+- Of the page's 154 tests 6 failed, all because `shop()` in `e2e/support/examples.ts` finds two diagrams in the section. With `[data-scale-diagram]` they pass, and the last line of "Orders shows its story, tables and classes without scripts" then has to look for its words in the section, where the copy is.
+
+Test cases, each in one file:
+
+| | Case | File | Belongs to |
+| --- | --- | --- | --- |
+| 1 | The guide's plan leads to its system, and the system's drawing names the task | tests/gantt-guides.test.mjs | a |
+| 2 | README, Product, the three guides and the extension's README each name Gantt charts among what Relay draws, and none says they are still to come | tests/gantt-guides.test.mjs | a |
+| 3 | `npm run diagrams` on `Examples/plan-long.md` says "26 tasks" and both sizes, and with `--phone` the picture of the plan is at least as tall as the phone size it printed, 2,868 px, so no section is closed | tests/gantt-guides.test.mjs | a |
+| 4 | A bare plan in Playground is drawn, and what it copies is one fence that draws in a strict build, with CRLF too | tests/apps-gantt.test.mjs | b |
+| 5 | A wrong date in a bare plan puts Playground's cursor on that date | tests/apps-gantt.test.mjs | b |
+| 6 | Playground's examples have a plan that draws cleanly. A task there leads to the shop and back, and the shop's line leads to the task | tests/apps-gantt.test.mjs | b |
+| 7 | Read opens the same file on a phone, and a task leads to the shop and back | tests/apps-gantt.test.mjs | b |
+| 8 | VS Code's Problems marks a wrong date at its own token | tests/vscode.test.mjs | b |
+| 9 | Rename Symbol changes a task in its plan, and a part in the shop and in the plan. On a section it refuses with a sentence about tasks | tests/vscode.test.mjs | b |
+| 10 | Two diagrams in one document come back in order. When the second doesn't fit, the build stops | apps/landing/src/diagrams/publish.test.ts | c |
+| 11 | From a page that opens at the plan: a press on the task, by mouse and by touch, shows the shop complete, with tags on Orders and Stripe and the line at the top. The button returns to the task at the same height, with the focus on it | apps/landing/e2e/plan.spec.ts | c |
+| 12 | Stripe names the task below its drawing, and a press there leads to the task | apps/landing/e2e/plan.spec.ts | c |
+| 13 | By keyboard, Enter on a task arrives, and Enter on the button returns. Tab goes on to the plan in words, which shows only then | apps/landing/e2e/plan.spec.ts | c |
+| 14 | The page is as long after the shop and the plan have mounted as before | apps/landing/e2e/plan.spec.ts | c |
+| 15 | Without scripts the plan is there in words, and its link leads to the shop's drawing | apps/landing/e2e/access.spec.ts | c |
+| 16 | The plan's code loads only near the shop and stays under 8 KiB gzip | apps/landing/e2e/fit.spec.ts | c |
+
+Case 13 and 16 are `@desktop`. Cases 11, 12, 14 and 15 run on both, because touch and the narrow drawing change them.
+
+Existing tests that get a line and no new case: the sizes in `fit.spec.ts` also measure `[data-scale-plan]`, and the limit in `tests/guides.test.mjs` goes from 2,000 to 2,350 words. Already covered, so don't repeat: every fence in the guides draws or gives the code it names (`docs.test.mjs`), the remark site and the VS Code preview both ways (`gantt-links`, `gantt-reader`), what a rename changes (`gantt-rename`), accessibility in both themes (`access.spec.ts` checks the whole page) and Return at every place (`gantt-return`).
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | docs/, Examples/, README.md, Product.md, Apps.md, Language.md, Problem-statement.md, .claude/rules/diagrams.md, AGENTS.md, RFCs/032-mermaid.md, Plans/README.md, Plans/gantt.md, tests/guides.test.mjs, tests/gantt-guides-regressions.test.mjs | contracts, DESIGN.md | tests/gantt-guides.test.mjs, tests/docs.test.mjs | opus | pending | deliver/mermaid-run-4-5a | every example draws |
-| b | M | apps/web/, apps/vscode/src/, apps/vscode/README.md, scripts/author.mjs, tests/apps-gantt-regressions.test.mjs | contracts, apps/web/playground/source.mjs | tests/apps-gantt.test.mjs, tests/playground.test.mjs, tests/read.test.mjs, tests/vscode.test.mjs | codex | pending | deliver/mermaid-run-4-5b | app tests pass, checked in a browser |
-| c | M | apps/landing/src/, apps/landing/README.md, apps/landing/e2e/scale.spec.ts | contracts, .claude/rules/landing.md | apps/landing/e2e/plan.spec.ts, apps/landing/e2e/access.spec.ts, apps/landing/e2e/fit.spec.ts | opus | pending | deliver/mermaid-run-4-5c | the landing page's gate passes |
+| a | M | docs/, README.md, Product.md, Apps.md, Architecture.md, Language.md, .claude/rules/diagrams.md, AGENTS.md, RFCs/032-mermaid.md, Plans/README.md, Plans/gantt.md, tests/guides.test.mjs, tests/gantt-guides-regressions.test.mjs | contracts, DESIGN.md, Examples/plan.md | tests/gantt-guides.test.mjs, tests/docs.test.mjs, tests/structure-guides.test.mjs | opus | pending | deliver/mermaid-run-4-5a | a reader with only the guide links a task |
+| b | S | apps/web/, apps/vscode/src/, apps/vscode/README.md, tests/apps-gantt-regressions.test.mjs | contracts, Examples/plan.md, tests/apps-structure.test.mjs | tests/apps-gantt.test.mjs, tests/vscode.test.mjs, tests/playground.test.mjs, tests/read.test.mjs | codex | pending | deliver/mermaid-run-4-5b | the plan is in both apps, both ways |
+| c | M | apps/landing/src/, apps/landing/README.md, apps/landing/e2e/scale.spec.ts | contracts, .claude/rules/landing.md, src/player/gantt-arrive.ts | apps/landing/src/diagrams/publish.test.ts, apps/landing/e2e/plan.spec.ts, apps/landing/e2e/access.spec.ts, apps/landing/e2e/fit.spec.ts, apps/landing/e2e/support/examples.ts | opus | pending | deliver/mermaid-run-4-5c | there and back at three widths, both themes |
 
-What the briefs have to say, besides the contracts:
+Tests: Codex writes those of lanes a and c, Opus those of b.
 
-- Lane a: the author guide is at 1,996 of 2,000 words, so its limit goes to 2,350 for a sixth type. Use fewer if you can. It says when to use a plan, shows one with `%%@changes`, and says a task needs an ID and a start to be named. The rule for agents suggests the line when a document has both a plan and a system. Plans/gantt.md gets a status line and a link here. The two people in its Success table are for the owner to ask.
-- Lane b: `markerEdit` in `source.mjs` puts the Relay line after the header only for a sequence. A plan is the second type that can have it there. `examples.mjs` gets one. `host.mjs` sends roots, and nothing in it lists types.
-- Lane c: a new file `plan.md` in `apps/landing/src/diagrams/`, joined with `shop.md` when the page is built. `shop.md` itself doesn't change, because a test pins its page. `publish.ts` returns only `roots[0]`, so it needs a way to return the others by path. The plan goes under the shop in the scale section, with one sentence and no new heading. Its tasks point at parts that are in `shop.md`: `shop.orders`, `shop.stripe`, `shop.web`, `shop.mobile`, `shop.background`, and one inside, `shop.web.checkout`. The section's buttons, `pointing.ts` and `scale.ts` react to clicks in the shop, so check that arriving isn't taken for a visitor's own first touch. Dates are in the future of the page's build only by accident, so none of the text says "next month".
+For the test writers:
+
+- `tests/apps-structure.test.mjs` shows how to open Playground and Read, and `tests/vscode.test.mjs` has a list of types for Problems and one for Rename Symbol. A row there is enough for cases 8 and 9, apart from the section.
+- On a phone Playground hides the source behind a tab, so case 7 is Read's.
+- For lane c, write the test against `[data-scale-plan]`, the plan's host, and `[data-scale-diagram]`, the shop's. The writer of c's tests also changes `shop()` and the one line in `access.spec.ts` said above, and those are green before and after the lane.
+- Case 11 has to go straight to the plan and press at once, or the shop has printed already and the test proves nothing.
+- The page scrolls smoothly, by its own CSS too. Wait until it's still before you press a key or measure. Without scripts, the link takes about two seconds to land.
+- What day it is moves the line for today, and after January 2027 there is none. No test on the landing page may depend on it.
 
 After this phase the coordinator runs `npm run candidate`, `npm run candidate:check` and, once, `npm run candidate:desktop`, because the packaging and the extension's bundle change. No public export is added. If one turns out to be needed, it gets a line in `tests/candidate/consumer.test.mjs`.
+
+#### Lane 5a brief
+
+- Goal: someone who has only the guide writes a plan that leads into their system, and no page still says Relay can't draw one.
+- Interface: none.
+- Behavior:
+  - The author guide gets a section "Gantt charts" after "Class diagrams". It says when to use a plan, shows a plan and a small system in two fences with `%%@changes`, and says what a reader sees both ways: the task says what it changes, and the system says what is planned. A task needs an ID to be named. The first task needs a start.
+  - Show a path that leads to a part, and one that leads into a part's own diagram. Say what a wrong path gives, `E_REFERENCE`, and what an end before its start gives, each with a fence in the form `docs.test.mjs` reads.
+  - The first paragraph says what a plan is for in one sentence, as for the other types. "Limits and errors" gets one sentence: 60 tasks, 12 sections. Use fewer words than 2,350 if you can.
+  - "Open a part" says a task can hold a diagram too, without another example. A section can't.
+  - `large-systems.md` says "six types", and has a short part on a plan for a large system: where to put it, and to point at the deepest part that says enough.
+  - `install.md` says that a plan needs `loadPlayers` for its links to go there and back, and that it never plays. Its limits get the plan's.
+  - `.claude/rules/diagrams.md` gets the row "What happens when, and what does it change?", and tells an agent to suggest `%%@changes` when a document has a plan and a system.
+  - Take the wording of the other rows in the table above. Where a page says what comes next, it's the charts Mermaid draws.
+  - `Plans/gantt.md` gets a status that links here. The two people in its Success table are for the owner to ask, so say that this is still open.
+- Entry points: the guide, which is also `AUTHOR-GUIDE.md` in the package; README; the guides' links from the landing page.
+- Invalid inputs: none. It's prose.
+- Decisions already made: the guide teaches `%%@changes` before tags such as `crit`, because that is what Relay adds. Dates in examples are fixed, and no sentence says "next month". rr and Foreman aren't in it.
+- Mutations: a task without an ID in the example; a path to a part that isn't there; "five types" left somewhere; a page that says Gantt is next.
+- Out of scope: `Examples/`, DESIGN.md, the Gantt chapter of Language.md, `evidence/`, the apps' own READMEs.
+- Done when: the listed tests pass, and someone who hasn't seen the plan reads the new section and can say what each line does.
+- Review: Codex, by reading. Follow the new section with a new file and nothing else, link two tasks to `Examples/shop.md`, and report every place you had to guess. Then read for a sentence that would fit any product.
+
+#### Lane 5b brief
+
+- Goal: the apps show a plan as one of the types, and not as an exception.
+- Interface: none.
+- Behavior:
+  - `examples.mjs` imports `Examples/plan.md` as `plan`, after `class`. `titles` in `app.mjs` calls it "Gantt chart · What changes in the shop, and when", in the form of the three before it.
+  - `highlight` in `ui.mjs` colors `gantt` and `section`. `section` only at the start of a line, because it's an ordinary word in prose and in names.
+  - `apps/vscode/src/worker.mjs` refuses a cursor that isn't on an ID with "Put the cursor on the ID of a part", once for `part` and once for `rename`. In a plan both say: "Put the cursor on the ID of a task, such as move in Move :move, 5d." Every other diagram keeps its sentences.
+  - The extension's README names the type, and says that F2 on a task's ID renames the task, and on a part's ID also what the plan says about it.
+- Entry points: Playground's menu, which Read shares; a paste; F2.
+- Invalid inputs: a cursor on `section Payments`, on `excludes weekends`, on a date and on a task without an ID.
+- Decisions already made: Playground keeps putting `%%@relay 1` at the end of a pasted plan. Language.md lets it stand anywhere after the header, it draws there, and state, ER and class diagrams get it there too. So `markerEdit` in `source.mjs` doesn't change, which this plan said before.
+- Mutations: the example missing from `titles`, so the menu doesn't have it; `section` colored in prose; the new sentence in a flowchart; CRLF lost in the copied fence.
+- Out of scope: `scripts/author.mjs` and `src/`. Both are right already.
+- Done when: the listed tests pass, and `npm run build:web` does.
+- Review: Opus, by using both apps at 1280 and 375 px.
+
+#### Lane 5c brief
+
+- Goal: a visitor who isn't an engineer presses a task, sees what it touches, and is back without looking for the way.
+- Interface: `publishAll(markdown, options): Promise<PublishedDiagram[]>` in `publish.ts`, every diagram of the document in its order. `publish` keeps its signature and gives the first. `mustFit` checks all of them.
+- Behavior:
+  - `plan.md` in `src/diagrams/` is the plan below. `Scale.astro` publishes `shop + "\n" + plan` once, with `id: "scale"`, 1020 px and `mustFit`. Below the shop come the paragraph said above, `max-w-copy mt-10 sm:text-lg`, and `<Diagram ownHeights data-scale-plan class="mt-6">`.
+  - `mountWhenNear` mounts the plan right after the shop and `followPointing`, so a task never leads to a shop that isn't mounted. When the shop stays static, the plan does too, and its links are ordinary ones.
+  - A click on `a[data-task]` in the plan calls `demo.stop()` first, in the capture phase, because Relay's own listener on the figure would open the shop before.
+  - `scale.css`: `.js [data-scale-plan] figcaption:not(:focus-within)` is `sr-only`, and the plan's root keeps no room above it before it's mounted. That rule in `diagram.css` stays as it is for the others, which all have a title bar.
+  - `Start.astro` says "Paste a Mermaid flowchart, sequence diagram or Gantt chart into the playground". The comment in `players.ts` and the README say what a plan needs its code for.
+  - The README says that `plan.md` is read together with `shop.md`, how to check the two in one go, and that its dates are set again before a release.
+
+```
+gantt
+  title Winter plan
+  dateFormat YYYY-MM-DD
+  excludes weekends
+  %%@relay 1
+  %%@view plan
+  %%@changes retries shop.orders.payclient
+  %%@changes provider shop.orders shop.stripe
+  %%@changes checkout shop.web.checkout
+  %%@changes parcels shop.mobile shop.background
+
+  section Payments
+  Retry failed charges :done, retries, 2026-11-30, 5d
+  Move to a new card provider :active, crit, provider, 2026-12-07, 15d
+  Switch the old one off :milestone, off, after provider, 0d
+  section Shopping
+  Pay without an account :checkout, 2027-01-04, 5d
+  Follow a parcel :parcels, 2027-01-11, 10d
+```
+
+- Entry points: the page, a link to `/#scale-title`, a visitor who presses a task before the shop has printed, the browser's Back.
+- Invalid inputs: a plan's code that doesn't arrive, so the links are ordinary; a shop that Relay refuses; reduced motion; no scripts.
+- Decisions already made: one paragraph and no heading. Five tasks, because the plan is the second diagram in its section. The copy sends visitors to Stripe, which plays what happens when a customer pays and now also says what is planned. No line under the overview.
+- Mutations: the plan mounted before the shop; `demo.stop()` left out; the plan in words always hidden, so a keyboard gets lost; the 70 px kept; the plan published on its own, so its links lead nowhere; a second `id`.
+- Out of scope: `shop.md`, `pointing.ts`, the print of the shop, a story on the plan, other sections.
+- Done when: the listed tests pass, `npm --prefix apps/landing run verify` does, and the pictures at 1440, 768 and 375 px in both themes were looked at: the section, an arrival, Stripe and a return.
+- Review: Codex, on the page itself by mouse, touch and keyboard. Read the paragraph as someone who doesn't know what a Gantt chart is.
 
 ## Where the source plans are wrong about the code
 
@@ -1334,6 +1472,12 @@ No question is left for the owner.
 
 ## Log
 
+- 23 December: phase 5 prepared, without a scaffold, because its lanes share nothing. The landing page's plan was tried on the built page as a prototype, and Playground and Read with `Examples/plan.md`. Found and changed above:
+  - Playground, Read, VS Code and `npm run diagrams` already do nearly everything this phase asked of lane b. It's a small lane now, and `scripts/author.mjs` and `markerEdit` don't change.
+  - The plan made the landing page jump when it mounted, by its text version and by room for a title bar it doesn't have.
+  - Pressing a task before the shop had printed left tags on an empty sheet.
+  - Six browser tests looked for one diagram in the section and found two.
+  - `Problem-statement.md` and the examples need no change. Architecture.md needs one line.
 - 23 December: phase 3 landed at `ab6138a`. `npm run verify` had 7,191 passes of 7,218 with 27 skipped, and the landing page's gate 151 with 3 skipped. A plan's page script is 6,083 bytes, the bootstrap 35,808. Added while building: `history.scrollRestoration`, a router's copy of our state, and a page that scrolls inside an element, all under "History". Its reviews run while phase 4 is built.
 - 23 December: phase 4's scaffold. Bootstrap 35,807, explorer 35,101, `validate` 257,490, and 5,024 for a plan. All of the phase was written once as a prototype and tried in Chromium with a prototype of lane 3b: there, Back and Forward at both widths, a plan inside its shop that nobody had opened, print, destroying the article, and edits in Read. It isn't in the repository, apart from the wiring and the look. Found against the code and changed above:
   - With planned tasks in `ties`, every new date built the shop again. That ended an open visit and paused a story, and merged tests of phase 3 forbid both. The reader now changes only the words. `matches.ts` doesn't change.
