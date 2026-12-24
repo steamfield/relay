@@ -369,7 +369,7 @@ Integration cases, for the landing gate:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/source/, src/markdown/, src/parts.ts, tests/pictures-source-regressions.test.mjs, tests/mermaid.test.mjs, tests/markdown.test.mjs | contracts, src/source/mermaid/gantt.ts | tests/pictures-source.test.mjs | opus | merged | run6/1a | cases 1 to 9 |
-| b | M | src/picture/kinds.ts, src/picture/mermaid.ts, src/picture/input.ts, src/picture/marks.ts, src/picture/svg.ts, src/picture/draw.ts, src/layout/, src/core/prepare.ts, tests/pictures-draw-regressions.test.mjs | contracts, src/layout/gantt.ts | tests/pictures-draw.test.mjs | opus | running | run6/1b | cases 10 to 14 |
+| b | M | src/picture/kinds.ts, src/picture/mermaid.ts, src/picture/input.ts, src/picture/marks.ts, src/picture/svg.ts, src/picture/draw.ts, src/layout/, src/core/prepare.ts, tests/pictures-draw-regressions.test.mjs | contracts, src/layout/gantt.ts | tests/pictures-draw.test.mjs | opus | merged | run6/1b | cases 10 to 14 |
 | c | M | src/picture/paint.ts, src/color/, src/payload/, src/render/, src/author/, scripts/styles.mjs, tests/pictures-page-regressions.test.mjs | contracts, src/render/gantt.ts | tests/pictures-paint.test.mjs, tests/pictures-page.test.mjs, tests/pictures-payload.test.mjs | opus | running | run6/1c | cases 15 to 22 |
 | d | S | apps/vscode/src/, apps/cli/src/, apps/web/, src/reader/, scripts/bundles.mjs, scripts/pictures-sheet.mjs, scripts/web/, scripts/candidate/, tests/pictures-hosts-regressions.test.mjs | contracts, tests/gantt-reader.test.mjs | tests/pictures-hosts.test.mjs | codex | merged | run6/1d | case 23, and the hosts load the file |
 
