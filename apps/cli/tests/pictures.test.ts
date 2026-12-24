@@ -47,8 +47,8 @@ test("the pie on the sheet has a PNG at its reported size", async () => {
       height: png.readUInt32BE(20),
     },
   ]);
-  expect(decodeURIComponent(await readFile(join(cwd, "out/index.html"), "utf8"))).toContain(
-    "Late parcel [42]",
+  expect(await readFile(join(cwd, "out/index.html"), "utf8")).toContain(
+    encodeURIComponent("Late parcel [42]"),
   );
 });
 

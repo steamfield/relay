@@ -5,7 +5,7 @@ import { LayoutError } from '../layout/error.js'
 import { check, Invalid, lines, list, number, oneOf, optional, record, text, type Rule } from '../payload/check.js'
 import { pictureTypes, type OptionRule, type PictureType } from './kinds.js'
 
-/** The most characters a fence can have, so what's left of it for Mermaid has no more. */
+/** The most bytes a fence can have, so what's left of it for Mermaid has no more. */
 const mostSource = 32_768
 const farthest = 0x7fff_ffff
 
@@ -35,7 +35,7 @@ const directive = /%%\{\s*\w/
 
 const source: Rule<string> = (raw, at) => {
   check(typeof raw === 'string' && raw.isWellFormed(), at)
-  if (raw.length > mostSource) throw new OverLimit(at, 'Block exceeds 32 KiB.', 'Split the explanation.')
+  if (new TextEncoder().encode(raw).length > mostSource) throw new OverLimit(at, 'Block exceeds 32 KiB.', 'Split the explanation.')
   check(!hasFrontMatter(raw) && !directive.test(raw), at, 'A picture’s source can’t have settings.')
   return raw
 }
@@ -128,10 +128,14 @@ export const pictureRule: Rule<Picture> = (raw, at) => {
   }
 }
 
-/** @throws {LayoutError} If `pictureRule` refuses the picture. */
-export function checkPicture(picture: Picture): void {
+/**
+ * Returns a copy, which stays what was checked when the caller changes the picture during a drawing.
+ *
+ * @throws {LayoutError} If `pictureRule` refuses the picture.
+ */
+export function checkPicture(picture: Picture): Picture {
   try {
-    pictureRule(picture, '$.picture')
+    return pictureRule(picture, '$.picture')
   } catch (cause) {
     if (cause instanceof OverLimit) throw new LayoutError(cause.message, cause.repair, { code: 'E_LIMIT', cause })
     if (!(cause instanceof Invalid)) throw cause

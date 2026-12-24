@@ -3,6 +3,7 @@ import { oneLine } from '../contract.js'
 import type { Geometry, Picture, PictureGeometry, PictureKind, View } from '../contract.js'
 import { LayoutError } from '../layout/error.js'
 import type { Fit } from '../layout/fit.js'
+import { checkPicture } from './input.js'
 import { mostBytes, pictureTypes } from './kinds.js'
 import { marked, variables } from './marks.js'
 import type { load } from './mermaid.js'
@@ -87,12 +88,32 @@ function drawingError(cause: unknown, kind: PictureKind): LayoutError {
   return new LayoutError(message, 'Check it in Mermaid, or report this.', { cause })
 }
 
+const percentage = /<text [^>]*font-size="([\d.]+)" x="([-\d.]+)" y="([-\d.]+)" text-anchor="middle">([\d.]+%)<\/text>/g
+
+/**
+ * Drops the percentage of a slice that would cover the one of a larger slice. Mermaid writes them all in the
+ * middle of their slices, however thin those are. The legend and the table still say every value.
+ */
+function withoutOverlaps(svg: string): string {
+  const kept: { x: number; y: number; w: number; h: number }[] = []
+  const covered = new Set<number>()
+  const found = [...svg.matchAll(percentage)].sort((a, b) => parseFloat(b[4]) - parseFloat(a[4]) || a.index - b.index)
+  for (const { index, 1: size, 2: x, 3: y, 4: words } of found) {
+    const box = { x: +x, y: +y, w: words.length * +size * 0.68, h: +size }
+    if (kept.some((other) => Math.abs(other.x - box.x) < (other.w + box.w) / 2 && Math.abs(other.y - box.y) < box.h))
+      covered.add(index)
+    else kept.push(box)
+  }
+  return svg.replace(percentage, (text, ...rest) => (covered.has(rest[4]) ? '' : text))
+}
+
 async function draw(mermaid: Mermaid, picture: Picture, arrangement: Arrangement): Promise<Drawing> {
   try {
     const { variables: colors, markers } = variables(picture.kind, picture.own)
     const config = configOf(picture, arrangement, colors)
     const drawn = await mermaid.render('picture', picture.source, { config })
-    const svg = marked(drawn.svg, markers)
+    const whole = marked(drawn.svg, markers)
+    const svg = picture.kind === 'pie' ? withoutOverlaps(whole) : whole
     if (Math.max(drawn.width, drawn.height) > mostPixels || new TextEncoder().encode(svg).length > mostBytes)
       throw tooLarge()
     const tree = parseMarked(svg, picture.own.length)
@@ -120,12 +141,11 @@ export function canBorrow({ svg, width }: PictureGeometry, { own }: Picture): bo
 }
 
 /** Shrinks a drawing to the column when its text stays readable, and otherwise shows it at its own size. */
-function geometryOf(view: View, { svg, tree }: Drawing, column: number): Geometry {
+function geometryOf({ id, label }: View['nodes'][number], { svg, tree }: Drawing, column: number): Geometry {
   const { viewBox } = tree
   const scale = isReadable(tree, column) ? Math.min(1, column / viewBox.width) : 1
   const width = Math.max(1, Math.round(viewBox.width * scale))
   const height = Math.max(1, Math.round(viewBox.height * scale))
-  const [{ id, label }] = view.nodes
   const text = { titleY: 0, lines: [oneLine(label)], subtitle: [], detailY: 0, details: [], rows: [] }
   return {
     width,
@@ -139,22 +159,23 @@ function geometryOf(view: View, { svg, tree }: Drawing, column: number): Geometr
 }
 
 /**
- * Draws a view that `checkPicture` accepted.
+ * Draws a picture as it is now. The caller can change its view while Mermaid works.
  *
- * @throws {LayoutError} If Mermaid can't draw it, or what it drew is too large.
+ * @throws {LayoutError} If the picture isn't valid, Mermaid can't draw it, or what it drew is too large.
  */
 export async function layoutPicture(
   view: View,
   width: number,
   mode: PictureMode,
 ): Promise<{ geometry: Geometry; fit: Fit }> {
-  const picture = view.picture!
+  const picture = checkPicture(view.picture!)
+  const part = { ...view.nodes[0] }
   const mermaid = await loaded()
   let drawing: Drawing | undefined
   for (const arrangement of arrangements[picture.kind]!(picture, mode)) {
     drawing = await draw(mermaid, picture, arrangement)
     if (isReadable(drawing.tree, width)) break
   }
-  const geometry = geometryOf(view, drawing!, width)
+  const geometry = geometryOf(part, drawing!, width)
   return { geometry, fit: geometry.width > width ? { kind: 'wide', width: geometry.width } : { kind: 'fits' } }
 }

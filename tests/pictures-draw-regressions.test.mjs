@@ -1,5 +1,6 @@
 /** How Relay lets Mermaid draw a pie, and what its parser of marked drawings lets through. */
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { once } from 'node:events'
 import { registerHooks } from 'node:module'
 import { test } from 'node:test'
@@ -49,10 +50,10 @@ const jobs = {
     return summary(await prepare(pieView, 720))
   },
   async 'has nothing to borrow'() {
-    // Its author chose the legend, so there is one wide arrangement, and its words come out at 11 px.
+    // Its author chose the legend, so there is one wide arrangement, and only its legend comes out at 11 px.
     renderWith(`if (config.pie.legendPosition === 'bottom') throw new Error('No room')
       const drawn = await render(source, config)
-      return { ...drawn, svg: drawn.svg.replaceAll('font-size="17"', 'font-size="11"') }`)
+      return { ...drawn, svg: drawn.svg.replaceAll(/<text [^>]*text-anchor="start"[^>]*>/g, (tag) => tag.replace('font-size="17"', 'font-size="11"')) }`)
     const view = { ...pieView, picture: { ...pieView.picture, options: { legendPosition: 'left' } } }
     return summary(await prepare(view, 720))
   },
@@ -172,6 +173,45 @@ function defineTests() {
     const slices = [...picture.svg.matchAll(/<path [^>]*fill="(.*?)"/g)].map(([, role]) => role)
     assert.deepEqual(slices, ['@fill1', '@own0', '@fill3', '@fill4'])
     assert.doesNotMatch(picture.svg, /#/)
+  })
+
+  const percentages = ({ picture: { svg } }) => [...svg.matchAll(/>([\d.]+%)<\/text>/g)].map(([, words]) => words)
+  const withValues = (values) => {
+    const view = withSlices(values.map((_, i) => 'Slice ' + i))
+    const slices = values.map((value, i) => ({ name: 'Slice ' + i, value }))
+    const source = 'pie showData\n' + slices.map(({ name, value }) => `  "${name}" : ${value}`).join('\n')
+    return { ...view, picture: { ...view.picture, source, data: { kind: 'pie', slices } } }
+  }
+
+  test('a percentage that would cover a larger slice’s is left out', async () => {
+    for (const width of [328, 720]) {
+      const drawing = await drawn(withValues([1, 1, 98]), width)
+      assert.deepEqual(percentages(drawing), ['1%', '98%'])
+      assert.deepEqual(legend(drawing), ['Slice 0 [1]', 'Slice 1 [1]', 'Slice 2 [98]'])
+    }
+    assert.deepEqual(percentages(await drawn(withValues([1, 3, 96]), 720)), ['3%', '96%'])
+  })
+
+  test('percentages with room between them all stay', async () => {
+    assert.equal(percentages(await drawn(withValues(Array(24).fill(1)), 720)).length, 24)
+  })
+
+  test('changing a view during its drawing changes nothing', async () => {
+    const view = structuredClone(pieView)
+    const drawing = layout(view, 720)
+    view.picture.source = 'pie\n "Later" : 1'
+    view.picture.data.slices = [{ name: 'Later', value: 1 }]
+    view.nodes[0].label = 'Later'
+    const result = await drawing
+    assert.ok(result.ok, JSON.stringify(result.diagnostics))
+    assert.deepEqual(result.value, pieLayouts.wide)
+  })
+
+  test('a source is counted in bytes', async () => {
+    const source = pieView.picture.source + '\n%% '
+    const filled = (bytes) => source + 'é'.repeat((bytes - Buffer.byteLength(source)) >> 1)
+    await drawn(withPicture({ source: filled(32_768) }), 720)
+    assert.equal((await refusal(withPicture({ source: filled(32_770) }))).code, 'E_LIMIT')
   })
 
   test('hostile labels come out as text', async () => {
@@ -469,22 +509,28 @@ function defineTests() {
     assert.ok(!reads(`<text>${filled}a</text>`))
   })
 
-  test('hostile input of the full length takes no longer than reading it', { timeout: 20_000 }, () => {
-    const full = (piece) => piece.repeat(Math.floor((256 * 1024 - 300) / piece.length))
-    for (const inside of [
-      `<path d="${full('M1,1')}!"/>`,
-      `<path d="${full('A1,1 1 0,1 1,1')}!"/>`,
-      `<path d="${full('1')}"/>`,
-      `<polygon points="${full('1,1 ')}"/>`,
-      `<g transform="${full('scale(1) ')}"/>`,
-      `<g fill="${full('a')}`,
-      `<g${full(' a="b"')}`,
-      `<text>${full('&')}</text>`,
-      full('<g>'),
-      full('</g>'),
-      full('<'),
-      full(' '),
-    ])
-      assert.ok(!reads(inside), inside.slice(0, 30))
+  test('hostile input of the full length takes no longer than reading it', () => {
+    // A timeout on the test cannot interrupt a synchronous regular expression.
+    const read = execFileSync(process.execPath, ['--input-type=module', '-e', `
+      import { parseMarked } from './dist/picture/svg.js'
+      const around = (inside) => ${JSON.stringify(root)} + inside + '</svg>'
+      const full = (piece) => piece.repeat(Math.floor((256 * 1024 - 300) / piece.length))
+      const hostile = [
+        '<path d="' + full('M1,1') + '!"/>',
+        '<path d="' + full('A1,1 1 0,1 1,1') + '!"/>',
+        '<path d="' + full('1') + '"/>',
+        '<polygon points="' + full('1,1 ') + '"/>',
+        '<g transform="' + full('scale(1) ') + '"/>',
+        '<g fill="' + full('a'),
+        '<g' + full(' a="b"'),
+        '<text>' + full('&') + '</text>',
+        full('<g>'),
+        full('</g>'),
+        full('<'),
+        full(' '),
+      ]
+      console.log(JSON.stringify(hostile.map((inside) => parseMarked(around(inside), 0) === undefined)))
+    `], { encoding: 'utf8', timeout: 20_000, killSignal: 'SIGKILL' })
+    assert.deepEqual(JSON.parse(read), Array(12).fill(true))
   })
 }
