@@ -21,6 +21,7 @@ Run these from the repository root with Node 24. If one is wrong, fix it here in
 | `npm run check` | Types only |
 | `npm run build && node --test tests/<file>.test.mjs` | One test file |
 | `npm run build:cli` | The library, then the `relay` command in `dist/cli/`. Packing needs it, and so do the packaging, site and guides tests |
+| `rr t tests/<file>.test.mjs …`, `rr verify`, `rr cli`, `rr landing` | The same tests and gates on the `prod` host, which is where to run them |
 | `npm run verify` | The library's gate: every test, bundle checks, a packed install |
 | `npm --prefix apps/cli run verify` | The command's gate |
 | `npm run build:web && npm --prefix apps/landing run verify` | The landing page's gate, about three minutes |
@@ -29,6 +30,8 @@ Run these from the repository root with Node 24. If one is wrong, fix it here in
 | `npm run diagrams -- <file.md> [--width <px>] [--out <folder>] [--phone]` | What Relay drew in a file: sizes, warnings, and a picture of every view |
 | `npm run candidate`, then `npm run candidate:check` | Build and test a release candidate. Slow, and only needed when public exports, packaging or the VS Code extension change |
 | `npm run candidate:desktop` | Install the candidate's extension in a real, offline VS Code in both trust modes. Needed when the extension changes |
+
+Run tests with [`rr`](.rr.yaml), not on the machine you write on. It copies the working tree to the host, committed or not, and waits its turn while another run has it. Never unlock the host to get in sooner. Building, `npm run check` and looking at a drawing are fine locally.
 
 The gates run in CI (`.github/workflows/library.yml`). Install Chromium once with `node_modules/.bin/playwright-core install chromium`.
 
