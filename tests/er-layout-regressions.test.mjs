@@ -280,6 +280,7 @@ test('four linked subgraphs go down the page, because three columns are the most
   const names = ['A', 'B', 'C', 'D']
   const wide = await wideOf([...names.flatMap((name) => ['subgraph G' + name, name, 'end']),
     ...names.slice(1).map((name, i) => `${names[i]} ||--o{ ${name} : has`)])
+  assert.ok(wide.width <= 1088)
   const [first, ...rest] = names.map((name) => wide.groups.find(({ id }) => id === 'G' + name))
   let above = first
   for (const group of rest) {
@@ -295,6 +296,12 @@ test('linked subgraphs stand side by side when a heading is wider than its table
   assert.equal(new Set(['A', 'B'].map((id) => boxIn(wide, id).x)).size, 1)
   const { x, w, headingX, headingWidth } = wide.groups.find(({ id }) => id === title)
   assert.ok(headingX + headingWidth < x + w)
+})
+
+test('the direction of a subgraph with one table changes nothing', async () => {
+  const lines = (direction) => ['subgraph G', 'A', 'end', 'subgraph H', 'B', 'end',
+    'subgraph I', ...direction, 'C', 'end', 'A ||--o{ B : is']
+  assert.deepEqual(await wideOf(lines(['direction LR'])), await wideOf(lines([])))
 })
 
 for (const [direction, axis, order] of [['LR', 'x', ['C', 'D']], ['BT', 'y', ['D', 'C']]]) {

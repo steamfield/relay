@@ -68,8 +68,8 @@ function distance({ groups, edges }: View, places: Map<string, number>): number 
   return edges.reduce((sum, { from, to }) => sum + Math.abs(placeOf(from) - placeOf(to)), 0)
 }
 
-/** How many links have words that take a place. The ones between tables always do. */
-const textsIn = ({ type, edges }: View) => (type ? edges : edges.filter(({ label }) => label)).length
+/** The links with words that take a place. The ones between tables always have some. */
+const linksWithText = ({ type, edges }: View) => (type ? edges : edges.filter(({ label }) => label))
 
 /** Estimates how many ranks the links pass in all, from the order of the parts. A text takes a place like a part. */
 function ranksPassed(view: View, bound: number): number {
@@ -77,14 +77,14 @@ function ranksPassed(view: View, bound: number): number {
   const grouped = groups.flatMap((group) => group.nodes)
   const order = new Map([...new Set([...grouped, ...nodes.map(({ id }) => id)])].map((id, i) => [id, i]))
   const passed = distance(view, order)
-  return (passed * (linkCost + (textCost * textsIn(view)) / nodes.length)) / bound
+  return (passed * (linkCost + (textCost * linksWithText(view).length) / nodes.length)) / bound
 }
 
-/** Counts the ranks that links pass at least, in whatever order the parts are declared. */
+/** Counts the ranks that links and their texts pass at least, in whatever order the parts are declared. */
 function chainPassed(view: View): number {
   const rows = ranksThroughCircles(view)
-  const passed = distance(view, new Map(rows.flatMap((row, i) => row.map(({ id }) => [id, i] as const))))
-  return passed * (1 + textsIn(view) / Math.max(1, view.edges.length))
+  const places = new Map(rows.flatMap((row, i) => row.map(({ id }) => [id, i] as const)))
+  return distance(view, places) + distance({ ...view, edges: linksWithText(view) }, places)
 }
 
 /** Tells whether a graph takes the engine too long to place exactly with this many parts in a rank. */

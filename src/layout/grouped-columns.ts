@@ -28,7 +28,8 @@ function ordersOf<T>(items: T[]): T[][] {
  * through a group it has nothing to do with, or when a group has a direction of its own that a column can't follow.
  */
 export function byGroup({ nodes, groups, edges, direction }: View, slabs: Slab[]): Slab[][] | undefined {
-  const isPlain = groups.every((group) => group.parent === undefined && (group.direction ?? 'TB') === 'TB') && nodes.every(({ shape }) => shape === 'square')
+  const readsDown = ({ nodes, direction }: Group) => nodes.length < 2 || !direction || direction === 'TB'
+  const isPlain = groups.every((group) => group.parent === undefined && readsDown(group)) && nodes.every(({ shape }) => shape === 'square')
   const tables = new Set(nodes.map(({ id }) => id))
   if (!isPlain || edges.some(({ from, to }) => !tables.has(from) || !tables.has(to))) return
   const grouped = new Set(groups.flatMap((group) => group.nodes))

@@ -58,12 +58,12 @@ test('the largest graphs are never placed the way that takes seconds', async () 
   assert.deepEqual([...new Set(calls.map((call) => call.placement))], ['LINEAR_SEGMENTS'])
 })
 
-test('a chain with many links past it is slow in whatever order its parts are declared', async () => {
+for (const words of ['', '|sends|']) test(`a chain ${words && 'with words '}is slow to pass in whatever order its parts are declared`, async () => {
   const ids = Array.from({ length: 24 }, (_, i) => i)
   const outsideIn = ids.map((i) => (i % 2 ? 23 - (i >> 1) : i >> 1))
   const names = outsideIn.map((i) => `p${i}[Service ${i}]`)
-  const links = [...ids.slice(1).map((i) => [i - 1, i]), ...Array.from({ length: 17 }, () => [0, 23])]
-  await drawn(['flowchart LR', ...names, ...links.map(([from, to]) => `p${from} -->|sends| p${to}`)].join('\n'))
+  const chain = ids.slice(1).map((i) => `p${i - 1} -->${words} p${i}`)
+  await drawn(['flowchart LR', ...names, ...chain, ...ids.slice(0, 17).map(() => 'p0 -->|sends| p23')].join('\n'))
   assert.deepEqual([...new Set(calls.map((call) => call.placement))], ['LINEAR_SEGMENTS'])
 })
 
