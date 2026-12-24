@@ -164,7 +164,7 @@ for (const [name, source, expected] of [
   [
     'inside a part',
     inside.replace('    web->>orders: Place order', '    web->>orders: Place order\n    %%@state strpe waiting "Soon"'),
-    [12, 'strpe'],
+    [13, 'strpe'],
   ],
   ['between two messages', checkout.replace('%%@state payments done', '%%@state paymnts done'), [30, 'paymnts']],
 ])
@@ -212,7 +212,7 @@ test('Copy system from an open sequence gives a document with the same drawings'
   await wait()
   await page.getByRole('button', { name: 'Explore Orders', exact: true }).click()
   const copy = await drawings(await copied(get('copy')))
-  assert.deepEqual(copy.map(([path]) => path), ['shop', 'shop.orders'])
+  assert.deepEqual(copy.map(([path]) => path), ['shop', 'shop.orders', 'shop.stripe'])
   assert.deepEqual(copy, await drawings(inside))
 })
 

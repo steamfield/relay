@@ -33,8 +33,7 @@ const exceptions = {
     'in-data', 'own-line', 'word-argument', 'colon-word', 'line-separator', 'twice',
   ]),
   // Mermaid draws even when there are no topics, periods or commits.
-  'mindmap-cases/empty-body-line-break': 'E_SYNTAX',
-  'mindmap-cases/edge case 48': 'E_SYNTAX',
+  ...unsupported('mindmap-cases/', ['empty-body-line-break', 'edge case 48']),
   'timeline-cases/title-bare-takes-next-line': 'E_UNSUPPORTED',
   'timeline-cases/empty': 'E_UNSUPPORTED',
   ...unsupported('timeline-cases/edge case ', [23, 40, 45, 47, 48]),
@@ -59,8 +58,12 @@ const references = new Set([
   ...[19, 20, 22].map((n) => 'v12-specs/gitGraph.test.ts#' + n),
 ])
 
+// Both refuse a mindmap that is only its header. Relay reports it like the other types without anything in them.
+const empty = new Set(['mindmap-cases/reject-header-only', 'mindmap-cases/edge case 46'])
+
 function expectedCode(id, drawn) {
   if (drawn) return exceptions[id]
+  if (empty.has(id)) return 'E_UNSUPPORTED'
   return references.has(id) ? 'E_REFERENCE' : 'E_SYNTAX'
 }
 
