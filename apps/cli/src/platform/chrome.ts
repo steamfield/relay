@@ -113,7 +113,14 @@ class Browser {
   }
 
   private receive(text: string) {
-    const { id, result, error } = JSON.parse(text);
+    let message: { id?: number; result?: Reply; error?: { message: string } };
+    try {
+      message = JSON.parse(text);
+    } catch {
+      this.end(new Ended("protocol", "It sent a message that isn't JSON."));
+      return;
+    }
+    const { id = 0, result = {}, error } = message;
     const request = this.waiting.get(id);
     if (!request) return;
     this.waiting.delete(id);

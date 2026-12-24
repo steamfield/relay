@@ -157,14 +157,15 @@ test.each([
   {
     browser: "missing",
     code: "BrowserMissing",
-    message:
-      "Relay wrote out/index.html, but found no browser to take pictures with. It looked for ",
+    message: (path: string) =>
+      `Relay found no browser to take pictures with. It looked for ${path}. The page is at out/index.html.`,
     repair: "Install Chrome or Edge, or set CHROME_PATH to where one is.",
   },
   {
     browser: "quit",
     code: "BrowserFailed",
-    message: "Relay wrote out/index.html, but the browser quit at good after 0 of 1 pictures.",
+    message: () =>
+      "The browser quit at good, after 0 of 1 pictures. The page is at out/index.html.",
     repair: "A sandbox may be blocking it. Run this outside the sandbox, or open the page.",
   },
 ])("the page survives a browser failure ($browser)", async ({ browser, code, message, repair }) => {
@@ -180,7 +181,7 @@ test.each([
   expect(run.stderr).toBe("");
   expect(JSON.parse(run.stdout)).toEqual({
     ok: false,
-    error: { code, message: browser === "missing" ? `${message}${path}.` : message, repair },
+    error: { code, message: message(path), repair },
   });
   expect(await readdir(join(cwd, "out"))).toEqual(["index.html"]);
   expect(await readFile(join(cwd, "out/index.html"), "utf8")).toContain('<img alt="Good"');

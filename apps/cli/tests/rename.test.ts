@@ -198,6 +198,7 @@ test("a stale replacement keeps the author's new bytes and removes its temporary
     version: "test",
     readStdin: async () => Buffer.alloc(0),
     openUrl: async () => {},
+    logLine: () => {},
   });
   const replace = Effect.runPromise(
     Effect.gen(function* () {
