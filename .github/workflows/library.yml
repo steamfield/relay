@@ -21,6 +21,13 @@ jobs:
       - run: npm ci
       - run: npm --prefix apps/cli ci
       - run: node_modules/.bin/playwright-core install --with-deps chromium webkit firefox
+      - name: Draw with the font the tests were measured in
+        run: |
+          fc-match system-ui
+          sudo apt-get install -y fonts-wqy-zenhei
+          mkdir -p ~/.config/fontconfig && cp .github/fonts.conf ~/.config/fontconfig/
+          fc-cache
+          fc-match system-ui | tee /dev/stderr | grep -q 'WenQuanYi Zen Hei'
       # `relay sheet --png` uses an installed Chrome, which the runner comes with. Playwright's Chromium may not start there.
       - run: google-chrome --version
       - run: npm run build:cli
@@ -43,4 +50,11 @@ jobs:
       - run: npm --prefix apps/landing ci
       - run: npx playwright install --with-deps chromium
         working-directory: apps/landing
+      - name: Draw with the font the tests were measured in
+        run: |
+          fc-match system-ui
+          sudo apt-get install -y fonts-wqy-zenhei
+          mkdir -p ~/.config/fontconfig && cp .github/fonts.conf ~/.config/fontconfig/
+          fc-cache
+          fc-match system-ui | tee /dev/stderr | grep -q 'WenQuanYi Zen Hei'
       - run: npm --prefix apps/landing run verify
