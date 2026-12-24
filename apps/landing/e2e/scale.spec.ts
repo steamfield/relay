@@ -140,8 +140,8 @@ test("a short view eases to its own height without moving the diagram, and Back 
   await expect.poll(() => unfinished(drawing(page))).toBe(0);
   const overview = await room(page);
 
-  expect(await pressAndMeasure(page, "Reporting")).toBeCloseTo(overview.height, 0);
-  await expect(viewTitle(scale(page))).toHaveText("Reporting");
+  expect(await pressAndMeasure(page, "Front door")).toBeCloseTo(overview.height, 0);
+  await expect(viewTitle(scale(page))).toHaveText("Front door");
   await heightSettles(page);
   const short = await room(page);
   expect(short.height).toBeLessThan(overview.height - 100);
@@ -161,7 +161,7 @@ test("Back pressed while a view opens carries on from the height on screen", asy
   await jumpTo(scale(page));
   await expect.poll(() => unfinished(drawing(page))).toBe(0);
   const overview = (await room(page)).height;
-  await openPart(page, "Reporting").click();
+  await openPart(page, "Front door").click();
 
   // Presses in the first frame that is well on its way, so a slow machine can't miss it.
   const { before, after } = await scale(page).evaluate(async (host, enough) => {
@@ -191,8 +191,8 @@ test("an open view fits its new height after the window gets narrower", {
   await page.setViewportSize({ width: 1440, height: 900 });
   await jumpTo(scale(page));
   await expect.poll(() => unfinished(drawing(page))).toBe(0);
-  await openPart(page, "Reporting").click();
-  await expect(viewTitle(scale(page))).toHaveText("Reporting");
+  await openPart(page, "Front door").click();
+  await expect(viewTitle(scale(page))).toHaveText("Front door");
   await heightSettles(page);
   const wide = await room(page);
 
@@ -210,7 +210,7 @@ test.describe("with reduced motion", () => {
     await page.goto("/");
     await comeNear(page);
     const overview = await room(page);
-    const pressed = await pressAndMeasure(page, "Reporting");
+    const pressed = await pressAndMeasure(page, "Front door");
     expect(pressed).toBeLessThan(overview.height - 100);
     await heightSettles(page);
     const short = await room(page);
