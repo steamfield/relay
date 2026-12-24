@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { compile } from 'relay-diagrams'
 import { layout } from 'relay-diagrams/layout'
+import { parse } from 'relay-diagrams/source'
 import { chromium } from 'playwright-core'
 import { seriesLegend } from '../dist/render/picture-legend.js'
 import { pictures } from '../dist/render/picture.js'
@@ -397,7 +398,7 @@ test('names of two lines have room on a phone', async () => {
   assert.ok(numbers(/viewBox="0 [-\d.]+ ([\d.]+)/g, svg)[0][0] > 328)
 })
 
-test('a chart much wider than it is high can be drawn on a phone', async () => {
+test('a chart much wider than it is high can be drawn in a narrow column', async () => {
   const source = '---\nconfig:\n  xyChart:\n    width: 2000\n    height: 200\n---\nxychart\nx-axis [A, B, C]\nbar [-3, 0, 6]'
-  value(await compile(source, { width: 328 }))
+  value(await layout(value(parse(source)), 328))
 })
