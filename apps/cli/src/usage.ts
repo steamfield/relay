@@ -1,0 +1,20 @@
+/** How each command is written, for error messages. */
+
+const commands: Record<string, string> = {
+  check: "<file> [--width <px>] [--strict] [--json]",
+  guide: "[topic] [--json]",
+  sheet: "<file> --out <folder> [--png] [--width <px>] [--phone] [--theme light|dark] [--json]",
+  rename: "<file> <path.to.part> <new-id> [--line <n>] [--json]",
+  link: "<file> [--json]",
+  open: "<file> [--json]",
+  "skill install": "[--project] [--force] [--print] [--json]",
+  mcp: "",
+};
+
+/** Returns the usage line of a command, given its path from the root. */
+export function usageOf([, ...path]: readonly string[]): string {
+  const name = path[0] === "skill" ? "skill install" : path[0];
+  const rest = name === undefined ? undefined : commands[name];
+  if (rest === undefined) return "Run relay --help to see the commands.";
+  return `Usage: relay ${name} ${rest}`.trimEnd();
+}

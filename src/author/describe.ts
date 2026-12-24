@@ -53,6 +53,21 @@ function table(rows: string[][]): string[] {
   )
 }
 
+const shownWarnings = 20
+
+/** Writes the errors, then the first warnings, then how many warnings are left. */
+function problems(name: string, findings: Summary['findings']): string[] {
+  const written = (kind: 'error' | 'warning') =>
+    findings
+      .filter(({ severity }) => severity === kind)
+      .map(({ code, severity, range, message, repair }) =>
+        `${name}:${range?.line ?? 1} ${severity} ${code} ${message}\n  ${repair}`)
+  const warnings = written('warning')
+  const left = warnings.length - shownWarnings
+  const more = left > 0 ? [`and ${left} more warning${left === 1 ? '' : 's'}.`] : []
+  return [...written('error'), ...warnings.slice(0, shownWarnings), ...more]
+}
+
 /** Returns a summary as text, under the name the document goes by. */
 export function describe(name: string, summary: Summary): string {
   const { diagrams, findings, message } = summary
@@ -61,7 +76,5 @@ export function describe(name: string, summary: Summary): string {
   const blocks = [views.length ? [heading, '', ...table(views.map(row))].join('\n') : `${name}: ${message}`]
   for (const view of views)
     for (const text of view.notes ?? []) blocks.push(`${name}:${view.line} note ${text}`)
-  for (const { code, severity, range, message, repair } of findings)
-    blocks.push(`${name}:${range?.line ?? 1} ${severity} ${code} ${message}\n  ${repair}`)
-  return blocks.join('\n\n')
+  return [...blocks, ...problems(name, findings)].join('\n\n')
 }

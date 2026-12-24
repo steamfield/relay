@@ -1,0 +1,29 @@
+{
+  "name": "relay-cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run --dir tests",
+    "e2e": "vitest run --dir e2e",
+    "verify": "npm run lint && npm run typecheck && npm test && npm run build && npm run e2e"
+  },
+  "dependencies": {
+    "@effect/platform-node": "4.2.2",
+    "effect": "4.2.2",
+    "relay-diagrams": "file:../.."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

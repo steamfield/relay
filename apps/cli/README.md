@@ -1,0 +1,15 @@
+# The relay command
+
+`relay` checks, draws and fixes the Relay diagrams in a Markdown file, for people and for coding agents. It ships inside the `relay-diagrams` package as `dist/cli/relay.js`. The commands, output, exit codes and errors are described in [the plan](../../Plans/agent-tools.md#spec).
+
+It's its own npm project so that Effect stays out of the library's dependencies.
+
+| Command | What it does |
+| --- | --- |
+| `npm ci` | Install. Run the root's `npm ci` and `npm run build` first |
+| `npm run build` | Bundle the command into `../../dist/cli/` |
+| `npm test -- <file>` | The real parser on real files, in one process |
+| `npm run e2e` | The built command as its own process |
+| `npm run verify` | Lint, types, tests, build and `e2e` |
+
+`src/bin.ts` and `src/platform/` are the only files that touch the process or the computer. `src/services/output.ts` is the only one that prints. Each file in `src/commands/` holds flags and help, and calls one program in `src/core/`. A command never looks at a diagram's type: it prints what `relay-diagrams/author` returns.

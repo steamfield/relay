@@ -2,12 +2,12 @@
 
 Skill: deliver. Profile: deliver. On resume, re-read shared/lane-dag.md before anything else.
 plan_graph: /Users/riley/.claude/plugins/cache/claude-essentials/ce/6.3.2/shared/scripts/plan_graph.py
-Started: not started. Timebox: none. Landing branch: deliver/relay-cli.
+Started: 2026-12-23. Timebox: none. Landing branch: deliver/relay-cli.
 Gate: `npm run verify && npm --prefix apps/cli run verify` (about 150s, plus the landing gate when phase 3 touches Playground: `npm run build:web && npm --prefix apps/landing run verify`). Filtered tests: `npm --prefix apps/cli test -- <file>` for the command, `npm run build && node --test tests/<file>.test.mjs` for the library. Typecheck: `npm run check && npm --prefix apps/cli run typecheck`.
 Runner: plain commands.
 Worktree setup: `npm ci --prefer-offline && npm --prefix apps/cli ci --prefer-offline && npm run build`. Skip the second part until `apps/cli/` exists.
 
-**Status:** ready, 22 December 2026. Reviewed against the code, and the risky parts were tried (see [What was tried](#what-was-tried)). It comes after the six diagram types in [RFC 032](../RFCs/032-mermaid.md) by choice, and doesn't need them.
+**Status:** in progress since 23 December 2026. Reviewed against the code, and the risky parts were tried (see [What was tried](#what-was-tried)). It comes after the six diagram types in [RFC 032](../RFCs/032-mermaid.md) by choice, and doesn't need them.
 
 ## Start here
 
@@ -25,7 +25,7 @@ Two folders outside this repository are examples to read. Don't edit either one.
 
 The local branch `park/relay-cli` has an older hand-written `relay check`. Read `src/cli/*.ts` and `tests/cli.test.mjs` there with `git show park/relay-cli:<path>`. **Never merge it:** it conflicts with `main` in seven files, and its library changes are already on `main` in a newer form. Delete the branch when phase 1 is on `main`.
 
-**Riley decides these.** Stop and ask; don't work around them: merging to `main`, publishing anything, the project's name or domain, and the 40-run comparison in [the briefs](agent-tools-briefs.md). Everything else here is decided.
+**Riley decides these.** Stop and ask; don't work around them: publishing anything, the project's name or domain, and the 40-run comparison in [the briefs](agent-tools-briefs.md). Everything else here is decided. Riley approved merging to local `main` once a run is reviewed and its gates pass.
 
 ## TL;DR
 
@@ -247,6 +247,7 @@ Each failure is a tagged error in `apps/cli/src/errors.ts`, and one table there 
 | Two runs have that view path | `Ambiguous` | The line each run starts on. `Rerun with --line <n>.` | 2 |
 | The file changed while renaming | `InputError` | `x.md changed while Relay was working. Run it again.` The file is untouched | 2 |
 | No Playground address | `NoPlayground` | `This build has no Playground address. Set RELAY_PLAYGROUND_URL.` | 2 |
+| The browser wouldn't open the link | `OpenFailed` | That it didn't open, and the link | 2 |
 | Can't link a document with errors, or with no Relay diagram | `NotLinkable` | `x.md has 2 errors. Run relay check x.md.` or `x.md has no Relay diagram. Add %%@relay 1 to a flowchart.` | 1 |
 | A different skill is installed | `SkillConflict` | Its path, and to inspect it before using `--force` | 2 |
 | Anything unexpected | `Defect` | `Relay hit a bug.` and the error's message. The stack only with `RELAY_DEBUG=1` | 2 |
@@ -366,9 +367,9 @@ Test cases, packaging: the archive has `dist/cli/relay.js` and the guides, `pack
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | apps/cli/src/, apps/cli/README.md, apps/cli/biome-plugins/, apps/cli/tests/regressions.test.ts | contracts, foreman src/main.ts and src/services/output.ts | apps/cli/tests/check.test.ts, apps/cli/tests/guide.test.ts, apps/cli/e2e/command.test.ts | opus | pending | | its tests pass, and the built command checks apps/landing/src/diagrams/shop.md |
-| b | M | scripts/candidate/, tests/packaging-regressions.test.mjs, .github/workflows/library.yml | contracts, scripts/candidate/library.mjs | tests/packaging.test.mjs, tests/candidate/build.test.mjs | opus | pending | | its tests pass and `npm run candidate` finishes from a clean export |
-| c | S | src/author/describe.ts, tests/author-regressions.test.mjs | src/author/summary.ts | tests/author.test.mjs | sonnet | pending | | its tests pass |
+| a | M | apps/cli/tests/, apps/cli/e2e/, tests/author.test.mjs | contracts, apps/cli/src/ | | codex | pending | | the cases above are covered and each was seen failing |
+| b | M | scripts/candidate/, scripts/consumer.mjs, tests/packed.mjs, .github/workflows/library.yml | contracts, scripts/candidate/library.mjs | tests/packaging.test.mjs, tests/candidate/build.test.mjs | opus | pending | | its tests pass and `npm run candidate` finishes from a clean export |
+| c | S | tests/packaging.test.mjs, tests/candidate/build.test.mjs | contracts, scripts/candidate/library.mjs | | codex | pending | | the packaging cases are covered |
 
 #### Lane a brief
 
@@ -634,6 +635,13 @@ Defaults chosen here, which Riley can change: npm and Node instead of the starte
 ## Log
 
 Phase tags, review findings and what happened to each go here.
+
+### Phase 1
+
+- 23 December, checking the ground. All six types are on `main`: flowchart, sequence, state, ER, class and Gantt. `Summary` gained `type`, `messages` and `notes` on a view, and nothing was renamed, so the command prints it unchanged. The guides are still `author-guide.md` and `large-systems.md`, which cover every type, so there are no extra topics. The landing page's shop now has 19 views: the brief still asks for 15.
+- Riley asked for the agents to be Codex Astra and Claude Opus, with tests and code written by different ones. The scaffold holds the finished `check`, `guide` and `describe`, so lanes a and c became their tests.
+- effect and `@effect/platform-node` are 4.2.2. The command is 580 KB. `guide` takes 0.06 s, because the library loads only when a command draws.
+- `OpenFailed` was added for a browser that won't open. The plan had the behavior without a name.
 
 ## Follow-ups
 

@@ -1,0 +1,59 @@
+/** Runs the command in this process with the real parser and real files, and collects what it prints. */
+
+import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { Effect, Layer } from "effect";
+import { onTestFinished } from "vitest";
+import { jsonRequested, main } from "../../src/main";
+import { AppLayer, runInvocation } from "../../src/runtime";
+import { Host } from "../../src/services/host";
+
+const guides = resolve(import.meta.dirname, "../../../../docs");
+
+/** A folder holding the given files, removed after the test. */
+export async function folder(files: Record<string, string | Uint8Array> = {}): Promise<string> {
+  const path = await realpath(await mkdtemp(join(tmpdir(), "relay-cli-")));
+  onTestFinished(() => rm(path, { recursive: true, force: true }));
+  for (const [name, text] of Object.entries(files)) await writeFile(join(path, name), text);
+  return path;
+}
+
+export interface RunOptions {
+  /** The folder that relative paths start from. */
+  cwd?: string;
+  env?: Record<string, string>;
+  stdin?: string | Uint8Array;
+  openUrl?: (url: string) => Promise<void>;
+}
+
+/** Returns the exit code and exactly what each stream got. */
+export async function relay(args: string[], options: RunOptions = {}) {
+  let stdout = "";
+  let stderr = "";
+  const host = Host.layer({
+    version: "0.0.0-test",
+    platform: process.platform,
+    cwd: options.cwd ?? (await folder()),
+    guides,
+    readStdin: async () => Buffer.from(options.stdin ?? ""),
+    openUrl:
+      options.openUrl ??
+      (async (url) => {
+        throw new Error(`The test did not expect ${url} to open.`);
+      }),
+  });
+  const app = AppLayer(
+    options.env ?? {},
+    jsonRequested(args),
+    async (text) => {
+      stdout += text;
+    },
+    async (text) => {
+      stderr += text;
+    },
+  ).pipe(Layer.provideMerge(host), Layer.provideMerge(NodeServices.layer));
+  const code = await runInvocation(main(args).pipe(Effect.provide(app), Effect.scoped));
+  return { code, stdout, stderr };
+}

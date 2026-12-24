@@ -1,0 +1,23 @@
+// Only bin.ts and platform/ touch the process, and only Output prints.
+language js
+
+or {
+  or {
+    JsModuleSource() as $src,
+    `import($src)`
+  } where {
+    $filename <: r".*/src/.*",
+    $src <: r"[\"'](?:node:(?:fs|child_process|process)[^\"']*|@effect/platform-node[^\"']*)[\"']",
+    $filename <: not r".*/src/(?:bin\.ts|platform/.*)",
+    register_diagnostic(span=$src, message="Platform code belongs in bin.ts or platform/. Use Effect services elsewhere.")
+  },
+  `console.$m($args)` as $c where {
+    $filename <: r".*/src/.*",
+    register_diagnostic(span=$c, message="Print through Output, never console.")
+  },
+  `process.$p` as $e where {
+    $filename <: r".*/src/.*",
+    $filename <: not r".*/src/(?:bin\.ts|platform/.*)",
+    register_diagnostic(span=$e, message="Only bin.ts and platform/ touch process. Use Host, AppConfig or Output.")
+  }
+}
