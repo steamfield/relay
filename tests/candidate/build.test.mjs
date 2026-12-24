@@ -2,6 +2,7 @@
 import test, { after, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, hostname, tmpdir, userInfo } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -53,6 +54,15 @@ test('one commit builds the same candidate twice, including the relay command', 
   for (const name of names) assert.deepEqual(readFileSync(join(second, name)), readFileSync(join(first, name)), name)
   const command = join(directory, 'library/package/dist/cli/relay.js')
   assert.ok(readFileSync(command).length > 0, command)
+})
+
+test('the manifest records the lockfile of the relay command', () => {
+  const { inputs } = JSON.parse(readFileSync(join(first, 'manifest.json'), 'utf8'))
+  const lockfile = readFileSync(join(project, 'apps/cli/package-lock.json'))
+  assert.equal(
+    inputs.find(({ file }) => file === 'apps/cli/package-lock.json')?.sha256,
+    createHash('sha256').update(lockfile).digest('hex'),
+  )
 })
 
 test('no artifact carries local paths, private directories, source maps or stale files', () => {

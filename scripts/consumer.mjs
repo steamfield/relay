@@ -1,15 +1,19 @@
 /** Install exactly what npm packs into a fresh project with no source checkout on its import path. */
 import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
+const command = 'dist/cli/relay.js'
+assert.ok(existsSync(command), `${command} is missing. Run npm run build:cli first.`)
 const cwd = mkdtempSync(join(tmpdir(), 'relay-import-'))
 try {
   const [archive] = JSON.parse(
     execFileSync('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', cwd]),
   )
   for (const { path } of archive.files) assert.match(path, /^(dist\/|package\.json$|README.md$)/)
+  for (const path of [command, 'dist/cli/guide/author-guide.md', 'dist/cli/guide/large-systems.md'])
+    assert.ok(archive.files.some((file) => file.path === path), `The archive has no ${path}`)
   writeFileSync(join(cwd, 'package.json'), '{"type":"module","private":true}')
   execFileSync(
     'npm',
@@ -68,6 +72,14 @@ try {
     console.log('Packed consumer imported the server-safe entries and rendered without browser globals.')
   `
   execFileSync(process.execPath, ['--input-type=module', '-e', program], { cwd, stdio: 'inherit' })
+  writeFileSync(join(cwd, 'radio.md'), '```mermaid\nflowchart LR\n  a[Radio] --> b[Speaker]\n  %%@relay 1\n```\n')
+  // The package's name, as the guides write it. It only runs while the package has a single command.
+  const relay = (...args) => execFileSync('npx', ['--no-install', 'relay-diagrams', ...args], { cwd, encoding: 'utf8' })
+  const { ok, diagrams } = JSON.parse(relay('check', 'radio.md', '--json'))
+  assert.equal(ok, true)
+  assert.equal(diagrams.length, 1)
+  assert.match(relay('guide'), /^# Write a Relay diagram$/m)
+  console.log('Packed command checked a file and printed its guide.')
 } finally {
   rmSync(cwd, { recursive: true, force: true })
 }

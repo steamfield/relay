@@ -20,7 +20,7 @@ Run these from the repository root with Node 24. If one is wrong, fix it here in
 | `npm run build` | Compile `src/` to `dist/`. Tests and scripts import `dist/`, so build after every source change |
 | `npm run check` | Types only |
 | `npm run build && node --test tests/<file>.test.mjs` | One test file |
-| `npm run build:cli` | The library, then the `relay` command in `dist/cli/`. Packing needs it |
+| `npm run build:cli` | The library, then the `relay` command in `dist/cli/`. Packing needs it, and so do the packaging, site and guides tests |
 | `npm run verify` | The library's gate: every test, bundle checks, a packed install |
 | `npm --prefix apps/cli run verify` | The command's gate |
 | `npm run build:web && npm --prefix apps/landing run verify` | The landing page's gate, about three minutes |
