@@ -37,19 +37,19 @@ const laneMargin = 8
 /** From a link that ends on a group to the corner of the group. */
 const underCorner = 14
 
-/** What is left beside the tables of a page for text, next to one lane. */
+/** What is left beside tables of the usual width for text, next to one lane. Narrower ones leave it to the lanes. */
 export const besideTables = (width: number, column: Area) =>
-  width - column.x - column.w - wordInset - beforeLanes - laneMargin
+  width - column.x - tableWidth - wordInset - beforeLanes - laneMargin
 
 /**
  * Places the column, and the links that run down through it. The text of such a link and the small end of a lollipop
  * are in the middle of the link, so wide ones move everything to the right.
  */
-export function tableColumn(nodes: Part[], down: MeasuredEdge[], least = edge) {
+export function tableColumn(nodes: Part[], tables: number, down: MeasuredEdge[], least = edge) {
   const lollipops = nodes.filter(({ shape }) => shape === 'round').map((node) => measureTable(node, tableWidth).w)
   const widest = Math.max(0, ...lollipops, ...down.map((link) => textOf(link)?.w ?? 0))
   const left = least + Math.max(0, Math.ceil(widest / 2) - directAt)
-  return { column: { x: left, y: 0, w: tableWidth, h: 0 }, middle: left + directAt }
+  return { column: { x: left, y: 0, w: tables, h: 0 }, middle: left + directAt }
 }
 
 /** Gives the links that run down their text and words. */
@@ -132,7 +132,7 @@ function spaceEnds(ends: End[]) {
 }
 
 /** Measures a table or the edge of a group, as high as the links at its right need with their words. */
-export function tableRowAt(item: Item, ends: End[], style: GroupStyle, isPassed: boolean): Row {
+export function tableRowAt(item: Item, tables: number, ends: End[], style: GroupStyle, isPassed: boolean): Row {
   const { last, above, below } = spaceEnds(ends)
   if (item.type !== 'part') {
     const top = Math.max(underCorner, above)
@@ -141,7 +141,7 @@ export function tableRowAt(item: Item, ends: End[], style: GroupStyle, isPassed:
     const least = isPassed ? Math.max(usual, item.type === 'open' ? wordsUnderHeading : wordsUnder) : usual
     return { item, ends, above: 0, below: ends.length ? Math.max(least, top + last + below) : least }
   }
-  const box = measureTable(item.node, tableWidth)
+  const box = measureTable(item.node, tables)
   if (item.node.shape === 'round') {
     // A lollipop has one link. Its text can reach above or below the part.
     for (const end of ends) end.offset = box.h / 2
@@ -153,12 +153,14 @@ export function tableRowAt(item: Item, ends: End[], style: GroupStyle, isPassed:
   return { item, ends, box: { ...box, h, detailY: h }, above: 0, below: 0 }
 }
 
+const isLollipop = (item: Item) => item.type === 'part' && item.node.shape === 'round'
+
 /** Stands the tables at the left, with room between two of them for a link with its text and words. */
 export function tableSpacing(x: number, goesUp: (edge: MeasuredEdge) => boolean, classes: boolean): Spacing {
   const riseOf = (size?: TextSize) => size?.rise ?? 0
   return {
     edge,
-    leftOf: ({ box }) => box!.w < tableWidth ? x + directAt - box!.w / 2 : x,
+    leftOf: ({ item, box }) => isLollipop(item) && box!.w < tableWidth ? x + directAt - box!.w / 2 : x,
     gap(link) {
       if (!link) return bareGap
       const gap = classes && !link.endWords ? plainGap : linkedGap

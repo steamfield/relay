@@ -77,3 +77,63 @@ for (const source of ['classDiagram\nclass A', 'erDiagram\nA'])
   test(source.replace('\n', ' with ') + ' keeps room for a legend on a phone', async () => {
     assert.equal(value(await compile(source)).layouts.compact.width, 288)
   })
+
+/** Classes C0, C1 and so on with the same members, and the links between them. */
+const linked = (count, links, field = 'String name') => ['classDiagram',
+  ...Array.from({ length: count }, (_, i) => `class C${i} {\n+${field}\n+save()\n}`), ...links].join('\n')
+
+const meanings = {
+  '--|>': 'is a kind of', '..|>': 'acts as', '--*': 'is part of', '--o': 'belongs to', '-->': 'knows about', '..>': 'uses',
+}
+
+/** Checks a phone drawing of links between classes: it doesn't scroll, and every link still says all its words. */
+function fitsWithItsWords({ view, links }) {
+  const { compact } = view.layouts
+  assert.ok(compact.width <= 328, compact.width + ' px wide')
+  clear(view, compact)
+  const said = compact.routes.map(({ label }, i) => (label.lines ?? [view.edges[i].label]).join(' '))
+  assert.deepEqual(said, links.map((link) => meanings[link.split(' ')[1]]))
+  for (const { id, lines, sections: [fields, methods] } of compact.boxes) {
+    assert.deepEqual(lines, [id])
+    assert.deepEqual([fields.rows[0].lines, fields.rows[0].type, methods.rows[0].lines], [['name'], ['String'], ['save()']])
+  }
+}
+
+// These were 60, 52 and 46 px too wide, because up to eleven links run side by side.
+for (const links of [
+  ['C1 ..|> C5', 'C7 --|> C5', 'C4 ..|> C1', 'C1 --|> C5', 'C1 --* C7', 'C0 --> C4', 'C7 --o C3', 'C7 ..> C4',
+    'C3 --o C6', 'C4 --* C6', 'C6 --o C3', 'C3 --> C5'],
+  ['C0 --* C7', 'C7 ..|> C2', 'C2 --o C4', 'C3 --* C5', 'C5 --* C6', 'C7 --|> C0', 'C2 --|> C4', 'C5 --> C3',
+    'C5 --* C3', 'C6 --o C0', 'C4 ..|> C0'],
+  ['C3 --o C2', 'C6 --|> C7', 'C6 --|> C3', 'C3 --* C1', 'C4 ..|> C2', 'C7 --> C1', 'C5 ..|> C1', 'C2 --* C4',
+    'C6 --|> C0', 'C0 --|> C7', 'C4 --> C0', 'C7 --|> C4'],
+])
+  test(`eight classes with ${links.length} links from ${links[0]} fit a phone with all their words`, async () => {
+    fitsWithItsWords({ view: value(await compile(linked(8, links))), links })
+  })
+
+test('sixty random class diagrams of up to eight classes fit a phone with all their words', async () => {
+  let state = 7
+  const pick = (count) => {
+    state = (Math.imul(1664525, state) + 1013904223) >>> 0
+    return Math.floor((state * count) / 2 ** 32)
+  }
+  const arrows = Object.keys(meanings)
+  for (let i = 0; i < 60; i++) {
+    const count = 3 + pick(6)
+    const links = Array.from({ length: count + pick(count + 1) }, () => {
+      const from = pick(count)
+      return `C${from} ${arrows[pick(arrows.length)]} C${(from + 1 + pick(count - 1)) % count}`
+    })
+    fitsWithItsWords({ view: value(await compile(linked(count, links))), links })
+  }
+})
+
+test('classes keep their width on a phone when a narrower one would break a row', async () => {
+  const links = ['C0 --> C2', 'C0 --> C3', 'C0 --> C4', 'C1 --> C3', 'C1 --> C4', 'C2 --> C4']
+  const { compact } = value(await compile(linked(5, links, 'PaymentStatus lastStatus'))).layouts
+  for (const { w, sections: [fields] } of compact.boxes) {
+    assert.equal(w, 230)
+    assert.deepEqual([fields.rows[0].lines, fields.rows[0].typeY], [['lastStatus'], undefined])
+  }
+})
