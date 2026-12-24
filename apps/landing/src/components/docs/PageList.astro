@@ -1,0 +1,32 @@
+---
+/** The docs pages by group, for the sidebar and the phone menu. The current one is darker and bolder. */
+import { docsPages } from "../../docs/pages";
+import { site } from "../../site";
+
+interface Props {
+  current: string;
+}
+const { current } = Astro.props;
+const groups = Map.groupBy(docsPages, ({ group }) => group);
+---
+
+<ul class="text-label grid gap-y-7">
+  {[...groups].map(([group, pages]) => (
+    <li>
+      <span class="text-relay-muted">{group}</span>
+      <ul class="mt-1">
+        {pages.map(({ id, label }) => (
+          <li>
+            <a
+              href={`${site.docs}${id}/`}
+              aria-current={id === current ? "page" : undefined}
+              class="hover:text-relay-ink aria-[current=page]:text-relay-action block py-1 transition-colors aria-[current=page]:font-bold"
+            >
+              {label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </li>
+  ))}
+</ul>

@@ -1,0 +1,20 @@
+---
+/** One docs page. */
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import { readDocs } from "../../docs/entries";
+
+export async function getStaticPaths() {
+  const pages = await readDocs();
+  return pages.map(({ id }) => ({ params: { id } }));
+}
+
+const pages = await readDocs();
+const index = pages.findIndex(({ id }) => id === Astro.params.id);
+const page = pages[index];
+if (!page) throw new Error(`No docs page has the address ${Astro.url.pathname}.`);
+const { Content } = page;
+---
+
+<DocsLayout page={page} previous={pages[index - 1]} next={pages[index + 1]}>
+  <Content />
+</DocsLayout>

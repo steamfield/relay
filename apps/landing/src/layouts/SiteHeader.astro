@@ -1,28 +1,36 @@
 ---
-/** Name, the one link worth leaving for, and the theme button. */
+/** Name, the docs, the playground, the source and the theme button. */
 import { site } from "../site";
 import Mark from "../components/Mark.astro";
+
+const links = [
+  { label: "Docs", href: site.docs },
+  { label: "Playground", href: site.playground },
+  { label: "GitHub", href: site.repo },
+];
 ---
 
-<header class="page flex h-16 items-center gap-5">
+<header class="page flex h-16 items-center gap-4 sm:gap-7">
   <a
     href="/"
     class="text-relay-ink mr-auto flex items-center gap-2.5 text-lg font-bold tracking-tight"
   >
     <Mark />
-    {site.name}
+    <span class="max-[26rem]:sr-only">{site.name}</span>
   </a>
-  <a
-    href={site.playground}
-    class="text-relay-ink hover:text-relay-action text-label font-medium transition-colors"
-  >
-    Playground
-  </a>
+  {links.map(({ label, href }) => (
+    <a
+      href={href}
+      class="text-relay-ink hover:text-relay-action text-label flex h-11 items-center font-medium transition-colors"
+    >
+      {label}
+    </a>
+  ))}
   <button
     type="button"
     data-theme-toggle
     aria-pressed="false"
-    class="text-soft hover:text-relay-ink rounded-part invisible grid size-11 cursor-pointer place-items-center transition-colors"
+    class="text-soft hover:text-relay-ink rounded-part invisible -mx-3 grid size-11 cursor-pointer place-items-center transition-colors"
   >
     <svg viewBox="0 0 16 16" aria-hidden="true" class="size-[1.125rem]">
       <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle>

@@ -1,0 +1,24 @@
+---
+/** The headings of a docs page, to jump to. */
+import type { MarkdownHeading } from "astro";
+
+interface Props {
+  headings: readonly MarkdownHeading[];
+}
+const { headings } = Astro.props;
+---
+
+<nav aria-labelledby="outline-title" class="text-sm">
+  <h2 id="outline-title" class="font-semibold">
+    On this page
+  </h2>
+  <ul class="mt-2">
+    {headings.map(({ slug, text }) => (
+      <li>
+        <a href={`#${slug}`} class="hover:text-relay-ink block py-1 leading-5 transition-colors">
+          {text}
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>

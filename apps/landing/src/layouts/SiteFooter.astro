@@ -1,7 +1,15 @@
 ---
-/** The end of the page: the name and the way to try it. */
+/** The end of the page: the name, where everything is, and the license. */
 import { site } from "../site";
 import Mark from "../components/Mark.astro";
+
+const links = [
+  { label: "Docs", href: site.docs },
+  { label: "Playground", href: site.playground },
+  { label: "GitHub", href: site.repo },
+  { label: "npm", href: `https://www.npmjs.com/package/${site.package}` },
+  { label: "MIT license", href: `${site.repo}/blob/main/LICENSE` },
+];
 ---
 
 <footer class="page text-relay-muted mt-28 flex flex-wrap items-center gap-x-8 gap-y-3 py-10 text-sm">
@@ -9,7 +17,9 @@ import Mark from "../components/Mark.astro";
     <Mark />
     {site.name}
   </span>
-  <a href={site.playground} class="hover:text-relay-ink transition-colors">
-    Playground
-  </a>
+  {links.map(({ label, href }) => (
+    <a href={href} class="hover:text-relay-ink py-1 transition-colors">
+      {label}
+    </a>
+  ))}
 </footer>

@@ -1,0 +1,47 @@
+---
+/** Every docs page by group, with what each is for. */
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { readDocs } from "../../docs/entries";
+import { site } from "../../site";
+
+const groups = Map.groupBy(await readDocs(), ({ group }) => group);
+---
+
+<BaseLayout
+  title={`Docs · ${site.name}`}
+  description="How to write a diagram, publish it on your site, draw it in Node and check it from the command line."
+>
+  <div class="page pt-10 lg:pt-16">
+    <div class="mx-auto max-w-4xl">
+      <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">Docs</h1>
+      <p class="max-w-copy mt-5 text-lg">
+        New here?{" "}
+        <a
+          href={`${site.docs}getting-started/`}
+          class="text-relay-action underline underline-offset-4"
+        >
+          Get started
+        </a>{" "}
+        takes about five minutes.
+      </p>
+      {[...groups].map(([group, pages]) => (
+        <section class="mt-14">
+          <h2 class="text-2xl font-bold tracking-tight">{group}</h2>
+          <ul class="mt-5 grid gap-y-5">
+            {pages.map(({ id, label, description }) => (
+              <li class="grid gap-x-8 md:grid-cols-[15rem_1fr]">
+                <a
+                  href={`${site.docs}${id}/`}
+                  class="text-relay-action justify-self-start font-semibold underline-offset-4 hover:underline"
+                >
+                  {label}
+                </a>
+                <p>{description}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  </div>
+</BaseLayout>
