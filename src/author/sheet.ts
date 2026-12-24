@@ -195,7 +195,8 @@ export function renderSheet(roots: PreparedRoot[], options: SheetOptions = {}): 
 
 function chosenView(views: PreparedView[], wanted: string | undefined): Result<PreparedView> {
   if (wanted === undefined && views.length) return success(views[0])
-  const path = readPath(String(wanted))?.map(({ id }) => segment(id)).join('.')
+  const named = String(wanted)
+  const path = (named.isWellFormed() ? readPath(named) : undefined)?.map(({ id }) => segment(id)).join('.')
   const found = views.find((view) => [path, wanted].includes(view.scene.path) || nameOf(summarizeView(view)) === wanted)
   if (found) return success(found)
   const names = [...new Set(views.map((view) => nameOf(summarizeView(view))))]

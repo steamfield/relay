@@ -2,6 +2,7 @@
 
 import { Context, Effect, FileSystem, Layer, Path, type PlatformError } from "effect";
 import { InputError } from "../errors";
+import { replaceFile } from "./files";
 import { Host } from "./host";
 
 const unreadable: Record<string, string> = {
@@ -66,6 +67,7 @@ export class Source extends Context.Service<
       const fs = yield* FileSystem.FileSystem;
       const paths = yield* Path.Path;
       const host = yield* Host;
+      const context = yield* Effect.context<FileSystem.FileSystem | Path.Path>();
 
       const readFile = Effect.fnUntraced(function* (path: string) {
         const target = paths.resolve(host.cwd, path);
@@ -80,24 +82,15 @@ export class Source extends Context.Service<
         return yield* decode(path, bytes);
       });
 
-      /** Moves a finished copy over the file, so nobody ever reads half of it. */
       const swap = Effect.fnUntraced(function* (path: string, before: string, after: string) {
         // A link keeps pointing where it did, because its target is what changes.
         const target = yield* fs.realPath(paths.resolve(host.cwd, path));
         yield* fs.access(target, { writable: true });
-        const { mode } = yield* fs.stat(target);
-        const folder = yield* fs.makeTempDirectoryScoped({
-          directory: paths.dirname(target),
-          prefix: ".relay-",
-        });
-        const copy = paths.join(folder, "copy.md");
-        yield* fs.writeFileString(copy, after);
-        yield* fs.chmod(copy, mode & 0o7777);
-        const now = Buffer.from(yield* fs.readFile(target));
-        if (!now.equals(Buffer.from(before))) return false;
-        yield* fs.rename(copy, target);
-        return true;
-      }, Effect.scoped);
+        const unchanged = Effect.map(fs.readFile(target), (now) =>
+          Buffer.from(now).equals(Buffer.from(before)),
+        );
+        return yield* replaceFile(target, after, unchanged);
+      }, Effect.provide(context));
 
       return {
         read: Effect.fnUntraced(function* (path) {

@@ -100,3 +100,17 @@ test('the reader accepts 2 MiB and stops before a damaged tail past the limit', 
   const cut = deflateRawSync('x'.repeat(3 * 1024 * 1024)).subarray(0, -1)
   await refused('playground/v1/' + cut.toString('base64url'), 'E_LIMIT')
 })
+
+test('a fence that was never closed keeps the text it ran into out of the link', () => {
+  // The size warning comes first, so nothing else says the fence is open.
+  const huge = '~~~mermaid\nflowchart LR\na --> b\n%% ' + 'a'.repeat(33000) + '\n'
+  const open = marked + '\nText.\n\n' + huge + '~~\n\n## Notes\n\nPRIVATE\n'
+  assert.equal(diagramsOf(compile(open, 'plain')), marked)
+  assert.equal(diagramsOf(compile(huge + '~~~\n', 'plain')), '')
+})
+
+test('a comment with a very long run of backticks still makes a link', () => {
+  const comment = '%% ' + '`a'.repeat(190000)
+  const linked = diagramsOf(compile(marked + '\nText.\n\n~~~mermaid\nflowchart LR\n' + comment + '\n~~~\n', 'plain'))
+  assert.ok(linked.startsWith(marked))
+})

@@ -54,7 +54,7 @@ This writes `drawings/index.html`, a page with every diagram in the file, and on
 npx relay-diagrams rename docs/checkout.md shop.orders purchases
 ```
 
-It changes the part's ID in every place that means the same part, including connected diagrams, and prints each line it edited. If the new ID is taken or the file has an error, it explains why and leaves the file alone.
+It changes the part's ID in every place that means the same part, including connected diagrams, and says how many it changed. `--json` lists each one. If the new ID is taken, or the part's diagram or one connected to it has an error, it explains why and leaves the file alone.
 
 ### Share a link
 

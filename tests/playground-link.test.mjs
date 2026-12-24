@@ -63,6 +63,25 @@ async function open(t, fragment = '#playground', engine) {
   return page
 }
 
+/** Holds only the first decompression, so whatever comes next finishes before that link opens. */
+async function holdFirstLink(page) {
+  await page.addInitScript(() => {
+    const Native = window.DecompressionStream
+    window.DecompressionStream = class extends Native {
+      constructor(format) {
+        super(format)
+        window.DecompressionStream = Native
+        const held = new TransformStream({
+          flush() {
+            return new Promise((resolve) => { window.releaseLink = resolve })
+          },
+        })
+        return { writable: this.writable, readable: this.readable.pipeThrough(held) }
+      }
+    }
+  })
+}
+
 async function drawn(page, markdown, label) {
   await page.locator('[data-pg=article]').getByText(label, { exact: true }).first().waitFor()
   await status(page)
@@ -70,7 +89,7 @@ async function drawn(page, markdown, label) {
 }
 
 for (const engine of [chromium, webkit, firefox]) {
-  const skip = engine !== chromium && !existsSync(engine.executablePath()) && engine.name() + ' not installed'
+  const skip = !process.env.CI && engine !== chromium && !existsSync(engine.executablePath()) && engine.name() + ' not installed'
   test(engine.name() + ' opens a clean linked draft and keeps the address across reload', { skip }, async (t) => {
     const fragment = await link(first)
     const page = await open(t, fragment, engine)
@@ -204,22 +223,7 @@ test('Copy link is disabled while drawing, with errors and without diagrams', as
 
 test('a second link wins while the first is still loading', async (t) => {
   const page = await tab(t)
-  // Hold only the first decompression, so the second link finishes before it.
-  await page.addInitScript(() => {
-    const Native = window.DecompressionStream
-    window.DecompressionStream = class extends Native {
-      constructor(format) {
-        super(format)
-        window.DecompressionStream = Native
-        const held = new TransformStream({
-          flush() {
-            return new Promise((resolve) => { window.releaseLink = resolve })
-          },
-        })
-        return { writable: this.writable, readable: this.readable.pipeThrough(held) }
-      }
-    }
-  })
+  await holdFirstLink(page)
   const fragment = await link(first)
   const next = await link(second)
   await page.goto(url + fragment)
@@ -250,4 +254,24 @@ test('a linked draft keeps its address through the tabs, Back and Forward', asyn
   await page.goForward()
   await page.waitForURL(url + fragment)
   assert.equal(await source(page).inputValue(), first)
+})
+
+test('cancelling an edit from Read stops a link that is still loading', async (t) => {
+  const page = await tab(t)
+  await holdFirstLink(page)
+  await page.goto(url + '#read')
+  await page.getByRole('button', { name: /^Edit/ }).first().click()
+  await status(page)
+  await navigate(page, await link(second))
+  await page.waitForFunction(() => !!window.releaseLink)
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await page.waitForURL(url + '#read')
+  await page.evaluate(() => {
+    window.releaseLink()
+    return new Promise(requestAnimationFrame)
+  })
+  // A draft would have replaced Read well within this second.
+  await assert.rejects(page.waitForURL(url + '#v1*', { timeout: 1000 }))
+  assert.equal(hash(page), '#read')
+  assert.ok(await page.locator('#read').isVisible())
 })

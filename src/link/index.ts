@@ -14,17 +14,20 @@ const maxBytes = 2 * 1024 * 1024
 const blankLine = '\n\n'
 
 function fenced(body: string): string {
-  const longest = Math.max(2, ...Array.from(body.matchAll(/`+/g), ([run]) => run.length))
+  let longest = 2
+  for (const [run] of body.matchAll(/`+/g)) longest = Math.max(longest, run.length)
   const fence = '`'.repeat(longest + 1)
   return fence + 'mermaid\n' + body.replace(/\r?\n$/, '') + '\n' + fence
 }
 
 /**
- * Returns the diagrams of a document as Markdown, without the text around them. It's empty when there are none.
+ * Returns the diagrams of a document as Markdown, without the text around them. It's empty when none can be drawn.
  * Diagrams that the text kept apart stay apart, because two fences with nothing between them can join up.
  */
 export function diagramsOf({ blocks }: Document): string {
-  const kept = ({ disposition }: Block) => disposition !== 'preserve'
+  // A fence that was never closed runs on into the author's own text.
+  const kept = ({ disposition, closed }: Block) => disposition !== 'preserve' && closed
+  if (!blocks.some(({ disposition }) => disposition === 'selected')) return ''
   let markdown = ''
   for (const [index, block] of blocks.entries()) {
     if (!kept(block)) continue

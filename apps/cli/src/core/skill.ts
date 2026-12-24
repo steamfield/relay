@@ -4,6 +4,7 @@ import { Effect, FileSystem, Path, type PlatformError } from "effect";
 import { AppConfig } from "../config";
 import { InputError, SkillConflict } from "../errors";
 import { skillText } from "../guide/skill";
+import { infoOf, replaceFile } from "../services/files";
 import { Host } from "../services/host";
 import { Output } from "../services/output";
 
@@ -21,13 +22,6 @@ const linkOrOther = (path: string) =>
     message: `${path} is a link or isn’t a normal file or folder, and Relay won’t write through it.`,
     repair: "Move it aside, or save what relay skill install --print prints.",
   });
-
-const infoOf = Effect.fnUntraced(function* (path: string) {
-  const fs = yield* FileSystem.FileSystem;
-  return yield* fs
-    .lstat(path)
-    .pipe(Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed(undefined)));
-});
 
 /** Looks at one place for the skill without changing anything. */
 const inspect = Effect.fnUntraced(function* (base: string, agent: string) {
@@ -64,12 +58,10 @@ const baseFolder = Effect.fnUntraced(function* (project: boolean) {
   });
 });
 
-/** Puts a new file in place of any old one, so a link to the old one keeps its contents. */
 const write = Effect.fnUntraced(function* ({ folders, file }: Target) {
   const fs = yield* FileSystem.FileSystem;
   for (const folder of folders) if (!(yield* infoOf(folder))) yield* fs.makeDirectory(folder);
-  yield* fs.remove(file, { force: true });
-  yield* fs.writeFileString(file, skillText, { flag: "wx" });
+  yield* replaceFile(file, skillText);
 });
 
 const install = Effect.fnUntraced(function* (base: string, force: boolean) {

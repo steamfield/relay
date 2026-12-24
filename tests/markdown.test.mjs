@@ -4,6 +4,11 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { encodeIndex, decodeIndex } from 'relay-diagrams/payload'
 import { compileDocument, tokenAt, editToken, editBlock } from 'relay-diagrams/markdown'
+import { remarkRelay } from 'relay-diagrams/publish'
+import remarkParse from 'remark-parse'
+import { unified } from 'unified'
+import { VFile } from 'vfile'
+import { renderMarkdown } from 'relay-diagrams/reader'
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 const shop = read('Examples/shop.md')
 const platform = read('Examples/platform.md')
@@ -327,3 +332,17 @@ for (const host of ['markdown-it', 'remark'])
     const [{ range }] = roots[0].views[0].nodes
     assert.equal(('\uFEFF' + text).slice(range.start, range.end), 'A')
   })
+
+test('a byte order mark leaves the drawing in place, on a page and in a site', async () => {
+  const first = '~~~mermaid\nflowchart LR\nA --> B\n%%@relay 1\n~~~\n'
+  for (const text of [first, '# Orders\n\n' + first]) {
+    const markdown = '\uFEFF' + text
+    const { html } = value(await renderMarkdown(markdown))
+    assert.match(html, /<figure/)
+    assert.doesNotMatch(html, /~~~|<code/)
+    const tree = unified().use(remarkParse).parse(markdown)
+    const file = new VFile(markdown)
+    await unified().use(remarkRelay).run(tree, file)
+    assert.equal(tree.children.at(-1).data.hName, 'figure')
+  }
+})

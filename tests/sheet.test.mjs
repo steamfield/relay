@@ -240,3 +240,8 @@ test('one view can be asked for by the path a summary gives', async () => {
   const roots = await rootsOf(fence('a --> b', '%%@relay 1', '%%@view "api.v2" "API"'))
   assert.equal(value(drawView(roots, { view: 'api%2Ev2' })).name, 'api%2Ev2.png')
 })
+
+test('a view named with half a character is refused like any other unknown one', async () => {
+  const { ok, diagnostics } = drawView(await rootsOf(plain), { view: '"\ud800"' })
+  assert.deepEqual([ok, diagnostics[0].code], [false, 'E_REFERENCE'])
+})

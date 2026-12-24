@@ -17,7 +17,7 @@ jobs:
       # The command links the library and is bundled with its esbuild, so the library is installed first.
       - run: npm ci
       - run: npm --prefix apps/cli ci
-      - run: node_modules/.bin/playwright-core install --with-deps chromium
+      - run: node_modules/.bin/playwright-core install --with-deps chromium webkit firefox
       # `relay sheet --png` uses an installed Chrome, which the runner comes with. Playwright's Chromium may not start there.
       - run: google-chrome --version
       - run: npm run build:cli

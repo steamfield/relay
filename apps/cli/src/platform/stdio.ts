@@ -9,6 +9,8 @@ export async function serveOnStdio(
   onError: (error: Error) => void,
   signal: AbortSignal,
 ): Promise<void> {
+  // The transport waits on stdout once for each reply, and Node would print a warning about eleven.
+  process.stdout.setMaxListeners(0);
   const transport = new StdioServerTransport();
   const handle = serveStdio(createServer, { transport, onerror: onError });
   const closed = new Promise<void>((resolve) => {

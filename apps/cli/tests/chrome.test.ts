@@ -102,6 +102,7 @@ requests.setEncoding("utf8").on("data", chunk => {
       pictures++;
       fs.writeFileSync(file("taking"), String(pictures));
       if (mode === "invalid") return replies.write("oops\\0");
+      if (mode === "null") return replies.write("null\\0");
       if (mode === "hang" || (mode === "stall" && pictures === 2)) return;
     }
     const result = { targetId: "t", sessionId: "s", frameTree: { frame: { id: "f" } }, data: "cG5n" };
@@ -110,7 +111,7 @@ requests.setEncoding("utf8").on("data", chunk => {
 });
 `;
 
-async function browser(mode: "quit" | "hang" | "stall" | "answer" | "invalid") {
+async function browser(mode: "quit" | "hang" | "stall" | "answer" | "invalid" | "null") {
   const name = `${mode}.cjs`;
   const cwd = await folder({ [name]: script });
   const path = join(cwd, name);
@@ -217,11 +218,13 @@ test("an executable that cannot start fails capture and leaves no profile", asyn
   expect(await readdir(temp)).toEqual([]);
 });
 
-test("a malformed reply rejects capture as a protocol failure and still removes the profile", async () => {
-  const chrome = await browser("invalid");
-  const temp = await folder();
-  // Isolate the pipe reader so an uncaught exception cannot stop the rest of the suite.
-  const probe = `
+test.each(["invalid", "null"] as const)(
+  "a malformed reply (%s) rejects capture as a protocol failure and still removes the profile",
+  async (mode) => {
+    const chrome = await browser(mode);
+    const temp = await folder();
+    // Isolate the pipe reader so an uncaught exception cannot stop the rest of the suite.
+    const probe = `
     import { capture, CaptureError } from "../src/platform/chrome.ts";
     try {
       await capture(process.argv[1], [${JSON.stringify(shot)}], async () => {}, { timeoutMs: 1500 });
@@ -230,21 +233,22 @@ test("a malformed reply rejects capture as a protocol failure and still removes 
       console.log(error.view, error.saved, error.reason);
     }
   `;
-  const run = spawnSync(process.execPath, ["--input-type=module", "-e", probe, chrome.path], {
-    cwd: import.meta.dirname,
-    env: { ...process.env, TMPDIR: temp },
-    encoding: "utf8",
-    timeout: 5000,
-  });
-  const profiles = await readdir(temp);
-  expect({ code: run.status, stdout: run.stdout, stderr: run.stderr, profiles }).toEqual({
-    code: 0,
-    stdout: "shop.png 0 protocol\n",
-    stderr: "",
-    profiles: [],
-  });
-  await chrome.expectStopped();
-});
+    const run = spawnSync(process.execPath, ["--input-type=module", "-e", probe, chrome.path], {
+      cwd: import.meta.dirname,
+      env: { ...process.env, TMPDIR: temp },
+      encoding: "utf8",
+      timeout: 5000,
+    });
+    const profiles = await readdir(temp);
+    expect({ code: run.status, stdout: run.stdout, stderr: run.stderr, profiles }).toEqual({
+      code: 0,
+      stdout: "shop.png 0 protocol\n",
+      stderr: "",
+      profiles: [],
+    });
+    await chrome.expectStopped();
+  },
+);
 
 test("a relative CHROME_PATH means the file here, not a program with that name on PATH", async () => {
   const cwd = await folder({ browser: "" });

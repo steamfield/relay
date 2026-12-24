@@ -16,11 +16,12 @@ function replacement(root: PreparedRoot): Paragraph {
   return { type: 'paragraph', children: [], data: { ...data } }
 }
 
-function replaceFences(tree: Root, roots: PreparedRoot[]) {
+/** @param skipped - What the parser left out of its offsets at the start: a byte order mark. */
+function replaceFences(tree: Root, roots: PreparedRoot[], skipped: number) {
   const edits = new Map<number, Paragraph | null>()
   for (const root of roots)
     for (const [i, { fence }] of root.views.entries())
-      if (!edits.has(fence.start)) edits.set(fence.start, i ? null : replacement(root))
+      if (!edits.has(fence.start - skipped)) edits.set(fence.start - skipped, i ? null : replacement(root))
   function visit(parent: { children: RootContent[] }) {
     const children: RootContent[] = []
     for (const child of parent.children) {
@@ -77,7 +78,7 @@ export const remarkRelay: Plugin<[RemarkOptions?], Root> = function (input = {})
         })
       file.message(message, location(d), 'relay:' + d.code)
     }
-    if (result.ok && !replaceFences(tree, result.value.roots))
+    if (result.ok && !replaceFences(tree, result.value.roots, String(file).startsWith('\uFEFF') ? 1 : 0))
       file.fail('Selected fences changed before publication. Run remarkRelay before other code transforms.')
   }
 }

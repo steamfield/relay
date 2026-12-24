@@ -116,8 +116,9 @@ class Browser {
     let message: { id?: number; result?: Reply; error?: { message: string } };
     try {
       message = JSON.parse(text);
+      if (message === null) throw new Error("Expected an object.");
     } catch {
-      this.end(new Ended("protocol", "It sent a message that isn't JSON."));
+      this.end(new Ended("protocol", "It sent something that isn't a message."));
       return;
     }
     const { id = 0, result = {}, error } = message;

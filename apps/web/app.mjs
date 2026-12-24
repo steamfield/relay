@@ -126,6 +126,7 @@ function returnToRead() {
   playground.close()
   show('read')
   read.restore(request)
+  openingLink = ''
   request = undefined
   initialized = false
 }

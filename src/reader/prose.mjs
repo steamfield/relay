@@ -70,5 +70,5 @@ export function prose(doc, roots, diagnostics, settings, pending = false) {
     )
   }
   const style = palette ? ' style="' + paletteStyle(palette) + '"' : ''
-  return '<article class="relay-article" data-theme="' + theme + '"' + style + '>' + md.render(doc.markdown, { fences }) + '</article>'
+  return '<article class="relay-article" data-theme="' + theme + '"' + style + '>' + md.render(doc.markdown.replace(/^\uFEFF/, ''), { fences }) + '</article>'
 }

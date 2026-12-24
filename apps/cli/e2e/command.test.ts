@@ -1,7 +1,7 @@
 /** The built command across process boundaries, including real pipes and signals. */
 import { type ChildProcess, spawn } from "node:child_process";
 import { once } from "node:events";
-import { open, readFile, symlink } from "node:fs/promises";
+import { mkdir, open, readdir, readFile, stat, symlink, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { text } from "node:stream/consumers";
 import { expect, onTestFinished, test } from "vitest";
@@ -22,8 +22,8 @@ function watch(child: ChildProcess, group = false) {
   return closed;
 }
 
-async function run(cwd: string, args: string[], stdin = "") {
-  const child = spawn(process.execPath, ["relay", ...args], { cwd });
+async function run(cwd: string, args: string[], stdin = "", command = "relay") {
+  const child = spawn(process.execPath, [command, ...args], { cwd });
   const closed = watch(child);
   child.stdin.end(stdin);
   const [[code], stdout, stderr] = await Promise.all([
@@ -148,4 +148,19 @@ test("a second SIGINT stops a command whose output nobody reads", async () => {
   await once(child, "exit");
   child.stdout.resume();
   expect((await closed)[0]).toBe(130);
+});
+
+test("a page that can't be finished leaves the old one as it was", async () => {
+  const cwd = await folder({ "radio.md": "```mermaid\nflowchart LR\nA --> B\n%%@relay 1\n```\n" });
+  await mkdir(join(cwd, "out"));
+  await writeFile(join(cwd, "out/index.html"), "old page", { mode: 0o600 });
+  // The shell caps every file the command writes at 512 or 1,024 bytes, as a full disk would.
+  const limited = 'ulimit -f 1; exec "$1" "$2" sheet radio.md --out out';
+  const shell = spawn("bash", ["-c", limited, "bash", process.execPath, bin], { cwd });
+  expect(await watch(shell)).toEqual([2, null]);
+  expect(await readFile(join(cwd, "out/index.html"), "utf8")).toBe("old page");
+  expect((await run(cwd, ["sheet", "radio.md", "--out", "out"], "", bin)).code).toBe(0);
+  expect(await readFile(join(cwd, "out/index.html"), "utf8")).toContain("<figure>");
+  expect((await stat(join(cwd, "out/index.html"))).mode & 0o777).toBe(0o600);
+  expect(await readdir(join(cwd, "out"))).toEqual(["index.html"]);
 });

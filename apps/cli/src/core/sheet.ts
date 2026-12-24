@@ -5,6 +5,7 @@ import type { Picture } from "relay-diagrams/author";
 import { AppConfig } from "../config";
 import { BrowserFailed, BrowserMissing, InputError } from "../errors";
 import { CaptureError, capture } from "../platform/chrome";
+import { replaceFile } from "../services/files";
 import { Host } from "../services/host";
 import { Output } from "../services/output";
 import { notWritten, Source } from "../services/source";
@@ -49,13 +50,6 @@ const photograph = (
     return Effect.promise(() => running);
   });
 
-/** Replaces a file without writing through a link that has its name. */
-const overwrite = Effect.fnUntraced(function* (path: string, content: string | Uint8Array) {
-  const fs = yield* FileSystem.FileSystem;
-  yield* fs.remove(path, { force: true });
-  yield* fs.writeFile(path, Buffer.from(content), { flag: "wx" });
-});
-
 const savePictures = Effect.fnUntraced(function* (
   page: string,
   folder: string,
@@ -63,9 +57,14 @@ const savePictures = Effect.fnUntraced(function* (
 ) {
   const path = yield* Path.Path;
   const browser = yield* chosenBrowser(page);
-  const run = Effect.runPromiseWith(yield* Effect.context<FileSystem.FileSystem>());
+  const run = Effect.runPromiseWith(yield* Effect.context<FileSystem.FileSystem | Path.Path>());
   yield* photograph(browser, pictures, (name, png) =>
-    run(overwrite(path.join(folder, name), png).pipe(Effect.mapError(notWritten(name)))),
+    run(
+      replaceFile(path.join(folder, name), png).pipe(
+        Effect.asVoid,
+        Effect.mapError(notWritten(name)),
+      ),
+    ),
   ).pipe(
     Effect.catch((error): Effect.Effect<never, BrowserFailed | InputError> => {
       if (error instanceof CaptureError)
@@ -99,7 +98,7 @@ export const sheet = Effect.fn("sheet")(function* (asked: Asked) {
   yield* fs
     .makeDirectory(folder, { recursive: true })
     .pipe(
-      Effect.andThen(overwrite(path.join(folder, "index.html"), html)),
+      Effect.andThen(replaceFile(path.join(folder, "index.html"), html)),
       Effect.mapError(notWritten(page)),
     );
   if (asked.png && pictures.length) yield* savePictures(page, folder, pictures);

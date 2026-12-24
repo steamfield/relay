@@ -179,3 +179,21 @@ test("mcp --json is refused before the protocol starts", async () => {
   expect(code).toBe(2);
   expect(JSON.parse(stdout)).toMatchObject({ ok: false, error: { code: "Usage" } });
 });
+
+test("many replies to an app that reads slowly leave only records in the log", async () => {
+  const { child, closed, lines, send, stderr } = await startDrawing(await folder());
+  await reply(lines);
+  child.stdout.pause();
+  const calls = Array.from({ length: 35 }, (_, index) => index + 3);
+  for (const id of calls)
+    send({ id, method: "tools/call", params: { name: "read_guide", arguments: {} } });
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  child.stdout.resume();
+  const answered = [];
+  for (const _ of calls) answered.push((await reply(lines)).id);
+  expect(answered.sort((a, b) => a - b)).toEqual(calls);
+  child.stdin.end();
+  await closed;
+  const records = (await stderr).trimEnd().split("\n");
+  expect(records.map((line) => JSON.parse(line).tool)).toHaveLength(36);
+});

@@ -170,6 +170,7 @@ export function partAt(document: Document, offset: number): (PartName & { range:
 
 /** Reads a path in either spelling: as an author writes it, or as a summary gives it, `api%2Ev2.db`. */
 function idsNamed(path: string): string[] {
+  if (!path.isWellFormed()) return []
   const written = readPath(path)
   if (written) return written.map(({ id }) => id)
   try {
