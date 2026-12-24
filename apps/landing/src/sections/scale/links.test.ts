@@ -33,7 +33,7 @@ it("finds the parts of named and repeated links in every view", async () => {
   expect(inner).toEqual({ "web-app>check": ["web-app", "check"] });
 });
 
-it("reads flowcharts only, so pointing at a participant, a state, a table or a class fades nothing", async () => {
+it("reads flowcharts only, so pointing at a participant, a state, a table, a class or a chart fades nothing", async () => {
   const { html } = await publish(shop, { id: "shop" });
   const index = /data-relay-index>(.*?)<\/script>/s.exec(html)?.[1] ?? "";
   const read = decodeIndex(index);
@@ -45,5 +45,6 @@ it("reads flowcharts only, so pointing at a participant, a state, a table or a c
     "shop.orders.writer",
     "shop.orders.db",
     "shop.stripe",
+    "shop.reporting.dashboards",
   ]);
 });

@@ -1,6 +1,6 @@
 ---
 /**
- * A large system as an overview of ten parts with 18 more diagrams inside it, up to two levels
+ * A large system as an overview of ten parts with 19 more diagrams inside it, up to two levels
  * down. It prints in once. Pointing at a part shows what it connects to, and most of them open.
  * Below it is the shop's winter plan, whose tasks lead to the parts they change.
  */
@@ -41,7 +41,11 @@ if (!schedule) throw new Error("The winter plan has no Relay diagram in it.");
     class="mt-10 lg:mt-14 lg:max-xl:-mx-8 lg:max-xl:**:[.relay-path]:px-8"
   />
 
+  {/* Under the shop: another line above it, and a link to this section shows too little to print it. */}
   <p class="max-w-copy mt-10 sm:text-lg">
+    Open Reporting, then Dashboards, for the orders of the last six months.
+  </p>
+  <p class="max-w-copy mt-4 sm:text-lg">
     The shop’s winter plan leads to what it changes. Press “Move to a new card provider” to see
     Orders and Stripe marked above, then open Stripe to read what is planned for it.
   </p>

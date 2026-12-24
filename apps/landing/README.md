@@ -26,7 +26,7 @@ Relay's colors come from `relay-diagrams/theme.css` as utilities such as `bg-rel
 
 ## Examples
 
-Every example is a Markdown file in `src/diagrams`. `shop.md` has 109 parts in the shop's drawing and the 18 inside it, which the Scale section's copy repeats: `npm run diagrams -- apps/landing/src/diagrams/shop.md` in the root counts them. `checkout-colors.md` is `checkout.md` with a color and its legend, for the Hosts section, and a unit test holds the two together.
+Every example is a Markdown file in `src/diagrams`. `shop.md` has 109 parts in the shop's drawing and the 19 inside it, which the Scale section's copy repeats: `npm run diagrams -- apps/landing/src/diagrams/shop.md` in the root counts them. `checkout-colors.md` is `checkout.md` with a color and its legend, for the Hosts section, and a unit test holds the two together.
 
 `plan.md` is the shop's winter plan, below the shop. Its tasks name parts of `shop.md`, so the Scale section publishes the two as one document, and `plan.md` on its own fails with `E_REFERENCE`. To check both in one go, run this in the root:
 
