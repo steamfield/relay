@@ -368,7 +368,7 @@ Test cases, packaging: the archive has `dist/cli/relay.js` and the guides, `pack
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | apps/cli/tests/, apps/cli/e2e/, tests/author.test.mjs | contracts, apps/cli/src/ | | codex | merged | deliver/relay-cli-1a | the cases above are covered and each was seen failing |
-| b | M | scripts/candidate/, scripts/consumer.mjs, tests/packed.mjs, .github/workflows/library.yml | contracts, scripts/candidate/library.mjs | tests/packaging.test.mjs, tests/candidate/build.test.mjs | opus | running | deliver/relay-cli-1b | its tests pass and `npm run candidate` finishes from a clean export |
+| b | M | scripts/candidate/, scripts/consumer.mjs, tests/packed.mjs, .github/workflows/library.yml | contracts, scripts/candidate/library.mjs | tests/packaging.test.mjs, tests/candidate/build.test.mjs | opus | merged | deliver/relay-cli-1b | its tests pass and `npm run candidate` finishes from a clean export |
 | c | S | tests/packaging.test.mjs, tests/candidate/build.test.mjs | contracts, scripts/candidate/library.mjs | | codex | merged | deliver/relay-cli-1c | the packaging cases are covered |
 
 Scaffold: dedf8900
