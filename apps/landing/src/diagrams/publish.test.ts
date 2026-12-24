@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { publish } from "./publish";
+import { publish, publishAll } from "./publish";
 
 const chain = `\`\`\`mermaid
 flowchart LR
@@ -27,5 +27,21 @@ it("refuses a site's colors that are hard to read", async () => {
   const pale = { light: { ink: "#dddddd" }, dark: { ink: "#eeeeee" } };
   await expect(publish(chain, { id: "pale", colors: pale })).rejects.toThrow(
     /^The "pale" diagram has a problem with its colors\. In light mode, ink #dddddd /,
+  );
+});
+
+it("publishes both diagrams in order and refuses a second drawing that does not fit", async () => {
+  const first = "```mermaid\nflowchart LR\n  Shop\n```";
+  // Plain flowcharts get no fit warning, so the build has to check the second drawing itself.
+  const markdown = `${first}\n\n${chain.replace("  %%@relay 1\n", "")}`;
+  const options = { id: "pair", width: 480, plain: true };
+  const diagrams = await publishAll(markdown, options);
+  expect(diagrams).toMatchObject([
+    { html: expect.stringContaining("Shop") },
+    { html: expect.stringContaining("worker") },
+  ]);
+  expect((await publish(markdown, options)).html).toContain("Shop");
+  await expect(publishAll(markdown, { ...options, mustFit: true })).rejects.toThrow(
+    'The "pair" diagram doesn\'t fit its column.',
   );
 });

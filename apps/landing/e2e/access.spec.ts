@@ -196,6 +196,28 @@ test.describe("without scripts", () => {
     for (const step of await steps.all()) await expect(step).toBeVisible();
   });
 
+  test("the winter plan in words links to the shop drawing", async ({ page }) => {
+    await page.goto("/");
+    const plan = page.locator("[data-scale-plan]");
+    const words = plan.locator("figcaption");
+    await expect(words).toBeVisible();
+    await expect(words.locator("li li")).toHaveText([
+      /^Retry failed charges,/,
+      /^Move to a new card provider,/,
+      /^Switch the old one off,/,
+      /^Pay without an account,/,
+      /^Follow a parcel,/,
+    ]);
+    for (const host of [shop(page), plan])
+      await expect(host.locator("[data-relay-root]")).toHaveAttribute("data-relay-root", /^scale-/);
+    await words.getByRole("link", { name: "Changes Orders and Stripe" }).click();
+    const overview = shop(page).getByRole("figure").first().and(page.locator(":target"));
+    await expect(overview.locator(".relay-map > svg:visible")).toBeInViewport();
+    await expect
+      .poll(() => overview.evaluate((el) => Math.abs(el.getBoundingClientRect().top)))
+      .toBeLessThanOrEqual(1);
+  });
+
   for (const colorScheme of ["light", "dark"] as const) {
     test(`Orders shows its story, tables and classes without scripts in ${colorScheme}`, async ({
       page,
@@ -213,7 +235,12 @@ test.describe("without scripts", () => {
         /what the shop remembers/i,
         /how the code fits together/i,
       ])
-        await expect(shop(page).getByText(words).first()).toBeVisible();
+        await expect(
+          page
+            .getByRole("region", { name: "It works for large systems too" })
+            .getByText(words)
+            .first(),
+        ).toBeVisible();
     });
   }
 

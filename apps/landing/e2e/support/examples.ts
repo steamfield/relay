@@ -3,8 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 import { viewTitle } from "./diagram";
 import { expect } from "./test";
 
-export const shop = (page: Page) =>
-  page.getByRole("region", { name: "It works for large systems too" });
+export const shop = (page: Page) => page.locator("[data-scale-diagram]");
 export const start = (page: Page) =>
   page.getByRole("region", { name: "Try it with your own diagram" });
 export const compare = (page: Page) =>
