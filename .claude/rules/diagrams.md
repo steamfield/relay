@@ -27,7 +27,10 @@ Pick the type by the question it answers, and put any type inside a part of any 
 | What stages does one thing go through? | State | Yes, with `%%@send` along an arrow |
 | What does the system keep? | ER | No |
 | How does the code fit together? | Class | No |
+| What happens when, and what does it change? | Gantt | No |
 
 Start with a flowchart that everyone can read. Put an ER or class diagram inside a part, because its field and method names are for people who work on the system. Between a flowchart and a sequence, a neighbor's ID means the same part. Between other different types it doesn't, so write `%%@same`.
+
+When a document has both a plan and a system, suggest a `%%@changes` line for each task that changes a part of it. The task needs an ID, and both diagrams need a `%%@view`. Point at the deepest part that says enough.
 
 Keep the outermost view to about ten parts and put detail inside them. Write names a non-engineer knows. The `kind` of a part sets its color and its line in the legend, so an agent or a service isn't a `worker` unless it does background work. In a waiting reason, name what the part waits for: `waiting "For the bank's answer"`. An author's color needs a `%%@legend` line. In a sequence `#` starts a comment, so `box` and `rect` need a color name. In a state diagram `;` ends the text after a colon.
