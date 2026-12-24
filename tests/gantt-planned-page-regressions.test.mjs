@@ -233,3 +233,38 @@ test('a plan that another plan changes leads to that plan, also when both have a
   assert.ok(await focused(row(page.locator('[data-relay-path=roadmap]'), 'provider')))
   assert.equal(await page.locator('.relay-visit').count(), 0)
 })
+
+test('Back stays in the open view when an edit removed the link from the one before', async (t) => {
+  const { page, show } = await reading(t)
+  await show(shop + plan)
+  await planned(page).click()
+  await show(shop + plan.replace(':provider,', ':done, provider,'))
+  await payments(page)
+  const up = page.getByRole('button', { name: 'Back to Online shop', exact: true })
+  await up.focus()
+  await page.goBack()
+  await settled(page)
+  assert.ok(await up.isVisible())
+  assert.ok(await focused(up))
+})
+
+test('an edit that moves the focused task into the closed text version leaves the story playing', async (t) => {
+  const { page, show } = await reading(t, { reducedMotion: 'no-preference' })
+  await show(five.source)
+  await payments(page)
+  await page.getByRole('button', { name: 'Play from start', exact: true }).click()
+  await planned(page, 'Refunds in one click').focus()
+  await show(five.source.replace('2027-02-01', '2027-04-01'))
+  assert.equal(await planned(page, 'Refunds in one click').count(), 0)
+  assert.ok(await page.getByRole('button', { name: 'Pause', exact: true }).isVisible())
+  assert.ok(await focused(page.getByText('Read the walkthrough').locator('visible=true')))
+})
+
+test('a link to a plan that can’t be read is the browser’s own', async (t) => {
+  const page = await open(t, await article(two.source), { mount: false })
+  await page.locator('[data-relay-plan]').first().evaluate((data) => { data.textContent = '{}' })
+  await mount(page)
+  await planned(page).press('Enter')
+  assert.match(page.url(), /#doc-/)
+  assert.equal(await page.evaluate(() => history.state), null)
+})

@@ -82,21 +82,21 @@ test('a part and a group without a diagram are one entry, in the order written',
   const store = flow('shop "Online shop"', 'subgraph office[Back office]', 'stock[Stock]', 'end',
     'orders[Orders] --> email[Email]', 'email --> stock')
   assert.deepEqual(await listed(changing('shop.orders shop.office shop.email') + store), {
-    shop: [{ ...provider, part: 'Orders, Back office and Email' }],
+    shop: [{ ...provider, parts: ['Orders', 'Back office', 'Email'] }],
   })
 })
 
 test('two changed parts with one name are named once', async () => {
   const store = flow('shop "Online shop"', 'first[Queue] --> bank[Bank] --> second[Queue]')
   assert.deepEqual(await listed(changing('shop.first shop.second') + store), {
-    shop: [{ ...provider, part: 'Queue' }],
+    shop: [{ ...provider, parts: ['Queue'] }],
   })
 })
 
 test('each view names only the changed parts it draws itself', async () => {
   assert.deepEqual(await listed(changing('shop.payments.retries shop.orders') + shop), {
-    shop: [{ ...provider, part: 'Orders' }],
-    'shop.payments': [{ ...provider, part: 'Retries' }],
+    shop: [{ ...provider, parts: ['Orders'] }],
+    'shop.payments': [{ ...provider, parts: ['Retries'] }],
   })
 })
 
@@ -201,16 +201,6 @@ test('two plans with a task called provider are both listed, each with its own w
   })
 })
 
-test('two plans with one path and one task ID lead to their own figures', async () => {
-  const other = plan('New warehouse', '%%@changes provider shop.payments',
-    'Change couriers :provider, 2027-01-04, 5d')
-  const { roots, planned } = await publish(changing('shop.payments') + other + shop)
-  const [checkout, warehouse] = roots.map(({ views }) => views[0].id)
-  assert.notEqual(checkout, warehouse)
-  assert.deepEqual(planned['shop.payments']?.map(({ title, figureId }) => [title, figureId]),
-    [['New warehouse', warehouse], ['Checkout rebuild', checkout]])
-})
-
 test('a plan without a title gives none, and a name on two lines is one line', async () => {
   const chart = plan('', '%%@changes provider shop.payments',
     'Move to the<br/>new card provider :provider, 2027-01-11, 12d')
@@ -223,7 +213,7 @@ test('a plan inside the system it changes is listed there and opens its own view
   const store = flow('shop "Online shop"', 'launch[Launch] --> payments[Payments]')
   const launch = named('shop.launch', 'Checkout rebuild', '%%@changes provider shop.payments', move)
   assert.deepEqual(await listed(store + launch), {
-    shop: [{ ...provider, part: 'Payments', title: 'Launch', plan: 'shop.launch', opens: 'shop.launch' }],
+    shop: [{ ...provider, parts: ['Payments'], title: 'Launch', plan: 'shop.launch', opens: 'shop.launch' }],
   })
 })
 
@@ -231,7 +221,7 @@ test('a system inside a task of another plan lists what is planned for it', asyn
   const roadmap = named('roadmap', 'Roadmap', 'Build the shop :build, 2027-01-04, 20d')
   const inside = flow('roadmap.build', 'orders[Orders] --> payments[Payments]')
   assert.deepEqual(await listed(changing('roadmap.build.payments') + roadmap + inside), {
-    'roadmap.build': [{ ...provider, part: 'Payments' }],
+    'roadmap.build': [{ ...provider, parts: ['Payments'] }],
   })
 })
 
@@ -241,7 +231,7 @@ test('IDs with a dot or a quote are found, with and without a diagram inside', a
     'api.v2->>say"hi: Hello', 'say"hi->>pay.v1: Pay')
   const inside = flow('shop."api.v2"', 'login[Login] --> session[Session]')
   assert.deepEqual(await listed(changing('shop."api.v2" shop."say\\"hi" shop."pay.v1"') + store + inside), {
-    shop: [{ ...provider, part: 'Greeter and Payments' }],
+    shop: [{ ...provider, parts: ['Greeter', 'Payments'] }],
     'shop.api%2Ev2': [provider],
   })
 })
@@ -279,7 +269,7 @@ test('when the diagram inside Payments failed, the view around it names Payments
   const result = await publish(chart + outer + broken('shop.payments'))
   assert.deepEqual(problems(result), [['E_LAYOUT', 'shop.payments']])
   // Nobody can see the part that the second task changes, or the view it's in.
-  assert.deepEqual(lists(result), { shop: [{ ...provider, part: 'Payments and Card provider' }] })
+  assert.deepEqual(lists(result), { shop: [{ ...provider, parts: ['Payments', 'Card provider'] }] })
 })
 
 test('a system that got no figure at all lists nothing, and other systems still do', async () => {
@@ -287,7 +277,7 @@ test('a system that got no figure at all lists nothing, and other systems still 
     'Retry failed charges :retry, 2027-02-08, 5d')
   const result = await publish(chart + broken('shop "Online shop"') + mail)
   assert.deepEqual(problems(result), [['E_LAYOUT', 'shop']])
-  assert.deepEqual(lists(result), { mail: [{ ...provider, part: 'Inbox' }] })
+  assert.deepEqual(lists(result), { mail: [{ ...provider, parts: ['Inbox'] }] })
 })
 
 test('an unchanged diagram keeps its bytes next to a plan, and planned tasks alone give no ties', async () => {

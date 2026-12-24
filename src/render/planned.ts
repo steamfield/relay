@@ -18,8 +18,8 @@ function toTask({ task, plan, figureId }: Planned, markup: string): string {
 
 /** "Planned: Refunds in one click, 1 to 5 February", or "Under way for Card provider: …". */
 function sentence(planned: Planned): string {
-  const { name, when, status, part } = planned
-  const lead = (status === 'active' ? 'Under way' : 'Planned') + (part ? ' for ' + named(part) : '')
+  const { name, when, status, parts } = planned
+  const lead = (status === 'active' ? 'Under way' : 'Planned') + (parts ? ' for ' + joined(parts.map(named)) : '')
   return `${lead}: ${toTask(planned, named(name))}, <span>${escape(when)}</span>`
 }
 

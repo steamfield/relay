@@ -176,6 +176,7 @@ The errors of `%%@changes`, which come once every diagram in the document has co
 | The same, when the new ID would move a date | `E_REFERENCE`, the first argument | This task has no ID. | Give it an ID before its dates, then check that no date moved. |
 | No such task | `E_REFERENCE`, the first argument | No task has the ID provder. | Use the ID of a task in this chart: provider, retries or cut. |
 | Two diagrams with that name | `E_CONFLICT`, the path | Two diagrams are called shop. | Give one of them another name in %%@view. |
+| Another diagram with the plan's name | `E_CONFLICT`, the command | Two diagrams are called plan, so a reader couldn't come back to this one. | Give one of them another name in %%@view. |
 | Parts of two systems, or inside two tasks of one plan | `E_CONFLICT`, the first path of the second | One task can lead to one system. | Make this a task of its own. |
 | Also a diagram inside | `E_CONFLICT`, the command | This task already opens a diagram of its own. | Remove %%@changes or the diagram at plan.provider. |
 | Also a `click` with an address | `E_CONFLICT`, the command | This task already has a link of its own. | Remove %%@changes or the click line. |
@@ -824,7 +825,7 @@ Test cases:
 - A group is a target, also one with a diagram inside. So is a state, a table, a class and a participant.
 - A path to a neighbor in `shop.payments` names `shop.bank`.
 - Deleting Payments makes the plan report an error, and the shop still draws.
-- Two diagrams called `shop` are fine until a task points at one.
+- Two diagrams called `shop` are fine until a task points at one, or until one is a plan that says what it changes.
 - A plan inside `shop.launch` can point at `shop.payments`.
 - A shop whose layout fails leaves the plan's words without a link or an arrow, and one `W_LINK`.
 - A shop that lays out and then can't be written leaves the plan without a link to it. A plan that can't be written a second time keeps its first drawing, with the diagnostic.
@@ -1474,6 +1475,7 @@ No question is left for the owner.
 
 ## Log
 
+- 23 December: Codex reviewed phase 4's planned lines and following them. Eight findings. Three were two plans with one name, which sent a reader back to the wrong one, so a plan that says what it changes now needs a name of its own (`E_CONFLICT`). Fixed too: Back leaves the open view alone when the link is gone, an edit doesn't pause a playing story, a plan that can't be read leaves its links to the browser, and each part's name is isolated for right to left text. The last is a follow-up.
 - 23 December: fixed Back and Return after a router restores a visit or replaces the article. The page keeps its own scrolling, and two presses of Return together go back once. In Chromium and WebKit the row came back to 130 px with React Router’s 30 ms loader and Astro’s ClientRouter.
 - 23 December: phase 4's lanes landed, with the fixes for the review of phase 3's arriving and tags. All eight findings held: a closed section at a map's greatest height, a copy of the plan in another article, a swatch that is only in the legend, an article mounted again at once, names without a space, a task of another plan with a tag, a plan without its explorer, and a missing doc comment. Fixed beside them: the explorer's buttons after a section closes, a second text version in the second print, a plan's own task taking the click on what is planned for that plan, and Read dropping the state of a history entry. The review of returning found that routers and a page's own anchors restore the wrong scroll after a jump. That is being fixed in `gantt-return.ts`.
 - 23 December: phase 5 prepared, without a scaffold, because its lanes share nothing. The landing page's plan was tried on the built page as a prototype, and Playground and Read with `Examples/plan.md`. Found and changed above:
@@ -1520,3 +1522,5 @@ No question is left for the owner.
 - 23 December: written on `plan/mermaid-run-4` from the approved plan and mocks, against e48d8a4. The package was installed in that worktree only, and no manifest changed. Tried there with scripts: the package's sizes in each bundle, the date cases in three time zones, Relay's arithmetic against Mermaid's on its own cases and 60,000 random charts, the bootstrap with everything it will hold, the tags on every part in the documents, and history with focus and scroll on a small page. All prototypes were removed. Not tried: a drawing of a plan, `<details>` in a Relay figure, `relink` in the reader, tags on groups, and any phone or screen reader. No product code changed, and the repository's gate wasn't run.
 
 ## Follow-ups
+
+- While a page prints, an edit in Read that moves tasks between the line and the text version changes the line in that print and leaves its text version as it was. The screen and the next print are right.

@@ -4,7 +4,7 @@ import type { Diagnostic, Plan, Planned, Task, TaskLink, ViewTies } from '../con
 import type { Document, Root } from '../markdown/index.js'
 import { parentOf, spelledPath } from '../paths.js'
 import { spanOf } from '../plan-dates.js'
-import { changesInFull, dateWords, joined } from '../plan-words.js'
+import { changesInFull, dateWords } from '../plan-words.js'
 import type { ParsedView } from '../source/index.js'
 
 /** The figure ID of every view that has HTML, by the root it's in and then by its path. */
@@ -81,7 +81,7 @@ function listings(doc: Document, written: Written, source: Root, view: ParsedVie
         name: oneLine(nodes[i].label),
         plan: path,
         ...(task.status && { status: task.status }),
-        ...(!whole && { part: joined([...new Set(parts.map(({ name }) => name))]) }),
+        ...(!whole && { parts: [...new Set(parts.map(({ name }) => name))] }),
         ...(title !== 'Plan' && { title }),
         ...(figureId && { figureId }),
       }

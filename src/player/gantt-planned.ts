@@ -1,5 +1,7 @@
 /** The way from a system to a task that will change it, and back. */
+import type { ViewIndex } from '../payload/views.js'
 import { scrollTo } from './gantt-arrive.js'
+import { dataOf } from './gantt-data.js'
 import { leadsTo } from './gantt-lead.js'
 import { focusAt, leave, reopen } from './gantt-return.js'
 import { rowOf } from './gantt-rows.js'
@@ -56,11 +58,17 @@ function goTo(task: Departure): boolean {
   return true
 }
 
+/** The figure of a view, which can be hidden. An open explorer has checked its index already. */
+function viewIn(root: HTMLElement, path: string) {
+  const { views } = JSON.parse(root.querySelector('[data-relay-index]')!.textContent!) as ViewIndex
+  return document.getElementById(views.find((view) => view.path === path)?.figureId ?? '')
+}
+
 function returnTo({ link, around, path, top }: Origin) {
   const host = around.find((element) => element.isConnected)
   const original = around.find((element) => element.matches('figure'))
   if (!original || !host) return
-  let figure = host.closest('figure')
+  let figure: HTMLElement | null | undefined = host.closest('figure')
   if (path) {
     const [name] = path.split('.')
     // As in planOf, two articles can use the same path. Only the article part of the ID survives edits.
@@ -71,8 +79,9 @@ function returnTo({ link, around, path, top }: Origin) {
         const first = candidate.querySelector('figure')
         return first && article(first) === article(original)
       })
-    if (!reopen(sessions, root, path)) return
-    figure = openMap(root).closest('figure')
+    // An edit can have taken the link away, and then the reader stays in the view they're in.
+    figure = root && viewIn(root, path)
+    if (!figure || !sameLink(figure, link) || !reopen(sessions, root, path)) return
   } else figure ??= document.getElementById(original.id)
   const now = figure && sameLink(figure, link)
   if (!now) return
@@ -87,7 +96,8 @@ function follow(event: MouseEvent) {
   const link = (event.target as Element).closest<HTMLElement>(`${places} a[href]`)
   const figure = link && document.getElementById(leadsTo(link)!)
   const root = figure?.closest<HTMLElement>('[data-relay-root]')
-  if (!link || !figure || !root || !sessions.has(root)) return
+  // A plan that can't be read has no way back, so its link stays the browser's.
+  if (!link || !figure || !root || !sessions.has(root) || !dataOf(figure)) return
   event.preventDefault()
 
   const around: Element[] = []

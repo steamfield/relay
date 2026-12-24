@@ -471,6 +471,9 @@ const insideTask = fence('flowchart LR', 'x --> y', '%%@relay 1', '%%@view plan.
 for (const [what, markdown, words] of [
   ['a plan without a name', unnamedPlan('«%%@changes a shop.orders»'), noName],
   ['a plan without a name before a second link', unnamedPlan('«%%@changes a shop.orders»', click), noName],
+  ['a plan that shares its name with another plan', plan('«%%@changes a shop.orders»') + text + plan(),
+    ['E_CONFLICT', "Two diagrams are called plan, so a reader couldn't come back to this one.",
+      'Give one of them another name in %%@view.']],
   ['a task with a diagram inside', plan('«%%@changes a shop.orders»') + insideTask,
     ['E_CONFLICT', 'This task already opens a diagram of its own.', 'Remove %%@changes or the diagram at plan.a.']],
   ['a task with a diagram inside before its wrong path', plan('«%%@changes a shop.payment»') + insideTask,

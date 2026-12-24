@@ -18,8 +18,7 @@ let sessions: typeof Sessions
 
 function numberOfEntry(): number | undefined {
   const mark = history.state?.relay
-  if (mark?.page === page && Number.isInteger(mark.visit) && mark.visit >= 0 && mark.visit <= jumps.length)
-    return mark.visit
+  if (mark?.page === page && mark.visit <= jumps.length) return mark.visit
 }
 
 /** Adds the entry for a jump, with the same address. */
