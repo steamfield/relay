@@ -176,6 +176,11 @@ const titles = {
   er: 'ER diagram · What the shop remembers',
   class: 'Class diagram · How a customer orders',
   plan: 'Gantt chart · What changes in the shop, and when',
+  pie: 'Pie chart · Why customers called',
+  xychart: 'XY chart · Orders a day',
+  mindmap: 'Mindmap · Ways to return an order',
+  timeline: 'Timeline · How the shop grew',
+  gitGraph: 'Git graph · Adding gift wrapping',
   colors: 'Colors and a legend',
   inside: 'A diagram inside a part',
 }

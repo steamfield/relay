@@ -3,6 +3,11 @@ import { examples as source } from '../../scripts/demo/examples.mjs'
 import walkthrough from '../../Examples/relay-walkthrough.md'
 import sequence from '../../Examples/checkout.md'
 import plan from '../../Examples/plan.md'
+import pie from '../../Examples/pie.md'
+import xychart from '../../Examples/xychart.md'
+import mindmap from '../../Examples/mindmap.md'
+import timeline from '../../Examples/timeline.md'
+import gitGraph from '../../Examples/git-graph.md'
 import colors from '../../Examples/colors.md'
 import inside from '../../Examples/inside.md'
 const { shop, platform, rr, foreman, billing } = source
@@ -57,6 +62,11 @@ classDiagram
   Customer --> Order : places
 \`\`\``,
   plan,
+  pie,
+  xychart,
+  mindmap,
+  timeline,
+  gitGraph,
   colors,
   inside,
 }
