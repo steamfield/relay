@@ -645,6 +645,15 @@ Phase tags, review findings and what happened to each go here.
 - effect and `@effect/platform-node` are 4.2.2. The command is 580 KB. `guide` takes 0.06 s, because the library loads only when a command draws.
 - `OpenFailed` was added for a browser that won't open. The plan had the behavior without a name.
 
+### The other phases
+
+- 23 December. Phases 2 to 5 were written on one branch and land together, because one person wrote them and their tests ran beside them. `partsNamed` joined the author entry, so the command and the MCP server find a part the same way.
+- `apps/cli/package-lock.json` is an input of a release candidate, since the root's lockfile doesn't cover it.
+- The test lanes found that a reply from Chrome that isn't JSON crashed the command and left its folder behind. Fixed.
+- The first review read phases 1 to 5 and had 25 findings. Fixed: links and hard links in an output folder are replaced instead of written through; a password or query in `RELAY_PLAYGROUND_URL` never reaches a link; the MCP server draws one picture at a time and stops when a call is cancelled or the app leaves; stdin stops at 2 MiB; a result that can't be written exits 2; a byte order mark no longer hides a fence on line 1; a path from `check --json` works in `rename` and `draw_diagram`; and smaller ones.
+- Not fixed, on purpose. `parent/../file` through a linked folder follows the path as written, and `rename` can be fooled by swapping a link for one to an identical file while it runs. Neither happens by accident. `skill install` names the file it couldn't write but keeps the one it did, and running it again finishes. Ending Chrome's child processes on Windows needs someone with Windows.
+- Trials, one run each from the packed package with the skill installed: [results](agent-tools-briefs.md#results). The shop trial showed a queue breaking "stream" after the a in a tight drawing. Fixed in the layout.
+
 ## Follow-ups
 
-None yet.
+- Try the command on Windows: finding Chrome, taking pictures and ending it.

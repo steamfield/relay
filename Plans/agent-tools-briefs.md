@@ -66,4 +66,10 @@ Ten briefs, on Claude Code and Codex, with the tools and with only the author gu
 
 ## Results
 
-None yet.
+Single trials on 23 December 2026, before the final review. Rule 6 was judged by Claude from the pictures, not by a fresh reader.
+
+| Brief | Agent | Ran `check` and `sheet` unprompted | Turns | Result |
+| --- | --- | --- | --- | --- |
+| The shop | Claude Code | Both | 40 | Passes. 15 views, no warnings at 1020 px, and a ten-step story of the retry. It shortened "Customers" to "Shoppers" to save the last pixel |
+| 1, photo site | Claude Code | Both | 14 | Passes. It dropped two link labels to stay left to right, and said so |
+| 1, photo site | Codex | Both. The sandbox blocked Chrome, and it said it hadn't seen the drawing | | No warnings. It chose top to bottom, which the brief leaves open |
