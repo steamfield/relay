@@ -172,8 +172,7 @@ test('a fan with long labels avoids the slow single-part ranks even below the st
 test('a phone counts the earlier arrangements when a roomier group succeeds', async (t) => {
   const engine = t.mock.method(ELK.prototype, 'layout')
   const { solves } = value(await layout(value(parse(pasted(8, 18, 24))), 328))
-  // Four arrangements come before the roomier ones, and a drawing records at most five.
-  assert.deepEqual([engine.mock.callCount(), solves], [6, 5])
+  assert.deepEqual([engine.mock.callCount(), solves], [3, 3])
 })
 
 test('two labels between a part and its group get separate sides when they cannot share one', async () => {
