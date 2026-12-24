@@ -182,7 +182,9 @@ export function measureBox(node, nodes, w, snug) {
   if (w < footerWidth(node) || (node.status && w < 120)) {
     throw new LayoutError('The plate has too little room for its status or count.', 'Widen the diagram.')
   }
-  const lines = wrap(node.label, nameFace(node), w - titleInset(node, snug))
+  // A name takes a little of its plate's padding before one of its words is broken.
+  const close = snug || (wordWidth(node) > w && wordWidth(node, true) <= w)
+  const lines = wrap(node.label, nameFace(node), w - titleInset(node, close))
   const subtitle = wrap(node.subtitle, small, w - 28)
   const last = 25 + 20 * (lines.length - 1) + 18 * subtitle.length + (node.status ? 23 : 0)
   const rows = boardRows(node, nodes, w, last + 14)

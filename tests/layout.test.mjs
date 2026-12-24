@@ -96,6 +96,12 @@ test('a decision keeps a long word whole', async () => {
     assert.deepEqual(unwrap(await layout(view, width)).boxes.find((box) => box.id === 'b').lines, ['Authenticated?'])
 })
 
+test('a word a little too long for its part takes some of the padding instead of breaking', async () => {
+  const view = graph('tables[(Report tables)] --> dashboards[Dashboards]\ntables --> alerts[Stock alerts]\ntables --> finance[Finance export]')
+  const { boxes } = unwrap(await layout(view, 288))
+  assert.deepEqual(boxes.find(({ id }) => id === 'dashboards').lines, ['Dashboards'])
+})
+
 test('a long decision name splits before the drawing gives up its direction', async () => {
   const view = graph('a[Orders API] --> b{Authorized?}\nb --> c[Browser]\nc --> d{Authenticated?}\nd -->|reads| e[Cache]\nd --> f[Login]')
   const g = unwrap(await layout(view, 1088))
