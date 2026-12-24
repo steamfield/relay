@@ -1,5 +1,6 @@
 /** The part of a reading position kept by the browser, outside the player's checkpoint. */
 import { rowOf } from '../player/gantt-rows.js'
+import { plannedLink, sameLinkIn } from './planned.js'
 
 /** Copies the open sections and locates the focused control in a new copy of the same source. */
 export function copyPlace(before: HTMLElement, after: HTMLElement, focused: Element | null): Element | null {
@@ -9,6 +10,8 @@ export function copyPlace(before: HTMLElement, after: HTMLElement, focused: Elem
   })
   if (!(focused instanceof HTMLElement) || !before.contains(focused)) return focused
   if (focused.closest('.relay-visit')) return null
+  const planned = plannedLink(focused)
+  if (planned) return sameLinkIn(after, planned)
   if (focused.dataset.task) {
     const where = focused.closest('figcaption') ? 'figcaption a' : '.relay-row'
     const task = CSS.escape(focused.dataset.task)

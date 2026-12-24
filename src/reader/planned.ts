@@ -1,4 +1,5 @@
 /** Keeps what a system says about planned tasks right without building its diagrams again. */
+import { sameLink } from '../player/gantt-planned.js'
 
 /**
  * Gives every connected figure an empty place for the words, before it's mounted. A player puts back the elements
@@ -7,7 +8,18 @@
  * @param element - Holds one root of the article.
  */
 export function holdPlanned(element: HTMLElement) {
-  // Lane 4c.
+  for (const caption of element.querySelectorAll('[data-relay-root] > figure > figcaption')) {
+    if (!caption.parentElement!.querySelector(':scope > .relay-planned')) {
+      const line = document.createElement('div')
+      line.className = 'relay-planned'
+      caption.before(line)
+    }
+    if (!caption.querySelector(':scope > .relay-planned-rest')) {
+      const rest = document.createElement('ul')
+      rest.className = 'relay-planned-rest'
+      caption.insertBefore(rest, caption.querySelector(':scope > .relay-transcript'))
+    }
+  }
 }
 
 /**
@@ -19,6 +31,25 @@ export function holdPlanned(element: HTMLElement) {
  * @returns What should have it now: the same task's new link when the old one is gone.
  */
 export function refreshPlanned(kept: HTMLElement, fresh: HTMLElement, focused: Element | null): Element | null {
-  // Lane 4c.
-  return focused
+  const link = kept.contains(focused) ? plannedLink(focused) : undefined
+  for (const kind of ['.relay-planned', '.relay-planned-rest']) {
+    const places = fresh.querySelectorAll(kind)
+    // While the page prints, a player has a copy of the text version. It goes when the printing is over.
+    kept.querySelectorAll(kind + ':not(.relay-print *)').forEach((place, index) => {
+      place.replaceChildren(...places[index].childNodes)
+    })
+  }
+  return link ? sameLinkIn(kept, link) : focused
+}
+
+/** Gives the control back when it's a link to a planned task. */
+export const plannedLink = (control: Element | null) =>
+  control?.closest<HTMLElement>(':is(.relay-planned, .relay-planned-rest) a') ?? undefined
+
+/** Finds the link to the same task in the open view, and opens the text version when it's in there. */
+export function sameLinkIn(element: HTMLElement, link: HTMLElement): HTMLElement | null {
+  const now = sameLink(element.querySelector('figure:not([data-relay-away])')!, link)
+  // A new player starts with its text version closed.
+  now?.closest('details')?.setAttribute('open', '')
+  return now ?? null
 }
