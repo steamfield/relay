@@ -9,7 +9,7 @@ Worktree setup: `npm ci && npm --prefix apps/cli ci && npm run build:cli`.
 Suppressions: test.skip, test.only, test.todo, @ts-expect-error, @ts-nocheck
 Manifests: apps/landing/package.json, apps/landing/package-lock.json, apps/vscode/package.json, apps/site/package.json, apps/site/package-lock.json, apps/cli/package.json, apps/cli/package-lock.json
 
-**Status:** active, 23 December 2026. Phase 1 is built, and phase 2's scaffold and briefs are ready.
+**Status:** done, merged to local `main` 24 December 2026.
 
 This is run 6, the last of [RFC 032](../RFCs/032-mermaid.md), step 8. It turns [the pictures plan](pictures.md) into lanes. That plan owns the decisions, [DESIGN.md](../DESIGN.md#charts-mermaid-draws) and the [pie](../mocks/032/chart-pie.html) and [XY](../mocks/032/chart-xy.html) mocks own the look, and this file owns the order, the contracts and the tests. The mocks are locked and are acceptance criteria.
 
@@ -453,6 +453,7 @@ Lane c worked with stand-ins for lane b's `parseMarked` and `pictureRule`, which
 Demo: `node scripts/pictures-sheet.mjs tests/mermaid/{pie,xychart,mindmap,timeline,gitGraph}-docs.md --out .qa/pictures`. The orchestrator looks at all 74 examples in light, dark and team colors, wide and on a phone, and writes what they found in the log. This step can't be skipped or handed to a lane.
 Depends on: phase 1
 Scaffold: 9abbea5
+Tag: mermaid-pictures-phase-2
 
 The lanes are types, not layers. Each type has a file of its own in every layer, so a lane learns one type and no two lanes share a file. XY is as large as the other three together, and its two halves meet only in `PictureData` and `picture.source`, which the fixture has, so it gets two lanes.
 
@@ -624,6 +625,7 @@ True for every lane:
 
 ### Phase 3: Guides, examples and the landing page
 
+Tag: mermaid-pictures-phase-3
 Demo: on the landing page, in the shop, open Reporting and then Dashboards, and see the shop's orders a day as a chart, with "See the numbers" below it. Then choose the same chart among Playground's examples.
 Depends on: phase 2
 
@@ -700,6 +702,13 @@ No question is left for the owner.
   - Phase 1's limit for `validate` was too low for the four readers.
 - 24 December 2026: looked at Mermaid's documentation examples in light, dark and a team's dark, wide and on a phone. 73 of 74 draw; the England timeline has an event over 80 characters and gives `E_LIMIT`. That found two problems no test had. A mindmap with `%%@relay 1` right below its header never drew, since Mermaid refuses the blank line Relay left there. The names of points in an XY chart were cut off at the right edge, sat on the numbers of the value axis, and ran into each other on a phone. They now move inside, and away from each other and from the lines. A long timeline on a wide page had the phone's large text, and now has 15.
 - 24 December 2026: Codex's review of the XY lane found nine things, and all held. An axis that leaves out a value is made longer, with a warning, and one without a length is refused. Series above the x axis are placed on it. Bars without names no longer overlap. The table keeps places apart on an axis of large numbers. Limits are checked on every axis and before values are left out. Line breaks in names are kept for the drawing. A chart is at least 160 px high.
+- 24 December 2026: a review of the Git graphs found that names sent through Mermaid could be cut, joined or read as markup. Mermaid now gets short IDs, and Relay writes the commits' names and the tags on the drawing.
+- 24 December 2026: tests moved to a Linux host, which found four things the Mac didn't: rounding in view boxes, fonts that measure a little differently, a scrollbar that takes room on narrow pages, and a candidate build that needs a git checkout.
+- 24 December 2026: the chart code was split so that each module has one job, with what several types need in one place. `tests/architecture.test.mjs` checks the module rules of [Architecture.md](../Architecture.md) on the source.
+- 24 December 2026: phase 3 put the five types in the guides, Playground, Read, VS Code and the landing page. A part's name now uses its padding before a word is broken, since "Dashboards" lost its last letter to a second line. One page of 24 changed.
+- 24 December 2026: four final reviews, three of the library and one of the apps, then one review of the fixes.
+  - Fixed: a legend that never finished wrapping in no room; axis titles missing from the words; a chart file that failed to load once and never again; colors that were only warned about on shapes; inline code in a mindmap; lists of colors; names of points on values and dots; tags on the commit above; and sizes with many digits.
+  - Not changed: the standalone player takes a still whose markup was damaged after publishing. It does that for every type without steps. No reviewer found a way for markup, an address or a style from the source to reach the page.
 
 ## Follow-ups
 
@@ -707,3 +716,7 @@ No question is left for the owner.
 - Two neighbors that both round to the same percent keep the first one's text, which can be the slightly smaller slice.
 - A view made by hand with a name over 80 characters gives `E_LAYOUT` where the parser gives `E_LIMIT`.
 - The modules of `@mermaid-js/core` that the parsers and the drawing file share add 17 KB to Read's first download. A build that keeps them apart would send some code twice.
+- Any color an author gives a slice of a pie brings `W_CONTRAST` in light or dark, because the text on it keeps one color in both.
+- A Git tag at 24 px covers the top of its commit's dot.
+- Two commit IDs that differ only in a control character give `E_LAYOUT`.
+- A mindmap or a Git graph without a title gets its type as the caption.

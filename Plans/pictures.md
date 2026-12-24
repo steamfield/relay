@@ -1,6 +1,6 @@
 # Plan: Charts and other types, drawn by Mermaid
 
-**Status:** built, 24 December 2026. [The lanes](mermaid-pictures.md) have the contracts, the tests and the exact tables. The [pie](../mocks/032/chart-pie.html) and [XY](../mocks/032/chart-xy.html) designs are locked, 23 December 2026, with rules in [DESIGN.md](../DESIGN.md#charts-mermaid-draws). Where the two plans differ, the lanes are newer. Decisions are in [RFC 032](../RFCs/032-mermaid.md). Needs [the foundation](mermaid-flowcharts.md#phase-1-parsers-and-link-ids) and [color roles](theming.md#phase-1-color-roles-and-host-colors). Comes after the [agent tools](agent-tools.md).
+**Status:** done, merged to local `main` 24 December 2026. [The lanes](mermaid-pictures.md) have the contracts, the tests and the exact tables. The [pie](../mocks/032/chart-pie.html) and [XY](../mocks/032/chart-xy.html) designs are locked, 23 December 2026, with rules in [DESIGN.md](../DESIGN.md#charts-mermaid-draws). Where the two plans differ, the lanes are newer. Decisions are in [RFC 032](../RFCs/032-mermaid.md). Needs [the foundation](mermaid-flowcharts.md#phase-1-parsers-and-link-ids) and [color roles](theming.md#phase-1-color-roles-and-host-colors). Comes after the [agent tools](agent-tools.md).
 
 ## Which types
 

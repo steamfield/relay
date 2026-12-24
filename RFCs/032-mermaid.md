@@ -1,6 +1,6 @@
 # 032 Mermaid 13, the diagram types people use
 
-**Status:** active, 24 December 2026. All nine steps are built, the last being the charts Mermaid draws. Delivery: [foundation and flowcharts](../Plans/mermaid-flowcharts.md), [colors](../Plans/theming.md), [sequence diagrams](../Plans/sequence.md), [state, ER and class diagrams](../Plans/structure-diagrams.md), [Gantt](../Plans/gantt.md) with [its lanes](../Plans/mermaid-gantt.md), [charts and other types](../Plans/pictures.md) with [its lanes](../Plans/mermaid-pictures.md).
+**Status:** built, 24 December 2026. All nine steps are built, the last being the charts Mermaid draws. Delivery: [foundation and flowcharts](../Plans/mermaid-flowcharts.md), [colors](../Plans/theming.md), [sequence diagrams](../Plans/sequence.md), [state, ER and class diagrams](../Plans/structure-diagrams.md), [Gantt](../Plans/gantt.md) with [its lanes](../Plans/mermaid-gantt.md), [charts and other types](../Plans/pictures.md) with [its lanes](../Plans/mermaid-pictures.md).
 
 ## The problem
 

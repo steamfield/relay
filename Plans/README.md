@@ -21,7 +21,7 @@
 | [State, ER and class diagrams](structure-diagrams.md) | 032 | Done, merged to local `main` 23 December 2026 |
 | [Gantt charts, as lanes](mermaid-gantt.md) | 032, step 7 as one delivery | Done, merged to local `main` 23 December 2026 |
 | [Gantt charts](gantt.md) | 032, with links from a task to the system it changes | Done, merged to local `main` 23 December 2026. Two people still have to try it |
-| [Charts and other types](pictures.md) | 032, step 9, drawn by Mermaid | Built 24 December 2026, with [its lanes](mermaid-pictures.md) |
+| [Charts and other types](pictures.md) | 032, step 9, drawn by Mermaid | Done, merged to local `main` 24 December 2026, with [its lanes](mermaid-pictures.md) |
 
 ## The original product plan
 
