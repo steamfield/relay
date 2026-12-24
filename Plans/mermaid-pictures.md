@@ -325,6 +325,7 @@ A lane has to finish without the others. So its own test files use only its own 
 Demo: `npm run diagrams -- tests/fixtures/pie-inside.md --out .qa/pie`, a shop whose Support part holds the mock's pie. Then the same file in Read, and in VS Code: open Support and go back, light, dark and at 328 px. It looks like `mocks/032/chart-pie.html`.
 
 Scaffold: 7135ce9
+Tag: mermaid-pictures-phase-1
 
 Test cases:
 
