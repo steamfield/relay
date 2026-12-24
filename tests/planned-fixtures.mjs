@@ -53,7 +53,7 @@ export const two = {
   Move to the new card provider :active, provider, 2027-01-11, 12d
   Refunds in one click          :refunds, 2027-02-01, 5d`) + shop,
   views: {
-    shop: [planned('provider', 'Move to the new card provider', '11 to 22 January', { ...active, part: 'Card provider' })],
+    shop: [planned('provider', 'Move to the new card provider', '11 to 22 January', { ...active, parts: ['Card provider'] })],
     'shop.payments': [
       planned('provider', 'Move to the new card provider', '11 to 22 January', active),
       planned('refunds', 'Refunds in one click', '1 to 5 February'),
@@ -80,7 +80,7 @@ export const five = {
     'shop.payments': [
       planned('provider', 'Move to the new card provider', '11 to 22 January', active),
       planned('refunds', 'Refunds in one click', '1 to 5 February'),
-      planned('retry', 'Retry failed charges', '8 to 12 February', { part: 'Retries' }),
+      planned('retry', 'Retry failed charges', '8 to 12 February', { parts: ['Retries'] }),
       planned('receipts', 'Receipts by email', '1 to 5 March'),
       planned('gifts', 'Gift cards', '8 to 19 March'),
     ],

@@ -576,7 +576,8 @@ an ID, write its name in quotes, as in `%%@changes "Cut the build time" shop.ord
 a replacement task line with an ID. Use that ID in the command.
 
 Once Relay has read the document, a missing plan name, missing or broken diagram, or invalid target gives
-`E_REFERENCE`. Two diagrams with the requested name or paths to different systems give `E_CONFLICT`.
+`E_REFERENCE`. Two diagrams with the requested name, another diagram with the plan's own name, or paths to
+different systems give `E_CONFLICT`.
 The same conflict applies if the task already opens a diagram or has a `click` address. In a preview these
 errors leave the plan visible without the affected link. A strict build stops.
 

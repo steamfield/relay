@@ -30,7 +30,7 @@ for (const column of [1088, 328]) {
 }
 
 test('an Arabic part stays before the task it is named for', async (t) => {
-  const page = await open(t, render([{ ...single[0], part: 'بنك', name: 'تحديث الدفع' }]), { scripts: false })
+  const page = await open(t, render([{ ...single[0], parts: ['بنك'], name: 'تحديث الدفع' }]), { scripts: false })
   const [part, name] = await page.locator('.relay-planned p').evaluate((p) => {
     const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT)
     const range = document.createRange()
@@ -45,6 +45,25 @@ test('an Arabic part stays before the task it is named for', async (t) => {
     return [found['بنك'].right, found['تحديث الدفع'].left]
   })
   assert.ok(part < name, `${part} is not before ${name}`)
+})
+
+test('the English between an Arabic part and an English one stays between them', async (t) => {
+  const page = await open(t, render([{ ...single[0], parts: ['بنك', 'Card provider'] }]), { scripts: false })
+  const lefts = await page.locator('.relay-planned p').evaluate((p) => {
+    const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT)
+    const range = document.createRange()
+    const found = {}
+    while (walker.nextNode()) for (const word of ['بنك', ' and ', 'Card provider']) {
+      const at = walker.currentNode.data.indexOf(word)
+      if (at < 0 || word in found) continue
+      range.setStart(walker.currentNode, at)
+      range.setEnd(walker.currentNode, at + word.length)
+      found[word] = range.getBoundingClientRect().left
+    }
+    return ['بنك', ' and ', 'Card provider'].map((word) => found[word])
+  })
+  assert.deepEqual(lefts, lefts.toSorted((a, b) => a - b))
+  assert.ok(lefts.every(Number.isFinite))
 })
 
 test('the ring around a wrapped link leaves the words above and below it alone', async (t) => {

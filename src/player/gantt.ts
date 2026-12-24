@@ -2,9 +2,8 @@
  * What a page loads for a Gantt chart. This file and the ones it imports take values only from modules the
  * bootstrap doesn't carry, or the bundler splits the first download. That is why `sessions` comes in as an argument.
  */
-import type { PlanData } from '../contract.js'
-import { readPlan } from '../payload/plan-data.js'
 import { arrive } from './gantt-arrive.js'
+import { dataOf } from './gantt-data.js'
 import { leadsTo } from './gantt-lead.js'
 import { listen } from './gantt-planned.js'
 import { watch } from './gantt-return.js'
@@ -12,11 +11,6 @@ import { rowOf, rows } from './gantt-rows.js'
 import { today } from './gantt-today.js'
 import { planOf, type Departure } from './gantt-visit.js'
 import type { sessions as Sessions, Still } from './playable.js'
-
-function dataOf(figure: HTMLElement): PlanData | undefined {
-  const read = readPlan(figure.querySelector(':scope > [data-relay-plan]')?.textContent ?? '')
-  return read.ok ? read.value : undefined
-}
 
 /** The elements around both, the closest first. */
 function around(figure: Element, target: Element): Element[] {

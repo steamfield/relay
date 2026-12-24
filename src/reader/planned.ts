@@ -28,7 +28,7 @@ export function holdPlanned(element: HTMLElement) {
  * @param kept - The element on the page. Its own elements stay, and only what is in them changes.
  * @param fresh - The same root as the new article has it. Both went through `holdPlanned`.
  * @param focused - What has the focus.
- * @returns What should have it now: the same task's new link when the old one is gone.
+ * @returns What should have it now: the same task's new link, or the summary of the closed text version it's in.
  */
 export function refreshPlanned(kept: HTMLElement, fresh: HTMLElement, focused: Element | null): Element | null {
   const link = kept.contains(focused) ? plannedLink(focused) : undefined
@@ -39,16 +39,22 @@ export function refreshPlanned(kept: HTMLElement, fresh: HTMLElement, focused: E
       place.replaceChildren(...places[index].childNodes)
     })
   }
-  return link ? sameLinkIn(kept, link) : focused
+  if (!link) return focused
+  const now = openLink(kept, link)
+  // The text version pauses a story when it opens, so an edit leaves it closed and the focus on what opens it.
+  return now?.closest('details:not([open])')?.querySelector('summary') ?? now ?? null
 }
 
 /** Gives the control back when it's a link to a planned task. */
 export const plannedLink = (control: Element | null) =>
   control?.closest<HTMLElement>(':is(.relay-planned, .relay-planned-rest) a') ?? undefined
 
+const openLink = (element: HTMLElement, link: HTMLElement) =>
+  sameLink(element.querySelector('figure:not([data-relay-away])')!, link)
+
 /** Finds the link to the same task in the open view, and opens the text version when it's in there. */
 export function sameLinkIn(element: HTMLElement, link: HTMLElement): HTMLElement | null {
-  const now = sameLink(element.querySelector('figure:not([data-relay-away])')!, link)
+  const now = openLink(element, link)
   // A new player starts with its text version closed.
   now?.closest('details')?.setAttribute('open', '')
   return now ?? null

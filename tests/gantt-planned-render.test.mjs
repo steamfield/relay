@@ -111,7 +111,7 @@ test('markup and quotes stay literal in names, dates, counts and link addresses'
   const id = 'plan" data-extra="address'
   const entry = {
     ...single[0], task, plan: path, figureId: id, title: '<i>Cards & "cash"</i>',
-    part: 'A < B', name: '<b>Pay "now" & save</b>', when: '1 < 2 <em>March</em>',
+    parts: ['A < B'], name: '<b>Pay "now" & save</b>', when: '1 < 2 <em>March</em>',
   }
   const page = await show(t, [{ ...entry, task: 'a"b' }, tasks[1], tasks[2], entry])
   assert.deepEqual((await links(page.locator(line)))[0], ['<b>Pay "now" & save</b>', 'a"b', path, '#' + id])
@@ -162,7 +162,7 @@ test('a missing plan leaves plain words for the task, the count and the text ver
 
 test('all 60 tasks for one part fit in three sentences and a list of 57', async (t) => {
   const planned = Array.from({ length: 60 }, (_, i) => ({
-    ...single[0], task: 't' + i, name: 'Change ' + i, part: 'Retries',
+    ...single[0], task: 't' + i, name: 'Change ' + i, parts: ['Retries'],
   }))
   const page = await show(t, planned)
   const shown = await links(page.locator(line))

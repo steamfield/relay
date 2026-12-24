@@ -151,6 +151,10 @@ function resolve(
   if (!root.index)
     return problem(range, 'This plan has no name, so a reader couldn’t come back to it.',
       'Add %%@view plan under %%@relay 1.')
+  if (roots.filter(({ path, views }) => path === root.path && views[0].pathRange).length > 1)
+    return problem(range,
+      'Two diagrams are called ' + spelledPath(root.path) + ', so a reader couldn’t come back to this one.',
+      'Give one of them another name in %%@view.', 'E_CONFLICT')
   const index = view.nodes.findIndex((node) => node.id === task.id)
   const node = view.nodes[index]
   if (node.inside)
