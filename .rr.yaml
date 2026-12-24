@@ -42,7 +42,11 @@ tasks:
     run: npm run build:cli && npm run verify
   cli:
     description: The command's gate
-    run: npm run build:cli && npm --prefix apps/cli run verify
+    # The command looks for an installed Chrome or Edge, and the host only has Playwright's Chromium.
+    run: >-
+      npm run build:cli &&
+      CHROME_PATH=$(node --input-type=commonjs -p "require('playwright-core').chromium.executablePath()")
+      npm --prefix apps/cli run verify
   landing:
     description: The landing page's gate
     run: "([ apps/landing/node_modules/.package-lock.json -nt apps/landing/package-lock.json ] || npm --prefix apps/landing ci --no-audit --no-fund --silent) && npm run build:web && npm --prefix apps/landing run verify"
