@@ -264,3 +264,16 @@ test('without scripts the web app says what it needs and the published article l
   assert.deepEqual(published, expected)
   assert.equal(await page.locator('.relay-relations').filter({ visible: true }).count(), 4)
 })
+
+const pie = '```mermaid\npie showData\n"Late parcel" : 42\n"Other" : 58\n%%@relay 1\n```\n'
+for (const [host, open] of [['packed library', openRemark], ['VSIX', openExtension]])
+  test('the ' + host + ' draws a pie offline', async (t) => {
+    const browser = { newPage: (options) => session.browser.newPage({ ...options, offline: true }) }
+    const shown = await open(t, { ...session, browser }, pie)
+    if (shown.failure) throw shown.failure
+    const article = shown.article ?? shown.page.locator('body')
+    const chart = article.locator('figure[data-type="picture"] svg:visible').first()
+    assert.ok(await chart.isVisible(), await article.innerText())
+    assert.ok(await chart.getByText('Late parcel [42]', { exact: true }).isVisible())
+    assert.ok(await chart.getByText('42%', { exact: true }).isVisible())
+  })
