@@ -713,7 +713,7 @@ Tag: mermaid-run-4-phase-1
 export interface DateFormat { times: boolean; without?: 'year' | 'date'; read(text: string): number | undefined; write(time: number): string }
 export function dateFormat(format: string): DateFormat | { unknown: string }
 // source/gantt/days-off.ts
-export function daysOff(settings: Pick<GanttModel, 'excludes' | 'includes' | 'weekend'>, format: DateFormat): { isOff(day: number): boolean; unread: string[] }
+export function daysOff(settings: Pick<GanttModel, 'excludes' | 'includes' | 'weekend'>, format: DateFormat): { isOff(day: number): boolean; unread: string[]; unreadIncludes: string[] }
 // source/gantt/schedule.ts. Times are milliseconds in UTC.
 export interface Times { from: number; to: number; next: number }
 export function schedule(model: GanttModel, places: Places, format: DateFormat): Times[]
@@ -730,7 +730,7 @@ export interface Places { id(task: number): Span; field(task: number, field: 'st
   - A task with one field starts at the `end` of the task above it in the source, across sections.
   - `after a b` is the latest `end`. `until a b` is the earliest start. Either can name a later task.
   - Days off push an end that comes from a length or `until`, one day for each day off from the day after the start to the end, and for days that adds. A written date in ISO form isn't pushed. `next` is that end, and `to` is the last moment before the days off it ends with. Later tasks start at `next`.
-  - `includes` wins over `excludes`. `weekends` is Saturday and Sunday, or Friday and Saturday with `weekend friday`. Something in `excludes` that is no day, weekday or date is `W_IGNORED`.
+  - A date in `includes` wins over `excludes`. Mermaid 13 reads only dates there, so a weekday is `W_IGNORED`. `weekends` is Saturday and Sunday, or Friday and Saturday with `weekend friday`. Something in `excludes` that is no day, weekday or date is `W_IGNORED`.
   - Without times in the format, `from` and `to` are rounded to the nearest day at the end, and never while adding up. A task that would be empty gets one day.
   - A milestone is at the middle between its start and its end, and on that day when the format has no times. So `from` equals `to`.
   - More than 10,000 days off for one task is "Every day is excluded". More than 100 years from the first start to the last end is `E_LIMIT` at the last end: "A plan can cover up to 100 years." Repair: "Check the year in this date."
@@ -1476,7 +1476,7 @@ No question is left for the owner.
 
 ## Log
 
-- 23 December: three final reviews of the whole run, 20 findings. The guides now say what a written end date means, how to place a key date, which path a dashed part needs, and that a plan shares no parts. The author guide's limit went from 2,350 to 2,400 words for that. One old test still expected two plans with one name, and it's gone.
+- 23 December: three final reviews of the whole run, 20 findings. The guides now say what a written end date means, how to place a key date, which path a dashed part needs, and that a plan shares no parts. The author guide's limit went from 2,350 to 2,400 words for that. One old test still expected two plans with one name, and it's gone. In the code: lines that crossed headings and names, layout input the scheduler would refuse, a format without a date, a format so long that it froze the compiler (now 100 characters at most), a rename that blamed the wrong diagram, and a path written through a group.
 - 23 December: Opus reviewed the way back. Five findings, all held and fixed: a page that ends soon after the system, a router that shows a loading page first, a Return that stopped working when the article went while it was going back, four rules for when Relay stops placing the reader that had no test, and one rule about figure IDs that was written twice.
 - 23 December: lane 5c landed. The plan mounts after the shop and not inside `mountWhenNear`, which would have left the shop blank until the plan's code arrived. A 320 px screen, which the plan didn't check, needed a rule of its own.
 - 23 December: phase 4 is tagged at fd5b2f8, with both gates passing. Lane 5a, the guides, landed after it.
