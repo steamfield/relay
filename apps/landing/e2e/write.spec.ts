@@ -78,6 +78,18 @@ function places(drawing: Locator): Promise<Record<string, number[]>> {
   });
 }
 
+test("what it says about agents leads to how to set one up", { tag: "@desktop" }, async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .getByRole("region", { name: "Write it yourself, or ask an agent" })
+    .getByRole("link", { name: "Relay’s command tells it" })
+    .click();
+  await expect(page).toHaveURL(/\/docs\/agents\/$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Use Relay with a coding agent");
+});
+
 test.describe("the agent's session", { tag: "@desktop" }, () => {
   test.describe.configure({ timeout: 90_000 });
 

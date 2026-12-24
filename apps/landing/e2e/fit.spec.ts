@@ -38,6 +38,8 @@ for (const { wholeHero, ...size } of SIZES) {
       await expect(caption(hero(page), captions.paid)).toBeVisible();
       if (wholeHero)
         await expect(hero(page).locator(".relay-map svg:visible")).toBeInViewport({ ratio: 1 });
+      const command = page.getByText("npm install @steamfield/relay", { exact: true }).first();
+      await expect(command).toBeInViewport({ ratio: 1 });
       expect(await pastTheEdge(page)).toBe(0);
       expect(await smallestText(hero(page))).toBeGreaterThanOrEqual(12);
       expect(await smallestText(tour(page))).toBeGreaterThanOrEqual(12);

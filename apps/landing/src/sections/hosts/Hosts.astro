@@ -5,6 +5,7 @@
  * it has its own height. Without scripts they follow each other down the page.
  */
 import SectionHeading from "../../components/SectionHeading.astro";
+import TextLink from "../../components/TextLink.astro";
 import DocsSite from "./DocsSite.astro";
 import Editor from "./Editor.astro";
 import GitHub from "./GitHub.astro";
@@ -53,7 +54,7 @@ const surface: Record<HostId, string> = {
 
   {/* Relay shows its current caption with an inline style, which only an important rule outranks. */}
   <div class="mt-6 grid gap-y-5 scripted:grid-rows-[auto_1fr]">
-    {hosts.map(({ id, name, keeps }) => (
+    {hosts.map(({ id, name, keeps, setup }) => (
       <div
         role="tabpanel"
         aria-labelledby={`host-${id}`}
@@ -66,7 +67,10 @@ const surface: Record<HostId, string> = {
           <h3 id={`host-${id}`} class="mb-1 text-2xl font-bold scripted:sr-only">
             {name}
           </h3>
-          <p class="max-w-[46rem] sm:text-lg">{keeps}</p>
+          <p class="max-w-[46rem] sm:text-lg">
+            {keeps}{" "}
+            {setup && <TextLink href={setup.href}>{setup.text}</TextLink>}
+          </p>
         </div>
 
         <div

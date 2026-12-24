@@ -5,20 +5,26 @@ An Astro site styled with Tailwind and animated with GSAP. Every diagram on it i
 ```sh
 npm ci && npm run build:web     # in the repository root, once
 npm ci && npm run dev           # here
-npm run verify                  # types, lint, unit tests, build, browser tests
+npm run verify                  # types, lint, unit tests, build, the Worker, browser tests
 ```
 
 | Folder | Holds |
 | --- | --- |
-| `src/pages` | The two pages. `index.astro` is the order of the sections. |
-| `src/layouts` | The document around a page: head, theme and motion gates, header and footer. |
+| `src/pages` | The landing page, the 404 page, the docs, and the text files for agents and crawlers. `index.astro` is the order of the sections. |
+| `src/layouts` | The document around a page: head, theme and motion gates, header and footer. `DocsLayout` adds the list of pages and the outline. |
 | `src/sections/<name>` | One section of the page: its markup, copy and script. |
-| `src/components` | Markup the sections share: headings, buttons, the two-way switch and the logo. |
+| `src/components` | Markup the sections share: headings, buttons, the two-way switch, the install command and the logo. `docs/` has what only a docs page uses. |
+| `src/docs` | Turns the files in the repository's `docs/` into pages. `pages.ts` is their list and order. |
+| `src/analytics` | Page views and four named clicks, without cookies. |
 | `src/demo` | What any self-playing diagram needs: when it may play, how a script drives it, the room it holds, and how the reader takes over. |
 | `src/motion` | GSAP loading, and the movements more than one section uses. GSAP never loads under reduced motion. |
 | `src/diagrams` | The example systems, the component that publishes them, and what reads their source and drawings. |
 | `src/dom` | Small helpers for the page itself: finding elements, their width, whether they are in view, reduced motion. |
 | `src/styles` | Tailwind's theme, variants and utilities, and the few rules that reach inside Relay's own markup. |
+| `public` | Files served as they are: the icon, the picture for shared links, and the Worker's headers and redirects. |
+| `scripts` | Copies Playground into the build, and makes the pictures that are kept in the repository. |
+
+The name, the addresses, the headline and the install command are in `src/site.ts`.
 
 Style with utility classes. Relay's stylesheets sit in a cascade layer under the page's own, so a utility wins over them without `!`. A value used twice becomes a token in `global.css`. CSS files are for markup Relay generates, and inline styles for values a script measures.
 
@@ -42,6 +48,24 @@ The `*.mermaid.svg` files are Mermaid's own drawings, in its default and dark th
 A sequence with a story plays with code that flowcharts don't need. `mountDiagram` loads it first, so mounting is asynchronous. If it doesn't arrive, the sequence stays a drawing with its steps in words.
 
 A Gantt chart never plays. It needs code for today's line, and to go from a task to what it changes and back. If that doesn't arrive, its links are ordinary ones.
+
+## The picture for shared links
+
+`public/og.png` is what a post shows when it links to the site. After a change to the headline or to how Relay draws, make it again with `npm run og`. It has a small diagram of its own, in `scripts/og.mjs`, because most feeds show it about 500 px wide.
+
+## Serve and deploy
+
+The site is a Cloudflare Worker that only serves files. `wrangler.jsonc` names the folder and the domain, and `public/_headers` sets caching and security headers. Playground has a stricter policy than the rest.
+
+```sh
+npm run build && npm run serve  # the build as the Worker serves it, on this machine
+npm run test:worker             # its headers, redirects and 404 page
+npm run deploy                  # builds Playground and the site, tests the Worker, uploads it
+```
+
+`deploy` needs a Cloudflare login (`npx wrangler login`). To go back to the version before, run `npx wrangler rollback`.
+
+`PUBLIC_POSTHOG_KEY` turns analytics on, and only `deploy` sets it. It's a public key that ends up in the page. Without it nothing is loaded or sent, so development, tests and CI stay out of the numbers. Playground and Read never have analytics.
 
 ## Tests
 

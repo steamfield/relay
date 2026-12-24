@@ -1,11 +1,12 @@
 ---
 /**
- * The end of the page: the one thing left to do is try it. An ordinary Mermaid flowchart and an
- * ordinary sequence, with none of Relay's lines in them, show what a visitor's own would look like.
+ * The end of the page: try it, then install it. An ordinary Mermaid flowchart and an ordinary
+ * sequence, with none of Relay's lines in them, show what a visitor's own would look like.
  * On a wide page they share one grid cell, so the taller holds the height. Without scripts they follow
  * each other.
  */
 import Button from "../../components/Button.astro";
+import InstallCommand from "../../components/InstallCommand.astro";
 import SectionHeading from "../../components/SectionHeading.astro";
 import Switch from "../../components/Switch.astro";
 import Diagram from "../../diagrams/Diagram.astro";
@@ -44,6 +45,10 @@ const listed = (markdown: string) => ["```mermaid", ...firstDiagram(markdown), "
     <Button href={site.playground} plate="store" size="large" class="mt-8">
       Open the playground
     </Button>
+    <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-base">
+      <InstallCommand />
+      <Button href={`${site.docs}getting-started/`}>Get started</Button>
+    </div>
   </SectionHeading>
 
   <div class="mt-10 lg:mt-14">

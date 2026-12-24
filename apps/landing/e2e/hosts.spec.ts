@@ -7,7 +7,7 @@ import { expect, test } from "./support/test";
 const keeps = {
   docs: "Keeps everything. The steps play, Payments opens to show what is inside it, and the diagram can use your site’s colors.",
   editor:
-    "Keeps everything, beside the file. With Relay’s extension the drawing follows your edits.",
+    "Keeps everything, beside the file. With Relay’s extension the drawing follows your edits. For now you build the extension from source.",
   github:
     "Keeps the parts, the links and your own colors, drawn by Mermaid. The steps, states and color key don’t show.",
   svg: "Keeps one diagram at one step, as a picture. It needs no scripts.",
@@ -146,6 +146,18 @@ test("VS Code shows the file beside a live preview", async ({ page }) => {
   );
   await editor.getByRole("button", { name: "Timeout", exact: true }).click();
   await expect(caption(editor, captions.timeout)).toBeVisible();
+});
+
+test("VS Code’s line leads to how to build the extension", { tag: "@desktop" }, async ({
+  page,
+}) => {
+  await page.goto("/");
+  await tab(page, "VS Code").click();
+  await place(page, "VS Code")
+    .getByRole("link", { name: "For now you build the extension from source." })
+    .click();
+  await expect(page).toHaveURL(/\/docs\/vscode\/$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Preview in VS Code");
 });
 
 test("GitHub shows Mermaid’s drawing", async ({ page }) => {

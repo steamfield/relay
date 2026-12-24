@@ -1,6 +1,14 @@
 /** The places one Relay file can be shown, in tab order, and what each of them keeps of it. */
+import { site } from "../../site";
+
 export type HostId = "docs" | "editor" | "github" | "svg";
-export type Host = { id: HostId; name: string; keeps: string };
+export type Host = {
+  id: HostId;
+  name: string;
+  keeps: string;
+  /** What it takes to get there, when that isn't obvious, and the page that explains it. */
+  setup?: { text: string; href: string };
+};
 
 export const hosts: readonly Host[] = [
   {
@@ -14,6 +22,10 @@ export const hosts: readonly Host[] = [
     name: "VS Code",
     keeps:
       "Keeps everything, beside the file. With Relay’s extension the drawing follows your edits.",
+    setup: {
+      text: "For now you build the extension from source.",
+      href: `${site.docs}vscode/`,
+    },
   },
   {
     id: "github",
