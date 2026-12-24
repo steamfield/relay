@@ -1,0 +1,134 @@
+/** Playground addresses produced by relay link and handed to the browser by relay open. */
+import { decodeLink } from "relay-diagrams/link";
+import { expect, test } from "vitest";
+import { folder, relay } from "./helpers/cli";
+
+const base = "https://example.test/relay/?theme=light&lang=en";
+const env = { RELAY_PLAYGROUND_URL: `${base}#read` };
+const diagram = "```mermaid\nflowchart LR\nCart --> Pay\n%%@relay 1\n```\n";
+const plain = "```mermaid\nflowchart LR\nPrivate --> Notes\n```\n";
+const stdin = `Private introduction.\n\n${diagram}\nPrivate notes.\n\n${plain}`;
+
+async function expectLink(url: string, address: string, markdown: string) {
+  const { hash } = new URL(url);
+  expect(hash).toMatch(/^#playground\/v1\/[\w-]+$/);
+  expect(url).toBe(address + hash);
+  const decoded = await decodeLink(hash);
+  expect(decoded.ok && decoded.value).toBe(markdown);
+}
+
+test("link prints just the address, replacing the old hash and excluding prose and unmarked diagrams", async () => {
+  const cwd = await folder({ "shop.md": stdin });
+  const printed = await relay(["link", "shop.md"], { cwd, env });
+  const url = printed.stdout.trim();
+  expect(printed).toEqual({ code: 0, stdout: `${url}\n`, stderr: "" });
+  await expectLink(url, base, diagram);
+});
+
+test("link refuses a file with errors even when another diagram works", async () => {
+  const broken = diagram.replace("Cart --> Pay", "Cart -->");
+  const cwd = await folder({ "broken.md": `${diagram}\nNext.\n\n${broken}` });
+  const printed = await relay(["link", "broken.md"], { cwd, env });
+  expect(printed).toEqual({
+    code: 1,
+    stdout: "",
+    stderr: "relay: broken.md has 1 error. Run relay check broken.md.\n",
+  });
+});
+
+test("open reports a missing Relay diagram as a JSON document error", async () => {
+  const printed = await relay(["open", "-", "--json"], { env, stdin: plain });
+  expect(printed.code).toBe(1);
+  expect(printed.stderr).toBe("");
+  expect(JSON.parse(printed.stdout)).toEqual({
+    ok: false,
+    error: {
+      code: "NotLinkable",
+      message: "stdin has no Relay diagram.",
+      repair: "Add %%@relay 1 to a flowchart.",
+    },
+  });
+});
+
+test("link explains how to configure a missing Playground address", async () => {
+  expect(await relay(["link", "-"], { stdin })).toEqual({
+    code: 2,
+    stdout: "",
+    stderr: "relay: This build has no Playground address. Set RELAY_PLAYGROUND_URL.\n",
+  });
+});
+
+test("link rejects non-local HTTP addresses", async () => {
+  const address = "http://localhost.example.test/";
+  const printed = await relay(["link", "-", "--json"], {
+    env: { RELAY_PLAYGROUND_URL: address },
+    stdin,
+  });
+  expect(printed.code).toBe(2);
+  expect(printed.stderr).toBe("");
+  expect(JSON.parse(printed.stdout)).toEqual({
+    ok: false,
+    error: {
+      code: "NoPlayground",
+      message: `RELAY_PLAYGROUND_URL is "${address}", which isn’t an address Relay can link to.`,
+      repair: "Use one that starts with https://, or http://localhost while testing.",
+    },
+  });
+});
+
+test("a long address still prints, with a warning only in text mode", async () => {
+  const comments = Array.from(
+    { length: 1500 },
+    (_, i) => `%% Order ${(i ** 3).toString(36)}\n`,
+  ).join("");
+  const source = diagram.replace("%%@relay", `${comments}%%@relay`);
+  const options = { env, stdin: source };
+  const printed = await relay(["link", "-"], options);
+  const url = printed.stdout.trim();
+  expect(url.length).toBeGreaterThan(8000);
+  expect(printed).toEqual({
+    code: 0,
+    stdout: `${url}\n`,
+    stderr: `The link has ${url.length} characters, and some chat apps cut long links.\n`,
+  });
+  await expectLink(url, base, source);
+  const json = await relay(["link", "-", "--json"], options);
+  expect(json.code).toBe(0);
+  expect(json.stderr).toBe("");
+  expect(JSON.parse(json.stdout)).toEqual({ ok: true, url, length: url.length, long: true });
+});
+
+test("open passes the reported address to the browser exactly once", async () => {
+  const address = "http://127.0.0.1:4322/relay/?a=1&b=2";
+  const opened: string[][] = [];
+  const printed = await relay(["open", "-", "--json"], {
+    env: { RELAY_PLAYGROUND_URL: address },
+    stdin,
+    openUrl: async (...args) => {
+      opened.push(args);
+    },
+  });
+  expect(printed.code).toBe(0);
+  expect(printed.stderr).toBe("");
+  const json = JSON.parse(printed.stdout);
+  await expectLink(json.url, address, diagram);
+  expect(json).toEqual({ ok: true, url: json.url, length: json.url.length, long: false });
+  expect(opened).toEqual([[json.url]]);
+});
+
+test("open exits 2 and gives the address to open manually when the browser fails", async () => {
+  const printed = await relay(["open", "-"], {
+    env,
+    stdin,
+    openUrl: async () => {
+      throw new Error("Browser unavailable");
+    },
+  });
+  const url = printed.stderr.trim().split(" ").at(-1) ?? "";
+  expect(printed).toEqual({
+    code: 2,
+    stdout: "",
+    stderr: `relay: Relay could not open your browser. Open this yourself: ${url}\n`,
+  });
+  await expectLink(url, base, diagram);
+});
