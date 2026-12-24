@@ -290,6 +290,8 @@ function connect(
       },
     }
     sessions.set(root, session)
+    // A file of its own, because the first download has no room for it. Without it only links to hidden views are lost.
+    import('./address.js').then((address) => address.listen(sessions), () => {})
     return success(session)
   } catch (cause) {
     destroy()

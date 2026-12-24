@@ -1,7 +1,8 @@
 /** Every section still shows its finished state when a script it needs doesn't arrive. */
 // The browser logs the blocked download as an error, which the shared `test` would refuse.
 import { expect, test } from "@playwright/test";
-import { caption, captions, hero, tour } from "./support/diagram";
+import { caption, captions, hero, tour, viewTitle } from "./support/diagram";
+import { shop } from "./support/examples";
 
 test.describe("on any screen", { tag: "@desktop" }, () => {
   test("the hero's drawing shows without the hero's script", async ({ page }) => {
@@ -30,4 +31,26 @@ test.describe("on any screen", { tag: "@desktop" }, () => {
     await expect(file).toBeEditable();
     await expect(page.getByRole("button", { name: "Watch again" })).toHaveCount(0);
   });
+});
+
+test("without the plan's script, its tasks still open the views inside the shop", async ({
+  page,
+}) => {
+  await page.route(/\/_astro\/gantt[^/]*\.js$/, (route) => route.abort());
+  const blocked = page.waitForEvent("requestfailed", (request) => /gantt/.test(request.url()));
+  await page.goto("/#scale-title");
+  await blocked;
+  const plan = page.locator("[data-scale-plan]");
+  await expect(plan.locator("[data-relay-active]")).toBeVisible();
+  for (const [task, title] of [
+    ["retries", "Orders"],
+    ["checkout", "Website"],
+    ["retries", "Orders"],
+  ] as const) {
+    await plan.locator(`svg:visible a[data-task="${task}"]`).click();
+    await expect(viewTitle(shop(page))).toHaveText(title);
+    await expect(viewTitle(shop(page))).toBeInViewport();
+  }
+  await page.goBack();
+  await expect(viewTitle(shop(page))).toHaveText("Website");
 });

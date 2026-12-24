@@ -9,8 +9,12 @@
   color: var(--relay-paper);
   font: 650 13px/22px system-ui, sans-serif;
   white-space: nowrap;
-  /* A click goes to the button of the part under it. */
+  /* A part that doesn't open can still have a link under its tag. */
   pointer-events: none;
+}
+.relay-tag.relay-opens {
+  pointer-events: auto;
+  cursor: pointer;
 }
 .relay-map .relay-tag svg {
   position: absolute;

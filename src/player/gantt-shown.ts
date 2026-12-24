@@ -22,3 +22,7 @@ export function partIn(map: HTMLElement, id: string): Element | undefined {
   )
   return pinned ?? drawn?.querySelector(drawn.matches('[data-node]') ? '.face' : 'rect, path') ?? undefined
 }
+
+/** The button the explorer keeps over a part or the heading of a group, when that has a diagram inside it. */
+export const openerOf = (map: HTMLElement, id: string) =>
+  map.querySelector<HTMLElement>(`.relay-enter[value="${CSS.escape(id)}"]`)

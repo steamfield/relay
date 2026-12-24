@@ -47,12 +47,13 @@ export function resolve(root: HTMLElement): Result<Section> {
   const result: Views = new Map()
   for (const [i, entry] of views.entries()) {
     const figure = figures[i]
+    const map = figure.querySelector<HTMLElement>(':scope > .relay-map')
     const missing = () => bad('Missing, duplicate or foreign targets in ' + spelledPath(entry.path) + '.')
     if (
       figure.dataset.metrics !== 'system-1' ||
       !['auto', 'dark', 'light'].includes(figure.dataset.theme ?? '') ||
       !figure.querySelector(':scope > figcaption') ||
-      !figure.querySelector(':scope > .relay-map') ||
+      !map ||
       figure.id !== entry.figureId ||
       figure.parentElement !== root ||
       !figure.matches('figure') ||
@@ -60,7 +61,6 @@ export function resolve(root: HTMLElement): Result<Section> {
       figure.querySelectorAll('.relay-map').length !== 1
     )
       return missing()
-    const map = figure.querySelector<HTMLElement>('.relay-map')!
     if (!drawsAll(figure, map, entry)) return missing()
     for (const layout of ['wide', 'compact']) {
       for (const { id, inside } of [...entry.nodes, ...entry.groups]) {
@@ -123,6 +123,7 @@ export function targets(map: HTMLElement, view: View, views: Views, open: (id: s
     const button = document.createElement('button')
     button.type = 'button'
     button.className = 'relay-enter'
+    button.value = id
     button.setAttribute('aria-label', 'Explore ' + destination.title)
     button.title = destination.title + ' · ' + insideText(inside)
     button.onclick = () => open(id)
@@ -134,7 +135,8 @@ export function targets(map: HTMLElement, view: View, views: Views, open: (id: s
     const svg = visibleSvg(map)
     const overflow = !view.story && !!svg && svg.getBoundingClientRect().width > map.clientWidth
     map.classList.toggle('relay-overflow', overflow)
-    if (overflow && !wasOverflowing) {
+    // A plan reads from its left edge.
+    if (overflow && !wasOverflowing && view.type !== 'gantt') {
       // Keep the entry points in sight on an asymmetric map at phone width.
       const incoming = new Set(view.edges.map((edge) => edge.to))
       const starts = Array.from(svg.querySelectorAll<SVGGElement>('[data-node]'))

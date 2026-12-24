@@ -1,6 +1,6 @@
 /** Finds a place for the "Changes" tag of each part, and keeps it there. */
 import type { Point } from '../contract.js'
-import { openMap, partIn, shownDrawing } from './gantt-shown.js'
+import { openerOf, openMap, partIn, shownDrawing } from './gantt-shown.js'
 import type { Visit } from './gantt-visit.js'
 
 /** The edges of something on the page, as `getBoundingClientRect` gives them. */
@@ -105,7 +105,6 @@ function survey(map: HTMLElement, ids: string[]) {
   const pins = [...map.querySelectorAll('[data-pin]')]
   const drawn = (selector: string) =>
     [...drawing.querySelectorAll(selector)].map(edgesOf).filter((edges) => meet(edges, seen))
-  const outlines = ids.flatMap((id) => partIn(map, id) ?? [])
   const { left, top } = edgesOf(map)
   const start = { x: left + map.clientLeft - map.scrollLeft, y: top + map.clientTop - map.scrollTop }
   // A map that scrolls cuts off what is above it. At the sides a tag would make the page or the map scroll.
@@ -116,13 +115,15 @@ function survey(map: HTMLElement, ids: string[]) {
     right: Math.min(start.x + Math.max(map.clientWidth, seen.right - seen.left), seen.right + reach),
     bottom: seen.bottom,
   }
-  const parts = outlines.flatMap((outline) => {
+  const parts = ids.flatMap((id) => {
+    const outline = partIn(map, id)
+    if (!outline) return []
     if (legend?.contains(outline)) {
       // A swatch is narrower than a tag, so its name counts as part of it.
-      return { part: edgesOf(outline.closest('[data-group]')!), bounds: edgesOf(legend) }
+      return { id, part: edgesOf(outline.closest('[data-group]')!), bounds: edgesOf(legend) }
     }
     const part = edgesOf(outline)
-    return pins.includes(outline) || meet(part, seen) ? { part, bounds } : []
+    return pins.includes(outline) || meet(part, seen) ? { id, part, bounds } : []
   })
   return {
     start,
@@ -134,7 +135,8 @@ function survey(map: HTMLElement, ids: string[]) {
   }
 }
 
-function make({ x, y }: Point) {
+/** Makes a tag. When its part opens, so does the tag. The keyboard has the button for that already. */
+function make({ x, y }: Point, opener: HTMLElement | null) {
   const tag = document.createElement('span')
   tag.className = 'relay-tag'
   tag.ariaHidden = 'true'
@@ -142,6 +144,10 @@ function make({ x, y }: Point) {
     '<svg><path d="M11 0H79q3 0 3 3V19q0 3 -3 3H11L0 11Z"/><circle cx="12" cy="11" r="2.5"/></svg>Changes'
   tag.style.left = x + 'px'
   tag.style.top = y + 'px'
+  if (opener) {
+    tag.classList.add('relay-opens')
+    tag.onclick = () => opener.click()
+  }
   return tag
 }
 
@@ -163,14 +169,14 @@ export function tags(visit: Visit): () => void {
     const found = survey(map, changed(visit))
     if (!found) return
     const { start, parts, words, ends, marks, faces } = found
-    for (const { part, bounds } of parts) {
+    for (const { id, part, bounds } of parts) {
       // A group has its own parts inside it, and its tag can reach over those.
       const others = faces.filter((face) => !within(face, part))
       const around = { words, ends, others, bounds }
       // Both ends of a link are one group. When it leaves no room, a tag can go between them.
       const { x, y } = free(part, size, around) ?? place(part, size, { ...around, ends: marks })
       words.push({ left: x, top: y, right: x + size.w, bottom: y + size.h })
-      shown.push(make({ x: x - start.x, y: y - start.y }))
+      shown.push(make({ x: x - start.x, y: y - start.y }, openerOf(map, id)))
     }
     map.append(...shown)
   }

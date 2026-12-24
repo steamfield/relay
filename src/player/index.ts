@@ -67,7 +67,8 @@ function staticMap(figure: HTMLElement): Controller {
     }
     overflowing = overflow
   }
-  const observer = !figure.closest('[data-relay-root]') && new ResizeObserver(center)
+  // A plan reads from its left edge.
+  const observer = !figure.closest('[data-relay-root], [data-type=gantt]') && new ResizeObserver(center)
   if (observer) {
     observer.observe(map)
     center()
@@ -129,14 +130,10 @@ export function attach(figure: HTMLElement, options: Internal = {}): Result<Cont
     !['dark', 'light', 'auto'].includes(figure.dataset.theme ?? '')
   )
     return malformed()
-  if (!scripts.length) {
-    if (preview || caption.querySelector('.relay-transcript') || !drawsAll(figure, original)) return malformed()
-    mounted.add(figure)
-    return success(staticMap(figure))
-  }
-  if (scripts[0].getAttribute('type') !== 'application/json' || !caption.querySelector('.relay-transcript'))
+  const transcript = caption.querySelector('.relay-transcript')
+  if (scripts.length ? !scripts[0].matches('script[type="application/json"]') || !transcript : preview || transcript)
     return malformed()
-  if (!canPlay(figure)) {
+  if (!scripts.length || !canPlay(figure)) {
     if (!drawsAll(figure, original)) return malformed()
     mounted.add(figure)
     return success(staticMap(figure))

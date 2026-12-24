@@ -170,22 +170,32 @@ for (const [kind, html, id] of drawings) {
   }
 }
 
-test('only Payments and Card provider carry tags, and a click through the tag opens Payments', async (t) => {
+test('only Payments and Card provider carry tags, and a click on a tag opens the part when it can', async (t) => {
   const page = await open(t, await article(short))
   await follow(page, 'provider')
-  const explore = button(page, 'Explore Payments')
-  await explore.scrollIntoViewIfNeeded()
+  await button(page, 'Explore Payments').scrollIntoViewIfNeeded()
   const labels = await tagged(page, 'shop', 'payments', 'bank')
-  const face = await explore.evaluate((el) => el.getBoundingClientRect().toJSON())
-  const tag = labels.find((label) => overlaps(label, face))
-  assert.ok(tag, 'the Payments tag crosses its button')
-  const x = (Math.max(tag.left, face.left) + Math.min(tag.right, face.right)) / 2
-  const y = (Math.max(tag.top, face.top) + Math.min(tag.bottom, face.bottom)) / 2
-  await page.mouse.click(x, y)
+  const { parts } = await mapOf(page, 'shop').evaluate(measure, ['payments', 'bank'])
+  const [payments, bank] = parts.map(({ box }) => labels.find((tag) => beside(tag, box)))
+  const click = (tag) => page.mouse.click((tag.left + tag.right) / 2, (tag.top + tag.bottom) / 2)
+  await click(bank)
+  await settled(page)
+  assert.deepEqual((await reader(page)).views, ['plan', 'shop'])
+  await click(payments)
   assert.deepEqual((await reader(page)).views, ['plan', 'shop.payments'])
   assert.equal(await tags(page).count(), 0)
   await button(page, 'Back to Online shop').click()
   await tagged(page, 'shop', 'payments', 'bank')
+})
+
+test('a click on the tag of a group opens the group', async (t) => {
+  const page = await open(t, await article(
+    fence('gantt', '%%@relay 1', '%%@view plan', '%%@changes update shop.office', 'Update :update, 2027-01-04, 5d') +
+    fence(...group) + fence('flowchart LR', 'c --> d', '%%@relay 1', '%%@view shop.office')))
+  await follow(page, 'update')
+  await tagged(page, 'shop', 'office')
+  await tags(page).click()
+  assert.deepEqual((await reader(page)).views, ['plan', 'shop.office'])
 })
 
 test('a change to Retries marks Payments one level up, then Retries again inside', async (t) => {
@@ -284,13 +294,13 @@ test('a tag follows the new layout and changes from light to dark paper with the
   await follow(page, 'retries')
   const [wide] = await tagged(page, 'shop', 'payments')
   const lettering = () => tags(page).evaluate((el) => {
-    const { fontSize, fontWeight, color, pointerEvents } = getComputedStyle(el)
-    return [el.ariaHidden, fontSize, fontWeight, color, pointerEvents]
+    const { fontSize, fontWeight, color } = getComputedStyle(el)
+    return [el.ariaHidden, fontSize, fontWeight, color]
   })
   const paper = () => mapOf(page, 'shop').evaluate((map) =>
     getComputedStyle(map.closest('figure')).backgroundColor)
   const light = await paper()
-  assert.deepEqual(await lettering(), ['true', '13px', '650', light, 'none'])
+  assert.deepEqual(await lettering(), ['true', '13px', '650', light])
   await page.setViewportSize({ width: 360, height: 800 })
   await settled(page)
   const [phone] = await tagged(page, 'shop', 'payments')
@@ -298,7 +308,7 @@ test('a tag follows the new layout and changes from light to dark paper with the
   await page.emulateMedia({ colorScheme: 'dark' })
   const dark = await paper()
   assert.notEqual(dark, light)
-  assert.deepEqual(await lettering(), ['true', '13px', '650', dark, 'none'])
+  assert.deepEqual(await lettering(), ['true', '13px', '650', dark])
   await tagged(page, 'shop', 'payments')
 })
 

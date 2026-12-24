@@ -228,3 +228,88 @@ test('a plan mounted without its explorer leaves a task to the browser as a plai
   assert.deepEqual({ hash, state }, { hash: address, state: null })
   assert.equal(await page.locator('.relay-visit, .relay-tag').count(), 0)
 })
+
+const orders = (page) => page.locator('[data-relay-path="shop.orders"]')
+/** Damages the plan's data, as a build of another version would. */
+const damage = (page) => page.locator('[data-relay-plan]').evaluate((el) => {
+  el.textContent = JSON.stringify({ ...JSON.parse(el.textContent), version: 2 })
+})
+
+for (const [kind, missing] of [['a blocked plan script', true], ['damaged plan data', false]])
+  test(`with ${kind}, a task still opens the view inside Shop it leads to, more than once`, async (t) => {
+    const page = await open(t, await article(long), { missing, mount: false })
+    if (!missing) await damage(page)
+    await mount(page)
+    const before = await task(page, 'refunds').evaluate((el) => {
+      el.scrollIntoView({ block: 'center' })
+      return scrollY
+    })
+    const address = await text(page, 'refunds').getAttribute('href')
+    for (const time of ['first', 'second']) {
+      await follow(page, 'refunds')
+      await orders(page).waitFor()
+      const title = orders(page).getByRole('heading', { name: 'Orders' })
+      assert.ok(await inSight(title), `the title of Orders is out of sight the ${time} time`)
+      const { hash, views, entries } = await reader(page)
+      assert.deepEqual({ hash, views, entries }, { hash: address, views: ['plan', 'shop.orders'], entries: 3 })
+      if (time === 'first') await button(page, 'Back to Shop').click()
+    }
+    await page.goBack()
+    await page.locator('[data-relay-path="shop"]').waitFor()
+    await settled(page)
+    const { hash, scroll } = await reader(page)
+    assert.deepEqual({ hash, scroll }, { hash: '', scroll: before })
+    await page.goForward()
+    await orders(page).waitFor()
+    assert.equal((await reader(page)).hash, address)
+  })
+
+for (const reducedMotion of ['reduce', 'no-preference'])
+  test(`Back from a plain link shows the plan inside Shop where it was, with motion ${reducedMotion}`, async (t) => {
+    const [plan, ...shop] = bodies('Examples/plan-long')
+    const html = await article(
+      shop.map((body) => fence(body)).join('') + fence(plan.replace('@view plan', '@view shop.checkout')))
+    const page = await open(t, html, { missing: true, height: 500, reducedMotion })
+    await button(page, 'Explore Checkout').click()
+    await settled(page)
+    const before = await task(page, 'refunds').evaluate((el) => {
+      el.scrollIntoView({ block: 'center' })
+      return Math.round(scrollY)
+    })
+    await follow(page, 'refunds')
+    await orders(page).waitFor()
+    await page.goBack()
+    await page.locator('[data-relay-path="shop.checkout"]').waitFor()
+    await settled(page)
+    assert.equal((await reader(page)).scroll, before)
+    assert.ok(await inSight(task(page, 'refunds').locator('text').first()))
+  })
+
+test('a click that the page handles leaves the open view alone', async (t) => {
+  const page = await open(t, await article(long), { missing: true })
+  await follow(page, 'refunds')
+  await orders(page).waitFor()
+  await button(page, 'Back to Shop').click()
+  await page.evaluate(() => addEventListener('click', (event) => event.preventDefault()))
+  await follow(page, 'refunds')
+  await settled(page)
+  assert.deepEqual((await reader(page)).views, ['plan', 'shop'])
+})
+
+for (const connected of [true, false])
+  test(`a plan too wide for the page starts at its left edge, ${connected ? 'connected' : 'on its own'}`, async (t) => {
+    const name = 'Phase for comprehensive payment verification and transaction reconciliation'
+    const html = await article(long.replace('section Payments', 'section ' + name))
+    const page = await open(t, html, { column: 328, mount: false })
+    await page.evaluate(async (connected) => {
+      await relay.loadPlayers(document.body)
+      const root = document.querySelector('[data-relay-root]')
+      const figure = root.querySelector('figure')
+      if (!connected) root.replaceWith(figure)
+      const mounted = connected ? relay.mountExplorer(root) : relay.mount(figure)
+      if (!mounted.ok) throw new Error(JSON.stringify(mounted.diagnostics))
+    }, connected)
+    await settled(page)
+    const map = page.locator('figure[data-type=gantt] .relay-map')
+    assert.deepEqual(await map.evaluate((el) => [el.scrollWidth > el.clientWidth, el.scrollLeft]), [true, 0])
+  })

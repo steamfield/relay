@@ -3,7 +3,7 @@ import type { PlanData } from '../contract.js'
 import { leadsTo } from './gantt-lead.js'
 import { line } from './gantt-line.js'
 import { back, leave } from './gantt-return.js'
-import { openMap, partIn } from './gantt-shown.js'
+import { openerOf, openMap, partIn } from './gantt-shown.js'
 import { tags } from './gantt-tags.js'
 import { end, planOf, start, type Departure, type Visit } from './gantt-visit.js'
 import type { sessions as Sessions } from './playable.js'
@@ -48,16 +48,6 @@ export function scrollTo(element: Element, block: ScrollLogicalPosition) {
 /** The name of a group, which is at its top, or the whole of any other part. */
 const headingOf = (part: Element) => part.closest('[data-group]')?.querySelector('text') ?? part
 
-/** The button the explorer keeps over the heading of a part that opens. */
-function openerOf(map: HTMLElement, heading: Element) {
-  const { left, width, top, height } = heading.getBoundingClientRect()
-  return [...map.querySelectorAll<HTMLElement>('.relay-enter:not([hidden])')].find((button) => {
-    const box = button.getBoundingClientRect()
-    const isCentered = Math.abs(box.top + box.height / 2 - top - height / 2) < 1
-    return isCentered && Math.abs(box.left - left) < 1 && Math.abs(box.width - width) < 1
-  })
-}
-
 /** Brings a part the task changes into the middle, also when the reader has moved on to another view. */
 function showPart({ root, task }: Visit, session: Session, id: string) {
   if (!openWhole(root, session, task.view)) return
@@ -65,7 +55,7 @@ function showPart({ root, task }: Visit, session: Session, id: string) {
   const part = partIn(map, id)
   if (!part) return
   const heading = headingOf(part)
-  openerOf(map, heading)?.focus({ preventScroll: true })
+  openerOf(map, id)?.focus({ preventScroll: true })
   // The middle of a group taller than the window would push its name out of sight.
   const isTall = part.getBoundingClientRect().height > innerHeight
   scrollTo(isTall ? heading : part, 'center')

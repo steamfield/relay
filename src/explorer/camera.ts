@@ -12,10 +12,7 @@ export function capture(root: HTMLElement, map: HTMLElement, id?: string) {
   const part = name && svg.querySelector('[data-node="' + name + '"], [data-group="' + name + '"]')
   const face = part && part.querySelector('.face')
   const copy = svg.cloneNode(true) as SVGSVGElement
-  for (const element of [
-    copy,
-    ...Array.from(copy.querySelectorAll('[id],[data-node],[data-group],[data-packet]')),
-  ]) {
+  for (const element of [copy, ...copy.querySelectorAll('*')]) {
     for (const key of ['id', 'data-layout', 'data-node', 'data-group', 'data-packet'])
       element.removeAttribute(key)
   }
