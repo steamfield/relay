@@ -372,6 +372,7 @@ Test cases, packaging: the archive has `dist/cli/relay.js` and the guides, `pack
 | c | S | tests/packaging.test.mjs, tests/candidate/build.test.mjs | contracts, scripts/candidate/library.mjs | | codex | merged | deliver/relay-cli-1c | the packaging cases are covered |
 
 Scaffold: dedf8900
+Tag: relay-cli-phase-1
 
 #### Lane a brief
 
