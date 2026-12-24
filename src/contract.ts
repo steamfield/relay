@@ -353,8 +353,10 @@ export interface Planned {
   /** As a reader sees it: "11 to 22 January". */
   when: string
   status?: 'active'
-  /** The part it changes, when that part has no diagram of its own to say it in. */
+  /** The names of the parts it changes that have no diagram of their own to say it in: "Orders and Email". */
   part?: string
+  /** The plan's title. Left out when its author gave none. */
+  title?: string
   /** The path of the plan's view. Task IDs repeat between plans, so this says whose it is. */
   plan: string
   /** The plan's figure. Left out when it can't be reached. */

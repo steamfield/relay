@@ -4,13 +4,14 @@ import { failure, success, type Result } from '../contract.js'
 import type { PreparedRoot, PreparedView } from '../publish/prepare.js'
 import { readOptions } from '../render/options.js'
 import { options, type CheckedOptions } from '../publish/options.js'
-import { register, registerStill } from '../player/playable.js'
+import { register, registerStill, sessions } from '../player/playable.js'
 import { sequence } from '../player/sequence.js'
 import { state } from '../player/state.js'
 import { gantt } from '../player/gantt.js'
 import { enhance, type Instance, type Current } from './bootstrap.js'
 import { matches, editedSlot } from './matches.js'
 import { relink } from './relink.js'
+import { holdPlanned, refreshPlanned } from './planned.js'
 import { copyPlace, focusOn } from './place.js'
 import type { Article, ArticleOptions, Pending } from './render.js'
 
@@ -142,7 +143,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
   const opts = checked.value
   register('sequence', sequence)
   register('state', state)
-  registerStill('gantt', gantt)
+  registerStill('gantt', gantt(sessions))
   readers.add(container)
   const compiler = execution(worker)
   let article: Article | undefined, documentId: string | undefined, look: string | undefined
@@ -184,6 +185,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
     const element = document.createElement('div')
     element.dataset.relayBlock = String(index)
     element.innerHTML = root.html
+    holdPlanned(element)
     const result = enhance(element, {}, () => changed(element))
     // The finished article reports a figure that cannot start.
     if (!result.ok) return
@@ -245,6 +247,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
     const mounted: Instance[] = []
     let focused = document.activeElement
     for (const [i, element] of slots.entries()) {
+      holdPlanned(element)
       const root = next.roots[i]
       const { prior, sameSource, reusable } = map[i]
       const started = early.get(root.id)
@@ -259,6 +262,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
       const keepDrawing = started ? !root.ties : reusable && look === style
       if (before && sameView && keepDrawing) {
         keep.add(before)
+        focused = refreshPlanned(before.element, element, focused)
         mounted.push(before)
         continue
       }

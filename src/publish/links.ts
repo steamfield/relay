@@ -1,5 +1,5 @@
 /** Says which figures lead to which, once all of them are written. */
-import type { Diagnostic, TaskLink, ViewTies } from '../contract.js'
+import type { Diagnostic, Planned, TaskLink, ViewTies } from '../contract.js'
 import type { Document, Root } from '../markdown/index.js'
 import { parentOf, spelledPath } from '../paths.js'
 import { changesInFull } from '../plan-words.js'
@@ -32,17 +32,28 @@ export function tiesBetween(doc: Document, written: Written): ReadonlyMap<Root, 
     const figureId = target && written.get(target)?.get(to)
     return { task, to, ...(figureId && { figureId }) }
   }
+  const planned = plannedIn(doc, written)
   const found = new Map<Root, Ties>()
   for (const root of doc.roots) {
     const ties = new Map<string, ViewTies>()
     for (const { path, plan } of root.views) {
       if (!written.get(root)?.has(path)) continue
       const links = plan?.tasks.flatMap(({ id, changes }) => (changes ? [linkTo(id, changes.view)] : []))
-      if (links?.length) ties.set(path, { links })
+      const tasks = planned.get(root)?.get(path)
+      if (links?.length || tasks) ties.set(path, { ...(links?.length && { links }), ...(tasks && { planned: tasks }) })
     }
     if (ties.size) found.set(root, ties)
   }
   return found
+}
+
+/**
+ * Finds the tasks that will change each view, by its root and then its path, in the order of their dates.
+ * A view that no task changes isn't in it.
+ */
+function plannedIn(doc: Document, written: Written): ReadonlyMap<Root, ReadonlyMap<string, Planned[]>> {
+  // Lane 4a.
+  return new Map()
 }
 
 /** Returns the outermost view on the way to `path` that has no HTML. Its own layout failed, and took the rest along. */
@@ -81,14 +92,17 @@ export function brokenLinks(
 
 /**
  * Writes down what a reader can see or follow in the ties of a root. Figure IDs are left out, because they
- * change with every edit of the other root and a reader never sees them.
+ * change with every edit of the other root and a reader never sees them. So are planned tasks, because a reader
+ * can bring those up to date in diagrams that stay on the page.
+ *
+ * @returns Undefined when no task of the root leads anywhere.
  */
-export function tiesText(root: Root, ties: Ties): string {
+export function tiesText(root: Root, ties: Ties): string | undefined {
   const views = root.views.flatMap(({ path, plan }) => {
     const links = ties.get(path)?.links
     if (!links) return []
     const changes = new Map(plan?.tasks.map((task) => [task.id, task.changes]))
     return [[path, links.map(({ task, to, figureId }) => [task, to, !!figureId, changesInFull(changes.get(task)!)])]]
   })
-  return JSON.stringify(views)
+  return views.length ? JSON.stringify(views) : undefined
 }

@@ -2,7 +2,7 @@ import { failure, success, type Diagram, type Result } from '../contract.js'
 import { readOptions } from '../render/options.js'
 import { controls } from './controls.js'
 import { painter } from './draw.js'
-import { canPlay, decodeScene, sessions, stills } from './playable.js'
+import { canPlay, decodeScene, stills } from './playable.js'
 import type { Controller, Options, Internal } from './types.js'
 
 const mounted = new WeakSet<HTMLElement>()
@@ -72,7 +72,7 @@ function staticMap(figure: HTMLElement): Controller {
     observer.observe(map)
     center()
   }
-  const stop = stills[figure.dataset.type!]?.(figure, sessions)
+  const stop = stills[figure.dataset.type!]?.(figure)
   const noop = () => {
     if (!mounted.has(figure) || dead)
       return failure('E_LIFECYCLE', 'This figure has been removed.', 'Use the current figure.')

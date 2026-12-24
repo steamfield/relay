@@ -83,6 +83,37 @@
 .relay-figure figcaption a[data-task] {
   color: var(--relay-action);
 }
+/* The tasks of a plan that will change this view. */
+.relay-planned {
+  box-sizing: border-box;
+  max-width: 76ch;
+  margin: 12px auto 0;
+  padding: 4px 16px;
+  border: 1px solid var(--relay-border);
+  border-radius: 4px;
+  color: var(--relay-heading);
+  background: var(--relay-tint);
+  font-size: 14px;
+}
+:is(.relay-planned, .relay-planned-rest):empty {
+  display: none;
+}
+.relay-planned p {
+  margin: 0;
+  padding-block: 6px;
+}
+:is(.relay-planned, .relay-planned-rest) a {
+  color: var(--relay-action);
+}
+/* Not `:focus-visible`. Coming back with the mouse has to show it too. */
+:is(.relay-planned, .relay-planned-rest) a:focus {
+  outline: 2px solid var(--relay-action);
+  outline-offset: 2px;
+}
+:is(.relay-planned, .relay-planned-rest) a:not([href]) {
+  color: inherit;
+  text-decoration: none;
+}
 /* A long plan on a phone. The drawing is cut into sections, and each frame fits its section open or closed. */
 .relay-sections {
   margin: auto;

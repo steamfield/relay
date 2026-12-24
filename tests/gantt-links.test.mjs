@@ -22,9 +22,11 @@ const move = plan('shop.payments')
 const publish = async (source, options) => value(await prepareDocument(source, options))
 const findings = ({ diagnostics }) => diagnostics.map(({ code, path }) => [code, path])
 
-// Count each destination once across the drawings and the text version.
+// Count each destination of a plan's tasks once across the drawings and the text version. A system that says what
+// is planned for it has links the other way, and they don't count.
 function links(html) {
-  const tags = [...html.matchAll(/<a\b[^>]*\bdata-task="([^"]+)"[^>]*>/g)]
+  const plans = html.replace(/<div class="relay-planned">.*?<\/div>|<ul class="relay-planned-rest">.*?<\/ul>/gs, '')
+  const tags = [...plans.matchAll(/<a\b[^>]*\bdata-task="([^"]+)"[^>]*>/g)]
   return new Set(tags.map(([tag, task]) => [
     task, /data-relay-to="([^"]+)"/.exec(tag)[1], /href="#([^"]+)"/.exec(tag)[1],
   ].join(' ')))

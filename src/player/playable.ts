@@ -30,7 +30,7 @@ export interface Playable {
 /** The explorer mounted on each root of connected diagrams, for code that opens a view from outside it. */
 export const sessions = new WeakMap<HTMLElement, Pick<Explorer, 'open' | 'current' | 'player'>>()
 /** Adds behavior to a figure that never plays, and returns how to take it away. */
-export type Still = (figure: HTMLElement, open: typeof sessions) => () => void
+export type Still = (figure: HTMLElement) => () => void
 /** What the stills of each type get, by the type a page writes. A page has it only once it's loaded. */
 export const stills: Record<string, Still> = Object.create(null)
 /** Adds a still's behavior for a host that already has its code. */
@@ -46,7 +46,7 @@ const playable: Record<string, Playable> = { flowchart: { draw: flowchart, scene
 const loaders: Record<Exclude<DiagramType, 'flowchart' | 'er' | 'class'>, () => Promise<Playable | void>> = {
   sequence: async () => (await import('./sequence.js')).sequence,
   state: async () => (await import('./state.js')).state,
-  gantt: async () => void (stills.gantt = (await import('./gantt.js')).gantt),
+  gantt: async () => { stills.gantt = (await import('./gantt.js')).gantt(sessions) },
 }
 
 /** Adds a type for a host that already has its code, such as a reader that also compiles. */
