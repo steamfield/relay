@@ -18,6 +18,7 @@ npm run verify                  # types, lint, unit tests, build, the Worker, br
 | `src/analytics` | Page views and four named clicks, without cookies. |
 | `src/demo` | What any self-playing diagram needs: when it may play, how a script drives it, the room it holds, and how the reader takes over. |
 | `src/motion` | GSAP loading, and the movements more than one section uses. GSAP never loads under reduced motion. |
+| `src/live` | A file the reader can edit beside its drawing: the editor, the compiler in the browser, and the movement from one drawing to the next. The writing section and the docs' examples use it. |
 | `src/diagrams` | The example systems, the component that publishes them, and what reads their source and drawings. |
 | `src/dom` | Small helpers for the page itself: finding elements, their width, whether they are in view, reduced motion. |
 | `src/styles` | Tailwind's theme, variants and utilities, and the few rules that reach inside Relay's own markup. |

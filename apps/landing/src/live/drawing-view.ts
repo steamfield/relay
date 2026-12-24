@@ -1,8 +1,8 @@
 /** The drawing beside the file: shows one, and moves from it to the next. */
 import { enhance, type Instance } from "@steamfield/relay/bootstrap";
-import { visibleDrawing } from "../../../diagrams/drawing";
-import { press } from "../../../motion/press";
-import type { MotionTools } from "../../../motion/tools";
+import { visibleDrawing } from "../diagrams/drawing";
+import { press } from "../motion/press";
+import type { MotionTools } from "../motion/tools";
 import { glide, type Placement, placementOf } from "./glide";
 
 type Player = NonNullable<ReturnType<Instance["current"]>["player"]>;
@@ -46,7 +46,7 @@ export function createDrawingView(host: HTMLElement, published: string): Drawing
       return;
     }
     mounted = undefined;
-    console.error("The diagram in the writing section stayed static.", result.diagnostics);
+    console.error("A live diagram stayed static.", result.diagnostics);
   }
 
   function clear() {

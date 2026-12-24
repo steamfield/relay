@@ -8,10 +8,10 @@ import SectionHeading from "../../components/SectionHeading.astro";
 import TextLink from "../../components/TextLink.astro";
 import Diagram from "../../diagrams/Diagram.astro";
 import { compileError } from "../../diagrams/problem";
-import { compile } from "./file/compile";
+import { compile } from "../../live/compile";
 import { site } from "../../site";
 import { draftAt, request, revisions } from "./revisions";
-import { LINE, tokensOf } from "./file/syntax";
+import { LINE, tokensOf } from "../../live/syntax";
 
 const LAST = revisions.length - 1;
 const file = draftAt(LAST);

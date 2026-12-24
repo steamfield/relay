@@ -1,11 +1,11 @@
 /** Keeps the file, its drawing, the note under it and the revision buttons showing the same thing. */
 import { reserveDrawings, type StoryDrawing } from "../../demo/reserve";
 import { find } from "../../dom/find";
+import { createDrawingView, type DrawingView } from "../../live/drawing-view";
+import { createEditor, type Editor } from "../../live/editor";
+import { compileLive } from "../../live/live-compile";
+import { createProblemNote } from "../../live/problem-note";
 import type { MotionTools } from "../../motion/tools";
-import { createDrawingView, type DrawingView } from "./drawing/drawing-view";
-import { createEditor, type Editor } from "./file/editor";
-import { compileLive } from "./file/live-compile";
-import { createProblemNote } from "./file/problem-note";
 import { createRevisionButtons } from "./revision-buttons";
 import { draftAt, revisions } from "./revisions";
 
@@ -49,7 +49,13 @@ export function createWorkspace(section: HTMLElement): Workspace {
   let current: number | undefined = LAST;
 
   const draw = (html: string) => view.show(html, { tools })?.play();
-  const live = compileLive({ editor, note, onDrawing: draw });
+  const live = compileLive({
+    editor,
+    note,
+    onDrawing: draw,
+    id: "write-live",
+    label: "the writing section",
+  });
 
   function mark(index: number | undefined) {
     current = index;

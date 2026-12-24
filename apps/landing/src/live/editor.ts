@@ -2,9 +2,11 @@
  * The file as the reader sees it: a real text box, over a printed copy of the same lines that adds
  * line numbers, color and marks. Both wrap in the same places, so the caret sits on the printed text.
  */
-import { find } from "../../../dom/find";
-import type { Draft } from "../revisions";
+import { find } from "../dom/find";
 import { LINE, tokensOf } from "./syntax";
+
+/** The file at one moment, and the lines the latest edit has put in so far, counted from zero. */
+export type Draft = { lines: string[]; added: { from: number; to: number } };
 
 type Mark = "added" | "error";
 

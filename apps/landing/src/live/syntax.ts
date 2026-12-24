@@ -1,5 +1,5 @@
 /** How each line of the file is printed: Relay's command apart from the rest. */
-import { splitCommand } from "../../../diagrams/source";
+import { splitCommand } from "../diagrams/source";
 
 export type Token = { text: string; className: string };
 
