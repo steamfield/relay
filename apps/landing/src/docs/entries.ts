@@ -4,9 +4,9 @@ import { root as app } from "astro:config/server";
 import { type CollectionEntry, getCollection, render } from "astro:content";
 import { existsSync, readdirSync } from "node:fs";
 import type { MarkdownHeading } from "astro";
-import { anchorProblems, listProblems } from "./checks.ts";
+import { anchorProblems, listProblems, missingFileProblems } from "./checks.ts";
 import type { DocsText } from "./exports.ts";
-import { repositoryTarget } from "./links.ts";
+import { pageFrontmatter } from "./page-frontmatter.ts";
 import { type DocsPage, docsPages } from "./pages.ts";
 
 /** A page ready to print: its text, its headings and the component that holds its body. */
@@ -33,19 +33,8 @@ function docsFiles(): string[] {
 
 async function readPage(page: DocsPage, entry: CollectionEntry<"docs">): Promise<DocsEntry> {
   const { Content, headings, remarkPluginFrontmatter } = await render(entry);
-  // The remark plugins in `page-text.ts` and `page-links.ts` put these there, or failed the page.
-  const { title, description, links } = remarkPluginFrontmatter;
-  return { ...page, title, description, links, markdown: entry.body ?? "", headings, Content };
-}
-
-/** Links to files of the repository that aren't there. */
-function missingFiles({ file, links }: DocsEntry): string[] {
-  return links
-    .filter(({ href }) => {
-      const target = repositoryTarget(href, file);
-      return target !== null && !inRepository(target.path);
-    })
-    .map(({ href }) => `${file} links to ${href}, but there is no such file.`);
+  const known = pageFrontmatter(remarkPluginFrontmatter);
+  return { ...page, ...known, markdown: entry.body ?? "", headings, Content };
 }
 
 async function readPages(): Promise<DocsEntry[]> {
@@ -62,7 +51,7 @@ async function readPages(): Promise<DocsEntry[]> {
     ...page,
     anchors: new Set(page.headings.map(({ slug }) => slug)),
   }));
-  failOn([...pages.flatMap(missingFiles), ...anchorProblems(anchored)]);
+  failOn([...missingFileProblems(pages, inRepository), ...anchorProblems(anchored)]);
   return pages;
 }
 

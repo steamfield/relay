@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runWith } from './stand-ins.mjs'
@@ -111,3 +111,33 @@ test('a commit is released only after the library workflow passed on it', (t) =>
   assert.deepEqual(run('echo 0'), { status: 1, stdout: '', stderr })
   assert.notEqual(run('exit 1').status, 0)
 })
+
+for (const [name, tag, exists, prerelease] of [
+  ['a new version', 'v1.2.3', false, false],
+  ['a release an earlier run left as a draft', 'v1.2.3', true, false],
+  ['a release candidate', 'v1.2.3-rc.1', false, true],
+])
+  test(`${name} is released on GitHub only once its archive is attached`, (t) => {
+    const cwd = mkdtempSync(join(tmpdir(), 'relay-workflow-'))
+    t.after(() => rmSync(cwd, { recursive: true, force: true }))
+    mkdirSync(join(cwd, 'release'))
+    writeFileSync(join(cwd, 'release/relay.tgz'), '')
+    const script = scriptOf('Create the GitHub release, or finish the one an earlier run started')
+    const standIns = {
+      gh: `echo "$*" >> calls\nif [ "$2" = view ]; then exit ${exists ? 0 : 1}; fi`,
+      node: 'echo "Notes from $*"',
+    }
+    const run = runWith(t, standIns, 'bash', ['-eo', 'pipefail', '-c', script], {
+      cwd,
+      env: { GITHUB_REF_NAME: tag },
+    })
+    assert.deepEqual(run, { status: 0, stdout: '', stderr: '' })
+    assert.equal(readFileSync(join(cwd, 'notes.md'), 'utf8'), `Notes from scripts/release/cli.mjs notes ${tag}\n`)
+    const create = `release create ${tag} --verify-tag --draft --title ${tag} --notes-file notes.md`
+    assert.deepEqual(readFileSync(join(cwd, 'calls'), 'utf8').trim().split('\n'), [
+      `release view ${tag}`,
+      ...(exists ? [] : [create]),
+      `release upload ${tag} release/relay.tgz --clobber`,
+      `release edit ${tag} --draft=false --prerelease=${prerelease} --notes-file notes.md`,
+    ])
+  })

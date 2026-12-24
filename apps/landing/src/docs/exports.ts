@@ -63,7 +63,11 @@ export function llmsIndex(pages: readonly DocsText[]): string {
   return `${[...opening, ...sections].join("\n\n")}\n`;
 }
 
-/** Every page's Markdown in reading order, for `/llms-full.txt`. */
+/**
+ * Every page's Markdown in reading order, for `/llms-full.txt`.
+ *
+ * @throws {Error} When a link that has to change is written with escapes.
+ */
 export function llmsFull(pages: readonly DocsText[]): string {
   return pages.map(markdownExport).join("\n");
 }

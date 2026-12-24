@@ -205,6 +205,15 @@ test('the finished site holds only pages, one figure stylesheet, the script and 
   }
 })
 
+test('the example site locks the same versions as the library, whose notices it ships', () => {
+  const locked = (path) => JSON.parse(readFileSync(join(project, path), 'utf8')).packages
+  const versions = (packages) => Object.entries(packages).map(([at, { version }]) => [at, version])
+  const own = locked('package-lock.json')
+  const shared = versions(locked('apps/site/package-lock.json')).filter(([at]) => at && at in own)
+  assert.ok(shared.some(([at]) => at === 'node_modules/markdown-it'))
+  assert.deepEqual(shared.filter(([at, version]) => version !== own[at].version), [])
+})
+
 for (const [name, library, message] of [
   ['an archive without the publishing entry', (at) => pack(at, (m) => { delete m.exports['./publish'] }), /publish/],
   ['an archive without the player entry', (at) => pack(at, (m) => { delete m.exports['./bootstrap'] }), /bootstrap/],

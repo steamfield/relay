@@ -80,8 +80,8 @@ test('no artifact carries local paths, private directories, source maps or stale
       const problem =
         file.name.endsWith('.map') ||
         /sourceMappingURL=|planted stale file|(^|[\s"'`(/])(experiments|mocks|evidence)\//.test(text) ||
-        // License texts name their authors, who may be the person running the build.
-        (file.name !== 'THIRD-PARTY-NOTICES.txt' && identity.test(text)) ||
+        // Licenses and a package's author name people, one of whom may be running the build.
+        (!['LICENSE', 'THIRD-PARTY-NOTICES.txt'].includes(file.name) && identity.test(text.replace(/^ *"author": ".*",?$/m, ''))) ||
         [project, homedir(), tmpdir()].some((path) => text.includes(path))
       if (problem) found.push(join(file.parentPath, file.name))
     }
@@ -96,5 +96,9 @@ test('every artifact that bundles dependencies carries their notices', () => {
     join(directory, 'library/package/THIRD-PARTY-NOTICES.txt'),
     join(directory, 'extension/extension/THIRD-PARTY-NOTICES.txt'),
   ]
-  for (const path of notices) assert.match(readFileSync(path, 'utf8'), /elkjs 0\.12\.2[\s\S]*Eclipse Public License/, path)
+  for (const path of notices) {
+    const text = readFileSync(path, 'utf8')
+    assert.match(text, /elkjs 0\.12\.2[\s\S]*Eclipse Public License/, path)
+    assert.ok(text.includes(readFileSync(join(project, 'LICENSE'), 'utf8').trim()), path + ' has no license for Relay')
+  }
 })

@@ -179,12 +179,17 @@ for (const [problem, answer, reason] of [
   [
     'text that only mentions E404',
     { code: 1, stdout: 'E404', stderr: 'E404' },
-    `npm printed something that isn't JSON: "E404"`,
+    `npm exited with 1 and printed something that isn't JSON: "E404"`,
   ],
   [
     'a success without an integrity',
     { code: 0, stdout: '', stderr: '' },
-    `npm printed something that isn't JSON: ""`,
+    `npm exited with 0 and printed something that isn't JSON: ""`,
+  ],
+  [
+    'an npm that stops before it answers',
+    { code: 1, stdout: '', stderr: 'npm error Invalid config\n' },
+    `npm exited with 1 and printed something that isn't JSON: "npm error Invalid config"`,
   ],
 ])
   test(`${problem} never counts as a version npm doesn't have`, async (t) => {
@@ -207,6 +212,7 @@ test('an archive npm accepted but does not show for five minutes is reported as 
   assert.deepEqual(await publishArchive({ folder: releaseFolder(t), npm, wait }), {
     spec,
     outcome: 'unconfirmed',
+    problem: 'npm exited with 1: ECONNREFUSED, connect ECONNREFUSED',
   })
   assert.equal(calls.publishes.length, 1)
   assert.equal(calls.waited, 300_000)

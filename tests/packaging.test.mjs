@@ -136,6 +136,7 @@ const licensed = (name, version, text, extra = {}) => ({
 })
 const installed = {
   'package.json': { name: 'sample', version: '1.0.0', dependencies: { direct: '1.0.0' } },
+  LICENSE: 'Own license',
   ...licensed('direct', '1.0.0', 'Direct license', { dependencies: { shared: '1.0.0' } }),
   // Two versions of one package: the nested copy is the one `direct` really loads.
   ...licensed('direct/node_modules/shared', '1.0.0', 'Nested license', { name: 'shared' }),
@@ -150,7 +151,7 @@ test('notices cover library dependencies and bundled packages, and nothing else'
     'node_modules/@scope/bundled/lib/index.js',
     'node_modules/@scope/bundled/lib/other.js',
   ])
-  assert.match(text.split('\n')[0], /Relay is available under the MIT license/)
+  assert.match(text, /^Relay is available under this license:\n\nOwn license\n\n/)
   for (const [heading, body] of [
     ['direct 1.0.0', 'Direct license'],
     ['shared 1.0.0', 'Nested license'],

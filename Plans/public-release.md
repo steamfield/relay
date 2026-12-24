@@ -308,5 +308,10 @@ Depends on: phase 3
 - Lane 3/c: accepted. Both header links use the full address, so they also work when Playground is served alone.
 - Lane 3/b: accepted. The picture for shared links has its own two-part diagram, because feeds show it small.
 - npm warned about four known vulnerabilities on a first install. `markdown-it` and `hast-util-from-html` moved to fixed versions and take compatible updates. Astro's own dependency on `svgo` still has warnings, with no fix out; it only runs on our icons at build time.
+- Final review, two opus reviewers: 13 findings, 12 fixed. The npm archive test failed on the owner's own machine, because the license names them; tests now hold the whole Playground policy, links to missing files, the color of Relay's lines and the GitHub release step.
+- Every artifact's notices now open with Relay's own license, instead of naming a file that only the npm archive has.
 
 ## Follow-ups
+
+- `readme`, `docs`, `guides` and `guides-regressions` tests each parse fences themselves, and the README's anchors aren't numbered when a heading repeats. Move that into one helper.
+- Astro's `svgo` has npm warnings with no fix out.

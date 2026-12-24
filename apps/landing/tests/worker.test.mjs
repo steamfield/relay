@@ -86,12 +86,12 @@ test("a file with a hash in its name is kept for a day, and so is a missing one"
 
 test("Playground and its files carry the policy that keeps a diagram in the browser", async () => {
   const server = readFileSync(join(app, "../../scripts/web/server.mjs"), "utf8");
+  // The local server, which Playground's own tests run on, has the policy in one string.
+  const [, tested] = /"(default-src [^"]+)"/.exec(server);
   for (const path of ["/playground/", "/playground/app.js"]) {
     const { status, headers } = await get(path);
     assert.equal(status, 200, path);
-    const policy = headers.get("content-security-policy");
-    assert.match(policy, /^default-src 'none'; script-src 'self';/, path);
-    assert.ok(server.includes(policy), "the local server sends another policy");
+    assert.equal(headers.get("content-security-policy"), tested, path);
     assert.equal(headers.get("referrer-policy"), "no-referrer", path);
     assert.equal(headers.get("x-content-type-options"), "nosniff", path);
   }

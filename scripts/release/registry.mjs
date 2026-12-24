@@ -3,11 +3,12 @@
 const retries = 4
 const retryDelay = 5_000
 
-function parseJson(text) {
+function parseJson({ code, stdout, stderr }) {
   try {
-    return { value: JSON.parse(text) }
+    return { value: JSON.parse(stdout) }
   } catch {
-    return { problem: `npm printed something that isn't JSON: "${text.trim().slice(0, 80)}"` }
+    const said = (stdout.trim() || stderr.trim()).slice(0, 200)
+    return { problem: `npm exited with ${code} and printed something that isn't JSON: "${said}"` }
   }
 }
 
@@ -17,8 +18,9 @@ function parseJson(text) {
  * Only npm's own E404 means the version isn't there. Any other failure says nothing about it.
  */
 export async function askIntegrity({ spec, npm }) {
-  const { code, stdout } = await npm(['view', spec, 'dist.integrity', '--json'])
-  const { value, problem } = parseJson(stdout)
+  const answer = await npm(['view', spec, 'dist.integrity', '--json'])
+  const { code } = answer
+  const { value, problem } = parseJson(answer)
   if (problem) return { problem }
   if (code === 0 && typeof value === 'string') return { integrity: value }
   if (code !== 0 && value?.error?.code === 'E404') return { integrity: null }

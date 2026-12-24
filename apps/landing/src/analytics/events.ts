@@ -1,6 +1,6 @@
 /** The events the site sends, besides page views. Values are short fixed words, never what a visitor typed. */
 export const events = {
-  /** An install command was copied. */
+  /** The copy button beside an install command was pressed. A browser can still refuse the clipboard. */
   installCopied: "install_copied",
   /** A link to Playground was followed. */
   playgroundOpened: "playground_opened",

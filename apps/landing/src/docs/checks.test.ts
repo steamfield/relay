@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { type AnchoredPage, anchorProblems, listProblems } from "./checks";
+import { type AnchoredPage, anchorProblems, listProblems, missingFileProblems } from "./checks";
 import type { DocsPage } from "./pages";
 
 const page = (id: string): DocsPage => ({ id, file: `docs/${id}.md`, label: id, group: "Start" });
@@ -17,6 +17,19 @@ it("finds nothing wrong when the list and the files agree", () => {
 });
 
 const link = (href: string, address = href) => ({ href, address, start: 0, end: 0 });
+
+it("names each link to a file that the repository doesn't have", () => {
+  const links = [
+    link("../DESIGN.md"),
+    link("../GONE.md#colors"),
+    link("https://example.com/GONE.md"),
+    link("#gone"),
+  ];
+  const exists = (path: string) => path === "DESIGN.md";
+  expect(missingFileProblems([{ file: "docs/colors.md", links }], exists)).toEqual([
+    "docs/colors.md links to ../GONE.md#colors, but there is no such file.",
+  ]);
+});
 
 it("names each link to a heading that its page doesn't have", () => {
   const pages: AnchoredPage[] = [

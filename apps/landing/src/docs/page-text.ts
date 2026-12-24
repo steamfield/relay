@@ -1,6 +1,7 @@
 /** Takes what the layout and the exports need to know about a page out of its Markdown. */
 import type { RemarkPlugin } from "@astrojs/markdown-remark";
 import type { Paragraph, PhrasingContent } from "mdast";
+import type { PageFrontmatter } from "./page-frontmatter.ts";
 
 /** The longest a description gets. Search results cut off anything longer. */
 const DESCRIPTION_LIMIT = 160;
@@ -37,12 +38,12 @@ export const pageText: RemarkPlugin<[]> = () => (tree, file) => {
       heading,
     );
   tree.children.shift();
+  const known: Omit<PageFrontmatter, "links"> = {
+    title: heading.children.map(plainText).join(""),
+    description: shortDescription(plainText(paragraph)),
+  };
   file.data.astro = {
     ...file.data.astro,
-    frontmatter: {
-      ...file.data.astro?.frontmatter,
-      title: heading.children.map(plainText).join(""),
-      description: shortDescription(plainText(paragraph)),
-    },
+    frontmatter: { ...file.data.astro?.frontmatter, ...known },
   };
 };

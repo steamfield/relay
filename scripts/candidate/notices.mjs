@@ -64,7 +64,7 @@ async function notice(directory, { name, version }) {
 }
 
 /**
- * Returns notices for bundled packages and the library's installed dependency tree.
+ * Returns Relay's own license, then notices for bundled packages and the library's installed dependency tree.
  *
  * @param inputs - esbuild metafile paths relative to the project. Pass [] when nothing is bundled.
  * @throws {Error} When a dependency or license cannot be read or an input leaves the project.
@@ -79,7 +79,9 @@ export async function collectNotices(project, inputs) {
     }
     const sections = new Set()
     for (const [directory, manifest] of packages) sections.add(await notice(directory, manifest))
-    return ["Relay is available under the MIT license, in LICENSE. The software below comes with it, under its own licenses.", ...[...sections].sort()].join('\n\n') + '\n'
+    const license = (await readFile(join(project, 'LICENSE'), 'utf8')).trim()
+    const others = 'The software below comes with Relay, under its own licenses.'
+    return ['Relay is available under this license:', license, others, ...[...sections].sort()].join('\n\n') + '\n'
   } catch (cause) {
     throw new Error(`Cannot write THIRD-PARTY-NOTICES.txt. ${cause.message}`, { cause })
   }

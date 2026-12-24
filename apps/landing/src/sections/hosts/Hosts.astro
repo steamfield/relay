@@ -68,8 +68,7 @@ const surface: Record<HostId, string> = {
             {name}
           </h3>
           <p class="max-w-[46rem] sm:text-lg">
-            {keeps}{" "}
-            {setup && <TextLink href={setup.href}>{setup.text}</TextLink>}
+            {keeps} {setup && <TextLink href={setup.href}>{setup.text}</TextLink>}
           </p>
         </div>
 

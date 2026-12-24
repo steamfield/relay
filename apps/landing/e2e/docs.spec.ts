@@ -154,18 +154,16 @@ test("a listing is copied as it is written", { tag: "@desktop" }, async ({ page,
 test("the button beside the install command is marked, so analytics can count it", {
   tag: "@desktop",
 }, async ({ page }) => {
-  await page.route("**/docs/large-systems/", async (route) => {
-    const response = await route.fetch();
-    const html = await response.text();
-    const command = "<code>npm install @steamfield/relay</code></pre>";
-    const body = html.replace(/<code>(?:(?!<\/code>)[\s\S])*<\/code><\/pre>/, command);
-    await route.fulfill({ response, body });
+  await page.goto("/docs/getting-started/");
+  const marked = article(page).locator("[data-copy-install]");
+  await expect(marked).toHaveCount(1);
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async (text) => {
+      document.title = text;
+    };
   });
-  await page.goto("/docs/large-systems/");
-  await expect(article(page).locator("[data-copy-install]")).toHaveCount(1);
-  await expect(
-    article(page).getByRole("button", { name: "Copy", exact: true }).first(),
-  ).toHaveAttribute("data-copy-install");
+  await marked.click();
+  await expect(page).toHaveTitle("npm install @steamfield/relay");
 });
 
 test.describe("on a phone", () => {

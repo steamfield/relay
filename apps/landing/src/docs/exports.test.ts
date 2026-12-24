@@ -2,6 +2,7 @@
 import { createMarkdownProcessor } from "@astrojs/markdown-remark";
 import { expect, it } from "vitest";
 import { type DocsText, llmsFull, llmsIndex, markdownExport } from "./exports";
+import { pageFrontmatter } from "./page-frontmatter";
 import { publishedLinks } from "./page-links";
 import { pageText } from "./page-text";
 import type { DocsPage } from "./pages";
@@ -23,8 +24,7 @@ async function read(page: DocsPage, markdown: string): Promise<DocsText> {
   const { metadata } = await processor.render(markdown, {
     fileURL: new URL(`file:///repository/${page.file}`),
   });
-  const { title, description, links } = metadata.frontmatter;
-  return { ...page, title, description, links, markdown };
+  return { ...page, ...pageFrontmatter(metadata.frontmatter), markdown };
 }
 
 it("makes every link of an exported page absolute and changes nothing else", async () => {

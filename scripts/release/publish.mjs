@@ -26,15 +26,15 @@ async function submit({ archive, version, spec, npm }) {
     )
 }
 
-/** Returns whether npm showed the published archive before the waits ran out. */
+/** Waits for npm to show the published archive. Returns the outcome, with npm's last problem if it had one. */
 async function confirm({ spec, integrity, npm, wait }) {
   for (let waits = 0; ; waits++) {
     const shown = await askIntegrity({ spec, npm })
     if (shown.integrity) {
       requireSameArchive(spec, shown.integrity, integrity)
-      return true
+      return { outcome: 'published' }
     }
-    if (waits === confirmationWaits) return false
+    if (waits === confirmationWaits) return { outcome: 'unconfirmed', problem: shown.problem }
     await wait(confirmationDelay)
   }
 }
@@ -43,7 +43,7 @@ async function confirm({ spec, integrity, npm, wait }) {
  * Publishes the archive in a folder unless npm already has it, and returns `{ spec, outcome }`.
  *
  * The outcome is `published`, `already-published`, or `unconfirmed` when npm accepted the archive but
- * doesn't show it yet.
+ * doesn't show it yet. An unconfirmed one has the `problem` npm last had, if any.
  *
  * @param options.folder - A folder that `packRelease` wrote.
  * @param options.npm - Runs npm with arguments and returns `{ code, stdout, stderr }`. With
@@ -61,6 +61,5 @@ export async function publishArchive({ folder, npm, wait }) {
     return { spec, outcome: 'already-published' }
   }
   await submit({ archive, version, spec, npm })
-  const shown = await confirm({ spec, integrity, npm, wait })
-  return { spec, outcome: shown ? 'published' : 'unconfirmed' }
+  return { spec, ...(await confirm({ spec, integrity, npm, wait })) }
 }

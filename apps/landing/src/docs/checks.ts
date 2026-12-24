@@ -1,6 +1,7 @@
 /** Finds what's wrong with the docs as a whole, which no page can see by itself. */
 import { site } from "../site.ts";
 import type { DocsText } from "./exports.ts";
+import { repositoryTarget } from "./links.ts";
 import type { DocsPage } from "./pages.ts";
 
 /**
@@ -18,6 +19,25 @@ export function listProblems(pages: readonly DocsPage[], files: readonly string[
     ...missing.map((file) => `src/docs/pages.ts lists ${file}, but there is no such file.`),
     ...unlisted.map((file) => `${file} isn't in src/docs/pages.ts, so nobody could find it.`),
   ];
+}
+
+/**
+ * Finds links to files of the repository that aren't there.
+ *
+ * @param exists Says whether a path, counted from the repository root, leads to something.
+ * @returns One sentence for each such link.
+ */
+export function missingFileProblems(
+  pages: readonly Pick<DocsText, "file" | "links">[],
+  exists: (path: string) => boolean,
+): string[] {
+  return pages.flatMap(({ file, links }) =>
+    links.flatMap(({ href }) => {
+      const target = repositoryTarget(href, file);
+      if (target === null || exists(target.path)) return [];
+      return [`${file} links to ${href}, but there is no such file.`];
+    }),
+  );
 }
 
 /** A page with the anchors its headings have. */

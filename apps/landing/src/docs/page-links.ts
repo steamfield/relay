@@ -3,6 +3,7 @@ import { relative, sep } from "node:path";
 import type { RemarkPlugin } from "@astrojs/markdown-remark";
 import { visit } from "unist-util-visit";
 import { siteLink } from "./links.ts";
+import type { PageFrontmatter } from "./page-frontmatter.ts";
 
 /** One link of a page. */
 export type PageLink = {
@@ -35,8 +36,9 @@ export const publishedLinks: RemarkPlugin<[{ root: string }]> =
       node.url = siteLink(href, from);
       links.push({ href, address: node.url, start, end });
     });
+    const known: Pick<PageFrontmatter, "links"> = { links };
     file.data.astro = {
       ...file.data.astro,
-      frontmatter: { ...file.data.astro?.frontmatter, links },
+      frontmatter: { ...file.data.astro?.frontmatter, ...known },
     };
   };

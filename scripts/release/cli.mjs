@@ -12,8 +12,9 @@ const project = resolve(import.meta.dirname, '../..')
 const outcomeMessages = {
   published: (spec) => `Published ${spec}.`,
   'already-published': (spec) => `npm already has this archive as ${spec}. Nothing to do.`,
-  unconfirmed: (spec) =>
-    `Warning: npm accepted ${spec} but doesn't show it yet. Check it with npm view ${spec}.`,
+  unconfirmed: (spec, problem) =>
+    `Warning: npm accepted ${spec} but doesn't show it yet. Check it with npm view ${spec}.` +
+    (problem ? ` ${problem}` : ''),
 }
 
 async function readNotes(tag) {
@@ -37,8 +38,8 @@ const commands = {
     console.log(await readNotes(tag))
   },
   async publish(folder) {
-    const { spec, outcome } = await publishArchive({ folder: resolve(folder), npm: runNpm, wait })
-    console.log(outcomeMessages[outcome](spec))
+    const { spec, outcome, problem } = await publishArchive({ folder: resolve(folder), npm: runNpm, wait })
+    console.log(outcomeMessages[outcome](spec, problem))
   },
 }
 
