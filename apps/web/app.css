@@ -25,7 +25,8 @@ body { margin: 0 }
   padding: 0 var(--gutter);
 }
 .brand { color: inherit; text-decoration: none; gap: 9px; letter-spacing: -1.2px; font-size: 23px; font-weight: 730 }
-.brand svg { color: var(--relay-action) }
+.mark-plate { fill: var(--relay-later) }
+.mark-part { fill: var(--relay-paper); stroke: var(--relay-ink) }
 .shell nav { height: 100%; gap: 4px }
 .shell nav a {
   display: grid;

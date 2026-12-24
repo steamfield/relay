@@ -232,7 +232,7 @@ Scaffold: b00ae66
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | README.md, .github/images/, scripts/readme-images.mjs, AGENTS.md, tests/readme.test.mjs | docs/getting-started.md | | opus | running | deliver/public-release-3a | README links and examples pass |
 | b | M | apps/landing/src/sections/, apps/landing/src/diagrams/plan.md, apps/landing/src/components/, apps/landing/src/site.ts, apps/landing/e2e/start.spec.ts, apps/landing/e2e/hosts.spec.ts, apps/landing/public/og.png, apps/landing/scripts/og.mjs, apps/landing/e2e/fit.spec.ts, apps/landing/e2e/write.spec.ts, apps/landing/README.md | DESIGN.md | | opus | running | deliver/public-release-3b | landing gate passes |
-| c | S | apps/web/, tests/playground.test.mjs, tests/playground-shell.test.mjs | contracts | | sonnet | running | deliver/public-release-3c | Playground and Read tests pass |
+| c | S | apps/web/, tests/playground.test.mjs, tests/playground-shell.test.mjs | contracts | | sonnet | merged | deliver/public-release-3c | Playground and Read tests pass |
 
 Phase 2's scaffold adds the dependencies (`@astrojs/markdown-remark`, `posthog-js`, `wrangler`) and lockfile, the `serve` and `deploy` scripts, stubs for every new module with BaseLayout already calling `src/analytics/start.ts`, and a placeholder for every docs page so lane b builds before lane a lands. The Worker config, headers and their test are written inline while the lanes run.
 
