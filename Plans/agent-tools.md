@@ -367,9 +367,11 @@ Test cases, packaging: the archive has `dist/cli/relay.js` and the guides, `pack
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | apps/cli/tests/, apps/cli/e2e/, tests/author.test.mjs | contracts, apps/cli/src/ | | codex | pending | | the cases above are covered and each was seen failing |
-| b | M | scripts/candidate/, scripts/consumer.mjs, tests/packed.mjs, .github/workflows/library.yml | contracts, scripts/candidate/library.mjs | tests/packaging.test.mjs, tests/candidate/build.test.mjs | opus | pending | | its tests pass and `npm run candidate` finishes from a clean export |
-| c | S | tests/packaging.test.mjs, tests/candidate/build.test.mjs | contracts, scripts/candidate/library.mjs | | codex | pending | | the packaging cases are covered |
+| a | M | apps/cli/tests/, apps/cli/e2e/, tests/author.test.mjs | contracts, apps/cli/src/ | | codex | running | deliver/relay-cli-1a | the cases above are covered and each was seen failing |
+| b | M | scripts/candidate/, scripts/consumer.mjs, tests/packed.mjs, .github/workflows/library.yml | contracts, scripts/candidate/library.mjs | tests/packaging.test.mjs, tests/candidate/build.test.mjs | opus | running | deliver/relay-cli-1b | its tests pass and `npm run candidate` finishes from a clean export |
+| c | S | tests/packaging.test.mjs, tests/candidate/build.test.mjs | contracts, scripts/candidate/library.mjs | | codex | running | deliver/relay-cli-1c | the packaging cases are covered |
+
+Scaffold: dedf8900
 
 #### Lane a brief
 
@@ -636,7 +638,7 @@ Defaults chosen here, which Riley can change: npm and Node instead of the starte
 
 Phase tags, review findings and what happened to each go here.
 
-### Phase 1
+### The first phase
 
 - 23 December, checking the ground. All six types are on `main`: flowchart, sequence, state, ER, class and Gantt. `Summary` gained `type`, `messages` and `notes` on a view, and nothing was renamed, so the command prints it unchanged. The guides are still `author-guide.md` and `large-systems.md`, which cover every type, so there are no extra topics. The landing page's shop now has 19 views: the brief still asks for 15.
 - Riley asked for the agents to be Codex Astra and Claude Opus, with tests and code written by different ones. The scaffold holds the finished `check`, `guide` and `describe`, so lanes a and c became their tests.
