@@ -153,6 +153,14 @@ test('a mindmap draws with Relay’s line below its header, and with blank lines
   assert.deepEqual(await labels('mindmap\n Root\n  Read\n%% One\n%% Two\n  Write\n\n%%@relay 1'), plain)
 })
 
+test('a timeline too long to go across reads down a wide page in the same text size as a short one', async () => {
+  const drawn = async (periods) => (await draw('timeline\n' + rows(periods, ' Period '))).layouts.wide
+  const [short, long] = [await drawn(3), await drawn(9)]
+  assert.ok(long.height > long.width)
+  const sizeOf = ({ picture }) => /<svg [^>]*font-size="([\d.]+)"/.exec(picture.svg)[1]
+  assert.equal(sizeOf(long), sizeOf(short))
+})
+
 for (const source of ['mindmap\n Root\n  Leaf', 'timeline\n Before\n Now : Leaf'])
   test(source.split('\n')[0] + ' keeps readable author text and replaces unreadable text', async () => {
     for (const [color, expected] of [['#eeeeee', '#eeeeee'], ['#111111', '#ffffff']]) {

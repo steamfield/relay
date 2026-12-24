@@ -94,11 +94,11 @@ function adjust(svg: string) {
   return crop(joined, time, left, bottom)
 }
 
-/** Keeps the author's direction on a wide page when it fits. A phone always reads down. */
+/** Keeps the author's direction on a wide page when it fits. A phone always reads down, in larger text that shrinks. */
 export const arrangeTimeline: Arrange = ({ source }, mode) => {
-  const down: Arrangement = {
+  const down = (fontSize: number): Arrangement => ({
     source: source.replace(/^(\s*)timeline(?:[ \t]+(?:LR|TD)\b)?/i, '$1timeline TD'),
-    sizes: { fontSize: 24 }, adjust,
-  }
-  return mode === 'phone' ? [down] : [{ sizes: { fontSize: 15 }, adjust }, down]
+    sizes: { fontSize }, adjust,
+  })
+  return mode === 'phone' ? [down(24)] : [{ sizes: { fontSize: 15 }, adjust }, down(15), down(24)]
 }

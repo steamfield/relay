@@ -158,7 +158,7 @@ Phone means the layout, not the width. `layout(view, 328)` is an article that ha
 | Pie | Legend beside it, text 17. Then legend below | Legend below, with text at 18, 20 and 22 |
 | XY | 720 × 340, or the column's width when that is narrower, with values in the bars. Then without them | 328 × 280, with values in the bars. Then without them |
 | Mindmap | Topics up to 200 px wide, text 15. Then up to 120 | Topics up to 120 px, text 13 |
-| Timeline | The author's direction, text 15. Then `TD`, text 24 | `TD`, text 24 |
+| Timeline | The author's direction, text 15. Then `TD`, text 15, then 24 | `TD`, text 24 |
 | Git graph | The author's direction, text 15. Then `TB` with level labels | `TB`, with level labels and tags |
 
 Measured with the trial's samples and the docs: a pie of 490 × 538 comes to 12.05 px at 328. A long label makes it 527 wide and 11.2 px, which is why 20 is next. A timeline's `TD` is 610 wide whatever it says, so text of 24 becomes 12.9. A Git graph of two branches is 302 × 397 and isn't scaled. Six branches are 507 and scroll. A mindmap can't be narrower than about 750 with three levels on both sides, so it scrolls.
@@ -697,7 +697,7 @@ No question is left for the owner.
   - Mermaid draws 102 of the XY cases and 99 of the timeline ones, not 129 and 100.
   - The colors of a chart's series depend on its series, so `variablesOf(kind, series)` lists the variables and the checks read the data first.
   - Phase 1's limit for `validate` was too low for the four readers.
-- 24 December 2026: looked at Mermaid's documentation examples in light, dark and a team's dark, wide and on a phone. 73 of 74 draw; the England timeline has an event over 80 characters and gives `E_LIMIT`. That found two problems no test had. A mindmap with `%%@relay 1` right below its header never drew, since Mermaid refuses the blank line Relay left there. The names of points in an XY chart were cut off at the right edge, sat on the numbers of the value axis, and ran into each other on a phone. They now move inside, and away from each other and from the lines.
+- 24 December 2026: looked at Mermaid's documentation examples in light, dark and a team's dark, wide and on a phone. 73 of 74 draw; the England timeline has an event over 80 characters and gives `E_LIMIT`. That found two problems no test had. A mindmap with `%%@relay 1` right below its header never drew, since Mermaid refuses the blank line Relay left there. The names of points in an XY chart were cut off at the right edge, sat on the numbers of the value axis, and ran into each other on a phone. They now move inside, and away from each other and from the lines. A long timeline on a wide page had the phone's large text, and now has 15.
 
 ## Follow-ups
 
