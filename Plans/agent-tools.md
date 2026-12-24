@@ -413,6 +413,7 @@ Also in this phase: add `apps/cli` and `build:cli` to `AGENTS.md`, `Architecture
 
 ### Phase 2: See it and rename it
 
+Tag: relay-cli-phase-2
 Demo: `relay sheet shop.md --out drawings --png`, then `relay rename shop.md shop.orders purchases`, on a copy of `apps/landing/src/diagrams/shop.md`.
 Depends on: phase 1
 
@@ -446,6 +447,7 @@ Finish this phase by running the [shop brief](agent-tools-briefs.md#the-shop) on
 
 ### Phase 3: Playground links
 
+Tag: relay-cli-phase-3
 Demo: `relay link` prints an address, and it opens the same diagrams in Playground.
 Depends on: phase 1
 
@@ -491,7 +493,7 @@ Test cases, Playground: one for each row of the table above, in Chromium. The fi
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/link/, apps/cli/src/core/link.ts, apps/cli/src/commands/link.ts, apps/cli/src/commands/open.ts, apps/cli/src/platform/opener.ts, tests/link-regressions.test.mjs | contracts, src/markdown/document.ts | tests/link.test.mjs, apps/cli/tests/link.test.ts | opus | pending | | its tests pass |
+| a | M | src/link/, apps/cli/src/core/link.ts, apps/cli/src/commands/link.ts, apps/cli/src/commands/open.ts, apps/cli/src/platform/opener.ts, tests/link-regressions.test.mjs | contracts, src/markdown/document.ts | tests/link.test.mjs, apps/cli/tests/link.test.ts | opus | merged | | its tests pass |
 | b | M | apps/web/, tests/playground-regressions.test.mjs | contracts, tests/playground.test.mjs | tests/playground-link.test.mjs | opus | merged | deliver/relay-cli-3b | its tests pass, and the older Playground tests |
 
 The scaffold implements all four functions, since both lanes call them. Lane a covers their edge cases. The scaffold also adds the `./link` export, its line in `tests/candidate/consumer.test.mjs` its entry in `scripts/bundles.mjs`, and WebKit and Firefox to the Playwright install in `library.yml`.
@@ -502,6 +504,7 @@ Update `Apps.md` (its Playground section calls links planned) and `docs/install.
 
 ### Phase 4: The skill
 
+Tag: relay-cli-phase-4
 Demo: in an empty project with only the packed package, ask Claude Code for a diagram without mentioning Relay's command.
 Depends on: phase 2, phase 3
 
@@ -544,6 +547,7 @@ Then two trials, as [the briefs](agent-tools-briefs.md#how-to-run-one) describe:
 
 ### Phase 5: MCP server for apps without a shell
 
+Tag: relay-cli-phase-5
 Demo: Claude Desktop, with `npx relay-diagrams mcp` in its settings, answers "draw how a library lends a book" with a picture.
 Depends on: phase 2, phase 3
 
@@ -583,8 +587,8 @@ Test cases: `listTools` gives four tools with descriptions; each tool's success 
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | S | src/author/sheet.ts, src/author/index.ts, tests/sheet-regressions.test.mjs | src/render/svg.ts | tests/sheet.test.mjs | sonnet | pending | | its tests pass |
-| b | M | apps/cli/src/mcp/, apps/cli/src/commands/mcp.ts, apps/cli/tests/mcp-regressions.test.ts | contracts, the typescript-mcp starter | apps/cli/tests/mcp.test.ts, apps/cli/e2e/mcp.test.ts | opus | pending | | its tests pass |
+| a | S | src/author/sheet.ts, src/author/index.ts, tests/sheet-regressions.test.mjs | src/render/svg.ts | tests/sheet.test.mjs | sonnet | merged | | its tests pass |
+| b | M | apps/cli/src/mcp/, apps/cli/src/commands/mcp.ts, apps/cli/tests/mcp-regressions.test.ts | contracts, the typescript-mcp starter | apps/cli/tests/mcp.test.ts, apps/cli/e2e/mcp.test.ts | opus | merged | | its tests pass |
 
 Lane b's picture tests need `drawView`, so the scaffold writes a working first version and lane a finishes its error cases. The scaffold also adds the SDK and Zod to `apps/cli`. `drawView` needs its line in `tests/candidate/consumer.test.mjs`.
 
