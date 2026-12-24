@@ -62,6 +62,8 @@ A row can start when every RFC it requires is Done and its outside inputs exist.
 
 States are Ready, Active, Waiting, Blocked, Done and Later. "Awaiting review" means it's built and tested, and the owner hasn't accepted it formally. To take a row, put your name on it and set it to Active. If something blocks it, say what in the last column. When it's finished, link the [evidence](RFCs/README.md#closing-an-rfc). This table owns current status.
 
+The owner accepted 011, 012 and 014 to 023 on 24 December 2026. The checks their evidence leaves open, such as real phones, screen readers and Firefox, are in [025](RFCs/025-assurance.md#checks-carried-over), and those that need participants are in [026](RFCs/026-pilot.md).
+
 ### Research and integrated proof
 
 | Rank | Technical RFC | Requires | State | Owner | Exit evidence |
@@ -81,24 +83,24 @@ States are Ready, Active, Waiting, Blocked, Done and Later. "Awaiting review" me
 | Rank | Technical RFC | Requires | State | Owner | Exit evidence |
 | --- | --- | --- | --- | --- | --- |
 | 3 | [010 · Record decisions and set up the project](RFCs/010-foundation.md) | 006, 008, 009 | Active | Astra | [Foundation and clean install](evidence/010/README.md) · 008 and 009 still open |
-| 4 | [011 · Parse graphs and Relay commands](RFCs/011-source.md) | 010 | Awaiting review | Astra | [Graph and command checks](evidence/011/README.md) · Two Mermaid versions |
-| 4 | [012 · Compile time, state and transcripts](RFCs/012-story.md) | 010 | Awaiting review | Astra | [Seek and transcript checks](evidence/012/README.md) · Boundary and replay results |
+| 4 | [011 · Parse graphs and Relay commands](RFCs/011-source.md) | 010 | Done | Astra | [Graph and command checks](evidence/011/README.md) · Two Mermaid versions |
+| 4 | [012 · Compile time, state and transcripts](RFCs/012-story.md) | 010 | Done | Astra | [Seek and transcript checks](evidence/012/README.md) · Boundary and replay results |
 | 4 | [013 · Place components and route connections](RFCs/013-geometry.md) | 010 | Active | Astra | [Geometry and label checks](evidence/013/README.md) · Device and routing review pending |
-| 4 | [014 · Resolve Markdown blocks and view trees](RFCs/014-documents.md) | 010 | Awaiting review | Astra | [Document resolution](evidence/014/README.md) · Two hosts and range checks |
-| 4 | [015 · Validate and serialize prepared scenes](RFCs/015-payload.md) | 010 | Awaiting review | Astra | [Scene and view index codecs](evidence/015/README.md) · Rejection and browser results |
-| 5 | [016 · Ship the static compiler and SVG renderer](RFCs/016-render.md) | 011, 012, 013, 015 | Awaiting review | Astra | [Static gallery](evidence/016/README.md) · Visual review pending |
+| 4 | [014 · Resolve Markdown blocks and view trees](RFCs/014-documents.md) | 010 | Done | Astra | [Document resolution](evidence/014/README.md) · Two hosts and range checks |
+| 4 | [015 · Validate and serialize prepared scenes](RFCs/015-payload.md) | 010 | Done | Astra | [Scene and view index codecs](evidence/015/README.md) · Rejection and browser results |
+| 5 | [016 · Ship the static compiler and SVG renderer](RFCs/016-render.md) | 011, 012, 013, 015 | Done | Astra | [Static gallery](evidence/016/README.md) · Visual comparison is in 025 |
 
 ### Interaction, publishing and apps
 
 | Rank | Technical RFC | Requires | State | Owner | Exit evidence |
 | --- | --- | --- | --- | --- | --- |
-| 6 | [017 · Add playback and step inspection](RFCs/017-player.md) | 016 | Awaiting review | Astra | [Playback, zoom walkthrough and QA guide](evidence/017/README.md) |
-| 6 | [018 · Build documents and publish through remark](RFCs/018-publish.md) | 014, 016 | Awaiting review | Astra | [Publication, validation and agent diagnostics](evidence/018/README.md) |
-| 7 | [019 · Navigate connected diagrams](RFCs/019-explorer.md) | 014, 017 | Awaiting review | Astra | [Navigation, interruption and phone traces](evidence/019/README.md) |
-| 8 | [020 · Expose the embeddable Markdown reader](RFCs/020-reader.md) | 018, 019 | Awaiting review | Astra | [Embedded reader, revision races and limits](evidence/020/README.md) |
-| 9 | [021 · Build the browser Read view](RFCs/021-read.md) | 020 | Awaiting review | Astra | [Local documents and editing](evidence/021/README.md) |
-| 9 | [022 · Build Playground and export](RFCs/022-playground.md) | 020 | Awaiting review | Astra | [Live editing, repair and export](evidence/022/README.md) |
-| 9 | [023 · Package the VS Code extension](RFCs/023-vscode.md) | 020 | Awaiting review | Astra | [Packaged build and desktop profiles](evidence/023/README.md) |
+| 6 | [017 · Add playback and step inspection](RFCs/017-player.md) | 016 | Done | Astra | [Playback, zoom walkthrough and QA guide](evidence/017/README.md) |
+| 6 | [018 · Build documents and publish through remark](RFCs/018-publish.md) | 014, 016 | Done | Astra | [Publication, validation and agent diagnostics](evidence/018/README.md) |
+| 7 | [019 · Navigate connected diagrams](RFCs/019-explorer.md) | 014, 017 | Done | Astra | [Navigation, interruption and phone traces](evidence/019/README.md) |
+| 8 | [020 · Expose the embeddable Markdown reader](RFCs/020-reader.md) | 018, 019 | Done | Astra | [Embedded reader, revision races and limits](evidence/020/README.md) |
+| 9 | [021 · Build the browser Read view](RFCs/021-read.md) | 020 | Done | Astra | [Local documents and editing](evidence/021/README.md) |
+| 9 | [022 · Build Playground and export](RFCs/022-playground.md) | 020 | Done | Astra | [Live editing, repair and export](evidence/022/README.md) |
+| 9 | [023 · Package the VS Code extension](RFCs/023-vscode.md) | 020 | Done | Astra | [Packaged build and desktop profiles](evidence/023/README.md) |
 
 ### Release candidate and acceptance
 

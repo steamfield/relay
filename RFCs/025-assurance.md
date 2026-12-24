@@ -25,6 +25,18 @@ Evaluate the immutable candidate against the [quality floor](../Quality-bar.md#r
 | Lifecycle | Rapid edits, double mount, visibility changes, failed enhancement, detached roots, repeated teardown and stale exports. | A leaked clock, redirected edit, missing explanation or inaccessible return blocks release. |
 | Data boundaries | Inspect offline requests, storage, document URLs, diagnostic handling, untrusted content and the editor bridge using synthetic inputs. | Stop on unintended disclosure, execution or out-of-scope file access. |
 
+## Checks carried over
+
+The owner accepted RFCs 011, 012 and 014 to 023 with these checks open. The matrix already has the visual comparison, Firefox, screen readers, real phones, browser zoom and print. The pilot in [026](026-pilot.md) has reader comprehension and the author tasks. These are the rest:
+
+- [ ] Sanitize a published page with a common third-party sanitizer and its usual settings. Check that the figures still show, and play where the needed attributes are allowed ([018](../evidence/018/README.md)).
+- [ ] Copy from Playground and Read in Chromium, Firefox and WebKit, also with the clipboard blocked ([022](../evidence/022/README.md)).
+- [ ] Use the real file dialogs: open a file in Read, cancel a download, and export from VS Code, also after Save As ([021](../evidence/021/README.md), [023](../evidence/023/README.md)).
+- [ ] Try the VS Code preview in a high contrast theme, on Windows or Linux, and on a newer version than 1.150.0 ([023](../evidence/023/README.md)).
+- [ ] Compare the same document in the web reader and the VS Code preview ([023](../evidence/023/README.md)).
+
+## In a real page
+
 Replace one original illustration in an isolated local copy of an rr or Foreman page. Keep the page navigation, copy, type, theme and actual container width unchanged. Retain the integration diff and original and replacement captures at phone and desktop widths. Apply every [reference criterion](../Quality-bar.md#reference-floor) in context. A fixture-specific style, coordinate or component fails this check. Leave the original checkout and deployed site untouched.
 
 Measure cold start separately. Run 30 warm compiles per canonical story with both layouts and target p95 below 250 ms. Measure browser entry below 35 KiB gzip including the clock, reporting CSS, per-figure data and explorer costs separately. At 60 Hz sample ten full runs with two figures and target p95 updates below 8 ms. Verify zero callbacks after suspension or teardown.
