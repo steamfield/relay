@@ -756,7 +756,7 @@ Each line begins with `%%@` immediately followed by the command. Arguments are s
 | `%%@send a -> b` | In a flowchart. A [state diagram](#playing-a-state-diagram) has its own sends. Write the sender first. Either end can be a group. A link to a member does not count as a link to its group. Take the first link declared from a to b. If links exist only the other way, travel back along the first of those. Require a link between the two. |
 | `%%@send a -> b via e1 "Question"` | Use the link whose author named it `e1`, in either direction. A label and a tone can follow. |
 | `%%@send a -> b "Question" attention` | An optional label names this transfer. An optional tone after a label can be `attention` or `blocked`. Attention marks a delivered request requiring notice. Blocked means an unsuccessful attempt at the receiving end. Neither changes a node by itself. |
-| `%%@then` | Start the next group of simultaneous actions in this same step. Keep the caption and one index entry. |
+| `%%@then` | Start the next group of simultaneous actions in the same step. The step keeps its one caption and counts as one step. |
 | `%%@owner resource caller` | Show who holds any connected resource. Requires an unowned node and a link in either direction. `%%@owner resource -` releases an existing hold. Ownership is independent of work status. |
 | `%%@state id waiting "No host free"` | Set state and optional detail. Choose `idle`, `running`, `waiting`, `done` or `failed`. Omitting detail clears the previous detail. |
 
@@ -834,7 +834,7 @@ Use one metadata line immediately after the marker in each participating fence. 
 | `%%@view shop.payments` | The interior of node or named group `payments` in Shop. Inherit its title. |
 | `%%@view shop.payments.retry` | Inside Payments, resolve `retry` against that diagram's local IDs. |
 
-Use existing ID and title rules for each segment and root title. One segment requires a title except in a Gantt chart or a [chart Mermaid draws](#charts-mermaid-draws). Longer paths take no title. Dots separate segments. An ID with a dot of its own goes in quotes, as in `shop."api.v2"`. `compile` reads one block, so it draws that diagram alone. Connecting views takes the whole document.
+Each part of a path is an ID from the diagram above it. A path with one part needs a quoted title, except in a Gantt chart or a [chart Mermaid draws](#charts-mermaid-draws). Longer paths take no title. Dots separate the parts. An ID with a dot of its own goes in quotes, as in `shop."api.v2"`. `compile` reads one block, so it draws that diagram alone. Connecting views takes the whole document.
 
 A root starts a run of fences with nothing but blank lines between them. Another root, a block without a view declaration, or text ends the run, and so does moving into or out of a list or a quote. Relay never collects diagrams from across a page by name. A child needs an earlier parent in that run. The same root ID may be used in a separate run. Every path adds exactly one ID to its parent's path. A group can open a view, and so can the parts in it.
 

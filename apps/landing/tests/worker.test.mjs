@@ -74,11 +74,14 @@ test("a page is checked for changes and can't be framed", async () => {
   assert.equal(headers.get("content-security-policy"), null);
 });
 
-test("a file with a hash in its name is kept for a year", async () => {
+test("a file with a hash in its name is kept for a day, and so is a missing one", async () => {
   const styles = readdirSync(join(app, "dist/_astro")).find((name) => name.endsWith(".css"));
   const { status, headers } = await get(`/_astro/${styles}`);
   assert.equal(status, 200);
-  assert.equal(headers.get("cache-control"), "public, max-age=31536000, immutable");
+  assert.equal(headers.get("cache-control"), "public, max-age=86400");
+  const gone = await get("/_astro/gone.abc123.js");
+  assert.equal(gone.status, 404);
+  assert.equal(gone.headers.get("cache-control"), "public, max-age=86400");
 });
 
 test("Playground and its files carry the policy that keeps a diagram in the browser", async () => {

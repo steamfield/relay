@@ -93,3 +93,10 @@ it("puts the pages one after another in the full export", async () => {
     "# Draw\n\nSee [limits](https://relay.steamfield.io/docs/limits/).\n\n# Limits\n\nSixty parts.\n",
   );
 });
+
+it("changes a link's address and leaves a title that repeats it", async () => {
+  const page = await read(render, '# Draw\n\nSee [limits.md](limits.md "See limits.md").');
+  expect(markdownExport(page)).toBe(
+    '# Draw\n\nSee [limits.md](https://relay.steamfield.io/docs/limits/ "See limits.md").\n',
+  );
+});

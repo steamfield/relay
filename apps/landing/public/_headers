@@ -2,8 +2,10 @@
 # and a repeated header is joined to the first, so a rule that replaces one detaches it with `!` first.
 # tests/worker.test.mjs checks what is served.
 
+# A day, because the rule also covers a missing file: one asked for in the middle of a deploy would otherwise
+# stay missing in that browser for a year.
 /_astro/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=86400
 
 /*
   X-Content-Type-Options: nosniff

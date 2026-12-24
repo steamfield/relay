@@ -5,7 +5,7 @@ What Relay runs on, how much one diagram can hold, and what readers see without 
 ## Where it runs
 
 - The library and the `relay` command need Node 24 or newer. The package is ESM only.
-- Published pages and the reader need a browser with ES2023 support. Relay is tested in Chromium and WebKit. In Firefox, only Playground's links have a test.
+- Published pages and the reader need a browser with ES2023 support. Playing a published page is tested in Chromium, Firefox and WebKit, and everything else mostly in Chromium.
 - The [extension](vscode.md) needs VS Code desktop 1.150.0 or newer. VS Code for the Web and virtual workspaces aren't supported.
 
 Relay hasn't been tested with screen readers, on physical phones and tablets, or with HTML sanitizers.
@@ -32,7 +32,7 @@ A diagram over a limit gets `E_LIMIT`. The way out is usually to [put some of it
 
 A task in a Gantt chart can change up to six parts, all in one system in the same document. The text of one diagram can take 32 KiB. A document can have 50 diagrams and 2 MiB of text.
 
-Only flowcharts, sequences and state diagrams play steps. Relay ignores scripts and callbacks in the source. A part, state, class or task can link to a web page, an email address or a path on your site.
+Only flowcharts, sequences and state diagrams play steps. Relay never runs a script from the source. It leaves out callbacks with a warning, and refuses a `javascript:` address or a script tag in a label. A part, state, class or task can link to a web page, an email address or a path on your site.
 
 ## Without JavaScript
 

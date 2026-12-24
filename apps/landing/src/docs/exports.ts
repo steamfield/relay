@@ -16,7 +16,8 @@ export type DocsText = DocsPage & {
 /** A link's Markdown with its address made absolute. */
 function absoluteLink(page: DocsText, { href, address, start, end }: PageLink): string {
   const written = page.markdown.slice(start, end);
-  const at = written.lastIndexOf(href);
+  // The address follows the words, and a title can repeat it.
+  const at = written.indexOf(href, Math.max(written.lastIndexOf("]("), written.indexOf("]:")));
   // An address with escapes in it isn't written the way it reads. It stays when it's absolute already.
   if (at < 0) {
     if (address === href) return written;

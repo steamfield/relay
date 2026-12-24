@@ -8,7 +8,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { build } from 'esbuild'
-import { chromium } from 'playwright-core'
+import { chromium, firefox, webkit } from 'playwright-core'
 import { decodeLink } from '@steamfield/relay/link'
 import { prepareDocument } from '@steamfield/relay/publish'
 import { docsPages } from '../apps/landing/src/docs/pages.ts'
@@ -212,29 +212,34 @@ test('the pages built from the publishing page show the story without scripts an
   })
   const site = await serve({ directory: join(consumer, 'public') })
   context.after(() => site.close())
-  const browser = await chromium.launch()
-  context.after(() => browser.close())
-  for (const name of ['orders.html', 'checkout.html']) {
-    const still = await browser.newPage({ javaScriptEnabled: false })
-    await still.goto(site.url + name)
-    assert.ok(await still.locator('figure svg').first().isVisible(), `${name} drawing`)
-    assert.ok(await still.getByText('Checkout submits the order').first().isVisible(), `${name} written step`)
-    const live = await browser.newPage()
-    const errors = []
-    live.on('pageerror', (error) => errors.push(error.message))
-    await live.goto(site.url + name)
-    await live.getByRole('button', { name: 'Play from start' }).click()
-    await live.getByRole('button', { name: 'Pause' }).waitFor()
-    await live.evaluate(() => playback.remove())
-    assert.equal(await live.locator('.relay-controls').count(), 0, `${name} without a player`)
-    assert.ok(await live.getByText('Checkout submits the order').first().isVisible(), `${name} text without a player`)
-    await live.evaluate(() => playback.add())
-    assert.equal(await live.locator('.relay-controls').count(), 1, `${name} with one player again`)
-    await live.getByRole('button', { name: 'Play from start' }).click()
-    await live.getByRole('button', { name: 'Pause' }).waitFor()
-    assert.deepEqual(errors, [], name)
-  }
+  for (const engine of [chromium, firefox, webkit])
+    for (const name of ['orders.html', 'checkout.html'])
+      await context.test(`${name} in ${engine.name()}`, (page) => playsAndStays(page, engine, site.url + name))
 })
+
+/** A page shows its drawing and steps without scripts, plays, and gives up and gets back its player. */
+async function playsAndStays(context, engine, address) {
+  const browser = await engine.launch()
+  context.after(() => browser.close())
+  const still = await browser.newPage({ javaScriptEnabled: false })
+  await still.goto(address)
+  assert.ok(await still.locator('figure svg').first().isVisible(), 'drawing')
+  assert.ok(await still.getByText('Checkout submits the order').first().isVisible(), 'written step')
+  const live = await browser.newPage()
+  const errors = []
+  live.on('pageerror', (error) => errors.push(error.message))
+  await live.goto(address)
+  await live.getByRole('button', { name: 'Play from start' }).click()
+  await live.getByRole('button', { name: 'Pause' }).waitFor()
+  await live.evaluate(() => playback.remove())
+  assert.equal(await live.locator('.relay-controls').count(), 0, 'without a player')
+  assert.ok(await live.getByText('Checkout submits the order').first().isVisible(), 'text without a player')
+  await live.evaluate(() => playback.add())
+  assert.equal(await live.locator('.relay-controls').count(), 1, 'with one player again')
+  await live.getByRole('button', { name: 'Play from start' }).click()
+  await live.getByRole('button', { name: 'Pause' }).waitFor()
+  assert.deepEqual(errors, [])
+}
 
 test('the docs import only what the package exports', () => {
   const { exports } = JSON.parse(read('package.json'))
