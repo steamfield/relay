@@ -22,7 +22,9 @@ before(async () => {
   const bundle = await build({
     stdin: {
       contents: `import { loadPlayers, mountArticle } from 'relay-diagrams/bootstrap'
-        window.relay = { loadPlayers, mountArticle }`,
+        import { mountExplorer } from 'relay-diagrams/explorer'
+        import { mount } from 'relay-diagrams/player'
+        window.relay = { loadPlayers, mountArticle, mount, mountExplorer }`,
       resolveDir: process.cwd(),
     },
     bundle: true, write: false, splitting: true, format: 'esm', outdir: 'out', chunkNames: '[name]-[hash]',

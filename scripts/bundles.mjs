@@ -90,7 +90,7 @@ for (const name of [
   if (['player', 'explorer', 'bootstrap'].includes(name)) assert.ok(report[name].gzip < 35 * 1024, name + ' exceeds 35 KiB')
   console.log(name, report[name].bytes, 'bytes,', report[name].gzip, 'gzip')
   if (name === 'bootstrap') {
-    for (const [type, limit] of [['sequence', 12], ['state', 9], ['gantt', 6.5]]) {
+    for (const [type, limit] of [['sequence', 12], ['state', 9], ['gantt', 7]]) {
       const extra = Object.keys(outputs).find((file) => outputs[file].entryPoint?.endsWith(`player/${type}.js`))
       const { bytes, gzip } = total(bundle, downloaded(outputs, extra).filter((file) => !first.includes(file)))
       console.log(type + ', when a page has one', bytes, 'bytes,', gzip, 'gzip')

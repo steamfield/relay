@@ -57,6 +57,8 @@ function* places(part: Edges, { w, h }: typeof size): Generator<Point> {
     for (const x of between(right, left)) yield { x, y }
   for (const x of [right, left])
     for (const y of between(corner, low)) yield { x, y }
+  // For an entry in a legend, which has words where the other places are.
+  yield { x: part.right + clear, y: (part.top + part.bottom - h) / 2 }
 }
 
 /** Finds the first place that covers nothing it has to stay clear of, if there is one. */
@@ -95,8 +97,11 @@ function written(pin: Element) {
 /** Finds the parts to tag and what is around them. What a story has cropped out of the drawing isn't there. */
 function survey(map: HTMLElement, ids: string[]) {
   const drawing = shownDrawing(map)
-  if (!drawing) return
+  // A plan can hold the system that changes, and its tasks never get a tag.
+  if (!drawing || map.closest('[data-type=gantt]')) return
   const seen = edgesOf(drawing)
+  // The legend of a wide sequence is a drawing of its own, which stays in sight under the one that scrolls.
+  const legend = map.querySelector(`:scope > div[data-layout="${drawing.dataset.layout}"]`)
   const pins = [...map.querySelectorAll('[data-pin]')]
   const drawn = (selector: string) =>
     [...drawing.querySelectorAll(selector)].map(edgesOf).filter((edges) => meet(edges, seen))
@@ -105,19 +110,27 @@ function survey(map: HTMLElement, ids: string[]) {
   const start = { x: left + map.clientLeft - map.scrollLeft, y: top + map.clientTop - map.scrollTop }
   // A map that scrolls cuts off what is above it. At the sides a tag would make the page or the map scroll.
   const roof = map.classList.contains(roomy) ? -Infinity : start.y
+  const bounds = {
+    left: Math.max(start.x, seen.left - reach),
+    top: Math.max(roof, Math.min(seen.top, ...pins.map((pin) => edgesOf(pin).top)) - reach),
+    right: Math.min(start.x + Math.max(map.clientWidth, seen.right - seen.left), seen.right + reach),
+    bottom: seen.bottom,
+  }
+  const parts = outlines.flatMap((outline) => {
+    if (legend?.contains(outline)) {
+      // A swatch is narrower than a tag, so its name counts as part of it.
+      return { part: edgesOf(outline.closest('[data-group]')!), bounds: edgesOf(legend) }
+    }
+    const part = edgesOf(outline)
+    return pins.includes(outline) || meet(part, seen) ? { part, bounds } : []
+  })
   return {
     start,
-    parts: outlines.filter((part) => pins.includes(part) || meet(edgesOf(part), seen)).map(edgesOf),
-    words: [...drawn('text'), ...pins.flatMap(written)],
+    parts,
+    words: [...drawn('text'), ...pins.flatMap(written), ...[...legend?.querySelectorAll('text') ?? []].map(edgesOf)],
     ends: drawn('[data-terminal]'),
     marks: drawn('[data-terminal] *'),
     faces: [...drawn('[data-node] .face'), ...pins.map(edgesOf)],
-    bounds: {
-      left: Math.max(start.x, seen.left - reach),
-      top: Math.max(roof, Math.min(seen.top, ...pins.map((pin) => edgesOf(pin).top)) - reach),
-      right: Math.min(start.x + Math.max(map.clientWidth, seen.right - seen.left), seen.right + reach),
-      bottom: seen.bottom,
-    },
   }
 }
 
@@ -149,8 +162,8 @@ export function tags(visit: Visit): () => void {
     map.classList.toggle(roomy, !scrolls)
     const found = survey(map, changed(visit))
     if (!found) return
-    const { start, parts, words, ends, marks, faces, bounds } = found
-    for (const part of parts) {
+    const { start, parts, words, ends, marks, faces } = found
+    for (const { part, bounds } of parts) {
       // A group has its own parts inside it, and its tag can reach over those.
       const others = faces.filter((face) => !within(face, part))
       const around = { words, ends, others, bounds }
@@ -168,13 +181,13 @@ export function tags(visit: Visit): () => void {
     draw()
   }
   root.addEventListener('relay-view', follow)
-  // The figure sends it, and it doesn't bubble.
-  root.addEventListener('relay-draw', draw, true)
+  // The figure sends the first and a map the second, and they don't bubble. A legend stays put when its map scrolls.
+  for (const type of ['relay-draw', 'scroll']) root.addEventListener(type, draw, true)
   follow()
   return () => {
     resize.disconnect()
     root.removeEventListener('relay-view', follow)
-    root.removeEventListener('relay-draw', draw, true)
+    for (const type of ['relay-draw', 'scroll']) root.removeEventListener(type, draw, true)
     clean()
   }
 }

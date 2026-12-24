@@ -81,6 +81,7 @@ test('a tag goes between the two ends of a link when there is no other room', as
   const page = await open(t, await to('shop.orders'), { column: 328 })
   await follow(page, 'retries')
   await show(page, false)
+  await settled(page)
   const [tag] = await boxes(tags(page))
   const [seen] = await boxes(drawing(page))
   const marks = await boxes(drawing(page).locator('text, [data-terminal] *'))
@@ -117,4 +118,47 @@ test('a story that is drawn again after another task was followed has no tag of 
   await show(page, true)
   assert.equal(await drawing(page).locator(':is([data-node=payments], [data-node=bank]) .face').count(), 2)
   assert.equal(await tags(page).count(), 0)
+})
+
+test('a box that only the legend can name has its tag there, also after the map scrolls', async (t) => {
+  const others = Array.from({ length: 11 }, (_, i) => `participant other${i}`)
+  const page = await open(t, await article([
+    '```mermaid', 'gantt', '%%@relay 1', '%%@view plan', '%%@changes update shop.Bank',
+    'Update :update, 2027-01-04, 5d', '```', '```mermaid', 'sequenceDiagram', '%%@relay 1', '%%@view shop "Shop"',
+    'box Bank', 'participant desk as Desk', 'end', ...others, 'desk->>other0: Hello', 'other0->>other10: Hello',
+    '```', '```mermaid', 'flowchart LR', 'a[A] --> b[B]', '%%@relay 1', '%%@view shop.Bank', '```', '',
+  ].join('\n')), { column: 328 })
+  await follow(page, 'update')
+  await settled(page)
+  const legend = page.locator('[data-relay-path=shop] .relay-map [data-legend]:visible')
+  const near = async () => {
+    const [tag] = await boxes(tags(page))
+    const [bank] = await boxes(legend.locator('[data-group=Bank]'))
+    assert.ok(tag.left >= 16 && tag.right <= 344, `the tag goes from ${tag.left} to ${tag.right}`)
+    assert.ok(tag.left < bank.right + 4 && tag.right > bank.left - 4, 'the tag is off to one side')
+    assert.ok(tag.top < bank.bottom + 4 && tag.bottom > bank.top - 4, 'the tag is in another row')
+    assert.deepEqual((await boxes(legend.locator('text'))).filter((word) => meet(word, tag)), [])
+    return tag.left
+  }
+  const before = await near()
+  await legend.evaluate((el) => new Promise((done) => {
+    const map = el.closest('.relay-map')
+    map.addEventListener('scroll', () => requestAnimationFrame(done), { once: true })
+    map.scrollLeft = 300
+  }))
+  assert.equal(await near(), before)
+})
+
+test('a task of another plan that holds the changed system gets no tag', async (t) => {
+  const page = await open(t, await article([
+    '```mermaid', 'gantt', '%%@relay 1', '%%@view plan', '%%@changes edit sched.one.a',
+    'Edit :edit, 2027-01-04, 1d', '```', '```mermaid', 'gantt', 'title Schedule', '%%@relay 1', '%%@view sched',
+    'One :one, 2027-01-04, 5d', '```', '```mermaid', 'flowchart LR', 'a[A] --> b[B]', '%%@relay 1',
+    '%%@view sched.one', '```', '',
+  ].join('\n')))
+  await follow(page, 'edit')
+  assert.equal(await page.locator('.relay-tag').count(), 1)
+  await page.getByRole('button', { name: 'Back to Schedule', exact: true }).click()
+  await page.locator('[data-relay-path=sched]').waitFor()
+  assert.equal(await page.locator('.relay-tag').count(), 0)
 })

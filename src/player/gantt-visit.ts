@@ -15,6 +15,7 @@ export interface Departure {
   /** How far what they followed was from the top of the window. */
   top: number
 }
+/** What a reader sees in the system they arrived in, and where they came from. */
 export interface Visit {
   departure: Departure
   /** What the plan says about the task. */
@@ -37,6 +38,9 @@ export function end() {
   ended?.close()
 }
 
+/** What the figures of one article share. The rest of an ID is two hashes, a place in the source and a view. */
+const articleOf = ({ id }: Element) => id.split('-').slice(0, -4).join()
+
 /** The figure of the plan a reader left, or of the same plan built again. Its view needn't be the one shown. */
 export function planOf({ figure, around, path }: Departure): HTMLElement | undefined {
   if (figure.closest('[data-relay-active]')?.isConnected) return figure
@@ -44,7 +48,9 @@ export function planOf({ figure, around, path }: Departure): HTMLElement | undef
   const named = `"path":${JSON.stringify(path)}`
   const host = around.find((element) => element.isConnected)
   const plans = [...(host?.querySelectorAll('[data-relay-active] [data-relay-plan]') ?? [])]
-  return plans.find((data) => data.textContent!.includes(named))?.closest<HTMLElement>('figure') ?? undefined
+  return plans.filter((data) => data.textContent!.includes(named)).map((data) => data.closest('figure')!)
+    // The closest element left can hold other articles, and one of them can have a plan with the same path.
+    .find((plan) => articleOf(plan) === articleOf(figure))
 }
 
 /**
@@ -57,9 +63,10 @@ export function start(visit: Visit, close: () => void) {
   end()
   const { root, departure } = visit
   const watcher = new MutationObserver(watch)
-  function watch() {
+  function watch(changes: MutationRecord[] = []) {
     const plan = planOf(departure)?.closest('[data-relay-root]')
-    if (!plan || root.dataset.relayActive === undefined) return end()
+    // Any change ends it, because a root that was mounted again by now has the attribute back.
+    if (!plan || changes.some(({ target }) => target === root)) return end()
     for (const element of [root, plan]) watcher.observe(element, { attributeFilter: ['data-relay-active'] })
   }
   open = {

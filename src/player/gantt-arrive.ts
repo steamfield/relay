@@ -5,7 +5,7 @@ import { line } from './gantt-line.js'
 import { back, leave } from './gantt-return.js'
 import { openMap, partIn } from './gantt-shown.js'
 import { tags } from './gantt-tags.js'
-import { end, start, type Departure, type Visit } from './gantt-visit.js'
+import { end, planOf, start, type Departure, type Visit } from './gantt-visit.js'
 import type { sessions as Sessions } from './playable.js'
 
 type Session = NonNullable<ReturnType<typeof Sessions.get>>
@@ -75,7 +75,7 @@ function showPart({ root, task }: Visit, session: Session, id: string) {
  * Opens the view a task leads to and starts a visit there.
  *
  * @param again - For the browser's Forward, which already has an entry.
- * @returns False when nothing on the page can open it, so the browser should follow the plain link.
+ * @returns False when nothing on the page can open it or lead back, so the browser should follow the plain link.
  */
 export function arrive(departure: Departure, data: PlanData, sessions: typeof Sessions, again = false): boolean {
   const task = data.tasks.find(({ id }) => id === departure.task)
@@ -83,7 +83,8 @@ export function arrive(departure: Departure, data: PlanData, sessions: typeof Se
   const target = link && document.getElementById(leadsTo(link)!)
   const root = target?.closest<HTMLElement>('[data-relay-root]')
   const session = root && sessions.get(root)
-  if (!task || !session) return false
+  // A plan that was mounted without an explorer can't hold a visit.
+  if (!task || !session || !planOf(departure)) return false
 
   const visit: Visit = { departure, task, title: data.title, root }
   const explanation = line(visit, back, (part) => showPart(visit, session, part))
