@@ -30,5 +30,5 @@ export function viewBoxOf(svg: string): Box {
 /** @throws If the drawing has no view box. */
 export function withViewBox(svg: string, box: Partial<Box>): string {
   const { x, y, width, height } = { ...viewBoxOf(svg), ...box }
-  return svg.replace(viewBox, `viewBox="${x} ${y} ${width} ${height}"`)
+  return svg.replace(viewBox, `viewBox="${[x, y, width, height].map(rounded).join(' ')}"`)
 }
