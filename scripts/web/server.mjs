@@ -2,8 +2,8 @@ import { createServer } from 'node:http'
 import { readFileSync, readdirSync } from 'node:fs'
 import { extname } from 'node:path'
 
-export function webServer() {
-  const dir = new URL('../../.qa/web/', import.meta.url)
+/** Serves one built app at both / and /relay/. */
+export function webServer(dir = new URL('../../.qa/web/', import.meta.url)) {
   const assets = new Map(readdirSync(dir).map((file) => [file, readFileSync(new URL(file, dir))]))
   const types = {
     '.css': 'text/css',
