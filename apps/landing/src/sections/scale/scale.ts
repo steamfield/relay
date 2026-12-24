@@ -15,14 +15,15 @@ import { followPointing } from "./pointing";
 const PRINT_SECONDS = 1.2;
 
 /**
- * Turns the diagram on once the reader is near it. Two of its views need code of their own to play,
- * which a visitor who never gets here doesn't load.
+ * Turns the diagram on once the reader is near it or the plan that leads to it, which can be far below
+ * it on a phone. Two of its views need code of their own to play, which a visitor who never gets here
+ * doesn't load.
  *
  * @returns Whether it is on. When Relay refuses it, the drawing stays.
  */
-async function mountWhenNear(host: HTMLElement): Promise<boolean> {
+async function mountWhenNear(host: HTMLElement, plan: HTMLElement): Promise<boolean> {
   host.dataset.waiting = "";
-  await whenNear(host);
+  await Promise.race([whenNear(host), whenNear(plan)]);
   delete host.dataset.waiting;
   if (!(await mountDiagram(host, "the large system"))) return false;
   followPointing(host);
@@ -39,7 +40,7 @@ export async function startScale(): Promise<void> {
   const show = () => {
     host.dataset.pressed = "";
   };
-  const mounting = mountWhenNear(host);
+  const mounting = mountWhenNear(host, plan);
 
   const demo = createDemo({
     label: "large system",

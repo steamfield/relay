@@ -53,7 +53,7 @@ for (const name of [
     target: 'es2023',
   })
   const { outputs } = bundle.metafile
-  const later = /player\/(sequence|state|gantt)\.js$/
+  const later = /(player\/(sequence|state|gantt)|explorer\/address)\.js$/
   const entry = Object.keys(outputs).find((file) => outputs[file].entryPoint && !later.test(outputs[file].entryPoint))
   const first = downloaded(outputs, entry)
   const files = [...new Set(first.flatMap((file) => Object.keys(outputs[file].inputs)))]

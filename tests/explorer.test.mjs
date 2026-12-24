@@ -436,3 +436,31 @@ test('opening a view that cannot be shown says so, then and afterwards, and leav
   assert.deepEqual(await open('shop'), ['E_PAYLOAD'])
   assert.equal(await page.locator('figure:visible').count(), 2)
 })
+
+test('a page opened at the address of a view shows it, and a reload keeps the reader’s place', async (t) => {
+  const page = await browser.newPage({ viewport: { width: 1120, height: 900 }, reducedMotion: 'reduce' })
+  t.after(() => page.close())
+  page.setDefaultTimeout(3000)
+  const room = '<p style="height:1500px">Some text</p>'
+  await page.route('https://relay.test/', (route) => route.fulfill({
+    contentType: 'text/html',
+    body: `<!doctype html><meta charset="utf-8"><style>${css}</style>${room}${articles.shop}${room}<script>${code}</script>`,
+  }))
+  const orders = articles.shop.match(/"path":"shop.orders"[^}]*?"figureId":"([^"]+)"/)
+    ?? articles.shop.match(/"figureId":"([^"]+)","path":"shop.orders"/)
+  // After the browser has scrolled, as when a page loads its scripts late.
+  const mount = () => page.evaluate(() => relay.mountExplorer(document.querySelector('section')).ok)
+  await page.goto('https://relay.test/#' + orders[1])
+  await mount()
+  const drawing = page.locator('[data-relay-path="shop.orders"] .relay-map:visible')
+  const top = () => drawing.evaluate((el) => Math.round(el.getBoundingClientRect().top))
+  await drawing.waitFor()
+  const near = await top()
+  assert.ok(near >= 0 && near < 450, `the drawing is at ${near}`)
+  await page.evaluate(() => scrollTo(0, 300))
+  await page.reload()
+  await page.waitForFunction(() => scrollY === 300)
+  await mount()
+  await drawing.waitFor()
+  assert.equal(await page.evaluate(() => scrollY), 300)
+})

@@ -162,3 +162,30 @@ test("mounting the shop and then the plan leaves the page the same length", asyn
   expect(await order.jsonValue()).toEqual(["shop", "plan"]);
   expect(await footerTop(page)).toBe(before);
 });
+
+for (const [width, height] of [
+  [320, 568],
+  [375, 667],
+] as const)
+  test(`a plan reached by itself on a ${width} px phone leads to the shop and back`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "only on a phone is the shop far above the plan");
+    // With motion, the page glides back to where the reader was after a reload.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    const task = plan(page).locator('svg:visible a[data-task="parcels"]');
+    await jumpTo(task);
+    await page.reload();
+    const linked = plan(page).getByRole("link", { name: /^Follow a parcel,/ });
+    await expect(linked).toBeVisible();
+    await expect.poll(async () => Math.abs(await top(task))).toBeLessThanOrEqual(1);
+    const before = await top(linked);
+    await task.tap();
+    await expect(shop(page).locator(".relay-tag:visible")).toHaveCount(2);
+    await back(page).tap();
+    await expect(linked).toBeFocused();
+    await expect.poll(async () => Math.abs((await top(linked)) - before)).toBeLessThanOrEqual(1);
+  });
