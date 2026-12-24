@@ -7,7 +7,7 @@ import { checkPicture } from './input.js'
 import { mostBytes, pictureTypes } from './kinds.js'
 import { marked, variables } from './marks.js'
 import type { load } from './mermaid.js'
-import { mostPixels, parseMarked, pictureFont, type Marked, type MarkedElement } from './svg.js'
+import { heightAt, mostPixels, parseMarked, pictureFont, type Marked, type MarkedElement } from './svg.js'
 import { withLegendRoom, withoutOverlaps } from './words.js'
 
 /** A phone gets an arrangement of its own. An article as narrow as a phone keeps the one its author chose. */
@@ -129,7 +129,7 @@ function geometryOf({ id, label }: View['nodes'][number], { svg, tree }: Drawing
   const { viewBox } = tree
   const scale = isReadable(tree, column) ? Math.min(1, column / viewBox.width) : 1
   const width = Math.max(1, Math.round(viewBox.width * scale))
-  const height = Math.max(1, Math.round(viewBox.height * scale))
+  const height = heightAt(viewBox, width)
   const text = { titleY: 0, lines: [oneLine(label)], subtitle: [], detailY: 0, details: [], rows: [] }
   return {
     width,

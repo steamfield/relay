@@ -2,7 +2,7 @@
 import type { Diagram } from '../contract.js'
 import { pictureRule } from '../picture/input.js'
 import { pictureNames } from '../picture/kinds.js'
-import { parseMarked } from '../picture/svg.js'
+import { heightAt, parseMarked } from '../picture/svg.js'
 import { check, id, list, number, oneOf, record, type Rule } from './check.js'
 import { geometryFields } from './geometry.js'
 import { pictureLimits } from './limits.js'
@@ -46,9 +46,7 @@ function checkDrawings({ nodes, picture, layouts }: Diagram) {
     check(x === 0 && y === 0 && w === width && h === height && !content, at + '.boxes')
     const tree = parseMarked(drawn!.svg, own.length)
     check(tree, at + '.picture.svg', 'Unknown markup in a drawing.')
-    // Both sizes are whole pixels, so the height can be off by what the rounding of the width adds to it.
-    const ratio = tree.viewBox.height / tree.viewBox.width
-    check(Math.abs(height - width * ratio) <= 1 + ratio, at + '.height')
+    check(height === heightAt(tree.viewBox, width), at + '.height')
   }
 }
 

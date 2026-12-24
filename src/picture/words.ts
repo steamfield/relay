@@ -25,22 +25,31 @@ export function withoutOverlaps(svg: string): string {
   return svg.replace(percentage, (text, ...rest) => (covered.has(rest[4]) ? '' : text))
 }
 
-const wordsOf = ({ children }: MarkedElement): string =>
-  children.map((child) => (typeof child === 'string' ? child : wordsOf(child))).join('')
+const wordsOf = (piece: MarkedElement | string): string =>
+  typeof piece === 'string' ? piece : piece.children.map(wordsOf).join('')
 
-/** Where an entry of the legend starts. Words with a style of their own start at their first piece. */
-function startOf({ attributes, children }: MarkedElement): number {
-  const [first] = children
-  return Number(attributes.x ?? (typeof first === 'object' ? first.attributes.x : 0))
+/** The lines of an entry. A piece with a place of its own starts a line, and one without goes on with the last. */
+function linesOf({ attributes, children }: MarkedElement): { x: number; words: string }[] {
+  const lines = attributes.x === undefined ? [] : [{ x: Number(attributes.x), words: '' }]
+  for (const piece of children) {
+    if (typeof piece !== 'string' && piece.attributes.x !== undefined) lines.push({ x: Number(piece.attributes.x), words: '' })
+    const line = lines.at(-1)
+    if (line) line.words += wordsOf(piece)
+  }
+  return lines
 }
 
 /** Where the longest line of the legend ends. Every entry is in a group of its own that isn't moved. */
 function legendEnd({ children }: Marked): number {
-  const lines = children.flatMap((group) => (group.attributes.transform ? [] : group.children))
-  return Math.max(0, ...lines.map((line) => {
-    if (typeof line === 'string' || line.name !== 'text' || line.attributes['text-anchor'] !== 'start') return 0
-    return startOf(line) + (rowWidth(wordsOf(line), false) * Number(line.attributes['font-size'])) / measured
-  }))
+  const texts = children
+    .flatMap((group): MarkedElement['children'] => (group.attributes.transform ? [] : group.children))
+    .filter((item) => typeof item !== 'string')
+    .filter(({ name, attributes }) => name === 'text' && attributes['text-anchor'] === 'start')
+  const ends = texts.flatMap((text) => {
+    const scale = Number(text.attributes['font-size']) / measured
+    return linesOf(text).map(({ x, words }) => x + rowWidth(words, false) * scale)
+  })
+  return Math.max(0, ...ends)
 }
 
 /** Widens a drawing on the right until its legend fits in any system font. */

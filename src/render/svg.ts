@@ -36,7 +36,8 @@ function descriptionOf(view: Diagram, frame: Frame) {
 export function forDrawing(input: Diagram, colors?: HostColors) {
   try {
     // The colors of a picture are inside it, so it's checked before anything reads them.
-    const isPicture = !!input && typeof input === 'object' && !!Object.getOwnPropertyDescriptor(input, 'picture')?.value
+    const picture = input && typeof input === 'object' && Object.getOwnPropertyDescriptor(input, 'picture')
+    const isPicture = picture && (!!picture.get || picture.value !== undefined)
     const checked = colors && isPicture ? validateScene(input) : success(input)
     if (!checked.ok) return checked
     return success(repainted(checked.value, colors))

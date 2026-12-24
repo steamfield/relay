@@ -296,10 +296,6 @@
     & [data-stroke] {
       stroke: CanvasText !important;
     }
-    /* Without its fill a slice is only its outline, which an author can set to nothing. */
-    & path[data-fill][data-stroke] {
-      stroke-width: 1.25px !important;
-    }
   }
   :is(.relay-figure, .relay-camera) svg [data-terminal][data-fill=own] {
     fill: CanvasText !important;
@@ -315,6 +311,10 @@
     }
     & [data-stroke] {
       stroke: CanvasText !important;
+    }
+    /* Without its fill a slice is only its outline, which an author can set to nothing. */
+    & path[data-fill][data-stroke] {
+      stroke-width: 1.25px !important;
     }
     & :is(text, tspan) {
       fill: CanvasText !important;

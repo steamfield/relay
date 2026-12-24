@@ -136,6 +136,7 @@ const propertyOf: Record<ColorUse, 'fill' | 'line' | 'text'> = { area: 'fill', g
 function pictureWarnings({ picture, layouts }: Diagram, palette: Palette): Diagnostic[] {
   const { own } = picture!
   const drawings = Object.values(layouts).map((layout) => layout.picture!.svg).join('')
+    .replace(/ stroke="@own\d+" stroke-width="0"/g, '')
   // A theme often has twelve colors for a pie with four slices.
   const isDrawn = (i: number) => new RegExp(`"@(?:on-|text-)?own${i}"`).test(drawings)
   const warnings = picturePaint(picture!, palette).swaps.filter(({ own: i }) => isDrawn(i)).map(({ own: i, mode }) =>

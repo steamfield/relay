@@ -38,6 +38,11 @@ export interface Marked {
 
 /** The most pixels a drawing can have each way. */
 export const mostPixels = 65_536
+
+/** How high a drawing is when it's shown this wide, in whole pixels. */
+export const heightAt = ({ width, height }: Marked['viewBox'], shown: number) =>
+  Math.max(1, Math.round((height * shown) / width))
+
 const mostElements = 5000
 const mostDepth = 20
 

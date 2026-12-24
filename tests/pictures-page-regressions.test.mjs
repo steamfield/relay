@@ -87,7 +87,7 @@ test('nothing of Relay’s shows in a team’s pie but the green and the red', (
 
 /** The pie as it's drawn when its first slice, or its other lines and words, have this color. */
 function drawnWith(own) {
-  const role = { ground: /(<path [^>]*fill=)"@\w+"/, text: /(<text [^>]*fill=)"@heading"/, line: /(stroke=)"@stroke"/ }[own.use]
+  const role = { ground: /(<path [^>]*fill=)"@\w+"/, text: /(<text [^>]*fill=)"@heading"/, line: /(<path [^>]*stroke=)"@stroke"/ }[own.use]
   const layouts = Object.fromEntries(Object.entries(pieScene.layouts).map(([name, layout]) =>
     [name, { ...layout, picture: { ...layout.picture, svg: layout.picture.svg.replace(role, '$1"@own0"') } }]))
   return { ...pieScene, picture: owned(own), layouts }
@@ -381,6 +381,22 @@ test('shares are right for the largest numbers there are', async () => {
   assert.match(value(renderSvg(scene)), /A: 1\.7976931348623157e\+308, 50%\. B: 1\.7976931348623157e\+308, 50%\./)
 })
 
+test('shares round as the drawing’s percentages do', () => {
+  const shares = (...values) => {
+    const scene = withSlices(values.map((value, i) => ({ name: 'S' + i, value })))
+    return [...value(renderSvg(scene)).matchAll(/S\d: \d+, ([^.]+)\./g)].map(([, share]) => share)
+  }
+  assert.deepEqual(shares(1, 1, 98), ['1%', '1%', '98%'])
+  assert.deepEqual(shares(19, 181), ['10%', '91%'])
+})
+
+test('an outline without a width has no warning about its color', () => {
+  const scene = { ...structuredClone(pieScene), picture: owned({ name: 'pieOuterStrokeColor', color: '#ffffff', use: 'line' }) }
+  for (const { picture } of Object.values(scene.layouts)) picture.svg = picture.svg.replace(/(<circle [^>]*stroke=)"@stroke"/, '$1"@own0"')
+  assert.match(scene.layouts.wide.picture.svg, /stroke="@own0" stroke-width="0"/)
+  assert.deepEqual(repainted(scene, { palette: relay, swatches: {} }).warnings, [])
+})
+
 test('a slice without an outline has one in forced colors', async () => {
   const scene = structuredClone(pieScene)
   for (const { picture } of Object.values(scene.layouts))
@@ -388,6 +404,9 @@ test('a slice without an outline has one in forced colors', async () => {
   await show(figure(scene))
   assert.equal(await page.locator(shapes + 'path').first().evaluate((el) => getComputedStyle(el).strokeWidth), '0px')
   await show(figure(scene), { forcedColors: 'active' })
+  assert.equal(await page.locator(shapes + 'path').first().evaluate((el) => getComputedStyle(el).strokeWidth), '1.25px')
+  // The camera's copy has no names.
+  await page.locator('[data-layout=wide] [data-node]').evaluate((el) => el.removeAttribute('data-node'))
   assert.equal(await page.locator(shapes + 'path').first().evaluate((el) => getComputedStyle(el).strokeWidth), '1.25px')
 })
 
@@ -408,4 +427,7 @@ test('new colors don’t read a picture before it’s checked', () => {
   const result = renderSvg(scene, { colors: {} })
   assert.equal(result.ok, false)
   assert.deepEqual([result.diagnostics[0].code, reads], ['E_PAYLOAD', 0])
+  const { picture, ...rest } = scene
+  const hidden = Object.defineProperty({ ...rest, styles: {} }, 'picture', { enumerable: true, get: () => picture })
+  assert.deepEqual([renderSvg(hidden, { colors: {} }).ok, reads], [false, 0])
 })

@@ -201,6 +201,12 @@ function defineTests() {
     assert.equal(drawing.width, 1088)
   })
 
+  test('a name on three lines takes the room of its longest', async () => {
+    const drawing = await drawn(withSlices([Array(3).fill('W'.repeat(12)).join('<br>'), 'B']), 1088)
+    const one = await drawn(withSlices(['W'.repeat(16), 'B']), 1088)
+    assert.ok(drawing.width <= one.width, drawing.width + ' is no wider than ' + one.width)
+  })
+
   test('percentages with room between them all stay', async () => {
     assert.equal(percentages(await drawn(withValues(Array(24).fill(1)), 720)).length, 24)
   })
