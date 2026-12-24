@@ -4,7 +4,7 @@ Relay turns the flowcharts, the sequence, state, ER and class diagrams and the G
 
 | File | Use it to |
 | --- | --- |
-| `relay-diagrams-0.1.0-alpha.0.tgz` | render figures in Node, publish Markdown or embed the reader |
+| `relay-diagrams-0.1.0-alpha.0.tgz` | render figures in Node, publish Markdown, embed the reader or check files from the command line |
 | `relay-web.zip` | host the reader and Playground |
 | `relay-example-site.zip` | see finished pages built with the library |
 | `relay-diagrams-0.1.0.vsix` | preview diagrams in VS Code |
@@ -27,6 +27,18 @@ npm install ./relay-diagrams-0.1.0-alpha.0.tgz
 ```
 
 npm also installs the library's dependencies, so it needs a registry or a filled cache.
+
+## Check a file from the command line
+
+The package comes with a command. Run it in the project where you installed the library:
+
+```sh
+npx relay-diagrams check docs/checkout.md
+```
+
+It lists every diagram in the file with its size, then what's wrong and how to fix it. It exits 1 when the file has errors or no Relay diagram, and 2 when it couldn't run. `--strict` also exits 1 on warnings, which suits a CI job. `--width 720` checks the drawings for a 720 pixel column. `--json` prints the same facts for a program.
+
+`npx relay-diagrams guide` prints the author guide. A coding agent should start there.
 
 ## Render a figure in Node
 

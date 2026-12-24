@@ -16,11 +16,13 @@ Run these from the repository root with Node 24. If one is wrong, fix it here in
 
 | Command | What it does |
 | --- | --- |
-| `npm ci` | Install. The landing page has its own lockfile: `npm --prefix apps/landing ci` |
+| `npm ci` | Install. The landing page and the command have their own lockfiles: `npm --prefix apps/landing ci`, `npm --prefix apps/cli ci` |
 | `npm run build` | Compile `src/` to `dist/`. Tests and scripts import `dist/`, so build after every source change |
 | `npm run check` | Types only |
 | `npm run build && node --test tests/<file>.test.mjs` | One test file |
+| `npm run build:cli` | The library, then the `relay` command in `dist/cli/`. Packing needs it |
 | `npm run verify` | The library's gate: every test, bundle checks, a packed install |
+| `npm --prefix apps/cli run verify` | The command's gate |
 | `npm run build:web && npm --prefix apps/landing run verify` | The landing page's gate, about three minutes |
 | `npm start` | Playground and Read at http://localhost:4322/relay/ |
 | `npm --prefix apps/landing run dev` | The landing page |
@@ -28,7 +30,7 @@ Run these from the repository root with Node 24. If one is wrong, fix it here in
 | `npm run candidate`, then `npm run candidate:check` | Build and test a release candidate. Slow, and only needed when public exports, packaging or the VS Code extension change |
 | `npm run candidate:desktop` | Install the candidate's extension in a real, offline VS Code in both trust modes. Needed when the extension changes |
 
-Both gates run in CI (`.github/workflows/library.yml`). Install Chromium once with `node_modules/.bin/playwright-core install chromium`.
+The gates run in CI (`.github/workflows/library.yml`). Install Chromium once with `node_modules/.bin/playwright-core install chromium`.
 
 ## Map
 
@@ -51,11 +53,12 @@ src/
   explorer/     moves between connected views. Never imports the compiler
   publish/      whole documents to figures; the remark plugin; findings for authors
   reader/       a Markdown reader to embed, with its worker
-  author/       tells an author what was drawn and edits it; for VS Code, scripts, and later a command and an MCP server
+  author/       tells an author what was drawn and edits it; for VS Code, scripts and the command
 apps/
   landing/      the marketing page (Astro, Tailwind, GSAP). See its README
   web/          Playground and Read
   vscode/       the extension
+  cli/          the relay command (Effect), which ships in the package. See its README
   site/         an example of a published site, used by the tests
 tests/          node:test, through the public entries. tests/candidate/ needs a built candidate
 scripts/        build, local servers, release candidate

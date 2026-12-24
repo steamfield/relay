@@ -67,7 +67,9 @@ The render entry consumes a checked scene without importing ELK or a Markdown pa
 
 ## Author tools
 
-`relay-diagrams/author` tells someone who can't see a drawing what Relay drew, and edits a document safely. [RFC 031](RFCs/031-authoring.md) has the reasons. The layout engine reports whether a left-to-right drawing had to turn and what width it needed. Publishing turns that into a warning on the view. The author entry sums the document up as data and text. It reads no files and starts no processes, so the VS Code extension, `npm run diagrams` and the planned [command and MCP server](Plans/agent-tools.md) all call the same functions.
+`relay-diagrams/author` tells someone who can't see a drawing what Relay drew, and edits a document safely. [RFC 031](RFCs/031-authoring.md) has the reasons. The layout engine reports whether a left-to-right drawing had to turn and what width it needed. Publishing turns that into a warning on the view. The author entry sums the document up as data and text. It reads no files and starts no processes, so the VS Code extension, `npm run diagrams` and the `relay` command all call the same functions.
+
+`relay` ships inside the package, bundled into `dist/cli/`. It's its own npm project in `apps/cli`, because it's written with Effect and the library shouldn't depend on that. The bundle holds Effect and leaves `relay-diagrams/*` out, so the command runs the library it was installed with. It knows nothing about diagram types: it prints what the author entry returns. [The plan](Plans/agent-tools.md#spec) has its output, exit codes and errors.
 
 ## Data flow
 
@@ -134,6 +136,7 @@ A figure ID is a stable, page-unique prefix from the host or Markdown block ordi
 | `apps/web` | Read and Playground views, file handling, local editing, copy and export. | Uses the reader, compiler and player. No upload service. |
 | `apps/landing` | The marketing page. Every diagram on it is published by the library at build time. | Uses the public entries through `file:../..`. Its own lockfile and tools. |
 | `apps/vscode` | Dedicated side preview, commands, editor diagnostics and saved exports. | Bundles library code and local assets. Keep VS Code imports out of the library. |
+| `apps/cli` | The `relay` command. Only `bin.ts` and `platform/` touch the process, only `Output` prints, and one table maps errors to exit codes. | Calls the public entries. No diagram logic. Its own lockfile and tools. |
 | `Examples` and `tests` | Contract fixtures, HTML and Markdown consumers, accessibility and reference comparisons. | Consume the packaged entry points in integration tests. |
 
 Keep one library package with ESM subpaths. Build the static app and VSIX as separately installable artifacts from the same release revision. The library builds with `tsc` and tests with `node --test`. No API service, database, media encoder or framework dependency is needed.
