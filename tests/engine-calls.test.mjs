@@ -73,9 +73,9 @@ test('the heaviest graphs draw as soon as one arrangement works', async () => {
   assert.equal(calls.length, 1)
 })
 
-test('a small graph with a few links more than parts is only placed the careful way', async () => {
-  const links = Array.from({ length: 24 }, (_, i) => `p${i % 20} -->|sends| p${(i % 20) + 1 + Math.floor(i / 20)}`)
-  await drawn(['flowchart LR', ...links].join('\n'))
+test('a tree of 24 parts with text on every link is only placed the careful way', async () => {
+  const links = Array.from({ length: 23 }, (_, i) => `p${i >> 1} -->|yes| p${i + 1}`)
+  await drawn(['flowchart TD', ...links].join('\n'))
   assert.deepEqual([...new Set(calls.map((call) => call.placement))], ['NETWORK_SIMPLEX'])
 })
 

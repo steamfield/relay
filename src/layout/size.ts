@@ -51,9 +51,9 @@ export function rankBound(view: View): number {
 
 /**
  * How many ranks the links of a graph can pass in all before the engine takes too long to place its parts exactly.
- * Up to here it takes about half a second.
+ * With several parts in a rank a graph is placed up to eight times, and with one only once or twice.
  */
-const mostRanksPassed = 230
+const mostRanksPassed = { several: 230, one: 350 }
 /** What a link takes without text, and what the text of all links adds for each part, measured on flowcharts. */
 const [linkCost, textCost] = [0.6, 1.3]
 
@@ -89,7 +89,7 @@ function chainPassed(view: View): number {
 
 /** Tells whether a graph takes the engine too long to place exactly with this many parts in a rank. */
 export const isSlow = (view: View, bound: number): boolean =>
-  ranksPassed(view, bound) > mostRanksPassed || chainPassed(view) > mostChainPassed
+  ranksPassed(view, bound) > mostRanksPassed[bound > 1 ? 'several' : 'one'] || chainPassed(view) > mostChainPassed
 
 /** Tells whether to keep the first arrangement that draws, because looking for a narrower one takes seconds. */
 export const isTooSlowToCompare = (view: View): boolean => chainPassed(view) > mostToCompare
