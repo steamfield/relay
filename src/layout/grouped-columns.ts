@@ -1,7 +1,7 @@
 /** Stands linked groups of tables side by side, each in a column of its own. */
 import type { Box, Group, View } from '../contract.js'
-import { placeHeading, type TitledGroup } from './headings.js'
-import { groupStyle } from './nesting.js'
+import { headingEnd, placeHeading, type TitledGroup } from './headings.js'
+import { groupStyle, headingWidth } from './nesting.js'
 import type { MeasuredEdge, MeasuredView, TextSize } from './own-group.js'
 import { linkText, textClear, wordInset } from './end-words.js'
 import { squeeze } from './gap-lanes.js'
@@ -24,11 +24,11 @@ function ordersOf<T>(items: T[]): T[][] {
 /**
  * Gives every group a column, and the tables outside groups one together. Most links then go to the right.
  *
- * @returns Nothing when no link joins two of the columns, when there are too many, or when a link would have to
- * pass through a group it has nothing to do with.
+ * @returns Nothing when no link joins two of the columns, when there are too many, when a link would have to pass
+ * through a group it has nothing to do with, or when a group has a direction of its own that a column can't follow.
  */
 export function byGroup({ nodes, groups, edges, direction }: View, slabs: Slab[]): Slab[][] | undefined {
-  const isPlain = groups.every(({ parent }) => parent === undefined) && nodes.every(({ shape }) => shape === 'square')
+  const isPlain = groups.every((group) => group.parent === undefined && (group.direction ?? 'TB') === 'TB') && nodes.every(({ shape }) => shape === 'square')
   const tables = new Set(nodes.map(({ id }) => id))
   if (!isPlain || edges.some(({ from, to }) => !tables.has(from) || !tables.has(to))) return
   const grouped = new Set(groups.flatMap((group) => group.nodes))
@@ -53,18 +53,36 @@ export interface FramedGap extends Gap {
   before: number
 }
 
+/** Sizes the gaps at the right of all columns, and makes each outline wide enough for the heading of its group. */
+export function framedGaps(
+  view: MeasuredView,
+  columns: { ids: string[]; w: number }[],
+  joined: Joined[],
+  under: Map<number, TextSize>,
+): FramedGap[] {
+  const style = groupStyle(view, false)
+  const gaps: FramedGap[] = []
+  for (const [i, { ids, w }] of columns.entries()) {
+    const group = view.groups.find(({ nodes }) => nodes.includes(ids[0]))
+    const heading = group ? style.headingX + headingWidth(group, style) + headingEnd : 0
+    const after = Math.max(style.side, heading - w - (gaps[i - 1]?.before ?? style.side))
+    gaps.push(framedGap(i, joined, view.edges, under, { after, before: style.side }, i === columns.length - 1))
+  }
+  return gaps
+}
+
 /**
  * Sizes the gap at the right of a group's column. Links inside the group run inside its outline, and the ones to
  * the next group between the two outlines. No words stand on an outline.
  *
- * @param side - The least room between a table and the outline around it.
+ * @param least - The least room between the tables on both sides and the outlines around them.
  */
-export function framedGap(
+function framedGap(
   column: number,
   joined: Joined[],
   edges: MeasuredEdge[],
   under: Map<number, TextSize>,
-  side: number,
+  least: Pick<FramedGap, 'after' | 'before'>,
   isLast: boolean,
 ): FramedGap {
   const { left, right } = blocksOf(column, joined, edges, under)
@@ -73,7 +91,7 @@ export function framedGap(
   const inside = crossings.filter(({ returns }) => returns)
   const beside = inside.map(({ key }) => ({ top: 0, bottom: 0, reach: halfText(key) }))
   const own = squeeze(inside, evenly([...left, ...beside]), [], lanePitch)
-  const after = Math.ceil(Math.max(side, own.w, ...evenly(left).map(({ reach }) => reach),
+  const after = Math.ceil(Math.max(least.after, own.w, ...evenly(left).map(({ reach }) => reach),
     ...inside.map(({ key }) => own.xs.get(key)! + halfText(key) + textClear)))
   if (isLast) return { w: after, lanes: own.xs, after, before: 0 }
   const passing = squeeze(crossings.filter(({ returns }) => !returns), [], [], lanePitch)
@@ -81,12 +99,16 @@ export function framedGap(
     .map(({ run: { i } }) => 2 * halfText(i) + 2 * wordInset)
   const between = Math.ceil(Math.max(betweenOutlines, passing.w, ...texts))
   const spare = Math.floor((between - passing.w) / 2)
-  const before = Math.ceil(Math.max(side, ...evenly(right).map(({ reach }) => reach)))
+  const before = Math.ceil(Math.max(least.before, ...evenly(right).map(({ reach }) => reach)))
   const lanes = new Map([...own.xs, ...[...passing.xs].map(([key, x]) => [key, after + spare + x] as const)])
   return { w: after + between + before, lanes, after, before }
 }
 
-/** Draws the outline of every group around its column, with its heading. */
+/**
+ * Draws the outline of every group around its column, with its heading.
+ *
+ * @throws {LayoutError} When an outline is too narrow for its heading.
+ */
 export function outlinesOf(
   view: MeasuredView,
   boxes: Box[],

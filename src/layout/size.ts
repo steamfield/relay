@@ -2,6 +2,7 @@
 import type { View } from '../contract.js'
 import { partsWithin } from '../groups.js'
 import { storyGraph } from '../payload/limits.js'
+import { ranksThroughCircles } from './ranks.js'
 
 /**
  * The most extra layers that all longer links of a graph can ask for together. Several links side by side
@@ -56,19 +57,42 @@ const mostRanksPassed = 230
 /** What a link takes without text, and what the text of all links adds for each part, measured on flowcharts. */
 const [linkCost, textCost] = [0.6, 1.3]
 
+/** The most ranks that links can pass along the longest chain, where each part has a rank whatever the bound. */
+const mostChainPassed = 600
+/** With more than this, one arrangement takes over a second even the quick way. */
+const mostToCompare = 2500
+
+/** How far apart the ends of all links are together, when the parts have these places. */
+function distance({ groups, edges }: View, places: Map<string, number>): number {
+  const placeOf = (id: string) => places.get(id) ?? places.get(partsWithin(groups, id)[0])!
+  return edges.reduce((sum, { from, to }) => sum + Math.abs(placeOf(from) - placeOf(to)), 0)
+}
+
+/** How many links have words that take a place. The ones between tables always do. */
+const textsIn = ({ type, edges }: View) => (type ? edges : edges.filter(({ label }) => label)).length
+
 /** Estimates how many ranks the links pass in all, from the order of the parts. A text takes a place like a part. */
-function ranksPassed({ type, nodes, groups, edges }: View, bound: number): number {
+function ranksPassed(view: View, bound: number): number {
+  const { nodes, groups } = view
   const grouped = groups.flatMap((group) => group.nodes)
   const order = new Map([...new Set([...grouped, ...nodes.map(({ id }) => id)])].map((id, i) => [id, i]))
-  const placeOf = (id: string) => order.get(id) ?? order.get(partsWithin(groups, id)[0])!
-  const passed = edges.reduce((sum, { from, to }) => sum + Math.abs(placeOf(from) - placeOf(to)), 0)
-  // The words between tables always take a place.
-  const texts = type ? edges.length : edges.filter(({ label }) => label).length
-  return (passed * (linkCost + (textCost * texts) / nodes.length)) / bound
+  const passed = distance(view, order)
+  return (passed * (linkCost + (textCost * textsIn(view)) / nodes.length)) / bound
+}
+
+/** Counts the ranks that links pass at least, in whatever order the parts are declared. */
+function chainPassed(view: View): number {
+  const rows = ranksThroughCircles(view)
+  const passed = distance(view, new Map(rows.flatMap((row, i) => row.map(({ id }) => [id, i] as const))))
+  return passed * (1 + textsIn(view) / Math.max(1, view.edges.length))
 }
 
 /** Tells whether a graph takes the engine too long to place exactly with this many parts in a rank. */
-export const isSlow = (view: View, bound: number): boolean => ranksPassed(view, bound) > mostRanksPassed
+export const isSlow = (view: View, bound: number): boolean =>
+  ranksPassed(view, bound) > mostRanksPassed || chainPassed(view) > mostChainPassed
+
+/** Tells whether to keep the first arrangement that draws, because looking for a narrower one takes seconds. */
+export const isTooSlowToCompare = (view: View): boolean => chainPassed(view) > mostToCompare
 
 /** How many orders the engine tries for few crossings when it places parts the quick way. Seven is its own default. */
 export const quickSearch = (view: View): number => (isLarge(view) ? 7 : 20)

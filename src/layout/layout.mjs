@@ -12,7 +12,7 @@ import { column } from './column.js'
 import { ownGroupLinks, usesGroupTree } from './nesting.js'
 import { readsAcross } from './tree.js'
 import { ranks } from './ranks.js'
-import { hasWideLabeledFan, isLarge, isSlow, isStretched, rankBound, withinReach } from './size.js'
+import { hasWideLabeledFan, isLarge, isSlow, isStretched, isTooSlowToCompare, rankBound, withinReach } from './size.js'
 import { tallest } from './trim.mjs'
 
 /** The smallest space between columns that every link label fits in. */
@@ -289,8 +289,9 @@ async function attempt(view, width, rows, plans, place) {
     overflow,
     failure,
     sideways
+  const isFirstEnough = isTooSlowToCompare(view)
   for (const plan of plans) {
-    if (solves === maxSolves) break
+    if (solves === maxSolves || (overflow && isFirstEnough)) break
     try {
       const { boxes, policy } = shape(view, width, rows, plan, cache)
       const ordered = { ...view, edges: arrangeEdges(view, plan) }

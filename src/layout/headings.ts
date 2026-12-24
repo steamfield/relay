@@ -7,6 +7,9 @@ import type { Area } from './own-group.js'
 /** From the heading to a link beside it. */
 const beside = 10
 
+/** From the end of the heading to the corner of the group. */
+export const headingEnd = 10
+
 /** A group's outline with its heading in it. */
 export interface TitledGroup extends Area {
   id: string
@@ -34,7 +37,7 @@ export function placeHeading(group: Group, outline: Area, links: Point[][], styl
   for (const { left, right } of blocked.sort((a, b) => a.left - b.left)) {
     if (x + width > left && x < right) x = right
   }
-  if (x + width > outline.x + outline.w - 10) {
+  if (x + width > outline.x + outline.w - headingEnd) {
     throw new LayoutError(
       'A link would cross the ' + group.label + ' heading.',
       'Widen the diagram or shorten the group name.',

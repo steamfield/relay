@@ -2,10 +2,9 @@
 import type { Box, Geometry, Route, View } from '../contract.js'
 import { noteGap, placeAtState, type WidePlan } from './attached.js'
 import { addWords, belowLine, linkText, widestWords, wholeWords, wordInset, wordsOf, writeLabel } from './end-words.js'
-import { framedGap, outlinesOf } from './grouped-columns.js'
+import { framedGaps, outlinesOf } from './grouped-columns.js'
 import { addLabels, frame } from './link-texts.js'
 import { wrapBeside } from './measure.mjs'
-import { groupStyle } from './nesting.js'
 import type { MeasuredView, TextSize } from './own-group.js'
 import { measureTable, naturalTableWidth, tableWidth } from './rows.js'
 import { gapBeside, routeThrough, type ColumnPlace } from './table-gaps.js'
@@ -69,16 +68,15 @@ function drawColumns(
   const stacks = placeStacks(columns, runs)
   for (const [id, offset] of above) stacks.tops.set(id, stacks.tops.get(id)! + offset)
   const joined = placePorts(runs, stacks, heights, rises)
-  const { side } = groupStyle(view, false)
+  const widths = columns.map((column) => Math.max(...column.map(({ id }) => own.get(id)!.w)))
   const framed = view.groups.length
-    ? columns.map((_, i) => framedGap(i, joined, view.edges, under, side, i === columns.length - 1))
+    ? framedGaps(view, columns.map((column, i) => ({ ids: column.map(({ id }) => id), w: widths[i] })), joined, under)
     : undefined
   const gaps = framed ?? columns.map((_, i) =>
     gapBeside(i, joined, view.edges, under, { isLast: i === columns.length - 1, isTight }))
   const places: ColumnPlace[] = []
   let x = 0
-  for (const [i, column] of columns.entries()) {
-    const w = Math.max(...column.map(({ id }) => own.get(id)!.w))
+  for (const [i, w] of widths.entries()) {
     places.push({ x, w })
     x += w + gaps[i].w
   }

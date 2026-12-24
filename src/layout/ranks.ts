@@ -15,14 +15,22 @@ function orderingLinks({ groups, edges }: View) {
 }
 
 /** The rows from the first to the last, or null when links go around in a circle. */
-export function ranks(view: View): Part[][] | null {
+export const ranks = (view: View): Part[][] | null => peel(view, () => null)
+
+/** The rows from the first to the last. In a circle, the part an author declared first comes first. */
+export const ranksThroughCircles = (view: View): Part[][] => peel(view, (left) => left.slice(0, 1))!
+
+/** Takes away the parts that no remaining part links to, row by row. */
+function peel(view: View, inCircle: (left: Part[]) => Part[] | null): Part[][] | null {
   const remaining = new Set(view.nodes.map(({ id }) => id))
   const layers = []
   const links = orderingLinks(view)
   while (remaining.size) {
     const blocked = new Set(links.filter(({ from }) => remaining.has(from)).map(({ to }) => to))
-    const row = view.nodes.filter(({ id }) => remaining.has(id) && !blocked.has(id))
-    if (!row.length) return null
+    const left = view.nodes.filter(({ id }) => remaining.has(id))
+    const free = left.filter(({ id }) => !blocked.has(id))
+    const row = free.length ? free : inCircle(left)
+    if (!row) return null
     layers.push(row)
     for (const { id } of row) remaining.delete(id)
   }
