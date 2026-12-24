@@ -1332,7 +1332,7 @@ Existing tests that get a line and no new case: the sizes in `fit.spec.ts` also 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | docs/, README.md, Product.md, Apps.md, Architecture.md, Language.md, .claude/rules/diagrams.md, AGENTS.md, RFCs/032-mermaid.md, Plans/README.md, Plans/gantt.md, tests/guides.test.mjs, tests/gantt-guides-regressions.test.mjs | contracts, DESIGN.md, Examples/plan.md | tests/gantt-guides.test.mjs, tests/docs.test.mjs, tests/structure-guides.test.mjs | opus | merged | deliver/mermaid-run-4-5a | a reader with only the guide links a task |
 | b | S | apps/web/, apps/vscode/src/, apps/vscode/README.md, tests/apps-gantt-regressions.test.mjs | contracts, Examples/plan.md, tests/apps-structure.test.mjs | tests/apps-gantt.test.mjs, tests/vscode.test.mjs, tests/playground.test.mjs, tests/read.test.mjs | codex | merged | deliver/mermaid-run-4-5b | the plan is in both apps, both ways |
-| c | M | apps/landing/src/, apps/landing/README.md, apps/landing/e2e/scale.spec.ts | contracts, .claude/rules/landing.md, src/player/gantt-arrive.ts | apps/landing/src/diagrams/publish.test.ts, apps/landing/e2e/plan.spec.ts, apps/landing/e2e/access.spec.ts, apps/landing/e2e/fit.spec.ts, apps/landing/e2e/support/examples.ts | opus | pending | deliver/mermaid-run-4-5c | there and back at three widths, both themes |
+| c | M | apps/landing/src/, apps/landing/README.md, apps/landing/e2e/scale.spec.ts | contracts, .claude/rules/landing.md, src/player/gantt-arrive.ts | apps/landing/src/diagrams/publish.test.ts, apps/landing/e2e/plan.spec.ts, apps/landing/e2e/access.spec.ts, apps/landing/e2e/fit.spec.ts, apps/landing/e2e/support/examples.ts | opus | merged | deliver/mermaid-run-4-5c | there and back at three widths, both themes |
 
 Tests: Codex writes those of lanes a and c, Opus those of b.
 
@@ -1476,6 +1476,7 @@ No question is left for the owner.
 
 ## Log
 
+- 23 December: lane 5c landed. The plan mounts after the shop and not inside `mountWhenNear`, which would have left the shop blank until the plan's code arrived. A 320 px screen, which the plan didn't check, needed a rule of its own.
 - 23 December: phase 4 is tagged at fd5b2f8, with both gates passing. Lane 5a, the guides, landed after it.
 - 23 December: Codex reviewed phase 4's planned lines and following them. Eight findings. Three were two plans with one name, which sent a reader back to the wrong one, so a plan that says what it changes now needs a name of its own (`E_CONFLICT`). Fixed too: Back leaves the open view alone when the link is gone, an edit doesn't pause a playing story, a plan that can't be read leaves its links to the browser, and each part's name is isolated for right to left text. The last is a follow-up.
 - 23 December: fixed Back and Return after a router restores a visit or replaces the article. The page keeps its own scrolling, and two presses of Return together go back once. In Chromium and WebKit the row came back to 130 px with React Router’s 30 ms loader and Astro’s ClientRouter.
