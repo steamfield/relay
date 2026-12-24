@@ -71,6 +71,10 @@ The render entry consumes a checked scene without importing ELK or a Markdown pa
 
 `relay` ships inside the package, bundled into `dist/cli/`. It's its own npm project in `apps/cli`, because it's written with Effect and the library shouldn't depend on that. The bundle holds Effect and leaves `relay-diagrams/*` out, so the command runs the library it was installed with. It knows nothing about diagram types: it prints what the author entry returns. [The plan](Plans/agent-tools.md#spec) has its output, exit codes and errors.
 
+Pictures come from the Chrome or Edge already on the computer, driven over a pipe so that no port is open. The MCP server in `apps/cli/src/mcp/` is plain promises over functions it's given, without Effect, so a hosted server can reuse it.
+
+`relay-diagrams/link` packs a document's diagrams into the part of a Playground address after `#`, and unpacks them. It has no Markdown parser or layout engine: a caller hands it a compiled document. The command, the MCP server and Playground share it, which is why all three leave the surrounding text out.
+
 ## Data flow
 
 ```text
@@ -131,7 +135,8 @@ A figure ID is a stable, page-unique prefix from the host or Markdown block ordi
 | `src/explorer` | Own view history, checkpoints, transitions and the current player. | Consumes a resolved view index. No Markdown or layout imports. |
 | `src/markdown` | Check for orphaned Relay commands before selection, resolve adjacent views, translate errors, assign figure prefixes and insert generated output. | Block and view resolution accept plain records. Document assembly calls the core preparation entry. No dependency on a host app. |
 | `src/publish` | Prepare every view of a document, render its figures, index connected views and collect findings. Holds the remark plugin. | Consumes resolved documents. No DOM. |
-| `src/author` | Sum up what was drawn for an author, lay every view out on one page, and rename a part. | Text in, data or text out. No files, processes or DOM. |
+| `src/link` | Take a document's diagrams, and pack them into a link or read one, up to 2 MiB. | Consumes resolved documents. Standard web APIs only, so it runs in browsers, Node and Workers. |
+| `src/author` | Sum up what was drawn for an author, lay every view out on one page, draw one view, and find and rename a part. | Text in, data or text out. No files, processes or DOM. |
 | `src/reader` | Parse the whole document, retain positions, render safe prose and isolate figure failures. | Shares fence selection with `src/markdown`. No editor dependency. |
 | `apps/web` | Read and Playground views, file handling, local editing, copy and export. | Uses the reader, compiler and player. No upload service. |
 | `apps/landing` | The marketing page. Every diagram on it is published by the library at build time. | Uses the public entries through `file:../..`. Its own lockfile and tools. |

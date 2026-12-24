@@ -19,6 +19,7 @@ export const markup = `
     <button data-pg="apply" hidden class="pg-primary">Apply</button>
     <button data-pg="save" title="Download Markdown" aria-label="Download Markdown">${downloadIcon}</button>
     <button data-pg="copy">${copy}<span data-pg="copyLabel">Copy Markdown</span></button>
+    <button data-pg="link">Copy link</button>
   </div>
   <div class="pg-code">
     <div class="pg-lines" aria-hidden="true"><div data-pg="numbers"></div></div>
@@ -82,10 +83,10 @@ export function highlight({ numbers, input, colors }) {
   colors.append(fragment)
 }
 
-export async function copyText(ui, text, announce) {
+export async function copyText(ui, text, announce, message = 'Copied to clipboard') {
   try {
     await navigator.clipboard.writeText(text)
-    announce('Copied to clipboard')
+    announce(message)
   } catch {
     ui.manual.value = text
     ui.dialog.showModal()

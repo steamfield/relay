@@ -29,6 +29,7 @@ for (const name of [
   'payload',
   'render',
   'layout',
+  'link',
   'markdown',
   'core',
   'player',

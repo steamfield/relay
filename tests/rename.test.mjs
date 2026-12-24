@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { prepareDocument } from 'relay-diagrams/publish'
-import { partAt, renamePart, renderSheet } from 'relay-diagrams/author'
+import { partAt, partsNamed, renamePart, renderSheet } from 'relay-diagrams/author'
 import { compileDocument } from 'relay-diagrams/markdown'
 import { value } from './fixtures.mjs'
 
@@ -125,6 +125,42 @@ ledger --> pricing
 
 The orders page again: shop.orders.
 `
+
+test('a part path finds each run with that view, even when the part is missing there', () => {
+  const first = fence('web --> orders', '%%@view shop "Shop"') + fence('api', '%%@view shop.orders')
+  const second = fence('orders', '%%@view shop "Again"') + fence('db', '%%@view shop.orders')
+  const document = value(compileDocument(first + fence('other') + second))
+  assert.deepEqual(partsNamed(document, 'shop.orders.api'), [
+    { root: 0, view: 'shop.orders', id: 'api', line: 1 },
+    { root: 2, view: 'shop.orders', id: 'api', line: 18 },
+  ])
+  assert.deepEqual(partsNamed(document, 'diagram.other'), [
+    { root: 1, view: 'diagram', id: 'other', line: 13 },
+  ])
+})
+
+test('dots inside quoted IDs stay inside their segment and only the view is encoded', () => {
+  const root = fence('api.v2 --> db', '%%@view "商品" "Shop"')
+  const child = fence('line.item --> db', '%%@view "商品"."api.v2"')
+  const document = value(compileDocument(root + child))
+  assert.deepEqual(partsNamed(document, '"商品"."api.v2"."line.item"'), [
+    { root: 0, view: '%E5%95%86%E5%93%81.api%2Ev2', id: 'line.item', line: 1 },
+  ])
+})
+
+test('the path a summary gives names the same part as the one an author writes', () => {
+  const document = value(compileDocument(fence('api.v2 --> db', '%%@view "api.v2" "API"')))
+  const [written] = partsNamed(document, '"api.v2"."api.v2"')
+  assert.deepEqual(partsNamed(document, 'api%2Ev2.api%2Ev2'), [written])
+  for (const path of ['api%2ev2.db', 'api%2.db', 'api%zz.db', '%2E.db.'])
+    assert.deepEqual(partsNamed(document, path), [], path)
+})
+
+test('an incomplete path, a broken quote or an unknown view names no part', () => {
+  const document = value(compileDocument(shop))
+  for (const path of ['shop', 'shop.', 'shop..orders', 'shop."orders', 'shop.unknown.orders'])
+    assert.deepEqual(partsNamed(document, path), [], path)
+})
 
 for (const [name, view] of [
   ['where it lives', 'shop'],

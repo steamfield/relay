@@ -2,6 +2,8 @@
 
 `relay` checks, draws and fixes the Relay diagrams in a Markdown file, for people and for coding agents. It ships inside the `relay-diagrams` package as `dist/cli/relay.js`. The commands, output, exit codes and errors are described in [the plan](../../Plans/agent-tools.md#spec).
 
+`src/mcp/` is the MCP server. It doesn't use Effect, so a hosted server can reuse it: `core/mcp.ts` gives it Chrome, the guide and a log.
+
 It's its own npm project so that Effect stays out of the library's dependencies.
 
 | Command | What it does |

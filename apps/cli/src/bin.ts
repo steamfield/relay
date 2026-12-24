@@ -8,6 +8,7 @@ import { openUrl } from "./platform/opener";
 import { AppLayer, runInvocation } from "./runtime";
 import { Host } from "./services/host";
 import type { Writer } from "./services/output";
+import { sizeLimit } from "./services/source";
 
 /** build.mjs writes the package's version here. */
 declare const RELAY_VERSION: string;
@@ -19,9 +20,15 @@ const writer =
       stream.write(text, (error) => (error ? reject(error) : resolve()));
     });
 
+/** Stops once there is more than Relay reads, since a stream may never end. */
 async function readStdin(): Promise<Uint8Array> {
   const chunks: Buffer[] = [];
-  for await (const chunk of process.stdin) chunks.push(chunk);
+  let size = 0;
+  for await (const chunk of process.stdin) {
+    chunks.push(chunk);
+    size += chunk.length;
+    if (size > sizeLimit) break;
+  }
   return Buffer.concat(chunks);
 }
 
@@ -37,6 +44,7 @@ const host = Host.layer({
   guides: join(import.meta.dirname, "guide"),
   readStdin,
   openUrl,
+  logLine: (text) => process.stderr.write(`${text}\n`),
 });
 const app = AppLayer(
   process.env,
@@ -46,7 +54,11 @@ const app = AppLayer(
 ).pipe(Layer.provideMerge(host), Layer.provideMerge(NodeServices.layer));
 
 const controller = new AbortController();
-const interrupt = () => controller.abort();
+const interrupt = () => {
+  // Someone who asks twice is waiting for output that nobody reads.
+  if (controller.signal.aborted) process.exit(130);
+  controller.abort();
+};
 process.on("SIGINT", interrupt);
 process.on("SIGTERM", interrupt);
 // Exits here because a diagram that's still being drawn would keep an interrupted process alive.

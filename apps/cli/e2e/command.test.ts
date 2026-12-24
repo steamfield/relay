@@ -1,7 +1,7 @@
 /** The built command across process boundaries, including real pipes and signals. */
 import { type ChildProcess, spawn } from "node:child_process";
 import { once } from "node:events";
-import { readFile, symlink } from "node:fs/promises";
+import { open, readFile, symlink } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { text } from "node:stream/consumers";
 import { expect, onTestFinished, test } from "vitest";
@@ -103,4 +103,49 @@ test("SIGINT while waiting for more stdin exits 130", async () => {
     "",
     "",
   ]);
+});
+
+test("stdin that never ends is refused once it holds more than Relay reads", async () => {
+  const child = spawn(process.execPath, [bin, "check", "-"]);
+  const closed = watch(child);
+  // The command can close its end while this is still being written.
+  child.stdin.on("error", () => {});
+  child.stdin.write(Buffer.alloc(3 * 1024 * 1024, 32));
+  expect(await Promise.all([closed, text(child.stdout), text(child.stderr)])).toEqual([
+    [2, null],
+    "",
+    "relay: Document exceeds 2 MiB. Divide the document into smaller articles.\n",
+  ]);
+});
+
+test.each(["radio.md", "missing.md"])(
+  "a result for %s that can't be written isn't reported as success",
+  async (file) => {
+    const cwd = await folder({
+      "radio.md": "```mermaid\nflowchart LR\nA --> B\n%%@relay 1\n```\n",
+    });
+    const readOnly = await open(join(cwd, "radio.md"), "r");
+    onTestFinished(() => readOnly.close());
+    const child = spawn(process.execPath, [bin, "check", file, "--json"], {
+      cwd,
+      stdio: ["ignore", readOnly.fd, "pipe"],
+    });
+    expect(await watch(child)).toEqual([2, null]);
+  },
+);
+
+test("a second SIGINT stops a command whose output nobody reads", async () => {
+  const id = "x".repeat(30_000);
+  const fence = `\`\`\`mermaid\nflowchart LR\nA --> B\n%%@relay 1\n%%@kind ${id} client\n\`\`\`\n`;
+  const cwd = await folder({ "big.md": fence.repeat(45) });
+  const child = spawn(process.execPath, [bin, "check", "big.md", "--json"], { cwd });
+  const closed = watch(child);
+  await once(child.stdout, "readable");
+  child.kill("SIGINT");
+  child.kill("SIGINT");
+  const again = setInterval(() => child.kill("SIGINT"), 50);
+  onTestFinished(() => clearInterval(again));
+  await once(child, "exit");
+  child.stdout.resume();
+  expect((await closed)[0]).toBe(130);
 });

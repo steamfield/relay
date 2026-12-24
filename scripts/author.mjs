@@ -4,8 +4,8 @@
  *   npm run diagrams -- <file.md> [--width <px>] [--out <folder>] [--phone]
  *
  * --out writes every view on one page, index.html, and a PNG of each view beside it. --phone draws
- * them as a phone shows them. Exits 1 when the file has errors. The published command is planned in
- * Plans/agent-tools.md.
+ * them as a phone shows them. Exits 1 when the file has errors. The command that
+ * ships in the package is in apps/cli.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'

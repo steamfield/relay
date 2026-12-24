@@ -7,7 +7,7 @@ const plural = (count: number, word: string) => count + ' ' + word + (count === 
 const size = ({ width, height }: { width: number; height: number }) => width + ' x ' + height
 
 /** A diagram without a view declaration has no path of its own. */
-const nameOf = ({ path, line }: ViewSummary) => (path === 'diagram' ? 'line ' + line : spelledPath(path))
+export const nameOf = ({ path, line }: ViewSummary) => (path === 'diagram' ? 'line ' + line : spelledPath(path))
 
 function counts({ parts, messages, type }: ViewSummary) {
   if (type) return insideText({ type, count: parts })

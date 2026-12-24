@@ -3,9 +3,7 @@ import { Effect } from "effect";
 import { expect, test } from "vitest";
 import { expectFailure, relay } from "./helpers/cli";
 
-const hidden = ["sheet", "rename", "link", "open", "skill", "mcp"];
-
-test("help lists only built commands and goes to stderr when no command was given", async () => {
+test("help lists every command and goes to stderr when no command was given", async () => {
   const { stdout, ...status } = await relay(["--help"]);
   expect(status).toEqual({ code: 0, stderr: "" });
   expect(stdout).toContain("relay <subcommand>");
@@ -15,7 +13,7 @@ test("help lists only built commands and goes to stderr when no command was give
       ?.trim()
       .split("\n")
       .map((line) => line.trim().split(" ")[0]),
-  ).toEqual(["check", "guide"]);
+  ).toEqual(["check", "guide", "sheet", "rename", "link", "open", "skill", "mcp"]);
   expect(await relay([])).toEqual({ code: 2, stdout: "", stderr: stdout });
   const json = await relay(["--json"]);
   expect({ ...json, stdout: JSON.parse(json.stdout) }).toEqual({
@@ -64,14 +62,6 @@ test("an unknown command points to help", async () => {
   });
 });
 
-test.each(hidden)("the hidden command %s explains that it is unavailable", async (command) => {
-  await expectFailure([command], {
-    code: "Usage",
-    message: "This command isn’t built yet.",
-    repair: "Run relay --help to see the ones that are.",
-  });
-});
-
 test("a bug prints one line unless RELAY_DEBUG=1 and only then includes its stack", async () => {
   const bug = new Error("Cannot draw\nthis view.");
   const program = Effect.die(bug);
@@ -93,4 +83,33 @@ test("a bug prints one line unless RELAY_DEBUG=1 and only then includes its stac
       error: { code: "Defect", message, repair, ...(debug && { stack: bug.stack }) },
     });
   }
+});
+
+test.each(["--json=1", "--json=yes", "--json=on", "--json=true"])(
+  "%s also turns a parsing mistake and help into JSON",
+  async (flag) => {
+    const mistake = await relay(["check", flag, "--bad"]);
+    expect({ code: mistake.code, stderr: mistake.stderr }).toEqual({ code: 2, stderr: "" });
+    expect(JSON.parse(mistake.stdout)).toMatchObject({ ok: false, error: { code: "Usage" } });
+    expect(JSON.parse((await relay(["--help", flag])).stdout)).toMatchObject({ ok: true });
+  },
+);
+
+test.each([
+  ["sheet", ["sheet", "a.md", "--out", ""], "--out needs a value."],
+  ["sheet", ["sheet", "a.md", "--out="], "--out needs a value."],
+  [
+    "rename",
+    ["rename", "a.md", "a.b", "c", "--line", "0"],
+    '"0" doesn’t work for --line. Expected a line number, from 1.',
+  ],
+  [
+    "rename",
+    ["rename", "a.md", "a.b", "c", "--line", "1.5"],
+    '"1.5" doesn’t work for --line. Expected a line number, from 1.',
+  ],
+])("%s refuses a value it can’t use before it reads the file", async (_name, args, message) => {
+  const { code, stdout, stderr } = await relay(args);
+  expect({ code, stdout }).toEqual({ code: 2, stdout: "" });
+  expect(stderr).toContain(`relay: ${message} Usage: relay `);
 });

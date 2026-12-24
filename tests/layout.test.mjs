@@ -538,3 +538,13 @@ test('settings can take several lines, and a name keeps its breaks, entities and
   assert.equal(label(`label: 'Orders &amp; "refunds"'`), 'Orders & "refunds"')
   assert.equal(label('label: "`**Order<br/>desk**`"'), 'Order\ndesk')
 })
+
+test('a queue squeezed into a wide drawing keeps the words of its name whole', async () => {
+  const chain = ['a[Website] --> b[Front door]', 'b --> c[Orders]', 'c --> q@{ shape: das, label: "Event<br/>stream" }',
+    'q --> d[Background]', 'd --> e[Reporting]']
+  const view = graph(chain.join('\n'))
+  for (let width = 700; width <= 1088; width += 4) {
+    const { lines } = unwrap(await layout(view, width)).boxes.find((box) => box.id === 'q')
+    assert.deepEqual(lines, ['Event', 'stream'], `at ${width} px`)
+  }
+})

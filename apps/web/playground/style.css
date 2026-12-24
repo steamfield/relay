@@ -45,7 +45,7 @@
 }
 .pg :is(.pg-bar,.pg-export,.pg-issues,.pg-switch,.pg-fallback,.pg-palette) button:hover:enabled { background:var(--soft) }
 .pg :is(.pg-bar,.pg-export,.pg-issues,.pg-switch,.pg-fallback,.pg-palette) button:focus-visible { outline:2px solid var(--relay-action); outline-offset:1px }
-.pg .pg-bar [data-pg=copy] { border:1px solid var(--edge); background:var(--relay-paper) }
+.pg .pg-bar :is([data-pg=copy],[data-pg=link]) { border:1px solid var(--edge); background:var(--relay-paper) }
 .pg .pg-bar button.pg-primary { background:var(--relay-action); color:var(--relay-paper) }
 .pg .pg-bar button.pg-primary:hover:enabled { background:color-mix(in srgb,var(--relay-action) 85%,var(--relay-ink)) }
 .pg .pg-bar button:disabled { opacity:.5; cursor:default }
@@ -150,6 +150,11 @@
   .pg-wide .pg-view { grid-column:1 }
   .pg-wide .pg-article {width:min(100%,1280px);align-self:center}
 }
+@media(min-width:761px) and (max-width:1240px) {
+  .pg-edit .pg-bar { padding:0 9px; gap:2px }
+  .pg-bar [data-pg=link] { margin-left:4px }
+  .pg-edit .pg-bar :is(strong,[data-pg=copy]) svg { display:none }
+}
 @media(max-width:1020px) {
   .pg-bar { padding:0 9px; gap:2px }
   .pg-view .pg-bar strong {font-size:0}
@@ -160,6 +165,7 @@
   .pg-preview .pg-edit,.pg:not(.pg-preview) .pg-view,.pg .pg-bar [data-pg=expand],.pg-bar strong {display:none}
   .pg-switch button { flex:1!important }
   .pg-bar { justify-content:space-between; height:52px; padding:0 12px }
+  .pg-bar [data-pg=copy] { margin:0 4px 0 auto }
   .pg-article { padding:6px 16px 30px }
   .pg-export { padding:0 16px }
   .pg .pg-bar button { font-size:12px; gap:4px; min-height:38px }

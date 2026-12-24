@@ -13,6 +13,8 @@ export class Host extends Context.Service<
     guides: string;
     readStdin: () => Promise<Uint8Array>;
     openUrl: (url: string) => Promise<void>;
+    /** Writes one line of the MCP server's log to stderr. */
+    logLine: (text: string) => void;
   }
 >()("relay/Host") {
   static layer = (value: Host["Service"]) => Layer.succeed(Host, value);

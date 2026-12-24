@@ -14,7 +14,7 @@ flowchart LR
   %%@state jobs done
 ```
 
-**Status, 23 December 2026.** The library, player, reader, Playground, VS Code extension and landing page work and are tested. Relay reads flowcharts, sequence, state, ER and class diagrams and Gantt charts with Mermaid 13's parsers and draws nearly all of their syntax. [Language.md](Language.md#what-relay-refuses) lists what it refuses. A team can set its own colors, and an author can color parts in one diagram. Any type can open inside any other. It doesn't draw other diagram types yet. Nothing is published: the npm package is private, and the name, logo and domain are undecided. Next are [quality and accessibility checks](RFCs/025-assurance.md), the [participant pilot](RFCs/026-pilot.md) and [distribution](RFCs/027-release.md), which need a new release candidate because the drawings and the public entries have changed since [516076b44fe0](evidence/024/README.md). [RFC 032](RFCs/032-mermaid.md) has the diagram types still to come, which are charts that Mermaid draws. [Agent tools](Plans/agent-tools.md) plans a command, Playground links, a skill and an MCP server.
+**Status, 23 December 2026.** The library, player, reader, Playground, VS Code extension and landing page work and are tested. Relay reads flowcharts, sequence, state, ER and class diagrams and Gantt charts with Mermaid 13's parsers and draws nearly all of their syntax. [Language.md](Language.md#what-relay-refuses) lists what it refuses. The package has a `relay` command that checks, draws, renames and links diagrams, teaches a coding agent to use it, and serves the same tools over MCP. A team can set its own colors, and an author can color parts in one diagram. Any type can open inside any other. It doesn't draw other diagram types yet. Nothing is published: the npm package is private, and the name, logo and domain are undecided. Next are [quality and accessibility checks](RFCs/025-assurance.md), the [participant pilot](RFCs/026-pilot.md) and [distribution](RFCs/027-release.md), which need a new release candidate because the drawings and the public entries have changed since [516076b44fe0](evidence/024/README.md). [RFC 032](RFCs/032-mermaid.md) has the diagram types still to come, which are charts that Mermaid draws. [Agent tools](Plans/agent-tools.md) plans a command, Playground links, a skill and an MCP server.
 
 ## Try it
 
@@ -26,6 +26,9 @@ npm start                                  # Playground and Read, http://localho
 npm --prefix apps/landing ci
 npm --prefix apps/landing run dev          # the landing page
 npm run diagrams -- Examples/shop.md       # what Relay drew in a file, and what to fix
+npm --prefix apps/cli ci
+npm run build:cli
+node dist/cli/relay.js --help              # the relay command, which ships in the package
 ```
 
 [Write a diagram](docs/author-guide.md), [draw a large system](docs/large-systems.md), [install the library or the extension](docs/install.md), or see the [example documents](Examples/shop.md).

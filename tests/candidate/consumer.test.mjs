@@ -19,8 +19,9 @@ const entries = {
   './source': ['parse', 'spelledPath', 'toView'],
   './story': ['frameAt', 'outcome'],
   './layout': ['layout'],
+  './link': ['LONG_LINK', 'decodeLink', 'diagramsOf', 'encodeLink', 'isLink'],
   './markdown': ['compileDocument', 'editBlock', 'editToken', 'tokenAt'],
-  './author': ['checkMarkdown', 'describe', 'partAt', 'renamePart', 'renderSheet', 'summarize'],
+  './author': ['checkMarkdown', 'describe', 'drawView', 'partAt', 'partsNamed', 'renamePart', 'renderSheet', 'summarize'],
   './payload': ['decodeIndex', 'decodeScene', 'encodeIndex', 'encodeScene', 'validateScene'],
   './render': ['renderFigure', 'renderSvg'],
   './figure.css': 'file',
@@ -62,6 +63,7 @@ import { compile, type Diagnostic, type Diagram, type Result } from 'relay-diagr
 import { parse, spelledPath, type ParsedView } from 'relay-diagrams/source'
 import { frameAt, type Frame } from 'relay-diagrams/story'
 import { layout } from 'relay-diagrams/layout'
+import { decodeLink } from 'relay-diagrams/link'
 import { compileDocument, type Document } from 'relay-diagrams/markdown'
 import { checkMarkdown, partAt, renamePart, renderSheet, type PartName, type Rename, type Sheet, type Summary } from 'relay-diagrams/author'
 import { encodeScene, type ViewIndex } from 'relay-diagrams/payload'

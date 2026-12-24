@@ -3,11 +3,12 @@ import type { HostColors } from '../color/author.js'
 import type { Colors } from '../color/roles.js'
 import { failure, success, type Diagnostic, type Result } from '../contract.js'
 import { DEFAULT_WIDTH, options as publishOptions } from '../publish/checks.js'
+import { readPath, segment } from '../paths.js'
 import type { PreparedRoot, PreparedView } from '../publish/prepare.js'
 import { dark, escape, light, type Ink } from '../render/ink.js'
 import { forDrawing, still } from '../render/svg.js'
 import { readOptions } from '../render/options.js'
-import { facts, totals } from './describe.js'
+import { facts, nameOf, totals } from './describe.js'
 import { partsIn, summarizeView, type ViewSummary } from './summary.js'
 
 /** How to draw a sheet. */
@@ -17,6 +18,15 @@ export interface SheetOptions {
   colors?: Colors
   /** The column width, in pixels, that the roots were prepared for. 1088 by default. */
   column?: number
+}
+/** Which view to draw, and how. */
+export interface ViewOptions {
+  /** The view's path as an author writes it, or `line 12` for one without a path. The first view by default. */
+  view?: string
+  /** The ID of a step to draw as it looks once it's finished. The still by default. */
+  step?: string
+  layout?: 'wide' | 'compact'
+  theme?: 'light' | 'dark'
 }
 /** One drawing with its legend. Its size is in CSS pixels. */
 export interface Picture {
@@ -61,11 +71,16 @@ function isPrepared(root: PreparedRoot | undefined): boolean {
   return Array.isArray(root?.views) && root.views.every((view) => view?.scene && view.range && view.fit && view.notes)
 }
 
-function draw({ scene }: PreparedView, { layout, theme, colors, warnings }: Settings): Result<Drawing> {
+const notPrepared = () =>
+  failure('E_INPUT', 'Expected a list of prepared diagrams.', 'Pass the roots of a prepared document.')
+
+function draw(
+  { scene }: PreparedView, { layout, theme, colors, warnings }: Settings, step?: string,
+): Result<Drawing> {
   const ready = forDrawing(scene, colors)
   if (!ready.ok) return ready
   warnings.push(...ready.value.warnings)
-  const svg = still(ready.value.scene, { layout, theme }, colors?.palette)
+  const svg = still(ready.value.scene, { layout, theme, step }, colors?.palette)
   if (!svg.ok) return svg
   // Only the renderer knows how much room the legend and the notes took.
   const [, width, height] = /^<svg [^>]*? width="([\d.]+)" height="([\d.]+)"/.exec(svg.value)!
@@ -76,6 +91,9 @@ function draw({ scene }: PreparedView, { layout, theme, colors, warnings }: Sett
   })
 }
 
+/** Windows opens a device for these names, whatever comes after the first dot. */
+const DEVICE = /^(?:con|prn|aux|nul|com\d|lpt\d)(?=\.|$)/i
+
 /** File systems stop at 255 bytes, and a path spells one Japanese character with nine. */
 const nameLimit = 200
 
@@ -83,7 +101,7 @@ const nameLimit = 200
 function pictureNames(views: ViewSummary[]): string[] {
   const used = new Set<string>()
   return views.map(({ path }) => {
-    const base = path.slice(0, nameLimit).replace(/%.?$/, '')
+    const base = path.slice(0, nameLimit).replace(/%.?$/, '').replace(DEVICE, '$&_')
     let name = base
     let count = 1
     while (used.has(name.toLowerCase())) name = base + '-' + ++count
@@ -100,6 +118,17 @@ function page(title: string, { paper, ink }: Ink, styles: string, body: string):
     `<style>body{margin:0;background:${paper};color:${ink}}${styles}</style></head><body>${body}</body></html>`
   )
 }
+
+/** A document prepared in a team's colors brings them along. */
+const inkOf = (view: PreparedView | undefined, theme: 'light' | 'dark', colors?: HostColors): Ink =>
+  (colors?.palette ?? view?.scene.palette ?? { light, dark })[theme]
+
+const pictureOf = (name: string, title: string, ink: Ink, { svg, width, height }: Drawing): Picture => ({
+  name,
+  html: page(title || name, ink, 'svg{display:block}', svg),
+  width,
+  height,
+})
 
 const sheetStyles = ({ muted }: Ink) =>
   'body{padding:32px;font:15px/1.5 system-ui,sans-serif}' +
@@ -136,14 +165,9 @@ export function renderSheet(roots: PreparedRoot[], options: SheetOptions = {}): 
   const read = readSheetOptions(options)
   if (!read.ok) return read
   if (!Array.isArray(roots) || !roots.every(isPrepared))
-    return failure(
-      'E_INPUT',
-      'Expected a list of prepared diagrams.',
-      'Pass the roots of a prepared document.',
-    )
+    return notPrepared()
   const { layout, theme, column, colors, warnings } = read.value
-  // A document prepared in a team's colors brings them along.
-  const pageColors = (colors?.palette ?? roots.flatMap((root) => root.views)[0]?.scene.palette ?? { light, dark })[theme]
+  const pageColors = inkOf(roots.flatMap((root) => root.views)[0], theme, colors)
 
   const drawings: Drawing[] = []
   for (const view of roots.flatMap((root) => root.views)) {
@@ -155,12 +179,7 @@ export function renderSheet(roots: PreparedRoot[], options: SheetOptions = {}): 
   const diagrams = roots.map((root) => root.views.map(summarizeView))
   const views = diagrams.flat()
   const names = pictureNames(views)
-  const pictures = drawings.map(({ svg, width, height }, i) => ({
-    name: names[i],
-    html: page(views[i].title || names[i], pageColors, 'svg{display:block}', svg),
-    width,
-    height,
-  }))
+  const pictures = drawings.map((drawing, i) => pictureOf(names[i], views[i].title, pageColors, drawing))
 
   const remaining = drawings.values()
   const sections = diagrams.map(
@@ -172,4 +191,46 @@ export function renderSheet(roots: PreparedRoot[], options: SheetOptions = {}): 
     : 'There are no diagrams to show.'
   const html = page('Relay diagrams', pageColors, sheetStyles(pageColors), `<h1>${heading}</h1>${sections.join('')}`)
   return success({ html, pictures, warnings })
+}
+
+function chosenView(views: PreparedView[], wanted: string | undefined): Result<PreparedView> {
+  if (wanted === undefined && views.length) return success(views[0])
+  const path = readPath(String(wanted))?.map(({ id }) => segment(id)).join('.')
+  const found = views.find((view) => [path, wanted].includes(view.scene.path) || nameOf(summarizeView(view)) === wanted)
+  if (found) return success(found)
+  const names = [...new Set(views.map((view) => nameOf(summarizeView(view))))]
+  return failure(
+    'E_REFERENCE',
+    wanted === undefined ? 'There is no diagram to draw.' : `There is no diagram called ${wanted}.`,
+    names.length ? `Use one of: ${names.join(', ')}.` : 'Add %%@relay 1 to a mermaid fence.',
+  )
+}
+
+function unknownStep({ scene }: PreparedView, step: string | undefined) {
+  const steps = scene.story?.steps.map(({ id }) => id) ?? []
+  if (step === undefined || steps.includes(step)) return
+  return failure(
+    'E_REFERENCE',
+    `There is no step called ${step}.`,
+    steps.length ? `Use one of: ${steps.join(', ')}.` : 'This diagram has no steps. Leave the step out.',
+  )
+}
+
+/** Returns a picture of one view of a prepared document, the same size as `renderSheet` gives it. */
+export function drawView(roots: PreparedRoot[], options: ViewOptions = {}): Result<Picture> {
+  const read = readOptions(options, ['view', 'step', 'layout', 'theme'])
+  if (!read.ok) return read
+  const { view, step, ...drawn } = read.value
+  const settings = readSheetOptions(drawn)
+  if (!settings.ok) return settings
+  if (!Array.isArray(roots) || !roots.every(isPrepared)) return notPrepared()
+  const chosen = chosenView(roots.flatMap((root) => root.views), view)
+  if (!chosen.ok) return chosen
+  const refused = unknownStep(chosen.value, step)
+  if (refused) return refused
+  const drawing = draw(chosen.value, settings.value, step)
+  if (!drawing.ok) return drawing
+  const summary = summarizeView(chosen.value)
+  const ink = inkOf(chosen.value, settings.value.theme)
+  return success(pictureOf(pictureNames([summary])[0], summary.title, ink, drawing.value))
 }

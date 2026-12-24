@@ -243,12 +243,12 @@ Each failure is a tagged error in `apps/cli/src/errors.ts`, and one table there 
 | Missing file, folder, no permission, not UTF-8 | `InputError` | `There is no file at x.md. Check the path.` The parked branch has the four sentences | 2 |
 | No browser for `--png` | `BrowserMissing` | The page is written. The message names the places it looked and `CHROME_PATH` | 2 |
 | The browser quits or hangs for 30 s | `BrowserFailed` | The page is written. The message names the view, how many pictures were saved, and that a sandbox may block it. It says to run the command outside the sandbox or open the page | 2 |
-| Rename refused, or no such part | `RenameRefused` | The library's message and repair. The file is untouched | 1 |
+| Rename refused, or no such part | `RenameRefused` | The library's message and repair, after `file:line` when it points at one. The file is untouched | 1 |
 | Two runs have that view path | `Ambiguous` | The line each run starts on. `Rerun with --line <n>.` | 2 |
 | The file changed while renaming | `InputError` | `x.md changed while Relay was working. Run it again.` The file is untouched | 2 |
 | No Playground address | `NoPlayground` | `This build has no Playground address. Set RELAY_PLAYGROUND_URL.` | 2 |
 | The browser wouldn't open the link | `OpenFailed` | That it didn't open, and the link | 2 |
-| Can't link a document with errors, or with no Relay diagram | `NotLinkable` | `x.md has 2 errors. Run relay check x.md.` or `x.md has no Relay diagram. Add %%@relay 1 to a flowchart.` | 1 |
+| Can't link a document with errors, or with no Relay diagram | `NotLinkable` | `x.md has 2 errors. Run relay check x.md.` or `x.md has no Relay diagram. Add %%@relay 1 to a mermaid fence.` | 1 |
 | A different skill is installed | `SkillConflict` | Its path, and to inspect it before using `--force` | 2 |
 | Anything unexpected | `Defect` | `Relay hit a bug.` and the error's message. The stack only with `RELAY_DEBUG=1` | 2 |
 
@@ -437,8 +437,8 @@ Test cases, `rename`: a part in links, commands, view paths and `%%@same` across
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | apps/cli/src/platform/chrome.ts, apps/cli/src/core/sheet.ts, apps/cli/src/commands/sheet.ts, apps/cli/tests/sheet-regressions.test.ts | contracts, src/author/sheet.ts | apps/cli/tests/sheet.test.ts, apps/cli/tests/chrome.test.ts | opus | pending | | its tests pass with the installed Chrome |
-| b | M | apps/cli/src/core/rename.ts, apps/cli/src/commands/rename.ts, apps/cli/src/services/source.ts, apps/cli/tests/rename-regressions.test.ts | contracts, src/author/rename.ts | apps/cli/tests/rename.test.ts | opus | pending | | its tests pass |
+| a | M | apps/cli/src/platform/chrome.ts, apps/cli/src/core/sheet.ts, apps/cli/src/commands/sheet.ts, apps/cli/tests/sheet-regressions.test.ts | contracts, src/author/sheet.ts | apps/cli/tests/sheet.test.ts, apps/cli/tests/chrome.test.ts | opus | merged | | its tests pass with the installed Chrome |
+| b | M | apps/cli/src/core/rename.ts, apps/cli/src/commands/rename.ts, apps/cli/src/services/source.ts, apps/cli/tests/rename-regressions.test.ts | contracts, src/author/rename.ts | apps/cli/tests/rename.test.ts | opus | merged | | its tests pass |
 
 The scaffold registers both commands in `cli.ts`. It also gives `library.yml` a check that Chrome is installed: GitHub's Ubuntu runner comes with it, and `findBrowser` finds it on `PATH`. Don't point CI at Playwright's Chromium, which may refuse to start there without `--no-sandbox`.
 
@@ -492,7 +492,7 @@ Test cases, Playground: one for each row of the table above, in Chromium. The fi
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/link/, apps/cli/src/core/link.ts, apps/cli/src/commands/link.ts, apps/cli/src/commands/open.ts, apps/cli/src/platform/opener.ts, tests/link-regressions.test.mjs | contracts, src/markdown/document.ts | tests/link.test.mjs, apps/cli/tests/link.test.ts | opus | pending | | its tests pass |
-| b | M | apps/web/, tests/playground-regressions.test.mjs | contracts, tests/playground.test.mjs | tests/playground-link.test.mjs | opus | pending | | its tests pass, and the older Playground tests |
+| b | M | apps/web/, tests/playground-regressions.test.mjs | contracts, tests/playground.test.mjs | tests/playground-link.test.mjs | opus | merged | deliver/relay-cli-3b | its tests pass, and the older Playground tests |
 
 The scaffold implements all four functions, since both lanes call them. Lane a covers their edge cases. The scaffold also adds the `./link` export, its line in `tests/candidate/consumer.test.mjs` its entry in `scripts/bundles.mjs`, and WebKit and Firefox to the Playwright install in `library.yml`.
 
@@ -646,6 +646,15 @@ Phase tags, review findings and what happened to each go here.
 - effect and `@effect/platform-node` are 4.2.2. The command is 580 KB. `guide` takes 0.06 s, because the library loads only when a command draws.
 - `OpenFailed` was added for a browser that won't open. The plan had the behavior without a name.
 
+### The other phases
+
+- 23 December. Phases 2 to 5 were written on one branch and land together, because one person wrote them and their tests ran beside them. `partsNamed` joined the author entry, so the command and the MCP server find a part the same way.
+- `apps/cli/package-lock.json` is an input of a release candidate, since the root's lockfile doesn't cover it.
+- The test lanes found that a reply from Chrome that isn't JSON crashed the command and left its folder behind. Fixed.
+- The first review read phases 1 to 5 and had 25 findings. Fixed: links and hard links in an output folder are replaced instead of written through; a password or query in `RELAY_PLAYGROUND_URL` never reaches a link; the MCP server draws one picture at a time and stops when a call is cancelled or the app leaves; stdin stops at 2 MiB; a result that can't be written exits 2; a byte order mark no longer hides a fence on line 1; a path from `check --json` works in `rename` and `draw_diagram`; and smaller ones.
+- Not fixed, on purpose. `parent/../file` through a linked folder follows the path as written, and `rename` can be fooled by swapping a link for one to an identical file while it runs. Neither happens by accident. `skill install` names the file it couldn't write but keeps the one it did, and running it again finishes. Ending Chrome's child processes on Windows needs someone with Windows.
+- Trials, one run each from the packed package with the skill installed: [results](agent-tools-briefs.md#results). The shop trial showed a queue breaking "stream" after the a in a tight drawing. Fixed in the layout.
+
 ## Follow-ups
 
-None yet.
+- Try the command on Windows: finding Chrome, taking pictures and ending it.

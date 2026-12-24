@@ -1,0 +1,253 @@
+/** Opening, replacing and copying linked drafts in the built Playground. */
+import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+import { mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { after, before, test } from 'node:test'
+import { deflateRawSync } from 'node:zlib'
+import { chromium, firefox, webkit } from 'playwright-core'
+import { decodeLink, encodeLink } from 'relay-diagrams/link'
+import { examples } from '../scripts/demo/examples.mjs'
+import { webServer } from '../scripts/web/server.mjs'
+import { value } from './fixtures.mjs'
+
+const server = webServer()
+const browsers = new Map()
+let url, firefoxHome
+before(async () => {
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  url = 'http://127.0.0.1:' + server.address().port + '/relay/'
+})
+after(async () => {
+  await Promise.all([...browsers.values()].map((browser) => browser.close()))
+  await new Promise((resolve) => server.close(resolve))
+  if (firefoxHome) await rm(firefoxHome, { recursive: true, force: true })
+})
+
+const first = '```mermaid\nflowchart LR\nCart --> Invoice\n```\n'
+const second = '```mermaid\nflowchart LR\nParcel --> Door\n```\n'
+const link = async (markdown) => '#' + value(await encodeLink(markdown))
+const source = (page) => page.getByLabel('Diagram source')
+const status = (page, state = 'ready') => page.locator(`[data-pg=status][data-state=${state}]`).waitFor()
+const hash = (page) => new URL(page.url()).hash
+const navigate = (page, fragment) => page.evaluate((next) => { location.hash = next }, fragment)
+
+async function launch(engine) {
+  if (engine !== firefox || process.platform !== 'darwin') return engine.launch()
+  // Firefox on macOS needs a writable Application Support folder even with a temporary profile.
+  firefoxHome = await mkdtemp(join(tmpdir(), 'relay-firefox-'))
+  // macOS protects these folders from deletion when it creates them itself.
+  for (const folder of ['Library/Application Support', 'Downloads', 'Documents', 'Desktop'])
+    await mkdir(join(firefoxHome, folder), { recursive: true })
+  return engine.launch({ env: { ...process.env, CFFIXED_USER_HOME: firefoxHome } })
+}
+
+async function tab(t, engine = chromium) {
+  if (!browsers.has(engine)) browsers.set(engine, await launch(engine))
+  const page = await browsers.get(engine).newPage()
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  t.after(async () => {
+    await page.close()
+    assert.deepEqual(errors, [])
+  })
+  page.setDefaultTimeout(7500)
+  return page
+}
+
+async function open(t, fragment = '#playground', engine) {
+  const page = await tab(t, engine)
+  await page.goto(url + fragment)
+  await status(page)
+  return page
+}
+
+async function drawn(page, markdown, label) {
+  await page.locator('[data-pg=article]').getByText(label, { exact: true }).first().waitFor()
+  await status(page)
+  assert.equal(await source(page).inputValue(), markdown)
+}
+
+for (const engine of [chromium, webkit, firefox]) {
+  const skip = engine !== chromium && !existsSync(engine.executablePath()) && engine.name() + ' not installed'
+  test(engine.name() + ' opens a clean linked draft and keeps the address across reload', { skip }, async (t) => {
+    const fragment = await link(first)
+    const page = await open(t, fragment, engine)
+    assert.equal(hash(page), fragment)
+    await drawn(page, first, 'Invoice')
+    await page.reload()
+    await drawn(page, first, 'Invoice')
+    assert.equal(hash(page), fragment)
+    // An unchanged draft can be replaced without asking to discard edits.
+    const dialogs = []
+    page.on('dialog', (dialog) => {
+      dialogs.push(dialog.type())
+      return dialog.accept()
+    })
+    await navigate(page, await link(second))
+    await drawn(page, second, 'Parcel')
+    assert.deepEqual(dialogs, [])
+  })
+}
+
+test('editing the linked draft clears its old address', async (t) => {
+  const fragment = await link(first)
+  const page = await open(t, fragment)
+  assert.equal(hash(page), fragment)
+  await source(page).fill(second)
+  await drawn(page, second, 'Parcel')
+  assert.equal(hash(page), '#playground')
+})
+
+test('declining another link preserves edits and accepting it replaces them', async (t) => {
+  const page = await open(t, await link(first.replace('Invoice', 'Estimate')))
+  await source(page).fill(first)
+  await drawn(page, first, 'Invoice')
+  const next = await link(second)
+  const prompts = []
+  page.on('dialog', (dialog) => {
+    prompts.push(dialog.type())
+    return prompts.length === 1 ? dialog.dismiss() : dialog.accept()
+  })
+  await navigate(page, next)
+  await page.waitForURL(url + '#playground')
+  assert.deepEqual(prompts, ['confirm'])
+  assert.equal(await source(page).inputValue(), first)
+  await navigate(page, next)
+  await drawn(page, second, 'Parcel')
+  assert.deepEqual(prompts, ['confirm', 'confirm'])
+  assert.equal(hash(page), next)
+})
+
+async function cannotOpen(t, fragment, message) {
+  const page = await open(t, fragment)
+  const notice = page.locator('#notice').getByRole('alert')
+  await notice.waitFor()
+  assert.equal(await notice.innerText(), message)
+  const starter = examples.shop.slice(examples.shop.indexOf('```mermaid'), examples.shop.lastIndexOf('```') + 3)
+  assert.equal(await source(page).inputValue(), starter)
+  await page.locator('#dismiss').click()
+  await source(page).fill(first)
+  await drawn(page, first, 'Invoice')
+  await navigate(page, fragment)
+  await notice.waitFor()
+  assert.equal(await notice.innerText(), message)
+  assert.equal(await source(page).inputValue(), first)
+}
+
+test('damaged and newer links explain how to recover and leave an edited draft alone', async (t) => {
+  await cannotOpen(t, '#playground/v1/bad', 'This link is damaged or incomplete. Ask for it again.')
+  await cannotOpen(t, '#playground/v2/AAAA', 'This link needs a newer Relay. Open it in the newest Playground.')
+})
+
+test('an oversized link suggests asking for the file and leaves an edited draft alone', async (t) => {
+  const data = deflateRawSync('x'.repeat(2 * 1024 * 1024 + 1)).toString('base64url')
+  await cannotOpen(t, '#playground/v1/' + data,
+    'This link holds more than Relay can open. Ask for the Markdown file instead.')
+})
+
+async function copied(page) {
+  const button = page.locator('[data-pg=link]')
+  assert.ok(await button.isVisible(), 'Copy link button is missing')
+  assert.equal(await button.innerText(), 'Copy link')
+  await button.click()
+  const notice = page.locator('[data-pg=notice]')
+  await notice.waitFor()
+  assert.equal(await notice.innerText(), 'Link copied. It holds the diagrams, not the text around them.')
+  const address = await page.evaluate(() => navigator.clipboard.readText())
+  const fragment = new URL(address).hash
+  assert.equal(address, url + fragment)
+  return value(await decodeLink(fragment))
+}
+
+test('Copy link includes every diagram and the edit in progress without surrounding prose', async (t) => {
+  const page = await open(t)
+  await page.context().grantPermissions(['clipboard-write', 'clipboard-read'])
+  const markdown = 'Private notes.\n\n' + first + '\nPrivate details.\n\n' + second
+  await source(page).fill(markdown)
+  await drawn(page, markdown, 'Invoice')
+  const all = first + '\n---\n\n' + second
+  assert.equal(await copied(page), all)
+  await page.getByLabel('Preview contents').selectOption({ label: 'Line 10 · diagram' })
+  await page.getByRole('button', { name: 'Edit this view' }).click()
+  await status(page)
+  const body = await source(page).inputValue()
+  assert.match(body, /Parcel/)
+  await source(page).fill(body.replace('Parcel', 'Letter'))
+  await status(page)
+  assert.equal(await copied(page), all.replace('Parcel', 'Letter'))
+})
+
+test('Copy link is disabled while drawing, with errors and without diagrams', async (t) => {
+  const page = await open(t)
+  const button = page.locator('[data-pg=link]')
+  assert.ok(await button.isVisible(), 'Copy link button is missing')
+  assert.ok(await button.isEnabled())
+  // Read the button in the same event turn as the edit, before the drawing can finish.
+  const busy = await source(page).evaluate((input, markdown) => {
+    input.value = markdown
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    const state = document.querySelector('[data-pg=status]').dataset.state
+    return [state, document.querySelector('[data-pg=link]').disabled]
+  }, first)
+  assert.deepEqual(busy, ['busy', true])
+  await status(page)
+  assert.ok(await button.isEnabled())
+  await source(page).fill(first.replace('Invoice', '\n%%@relay 1'))
+  await status(page, 'error')
+  assert.ok(await button.isDisabled())
+  await source(page).fill('Just notes.')
+  await status(page)
+  assert.ok(await button.isDisabled())
+})
+
+test('a second link wins while the first is still loading', async (t) => {
+  const page = await tab(t)
+  // Hold only the first decompression, so the second link finishes before it.
+  await page.addInitScript(() => {
+    const Native = window.DecompressionStream
+    window.DecompressionStream = class extends Native {
+      constructor(format) {
+        super(format)
+        window.DecompressionStream = Native
+        const held = new TransformStream({
+          flush() {
+            return new Promise((resolve) => { window.releaseLink = resolve })
+          },
+        })
+        return { writable: this.writable, readable: this.readable.pipeThrough(held) }
+      }
+    }
+  })
+  const fragment = await link(first)
+  const next = await link(second)
+  await page.goto(url + fragment)
+  assert.equal(hash(page), fragment)
+  await page.waitForFunction(() => !!window.releaseLink)
+  await navigate(page, next)
+  await drawn(page, second, 'Parcel')
+  await page.evaluate(() => {
+    window.releaseLink()
+    return new Promise(requestAnimationFrame)
+  })
+  await drawn(page, second, 'Parcel')
+  assert.equal(hash(page), next)
+})
+
+test('a linked draft keeps its address through the tabs, Back and Forward', async (t) => {
+  const fragment = await link(first)
+  const page = await open(t, fragment)
+  await page.getByRole('link', { name: 'Playground' }).click()
+  assert.equal(hash(page), fragment)
+  await page.getByRole('link', { name: 'Read', exact: true }).click()
+  await page.waitForURL(url + '#read')
+  await page.getByRole('link', { name: 'Playground' }).click()
+  await drawn(page, first, 'Invoice')
+  assert.equal(hash(page), fragment)
+  await page.goBack()
+  await page.waitForURL(url + '#read')
+  await page.goForward()
+  await page.waitForURL(url + fragment)
+  assert.equal(await source(page).inputValue(), first)
+})
