@@ -7,9 +7,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
-import { checkMarkdown, renderSheet } from 'relay-diagrams/author'
+import { checkMarkdown, drawView, renderSheet } from 'relay-diagrams/author'
 import { prepareDocument } from 'relay-diagrams/publish'
-import { value } from './fixtures.mjs'
+import { document, value } from './fixtures.mjs'
 
 const fence = (...lines) => ['```mermaid', 'flowchart LR', ...lines, '```', ''].join('\n')
 
@@ -76,6 +76,53 @@ test('pictures are named by path, and only a name already taken gets a number', 
     ['shop.png', 'shop.orders.png', 'diagram.png', 'shop-2.png', 'shop.Orders-2.png', 'diagram-2.png'],
   )
 })
+
+test('a nested picture shows the requested step at the size of the same view on the sheet', async () => {
+  const roots = await rootsOf(document('Examples/checkout'))
+  const options = { layout: 'compact', theme: 'dark' }
+  const [, payments] = value(renderSheet(roots, options)).pictures
+  const view = 'shop.payments'
+  assert.deepEqual(value(drawView(roots, { view, ...options })), payments)
+  const { html, ...picture } = value(drawView(roots, { view, step: 'charge', ...options }))
+  assert.deepEqual(picture, { name: 'shop.payments.png', width: payments.width, height: payments.height })
+  assert.match(html, /Payments asks the bank to charge the card/)
+  assert.doesNotMatch(payments.html, /Payments asks the bank to charge the card/)
+})
+
+for (const [option, message, repair] of [
+  [{ view: 'shop.bank' }, 'There is no diagram called shop.bank.', 'Use one of: shop, shop.payments.'],
+  [{ view: 'shop.payments', step: 'pay' }, 'There is no step called pay.', 'Use one of: charge, answer.'],
+])
+  test(`drawView lists alternatives for an unknown ${option.step ? 'step' : 'view'}`, async () => {
+    const roots = await rootsOf(document('Examples/checkout'))
+    assert.deepEqual(drawView(roots, option), {
+      ok: false,
+      diagnostics: [{ code: 'E_REFERENCE', severity: 'error', message, repair }],
+    })
+  })
+
+test('the first view wins when two diagrams have the same path', async () => {
+  const roots = await rootsOf(shop + '\nMore shops\n\n' + shop.replace('Online shop', 'Other shop'))
+  assert.equal(roots.length, 2)
+  const picture = value(drawView(roots, { view: 'shop' }))
+  assert.match(picture.html, /<title>Online shop<\/title>/)
+  assert.deepEqual(value(drawView(roots)), picture)
+})
+
+for (const [body, description] of [
+  ['flowchart LR\nA --> B\n%%@relay 1', 'A → B'],
+  ['sequenceDiagram\n%%@relay 1\nA->>B: Hi', 'A → B: Hi'],
+  ['stateDiagram-v2\nIdle --> Busy\n%%@relay 1', 'Idle goes to Busy'],
+  ['erDiagram\nUSER ||--o{ ORDER : places\n%%@relay 1', 'One USER places any number of ORDER'],
+  ['classDiagram\nCat --|> Pet\n%%@relay 1', 'Cat is a kind of Pet'],
+  ['gantt\nBuild :build, 2026-01-01, 3d\n%%@relay 1', 'Build, 1 to 3 January'],
+])
+  test(`drawView returns the sheet picture for ${body.split('\n')[0]}`, async () => {
+    const roots = await rootsOf(`~~~mermaid\n${body}\n~~~\n`)
+    const picture = value(drawView(roots))
+    assert.ok(picture.html.includes(description), description)
+    assert.deepEqual(picture, value(renderSheet(roots)).pictures[0])
+  })
 
 test('markup in a title is shown as it was written', async () => {
   // Relay's own syntax refuses angle brackets, but a caller can pass roots it prepared another way.
