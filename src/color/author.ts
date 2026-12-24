@@ -1,5 +1,6 @@
 /** Turns the colors an author wrote into ones that can be read where they are drawn. */
-import type { Authored, Diagnostic, Diagram, Paint, Part, SequenceItem, Shade } from '../contract.js'
+import type { Authored, ColorUse, Diagnostic, Diagram, Paint, Part, SequenceItem, Shade, Span } from '../contract.js'
+import { picturePaint } from '../picture/paint.js'
 import { dark, light, type Palette, type Token } from '../render/ink.js'
 import { ground, job } from '../render/parts.js'
 import { lineRatio, textRatio } from './derive.js'
@@ -111,6 +112,36 @@ function paintGrounds(items: SequenceItem[], fill: (key: string) => Shade | unde
   })
 }
 
+/** Says that a color an author wrote isn't the one that is drawn in one mode. */
+function replaced(
+  property: 'fill' | 'line' | 'text',
+  { color, range }: { color: string; range: Span },
+  mode: Mode,
+  place: Place,
+): Diagnostic {
+  const where = place === 'plain' ? 'still drawing' : 'story'
+  return {
+    code: 'W_CONTRAST', severity: 'warning', range,
+    message: `Relay replaced ${property} color ${color} in the ${mode} ${where} because it was hard to see.`,
+    repair: `Choose a color with at least ${property === 'line' ? lineRatio : textRatio}:1 contrast.`,
+  }
+}
+
+const propertyOf: Record<ColorUse, 'fill' | 'line' | 'text'> = { area: 'fill', ground: 'fill', line: 'line', text: 'text' }
+
+/**
+ * Says which of the colors its author gave a picture had to change. The colors aren't kept, because a picture
+ * finds them again from the palette it's drawn with.
+ */
+function pictureWarnings({ picture }: Diagram, palette: Palette): Diagnostic[] {
+  const { own } = picture!
+  const warnings = picturePaint(picture!, palette).swaps.map(({ own: i, mode }) =>
+    replaced(propertyOf[own[i].use], own[i], mode, 'plain'))
+  // All colors in one directive have its place, so the same color twice would say the same thing twice.
+  const said = new Map(warnings.map((warning) => [warning.range!.start + warning.message, warning]))
+  return [...said.values()]
+}
+
 function painter(colors: HostColors, place: Place) {
   const warnings = new Map<string, Diagnostic>()
   const notes = new Set<string>()
@@ -121,12 +152,8 @@ function painter(colors: HostColors, place: Place) {
     const { paint, swaps } = readable(raw, of, place, colors.palette, surface)
     for (const { property, mode } of swaps) {
       const { color, origin, range } = written[property]!
-      const where = place === 'plain' ? 'still drawing' : 'story'
-      warnings.set(`${origin}:${range.start}:${property}:${mode}`, {
-        code: 'W_CONTRAST', severity: 'warning', range,
-        message: `Relay replaced ${property} color ${color} in the ${mode} ${where} because it was hard to see.`,
-        repair: `Choose a color with at least ${property === 'line' ? lineRatio : textRatio}:1 contrast.`,
-      })
+      const warning = replaced(property, { color, range }, mode, place)
+      warnings.set(`${origin}:${range.start}:${property}:${mode}`, warning)
     }
     return paint
   }
@@ -143,6 +170,7 @@ export function paintScene(
   scene: Diagram,
   colors: HostColors,
 ): { scene: Diagram; warnings: Diagnostic[]; notes: string[] } {
+  if (scene.picture) return { scene, warnings: pictureWarnings(scene, colors.palette), notes: [] }
   if (!scene.styles) return { scene, warnings: [], notes: [] }
   const { styles, legend: previous, ...painted } = scene
   const place = scene.story ? 'story' : 'plain'
@@ -183,6 +211,8 @@ export function paintScene(
  */
 export function repainted(input: Diagram, colors?: HostColors): { scene: Diagram; warnings: Diagnostic[] } {
   if (!input || typeof input !== 'object') return { scene: input, warnings: [] }
+  const has = (field: 'styles' | 'picture') => Object.getOwnPropertyDescriptor(input, field)?.value !== undefined
+  if (colors && has('picture')) return paintScene(input, colors)
   const written = Object.getOwnPropertyDescriptor(input, 'styles')
   if (!written || !('value' in written)) return { scene: input, warnings: [] }
   if (colors) return paintScene(input, colors)

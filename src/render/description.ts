@@ -8,6 +8,7 @@ import { names } from '../story/account.js'
 import type { TaskAddresses } from './gantt-links.js'
 import { planList, planText, spokenTask } from './gantt-text.js'
 import { escape } from './ink.js'
+import { pictureWords } from './picture-text.js'
 import { stateNames } from '../story/state-names.js'
 import {
   atOnce, classSentences, ended, inRegion, linkSentences, memberText, relationSentences, rowText, sectionLead,
@@ -218,6 +219,8 @@ function planInventory(view: Diagram) {
 
 function inventoryOf(view: Diagram, labels: Map<string, string>) {
   if (view.plan) return planInventory(view)
+  if (view.picture)
+    return [view.accessible?.description, pictureWords(view).spoken].flatMap((part) => part || []).reduce(sentence)
   const said = members(view, labels)
   if (view.sequence) return [...said, ...conversation(view, labels).map(spoken)].reduce(sentence)
   const links = connections(view, labels)
@@ -232,7 +235,7 @@ export function describe(view: Diagram, frame: Frame) {
   const inventory = [inventoryOf(view, labels), ...links].reduce(sentence)
   const record = view.transcript.find((entry) => entry.id === frame.step)
   const title =
-    view.accessible?.title || view.title || frame.caption ||
+    view.accessible?.title || view.picture?.title || view.title || frame.caption ||
     (view.plan ? 'Plan' : '') ||
     titled(view).slice(0, 3).map((n) => labels.get(n.id)).join(' · ')
   const description = [view.summary, inventory, record?.caption, ...(record?.events ?? []), record?.outcome]
@@ -241,11 +244,20 @@ export function describe(view: Diagram, frame: Frame) {
   return { title, inventory, description, record }
 }
 
+/** Writes what a picture shows, closed. It's not in `.relay-relations`, which a page can hide. */
+function pictureText(view: Diagram): string {
+  const { label, html } = pictureWords(view)
+  const description = view.accessible?.description
+  return (description ? `<p>${escape(description)}</p>` : '') +
+    `<details class="relay-numbers"><summary>${label}</summary><div>${html}</div></details>`
+}
+
 /**
  * Writes the inventory for a page. The conversation of a sequence is a list, with a list in it for each branch.
  * @param leadsTo - Where the tasks of a plan lead.
  */
 export function relations(view: Diagram, leadsTo: TaskAddresses = new Map()): string {
+  if (view.picture) return pictureText(view)
   const labels = namesOf(view)
   const addresses = view.nodes.flatMap(({ id, href }) =>
     href ? [`<a href="${escape(href)}" rel="noopener noreferrer">${escape(labels.get(id)!)}</a>`] : [],

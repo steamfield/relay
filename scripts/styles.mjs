@@ -20,7 +20,9 @@ const automatic = Object.keys(light).flatMap((token) =>
 )
 const own = (theme) => ['fill', 'stroke'].map(property =>
   `  :is(.relay-figure,.relay-camera)[data-theme=${theme}] svg [data-${property}=own][style] {${property}: var(--own-dark)}`,
-).join('\n')
+).join('\n') +
+  // An element whose fill and stroke both have a pair keeps the stroke's under another name.
+  `\n  :is(.relay-figure,.relay-camera)[data-theme=${theme}] svg [data-stroke=own][style*="--own-line-dark"] {stroke: var(--own-line-dark)}`
 /** Gives every token its variable. A palette only sets the ones for each mode. */
 const variables = (mode, colors) =>
   Object.entries(colors)

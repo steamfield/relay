@@ -1,5 +1,6 @@
 /** Words for what Relay drew: a summary as text, and the phrases a page of drawings shares with it. */
 import { insideText } from '../contract.js'
+import { pictureNames } from '../picture/kinds.js'
 import { idsIn, spelledPath } from '../paths.js'
 import type { Summary, ViewSummary } from './summary.js'
 
@@ -9,7 +10,8 @@ const size = ({ width, height }: { width: number; height: number }) => width + '
 /** A diagram without a view declaration has no path of its own. */
 export const nameOf = ({ path, line }: ViewSummary) => (path === 'diagram' ? 'line ' + line : spelledPath(path))
 
-function counts({ parts, messages, type }: ViewSummary) {
+function counts({ parts, messages, type, picture }: ViewSummary) {
+  if (picture) return pictureNames[picture]
   if (type) return insideText({ type, count: parts })
   return plural(parts, 'part') + (messages === undefined ? '' : ', ' + plural(messages, 'message'))
 }

@@ -67,6 +67,57 @@
   font-size: 14px;
   margin-block: 0.4rem;
 }
+/* What a chart shows, as a table. The line that opens it looks like the one over a walkthrough. */
+.relay-numbers {
+  margin-top: 22px;
+  color: var(--relay-muted);
+}
+.relay-numbers > summary {
+  width: fit-content;
+  padding: 12px 0;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 550;
+}
+.relay-numbers > summary:hover {
+  color: var(--relay-action);
+  background: color-mix(in srgb, var(--relay-ink) 5%, var(--relay-paper));
+}
+.relay-numbers > summary:focus-visible {
+  outline: 3px solid var(--relay-action);
+  outline-offset: 1px;
+}
+.relay-numbers > div {
+  overflow-x: auto;
+}
+.relay-numbers table {
+  width: auto;
+  margin: 12px 0 0;
+  border: 0;
+  border-collapse: separate;
+  border-spacing: 0 2px;
+  font-size: 15px;
+  line-height: 24px;
+}
+.relay-numbers :is(th, td) {
+  padding: 4px 12px;
+  border: 0;
+  background: var(--relay-outside);
+  text-align: right;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.relay-numbers tr > :first-child {
+  padding-right: 40px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.relay-numbers thead th {
+  background: none;
+  font-weight: 650;
+}
 /* The link over a task that leads somewhere. Only its last line looks like one, whatever the page does to links. */
 .relay-map a[data-task] {
   outline: none;
@@ -245,5 +296,21 @@
   }
   :is(.relay-figure, .relay-camera) svg [data-terminal][data-fill=own] {
     fill: CanvasText !important;
+  }
+  /* A picture's face is a whole drawing. Some of its words are on the paper, so that changes with them. The camera's
+     copy has no names, so this goes by the face, which is written twice to win over the rules above. */
+  :is(.relay-figure, .relay-camera) svg:has(g.face) > [data-fill=paper] {
+    fill: Canvas !important;
+  }
+  :is(.relay-figure, .relay-camera) svg g.face.face[transform] {
+    & [data-fill]:not(text, tspan) {
+      fill: Canvas !important;
+    }
+    & [data-stroke] {
+      stroke: CanvasText !important;
+    }
+    & :is(text, tspan) {
+      fill: CanvasText !important;
+    }
   }
 }
