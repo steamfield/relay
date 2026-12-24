@@ -74,6 +74,83 @@ test('Back finds the task again after the router replaces the body', async (t) =
   assert.equal(await topOf(row), 130)
 })
 
+/** Follows a task from 130 px below the top, and gives the scroll of the visit. */
+async function visitFrom130(page) {
+  await page.locator('.relay-row[data-task=provider]')
+    .evaluate((el) => scrollBy(0, el.getBoundingClientRect().top - 130))
+  await follow(page, 'provider')
+  await settled(page)
+  return (await reader(page)).scroll
+}
+
+for (const [what, space] of [['400 px of', '400px'], ['no', '0']])
+  test(`a router that restores the visit's scroll on a page with ${what} room below leaves the task in place`, async (t) => {
+    const page = await open(t, html)
+    await page.addStyleTag({ content: `.room:last-child { height: ${space} !important; overflow: hidden }` })
+    const visit = await visitFrom130(page)
+    await page.goBack()
+    await page.waitForFunction(() => document.activeElement.dataset.task === 'provider')
+    await page.evaluate((visit) => scrollTo(0, visit), visit)
+    await settled(page)
+    assert.equal(await topOf(page.locator('.relay-row[data-task=provider]')), 130)
+  })
+
+test('Back finds the task when the router shows a loading page before the article', async (t) => {
+  const page = await open(t, html)
+  const visit = await visitFrom130(page)
+  await page.goBack()
+  await page.evaluate(async ({ html, visit }) => {
+    const wait = (time) => new Promise((resolve) => setTimeout(resolve, time))
+    articles[0].destroy()
+    document.body.textContent = 'Loading'
+    await wait(100)
+    document.body.innerHTML = html
+    await wait(50)
+    relay.mountArticle(document.querySelector('main'))
+    await wait(30)
+    scrollTo(0, visit)
+  }, { html, visit })
+  await settled(page)
+  assert.equal((await reader(page)).task, 'provider')
+  assert.equal(await topOf(page.locator('.relay-row[data-task=provider]')), 130)
+})
+
+for (const event of ['pointerdown', 'touchstart', 'keydown', 'the end of the second'])
+  test(`after ${event} the reader can go straight back to the scroll of the visit`, async (t) => {
+    const page = await open(t, html)
+    const visit = await visitFrom130(page)
+    await pressReturn(page)
+    if (event.startsWith('the')) await page.waitForTimeout(1100)
+    else await page.evaluate((event) => document.body.dispatchEvent(new Event(event, { bubbles: true })), event)
+    await page.evaluate((visit) => scrollTo(0, visit), visit)
+    await settled(page)
+    assert.equal((await reader(page)).scroll, visit)
+  })
+
+test('a new jump right after Return stays where it arrives', async (t) => {
+  const page = await open(t, html)
+  const visit = await visitFrom130(page)
+  await pressReturn(page)
+  await page.evaluate(() => document.querySelector('.relay-row[data-task=provider]').click())
+  await page.getByRole('button', { name: 'Return to Checkout rebuild' }).waitFor()
+  await settled(page)
+  assert.equal((await reader(page)).scroll, visit)
+})
+
+test('Return works again after the article was taken away while it was going back', async (t) => {
+  const page = await open(t, html)
+  await follow(page, 'provider')
+  await page.evaluate(() => {
+    document.querySelector('.relay-return').click()
+    articles[0].destroy()
+  })
+  await settled(page)
+  await mount(page)
+  await follow(page, 'provider')
+  await pressReturn(page)
+  assert.equal((await reader(page)).task, 'provider')
+})
+
 test('scrolling immediately after Return wins even without a wheel or key event', async (t) => {
   const page = await open(t, html)
   await follow(page, 'provider')

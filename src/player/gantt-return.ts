@@ -104,9 +104,11 @@ function restore(jump: Departure | Way) {
   // A router can scroll after this frame's scroll events. Check before paint, only for the visit's
   // exact position, so scrolling without a pointer or key event still works.
   function check() {
-    if (signal.aborted || !listening) return
+    if (signal.aborted) return
     if (target?.isConnected && scrollY !== placed) {
-      if (scrollY !== visit) return stop()
+      // The page is shorter without the visit's line, so the browser can stop short of the place.
+      const end = document.documentElement.scrollHeight - innerHeight
+      if (Math.abs(scrollY - Math.min(visit, end)) > 1) return stop()
       focusAt(target, jump.top)
       placed = scrollY
     }
@@ -157,8 +159,8 @@ function checkPlans() {
   }
   listening?.abort()
   listening = undefined
-  // A router can already have put the new plan on the page and still be mounting it.
-  if (!document.querySelector('[data-relay-plan]')) pending?.stop()
+  // A return that is pending stays, because a router can still be loading the new article.
+  returning = false
 }
 
 /**

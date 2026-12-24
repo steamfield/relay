@@ -39,7 +39,7 @@ export function end() {
 }
 
 /** What the figures of one article share. The rest of an ID is two hashes, a place in the source and a view. */
-const articleOf = ({ id }: Element) => id.split('-').slice(0, -4).join()
+export const articleOf = ({ id }: Element) => id.split('-').slice(0, -4).join()
 
 /** The figure of the plan a reader left, or of the same plan built again. Its view needn't be the one shown. */
 export function planOf({ figure, around, path }: Departure): HTMLElement | undefined {

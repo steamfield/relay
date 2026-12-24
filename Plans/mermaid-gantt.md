@@ -1476,6 +1476,7 @@ No question is left for the owner.
 
 ## Log
 
+- 23 December: Opus reviewed the way back. Five findings, all held and fixed: a page that ends soon after the system, a router that shows a loading page first, a Return that stopped working when the article went while it was going back, four rules for when Relay stops placing the reader that had no test, and one rule about figure IDs that was written twice.
 - 23 December: lane 5c landed. The plan mounts after the shop and not inside `mountWhenNear`, which would have left the shop blank until the plan's code arrived. A 320 px screen, which the plan didn't check, needed a rule of its own.
 - 23 December: phase 4 is tagged at fd5b2f8, with both gates passing. Lane 5a, the guides, landed after it.
 - 23 December: Codex reviewed phase 4's planned lines and following them. Eight findings. Three were two plans with one name, which sent a reader back to the wrong one, so a plan that says what it changes now needs a name of its own (`E_CONFLICT`). Fixed too: Back leaves the open view alone when the link is gone, an edit doesn't pause a playing story, a plan that can't be read leaves its links to the browser, and each part's name is isolated for right to left text. The last is a follow-up.

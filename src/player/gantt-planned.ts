@@ -6,7 +6,7 @@ import { leadsTo } from './gantt-lead.js'
 import { focusAt, leave, reopen } from './gantt-return.js'
 import { rowOf } from './gantt-rows.js'
 import { openMap } from './gantt-shown.js'
-import { end, planOf, type Departure } from './gantt-visit.js'
+import { articleOf, end, planOf, type Departure } from './gantt-visit.js'
 import type { sessions as Sessions } from './playable.js'
 
 /** A jump that didn't start in a plan. The browser's Back and Forward call it. */
@@ -72,12 +72,11 @@ function returnTo({ link, around, path, top }: Origin) {
   if (path) {
     const [name] = path.split('.')
     // As in planOf, two articles can use the same path. Only the article part of the ID survives edits.
-    const article = (figure: Element) => figure.id.split('-').slice(0, -4).join()
     const paths = `[data-relay-path="${name}"], [data-relay-path^="${name}."]`
     const root = host.closest<HTMLElement>('[data-relay-active]') ??
       [...host.querySelectorAll<HTMLElement>(paths)].find((candidate) => {
         const first = candidate.querySelector('figure')
-        return first && article(first) === article(original)
+        return first && articleOf(first) === articleOf(original)
       })
     // An edit can have taken the link away, and then the reader stays in the view they're in.
     figure = root && viewIn(root, path)
