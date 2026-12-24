@@ -1,5 +1,5 @@
 /**
- * The stories of mocks/032/state.html and mocks/032/state-regions.html: their sources, and where the order is
+ * The stories of research-archive:mocks/032/state.html and research-archive:mocks/032/state-regions.html: their sources, and where the order is
  * once each step has settled. `scene` plays the second in the mock's own places.
  */
 import { scene as still, source as regions, view as regionsView } from './state-regions-fixtures.mjs'

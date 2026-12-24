@@ -1,6 +1,6 @@
 # RFC 021 · Build the browser Read view
 
-[Project tracker](../README.md#project-tracker) · [Engineering guide](README.md) · Implementation · Rank 9
+[Project tracker](../Plans/tracker.md) · [Engineering guide](README.md) · Implementation · Rank 9
 
 | Scheduling | Agreement |
 | --- | --- |

@@ -1,6 +1,6 @@
 # RFC 020 · Expose the embeddable Markdown reader
 
-[Project tracker](../README.md#project-tracker) · [Engineering guide](README.md) · Implementation · Rank 8
+[Project tracker](../Plans/tracker.md) · [Engineering guide](README.md) · Implementation · Rank 8
 
 | Scheduling | Agreement |
 | --- | --- |

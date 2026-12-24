@@ -1,8 +1,0 @@
-body { margin: 12px; font: 14px system-ui, sans-serif; }
-figure { margin: 0 0 12px; width: min(100%, 670px); }
-svg { display: block; width: 100%; height: 170px; background: #eef2f5; }
-text { fill: #253442; font-size: 12px; }
-line { stroke: #73879a; stroke-width: 2px; }
-line.delivered { stroke: #236842; }
-line.blocked { stroke: #962e35; }
-circle { fill: #126cc4; }

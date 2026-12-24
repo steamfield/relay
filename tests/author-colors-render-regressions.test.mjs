@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright-core'
-import { compile } from 'relay-diagrams'
-import { prepareDocument } from 'relay-diagrams/publish'
-import { renderFigure, renderSvg } from 'relay-diagrams/render'
+import { compile } from '@steamfield/relay'
+import { prepareDocument } from '@steamfield/relay/publish'
+import { renderFigure, renderSvg } from '@steamfield/relay/render'
 import { dark, light, ratio } from './palettes.mjs'
 import { value } from './fixtures.mjs'
 import { scene } from './nested-fixtures.mjs'
@@ -63,7 +63,7 @@ test('the count inside a queue can be read when only its name has a color', asyn
 test('forced colors keep the name of a painted gateway apart from its plate', async () => {
   const source = 'flowchart LR\na[API] --> b\nstyle a fill:#fee000,color:#ffffff\n%%@relay 1\n%%@kind a gateway'
   const html = value(renderFigure(value(await compile(source)), { instanceId: 'api' }))
-  const css = readFileSync(new URL(import.meta.resolve('relay-diagrams/figure.css')), 'utf8')
+  const css = readFileSync(new URL(import.meta.resolve('@steamfield/relay/figure.css')), 'utf8')
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage()

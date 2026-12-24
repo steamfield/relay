@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { chromium, webkit } from 'playwright-core'
-import { compile } from 'relay-diagrams'
-import { renderFigure, renderSvg } from 'relay-diagrams/render'
-import { parse } from 'relay-diagrams/source'
+import { compile } from '@steamfield/relay'
+import { renderFigure, renderSvg } from '@steamfield/relay/render'
+import { parse } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 import { typeExamples } from './pictures-types-fixtures.mjs'
 

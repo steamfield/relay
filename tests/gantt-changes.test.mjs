@@ -1,8 +1,8 @@
 /** `%%@changes` in a Gantt chart: reading it, finding the parts it names in a document, and every refusal. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { parse, toView } from 'relay-diagrams/source'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { parse, toView } from '@steamfield/relay/source'
 import { document, value } from './fixtures.mjs'
 
 const relay = '%%@relay 1\n'

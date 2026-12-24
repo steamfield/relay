@@ -1,8 +1,8 @@
 /** Cases where a sequence name differs from the text Mermaid gives the parser. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { parse } from 'relay-diagrams/source'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { parse } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 
 test('an implicit participant displays a decoded name and keeps its written range', () => {

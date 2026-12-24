@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { deflateRawSync, inflateRawSync } from 'node:zlib'
-import { decodeLink, diagramsOf, encodeLink, isLink } from 'relay-diagrams/link'
-import { compileDocument } from 'relay-diagrams/markdown'
+import { decodeLink, diagramsOf, encodeLink, isLink } from '@steamfield/relay/link'
+import { compileDocument } from '@steamfield/relay/markdown'
 import { bodies, document, value } from './fixtures.mjs'
 
 const compile = (source, mode = 'marker') => value(compileDocument(source, { mode }))

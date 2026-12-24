@@ -4,7 +4,7 @@
 
 ## Work
 
-- [ ] Build the [compact default](../../mocks/screenshots/figures/quiet-checkout-680.png) with the explicit Preview, Play from start and Continue labels from [DESIGN](../../DESIGN.md). Add Previous and Next, then one Walkthrough disclosure for state, hops, index and transcript. Test a closed disclosure on first use and keyboard access after opening. No inert controls on plain graphs.
+- [ ] Build the [compact default](https://github.com/steamfield/relay/blob/research-archive/mocks/screenshots/figures/quiet-checkout-680.png) with the explicit Preview, Play from start and Continue labels from [DESIGN](../../DESIGN.md). Add Previous and Next, then one Walkthrough disclosure for state, hops, index and transcript. Test a closed disclosure on first use and keyboard access after opening. No inert controls on plain graphs.
 - [ ] Switch between compact focus and the whole map halfway through a transfer. Preserve the frame, manual pause and active control. Verify a change of neighborhood at a step boundary never conceals the outcome or moves the pause action out of reach.
 
 - [ ] Validate the payload and expected targets before enhancement. Mount native controls, preserve the transcript and expose only the controller in [Architecture](../../Architecture.md). Static diagrams require no clock.

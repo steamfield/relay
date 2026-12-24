@@ -70,4 +70,4 @@ The repeated custom work is visible in both projects. Whether other authors will
 | Automatic layouts can carry both reference stories on phones. | Low | Require the actual node counts and long labels at 360 px. Try a different layout strategy before adding author coordinates. |
 | Motion helps readers understand cause. | Low | During design, try the same task with a still plus captions, manual steps and motion. Compare against ordered Mermaid in the pilot. Keep motion optional even if it helps. |
 
-The [product criteria](Product.md) define the decisions those tests inform. The [design comparisons](mocks/README.md) informed the Switchboard choice. Reader studies and production comparisons are still pending.
+The [product criteria](Product.md) define the decisions those tests inform. The [design comparisons](https://github.com/steamfield/relay/blob/research-archive/mocks/README.md) informed the Switchboard choice. Reader studies and production comparisons are still pending.

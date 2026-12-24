@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, before, test } from 'node:test'
-import { renderFigure, renderSvg } from 'relay-diagrams/render'
-import { validateScene, encodeIndex } from 'relay-diagrams/payload'
-import { describe as describeSummary, renderSheet } from 'relay-diagrams/author'
+import { renderFigure, renderSvg } from '@steamfield/relay/render'
+import { validateScene, encodeIndex } from '@steamfield/relay/payload'
+import { describe as describeSummary, renderSheet } from '@steamfield/relay/author'
 import { chromium } from 'playwright-core'
 import { value } from './fixtures.mjs'
 import { ratio, relays, strange, toHex } from './palettes.mjs'
@@ -17,7 +17,7 @@ const { platesFor } = await import('../dist/render/plates.js')
 const { summarizeView } = await import('../dist/author/summary.js')
 const { light, dark } = await import('../dist/render/ink.js')
 
-const css = readFileSync(new URL(import.meta.resolve('relay-diagrams/figure.css')), 'utf8')
+const css = readFileSync(new URL(import.meta.resolve('@steamfield/relay/figure.css')), 'utf8')
 let browser, page
 before(async () => {
   browser = await chromium.launch()

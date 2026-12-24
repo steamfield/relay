@@ -1,8 +1,8 @@
 /** What a link shows where it meets a part: at rest, while a message travels, and in words. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compile, renderFigure, renderSvg } from 'relay-diagrams'
-import { decodeScene, encodeScene } from 'relay-diagrams/payload'
+import { compile, renderFigure, renderSvg } from '@steamfield/relay'
+import { decodeScene, encodeScene } from '@steamfield/relay/payload'
 import { value } from './fixtures.mjs'
 
 /** Each line with an end, and without one. */

@@ -1,6 +1,6 @@
 # RFC 028 · Evaluate Obsidian Reading View
 
-[Project tracker](../README.md#project-tracker) · [Engineering guide](README.md) · Optional follow-up · Rank 13
+[Project tracker](../Plans/tracker.md) · [Engineering guide](README.md) · Optional follow-up · Rank 13
 
 | Scheduling | Agreement |
 | --- | --- |

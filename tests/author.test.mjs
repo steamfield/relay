@@ -1,7 +1,7 @@
 /** What an author is told about a document they can't see. */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { checkMarkdown, describe } from 'relay-diagrams/author'
+import { checkMarkdown, describe } from '@steamfield/relay/author'
 
 const shop = `# Shop
 

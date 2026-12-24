@@ -1,7 +1,7 @@
 /** Tables and the words at both ends of a relationship, before rendering. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { layout } from 'relay-diagrams/layout'
+import { layout } from '@steamfield/relay/layout'
 import { view as shop } from './er-fixtures.mjs'
 import { value } from './fixtures.mjs'
 import { clear } from './geometry.mjs'

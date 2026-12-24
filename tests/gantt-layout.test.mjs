@@ -1,7 +1,7 @@
 /** The same plan measured for a page and a phone, before anything is drawn. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { layout } from 'relay-diagrams/layout'
+import { layout } from '@steamfield/relay/layout'
 import advances from '../dist/layout/advances.json' with { type: 'json' }
 import { value } from './fixtures.mjs'
 import { longPlan, plan } from './gantt-fixtures.mjs'

@@ -34,7 +34,7 @@ Compile whole documents, expose validation and remark integration with safe gene
 
 ## Integration record
 
-15 December 2026. The three lanes are integrated in the shared working tree. The status records integration only. No Git commit, merge or tag was made. The package entries, SVG playback, authoring preview, browser checks and packed consumer are covered in the [QA guide](../evidence/017/README.md). See [publication](../evidence/018/README.md) and [navigation](../evidence/019/README.md) for the separate checks.
+15 December 2026. The three lanes are integrated in the shared working tree. The status records integration only. No Git commit, merge or tag was made. The package entries, SVG playback, authoring preview, browser checks and packed consumer are covered in the [QA guide](https://github.com/steamfield/relay/blob/research-archive/evidence/017/README.md). See [publication](https://github.com/steamfield/relay/blob/research-archive/evidence/018/README.md) and [navigation](https://github.com/steamfield/relay/blob/research-archive/evidence/019/README.md) for the separate checks.
 
 ## Review log
 

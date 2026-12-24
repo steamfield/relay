@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
-import { prepareDocument } from 'relay-diagrams/publish'
+import { prepareDocument } from '@steamfield/relay/publish'
 import { document, value } from './fixtures.mjs'
 
 // Recorded from ab6ca82, before links had IDs, without the attributes that name colors.

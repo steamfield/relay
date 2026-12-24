@@ -1,9 +1,9 @@
 /** Check the marks a reader sees when layout supplies the drawing instead of a hand-placed fixture. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compile } from 'relay-diagrams'
-import { layout } from 'relay-diagrams/layout'
-import { renderSvg } from 'relay-diagrams/render'
+import { compile } from '@steamfield/relay'
+import { layout } from '@steamfield/relay/layout'
+import { renderSvg } from '@steamfield/relay/render'
 import { value } from './fixtures.mjs'
 import { automaticScene, scene, view } from './sequence-play-fixtures.mjs'
 

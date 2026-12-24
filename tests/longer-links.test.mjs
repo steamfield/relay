@@ -1,11 +1,11 @@
 /** Extra line characters and invisible links change where parts sit on a wide page. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compile, prepare, renderSvg } from 'relay-diagrams'
-import { layout } from 'relay-diagrams/layout'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { decodeScene, encodeScene } from 'relay-diagrams/payload'
-import { parse, toView } from 'relay-diagrams/source'
+import { compile, prepare, renderSvg } from '@steamfield/relay'
+import { layout } from '@steamfield/relay/layout'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { decodeScene, encodeScene } from '@steamfield/relay/payload'
+import { parse, toView } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 import { scene } from './nested-fixtures.mjs'
 

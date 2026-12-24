@@ -1,8 +1,8 @@
 /** Tables in subgraphs, links between a table and its subgraph, and text that needs more room than usual. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compile } from 'relay-diagrams'
-import { layout } from 'relay-diagrams/layout'
+import { compile } from '@steamfield/relay'
+import { layout } from '@steamfield/relay/layout'
 import { view as shop } from './er-fixtures.mjs'
 import { value } from './fixtures.mjs'
 import { clear } from './geometry.mjs'

@@ -1,9 +1,9 @@
 /** Sends that cut across each other, and what authors and phones are told about them. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { renamePart } from 'relay-diagrams/author'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { parse } from 'relay-diagrams/source'
+import { renamePart } from '@steamfield/relay/author'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { parse } from '@steamfield/relay/source'
 import { stateAccount } from '../dist/story/state-account.js'
 import { nowWords } from '../dist/story/state-names.js'
 import { whereabouts } from '../dist/story/states.js'

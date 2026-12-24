@@ -1,7 +1,7 @@
 /** Handwritten views keep the layout contract independent of the Mermaid reader. */
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { layout } from 'relay-diagrams/layout'
+import { layout } from '@steamfield/relay/layout'
 import { value } from './fixtures.mjs'
 import { clear } from './geometry.mjs'
 import { scene } from './nested-fixtures.mjs'

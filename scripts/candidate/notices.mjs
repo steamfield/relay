@@ -79,7 +79,7 @@ export async function collectNotices(project, inputs) {
     }
     const sections = new Set()
     for (const [directory, manifest] of packages) sections.add(await notice(directory, manifest))
-    return ["Relay's own license is undecided.", ...[...sections].sort()].join('\n\n') + '\n'
+    return ["Relay is available under the MIT license, in LICENSE. The software below comes with it, under its own licenses.", ...[...sections].sort()].join('\n\n') + '\n'
   } catch (cause) {
     throw new Error(`Cannot write THIRD-PARTY-NOTICES.txt. ${cause.message}`, { cause })
   }

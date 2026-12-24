@@ -1,7 +1,7 @@
 /** What the line of planned tasks looks like where its words alone can't say it. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { prepareDocument } from 'relay-diagrams/publish'
+import { prepareDocument } from '@steamfield/relay/publish'
 import { figure } from '../dist/render/figure.js'
 import { value } from './fixtures.mjs'
 import { open } from './gantt-page.mjs'

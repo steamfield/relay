@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import ELK from 'elkjs/lib/elk.bundled.js'
-import { compile } from 'relay-diagrams'
-import { layout } from 'relay-diagrams/layout'
-import { parse } from 'relay-diagrams/source'
+import { compile } from '@steamfield/relay'
+import { layout } from '@steamfield/relay/layout'
+import { parse } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 
 const fan = (count, link) =>

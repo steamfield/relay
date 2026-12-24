@@ -9,7 +9,7 @@ paths:
 
 Follow the `ce:writing-tests` skill when it's available. What matters most here:
 
-- Test what an author or a reader can observe, through a public entry (`relay-diagrams/...`) or the built page. Library tests run against `dist/`, so build first.
+- Test what an author or a reader can observe, through a public entry (`@steamfield/relay/...`) or the built page. Library tests run against `dist/`, so build first.
 - One test per behavior, named for the behavior. Look for an existing test of the same thing before adding one.
 - Watch each new test fail: break the rule it covers, see the failure you expect, put the code back.
 - Write expected values as literals. A test that computes them with the code under test can't fail.

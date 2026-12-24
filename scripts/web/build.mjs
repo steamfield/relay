@@ -7,7 +7,7 @@ const project = resolve(import.meta.dirname, '../..')
 
 async function writeEmbed(output, examples) {
   // The candidate runner imports this module before compiling the library.
-  const { renderMarkdown } = await import('relay-diagrams/reader')
+  const { renderMarkdown } = await import('@steamfield/relay/reader')
   const html = await renderMarkdown(examples.shop, { instanceId: 'embedded' })
   if (!html.ok) throw new Error('Cannot render embed.html. ' + html.diagnostics[0].message)
   await writeFile(
@@ -46,7 +46,7 @@ async function bundleWeb(outdir, examples) {
     { entryPoints: ['scripts/web/embed.mjs'] },
     { entryPoints: { reader: 'src/reader/styles.css' } },
     {
-      entryPoints: { worker: 'relay-diagrams/reader-worker' },
+      entryPoints: { worker: '@steamfield/relay/reader-worker' },
       splitting: true,
       conditions: ['worker'],
       chunkNames: 'worker-[name]-[hash]',

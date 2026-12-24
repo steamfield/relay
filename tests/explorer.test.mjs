@@ -3,13 +3,13 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright-core'
 import { build } from 'esbuild'
-import { prepareDocument } from 'relay-diagrams/publish'
+import { prepareDocument } from '@steamfield/relay/publish'
 import { document as markdown, value } from './fixtures.mjs'
 
 let browser, code
 const articles = {}
 const css = ['figure', 'interactive']
-  .map((id) => readFileSync(new URL(import.meta.resolve('relay-diagrams/' + id + '.css')), 'utf8'))
+  .map((id) => readFileSync(new URL(import.meta.resolve('@steamfield/relay/' + id + '.css')), 'utf8'))
   .join('\n')
 const block = (source, path) =>
   '~~~mermaid\nflowchart LR\n' + source + '\n%%@relay 1\n%%@view ' + path + '\n~~~'

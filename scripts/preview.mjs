@@ -1,8 +1,8 @@
 /** A local gallery of fixed, precompiled documents. All interactions are ordinary links. */
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
-import { compile, prepare, renderFigure, renderSvg } from 'relay-diagrams'
-import { compileDocument } from 'relay-diagrams/markdown'
+import { compile, prepare, renderFigure, renderSvg } from '@steamfield/relay'
+import { compileDocument } from '@steamfield/relay/markdown'
 import { cases, document, value } from '../tests/fixtures.mjs'
 import { escape } from '../dist/render/ink.js'
 

@@ -3,7 +3,7 @@ import { mountPlayground } from './playground/index.mjs'
 import { examples } from './examples.mjs'
 import { mountRead } from './read/index.mjs'
 import { openFile } from './read/files.mjs'
-import { decodeLink, isLink } from 'relay-diagrams/link'
+import { decodeLink, isLink } from '@steamfield/relay/link'
 
 const get = (id) => document.getElementById(id)
 const worker = () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })

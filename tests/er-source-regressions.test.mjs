@@ -1,8 +1,8 @@
 /** ER source positions and lists where Mermaid allows more than one name. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compile } from 'relay-diagrams'
-import { parse } from 'relay-diagrams/source'
+import { compile } from '@steamfield/relay'
+import { parse } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 
 test('a closing bracket in a quoted group title stays inside its source range', () => {

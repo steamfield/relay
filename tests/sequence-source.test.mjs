@@ -1,8 +1,8 @@
 /** Reading a Mermaid sequence diagram: what each line becomes, where it is, and what Relay refuses. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { parse, toView } from 'relay-diagrams/source'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { parse, toView } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 import { source as shop, view as shopView } from './sequence-fixtures.mjs'
 

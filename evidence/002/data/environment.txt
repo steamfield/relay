@@ -1,5 +1,0 @@
-date: 2026-12-15T00:36Z
-node: v24.21.0
-npm: 11.19.0
-playwright: 1.63.0
-os: macOS 27.2.1 arm64

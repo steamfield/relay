@@ -1,9 +1,9 @@
 /** Directions and numbering after Mermaid splits a state, and what a flowchart says to a reader. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compile, renderFigure, renderSvg } from 'relay-diagrams'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { parse } from 'relay-diagrams/source'
+import { compile, renderFigure, renderSvg } from '@steamfield/relay'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { parse } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 
 test('each region keeps its own direction without changing the composite state', () => {

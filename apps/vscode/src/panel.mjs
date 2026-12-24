@@ -1,9 +1,9 @@
 /** Mount the latest preview and send its selection back to the editor. */
-import { spelledPath } from 'relay-diagrams/source'
-import { loadPlayers, mountArticle } from 'relay-diagrams/bootstrap'
-import 'relay-diagrams/figure.css'
-import 'relay-diagrams/interactive.css'
-import 'relay-diagrams/reader.css'
+import { spelledPath } from '@steamfield/relay/source'
+import { loadPlayers, mountArticle } from '@steamfield/relay/bootstrap'
+import '@steamfield/relay/figure.css'
+import '@steamfield/relay/interactive.css'
+import '@steamfield/relay/reader.css'
 import './panel.css'
 
 const api = acquireVsCodeApi()

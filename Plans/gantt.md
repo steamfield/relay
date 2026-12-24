@@ -180,7 +180,7 @@ If phase 2 runs long, parts in different views and the message for two `shop` di
 | We believe | Confidence | How to check |
 | --- | --- | --- |
 | Plans and system diagrams live in the same document often enough | Low | Ask people in the pilot. If they don't, links across files move up |
-| Going to the map with parts tagged is better than going straight inside the part | High | We drew [the map](../mocks/032/gantt-arrive.html) and [the inside](../mocks/032/gantt-arrive-inside.html). Inside Payments, Payments itself has nowhere to carry a tag, so the reader sees one of the two changes. The map shows both and what surrounds them |
+| Going to the map with parts tagged is better than going straight inside the part | High | We drew [the map](https://github.com/steamfield/relay/blob/research-archive/mocks/032/gantt-arrive.html) and [the inside](https://github.com/steamfield/relay/blob/research-archive/mocks/032/gantt-arrive-inside.html). Inside Payments, Payments itself has nowhere to carry a tag, so the reader sees one of the two changes. The map shows both and what surrounds them |
 | Authors will add the line | Medium | The agent guide can suggest it when a document has both |
 
 ## Tests

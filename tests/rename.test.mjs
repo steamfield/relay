@@ -1,9 +1,9 @@
 /** Renaming a part from any place that names it, and the renames that are refused. */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { prepareDocument } from 'relay-diagrams/publish'
-import { partAt, partsNamed, renamePart, renderSheet } from 'relay-diagrams/author'
-import { compileDocument } from 'relay-diagrams/markdown'
+import { prepareDocument } from '@steamfield/relay/publish'
+import { partAt, partsNamed, renamePart, renderSheet } from '@steamfield/relay/author'
+import { compileDocument } from '@steamfield/relay/markdown'
 import { value } from './fixtures.mjs'
 
 const fence = (graph, ...commands) =>

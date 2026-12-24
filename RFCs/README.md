@@ -1,14 +1,14 @@
 # Engineering guide
 
-Use the [project tracker](../README.md#project-tracker) to choose work. [Product](../Product.md) owns scope, [Language](../Language.md) owns authoring semantics, and [DESIGN](../DESIGN.md) owns visual behavior. [Architecture](../Architecture.md) describes the runtime. A research RFC describes a decision still to make. Evidence closes it.
+Use the [project tracker](../Plans/tracker.md) to choose work. [Product](../Product.md) owns scope, [Language](../Language.md) owns authoring semantics, and [DESIGN](../DESIGN.md) owns visual behavior. [Architecture](../Architecture.md) describes the runtime. A research RFC describes a decision still to make. Evidence closes it.
 
 The [execution review](Review.md) records the independent checks of all RFCs after the first research round and the unresolved cases that 008 and 009 must address.
 
 ## Project checkpoint
 
-The [working proof of concept](../Plans/Proof-of-concept.md) comes before the remaining RFCs. Follow [POC-1 through POC-4](../README.md#working-proof-of-concept) under `proof/poc/`. They borrow behavior from later modules without starting their production implementations. Stop for the product owner to choose Proceed, Revise or Stop. A proceed decision opens the remaining study and integrated proof work. It cannot substitute for either result at 010.
+The [working proof of concept](../Plans/Proof-of-concept.md) comes before the remaining RFCs. Follow [POC-1 through POC-4](../Plans/tracker.md#working-proof-of-concept) under `proof/poc/`. They borrow behavior from later modules without starting their production implementations. Stop for the product owner to choose Proceed, Revise or Stop. A proceed decision opens the remaining study and integrated proof work. It cannot substitute for either result at 010.
 
-**15 December 2026** · The owner approved early implementation of 010–016 after the Phase 2.1 review. See the [Phase 3 delivery record](../Plans/static.md). Keep the prerequisites below for final acceptance. The owner then approved early implementation of 017–019 for interaction parity. See the [Phase 4 delivery record](../Plans/interactive.md). The owner approved implementation of 020–023 after checkpoint `1372253`. See the [Phase 5 delivery record](../Plans/hosts.md). The owner approved 024 after that QA. See the [candidate delivery record](../Plans/candidate.md) and its [evidence](../evidence/024/README.md).
+**15 December 2026** · The owner approved early implementation of 010–016 after the Phase 2.1 review. See the [Phase 3 delivery record](../Plans/static.md). Keep the prerequisites below for final acceptance. The owner then approved early implementation of 017–019 for interaction parity. See the [Phase 4 delivery record](../Plans/interactive.md). The owner approved implementation of 020–023 after checkpoint `1372253`. See the [Phase 5 delivery record](../Plans/hosts.md). The owner approved 024 after that QA. See the [candidate delivery record](../Plans/candidate.md) and its [evidence](https://github.com/steamfield/relay/blob/research-archive/evidence/024/README.md).
 
 ## Scheduling
 
@@ -82,7 +82,7 @@ For the working demo, record one result in `evidence/poc/README.md` using the [h
 
 Start with the smallest comparison that could disprove the preferred option. Record the decision to be made and the stopping condition before running it. If neither option passes, identify the smallest reproduction, one next experiment and affected downstream contracts. A well-supported rejection can close a question when it selects a workable alternative. An unresolved prerequisite stays open.
 
-Keep one source copy of each [reference story](../Scenarios.md), [platform](../Examples/platform.md), [shop](../Examples/shop.md) and [mixed article](../Examples/relay-walkthrough.md). Record source digests and derivations for variants. The [active mock pack](../mocks/README.md) supplies comparisons only. Preserve the original sites and all input documents.
+Keep one source copy of each [reference story](../Scenarios.md), [platform](../Examples/platform.md), [shop](../Examples/shop.md) and [mixed article](../Examples/relay-walkthrough.md). Record source digests and derivations for variants. The [active mock pack](https://github.com/steamfield/relay/blob/research-archive/mocks/README.md) supplies comparisons only. Preserve the original sites and all input documents.
 
 ## Module handoffs
 
@@ -113,4 +113,4 @@ Record results in `evidence/NNN/README.md` relative to the project root. Create 
 
 For implementation changes, test through the public interface. Introduce the precise defect the assertion should catch, show the expected failure and restore the code before recording the passing run. Check the complete result including failure recovery. For browser work include keyboard use, reduced motion and teardown. Keep local diagnostic codes, stage durations and operation IDs available for investigation without recording document contents.
 
-Update only the owning row in the [tracker](../README.md#project-tracker) with the result link. Mark Done when the exit evidence meets the RFC’s decision criteria. A completed research comparison may recommend rejecting a technique. The integrated proof, foundation and release gates require passing evidence. A report containing unresolved required failures stays open. A changed decision requires updating the affected spec, contract samples and direct consumers. Reopen any dependent work whose evidence became invalid. Preserve previous decisions with a link to the replacement.
+Update only the owning row in the [tracker](../Plans/tracker.md) with the result link. Mark Done when the exit evidence meets the RFC’s decision criteria. A completed research comparison may recommend rejecting a technique. The integrated proof, foundation and release gates require passing evidence. A report containing unresolved required failures stays open. A changed decision requires updating the affected spec, contract samples and direct consumers. Reopen any dependent work whose evidence became invalid. Preserve previous decisions with a link to the replacement.

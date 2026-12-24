@@ -42,7 +42,7 @@ for (const name of [
   'reader-worker',
 ]) {
   const bundle = await build({
-    entryPoints: ['relay-diagrams' + (name === 'core' ? '' : '/' + name)],
+    entryPoints: ['@steamfield/relay' + (name === 'core' ? '' : '/' + name)],
     bundle: true,
     minify: true,
     write: false,
@@ -112,4 +112,4 @@ for (const name of [
   }
 }
 if (process.argv.includes('--record'))
-  writeFileSync('evidence/020/imports.json', JSON.stringify(report, null, 2) + '\n')
+  writeFileSync('.qa/imports.json', JSON.stringify(report, null, 2) + '\n')

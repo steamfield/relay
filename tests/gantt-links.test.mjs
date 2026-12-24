@@ -5,7 +5,7 @@ import { unified } from 'unified'
 import remarkParse from 'remark-parse'
 import remarkRehype from 'remark-rehype'
 import stringify from 'rehype-stringify'
-import { prepareDocument, remarkRelay } from 'relay-diagrams/publish'
+import { prepareDocument, remarkRelay } from '@steamfield/relay/publish'
 import { bodies, value } from './fixtures.mjs'
 
 const fence = (...lines) => ['~~~mermaid', ...lines, '~~~', ''].join('\n')
@@ -179,7 +179,7 @@ async function read(t, markdown, ready, signal) {
     delete worker.postMessage
     delete globalThis.self
   })
-  await import('relay-diagrams/reader-worker')
+  await import('@steamfield/relay/reader-worker')
   const { promise, resolve } = Promise.withResolvers()
   worker.postMessage = (data) => {
     if (data.ready) ready(data.ready.index, structuredClone(data.ready.root))

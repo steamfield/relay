@@ -1,8 +1,8 @@
 /** The places an XY chart plots, what it tells Mermaid, and the numbers a reader can look up. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { parse } from 'relay-diagrams/source'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { parse } from '@steamfield/relay/source'
 import { pictureWords } from '../dist/render/picture-text.js'
 import { value } from './fixtures.mjs'
 import { typeExamples } from './pictures-types-fixtures.mjs'

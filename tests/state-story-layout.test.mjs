@@ -1,7 +1,7 @@
 /** A state diagram with a story has room for its words from the start, so nothing moves while it plays. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { layout } from 'relay-diagrams/layout'
+import { layout } from '@steamfield/relay/layout'
 import { value } from './fixtures.mjs'
 import { clear } from './geometry.mjs'
 import { scene, storyOf } from './state-play-fixtures.mjs'

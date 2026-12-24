@@ -1,5 +1,5 @@
 /**
- * mocks/032/state-regions.html: an order that is paid and packed at once, and then in two states at once. The
+ * research-archive:mocks/032/state-regions.html: an order that is paid and packed at once, and then in two states at once. The
  * drawings have the mock's own numbers, so they are for tests of drawing and of the published format.
  */
 const node = (id, label, group = null, extra) => ({

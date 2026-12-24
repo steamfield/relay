@@ -11,7 +11,7 @@ try {
   const [archive] = JSON.parse(
     execFileSync('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', cwd]),
   )
-  for (const { path } of archive.files) assert.match(path, /^(dist\/|package\.json$|README.md$)/)
+  for (const { path } of archive.files) assert.match(path, /^(dist\/|package\.json$|README\.md$|LICENSE$)/)
   for (const path of [command, 'dist/cli/guide/author-guide.md', 'dist/cli/guide/large-systems.md'])
     assert.ok(archive.files.some((file) => file.path === path), `The archive has no ${path}`)
   writeFileSync(join(cwd, 'package.json'), '{"type":"module","private":true}')
@@ -23,15 +23,15 @@ try {
   writeFileSync(
     join(cwd, 'consumer.ts'),
     `
-    import {compile,renderFigure, type Diagnostic} from 'relay-diagrams'
-    import {mountReader,renderMarkdown,type Article} from 'relay-diagrams/reader'
-    import {mountArticle} from 'relay-diagrams/bootstrap'
-    import {mount} from 'relay-diagrams/player'
-    import {mountExplorer} from 'relay-diagrams/explorer'
-    import {validateDocument} from 'relay-diagrams/validate'
-    import {prepareDocument,remarkRelay} from 'relay-diagrams/publish'
-    import {parse} from 'relay-diagrams/source'
-    import {compileDocument} from 'relay-diagrams/markdown'
+    import {compile,renderFigure, type Diagnostic} from '@steamfield/relay'
+    import {mountReader,renderMarkdown,type Article} from '@steamfield/relay/reader'
+    import {mountArticle} from '@steamfield/relay/bootstrap'
+    import {mount} from '@steamfield/relay/player'
+    import {mountExplorer} from '@steamfield/relay/explorer'
+    import {validateDocument} from '@steamfield/relay/validate'
+    import {prepareDocument,remarkRelay} from '@steamfield/relay/publish'
+    import {parse} from '@steamfield/relay/source'
+    import {compileDocument} from '@steamfield/relay/markdown'
     const result = parse('flowchart LR\\na -->')
     if(!result.ok){
       const first:Diagnostic=result.diagnostics[0]
@@ -50,9 +50,9 @@ try {
   )
   const program = `
     import assert from 'node:assert/strict'
-    import {compile,renderSvg} from 'relay-diagrams'
-    import {compileDocument} from 'relay-diagrams/markdown'
-    for(const path of ['story','source','layout','payload','render','player','explorer','validate','publish','reader','bootstrap']) await import('relay-diagrams/'+path)
+    import {compile,renderSvg} from '@steamfield/relay'
+    import {compileDocument} from '@steamfield/relay/markdown'
+    for(const path of ['story','source','layout','payload','render','player','explorer','validate','publish','reader','bootstrap']) await import('@steamfield/relay/'+path)
     assert.equal(typeof document,'undefined')
     const graph='flowchart LR\\n  a[Radio] --> b[Speaker]'
     const scene=await compile(graph)
@@ -60,21 +60,21 @@ try {
     assert.match(renderSvg(scene.value).value,/>Radio<.*>Speaker</s)
     const md=compileDocument('~~~mermaid\\n'+graph+'\\n~~~')
     assert.deepEqual(md.value.roots[0].views[0].nodes.map(n=>n.label),['Radio','Speaker'])
-    const {prepareDocument}=await import('relay-diagrams/publish')
+    const {prepareDocument}=await import('@steamfield/relay/publish')
     const publication=await prepareDocument('~~~mermaid\\n'+graph+'\\n~~~',{plain:true})
     assert.match(publication.value.roots[0].html,/Radio.*Speaker/s)
-    const {renderMarkdown}=await import('relay-diagrams/reader')
+    const {renderMarkdown}=await import('@steamfield/relay/reader')
     const article=await renderMarkdown('# Consumer\\n\\n'+md.value.markdown)
     assert.ok(article.value.html.includes('<h1>Consumer</h1>') && article.value.html.includes('<figure'))
-    assert.ok(import.meta.resolve('relay-diagrams/interactive.css'))
-    assert.ok(import.meta.resolve('relay-diagrams/reader.css'))
-    assert.ok(import.meta.resolve('relay-diagrams/reader-worker'))
+    assert.ok(import.meta.resolve('@steamfield/relay/interactive.css'))
+    assert.ok(import.meta.resolve('@steamfield/relay/reader.css'))
+    assert.ok(import.meta.resolve('@steamfield/relay/reader-worker'))
     console.log('Packed consumer imported the server-safe entries and rendered without browser globals.')
   `
   execFileSync(process.execPath, ['--input-type=module', '-e', program], { cwd, stdio: 'inherit' })
   writeFileSync(join(cwd, 'radio.md'), '```mermaid\nflowchart LR\n  a[Radio] --> b[Speaker]\n  %%@relay 1\n```\n')
   // The package's name, as the guides write it. It only runs while the package has a single command.
-  const relay = (...args) => execFileSync('npx', ['--no-install', 'relay-diagrams', ...args], { cwd, encoding: 'utf8' })
+  const relay = (...args) => execFileSync('npx', ['--no-install', '@steamfield/relay', ...args], { cwd, encoding: 'utf8' })
   const { ok, diagrams } = JSON.parse(relay('check', 'radio.md', '--json'))
   assert.equal(ok, true)
   assert.equal(diagrams.length, 1)

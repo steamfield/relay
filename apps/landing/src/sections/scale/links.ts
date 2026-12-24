@@ -2,7 +2,7 @@
  * Marks what one part connects to in a drawing: `data-lit` on the part and its links, and
  * `data-quiet` on everything that isn't the part, one of its links or a part at their other end.
  */
-import { decodeIndex } from "relay-diagrams/payload";
+import { decodeIndex } from "@steamfield/relay/payload";
 
 const MARKS = ["data-lit", "data-quiet"] as const;
 

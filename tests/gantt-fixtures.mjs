@@ -1,5 +1,5 @@
 /**
- * The two plans of mocks/032/gantt.html and gantt-long.html: ten tasks over six weeks, and 26 over nine months.
+ * The two plans of research-archive:mocks/032/gantt.html and gantt-long.html: ten tasks over six weeks, and 26 over nine months.
  * Each has its source, its view, and both layouts with the numbers of the mock. Layout has rules of its own to
  * meet, so the drawings here are for tests of drawing and of the published format.
  *

@@ -4,8 +4,8 @@ import { after, before, test } from 'node:test'
 import { SHAPE_GROUPS } from '@mermaid-js/shared/parser/flow'
 import { parseFlowchart } from '@mermaid-js/diagram-flowchart/language'
 import { chromium } from 'playwright-core'
-import { compile, renderSvg } from 'relay-diagrams'
-import { parse, toView } from 'relay-diagrams/source'
+import { compile, renderSvg } from '@steamfield/relay'
+import { parse, toView } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 
 const view = (graph) => value(parse('flowchart LR\n' + graph))

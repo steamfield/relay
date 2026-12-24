@@ -1,9 +1,9 @@
 /** What a view inside a part, a group, a box or a participant means, whatever type is on either side. */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { checkMarkdown, describe, partAt, renamePart } from 'relay-diagrams/author'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { prepareDocument } from 'relay-diagrams/publish'
+import { checkMarkdown, describe, partAt, renamePart } from '@steamfield/relay/author'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { prepareDocument } from '@steamfield/relay/publish'
 import { value } from './fixtures.mjs'
 
 const fence = (...lines) => ['```mermaid', ...lines, '```', ''].join('\n')

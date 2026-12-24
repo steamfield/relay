@@ -1,6 +1,6 @@
 # RFC 016 · Ship the static compiler and SVG renderer
 
-[Project tracker](../README.md#project-tracker) · [Engineering guide](README.md) · Implementation · Rank 5
+[Project tracker](../Plans/tracker.md) · [Engineering guide](README.md) · Implementation · Rank 5
 
 | Scheduling | Agreement |
 | --- | --- |
@@ -16,7 +16,7 @@ Join the source, story, layout and payload modules behind the [core API](../Arch
 
 - [ ] Own orchestration in `src/core` and serializers in `src/render`. Separate parse and resolve from final layout so document callers can supply validated counts and boundary context before measuring. Keep the public single-block call independent of Markdown.
 - [ ] Implement the [Switchboard component vocabulary](../DESIGN.md#component-vocabulary). Generate one render description for standalone SVG, server figures and later DOM updates. Layer group enclosures, routes, labels, components and event marks with clear terminals. Add concrete light and dark export colors and accessible text.
-- [ ] Render compiler-selected lines verbatim with the same NFC display text, size, weight, family, whitespace, letter and word spacing, kerning off and ligatures off. Keep these settings explicit in standalone SVG. Compare inline output, `<img>`, a host that strips styles, print and the editor webview against the [002 specimens](../evidence/002/specimen/). Check actual ink, including overhang and unsupported glyphs.
+- [ ] Render compiler-selected lines verbatim with the same NFC display text, size, weight, family, whitespace, letter and word spacing, kerning off and ligatures off. Keep these settings explicit in standalone SVG. Compare inline output, `<img>`, a host that strips styles, print and the editor webview against the [002 specimens](https://github.com/steamfield/relay/tree/research-archive/evidence/002/specimen). Check actual ink, including overhang and unsupported glyphs.
 - [ ] Generate page-unique prefixes for figure assets. Emit two responsive stills with one accessible description. Include the poster, compact summary, ordered text and inert payload as applicable. No inactive controls or clock on static output. A failed story compilation cannot silently yield a misleading graph.
 - [ ] Replace foundation samples with real producers at each seam. Compare actual results to contract examples and reconcile drift explicitly.
 

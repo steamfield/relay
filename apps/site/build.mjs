@@ -28,7 +28,7 @@ async function install(project, library) {
 async function checkPins(project) {
   const dependencies = async (path) => JSON.parse(await readFile(join(project, path), 'utf8')).dependencies
   const pins = await dependencies('package.json')
-  for (const [name, version] of Object.entries(await dependencies('node_modules/relay-diagrams/package.json'))) {
+  for (const [name, version] of Object.entries(await dependencies('node_modules/@steamfield/relay/package.json'))) {
     if (pins[name] === version) continue
     throw new Error(`apps/site/package.json pins ${name} ${pins[name] ?? 'nowhere'}, but the library needs ${version}. Update it and its lockfile.`)
   }
@@ -44,15 +44,15 @@ async function bundle(project, staging) {
     stdin: {
       resolveDir: project,
       loader: 'css',
-      contents: `@import 'relay-diagrams/figure.css';
-        @import 'relay-diagrams/interactive.css';
-        @import 'relay-diagrams/reader.css';
+      contents: `@import '@steamfield/relay/figure.css';
+        @import '@steamfield/relay/interactive.css';
+        @import '@steamfield/relay/reader.css';
         @import './site.css';`,
     },
     outfile: join(staging, 'site.css'),
   })
   const notices = 'THIRD-PARTY-NOTICES.txt'
-  await copyFile(join(project, 'node_modules/relay-diagrams', notices), join(staging, notices))
+  await copyFile(join(project, 'node_modules/@steamfield/relay', notices), join(staging, notices))
 }
 
 async function writePages(project, staging) {

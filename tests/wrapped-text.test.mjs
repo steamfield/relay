@@ -1,11 +1,11 @@
 /** Names and link text that take several lines, because the author broke them or because they're long. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compile, renderFigure, renderSvg } from 'relay-diagrams'
-import { checkMarkdown } from 'relay-diagrams/author'
-import { layout } from 'relay-diagrams/layout'
-import { prepareDocument } from 'relay-diagrams/publish'
-import { parse } from 'relay-diagrams/source'
+import { compile, renderFigure, renderSvg } from '@steamfield/relay'
+import { checkMarkdown } from '@steamfield/relay/author'
+import { layout } from '@steamfield/relay/layout'
+import { prepareDocument } from '@steamfield/relay/publish'
+import { parse } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 import { clear } from './geometry.mjs'
 

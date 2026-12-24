@@ -2,7 +2,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { decodeLink } from "relay-diagrams/link";
+import { decodeLink } from "@steamfield/relay/link";
 import { expect, onTestFinished, test } from "vitest";
 import { createServer } from "../src/mcp/server";
 import type { Shot } from "../src/platform/chrome";

@@ -7,8 +7,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
-import { checkMarkdown, drawView, renderSheet } from 'relay-diagrams/author'
-import { prepareDocument } from 'relay-diagrams/publish'
+import { checkMarkdown, drawView, renderSheet } from '@steamfield/relay/author'
+import { prepareDocument } from '@steamfield/relay/publish'
 import { document, value } from './fixtures.mjs'
 
 const fence = (...lines) => ['```mermaid', 'flowchart LR', ...lines, '```', ''].join('\n')

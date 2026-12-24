@@ -1,7 +1,7 @@
 /** Runs one tool call and turns what it returns or throws into an MCP result. */
 
 import type { CallToolResult } from "@modelcontextprotocol/server";
-import type { Diagnostic, Result } from "relay-diagrams";
+import type { Diagnostic, Result } from "@steamfield/relay";
 
 /** One line of the log. It never holds the document. */
 export interface CallRecord {

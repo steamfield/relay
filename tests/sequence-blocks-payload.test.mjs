@@ -1,7 +1,7 @@
 /** A published sequence ties each mark to the item and participant it belongs to, in both drawings. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { decodeScene, encodeScene, validateScene } from 'relay-diagrams/payload'
+import { decodeScene, encodeScene, validateScene } from '@steamfield/relay/payload'
 import { value } from './fixtures.mjs'
 import { scene as branches } from './sequence-blocks-fixtures.mjs'
 import { scene } from './sequence-fixtures.mjs'

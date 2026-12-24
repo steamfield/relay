@@ -10,7 +10,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { test } from 'node:test'
-import { prepareDocument } from 'relay-diagrams/publish'
+import { prepareDocument } from '@steamfield/relay/publish'
 import { value } from './fixtures.mjs'
 
 const project = resolve(import.meta.dirname, '..')

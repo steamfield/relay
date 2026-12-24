@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
-import { outcome } from 'relay-diagrams/story'
+import { outcome } from '@steamfield/relay/story'
 import { describe, relations } from '../dist/render/description.js'
 import { drawing } from '../dist/render/drawing.js'
 import { types } from '../dist/render/svg.js'

@@ -167,7 +167,7 @@ Other Mermaid viewers need Mermaid 13 for the braces, and an older one can't dra
 Relay doesn't change the page's address, so a link that opens a part is something your site sets up. Read the part's path from the address and pass it on when the page starts its figures:
 
 ```js
-import { loadPlayers, mountArticle } from 'relay-diagrams/bootstrap'
+import { loadPlayers, mountArticle } from '@steamfield/relay/bootstrap'
 
 const article = document.querySelector('main')
 const path = new URLSearchParams(location.search).get('view') ?? undefined
@@ -190,6 +190,6 @@ The warnings assume a column of 1088 pixels. If your site is narrower, set `rela
 
 ## Check all of it
 
-In VS Code, **Relay: Show All Views** puts every drawing on one page, with the errors and warnings above them. While **Relay: Open Side Preview** is open, they are in Problems too. In code, `checkMarkdown` from `relay-diagrams/author` returns each view with its size, its parts and what to fix.
+In VS Code, **Relay: Show All Views** puts every drawing on one page, with the errors and warnings above them. While **Relay: Open Side Preview** is open, they are in Problems too. In code, `checkMarkdown` from `@steamfield/relay/author` returns each view with its size, its parts and what to fix.
 
 To change a part's ID, put the cursor on it and use Rename Symbol. The ID changes in links, commands, view paths and every diagram that shows the part. A box or group that uses its ID as its title shows the new name. Separate labels and captions stay as you wrote them. If any diagram can’t use the new ID, Relay names that diagram and leaves the file alone.

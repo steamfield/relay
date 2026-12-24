@@ -1,7 +1,7 @@
 /** Keeps the fixtures of the types Mermaid draws true to the real Mermaid, the tables and the contracts. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { validateScene } from 'relay-diagrams/payload'
+import { validateScene } from '@steamfield/relay/payload'
 import { pictureTypes } from '../dist/picture/kinds.js'
 import { marked, variables } from '../dist/picture/marks.js'
 import { load } from '../dist/picture/mermaid.js'

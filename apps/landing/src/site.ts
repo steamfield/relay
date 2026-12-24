@@ -1,4 +1,4 @@
-/** What the page says about itself, in one place. The name, logo and domain are still undecided. */
+/** What the page says about itself, in one place. */
 export const site = {
   name: "Relay",
   title: "Relay · Better system diagrams, written in Mermaid",

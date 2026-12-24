@@ -1,4 +1,4 @@
-import { decodeIndex } from "relay-diagrams/payload";
+import { decodeIndex } from "@steamfield/relay/payload";
 import { expect, it } from "vitest";
 import { publish } from "../../diagrams/publish";
 import shop from "../../diagrams/shop.md?raw";

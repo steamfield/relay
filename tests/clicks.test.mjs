@@ -1,8 +1,8 @@
 /** A click is an address on a part. The source never supplies executable behavior. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { parse } from 'relay-diagrams/source'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { parse } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 
 const graph = (statement) => 'flowchart LR\na[Shop] --> b[Pay]\n' + statement

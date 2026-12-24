@@ -1,5 +1,5 @@
 /** The drawing beside the file: shows one, and moves from it to the next. */
-import { enhance, type Instance } from "relay-diagrams/bootstrap";
+import { enhance, type Instance } from "@steamfield/relay/bootstrap";
 import { visibleDrawing } from "../../../diagrams/drawing";
 import { press } from "../../../motion/press";
 import type { MotionTools } from "../../../motion/tools";

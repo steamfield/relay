@@ -1,8 +1,8 @@
 /** What a sequence keeps besides its arrows, and the exact places an author can repair. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { validateDocument } from 'relay-diagrams/publish'
-import { parse, toView } from 'relay-diagrams/source'
+import { validateDocument } from '@steamfield/relay/publish'
+import { parse, toView } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 
 const header = 'sequenceDiagram\n'

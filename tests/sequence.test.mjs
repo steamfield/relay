@@ -1,10 +1,10 @@
 /** A sequence diagram, from Markdown to the figure on a page. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compile, renderFigure } from 'relay-diagrams'
-import { decodeIndex } from 'relay-diagrams/payload'
-import { prepareDocument } from 'relay-diagrams/publish'
-import { renderMarkdown } from 'relay-diagrams/reader'
+import { compile, renderFigure } from '@steamfield/relay'
+import { decodeIndex } from '@steamfield/relay/payload'
+import { prepareDocument } from '@steamfield/relay/publish'
+import { renderMarkdown } from '@steamfield/relay/reader'
 import { value } from './fixtures.mjs'
 import { scene, source } from './sequence-fixtures.mjs'
 

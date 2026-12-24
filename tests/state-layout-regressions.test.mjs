@@ -1,7 +1,7 @@
 /** Cases found while laying out state diagrams, that the main tests don't draw. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { layout } from 'relay-diagrams/layout'
+import { layout } from '@steamfield/relay/layout'
 import { place } from '../dist/layout/place.js'
 import { value } from './fixtures.mjs'
 import { clear } from './geometry.mjs'

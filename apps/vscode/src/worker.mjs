@@ -1,10 +1,10 @@
 /** Compile editor requests away from the extension thread. */
 import { parentPort } from 'node:worker_threads'
-import { partAt, renamePart, renderSheet } from 'relay-diagrams/author'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { renderMarkdown } from 'relay-diagrams/reader'
-import { validateDocument } from 'relay-diagrams/validate'
-import { parse } from 'relay-diagrams/source'
+import { partAt, renamePart, renderSheet } from '@steamfield/relay/author'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { renderMarkdown } from '@steamfield/relay/reader'
+import { validateDocument } from '@steamfield/relay/validate'
+import { parse } from '@steamfield/relay/source'
 import { prose } from '../../../dist/reader/prose.mjs'
 import { cursorTarget, revised } from './protocol.mjs'
 

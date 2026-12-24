@@ -1,6 +1,6 @@
 # RFC 006 · Prove VS Code coexistence
 
-[Project tracker](../README.md#project-tracker) · [Engineering guide](README.md) · Independent research spike · Rank 1
+[Project tracker](../Plans/tracker.md) · [Engineering guide](README.md) · Independent research spike · Rank 1
 
 | Scheduling | Agreement |
 | --- | --- |
@@ -10,7 +10,7 @@
 | Owns | `experiments/006` |
 | Product plans | [02](../Plans/02-static/02-feasibility.md), [06c](../Plans/03-motion/apps/06c-vscode.md) · [P8, P10, P11](../Product.md#what-ships) |
 
-**Decision · [Dedicated side preview](../evidence/006/README.md).** In VS Code 1.150.0 a competing plugin could consume all three marked fences. The side panel retained the four connected Shop views. The probe used placeholder SVG and hand-marked positions. [010](010-foundation.md) replaces those inputs. [023](023-vscode.md) and [024](024-candidate.md) verify the installed extension. Reconsider a native hook only with a documented ownership guarantee and a passing competing-plugin test.
+**Decision · [Dedicated side preview](https://github.com/steamfield/relay/blob/research-archive/evidence/006/README.md).** In VS Code 1.150.0 a competing plugin could consume all three marked fences. The side panel retained the four connected Shop views. The probe used placeholder SVG and hand-marked positions. [010](010-foundation.md) replaces those inputs. [023](023-vscode.md) and [024](024-candidate.md) verify the installed extension. Reconsider a native hook only with a documented ownership guarantee and a passing competing-plugin test.
 
 ## Experiment
 
@@ -21,7 +21,7 @@
 
 ## Decision
 
-Use **Relay: Open Side Preview** in v1. The [claim control](../evidence/006/claim.log) demonstrates a possible conflict. Its prevalence in installed extensions is unknown. The [stale control](../evidence/006/stale.log) also establishes that the editor must reject late results on document switches.
+Use **Relay: Open Side Preview** in v1. The [claim control](https://github.com/steamfield/relay/blob/research-archive/evidence/006/claim.log) demonstrates a possible conflict. Its prevalence in installed extensions is unknown. The [stale control](https://github.com/steamfield/relay/blob/research-archive/evidence/006/stale.log) also establishes that the editor must reject late results on document switches.
 
 **Exit evidence.** Provide a reproducible install and removal procedure, observed matrix, chosen contribution points and the minimum editor contract. A placeholder proves coexistence only. Verify real diagrams again in the packaged extension.
 

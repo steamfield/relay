@@ -1,6 +1,6 @@
 # RFC 013 · Place components and route connections
 
-[Project tracker](../README.md#project-tracker) · [Engineering guide](README.md) · Implementation · Rank 4
+[Project tracker](../Plans/tracker.md) · [Engineering guide](README.md) · Implementation · Rank 4
 
 | Scheduling | Agreement |
 | --- | --- |
@@ -18,14 +18,14 @@ Port the [009 regression cases](009-proof.md#layout-cases-to-repeat) and record 
 
 ## Placement and routing
 
-1. Compute maximum component bounds across all states. Include stacked outlines, group headings, six-row boards, route labels and independent lock indicators. Count every line of a wrapped interior count. Apply the [type policy](../Architecture.md#pay-for-layout-once) to each role. Cache by display text, style, available width, state inventory and metric version. Compare the complete preferred and minimum arrangements. [Orders became wider](../evidence/002/README.md#layout-retest) when given narrower components.
+1. Compute maximum component bounds across all states. Include stacked outlines, group headings, six-row boards, route labels and independent lock indicators. Count every line of a wrapped interior count. Apply the [type policy](../Architecture.md#pay-for-layout-once) to each role. Cache by display text, style, available width, state inventory and metric version. Compare the complete preferred and minimum arrangements. [Orders became wider](https://github.com/steamfield/relay/blob/research-archive/evidence/002/README.md#layout-retest) when given narrower components.
 2. Place ranks deterministically with stable ties. Split crowded ranks, then align stores near writers and peers near matching rows. Protect boundary neighbors and return channels. Layout coordinates cannot depend on a fixture ID.
 3. Allocate ports, arrowhead clearance and route lanes. Merge only compatible static segments. Preserve separate identities and distance tables for reverse and animated paths. Check intersections after rendering labels. Retry with bounded extra spacing and return `E_LAYOUT` with the conflicting elements if recovery fails.
 4. Prepare wide, compact and distinct step neighborhoods. Include relevant owners and outcomes. Keep geometry stable within the step and use shared data for repeated neighborhoods. Report memory and serialized size at the documented limits.
 
 ## Acceptance
 
-Compare serialized geometry across repeated builds and actual browser text extents at 320, 360, 720 and 1120 px. Exercise a cycle, opposing arrows, disconnected parts, long names, missing fonts and an extra service. Trace the retry, replication and Payments routes in [the platform](../Examples/platform.md). Reject overlap with unrelated nodes or labels. Require both interiors and all reference stories to fit a [328 px article slot](../evidence/phone/README.md) at 360 px. Subtract any figure chrome before packing. Test the 288 px slot at 320 px for page overflow. Measure effective type after the final SVG transform. Preserve an accessible overflow path for the dense root.
+Compare serialized geometry across repeated builds and actual browser text extents at 320, 360, 720 and 1120 px. Exercise a cycle, opposing arrows, disconnected parts, long names, missing fonts and an extra service. Trace the retry, replication and Payments routes in [the platform](../Examples/platform.md). Reject overlap with unrelated nodes or labels. Require both interiors and all reference stories to fit a [328 px article slot](https://github.com/steamfield/relay/blob/research-archive/evidence/phone/README.md) at 360 px. Subtract any figure chrome before packing. Test the 288 px slot at 320 px for page overflow. Measure effective type after the final SVG transform. Preserve an accessible overflow path for the dense root.
 
 **Exit evidence.** Save geometry, collision reports, visual deltas against the integrated proof and the effect of each corrective pass. Show that a deliberately undersized clearance fails the test.
 

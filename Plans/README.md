@@ -1,6 +1,6 @@
 # Product milestones
 
-**Where things are.** The library, player, explorer, reader, apps and landing page are built. The [tracker](../README.md#project-tracker) owns current status. Quality review, the pilot and distribution are what's left before a release.
+**Where things are.** The library, player, explorer, reader, apps and landing page are built. The [tracker](tracker.md) owns current status. Quality review, the pilot and distribution are what's left before a release.
 
 | Delivery record | Covers | State |
 | --- | --- | --- |
@@ -48,7 +48,7 @@
 
 ## Engineering assignments
 
-Use the [root tracker](../README.md#project-tracker) for current work and the [engineering guide](../RFCs/README.md) for interfaces and parallel scheduling. Product numbers group outcomes. Their order describes the end-to-end acceptance walkthrough. After the owner review, technical RFC prerequisites determine which implementations can proceed together. The proof uses a private prototype of selected behaviors from 03–06d. Their full implementation and acceptance checks remain open. Earlier component exercises are rehearsals. Collect formal pilot evidence on the shared frozen candidate.
+Use the [root tracker](tracker.md) for current work and the [engineering guide](../RFCs/README.md) for interfaces and parallel scheduling. Product numbers group outcomes. Their order describes the end-to-end acceptance walkthrough. After the owner review, technical RFC prerequisites determine which implementations can proceed together. The proof uses a private prototype of selected behaviors from 03–06d. Their full implementation and acceptance checks remain open. Earlier component exercises are rehearsals. Collect formal pilot evidence on the shared frozen candidate.
 
 | Product plan | Technical RFCs |
 | --- | --- |

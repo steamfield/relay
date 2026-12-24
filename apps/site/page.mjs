@@ -1,7 +1,7 @@
 /** Renders example articles and their index inside the installed site project. */
 import { unified } from 'unified'
 import remarkParse from 'remark-parse'
-import { remarkRelay } from 'relay-diagrams/publish'
+import { remarkRelay } from '@steamfield/relay/publish'
 import remarkRehype from 'remark-rehype'
 import stringify from 'rehype-stringify'
 

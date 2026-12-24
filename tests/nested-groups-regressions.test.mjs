@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fromHtml } from 'hast-util-from-html'
-import { renderSvg } from 'relay-diagrams/render'
-import { parse } from 'relay-diagrams/source'
+import { renderSvg } from '@steamfield/relay/render'
+import { parse } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 import { scene } from './sequence-fixtures.mjs'
 

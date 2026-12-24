@@ -1,7 +1,7 @@
 /** Where the blocks, notes, grounds, bars and boxes of a sequence go, and parts that start or end partway. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { layout } from 'relay-diagrams/layout'
+import { layout } from '@steamfield/relay/layout'
 import { value } from './fixtures.mjs'
 import { phone, view, wide } from './sequence-blocks-fixtures.mjs'
 
@@ -425,7 +425,7 @@ test('a ground in a ground leaves the outer one showing above and below', async 
   assert.ok(outer.y < inner.y && inner.y + inner.h < outer.y + outer.h)
 })
 
-/** mocks/032/tools/long.mjs: every block, a bar, notes, a ground, and a printer that comes and goes. */
+/** research-archive:mocks/032/tools/long.mjs: every block, a bar, notes, a ground, and a printer that comes and goes. */
 const order = scene(['customer', 'shop', 'orders', 'queue', 'worker', 'bank'], [
   note('over', ['customer', 'shop'], 'Prices are checked again here'),
   say('customer', 'shop', 'Check out'), busy('shop'),

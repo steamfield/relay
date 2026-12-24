@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
-import { compile } from 'relay-diagrams'
-import { validateScene } from 'relay-diagrams/payload'
+import { compile } from '@steamfield/relay'
+import { validateScene } from '@steamfield/relay/payload'
 import { value } from './fixtures.mjs'
 import { scene, source } from './sequence-blocks-fixtures.mjs'
 

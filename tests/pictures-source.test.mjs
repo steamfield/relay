@@ -1,8 +1,8 @@
 /** What a pie says, where an author can put it, and the text a diagnostic points at. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { parse, toView } from 'relay-diagrams/source'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { parse, toView } from '@steamfield/relay/source'
 import { bodies, value } from './fixtures.mjs'
 import { pieSource, pieView } from './pictures-fixtures.mjs'
 import { finding, refusal } from './source-findings.mjs'

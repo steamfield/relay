@@ -1,6 +1,6 @@
 /**
  * Groups in groups, and a link and a send that end on a group, as a finished diagram with both layouts.
- * Every number is written by hand from mocks/032/flowchart-groups.html, so drawing and the published format
+ * Every number is written by hand from research-archive:mocks/032/flowchart-groups.html, so drawing and the published format
  * are tested without the layout.
  */
 const part = (id, label, group) => ({

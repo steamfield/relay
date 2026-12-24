@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { webServer } from '../scripts/web/server.mjs'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { prepareDocument } from 'relay-diagrams/publish'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { prepareDocument } from '@steamfield/relay/publish'
 import { maxBytes, matchesEdit, openDocument, openFile } from '../apps/web/read/files.mjs'
 
 const fixture = await readFile('Examples/relay-walkthrough.md', 'utf8')

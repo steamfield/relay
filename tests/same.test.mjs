@@ -4,11 +4,11 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
-import { compile } from 'relay-diagrams'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { decodeIndex, encodeIndex } from 'relay-diagrams/payload'
-import { prepareDocument } from 'relay-diagrams/publish'
-import { parse } from 'relay-diagrams/source'
+import { compile } from '@steamfield/relay'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { decodeIndex, encodeIndex } from '@steamfield/relay/payload'
+import { prepareDocument } from '@steamfield/relay/publish'
+import { parse } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 
 const fence = (graph, ...commands) =>
@@ -80,7 +80,7 @@ test('the explorer opens a view that borrows a part', async (t) => {
   })
   const page = await browser.newPage()
   t.after(() => page.close())
-  const css = readFileSync(new URL(import.meta.resolve('relay-diagrams/interactive.css')), 'utf8')
+  const css = readFileSync(new URL(import.meta.resolve('@steamfield/relay/interactive.css')), 'utf8')
   await page.setContent('<style>' + css + '</style>' + roots[0].html)
   await page.addScriptTag({ content: bundle.outputFiles[0].text })
   const opened = await page.evaluate(() => {

@@ -5,13 +5,13 @@ import { basename } from 'node:path'
 import { after, before } from 'node:test'
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
-import { compile, renderFigure } from 'relay-diagrams'
-import { encodeIndex } from 'relay-diagrams/payload'
+import { compile, renderFigure } from '@steamfield/relay'
+import { encodeIndex } from '@steamfield/relay/payload'
 import { value } from './fixtures.mjs'
 import { scene } from './sequence-play-fixtures.mjs'
 
 const css = ['figure', 'interactive']
-  .map((name) => readFileSync(new URL(import.meta.resolve('relay-diagrams/' + name + '.css')), 'utf8'))
+  .map((name) => readFileSync(new URL(import.meta.resolve('@steamfield/relay/' + name + '.css')), 'utf8'))
   .join('\n')
 let browser, flow
 const files = new Map()
@@ -20,8 +20,8 @@ before(async () => {
   flow = value(await compile('flowchart LR\n receipt[Receipt]'))
   const bundle = await build({
     stdin: {
-      contents: `import { mount, loadPlayers } from 'relay-diagrams/player'
-        import { mountExplorer } from 'relay-diagrams/explorer'
+      contents: `import { mount, loadPlayers } from '@steamfield/relay/player'
+        import { mountExplorer } from '@steamfield/relay/explorer'
         window.relay = { mount, loadPlayers, mountExplorer }`,
       resolveDir: process.cwd(),
     },

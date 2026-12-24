@@ -1,8 +1,8 @@
 /** Reading a Mermaid class diagram: classes, members, links, notes, namespaces, limits and refusals. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { parse, toView } from 'relay-diagrams/source'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { parse, toView } from '@steamfield/relay/source'
 import { source as orderCode, view as orderView } from './class-fixtures.mjs'
 import { value } from './fixtures.mjs'
 

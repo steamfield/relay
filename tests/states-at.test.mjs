@@ -1,7 +1,7 @@
 /** The rules for where something is in a state diagram, which its compiler, drawing and published check share. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { parse } from 'relay-diagrams/source'
+import { parse } from '@steamfield/relay/source'
 import { nowWords } from '../dist/story/state-names.js'
 import { arrive, begin, canLeave, depart, follow, whereabouts } from '../dist/story/states.js'
 import { value } from './fixtures.mjs'

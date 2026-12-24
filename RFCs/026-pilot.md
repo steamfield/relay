@@ -1,6 +1,6 @@
 # RFC 026 · Run the product acceptance pilot
 
-[Project tracker](../README.md#project-tracker) · [Engineering guide](README.md) · Release work · Rank 11
+[Project tracker](../Plans/tracker.md) · [Engineering guide](README.md) · Release work · Rank 11
 
 | Scheduling | Agreement |
 | --- | --- |

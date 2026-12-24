@@ -1,8 +1,8 @@
 /** Only finished colors and safe destinations may reach the player. */
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { decodeScene, encodeScene, validateScene } from 'relay-diagrams/payload'
-import { renderFigure, renderSvg } from 'relay-diagrams/render'
+import { decodeScene, encodeScene, validateScene } from '@steamfield/relay/payload'
+import { renderFigure, renderSvg } from '@steamfield/relay/render'
 import { value } from './fixtures.mjs'
 import { scene } from './nested-fixtures.mjs'
 import { scene as conversation } from './sequence-fixtures.mjs'

@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, before, test } from 'node:test'
-import { renderFigure, renderSvg } from 'relay-diagrams/render'
-import { renderSheet } from 'relay-diagrams/author'
+import { renderFigure, renderSvg } from '@steamfield/relay/render'
+import { renderSheet } from '@steamfield/relay/author'
 import { chromium } from 'playwright-core'
 import { value } from './fixtures.mjs'
 import { dark, light, ratio, relays, strange, toHex } from './palettes.mjs'
@@ -12,7 +12,7 @@ import { paintedPieScene, pieScene } from './pictures-fixtures.mjs'
 // The four slices in the stand-in drawings don't exercise the other eight fills or any line roles.
 const { picturePaint } = await import('../dist/picture/paint.js')
 const palette = { light, dark }
-const css = readFileSync(new URL(import.meta.resolve('relay-diagrams/figure.css')), 'utf8')
+const css = readFileSync(new URL(import.meta.resolve('@steamfield/relay/figure.css')), 'utf8')
 let browser
 before(async () => (browser = await chromium.launch()))
 after(() => browser?.close())

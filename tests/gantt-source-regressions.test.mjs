@@ -1,8 +1,8 @@
 /** Task addresses when a click also calls a function, and what a plan with times keeps on its way to a drawing. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compile } from 'relay-diagrams'
-import { parse } from 'relay-diagrams/source'
+import { compile } from '@steamfield/relay'
+import { parse } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 
 function assertRefused(body, code, at) {

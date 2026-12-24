@@ -19,8 +19,8 @@ registerHooks({
     return replacement ? { ...found, url: replacement[1](found.url), format: 'module' } : found
   },
 })
-const { prepare } = await import('relay-diagrams')
-const { layout } = await import('relay-diagrams/layout')
+const { prepare } = await import('@steamfield/relay')
+const { layout } = await import('@steamfield/relay/layout')
 
 const drawingFile = '/dist/picture/mermaid.js'
 /** Puts code around the real Mermaid's `render`, which it can call as `render(source, config)`. */

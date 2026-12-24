@@ -1,5 +1,5 @@
 /** Compiles a Markdown example into the figures a section shows. Runs only at build time. */
-import { type PreparedRoot, type PublishOptions, prepareDocument } from "relay-diagrams/publish";
+import { type PreparedRoot, type PublishOptions, prepareDocument } from "@steamfield/relay/publish";
 import { compileError, misfitError, paletteError, problemOf } from "./problem";
 import { type StepTimes, timesOf } from "./times";
 

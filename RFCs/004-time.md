@@ -1,6 +1,6 @@
 # RFC 004 · Prove playback and payload costs
 
-[Project tracker](../README.md#project-tracker) · [Engineering guide](README.md) · Independent research spike · Rank 1
+[Project tracker](../Plans/tracker.md) · [Engineering guide](README.md) · Independent research spike · Rank 1
 
 | Scheduling | Agreement |
 | --- | --- |
@@ -14,7 +14,7 @@ Prove that any moment can be inspected directly and that a hidden page cannot si
 
 ## Result
 
-Use [the guarded playback gate](../evidence/004/README.md) and a step-entry checkpoint with timed writes. The [larger fixtures](../evidence/004/README.md#scale-retest) reversed the original payload recommendation. The synthetic two-player test measured 0.20 ms p95 callback time with either controller. Real drawing, native background tabs and package imports remain to be verified in 009 and 010.
+Use [the guarded playback gate](https://github.com/steamfield/relay/blob/research-archive/evidence/004/README.md) and a step-entry checkpoint with timed writes. The [larger fixtures](https://github.com/steamfield/relay/blob/research-archive/evidence/004/README.md#scale-retest) reversed the original payload recommendation. The synthetic two-player test measured 0.20 ms p95 callback time with either controller. Real drawing, native background tabs and package imports remain to be verified in 009 and 010.
 
 ## Experiment
 

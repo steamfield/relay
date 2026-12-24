@@ -4,12 +4,12 @@ import { readFileSync } from 'node:fs'
 import { after, before, test } from 'node:test'
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
-import { prepareDocument } from 'relay-diagrams/publish'
+import { prepareDocument } from '@steamfield/relay/publish'
 import { value } from './fixtures.mjs'
 
 const flowchart = (source, path) => '```mermaid\nflowchart LR\n' + source + '\n%%@relay 1\n%%@view ' + path + '\n```\n'
 const css = ['figure', 'interactive']
-  .map((id) => readFileSync(new URL(import.meta.resolve('relay-diagrams/' + id + '.css')), 'utf8'))
+  .map((id) => readFileSync(new URL(import.meta.resolve('@steamfield/relay/' + id + '.css')), 'utf8'))
   .join('\n')
 
 let browser, code, html

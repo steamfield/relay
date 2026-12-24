@@ -1,7 +1,7 @@
 /** A checked pie has one part, one drawing per layout and the name promised by the part that opens it. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { decodeIndex, encodeIndex, validateScene } from 'relay-diagrams/payload'
+import { decodeIndex, encodeIndex, validateScene } from '@steamfield/relay/payload'
 import { value } from './fixtures.mjs'
 import { scene as flowchart } from './nested-fixtures.mjs'
 import { paintedPieScene, pieScene } from './pictures-fixtures.mjs'

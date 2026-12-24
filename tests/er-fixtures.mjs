@@ -1,5 +1,5 @@
 /**
- * What the shop's order store keeps, from mocks/032/er.html. A view with both of its layouts, with the places
+ * What the shop's order store keeps, from research-archive:mocks/032/er.html. A view with both of its layouts, with the places
  * taken by hand from the mock. Layout has rules of its own to meet, so the two drawings here are for tests of
  * drawing and of the published format.
  */

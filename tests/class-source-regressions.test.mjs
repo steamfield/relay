@@ -1,9 +1,9 @@
 /** Class source ranges, renames and the local identities of lollipops. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { renamePart } from 'relay-diagrams/author'
-import { parse } from 'relay-diagrams/source'
-import { compileDocument } from 'relay-diagrams/markdown'
+import { renamePart } from '@steamfield/relay/author'
+import { parse } from '@steamfield/relay/source'
+import { compileDocument } from '@steamfield/relay/markdown'
 import { value } from './fixtures.mjs'
 
 const fence = (body, path) => '```mermaid\nclassDiagram\n' + body + '\n%%@relay 1\n%%@view ' + path + '\n```\n'

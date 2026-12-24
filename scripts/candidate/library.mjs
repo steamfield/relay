@@ -1,4 +1,4 @@
-/** Packs the npm archive from the built package, with the install guide as its README. */
+/** Packs the npm archive from the built package, with the repository's README. */
 import { execFileSync } from 'node:child_process'
 import { access, copyFile, cp, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -35,9 +35,11 @@ async function stageLibrary(project, staging) {
   const commandInputs = await readCommandInputs(project, manifest)
   delete manifest.scripts
   delete manifest.devDependencies
+  // The root stays private, so that only an archive that went through here can be published.
+  delete manifest.private
   manifest.files = ['dist', 'THIRD-PARTY-NOTICES.txt']
   await cp(join(project, 'dist'), join(staging, 'dist'), { recursive: true })
-  await copyFile(join(project, 'docs/install.md'), join(staging, 'README.md'))
+  for (const file of ['README.md', 'LICENSE']) await copyFile(join(project, file), join(staging, file))
   await writeFile(join(staging, 'THIRD-PARTY-NOTICES.txt'), await collectNotices(project, commandInputs))
   await writeFile(join(staging, 'package.json'), JSON.stringify(manifest, null, 2) + '\n')
 }
@@ -45,7 +47,7 @@ async function stageLibrary(project, staging) {
 /**
  * Writes the archive into the output directory and returns its file name. It never builds.
  *
- * @throws {Error} When the package has a command that isn't built, staging the build, guide or notices fails, or npm cannot pack the library.
+ * @throws {Error} When the package has a command that isn't built, staging the build, README, license or notices fails, or npm cannot pack the library.
  */
 export async function packLibrary({ project, output }) {
   const staging = await mkdtemp(join(output, '.relay-library-'))

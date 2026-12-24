@@ -4,7 +4,7 @@ Relay turns the Mermaid diagrams in your Markdown into readable figures, with op
 
 | File | Use it to |
 | --- | --- |
-| `relay-diagrams-0.1.0-alpha.0.tgz` | render figures in Node, publish Markdown, embed the reader or use the `relay` command |
+| `steamfield-relay-0.1.0.tgz` | render figures in Node, publish Markdown, embed the reader or use the `relay` command |
 | `relay-web.zip` | host the reader and Playground |
 | `relay-example-site.zip` | see finished pages built with the library |
 | `relay-diagrams-0.1.0.vsix` | preview diagrams in VS Code |
@@ -23,7 +23,7 @@ Relay turns the Mermaid diagrams in your Markdown into readable figures, with op
 Copy the archive into your project and commit it with the lockfile, because npm records its path. The package is ESM only.
 
 ```sh
-npm install ./relay-diagrams-0.1.0-alpha.0.tgz
+npm install ./steamfield-relay-0.1.0.tgz
 ```
 
 npm also installs the library's dependencies, so it needs a registry or a filled cache.
@@ -33,17 +33,17 @@ npm also installs the library's dependencies, so it needs a registry or a filled
 The package comes with a command. Run it in the project where you installed the library:
 
 ```sh
-npx relay-diagrams check docs/checkout.md
+npx @steamfield/relay check docs/checkout.md
 ```
 
 It lists every diagram in the file with its size, then what's wrong and how to fix it. It exits 1 when the file has errors or no Relay diagram, and 2 when it couldn't run. `--strict` also exits 1 on warnings, which suits a CI job. `--width 720` checks the drawings for a 720 pixel column. `--json` prints the same facts for a program.
 
-`npx relay-diagrams guide` prints the author guide. A coding agent should start there.
+`npx @steamfield/relay guide` prints the author guide. A coding agent should start there.
 
 ### Look at the drawings
 
 ```sh
-npx relay-diagrams sheet docs/checkout.md --out drawings --png
+npx @steamfield/relay sheet docs/checkout.md --out drawings --png
 ```
 
 This writes `drawings/index.html`, a page with every diagram in the file, and one PNG for each. `--phone` draws them as a phone shows them, and `--theme dark` uses the dark colors. The pictures need Chrome or Edge on the computer. Set `CHROME_PATH` if yours is somewhere unusual. It's tested on macOS, and nobody has tried it on Windows yet.
@@ -51,33 +51,33 @@ This writes `drawings/index.html`, a page with every diagram in the file, and on
 ### Rename a part
 
 ```sh
-npx relay-diagrams rename docs/checkout.md shop.orders purchases
+npx @steamfield/relay rename docs/checkout.md shop.orders purchases
 ```
 
 It changes the part's ID in every place that means the same part, including connected diagrams, and says how many it changed. `--json` lists each one. If the new ID is taken, or the part's diagram or one connected to it has an error, it explains why and leaves the file alone.
 
 ### Share a link
 
-`npx relay-diagrams link docs/checkout.md` prints a Playground address that holds the file's diagrams, and `open` opens it in your browser. The text around the diagrams is left out, but comments inside a fence are included. Nothing is uploaded: the diagrams are in the address itself, so anyone who has the link can read them.
+`npx @steamfield/relay link docs/checkout.md` prints a Playground address that holds the file's diagrams, and `open` opens it in your browser. The text around the diagrams is left out, but comments inside a fence are included. Nothing is uploaded: the diagrams are in the address itself, so anyone who has the link can read them.
 
 Playground has no public address yet. Unpack `relay-web.zip`, serve it, and set `RELAY_PLAYGROUND_URL` to where it is, such as `http://localhost:4322/relay/`.
 
 ### Set up a coding agent
 
 ```sh
-npx relay-diagrams skill install --project
+npx @steamfield/relay skill install --project
 ```
 
 This adds a short skill to `.claude/skills` and `.agents/skills`, where Claude Code, Codex and other agents look. The agent then knows to check what it drew and look at the pictures. Without `--project` it goes in your home folder, for every project. A skill you've edited is only replaced with `--force`.
 
-For an app that can't run commands, such as Claude Desktop, `relay-diagrams mcp` offers the same tools over MCP: read the guide, check a diagram, draw it and rename a part. Add it to the app's settings with the full path to your project:
+For an app that can't run commands, such as Claude Desktop, `@steamfield/relay mcp` offers the same tools over MCP: read the guide, check a diagram, draw it and rename a part. Add it to the app's settings with the full path to your project:
 
 ```json
 {
   "mcpServers": {
     "relay": {
       "command": "node",
-      "args": ["/path/to/your/project/node_modules/relay-diagrams/dist/cli/relay.js", "mcp"]
+      "args": ["/path/to/your/project/node_modules/@steamfield/relay/dist/cli/relay.js", "mcp"]
     }
   }
 }
@@ -91,7 +91,7 @@ It runs on your computer and writes nothing to your files. The diagrams go to th
 
 ```js run
 import { writeFileSync } from 'node:fs'
-import { compile, renderSvg } from 'relay-diagrams'
+import { compile, renderSvg } from '@steamfield/relay'
 
 const diagram = await compile(`flowchart LR
   app[Checkout] --> api[Orders API]
@@ -113,7 +113,7 @@ The SVG shows how the diagram looks once that step has finished. It needs no sty
 This source sends to `apii`, which the graph does not declare:
 
 ```js run
-import { compile } from 'relay-diagrams'
+import { compile } from '@steamfield/relay'
 
 const diagram = await compile(`flowchart LR
   app[Checkout] --> api[Orders API]
@@ -145,7 +145,7 @@ import { unified } from 'unified'
 import remarkParse from 'remark-parse'
 import remarkRehype from 'remark-rehype'
 import rehypeStringify from 'rehype-stringify'
-import { remarkRelay } from 'relay-diagrams/publish'
+import { remarkRelay } from '@steamfield/relay/publish'
 
 const markdown = `# Orders
 
@@ -199,7 +199,7 @@ Without a Markdown build, run this once and commit the page it writes. The drawi
 
 ```js run
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { renderMarkdown } from 'relay-diagrams/reader'
+import { renderMarkdown } from '@steamfield/relay/reader'
 
 const article = await renderMarkdown(
   `\`\`\`mermaid
@@ -236,9 +236,9 @@ writeFileSync(
 Both pages above work without a script. To add playback and navigation between views, save this as `figures.js`:
 
 ```js
-import 'relay-diagrams/figure.css'
-import 'relay-diagrams/interactive.css'
-import { loadPlayers, mountArticle } from 'relay-diagrams/bootstrap'
+import '@steamfield/relay/figure.css'
+import '@steamfield/relay/interactive.css'
+import { loadPlayers, mountArticle } from '@steamfield/relay/bootstrap'
 
 const article = document.querySelector('main')
 const loaded = await loadPlayers(article)
@@ -256,7 +256,7 @@ npm install --save-dev esbuild@0.25.5
 npx esbuild figures.js --bundle --splitting --format=esm --target=es2023 --outdir=public
 ```
 
-Pages that never enable playback need only `relay-diagrams/figure.css`. If one figure is damaged, `mountArticle` starts none of them and returns the error. The drawings and text stay readable.
+Pages that never enable playback need only `@steamfield/relay/figure.css`. If one figure is damaged, `mountArticle` starts none of them and returns the error. The drawings and text stay readable.
 
 ### Remove playback and add it again
 
@@ -289,7 +289,7 @@ Pass `colors` once and every drawing follows, in light and in dark, playing or s
 Relay works out the shades that go with a role, such as the pale ground behind a group. A color is hex, `rgb()`, `hsl()` or a CSS name. A see-through one is blended with `paper`, which has to be solid itself. An unknown role, or a value such as `var(--brand)`, is `E_INPUT`. VS Code draws in Relay's colors then, and says what to fix.
 
 ```js run
-import { prepareDocument } from 'relay-diagrams/publish'
+import { prepareDocument } from '@steamfield/relay/publish'
 
 const markdown = `\`\`\`mermaid
 flowchart LR
@@ -332,7 +332,7 @@ It does that when it writes the figure. If your page sets one of Relay's CSS var
 Give your team a name for a color they use often. With this setting, an author can write `pay[Payments]:::broken` in any flowchart and add `%%@legend broken "Down right now"` after `%%@relay 1`.
 
 ```js run
-import { prepareDocument } from 'relay-diagrams/publish'
+import { prepareDocument } from '@steamfield/relay/publish'
 
 const colors = {
   swatches: {
@@ -355,11 +355,11 @@ Relay includes `red` and `green`. Your team can replace either one. An author's 
 
 ### Match a Tailwind site
 
-`relay-diagrams/theme.css` gives a Tailwind 4 site Relay's own colors as utilities, such as `bg-relay-store` and `text-relay-ink`. Diagrams don't need it, and it doesn't follow your `colors`.
+`@steamfield/relay/theme.css` gives a Tailwind 4 site Relay's own colors as utilities, such as `bg-relay-store` and `text-relay-ink`. Diagrams don't need it, and it doesn't follow your `colors`.
 
 ```css
 @import "tailwindcss";
-@import "relay-diagrams/theme.css";
+@import "@steamfield/relay/theme.css";
 
 :root {
   color-scheme: light dark;
@@ -373,10 +373,10 @@ Every color has a light and a dark value, and the page's `color-scheme` picks on
 Use the reader when Markdown arrives in the browser. It shows nothing when scripts are off, so build pages with fixed content as above. Save this as `reader.js` and use it on a page with a `main` element:
 
 ```js
-import 'relay-diagrams/figure.css'
-import 'relay-diagrams/interactive.css'
-import 'relay-diagrams/reader.css'
-import { mountReader } from 'relay-diagrams/reader'
+import '@steamfield/relay/figure.css'
+import '@steamfield/relay/interactive.css'
+import '@steamfield/relay/reader.css'
+import { mountReader } from '@steamfield/relay/reader'
 
 const session = mountReader(document.querySelector('main'), {
   instanceId: 'manual',
@@ -398,7 +398,7 @@ Bundle the reader and its worker into the same directory:
 
 ```sh
 npx esbuild reader.js --bundle --splitting --format=esm --target=es2023 --outdir=public
-npx esbuild worker=relay-diagrams/reader-worker --bundle --splitting --format=esm --target=es2023 --conditions=worker --chunk-names='worker-[name]-[hash]' --outdir=public
+npx esbuild worker=@steamfield/relay/reader-worker --bundle --splitting --format=esm --target=es2023 --conditions=worker --chunk-names='worker-[name]-[hash]' --outdir=public
 ```
 
 To change colors or the theme later, pass `colors` or `theme` to `reader.update` with the same Markdown. The reader keeps every open part and step.
@@ -459,7 +459,7 @@ Keep the previous candidate's files until the new one has been checked.
 
 | Artifact | Go back | Remove |
 | --- | --- | --- |
-| Library | Install the previous `.tgz`, then rebuild every page and script | `npm uninstall relay-diagrams`, then remove its imports and rebuild |
+| Library | Install the previous `.tgz`, then rebuild every page and script | `npm uninstall @steamfield/relay`, then remove its imports and rebuild |
 | Web build or example site | Replace the whole directory with the previous one | Delete the directory |
 | VS Code extension | `code --install-extension <previous.vsix> --force`, then reload | `code --uninstall-extension relay-local.relay-diagrams` |
 

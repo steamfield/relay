@@ -8,8 +8,8 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { prepareDocument } from 'relay-diagrams/publish'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { prepareDocument } from '@steamfield/relay/publish'
 import { webServer } from '../scripts/web/server.mjs'
 import { value } from './fixtures.mjs'
 
@@ -320,8 +320,8 @@ async function panelWithoutStates() {
     plugins: [{
       name: 'blocked-state-player',
       setup(ctx) {
-        ctx.onResolve({ filter: /^relay-diagrams\// }, ({ path }) => ({
-          path: resolve(exports[path.replace('relay-diagrams', '.')]),
+        ctx.onResolve({ filter: /^@steamfield\/relay\// }, ({ path }) => ({
+          path: resolve(exports[path.replace('@steamfield/relay', '.')]),
         }))
         ctx.onLoad({ filter: /dist\/player\/state\.js$/ }, () => {
           blocked++

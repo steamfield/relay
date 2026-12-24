@@ -5,8 +5,8 @@ import { test } from 'node:test'
 import { tableMeasurer } from '@mermaid-js/core/text'
 import { gantt } from '@mermaid-js/diagram-gantt'
 import { parseGantt } from '@mermaid-js/diagram-gantt/language'
-import { compile } from 'relay-diagrams'
-import { parse, toView } from 'relay-diagrams/source'
+import { compile } from '@steamfield/relay'
+import { parse, toView } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 import cases from './mermaid/gantt-cases.json' with { type: 'json' }
 import specs from './mermaid/gantt-v12-specs.json' with { type: 'json' }

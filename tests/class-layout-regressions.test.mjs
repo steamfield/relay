@@ -1,7 +1,7 @@
 /** Class layouts that need more than the shared table rules. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compile } from 'relay-diagrams'
+import { compile } from '@steamfield/relay'
 import { source } from './class-fixtures.mjs'
 import { value } from './fixtures.mjs'
 import { clear } from './geometry.mjs'

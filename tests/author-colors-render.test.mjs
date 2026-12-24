@@ -3,15 +3,15 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
-import { compile } from 'relay-diagrams'
-import { renderSheet } from 'relay-diagrams/author'
-import { renderFigure, renderSvg } from 'relay-diagrams/render'
+import { compile } from '@steamfield/relay'
+import { renderSheet } from '@steamfield/relay/author'
+import { renderFigure, renderSvg } from '@steamfield/relay/render'
 import { value } from './fixtures.mjs'
 import { scene as story } from './nested-fixtures.mjs'
 import { scene as conversation } from './sequence-fixtures.mjs'
 import { toHex } from './palettes.mjs'
 
-const css = readFileSync(new URL(import.meta.resolve('relay-diagrams/figure.css')), 'utf8')
+const css = readFileSync(new URL(import.meta.resolve('@steamfield/relay/figure.css')), 'utf8')
 let browser, plain
 before(async () => {
   browser = await chromium.launch()

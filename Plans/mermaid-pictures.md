@@ -11,7 +11,7 @@ Manifests: apps/landing/package.json, apps/landing/package-lock.json, apps/vscod
 
 **Status:** done, merged to local `main` 24 December 2026.
 
-This is run 6, the last of [RFC 032](../RFCs/032-mermaid.md), step 8. It turns [the pictures plan](pictures.md) into lanes. That plan owns the decisions, [DESIGN.md](../DESIGN.md#charts-mermaid-draws) and the [pie](../mocks/032/chart-pie.html) and [XY](../mocks/032/chart-xy.html) mocks own the look, and this file owns the order, the contracts and the tests. The mocks are locked and are acceptance criteria.
+This is run 6, the last of [RFC 032](../RFCs/032-mermaid.md), step 8. It turns [the pictures plan](pictures.md) into lanes. That plan owns the decisions, [DESIGN.md](../DESIGN.md#charts-mermaid-draws) and the [pie](https://github.com/steamfield/relay/blob/research-archive/mocks/032/chart-pie.html) and [XY](https://github.com/steamfield/relay/blob/research-archive/mocks/032/chart-xy.html) mocks own the look, and this file owns the order, the contracts and the tests. The mocks are locked and are acceptance criteria.
 
 The base is 50b62fa. Every statement about Mermaid here comes from running 13.0.0, either in the trial (branch `trial/pictures`, 3296992) or while writing this plan.
 

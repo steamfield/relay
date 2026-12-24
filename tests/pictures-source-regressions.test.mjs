@@ -1,8 +1,8 @@
 /** Reading a pie: the words of its labels, what its settings give, its commands, and pies inside other diagrams. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { parse, toView } from 'relay-diagrams/source'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { parse, toView } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 import { pieSource, pieView } from './pictures-fixtures.mjs'
 import { refused } from './source-findings.mjs'

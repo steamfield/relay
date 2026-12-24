@@ -42,7 +42,7 @@ import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 const outcomes = {}
 for (const [entry, expected] of Object.entries(JSON.parse(process.argv[2]))) {
-  const specifier = 'relay-diagrams' + entry.slice(1)
+  const specifier = '@steamfield/relay' + entry.slice(1)
   try {
     if (expected === 'file') outcomes[entry] = existsSync(fileURLToPath(import.meta.resolve(specifier))) ? 'file' : 'missing'
     else outcomes[entry] = Object.keys(await import(specifier)).sort()
@@ -55,25 +55,25 @@ console.log(JSON.stringify({ outcomes, browserGlobals }))
 `
 
 const typedConsumer = `
-import 'relay-diagrams/figure.css'
-import 'relay-diagrams/interactive.css'
-import 'relay-diagrams/reader.css'
-import 'relay-diagrams/reader-worker'
-import { compile, type Diagnostic, type Diagram, type Result } from 'relay-diagrams'
-import { parse, spelledPath, type ParsedView } from 'relay-diagrams/source'
-import { frameAt, type Frame } from 'relay-diagrams/story'
-import { layout } from 'relay-diagrams/layout'
-import { decodeLink } from 'relay-diagrams/link'
-import { compileDocument, type Document } from 'relay-diagrams/markdown'
-import { checkMarkdown, partAt, renamePart, renderSheet, type PartName, type Rename, type Sheet, type Summary } from 'relay-diagrams/author'
-import { encodeScene, type ViewIndex } from 'relay-diagrams/payload'
-import { renderSvg, type SvgOptions } from 'relay-diagrams/render'
-import { mount, type Controller } from 'relay-diagrams/player'
-import { mountExplorer, type Explorer } from 'relay-diagrams/explorer'
-import { prepareDocument, remarkRelay, type Publication } from 'relay-diagrams/publish'
-import { validateDocument, type ValidationReport } from 'relay-diagrams/validate'
-import { mountReader, type Reader } from 'relay-diagrams/reader'
-import { mountArticle, type Mounted } from 'relay-diagrams/bootstrap'
+import '@steamfield/relay/figure.css'
+import '@steamfield/relay/interactive.css'
+import '@steamfield/relay/reader.css'
+import '@steamfield/relay/reader-worker'
+import { compile, type Diagnostic, type Diagram, type Result } from '@steamfield/relay'
+import { parse, spelledPath, type ParsedView } from '@steamfield/relay/source'
+import { frameAt, type Frame } from '@steamfield/relay/story'
+import { layout } from '@steamfield/relay/layout'
+import { decodeLink } from '@steamfield/relay/link'
+import { compileDocument, type Document } from '@steamfield/relay/markdown'
+import { checkMarkdown, partAt, renamePart, renderSheet, type PartName, type Rename, type Sheet, type Summary } from '@steamfield/relay/author'
+import { encodeScene, type ViewIndex } from '@steamfield/relay/payload'
+import { renderSvg, type SvgOptions } from '@steamfield/relay/render'
+import { mount, type Controller } from '@steamfield/relay/player'
+import { mountExplorer, type Explorer } from '@steamfield/relay/explorer'
+import { prepareDocument, remarkRelay, type Publication } from '@steamfield/relay/publish'
+import { validateDocument, type ValidationReport } from '@steamfield/relay/validate'
+import { mountReader, type Reader } from '@steamfield/relay/reader'
+import { mountArticle, type Mounted } from '@steamfield/relay/bootstrap'
 
 const options: SvgOptions = { theme: 'dark', layout: 'compact' }
 export async function useDiagram(source: string): Promise<string> {
@@ -111,8 +111,8 @@ export const allTyped: AllTyped = true
 
 const pageProgram = `
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { compile, renderFigure } from 'relay-diagrams'
-import { renderMarkdown } from 'relay-diagrams/reader'
+import { compile, renderFigure } from '@steamfield/relay'
+import { renderMarkdown } from '@steamfield/relay/reader'
 const valueOf = (result) => {
   if (!result.ok) throw new Error(result.diagnostics[0].message)
   return result.value
@@ -142,13 +142,13 @@ writeFileSync('public/reader.html', page(''))
 `
 
 const browserEntry = `
-import 'relay-diagrams/figure.css'
-import 'relay-diagrams/interactive.css'
-import 'relay-diagrams/reader.css'
-import { mount } from 'relay-diagrams/player'
-import { mountExplorer } from 'relay-diagrams/explorer'
-import { mountArticle } from 'relay-diagrams/bootstrap'
-import { mountReader } from 'relay-diagrams/reader'
+import '@steamfield/relay/figure.css'
+import '@steamfield/relay/interactive.css'
+import '@steamfield/relay/reader.css'
+import { mount } from '@steamfield/relay/player'
+import { mountExplorer } from '@steamfield/relay/explorer'
+import { mountArticle } from '@steamfield/relay/bootstrap'
+import { mountReader } from '@steamfield/relay/reader'
 const worker = () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
 window.relay = { mount, mountExplorer, mountArticle, mountReader, worker }
 `
@@ -189,7 +189,7 @@ function buildPages(project) {
       { cwd: project, stdio: 'pipe' },
     )
   bundle('page.js')
-  bundle('worker=relay-diagrams/reader-worker', '--conditions=worker', '--chunk-names=worker-[name]-[hash]')
+  bundle('worker=@steamfield/relay/reader-worker', '--conditions=worker', '--chunk-names=worker-[name]-[hash]')
 }
 
 /** Installs a copy of the archive after `damage` has edited its unpacked `package` directory. */
@@ -242,7 +242,7 @@ async function openPage(t, name, options = {}) {
 
 test('the archive declares exactly the documented entries and each one loads in Node', () => {
   const { exports } = JSON.parse(
-    readFileSync(join(installed.project, 'node_modules/relay-diagrams/package.json'), 'utf8'),
+    readFileSync(join(installed.project, 'node_modules/@steamfield/relay/package.json'), 'utf8'),
   )
   assert.deepEqual(Object.keys(exports).sort(), Object.keys(entries).sort())
   assert.deepEqual(importEntries(installed.project), { outcomes: entries, browserGlobals: [] })
@@ -372,5 +372,5 @@ test('npm refuses the library on a Node version below its engines range', (t) =>
   assert.equal(supported.status, 0, supported.stderr)
   const refused = install({ NODE_OPTIONS: `--require=${preload}` })
   assert.notEqual(refused.status, 0)
-  assert.match(refused.stderr, /EBADENGINE[\s\S]*relay-diagrams@0\.1\.0-alpha\.0[\s\S]*"node":">=24"[\s\S]*"node":"v23\.11\.0"/)
+  assert.match(refused.stderr, /EBADENGINE[\s\S]*@steamfield\/relay@0\.1\.0[\s\S]*"node":">=24"[\s\S]*"node":"v23\.11\.0"/)
 })

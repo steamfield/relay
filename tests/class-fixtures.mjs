@@ -1,5 +1,5 @@
 /**
- * The code behind the shop's orders, from mocks/032/class.html. A view with both of its layouts, with the places
+ * The code behind the shop's orders, from research-archive:mocks/032/class.html. A view with both of its layouts, with the places
  * taken by hand from the mock. Layout has rules of its own to meet, so the two drawings here are for tests of
  * drawing and of the published format.
  */

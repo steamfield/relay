@@ -1,7 +1,7 @@
 /** Checks where the words of a published relation or field appear in each drawing. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { decodeScene, encodeScene, validateScene } from 'relay-diagrams/payload'
+import { decodeScene, encodeScene, validateScene } from '@steamfield/relay/payload'
 import { scene } from './er-fixtures.mjs'
 import { value } from './fixtures.mjs'
 

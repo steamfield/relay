@@ -166,7 +166,7 @@ test('a task whose own system isn’t on the page can’t have the focus, so its
 })
 
 const bundle = await build({
-  stdin: { contents: "export { mountReader } from 'relay-diagrams/reader'", resolveDir: process.cwd() },
+  stdin: { contents: "export { mountReader } from '@steamfield/relay/reader'", resolveDir: process.cwd() },
   bundle: true, minify: true, format: 'iife', globalName: 'Relay', write: false,
 })
 

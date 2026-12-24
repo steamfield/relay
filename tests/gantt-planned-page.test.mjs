@@ -7,7 +7,7 @@ import { article, follow, inSight, mount, open, reader, settled, topOf } from '.
 import { five, one, shop, two } from './planned-fixtures.mjs'
 
 const bundle = await build({
-  stdin: { contents: "export { mountReader } from 'relay-diagrams/reader'", resolveDir: process.cwd() },
+  stdin: { contents: "export { mountReader } from '@steamfield/relay/reader'", resolveDir: process.cwd() },
   bundle: true, minify: true, format: 'iife', globalName: 'Relay', write: false,
 })
 

@@ -1,5 +1,5 @@
 /** Starts each figure independently and lists failures outside the article. */
-import { loadPlayers, mountArticle } from 'relay-diagrams/bootstrap'
+import { loadPlayers, mountArticle } from '@steamfield/relay/bootstrap'
 
 function figureTitle(root) {
   const title = root.querySelector('figcaption > strong')

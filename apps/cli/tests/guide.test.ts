@@ -11,7 +11,7 @@ test.each([
 ])("guide prints the %s guide intact and points to the other topic", async (topic, file, next) => {
   const markdown = await readFile(resolve(import.meta.dirname, "../../../docs", file), "utf8");
   const intro = topic === "author" ? `${loop}\n\n` : "";
-  const text = `${intro}${markdown}\nRun npx relay-diagrams guide ${next}`;
+  const text = `${intro}${markdown}\nRun npx @steamfield/relay guide ${next}`;
   const args = topic === "author" ? ["guide"] : ["guide", topic];
   expect(await relay(args)).toEqual({ code: 0, stdout: `${text}\n`, stderr: "" });
   const { stdout, ...status } = await relay(["guide", topic, "--json"]);

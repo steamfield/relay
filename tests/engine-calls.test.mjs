@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 import ELK from 'elkjs/lib/elk.bundled.js'
-import { compile } from 'relay-diagrams'
+import { compile } from '@steamfield/relay'
 import { value } from './fixtures.mjs'
 import { clear } from './geometry.mjs'
 

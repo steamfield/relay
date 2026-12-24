@@ -1,1 +1,0 @@
-{"checked":210,"maxKernDiff":5.684341886080802e-14,"maxAdvDiff":1.1368683772161603e-13,"version":{"major":15,"minor":0,"micro":0}}

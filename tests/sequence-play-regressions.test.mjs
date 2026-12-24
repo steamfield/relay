@@ -1,8 +1,8 @@
 /** A conversation from its Mermaid source to the page, with nothing placed by hand. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compile } from 'relay-diagrams'
-import { prepareDocument } from 'relay-diagrams/publish'
+import { compile } from '@steamfield/relay'
+import { prepareDocument } from '@steamfield/relay/publish'
 import { value } from './fixtures.mjs'
 import { source } from './sequence-play-fixtures.mjs'
 import { button, figure, open } from './sequence-page.mjs'

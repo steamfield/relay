@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
-import { decodeIndex, decodeScene, encodeIndex, encodeScene, validateScene } from 'relay-diagrams/payload'
-import flow from '../evidence/015/scene.json' with { type: 'json' }
-import flowIndex from '../evidence/015/index.json' with { type: 'json' }
+import { decodeIndex, decodeScene, encodeIndex, encodeScene, validateScene } from '@steamfield/relay/payload'
+import flow from './fixtures/scenes/scene.json' with { type: 'json' }
+import flowIndex from './fixtures/scenes/index.json' with { type: 'json' }
 import { value } from './fixtures.mjs'
 import { scene } from './sequence-fixtures.mjs'
 import { automaticScene, scene as checkout } from './sequence-play-fixtures.mjs'

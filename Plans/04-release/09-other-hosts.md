@@ -10,7 +10,7 @@ Start with [Reading View](https://obsidian.md/help/advanced-syntax) on desktop. 
 
 ## 09.2 · VitePress and markdown-it
 
-Use [VitePress's Markdown plugin entry](https://vitepress.dev/guide/markdown) to test the markdown-it integration on a real documentation build. Reuse the shared block selector and recheck the markdown-it adapter against the [005 fixtures](../../evidence/005/README.md). The dedicated VS Code preview does not establish native markdown-it compatibility. Resolve asynchronous layout before emitting static HTML. Ensure no client-only placeholder replaces the no-script still. Test hydration, duplicate figures, route transitions, print, dark mode and a site deployed below the domain root.
+Use [VitePress's Markdown plugin entry](https://vitepress.dev/guide/markdown) to test the markdown-it integration on a real documentation build. Reuse the shared block selector and recheck the markdown-it adapter against the [005 fixtures](https://github.com/steamfield/relay/blob/research-archive/evidence/005/README.md). The dedicated VS Code preview does not establish native markdown-it compatibility. Resolve asynchronous layout before emitting static HTML. Ensure no client-only placeholder replaces the no-script still. Test hydration, duplicate figures, route transitions, print, dark mode and a site deployed below the domain root.
 
 **Decision.** Promote to a maintained adapter when the build and navigation tests pass and a consuming project needs it. Otherwise document the working static export path and the remaining limitation.
 

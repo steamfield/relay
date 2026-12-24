@@ -1,6 +1,0 @@
-{"engine":"elk","importMs":43.3,"firstLayoutMs":95.8,"totalMs":143.8}
-{"engine":"dagre","importMs":1.7,"firstLayoutMs":20.6,"totalMs":27.2}
-{"engine":"elk","importMs":43.9,"firstLayoutMs":94.2,"totalMs":143}
-{"engine":"dagre","importMs":1.7,"firstLayoutMs":20.7,"totalMs":27.4}
-{"engine":"elk","importMs":43.8,"firstLayoutMs":93,"totalMs":141.5}
-{"engine":"dagre","importMs":1.8,"firstLayoutMs":20.4,"totalMs":27.1}

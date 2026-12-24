@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { prepare, compile, renderSvg, renderFigure } from 'relay-diagrams'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { decodeScene } from 'relay-diagrams/payload'
+import { prepare, compile, renderSvg, renderFigure } from '@steamfield/relay'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { decodeScene } from '@steamfield/relay/payload'
 import { cases, value } from './fixtures.mjs'
 const fence = (s) => '~~~mermaid\nflowchart LR\n' + s + '\n~~~'
 const view = (source, path) => fence(source + '\n%%@relay 1\n%%@view ' + path)

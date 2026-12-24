@@ -1,16 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { encodeScene, decodeScene, validateScene, encodeIndex, decodeIndex } from 'relay-diagrams/payload'
+import { encodeScene, decodeScene, validateScene, encodeIndex, decodeIndex } from '@steamfield/relay/payload'
 import { chromium } from 'playwright-core'
 import { build } from 'esbuild'
-import { compile, prepare, renderFigure, renderSvg } from 'relay-diagrams'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { parse } from 'relay-diagrams/source'
+import { compile, prepare, renderFigure, renderSvg } from '@steamfield/relay'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { parse } from '@steamfield/relay/source'
 import { checkGeometry } from '../dist/payload/geometry.js'
 import { value } from './fixtures.mjs'
 import { plan } from './gantt-fixtures.mjs'
-import scene from '../evidence/015/scene.json' with { type: 'json' }
-import index from '../evidence/015/index.json' with { type: 'json' }
+import scene from './fixtures/scenes/scene.json' with { type: 'json' }
+import index from './fixtures/scenes/index.json' with { type: 'json' }
 
 const repair = 'Keep the static explanation and rebuild with a compatible Relay compiler.'
 const invalid = (location, message = 'Invalid prepared value.') => ({
@@ -379,7 +379,7 @@ test('the explorer opens a figure whose named link matches its index', async (t)
       `<script type="application/json" data-relay-index>${wire}</script></section>`,
   )
   const bundle = await build({
-    entryPoints: ['relay-diagrams/explorer'],
+    entryPoints: ['@steamfield/relay/explorer'],
     bundle: true,
     write: false,
     format: 'iife',

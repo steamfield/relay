@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { chromium } from 'playwright-core'
-import { compile } from 'relay-diagrams'
-import { renderFigure, renderSvg } from 'relay-diagrams/render'
+import { compile } from '@steamfield/relay'
+import { renderFigure, renderSvg } from '@steamfield/relay/render'
 import { value } from './fixtures.mjs'
 import { scene } from './state-fixtures.mjs'
 

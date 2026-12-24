@@ -1,10 +1,10 @@
 /** Cases where Mermaid's statement ranges and the written values differ. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compile } from 'relay-diagrams'
-import { renamePart } from 'relay-diagrams/author'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { parse } from 'relay-diagrams/source'
+import { compile } from '@steamfield/relay'
+import { renamePart } from '@steamfield/relay/author'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { parse } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 
 test('a semicolon after a hex value stays outside the color and its range', () => {

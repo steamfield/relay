@@ -1,8 +1,8 @@
 /** Reading a Mermaid state diagram: names, marks, limits, warnings, commands, and what Relay refuses. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { parse, toView } from 'relay-diagrams/source'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { parse, toView } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 
 const header = 'stateDiagram-v2\n'

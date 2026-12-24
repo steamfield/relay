@@ -8,7 +8,7 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf
 const kebab = (token) => token.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase())
 
 test('the Tailwind theme has every color for both modes, and nothing else', () => {
-  const theme = readFileSync(new URL(import.meta.resolve('relay-diagrams/theme.css')), 'utf8')
+  const theme = readFileSync(new URL(import.meta.resolve('@steamfield/relay/theme.css')), 'utf8')
   const found = [...theme.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, name, color]) => [name, color])
   assert.match(theme, /^@theme \{/)
   assert.deepEqual(

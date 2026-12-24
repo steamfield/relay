@@ -1,9 +1,9 @@
 /** What drawing regions and notes brought to light, beyond the cases in state-more-layout.test.mjs. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compile } from 'relay-diagrams'
-import { layout } from 'relay-diagrams/layout'
-import { parse } from 'relay-diagrams/source'
+import { compile } from '@steamfield/relay'
+import { layout } from '@steamfield/relay/layout'
+import { parse } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 import { clear } from './geometry.mjs'
 import { view as order } from './state-regions-fixtures.mjs'

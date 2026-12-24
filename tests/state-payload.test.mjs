@@ -1,8 +1,8 @@
 /** A published state diagram has to agree with both of its drawings. Its index tells states from marks. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { decodeIndex, decodeScene, encodeIndex, encodeScene, validateScene } from 'relay-diagrams/payload'
-import flow from '../evidence/015/scene.json' with { type: 'json' }
+import { decodeIndex, decodeScene, encodeIndex, encodeScene, validateScene } from '@steamfield/relay/payload'
+import flow from './fixtures/scenes/scene.json' with { type: 'json' }
 import { value } from './fixtures.mjs'
 import { scene } from './state-fixtures.mjs'
 

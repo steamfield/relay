@@ -1,6 +1,6 @@
 /** The tools as an MCP client sees them, with a stand-in for Chrome. */
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { decodeLink } from "relay-diagrams/link";
+import { decodeLink } from "@steamfield/relay/link";
 import { expect, onTestFinished, test } from "vitest";
 import type { CallRecord } from "../src/mcp/run";
 import { createServer, type Deps } from "../src/mcp/server";
@@ -171,7 +171,7 @@ Open it in Playground. Anyone with this link can read the diagrams and the comme
 });
 
 test.each([
-  ["no address", undefined],
+  ["an address it can’t link to", "http://relay.test/"],
   ["a link too long for chat", `https://relay.test/${"x".repeat(8000)}`],
 ])("draw_diagram gives paste instructions with %s", async (_, playgroundUrl) => {
   const { call } = await connect({ playgroundUrl });

@@ -38,7 +38,7 @@ Verify desktop install, stale guard, diagnostics, ownership, export and disposal
 
 ## Integration record
 
-15 December 2026. All three lanes are integrated into the shared working tree against the reader contract. Lane status records integration only. The Phase 4 checkpoint is committed. No Phase 5 commit, merge, tag, upload or deployment has been made. See [local QA](../evidence/020/README.md) for the build, app entry points, measured limits and validation.
+15 December 2026. All three lanes are integrated into the shared working tree against the reader contract. Lane status records integration only. The Phase 4 checkpoint is committed. No Phase 5 commit, merge, tag, upload or deployment has been made. See [local QA](https://github.com/steamfield/relay/blob/research-archive/evidence/020/README.md) for the build, app entry points, measured limits and validation.
 
 ## Review log
 
@@ -46,7 +46,7 @@ The first edit after layout exposed a conflict between ELK and the worker messag
 
 Product review found four issues. An unrelated broken block prevented Apply. Identical systems opened the wrong nested preview. Unsupported graph downloads could throw. The initial SVG label could disagree with the rendered layout. Scope diagnostics to the edited block and newly introduced problems, address the exact source block, preserve the wrapped fallback and refresh the layout after drawing. A separate regression verified standalone step selection across edits. All seven focused recheck cases passed. The full suite passed locally and in a clean copy.
 
-22 December 2026. Agent QA [withheld sign-off](../evidence/020/qa/README.md) over an edit lost while another file was opening, lost history on theme change, an offscreen error and late figures. A [recheck](../evidence/020/qa/recheck/README.md) then signed off with conditions. All findings from both are [fixed with regression tests](../evidence/020/README.md#fixes-after-the-first-qa-report).
+22 December 2026. Agent QA [withheld sign-off](https://github.com/steamfield/relay/blob/research-archive/evidence/020/qa/README.md) over an edit lost while another file was opening, lost history on theme change, an offscreen error and late figures. A [recheck](https://github.com/steamfield/relay/blob/research-archive/evidence/020/qa/recheck/README.md) then signed off with conditions. All findings from both are [fixed with regression tests](https://github.com/steamfield/relay/blob/research-archive/evidence/020/README.md#fixes-after-the-first-qa-report).
 
 ## Follow-ups
 

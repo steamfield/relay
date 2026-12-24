@@ -257,7 +257,7 @@ Every phase depends on the one before, so ownership only has to be disjoint insi
 Scaffold: 6817b10
 Tag: mermaid-run-2-phase-1
 
-Demo: put the shop's messages from [the still mock](../mocks/032/sequence-still.html), without its blocks, in a fence. `npm run diagrams -- demo.md --out out --phone` draws it both ways with one line per message. Remove `%%@relay 1` and open the same file in Read: it still draws.
+Demo: put the shop's messages from [the still mock](https://github.com/steamfield/relay/blob/research-archive/mocks/032/sequence-still.html), without its blocks, in a fence. `npm run diagrams -- demo.md --out out --phone` draws it both ways with one line per message. Remove `%%@relay 1` and open the same file in Read: it still draws.
 
 Before the lanes start, the scaffold adds `@mermaid-js/diagram-sequence` 13.0.0 to `package.json` and the lockfile, the types, the stubs, and `tests/sequence-fixtures.mjs`: one literal `View` with its literal wide and phone `Geometry`, checked by hand against the mock. Where the brief and the fixture differ, the fixture wins. Lanes b, c and d test on those, so none waits for another. `tests/sequence.test.mjs` goes from Markdown to a figure, fails in the scaffold and passes when all four land. The scaffold also updates `Architecture.md`.
 
@@ -381,7 +381,7 @@ Test cases:
 Scaffold: 6809d54
 Tag: mermaid-run-2-phase-2
 
-Demo: `npm run diagrams -- tests/mermaid/sequence-docs.md --out out --phone` draws all 36 sequences in Mermaid's documentation, or names a limit. A fence with all 14 outlines looks like [the shapes sheet](../mocks/032/flowchart-shapes.html). `subgraph one` draws.
+Demo: `npm run diagrams -- tests/mermaid/sequence-docs.md --out out --phone` draws all 36 sequences in Mermaid's documentation, or names a limit. A fence with all 14 outlines looks like [the shapes sheet](https://github.com/steamfield/relay/blob/research-archive/mocks/032/flowchart-shapes.html). `subgraph one` draws.
 Depends on: phase 1
 
 The scaffold adds the new `Part.shape` values in `contract.ts`, `payload/scene.ts` and `outline.ts`'s types, and stubs `sequence-blocks.ts` twice and `outlines.ts`. It copies Mermaid's sequence cases into `tests/mermaid/` with their license, from `packages/diagram-sequence/src/v12-specs` at the 13.0.0 tag, and copies the 36 examples in the documentation at that tag into `sequence-docs.md`. `src/sequence-words.ts` has every word Relay adds: `branchWords`, `farWords`, `endWords` and `unnamedGroup`. Layout measures with them, drawing writes them and the text version says them, so no lane writes its own. `tests/sequence-blocks-fixtures.mjs` is the still mock with its `alt`, by hand, and wins over a brief that differs. `tests/sequence-blocks.test.mjs` goes from source to a scene and compiles all 36 documentation examples. It passes when the lanes have landed.
@@ -612,7 +612,7 @@ Test cases:
 ### Phase 4: Author colors, web links, longer links and diagrams inside a fence
 
 Tag: mermaid-run-2-phase-4
-Demo: paste [the colors mock's](../mocks/032/colors.html) source in Playground: the red part is explained in the legend, and in a story it still turns amber when it waits. Paste a flowchart with `mermaid pay["Payments"] { … }` and open it.
+Demo: paste [the colors mock's](https://github.com/steamfield/relay/blob/research-archive/mocks/032/colors.html) source in Playground: the red part is explained in the legend, and in a story it still turns amber when it waits. Paste a flowchart with `mermaid pay["Payments"] { … }` and open it.
 Depends on: phase 3
 
 The scaffold gives `ParsedView` a `fence: Span` beside `range`, which becomes the view's own body. For a view that isn't embedded, both keep today's value. It moves every caller that uses `range.start` to find a fence: `replaceFences` in `publish/remark.ts`, `finding` in `publish/checks.ts`, `resolved` in `markdown/document.ts`, `fencesOf`, `verify` and `changedView` in `author/rename.ts`, `reader/session.ts`, `apps/web/read/index.mjs`, `apps/web/playground/{index,source}.mjs` and `apps/vscode/src/worker.mjs`. `PreparedView` gets `fence` too, which `publish/prepare.ts` fills, because the reader only sees prepared views. In `reader/prose.mjs` the map from line to HTML is keyed by the fence, and the first view of a fence wins, so an embedded view can't blank its own root. It adds `ParsedView.notes: string[]`, sentences `describe` prints that aren't warnings. It adds `Paint`, wires calls to `readStyles`, `readClicks` and `readEmbeds` into `flowchart.ts` and `sequence.ts`, and stubs them, so lanes a and c don't meet there. It adds `Edge.length` and `View.spacers`, carries them through `project()` and `toView()`, and leaves both out of what is published. Lane d owns `flowchart.ts` after that. Lane c would also meet a in `source/commands.mjs`, and doesn't touch it.

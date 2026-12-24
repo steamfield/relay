@@ -4,11 +4,11 @@ import { readFileSync } from 'node:fs'
 import { after, before, test } from 'node:test'
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
-import { renderFigure, renderSvg } from 'relay-diagrams/render'
+import { renderFigure, renderSvg } from '@steamfield/relay/render'
 import { value } from './fixtures.mjs'
 import { longPlan } from './gantt-fixtures.mjs'
 
-const css = readFileSync(new URL(import.meta.resolve('relay-diagrams/figure.css')), 'utf8')
+const css = readFileSync(new URL(import.meta.resolve('@steamfield/relay/figure.css')), 'utf8')
 let browser
 before(async () => {
   browser = await chromium.launch()
@@ -205,7 +205,7 @@ test('a title stays text in the caption, region and full compact SVG export', as
 test('the player mounts the sectioned figure and leaves the native summaries operable', async (t) => {
   const page = await phone(t, figure(longPlan.scene), true)
   const bundle = await build({
-    entryPoints: ['relay-diagrams/player'], bundle: true, write: false, format: 'iife', globalName: 'relay',
+    entryPoints: ['@steamfield/relay/player'], bundle: true, write: false, format: 'iife', globalName: 'relay',
   })
   await page.addScriptTag({ content: bundle.outputFiles[0].text })
   const result = await page.evaluate(async () => {

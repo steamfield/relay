@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parse } from 'relay-diagrams/source'
-import { frameAt, outcome } from 'relay-diagrams/story'
+import { parse } from '@steamfield/relay/source'
+import { frameAt, outcome } from '@steamfield/relay/story'
 import { cases, document, value } from './fixtures.mjs'
 
 function scale(count) {

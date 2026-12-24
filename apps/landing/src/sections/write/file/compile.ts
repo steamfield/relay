@@ -2,7 +2,7 @@
  * Compiles the file into the drawing beside it. The build runs it on the three revisions. In the
  * browser it brings the whole compiler with it, so only the reader's first visit to the file loads it.
  */
-import { prepareDocument } from "relay-diagrams/publish";
+import { prepareDocument } from "@steamfield/relay/publish";
 import type { StoryDrawing } from "../../../demo/reserve";
 import { type Problem, problemOf } from "../../../diagrams/problem";
 import { timesOf } from "../../../diagrams/times";

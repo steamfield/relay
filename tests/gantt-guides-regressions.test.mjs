@@ -1,7 +1,7 @@
 /** What the guides say about a plan in words, where no fence shows it. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { prepareDocument } from 'relay-diagrams/publish'
+import { prepareDocument } from '@steamfield/relay/publish'
 import { document, value } from './fixtures.mjs'
 
 /** What each task of a guide's plan says it changes, and the view it opens. */

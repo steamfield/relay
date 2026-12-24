@@ -1,7 +1,7 @@
 /** The MCP server's four tools. Plain promises, and nothing here touches the computer it runs on. */
 
 import { McpServer } from "@modelcontextprotocol/server";
-import { checkMarkdown, describe } from "relay-diagrams/author";
+import { checkMarkdown, describe } from "@steamfield/relay/author";
 import { z } from "zod";
 import { type Topic, topicNames } from "../guide/topics";
 import { draw, type Painter } from "./draw";
@@ -35,7 +35,7 @@ const annotations = { readOnlyHint: true, idempotentHint: true, openWorldHint: f
 
 /** Returns a server for one connection. */
 export function createServer({ version, guide, log, ...painter }: Deps): McpServer {
-  const server = new McpServer({ name: "relay-diagrams", version }, { instructions });
+  const server = new McpServer({ name: "@steamfield/relay", version }, { instructions });
   server.registerTool(
     "read_guide",
     {

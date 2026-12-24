@@ -1,5 +1,5 @@
 /** Turns a published diagram on, and settles how much room its views get. */
-import { type Explorer, mountExplorer } from "relay-diagrams/explorer";
+import { type Explorer, mountExplorer } from "@steamfield/relay/explorer";
 import type { StepTimes } from "../diagrams/times";
 import { find } from "../dom/find";
 import { easeHeight } from "./ease-height";

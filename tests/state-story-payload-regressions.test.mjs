@@ -1,8 +1,8 @@
 /** A page must play by the same rules as the author who wrote its sends. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compile } from 'relay-diagrams'
-import { decodeScene, encodeScene } from 'relay-diagrams/payload'
+import { compile } from '@steamfield/relay'
+import { decodeScene, encodeScene } from '@steamfield/relay/payload'
 import { value } from './fixtures.mjs'
 import { scene, storyOf } from './state-play-fixtures.mjs'
 

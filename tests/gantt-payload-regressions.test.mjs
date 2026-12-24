@@ -1,7 +1,7 @@
 /** A plan's row owns its ID and name. Its dates all use the same clock. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { validateScene } from 'relay-diagrams/payload'
+import { validateScene } from '@steamfield/relay/payload'
 import { value } from './fixtures.mjs'
 import { plan } from './gantt-fixtures.mjs'
 

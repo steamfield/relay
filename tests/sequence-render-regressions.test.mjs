@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { chromium } from 'playwright-core'
-import { renderSvg } from 'relay-diagrams'
+import { renderSvg } from '@steamfield/relay'
 import { value } from './fixtures.mjs'
 import { scene } from './sequence-fixtures.mjs'
 

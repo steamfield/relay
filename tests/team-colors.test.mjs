@@ -8,11 +8,11 @@ import remarkParse from 'remark-parse'
 import remarkRehype from 'remark-rehype'
 import rehypeStringify from 'rehype-stringify'
 import { unified } from 'unified'
-import { compile, renderFigure, renderSvg } from 'relay-diagrams'
-import { renderSheet } from 'relay-diagrams/author'
-import { decodeIndex, decodeScene } from 'relay-diagrams/payload'
-import { prepareDocument, remarkRelay } from 'relay-diagrams/publish'
-import { renderMarkdown } from 'relay-diagrams/reader'
+import { compile, renderFigure, renderSvg } from '@steamfield/relay'
+import { renderSheet } from '@steamfield/relay/author'
+import { decodeIndex, decodeScene } from '@steamfield/relay/payload'
+import { prepareDocument, remarkRelay } from '@steamfield/relay/publish'
+import { renderMarkdown } from '@steamfield/relay/reader'
 import { cases, document, value } from './fixtures.mjs'
 import { dark, light, relays } from './palettes.mjs'
 
@@ -224,7 +224,7 @@ test('remark names the swatch and mode when a stylesheet variable is refused', a
 /** Read the checked options as they arrive at the worker supplied by a reader host. */
 async function readerPage(t) {
   const bundle = await build({
-    stdin: { contents: "export { mountReader } from 'relay-diagrams/reader'", resolveDir: process.cwd() },
+    stdin: { contents: "export { mountReader } from '@steamfield/relay/reader'", resolveDir: process.cwd() },
     bundle: true, format: 'iife', globalName: 'Relay', write: false,
   })
   const browser = await chromium.launch()

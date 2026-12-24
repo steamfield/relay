@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, test } from 'node:test'
 import { chromium } from 'playwright-core'
-import { prepareDocument } from 'relay-diagrams/publish'
+import { prepareDocument } from '@steamfield/relay/publish'
 import { document, value } from './fixtures.mjs'
 
 const fence = (...lines) => ['~~~mermaid', ...lines, '~~~', ''].join('\n')
@@ -55,7 +55,7 @@ test('when a diagram beside the target could not be written, the repair names th
 
 let browser
 after(() => browser?.close())
-const css = readFileSync(new URL(import.meta.resolve('relay-diagrams/figure.css')), 'utf8')
+const css = readFileSync(new URL(import.meta.resolve('@steamfield/relay/figure.css')), 'utf8')
 
 for (const [name, width] of [['desktop', 1280], ['phone', 390]])
   test(`without scripts, a click on a task or on its words goes to the shop and Back returns, on a ${name}`, async (t) => {

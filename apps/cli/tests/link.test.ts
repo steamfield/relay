@@ -1,5 +1,5 @@
 /** Playground addresses produced by relay link and handed to the browser by relay open. */
-import { decodeLink } from "relay-diagrams/link";
+import { decodeLink } from "@steamfield/relay/link";
 import { expect, test } from "vitest";
 import { folder, relay } from "./helpers/cli";
 
@@ -50,12 +50,10 @@ test("open reports a missing Relay diagram as a JSON document error", async () =
   });
 });
 
-test("link explains how to configure a missing Playground address", async () => {
-  expect(await relay(["link", "-"], { stdin })).toEqual({
-    code: 2,
-    stdout: "",
-    stderr: "relay: This build has no Playground address. Set RELAY_PLAYGROUND_URL.\n",
-  });
+test("link goes to the public Playground unless the person set another", async () => {
+  const result = await relay(["link", "-"], { stdin });
+  expect(result.code).toBe(0);
+  expect(result.stdout).toMatch(/^https:\/\/relay\.steamfield\.io\/playground\/#/);
 });
 
 test.each([

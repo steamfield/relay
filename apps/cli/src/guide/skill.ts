@@ -9,7 +9,7 @@ description: Draw and fix system diagrams in Markdown with Relay. Use when asked
 
 Relay turns a Mermaid fence in a Markdown file into a finished diagram. It can play a story step by step, and a part can open to show what's inside it.
 
-Before writing the first diagram in a session, run \`npx relay-diagrams guide\`. For more than about ten parts, run \`npx relay-diagrams guide systems\` too.
+Before writing the first diagram in a session, run \`npx @steamfield/relay guide\`. For more than about ten parts, run \`npx @steamfield/relay guide systems\` too.
 
 Pick the type by the question it answers. The guide shows how to write each.
 
@@ -21,12 +21,12 @@ Pick the type by the question it answers. The guide shows how to write each.
 A chart, mindmap, timeline or Git graph has no steps. It can go inside a part, and nothing opens inside it.
 
 1. Write the fences in the Markdown file.
-2. Run \`npx relay-diagrams check <file>\`. Fix every error and warning, then run it again.
-3. Run \`npx relay-diagrams sheet <file> --out <temporary folder> --png\` and look at the pictures of the views you changed. Fix what's hard to read.
-4. Say what you drew. Offer a link, and make one with \`npx relay-diagrams link <file>\` only if the person says yes. Anyone with the link can read the diagrams and any \`%%\` comments inside them.
+2. Run \`npx @steamfield/relay check <file>\`. Fix every error and warning, then run it again.
+3. Run \`npx @steamfield/relay sheet <file> --out <temporary folder> --png\` and look at the pictures of the views you changed. Fix what's hard to read.
+4. Say what you drew. Offer a link, and make one with \`npx @steamfield/relay link <file>\` only if the person says yes. Anyone with the link can read the diagrams and any \`%%\` comments inside them.
 
 - Use names that someone outside the team would know.
 - To fix a warning, shorten names or move parts inside another part. Don't change the direction or drop parts that were asked for.
-- To change a part's ID, use \`npx relay-diagrams rename\`. Don't edit it by hand.
+- To change a part's ID, use \`npx @steamfield/relay rename\`. Don't edit it by hand.
 - If pictures fail because a sandbox blocks the browser, ask to run that command outside it, or say that you haven't seen the drawing.
 `;

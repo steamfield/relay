@@ -1,6 +1,6 @@
 /** What the tests of a reader check about a source it refuses or warns about: the words, and the text they point at. */
 import assert from 'node:assert/strict'
-import { parse } from 'relay-diagrams/source'
+import { parse } from '@steamfield/relay/source'
 
 /** The only finding, as its code, the characters it underlines in the author's source, its message and its repair. */
 export function finding(source, diagnostics) {

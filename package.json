@@ -1,6 +1,34 @@
 {
-  "name": "relay-diagrams",
-  "version": "0.1.0-alpha.0",
+  "name": "@steamfield/relay",
+  "version": "0.1.0",
+  "description": "Draws the Mermaid diagrams in your Markdown, plays them step by step, and opens a part to show the diagram inside it.",
+  "keywords": [
+    "mermaid",
+    "diagram",
+    "diagrams",
+    "flowchart",
+    "sequence-diagram",
+    "architecture",
+    "markdown",
+    "remark",
+    "svg",
+    "animation",
+    "mcp",
+    "documentation"
+  ],
+  "homepage": "https://relay.steamfield.io",
+  "bugs": {
+    "url": "https://github.com/steamfield/relay/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/steamfield/relay.git"
+  },
+  "license": "MIT",
+  "author": "Riley Hilliard",
+  "publishConfig": {
+    "access": "public"
+  },
   "private": true,
   "type": "module",
   "engines": {
@@ -53,9 +81,7 @@
     "candidate:verify": "node scripts/candidate/cli.mjs verify",
     "candidate:freeze": "node scripts/candidate/cli.mjs freeze",
     "candidate:check": "node --test \"tests/candidate/{consumer,policy,walkthrough,exports}.test.mjs\" scripts/candidate/desktop/invalid.test.mjs",
-    "candidate:desktop": "node scripts/candidate/desktop/run.mjs",
-    "pilot": "node scripts/pilot/server.mjs",
-    "pilot:tools": "npm ci --prefix pilot/tools --ignore-scripts"
+    "candidate:desktop": "node scripts/candidate/desktop/run.mjs"
   },
   "dependencies": {
     "@mermaid-js/core": "13.0.0",

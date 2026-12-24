@@ -1,7 +1,7 @@
 /** `relay rename`: changes a part's ID everywhere a file means that part. */
 
+import type { Edit, NamedPart } from "@steamfield/relay/author";
 import { Effect, Option } from "effect";
-import type { Edit, NamedPart } from "relay-diagrams/author";
 import { Ambiguous, RenameRefused } from "../errors";
 import { Output } from "../services/output";
 import { Source } from "../services/source";

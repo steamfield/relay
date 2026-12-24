@@ -2,13 +2,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { encodeIndex, decodeIndex } from 'relay-diagrams/payload'
-import { compileDocument, tokenAt, editToken, editBlock } from 'relay-diagrams/markdown'
-import { remarkRelay } from 'relay-diagrams/publish'
+import { encodeIndex, decodeIndex } from '@steamfield/relay/payload'
+import { compileDocument, tokenAt, editToken, editBlock } from '@steamfield/relay/markdown'
+import { remarkRelay } from '@steamfield/relay/publish'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 import { VFile } from 'vfile'
-import { renderMarkdown } from 'relay-diagrams/reader'
+import { renderMarkdown } from '@steamfield/relay/reader'
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 const shop = read('Examples/shop.md')
 const platform = read('Examples/platform.md')
@@ -214,7 +214,7 @@ for (const host of ['markdown-it', 'remark']) {
   })
 
   test(host + ' edits exactly one literal token, preserving CRLF, tab expansion and Unicode', () => {
-    const expected = JSON.parse(read('evidence/005/ranges.json'))
+    const expected = JSON.parse(read('tests/fixtures/scenes/ranges.json'))
     for (const [name, markdown] of Object.entries({ nested, tab, duplicate })) {
       const original = doc(markdown),
         index = original.blocks.length - 1,

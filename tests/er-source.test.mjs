@@ -1,8 +1,8 @@
 /** Reading a Mermaid ER diagram: tables, fields, links, subgraphs, limits, colors, commands and refusals. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { parse, toView } from 'relay-diagrams/source'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { parse, toView } from '@steamfield/relay/source'
 import { source as store, view as storeView } from './er-fixtures.mjs'
 import { value } from './fixtures.mjs'
 

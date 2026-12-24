@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
-import { renderFigure, renderSvg } from 'relay-diagrams/render'
+import { renderFigure, renderSvg } from '@steamfield/relay/render'
 import { value } from './fixtures.mjs'
 import { scene, wide } from './state-fixtures.mjs'
 

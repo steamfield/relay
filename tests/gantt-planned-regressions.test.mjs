@@ -1,7 +1,7 @@
 /** Dates in a view that lists tasks from several plans. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compileDocument } from 'relay-diagrams/markdown'
+import { compileDocument } from '@steamfield/relay/markdown'
 import { tiesBetween } from '../dist/publish/links.js'
 import { value } from './fixtures.mjs'
 import { one } from './planned-fixtures.mjs'

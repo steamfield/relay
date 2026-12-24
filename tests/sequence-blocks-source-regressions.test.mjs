@@ -1,9 +1,9 @@
 /** Cases where Mermaid's tree says less than its source, or takes something a page can't hold. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { renamePart } from 'relay-diagrams/author'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { parse } from 'relay-diagrams/source'
+import { renamePart } from '@steamfield/relay/author'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { parse } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 
 const header = 'sequenceDiagram\n'

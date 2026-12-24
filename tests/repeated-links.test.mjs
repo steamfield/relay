@@ -1,9 +1,9 @@
 /** Several links between the same two parts, and links from a part back to itself. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { prepare } from 'relay-diagrams'
-import { layout } from 'relay-diagrams/layout'
-import { parse } from 'relay-diagrams/source'
+import { prepare } from '@steamfield/relay'
+import { layout } from '@steamfield/relay/layout'
+import { parse } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 import { clear } from './geometry.mjs'
 

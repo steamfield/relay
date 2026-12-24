@@ -1,6 +1,6 @@
 /** What a script can do to a mounted diagram: open a view, and play its story to a step. */
 
-import type { Explorer } from "relay-diagrams/explorer";
+import type { Explorer } from "@steamfield/relay/explorer";
 import { type StepTime, stepTime } from "../diagrams/times";
 import { find } from "../dom/find";
 import type { MotionTools } from "../motion/tools";

@@ -1,7 +1,7 @@
 /** State names, subtitles and descriptions have to survive publication for readers of both drawings. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { decodeIndex, decodeScene, encodeIndex, encodeScene, validateScene } from 'relay-diagrams/payload'
+import { decodeIndex, decodeScene, encodeIndex, encodeScene, validateScene } from '@steamfield/relay/payload'
 import { value } from './fixtures.mjs'
 import { scene } from './state-fixtures.mjs'
 

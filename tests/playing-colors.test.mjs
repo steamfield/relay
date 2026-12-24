@@ -4,14 +4,14 @@ import { readFileSync } from 'node:fs'
 import test, { after, before } from 'node:test'
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
-import { renderFigure } from 'relay-diagrams'
-import { prepareDocument } from 'relay-diagrams/publish'
-import { renderMarkdown } from 'relay-diagrams/reader'
+import { renderFigure } from '@steamfield/relay'
+import { prepareDocument } from '@steamfield/relay/publish'
+import { renderMarkdown } from '@steamfield/relay/reader'
 import { paletteStyle } from '../dist/color/variables.js'
 import { document, value } from './fixtures.mjs'
 import { dark, light, relays, strange, toHex } from './palettes.mjs'
 
-const sheet = (name) => readFileSync(new URL(import.meta.resolve('relay-diagrams/' + name + '.css')), 'utf8')
+const sheet = (name) => readFileSync(new URL(import.meta.resolve('@steamfield/relay/' + name + '.css')), 'utf8')
 const css = ['figure', 'interactive', 'reader'].map(sheet).join('\n')
 let browser, code
 before(async () => {

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { compile, prepare, renderSvg, renderFigure, outcome } from 'relay-diagrams'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { decodeScene } from 'relay-diagrams/payload'
+import { compile, prepare, renderSvg, renderFigure, outcome } from '@steamfield/relay'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { decodeScene } from '@steamfield/relay/payload'
 import { cases, document, value } from './fixtures.mjs'
 
 test('typed public errors never fall back to a graph with a failed story', async () => {
@@ -223,7 +223,7 @@ test('a gateway, a status board and a waiting part look the same in light and da
 })
 
 test('the built stylesheet names a color only where a variable falls back to it', () => {
-  const css = readFileSync(new URL(import.meta.resolve('relay-diagrams/figure.css')), 'utf8')
+  const css = readFileSync(new URL(import.meta.resolve('@steamfield/relay/figure.css')), 'utf8')
   const fallbacks = /^  --relay-[\w-]+: var\(--relay-(?:light|dark)-[\w-]+, #[0-9a-f]{6}\);$/gm
   assert.equal(css.match(fallbacks).length, 132)
   assert.deepEqual(css.replace(fallbacks, '').match(/#[0-9a-f]{3,8}\b/gi), null)

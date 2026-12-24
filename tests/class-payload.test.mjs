@@ -1,8 +1,8 @@
 /** A published class diagram has to agree with both drawings. er-payload.test.mjs has what tables share. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { decodeIndex, decodeScene, encodeIndex, encodeScene, validateScene } from 'relay-diagrams/payload'
-import flowchart from '../evidence/015/scene.json' with { type: 'json' }
+import { decodeIndex, decodeScene, encodeIndex, encodeScene, validateScene } from '@steamfield/relay/payload'
+import flowchart from './fixtures/scenes/scene.json' with { type: 'json' }
 import { scene } from './class-fixtures.mjs'
 import { scene as er } from './er-fixtures.mjs'
 import { value } from './fixtures.mjs'

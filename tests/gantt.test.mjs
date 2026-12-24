@@ -1,12 +1,12 @@
 /** A Gantt chart, from Markdown to the figure on a page. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compile, renderFigure } from 'relay-diagrams'
-import { partAt, renamePart } from 'relay-diagrams/author'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { validateScene } from 'relay-diagrams/payload'
-import { prepareDocument } from 'relay-diagrams/publish'
-import { renderMarkdown } from 'relay-diagrams/reader'
+import { compile, renderFigure } from '@steamfield/relay'
+import { partAt, renamePart } from '@steamfield/relay/author'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { validateScene } from '@steamfield/relay/payload'
+import { prepareDocument } from '@steamfield/relay/publish'
+import { renderMarkdown } from '@steamfield/relay/reader'
 import { document, value } from './fixtures.mjs'
 import { linkedPlan, longPlan, plan } from './gantt-fixtures.mjs'
 

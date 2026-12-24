@@ -1,9 +1,9 @@
 /** Sequences inside a page: one whose messages are all skipped, and one that takes its names from its parent. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compile } from 'relay-diagrams'
-import { parse } from 'relay-diagrams/source'
-import { prepareDocument } from 'relay-diagrams/publish'
+import { compile } from '@steamfield/relay'
+import { parse } from '@steamfield/relay/source'
+import { prepareDocument } from '@steamfield/relay/publish'
 import { value } from './fixtures.mjs'
 
 test('a sequence whose only message is in a skipped break compiles as a still', async () => {

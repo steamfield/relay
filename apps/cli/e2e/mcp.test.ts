@@ -47,7 +47,7 @@ async function startDrawing(cwd: string) {
   expect(await reply(lines)).toMatchObject({
     jsonrpc: "2.0",
     id: 1,
-    result: { serverInfo: { name: "relay-diagrams" } },
+    result: { serverInfo: { name: "@steamfield/relay" } },
   });
   send({ method: "notifications/initialized" });
   send({ id: 2, method: "tools/call", params: { name: "draw_diagram", arguments: { markdown } } });

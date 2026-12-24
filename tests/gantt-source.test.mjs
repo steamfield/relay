@@ -1,8 +1,8 @@
 /** Reading a Gantt chart: tasks, sections, markers, settings, commands, refusals, and plans in a document. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { parse, toView } from 'relay-diagrams/source'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { parse, toView } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 import { longPlan, plan } from './gantt-fixtures.mjs'
 

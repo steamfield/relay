@@ -1,7 +1,7 @@
 /** Holds the guides to the numbers and the words they give for state, ER and class diagrams. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { prepareDocument } from 'relay-diagrams/publish'
+import { prepareDocument } from '@steamfield/relay/publish'
 import { document, value } from './fixtures.mjs'
 
 const prepare = async (source) => value(await prepareDocument('```mermaid\n' + source + '\n```\n', { plain: true }))

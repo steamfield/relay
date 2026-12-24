@@ -1,6 +1,6 @@
 # RFC 007 · Test nested navigation and return
 
-[Project tracker](../README.md#project-tracker) · [Engineering guide](README.md) · Independent research spike · Rank 1
+[Project tracker](../Plans/tracker.md) · [Engineering guide](README.md) · Independent research spike · Rank 1
 
 | Scheduling | Agreement |
 | --- | --- |
@@ -14,12 +14,12 @@ Verify that the system preserves the visible state, place and controls when ente
 
 ## Experiment
 
-- [x] Derive counts of 23, 6 and 4, paths and destinations from a shared model. Test duplicate names, reused IDs and a group header. The [harness](../evidence/007/README.md) uses placeholder drawings in place of the reference frames.
+- [x] Derive counts of 23, 6 and 4, paths and destinations from a shared model. Test duplicate names, reused IDs and a group header. The [harness](https://github.com/steamfield/relay/blob/research-archive/evidence/007/README.md) uses placeholder drawings in place of the reference frames.
 - [x] Exercise article, wide editor and 360 × 640 layouts with keyboard navigation, focus return, reduced motion and interruptions. Some placeholder subtitles clip. Real geometry and assistive technology remain open.
-- [x] Reproduce the Shop 350 ms return and pending poster. Contrast Back with selecting an ancestor. Test independent clocks and [motion preference changes](../evidence/007/README.md#motion-preference-retest) in a hidden parent.
-- [x] Prepare the [facilitator script](../experiments/007/human-script.md) for [008](008-readers.md). No reader observations have been collected.
+- [x] Reproduce the Shop 350 ms return and pending poster. Contrast Back with selecting an ancestor. Test independent clocks and [motion preference changes](https://github.com/steamfield/relay/blob/research-archive/evidence/007/README.md#motion-preference-retest) in a hidden parent.
+- [x] Prepare the [facilitator script](https://github.com/steamfield/relay/blob/research-archive/experiments/007/human-script.md) for [008](008-readers.md). No reader observations have been collected.
 
-**Handoff.** Use the [transition table](../evidence/007/data/transition-table.md) for 009. Repeat [document isolation and broken-child recovery](009-proof.md#first-integration-checks) with the integrated parser. The placeholder model aliases same-name roots and can clear the run after a malformed graph. Test persistent outline focus separately. Carry the neighbor ID remedy into 014 and measure mistaken warnings before adopting them.
+**Handoff.** Use the [transition table](https://github.com/steamfield/relay/blob/research-archive/evidence/007/data/transition-table.md) for 009. Repeat [document isolation and broken-child recovery](009-proof.md#first-integration-checks) with the integrated parser. The placeholder model aliases same-name roots and can clear the run after a malformed graph. Test persistent outline focus separately. Carry the neighbor ID remedy into 014 and measure mistaken warnings before adopting them.
 
 ## Decision
 

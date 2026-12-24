@@ -1,9 +1,9 @@
 /** Addresses that an author can use without declaring a view in an embedded body. */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { renamePart } from 'relay-diagrams/author'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { validateDocument } from 'relay-diagrams/publish'
+import { renamePart } from '@steamfield/relay/author'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { validateDocument } from '@steamfield/relay/publish'
 import { value } from './fixtures.mjs'
 
 const markdown = `~~~mermaid

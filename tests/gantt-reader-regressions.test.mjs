@@ -9,7 +9,7 @@ const plan = read('Examples/plan-long')
 let browser, script
 before(async () => {
   const bundle = await build({
-    stdin: { contents: "export { mountReader } from 'relay-diagrams/reader'", resolveDir: process.cwd() },
+    stdin: { contents: "export { mountReader } from '@steamfield/relay/reader'", resolveDir: process.cwd() },
     bundle: true, format: 'iife', globalName: 'Relay', write: false,
   })
   script = bundle.outputFiles[0].text

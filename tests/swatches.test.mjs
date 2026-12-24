@@ -1,9 +1,9 @@
 /** Needs both 4a (the team's swatches) and 4b (painting with them). */
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { renderSheet } from 'relay-diagrams/author'
-import { decodeScene } from 'relay-diagrams/payload'
-import { renderFigure, renderSvg } from 'relay-diagrams/render'
+import { renderSheet } from '@steamfield/relay/author'
+import { decodeScene } from '@steamfield/relay/payload'
+import { renderFigure, renderSvg } from '@steamfield/relay/render'
 import { value } from './fixtures.mjs'
 import { scene } from './nested-fixtures.mjs'
 

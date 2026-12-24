@@ -1,7 +1,7 @@
 /** Renames a part in a document that a model holds. */
 
-import { partsNamed, renamePart } from "relay-diagrams/author";
-import { compileDocument } from "relay-diagrams/markdown";
+import { partsNamed, renamePart } from "@steamfield/relay/author";
+import { compileDocument } from "@steamfield/relay/markdown";
 import { choosePart } from "../core/choose-part";
 import { type Answer, accepted, Refused } from "./run";
 

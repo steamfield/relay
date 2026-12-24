@@ -29,8 +29,8 @@ async function bundle(extension, entry, out, platform) {
       {
         name: 'built-relay',
         setup(ctx) {
-          ctx.onResolve({ filter: /^relay-diagrams\// }, ({ path }) => ({
-            path: join(project, exports[path.replace('relay-diagrams', '.')]),
+          ctx.onResolve({ filter: /^@steamfield\/relay\// }, ({ path }) => ({
+            path: join(project, exports[path.replace('@steamfield/relay', '.')]),
           }))
         },
       },
@@ -114,7 +114,7 @@ export async function buildExtension({ output, notices = (inputs) => collectNoti
 }
 
 if (import.meta.main) {
-  const output = process.argv[2] || join(project, 'evidence/023', manifest.name + '-' + manifest.version + '.vsix')
+  const output = process.argv[2] || join(project, '.qa', manifest.name + '-' + manifest.version + '.vsix')
   await buildExtension({ output })
   console.log(output)
 }

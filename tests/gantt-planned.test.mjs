@@ -1,8 +1,8 @@
 /** Which tasks of a document's plans each of its other views lists as planned. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { prepareDocument } from 'relay-diagrams/publish'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { prepareDocument } from '@steamfield/relay/publish'
 import { tiesBetween } from '../dist/publish/links.js'
 import { value } from './fixtures.mjs'
 import { five, one, shop, two } from './planned-fixtures.mjs'

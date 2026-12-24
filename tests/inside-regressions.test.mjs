@@ -1,8 +1,8 @@
 /** Cases where counting or renaming only the participants drawn in a sequence would give the wrong answer. */
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { renamePart } from 'relay-diagrams/author'
-import { compileDocument } from 'relay-diagrams/markdown'
+import { renamePart } from '@steamfield/relay/author'
+import { compileDocument } from '@steamfield/relay/markdown'
 import { value } from './fixtures.mjs'
 
 const shop = `\`\`\`mermaid

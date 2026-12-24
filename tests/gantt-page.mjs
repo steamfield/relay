@@ -8,11 +8,11 @@ import { basename } from 'node:path'
 import { after, before } from 'node:test'
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
-import { prepareDocument } from 'relay-diagrams/publish'
+import { prepareDocument } from '@steamfield/relay/publish'
 import { value } from './fixtures.mjs'
 
 const css = ['figure', 'interactive']
-  .map((name) => readFileSync(new URL(import.meta.resolve('relay-diagrams/' + name + '.css')), 'utf8'))
+  .map((name) => readFileSync(new URL(import.meta.resolve('@steamfield/relay/' + name + '.css')), 'utf8'))
   .join('\n')
 const address = 'https://relay.test/'
 const files = new Map()
@@ -21,9 +21,9 @@ before(async () => {
   browser = await chromium.launch()
   const bundle = await build({
     stdin: {
-      contents: `import { loadPlayers, mountArticle } from 'relay-diagrams/bootstrap'
-        import { mountExplorer } from 'relay-diagrams/explorer'
-        import { mount } from 'relay-diagrams/player'
+      contents: `import { loadPlayers, mountArticle } from '@steamfield/relay/bootstrap'
+        import { mountExplorer } from '@steamfield/relay/explorer'
+        import { mount } from '@steamfield/relay/player'
         window.relay = { loadPlayers, mountArticle, mount, mountExplorer }`,
       resolveDir: process.cwd(),
     },

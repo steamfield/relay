@@ -1,6 +1,6 @@
 # RFC 001 · Compare layout and routing engines
 
-[Project tracker](../README.md#project-tracker) · [Engineering guide](README.md) · Independent research spike · Rank 1
+[Project tracker](../Plans/tracker.md) · [Engineering guide](README.md) · Independent research spike · Rank 1
 
 | Scheduling | Agreement |
 | --- | --- |
@@ -14,7 +14,7 @@ A hand-composed platform still reads more clearly than the generated example. De
 
 ## Result
 
-Take [ELK Layered 0.12.2](../evidence/001/README.md) to the integrated proof. The experiments settled the engine comparison. The candidate still fails heading clearance, animated port separation and several narrow layouts. The [stacking probe](../evidence/001/data/scorecard-stack.md) isolated a missing placement operation and tested it on four graphs. The [009 acceptance cases](009-proof.md#layout-cases-to-repeat) carry these failures forward.
+Take [ELK Layered 0.12.2](https://github.com/steamfield/relay/blob/research-archive/evidence/001/README.md) to the integrated proof. The experiments settled the engine comparison. The candidate still fails heading clearance, animated port separation and several narrow layouts. The [stacking probe](https://github.com/steamfield/relay/blob/research-archive/evidence/001/data/scorecard-stack.md) isolated a missing placement operation and tested it on four graphs. The [009 acceptance cases](009-proof.md#layout-cases-to-repeat) carry these failures forward.
 
 ## Experiment
 
@@ -27,6 +27,6 @@ Take [ELK Layered 0.12.2](../evidence/001/README.md) to the integrated proof. Th
 
 Reject any candidate requiring fixture coordinates, lost edges or text below 12 CSS px. Compare avoidable crossings, bends, solve time, dependency weight and correction code on the remaining candidates. Prefer the simpler engine if the diagrams pass equally well. If neither passes, identify the smallest missing placement or routing operation and retest it on two graphs.
 
-**Exit evidence.** Save source hashes, exact options, measured rectangles, geometry, before/after images and a scorecard against the [target](../mocks/screenshots/languages/platform-switchboard-1120.png). Isolate failures caused by assumed text sizes for the integrated proof.
+**Exit evidence.** Save source hashes, exact options, measured rectangles, geometry, before/after images and a scorecard against the [target](https://github.com/steamfield/relay/blob/research-archive/mocks/screenshots/languages/platform-switchboard-1120.png). Isolate failures caused by assumed text sizes for the integrated proof.
 
 Record the decision and checks in `evidence/001/README.md` using the [handoff format](README.md#closing-an-rfc). Update the tracker with the owner, state and evidence link.

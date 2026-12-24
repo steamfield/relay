@@ -16,7 +16,7 @@ A teammate asks why an order is still open. At the shop level, the answer is tha
 
 ### Visit history
 
-Apply [these transitions](../evidence/007/data/transition-table.md) within one figure. Name Back for its target, such as “Back to Retries”. Selecting an ancestor in either the path or outline removes visits through its latest entry. If the outline skipped that level on the way in, replace the current view without pushing another visit. Back from the overview cannot return to a child.
+Apply [these transitions](https://github.com/steamfield/relay/blob/research-archive/evidence/007/data/transition-table.md) within one figure. Name Back for its target, such as “Back to Retries”. Selecting an ancestor in either the path or outline removes visits through its latest entry. If the outline skipped that level on the way in, replace the current view without pushing another visit. Back from the overview cannot return to a child.
 
 A jump during an entrance discards the unvisited destination. If someone already followed a plate inside the entering view, that view counts as visited. Announce only the final location. Back restores focus to the originating plate, the outline destination or Explore system if the sheet has closed. Fall back to the heading if the control no longer exists.
 
@@ -29,7 +29,7 @@ A jump during an entrance discards the unvisited destination. If someone already
 
 ## Two complementary fixtures
 
-The [platform](../Examples/platform.md) follows the [Switchboard compositions](../mocks/11-visual-languages.html#inside). Open Orders, then Payment client. Trace the external Payments connection at both levels. Resolve [outside neighbors](../Language.md#view-declarations) once from the document. Render them as dashed context and generate the child counts and outline from the same model. Fit both interiors without sideways scrolling at 360 px. Keep the outline reachable at the dense root.
+The [platform](../Examples/platform.md) follows the [Switchboard compositions](https://github.com/steamfield/relay/blob/research-archive/mocks/11-visual-languages.html#inside). Open Orders, then Payment client. Trace the external Payments connection at both levels. Resolve [outside neighbors](../Language.md#view-declarations) once from the document. Render them as dashed context and generate the child counts and outline from the same model. Fit both interiors without sideways scrolling at 360 px. Keep the outline reachable at the dense root.
 
 The [shop](../Examples/shop.md) deliberately takes another path through Payments and Retries. Use it for sibling navigation, resuming playback and R6. These are separate documents. Never combine roots by name.
 
@@ -39,7 +39,7 @@ Each level answers its own question and can have its own story. Opening a child 
 
 **Critical test.** Leave Shop at 350 ms into the first transfer. Inspect the static Payments interior. Play the retry example to completion. Return to Shop. The original transfer is still halfway through and can finish once. No state from the example inside Retries has changed Shop. Separately test entry from the pending poster, where returning should still offer Play from start.
 
-**When motion preferences change**, settle every paused or playing view, including hidden parents. Preserve a manually chosen result, an unstarted poster and a completed story. In the [Shop regression](../evidence/007/README.md#motion-preference-retest), a parent at 350 ms now shows step one settled at 700 ms. Its reading pause lasts until the next departure at 3200 ms. Restoring full motion must keep that outcome until Continue.
+**When motion preferences change**, settle every paused or playing view, including hidden parents. Preserve a manually chosen result, an unstarted poster and a completed story. In the [Shop regression](https://github.com/steamfield/relay/blob/research-archive/evidence/007/README.md#motion-preference-retest), a parent at 350 ms now shows step one settled at 700 ms. Its reading pause lasts until the next departure at 3200 ms. Restoring full motion must keep that outcome until Continue.
 
 This keeps the explanation honest. A future author might want the *same request* to travel across levels. That needs explicit correspondence between events. Matching labels or elapsed milliseconds cannot establish it.
 

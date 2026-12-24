@@ -3,17 +3,17 @@ import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
-import { compile, renderFigure } from 'relay-diagrams'
-import { prepareDocument } from 'relay-diagrams/publish'
+import { compile, renderFigure } from '@steamfield/relay'
+import { prepareDocument } from '@steamfield/relay/publish'
 import { webServer } from '../scripts/web/server.mjs'
 import { value } from './fixtures.mjs'
 import { open as openSplit } from './sequence-page.mjs'
 
 let browser, player, explorer
-const css = ['figure', 'interactive'].map((name) => new URL(import.meta.resolve(`relay-diagrams/${name}.css`)).pathname)
+const css = ['figure', 'interactive'].map((name) => new URL(import.meta.resolve(`@steamfield/relay/${name}.css`)).pathname)
 const bundle = async (name) => {
   const { outputFiles } = await build({
-    entryPoints: ['relay-diagrams/' + name], bundle: true, write: false, format: 'iife', globalName: 'relay',
+    entryPoints: ['@steamfield/relay/' + name], bundle: true, write: false, format: 'iife', globalName: 'relay',
   })
   return outputFiles[0].text
 }

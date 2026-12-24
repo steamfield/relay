@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
-import { parse, toView } from 'relay-diagrams/source'
+import { parse, toView } from '@steamfield/relay/source'
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 const body = (statement) => 'flowchart LR\n' + statement
@@ -158,7 +158,7 @@ test('only a single connected solid chain or explicit author selection receives 
 })
 
 test('the measured keyword matrix also applies to later references without silently losing edges', () => {
-  const cases = JSON.parse(read('evidence/003/keywords.json'))
+  const cases = JSON.parse(read('tests/fixtures/scenes/keywords.json'))
   for (const { id, relay } of cases) {
     const forms = [
       id + '[Name] --> n',

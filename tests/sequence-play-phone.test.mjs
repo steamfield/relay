@@ -1,7 +1,7 @@
 /** The same conversation in a narrow article, including the parts outside the current step. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { layout } from 'relay-diagrams/layout'
+import { layout } from '@steamfield/relay/layout'
 import { value } from './fixtures.mjs'
 import { automaticScene } from './sequence-play-fixtures.mjs'
 import { button, connected, figure, open } from './sequence-page.mjs'

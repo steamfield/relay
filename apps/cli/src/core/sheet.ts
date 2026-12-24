@@ -1,7 +1,7 @@
 /** `relay sheet`: draws every diagram of a file on one page, and saves a picture of each. */
 
+import type { Picture } from "@steamfield/relay/author";
 import { Effect, FileSystem, Path } from "effect";
-import type { Picture } from "relay-diagrams/author";
 import { AppConfig } from "../config";
 import { BrowserFailed, BrowserMissing, InputError } from "../errors";
 import { CaptureError, capture } from "../platform/chrome";

@@ -1,5 +1,5 @@
 /** The colors of the docs site in the example: a blue page with orange links. It is not Relay's page. */
-import type { PublishOptions } from "relay-diagrams/publish";
+import type { PublishOptions } from "@steamfield/relay/publish";
 
 type SiteColors = Required<Pick<NonNullable<PublishOptions["colors"]>, "light" | "dark">>;
 

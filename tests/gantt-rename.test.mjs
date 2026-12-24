@@ -1,8 +1,8 @@
 /** A new name for a part that reaches every plan that changes it, and new names for the tasks themselves. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { checkMarkdown, describe, partAt, renamePart } from 'relay-diagrams/author'
-import { compileDocument } from 'relay-diagrams/markdown'
+import { checkMarkdown, describe, partAt, renamePart } from '@steamfield/relay/author'
+import { compileDocument } from '@steamfield/relay/markdown'
 import { document, value } from './fixtures.mjs'
 import { plan as tenTasks } from './gantt-fixtures.mjs'
 

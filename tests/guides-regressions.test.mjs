@@ -18,7 +18,7 @@ const browserExamples = fences(install, 'js').filter((source) => source.startsWi
 
 test('the install guide has a browser example for published pages and one for the reader', () => {
   assert.deepEqual(
-    browserExamples.map((source) => source.match(/relay-diagrams\/(bootstrap|reader)'/)?.[1]),
+    browserExamples.map((source) => source.match(/@steamfield\/relay\/(bootstrap|reader)'/)?.[1]),
     ['bootstrap', 'reader'],
   )
 })

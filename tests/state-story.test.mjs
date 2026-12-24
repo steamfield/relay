@@ -1,9 +1,9 @@
 /** A state story travels only along its arrows. Its sends also tell the story in words and on a phone. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { renamePart } from 'relay-diagrams/author'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { parse } from 'relay-diagrams/source'
+import { renamePart } from '@steamfield/relay/author'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { parse } from '@steamfield/relay/source'
 import { stateAccount } from '../dist/story/state-account.js'
 import { value } from './fixtures.mjs'
 import { order, orderSteps, scene, source, storyOf } from './state-play-fixtures.mjs'

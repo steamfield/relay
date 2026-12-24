@@ -1,7 +1,7 @@
 /** Cases found while building the layout of groups in groups, crowded graphs and names that open something. */
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { layout } from 'relay-diagrams/layout'
+import { layout } from '@steamfield/relay/layout'
 import { value } from './fixtures.mjs'
 import { clear } from './geometry.mjs'
 import { scene } from './nested-fixtures.mjs'

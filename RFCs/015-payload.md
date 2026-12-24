@@ -1,6 +1,6 @@
 # RFC 015 · Validate and serialize prepared scenes
 
-[Project tracker](../README.md#project-tracker) · [Engineering guide](README.md) · Implementation · Rank 4
+[Project tracker](../Plans/tracker.md) · [Engineering guide](README.md) · Implementation · Rank 4
 
 | Scheduling | Agreement |
 | --- | --- |
@@ -14,7 +14,7 @@ Define the versioned handoff between the compiler and a prebuilt page. The brows
 
 ## Contract
 
-- [ ] Encode prepared layouts, scope-local IDs, route distance samples, permitted state transitions, story times, poster and text references. Exclude raw Markdown, file locations, engine objects, callbacks and editor-only metadata. Encode [step-entry checkpoints and timed writes](../evidence/004/README.md#scale-retest). Validate continuity between the last settled phase and the next checkpoint. Reject inconsistent state, owner or detail even when the fields are individually valid. Keep a single representation across story sizes.
+- [ ] Encode prepared layouts, scope-local IDs, route distance samples, permitted state transitions, story times, poster and text references. Exclude raw Markdown, file locations, engine objects, callbacks and editor-only metadata. Encode [step-entry checkpoints and timed writes](https://github.com/steamfield/relay/blob/research-archive/evidence/004/README.md#scale-retest). Validate continuity between the last settled phase and the next checkpoint. Reject inconsistent state, owner or detail even when the fields are individually valid. Keep a single representation across story sizes.
 - [ ] Own the versioned view index encoder and decoder for connected roots, including static trees without a timeline. Validate bounds against the document limit before traversal. Check a single root, unique scoped IDs, source order, parent and target existence, acyclic containment, valid outside neighbors and interior counts. Reject duplicate, orphaned, cyclic, oversized and cross-root entries. Leave a healthy neighboring root usable.
 - [ ] Validate the type profile and metric revision against the figure before enhancement. Unknown or mismatched profiles retain the static explanation. Keep advance tables out of the player. Validate schema version, discriminants, numeric bounds, reference integrity, field sizes, ordered times, route progress and resource limits before allocating or patching a scene. Reject unsupported versions explicitly. Keep generated element names and style keys on an allowlist.
 - [ ] Escape each serialization context independently. Test quoted labels and markup-like text as inert content. Support a restrictive host policy with external CSS and a separate bootstrap. The player reads only bounded data and scoped targets.

@@ -1,6 +1,6 @@
 /** Exports one step of a diagram as SVG files. Runs only at build time. */
-import { prepareDocument } from "relay-diagrams/publish";
-import { renderSvg, type SvgOptions } from "relay-diagrams/render";
+import { prepareDocument } from "@steamfield/relay/publish";
+import { renderSvg, type SvgOptions } from "@steamfield/relay/render";
 import { compileError, problemOf } from "../../diagrams/problem";
 
 export type Still = Required<Pick<SvgOptions, "layout" | "theme">> & { svg: string };

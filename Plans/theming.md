@@ -125,7 +125,7 @@ flowchart LR
 
 The legend shows that color with those words. A part with an author's color stops counting toward the job entries, so "keeps data" doesn't point at a store that's now red. A class without `%%@legend` isn't in the legend, and `check` mentions it.
 
-**The mock is approved**, 23 December 2026: [light](../mocks/032/colors.html) and [dark](../mocks/032/colors-dark.html). The author's entries get their own legend row on a plain swatch. In dark, white text on the mock's pale red is 1.7 to 1 and dark text is 9.3 to 1, so the ink swap decides whether the name can be read at all.
+**The mock is approved**, 23 December 2026: [light](https://github.com/steamfield/relay/blob/research-archive/mocks/032/colors.html) and [dark](https://github.com/steamfield/relay/blob/research-archive/mocks/032/colors-dark.html). The author's entries get their own legend row on a plain swatch. In dark, white text on the mock's pale red is 1.7 to 1 and dark text is 9.3 to 1, so the ink swap decides whether the name can be read at all.
 
 **Done when** the styled examples in Mermaid's flowchart, state, ER and class documentation show the author's colors, and a red part in a story still turns amber when it waits.
 

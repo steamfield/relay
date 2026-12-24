@@ -1,11 +1,11 @@
 /** A link is found by its own ID, from the published data to the drawing. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { prepare, renderFigure } from 'relay-diagrams'
-import { decodeIndex, decodeScene, encodeIndex, encodeScene } from 'relay-diagrams/payload'
-import recordedIndex from '../evidence/015/index.json' with { type: 'json' }
-import recorded from '../evidence/015/scene.json' with { type: 'json' }
-import { parse } from 'relay-diagrams/source'
+import { prepare, renderFigure } from '@steamfield/relay'
+import { decodeIndex, decodeScene, encodeIndex, encodeScene } from '@steamfield/relay/payload'
+import recordedIndex from './fixtures/scenes/index.json' with { type: 'json' }
+import recorded from './fixtures/scenes/scene.json' with { type: 'json' }
+import { parse } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 
 /** The recorded drawing: a caller takes a lock, and the lock replies along the same link. */

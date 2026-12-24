@@ -3,10 +3,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
-import { compile } from 'relay-diagrams'
-import { layout } from 'relay-diagrams/layout'
-import { parse } from 'relay-diagrams/source'
-import { outcome } from 'relay-diagrams/story'
+import { compile } from '@steamfield/relay'
+import { layout } from '@steamfield/relay/layout'
+import { parse } from '@steamfield/relay/source'
+import { outcome } from '@steamfield/relay/story'
 import { prepare } from '../dist/core/prepare.js'
 import { describe, relations } from '../dist/render/description.js'
 import { drawing } from '../dist/render/drawing.js'
@@ -15,7 +15,7 @@ import { types } from '../dist/render/svg.js'
 import { value } from './fixtures.mjs'
 import { longPlan, plan } from './gantt-fixtures.mjs'
 
-const css = readFileSync(new URL(import.meta.resolve('relay-diagrams/figure.css')), 'utf8')
+const css = readFileSync(new URL(import.meta.resolve('@steamfield/relay/figure.css')), 'utf8')
 let browser, page
 before(async () => {
   browser = await chromium.launch()

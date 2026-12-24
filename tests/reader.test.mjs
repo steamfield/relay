@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
-import { renderMarkdown, mountReader } from 'relay-diagrams/reader'
-import { mountArticle } from 'relay-diagrams/bootstrap'
+import { renderMarkdown, mountReader } from '@steamfield/relay/reader'
+import { mountArticle } from '@steamfield/relay/bootstrap'
 import { examples } from '../scripts/demo/examples.mjs'
 import { webServer } from '../scripts/web/server.mjs'
 import { value } from './fixtures.mjs'
@@ -14,7 +14,7 @@ const plain = '~~~mermaid\nflowchart LR\na --> b\n~~~'
 const oversized = '~~~mermaid\n' + 'flowchart LR\na --> b\n%%'.padEnd(32769, 'x') + '\n~~~'
 const bundle = await build({
   stdin: {
-    contents: "export * from 'relay-diagrams/reader'; export * from 'relay-diagrams/bootstrap'",
+    contents: "export * from '@steamfield/relay/reader'; export * from '@steamfield/relay/bootstrap'",
     resolveDir: process.cwd(),
   },
   bundle: true,
@@ -391,7 +391,7 @@ test('visible diagrams compile first and a player used early carries into the fi
 test('a delayed local renderer respects cancellation, destruction and a newer update', { timeout: 15000 }, async (t) => {
   const { page, requests } = await harness(t)
   const split = await build({
-    stdin: { contents: "export { mountReader } from 'relay-diagrams/reader'", resolveDir: process.cwd() },
+    stdin: { contents: "export { mountReader } from '@steamfield/relay/reader'", resolveDir: process.cwd() },
     bundle: true, format: 'esm', splitting: true, outdir: 'split', write: false,
   })
   const release = Promise.withResolvers()

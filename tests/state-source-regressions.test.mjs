@@ -1,7 +1,7 @@
 /** State syntax at the boundary between Mermaid and Relay. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { parse, toView } from 'relay-diagrams/source'
+import { parse, toView } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 import { source, view } from './state-fixtures.mjs'
 

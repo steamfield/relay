@@ -11,8 +11,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { chromium } from 'playwright-core'
-import { describe, renderSheet, summarize } from 'relay-diagrams/author'
-import { prepareDocument } from 'relay-diagrams/publish'
+import { describe, renderSheet, summarize } from '@steamfield/relay/author'
+import { prepareDocument } from '@steamfield/relay/publish'
 
 const USAGE = 'npm run diagrams -- <file.md> [--width <px>] [--out <folder>] [--phone]'
 

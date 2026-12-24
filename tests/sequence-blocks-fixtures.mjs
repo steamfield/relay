@@ -1,5 +1,5 @@
 /**
- * mocks/032/sequence-still.html: the bank approves the charge or declines it. A view with both of its layouts,
+ * research-archive:mocks/032/sequence-still.html: the bank approves the charge or declines it. A view with both of its layouts,
  * every number written by hand from the mock.
  */
 import { phone as plainPhone, scene as plain, view as plainView, wide as plainWide } from './sequence-fixtures.mjs'

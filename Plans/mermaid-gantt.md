@@ -11,7 +11,7 @@ Manifests: apps/landing/package.json, apps/landing/package-lock.json, apps/vscod
 
 **Status:** done, merged to local `main` 23 December 2026.
 
-This is run 4 of six for [RFC 032](../RFCs/032-mermaid.md), step 7. It turns [the Gantt plan](gantt.md) into lanes. That plan owns the decisions, and its design is approved. This file owns the order, the contracts and the tests. [DESIGN.md](../DESIGN.md#gantt-charts) and the [mocks](../mocks/032/gantt.html) own the look.
+This is run 4 of six for [RFC 032](../RFCs/032-mermaid.md), step 7. It turns [the Gantt plan](gantt.md) into lanes. That plan owns the decisions, and its design is approved. This file owns the order, the contracts and the tests. [DESIGN.md](../DESIGN.md#gantt-charts) and the [mocks](https://github.com/steamfield/relay/blob/research-archive/mocks/032/gantt.html) own the look.
 
 The base is run 3's final commit, e48d8a4, or `main` once [run 3](mermaid-structure.md) is merged there.
 

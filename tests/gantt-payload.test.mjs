@@ -1,10 +1,10 @@
 /** A plan's scene, its entry in the index, and the data its page's script reads. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { decodeIndex, encodeIndex, validateScene } from 'relay-diagrams/payload'
+import { decodeIndex, encodeIndex, validateScene } from '@steamfield/relay/payload'
 import { readPlan } from '../dist/payload/plan-data.js'
 import { encodePlan } from '../dist/payload/plan-wire.js'
-import flowchart from '../evidence/015/scene.json' with { type: 'json' }
+import flowchart from './fixtures/scenes/scene.json' with { type: 'json' }
 import { value } from './fixtures.mjs'
 import { longPlan, plan } from './gantt-fixtures.mjs'
 

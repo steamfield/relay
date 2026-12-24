@@ -100,7 +100,7 @@ The player draws in the browser, so new drawing code lands in it. The largest pa
 
 **Longer links and `~~~`.** They change placement. `~~~` isn't drawn.
 
-**The look is approved,** 23 December 2026: [sample](../mocks/032/flowchart.html), [dark](../mocks/032/flowchart-dark.html), [shapes and link ends](../mocks/032/flowchart-shapes.html) and [groups](../mocks/032/flowchart-groups.html). [DESIGN.md](../DESIGN.md#more-flowchart-shapes-link-ends-and-groups) has the rules.
+**The look is approved,** 23 December 2026: [sample](https://github.com/steamfield/relay/blob/research-archive/mocks/032/flowchart.html), [dark](https://github.com/steamfield/relay/blob/research-archive/mocks/032/flowchart-dark.html), [shapes and link ends](https://github.com/steamfield/relay/blob/research-archive/mocks/032/flowchart-shapes.html) and [groups](https://github.com/steamfield/relay/blob/research-archive/mocks/032/flowchart-groups.html). [DESIGN.md](../DESIGN.md#more-flowchart-shapes-link-ends-and-groups) has the rules.
 
 **Shapes.** Mermaid 13 has about 45 shapes under more than 100 names. Relay draws 14 outlines and maps every name to one of them:
 
@@ -113,7 +113,7 @@ The player draws in the browser, so new drawing code lands in it. The largest pa
 
 The full table goes in the author guide. A shape that means something Relay colors gets that color: a cylinder keeps data, a sideways cylinder is a queue. Text always fits inside the outline, so slanted shapes and circles get their own measuring rule, as the diamond has.
 
-**Nested groups.** Up to four levels. `Group` gains `parent`. ELK already lays out nested boxes, so the wide drawing is a matter of passing the tree through. On a phone each level is inset 8 px, so four outlines leave 268 px for a column of parts. [The mock](../mocks/032/flowchart-groups.html) shows all four, which keeps a place for a link to a group to end. Only the outermost group has a ground.
+**Nested groups.** Up to four levels. `Group` gains `parent`. ELK already lays out nested boxes, so the wide drawing is a matter of passing the tree through. On a phone each level is inset 8 px, so four outlines leave 268 px for a column of parts. [The mock](https://github.com/steamfield/relay/blob/research-archive/mocks/032/flowchart-groups.html) shows all four, which keeps a place for a link to a group to end. Only the outermost group has a ground.
 
 **Links to a group** end at the group's outline. A `%%@send` can name a group. The story's state still belongs to parts.
 

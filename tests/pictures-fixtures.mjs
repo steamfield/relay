@@ -1,5 +1,5 @@
 /**
- * The pie of mocks/032/chart-pie.html in every form the lanes hand each other: its source, its view, the marked
+ * The pie of research-archive:mocks/032/chart-pie.html in every form the lanes hand each other: its source, its view, the marked
  * drawing at each width, what a parser makes of that, and the whole prepared scene.
  *
  * The drawings in `pictures/` came from Mermaid 13.0.0 with the variables of `src/picture/kinds.ts`. The wide one

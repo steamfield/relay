@@ -1,6 +1,6 @@
 # 01 · Switchboard design handoff
 
-**Direction selected. Proceed to [02](../02-static/02-feasibility.md).** The designer delivered the [active pack](../../mocks/README.md). Use [DESIGN.md](../../DESIGN.md) for required behavior and [Language.md](../../Language.md) for source semantics. Do not start another visual direction exercise. Review generated output with the designer as the renderer takes shape.
+**Direction selected. Proceed to [02](../02-static/02-feasibility.md).** The designer delivered the [active pack](https://github.com/steamfield/relay/blob/research-archive/mocks/README.md). Use [DESIGN.md](../../DESIGN.md) for required behavior and [Language.md](../../Language.md) for source semantics. Do not start another visual direction exercise. Review generated output with the designer as the renderer takes shape.
 
 ## Decisions
 
@@ -13,9 +13,9 @@
 
 | Compare | What remains open | Owner |
 | --- | --- | --- |
-| [Hand composition](../../mocks/screenshots/languages/platform-switchboard-1120.png) and [prototype](../../mocks/screenshots/figures/platform-plain-1120-light.png) | Automatic grouping, split ranks, short routes and stable label placement | [02](../02-static/02-feasibility.md), then [04](../02-static/04-layout-and-components.md) |
-| [Nested interiors](../../mocks/11-visual-languages.html#inside) and [shop journey](../../Examples/shop.md) | Two-column layout by rule, tree and diagram agreement, deep navigation and restoration | 02 and [06d](../03-motion/06d-nested-diagrams.md) |
-| [Plain and animated references](../../mocks/index.html) | Font choice, contrast, real motion, Cinegram, reader comprehension and existing [study protocol](../../mocks/study/README.md) | 02, [05](../03-motion/05-playback.md) and [07](../04-release/07-quality-review.md) |
+| [Hand composition](https://github.com/steamfield/relay/blob/research-archive/mocks/screenshots/languages/platform-switchboard-1120.png) and [prototype](https://github.com/steamfield/relay/blob/research-archive/mocks/screenshots/figures/platform-plain-1120-light.png) | Automatic grouping, split ranks, short routes and stable label placement | [02](../02-static/02-feasibility.md), then [04](../02-static/04-layout-and-components.md) |
+| [Nested interiors](https://github.com/steamfield/relay/blob/research-archive/mocks/11-visual-languages.html#inside) and [shop journey](../../Examples/shop.md) | Two-column layout by rule, tree and diagram agreement, deep navigation and restoration | 02 and [06d](../03-motion/06d-nested-diagrams.md) |
+| [Plain and animated references](https://github.com/steamfield/relay/blob/research-archive/mocks/index.html) | Font choice, contrast, real motion, Cinegram, reader comprehension and existing [study protocol](https://github.com/steamfield/relay/blob/research-archive/mocks/study/README.md) | 02, [05](../03-motion/05-playback.md) and [07](../04-release/07-quality-review.md) |
 | [Mixed document](../../Examples/relay-walkthrough.md) | Inline reader, source/preview switching, narrow editor, stale output, repair and export | [06](../03-motion/06-publishing.md) through 06d |
 
 The selection settles the visual language. No reader study, motion review, automatic layout comparison or release gate is marked passed by this handoff.

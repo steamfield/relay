@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
-import { prepareDocument } from 'relay-diagrams/publish'
+import { prepareDocument } from '@steamfield/relay/publish'
 import { webServer } from '../scripts/web/server.mjs'
 import { document as read, value } from './fixtures.mjs'
 
@@ -76,7 +76,7 @@ before(async () => {
   await new Promise((done) => server.listen(0, '127.0.0.1', done))
   url = 'http://127.0.0.1:' + server.address().port + '/relay/'
   browser = await chromium.launch()
-  relay = await bundle("export { mountReader } from 'relay-diagrams/reader'", 'Relay')
+  relay = await bundle("export { mountReader } from '@steamfield/relay/reader'", 'Relay')
   site = await bundle(readFileSync('apps/site/mount.mjs', 'utf8'))
   dir = mkdtempSync(join(tmpdir(), 'relay-gantt-reader-'))
   const archive = join(dir, 'host.vsix')

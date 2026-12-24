@@ -4,8 +4,8 @@ import { execFileSync } from 'node:child_process'
 import { once } from 'node:events'
 import { after, test } from 'node:test'
 import { Worker } from 'node:worker_threads'
-import { prepare } from 'relay-diagrams'
-import { layout } from 'relay-diagrams/layout'
+import { prepare } from '@steamfield/relay'
+import { layout } from '@steamfield/relay/layout'
 import { parseMarked } from '../dist/picture/svg.js'
 import { value } from './fixtures.mjs'
 import { paintedPieScene, pieDrawings, pieTrees, pieView, shiftedDrawing } from './pictures-fixtures.mjs'
@@ -107,7 +107,7 @@ for (const [what, changes, code = 'E_LAYOUT'] of [
 test('a fresh worker thread and Node produce the same drawing bytes', async (t) => {
   const worker = new Worker(`
     import { parentPort, workerData } from 'node:worker_threads'
-    import { layout } from 'relay-diagrams/layout'
+    import { layout } from '@steamfield/relay/layout'
     parentPort.postMessage(await layout(workerData, 720))
   `, { eval: true, workerData: pieView })
   t.after(() => worker.terminate())

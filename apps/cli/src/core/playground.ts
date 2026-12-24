@@ -1,22 +1,17 @@
 /** Where Playground is, and the links that open a document there. Plain functions, so the MCP server uses them too. */
 
-import type { Result } from "relay-diagrams";
+import type { Result } from "@steamfield/relay";
 
-/** Empty until Playground has a public address. */
-const builtIn = "";
+/** The public Playground. */
+const builtIn = "https://relay.steamfield.io/playground/";
 
 export type Playground = { url: string } | { message: string; repair: string };
 
 const isLocal = ({ protocol, hostname }: URL) =>
   protocol === "http:" && ["localhost", "127.0.0.1"].includes(hostname);
 
-/** Reads the address the person set, or says why Relay can't link to it. */
+/** Reads the address the person set, or the public one when they set none, or says why Relay can't link to it. */
 export function playgroundAt(address = builtIn): Playground {
-  if (!address)
-    return {
-      message: "This build has no Playground address.",
-      repair: "Set RELAY_PLAYGROUND_URL.",
-    };
   const url = URL.parse(address);
   const allowed = url && (url.protocol === "https:" || isLocal(url));
   // The address isn't repeated, because a password in it would end up in a log or a chat.
@@ -42,8 +37,8 @@ export interface Link {
 /** Returns a link to the diagrams of a document that has no errors, without the text around them. */
 export async function linkTo(playground: string, markdown: string): Promise<Result<Link>> {
   const [{ compileDocument }, { diagramsOf, encodeLink, LONG_LINK }] = await Promise.all([
-    import("relay-diagrams/markdown"),
-    import("relay-diagrams/link"),
+    import("@steamfield/relay/markdown"),
+    import("@steamfield/relay/link"),
   ]);
   // check selects diagrams the same way, so a link holds the ones it lists.
   const document = compileDocument(markdown, { mode: "marker" });

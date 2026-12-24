@@ -1,7 +1,7 @@
 /** A page plays a published state story as it stands, so the story is checked by playing it. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { decodeScene, encodeScene, validateScene } from 'relay-diagrams/payload'
+import { decodeScene, encodeScene, validateScene } from '@steamfield/relay/payload'
 import { value } from './fixtures.mjs'
 import { scene, steps, storyOf } from './state-play-fixtures.mjs'
 

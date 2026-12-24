@@ -1,6 +1,6 @@
 # RFC 024 · Integrate and freeze a release candidate
 
-[Project tracker](../README.md#project-tracker) · [Engineering guide](README.md) · Release work · Rank 10
+[Project tracker](../Plans/tracker.md) · [Engineering guide](README.md) · Release work · Rank 10
 
 | Scheduling | Agreement |
 | --- | --- |
@@ -17,7 +17,7 @@ Assemble one reproducible revision of the library, static web app, example site 
 - [ ] Wire Read and Playground through the shared session contract. Remove test stand-ins from production bundles. Confirm one writer owns edits and one controller owns each mounted root. Carry a document through Read, editing, explicit replacement, download, VS Code, reopening and a real remark build.
 - [ ] Run the [portability walkthrough](../Apps.md#walkthrough-for-acceptance) on both the mixed article and the nested shop. Compare the exact source, boundaries, selected still, theme, message direction, ownership, transcript and diagnostics. Opening another application resets playback to the authored poster.
 - [ ] Produce a local candidate package, zipped web build, VSIX, static example, one-page author guide and install README. Use packaged imports in clean consumers. Verify export names and types, supported runtimes, offline behavior, base paths, content policy and licenses. Exclude experiments, original recordings, other private files and mocks.
-- [ ] Test the installed VSIX with a clean cache and a host-level offline environment. Cover trusted and Restricted Mode, live disable and reload with an open panel, then removal. Confirm stock preview survives. The [lab test](../evidence/006/README.md) covered only webview offline emulation and cold removal of development extensions.
+- [ ] Test the installed VSIX with a clean cache and a host-level offline environment. Cover trusted and Restricted Mode, live disable and reload with an open panel, then removal. Confirm stock preview survives. The [lab test](https://github.com/steamfield/relay/blob/research-archive/evidence/006/README.md) covered only webview offline emulation and cold removal of development extensions.
 - [ ] Repeat the [nonposter export and detached child cases](../Apps.md#walkthrough-for-acceptance) in both apps. Inspect actual SVG labels and outcomes. An exporter that always returns the poster must fail.
 - [ ] Prepare the materials for [026](026-pilot.md) with internal testers. Pin the three plain graphs at both widths, comparative renderer versions and unbranded ballots. Prepare three unseen recovery variants per reference, a practice story and equivalent accompanying text. Check comparable facts, timing, widths and answer keys across tools. Include a plain first-paste task that does not reveal the R2 solution and a single timed Shop journey. Keep release participants unexposed. Freeze the tested materials and scoring instructions with the candidate.
 - [ ] Freeze revision or source digest, lockfile, artifact hashes, fixtures, test environments, fonts, baselines and task scripts. Record all remaining known limitations. Keep the frozen materials available without uploading them.

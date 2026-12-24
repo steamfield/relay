@@ -1,7 +1,7 @@
 /** Checks class links, method plates and the scope of a lollipop in a published diagram. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { decodeIndex, encodeIndex, validateScene } from 'relay-diagrams/payload'
+import { decodeIndex, encodeIndex, validateScene } from '@steamfield/relay/payload'
 import { scene } from './class-fixtures.mjs'
 import { value } from './fixtures.mjs'
 

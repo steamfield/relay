@@ -3,8 +3,8 @@
  * part, or is replaced by the next drawing. The heights are measured on unused copies, which leaves
  * the reader's own view and place in the story as they are.
  */
-import { mountExplorer } from "relay-diagrams/explorer";
-import { mount } from "relay-diagrams/player";
+import { mountExplorer } from "@steamfield/relay/explorer";
+import { mount } from "@steamfield/relay/player";
 import type { StepTime, StepTimes } from "../diagrams/times";
 import { RESIZE_SETTLES_AFTER, watchWidth } from "../dom/width";
 

@@ -4,10 +4,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
-import { renamePart } from 'relay-diagrams/author'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { decodeIndex } from 'relay-diagrams/payload'
-import { prepareDocument } from 'relay-diagrams/publish'
+import { renamePart } from '@steamfield/relay/author'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { decodeIndex } from '@steamfield/relay/payload'
+import { prepareDocument } from '@steamfield/relay/publish'
 import { types } from './diagram-types.mjs'
 import { value } from './fixtures.mjs'
 
@@ -68,7 +68,7 @@ after(() => browser?.close())
 
 async function openPage(t, html) {
   const css = ['figure', 'interactive']
-    .map((id) => readFileSync(new URL(import.meta.resolve('relay-diagrams/' + id + '.css')), 'utf8'))
+    .map((id) => readFileSync(new URL(import.meta.resolve('@steamfield/relay/' + id + '.css')), 'utf8'))
     .join('\n')
   const page = await browser.newPage({ viewport: { width: 1120, height: 900 }, reducedMotion: 'reduce' })
   t.after(() => page.close())

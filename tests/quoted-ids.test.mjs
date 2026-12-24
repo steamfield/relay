@@ -4,10 +4,10 @@ import { readFileSync } from 'node:fs'
 import test, { after, before } from 'node:test'
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
-import { checkMarkdown, describe, partAt, renamePart } from 'relay-diagrams/author'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { decodeIndex, encodeIndex } from 'relay-diagrams/payload'
-import { prepareDocument } from 'relay-diagrams/publish'
+import { checkMarkdown, describe, partAt, renamePart } from '@steamfield/relay/author'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { decodeIndex, encodeIndex } from '@steamfield/relay/payload'
+import { prepareDocument } from '@steamfield/relay/publish'
 import { value } from './fixtures.mjs'
 
 const fence = (graph, ...commands) =>
@@ -129,7 +129,7 @@ test('a rename that clashes inside a quoted part names that part as it is writte
 
 async function openPage(t, html) {
   const css = ['figure', 'interactive']
-    .map((id) => readFileSync(new URL(import.meta.resolve('relay-diagrams/' + id + '.css')), 'utf8'))
+    .map((id) => readFileSync(new URL(import.meta.resolve('@steamfield/relay/' + id + '.css')), 'utf8'))
     .join('\n')
   const page = await browser.newPage({ viewport: { width: 1120, height: 900 }, reducedMotion: 'no-preference' })
   t.after(() => page.close())

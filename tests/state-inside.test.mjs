@@ -1,11 +1,11 @@
 /** State diagrams in views, embedded blocks, borrowing, renaming and the published format. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { checkMarkdown, describe, renamePart } from 'relay-diagrams/author'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { decodeIndex, decodeScene, encodeIndex, encodeScene, validateScene } from 'relay-diagrams/payload'
-import { prepareDocument } from 'relay-diagrams/publish'
-import flow from '../evidence/015/scene.json' with { type: 'json' }
+import { checkMarkdown, describe, renamePart } from '@steamfield/relay/author'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { decodeIndex, decodeScene, encodeIndex, encodeScene, validateScene } from '@steamfield/relay/payload'
+import { prepareDocument } from '@steamfield/relay/publish'
+import flow from './fixtures/scenes/scene.json' with { type: 'json' }
 import { value } from './fixtures.mjs'
 import { scene, source as shipping } from './state-regions-fixtures.mjs'
 

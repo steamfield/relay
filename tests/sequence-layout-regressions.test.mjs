@@ -1,7 +1,7 @@
 /** Cases found while building sequence placement: words that split, loops at the edge and what layout refuses. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { layout } from 'relay-diagrams/layout'
+import { layout } from '@steamfield/relay/layout'
 import { value } from './fixtures.mjs'
 import { view } from './sequence-fixtures.mjs'
 

@@ -1,8 +1,8 @@
 /** Room for sequence marks at the edges of a drawing or frame. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compile, renderSvg } from 'relay-diagrams'
-import { layout } from 'relay-diagrams/layout'
+import { compile, renderSvg } from '@steamfield/relay'
+import { layout } from '@steamfield/relay/layout'
 import { value } from './fixtures.mjs'
 import { view } from './sequence-fixtures.mjs'
 

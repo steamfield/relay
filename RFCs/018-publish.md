@@ -1,6 +1,6 @@
 # RFC 018 · Build documents and publish through remark
 
-[Project tracker](../README.md#project-tracker) · [Engineering guide](README.md) · Implementation · Rank 6
+[Project tracker](../Plans/tracker.md) · [Engineering guide](README.md) · Implementation · Rank 6
 
 | Scheduling | Agreement |
 | --- | --- |

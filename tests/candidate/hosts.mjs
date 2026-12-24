@@ -299,7 +299,7 @@ export async function openRemark(t, session, markdown, { theme = 'light' } = {})
   const require = createRequire(join(session.consumer().project, 'package.json'))
   const load = (name) => import(require.resolve(name))
   const [{ unified }, parse, { remarkRelay }, rehype, stringify, { VFile }] = await Promise.all(
-    ['unified', 'remark-parse', 'relay-diagrams/publish', 'remark-rehype', 'rehype-stringify', 'vfile'].map(load),
+    ['unified', 'remark-parse', '@steamfield/relay/publish', 'remark-rehype', 'rehype-stringify', 'vfile'].map(load),
   )
   const file = new VFile(markdown)
   const ranges = []

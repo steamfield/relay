@@ -31,23 +31,30 @@ const files = (path) =>
     .map((entry) => join(entry.parentPath, entry.name))
     .sort()
 
-test('the library archive holds the build, its notices and the install guide as README', async (t) => {
+test('the library archive holds the build, its license, notices and README, and can be published', async (t) => {
   const output = directory(t)
   const name = await packLibrary({ project, output })
-  assert.equal(name, 'relay-diagrams-0.1.0-alpha.0.tgz')
+  assert.equal(name, 'steamfield-relay-0.1.0.tgz')
   assert.deepEqual(readdirSync(output), [name])
   execFileSync('tar', ['-xzf', name], { cwd: output })
   const root = join(output, 'package')
-  assert.deepEqual(readdirSync(root).sort(), ['README.md', 'THIRD-PARTY-NOTICES.txt', 'dist', 'package.json'])
-  assert.equal(readFileSync(join(root, 'README.md'), 'utf8'), readFileSync(join(project, 'docs/install.md'), 'utf8'))
+  assert.deepEqual(readdirSync(root).sort(), ['LICENSE', 'README.md', 'THIRD-PARTY-NOTICES.txt', 'dist', 'package.json'])
+  for (const file of ['README.md', 'LICENSE'])
+    assert.equal(readFileSync(join(root, file), 'utf8'), readFileSync(join(project, file), 'utf8'))
   const packed = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+  assert.equal(manifest.private, true)
+  assert.equal(packed.private, undefined)
+  assert.equal(packed.license, 'MIT')
+  assert.deepEqual(packed.publishConfig, { access: 'public' })
+  assert.equal(packed.homepage, 'https://relay.steamfield.io')
+  assert.equal(packed.repository.url, 'git+https://github.com/steamfield/relay.git')
   assert.equal(packed.scripts, undefined)
   assert.equal(packed.devDependencies, undefined)
   assert.deepEqual(packed.bin, { relay: 'dist/cli/relay.js' })
   assert.ok(existsSync(join(root, packed.bin.relay)), packed.bin.relay)
   for (const guide of ['author-guide.md', 'large-systems.md'])
     assert.deepEqual(readFileSync(join(root, 'dist/cli/guide', guide)), readFileSync(join(project, 'docs', guide)))
-  for (const key of ['name', 'version', 'private', 'type', 'engines', 'exports', 'dependencies'])
+  for (const key of ['name', 'version', 'type', 'engines', 'exports', 'dependencies'])
     assert.deepEqual(packed[key], manifest[key], key)
   for (const target of Object.values(packed.exports)) assert.ok(existsSync(join(root, target)), target)
   const notices = readFileSync(join(root, 'THIRD-PARTY-NOTICES.txt'), 'utf8')
@@ -62,7 +69,7 @@ test('the packed command checks a file through the link npm creates in node_modu
   const cwd = directory(t, { 'one.md': '```mermaid\nflowchart LR\n  a[App] --> b[API]\n  %%@relay 1\n```\n' })
   const archive = await packLibrary({ project, output: cwd })
   const modules = join(cwd, 'node_modules')
-  const root = join(modules, 'relay-diagrams')
+  const root = join(modules, '@steamfield/relay')
   mkdirSync(root, { recursive: true })
   execFileSync('tar', ['-xzf', archive, '--strip-components=1', '-C', root], { cwd })
   const packed = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
@@ -88,7 +95,8 @@ test('packing twice gives the same bytes', async (t) => {
 const library = {
   'package.json': { name: 'sample', version: '1.0.0', files: ['dist'], dependencies: {} },
   'dist/index.js': 'export {}',
-  'docs/install.md': '# Install\n',
+  'README.md': '# Sample\n',
+  LICENSE: 'Sample license\n',
 }
 
 test('a library without a bin packs without a CLI build', async (t) => {
@@ -112,7 +120,7 @@ for (const missing of ['dist/cli/relay.js', '.qa/cli-inputs.json']) {
   })
 }
 
-for (const [missing, pattern] of [['docs/install.md', /docs\/install\.md/], ['dist/index.js', /dist/]]) {
+for (const [missing, pattern] of [['README.md', /README\.md/], ['LICENSE', /LICENSE/], ['dist/index.js', /dist/]]) {
   test(`packing without ${missing} fails by name and leaves no archive`, async (t) => {
     const kept = Object.fromEntries(Object.entries(library).filter(([name]) => name !== missing))
     const output = directory(t)
@@ -141,7 +149,7 @@ test('notices cover library dependencies and bundled packages, and nothing else'
     'node_modules/@scope/bundled/lib/index.js',
     'node_modules/@scope/bundled/lib/other.js',
   ])
-  assert.match(text.split('\n')[0], /Relay.*license.*undecided/i)
+  assert.match(text.split('\n')[0], /Relay is available under the MIT license/)
   for (const [heading, body] of [
     ['direct 1.0.0', 'Direct license'],
     ['shared 1.0.0', 'Nested license'],
@@ -175,7 +183,7 @@ for (const [entry, options] of [
   ['apps/vscode/src/host.mjs', {
     format: 'cjs', platform: 'node', external: ['vscode'],
     alias: Object.fromEntries(Object.entries(manifest.exports).map(([key, path]) => [
-      key.replace('.', 'relay-diagrams'), join(project, path),
+      key.replace('.', '@steamfield/relay'), join(project, path),
     ])),
   }],
 ]) {

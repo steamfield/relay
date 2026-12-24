@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
-import { decodeIndex, decodeScene, encodeIndex, encodeScene, validateScene } from 'relay-diagrams/payload'
-import { renderFigure } from 'relay-diagrams/render'
+import { decodeIndex, decodeScene, encodeIndex, encodeScene, validateScene } from '@steamfield/relay/payload'
+import { renderFigure } from '@steamfield/relay/render'
 import { value } from './fixtures.mjs'
 import { scene } from './nested-fixtures.mjs'
 import { scene as sequence } from './sequence-fixtures.mjs'
@@ -318,10 +318,10 @@ test('the explorer opens the part marked 2 messages and Back returns focus to it
   for (const layout of Object.values(child.layouts)) layout.routes.length = 2
   const html = [root, child].map((s, i) => value(renderFigure(s, { instanceId: 'store-v' + i }))).join('')
   const css = ['figure', 'interactive']
-    .map((id) => readFileSync(new URL(import.meta.resolve('relay-diagrams/' + id + '.css')), 'utf8'))
+    .map((id) => readFileSync(new URL(import.meta.resolve('@steamfield/relay/' + id + '.css')), 'utf8'))
     .join('\n')
   const bundle = await build({
-    entryPoints: ['relay-diagrams/explorer'], bundle: true, write: false, format: 'iife', globalName: 'relay',
+    entryPoints: ['@steamfield/relay/explorer'], bundle: true, write: false, format: 'iife', globalName: 'relay',
   })
   const browser = await chromium.launch()
   t.after(() => browser.close())

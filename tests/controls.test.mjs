@@ -2,7 +2,7 @@ import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
-import { compile } from 'relay-diagrams'
+import { compile } from '@steamfield/relay'
 import { cases, value } from './fixtures.mjs'
 
 let browser, script

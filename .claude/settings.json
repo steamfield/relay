@@ -21,7 +21,6 @@
       "Bash(git push -f *)",
       "Bash(git reset --hard *)",
       "Bash(git commit *--no-verify*)",
-      "Edit(./evidence/024/artifacts/**)",
       "Edit(./dist/**)",
       "Read(./**/.env)",
       "Read(./**/.env.*)"

@@ -1,5 +1,5 @@
 /**
- * The first half of mocks/032/state.html: an order that is paid, and then shipped or refunded. A view with
+ * The first half of research-archive:mocks/032/state.html: an order that is paid, and then shipped or refunded. A view with
  * both of its layouts, every number written by hand from the mock. Layout has rules of its own to meet, so
  * the two drawings here are for tests of drawing and of the published format.
  */

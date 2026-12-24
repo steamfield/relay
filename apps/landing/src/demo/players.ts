@@ -2,7 +2,7 @@
  * Loads the code some diagrams on a page need. Sequences and state stories need it to play, and a Gantt
  * chart to draw today's line and to take a reader from a task to what it changes and back.
  */
-import { loadPlayers } from "relay-diagrams/explorer";
+import { loadPlayers } from "@steamfield/relay/explorer";
 
 /**
  * Waits for what the diagrams in `container` need. If it doesn't arrive, those diagrams stay

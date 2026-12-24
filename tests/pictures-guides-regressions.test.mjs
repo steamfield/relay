@@ -1,8 +1,8 @@
 /** Holds the documents to the limits, settings and messages they give for the charts Mermaid draws. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compile, renderFigure } from 'relay-diagrams'
-import { prepareDocument } from 'relay-diagrams/publish'
+import { compile, renderFigure } from '@steamfield/relay'
+import { prepareDocument } from '@steamfield/relay/publish'
 import { document, value } from './fixtures.mjs'
 
 const lines = (count, line) => Array.from({ length: count }, (_, i) => line(i)).join('\n')

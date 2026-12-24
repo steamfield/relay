@@ -1,6 +1,6 @@
 # RFC 030 · Landing page
 
-[Project tracker](../README.md#project-tracker) · [Engineering guide](README.md) · Draft for the owner's review
+[Project tracker](../Plans/tracker.md) · [Engineering guide](README.md) · Draft for the owner's review
 
 | Scheduling | Agreement |
 | --- | --- |

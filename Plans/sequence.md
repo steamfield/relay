@@ -102,7 +102,7 @@ What happens where steps and branches meet:
 
 **Riley approves a mock before any of this is built.** One mock first: the checkout sequence above, mid-play, wide and at phone width side by side, because the phone decides most of the design. After a yes, dark, the still, a `par` with uneven branches, and a long one with every block type.
 
-**The first mock is approved**, 23 December 2026: [checkout, mid-play](../mocks/032/sequence-checkout.html). The set followed the same day, changed after a devil's advocate review: [dark](../mocks/032/sequence-dark.html), [still](../mocks/032/sequence-still.html), [together](../mocks/032/sequence-together.html) and [long](../mocks/032/sequence-long.html). [DESIGN.md](../DESIGN.md#sequence-diagrams) has the rules they locked.
+**The first mock is approved**, 23 December 2026: [checkout, mid-play](https://github.com/steamfield/relay/blob/research-archive/mocks/032/sequence-checkout.html). The set followed the same day, changed after a devil's advocate review: [dark](https://github.com/steamfield/relay/blob/research-archive/mocks/032/sequence-dark.html), [still](https://github.com/steamfield/relay/blob/research-archive/mocks/032/sequence-still.html), [together](https://github.com/steamfield/relay/blob/research-archive/mocks/032/sequence-together.html) and [long](https://github.com/steamfield/relay/blob/research-archive/mocks/032/sequence-long.html). [DESIGN.md](../DESIGN.md#sequence-diagrams) has the rules they locked.
 
 The mocks answer these questions:
 

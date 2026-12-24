@@ -1,4 +1,4 @@
-import { loadPlayers, mountArticle } from 'relay-diagrams/bootstrap'
+import { loadPlayers, mountArticle } from '@steamfield/relay/bootstrap'
 const article = document.querySelector('main')
 const loaded = await loadPlayers(article)
 const mounted = mountArticle(article)

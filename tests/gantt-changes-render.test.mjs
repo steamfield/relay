@@ -4,14 +4,14 @@ import { readFileSync } from 'node:fs'
 import { after, test } from 'node:test'
 import { fromHtml } from 'hast-util-from-html'
 import { chromium } from 'playwright-core'
-import { renderSheet } from 'relay-diagrams/author'
-import { layout } from 'relay-diagrams/layout'
-import { renderFigure, renderSvg } from 'relay-diagrams/render'
+import { renderSheet } from '@steamfield/relay/author'
+import { layout } from '@steamfield/relay/layout'
+import { renderFigure, renderSvg } from '@steamfield/relay/render'
 import { figure } from '../dist/render/figure.js'
 import { value } from './fixtures.mjs'
 import { linkedPlan, longPlan, plan } from './gantt-fixtures.mjs'
 
-const css = readFileSync(new URL(import.meta.resolve('relay-diagrams/figure.css')), 'utf8')
+const css = readFileSync(new URL(import.meta.resolve('@steamfield/relay/figure.css')), 'utf8')
 const linked = (scene = linkedPlan.scene, ties = linkedPlan.ties, theme = 'light') =>
   value(figure(scene, 'checkout', theme, undefined, false, ties))
 

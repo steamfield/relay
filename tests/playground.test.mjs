@@ -4,9 +4,9 @@ import { chromium } from 'playwright-core'
 import { readFile } from 'node:fs/promises'
 import { webServer } from '../scripts/web/server.mjs'
 import { examples } from '../scripts/demo/examples.mjs'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { prepareDocument } from 'relay-diagrams/publish'
-import { renderSvg } from 'relay-diagrams/render'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { prepareDocument } from '@steamfield/relay/publish'
+import { renderSvg } from '@steamfield/relay/render'
 import { loadCompiler, copyText, scope, proposal, preserveLines } from '../apps/web/playground/source.mjs'
 
 const server = webServer()

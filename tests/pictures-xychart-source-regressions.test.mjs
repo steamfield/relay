@@ -1,9 +1,9 @@
 /** Reading an XY chart: its words, where values are plotted, the range bars need, its mistakes and its table. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { parse, toView } from 'relay-diagrams/source'
-import { validateDocument } from 'relay-diagrams/validate'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { parse, toView } from '@steamfield/relay/source'
+import { validateDocument } from '@steamfield/relay/validate'
 import { pictureWords } from '../dist/render/picture-text.js'
 import { value } from './fixtures.mjs'
 import { typeExamples } from './pictures-types-fixtures.mjs'

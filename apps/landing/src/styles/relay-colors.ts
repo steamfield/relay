@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const theme = readFileSync(
-  createRequire(import.meta.url).resolve("relay-diagrams/theme.css"),
+  createRequire(import.meta.url).resolve("@steamfield/relay/theme.css"),
   "utf8",
 );
 

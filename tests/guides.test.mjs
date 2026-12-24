@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
-import { prepareDocument } from 'relay-diagrams/publish'
+import { prepareDocument } from '@steamfield/relay/publish'
 import { value } from './fixtures.mjs'
 import { pack } from './packed.mjs'
 import { serve } from './candidate/serve.mjs'
@@ -168,13 +168,13 @@ test('the pages built from the install guide show the story without scripts and 
 
 test('install examples import only what the package exports', () => {
   const { exports } = JSON.parse(read('package.json'))
-  const imports = fences(install, /^(js|ts|html|css|sh)\b/).flatMap((text) => text.match(/relay-diagrams\/[a-z][a-z.-]*(?=['"\s])/g) ?? [])
-  assert.ok(imports.includes('relay-diagrams/reader-worker'), 'the shell example is checked too')
-  assert.deepEqual(imports.filter((path) => !exports[path.replace('relay-diagrams', '.')]), [])
+  const imports = fences(install, /^(js|ts|html|css|sh)\b/).flatMap((text) => text.match(/@steamfield\/relay\/[a-z][a-z.-]*(?=['"\s])/g) ?? [])
+  assert.ok(imports.includes('@steamfield/relay/reader-worker'), 'the shell example is checked too')
+  assert.deepEqual(imports.filter((path) => !exports[path.replace('@steamfield/relay', '.')]), [])
 })
 
 test('the install guide stands alone with the candidate files', () => {
-  for (const file of ['relay-diagrams-0.1.0-alpha.0.tgz', 'relay-web.zip', 'relay-example-site.zip', 'relay-diagrams-0.1.0.vsix'])
+  for (const file of ['steamfield-relay-0.1.0.tgz', 'relay-web.zip', 'relay-example-site.zip', 'relay-diagrams-0.1.0.vsix'])
     assert.ok(install.includes(file), file)
   const links = [...install.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1])
   assert.deepEqual(links.filter((link) => !/^(https:\/\/|#|AUTHOR-GUIDE\.md$)/.test(link)), [])

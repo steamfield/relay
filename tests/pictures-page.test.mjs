@@ -1,9 +1,9 @@
 /** What readers see in a pie, in the camera's copy and in the numbers below it. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { renderFigure, renderSvg } from 'relay-diagrams/render'
-import { encodeIndex } from 'relay-diagrams/payload'
-import { compile } from 'relay-diagrams'
+import { renderFigure, renderSvg } from '@steamfield/relay/render'
+import { encodeIndex } from '@steamfield/relay/payload'
+import { compile } from '@steamfield/relay'
 import { value } from './fixtures.mjs'
 import { light, ratio, toHex } from './palettes.mjs'
 import { paintedPieScene, pieScene, shiftedDrawing } from './pictures-fixtures.mjs'

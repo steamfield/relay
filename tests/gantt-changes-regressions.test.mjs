@@ -1,8 +1,8 @@
 /** Parts that hold plans, and names that look like parts or tasks. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { parse } from 'relay-diagrams/source'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { parse } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 
 const fence = (...lines) => '~~~mermaid\n' + lines.join('\n') + '\n~~~\n'

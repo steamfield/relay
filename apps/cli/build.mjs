@@ -29,7 +29,7 @@ const { metafile } = await build({
   legalComments: "none",
   banner: { js: "#!/usr/bin/env node" },
   define: { RELAY_VERSION: JSON.stringify(version) },
-  external: ["relay-diagrams", "relay-diagrams/*"],
+  external: ["@steamfield/relay", "@steamfield/relay/*"],
 });
 for (const guide of ["author-guide.md", "large-systems.md"])
   await copyFile(join(project, "docs", guide), join(output, "guide", guide));

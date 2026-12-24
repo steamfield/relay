@@ -21,11 +21,11 @@ All 19, 23 and 36 documentation examples of these types parse in Mermaid 13, and
 
 | Mock | Light | Dark |
 | --- | --- | --- |
-| State, one thing at a time | [state](../mocks/032/state.html) | |
-| State, with regions, split, join and notes | [state-regions](../mocks/032/state-regions.html) | [dark](../mocks/032/state-regions-dark.html) |
-| ER | [er](../mocks/032/er.html) | [dark](../mocks/032/er-dark.html) |
-| Class | [class](../mocks/032/class.html) | [dark](../mocks/032/class-dark.html) |
-| A flowchart, the sequence in it, the states in that | [mixed](../mocks/032/mixed.html) | [dark](../mocks/032/mixed-dark.html) |
+| State, one thing at a time | [state](https://github.com/steamfield/relay/blob/research-archive/mocks/032/state.html) | |
+| State, with regions, split, join and notes | [state-regions](https://github.com/steamfield/relay/blob/research-archive/mocks/032/state-regions.html) | [dark](https://github.com/steamfield/relay/blob/research-archive/mocks/032/state-regions-dark.html) |
+| ER | [er](https://github.com/steamfield/relay/blob/research-archive/mocks/032/er.html) | [dark](https://github.com/steamfield/relay/blob/research-archive/mocks/032/er-dark.html) |
+| Class | [class](https://github.com/steamfield/relay/blob/research-archive/mocks/032/class.html) | [dark](https://github.com/steamfield/relay/blob/research-archive/mocks/032/class-dark.html) |
+| A flowchart, the sequence in it, the states in that | [mixed](https://github.com/steamfield/relay/blob/research-archive/mocks/032/mixed.html) | [dark](https://github.com/steamfield/relay/blob/research-archive/mocks/032/mixed-dark.html) |
 
 ## What they share
 
@@ -63,7 +63,7 @@ A part with more than ten rows shows the first ten and "6 more", and the text ve
 
 A flowchart's story says what a part is doing: running, waiting, done. A state diagram's says where something is. Using the first for the second would put "Running" next to Paid and "Idle" next to everything else.
 
-So a state diagram has a current state, drawn in action blue with the word "Now", as [the mock](../mocks/032/state.html) shows, and the words are "Now: Paid". `%%@send idle -> paid "Card approved"` takes a transition and moves it. `%%@state` is an error that points to `%%@send`.
+So a state diagram has a current state, drawn in action blue with the word "Now", as [the mock](https://github.com/steamfield/relay/blob/research-archive/mocks/032/state.html) shows, and the words are "Now: Paid". `%%@send idle -> paid "Card approved"` takes a transition and moves it. `%%@state` is an error that points to `%%@send`.
 
 | Situation | Rule |
 | --- | --- |
@@ -83,7 +83,7 @@ So a state diagram has a current state, drawn in action blue with the word "Now"
 
 Entities have no job color. They all keep data, so teal on every one would say nothing. Rows show the field's name, its type and a key mark. A comment goes in the text version.
 
-Crow's feet are the standard, and someone who isn't an engineer can't read them. So each end of a link gets the crow's foot and a small word next to it: "one", "one or none", "any number", "at least one". The text version says the whole sentence: "One customer places any number of orders." [The mock](../mocks/032/er.html) shows that they fit at 328 px, so they are always drawn and the legend leaves the crow's feet out.
+Crow's feet are the standard, and someone who isn't an engineer can't read them. So each end of a link gets the crow's foot and a small word next to it: "one", "one or none", "any number", "at least one". The text version says the whole sentence: "One customer places any number of orders." [The mock](https://github.com/steamfield/relay/blob/research-archive/mocks/032/er.html) shows that they fit at 328 px, so they are always drawn and the legend leaves the crow's feet out.
 
 Solid and dashed lines (whether one entity depends on the other to exist) keep their style. The legend says "one can't exist without the other" and "each can exist alone", and the text version says which one depends. Subgraphs are groups.
 

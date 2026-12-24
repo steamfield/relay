@@ -107,7 +107,7 @@ Accepted plain plate titles centered vertically, full peer stacks on phones, a p
 - Bounded delayed render tests by the actual Playwright request, release on cleanup and wait for that response. Added a foreign Host check independent of Origin.
 - Handled the late example failure separately so an author can still use a manual render. Moved narrow playback above the diagram to leave the whole drawing visible in page captures.
 
-The fix review confirmed the seven changes. We also disabled example selection until the response resolves, kept an early edit separate from Foreman, and made the startup test wait for the actual examples request. The [QA handoff](../evidence/poc/README.md) records the clean build and remaining design questions.
+The fix review confirmed the seven changes. We also disabled example selection until the response resolves, kept an early edit separate from Foreman, and made the startup test wait for the actual examples request. The [QA handoff](https://github.com/steamfield/relay/blob/research-archive/evidence/poc/README.md) records the clean build and remaining design questions.
 
 ## Follow-ups
 
@@ -119,7 +119,7 @@ Accepted all seven findings. Adapt only 005’s markdown-it branch locally for c
 
 ## Review and follow-ups for the integrated preview
 
-The owner's request to deliver Phase 2 records Proceed for the working demo. Start from the motion revision `bb64d2d`. Keep the earlier previews available. The [QA guide](../proof/009/README.md) and [scorecard](../evidence/009/README.md) describe this checkpoint.
+The owner's request to deliver Phase 2 records Proceed for the working demo. Start from the motion revision `bb64d2d`. Keep the earlier previews available. The [QA guide](https://github.com/steamfield/relay/blob/research-archive/proof/009/README.md) and [scorecard](https://github.com/steamfield/relay/blob/research-archive/evidence/009/README.md) describe this checkpoint.
 
 - Source and geometry review found adjacency and NUL handling errors, imprecise child diagnostics, terminals beyond the face and secondary text outside decisions. Corrected these with tests against both hosts and measured geometry.
 - Browser review found ambiguous reciprocal ownership, incorrect long reply text, missing locks, changes to an inspected delivery under reduced motion and a premature spoken location. Fixed and exercised mounted and hidden views.

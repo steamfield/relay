@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { chromium } from 'playwright-core'
-import { prepare } from 'relay-diagrams'
-import { layout } from 'relay-diagrams/layout'
+import { prepare } from '@steamfield/relay'
+import { layout } from '@steamfield/relay/layout'
 import { value } from './fixtures.mjs'
 import { phone, view, wide } from './sequence-fixtures.mjs'
 

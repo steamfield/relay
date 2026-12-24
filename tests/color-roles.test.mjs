@@ -3,14 +3,14 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test, { after, before } from 'node:test'
 import { chromium } from 'playwright-core'
-import { compile, renderFigure, renderSvg } from 'relay-diagrams'
-import { decodeScene, encodeScene } from 'relay-diagrams/payload'
+import { compile, renderFigure, renderSvg } from '@steamfield/relay'
+import { decodeScene, encodeScene } from '@steamfield/relay/payload'
 import { finish } from '../dist/color/roles.js'
 import { contrast } from '../dist/color/value.js'
 import { cases, value } from './fixtures.mjs'
 import { dark, light, strange, toHex } from './palettes.mjs'
 
-const css = readFileSync(new URL(import.meta.resolve('relay-diagrams/figure.css')), 'utf8')
+const css = readFileSync(new URL(import.meta.resolve('@steamfield/relay/figure.css')), 'utf8')
 let browser
 before(async () => (browser = await chromium.launch()))
 after(() => browser?.close())

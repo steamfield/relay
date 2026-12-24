@@ -2,7 +2,7 @@
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
 import { build } from 'esbuild'
-import { prepareDocument } from 'relay-diagrams/publish'
+import { prepareDocument } from '@steamfield/relay/publish'
 import { examples } from './examples.mjs'
 
 const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8')

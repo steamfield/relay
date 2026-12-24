@@ -1,8 +1,8 @@
 /** Mermaid's own parser reads the graph. Relay says what is wrong, and exactly where. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { parse } from 'relay-diagrams/source'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { parse } from '@steamfield/relay/source'
 import cases from './mermaid/flowchart-cases.json' with { type: 'json' }
 import specs from './mermaid/flowchart-v12-specs.json' with { type: 'json' }
 import { value } from './fixtures.mjs'

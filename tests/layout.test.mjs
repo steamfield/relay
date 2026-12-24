@@ -2,9 +2,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { layout } from 'relay-diagrams/layout'
-import { parse } from 'relay-diagrams/source'
-import { compileDocument } from 'relay-diagrams/markdown'
+import { layout } from '@steamfield/relay/layout'
+import { parse } from '@steamfield/relay/source'
+import { compileDocument } from '@steamfield/relay/markdown'
 import { clear } from './geometry.mjs'
 
 function unwrap(result) {

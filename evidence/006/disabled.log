@@ -1,4 +1,0 @@
-{"test":"desktopStartupMs","result":375}
-{"test":"desktop","result":{"engine":"Chrome/150.0.7871.250","viewport":[1440,900]}}
-{"test":"withoutDevelopmentExtensions","result":{"lines":[],"peer":[],"connected":[],"mermaid":["flowchart-v2","flowchart-v2","flowchart-v2","sequence"],"sequenceLabels":["Provider","Mailer","Provider","Mailer","Receipt","Accepted"],"theme":"vscode-dark"}}
-{"test":"isolatedProfileRemoved","result":true}

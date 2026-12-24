@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fromHtml } from 'hast-util-from-html'
-import { renderFigure, renderSvg } from 'relay-diagrams/render'
+import { renderFigure, renderSvg } from '@steamfield/relay/render'
 import { value } from './fixtures.mjs'
 import { dark, light, ratio } from './palettes.mjs'
 import { automaticScene, scene } from './sequence-play-fixtures.mjs'

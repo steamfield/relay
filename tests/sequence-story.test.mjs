@@ -1,11 +1,11 @@
 /** How the commands between messages set the clock, the state of each participant and the still. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compile } from 'relay-diagrams'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { decodeScene, encodeScene } from 'relay-diagrams/payload'
-import { parse, toView } from 'relay-diagrams/source'
-import { frameAt, outcome } from 'relay-diagrams/story'
+import { compile } from '@steamfield/relay'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { decodeScene, encodeScene } from '@steamfield/relay/payload'
+import { parse, toView } from '@steamfield/relay/source'
+import { frameAt, outcome } from '@steamfield/relay/story'
 import { value } from './fixtures.mjs'
 import { source, view as checkout } from './sequence-play-fixtures.mjs'
 

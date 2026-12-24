@@ -1,6 +1,6 @@
 # RFC 002 · Measure type and component geometry
 
-[Project tracker](../README.md#project-tracker) · [Engineering guide](README.md) · Independent research spike · Rank 1
+[Project tracker](../Plans/tracker.md) · [Engineering guide](README.md) · Independent research spike · Rank 1
 
 | Scheduling | Agreement |
 | --- | --- |
@@ -14,12 +14,12 @@ Choose a measurement strategy that produces the same line breaks on a build serv
 
 ## Experiment
 
-- [x] Capture [fixed-width specimens](../evidence/002/specimen/) and per-string results for story labels, identifier and script stress cases, status boards, owners and missing glyphs.
+- [x] Capture [fixed-width specimens](https://github.com/steamfield/relay/tree/research-archive/evidence/002/specimen) and per-string results for story labels, identifier and script stress cases, status boards, owners and missing glyphs.
 - [x] Compare Atkinson Hyperlegible Next with system advances. Record font fingerprints, license notices and costs. No embedded face is approved for distribution by this experiment.
 - [x] Compare loaded, late, failed and standalone SVG cases in Chromium and WebKit at two pixel ratios with CSS zoom. True browser zoom and Firefox remain open.
-- [x] Estimate state boxes and phone widths, then [run ELK with both faces](../evidence/002/README.md#layout-retest). The specimen tests rows separately. 009 must measure the complete board, focus, boundaries and routes together.
+- [x] Estimate state boxes and phone widths, then [run ELK with both faces](https://github.com/steamfield/relay/blob/research-archive/evidence/002/README.md#layout-retest). The specimen tests rows separately. 009 must measure the complete board, focus, boundaries and routes together.
 
-**Handoff.** Use versioned system advances plus 1 px per measured line for 009. Compare the bundled specimen visually before 010, especially for agent and host identifiers. Require native font, export and browser checks before claiming portability. See the [measurement results and limits](../evidence/002/README.md).
+**Handoff.** Use versioned system advances plus 1 px per measured line for 009. Compare the bundled specimen visually before 010, especially for agent and host identifiers. Require native font, export and browser checks before claiming portability. See the [measurement results and limits](https://github.com/steamfield/relay/blob/research-archive/evidence/002/README.md).
 
 ## Decision
 

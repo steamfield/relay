@@ -1,7 +1,7 @@
 /** What the system says about its plans, even on a page without scripts. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { prepareDocument } from 'relay-diagrams/publish'
+import { prepareDocument } from '@steamfield/relay/publish'
 import { figure } from '../dist/render/figure.js'
 import { value } from './fixtures.mjs'
 import { plan } from './gantt-fixtures.mjs'

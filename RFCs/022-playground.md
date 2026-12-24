@@ -1,6 +1,6 @@
 # RFC 022 · Build Playground and export
 
-[Project tracker](../README.md#project-tracker) · [Engineering guide](README.md) · Implementation · Rank 9
+[Project tracker](../Plans/tracker.md) · [Engineering guide](README.md) · Implementation · Rank 9
 
 | Scheduling | Agreement |
 | --- | --- |

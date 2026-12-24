@@ -2,7 +2,7 @@ import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { build } from 'esbuild'
-import { compile, renderFigure } from 'relay-diagrams'
+import { compile, renderFigure } from '@steamfield/relay'
 import { cases, value } from './fixtures.mjs'
 import { server } from '../scripts/demo/server.mjs'
 import { readFileSync } from 'node:fs'
@@ -14,7 +14,7 @@ before(async () => {
   url = 'http://127.0.0.1:' + web.address().port + '/'
   browser = await chromium.launch()
   player = (
-    await build({ entryPoints: ['relay-diagrams/player'], bundle: true, write: false, globalName: 'Relay' })
+    await build({ entryPoints: ['@steamfield/relay/player'], bundle: true, write: false, globalName: 'Relay' })
   ).outputFiles[0].text
 })
 after(async () => {
@@ -41,7 +41,7 @@ async function mount(t, key = 'rr', source = cases[key]) {
   const html = value(renderFigure(value(await compile(source)), { instanceId: 'qa' }))
   await page.setContent(html)
   for (const file of ['figure', 'interactive'])
-    await page.addStyleTag({ path: new URL(import.meta.resolve('relay-diagrams/' + file + '.css')).pathname })
+    await page.addStyleTag({ path: new URL(import.meta.resolve('@steamfield/relay/' + file + '.css')).pathname })
   await page.addScriptTag({ content: player })
   await page.evaluate(() => {
     window.figure = document.querySelector('figure')

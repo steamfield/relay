@@ -5,7 +5,7 @@
  */
 @layer theme, base, sf, relay, components, utilities;
 @import "tailwindcss";
-@import "relay-diagrams/theme.css" theme(static);
+@import "@steamfield/relay/theme.css" theme(static);
 @import "@steamfield/ui/reveal/styles.css";
 
 /* The theme button's class, or the system where no script can set one. */

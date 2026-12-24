@@ -1,7 +1,7 @@
 /** State diagrams as a reader sees them, before the renderer adds ink. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { layout } from 'relay-diagrams/layout'
+import { layout } from '@steamfield/relay/layout'
 import { value } from './fixtures.mjs'
 import { clear } from './geometry.mjs'
 import { withinCpu } from './cpu.mjs'

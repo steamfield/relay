@@ -1,8 +1,8 @@
 /** Place a story from its view, and check the marks a published drawing promises the player. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { layout } from 'relay-diagrams/layout'
-import { validateScene } from 'relay-diagrams/payload'
+import { layout } from '@steamfield/relay/layout'
+import { validateScene } from '@steamfield/relay/payload'
 import { value } from './fixtures.mjs'
 import { automaticScene, scene, view } from './sequence-play-fixtures.mjs'
 

@@ -22,7 +22,7 @@ npm run verify                  # types, lint, unit tests, build, browser tests
 
 Style with utility classes. Relay's stylesheets sit in a cascade layer under the page's own, so a utility wins over them without `!`. A value used twice becomes a token in `global.css`. CSS files are for markup Relay generates, and inline styles for values a script measures.
 
-Relay's colors come from `relay-diagrams/theme.css` as utilities such as `bg-relay-paper`, and code gets them from `src/styles/relay-colors.ts`. Never type one: a unit test finds it. `global.css` adds only the few colors Relay doesn't have. The docs site in the Hosts section has a palette of its own in `src/sections/hosts/site-colors.ts`, which its diagram gets through `colors`. Its `style` puts the page's utilities in the same palette, so the site can't drift from its diagram.
+Relay's colors come from `@steamfield/relay/theme.css` as utilities such as `bg-relay-paper`, and code gets them from `src/styles/relay-colors.ts`. Never type one: a unit test finds it. `global.css` adds only the few colors Relay doesn't have. The docs site in the Hosts section has a palette of its own in `src/sections/hosts/site-colors.ts`, which its diagram gets through `colors`. Its `style` puts the page's utilities in the same palette, so the site can't drift from its diagram.
 
 ## Examples
 

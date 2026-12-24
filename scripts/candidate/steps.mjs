@@ -1,6 +1,6 @@
 /** Runs one build step inside the exported project. `run-step.mjs` starts it there as its own process. */
 import { execFileSync } from 'node:child_process'
-import { copyFile, readFile, writeFile } from 'node:fs/promises'
+import { copyFile, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { archive } from './archive.mjs'
 import { packLibrary } from './library.mjs'
@@ -11,6 +11,13 @@ import { buildExtension } from '../../apps/vscode/build.mjs'
 
 const project = resolve(import.meta.dirname, '../..')
 const readPackage = async (path) => JSON.parse(await readFile(join(project, path), 'utf8'))
+
+/** npm's own name for the archive, which differs from the package's when it has a scope. */
+async function packedName(output) {
+  const archives = (await readdir(output)).filter((file) => file.endsWith('.tgz'))
+  if (archives.length !== 1) throw new Error(`Expected one library archive in ${output}, found ${archives.length}.`)
+  return archives[0]
+}
 
 const steps = {
   async web({ output, staging }) {
@@ -25,8 +32,7 @@ const steps = {
     return [{ file: await packLibrary({ project, output }), kind: 'library' }]
   },
   async site({ output, staging }) {
-    const { name, version } = await readPackage('package.json')
-    await buildSite({ library: join(output, `${name}-${version}.tgz`), output: staging })
+    await buildSite({ library: join(output, await packedName(output)), output: staging })
     await archive(staging, join(output, 'relay-example-site.zip'))
     return [{ file: 'relay-example-site.zip', kind: 'site' }]
   },

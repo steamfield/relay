@@ -1,9 +1,9 @@
 /** Plans the approved mocks don't have: long names, narrow columns, close markers, and views layout refuses. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compile } from 'relay-diagrams'
-import { layout } from 'relay-diagrams/layout'
-import { parse, toView } from 'relay-diagrams/source'
+import { compile } from '@steamfield/relay'
+import { layout } from '@steamfield/relay/layout'
+import { parse, toView } from '@steamfield/relay/source'
 import { prepare } from '../dist/core/prepare.js'
 import { value } from './fixtures.mjs'
 import { longPlan, plan } from './gantt-fixtures.mjs'

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
-import { renderFigure, renderSvg } from 'relay-diagrams'
+import { renderFigure, renderSvg } from '@steamfield/relay'
 import { value } from './fixtures.mjs'
 import { phone, scene, view, wide } from './sequence-fixtures.mjs'
 
@@ -466,7 +466,7 @@ for (const [name, words] of written)
     assert.ok(plainText(html.replace(/<svg[\s\S]*?<\/svg>/g, '')).includes(`${words} → Payments: ${words}`))
   })
 
-const css = readFileSync(new URL(import.meta.resolve('relay-diagrams/figure.css')), 'utf8')
+const css = readFileSync(new URL(import.meta.resolve('@steamfield/relay/figure.css')), 'utf8')
 let browser
 before(async () => (browser = await chromium.launch()))
 after(() => browser?.close())

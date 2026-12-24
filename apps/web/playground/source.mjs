@@ -2,8 +2,8 @@
 export async function loadCompiler() {
   try {
     const [markdown, { parse }, { afterSequenceHeader, diagramType }] = await Promise.all([
-      import('relay-diagrams/markdown'),
-      import('relay-diagrams/source'),
+      import('@steamfield/relay/markdown'),
+      import('@steamfield/relay/source'),
       import('../../../dist/source/mermaid/header.js'),
     ])
     return { ok: true, value: { ...markdown, parse, afterSequenceHeader, diagramType } }

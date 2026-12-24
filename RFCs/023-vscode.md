@@ -1,6 +1,6 @@
 # RFC 023 · Package the VS Code extension
 
-[Project tracker](../README.md#project-tracker) · [Engineering guide](README.md) · Implementation · Rank 9
+[Project tracker](../Plans/tracker.md) · [Engineering guide](README.md) · Implementation · Rank 9
 
 | Scheduling | Agreement |
 | --- | --- |
@@ -10,7 +10,7 @@
 | Owns | `apps/vscode` |
 | Product plans | [06c](../Plans/03-motion/apps/06c-vscode.md) · [P7, P8, P10, P11](../Product.md#what-ships) |
 
-Deliver an installable desktop VSIX under `apps/vscode`. Use the [dedicated side panel](../evidence/006/README.md). Share the reader, normalized block ranges and export rules with the web app. Use the documented fixtures as expected output while the web surfaces develop.
+Deliver an installable desktop VSIX under `apps/vscode`. Use the [dedicated side panel](https://github.com/steamfield/relay/blob/research-archive/evidence/006/README.md). Share the reader, normalized block ranges and export rules with the web app. Use the documented fixtures as expected output while the web surfaces develop.
 
 ## Validation for authors and agents
 

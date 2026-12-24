@@ -4,11 +4,11 @@ Instructions for coding agents working in this repository. Keep this file short,
 
 ## What this is
 
-Relay is a TypeScript library that draws the Mermaid diagrams in a Markdown file. It draws flowcharts, sequence, state, ER and class diagrams and Gantt charts itself, and has Mermaid draw pie charts, XY charts, mindmaps, timelines and Git graphs in Relay's colors. The drawings look finished without styling, comments in the source (`%%@...`) animate what happens step by step, and a part can hold a diagram of its own. It's a general tool for system diagrams. rr and Foreman appear in the docs only as reference cases.
+Relay is a TypeScript library that draws the Mermaid diagrams in a Markdown file. It draws flowcharts, sequence, state, ER and class diagrams and Gantt charts itself, and has Mermaid draw pie charts, XY charts, mindmaps, timelines and Git graphs in Relay's colors. The drawings look finished without styling, comments in the source (`%%@...`) animate what happens step by step, and a part can hold a diagram of its own. It's a general tool for system diagrams.
 
 Someone who isn't an engineer must be able to read a diagram Relay draws. That decides most design arguments.
 
-Nothing is published. The npm package is private, and the name, logo and domain are undecided.
+It's published as [`@steamfield/relay`](https://www.npmjs.com/package/@steamfield/relay) under the MIT license. The site, docs and Playground are at https://relay.steamfield.io, and the code at https://github.com/steamfield/relay. The root `package.json` stays `private`, so that only the archive the release workflow tested can be published.
 
 ## Commands
 
@@ -75,7 +75,7 @@ Data goes one way: source, then markdown, core, publish, then a page. [Architect
 
 | Question | Owner |
 | --- | --- |
-| What's done and what's next | [Project tracker](README.md#project-tracker), then [Plans/](Plans/README.md) |
+| What's done and what's next | [Project tracker](Plans/tracker.md), then [Plans/](Plans/README.md) |
 | Syntax and timing | [Language.md](Language.md) |
 | How it looks and moves | [DESIGN.md](DESIGN.md) |
 | What readers and authors can do | [Product.md](Product.md), [Apps.md](Apps.md) |
@@ -83,13 +83,12 @@ Data goes one way: source, then markdown, core, publish, then a page. [Architect
 | Why a decision was made | [RFCs/](RFCs/README.md), each with a delivery plan in `Plans/` |
 | What users read | [docs/](docs/author-guide.md) |
 
-Change the owner first, then whatever repeats it. `evidence/`, `experiments/`, `proof/` and `mocks/` record past work. Don't update them to match new behavior.
+Change the owner first, then whatever repeats it. `RFCs/`, `Plans/` and `specs/` record past work, so don't update them to match new behavior. The mocks, studies and recordings they link to are at the tag `research-archive`: `git show research-archive:<path>` prints one.
 
 ## Rules that aren't obvious from the code
 
 - Public functions return `Result`, never throw. A diagnostic has a code, a sentence, a repair, and a range at the exact token.
-- `evidence/024/artifacts` is a frozen release candidate with recorded hashes. Never rebuild or edit it. A new candidate gets its own folder.
 - `dist/` is build output. Edit `src/`.
 - The `.mjs` files in `src/` aren't type-checked (`allowJs` without `checkJs`). Write new modules in `.ts`.
 - A new public export needs a line in `tests/candidate/consumer.test.mjs`. Nothing in the normal gate notices if you forget.
-- Work on a branch. Merge to `main` locally after the owner approves. There's no remote, so nothing is pushed.
+- Work on a branch. Merge to `main` after the owner approves, and push only when the owner asks.

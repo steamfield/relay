@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { parseClass } from '@mermaid-js/diagram-class/language'
-import { compile } from 'relay-diagrams'
-import { parse, toView } from 'relay-diagrams/source'
+import { compile } from '@steamfield/relay'
+import { parse, toView } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 import cases from './mermaid/class-cases.json' with { type: 'json' }
 import specs from './mermaid/class-v12-specs.json' with { type: 'json' }

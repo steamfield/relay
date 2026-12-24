@@ -1,6 +1,6 @@
-import { mount } from 'relay-diagrams/player'
-import { mountExplorer } from 'relay-diagrams/explorer'
-import { renderSvg } from 'relay-diagrams/render'
+import { mount } from '@steamfield/relay/player'
+import { mountExplorer } from '@steamfield/relay/explorer'
+import { renderSvg } from '@steamfield/relay/render'
 
 const get = (id) => document.getElementById(id)
 const figures = get('figures'),

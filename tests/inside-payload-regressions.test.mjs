@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
-import { decodeIndex, encodeIndex, validateScene } from 'relay-diagrams/payload'
-import { prepareDocument } from 'relay-diagrams/publish'
-import { renderFigure } from 'relay-diagrams/render'
+import { decodeIndex, encodeIndex, validateScene } from '@steamfield/relay/payload'
+import { prepareDocument } from '@steamfield/relay/publish'
+import { renderFigure } from '@steamfield/relay/render'
 import { value } from './fixtures.mjs'
 import { scene as nested } from './nested-fixtures.mjs'
 import { scene as sequence } from './sequence-fixtures.mjs'
@@ -117,10 +117,10 @@ async function openPage(t, root, group) {
 /** A published run in a browser, before the explorer starts. */
 async function openHtml(t, html) {
   const css = ['figure', 'interactive']
-    .map((id) => readFileSync(new URL(import.meta.resolve('relay-diagrams/' + id + '.css')), 'utf8'))
+    .map((id) => readFileSync(new URL(import.meta.resolve('@steamfield/relay/' + id + '.css')), 'utf8'))
     .join('\n')
   const bundle = await build({
-    entryPoints: ['relay-diagrams/explorer'], bundle: true, write: false, format: 'iife', globalName: 'relay',
+    entryPoints: ['@steamfield/relay/explorer'], bundle: true, write: false, format: 'iife', globalName: 'relay',
   })
   const browser = await chromium.launch()
   t.after(() => browser.close())

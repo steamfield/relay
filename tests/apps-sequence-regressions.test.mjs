@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
-import { compileDocument } from 'relay-diagrams/markdown'
+import { compileDocument } from '@steamfield/relay/markdown'
 import { matchesEdit, openDocument } from '../apps/web/read/files.mjs'
 import { webServer } from '../scripts/web/server.mjs'
 import { document as read, value } from './fixtures.mjs'

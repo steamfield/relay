@@ -1,5 +1,5 @@
 /**
- * The messages of mocks/032/sequence-still.html without its blocks, as a view with both of its layouts.
+ * The messages of research-archive:mocks/032/sequence-still.html without its blocks, as a view with both of its layouts.
  * Every number is written by hand from the mock, so layout, drawing and the published format are each
  * tested without the others.
  */

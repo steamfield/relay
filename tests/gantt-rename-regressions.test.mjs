@@ -1,8 +1,8 @@
 /** Renames that would leave a broken plan or a task ID the reader can't use. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { renamePart } from 'relay-diagrams/author'
-import { compileDocument } from 'relay-diagrams/markdown'
+import { renamePart } from '@steamfield/relay/author'
+import { compileDocument } from '@steamfield/relay/markdown'
 import { document, value } from './fixtures.mjs'
 
 test('a broken plan about the bank stops a rename of payments in the same shop', () => {

@@ -59,7 +59,7 @@ Draw a legend under the map in the map's own shapes when a drawing has a colored
 
 ### Author colors
 
-Locked on 23 December 2026 with the [light](mocks/032/colors.html) and [dark](mocks/032/colors-dark.html) mocks. [The plan](Plans/theming.md) has the syntax.
+Locked on 23 December 2026 with the [light](https://github.com/steamfield/relay/blob/research-archive/mocks/032/colors.html) and [dark](https://github.com/steamfield/relay/blob/research-archive/mocks/032/colors-dark.html) mocks. [The plan](Plans/theming.md) has the syntax.
 
 - An author's color prints like a job color: it fills the part in a plain drawing and shows only at the edge in a story. Amber stays the strongest color, and a state wins while it lasts.
 - It replaces the job color. The part keeps its shape and icon, so a red store still looks like a store.
@@ -94,7 +94,7 @@ A running peer can show a short stroke advancing along its status indicator whil
 
 ### More flowchart shapes, link ends and groups
 
-Locked on 23 December 2026 with the [sample](mocks/032/flowchart.html), [dark](mocks/032/flowchart-dark.html), [shapes and link ends](mocks/032/flowchart-shapes.html) and [groups](mocks/032/flowchart-groups.html) mocks.
+Locked on 23 December 2026 with the [sample](https://github.com/steamfield/relay/blob/research-archive/mocks/032/flowchart.html), [dark](https://github.com/steamfield/relay/blob/research-archive/mocks/032/flowchart-dark.html), [shapes and link ends](https://github.com/steamfield/relay/blob/research-archive/mocks/032/flowchart-shapes.html) and [groups](https://github.com/steamfield/relay/blob/research-archive/mocks/032/flowchart-groups.html) mocks.
 
 - **Shapes stay plain** unless they mean something Relay already colors. A cylinder keeps data. A cylinder on its side is a queue.
 - **Stacked parts** sit up and to the right, because job colors print down and to the right. A link ends at the outermost sheet.
@@ -106,7 +106,7 @@ Locked on 23 December 2026 with the [sample](mocks/032/flowchart.html), [dark](m
 
 ### State diagrams
 
-Locked on 23 December 2026 with the [order mock](mocks/032/state.html), and [two things at once](mocks/032/state-regions.html) with its [dark](mocks/032/state-regions-dark.html) version. All of it is built.
+Locked on 23 December 2026 with the [order mock](https://github.com/steamfield/relay/blob/research-archive/mocks/032/state.html), and [two things at once](https://github.com/steamfield/relay/blob/research-archive/mocks/032/state-regions.html) with its [dark](https://github.com/steamfield/relay/blob/research-archive/mocks/032/state-regions-dark.html) version. All of it is built.
 
 - **The current state** prints action blue 6 px out of register, as the current step does in the controls, with a blue outline of 1.75 px, a 9 px dot and the word "Now" in semibold on the line of its name, 48 and 38 px from the right edge. A state with an author's color has that color on its whole face while it is current, with its lettering for "Now" too, or black or white where that would be hard to read. Amber keeps its one meaning, waiting.
 - **Room for "Now"** is reserved beside every state's name, so nothing moves.
@@ -126,7 +126,7 @@ Locked on 23 December 2026 with the [order mock](mocks/032/state.html), and [two
 
 ### ER diagrams
 
-Locked on 23 December 2026 with the [order store](mocks/032/er.html) and [dark](mocks/032/er-dark.html) mocks.
+Locked on 23 December 2026 with the [order store](https://github.com/steamfield/relay/blob/research-archive/mocks/032/er.html) and [dark](https://github.com/steamfield/relay/blob/research-archive/mocks/032/er-dark.html) mocks.
 
 - **A table** is a plain part, 230 px wide or up to 300 when its rows need it (wider only when the words at several upright links need the room), with corners of 4 and a 1.25 px line in stroke. Its name is above its fields, 15 px in semibold and 14 px from the left. It has no job color, because every table keeps data, and also none when it's opened from a cylinder. Only an author's color changes it. Weight, space and columns separate the name from the fields. There are no rules, stripes or cells.
 - **A field** is one 22 px row: key marks, the name as written, and the type at the right in secondary ink. A field's name is 13 px in ink, and semibold when it tells records apart. The type is 13 px too. A type that doesn't fit beside its name goes on the next line. Names in a table line up, past the most key marks any of its drawn fields has.
@@ -142,7 +142,7 @@ Locked on 23 December 2026 with the [order store](mocks/032/er.html) and [dark](
 
 ### Class diagrams
 
-Locked on 23 December 2026 with the [order code](mocks/032/class.html) and [dark](mocks/032/class-dark.html) mocks.
+Locked on 23 December 2026 with the [order code](https://github.com/steamfield/relay/blob/research-archive/mocks/032/class.html) and [dark](https://github.com/steamfield/relay/blob/research-archive/mocks/032/class-dark.html) mocks.
 
 - **A class** uses the same rows as a table. Its methods sit on one pale plate in tint, inset 6 px from the outline, with corners of 2 and no line. The legend says "what it can do". The plate is what separates them from the fields, in place of UML's rules. An author's color changes the class but not the plate, so the text on the plate keeps Relay's inks.
 - **An annotation** such as "interface" is the subtitle.
@@ -170,7 +170,7 @@ Locked on 23 December 2026 with the [order code](mocks/032/class.html) and [dark
 
 ### Sequence diagrams
 
-Locked on 23 December 2026 for [RFC 032](RFCs/032-mermaid.md). The mocks are [checkout mid-play](mocks/032/sequence-checkout.html), [dark](mocks/032/sequence-dark.html), [the still](mocks/032/sequence-still.html), [branches at the same time](mocks/032/sequence-together.html) and [a long one](mocks/032/sequence-long.html).
+Locked on 23 December 2026 for [RFC 032](RFCs/032-mermaid.md). The mocks are [checkout mid-play](https://github.com/steamfield/relay/blob/research-archive/mocks/032/sequence-checkout.html), [dark](https://github.com/steamfield/relay/blob/research-archive/mocks/032/sequence-dark.html), [the still](https://github.com/steamfield/relay/blob/research-archive/mocks/032/sequence-still.html), [branches at the same time](https://github.com/steamfield/relay/blob/research-archive/mocks/032/sequence-together.html) and [a long one](https://github.com/steamfield/relay/blob/research-archive/mocks/032/sequence-long.html).
 
 - **Participants** are ordinary parts in a row at the top, each with a line running down. The same rules decide their color, icon and dashed outline as in a flowchart, so a plain service has no icon. A person has one. A tall drawing repeats the row at the bottom.
 - **Messages** are horizontal links with the text above the line. A dotted line is a reply, and the legend says so.
@@ -193,7 +193,7 @@ Locked on 23 December 2026 for [RFC 032](RFCs/032-mermaid.md). The mocks are [ch
 
 ### Gantt charts
 
-Locked on 23 December 2026 with the [ten-task plan](mocks/032/gantt.html), [dark](mocks/032/gantt-dark.html), [a long plan](mocks/032/gantt-long.html), and arriving at [the shop](mocks/032/gantt-arrive.html), [a story](mocks/032/gantt-arrive-story.html) and [states](mocks/032/gantt-arrive-state.html). All of it is built: the drawing, its legend, its text version, the sections that open on a phone, today's line, arriving at a system and the way back.
+Locked on 23 December 2026 with the [ten-task plan](https://github.com/steamfield/relay/blob/research-archive/mocks/032/gantt.html), [dark](https://github.com/steamfield/relay/blob/research-archive/mocks/032/gantt-dark.html), [a long plan](https://github.com/steamfield/relay/blob/research-archive/mocks/032/gantt-long.html), and arriving at [the shop](https://github.com/steamfield/relay/blob/research-archive/mocks/032/gantt-arrive.html), [a story](https://github.com/steamfield/relay/blob/research-archive/mocks/032/gantt-arrive-story.html) and [states](https://github.com/steamfield/relay/blob/research-archive/mocks/032/gantt-arrive-state.html). All of it is built: the drawing, its legend, its text version, the sections that open on a phone, today's line, arriving at a system and the way back.
 
 - **A section** is a group: a full outline, an offset ground and its name inside. Each task has a paper strip on that ground, and the strip leads the eye from the name to the bar. There are no row lines or day lines.
 - **Wide:** the name and its dates on the left, the bar on the right, week or month dates along the top. Past 12 tasks the dates repeat at the bottom.
@@ -211,7 +211,7 @@ Locked on 23 December 2026 with the [ten-task plan](mocks/032/gantt.html), [dark
 
 ### Charts Mermaid draws
 
-Locked on 23 December 2026 with a [pie](mocks/032/chart-pie.html), [dark](mocks/032/chart-pie-dark.html), and an [XY chart](mocks/032/chart-xy.html), [dark](mocks/032/chart-xy-dark.html). Mermaid 13.0.0 drew both. All five types are built. Mindmaps, timelines and Git graphs have no mock, so the rules below are their design.
+Locked on 23 December 2026 with a [pie](https://github.com/steamfield/relay/blob/research-archive/mocks/032/chart-pie.html), [dark](https://github.com/steamfield/relay/blob/research-archive/mocks/032/chart-pie-dark.html), and an [XY chart](https://github.com/steamfield/relay/blob/research-archive/mocks/032/chart-xy.html), [dark](https://github.com/steamfield/relay/blob/research-archive/mocks/032/chart-xy-dark.html). Mermaid 13.0.0 drew both. All five types are built. Mindmaps, timelines and Git graphs have no mock, so the rules below are their design.
 
 - **The title** is the figure's heading, in the same place and size as for any other type. It isn't drawn inside the picture.
 - **Fills**, in order. The first three are job colors in a map, but in a chart they only tell one series from another:
@@ -293,7 +293,7 @@ Measure text against its actual surface, including the reversed board, amber pla
 
 ### Type and spacing
 
-Use a humanist sans with open counters for names and captions. Use monospace only for identifiers. Start the integrated review with system type using [conservative measurements](evidence/002/README.md). Compare Atkinson Hyperlegible Next at equal effective size. Judge word shape, dense ranks, quiet space around short names and the distinction between `I`, `l`, `1`, `0` and `O`. A technically safe fit can still fail the rr and Foreman comparison. Never compress a fallback to fit the original advances. Check the glyphs in `m1-linux`, `m4-mini` and `site-e2e`. Use tabular numerals for changing numbers.
+Use a humanist sans with open counters for names and captions. Use monospace only for identifiers. Start the integrated review with system type using [conservative measurements](https://github.com/steamfield/relay/blob/research-archive/evidence/002/README.md). Compare Atkinson Hyperlegible Next at equal effective size. Judge word shape, dense ranks, quiet space around short names and the distinction between `I`, `l`, `1`, `0` and `O`. A technically safe fit can still fail the rr and Foreman comparison. Never compress a fallback to fit the original advances. Check the glyphs in `m1-linux`, `m4-mini` and `site-e2e`. Use tabular numerals for changing numbers.
 
 | Token | Initial value in CSS px |
 | --- | --- |
@@ -316,11 +316,11 @@ Use 16 px port pitch and 12 px route lanes as starting points. Increase the sour
 
 **Compact stories.** Below 480 px of container width, start with the participants in the current step and the holders needed to explain it. Preserve essential offscreen facts in the caption or a short summary. Name any continuing peers. Indicate how many parts are shown and provide Show full map and a way back. Preserve focus, playback position and step on switch. Keep the selected neighborhood stable through every phase of a step. Use the full graph when it already fits.
 
-**Nested diagrams.** Show an offset stack with a visible count of internal parts. Make the entire plate or group heading operable. Use a path, Back and a synchronized, collapsible outline. Put dashed outside neighbors at the boundary. On a phone, fit [both interiors](mocks/11-visual-languages.html#inside) in the column with no horizontal scrolling. Try a vertical main route with secondary nodes beside it. Keep the outline accessible for the dense root. Move the entire drawing toward the selected component, keeping its edges and neighbors attached. Clear the label as the interior resolves at the same focal point. Reverse the camera on return. Keep the path and controls at reading size. Avoid a floating panel or a second border. Use the [Phase 2.1 recording](evidence/009/motion.mp4) as the motion reference pending QA. Switch instantly with reduced motion. Follow the [navigation contract](specs/2026-12-14-nested-diagrams.md).
+**Nested diagrams.** Show an offset stack with a visible count of internal parts. Make the entire plate or group heading operable. Use a path, Back and a synchronized, collapsible outline. Put dashed outside neighbors at the boundary. On a phone, fit [both interiors](https://github.com/steamfield/relay/blob/research-archive/mocks/11-visual-languages.html#inside) in the column with no horizontal scrolling. Try a vertical main route with secondary nodes beside it. Keep the outline accessible for the dense root. Move the entire drawing toward the selected component, keeping its edges and neighbors attached. Clear the label as the interior resolves at the same focal point. Reverse the camera on return. Keep the path and controls at reading size. Avoid a floating panel or a second border. Use the [Phase 2.1 recording](https://github.com/steamfield/relay/blob/research-archive/evidence/009/motion.mp4) as the motion reference pending QA. Switch instantly with reduced motion. Follow the [navigation contract](specs/2026-12-14-nested-diagrams.md).
 
 **Keep controls within reach on tall diagrams.** A phone reader following the bottom worker must be able to pause without scrolling back to the top. Test a compact control strip that stays within the figure while it is in view, reserves space and never covers labels or captures page scrolling. Keep the current step title visible beside it. Returning to a named step should take one selection, without playing through earlier events.
 
-**Measure phone content after margins.** The [reference page](evidence/phone/README.md) gives a 360 px viewport a 328 px article slot and a 320 px viewport a 288 px slot. Subtract internal padding again before placing labels. Keep the 12 px minimum after all SVG transforms. Test the same widths inside an editor pane.
+**Measure phone content after margins.** The [reference page](https://github.com/steamfield/relay/blob/research-archive/evidence/phone/README.md) gives a 360 px viewport a 328 px article slot and a 320 px viewport a 288 px slot. Subtract internal padding again before placing labels. Keep the 12 px minimum after all SVG transforms. Test the same widths inside an editor pane.
 
 **Check the first still at phone size.** With the figure at the top of a 360 by 640 px viewport, a reader must identify the holder, waiting callers and their location without scrolling or playing. Test inside the actual page margins. When the full drawing cannot fit, show the selected caption and a compact state summary derived from the settled snapshot. This must work even at `busy`, where no packet is moving. Keep this summary in the server-rendered version.
 
@@ -356,6 +356,6 @@ Show each poster for five seconds with controls hidden. Ask a reviewer to identi
 
 ## Switchboard handoff
 
-Use the [active references](mocks/README.md) for visual comparison. The [platform target](mocks/screenshots/languages/platform-switchboard-1120.png) sets the composition standard. The [working mock](mocks/screenshots/figures/platform-plain-1120-light.png) exposes layout issues. Follow the [review notes](mocks/REVIEW.md) when they differ. The hand-built examples show visual intent. They grant no exception to the layout, language or accessibility requirements.
+Use the [active references](https://github.com/steamfield/relay/blob/research-archive/mocks/README.md) for visual comparison. The [platform target](https://github.com/steamfield/relay/blob/research-archive/mocks/screenshots/languages/platform-switchboard-1120.png) sets the composition standard. The [working mock](https://github.com/steamfield/relay/blob/research-archive/mocks/screenshots/figures/platform-plain-1120-light.png) exposes layout issues. Follow the [review notes](https://github.com/steamfield/relay/blob/research-archive/mocks/REVIEW.md) when they differ. The hand-built examples show visual intent. They grant no exception to the layout, language or accessibility requirements.
 
 Use regular-width humanist sans for names and secondary text. Reserve code type for identifiers. Seravek stands in for the type choice in the mocks. Confirm font licensing, fallback metrics, dark surfaces, color contrast and actual motion in [02](Plans/02-static/02-feasibility.md). The contract excludes decorative pills, all-caps tracking, condensed type, single-sided borders and divider bars.

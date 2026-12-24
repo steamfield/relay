@@ -1,8 +1,8 @@
 /** One Mermaid fence can hold a whole run of views. */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { parse } from 'relay-diagrams/source'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { parse } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
 
 const fence = (body) => '~~~mermaid\n' + body + '\n~~~'

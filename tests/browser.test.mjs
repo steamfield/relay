@@ -3,10 +3,10 @@ import assert from 'node:assert/strict'
 import { build } from 'esbuild'
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright-core'
-import { compile, renderSvg, renderFigure } from 'relay-diagrams'
+import { compile, renderSvg, renderFigure } from '@steamfield/relay'
 import { cases, value } from './fixtures.mjs'
 
-const css = readFileSync(new URL(import.meta.resolve('relay-diagrams/figure.css')), 'utf8')
+const css = readFileSync(new URL(import.meta.resolve('@steamfield/relay/figure.css')), 'utf8')
 
 test('the standalone browser compiler agrees with Node on geometry, text and every named SVG', async (t) => {
   const browser = await chromium.launch()

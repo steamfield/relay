@@ -1,7 +1,7 @@
 /** Draws one view of a document, with everything a model needs to improve it. */
 
-import { describe, drawView, summarize } from "relay-diagrams/author";
-import { prepareDocument } from "relay-diagrams/publish";
+import { describe, drawView, summarize } from "@steamfield/relay/author";
+import { prepareDocument } from "@steamfield/relay/publish";
 import { linkTo, playgroundAt } from "../core/playground";
 import type { Shot } from "../platform/chrome";
 import { type Answer, accepted } from "./run";

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { parseSequence } from '@mermaid-js/diagram-sequence/language'
-import { parse } from 'relay-diagrams/source'
+import { parse } from '@steamfield/relay/source'
 import specs from './mermaid/sequence-v12-specs.json' with { type: 'json' }
 
 // Mermaid keeps the spelling of a line break in the model. Relay gives the drawing a newline.

@@ -1,6 +1,6 @@
 # RFC 003 · Test the source language and parser
 
-[Project tracker](../README.md#project-tracker) · [Engineering guide](README.md) · Independent research spike · Rank 1
+[Project tracker](../Plans/tracker.md) · [Engineering guide](README.md) · Independent research spike · Rank 1
 
 | Scheduling | Agreement |
 | --- | --- |
@@ -14,7 +14,7 @@ Decide how much of the [language](../Language.md) Relay must parse itself. A sma
 
 ## Result
 
-Use a bounded scanner with original UTF-16 ranges. Both [Mermaid oracles](../evidence/003/README.md) needed a DOM on the platform input and exposed no graph spans. Keep them in development checks. Apply the [portable ID rules](../Language.md#supported-graph-language) to graph identifiers. [008](008-readers.md) owns the [three author sessions](../experiments/003/author-task.md) before 010 can accept the language.
+Use a bounded scanner with original UTF-16 ranges. Both [Mermaid oracles](https://github.com/steamfield/relay/blob/research-archive/evidence/003/README.md) needed a DOM on the platform input and exposed no graph spans. Keep them in development checks. Apply the [portable ID rules](../Language.md#supported-graph-language) to graph identifiers. [008](008-readers.md) owns the [three author sessions](https://github.com/steamfield/relay/blob/research-archive/experiments/003/author-task.md) before 010 can accept the language.
 
 ## Experiment
 

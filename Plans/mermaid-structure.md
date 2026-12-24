@@ -398,7 +398,7 @@ Every phase depends on the one before, so ownership only has to be disjoint insi
 
 Scaffold: ae1dda1
 Tag: mermaid-run-3-phase-1
-Demo: put the order from [the state mock](../mocks/032/state.html) in a fence with `direction LR`, without steps. `npm run diagrams -- demo.md --out out --phone` draws it both ways, with its dots, its choice and Shipping as a group. The same file opens in Read.
+Demo: put the order from [the state mock](https://github.com/steamfield/relay/blob/research-archive/mocks/032/state.html) in a fence with `direction LR`, without steps. `npm run diagrams -- demo.md --out out --phone` draws it both ways, with its dots, its choice and Shipping as a group. The same file opens in Read.
 
 The scaffold adds the parser, the types, the words in `state-words.ts`, the stubs and the registration for `state`, and copies Mermaid's state cases. It writes `tests/state-fixtures.mjs`: one literal `View` with its literal wide and phone `Geometry`, checked by hand against the mock. Where a brief and the fixture differ, the fixture wins, except that its two drawings are an example. Lane b doesn't have to reproduce their numbers. Lanes c and d test on it, and lane b on views written as literals, so none waits for another. Tests and code of a lane go to separate agents, tests first. `tests/state.test.mjs` goes from Markdown to a figure, fails in the scaffold and passes when all four land. The scaffold also changes `tests/markdown.test.mjs` and `tests/mermaid.test.mjs`, which use a state diagram as a type Relay refuses, and updates Architecture.md. Phase 5's scaffold does the same for `classDiagram` in the second.
 
@@ -521,7 +521,7 @@ Test cases:
 
 Scaffold: 04e2789
 Tag: mermaid-run-3-phase-2
-Demo: [the regions mock](../mocks/032/state-regions.html)'s source draws with both regions, the split, the join and its notes. A flowchart part opens to it, and a state in it opens to a flowchart. A flowchart with `accTitle` draws.
+Demo: [the regions mock](https://github.com/steamfield/relay/blob/research-archive/mocks/032/state-regions.html)'s source draws with both regions, the split, the join and its notes. A flowchart part opens to it, and a state in it opens to a flowchart. A flowchart with `accTitle` draws.
 Depends on: phase 1
 
 The scaffold adds `region`, `attached`, `shareParts` with its test, `addAccessible`, which sequences and state diagrams use already, and `tests/state-regions-fixtures.mjs`: the regions mock as a source, a literal `View` and a scene with the mock's own numbers. It moves the reading of `accTitle` out of `sequence.ts`. The tests of lane d add the entry for `state` in `tests/diagram-types.mjs`.
@@ -619,7 +619,7 @@ Test cases:
 ### Phase 3: An order's life plays
 
 Tag: mermaid-run-3-phase-3
-Demo: [the state mock](../mocks/032/state.html) plays inside the shop's Orders part, wide and on a phone. "Now" moves from Placed to Paid to Packing. In the regions source both regions say "Now", and the join says "1 of 2 here".
+Demo: [the state mock](https://github.com/steamfield/relay/blob/research-archive/mocks/032/state.html) plays inside the shop's Orders part, wide and on a phone. "Now" moves from Placed to Paid to Packing. In the regions source both regions say "Now", and the join says "1 of 2 here".
 Depends on: phase 2
 
 The scaffold gives `Playable.summary` its frame, `SceneType` its `account` and `checkStory`, and the limits their fields for sends and checkpoints. It implements `whereabouts` and `follow` in `story/states.ts`, because lanes a, b and c all call them, with their tests in `tests/states-at.test.mjs`. It stubs `player/state.ts`, adds the loader and the `register` call, and writes `tests/state-play-fixtures.mjs`: the two mocks' sources with the literal whereabouts at the end of each step.
@@ -721,7 +721,7 @@ Settled in the scaffold:
 ### Phase 4: ER diagrams
 
 Tag: mermaid-run-3-phase-4
-Demo: the shop's order store opens to [its six tables](../mocks/032/er.html), wide and on a phone, with words at both ends of each link. A step in it is an error that says why.
+Demo: the shop's order store opens to [its six tables](https://github.com/steamfield/relay/blob/research-archive/mocks/032/er.html), wide and on a phone, with words at both ends of each link. A step in it is an error that says why.
 Depends on: phase 3
 
 The scaffold adds the parser, the types marked phase 4, the new ends in `reach` (the type check asks for them), `table-words.ts`, the registration for `er` and `tests/er-fixtures.mjs`, checked against the mock as in phase 1. `tests/er.test.mjs` passes when all four lanes land.
@@ -829,7 +829,7 @@ Settled in the scaffold:
 ### Phase 5: Class diagrams
 
 Tag: mermaid-run-3-phase-5
-Demo: the shop's Payments part opens to [its classes](../mocks/032/class.html), wide and on a phone. Every link says what it means.
+Demo: the shop's Payments part opens to [its classes](https://github.com/steamfield/relay/blob/research-archive/mocks/032/class.html), wide and on a phone. Every link says what it means.
 Depends on: phase 4
 
 The scaffold adds the parser, `relation`, the words of the eight relations and four visibilities, the registration for `class` and `tests/class-fixtures.mjs`. Most of phase 4 is used as it is.

@@ -1,5 +1,5 @@
 /**
- * mocks/032/sequence-checkout.html as a story: Payments asks the bank, waits, and hears back. A view with both of
+ * research-archive:mocks/032/sequence-checkout.html as a story: Payments asks the bank, waits, and hears back. A view with both of
  * its layouts, every number written by hand from the mock, so drawing and playing don't need the compiler.
  */
 import { phone as plainPhone, view as plainView, wide as plainWide } from './sequence-fixtures.mjs'

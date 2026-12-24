@@ -1,6 +1,6 @@
 # RFC 027 · Prepare distribution and rollback
 
-[Project tracker](../README.md#project-tracker) · [Engineering guide](README.md) · Release work · Rank 12
+[Project tracker](../Plans/tracker.md) · [Engineering guide](README.md) · Release work · Rank 12
 
 | Scheduling | Agreement |
 | --- | --- |

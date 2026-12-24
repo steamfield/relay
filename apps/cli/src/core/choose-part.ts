@@ -1,6 +1,6 @@
 /** Picks the part that was meant, since two diagrams in a file can have the same path. */
 
-import type { NamedPart } from "relay-diagrams/author";
+import type { NamedPart } from "@steamfield/relay/author";
 
 type Choice = { part: NamedPart } | { problem: "missing" | "unclear"; message: string };
 

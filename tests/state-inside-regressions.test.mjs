@@ -1,9 +1,9 @@
 /** Names and commands that could be mistaken for something in the surrounding diagram. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { renamePart } from 'relay-diagrams/author'
-import { compileDocument } from 'relay-diagrams/markdown'
-import { decodeIndex, encodeIndex, validateScene } from 'relay-diagrams/payload'
+import { renamePart } from '@steamfield/relay/author'
+import { compileDocument } from '@steamfield/relay/markdown'
+import { decodeIndex, encodeIndex, validateScene } from '@steamfield/relay/payload'
 import { value } from './fixtures.mjs'
 import { scene } from './state-regions-fixtures.mjs'
 

@@ -4,15 +4,15 @@
 
 **Original recommendation.** Start [009](009-proof.md), prepare [008](008-readers.md) in parallel and hold [010](010-foundation.md). Two independent devil’s advocate reviews covered every numbered RFC after the first research round. One traced technical dependencies and experimental evidence. The other checked the product requirements, design floor, support apps and study protocols. Both reached this recommendation. The dispositions below include corrections made after their reviews.
 
-The [tracker](../README.md#project-tracker) and [guide](README.md#scheduling) agree on 29 RFCs, 13 ranks and 37 direct dependencies. No cycle or incorrect parallel assignment was found. The main risks came from agreements between modules and what the proposed tests could actually establish.
+The [tracker](../Plans/tracker.md) and [guide](README.md#scheduling) agree on 29 RFCs, 13 ranks and 37 direct dependencies. No cycle or incorrect parallel assignment was found. The main risks came from agreements between modules and what the proposed tests could actually establish.
 
 ## Findings that change execution
 
 | Finding | Action and evidence |
 | --- | --- |
-| A selection skipped the reading pause | Corrected the [navigation experiment](../evidence/007/README.md#motion-preference-retest). Five failing checks exposed the difference. The restored run passed 30 model tests and 152 Chromium checks. The real player still needs the same assertions. |
-| Valid Markdown could lose a diagram or hide a sibling | [Cross-parser checks](../evidence/003/README.md#cross-parser-cases) and [combined document failures](../evidence/007/README.md#document-limits-found-during-review) are now [first checks in 009](009-proof.md#first-integration-checks). These remain open for integrated code. |
-| Study controls and phone content changed the question | Retired the mock URLs from participant use. The [008 protocol](../experiments/008/protocol.md) requires a separate verified presentation. The author and Shop exercises are independent. No participant evidence exists yet. |
+| A selection skipped the reading pause | Corrected the [navigation experiment](https://github.com/steamfield/relay/blob/research-archive/evidence/007/README.md#motion-preference-retest). Five failing checks exposed the difference. The restored run passed 30 model tests and 152 Chromium checks. The real player still needs the same assertions. |
+| Valid Markdown could lose a diagram or hide a sibling | [Cross-parser checks](https://github.com/steamfield/relay/blob/research-archive/evidence/003/README.md#cross-parser-cases) and [combined document failures](https://github.com/steamfield/relay/blob/research-archive/evidence/007/README.md#document-limits-found-during-review) are now [first checks in 009](009-proof.md#first-integration-checks). These remain open for integrated code. |
+| Study controls and phone content changed the question | Retired the mock URLs from participant use. The [008 protocol](https://github.com/steamfield/relay/blob/research-archive/experiments/008/protocol.md) requires a separate verified presentation. The author and Shop exercises are independent. No participant evidence exists yet. |
 | Unassigned index validation left a failure path uncovered | 014 resolves each run, 015 owns encoding and validation, 018 publishes it, 019 verifies actual targets and 020 checks recovery across roots. 010 supplies example records and damage cases for parallel work. |
 | A poster-only exporter could pass | The [app walkthrough](../Apps.md#walkthrough-for-acceptance) checks nonposter outcomes, detached child copy and conflicting source and preview targets. |
 | Complete reports could conceal a failed release | 024 prepares and freezes the comparison materials. 025 owns review in the actual page context. 026 collects the [pilot results](../Quality-bar.md#release-pilot). 027 requires the complete set to pass. |

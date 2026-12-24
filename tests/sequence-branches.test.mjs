@@ -1,10 +1,10 @@
 /** Which messages become steps, and which stay just in the drawing. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compile } from 'relay-diagrams'
-import { decodeScene, encodeScene } from 'relay-diagrams/payload'
-import { parse } from 'relay-diagrams/source'
-import { frameAt, outcome } from 'relay-diagrams/story'
+import { compile } from '@steamfield/relay'
+import { decodeScene, encodeScene } from '@steamfield/relay/payload'
+import { parse } from '@steamfield/relay/source'
+import { frameAt, outcome } from '@steamfield/relay/story'
 import { value } from './fixtures.mjs'
 
 const header = 'sequenceDiagram\n%%@relay 1\n'
