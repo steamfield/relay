@@ -1,6 +1,6 @@
 # Write a Relay diagram
 
-Put a diagram in a `mermaid` fence in Markdown. A [flowchart](#flowcharts) shows the parts of a system and how they connect, and a [sequence diagram](#sequence-diagrams) who says what, in order. A [state diagram](#state-diagrams) follows one thing through its stages. An [ER diagram](#er-diagrams) shows what a system keeps, and a [class diagram](#class-diagrams) how its code fits together. A [Gantt chart](#gantt-charts) shows what happens when, and what it changes.
+Put a diagram in a `mermaid` fence in Markdown. A [flowchart](#flowcharts) shows the parts of a system and how they connect, and a [sequence diagram](#sequence-diagrams) who says what, in order. A [state diagram](#state-diagrams) follows one thing through its stages. An [ER diagram](#er-diagrams) shows what a system keeps, and a [class diagram](#class-diagrams) how its code fits together. A [Gantt chart](#gantt-charts) shows what happens when, and what it changes. There are also [charts, mindmaps, timelines and Git graphs](#charts-mindmaps-timelines-and-git-graphs).
 
 Start with a flowchart:
 
@@ -27,14 +27,13 @@ Choose a [shape](#shapes) with `@`. Either end of a link can have an arrow, circ
 ```mermaid
 flowchart LR
   scan[Scanner] --o files@{ shape: docs, label: "Scanned pages" }
-  why@{ shape: note, label: "Deleted after<br/>30 days" } -.- files
 ```
 
 Group parts with `subgraph local[Your laptop]`, and finish with `end`.
 
 On a wide page, `--->` skips a column, `---->` skips two, and `~~~` places a part after another without drawing a line. Phones ignore all three.
 
-A thick arrow (`==>`) marks the main route. A story draws it at normal weight, because heavy lines there mean a part is held.
+A thick arrow (`==>`) marks the main route, but not in a story, where heavy lines mean a part is held.
 
 ## Tell a story
 
@@ -61,7 +60,7 @@ flowchart LR
 
 ### Wait, then reply
 
-`%%@state` sets a part to `idle`, `running`, `waiting`, `done` or `failed`, with an optional reason. It changes when the step's messages arrive and lasts until you set it again. The sender always comes first in `%%@send`, so a reply is `lab -> desk` even though the graph only draws `desk --> lab`. `%%@poster` picks the step shown before play.
+`%%@state` sets a part to `idle`, `running`, `waiting`, `done` or `failed`, with an optional reason. It changes when the step's messages arrive and lasts until you set it again. The sender comes first, so a reply is `lab -> desk` even though the graph draws `desk --> lab`. `%%@poster` picks the step shown before play.
 
 ```mermaid
 flowchart LR
@@ -123,13 +122,11 @@ sequenceDiagram
   end
 ```
 
-Put `%%@relay 1` before the first message. Alone, it plays the messages one by one. A step plays the messages under it, without `%%@send`. Put `%%@state` under the message that causes it, and name what the part waits for: "For the bank's answer".
+Put `%%@relay 1` before the first message. Alone, it plays the messages one by one. A step plays the messages under it, without `%%@send`. Put `%%@state` under the message that causes it, and say what the part waits for.
 
 `alt` and `else` show what can happen instead. The drawing shows both branches and the story plays the first. To play the other, write `%%@take` on its own line under `else Declined`.
 
-`#` starts a comment in a sequence, so the rest of the line is lost. In a message, write `#35;` instead. For the background color of a `box` or `rect`, use a name such as `lightblue`, because `#f4a6a0` doesn't work.
-
-On a phone, playing shows one step at a time with the names above it. Six or more participants scroll sideways.
+`#` starts a comment in a sequence, so write `#35;` in a message. Color a `box` or `rect` with a name such as `lightblue`, not `#f4a6a0`.
 
 ## State diagrams
 
@@ -149,17 +146,15 @@ Braces put states inside another, and `--` separates things that happen at the s
 stateDiagram-v2
   state "In progress" as busy {
     [*] --> Packed
-    Packed --> Delivered
     --
     [*] --> Invoiced
-    Invoiced --> Paid
   }
   [*] --> Ordered
   Ordered --> busy : in stock
   note right of Ordered : Can be cancelled
 ```
 
-A semicolon ends the text after a colon, so write `#59;` for one. Relay warns when it leaves out `scale`, a note without a state, or a `state Lost` that nothing else mentions.
+A semicolon ends the text after a colon, so write `#59;` for one.
 
 To play it, send along the arrows. `start` is the `[*]` outside all braces.
 
@@ -189,14 +184,7 @@ A send starts where something is now and follows the arrow's direction. `%%@then
 
 ## ER diagrams
 
-This reads "One customer places any number of orders":
-
-```mermaid
-erDiagram
-  Customer ||..o{ Order : places
-```
-
-At the right end, `||` means one, `o|` one or none, `o{` any number and `|{` at least one. Turn them around for the left end, as in `}o`.
+A link such as `Customer ||..o{ Order : places` reads "One customer places any number of orders". At the right end, `||` means one, `o|` one or none, `o{` any number and `|{` at least one. Turn them around for the left end, as in `}o`.
 
 Use `..` when both can exist alone and `--` when one can't exist without the other. In braces, write each field's type, then its name. `PK` tells records apart, `FK` points to another table and `UK` is never repeated.
 
@@ -214,18 +202,11 @@ erDiagram
   order ||--|{ "Order line" : contains
 ```
 
-A table or class draws ten rows and counts the rest. The text version has them all, with the comments. ER diagrams have no steps.
+A table or class draws ten rows and counts the rest. The text version has them all. ER diagrams have no steps.
 
 ## Class diagrams
 
-Keep these for readers who work on the code. This reads "Card is a kind of Payment":
-
-```mermaid
-classDiagram
-  Card --|> Payment
-```
-
-Relay writes the meaning on each link, unless you put your own words after a colon. `--|>` says "is a kind of", `..|>` "acts as", `--*` "is part of", `--o` "belongs to", `-->` "knows about" and `..>` "uses".
+Keep these for readers who work on the code. Relay writes the meaning on each link, unless you put your own words after a colon. `--|>` says "is a kind of", `..|>` "acts as", `--*` "is part of", `--o` "belongs to", `-->` "knows about" and `..>` "uses".
 
 List fields, then methods with parentheses. `+` means anyone can use it and `-` only the class itself. Quotes at the ends of a link say how many.
 
@@ -239,19 +220,16 @@ classDiagram
     -String lastFour
     +pay(amount) Receipt
   }
-  class Order {
-    +total() Money
-  }
   Card ..|> PaymentMethod
   Order ..> PaymentMethod
   Customer "1" --> "0..*" Order : places
 ```
 
-Class diagrams have no steps, and callbacks are left out with a warning.
+Class diagrams have no steps.
 
 ## Gantt charts
 
-Use a plan for work with dates. A task can lead to the parts it changes in a system in the same file.
+Use a plan for work with dates. A task can lead to the parts of a system it changes.
 
 ```mermaid
 gantt
@@ -285,9 +263,9 @@ flowchart LR
   %%@view parcels.packing
 ```
 
-`parcels.courier` is a part in the first drawing. `parcels.packing.printer` is inside Packing, so its task opens Packing.
+`parcels.packing.printer` is inside Packing, so its task opens Packing.
 
-The second task says “Changes Delivery company and Tracking page”. Clicking it leads to Parcels, where both have a “Changes” tag. The button above the drawing or the browser's Back returns to the task. Under its drawing, Parcels lists the planned task and its dates, with a link back.
+Clicking the second task leads to Parcels, where both parts have a “Changes” tag and a button leads back. Parcels lists the task under its drawing.
 
 A path that leads nowhere is an error. This is what `%%@changes move parcels.currier` gives:
 
@@ -295,14 +273,59 @@ A path that leads nowhere is an error. This is what `%%@changes move parcels.cur
 E_REFERENCE There is no parcels.currier in this document. Did you mean parcels.courier?
 ```
 
-A task that ends before it starts is an error too:
+Tags go before the ID, as in `:active, move, after labels, 10d`. `active` means under way, `done` finished and `crit` critical. `:milestone, launch, 2027-01-22, 0d` is a key date. Keep the `0d`. A plan has no steps.
 
-```text E_CONFLICT
-gantt
-  Print the new labels :labels, 2027-01-08, 2027-01-04
+## Charts, mindmaps, timelines and Git graphs
+
+Pie charts show a few shares of a whole.
+
+```mermaid
+pie
+  title Why parcels are late
+  "Bad weather" : 42
+  "Wrong address" : 30
 ```
 
-Tags go before the ID, as in `:active, move, after labels, 10d`. `active` means under way, `done` finished and `crit` critical. `:milestone, launch, 2027-01-22, 0d` is a key date. Keep the `0d`, because a longer one is drawn halfway through. The system doesn't list finished tasks. A plan has no steps.
+XY charts compare amounts, or show them over time. Write the axis first, then a `bar` or `line` with one value for each name.
+
+```mermaid
+xychart
+  title "Orders a day"
+  x-axis [Jan, Feb, Mar]
+  bar "Orders" [120, 150, 180]
+  line "Goal" [130, 140, 150]
+```
+
+Mindmaps sort ideas under one topic. Indent each under its parent.
+
+```mermaid
+mindmap
+  Shop
+    Orders
+      Refunds
+    Delivery
+```
+
+Timelines tell what happened in each period. For tasks with an end date, use a Gantt chart.
+
+```mermaid
+timeline
+  2025 : First order : First van
+  2027 : Second warehouse
+```
+
+Git graphs show branches and merges, for people who use Git.
+
+```mermaid
+gitGraph
+  commit id: "Checkout"
+  branch refunds
+  commit id: "Refund form"
+  checkout main
+  merge refunds tag: "v1.2"
+```
+
+These have no steps, and nothing opens inside them. Of Relay's commands they take only `%%@relay 1`, `%%@view` and `%%@summary`, after the first line.
 
 ## Colors
 
@@ -316,11 +339,11 @@ flowchart LR
   %%@legend down "Down right now"
 ```
 
-`:::red` and `:::green` need no `classDef`. `fill` colors a part, `stroke` its outline and `color` its words. Relay ignores fonts, sizes, line widths, dashes and other properties, and warns you. In a story the color shows at the part's edge.
+`:::red` and `:::green` need no `classDef`. `fill` colors a part, `stroke` its outline and `color` its words.
 
 ## Screen readers
 
-In any type, `accTitle:` names the diagram and `accDescr:` describes it for people who can't see it.
+`accTitle:` names a diagram and `accDescr:` describes it for people who can't see it. Mindmaps have neither.
 
 ## Open a part
 
@@ -371,6 +394,8 @@ In the sequence, `lab` is the Repair lab outside, because flowcharts and sequenc
 A flowchart can have 60 parts, 100 links and 16 groups, or 24, 40 and 6 with a story. A sequence can have 12 participants and 60 messages.
 
 A state diagram can have 30 states and 60 links, or 24 and 40 with a story. An ER or class diagram can have 30 tables or classes and 60 links, with 40 rows in each. A Gantt chart can have 60 tasks and 12 sections.
+
+A pie can have 24 slices, an XY chart 8 series of 60 values, a mindmap 60 topics, a timeline 40 periods and a Git graph 100 commits.
 
 An error gives a code, a line and a repair. Renaming a part doesn't change captions, so update those yourself.
 

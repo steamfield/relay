@@ -56,9 +56,9 @@ Following a task from a plan adds one browser history entry without changing the
 
 | Destination | What to expect | Plan |
 | --- | --- | --- |
-| Relay reader and Playground | Supported plain flowcharts, sequence, state, ER and class diagrams and Gantt charts render automatically. Marked stories render with controls. | [06a](Plans/03-motion/apps/06a-reader.md) and [06b](Plans/03-motion/apps/06b-playground.md) |
-| VS Code with Relay | **Relay: Open Side Preview** renders the same six types and marked stories. Standard preview keeps its existing handlers. | [06c](Plans/03-motion/apps/06c-vscode.md) |
-| JS and remark sites | Author-controlled build emits SVG and text. Host mounts optional playback. Marker-only by default, and `plain: true` draws unmarked diagrams of the six types too. `colors` sets the palette. | [06](Plans/03-motion/06-publishing.md) |
+| Relay reader and Playground | Plain diagrams of [every type Relay draws](Language.md) render automatically. Marked stories render with controls. | [06a](Plans/03-motion/apps/06a-reader.md) and [06b](Plans/03-motion/apps/06b-playground.md) |
+| VS Code with Relay | **Relay: Open Side Preview** renders the same types and marked stories. Standard preview keeps its existing handlers. | [06c](Plans/03-motion/apps/06c-vscode.md) |
+| JS and remark sites | Author-controlled build emits SVG and text. Host mounts optional playback. Marker-only by default, and `plain: true` draws unmarked diagrams of the same types too. `colors` sets the palette. | [06](Plans/03-motion/06-publishing.md) |
 | [GitHub](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams) and [Obsidian without Relay](https://obsidian.md/help/advanced-syntax) | A compatible Mermaid version can show the underlying diagram. The comments alone do not install Relay. Offer an exported still, explanation and a link to an interactive page the author controls. | Verify and document in [08](Plans/04-release/08-package-and-handoff.md) |
 | Obsidian Reading View, then [VitePress](https://vitepress.dev/guide/markdown) | Candidates for native integration after v1. Test plugin coexistence and build output before announcing support. | [09](Plans/04-release/09-other-hosts.md) |
 

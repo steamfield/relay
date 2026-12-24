@@ -2,7 +2,7 @@
 
 export const skillText = `---
 name: relay
-description: Draw and fix system diagrams in Markdown with Relay. Use when asked to draw, explain or document how a system, service, flow or architecture works, or to edit a mermaid fence that has %%@ lines.
+description: Draw and fix system diagrams in Markdown with Relay. Use when asked to draw, explain or document how a system, service, flow or architecture works, to put a pie chart, XY chart, mindmap, timeline or Git graph in Markdown, or to edit a mermaid fence that has %%@ lines.
 ---
 
 # Draw with Relay
@@ -10,6 +10,15 @@ description: Draw and fix system diagrams in Markdown with Relay. Use when asked
 Relay turns a Mermaid fence in a Markdown file into a finished diagram. It can play a story step by step, and a part can open to show what's inside it.
 
 Before writing the first diagram in a session, run \`npx relay-diagrams guide\`. For more than about ten parts, run \`npx relay-diagrams guide systems\` too.
+
+Pick the type by the question it answers. The guide shows how to write each.
+
+- What are the parts, and how do they connect? A flowchart. Who says what, in order? A sequence.
+- How much? Use a chart instead of a flowchart when the answer is numbers: a pie chart for shares of a whole, an XY chart for amounts side by side or over time. Don't make up the numbers.
+- What belongs under one topic? A mindmap. What happened in each period? A timeline. How do branches split and merge? A Git graph.
+- When is the work planned, and what does it change? A Gantt chart.
+
+A chart, mindmap, timeline or Git graph has no steps. It can go inside a part, and nothing opens inside it.
 
 1. Write the fences in the Markdown file.
 2. Run \`npx relay-diagrams check <file>\`. Fix every error and warning, then run it again.

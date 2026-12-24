@@ -1,6 +1,6 @@
 # 032 Mermaid 13, the diagram types people use
 
-**Status:** active, 23 December 2026. Steps 1 to 7 are done, the last being Gantt charts. The charts Mermaid draws are still to come. Delivery: [foundation and flowcharts](../Plans/mermaid-flowcharts.md), [colors](../Plans/theming.md), [sequence diagrams](../Plans/sequence.md), [state, ER and class diagrams](../Plans/structure-diagrams.md), [Gantt](../Plans/gantt.md) with [its lanes](../Plans/mermaid-gantt.md), [charts and other types](../Plans/pictures.md).
+**Status:** active, 24 December 2026. All nine steps are built, the last being the charts Mermaid draws. Delivery: [foundation and flowcharts](../Plans/mermaid-flowcharts.md), [colors](../Plans/theming.md), [sequence diagrams](../Plans/sequence.md), [state, ER and class diagrams](../Plans/structure-diagrams.md), [Gantt](../Plans/gantt.md) with [its lanes](../Plans/mermaid-gantt.md), [charts and other types](../Plans/pictures.md) with [its lanes](../Plans/mermaid-pictures.md).
 
 ## The problem
 
@@ -124,7 +124,7 @@ Each step also puts what it adds on the landing page, as a live example, before 
 
 ## Not doing
 
-- Copying Mermaid's look, named themes, `themeVariables` or layout options.
+- Copying Mermaid's look, named themes, `themeVariables` or layout options. The charts Mermaid draws are the exception: they take [some colors and settings](../Language.md#settings-and-colors-of-a-chart).
 - Custom fonts or sizes. Relay measures text before it draws.
 - Running callbacks from `click` lines, or loading icon packs and images from the network.
 - Supporting Mermaid's older parsers. A file has to be valid in 13.

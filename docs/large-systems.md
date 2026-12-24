@@ -33,7 +33,7 @@ flowchart LR
 
 ## Show how an inside connects to the outside
 
-Any of the [six types](author-guide.md) can go inside any other. Use the ID of a part, a participant, a state, a table, a class or a task in the path. A group, a named sequence box, a composite state or a namespace can also open a diagram. Notes, start and end marks, choices, splits, joins, the numbered regions of a state, the round ends of a class diagram and the sections of a Gantt chart can't.
+Any [type Relay draws](author-guide.md) can go inside a part, a participant, a state, a table, a class or a task. Use its ID in the path. A group, a named sequence box, a composite state or a namespace can also open a diagram. Notes, start and end marks, choices, splits, joins, the numbered regions of a state, the round ends of a class diagram and the sections of a Gantt chart can't.
 
 Follow the arrows in the first drawing. Anything linked directly to Background work, in either direction, is its neighbor. Orders has a link to Background work, so Relay draws `orders` in the second drawing with a dashed outline. It belongs to the first drawing. When you open a group, links to the parts inside it count too.
 
@@ -88,6 +88,31 @@ erDiagram
 
 Readers see “2 classes” on Order API, “3 states” on Order writer and “2 tables” on Order store. A part with a flowchart in it says “3 inside”, and one with a sequence “2 messages”.
 
+## Put a chart inside a part
+
+When the reader's next question is about amounts, ideas or history, put a pie chart, an XY chart, a mindmap, a timeline or a Git graph inside the part. The [author guide](author-guide.md#charts-mindmaps-timelines-and-git-graphs) says when each is the right one. Here Support opens to the reasons people write:
+
+```mermaid
+flowchart LR
+  buyers[Buyers] --> support[Support] --> returns[Returns]
+
+  %%@relay 1
+  %%@view help "Help for buyers"
+```
+
+```mermaid
+pie
+  title Why buyers write
+  "Late parcel" : 42
+  "Wrong size" : 30
+  "Broken item" : 18
+
+  %%@relay 1
+  %%@view help.support
+```
+
+Readers see “Pie chart” on Support. A chart has no parts of its own, so nothing opens inside it and it adds none to the total.
+
 ## Show what a plan will change
 
 When work on the system has dates, put a [Gantt chart](author-guide.md#gantt-charts) in the same file, before or after the system, with a sentence between them. This one plans work on the order system above:
@@ -133,7 +158,7 @@ flowchart LR
   %%@view shop "Online shop"
 ```
 
-Put the opening `{` at the end of the line and the closing `}` on its own line. The diagram inside can be any of the six types. The part gives it the title Orders and the path `shop.orders`. Leave out `%%@view` inside the braces. If the inner diagram uses Relay commands, give it its own `%%@relay 1` too.
+Put the opening `{` at the end of the line and the closing `}` on its own line. The diagram inside can be any type. The part gives it the title Orders and the path `shop.orders`. Leave out `%%@view` inside the braces. If the inner diagram uses Relay commands, give it its own `%%@relay 1` too.
 
 Other Mermaid viewers need Mermaid 13 for the braces, and an older one can't draw the fence at all. Use separate fences when your file is read there too, when the diagrams get long, or when you want to open a group, a composite state, a participant, a table or a class. You can nest diagrams in braces four levels deep. A connected set can hold up to 50 views, including the first drawing. Give each part just one diagram, either inside the braces or in a separate fence.
 
