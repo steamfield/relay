@@ -4,7 +4,7 @@ import {
   parseGitGraph, type GitGraphDocument, type GitStatementNode, type GitTextNode, type GitValue,
 } from '@mermaid-js/diagram-gitgraph/language'
 import type { Picture, PictureCommit, PictureData } from '../../../contract.js'
-import { nameOf } from '../../../picture/arrange/git-graph-names.js'
+import { nameOf } from '../../../picture/git-graph-names.js'
 import { pictureTypes } from '../../../picture/kinds.js'
 import { thenLines, type Notice } from '../../notices.js'
 import { fail } from '../../syntax.mjs'

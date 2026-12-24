@@ -1,5 +1,5 @@
 /** What the commits of a Git graph are called, the same on their labels, on the tags of copies and in the list. */
-import type { PictureCommit } from '../../contract.js'
+import type { PictureCommit } from '../contract.js'
 
 type Named = Pick<PictureCommit, 'id' | 'message'>
 

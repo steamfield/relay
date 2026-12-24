@@ -1,6 +1,6 @@
 /** What a Git graph says: its commits in order, in words. */
 import type { PictureCommit, PictureData } from '../../contract.js'
-import { nameOf } from '../../picture/arrange/git-graph-names.js'
+import { nameOf } from '../../picture/git-graph-names.js'
 import { nestedList, type PictureWords } from './markup.js'
 
 /** What happened, for someone who sees neither the lines nor the dots. */

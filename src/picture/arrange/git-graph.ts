@@ -3,7 +3,7 @@ import type { Picture, PictureData } from '../../contract.js'
 import type { Arrange, Arrangement } from '../arrangement.js'
 import { adjustAcross, adjustDown } from './git-graph-adjust.js'
 import type { CommitWords } from './git-graph-commits.js'
-import { labelOf, tagsOf } from './git-graph-names.js'
+import { labelOf, tagsOf } from '../git-graph-names.js'
 import { tagStep } from './git-graph-tags.js'
 import { textWidth } from './mermaid-svg.js'
 
