@@ -6,27 +6,8 @@
 import type { ViewIndex } from '../payload/views.js'
 import type { sessions as Sessions } from '../player/playable.js'
 
-/** An open view, and the root of the explorer it's in. */
-interface Place {
-  root: HTMLElement
-  path: string
-}
-
 let sessions: typeof Sessions
-// What a reader was looking at when they left an address, so Back finds the link they followed.
-const left = new Map<string, Place & { scroll: number }>()
-let followed: string | undefined
 let isLoading = true
-
-/** Opens a view at its full height, and returns the one it replaced. Gives nothing when it was open already. */
-function open({ root, path }: Place): Place | undefined {
-  const session = sessions.get(root)
-  const before = session?.current()
-  if (!session || !before || before === path || !session.open(path).ok) return
-  // A zoom changes the height slowly, and the browser would scroll along with it.
-  for (const animation of root.getAnimations({ subtree: true })) animation.finish()
-  return { root, path: before }
-}
 
 /** Finds the view the page's address names, if an explorer on this page has it. */
 function named() {
@@ -39,13 +20,15 @@ function named() {
   return view && { root, path: view.path, first: views[0].path }
 }
 
-/** Opens the view the page's address names and brings it into sight, and returns the one it replaced. */
-function show(): Place | undefined {
+/** Opens the view the page's address names, if it's hidden, and brings it into sight. */
+function show(scrolls = true) {
   const place = named()
-  const before = place && open(place)
+  const session = place && sessions.get(place.root)
+  if (!session || session.current() === place.path || !session.open(place.path).ok || !scrolls) return
+  // A zoom changes the height slowly, and the scroll would end somewhere else.
+  for (const animation of place.root.getAnimations({ subtree: true })) animation.finish()
   // From the top of the root, where the names of the views around it are.
-  if (before) place.root.scrollIntoView()
-  return before
+  place.root.scrollIntoView({ behavior: 'instant' })
 }
 
 /** Opens the view the page was loaded for, unless its host or its reader has chosen another since. */
@@ -56,35 +39,27 @@ function start() {
   if (sessions.get(place.root)?.current() !== place.first) return
   const [load] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
   // After a reload or a return from another page, the browser puts the reader back where they were.
-  if (load?.type === 'navigate') show()
-  else open(place)
+  show(load?.type === 'navigate')
 }
 
 function click(event: MouseEvent) {
   const { target } = event
   const link = target instanceof Element && target.closest<HTMLAnchorElement | SVGAElement>('a[href]')
   if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
-  followed = typeof link.href === 'string' ? link.href : link.href.baseVal
+  const address = typeof link.href === 'string' ? link.href : link.href.baseVal
   // The same address again is no change. By the next task every script has had its say about the click.
-  if ([location.href, location.hash].includes(followed)) setTimeout(() => event.defaultPrevented || show())
+  if ([location.href, location.hash].includes(address)) setTimeout(() => event.defaultPrevented || show())
 }
 
-function change({ oldURL, newURL }: HashChangeEvent) {
-  const isLink = followed && newURL.endsWith(followed)
-  const before = isLink ? undefined : left.get(newURL)
-  followed = undefined
+function change() {
   isLoading = false
-  const scroll = scrollY
-  const replaced = before ? open(before) : show()
-  // The browser restored the scroll while the other view was open, which can be shorter.
-  if (before && replaced) scrollTo({ top: before.scroll, behavior: 'instant' })
-  if (replaced) left.set(oldURL, { ...replaced, scroll })
-  else left.delete(oldURL)
+  show()
 }
 
 /**
- * Opens the view the page was loaded for, and from then on follows links and the browser's Back and Forward to
- * views that are hidden. A click that a script handles changes nothing here. Each explorer calls it when it's on.
+ * Opens the view the page was loaded for, and from then on every hidden view that the address comes to name. An
+ * address that names none leaves the open view as it is. A click that a script handles changes nothing here.
+ * Each explorer calls it when it's on.
  */
 export function listen(open: typeof Sessions) {
   sessions = open

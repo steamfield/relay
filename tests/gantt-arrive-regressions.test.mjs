@@ -254,36 +254,34 @@ for (const [kind, missing] of [['a blocked plan script', true], ['damaged plan d
       assert.deepEqual({ hash, views, entries }, { hash: address, views: ['plan', 'shop.orders'], entries: 3 })
       if (time === 'first') await button(page, 'Back to Shop').click()
     }
+    await button(page, 'Back to Shop').click()
     await page.goBack()
-    await page.locator('[data-relay-path="shop"]').waitFor()
     await settled(page)
-    const { hash, scroll } = await reader(page)
-    assert.deepEqual({ hash, scroll }, { hash: '', scroll: before })
+    const { hash, scroll, views } = await reader(page)
+    assert.deepEqual({ hash, scroll, views }, { hash: '', scroll: before, views: ['plan', 'shop'] })
     await page.goForward()
     await orders(page).waitFor()
+    await settled(page)
     assert.equal((await reader(page)).hash, address)
+    assert.ok(await inSight(orders(page).getByRole('heading', { name: 'Orders' })), 'Forward leaves Orders out of sight')
   })
 
-for (const reducedMotion of ['reduce', 'no-preference'])
-  test(`Back from a plain link shows the plan inside Shop where it was, with motion ${reducedMotion}`, async (t) => {
-    const [plan, ...shop] = bodies('Examples/plan-long')
-    const html = await article(
-      shop.map((body) => fence(body)).join('') + fence(plan.replace('@view plan', '@view shop.checkout')))
-    const page = await open(t, html, { missing: true, height: 500, reducedMotion })
-    await button(page, 'Explore Checkout').click()
+test('a page that keeps its own routes in the address decides which view is open', async (t) => {
+  const page = await open(t, await article(long), { missing: true })
+  const go = async (hash) => {
+    await page.evaluate((hash) => { location.hash = hash }, hash)
     await settled(page)
-    const before = await task(page, 'refunds').evaluate((el) => {
-      el.scrollIntoView({ block: 'center' })
-      return Math.round(scrollY)
-    })
-    await follow(page, 'refunds')
-    await orders(page).waitFor()
-    await page.goBack()
-    await page.locator('[data-relay-path="shop.checkout"]').waitFor()
-    await settled(page)
-    assert.equal((await reader(page)).scroll, before)
-    assert.ok(await inSight(task(page, 'refunds').locator('text').first()))
-  })
+  }
+  await go('#/one')
+  await follow(page, 'refunds')
+  await orders(page).waitFor()
+  await go('#/two')
+  await button(page, 'Back to Shop').click()
+  await page.evaluate(() => scrollTo(0, 500))
+  await go('#/one')
+  const { views, scroll } = await reader(page)
+  assert.deepEqual({ views, scroll }, { views: ['plan', 'shop'], scroll: 500 })
+})
 
 test('a click that the page handles leaves the open view alone', async (t) => {
   const page = await open(t, await article(long), { missing: true })
