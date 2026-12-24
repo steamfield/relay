@@ -452,6 +452,7 @@ Lane c worked with stand-ins for lane b's `parseMarked` and `pictureRule`, which
 
 Demo: `node scripts/pictures-sheet.mjs tests/mermaid/{pie,xychart,mindmap,timeline,gitGraph}-docs.md --out .qa/pictures`. The orchestrator looks at all 74 examples in light, dark and team colors, wide and on a phone, and writes what they found in the log. This step can't be skipped or handed to a lane.
 Depends on: phase 1
+Scaffold: 9abbea5
 
 The lanes are types, not layers. Each type has a file of its own in every layer, so a lane learns one type and no two lanes share a file. XY is as large as the other three together, and its two halves meet only in `PictureData` and `picture.source`, which the fixture has, so it gets two lanes.
 
@@ -502,10 +503,10 @@ Integration cases, for the landing gate:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/source/mermaid/pictures/xychart.ts, src/source/mermaid/pictures/xychart-range.ts, src/render/words/xychart.ts, tests/pictures-xychart-source-regressions.test.mjs | contracts, src/source/mermaid/pictures/pie.ts | tests/pictures-xychart-source.test.mjs | opus | pending | | cases 1 to 6 |
-| b | M | src/picture/arrange/xychart.ts, src/picture/arrange/xychart-adjust.ts, src/picture/types/xychart.ts, src/render/picture-legend.ts, tests/pictures-xychart-draw-regressions.test.mjs | contracts, src/render/legend.ts | tests/pictures-xychart-draw.test.mjs | opus | pending | | cases 7 to 12 |
-| c | M | src/source/mermaid/pictures/mindmap.ts, src/source/mermaid/pictures/timeline.ts, src/picture/arrange/mindmap.ts, src/picture/arrange/timeline.ts, src/picture/types/mindmap.ts, src/picture/types/timeline.ts, src/render/words/mindmap.ts, src/render/words/timeline.ts, tests/pictures-mindmap-timeline-regressions.test.mjs | contracts, src/source/mermaid/pictures/pie.ts | tests/pictures-mindmap-timeline.test.mjs | codex | pending | | cases 13 to 18 |
-| d | M | src/source/mermaid/pictures/git-graph.ts, src/source/mermaid/pictures/git-graph-labels.ts, src/picture/arrange/git-graph.ts, src/picture/arrange/git-graph-adjust.ts, src/picture/types/git-graph.ts, src/render/words/git-graph.ts, tests/pictures-git-graph-regressions.test.mjs | contracts, src/source/mermaid/pictures/pie.ts | tests/pictures-git-graph.test.mjs | opus | pending | | cases 19 to 23 |
+| a | M | src/source/mermaid/pictures/xychart.ts, src/source/mermaid/pictures/xychart-range.ts, src/render/words/xychart.ts, tests/pictures-xychart-source-regressions.test.mjs | contracts, src/source/mermaid/pictures/pie.ts | tests/pictures-xychart-source.test.mjs | opus | running | run6/2a | cases 1 to 6 |
+| b | M | src/picture/arrange/xychart.ts, src/picture/arrange/xychart-adjust.ts, src/picture/types/xychart.ts, src/render/picture-legend.ts, tests/pictures-xychart-draw-regressions.test.mjs | contracts, src/render/legend.ts | tests/pictures-xychart-draw.test.mjs | opus | running | run6/2b | cases 7 to 12 |
+| c | M | src/source/mermaid/pictures/mindmap.ts, src/source/mermaid/pictures/timeline.ts, src/picture/arrange/mindmap.ts, src/picture/arrange/timeline.ts, src/picture/types/mindmap.ts, src/picture/types/timeline.ts, src/render/words/mindmap.ts, src/render/words/timeline.ts, tests/pictures-mindmap-timeline-regressions.test.mjs | contracts, src/source/mermaid/pictures/pie.ts | tests/pictures-mindmap-timeline.test.mjs | codex | running | run6/2c | cases 13 to 18 |
+| d | M | src/source/mermaid/pictures/git-graph.ts, src/source/mermaid/pictures/git-graph-labels.ts, src/picture/arrange/git-graph.ts, src/picture/arrange/git-graph-adjust.ts, src/picture/types/git-graph.ts, src/render/words/git-graph.ts, tests/pictures-git-graph-regressions.test.mjs | contracts, src/source/mermaid/pictures/pie.ts | tests/pictures-git-graph.test.mjs | opus | running | run6/2d | cases 19 to 23 |
 
 True for every lane:
 - A parser comes from `@mermaid-js/diagram-<type>/language` and is called in the type's own reader, which ends in `checkSyntax` as `pie.ts` does. `placed` puts an error without a place on the header. Errors with a sentence of ours are translated by their code first.
