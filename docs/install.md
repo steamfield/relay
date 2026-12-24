@@ -60,7 +60,7 @@ It changes the part's ID in every place that means the same part, including conn
 
 `npx @steamfield/relay link docs/checkout.md` prints a Playground address that holds the file's diagrams, and `open` opens it in your browser. The text around the diagrams is left out, but comments inside a fence are included. Nothing is uploaded: the diagrams are in the address itself, so anyone who has the link can read them.
 
-Playground has no public address yet. Unpack `relay-web.zip`, serve it, and set `RELAY_PLAYGROUND_URL` to where it is, such as `http://localhost:4322/relay/`.
+To use a Playground you host yourself, set `RELAY_PLAYGROUND_URL` to its address.
 
 ### Set up a coding agent
 

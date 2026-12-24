@@ -36,7 +36,7 @@ Assumptions the owner can override:
 
 Error model:
 
-- Library and command behavior doesn't change, except that `relay link` and `relay open` work without `RELAY_PLAYGROUND_URL`. A bad value in that variable still fails with today's message.
+- Library and command behavior doesn't change, except that `relay link`, `relay open` and the MCP server's `draw_diagram` use the public Playground when `RELAY_PLAYGROUND_URL` isn't set. The diagram is in the part of the address a browser never sends. A bad value in that variable still fails with today's message.
 - The site build fails, naming the file, when a docs page is missing from the navigation, a page in the navigation has no file, a link leads nowhere, or a diagram doesn't compile.
 - Relay's warnings don't fail the site build. `tests/docs.test.mjs` already fails on a warning a page doesn't name.
 - Analytics never breaks a page. With no key, a blocked script or a failed load, calls do nothing and nothing is logged as an error.
@@ -99,7 +99,7 @@ Runs inline: it is mechanical and touches files every later lane reads.
 Research folders: what each use becomes.
 - `evidence/015`, `005` and `003` data that tests read moves to `tests/fixtures/scenes/`.
 - `pilot/`, `scripts/pilot/`, `tests/pilot-*.test.mjs`, the `pilot` scripts in `package.json` and the `pilot` and `scripts/pilot` candidate inputs are deleted.
-- `apps/landing/scripts/mermaid.mjs` loads Mermaid 12.4.1 from a dev dependency of the landing page.
+- `apps/landing/scripts/mermaid.mjs` gets Mermaid 12.4.1 with `npm pack`, like the 13.0.0 beside it.
 - `apps/vscode/build.mjs` and `scripts/bundles.mjs` write to `.qa/` by default.
 - Links from every remaining document into a deleted folder point at the `research-archive` tag on GitHub.
 
@@ -166,5 +166,6 @@ Depends on: phase 3
 - Baseline at `bed5e04`: library gate 9,313 pass, 0 fail, 27 skipped.
 - Plan critique, opus: eight findings, all checked and applied. Two changed the design: the npm README is the root README, and the first npm version is the workflow's own archive.
 - Lane 2/d is `review: lane`, because it holds the npm publishing identity.
+- Phase 1 review, opus: six findings. Five fixed. `draw_diagram` keeps its link, which `Plans/agent-tools.md` asks for, and a test now covers it. Rejected: Mermaid as a dev dependency, because the script needs two versions and runs by hand.
 
 ## Follow-ups

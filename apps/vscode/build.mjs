@@ -4,7 +4,7 @@ import { archive } from '../../scripts/candidate/archive.mjs'
 import { collectNotices } from '../../scripts/candidate/notices.mjs'
 import { mkdtemp, mkdir, copyFile, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
@@ -115,6 +115,7 @@ export async function buildExtension({ output, notices = (inputs) => collectNoti
 
 if (import.meta.main) {
   const output = process.argv[2] || join(project, '.qa', manifest.name + '-' + manifest.version + '.vsix')
+  await mkdir(dirname(output), { recursive: true })
   await buildExtension({ output })
   console.log(output)
 }

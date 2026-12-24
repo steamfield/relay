@@ -2,7 +2,7 @@
 import { build } from 'esbuild'
 import { gzipSync } from 'node:zlib'
 import assert from 'node:assert/strict'
-import { writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 
 const report = {}
 
@@ -66,7 +66,6 @@ for (const name of [
       /@mermaid-js\/mermaid-base\/|@mermaid-js\/diagram-(?:pie|xychart|mindmap|timeline|gitgraph)\/dist\/(index|plugin|layout|render|theme)|dist\/picture\/mermaid/,
       `${name} loads what draws a picture before there is one, through ${file}`,
     )
-    assert.doesNotMatch(file, /^(proof|experiments|evidence|mocks)\//)
     if (!['layout', 'core', 'publish', 'author', 'reader', 'reader-worker'].includes(name))
       assert.doesNotMatch(file, /elkjs|^dist\/layout\//, `${name} imports the layout engine through ${file}`)
     if (!['markdown', 'publish', 'author', 'validate', 'reader', 'reader-worker'].includes(name))
@@ -111,5 +110,7 @@ for (const name of [
     }
   }
 }
-if (process.argv.includes('--record'))
+if (process.argv.includes('--record')) {
+  mkdirSync('.qa', { recursive: true })
   writeFileSync('.qa/imports.json', JSON.stringify(report, null, 2) + '\n')
+}

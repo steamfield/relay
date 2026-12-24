@@ -37,7 +37,7 @@ npm run diagrams -- /tmp/shop-and-plan.md --width 1020
 
 Its dates are real ones, so "done" and "under way" go out of date. Set them again before a release, within about eight weeks: ten turn the axis to months and make the bars small. No test depends on the day it is.
 
-The `*.mermaid.svg` files are Mermaid's own drawings, in its default and dark themes. After a change to an example, export its drawings again with `npm run mermaid`. It draws the checkout with the Mermaid that the pilot pins, 12.4.1, and the payment with 13.0.0.
+The `*.mermaid.svg` files are Mermaid's own drawings, in its default and dark themes. After a change to an example, export its drawings again with `npm run mermaid`. It draws the checkout with the last Mermaid 12, 12.4.1, and the payment with 13.0.0.
 
 A sequence with a story plays with code that flowcharts don't need. `mountDiagram` loads it first, so mounting is asynchronous. If it doesn't arrive, the sequence stays a drawing with its steps in words.
 

@@ -60,7 +60,7 @@ test("the Playground link recovers the complete pie fence", async () => {
   expect(await decodeLink(new URL(run.stdout.trim()).hash)).toEqual({ ok: true, value: pie });
 });
 
-test("draw_diagram returns the pie image and zero parts to the MCP client", async () => {
+test("draw_diagram returns the pie image and a link to the public Playground", async () => {
   const shots: Shot[] = [];
   const server = createServer({
     version: "0.0.0",
@@ -88,6 +88,9 @@ test("draw_diagram returns the pie image and zero parts to the MCP client", asyn
     { type: "image", mimeType: "image/png", data: "iVBORw==" },
     { type: "text", text: expect.stringContaining("Pie chart") },
   ]);
+  const text = (answer.content as { text?: string }[])[1]?.text ?? "";
+  const link = /https:\/\/relay\.steamfield\.io\/playground\/(#\S+)/.exec(text)?.[1] ?? "";
+  expect(await decodeLink(link)).toEqual({ ok: true, value: pie });
   expect(answer.structuredContent).toMatchObject({
     valid: true,
     parts: 0,

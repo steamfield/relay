@@ -48,6 +48,7 @@ test('the library archive holds the build, its license, notices and README, and 
   assert.deepEqual(packed.publishConfig, { access: 'public' })
   assert.equal(packed.homepage, 'https://relay.steamfield.io')
   assert.equal(packed.repository.url, 'git+https://github.com/steamfield/relay.git')
+  assert.deepEqual(packed.bugs, { url: 'https://github.com/steamfield/relay/issues' })
   assert.equal(packed.scripts, undefined)
   assert.equal(packed.devDependencies, undefined)
   assert.deepEqual(packed.bin, { relay: 'dist/cli/relay.js' })

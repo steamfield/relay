@@ -94,11 +94,6 @@ test('the install guide loads the players before it mounts', () => {
   assert.match(scripts[0], /await loadPlayers\([\s\S]*mountArticle\(/)
 })
 
-test('the author guide does not give away the pilot authoring task', () => {
-  for (const source of diagrams.filter((text) => /Checkout/.test(text) && /Orders API/.test(text)))
-    assert.doesNotMatch(source, /%%@state \w+ waiting|retr/i)
-})
-
 test('the author guide is short enough for one page', () => {
   const words = guide.split(/\s+/).length
   assert.ok(words <= 2400, `${words} words`)
