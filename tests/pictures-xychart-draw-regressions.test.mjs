@@ -1,6 +1,7 @@
 /** What Relay changes in Mermaid's XY charts: bars have to stand for their numbers, and names have to be readable. */
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
+import { compile } from 'relay-diagrams'
 import { layout } from 'relay-diagrams/layout'
 import { chromium } from 'playwright-core'
 import { seriesLegend } from '../dist/render/picture-legend.js'
@@ -324,4 +325,19 @@ test('one series has no legend', async () => {
   const svg = drawing({ picture: pictures }, scene, {}, 'wide', 'light')
   assert.ok(svg.includes('data-node="picture"'))
   assert.ok(!svg.includes('data-legend'))
+})
+
+test('bars with the same name each have a place of their own', async () => {
+  const { svg } = value(await compile('xychart\nx-axis [J, F, M, A, M, J]\nbar [1, 2, 3, 4, 5, 6]')).layouts.wide.picture
+  const [bars] = barsIn(svg)
+  const places = bars.map(({ x }) => x)
+  assert.equal(new Set(places).size, 6)
+  assert.deepEqual(places, places.toSorted((a, b) => a - b))
+  assert.doesNotMatch(svg, /\u200b/)
+})
+
+test('a larger value has a longer bar when its author’s axis goes down', async () => {
+  const { svg } = value(await compile('xychart\nx-axis [A, B]\ny-axis 500 --> 0\nbar [100, 400]')).layouts.wide.picture
+  const [[small, large]] = barsIn(svg)
+  near(large.height, 4 * small.height, 'the bar of 400')
 })

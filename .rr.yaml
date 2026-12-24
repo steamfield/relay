@@ -1,0 +1,48 @@
+# rr (Road Runner) runs this repository's tests on the Ubuntu host `prod` from ~/.rr/config.yaml, so parallel
+# agents queue on its lock instead of starving the machine they are written on. AGENTS.md says when to use which task.
+version: 1
+hosts: [prod]
+local_fallback: never
+
+require: [node, npm, rsync]
+
+# A full gate holds the host for several minutes, and several agents can be waiting behind it.
+lock:
+  timeout: 45m
+
+sync:
+  # Setting exclude replaces rr's defaults. `.claude/` stays in, because tests read its rules.
+  exclude:
+    - .git
+    - node_modules
+    - .DS_Store
+    - "*.log"
+    - .claude/settings.local.json
+    - /dist/
+    - /.qa/
+    - test-results/
+    - playwright-report/
+  preserve:
+    - node_modules/
+    - /dist/
+    - /.qa/
+
+defaults:
+  setup:
+    - "[ -d node_modules ] || npm ci --no-audit --no-fund --silent"
+    - "[ -d apps/cli/node_modules ] || npm --prefix apps/cli ci --no-audit --no-fund --silent"
+    - node_modules/.bin/playwright-core install chromium webkit firefox >/dev/null
+
+tasks:
+  t:
+    description: "Builds, then runs the test files given: rr t tests/a.test.mjs tests/b.test.mjs"
+    run: npm run build:web >/dev/null && node apps/cli/build.mjs >/dev/null && node --test {args}
+  verify:
+    description: The library's gate
+    run: npm run build:cli && npm run verify
+  cli:
+    description: The command's gate
+    run: npm run build:cli && npm --prefix apps/cli run verify
+  landing:
+    description: The landing page's gate
+    run: "([ -d apps/landing/node_modules ] || npm --prefix apps/landing ci --no-audit --no-fund --silent) && npm run build:web && npm --prefix apps/landing run verify"

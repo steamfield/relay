@@ -1,6 +1,6 @@
 /** Corrects what Mermaid drew of an XY chart: where bars, the axis line and names are, and which numbers are shown. */
 import { rowWidth } from '../../layout/type.mjs'
-import type { SeriesTypes } from '../kinds.js'
+import { hiddenMark, type SeriesTypes } from '../kinds.js'
 
 interface Chart {
   series: SeriesTypes
@@ -185,7 +185,7 @@ export function adjustXyChart(svg: string, chart: Chart): string {
   const { names, isTurned } = chart
   const lying = isLying(svg)
   const axisY = Number(axisLine.exec(svg)?.[3])
-  let adjusted = axisAtZero(plotsApart(svg, chart, lying), lying)
+  let adjusted = axisAtZero(plotsApart(svg.replaceAll(hiddenMark, ''), chart, lying), lying)
   adjusted = numbersApart(adjusted, lying ? 'top' : 'left')
   const nameAxis = lying ? 'left' : 'bottom'
   if (!names) return numbersApart(adjusted, nameAxis)

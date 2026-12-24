@@ -4,8 +4,8 @@ import {
   type XyChartStatementNode, type XyChartTextNode,
 } from '@mermaid-js/diagram-xychart/language'
 import type { PictureData, PictureSeries } from '../../../contract.js'
-import { pictureTypes } from '../../../picture/kinds.js'
-import { seriesNames } from '../../../render/words/xychart.js'
+import { hiddenMark, pictureTypes } from '../../../picture/kinds.js'
+import { seriesNames } from '../../../picture/series-names.js'
 import type { Notice } from '../../notices.js'
 import { fail } from '../../syntax.mjs'
 import { checkSyntax, codeOf, locator, type Locate, type Range } from '../parse.js'
@@ -177,10 +177,35 @@ function seriesWarnings({ model, plots, locate }: ChartTree, data: ChartData): N
   }]
 }
 
+/**
+ * Makes every name on an axis different, because Mermaid draws two bars with the same name at one place. Each repeat
+ * gets one more character that nobody sees before its end, and `adjustXyChart` takes them out of the drawing.
+ */
+function withDifferentNames(drawn: string, axes: XyChartAxisNode[]): string {
+  const repeats = axes.flatMap(({ categories = [] }) => {
+    const taken = new Set<string>()
+    return categories.flatMap(({ text, quoted, range }) => {
+      const written = text.trim()
+      let name = written
+      while (taken.has(name)) name += hiddenMark
+      taken.add(name)
+      if (name === written) return []
+      const hidden = name.slice(written.length)
+      const { start, end } = trimmed(drawn, range.start, range.end)
+      // Mermaid takes this character only between quotes, and Markdown only when a backtick is last.
+      const closing = quoted ? (written.endsWith('`') ? 2 : 1) : 0
+      const own = drawn.slice(start, end - closing) + hidden + drawn.slice(end - closing, end)
+      return { start, end, name: quoted ? own : `"${own}"` }
+    })
+  })
+  // From the last one back, so that no place moves before it's used.
+  return repeats.reduceRight((source, { start, end, name }) => source.slice(0, start) + name + source.slice(end), drawn)
+}
+
 /** Keeps the header, the axes and the series, and adds the range that makes bars start at zero. */
 function drawnSource({ document, axes, code }: ChartTree, series: PictureSeries[]): string {
   const kept = document.children.filter(({ type }) => type === 'Header' || type === 'Axis' || type === 'Plot')
-  const drawn = only(code, kept.map(({ range }) => range))
+  const drawn = withDifferentNames(only(code, kept.map(({ range }) => range)), axes)
   const values = axes.filter(({ axis }) => axis === 'y')
   const title = values.at(-1)?.title?.range
   const line = rangeLine(series, {

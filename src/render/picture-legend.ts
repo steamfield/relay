@@ -3,6 +3,7 @@ import { oneLine } from '../contract.js'
 import type { Picture, PictureSeries } from '../contract.js'
 import { messageLine } from '../outline.js'
 import { seriesOf, variablesOf } from '../picture/kinds.js'
+import { seriesNames } from '../picture/series-names.js'
 import type { Draw } from './drawing.js'
 import { text } from './ink.js'
 import { authorEntry, wrap } from './legend.js'
@@ -15,13 +16,6 @@ const between = 20
 const firstRow = 16
 const rowHeight = 32
 const lastRow = 38
-const kindWords = { bar: 'Bars', line: 'Line' }
-
-/** What a series is called. Without a name it's counted among the bars or among the lines, as its color is. */
-function nameOf({ name, type }: PictureSeries, place: number, all: readonly PictureSeries[]): string {
-  const count = all.slice(0, place + 1).filter((one) => one.type === type).length
-  return oneLine(name) || `${kindWords[type]} ${count}`
-}
 
 /** The roles the series have in the drawing, in their order. A color its author gave takes the place of Relay's. */
 function rolesOf({ kind, data, own }: Picture): string[] {
@@ -47,12 +41,13 @@ export function seriesLegend(
   picture: Picture, colorOf: ColorOf, { ordinary: p }: Plates,
 ): NonNullable<ReturnType<Draw>['legend']> {
   const series = picture.data.kind === 'xychart' ? picture.data.series : []
+  const names = picture.data.kind === 'xychart' ? seriesNames(picture.data).map(oneLine) : []
   const roles = rolesOf(picture)
   return (left, top, width) => {
     const available = width - 2 * margin
     let x = margin, y = firstRow, markup = ''
     for (const [i, one] of series.entries()) {
-      const name = nameOf(one, i, series)
+      const name = names[i]
       // Only for how much room the words take, which `legend.ts` knows.
       const { size, extra } = authorEntry(name, {}, p, false, available)
       if (x > margin && x + size > width - margin) {

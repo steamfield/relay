@@ -1,23 +1,13 @@
 /** What an XY chart says: a table with a column for each series. */
 import type { PictureData, PictureSeries } from '../../contract.js'
+import { seriesNames } from '../../picture/series-names.js'
 import type { PictureWords } from '../picture-text.js'
 import { table } from './markup.js'
 
 type ChartData = Extract<PictureData, { kind: 'xychart' }>
 
-const kindNames = { bar: 'Bars', line: 'Line' }
 /** What the table has where a series has no value. */
 const missing = '–'
-
-/** Names every series. One without a name has the y axis's title when it's alone, else "Bars 1" or "Line 1". */
-export function seriesNames({ y, series }: ChartData): string[] {
-  const counts = { bar: 0, line: 0 }
-  const alone = series.length === 1 ? y.title : ''
-  return series.map(({ type, name }) => {
-    const numbered = kindNames[type] + ' ' + ++counts[type]
-    return name || alone || numbered
-  })
-}
 
 /** Leaves out the last digits of a place such as 0.30000000000000004, so two series can share it. */
 const roundPlace = (x: string) => String(Number(Number(x).toPrecision(12)))

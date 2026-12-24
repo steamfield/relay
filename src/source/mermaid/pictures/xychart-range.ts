@@ -52,8 +52,11 @@ export function rangeLine(series: PictureSeries[], { title, range }: WrittenAxis
   if (!series.some(({ type }) => type === 'bar')) return
   const line = (low: number, high: string) => ['y-axis', title, plain(low), '-->', high].filter(Boolean).join(' ')
   if (range) {
-    const most = Number(range.max)
-    return Number(range.min) === 0 && most > 0 ? line(justUnderZero(most), range.max) : undefined
+    // On an axis from high to low Mermaid would draw the longest bar for the smallest value.
+    const falls = Number(range.min) > Number(range.max)
+    const [least, most] = falls ? [range.max, range.min] : [range.min, range.max]
+    if (Number(least) === 0 && Number(most) > 0) return line(justUnderZero(Number(most)), most)
+    return falls ? line(Number(least), most) : undefined
   }
   const { low, high } = roundRange(series.flatMap(({ points }) => points.flatMap(({ y }) => y ?? [])))
   return line(low || justUnderZero(high), plain(high))

@@ -120,6 +120,13 @@ test('series above the x axis are one warning at the axis, and the y axis can be
   assert.deepEqual(warned(`xychart\n${axis}\nbar "A" [1, 2, 3]\ny-axis "Orders" 0 --> 5`), [])
 })
 
+test('names that are used again are told apart where Mermaid reads them, and stay equal in the data', () => {
+  const { picture } = read('xychart\nx-axis [M, J, "J", J, "`J`"]\nline [1, 2, 3, 4, 5]')
+  assert.equal(picture.source, 'xychart\nx-axis [M, J, "J\u200b", "J\u200b\u200b", "`J`"]\nline [1, 2, 3, 4, 5]')
+  assert.deepEqual(picture.data.x.names, ['M', 'J', 'J', 'J', 'J'])
+  assert.deepEqual(picture.data.series[0].points.map(({ x }) => x), ['M', 'J', 'J', 'J', 'J'])
+})
+
 // The range.
 
 for (const [what, statements, line] of [
@@ -136,6 +143,7 @@ for (const [what, statements, line] of [
   ['leaves out values without a name', 'x-axis [a]\nbar [1, 900]', 'y-axis -0.000001 --> 1'],
   ['keeps a title and its quotes', 'y-axis "a --> b"\nbar [5]', 'y-axis "a --> b" -0.000005 --> 5'],
   ['keeps a title without quotes', 'y-axis Orders a day\nbar [5]', 'y-axis Orders a day -0.000005 --> 5'],
+  ['goes up even when its author’s goes down', 'y-axis 500 --> 0\nbar [5]', 'y-axis -0.0005 --> 500'],
   ['keeps the author’s end', 'y-axis "T" 0 --> 3.10\nbar [2]', 'y-axis "T" -0.0000031 --> 3.10'],
 ])
   test('the range of a chart with bars ' + what, () => {
@@ -147,7 +155,7 @@ for (const [what, statements] of [
   ['with only lines', 'line [180, 430]'],
   ['with a range that starts above zero', 'y-axis 100 --> 500\nbar [180]'],
   ['with a range that starts under zero', 'y-axis -5 --> 500\nbar [180]'],
-  ['with a range from high to low', 'y-axis 500 --> 0\nbar [180]'],
+  ['of lines with a range from high to low', 'y-axis 500 --> 0\nline [180]'],
 ])
   test('a chart ' + what + ' gets no range', () => {
     assert.equal(read('xychart\n' + statements).picture.source, 'xychart\n' + statements)

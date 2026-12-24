@@ -44,5 +44,8 @@ export function variablesOf(kind: PictureKind, series: SeriesTypes = []): readon
   return [...colors, ...pictureTypes[kind].variables]
 }
 
+/** A character without a width. It tells two equal names on an axis apart, and never reaches a drawing. */
+export const hiddenMark = '\u200b'
+
 /** The most bytes a marked drawing can have, as UTF-8. */
 export const mostBytes = 256 * 1024
