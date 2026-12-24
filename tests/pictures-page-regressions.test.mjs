@@ -85,8 +85,21 @@ test('nothing of Relay’s shows in a team’s pie but the green and the red', (
   }
 })
 
+/** The pie as it's drawn when its first slice, or its other lines and words, have this color. */
+function drawnWith(own) {
+  const role = { ground: /(<path [^>]*fill=)"@\w+"/, text: /(<text [^>]*fill=)"@heading"/, line: /(stroke=)"@stroke"/ }[own.use]
+  const layouts = Object.fromEntries(Object.entries(pieScene.layouts).map(([name, layout]) =>
+    [name, { ...layout, picture: { ...layout.picture, svg: layout.picture.svg.replace(role, '$1"@own0"') } }]))
+  return { ...pieScene, picture: owned(own), layouts }
+}
+
+test('a color that isn’t in either drawing has no warning', () => {
+  const scene = { ...pieScene, picture: owned({ name: 'pie12', color: '#0f3d5c', use: 'ground' }) }
+  assert.deepEqual(repainted(scene, { palette: relay, swatches: {} }).warnings, [])
+})
+
 test('an author’s slice moves only where ink can’t be read on it, with one warning for that mode', () => {
-  const scene = { ...pieScene, picture: owned({ name: 'pie1', color: '#0f3d5c', use: 'ground' }) }
+  const scene = drawnWith({ name: 'pie1', color: '#0f3d5c', use: 'ground' })
   const { light: day, dark: night } = colorsOf(scene.picture)
   assert.equal(night('own0'), '#0f3d5c')
   assert.ok(ratio('#121816', day('own0')) >= 4.5)
@@ -98,7 +111,7 @@ test('an author’s slice moves only where ink can’t be read on it, with one w
 })
 
 test('one color that is bad in both modes gives a warning for each, and none when it’s readable', () => {
-  const messages = (own) => repainted({ ...pieScene, picture: owned(own) }, { palette: relay, swatches: {} })
+  const messages = (own) => repainted(drawnWith(own), { palette: relay, swatches: {} })
     .warnings.map(({ message, repair }) => [message, repair])
   const middle = { name: 'pieLegendTextColor', color: '#808080', use: 'text', on: 'paper' }
   assert.deepEqual(messages(middle), [[
@@ -362,3 +375,37 @@ for (const [what, input] of [
   test(`an index with ${what} is refused`, () => {
     assert.equal(encodeIndex(input).diagnostics?.[0].code, 'E_PAYLOAD')
   })
+
+test('shares are right for the largest numbers there are', async () => {
+  const scene = withSlices([{ name: 'A', value: Number.MAX_VALUE }, { name: 'B', value: Number.MAX_VALUE }])
+  assert.match(value(renderSvg(scene)), /A: 1\.7976931348623157e\+308, 50%\. B: 1\.7976931348623157e\+308, 50%\./)
+})
+
+test('a slice without an outline has one in forced colors', async () => {
+  const scene = structuredClone(pieScene)
+  for (const { picture } of Object.values(scene.layouts))
+    picture.svg = picture.svg.replaceAll('stroke-width="1.25"', 'stroke-width="0"')
+  await show(figure(scene))
+  assert.equal(await page.locator(shapes + 'path').first().evaluate((el) => getComputedStyle(el).strokeWidth), '0px')
+  await show(figure(scene), { forcedColors: 'active' })
+  assert.equal(await page.locator(shapes + 'path').first().evaluate((el) => getComputedStyle(el).strokeWidth), '1.25px')
+})
+
+test('the numbers can be read on a page with its own colors for tables', async () => {
+  const host = 'table { color: #222; background: white } td, th { color: #222 } details { background: white }'
+  await show(figure(pieScene, { theme: 'dark' }), {}, host + css)
+  for (const part of ['.relay-numbers', '.relay-numbers table'])
+    assert.equal(await page.locator(part).evaluate((el) => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)')
+  const cell = page.locator('.relay-numbers td').first()
+  const [text, ground] = await cell.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor])
+  assert.ok(ratio(toHex(text), toHex(ground)) >= 4.5, text + ' on ' + ground)
+})
+
+test('new colors don’t read a picture before it’s checked', () => {
+  const scene = structuredClone(pieScene)
+  let reads = 0
+  Object.defineProperty(scene.picture, 'own', { enumerable: true, get: () => (reads++, []) })
+  const result = renderSvg(scene, { colors: {} })
+  assert.equal(result.ok, false)
+  assert.deepEqual([result.diagnostics[0].code, reads], ['E_PAYLOAD', 0])
+})

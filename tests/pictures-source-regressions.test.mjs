@@ -150,6 +150,7 @@ for (const [what, before, name] of [
   ['a config that isn’t a map', '---\nconfig: 3\n---\n', 'config'],
   ['a key that could reach a prototype', '%%{init: {"__proto__": {"x": 1}}}%%\n', '__proto__'],
   ['a directive that isn’t JSON', '%%{init: {pie: 1}}%%\n', 'init'],
+  ['an option beside config', '---\npie:\n  donutHole: 0.8\n---\n', 'pie'],
   ['a donut hole out of range', '%%{init: {"pie": {"donutHole": 0.95}}}%%\n', 'donutHole'],
   ['a variable among the options', '%%{init: {"pie": {"pieStrokeWidth": 2}}}%%\n', 'pieStrokeWidth'],
 ])

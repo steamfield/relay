@@ -14,8 +14,8 @@ export interface PictureWords {
 type Slices = Extract<PictureData, { kind: 'pie' }>['slices']
 
 /** "42%". A slice that is there but too small for a whole percent is "under 1%". */
-function shareText(value: number, total: number): string {
-  const percent = (value / total) * 100
+function shareText(share: number): string {
+  const percent = share * 100
   return percent > 0 && percent < 1 ? 'under 1%' : Math.round(percent) + '%'
 }
 
@@ -28,8 +28,10 @@ function table(columns: string[], rows: string[][]): string {
 }
 
 function pieWords(slices: Slices): PictureWords {
-  const total = slices.reduce((sum, { value }) => sum + value, 0)
-  const rows = slices.map(({ name, value }) => [name, String(value), shareText(value, total)])
+  // Two of the largest numbers add up to Infinity, so each is taken as a part of the largest first.
+  const most = Math.max(...slices.map(({ value }) => value))
+  const total = slices.reduce((sum, { value }) => sum + value / most, 0)
+  const rows = slices.map(({ name, value }) => [name, String(value), shareText(value / most / total)])
   return {
     label: 'See the numbers',
     html: table(['Name', 'Value', 'Share'], rows),

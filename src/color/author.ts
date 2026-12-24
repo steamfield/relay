@@ -133,9 +133,12 @@ const propertyOf: Record<ColorUse, 'fill' | 'line' | 'text'> = { area: 'fill', g
  * Says which of the colors its author gave a picture had to change. The colors aren't kept, because a picture
  * finds them again from the palette it's drawn with.
  */
-function pictureWarnings({ picture }: Diagram, palette: Palette): Diagnostic[] {
+function pictureWarnings({ picture, layouts }: Diagram, palette: Palette): Diagnostic[] {
   const { own } = picture!
-  const warnings = picturePaint(picture!, palette).swaps.map(({ own: i, mode }) =>
+  const drawings = Object.values(layouts).map((layout) => layout.picture!.svg).join('')
+  // A theme often has twelve colors for a pie with four slices.
+  const isDrawn = (i: number) => new RegExp(`"@(?:on-|text-)?own${i}"`).test(drawings)
+  const warnings = picturePaint(picture!, palette).swaps.filter(({ own: i }) => isDrawn(i)).map(({ own: i, mode }) =>
     replaced(propertyOf[own[i].use], own[i], mode, 'plain'))
   // All colors in one directive have its place, so the same color twice would say the same thing twice.
   const said = new Map(warnings.map((warning) => [warning.range!.start + warning.message, warning]))

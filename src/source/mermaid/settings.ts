@@ -45,8 +45,11 @@ function fromJson(args: object, range: Range): Setting[] {
 
 /** Every setting in the order Mermaid applies them. What isn't a map of settings has its name and nothing else. */
 function written(keys: YamlPair[], { directives, diagnostics }: PreprocessResult, source: string): Setting[] {
-  const front = keys.map(fromYaml).filter(({ key }) => key !== 'title')
-    .flatMap((setting) => (setting.key === 'config' && setting.inside) || [setting])
+  const front = keys.map(fromYaml).filter(({ key }) => key !== 'title').flatMap((setting) => {
+    if (setting.key === 'config' && setting.inside) return setting.inside
+    // Mermaid takes no settings from beside `config`, so what's inside them isn't read.
+    return [{ ...setting, inside: undefined }]
+  })
   const direct = directives.flatMap(({ kind, name, args, range }) =>
     kind === 'init' && args && typeof args === 'object' && !Array.isArray(args)
       ? fromJson(args, range)

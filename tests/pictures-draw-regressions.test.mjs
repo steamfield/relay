@@ -137,10 +137,10 @@ function defineTests() {
   })
 
   test('longer names get larger text on a phone', async () => {
-    const result = await prepare(withSlices(['A label of some length, that needs more room than ', 'B']), 720)
+    const result = await prepare(withSlices(['A label of some length, that needs more room to', 'B']), 720)
     assert.ok(result.ok, JSON.stringify(result.diagnostics))
     const { compact } = result.value.layouts
-    assert.match(compact.picture.svg, /font-size="20"/)
+    assert.match(compact.picture.svg, /font-size="22"/)
     assert.equal(compact.width, 328)
     assert.ok(smallest(compact) >= 12)
   })
@@ -190,6 +190,15 @@ function defineTests() {
       assert.deepEqual(legend(drawing), ['Slice 0 [1]', 'Slice 1 [1]', 'Slice 2 [98]'])
     }
     assert.deepEqual(percentages(await drawn(withValues([1, 3, 96]), 720)), ['3%', '96%'])
+  })
+
+  test('a legend that some system font draws wider than Mermaid thinks gets the room', async () => {
+    // Mermaid ends this drawing at 1100 px or less, and an emoji is up to one and a half times as wide as it's high.
+    const drawing = await drawn(withSlices(['😀'.repeat(40), 'B']), 1088)
+    const start = Number(/ x="([\d.]+)" y="[\d.]+" text-anchor="start"/.exec(drawing.picture.svg)[1])
+    const [, left, width] = /viewBox="(\S+) \S+ (\S+) /.exec(drawing.picture.svg).map(Number)
+    assert.ok(left + width >= start + 40 * 1.5 * 17, 'the words end inside the drawing')
+    assert.equal(drawing.width, 1088)
   })
 
   test('percentages with room between them all stay', async () => {

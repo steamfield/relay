@@ -35,7 +35,11 @@ function descriptionOf(view: Diagram, frame: Frame) {
 /** Keeps unreadable in-memory styles on the same error path as malformed published paint. */
 export function forDrawing(input: Diagram, colors?: HostColors) {
   try {
-    return success(repainted(input, colors))
+    // The colors of a picture are inside it, so it's checked before anything reads them.
+    const isPicture = !!input && typeof input === 'object' && !!Object.getOwnPropertyDescriptor(input, 'picture')?.value
+    const checked = colors && isPicture ? validateScene(input) : success(input)
+    if (!checked.ok) return checked
+    return success(repainted(checked.value, colors))
   } catch (cause) {
     return failure('E_PAYLOAD', 'Could not read the diagram’s colors.', 'Recompile the graph.', { cause })
   }

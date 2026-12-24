@@ -44,7 +44,11 @@ function checkDrawings({ nodes, picture, layouts }: Diagram) {
     const [{ x, y, w, h, content }] = boxes
     check(drawn!.width === width && drawn!.height === height, at + '.picture')
     check(x === 0 && y === 0 && w === width && h === height && !content, at + '.boxes')
-    check(parseMarked(drawn!.svg, own.length), at + '.picture.svg', 'Unknown markup in a drawing.')
+    const tree = parseMarked(drawn!.svg, own.length)
+    check(tree, at + '.picture.svg', 'Unknown markup in a drawing.')
+    // Both sizes are whole pixels, so the height can be off by what the rounding of the width adds to it.
+    const ratio = tree.viewBox.height / tree.viewBox.width
+    check(Math.abs(height - width * ratio) <= 1 + ratio, at + '.height')
   }
 }
 

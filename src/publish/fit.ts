@@ -43,7 +43,7 @@ export function fitWarning(view: ParsedView, fit: Fit, width: number): Diagnosti
     return warning(
       'W_WIDE',
       title + ' is ' + fit.width + ' px wide and its column has ' + width + ', so readers have to scroll.',
-      'Move some of its parts into a diagram of their own.',
+      view.picture ? 'Shorten its names, or split it into two diagrams.' : 'Move some of its parts into a diagram of their own.',
     )
   const upright = view.type ? 'direction TB' : 'flowchart TB'
   // Tables that had to turn can still have several side by side.

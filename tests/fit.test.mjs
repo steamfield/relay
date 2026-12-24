@@ -97,6 +97,13 @@ test('a drawing wider than its column says that readers will scroll', async () =
   )
 })
 
+test('a chart that is too wide is told about its names, because it has no parts to move', async () => {
+  const pie = '```mermaid\npie\n"' + 'W'.repeat(80) + '" : 1\n"B" : 2\n%%@relay 1\n%%@view calls\n```\n'
+  const { report } = await publish(pie, { width: 480 })
+  assert.deepEqual(report.diagnostics.map(({ code, repair }) => [code, repair]),
+    [['W_WIDE', 'Shorten its names, or split it into two diagrams.']])
+})
+
 test('the width it names works for real drawings, whose gaps grow with the column', async () => {
   const shop = document('apps/landing/src/diagrams/shop')
   const { views } = await publish(shop, { width: 720 })

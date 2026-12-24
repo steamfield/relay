@@ -8,6 +8,7 @@ import { mostBytes, pictureTypes } from './kinds.js'
 import { marked, variables } from './marks.js'
 import type { load } from './mermaid.js'
 import { mostPixels, parseMarked, pictureFont, type Marked, type MarkedElement } from './svg.js'
+import { withLegendRoom, withoutOverlaps } from './words.js'
 
 /** A phone gets an arrangement of its own. An article as narrow as a phone keeps the one its author chose. */
 export type PictureMode = 'wide' | 'phone'
@@ -88,25 +89,6 @@ function drawingError(cause: unknown, kind: PictureKind): LayoutError {
   return new LayoutError(message, 'Check it in Mermaid, or report this.', { cause })
 }
 
-const percentage = /<text [^>]*font-size="([\d.]+)" x="([-\d.]+)" y="([-\d.]+)" text-anchor="middle">([\d.]+%)<\/text>/g
-
-/**
- * Drops the percentage of a slice that would cover the one of a larger slice. Mermaid writes them all in the
- * middle of their slices, however thin those are. The legend and the table still say every value.
- */
-function withoutOverlaps(svg: string): string {
-  const kept: { x: number; y: number; w: number; h: number }[] = []
-  const covered = new Set<number>()
-  const found = [...svg.matchAll(percentage)].sort((a, b) => parseFloat(b[4]) - parseFloat(a[4]) || a.index - b.index)
-  for (const { index, 1: size, 2: x, 3: y, 4: words } of found) {
-    const box = { x: +x, y: +y, w: words.length * +size * 0.68, h: +size }
-    if (kept.some((other) => Math.abs(other.x - box.x) < (other.w + box.w) / 2 && Math.abs(other.y - box.y) < box.h))
-      covered.add(index)
-    else kept.push(box)
-  }
-  return svg.replace(percentage, (text, ...rest) => (covered.has(rest[4]) ? '' : text))
-}
-
 async function draw(mermaid: Mermaid, picture: Picture, arrangement: Arrangement): Promise<Drawing> {
   try {
     const { variables: colors, markers } = variables(picture.kind, picture.own)
@@ -118,7 +100,9 @@ async function draw(mermaid: Mermaid, picture: Picture, arrangement: Arrangement
       throw tooLarge()
     const tree = parseMarked(svg, picture.own.length)
     if (!tree) throw new Error('Mermaid drew something a marked drawing can’t have.')
-    return { svg, tree }
+    const drawing = picture.kind === 'pie' ? withLegendRoom(svg, tree) : { svg, tree }
+    if (drawing.tree.viewBox.width > mostPixels) throw tooLarge()
+    return drawing
   } catch (cause) {
     throw drawingError(cause, picture.kind)
   }

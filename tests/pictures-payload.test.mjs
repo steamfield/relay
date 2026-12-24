@@ -31,6 +31,10 @@ for (const [name, original, change] of [
   }],
   ['a box narrower than the drawing', pieScene, (scene) => scene.layouts.wide.boxes[0].w--],
   ['a phone box shorter than the drawing', pieScene, (scene) => scene.layouts.compact.boxes[0].h--],
+  ['a drawing cropped to one pixel', pieScene, (scene) => {
+    const { wide } = scene.layouts
+    wide.height = wide.picture.height = wide.boxes[0].h = 1
+  }],
   ['a flowchart with picture data', flowchart, (scene) => (scene.picture = pieScene.picture)],
   ['a pie without its data', pieScene, (scene) => delete scene.picture],
   ['a pie without its phone drawing', pieScene, (scene) => delete scene.layouts.compact.picture],
