@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { document } from './fixtures.mjs'
 
 const names = [/\bpies?\b/i, /\bxy(?:charts?)?\b/i, /\bmind ?maps?\b/i, /\btimelines?\b/i, /\bgit ?graphs?\b/i]
-const pages = ['README', 'Product', 'docs/author-guide', 'docs/large-systems', 'docs/install', 'AGENTS']
+const pages = ['README', 'Product', 'docs/author-guide', 'docs/large-systems', 'docs/limits', 'AGENTS']
 
 for (const page of pages)
   test(page + ' includes all five pictures among the diagrams Relay draws today', () => {

@@ -1,12 +1,17 @@
+/** Runs what the docs tell a reader to run, in a project that installed the packed library. */
 import test, { after, before } from 'node:test'
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { copyFileSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import {
+  copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
+import { decodeLink } from '@steamfield/relay/link'
 import { prepareDocument } from '@steamfield/relay/publish'
+import { docsPages } from '../apps/landing/src/docs/pages.ts'
 import { value } from './fixtures.mjs'
 import { pack } from './packed.mjs'
 import { serve } from './candidate/serve.mjs'
@@ -14,9 +19,12 @@ import { serve } from './candidate/serve.mjs'
 const project = resolve(import.meta.dirname, '..')
 const read = (path) => readFileSync(join(project, path), 'utf8')
 const guide = read('docs/author-guide.md')
-const install = read('docs/install.md')
-const fences = (markdown, info) =>
-  [...markdown.matchAll(/^```([^\n]*)\n([\s\S]*?)^```$/gm)].filter((m) => info.test(m[1])).map((m) => m[2])
+const publish = read('docs/publish.md')
+/** Every published page, in reading order. */
+const pages = docsPages.map(({ file }) => ({ file, markdown: read(file) }))
+/** A fence ends at a line with as many backticks as it starts with, so one can show another. */
+const fence = /^(`{3,})([^`\n]*)\n([\s\S]*?)^\1$/gm
+const fences = (markdown, info) => [...markdown.matchAll(fence)].filter((m) => info.test(m[2])).map((m) => m[3])
 const diagrams = fences(guide, /^mermaid$/)
 
 let consumer
@@ -88,8 +96,8 @@ test('the public pages name the same diagram types', () => {
   }
 })
 
-test('the install guide loads the players before it mounts', () => {
-  const scripts = fences(install, /^js$/).filter((text) => /mountArticle\(/.test(text))
+test('the publishing page loads the players before it mounts', () => {
+  const scripts = fences(publish, /^js$/).filter((text) => /mountArticle\(/.test(text))
   assert.ok(scripts.length)
   assert.match(scripts[0], /await loadPlayers\([\s\S]*mountArticle\(/)
 })
@@ -99,32 +107,99 @@ test('the author guide is short enough for one page', () => {
   assert.ok(words <= 2400, `${words} words`)
 })
 
-test('both guides name only diagnostics that Relay can report', () => {
+test('the docs name only diagnostics that Relay can report', () => {
   const source = readdirSync(join(project, 'src'), { recursive: true })
     .filter((file) => /\.(ts|mjs)$/.test(file))
     .map((file) => read('src/' + file))
     .join('\n')
-  const codes = [...new Set((guide + install).match(/\bE_[A-Z]+\b/g) ?? [])]
-  assert.ok(codes.length > 0)
-  assert.deepEqual(codes.filter((code) => !source.includes(`'${code}'`)), [])
+  const named = pages.flatMap(({ markdown }) => markdown.match(/\b[EW]_[A-Z]+\b/g) ?? [])
+  assert.ok(named.length > 0)
+  assert.deepEqual([...new Set(named)].filter((code) => !source.includes(`'${code}'`)), [])
 })
 
-test('every runnable install example works with the packed library, in order', () => {
-  const examples = fences(install, /^js run$/)
-  assert.ok(examples.length >= 3, 'expected rendering, publishing and a failed compile')
-  for (const [index, example] of examples.entries()) {
-    const file = join(consumer, `example-${index + 1}.mjs`)
-    writeFileSync(file, example)
-    execFileSync(process.execPath, [file], { cwd: consumer, stdio: 'pipe' })
+for (const { file, markdown } of pages.filter(({ markdown }) => fences(markdown, /^js run$/).length))
+  test('every runnable example in ' + file + ' works with the packed library, in order', () => {
+    for (const example of fences(markdown, /^js run$/)) {
+      writeFileSync(join(consumer, 'example.mjs'), example)
+      execFileSync(process.execPath, ['example.mjs'], { cwd: consumer, stdio: 'pipe' })
+    }
+  })
+
+/** Saves the files a page shows and runs its commands in order, each paired with the output the page shows. */
+function runCommands(markdown, folder) {
+  const env = {
+    ...process.env,
+    // The host's browser script finds Playwright through this, as the packed library doesn't bring it.
+    NODE_PATH: join(project, 'node_modules'),
+    CHROME_PATH: join(project, 'scripts/host-chrome.sh'),
   }
+  const blocks = [...markdown.matchAll(fence)]
+  return blocks.flatMap(({ index, 2: info, 3: text }, i) => {
+    if (info === 'markdown') {
+      const name = markdown.slice(0, index).match(/`[\w-]+\.md`/g).at(-1).slice(1, -1)
+      writeFileSync(join(folder, name), text)
+    }
+    if (info !== 'sh' || !text.startsWith('npx @steamfield/relay ')) return []
+    const { stdout, stderr } = spawnSync('sh', ['-c', text], { cwd: folder, env, encoding: 'utf8' })
+    const next = blocks[i + 1]
+    const shown = next?.[2] === 'text' ? next[3] : undefined
+    return [{ command: text.trim(), printed: (stdout + stderr).replaceAll(folder, '/Users/you/shop'), shown }]
+  })
+}
+
+/** What a link opens, since its compressed bytes can differ between computers. Other text stays as it is. */
+async function opened(text) {
+  const [address, fragment] = text.trim().split('#')
+  return fragment ? [address, value(await decodeLink(fragment))] : text
+}
+
+for (const [name, count] of [['getting-started', 3], ['command', 5], ['agents', 1]])
+  test(`every command in docs/${name}.md prints what the page shows`, async () => {
+    const folder = join(realpathSync(consumer), name)
+    mkdirSync(folder)
+    const ran = runCommands(read(`docs/${name}.md`), folder)
+    assert.equal(ran.length, count)
+    for (const { command, printed, shown } of ran) {
+      if (shown === undefined) assert.ok(printed.startsWith('https://relay.steamfield.io/playground/#'), command)
+      else assert.deepEqual(await opened(printed), await opened(shown), command)
+    }
+  })
+
+test('the MCP settings on the agents page start a server with the tools it lists', () => {
+  const page = read('docs/agents.md')
+  const { command, args } = JSON.parse(fences(page, /^json$/)[0]).mcpServers.relay
+  const requests = [
+    {
+      id: 1,
+      method: 'initialize',
+      params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'docs', version: '1' } },
+    },
+    { method: 'notifications/initialized' },
+    { id: 2, method: 'tools/list' },
+  ]
+  // An app starts the server from a folder of its own, not from the project.
+  const { stdout, status, stderr } = spawnSync(
+    command,
+    args.map((arg) => arg.replace('/path/to/your/project', consumer)),
+    {
+      cwd: tmpdir(),
+      input: requests.map((request) => JSON.stringify({ jsonrpc: '2.0', ...request }) + '\n').join(''),
+      encoding: 'utf8',
+      timeout: 30_000,
+    },
+  )
+  assert.equal(status, 0, stderr)
+  const { result } = stdout.trim().split('\n').map((line) => JSON.parse(line)).find(({ id }) => id === 2)
+  const listed = [...page.matchAll(/^\| `(\w+)` \|/gm)].map(([, tool]) => tool)
+  assert.deepEqual(result.tools.map(({ name }) => name), listed)
 })
 
-test('the pages built from the install guide show the story without scripts and play with them', async (context) => {
-  for (const example of fences(install, /^js run$/).filter((text) => text.includes('public/'))) {
+test('the pages built from the publishing page show the story without scripts and play with them', async (context) => {
+  for (const example of fences(publish, /^js run$/)) {
     writeFileSync(join(consumer, 'page.mjs'), example)
     execFileSync(process.execPath, ['page.mjs'], { cwd: consumer, stdio: 'pipe' })
   }
-  const scripts = fences(install, /^js$/).filter((text) => text.includes('mountArticle'))
+  const scripts = fences(publish, /^js$/)
   assert.equal(scripts.length, 2, 'starting playback, then removing and adding it')
   writeFileSync(join(consumer, 'figures.js'), scripts.join('\n'))
   await build({
@@ -161,18 +236,10 @@ test('the pages built from the install guide show the story without scripts and 
   }
 })
 
-test('install examples import only what the package exports', () => {
+test('the docs import only what the package exports', () => {
   const { exports } = JSON.parse(read('package.json'))
-  const imports = fences(install, /^(js|ts|html|css|sh)\b/).flatMap((text) => text.match(/@steamfield\/relay\/[a-z][a-z.-]*(?=['"\s])/g) ?? [])
-  assert.ok(imports.includes('@steamfield/relay/reader-worker'), 'the shell example is checked too')
-  assert.deepEqual(imports.filter((path) => !exports[path.replace('@steamfield/relay', '.')]), [])
-})
-
-test('the install guide stands alone with the candidate files', () => {
-  for (const file of ['steamfield-relay-0.1.0.tgz', 'relay-web.zip', 'relay-example-site.zip', 'relay-diagrams-0.1.0.vsix'])
-    assert.ok(install.includes(file), file)
-  const links = [...install.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1])
-  assert.deepEqual(links.filter((link) => !/^(https:\/\/|#|AUTHOR-GUIDE\.md$)/.test(link)), [])
-  const { contributes } = JSON.parse(read('apps/vscode/package.json'))
-  assert.ok(contributes.commands.some(({ title }) => install.includes(title)), 'names an extension command')
+  const entry = /@steamfield\/relay\/[a-z][a-z.-]*(?=['"`\s])/g
+  const named = pages.flatMap(({ markdown }) => markdown.match(entry) ?? [])
+  assert.ok(named.includes('@steamfield/relay/reader-worker'), 'the shell example is checked too')
+  assert.deepEqual(named.filter((path) => !exports[path.replace('@steamfield/relay', '.')]), [])
 })

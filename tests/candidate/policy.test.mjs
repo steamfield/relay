@@ -49,9 +49,9 @@ async function visit(t, name, { javaScriptEnabled = true, ...hosting } = {}) {
 
 const playgroundReady = (page) => page.getByRole('status').getByText('Up to date', { exact: true }).waitFor()
 
-test('the install guide and the preview server state the policy these checks use', () => {
-  for (const file of [join(resolve(project, directory), 'INSTALL.md'), join(project, 'scripts/web/server.mjs')])
-    assert.ok(readFileSync(file, 'utf8').includes(documentedPolicy), file)
+test('the docs and the preview server state the policy these checks use', () => {
+  for (const file of ['docs/limits.md', 'scripts/web/server.mjs'])
+    assert.ok(readFileSync(join(project, file), 'utf8').includes(documentedPolicy), file)
 })
 
 for (const base of ['/', nestedBase]) {

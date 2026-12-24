@@ -1,41 +1,49 @@
 /**
  * Holds the documents to what Relay does: every example draws, or gives the code it names, and every link
- * leads somewhere. `guides.test.mjs` runs the code in the install guide.
+ * leads somewhere. `guides.test.mjs` runs the code and the commands in them.
  *
  * A fence that draws starts with `mermaid`. One that gives a warning adds its code, as in `mermaid W_IGNORED`.
  * One that fails starts with `text` and its code, so a page with Relay on it shows the source.
  */
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { prepareDocument } from '@steamfield/relay/publish'
+import { docsPages } from '../apps/landing/src/docs/pages.ts'
 import { value } from './fixtures.mjs'
 
 const project = resolve(import.meta.dirname, '..')
 const read = (path) => readFileSync(join(project, path), 'utf8')
-const guides = ['docs/author-guide.md', 'docs/install.md', 'docs/large-systems.md']
+const pages = readdirSync(join(project, 'docs'))
+  .filter((name) => name.endsWith('.md'))
+  .map((name) => 'docs/' + name)
+const guides = ['docs/author-guide.md', 'docs/large-systems.md']
+const withDiagrams = [
+  ...guides, 'docs/getting-started.md', 'Language.md', 'Product.md', 'README.md', 'RFCs/README.md',
+]
 const owners = ['Language.md', 'Product.md', 'Apps.md', 'Architecture.md', 'README.md', 'RFCs/README.md']
-const documents = [...guides, ...owners]
+const documents = [...pages, ...owners]
 
-const fence = /^```([^\n]*)\n([\s\S]*?)^```$/gm
+/** A fence ends at a line with as many backticks as it starts with, so one can show another. */
+const fence = /^(`{3,})([^`\n]*)\n([\s\S]*?)^\1$/gm
 const example = /^(?:mermaid|text)((?: [EW]_[A-Z]+)*)$/
 
 /** Lists the drawing examples of a document by line, with the codes each one names. */
 function examples(markdown) {
-  return [...markdown.matchAll(fence)].flatMap(({ index, 1: info }) => {
+  return [...markdown.matchAll(fence)].flatMap(({ index, 2: info }) => {
     const codes = example.exec(info)?.[1].trim()
     if (codes === undefined || (info.startsWith('text') && !codes)) return []
     return [{ line: markdown.slice(0, index).split('\n').length, codes: codes.split(' ').filter(Boolean) }]
   })
 }
 
-for (const path of [...guides, 'Language.md', 'Product.md', 'README.md', 'RFCs/README.md'])
+for (const path of new Set([...pages, ...withDiagrams]))
   test('every diagram in ' + path + ' draws, or gives the code it names', async () => {
     const markdown = read(path)
     const expected = examples(markdown)
-    if (path !== 'docs/install.md') assert.ok(expected.length, 'no diagrams found')
+    if (withDiagrams.includes(path)) assert.ok(expected.length, 'no diagrams found')
     // The examples that fail are diagrams too, once Relay is asked to draw them.
     const { roots, diagnostics } = value(
       await prepareDocument(markdown.replace(/^```text (?=E_)/gm, '```mermaid '), { plain: true }),
@@ -62,13 +70,32 @@ for (const path of [...guides, 'Language.md', 'Product.md', 'README.md', 'RFCs/R
     }
   })
 
-test('the color example prints the warning the install guide shows', () => {
+test('the color example prints the warning shown below it', () => {
   const [, source, printed] = /^```js run\n((?:(?!^```)[\s\S])*?colors(?:(?!^```)[\s\S])*?)^```$[\s\S]*?^```text\n([\s\S]*?)^```$/m.exec(
-    read('docs/install.md'),
+    read('docs/colors.md'),
   )
   const output = execFileSync(process.execPath, ['--input-type=module', '-e', source], { cwd: project, encoding: 'utf8' })
   assert.equal(output, printed)
 })
+
+test('the site publishes every page in docs, and every page it lists exists', () => {
+  const listed = docsPages.map(({ file }) => file)
+  assert.deepEqual(listed.toSorted(), ['Language.md', ...pages].toSorted())
+})
+
+for (const { file } of docsPages)
+  test(file + ' opens with a title and one short paragraph, which the site shows as its description', () => {
+    const [title, paragraph] = read(file).split('\n\n')
+    assert.match(title, /^# [^\n]+$/)
+    assert.match(paragraph, /^[A-Z][^\n]*\.$/, 'one line of prose')
+    const plain = paragraph.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[`*]/g, '')
+    assert.ok(plain.length <= 160, plain.length + ' characters')
+  })
+
+for (const path of pages)
+  test(path + ' says nothing about how Relay was handed out before its release', () => {
+    assert.doesNotMatch(read(path), /candidate|VSIX from|unpublished|no public address|install\.md/i)
+  })
 
 /** The anchors GitHub gives the headings of a document. */
 function anchors(markdown) {

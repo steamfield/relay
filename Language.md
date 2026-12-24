@@ -1,6 +1,8 @@
-# Diagram source
+# Language reference
 
-Use a `mermaid` fenced code block in Markdown. Pass just its contents when using JavaScript. In a flowchart, [state diagram](#state-diagrams), [ER diagram](#er-diagrams) or [class diagram](#class-diagrams), optional instructions follow the graph. In a [sequence diagram](#sequence-diagrams), settings go before the first message. In a [Gantt chart](#gantt-charts) or a [chart Mermaid draws](#charts-mermaid-draws), instructions can go anywhere after the header. Write each instruction as a full-line comment. Relay owns the meaning of `%%@` in selected blocks. It does not change the Mermaid specification.
+Every form Relay reads in a `mermaid` fence, every `%%@` command, and every error.
+
+To learn by example, start with [Write a Relay diagram](docs/author-guide.md). In a flowchart, [state diagram](#state-diagrams), [ER diagram](#er-diagrams) or [class diagram](#class-diagrams), optional instructions follow the graph. In a [sequence diagram](#sequence-diagrams), settings go before the first message. In a [Gantt chart](#gantt-charts) or a [chart Mermaid draws](#charts-mermaid-draws), instructions can go anywhere after the header. Write each instruction as a full-line comment. Mermaid reads these lines as ordinary comments. In JavaScript, pass Relay just the contents of the fence.
 
 ## A complete example
 
@@ -23,7 +25,7 @@ flowchart LR
   %%@state api done
 ```
 
-To show a second attempt, insert this step immediately before `saved`. The store continues running. The change does not create a second store or a second path.
+To show a second attempt, insert this step immediately before `saved`. The store keeps running, and the drawing gets no second store and no second link.
 
 ```text
   %%@step retry "The API retries the same write" for 4000ms
@@ -155,7 +157,7 @@ To explain the pink background, add these two lines below the graph.
   %%@legend broken "Down right now"
 ```
 
-Write `class pay,bank broken` to mark several parts at once. You can put the definition before or after the parts. For a ready-made color, use `:::red` or `:::green`. A [team swatch](docs/install.md#named-colors-for-authors) can replace either one. A `classDef` in this diagram takes precedence over both. If nobody defines the name, the drawing keeps its usual colors and the author gets a note.
+Write `class pay,bank broken` to mark several parts at once. You can put the definition before or after the parts. For a ready-made color, use `:::red` or `:::green`. A [team swatch](docs/colors.md#name-a-color-for-authors) can replace either one. A `classDef` in this diagram takes precedence over both. If nobody defines the name, the drawing keeps its usual colors and the author gets a note.
 
 Choose each property separately. `fill` colors a part, `stroke` its outline and `color` its words. A group's fill and outline belong to the group alone. Relay fades the fill of a group, a sequence box or a `rect` when the links and words on it would be hard to see. Use a color name such as `salmon` or a hex value such as `#f4a6a0`. A translucent color such as `#ff000080` blends with the page. An unreadable value, a variable, a gradient or a URL gives `E_SYNTAX`.
 
@@ -200,9 +202,9 @@ In a block without `%%@relay`, `E_UNSUPPORTED` and `E_LIMIT` are warnings and th
 
 ### Route emphasis
 
-For a static flowchart containing `==>`, emphasize only those explicit links. Without any, automatic emphasis is allowed only when the **entire** graph forms a single directed chain of at least two nodes with exclusively solid edges. Check connectivity, a unique start and end, and one incoming and outgoing edge per interior node. Branches, joins, cycles, dotted paths and disconnected graphs stay neutral. Source order, route length and labels never decide importance. Layout may align a branch without giving it semantic weight.
+In a flowchart without steps, Relay draws the `==>` links heavier and no others. If there are none, it draws a heavier route only when the whole graph is a single chain of solid links, all in one direction. A graph with a branch, a join, a cycle, a dotted link or separate pieces gets none. The order of the source, the length of a route and its labels make no difference. Relay may line up a branch without meaning that it matters more.
 
-In a story, reserve heavy ink for active ownership, always paired with a lock and holder. Keep authored `==>` in the source and use it as an alignment preference only. Draw it at resting weight until an actual hold exists. Explain this distinction in the author guide. Adding a story must never fabricate a hold. An ordinary Mermaid viewer still sees the authored thick edge.
+In a story, a heavy line means that one part [holds another](#story-language). There `==>` only helps line up the route, and Relay draws it at the usual weight until something is held. Another Mermaid viewer still shows the thick link.
 
 ## Sequence diagrams
 
@@ -583,7 +585,7 @@ errors leave the plan visible without the affected link. A strict build stops.
 
 ## Charts Mermaid draws
 
-Relay has Mermaid draw pie charts, XY charts, mindmaps, timelines and Git graphs, then puts the drawing in Relay's colors. Mermaid's pages have the full syntax: [pie](https://mermaid.js.org/syntax/pie.html), [XY chart](https://mermaid.js.org/syntax/xyChart.html), [mindmap](https://mermaid.js.org/syntax/mindmap.html), [timeline](https://mermaid.js.org/syntax/timeline.html) and [Git graph](https://mermaid.js.org/syntax/gitgraph.html). This section has what Relay adds, changes or leaves out. [DESIGN.md](DESIGN.md#charts-mermaid-draws) says how they look.
+Relay has Mermaid draw pie charts, XY charts, mindmaps, timelines and Git graphs, then puts the drawing in Relay's colors. Mermaid's pages have the full syntax: [pie](https://mermaid.js.org/syntax/pie.html), [XY chart](https://mermaid.js.org/syntax/xyChart.html), [mindmap](https://mermaid.js.org/syntax/mindmap.html), [timeline](https://mermaid.js.org/syntax/timeline.html) and [Git graph](https://mermaid.js.org/syntax/gitgraph.html). This section has what Relay adds, changes or leaves out.
 
 A chart can sit inside a part of any other type, which then says “Pie chart”, “Chart”, “Mindmap”, “Timeline” or “Git graph”. Nothing opens inside one, and none of them has steps.
 
@@ -742,7 +744,7 @@ Each line begins with `%%@` immediately followed by the command. Arguments are s
 | --- | --- |
 | `%%@relay 1` | Opt in to version 1. A flowchart with only the marker renders statically. A sequence plays by message. Unknown or missing versions fail. |
 | `%%@view shop "Shop"` or `%%@view shop.orders` | Optional, once immediately after the marker. See [view declarations](#view-declarations). |
-| `%%@summary "One sentence"` | Optional plain-language overview, at most once. Always include a generated text inventory of relations as well. |
+| `%%@summary "One sentence"` | Optional plain-language overview, at most once. Relay adds a written list of the links by itself. |
 | `%%@legend broken "Down right now"` | Explain a [class or sequence color](#colors-and-the-legend) once, in up to 60 characters. |
 | `%%@kind id worker` | Optional kind for a rectangular, rounded, stacked or bare node, once per node. Choose `service`, `client`, `worker`, `queue`, `host`, `gateway` or `external`. A kind controls design, never scheduling. |
 | `%%@subtitle id "Short context"` | A subtitle on a part, such as a command, role or deployment region. Marks have no subtitle. |
@@ -760,43 +762,43 @@ Each line begins with `%%@` immediately followed by the command. Arguments are s
 
 ### Reading order and validation
 
-Metadata (view, summary, kinds, subtitles, rows, borrowed parts and poster) precedes all steps. Commands after a step heading belong to that step until the next heading or end of source. A flowchart step has one to four phases separated by `%%@then`. A single phase may be a caption-only pause. In a multi-phase flowchart step every phase must send at least one message. A sequence can start a step with an extra phase for states that take effect immediately. Reject empty, leading, trailing or consecutive separators. A state diagram has [rules of its own](#playing-a-state-diagram) for sends.
+Metadata (view, summary, kinds, subtitles, rows, borrowed parts and poster) precedes all steps. Commands after a step heading belong to that step until the next heading or end of source. A flowchart step has one to four phases separated by `%%@then`. A single phase may be a caption-only pause. In a multi-phase flowchart step every phase must send at least one message. A sequence can start a step with an extra phase for states that take effect immediately. A `%%@then` that is first, last or next to another one is an error. A state diagram has [rules of its own](#playing-a-state-diagram) for sends.
 
-All sends in a phase start together. Allow one traversal per physical link, one state write and one independent owner write per node per phase. Reject duplicate writes even if equal. Each declared link counts by itself, so two links between the same parts can each carry a send in one phase. Use the declared direction first, including for owner-to-resource routes. Releasing a hold clears only the owner. To transfer ownership, release and acquire in order. Only nodes targeted by owner commands display a free or held indicator. A blocked attempt can coexist with a state change, such as a caller entering Waiting, but cannot grant the attempted resource to that caller in the same phase.
+All sends in a phase start together. In one phase a link can carry one send, and a part can have one state change and one owner change. A second one is an error even if it says the same. Each declared link counts by itself, so two links between the same parts can each carry a send in one phase. A send takes a link in its declared direction first. Releasing a hold clears only the owner. To transfer ownership, release and acquire in order. Only parts named in an owner command show whether they're free or held. A blocked attempt can coexist with a state change, such as a caller entering Waiting, but cannot grant the attempted resource to that caller in the same phase.
 
-Resolve all references, including the poster, before playback. Unknown IDs never create nodes. Validate ownership against the preceding phase and reject holding oneself. Rows display only a neighbor's name and state, never its own rows. Row order does not reorder the graph. The renderer derives rows and owner labels on every snapshot, including after renames.
+Relay checks every name, including the poster, before anything plays. An unknown ID in a command never creates a part. Whether a part is free depends on the phase before, and a part can't hold itself. Rows show only a neighbor's name and state, never its own rows, and their order doesn't change the graph.
 
 ## Time and state
 
-1. Initialize each node to idle, no detail and no owner. Show a status row only on nodes with authored state writes or referenced by a summary. Subtitles stay constant.
-2. At step entry change the caption and clear prior step cues. Start the first phase. Each sending phase lasts 700 ms. Hold its incoming snapshot through travel, then apply its state and ownership writes atomically. The next phase starts at that instant. A single phase without a send settles immediately.
-3. The step settles on its last arrival. Automatic steps last 1800 ms. For written steps the default duration is the greater of 3200 ms and total travel plus 1500 ms. An explicit duration includes travel and must leave at least 800 ms to read the outcome. Reject shorter values with the computed minimum. Each phase begins as the preceding one ends.
-4. Keep completed direction and result cues through step end. On a repeated link the latest traversal takes over its mark. Preserve all transfers in order in the step description, including intermediate state changes. A named step plays from its start through its last arrival and pauses there. Its final result and ordered description match direct inspection, poster rendering and reduced-motion selection, which skip travel.
-5. Intervals include their start and exclude their end. At the exact end of the story keep the final outcome. No earlier playback is required. The optional loop hold belongs to the player.
+1. Each part starts idle, with no detail and no owner. Only a part with a `%%@state`, or one listed in `%%@rows`, shows a status. Subtitles never change.
+2. When a step starts, its caption shows, the marks of the last step clear and the first phase begins. A phase with a send lasts 700 ms. Its state and owner changes all take effect when the messages arrive, and the next phase starts at that moment. A single phase without a send settles immediately.
+3. The step settles on its last arrival. Automatic steps last 1800 ms. For written steps the default duration is the greater of 3200 ms and total travel plus 1500 ms. A duration you write includes travel and must leave at least 800 ms to read the outcome. The error for a shorter one gives the minimum. Each phase begins as the preceding one ends.
+4. The marks that show where messages went stay until the step ends. When a link is used twice, its mark shows the last use. The written step lists every message and state change in order. A reader who picks a step sees it play through its last arrival and pause there. The poster, and readers who asked for reduced motion, get the same outcome without the travel.
+5. Intervals include their start and exclude their end. At the end of the story the final outcome stays.
 
 For the checkout example, `waiting` begins at 3200 ms. At 3899 ms the API is running. At 3900 ms the store is running and the API is waiting. At 6400 ms the packet heads back to the API. At 7100 ms both read Done. Playback ends at 9600 ms. Inserting `retry` moves the final step's start to 10400 ms.
 
 ## Selecting Markdown blocks
 
-The default transform claims `mermaid` blocks with a standalone `%%@relay` command, including malformed versions so authors see the error. Before passing through any unmarked `mermaid` block, check for a standalone known Relay command such as `%%@view`, `%%@step` or `%%@send`. If present, return `E_SYNTAX` at the first such line with the suggested marker, even if the marker was misspelled. Match exact command names followed by whitespace or end of line. Ordinary prose comments and unknown comment prefixes alone remain untouched. This check precedes both selection modes. A site can also opt into plain `graph`, `flowchart`, `sequenceDiagram`, `stateDiagram`, `stateDiagram-v2`, `erDiagram`, `classDiagram`, `classDiagram-v2`, `gantt`, `pie`, `xychart`, `xychart-beta`, `mindmap`, `timeline` and `gitGraph` blocks in `mermaid` fences with `plain: true`. In that mode, leave an unmarked diagram with unsupported syntax or one over a limit with the existing renderer and issue a positioned warning. Fail malformed selected source. A marked diagram always fails on unsupported syntax. Never send a marked story to another renderer as error recovery. Run the transform before the site's ordinary Mermaid renderer. The direct JS compiler always treats its input as selected.
+By default Relay draws the `mermaid` blocks that have a `%%@relay` line, and reports an error when its version is wrong. A block that has another Relay command, such as `%%@view`, `%%@step` or `%%@send`, but no marker gives `E_SYNTAX` at that line and suggests the marker. Relay leaves ordinary comments alone. With `plain: true`, a site also draws unmarked `graph`, `flowchart`, `sequenceDiagram`, `stateDiagram`, `stateDiagram-v2`, `erDiagram`, `classDiagram`, `classDiagram-v2`, `gantt`, `pie`, `xychart`, `xychart-beta`, `mindmap`, `timeline` and `gitGraph` blocks. An unmarked diagram that uses something Relay doesn't draw, or that is over a limit, then stays for the site's own Mermaid renderer, with a warning at its line. A syntax error fails, and so does unsupported syntax in a marked diagram, which never goes to another renderer. Run Relay before the site's Mermaid renderer. `compile` in JavaScript draws whatever you pass it, marked or not.
 
-For example, consider a flowchart with animation settings on a link. In marker-only mode, leave the block alone if it has no marker. In plain opt-in mode warn and pass it to the ordinary renderer, or keep escaped source when none is installed. In a marked block or direct compile return `E_UNSUPPORTED`. A missing endpoint (`a -->`) is malformed and fails when selected. A marked diagram or direct compile over a limit fails with `E_LIMIT`. A recognized orphan command always takes precedence. Other diagram types without a marker pass through without a message.
+Take a flowchart with animation settings on a link. Without a marker, Relay leaves the block alone by default. With `plain: true` it warns and leaves the block to the site's Mermaid renderer, or shows the source when there is none. In a marked block, or in `compile`, it's `E_UNSUPPORTED`. A link without an end (`a -->`) is a syntax error in any block Relay draws. A type Relay doesn't know, without a marker, passes through without a message.
 
 ### Selection by host
 
-Keep one source format. The standalone reader, Playground document view and dedicated Relay editor preview opt into plain diagrams of every type on this page. Remark builds use marker-only by default. The [VS Code side preview](Apps.md#3-work-in-vs-code) uses the standalone reader policy. Relay leaves the standard preview to its existing handlers. A reader without a Mermaid handler preserves unrelated diagrams as escaped code. A host with a handler passes them through once. Interactive previews isolate a selected error to its block. A site build fails on that error.
+The same source works everywhere. The [reader](docs/reader.md), Playground and the [VS Code side preview](docs/vscode.md) draw unmarked diagrams of every type on this page. The [`relay` command](docs/command.md) and a [remark build](docs/publish.md) draw marked ones, unless the build passes `plain: true`. VS Code's own Markdown preview doesn't use Relay. The reader shows a diagram type it doesn't draw as source. In a preview, an error stays in its own block. In a site build it fails the build.
 
-Only a real fenced Markdown code block with `mermaid` as its first info word qualifies. Use the host parser’s positions for backtick and tilde fences, nested lists and quotes. Ignore inline code, indented samples and apparent fences nested inside longer literal examples. In an interactive draft, flag an unclosed selected fence at its opening line and preserve the source through end of input. A build rejects that selected fence. Do not invent a closing delimiter.
+A block counts when it's a fenced code block with `mermaid` as the first word after the backticks or tildes, also inside a list or a quote. Inline code, indented samples and a fence shown inside a longer fence don't count. A fence that is never closed is an error at its opening line.
 
-Only Playground accepts a bare graph as a paste shortcut. Source beginning with a graph header can be tried as a complete graph. On ambiguous input keep the original text and offer a document view. A document's ordinary prose must never be replaced on a guess. [Apps](Apps.md) defines copy and export behavior.
+Playground also takes a graph without a fence around it.
 
 ## In other Mermaid viewers
 
-Mermaid treats `%%@` lines as comments, so a viewer with Mermaid 13 shows the graph without the story. An older viewer can refuse syntax newer than it is. Taking the comments out left the graph unchanged in Mermaid 11.16.1 and 12.4.1 for the first example here, the [reference stories](Scenarios.md), the [mixed document](Examples/relay-walkthrough.md), the [shop](Examples/shop.md) and the [platform](Examples/platform.md). That covers the graph, not how each viewer looks. Test the actual host before announcing support for it.
+Mermaid treats `%%@` lines as comments, so a viewer with Mermaid 13 shows the graph without the story. An older viewer can refuse syntax newer than it is. Mermaid 11.16.1 and 12.4.1 give the same graph with the comments as without them, for the first example here and for the [shop](Examples/shop.md). How it looks depends on the viewer, so check it in yours.
 
 ## Diagnostics and limits
 
-Return a stable code, a one-based source range, a short message and a repair. For example, changing `jobs` to `store` in the example graph alone should flag `jobs` in the first affected send with “Unknown node ‘jobs’. Use ‘store’ or declare ‘jobs’ in the graph.” Offer a specific replacement only when unambiguous. Otherwise list the available IDs. Reference the original declaration in duplicate errors.
+Every error and warning has a code that stays the same between versions, a sentence and a repair, and a line and column counted from 1 when it's about the source. When a name is unknown, the repair lists the ones you can use. When something is declared twice, it says where the first one is.
 
 | Condition | Code | Recovery |
 | --- | --- | --- |
@@ -822,7 +824,7 @@ Each block can hold 32 KiB of UTF-8. A flowchart can have 60 nodes, 100 links an
 
 ## View declarations
 
-Use these declarations to connect [nested diagrams](specs/2026-12-14-nested-diagrams.md) in one Markdown document. A standalone diagram needs no view declaration.
+Use these declarations to put diagrams [inside the parts of another](docs/large-systems.md) in one Markdown document. A standalone diagram needs no view declaration.
 
 Use one metadata line immediately after the marker in each participating fence. See the complete [shop document](Examples/shop.md).
 
@@ -832,18 +834,18 @@ Use one metadata line immediately after the marker in each participating fence. 
 | `%%@view shop.payments` | The interior of node or named group `payments` in Shop. Inherit its title. |
 | `%%@view shop.payments.retry` | Inside Payments, resolve `retry` against that diagram's local IDs. |
 
-Use existing ID and title rules for each segment and root title. One segment requires a title except in a Gantt chart or a [chart Mermaid draws](#charts-mermaid-draws). Longer paths take no title. Dots separate segments. An ID with a dot of its own goes in quotes, as in `shop."api.v2"`. Views are metadata, independent of steps. Include `view` in missing-marker detection. A single-block compiler can parse a declaration and render the local diagram. Connecting views requires document context.
+Use existing ID and title rules for each segment and root title. One segment requires a title except in a Gantt chart or a [chart Mermaid draws](#charts-mermaid-draws). Longer paths take no title. Dots separate segments. An ID with a dot of its own goes in quotes, as in `shop."api.v2"`. `compile` reads one block, so it draws that diagram alone. Connecting views takes the whole document.
 
-A root starts a run of sibling fences under one Markdown parent. Allow blank lines. End the run at another root, a block without a view declaration, prose or a change of Markdown parent. Never gather diagrams across an article by matching names. A child needs an earlier parent in that run. Show children in source order. The same root ID may be used in a separate run. Every path extends its parent by exactly one component, making containment acyclic even when the underlying graph has cycles. A group header can own a view while its members still have their own local identities. Ordinary `subgraph` syntax keeps its existing meaning.
+A root starts a run of fences with nothing but blank lines between them. Another root, a block without a view declaration, or text ends the run, and so does moving into or out of a list or a quote. Relay never collects diagrams from across a page by name. A child needs an earlier parent in that run. The same root ID may be used in a separate run. Every path adds exactly one ID to its parent's path. A group can open a view, and so can the parts in it.
 
-**Outside connections.** A plan never shares parts with another view, even another plan. For other diagrams, two views share neighbors when they have the same diagram type or when one is a flowchart and the other a sequence. Between other types, use `%%@same` to share a part. In a child that shares neighbors, reusing the ID of a direct neighbor of the opened node identifies that neighbor at the boundary. For a group, take the union of neighbors outside its membership. Only draw neighbors present in the child source. All other IDs are local. Use a different ID for an unrelated part. For example, `db` in the Orders interior means the store connected to Orders in the parent. Write `localDb[(Orders)]` for a new internal store with the same name. In a flowchart, declare each node explicitly at most once within a block and use bare IDs for later references. Ignore labels for identity. A copy without a label of its own takes the name of its original. Never copy an edge, status or clock across views. A boundary part can connect again in the next interior. Exclude it from the interior count and from child destinations. Report `E_REFERENCE` on a view targeting a boundary. Qualify ambiguous visible names with role or group in the text equivalent.
+**Outside connections.** A plan never shares parts with another view, even another plan. For other diagrams, two views share neighbors when they have the same diagram type or when one is a flowchart and the other a sequence. Between other types, use `%%@same` to share a part. In a child that shares neighbors, reusing the ID of a direct neighbor of the opened node identifies that neighbor at the boundary. The neighbors of a group are the parts outside it that link to any of its members. Relay draws only the neighbors that the child names. All other IDs are local. Use a different ID for an unrelated part. For example, `db` in the Orders interior means the store connected to Orders in the parent. Write `localDb[(Orders)]` for a new internal store with the same name. In a flowchart, declare each node explicitly at most once within a block and use bare IDs for later references. Labels don't decide whether two parts are the same. A copy without a label of its own takes the name of its original. Links, states and steps stay in their own view. A neighbor isn't counted among the parts inside, and can't open a view there: that is `E_REFERENCE`.
 
 **Borrowed parts.** A part that isn't a neighbor of the opened node can still live in an earlier view. `%%@same stripe shop.stripe` says that `stripe` in this view is the `stripe` drawn in `shop`. The path is the path of an earlier view in the same run, a dot and a part ID, and it must lead to the view where the part is local. The local ID may differ from the original's. A borrowed part is drawn like a boundary part, is excluded from the interior count and can't hold a view. IDs that merely match stay separate parts. The command changes nothing in the graph, so an ordinary Mermaid viewer shows the same drawing.
 
-Report `E_REFERENCE` at the path when there is no earlier view, as in a root view, a standalone diagram or a single-block compile. Report it too when the view is missing, later or unavailable, when the part is missing or is a group, and when the part is itself a boundary or borrowed part, naming the path of the original. Report `E_CONFLICT` for the command on a direct neighbor, which already is that part, for the part this view opens, and for a part the view already draws under another ID. Warn with `W_SAME` when an explicit label differs from the original's. The first of these errors makes the view unavailable. If a draft publishes without the view that holds the original, the part is still borrowed, and its path names a view that isn't there.
+The path gives `E_REFERENCE` when there is no earlier view, as in the first view of a set or a diagram on its own. So does a view that is missing, later or broken, a part that is missing or is a group, and a part that is itself a neighbor or borrowed there. The message then names the path of the original. `E_CONFLICT` means the part is a direct neighbor already, is the part this view opens, or is drawn here under another ID. `W_SAME` means your label differs from the original's.
 
-The [platform fixture](Examples/platform.md) has 23 parts in the root, six inside Orders plus four boundary neighbors, and four inside Payment client plus two boundary neighbors. Use it to test a service and store both called Orders, including label changes. The [shop journey](Examples/shop.md) separately tests playback and sibling jumps.
+The [platform example](Examples/platform.md) has 23 parts in its first drawing, and two more drawings inside. The [shop](Examples/shop.md) is a smaller set that plays steps.
 
-Report `E_SYNTAX` for a malformed path or misplaced declaration, `E_REFERENCE` at the first unresolved segment, and `E_CONFLICT` at a duplicate destination with both source locations. Suggest placing a detached child immediately after its parent or correcting the relevant ID. A valid root with no children renders alone. Apply the existing per-block and document limits before layout. Resolve paths locally, never as URLs, file names or executable actions.
+A malformed path or a declaration in the wrong place gives `E_SYNTAX`, an ID in the path that leads nowhere gives `E_REFERENCE`, and a second diagram for the same part gives `E_CONFLICT`. A child that has text between it and its parent gets `E_REFERENCE` too, so keep them together. A first view without children is drawn alone.
 
-In a live document, retain an unambiguous child declaration and its span even if its graph body fails. Mark that branch unavailable, link dependent errors to the failed parent and keep later valid siblings. A missing or ambiguous declaration cannot establish a new relationship. Never attach through intervening prose or a new root. A strict build reports the original error. Separate runs with the same root ID always get independent indexes.
+In a preview, a broken diagram makes its own view and the ones inside it unavailable, and the others stay. A site build stops at the error.

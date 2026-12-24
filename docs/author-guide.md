@@ -1,6 +1,8 @@
 # Write a Relay diagram
 
-Put a diagram in a `mermaid` fence in Markdown. A [flowchart](#flowcharts) shows the parts of a system and how they connect, and a [sequence diagram](#sequence-diagrams) who says what, in order. A [state diagram](#state-diagrams) follows one thing through its stages. An [ER diagram](#er-diagrams) shows what a system keeps, and a [class diagram](#class-diagrams) how its code fits together. A [Gantt chart](#gantt-charts) shows what happens when, and what it changes. There are also [charts, mindmaps, timelines and Git graphs](#charts-mindmaps-timelines-and-git-graphs).
+Put a diagram in a `mermaid` fence in your Markdown, and Relay draws it.
+
+A [flowchart](#flowcharts) shows the parts of a system and how they connect, and a [sequence diagram](#sequence-diagrams) who says what, in order. A [state diagram](#state-diagrams) follows one thing through its stages. An [ER diagram](#er-diagrams) shows what a system keeps, and a [class diagram](#class-diagrams) how its code fits together. A [Gantt chart](#gantt-charts) shows what happens when, and what it changes. There are also [charts, mindmaps, timelines and Git graphs](#charts-mindmaps-timelines-and-git-graphs).
 
 Start with a flowchart:
 
@@ -9,7 +11,7 @@ flowchart LR
   app[Checkout] --> api[Orders API] --> db[(Order store)]
 ```
 
-The reader, Playground and VS Code draw it as it is. A site needs a `%%@relay 1` line in the fence, or `plain: true` in its build.
+[Playground](https://relay.steamfield.io/playground/) and VS Code draw it as it is. Elsewhere, add a `%%@relay 1` line to the fence.
 
 ## Flowcharts
 

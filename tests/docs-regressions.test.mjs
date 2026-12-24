@@ -26,8 +26,8 @@ const messages = (count) => 'sequenceDiagram\n' + lines(count, () => 'a->>b: Hi'
 const stated = {
   'docs/author-guide.md':
     /A flowchart can have (\d+) parts, (\d+) links and (\d+) groups, or (\d+), (\d+) and (\d+) with a story\. A sequence can have (\d+) participants and (\d+) messages\./,
-  'docs/install.md':
-    /A flowchart without a story can have (\d+) parts, (\d+) links and (\d+) groups\. With one it can have (\d+) parts, (\d+) links, (\d+) groups and 40 steps\. A sequence can have (\d+) participants, (\d+) messages/,
+  'docs/limits.md':
+    /\| Flowchart \| (\d+) parts, (\d+) links and (\d+) groups \|\n\| Flowchart with steps \| (\d+) parts, (\d+) links, (\d+) groups and 40 steps \|\n\| Sequence \| (\d+) participants, (\d+) messages /,
 }
 const limits = [
   ['parts in a still', parts],

@@ -25,8 +25,16 @@ const stated = {
     /A pie can have (\d+) slices, an XY chart (\d+) series of (\d+) values, a mindmap (\d+) topics, a timeline (\d+) periods and a Git graph (\d+) commits\./,
     [slices, series, values, topics, periods, commits],
   ],
-  'docs/install': [
-    /A pie chart can have (\d+) slices\. An XY chart can have (\d+) series of (\d+) values and (\d+) names on an axis\. A mindmap can have (\d+) topics, a timeline (\d+) sections, (\d+) periods and (\d+) events, and a Git graph (\d+) commits and (\d+) branches\./,
+  'docs/limits': [
+    new RegExp(
+      [
+        '\\| Pie chart \\| (\\d+) slices \\|',
+        '\\| XY chart \\| (\\d+) series of (\\d+) values, and (\\d+) names on an axis \\|',
+        '\\| Mindmap \\| (\\d+) topics \\|',
+        '\\| Timeline \\| (\\d+) sections, (\\d+) periods and (\\d+) events \\|',
+        '\\| Git graph \\| (\\d+) commits and (\\d+) branches \\|',
+      ].join('\\n'),
+    ),
     [slices, series, values, names, topics, sections, periods, events, commits, branches],
   ],
   Language: [
@@ -143,8 +151,8 @@ for (const [code, sentence, source] of [
   })
 
 test('a chart’s text follows the page’s variables, and only `colors` changes its fills', async () => {
-  const install = document('docs/install').replace(/\s+/g, ' ')
-  assert.match(install, /CSS variables itself.*fills aren't worked out again\. To change those, pass `colors`\./)
+  const colors = document('docs/colors').replace(/\s+/g, ' ')
+  assert.match(colors, /CSS variables itself.*fills aren't worked out again\. To change those, pass `colors`\./)
   const diagram = value(await compile('pie\n"a" : 1'))
   const slice = (html) => /<path [^>]*>/.exec(html)[0]
   const figure = (options) => value(renderFigure(diagram, { instanceId: 'chart', ...options }))

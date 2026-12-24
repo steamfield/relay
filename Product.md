@@ -57,7 +57,7 @@ The poster shows the API waiting and the store working. “Play from start” be
 | P9 | Paste a graph, fence or document into Playground and get a local preview without setup. | Copy a marked fence, edit a single block in context and download a selected SVG or revised document without uploading the source. |
 | P10 | Open a Markdown buffer beside the source with **Relay: Open Side Preview** in the installable VS Code extension. | Unsaved edits, positioned diagnostics, repair, insertion and SVG export work beside ordinary Mermaid without requiring a project build. |
 | P11 | Open a component or named group as its own system diagram in the same Markdown document. Any type Relay draws opens inside any other. | Navigate three levels by diagram or outline, jump to a sibling and return to the exact paused frame. Print and no-script views retain every explanation. Pass R6 in addition to cross-host checks. |
-| P12 | Set a team's [colors](docs/install.md#use-your-own-colors) once for a site, an app or the editor. | Ten roles, for light and dark. Every drawing follows, playing or still, with connected views and exports included. A pair that is hard to read gives a warning and never blocks a build. |
+| P12 | Set a team's [colors](docs/colors.md) once for a site, an app or the editor. | Ten roles, for light and dark. Every drawing follows, playing or still, with connected views and exports included. A pair that is hard to read gives a warning and never blocks a build. |
 
 ## Reading and authoring
 
@@ -75,7 +75,7 @@ The [nested diagram requirements](specs/2026-12-14-nested-diagrams.md) and [06d]
 
 **JavaScript pages.** Pass the block body to the compiler, render a figure during the build or on the server, then mount the player if desired. A browser-only page can run the same compiler. No account or hosted editor is required. Use the reusable reader for full documents and Playground to check edits.
 
-**Coding agents.** An agent can't see a drawing, so the [`relay` command](docs/install.md#check-a-file-from-the-command-line) tells it what was drawn and what to fix, and saves pictures it can look at. A skill teaches the agent to do both before it says it's finished. Apps without a shell get the same tools from a local MCP server.
+**Coding agents.** An agent can't see a drawing, so the [`relay` command](docs/command.md) tells it what was drawn and what to fix, and saves pictures it can look at. A skill teaches the agent to do both before it says it's finished. Apps without a shell get the same tools from a local MCP server.
 
 **Other Markdown viewers.** [Mermaid ignores standalone comments](https://mermaid.js.org/syntax/flowchart.html). A viewer with compatible Mermaid support can draw the underlying topology using its own theme. It will omit the story and Relay styling. If the event sequence matters, publish a selected SVG with adjacent prose explaining it. Provide matching light and dark exports for sites that switch themes. For the interactive version, link to a page running the player.
 

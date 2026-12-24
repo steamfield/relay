@@ -31,7 +31,7 @@ test('a task in the author guide leads to the system that names it below the dra
 
 test('all six public pages include Gantt charts among the types Relay draws today', () => {
   const pages = [
-    'README', 'Product', 'docs/author-guide', 'docs/large-systems', 'docs/install', 'apps/vscode/README',
+    'README', 'Product', 'docs/author-guide', 'docs/large-systems', 'docs/limits', 'apps/vscode/README',
   ]
   const problems = []
   for (const page of pages) {
