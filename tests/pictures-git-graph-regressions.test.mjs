@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'
 import { chromium } from 'playwright-core'
-import { compile } from 'relay-diagrams'
+import { compile, prepare } from 'relay-diagrams'
 import { parse } from 'relay-diagrams/source'
 import { renderFigure, renderSvg } from 'relay-diagrams/render'
 import { value } from './fixtures.mjs'
@@ -31,10 +31,10 @@ describe('labels that Relay adds', () => {
     assert.deepEqual([data, source], [picture.data, picture.source])
   })
 
-  test('two equal messages both stay, and commits with neither have IDs of blanks', async () => {
+  test('two equal messages both stay, and commits without an ID get a short one of their own', async () => {
     const source = graph('commit "Fix"', 'commit msg:"Fix"', 'commit', 'commit id:""')
     assert.deepEqual(await drawnLines(source), [
-      'commit "Fix" id:"Fix"', 'commit msg:"Fix" id:"Fix "', 'commit id:" "', 'commit id:"" id:"  "',
+      `commit "Fix" id:'1'`, `commit msg:"Fix" id:'2'`, `commit id:'3'`, `commit id:"" id:'4'`,
     ])
     assert.deepEqual(await commitsOf(source), [
       { message: 'Fix', branch: 'main', tags: [] }, { message: 'Fix', branch: 'main', tags: [] },
@@ -42,15 +42,15 @@ describe('labels that Relay adds', () => {
     ])
   })
 
-  test('a message that is the ID of a later commit gives way, and a copy still finds that commit', async () => {
-    const source = graph(
-      'commit msg:"a"', 'branch b', 'commit id:"a"', 'checkout main', 'cherry-pick id:"a"', 'commit',
-    )
+  test('an added ID gives way to one an author wrote, and a copy still finds that commit', async () => {
+    const source = graph('commit msg:"a"', 'branch b', 'commit id:"1"', 'checkout main', 'cherry-pick id:"1"', 'commit')
     assert.deepEqual(await drawnLines(source), [
-      'commit msg:"a" id:"a "', 'branch b', 'commit id:"a"', 'checkout main', 'cherry-pick id:"a" tag:"Copy of a"',
-      'commit id:" "',
+      `commit msg:"a" id:'1_'`, 'branch b', 'commit id:"1"', 'checkout main', `cherry-pick id:"1" tag:'copy'`,
+      `commit id:'4'`,
     ])
-    assert.equal((await commitsOf(source))[2].copies, 'a')
+    const { layouts, picture } = value(await compile(source))
+    assert.equal(picture.data.commits[2].copies, '1')
+    assert.deepEqual(texts(layouts.wide.picture), ['main', 'b', 'a', '1', 'Copy of 1'])
   })
 
   test('a merge and a copy never say what Mermaid makes up', async () => {
@@ -69,37 +69,62 @@ describe('labels that Relay adds', () => {
   })
 
   const quotes = [
-    ['one kind of quotes', `'Say "hi"'`, 'Say "hi"', `'Copy of Say "hi"'`],
-    ['both kinds', String.raw`"It's \"done\""`, `It's "done"`, `"Copy of It's done"`],
-    ['a backslash at the end', String.raw`"C:\\"`, String.raw`C:\ `.trim(), String.raw`"Copy of C:\\"`],
-    ['words that look like an option', `"x' id:'M' tag:'t"`, `x' id:'M' tag:'t`, `"Copy of x' id:'M' tag:'t"`],
+    ['one kind of quotes', `'Say "hi"'`, 'Say "hi"'],
+    ['both kinds', String.raw`"It's \"done\""`, `It's "done"`],
+    ['a backslash at the end', String.raw`"C:\\"`, String.raw`C:\ `.trim()],
+    ['words that look like an option', `"x' id:'M' tag:'t"`, `x' id:'M' tag:'t`],
   ]
-  for (const [what, id, words, tag] of quotes)
-    test(`an ID with ${what} can’t end the tag of its copy`, async () => {
+  for (const [what, id, words] of quotes)
+    test(`an ID with ${what} is drawn as written, also on its copy`, async () => {
       const source = graph('commit', 'branch b', `commit id:${id}`, 'checkout main', `cherry-pick id:${id}`, 'commit id:"M"')
-      const { data } = await pictureOf(source)
-      assert.deepEqual(data.commits, [
+      const { layouts, picture } = value(await compile(source))
+      assert.deepEqual(picture.data.commits, [
         { branch: 'main', tags: [] }, { id: words, branch: 'b', tags: [] },
         { branch: 'main', tags: [], copies: words }, { id: 'M', branch: 'main', tags: [] },
       ])
-      assert.equal((await drawnLines(source))[4], `cherry-pick id:${id} tag:${tag}`)
+      assert.deepEqual(texts(layouts.wide.picture), ['main', 'b', words, 'Copy of ' + words, 'M'])
     })
 
-  test('a message keeps its own quotes when it becomes the label', async () => {
-    const message = String.raw`"It's \"done\""`
-    const { source, data } = await pictureOf(graph(`commit msg:${message}`))
-    assert.equal(source, graph(`commit msg:${message} id:${message}`))
-    assert.equal(data.commits[0].message, `It's "done"`)
-  })
+  // Mermaid changes the quotes after an equals sign between < and >, wherever those are.
+  const messages = [
+    ['both kinds of quotes', String.raw`"It's \"done\""`, `It's "done"`],
+    ['the start of a tag', `"> <b="`, '> <b='],
+    ['both kinds of quotes and the start of a tag', String.raw`"It's \"done\" > <a="`, `It's "done" > <a=`],
+  ]
+  for (const [what, message, words] of messages)
+    test(`a message with ${what} is drawn as written`, async () => {
+      const { layouts, picture } = value(await compile(graph(`commit msg:${message}`, 'commit id:"Next" tag:"T"')))
+      assert.deepEqual(picture.data.commits, [
+        { message: words, branch: 'main', tags: [] }, { id: 'Next', branch: 'main', tags: ['T'] },
+      ])
+      assert.deepEqual(texts(layouts.wide.picture), ['main', words, 'Next', 'T'])
+    })
 
-  test('a message that makes a tag with its own copy is still drawn as written', async () => {
-    // Mermaid changes the quotes after an equals sign between < and >, wherever those are.
-    const source = graph('commit msg:"> <b="', 'commit id:"Next" tag:"T"')
-    const { layouts, picture } = value(await compile(source))
-    assert.deepEqual(picture.data.commits, [
-      { message: '> <b=', branch: 'main', tags: [] }, { id: 'Next', branch: 'main', tags: ['T'] },
-    ])
-    assert.deepEqual(texts(layouts.wide.picture), ['main', '> <b=', 'Next', 'T'])
+  const blanks = [
+    ['a blank ID gives way to the message', ['commit id:" " msg:"Label"'], ['main', 'Label'], ['Label, on main']],
+    [
+      'a copy of a commit without a name says which one it is',
+      ['commit id:"A"', 'branch b', 'commit id:"&nbsp;"', 'checkout main', 'cherry-pick id:"&nbsp;"'],
+      ['main', 'b', 'A', 'Copy of Commit 2'], ['A, on main', 'Commit 2, on b', 'Commit 2 copied to main'],
+    ],
+    [
+      'a blank tag on a copy stays blank',
+      ['commit id:"A"', 'branch b', 'commit id:"B"', 'checkout main', 'cherry-pick id:"B" tag:" "'],
+      ['main', 'b', 'A', 'B'], ['A, on main', 'B, on b', 'B copied to main'],
+    ],
+  ]
+  for (const [what, lines, drawn, list] of blanks)
+    test(`${what}, in the drawing and in the list`, async () => {
+      const diagram = value(await compile(graph(...lines)))
+      assert.deepEqual(texts(diagram.layouts.wide.picture), drawn)
+      const html = value(renderFigure(diagram, { instanceId: 'git', theme: 'light' }))
+      assert.deepEqual([...html.matchAll(/<li>(.*?)<\/li>/g)].map(([, line]) => line), list)
+    })
+
+  test('100 long messages in Japanese are drawn when their fence is small enough', async () => {
+    const message = '日'.repeat(80)
+    const { layouts } = value(await compile(graph(...Array(100).fill(`commit msg:"${message}"`))))
+    assert.equal(texts(layouts.compact.picture).filter((words) => words === message).length, 100)
   })
 
   test('a copy that names an ID Mermaid made up is refused instead of drawn wrong', async () => {
@@ -119,6 +144,7 @@ describe('labels that Relay adds', () => {
 
 describe('mistakes', () => {
   const long = 'x'.repeat(81)
+  const runsOn = 'Mermaid reads < and = in this text as HTML, and misses where the text ends.'
   const many = (count, line) => Array.from({ length: count }, (_, i) => line(i))
   const mistakes = [
     ['no commits', graph('branch b'), 'E_UNSUPPORTED', 'This Git graph has no commits.', 'gitGraph'],
@@ -131,12 +157,35 @@ describe('mistakes', () => {
       graph('commit', 'branch b', 'commit', 'checkout main', 'commit', 'merge b id:"M"', 'checkout b', 'cherry-pick id:"M"'),
       'E_SYNTAX', /^M is a merge commit/, '"M"',
     ],
-    ['a direction without its colon', 'gitGraph LR\ncommit', 'E_SYNTAX', /takes a `:`/, 'R'],
+    ['a direction without its colon', 'gitGraph LR\ncommit', 'E_SYNTAX', /takes a : after it/, 'R'],
     ['an ID of 81 characters', graph(`commit id:"${long}"`), 'E_LIMIT', 'Text exceeds 80 code points.', long],
     ['a branch of 81 characters', graph('commit', 'branch ' + long), 'E_LIMIT', 'Text exceeds 80 code points.', long],
     ['101 commits', graph(...many(101, (i) => `commit id:"c${i}"`)), 'E_LIMIT', 'A diagram can have up to 100 commits.', 'commit id:"c100"'],
     ['13 branches', graph('commit', ...many(12, (i) => 'branch b' + i)), 'E_LIMIT', 'A diagram can have up to 12 branches.', 'branch b11'],
     ['a branch without a name', graph('commit', 'branch " "'), 'E_UNSUPPORTED', 'This branch has no name.', '" "'],
+    [
+      'a branch that shows the name of another',
+      graph('commit', 'branch "a&amp;"', 'commit', 'branch "a&"', 'commit', 'merge "a&amp;"'),
+      'E_UNSUPPORTED', 'Another branch is called “a&” too.', '"a&"',
+    ],
+    [
+      'a branch that shows the name of the main one',
+      graph('commit', 'branch " main"'), 'E_UNSUPPORTED', 'Another branch is called “main” too.', '" main"',
+    ],
+    [
+      'a message that runs on into the next commit', graph('commit "rate <max="', 'commit "> 20"'),
+      'E_SYNTAX', runsOn, '"rate <max="',
+    ],
+    [
+      'an ID that runs on over a checkout',
+      graph('commit', 'branch b', 'commit id:"> <b="', 'checkout main', 'commit id:"> ok"'),
+      'E_SYNTAX', runsOn, '"> <b="',
+    ],
+    [
+      'an ID that hides the branch a later line needs',
+      graph('commit', 'commit id:"> <b="', 'branch b', 'commit id:"> ok"', 'checkout b'),
+      'E_SYNTAX', runsOn, '"> <b="',
+    ],
   ]
   for (const [what, source, code, message, at] of mistakes)
     test(`${what} is reported where it is`, async () => {
@@ -145,6 +194,37 @@ describe('mistakes', () => {
       if (typeof message === 'string') assert.equal(problem.message, message)
       else assert.match(problem.message, message)
       if (code === 'E_REFERENCE') assert.doesNotMatch(problem.message, /`/)
+    })
+
+  test('an ID that is used again after its commit was copied is reported at the second use', async () => {
+    const source = graph('commit id:"X"', 'branch b', 'cherry-pick id:"X"', 'commit id:"X"')
+    const { diagnostics } = await compile(source)
+    const start = source.lastIndexOf('"X"')
+    assert.deepEqual(diagnostics.map(({ code, message, range }) => [code, message, range.start, range.end]), [
+      ['E_REFERENCE', 'The ID “X” is used again here, so the commit that was copied is gone.', start, start + 3],
+    ])
+  })
+
+  test('an entity that never ends is refused without reading it over and over', () => {
+    const source = graph(`commit id:"&${'a'.repeat(31_000)}"`)
+    const times = Array.from({ length: 3 }, () => {
+      const before = process.cpuUsage()
+      const { ok, diagnostics } = parse(source)
+      assert.deepEqual([ok, diagnostics[0].code], [false, 'E_LIMIT'])
+      return process.cpuUsage(before).user / 1000
+    })
+    assert.ok(Math.min(...times) < 100, times + ' ms')
+  })
+
+  for (const name of ['', ' ', '&nbsp;'])
+    test(`a main branch called "${name}" is ignored like other settings that can’t be used`, async () => {
+      const source = `%%{init: ${JSON.stringify({ gitGraph: { mainBranchName: name } })}}%%\n` + graph('commit id:"ok"')
+      const { warnings } = value(parse(source))
+      const { options, data } = await pictureOf(source)
+      assert.deepEqual([options, data.branches], [{}, ['main']])
+      assert.deepEqual(warnings.map(({ code, message }) => [code, message]), [
+        ['W_IGNORED', 'Relay ignores these settings: mainBranchName.'],
+      ])
     })
 
   test('100 commits and 12 branches are drawn', async () => {
@@ -188,6 +268,21 @@ test('an empty tag isn’t drawn, and a message over two lines is drawn on one',
   const { layouts, picture } = value(await compile(source))
   assert.deepEqual(texts(layouts.compact.picture), ['main', 'A', 'B', 'Fix the totals'])
   assert.deepEqual(picture.data.commits.map(({ tags }) => tags), [['B'], []])
+})
+
+test('a drawing whose tags aren’t the ones in the data is refused, not drawn with the wrong words', async () => {
+  const view = structuredClone(value(parse(graph('commit id:"A" tag:"One"', 'commit id:"B" tag:"Two"'))))
+  view.picture.data.commits[0].tags = []
+  const { ok, diagnostics } = await prepare(view)
+  assert.deepEqual([ok, diagnostics?.[0].message], [false, 'Relay couldn’t draw this Git graph.'])
+})
+
+test('a level label is centered under its commit, whatever its ID says', async () => {
+  const source = '%%{init: {"gitGraph": {"rotateCommitLabel": false}}}%%\n' + graph('commit id:"rotate(WWWW"')
+  const { svg } = value(await compile(source)).layouts.wide.picture
+  const [, center] = /<circle cx="([^"]*)"/.exec(svg)
+  const [, x, width] = /<rect x="([^"]*)" [^>]*width="([^"]*)"[^>]*fill="@paper"/.exec(svg)
+  assert.ok(Math.abs(Number(x) + Number(width) / 2 - Number(center)) < 0.02)
 })
 
 describe('in a browser', () => {
@@ -237,6 +332,15 @@ describe('in a browser', () => {
   }
 
   const settings = (options) => `%%{init: ${JSON.stringify({ gitGraph: options })}}%%\n`
+  const largeTags = `%%{init: ${JSON.stringify({ themeVariables: { tagLabelFontSize: 24 } })}}%%\n`
+  /** Commits on two branches with a merge and a copy, each with this many tags. */
+  const tagged = (count, word) => {
+    const tags = ` tag:"${word}"`.repeat(count)
+    return [
+      'commit id:"A"' + tags, 'commit id:"B"' + tags, 'branch b', 'commit id:"C"' + tags, 'checkout main',
+      'commit id:"D"' + tags, 'merge b' + tags, 'cherry-pick id:"C"' + tags,
+    ]
+  }
   const crowded = graph(
     'commit id:"Fix the totals of every order since March"', 'branch payments/with-a-long-name',
     'commit id:"WMWMWMWM" tag:"One"', 'commit msg:"注文の合計を直す"', 'checkout main', 'commit id:"Then the bills"',
@@ -252,6 +356,17 @@ describe('in a browser', () => {
     'long names up': crowded.replace('gitGraph', 'gitGraph BT:'),
     'a wide tag on the first commit': graph('commit tag:"The very first version we sold"', 'commit'),
     'level labels side by side': settings({ rotateCommitLabel: false }) + graph('commit id:"First version"', 'commit id:"Second version"'),
+    'two large tags across': largeTags + graph('commit id:"A" tag:"One" tag:"Two"', 'commit id:"B"', 'commit id:"C" tag:"Three"'),
+    'two large tags above a label': largeTags +
+      graph('commit id:"Fix the totals"', 'commit id:"Fix the totals again"', 'branch b', 'commit tag:"a" tag:"b"'),
+    'two large tags down': largeTags + graph(...tagged(2, 'One')).replace('gitGraph', 'gitGraph TB:'),
+    'empty tags down': graph('commit id:"A" tag:"One" tag:"" tag:""', 'commit id:"B" tag:"Two"').replace('gitGraph', 'gitGraph TB:'),
+    'three tags down': graph(...tagged(3, 'One')).replace('gitGraph', 'gitGraph TB:'),
+    'five tags up': graph(...tagged(5, 'One')).replace('gitGraph', 'gitGraph BT:'),
+    'three tags down with parallel commits': settings({ parallelCommits: true }) +
+      graph(...tagged(3, 'X')).replace('gitGraph', 'gitGraph TB:'),
+    'three tags up with parallel commits': settings({ parallelCommits: true }) +
+      graph(...tagged(3, 'X')).replace('gitGraph', 'gitGraph BT:'),
     'two tags above a label': graph('commit id:"Fix the totals"', 'commit id:"Fix the totals again"', 'branch b', 'commit tag:"a" tag:"b"'),
   }
   for (const [what, source] of Object.entries(hard))

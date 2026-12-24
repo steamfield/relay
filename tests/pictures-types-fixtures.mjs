@@ -99,8 +99,8 @@ const written = {
   mindmap: (source) => drawnOf(source).replace(/\n[ ]*(?=\n|$)/g, ''),
   timeline: drawnOf,
   gitGraph: (source) => drawnOf(source)
-    .replace('msg: "Fix the totals"', '$& id:"Fix the totals"')
-    .replace(/commit$/m, '$& id:" "'),
+    .replace('msg: "Fix the totals"', `$& id:'5'`)
+    .replace(/commit$/m, `$& id:'6'`),
 }
 
 const example = (kind, name, source, [path, title, summary], data) => {
