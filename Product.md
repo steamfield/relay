@@ -75,6 +75,8 @@ The [nested diagram requirements](specs/2026-12-14-nested-diagrams.md) and [06d]
 
 **JavaScript pages.** Pass the block body to the compiler, render a figure during the build or on the server, then mount the player if desired. A browser-only page can run the same compiler. No account or hosted editor is required. Use the reusable reader for full documents and Playground to check edits.
 
+**Coding agents.** An agent can't see a drawing, so the [`relay` command](docs/install.md#check-a-file-from-the-command-line) tells it what was drawn and what to fix, and saves pictures it can look at. A skill teaches the agent to do both before it says it's finished. Apps without a shell get the same tools from a local MCP server.
+
 **Other Markdown viewers.** [Mermaid ignores standalone comments](https://mermaid.js.org/syntax/flowchart.html). A viewer with compatible Mermaid support can draw the underlying topology using its own theme. It will omit the story and Relay styling. If the event sequence matters, publish a selected SVG with adjacent prose explaining it. Provide matching light and dark exports for sites that switch themes. For the interactive version, link to a page running the player.
 
 ## Reader contract

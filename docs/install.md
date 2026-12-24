@@ -4,7 +4,7 @@ Relay turns the flowcharts, the sequence, state, ER and class diagrams and the G
 
 | File | Use it to |
 | --- | --- |
-| `relay-diagrams-0.1.0-alpha.0.tgz` | render figures in Node, publish Markdown, embed the reader or check files from the command line |
+| `relay-diagrams-0.1.0-alpha.0.tgz` | render figures in Node, publish Markdown, embed the reader or use the `relay` command |
 | `relay-web.zip` | host the reader and Playground |
 | `relay-example-site.zip` | see finished pages built with the library |
 | `relay-diagrams-0.1.0.vsix` | preview diagrams in VS Code |
@@ -39,6 +39,51 @@ npx relay-diagrams check docs/checkout.md
 It lists every diagram in the file with its size, then what's wrong and how to fix it. It exits 1 when the file has errors or no Relay diagram, and 2 when it couldn't run. `--strict` also exits 1 on warnings, which suits a CI job. `--width 720` checks the drawings for a 720 pixel column. `--json` prints the same facts for a program.
 
 `npx relay-diagrams guide` prints the author guide. A coding agent should start there.
+
+### Look at the drawings
+
+```sh
+npx relay-diagrams sheet docs/checkout.md --out drawings --png
+```
+
+This writes `drawings/index.html`, a page with every diagram in the file, and one PNG for each. `--phone` draws them as a phone shows them, and `--theme dark` uses the dark colors. The pictures need Chrome or Edge on the computer. Set `CHROME_PATH` if yours is somewhere unusual. It's tested on macOS, and nobody has tried it on Windows yet.
+
+### Rename a part
+
+```sh
+npx relay-diagrams rename docs/checkout.md shop.orders purchases
+```
+
+It changes the part's ID in every place that means the same part, including connected diagrams, and prints each line it edited. If the new ID is taken or the file has an error, it explains why and leaves the file alone.
+
+### Share a link
+
+`npx relay-diagrams link docs/checkout.md` prints a Playground address that holds the file's diagrams, and `open` opens it in your browser. The text around the diagrams is left out, but comments inside a fence are included. Nothing is uploaded: the diagrams are in the address itself, so anyone who has the link can read them.
+
+Playground has no public address yet. Unpack `relay-web.zip`, serve it, and set `RELAY_PLAYGROUND_URL` to where it is, such as `http://localhost:4322/relay/`.
+
+### Set up a coding agent
+
+```sh
+npx relay-diagrams skill install --project
+```
+
+This adds a short skill to `.claude/skills` and `.agents/skills`, where Claude Code, Codex and other agents look. The agent then knows to check what it drew and look at the pictures. Without `--project` it goes in your home folder, for every project. A skill you've edited is only replaced with `--force`.
+
+For an app that can't run commands, such as Claude Desktop, `npx relay-diagrams mcp` offers the same tools over MCP: read the guide, check a diagram, draw it and rename a part. Add it to the app's settings with the full path to your project:
+
+```json
+{
+  "mcpServers": {
+    "relay": {
+      "command": "npx",
+      "args": ["--prefix", "/path/to/your/project", "relay-diagrams", "mcp"]
+    }
+  }
+}
+```
+
+It runs on your computer and writes nothing to your files. The diagrams go to the app that asked for them.
 
 ## Render a figure in Node
 

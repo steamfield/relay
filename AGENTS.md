@@ -53,6 +53,7 @@ src/
   explorer/     moves between connected views. Never imports the compiler
   publish/      whole documents to figures; the remark plugin; findings for authors
   reader/       a Markdown reader to embed, with its worker
+  link/         packs a document's diagrams into a Playground link, and reads one back
   author/       tells an author what was drawn and edits it; for VS Code, scripts and the command
 apps/
   landing/      the marketing page (Astro, Tailwind, GSAP). See its README
