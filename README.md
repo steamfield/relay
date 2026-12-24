@@ -1,6 +1,6 @@
 # Relay
 
-Relay draws the Mermaid flowcharts and the sequence, state, ER and class diagrams in your Markdown. The drawings look finished without any styling. Comments in the same source animate what happens step by step, and a part can hold a diagram of its own.
+Relay draws the Mermaid flowcharts, the sequence, state, ER and class diagrams and the Gantt charts in your Markdown. The drawings look finished without any styling. Comments in the same source animate what happens step by step, and a part can hold a diagram of its own. A task in a Gantt chart can lead to the parts of a system it changes.
 
 ```mermaid
 flowchart LR
@@ -14,7 +14,7 @@ flowchart LR
   %%@state jobs done
 ```
 
-**Status, 23 December 2026.** The library, player, reader, Playground, VS Code extension and landing page work and are tested. Relay reads flowcharts and sequence, state, ER and class diagrams with Mermaid 13's parsers and draws nearly all of their syntax. [Language.md](Language.md#what-relay-refuses) lists what it refuses. A team can set its own colors, and an author can color parts in one diagram. Any type can open inside any other. It doesn't draw other diagram types yet. Nothing is published: the npm package is private, and the name, logo and domain are undecided. Next are [quality and accessibility checks](RFCs/025-assurance.md), the [participant pilot](RFCs/026-pilot.md) and [distribution](RFCs/027-release.md), which need a new release candidate because the drawings and the public entries have changed since [516076b44fe0](evidence/024/README.md). [RFC 032](RFCs/032-mermaid.md) has the diagram types still to come, Gantt first. [Agent tools](Plans/agent-tools.md) plans a command, Playground links, a skill and an MCP server.
+**Status, 23 December 2026.** The library, player, reader, Playground, VS Code extension and landing page work and are tested. Relay reads flowcharts, sequence, state, ER and class diagrams and Gantt charts with Mermaid 13's parsers and draws nearly all of their syntax. [Language.md](Language.md#what-relay-refuses) lists what it refuses. A team can set its own colors, and an author can color parts in one diagram. Any type can open inside any other. It doesn't draw other diagram types yet. Nothing is published: the npm package is private, and the name, logo and domain are undecided. Next are [quality and accessibility checks](RFCs/025-assurance.md), the [participant pilot](RFCs/026-pilot.md) and [distribution](RFCs/027-release.md), which need a new release candidate because the drawings and the public entries have changed since [516076b44fe0](evidence/024/README.md). [RFC 032](RFCs/032-mermaid.md) has the diagram types still to come, which are charts that Mermaid draws. [Agent tools](Plans/agent-tools.md) plans a command, Playground links, a skill and an MCP server.
 
 ## Try it
 
@@ -95,7 +95,7 @@ States are Ready, Active, Waiting, Blocked, Done and Later. "Awaiting review" me
 | [031 · Authoring large systems](RFCs/031-authoring.md) | 018, 023 | Done | Claude | [Delivery record](Plans/authoring.md) |
 | [Agent tools](Plans/agent-tools.md) | 031, then 027 to go public | Ready, planned after 032 | Unassigned | An agent with only the package draws a large system without warnings |
 | [Hosted MCP server](Plans/agent-tools-hosted.md) | Agent tools, a domain and a host | Blocked | Unassigned | A chat app draws a diagram with nothing installed |
-| [032 · Mermaid 13, the diagram types people use](RFCs/032-mermaid.md) | 031 | Active | Claude | Steps 1 to 6 are done: [parser, link IDs, color roles and shared pieces](Plans/mermaid-foundation.md), then [sequence diagrams and the rest of flowcharts](Plans/mermaid-sequence-flowcharts.md). Step 6 is [state, ER and class](Plans/mermaid-structure.md). [Gantt](Plans/gantt.md) and [pictures](Plans/pictures.md) are next |
+| [032 · Mermaid 13, the diagram types people use](RFCs/032-mermaid.md) | 031 | Active | Claude | Steps 1 to 6 are done: [parser, link IDs, color roles and shared pieces](Plans/mermaid-foundation.md), then [sequence diagrams and the rest of flowcharts](Plans/mermaid-sequence-flowcharts.md). Step 6 is [state, ER and class](Plans/mermaid-structure.md). Step 7, [Gantt](Plans/mermaid-gantt.md), is built and awaits its last review. [Charts Mermaid draws](Plans/pictures.md) are still to come |
 
 ### Optional follow-up after v1
 

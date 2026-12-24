@@ -33,7 +33,7 @@ flowchart LR
 
 ## Show how an inside connects to the outside
 
-Any of the [five types](author-guide.md) can go inside any other. Use the ID of a part, a participant, a state, a table or a class in the path. A group, a named sequence box, a composite state or a namespace can also open a diagram. Notes, start and end marks, choices, splits, joins, the numbered regions of a state and the round ends of a class diagram can't.
+Any of the [six types](author-guide.md) can go inside any other. Use the ID of a part, a participant, a state, a table, a class or a task in the path. A group, a named sequence box, a composite state or a namespace can also open a diagram. Notes, start and end marks, choices, splits, joins, the numbered regions of a state, the round ends of a class diagram and the sections of a Gantt chart can't.
 
 Follow the arrows in the first drawing. Anything linked directly to Background work, in either direction, is its neighbor. Orders has a link to Background work, so Relay draws `orders` in the second drawing with a dashed outline. It belongs to the first drawing. When you open a group, links to the parts inside it count too.
 
@@ -88,6 +88,26 @@ erDiagram
 
 Readers see “2 classes” on Order API, “3 states” on Order writer and “2 tables” on Order store. A part with a flowchart in it says “3 inside”, and one with a sequence “2 messages”.
 
+## Show what a plan will change
+
+When work on the system has dates, put a [Gantt chart](author-guide.md#gantt-charts) in the same file, before or after the system, with a sentence between them. This one plans work on the order system above:
+
+```mermaid
+gantt
+  title Refunds
+  excludes weekends
+  %%@relay 1
+  %%@view refunds
+  %%@changes cancel orders.writer.Cancelled
+  %%@changes records orders.store.Order orders.api
+  Let customers cancel an order :cancel, 2027-02-01, 10d
+  Record every refund :records, after cancel, 5d
+```
+
+Point at the deepest part that says enough. `orders.writer.Cancelled` opens Order writer with that state tagged, and `orders.writer` alone would only tag Order writer in the first drawing. When a task's parts are in different drawings, it opens the closest one around all of them. The second task opens Orders and says “Changes Order store and Order API”.
+
+What is planned for a part is listed under the drawing inside it, or under the drawing that shows it when nothing is inside. Each lists the first three tasks and counts the rest.
+
 ## Show an exchange inside a part
 
 For a sequence, take the online shop from the top of this page and add a third fence after its two. Start it with `sequenceDiagram`, then write `%%@relay 1` and `%%@view shop.orders` on separate lines. Add `web->>orders: Place order` and `orders->>stripe: Charge card`. Readers see “2 messages” on Orders.
@@ -113,7 +133,7 @@ flowchart LR
   %%@view shop "Online shop"
 ```
 
-Put the opening `{` at the end of the line and the closing `}` on its own line. The diagram inside can be any of the five types. The part gives it the title Orders and the path `shop.orders`. Leave out `%%@view` inside the braces. If the inner diagram uses Relay commands, give it its own `%%@relay 1` too.
+Put the opening `{` at the end of the line and the closing `}` on its own line. The diagram inside can be any of the six types. The part gives it the title Orders and the path `shop.orders`. Leave out `%%@view` inside the braces. If the inner diagram uses Relay commands, give it its own `%%@relay 1` too.
 
 Other Mermaid viewers need Mermaid 13 for the braces, and an older one can't draw the fence at all. Use separate fences when your file is read there too, when the diagrams get long, or when you want to open a group, a composite state, a participant, a table or a class. You can nest diagrams in braces four levels deep. A connected set can hold up to 50 views, including the first drawing. Give each part just one diagram, either inside the braces or in a separate fence.
 

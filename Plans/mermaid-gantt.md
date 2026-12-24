@@ -1180,6 +1180,7 @@ The files are `tests/gantt-planned.test.mjs`, `tests/gantt-planned-render.test.m
 | c | S | src/player/gantt-planned.ts, src/player/gantt-return.ts, src/reader/planned.ts, src/reader/place.ts, tests/gantt-planned-page-regressions.test.mjs | contracts, src/player/gantt-visit.ts, src/player/gantt-rows.ts, src/player/gantt-arrive.ts, src/reader/session.ts | tests/gantt-planned-page.test.mjs, tests/gantt-return.test.mjs, tests/gantt-reader.test.mjs | opus | merged | deliver/mermaid-run-4-4c | there and back from the system's side |
 
 Scaffold: 88a2575
+Tag: mermaid-run-4-phase-4
 
 Tests: Codex writes those of lanes b and c, Opus those of a.
 
@@ -1474,8 +1475,9 @@ No question is left for the owner.
 
 ## Log
 
+- 23 December: phase 4 is tagged at fd5b2f8, with both gates passing. Lane 5a, the guides, landed after it.
 - 23 December: fixed Back and Return after a router restores a visit or replaces the article. The page keeps its own scrolling, and two presses of Return together go back once. In Chromium and WebKit the row came back to 130 px with React Router’s 30 ms loader and Astro’s ClientRouter.
-- 23 December: phase 4's lanes landed, with the fixes for the review of phase 3's arriving and tags. All eight findings held: a closed section at a map's greatest height, a copy of the plan in another article, a swatch that is only in the legend, an article mounted again at once, names without a space, a task of another plan with a tag, a plan without its explorer, and a missing doc comment. Fixed beside them: the explorer's buttons after a section closes, a second text version in the second print, a plan's own task taking the click on what is planned for that plan, and Read dropping the state of a history entry. The review of returning found that routers and a page's own anchors restore the wrong scroll after a jump. That is being fixed in `gantt-return.ts`.
+- 23 December: phase 4's lanes landed, with the fixes for the review of phase 3's arriving and tags. All eight findings held: a closed section at a map's greatest height, a copy of the plan in another article, a swatch that is only in the legend, an article mounted again at once, names without a space, a task of another plan with a tag, a plan without its explorer, and a missing doc comment. Fixed beside them: the explorer's buttons after a section closes, a second text version in the second print, a plan's own task taking the click on what is planned for that plan, and Read dropping the state of a history entry. The review of returning found that routers and a page's own anchors restore the wrong scroll after a jump.
 - 23 December: phase 5 prepared, without a scaffold, because its lanes share nothing. The landing page's plan was tried on the built page as a prototype, and Playground and Read with `Examples/plan.md`. Found and changed above:
   - Playground, Read, VS Code and `npm run diagrams` already do nearly everything this phase asked of lane b. It's a small lane now, and `scripts/author.mjs` and `markerEdit` don't change.
   - The plan made the landing page jump when it mounted, by its text version and by room for a title bar it doesn't have.

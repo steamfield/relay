@@ -1,6 +1,6 @@
 # Write a Relay diagram
 
-Put a diagram in a `mermaid` fence in Markdown. A [flowchart](#flowcharts) shows the parts of a system and how they connect, and a [sequence diagram](#sequence-diagrams) who says what, in order. A [state diagram](#state-diagrams) follows one thing through its stages. An [ER diagram](#er-diagrams) shows what a system keeps, and a [class diagram](#class-diagrams) how its code fits together.
+Put a diagram in a `mermaid` fence in Markdown. A [flowchart](#flowcharts) shows the parts of a system and how they connect, and a [sequence diagram](#sequence-diagrams) who says what, in order. A [state diagram](#state-diagrams) follows one thing through its stages. An [ER diagram](#er-diagrams) shows what a system keeps, and a [class diagram](#class-diagrams) how its code fits together. A [Gantt chart](#gantt-charts) shows what happens when, and what it changes.
 
 Start with a flowchart:
 
@@ -249,6 +249,61 @@ classDiagram
 
 Class diagrams have no steps, and callbacks are left out with a warning.
 
+## Gantt charts
+
+Use a plan for work with dates. A task can lead to the parts it changes in a system in the same file.
+
+```mermaid
+gantt
+  title New delivery company
+  excludes weekends
+  %%@relay 1
+  %%@view plan
+  %%@changes labels parcels.packing.printer
+  %%@changes move parcels.courier parcels.tracking
+  Print the new labels :labels, 2027-01-04, 5d
+  Move to the new company :move, after labels, 10d
+```
+
+After the colon come the task's ID, its start and its end. The first task needs a start. `5d` is five days, `excludes weekends` skips Saturday and Sunday, and `after labels` waits for that task to finish.
+
+`%%@view plan` names the plan, so readers can come back to it. `%%@changes` takes the task's ID, then up to six paths, starting with the name in the system's `%%@view`:
+
+```mermaid
+flowchart LR
+  orders[Orders] --> packing[Packing] --> courier[Delivery company]
+  courier --> tracking[Tracking page]
+  %%@relay 1
+  %%@view parcels "Parcels"
+```
+
+```mermaid
+flowchart LR
+  orders[Orders] --> shelves[Shelves] --> printer[Label printer]
+  printer --> courier[Delivery company]
+  %%@relay 1
+  %%@view parcels.packing
+```
+
+`parcels.courier` is a part in the first drawing. `parcels.packing.printer` is inside Packing, so its task opens Packing.
+
+The second task says “Changes Delivery company and Tracking page”. Clicking it leads to Parcels, where both have a “Changes” tag. The button above the drawing or the browser's Back returns to the task. Under its drawing, Parcels lists the planned task and its dates, with a link back.
+
+A path that leads nowhere is an error. This is what `%%@changes move parcels.currier` gives:
+
+```text
+E_REFERENCE There is no parcels.currier in this document. Did you mean parcels.courier?
+```
+
+A task that ends before it starts is an error too:
+
+```text E_CONFLICT
+gantt
+  Print the new labels :labels, 2027-01-08, 2027-01-04
+```
+
+Tags go before the ID, as in `:active, move, after labels, 10d`. `active` means under way, `done` finished, `crit` critical and `milestone` a key date. The system doesn't list finished tasks. A plan has no steps.
+
 ## Colors
 
 Define a color with `classDef`, mark parts with `:::`, and always say what it means with `%%@legend`.
@@ -269,7 +324,7 @@ In any type, `accTitle:` names the diagram and `accDescr:` describes it for peop
 
 ## Open a part
 
-Any type can go inside a part, participant, state, table or class. Name the outer diagram with `%%@view`, then put the inside of `lab` in a following fence as `repairs.lab`, with no prose between them.
+Any type can go inside a part, participant, state, table, class or task. A plan's section can't hold one, nor can a task with `%%@changes`. Name the outer diagram with `%%@view`, then put the inside of `lab` in a following fence as `repairs.lab`, with no prose between them.
 
 ```mermaid
 flowchart LR
@@ -315,7 +370,7 @@ In the sequence, `lab` is the Repair lab outside, because flowcharts and sequenc
 
 A flowchart can have 60 parts, 100 links and 16 groups, or 24, 40 and 6 with a story. A sequence can have 12 participants and 60 messages.
 
-A state diagram can have 30 states and 60 links, or 24 and 40 with a story. An ER or class diagram can have 30 tables or classes and 60 links, with 40 rows in each.
+A state diagram can have 30 states and 60 links, or 24 and 40 with a story. An ER or class diagram can have 30 tables or classes and 60 links, with 40 rows in each. A Gantt chart can have 60 tasks and 12 sections.
 
 An error gives a code, a line and a repair. Renaming a part doesn't change captions, so update those yourself.
 

@@ -188,7 +188,7 @@ These are valid Mermaid that Relay doesn't draw. Each is `E_UNSUPPORTED`:
 
 - a link from a group to itself
 - settings on a link, such as `e1@{ animate: true }`
-- diagram types other than flowcharts, sequences, state diagrams, ER diagrams and class diagrams
+- diagram types other than flowcharts, sequences, state diagrams, ER diagrams, class diagrams and Gantt charts
 
 ```text E_UNSUPPORTED
 flowchart LR

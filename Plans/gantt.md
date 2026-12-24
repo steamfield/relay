@@ -1,6 +1,6 @@
 # Plan: Gantt charts that open the system they change
 
-**Status:** proposed, 22 December 2026. The design is locked, 23 December 2026. No code yet. Decisions are in [RFC 032](../RFCs/032-mermaid.md). Needs [the foundation, shared pieces and larger limits](mermaid-flowcharts.md), [color roles](theming.md#phase-1-color-roles-and-host-colors) and [sequence phase 2](sequence.md#phases), which lets any diagram type sit inside another.
+**Status:** built, 23 December 2026, in the lanes of [mermaid-gantt.md](mermaid-gantt.md), which has the order, the tests and the log. Still open: Riley has to ask the two people in the [Success](#success) table. Decisions are in [RFC 032](../RFCs/032-mermaid.md). Needs [the foundation, shared pieces and larger limits](mermaid-flowcharts.md), [color roles](theming.md#phase-1-color-roles-and-host-colors) and [sequence phase 2](sequence.md#phases), which lets any diagram type sit inside another.
 
 ## TL;DR
 
