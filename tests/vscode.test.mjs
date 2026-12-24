@@ -520,6 +520,40 @@ for (const [name, body, id, next, expected] of [
       '  Purchase : -int id', '  note for Purchase "Kept"', '  %%@relay 1',
     ],
   ],
+  [
+    'a task',
+    [
+      'gantt', '  Pack :move, 2027-01-04, 5d', '  Check the move :check, after move, 2d',
+      '  %%@relay 1', '  %%@view plan "Plan"', '  %%@changes move shop.payments',
+      '```', '', '```mermaid',
+      'flowchart LR', '  move[Movers] --> payments[Payments]', '  %%@relay 1', '  %%@view shop "Shop"',
+    ],
+    'move',
+    'pack',
+    [
+      'gantt', '  Pack :pack, 2027-01-04, 5d', '  Check the move :check, after pack, 2d',
+      '  %%@relay 1', '  %%@view plan "Plan"', '  %%@changes pack shop.payments',
+      '```', '', '```mermaid',
+      'flowchart LR', '  move[Movers] --> payments[Payments]', '  %%@relay 1', '  %%@view shop "Shop"',
+    ],
+  ],
+  [
+    'a part that a plan changes',
+    [
+      'flowchart LR', '  orders --> payments[Payments]', '  %%@relay 1', '  %%@view shop "Shop"',
+      '```', '', '```mermaid',
+      'gantt', '  section payments', '  New payments :payments, 2027-01-04, 5d',
+      '  %%@relay 1', '  %%@view plan "Plan"', '  %%@changes payments shop.payments',
+    ],
+    'payments',
+    'billing',
+    [
+      'flowchart LR', '  orders --> billing[Payments]', '  %%@relay 1', '  %%@view shop "Shop"',
+      '```', '', '```mermaid',
+      'gantt', '  section payments', '  New payments :payments, 2027-01-04, 5d',
+      '  %%@relay 1', '  %%@view plan "Plan"', '  %%@changes payments shop.billing',
+    ],
+  ],
 ])
   test('Rename Symbol changes ' + name + ' where the diagram means it', { timeout: 20000 }, async (t) => {
     const markdown = fenced(body)
@@ -540,6 +574,31 @@ test('Rename Symbol refuses a choice and says only states have a name', { timeou
   const at = markdown.indexOf('check --> paid') + 1
   await assert.rejects(rename.provideRenameEdits(document, at, 'decide'), /Only a state can be renamed/)
 })
+
+const taskWanted = 'Put the cursor on the ID of a task, such as move in Move :move, 5d.'
+const partWanted = 'Put the cursor on the ID of a part, such as orders in orders[Orders].'
+/** The second fence has a flowchart and a plan, so the fence alone doesn't say which sentence is right. */
+const planned = fenced([
+  'gantt', '  excludes weekends', '  section Payments', '  Pack :pack, 2027-01-04, 5d',
+  '  Cut over :2027-01-18, 1d', '  %%@relay 1',
+]) + '\n' + fenced([
+  'flowchart LR', '  orders[Orders desk] --> works', '  mermaid works["Works"] {', '    gantt',
+  '    section Kitchen', '    Paint :paint, 2027-02-01, 2d', '  }', '  %%@relay 1', '  %%@view shop "Shop"',
+])
+for (const [place, words, asked, renaming] of [
+  ['a section', 'Payments', taskWanted, taskWanted],
+  ['the days off', 'weekends', taskWanted, taskWanted],
+  ['a date', '2027-01-04', taskWanted, taskWanted],
+  ['a task without an ID', 'Cut over', taskWanted, taskWanted],
+  ['a section of a plan inside a part', 'Kitchen', taskWanted, taskWanted],
+  ['a name in the flowchart around a plan', 'Orders desk', partWanted, 'Put the cursor on the ID of a part.'],
+])
+  test('Rename Symbol on ' + place + ' says what to put the cursor on', { timeout: 20000 }, async (t) => {
+    const { document, rename } = launch(t, { markdown: planned })
+    const at = planned.indexOf(words) + 1
+    await assert.rejects(rename.prepareRename(document, at), { message: asked })
+    await assert.rejects(rename.provideRenameEdits(document, at, 'next'), { message: renaming })
+  })
 
 for (const [name, body, code, token] of [
   [
@@ -562,6 +621,12 @@ for (const [name, body, code, token] of [
     ['classDiagram', '  Order --> Receipt', '  note for Ordr "Kept"'],
     'E_REFERENCE',
     'Ordr',
+  ],
+  [
+    'a plan',
+    ['gantt', '  dateFormat DD-MM-YYYY', '  Pack :pack, 04-01-2027, 5d', '  Cut over :cut, 2027-03-20, 1d', '  %%@relay 1'],
+    'E_SYNTAX',
+    '2027-03-20',
   ],
 ])
   test('Problems marks a mistake in ' + name + ' at its own token', { timeout: 20000 }, async (t) => {
