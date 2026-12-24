@@ -40,7 +40,7 @@ The gates run in CI (`.github/workflows/library.yml`). Install Chromium once wit
 
 Change the version with `npm version <version> --no-git-tag-version`, add its section to `CHANGELOG.md`, and merge to `main`. When CI has passed on that commit, push the tag `v<version>`. `.github/workflows/release.yml` packs the archive once, tries it, publishes those bytes to npm and makes the GitHub release. A version ending in `-rc.1` goes out under npm's `rc` tag. If a job fails, rerun it: a version npm already has with the same bytes is left alone. Only the owner pushes a tag.
 
-npm lets the workflow in through a trusted publisher, which can only be set up for a package that exists. So the owner publishes the first version by hand: download the `release` artifact from the workflow run, compare its SHA-256 with the one the build job printed, and run `node scripts/release/cli.mjs publish <folder>`. Allow `npm publish` in the trusted publisher's settings. npm drops the setup if nothing is published through it within two days, so make it just before the next version.
+npm lets the workflow in through a trusted publisher, which can only be set up for a package that exists. So the owner publishes the first version by hand: download the `release` artifact from the workflow run, compare its SHA-256 with the one the build job printed, and run `node scripts/release/cli.mjs publish <folder>`. The trusted publisher names `release.yml` and the GitHub environment `npm`, which only `v*` tags may use. Allow `npm publish` in its settings. npm drops the setup if nothing is published through it within two days, so make it just before the next version.
 
 ## Map
 

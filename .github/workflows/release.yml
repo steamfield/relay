@@ -79,6 +79,9 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-latest
+    # GitHub lets only `v*` tags use this environment, and npm trusts nothing outside it. The checks above
+    # come from the tagged commit, so they can't hold back somebody who edits them.
+    environment: npm
     permissions:
       contents: read
       id-token: write

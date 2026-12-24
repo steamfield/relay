@@ -1,16 +1,16 @@
 /**
- * Releases a small archive through a stand-in for npm, runs the release command as its own process,
- * and holds the rules of the workflow that has the right to publish.
+ * Releases a small archive through a stand-in for npm, and runs the release command as its own process.
+ * `release-workflow.test.mjs` holds the rules of the workflow that runs it.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { chmodSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { delimiter, join } from 'node:path'
+import { join } from 'node:path'
 import { checkRelease } from '../scripts/release/check.mjs'
 import { publishArchive } from '../scripts/release/publish.mjs'
+import { runWith } from './stand-ins.mjs'
 
 const project = join(import.meta.dirname, '..')
 const spec = '@steamfield/relay@1.2.3'
@@ -151,6 +151,14 @@ test('a version npm has with a different archive is an error', async (t) => {
   assert.deepEqual(calls.publishes, [])
 })
 
+test('a different archive that shows up after publishing is an error', async (t) => {
+  const { calls, npm, wait } = registry([notThere, shows(integrityOf('something else'))])
+  await assert.rejects(publishArchive({ folder: releaseFolder(t), npm, wait }), {
+    message: `npm has a different archive for ${spec} and never replaces one. Release a new version.`,
+  })
+  assert.equal(calls.publishes.length, 1)
+})
+
 test('a registry that recovers is asked again', async (t) => {
   const { calls, npm, wait } = registry([
     offline,
@@ -240,17 +248,15 @@ for (const [problem, damage, message] of [
     assert.deepEqual(calls, { views: 0, publishes: [], waited: 0 })
   })
 
-/** Runs a program with stand-ins, given as shell scripts by name, ahead of the real programs. */
-function runWith(t, standIns, program, args, options = {}) {
-  const bin = temporaryFolder(t)
-  for (const [name, script] of Object.entries(standIns)) {
-    writeFileSync(join(bin, name), `#!/bin/sh\n${script}\n`)
-    chmodSync(join(bin, name), 0o755)
-  }
-  const env = { ...process.env, ...options.env, PATH: bin + delimiter + process.env.PATH }
-  const { status, stdout, stderr } = spawnSync(program, args, { encoding: 'utf8', ...options, env })
-  return { status, stdout, stderr }
-}
+for (const field of ['integrity', 'sha256'])
+  test(`a record with another ${field} is refused before npm is asked`, async (t) => {
+    const { calls, npm, wait } = registry([notThere])
+    const folder = releaseFolder(t, { [field]: 'another' })
+    const message = /isn't the archive release\.json describes/
+    await assert.rejects(publishArchive({ folder, npm, wait }), { message })
+    assert.deepEqual(calls, { views: 0, publishes: [], waited: 0 })
+  })
+
 const release = (t, args, standIns = {}) =>
   runWith(t, standIns, process.execPath, [join(project, 'scripts/release/cli.mjs'), ...args])
 
@@ -302,93 +308,4 @@ test('a release that cannot go on exits 1 with one message', (t) => {
   const usage = 'Usage: cli.mjs pack <folder> | check <tag> | notes <tag> | publish <folder>\n'
   for (const args of [[], ['publish'], ['toString', 'x']])
     assert.deepEqual(release(t, args), { status: 1, stdout: '', stderr: usage })
-})
-
-const readWorkflow = (name) => readFileSync(join(project, '.github/workflows', name), 'utf8')
-const workflow = readWorkflow('release.yml')
-
-const [beforeJobs, jobsText] = workflow.split(/^jobs:\n/m)
-
-/** The text of each job, by name. */
-const jobs = Object.fromEntries(
-  jobsText.split(/^(?=  [\w-]+:$)/m).map((text) => [text.match(/^  ([\w-]+):/)[1], text]),
-)
-
-/** Returns the lines of shell under `run: |` in the step with this name. */
-function scriptOf(name) {
-  const step = workflow.slice(workflow.indexOf(`- name: ${name}\n`))
-  return step.match(/run: \|\n((?: {10}.*\n)+)/)[1]
-}
-
-test('only the publish job can prove to npm who it is, and it only publishes', () => {
-  assert.deepEqual(Object.keys(jobs), ['verify', 'build', 'publish', 'github-release'])
-  assert.match(beforeJobs, /^permissions: \{\}$/m)
-  assert.doesNotMatch(beforeJobs, /id-token|write/)
-  assert.deepEqual(
-    Object.keys(jobs).filter((name) => /id-token|write-all/.test(jobs[name])),
-    ['publish'],
-  )
-  assert.deepEqual(jobs.publish.match(/run: .*/g), ['run: node scripts/release/cli.mjs publish release'])
-})
-
-test('each job waits for the one before it', () => {
-  const needs = Object.entries(jobs).map(([name, text]) => [name, text.match(/^    needs: (.*)$/m)?.[1]])
-  assert.deepEqual(needs, [
-    ['verify', undefined],
-    ['build', 'verify'],
-    ['publish', 'build'],
-    ['github-release', 'publish'],
-  ])
-})
-
-test('every action in both workflows is pinned to a commit', () => {
-  for (const text of [workflow, readWorkflow('library.yml')]) {
-    const uses = text.match(/uses:.*/g)
-    assert.deepEqual(
-      uses.filter((line) => !/^uses: [\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/.test(line)),
-      [],
-    )
-  }
-})
-
-test('the release workflow keeps no credentials and puts no expression into a script', () => {
-  assert.equal(
-    workflow.match(/persist-credentials: false/g).length,
-    workflow.match(/actions\/checkout@/g).length,
-  )
-  assert.doesNotMatch(workflow, /secrets\./)
-  const expressions = workflow.match(/^.*\$\{\{.*$/gm).map((line) => line.trim())
-  assert.deepEqual(expressions, [
-    'group: release-${{ github.ref }}',
-    ...Array(2).fill('GH_TOKEN: ${{ github.token }}'),
-  ])
-})
-
-test('a commit is released only when main contains it', (t) => {
-  const cwd = temporaryFolder(t)
-  const git = (...args) =>
-    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@localhost', ...args], { cwd })
-  git('init', '-q')
-  git('commit', '-q', '--allow-empty', '-m', 'Merged')
-  git('update-ref', 'refs/remotes/origin/main', 'HEAD')
-  const script = scriptOf('Check that the commit is on main')
-  const run = () =>
-    runWith(t, {}, 'bash', ['-eo', 'pipefail', '-c', script], { cwd, env: { GITHUB_REF_NAME: 'v1.2.3' } })
-  assert.deepEqual(run(), { status: 0, stdout: '', stderr: '' })
-  git('commit', '-q', '--allow-empty', '-m', 'Not merged')
-  const stderr = 'v1.2.3 is not on main. Merge the commit, then tag it there.\n'
-  assert.deepEqual(run(), { status: 1, stdout: '', stderr })
-})
-
-test('a commit is released only after the library workflow passed on it', (t) => {
-  const script = scriptOf('Check that the tests passed on the commit')
-  const env = { GITHUB_REPOSITORY: 'steamfield/relay' }
-  const run = (gh) => runWith(t, { gh, git: 'echo abc' }, 'bash', ['-eo', 'pipefail', '-c', script], { env })
-  const asksForCommit =
-    'case "$*" in *library.yml/runs*head_sha=abc*status=success*) echo 1;; *) echo 0;; esac'
-  assert.deepEqual(run(asksForCommit), { status: 0, stdout: '', stderr: '' })
-  const stderr =
-    'The Relay library workflow has not passed on this commit. Wait for it, then rerun this job.\n'
-  assert.deepEqual(run('echo 0'), { status: 1, stdout: '', stderr })
-  assert.notEqual(run('exit 1').status, 0)
 })
