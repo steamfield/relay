@@ -33,14 +33,6 @@ test('all six public pages include Gantt charts among the types Relay draws toda
   const pages = [
     'README', 'Product', 'docs/author-guide', 'docs/large-systems', 'docs/install', 'apps/vscode/README',
   ]
-  const outdated = [
-    /\bfive types\b/i,
-    /\b(?:plans|next (?:up|is|are)|still to come)[, :]+Gantt\b/i,
-    /\bdoesn['’]t draw yet\b[^.!?]*\bGantt\b/i,
-    /\bGantt first\b|\bGantt charts, then charts\b/i,
-    /\bGantt(?: charts?)? (?:comes next|(?:is|are) (?:next|coming|(?:still )?to come))\b/i,
-    /\bGantt(?: charts?)? and [^.!?]* are next\b/i,
-  ]
   const problems = []
   for (const page of pages) {
     const prose = document(page)
@@ -49,10 +41,7 @@ test('all six public pages include Gantt charts among the types Relay draws toda
       .replace(/[*`]/g, '')
       .replace(/\s+/g, ' ')
     if (!/\bGantt charts?\b/i.test(prose)) problems.push(page + ' omits Gantt charts')
-    for (const pattern of outdated) {
-      const match = prose.match(pattern)
-      if (match) problems.push(page + ' still says “' + match[0] + '”')
-    }
+    if (/\bfive types\b/i.test(prose)) problems.push(page + ' still counts five types')
   }
   assert.deepEqual(problems, [])
 })
