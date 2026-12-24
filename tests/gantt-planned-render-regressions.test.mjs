@@ -74,3 +74,16 @@ test('under a player the outline starts where the controls do, and in print unde
   await caption.waitFor()
   assert.equal(await left(page.locator('.relay-planned p')), await left(caption))
 })
+
+test('on a phone a date goes to the next line whole, and a very long one still wraps inside the outline', async (t) => {
+  const long = '28 December 2026, 08:00 to 22 January 2027, 18:00, at the latest'
+  const page = await open(t, render([single[0], { ...single[0], when: long }]), { scripts: false, column: 328 })
+  const dates = await page.locator('.relay-planned p').evaluateAll((lines) => lines.map((line) => {
+    const words = document.createRange()
+    words.selectNodeContents(line.lastChild)
+    const rects = [...words.getClientRects()]
+    const inside = rects.every(({ right }) => right <= line.getBoundingClientRect().right)
+    return [new Set(rects.map(({ top }) => top)).size, inside]
+  }))
+  assert.deepEqual(dates, [[1, true], [2, true]])
+})

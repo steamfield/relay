@@ -20,7 +20,7 @@ function toTask({ task, plan, figureId }: Planned, markup: string): string {
 function sentence(planned: Planned): string {
   const { name, when, status, part } = planned
   const lead = (status === 'active' ? 'Under way' : 'Planned') + (part ? ' for ' + named(part) : '')
-  return `${lead}: ${toTask(planned, named(name))}, ${escape(when)}`
+  return `${lead}: ${toTask(planned, named(name))}, <span>${escape(when)}</span>`
 }
 
 /** "and 4 more in Checkout rebuild". Each plan has its own count, which leads to the first task it stands for. */

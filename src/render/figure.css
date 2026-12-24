@@ -108,6 +108,10 @@
 .relay-planned-rest li {
   padding-block: 3px;
 }
+/* A date goes to the next line whole, and breaks only when it's wider than the outline. */
+:is(.relay-planned, .relay-planned-rest) span {
+  display: inline-block;
+}
 /* The padding makes a target of at least 24 px. It takes no room, so the lines of a wrapped sentence stay close. */
 :is(.relay-planned, .relay-planned-rest) a {
   padding-block: 4px;
