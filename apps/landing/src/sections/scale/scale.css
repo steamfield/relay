@@ -1,6 +1,6 @@
 @reference "../../styles/global.css";
 
-/* What only the large system needs of its drawing. */
+/* What only the large system and its plan need of their drawings. */
 @layer components {
   /* `links.ts` sets these two marks while the reader points at a part. */
   [data-scale-diagram] {
@@ -19,6 +19,22 @@
     [data-node][data-lit] :is(.face, .shell > :last-child) {
       stroke: var(--color-relay-action);
       stroke-width: 2;
+    }
+  }
+
+  /*
+   * The plan is 328 px wide on a phone. A smaller screen gives it its page margins, and shrinks it by at
+   * most 8 px, which keeps its 13 px words over 12.
+   */
+  @container relay (max-width: 327px) {
+    [data-scale-plan] .relay-map {
+      max-width: none;
+      margin-inline: --spacing(-4);
+
+      > svg[data-layout="compact"] {
+        max-width: 100%;
+        height: auto;
+      }
     }
   }
 
@@ -44,5 +60,29 @@
   [data-scale-diagram] .relay-relations,
   .js [data-scale-diagram] figure:not([data-type]) figcaption {
     @apply sr-only;
+  }
+
+  /*
+   * The plan in words repeats its rows, so it is hidden from view too. It has links, and a keyboard
+   * must not walk through them unseen, so it shows while the focus is in it.
+   */
+  .js [data-scale-plan] figcaption:not(:focus-within) {
+    @apply sr-only;
+  }
+
+  /* Tailwind takes the bullets off, and without them a section reads like one of its tasks. */
+  [data-scale-plan] figcaption li li {
+    @apply ml-5 list-disc;
+  }
+
+  [data-scale-plan] figcaption li + li:has(ul) {
+    @apply mt-3;
+  }
+
+  /* The plan has one view and so no title bar, which `diagram.css` would leave room for. */
+  .js
+    [data-diagram][data-scale-plan]:not([data-static])
+    [data-relay-root]:not([data-relay-active]) {
+    padding-top: 0;
   }
 }

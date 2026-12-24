@@ -370,3 +370,51 @@ unguarded(
     ).toBeVisible();
   },
 );
+
+test("the shop prints while the plan's code is still on its way", { tag: "@desktop" }, async ({
+  page,
+}) => {
+  let arrive = () => {};
+  const held = new Promise<void>((resolve) => {
+    arrive = resolve;
+  });
+  await page.route(/\/_astro\/gantt[^/]*\.js$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  const asked = page.waitForRequest(/\/_astro\/gantt[^/]*\.js$/);
+  await page.goto("/");
+  await jumpTo(scale(page));
+  await asked;
+  await expect.poll(() => unfinished(drawing(page))).toBe(0);
+  const rows = page.locator("[data-scale-plan] .relay-row");
+  await expect(rows).toHaveCount(0);
+  arrive();
+  await expect(rows).toHaveCount(4);
+});
+
+unguarded(
+  "when Relay refuses the shop, a task's link still leads to its drawing",
+  { tag: "@desktop" },
+  async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(() => {
+      document.addEventListener("DOMContentLoaded", () => {
+        const index = document.querySelector("[data-scale-diagram] [data-relay-index]");
+        if (index) index.textContent = "{}";
+      });
+    });
+    const refused = page.waitForEvent("console", (message) =>
+      message.text().startsWith("The diagram in the large system stayed static."),
+    );
+    await page.goto("/");
+    await jumpTo(scale(page));
+    await refused;
+    const plan = page.locator("[data-scale-plan]");
+    await plan.locator('svg:visible a[data-task="provider"]').click();
+    const overview = scale(page).locator("figure:target");
+    await expect(overview.locator(".relay-map > svg:visible")).toBeInViewport();
+    // The plan in words is hidden from view here, and a screen reader still gets its links.
+    await expect(plan.getByRole("link", { name: "Changes Checkout in Website" })).toHaveCount(1);
+  },
+);

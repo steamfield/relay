@@ -1,6 +1,6 @@
 /**
  * Loads the large system when the reader gets near it, prints it in once, and lights what a part
- * connects to while the reader points.
+ * connects to while the reader points. The winter plan below it leads to its parts.
  */
 import { mountDiagram } from "../../demo/mount";
 import { createDemo } from "../../demo/run";
@@ -31,10 +31,11 @@ async function mountWhenNear(host: HTMLElement): Promise<boolean> {
 
 /**
  * Starts the section, once its markup is on the page.
- * @throws {Error} When the section has no diagram in it.
+ * @throws {Error} When the section has no shop or no plan in it.
  */
 export async function startScale(): Promise<void> {
   const host = find(document, "[data-scale-diagram]");
+  const plan = find(document, "[data-scale-plan]");
   const show = () => {
     host.dataset.pressed = "";
   };
@@ -66,6 +67,22 @@ export async function startScale(): Promise<void> {
       if (status === "done") show();
     },
   });
+  // The tags of a task need finished parts to stand on, so the shop is whole before Relay's own
+  // listener opens it.
+  plan.addEventListener(
+    "click",
+    ({ target }) => {
+      if (target instanceof Element && target.closest("a[data-task]")) demo.stop();
+    },
+    { capture: true },
+  );
   withMotion("the large system", demo.enable, show);
-  if (!(await mounting)) demo.stop();
+  if (await mounting) {
+    // After the shop, so a task never leads to one that isn't on. The print doesn't wait for it.
+    await mountDiagram(plan, "the winter plan");
+  } else {
+    demo.stop();
+    // Without the shop there is nothing to open, so the plan's links stay ordinary ones.
+    plan.dataset.static = "";
+  }
 }

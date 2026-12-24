@@ -41,6 +41,9 @@ for (const { wholeHero, ...size } of SIZES) {
     for (const diagram of ["[data-scale-diagram]", "[data-start-diagram]"])
       expect(await hiddenWidth(page.locator(diagram)), diagram).toBe(0);
 
+    for (const plan of await page.locator("[data-scale-plan]").all())
+      expect(await hiddenWidth(plan), "Winter plan").toBe(0);
+
     if (size.width !== 320 && size.width !== 1020) return;
     const demo = shop(page);
     await jumpTo(demo);
@@ -109,4 +112,33 @@ test.describe("playing Stripe in the shop", { tag: "@desktop" }, () => {
       expect(await pastTheEdge(page)).toBe(0);
     });
   }
+});
+
+test("the plan loads only near the shop and stays under 8 KiB gzip", {
+  tag: "@desktop",
+}, async ({ page }) => {
+  const requests: Request[] = [];
+  page.on("request", (request) => {
+    if (/\/_astro\/(gantt|plan-data)[^/]*\.js$/.test(request.url())) requests.push(request);
+  });
+  await page.goto("/");
+  await expect(caption(hero(page), captions.paid)).toBeVisible();
+  await page.evaluate(() => new Promise<void>((resolve) => requestIdleCallback(() => resolve())));
+  expect(requests.map((request) => request.url())).toEqual([]);
+
+  await shop(page).evaluate((host) =>
+    scrollTo({
+      top: host.getBoundingClientRect().top + scrollY - innerHeight * 1.5,
+      behavior: "instant",
+    }),
+  );
+  await expect(page.locator("[data-scale-plan] .relay-row").first()).toBeVisible();
+  let bytes = 0;
+  for (const request of requests) {
+    const response = await request.response();
+    if (!response) throw new Error(`No response for ${request.url()}`);
+    bytes += gzipSync(await response.body()).length;
+  }
+  expect(bytes).toBeGreaterThan(0);
+  expect(bytes).toBeLessThan(8 * 1024);
 });
