@@ -67,7 +67,8 @@ test('the English between an Arabic part and an English one stays between them',
 })
 
 test('the ring around a wrapped link leaves the words above and below it alone', async (t) => {
-  const page = await open(t, render([{ ...single[0], name: 'W'.repeat(80) }]), { scripts: false, column: 328 })
+  // Words wider than the column start a line of their own in any font.
+  const page = await open(t, render([{ ...single[0], name: 'W'.repeat(80), when: 'W'.repeat(30) }]), { scripts: false, column: 328 })
   await page.locator('.relay-planned a').focus()
   const gaps = await page.locator('.relay-planned a').evaluate((link) => {
     const { outlineWidth, outlineOffset } = getComputedStyle(link)

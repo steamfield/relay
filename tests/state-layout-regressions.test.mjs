@@ -5,6 +5,7 @@ import { layout } from 'relay-diagrams/layout'
 import { place } from '../dist/layout/place.js'
 import { value } from './fixtures.mjs'
 import { clear } from './geometry.mjs'
+import { withinCpu } from './cpu.mjs'
 
 const state = (id) => ({
   id, label: id, subtitle: '', shape: 'round', kind: 'service', group: null, inside: null,
@@ -167,10 +168,9 @@ test('a chain where every state can go back to the first is drawn in time', asyn
   const next = parts.slice(1).flatMap(({ id }, i) => [link('S' + i, id, 'go'), link(id, 'S0', 'retry')])
   next.splice(1, 1)
   const view = machine(parts, next)
-  const start = process.cpuUsage()
-  for (const width of [1088, 328]) value(await layout(view, width))
-  const { user, system } = process.cpuUsage(start)
-  assert.ok(user + system <= 3_000_000, (user + system) / 1000 + ' ms CPU')
+  await withinCpu(3, async () => {
+    for (const width of [1088, 328]) value(await layout(view, width))
+  })
 })
 
 const ahead = {

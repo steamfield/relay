@@ -5,6 +5,7 @@ import { layout } from 'relay-diagrams/layout'
 import { value } from './fixtures.mjs'
 import { clear } from './geometry.mjs'
 import { view as order } from './state-regions-fixtures.mjs'
+import { withinCpu } from './cpu.mjs'
 
 const state = (id, label = id) => ({ ...order.nodes[0], id, label })
 const note = (attached, number = 1, text = 'Keep the receipt') => ({
@@ -277,11 +278,7 @@ test('30 states, 20 notes and 60 links in regions fit the three CPU seconds for 
     }
   }
   const view = machine([...states, ...notes], edges, [group('Active', []), ...regions(...members)])
-  const start = process.cpuUsage()
-  const wide = await layout(view, 1088)
-  const phone = await layout(view, 328)
-  const { user, system } = process.cpuUsage(start)
+  const [wide, phone] = await withinCpu(3, async () => [await layout(view, 1088), await layout(view, 328)])
   checked(view, wide)
   checked(view, phone)
-  assert.ok(user + system <= 3_000_000, 'both layouts took ' + (user + system) / 1000 + ' ms CPU')
 })

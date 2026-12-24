@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { layout } from 'relay-diagrams/layout'
 import { value } from './fixtures.mjs'
 import { clear } from './geometry.mjs'
+import { withinCpu } from './cpu.mjs'
 
 const part = (id, label = id, subtitle = '') => ({
   id, label, subtitle, shape: 'round', kind: 'service', group: null, inside: null,
@@ -340,13 +341,9 @@ for (let seed = 1; seed <= 50; seed++) {
   const view = randomMachine(seed, largest)
   test(`${view.nodes.length} states and ${view.edges.length} links stay clear at both widths, seed ${seed}`,
     async () => {
-      const start = process.cpuUsage()
-      const wide = await layout(view, 1088)
-      const phone = await layout(view, 328)
-      const { user, system } = process.cpuUsage(start)
+      const draw = async () => [await layout(view, 1088), await layout(view, 328)]
+      const [wide, phone] = largest ? await withinCpu(3, draw) : await draw()
       checked(view, wide, 1088)
       checked(view, phone, 328)
-      if (largest)
-        assert.ok(user + system <= 3_000_000, 'both layouts took ' + (user + system) / 1000 + ' ms CPU')
     })
 }

@@ -140,6 +140,7 @@ test('a hidden plan opens before history changes and Back returns in the same ex
   assert.equal(await page.evaluate(() => entriesOnOpen), before.entries)
   assert.deepEqual((await reader(page)).views, ['shop.orders'])
   await page.goBack()
+  await settled(page)
   assert.deepEqual((await reader(page)).views, ['shop'])
   assert.ok(await focused(planned(page)))
 })

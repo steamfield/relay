@@ -5,6 +5,7 @@ import { layout } from 'relay-diagrams/layout'
 import { view as shop } from './er-fixtures.mjs'
 import { value } from './fixtures.mjs'
 import { clear } from './geometry.mjs'
+import { withinCpu } from './cpu.mjs'
 
 const table = (id, rows = []) => ({
   id, label: id, subtitle: '', shape: 'square', kind: 'service', group: null, inside: null,
@@ -342,13 +343,9 @@ for (let seed = 1; seed <= 40; seed++) {
   const view = randomStore(seed)
   test(`${view.nodes.length} tables and ${view.edges.length} links stay clear at both widths, seed ${seed}`,
     async () => {
-      const start = process.cpuUsage()
-      const wide = await layout(view, 1088)
-      const phone = await layout(view, 328)
-      const { user, system } = process.cpuUsage(start)
+      const draw = async () => [await layout(view, 1088), await layout(view, 328)]
+      const [wide, phone] = seed === 40 ? await withinCpu(1, draw) : await draw()
       checked(view, wide, 1088)
       checked(view, phone, 328)
-      if (seed === 40)
-        assert.ok(user + system <= 1_000_000, 'both layouts took ' + (user + system) / 1000 + ' ms CPU')
     })
 }

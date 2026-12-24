@@ -17,7 +17,6 @@ sync:
     - .git
     - node_modules
     - .DS_Store
-    - "*.log"
     - .claude/settings.local.json
     - /dist/
     - /.qa/
