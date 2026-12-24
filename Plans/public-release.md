@@ -230,7 +230,7 @@ Scaffold: b00ae66
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | README.md, .github/images/, scripts/readme-images.mjs, AGENTS.md, tests/readme.test.mjs | docs/getting-started.md | | opus | running | deliver/public-release-3a | README links and examples pass |
+| a | M | README.md, .github/images/, scripts/readme-images.mjs, AGENTS.md, tests/readme.test.mjs | docs/getting-started.md | | opus | merged | deliver/public-release-3a | README links and examples pass |
 | b | M | apps/landing/src/sections/, apps/landing/src/diagrams/plan.md, apps/landing/src/components/, apps/landing/src/site.ts, apps/landing/e2e/start.spec.ts, apps/landing/e2e/hosts.spec.ts, apps/landing/public/og.png, apps/landing/scripts/og.mjs, apps/landing/e2e/fit.spec.ts, apps/landing/e2e/write.spec.ts, apps/landing/README.md | DESIGN.md | | opus | running | deliver/public-release-3b | landing gate passes |
 | c | S | apps/web/, tests/playground.test.mjs, tests/playground-shell.test.mjs | contracts | | sonnet | merged | deliver/public-release-3c | Playground and Read tests pass |
 
@@ -304,5 +304,7 @@ Depends on: phase 3
 - Lane 2/d review, opus: five findings, all fixed on the lane. The `publish` job uses the GitHub environment `npm`, so npm can refuse a tag that skips the checks.
 - Lane 2/c: accepted, with `utm_source`, `utm_medium` and `utm_campaign` added back on the lane, or nobody could tell which post brought a visitor.
 - Lane 2/b: accepted. Drawings are composed for 768 px, docs pages jump to a heading instead of gliding, and every build draws every page again.
+- Lane 3/a: accepted. The two drawings in the README's picture stand one above the other, because side by side neither can be read at GitHub's width.
+- Lane 3/c: accepted. Both header links use the full address, so they also work when Playground is served alone.
 
 ## Follow-ups

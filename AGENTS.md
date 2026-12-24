@@ -67,13 +67,16 @@ src/
   link/         packs a document's diagrams into a Playground link, and reads one back
   author/       tells an author what was drawn and edits it; for VS Code, scripts and the command
 apps/
-  landing/      the marketing page (Astro, Tailwind, GSAP). See its README
+  landing/      the site: the landing page, and docs/ as pages (Astro, Tailwind, GSAP, a Cloudflare Worker). See its README
   web/          Playground and Read
   vscode/       the extension
   cli/          the relay command (Effect), which ships in the package. See its README
   site/         an example of a published site, used by the tests
+docs/           what users read, and the source of the site's /docs/. src/docs/pages.ts in the site lists the pages
 tests/          node:test, through the public entries. tests/candidate/ needs a built candidate
-scripts/        build, local servers, release candidate, npm release
+scripts/        build, local servers, the README's pictures (readme-images.mjs)
+  candidate/    builds and tests a release candidate
+  release/      checks a version and publishes its tested archive to npm
 ```
 
 Data goes one way: source, then markdown, core, publish, then a page. [Architecture.md](Architecture.md) has the module rules.
@@ -88,7 +91,7 @@ Data goes one way: source, then markdown, core, publish, then a page. [Architect
 | What readers and authors can do | [Product.md](Product.md), [Apps.md](Apps.md) |
 | Modules and boundaries | [Architecture.md](Architecture.md) |
 | Why a decision was made | [RFCs/](RFCs/README.md), each with a delivery plan in `Plans/` |
-| What users read | [docs/](docs/author-guide.md) |
+| What users read | [docs/](docs/getting-started.md), and [README.md](README.md) for GitHub and npm. The README takes only full `https://` addresses |
 
 Change the owner first, then whatever repeats it. `RFCs/`, `Plans/` and `specs/` record past work, so don't update them to match new behavior. The mocks, studies and recordings they link to are at the tag `research-archive`: `git show research-archive:<path>` prints one.
 
