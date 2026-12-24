@@ -4,12 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
-    <title>Relay · Diagram playground</title>
+    <title>Relay Playground</title>
+    <meta name="description" content="Draw a system as a diagram, step through what happens, and share it as a link. Relay turns Mermaid text into diagrams you can read and play." />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%3E%3Crect%20x=%227%22%20y=%227%22%20width=%2215%22%20height=%2215%22%20rx=%222%22%20fill=%22%23ffb0d5%22/%3E%3Crect%20x=%222%22%20y=%222%22%20width=%2215%22%20height=%2215%22%20rx=%222%22%20fill=%22%23fff%22%20stroke=%22%23121816%22%20stroke-width=%221.75%22/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="./app.css" />
   </head>
   <body>
     <header class="shell">
-      <div class="brand">
+      <a class="brand" href="https://relay.steamfield.io/" aria-label="Relay home">
         <svg width="28" height="28" viewBox="0 0 32 30" aria-hidden="true">
           <path
             d="M4 15h5c6 0 5-10 12-10h7M4 15h5c6 0 5 10 12 10h7"
@@ -23,10 +25,11 @@
             <circle cx="26" cy="25" r="4.5" />
           </g></svg
         ><span>Relay</span>
-      </div>
+      </a>
       <nav aria-label="Workspace">
         <a href="#playground">Playground</a>
         <a href="#read">Read</a>
+        <a href="https://relay.steamfield.io/docs/">Docs</a>
       </nav>
       <div class="shell-tools">
         <label class="action" title="Choose an example">

@@ -79,7 +79,7 @@ function show(name) {
     if (key === page) link.setAttribute('aria-current', 'page')
     else link.removeAttribute('aria-current')
   }
-  document.title = 'Relay · ' + (name === 'read' ? 'Read' : 'Diagram playground')
+  document.title = name === 'read' ? 'Relay Read' : 'Relay Playground'
   syncAddress()
   window.scrollTo(0, positions[name])
 }
@@ -257,7 +257,7 @@ window.addEventListener('pagehide', (event) => {
   read.destroy()
   playground.destroy()
 })
-for (const tab of document.querySelectorAll('.shell nav a')) {
+for (const tab of document.querySelectorAll('.shell nav a[href^="#"]')) {
   tab.addEventListener('click', (event) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
