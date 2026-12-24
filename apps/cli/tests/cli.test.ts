@@ -84,3 +84,32 @@ test("a bug prints one line unless RELAY_DEBUG=1 and only then includes its stac
     });
   }
 });
+
+test.each(["--json=1", "--json=yes", "--json=on", "--json=true"])(
+  "%s also turns a parsing mistake and help into JSON",
+  async (flag) => {
+    const mistake = await relay(["check", flag, "--bad"]);
+    expect({ code: mistake.code, stderr: mistake.stderr }).toEqual({ code: 2, stderr: "" });
+    expect(JSON.parse(mistake.stdout)).toMatchObject({ ok: false, error: { code: "Usage" } });
+    expect(JSON.parse((await relay(["--help", flag])).stdout)).toMatchObject({ ok: true });
+  },
+);
+
+test.each([
+  ["sheet", ["sheet", "a.md", "--out", ""], "--out needs a value."],
+  ["sheet", ["sheet", "a.md", "--out="], "--out needs a value."],
+  [
+    "rename",
+    ["rename", "a.md", "a.b", "c", "--line", "0"],
+    '"0" doesn’t work for --line. Expected a line number, from 1.',
+  ],
+  [
+    "rename",
+    ["rename", "a.md", "a.b", "c", "--line", "1.5"],
+    '"1.5" doesn’t work for --line. Expected a line number, from 1.',
+  ],
+])("%s refuses a value it can’t use before it reads the file", async (_name, args, message) => {
+  const { code, stdout, stderr } = await relay(args);
+  expect({ code, stdout }).toEqual({ code: 2, stdout: "" });
+  expect(stderr).toContain(`relay: ${message} Usage: relay `);
+});

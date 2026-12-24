@@ -4,7 +4,7 @@ import { Cause, Console, Effect, Exit } from "effect";
 import { CliConfig, CliError, CliOutput, Command, GlobalFlag } from "effect/cli";
 import { cli } from "./cli";
 import { AppConfig } from "./config";
-import { type AppError, failure } from "./errors";
+import { type AppError, exitCodes, failure } from "./errors";
 import { Host } from "./services/host";
 import { Output } from "./services/output";
 
@@ -12,7 +12,8 @@ import { Output } from "./services/output";
 export function jsonRequested(args: readonly string[]): boolean {
   const end = args.indexOf("--");
   const flags = end < 0 ? args : args.slice(0, end);
-  return flags.some((flag) => flag === "--json" || flag === "--json=true");
+  // The spellings of yes that Effect's own parser takes.
+  return flags.some((flag) => /^--json(=(true|1|y|yes|on))?$/.test(flag));
 }
 
 const escapes = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
@@ -54,7 +55,8 @@ const report = Effect.fnUntraced(function* (error: AppError) {
   const output = yield* Output;
   const { debug } = yield* AppConfig;
   const printed = yield* Effect.exit(output.error(error, debug));
-  return Exit.isSuccess(printed) ? printed.value : 0;
+  if (Exit.isSuccess(printed)) return printed.value;
+  return failure(printed.cause)._tag === "BrokenPipe" ? 0 : exitCodes.Defect;
 });
 
 export const main = Effect.fn("main")(function* (

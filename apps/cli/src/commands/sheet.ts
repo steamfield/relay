@@ -1,8 +1,16 @@
-import { Command, Flag } from "effect/cli";
+import { Effect } from "effect";
+import { CliError, Command, Flag } from "effect/cli";
 import { sheet } from "../core/sheet";
 import { file, width } from "./inputs";
 
 const out = Flag.String("out").pipe(
+  Flag.mapEffect((value) =>
+    value
+      ? Effect.succeed(value)
+      : Effect.fail(
+          new CliError.InvalidValue({ option: "out", value, expected: "a folder", kind: "flag" }),
+        ),
+  ),
   Flag.withMetavar("folder"),
   Flag.withDescription("Where to write index.html and the pictures"),
 );

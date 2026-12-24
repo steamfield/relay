@@ -148,6 +148,14 @@ test('dots inside quoted IDs stay inside their segment and only the view is enco
   ])
 })
 
+test('the path a summary gives names the same part as the one an author writes', () => {
+  const document = value(compileDocument(fence('api.v2 --> db', '%%@view "api.v2" "API"')))
+  const [written] = partsNamed(document, '"api.v2"."api.v2"')
+  assert.deepEqual(partsNamed(document, 'api%2Ev2.api%2Ev2'), [written])
+  for (const path of ['api%2ev2.db', 'api%2.db', 'api%zz.db', '%2E.db.'])
+    assert.deepEqual(partsNamed(document, path), [], path)
+})
+
 test('an incomplete path, a broken quote or an unknown view names no part', () => {
   const document = value(compileDocument(shop))
   for (const path of ['shop', 'shop.', 'shop..orders', 'shop."orders', 'shop.unknown.orders'])

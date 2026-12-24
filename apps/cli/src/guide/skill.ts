@@ -14,7 +14,7 @@ Before writing the first diagram in a session, run \`npx relay-diagrams guide\`.
 1. Write the fences in the Markdown file.
 2. Run \`npx relay-diagrams check <file>\`. Fix every error and warning, then run it again.
 3. Run \`npx relay-diagrams sheet <file> --out <temporary folder> --png\` and look at the pictures of the views you changed. Fix what's hard to read.
-4. Say what you drew. Offer a link, and make one with \`npx relay-diagrams link <file>\` only if the person says yes. Anyone with the link can read the diagrams.
+4. Say what you drew. Offer a link, and make one with \`npx relay-diagrams link <file>\` only if the person says yes. Anyone with the link can read the diagrams and any \`%%\` comments inside them.
 
 - Use names that someone outside the team would know.
 - To fix a warning, shorten names or move parts inside another part. Don't change the direction or drop parts that were asked for.

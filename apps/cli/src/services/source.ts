@@ -29,6 +29,17 @@ export const notWritten =
       repair: "Check the path and who may write there.",
     });
 
+/** The most the library reads. Checked before a file is loaded, so a huge one costs nothing. */
+export const sizeLimit = 2 * 1024 * 1024;
+
+/** What the library says about a document of this size. */
+const tooLarge = () =>
+  new InputError({
+    message: "Document exceeds 2 MiB.",
+    repair: "Divide the document into smaller articles.",
+    diagnostic: "E_LIMIT",
+  });
+
 /** A byte order mark stays in the text, so writing it back changes nothing the author didn't ask for. */
 const text = (bytes: Uint8Array) =>
   new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
@@ -64,6 +75,7 @@ export class Source extends Context.Service<
             message: `Expected a Markdown file, and found a folder at ${path}.`,
             repair: "Name a file inside it.",
           });
+        if (info.size > sizeLimit) return yield* tooLarge();
         const bytes = yield* fs.readFile(target).pipe(Effect.mapError(notRead(path)));
         return yield* decode(path, bytes);
       });
@@ -90,7 +102,15 @@ export class Source extends Context.Service<
       return {
         read: Effect.fnUntraced(function* (path) {
           if (path !== "-") return { name: path, markdown: yield* readFile(path) };
-          const bytes = yield* Effect.promise(host.readStdin);
+          const bytes = yield* Effect.tryPromise({
+            try: host.readStdin,
+            catch: () =>
+              new InputError({
+                message: "Relay could not read stdin.",
+                repair: "Pipe a Markdown file into it, or name one.",
+              }),
+          });
+          if (bytes.length > sizeLimit) return yield* tooLarge();
           return { name: "stdin", markdown: yield* decode("stdin", bytes) };
         }),
         replace: Effect.fnUntraced(function* (path, before, after) {

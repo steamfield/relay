@@ -48,9 +48,9 @@ const inspect = Effect.fnUntraced(function* (base: string, agent: string) {
   return { folders, file, found: same ? "same" : "different" } satisfies Target;
 });
 
-const notInstalled = ({ reason }: PlatformError.PlatformError) =>
+const notInstalled = (file: string) => (error: PlatformError.PlatformError) =>
   new InputError({
-    message: `Relay could not install the skill (${reason._tag}).`,
+    message: `Relay could not install the skill at ${file} (${error.reason._tag}).`,
     repair: "Check who may write there, or save what relay skill install --print prints.",
   });
 
@@ -64,22 +64,34 @@ const baseFolder = Effect.fnUntraced(function* (project: boolean) {
   });
 });
 
-const install = Effect.fnUntraced(function* (base: string, force: boolean) {
+/** Puts a new file in place of any old one, so a link to the old one keeps its contents. */
+const write = Effect.fnUntraced(function* ({ folders, file }: Target) {
   const fs = yield* FileSystem.FileSystem;
+  for (const folder of folders) if (!(yield* infoOf(folder))) yield* fs.makeDirectory(folder);
+  yield* fs.remove(file, { force: true });
+  yield* fs.writeFileString(file, skillText, { flag: "wx" });
+});
+
+const install = Effect.fnUntraced(function* (base: string, force: boolean) {
   // Both places are checked before either is written, so a refusal leaves nothing half done.
   const targets: Target[] = [];
-  for (const agent of agentFolders) targets.push(yield* inspect(base, agent));
+  for (const agent of agentFolders)
+    targets.push(
+      yield* inspect(base, agent).pipe(
+        Effect.catchTag("PlatformError", (error) =>
+          Effect.fail(notInstalled(`${base}/${agent}`)(error)),
+        ),
+      ),
+    );
   const conflict = targets.find(({ found }) => found === "different");
   if (conflict && !force)
     return yield* new SkillConflict({
       message: `A different skill is at ${conflict.file}.`,
       repair: "Look at it first, then use --force to replace it.",
     });
-  for (const { folders, file, found } of targets) {
-    if (found === "same") continue;
-    for (const folder of folders) if (!(yield* infoOf(folder))) yield* fs.makeDirectory(folder);
-    yield* fs.writeFileString(file, skillText, { flag: found === "missing" ? "wx" : "w" });
-  }
+  for (const target of targets)
+    if (target.found !== "same")
+      yield* write(target).pipe(Effect.mapError(notInstalled(target.file)));
   return targets.map(({ file, found }) => ({
     path: file,
     action: found === "same" ? "unchanged" : "written",
@@ -94,9 +106,7 @@ export const installSkill = Effect.fn("skill.install")(function* (options: {
   const output = yield* Output;
   if (options.print) return yield* output.document({ files: [], text: skillText }, skillText);
   const base = yield* baseFolder(options.project);
-  const files = yield* install(base, options.force).pipe(
-    Effect.catchTag("PlatformError", (error) => Effect.fail(notInstalled(error))),
-  );
+  const files = yield* install(base, options.force);
   const lines = files.map(
     ({ path, action }) => `${action === "written" ? "Installed" : "Unchanged"} ${path}`,
   );

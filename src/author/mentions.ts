@@ -1,5 +1,5 @@
 /** Lists every place in one run of diagrams that names a part, and says which places mean the same part. */
-import { join, parentOf, readPath, segment, spelledId, spelledPath } from '../paths.js'
+import { idsIn, join, parentOf, readPath, segment, spelledId, spelledPath } from '../paths.js'
 import type { NamedRange, ParsedView } from '../source/index.js'
 import { failure, type Diagnostic, type DiagramType, type Span } from '../contract.js'
 import { refusal, spellClassId, spellErId } from '../source/mermaid/ids.js'
@@ -168,12 +168,24 @@ export function partAt(document: Document, offset: number): (PartName & { range:
   }
 }
 
+/** Reads a path in either spelling: as an author writes it, or as a summary gives it, `api%2Ev2.db`. */
+function idsNamed(path: string): string[] {
+  const written = readPath(path)
+  if (written) return written.map(({ id }) => id)
+  try {
+    const ids = idsIn(path)
+    return ids.every(Boolean) && ids.map(segment).join('.') === path ? ids : []
+  } catch {
+    return []
+  }
+}
+
 /**
- * Reads a part's path as an author writes it, such as `shop.orders` or `shop."api v2"`: the view, then the ID.
+ * Reads a part's path, such as `shop.orders` or `shop."api v2"`: the view, then the ID.
  * Returns one name for each run that has the view, whether or not the view has the part.
  */
 export function partsNamed(document: Document, path: string): NamedPart[] {
-  const ids = readPath(path)?.map(({ id }) => id) ?? []
+  const ids = idsNamed(path)
   const id = ids.pop()
   if (id === undefined || !ids.length) return []
   const view = ids.map(segment).join('.')

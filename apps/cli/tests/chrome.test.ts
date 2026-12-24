@@ -3,7 +3,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { chmod, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { expect, onTestFinished, test, vi } from "vitest";
 import { findBrowser } from "../src/platform/browser";
 import { CaptureError, capture } from "../src/platform/chrome";
@@ -244,4 +244,11 @@ test("a malformed reply rejects capture as a protocol failure and still removes 
     profiles: [],
   });
   await chrome.expectStopped();
+});
+
+test("a relative CHROME_PATH means the file here, not a program with that name on PATH", async () => {
+  const cwd = await folder({ browser: "" });
+  await chmod(join(cwd, "browser"), 0o755);
+  const path = relative(process.cwd(), join(cwd, "browser"));
+  expect(await findBrowser({ CHROME_PATH: path }, "linux")).toBe(join(cwd, "browser"));
 });

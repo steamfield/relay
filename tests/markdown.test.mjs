@@ -318,3 +318,12 @@ test('a title that a view inside a part can’t use is reported', () => {
     [['W_IGNORED', 'warning']],
   )
 })
+
+for (const host of ['markdown-it', 'remark'])
+  test(`a byte order mark before a fence on the first line does not hide it from ${host}`, () => {
+    const text = '```mermaid\r\nflowchart LR\r\nA --> B\r\n%%@relay 1\r\n```'
+    const { blocks, roots } = value(compileDocument('\uFEFF' + text, { host }))
+    assert.equal(blocks.length, 1)
+    const [{ range }] = roots[0].views[0].nodes
+    assert.equal(('\uFEFF' + text).slice(range.start, range.end), 'A')
+  })

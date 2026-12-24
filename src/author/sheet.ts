@@ -91,6 +91,9 @@ function draw(
   })
 }
 
+/** Windows opens a device for these names, whatever comes after the first dot. */
+const DEVICE = /^(?:con|prn|aux|nul|com\d|lpt\d)(?=\.|$)/i
+
 /** File systems stop at 255 bytes, and a path spells one Japanese character with nine. */
 const nameLimit = 200
 
@@ -98,7 +101,7 @@ const nameLimit = 200
 function pictureNames(views: ViewSummary[]): string[] {
   const used = new Set<string>()
   return views.map(({ path }) => {
-    const base = path.slice(0, nameLimit).replace(/%.?$/, '')
+    const base = path.slice(0, nameLimit).replace(/%.?$/, '').replace(DEVICE, '$&_')
     let name = base
     let count = 1
     while (used.has(name.toLowerCase())) name = base + '-' + ++count
@@ -193,7 +196,7 @@ export function renderSheet(roots: PreparedRoot[], options: SheetOptions = {}): 
 function chosenView(views: PreparedView[], wanted: string | undefined): Result<PreparedView> {
   if (wanted === undefined && views.length) return success(views[0])
   const path = readPath(String(wanted))?.map(({ id }) => segment(id)).join('.')
-  const found = views.find((view) => view.scene.path === path || nameOf(summarizeView(view)) === wanted)
+  const found = views.find((view) => [path, wanted].includes(view.scene.path) || nameOf(summarizeView(view)) === wanted)
   if (found) return success(found)
   const names = [...new Set(views.map((view) => nameOf(summarizeView(view))))]
   return failure(

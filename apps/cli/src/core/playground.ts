@@ -18,11 +18,16 @@ export function playgroundAt(address = builtIn): Playground {
       repair: "Set RELAY_PLAYGROUND_URL.",
     };
   const url = URL.parse(address);
-  if (!url || (url.protocol !== "https:" && !isLocal(url)))
+  const allowed = url && (url.protocol === "https:" || isLocal(url));
+  // The address isn't repeated, because a password in it would end up in a log or a chat.
+  if (!allowed || url.username || url.password)
     return {
-      message: `RELAY_PLAYGROUND_URL is "${address}", which isn’t an address Relay can link to.`,
-      repair: "Use one that starts with https://, or http://localhost while testing.",
+      message: "RELAY_PLAYGROUND_URL isn’t an address Relay can link to.",
+      repair:
+        "Use one that starts with https://, or http://localhost while testing, without a user name or password.",
     };
+  // A link is shared, and the query could hold a token.
+  url.search = "";
   url.hash = "";
   return { url: url.href };
 }

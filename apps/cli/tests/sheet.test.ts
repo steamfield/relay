@@ -1,6 +1,6 @@
 /** The page, PNG files and diagnostics a sheet leaves behind. */
 
-import { chmod, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readdir, readFile, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { folder, relay } from "./helpers/cli";
@@ -196,4 +196,23 @@ test("a file in place of the output folder is reported and left intact", async (
       "relay: Relay could not write out/index.html. Check the path and who may write there.\n",
   });
   expect(await readFile(join(cwd, "out"), "utf8")).toBe("keep me");
+});
+
+test("a link in the output folder is replaced, and the file it led to is left alone", async () => {
+  const cwd = await folder({ "notes.html": "keep me" });
+  await mkdir(join(cwd, "out"));
+  await symlink("../notes.html", join(cwd, "out/index.html"));
+  expect((await relay(args, { cwd, stdin: good })).code).toBe(0);
+  expect(await readFile(join(cwd, "notes.html"), "utf8")).toBe("keep me");
+  expect(await readFile(join(cwd, "out/index.html"), "utf8")).toContain('<img alt="Good"');
+});
+
+test("a document with nothing to photograph reports its findings without looking for a browser", async () => {
+  const run = await relay([...args, "--png"], {
+    stdin: bad,
+    env: { CHROME_PATH: "/nowhere/chrome" },
+  });
+  expect(run.code).toBe(1);
+  expect(run.stdout).toContain("E_SYNTAX");
+  expect(run.stderr).toBe("");
 });

@@ -32,7 +32,7 @@ function choose(name: string, asked: Asked, found: NamedPart[]) {
 function placesOf(markdown: string, edits: Edit[]) {
   return edits.map(({ range, text }) => ({
     line: range.line,
-    column: range.start - markdown.lastIndexOf("\n", range.start - 1),
+    column: range.column,
     from: markdown.slice(range.start, range.end),
     to: text,
   }));

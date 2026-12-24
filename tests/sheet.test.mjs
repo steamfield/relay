@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
-import { checkMarkdown, renderSheet } from 'relay-diagrams/author'
+import { checkMarkdown, drawView, renderSheet } from 'relay-diagrams/author'
 import { prepareDocument } from 'relay-diagrams/publish'
 import { value } from './fixtures.mjs'
 
@@ -181,4 +181,15 @@ test('a sheet with team colors checks the scene before applying the palette', as
   const sheet = renderSheet(roots, { colors: { light: { store: '#ffd6a5' } } })
   assert.equal(reads, 0)
   assert.equal(sheet.diagnostics[0].code, 'E_PAYLOAD')
+})
+
+test('a view named like a Windows device gets a picture that Windows can save', async () => {
+  const text = fence('a --> b', '%%@relay 1', '%%@view NUL "Nothing"') + '\n' + fence('c --> d', '%%@relay 1', '%%@view NUL.a')
+  const names = value(renderSheet(await rootsOf(text))).pictures.map(({ name }) => name)
+  assert.deepEqual(names, ['NUL_.png', 'NUL_.a.png'])
+})
+
+test('one view can be asked for by the path a summary gives', async () => {
+  const roots = await rootsOf(fence('a --> b', '%%@relay 1', '%%@view "api.v2" "API"'))
+  assert.equal(value(drawView(roots, { view: 'api%2Ev2' })).name, 'api%2Ev2.png')
 })

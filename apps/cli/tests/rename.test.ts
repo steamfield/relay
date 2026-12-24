@@ -214,3 +214,12 @@ test("a stale replacement keeps the author's new bytes and removes its temporary
   expect(await readFile(join(cwd, "a.md"))).toEqual(Buffer.from(shop("newest")));
   expect(await readdir(cwd)).toEqual(["a.md"]);
 });
+
+test("columns count from the start of the line when lines end with carriage returns alone", async () => {
+  const run = await relay(["rename", "-", "diagram.A", "C", "--json"], {
+    stdin: marked.replaceAll("\n", "\r"),
+  });
+  expect(JSON.parse(run.stdout)).toMatchObject({
+    edits: [{ line: 3, column: 1, from: "A", to: "C" }],
+  });
+});

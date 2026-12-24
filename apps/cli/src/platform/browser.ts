@@ -2,7 +2,7 @@
 
 import { constants } from "node:fs";
 import { access, stat } from "node:fs/promises";
-import { posix, win32 } from "node:path";
+import { posix, resolve, win32 } from "node:path";
 
 export type Environment = Readonly<Record<string, string | undefined>>;
 
@@ -54,7 +54,8 @@ export async function findBrowser(
   platform: string,
 ): Promise<string | { looked: string[] }> {
   const chosen = env.CHROME_PATH?.trim();
-  const places = chosen ? [chosen] : placesToLook(env, platform);
+  // Made absolute, because starting a bare name would look for it on PATH instead.
+  const places = chosen ? [resolve(chosen)] : placesToLook(env, platform);
   for (const place of places) if (await canRun(place)) return place;
   if (chosen || platform === "darwin" || platform === "win32") return { looked: places };
   return { looked: onLinux.map((name) => `${name} on PATH`) };

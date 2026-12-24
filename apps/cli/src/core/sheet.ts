@@ -49,17 +49,23 @@ const photograph = (
     return Effect.promise(() => running);
   });
 
+/** Replaces a file without writing through a link that has its name. */
+const overwrite = Effect.fnUntraced(function* (path: string, content: string | Uint8Array) {
+  const fs = yield* FileSystem.FileSystem;
+  yield* fs.remove(path, { force: true });
+  yield* fs.writeFile(path, Buffer.from(content), { flag: "wx" });
+});
+
 const savePictures = Effect.fnUntraced(function* (
   page: string,
   folder: string,
   pictures: Picture[],
 ) {
-  const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const browser = yield* chosenBrowser(page);
-  const run = Effect.runPromiseWith(yield* Effect.context<never>());
+  const run = Effect.runPromiseWith(yield* Effect.context<FileSystem.FileSystem>());
   yield* photograph(browser, pictures, (name, png) =>
-    run(fs.writeFile(path.join(folder, name), png).pipe(Effect.mapError(notWritten(name)))),
+    run(overwrite(path.join(folder, name), png).pipe(Effect.mapError(notWritten(name)))),
   ).pipe(
     Effect.catch((error): Effect.Effect<never, BrowserFailed | InputError> => {
       if (error instanceof CaptureError)
@@ -93,10 +99,10 @@ export const sheet = Effect.fn("sheet")(function* (asked: Asked) {
   yield* fs
     .makeDirectory(folder, { recursive: true })
     .pipe(
-      Effect.andThen(fs.writeFileString(path.join(folder, "index.html"), html)),
+      Effect.andThen(overwrite(path.join(folder, "index.html"), html)),
       Effect.mapError(notWritten(page)),
     );
-  if (asked.png) yield* savePictures(page, folder, pictures);
+  if (asked.png && pictures.length) yield* savePictures(page, folder, pictures);
 
   const saved = (asked.png ? pictures : []).map(({ name, width, height }) => ({
     name,

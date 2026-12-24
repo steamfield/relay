@@ -86,7 +86,7 @@ export function createServer({ version, guide, log, ...painter }: Deps): McpServ
       }),
       annotations,
     },
-    (asked) => runTool(log, "draw_diagram", () => draw(asked, painter)),
+    (asked, { mcpReq }) => runTool(log, "draw_diagram", () => draw(asked, painter, mcpReq.signal)),
   );
   server.registerTool(
     "rename_part",

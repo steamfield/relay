@@ -127,11 +127,13 @@ function resolveBlock(block, lines, direct) {
 /** Read real Markdown fences, or treat an explicit direct submission as one diagram. */
 export function blocks(source, host, direct = false) {
   const original = sourceLines(source)
+  // A byte order mark would hide a fence on the first line. Offsets still come from the original.
+  const text = source.replace(/^\uFEFF/, '')
   const raw = direct
-    ? [{ first: 0, end: original.length, body: normalize(source), adjacent: false }]
+    ? [{ first: 0, end: original.length, body: normalize(text), adjacent: false }]
     : host === 'remark'
-      ? remarkFences(source)
-      : markdownItFences(source)
+      ? remarkFences(text)
+      : markdownItFences(text)
   // A host may consume a reference definition without emitting a sibling token.
   for (const [i, block] of raw.entries())
     if (block.adjacent) {
