@@ -10,7 +10,9 @@ import type { sessions as Sessions } from './playable.js'
 /** A jump that didn't start in a plan. The browser's Back and Forward call it. */
 export interface Way {
   /** Returns the reader to where they left, without adding an entry. */
-  back(): void
+  back(): HTMLElement | undefined
+  /** The height of the link in the window before the jump. */
+  top: number
   /** Goes there again, without adding an entry. */
   again(): void
 }
@@ -56,20 +58,28 @@ function goTo(task: Departure): boolean {
 
 function returnTo({ link, around, path, top }: Origin) {
   const host = around.find((element) => element.isConnected)
-  let figure = host?.closest('figure')
+  const original = around.find((element) => element.matches('figure'))
+  if (!original || !host) return
+  let figure = host.closest('figure')
   if (path) {
     const [name] = path.split('.')
-    const root =
-      host?.closest<HTMLElement>('[data-relay-active]') ??
-      host?.querySelector<HTMLElement>(`:is([data-relay-path="${name}"], [data-relay-path^="${name}."])`)
+    // As in planOf, two articles can use the same path. Only the article part of the ID survives edits.
+    const article = (figure: Element) => figure.id.split('-').slice(0, -4).join()
+    const paths = `[data-relay-path="${name}"], [data-relay-path^="${name}."]`
+    const root = host.closest<HTMLElement>('[data-relay-active]') ??
+      [...host.querySelectorAll<HTMLElement>(paths)].find((candidate) => {
+        const first = candidate.querySelector('figure')
+        return first && article(first) === article(original)
+      })
     if (!reopen(sessions, root, path)) return
     figure = openMap(root).closest('figure')
-  }
+  } else figure ??= document.getElementById(original.id)
   const now = figure && sameLink(figure, link)
   if (!now) return
   // A player keeps the text version closed until a reader opens it.
   now.closest('details')?.setAttribute('open', '')
   focusAt(now, top)
+  return now
 }
 
 function follow(event: MouseEvent) {
@@ -91,7 +101,7 @@ function follow(event: MouseEvent) {
   // The line of a visit can be above the link, so it goes after the link was measured.
   end()
   if (!goTo(destination) || link.closest('[data-relay-history="off"]')) return
-  leave({ back: () => returnTo(origin), again: () => goTo(destination) })
+  leave({ top, back: () => returnTo(origin), again: () => goTo(destination) })
 }
 
 /**

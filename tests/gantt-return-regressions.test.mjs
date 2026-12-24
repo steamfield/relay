@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { document as read } from './fixtures.mjs'
-import { article, follow, mount, open, reader } from './gantt-page.mjs'
+import { article, follow, mount, open, reader, settled, topOf } from './gantt-page.mjs'
 
 const html = await article(read('Examples/plan'))
 const restoration = (page) => page.evaluate(() => history.scrollRestoration)
@@ -20,14 +20,90 @@ async function pressReturn(page) {
   await page.waitForFunction(() => document.activeElement.getAttribute('data-task') === 'provider')
 }
 
-test('the plan and the shop keep their own scroll until pagehide gives the site control', async (t) => {
-  const page = await open(t, html)
-  assert.equal(await restoration(page), 'auto')
+for (const when of ['during a visit', 'after Return'])
+  test(`Back over a page link restores the scroll ${when}`, async (t) => {
+    const page = await open(t, html + '<a href="#far">Far</a><div id="far" style="height:100vh"></div>')
+    await follow(page, 'provider')
+    if (when === 'after Return') await pressReturn(page)
+    await page.evaluate(() => scrollTo(0, 300))
+    await settled(page)
+    await page.evaluate(() => document.querySelector('[href="#far"]').click())
+    await page.waitForFunction(() => scrollY > 1000)
+    await page.goBack()
+    await settled(page)
+    assert.equal((await reader(page)).scroll, 300)
+  })
+
+test('a router restoring the visit by key after its loader finishes leaves the task in place', async (t) => {
+  const page = await open(t, html, { mount: false })
+  await page.evaluate(() => {
+    history.scrollRestoration = 'manual'
+    history.replaceState({ key: 'article' }, '')
+    const saved = new Map()
+    addEventListener('popstate', ({ state }) => {
+      saved.set('article', scrollY)
+      setTimeout(() => {
+        scrollTo(0, saved.get(state.key))
+        window.loaded = true
+      }, 30)
+    }, true)
+  })
+  await mount(page)
+  const row = page.locator('.relay-row[data-task=provider]')
+  await row.evaluate((el) => scrollBy(0, el.getBoundingClientRect().top - 130))
   await follow(page, 'provider')
-  assert.equal(await restoration(page), 'manual')
   await pressReturn(page)
-  assert.equal(await restoration(page), 'manual')
-  assert.equal(await onPageHide(page), 'auto')
+  await page.waitForFunction(() => window.loaded)
+  await settled(page)
+  assert.equal(await topOf(row), 130)
+})
+
+test('Back finds the task again after the router replaces the body', async (t) => {
+  const page = await open(t, html)
+  const row = page.locator('.relay-row[data-task=provider]')
+  await row.evaluate((el) => scrollBy(0, el.getBoundingClientRect().top - 130))
+  await follow(page, 'provider')
+  await page.goBack()
+  await page.evaluate((html) => {
+    articles[0].destroy()
+    document.body.innerHTML = html
+  }, html)
+  await mount(page)
+  await settled(page)
+  assert.equal((await reader(page)).task, 'provider')
+  assert.equal(await topOf(row), 130)
+})
+
+test('scrolling immediately after Return wins even without a wheel or key event', async (t) => {
+  const page = await open(t, html)
+  await follow(page, 'provider')
+  await pressReturn(page)
+  await page.evaluate(() => scrollTo(0, 300))
+  await settled(page)
+  assert.equal((await reader(page)).scroll, 300)
+})
+
+test('a reader can go straight back to the scroll position of the visit with the wheel', async (t) => {
+  const page = await open(t, html)
+  await follow(page, 'provider')
+  const visit = (await reader(page)).scroll
+  await pressReturn(page)
+  await page.mouse.wheel(0, visit - (await reader(page)).scroll)
+  await settled(page)
+  assert.equal((await reader(page)).scroll, visit)
+})
+
+test('pressing Return twice together goes back only one entry', async (t) => {
+  const page = await open(t, html)
+  await page.evaluate(() => history.pushState({ tab: 'plan' }, ''))
+  await follow(page, 'provider')
+  await page.locator('.relay-return').evaluate((button) => {
+    button.click()
+    button.click()
+  })
+  await page.waitForFunction(() => !document.querySelector('.relay-return'))
+  await settled(page)
+  assert.equal((await reader(page)).state?.tab, 'plan')
 })
 
 test('pagehide keeps a site’s own manual scrolling after two jumps', async (t) => {
@@ -77,7 +153,7 @@ test('Return leaves a router’s copy of the visit and stops on the original ent
   assert.deepEqual((await reader(page)).state, visit)
 })
 
-test('destroying the shop while its plan is hidden gives scrolling back to the site', async (t) => {
+test('destroying the shop while its plan is hidden stops Back from reopening it', async (t) => {
   const [plan, shop] = read('Examples/plan').match(/^```mermaid\n[\s\S]*?^```$/gm)
   const inside = [
     shop.replace('checkout[Checkout]', 'work[Planned work]'),
@@ -86,9 +162,9 @@ test('destroying the shop while its plan is hidden gives scrolling back to the s
   const page = await open(t, await article(inside.join('\n')))
   await page.getByRole('button', { name: 'Explore Planned work' }).click()
   await follow(page, 'provider')
-  assert.equal(await restoration(page), 'manual')
   await page.evaluate(() => articles[0].destroy())
-  assert.equal(await restoration(page), 'auto')
+  await page.goBack()
+  assert.equal((await reader(page)).task, undefined)
 })
 
 test('Back after just the shop was unmounted leaves focus off the old task', async (t) => {
