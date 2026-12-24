@@ -40,12 +40,21 @@ function inheritedParts(parent, target, view) {
   return inherited
 }
 
+/** Any path that goes on after a picture's own is refused, whatever it names. */
+const insidePicture = (picture, range) => ({
+  problem: issue(
+    'E_REFERENCE', 'Nothing opens inside a picture.', 'Use the path of a part in another diagram.',
+    range, picture.nodes[0].range,
+  ),
+})
+
 function resolve(run, view) {
   const parts = view.pathSegments
   let path = segment(parts[0].id)
   let parent
   for (let i = 0; i < parts.length - 1; i++) {
     if (i) path = join(path, parts[i].id)
+    if (parent?.picture) return insidePicture(parent, parts[i].range)
     const failed = run?.failed.get(path)
     parent = run?.views.get(path)
     if (!parent) {
@@ -68,6 +77,7 @@ function resolve(run, view) {
 }
 
 function destination(parent, { id, range }) {
+  if (parent.picture) return insidePicture(parent, range)
   const target = [...parent.nodes, ...parent.groups].find((item) => item.id === id)
   const missing = (message, repair) => ({
     problem: issue('E_REFERENCE', message, repair, range, target?.range),

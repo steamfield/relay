@@ -46,6 +46,8 @@ function lookUp(run, view, target, range) {
   const reference = (message, repair, related) => ({
     problem: issue('E_REFERENCE', message, repair, range, related),
   })
+  if (home.picture)
+    return reference('A picture isn’t a part of a system.', 'Borrow a part of the system.', home.nodes[0].range)
   const node = home.nodes.find((candidate) => candidate.id === id)
   if (!node) {
     const group = home.groups.find((candidate) => candidate.id === id)
