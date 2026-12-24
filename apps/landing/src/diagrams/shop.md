@@ -490,3 +490,16 @@ flowchart LR
   %%@subtitle alerts "When stock is low"
   %%@subtitle finance "Monthly"
 ```
+
+```mermaid
+xychart
+  title "Orders a day"
+  x-axis "Month" [Jun, Jul, Aug, Sep, Oct, Nov]
+  y-axis "Orders a day"
+  bar "Orders a day" [180, 210, 260, 250, 340, 430]
+  line "Goal" [200, 240, 280, 320, 360, 400]
+
+  %%@relay 1
+  %%@view shop.reporting.dashboards
+  %%@summary "In November the shop passed its goal for the first time in six months."
+```
