@@ -564,6 +564,12 @@ part further in. Quote an ID containing a dot, as in `shop."api.v2"`. A borrowed
 path. A part can hold a plan and still be a target. A task, a whole plan, a note, a mark or a state region
 can't be a target. Relay opens the nearest diagram containing all the parts and names each part there once.
 
+The system also says what is planned for it, with a link back to the task. For `shop.payments`, the diagram
+inside Payments gets "Planned: Move to the new card provider, 11 to 22 January" under its drawing. A part
+without a diagram inside is named where it's drawn: "Planned for Card provider: …". A task tagged `active`
+says "Under way", and one tagged `done` isn't listed. Today's date changes neither. A diagram names its first
+three tasks by date, then counts the others for each plan. Its text version lists the ones it only counts.
+
 A missing path or malformed ID gives `E_SYNTAX`, a seventh path gives `E_LIMIT`, and a repeated path or
 second line for the same task gives `E_CONFLICT`. An unknown task gives `E_REFERENCE`. For a task without
 an ID, write its name in quotes, as in `%%@changes "Cut the build time" shop.orders`. The error suggests
