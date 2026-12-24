@@ -30,10 +30,17 @@ Run these from the repository root with Node 24. If one is wrong, fix it here in
 | `npm run diagrams -- <file.md> [--width <px>] [--out <folder>] [--phone]` | What Relay drew in a file: sizes, warnings, and a picture of every view |
 | `npm run candidate`, then `npm run candidate:check` | Build and test a release candidate. Slow, and only needed when public exports, packaging or the VS Code extension change |
 | `npm run candidate:desktop` | Install the candidate's extension in a real, offline VS Code in both trust modes. Needed when the extension changes |
+| `node scripts/release/cli.mjs check v<version>` | Whether the tag, `package.json` and `CHANGELOG.md` agree, before you tag a release |
 
 Run tests with [`rr`](.rr.yaml), not on the machine you write on. It copies the working tree to the host, committed or not, and waits its turn while another run has it. Never unlock the host to get in sooner. Building, `npm run check` and looking at a drawing are fine locally.
 
 The gates run in CI (`.github/workflows/library.yml`). Install Chromium once with `node_modules/.bin/playwright-core install chromium`.
+
+### Release
+
+Change the version with `npm version <version> --no-git-tag-version`, add its section to `CHANGELOG.md`, and merge to `main`. When CI has passed on that commit, push the tag `v<version>`. `.github/workflows/release.yml` packs the archive once, tries it, publishes those bytes to npm and makes the GitHub release. A version ending in `-rc.1` goes out under npm's `rc` tag. If a job fails, rerun it: a version npm already has with the same bytes is left alone. Only the owner pushes a tag.
+
+npm lets the workflow in through a trusted publisher, which can only be set up for a package that exists. So the owner publishes the first version by hand: download the `release` artifact from the workflow run, compare its SHA-256 with the one the build job printed, and run `node scripts/release/cli.mjs publish <folder>`. Allow `npm publish` in the trusted publisher's settings. npm drops the setup if nothing is published through it within two days, so make it just before the next version.
 
 ## Map
 
@@ -66,7 +73,7 @@ apps/
   cli/          the relay command (Effect), which ships in the package. See its README
   site/         an example of a published site, used by the tests
 tests/          node:test, through the public entries. tests/candidate/ needs a built candidate
-scripts/        build, local servers, release candidate
+scripts/        build, local servers, release candidate, npm release
 ```
 
 Data goes one way: source, then markdown, core, publish, then a page. [Architecture.md](Architecture.md) has the module rules.
@@ -91,4 +98,4 @@ Change the owner first, then whatever repeats it. `RFCs/`, `Plans/` and `specs/`
 - `dist/` is build output. Edit `src/`.
 - The `.mjs` files in `src/` aren't type-checked (`allowJs` without `checkJs`). Write new modules in `.ts`.
 - A new public export needs a line in `tests/candidate/consumer.test.mjs`. Nothing in the normal gate notices if you forget.
-- Work on a branch. Merge to `main` after the owner approves, and push only when the owner asks.
+- Work on a branch. Merge to `main` after the owner approves. The remote is public, so push only when the owner asks.
