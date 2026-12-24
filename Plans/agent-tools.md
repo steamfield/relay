@@ -436,8 +436,8 @@ Test cases, `rename`: a part in links, commands, view paths and `%%@same` across
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | apps/cli/src/platform/chrome.ts, apps/cli/src/core/sheet.ts, apps/cli/src/commands/sheet.ts, apps/cli/tests/sheet-regressions.test.ts | contracts, src/author/sheet.ts | apps/cli/tests/sheet.test.ts, apps/cli/tests/chrome.test.ts | opus | pending | | its tests pass with the installed Chrome |
-| b | M | apps/cli/src/core/rename.ts, apps/cli/src/commands/rename.ts, apps/cli/src/services/source.ts, apps/cli/tests/rename-regressions.test.ts | contracts, src/author/rename.ts | apps/cli/tests/rename.test.ts | opus | pending | | its tests pass |
+| a | M | apps/cli/src/platform/chrome.ts, apps/cli/src/core/sheet.ts, apps/cli/src/commands/sheet.ts, apps/cli/tests/sheet-regressions.test.ts | contracts, src/author/sheet.ts | apps/cli/tests/sheet.test.ts, apps/cli/tests/chrome.test.ts | opus | merged | | its tests pass with the installed Chrome |
+| b | M | apps/cli/src/core/rename.ts, apps/cli/src/commands/rename.ts, apps/cli/src/services/source.ts, apps/cli/tests/rename-regressions.test.ts | contracts, src/author/rename.ts | apps/cli/tests/rename.test.ts | opus | merged | | its tests pass |
 
 The scaffold registers both commands in `cli.ts`. It also gives `library.yml` a check that Chrome is installed: GitHub's Ubuntu runner comes with it, and `findBrowser` finds it on `PATH`. Don't point CI at Playwright's Chromium, which may refuse to start there without `--no-sandbox`.
 
@@ -491,7 +491,7 @@ Test cases, Playground: one for each row of the table above, in Chromium. The fi
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/link/, apps/cli/src/core/link.ts, apps/cli/src/commands/link.ts, apps/cli/src/commands/open.ts, apps/cli/src/platform/opener.ts, tests/link-regressions.test.mjs | contracts, src/markdown/document.ts | tests/link.test.mjs, apps/cli/tests/link.test.ts | opus | pending | | its tests pass |
-| b | M | apps/web/, tests/playground-regressions.test.mjs | contracts, tests/playground.test.mjs | tests/playground-link.test.mjs | opus | pending | | its tests pass, and the older Playground tests |
+| b | M | apps/web/, tests/playground-regressions.test.mjs | contracts, tests/playground.test.mjs | tests/playground-link.test.mjs | opus | merged | deliver/relay-cli-3b | its tests pass, and the older Playground tests |
 
 The scaffold implements all four functions, since both lanes call them. Lane a covers their edge cases. The scaffold also adds the `./link` export, its line in `tests/candidate/consumer.test.mjs` its entry in `scripts/bundles.mjs`, and WebKit and Firefox to the Playwright install in `library.yml`.
 
