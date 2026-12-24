@@ -70,16 +70,39 @@ test('Back over a router’s copy of the entry stays at the task, and the next B
   assert.ok(await focused(planned(page)))
 })
 
-test('a planned link takes over scrolling until pagehide gives it back to the site', async (t) => {
+test('a planned link leaves the page’s own scroll restoration alone', async (t) => {
   const page = await open(t, await article(two.source))
   await planned(page).click()
-  assert.equal(await page.evaluate(() => history.scrollRestoration), 'manual')
-  await page.evaluate(() => {
-    addEventListener('pagehide', () => { sessionStorage.scroll = history.scrollRestoration })
-  })
-  await page.reload()
-  assert.equal(await page.evaluate(() => sessionStorage.scroll), 'auto')
+  assert.equal(await page.evaluate(() => history.scrollRestoration), 'auto')
+  await page.goBack()
+  assert.equal(await page.evaluate(() => history.scrollRestoration), 'auto')
 })
+
+for (const keep of [true, false])
+  test(`Back after a page swap ${keep ? 'finds the original article’s link' : 'ignores another article’s link'}`, async (t) => {
+    const first = await article(two.source, { instanceId: 'first' })
+    const second = await article(two.source, { instanceId: 'second' })
+    const page = await open(t, first + second)
+    const link = planned(page.locator('main').last())
+    await middle(link)
+    const top = await topOf(link)
+    await link.click()
+    await page.goBack()
+    await page.evaluate((html) => {
+      for (const article of articles) article.destroy()
+      document.body.innerHTML = html
+      scrollTo(0, 300)
+    }, keep ? first + second : first)
+    await mount(page)
+    await settled(page)
+    if (keep) {
+      assert.ok(await focused(link))
+      assert.equal(await topOf(link), top)
+    } else {
+      assert.equal((await reader(page)).focus, '')
+      assert.equal((await reader(page)).scroll, 300)
+    }
+  })
 
 test('a visit that starts at the task a planned link led to returns there, and then to the link', async (t) => {
   const page = await open(t, await article(two.source))

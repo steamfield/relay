@@ -10,7 +10,10 @@ const page = Math.random().toString(36)
 const jumps: (Departure | Way)[] = []
 let at = 0
 let returning = false
-let restoration: ScrollRestoration | undefined
+let pending: {
+  stop(): void
+  place(): void
+} | undefined
 let sessions: typeof Sessions
 
 function numberOfEntry(): number | undefined {
@@ -19,18 +22,11 @@ function numberOfEntry(): number | undefined {
     return mark.visit
 }
 
-function restore() {
-  if (restoration) history.scrollRestoration = restoration
-  restoration = undefined
-}
-
 /** Adds the entry for a jump, with the same address. */
 export function leave(jump: Departure | Way) {
+  pending?.stop()
   const state = history.state
   if (typeof state !== 'object' || ('figure' in jump && jump.figure.closest('[data-relay-history="off"]'))) return
-  // The browser restores the destination's scroll after popstate. Both entries need our scroll instead.
-  restoration ??= history.scrollRestoration
-  history.scrollRestoration = 'manual'
   const from = numberOfEntry()
   if (from === undefined) history.replaceState({ ...state, relay: { page, visit: at } }, '')
   else at = from
@@ -60,7 +56,6 @@ export function focusAt(element: HTMLElement | SVGElement, top: number) {
 }
 
 function returnTo(jump: Departure | Way) {
-  end()
   if ('back' in jump) return jump.back()
   const figure = planOf(jump)
   const root = figure?.closest<HTMLElement>('[data-relay-root]')
@@ -68,30 +63,78 @@ function returnTo(jump: Departure | Way) {
   const row = rowOf(figure, jump)
   if (!row || !document.getElementById(leadsTo(row)!)?.closest('[data-relay-active]')) return
   focusAt(row, jump.top)
+  return row
 }
 
 /** Returns from the visit under way, for the button in the line. */
 export function back() {
+  if (returning) return
   const departure = current()?.departure
   if (!departure) return
-  if (numberOfEntry() !== at || jumps[at - 1] !== departure) return returnTo(departure)
+  if (numberOfEntry() !== at || jumps[at - 1] !== departure) {
+    end()
+    returnTo(departure)
+    return
+  }
   returning = true
   history.back()
 }
 
+/** Restores a place once the browser has scrolled, and again if a router replaces the article. */
+function restore(jump: Departure | Way) {
+  const visit = scrollY
+  end()
+  const controller = new AbortController()
+  const { signal } = controller
+  let target: HTMLElement | SVGElement | undefined
+  let placed: number
+  function place() {
+    if (signal.aborted || !listening || target?.isConnected) return
+    target = returnTo(jump)
+    placed = scrollY
+  }
+  function stop() {
+    controller.abort()
+    clearTimeout(timer)
+    pending = undefined
+  }
+  const timer = setTimeout(stop, 1000)
+  pending = { stop, place }
+  for (const type of ['pointerdown', 'touchstart', 'wheel', 'keydown', 'pagehide'])
+    addEventListener(type, stop, { capture: true, passive: true, signal })
+  // A router can scroll after this frame's scroll events. Check before paint, only for the visit's
+  // exact position, so scrolling without a pointer or key event still works.
+  function check() {
+    if (signal.aborted || !listening) return
+    if (target?.isConnected && scrollY !== placed) {
+      if (scrollY !== visit) return stop()
+      focusAt(target, jump.top)
+      placed = scrollY
+    }
+    requestAnimationFrame(check)
+  }
+  // Native restoration runs after popstate. Use whichever comes first, the next task or the next paint.
+  if (history.scrollRestoration === 'auto') {
+    requestAnimationFrame(place)
+    setTimeout(place)
+  } else place()
+  requestAnimationFrame(check)
+}
+
 function travel(again: (departure: Departure) => void) {
+  pending?.stop()
   const next = numberOfEntry()
   const button = returning
   returning = false
   if (next === undefined) return end()
   // A router may have copied our mark. Only the button asks to return across that copy.
   if (next === at) {
-    if (button) returnTo(jumps[at - 1])
+    if (button) restore(jumps[at - 1])
     return
   }
   const previous = at
   at = next
-  if (at < previous) return returnTo(jumps[at])
+  if (at < previous) return restore(jumps[at])
   end()
   const jump = jumps[at - 1]
   if ('again' in jump) return jump.again()
@@ -115,7 +158,8 @@ function checkPlans() {
   }
   listening?.abort()
   listening = undefined
-  restore()
+  // A router can already have put the new plan on the page and still be mounting it.
+  if (!document.querySelector('[data-relay-plan]')) pending?.stop()
 }
 
 /**
@@ -129,8 +173,8 @@ export function watch(open: typeof Sessions, arriveAgain: (departure: Departure)
   if (!listening) {
     listening = new AbortController()
     const { signal } = listening
-    addEventListener('popstate', () => travel(arriveAgain), { signal })
-    addEventListener('pagehide', restore, { signal })
+    addEventListener('popstate', () => travel(arriveAgain), { capture: true, signal })
   }
+  if (pending) queueMicrotask(pending.place)
   return () => queueMicrotask(checkPlans)
 }
