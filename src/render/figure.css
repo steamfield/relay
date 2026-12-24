@@ -83,17 +83,15 @@
 .relay-figure figcaption a[data-task] {
   color: var(--relay-action);
 }
-/* The tasks of a plan that will change this view. */
+/* The tasks of a plan that will change this view. Sized like the caption, so their words start at the same edge. */
 .relay-planned {
-  box-sizing: border-box;
   max-width: 76ch;
   margin: 12px auto 0;
-  padding: 4px 16px;
+  padding: 4px calc(1rem - 1px);
   border: 1px solid var(--relay-border);
   border-radius: 4px;
   color: var(--relay-heading);
   background: var(--relay-tint);
-  font-size: 14px;
 }
 :is(.relay-planned, .relay-planned-rest):empty {
   display: none;
@@ -102,13 +100,22 @@
   margin: 0;
   padding-block: 6px;
 }
+/* Just enough room between lines for the ring around a link to miss the words above and below it. */
+:is(.relay-planned p, .relay-planned-rest) {
+  font-size: 14px;
+  line-height: 23px;
+}
+.relay-planned-rest li {
+  padding-block: 3px;
+}
+/* The padding makes a target of at least 24 px. It takes no room, so the lines of a wrapped sentence stay close. */
 :is(.relay-planned, .relay-planned-rest) a {
+  padding-block: 4px;
   color: var(--relay-action);
 }
 /* Not `:focus-visible`. Coming back with the mouse has to show it too. */
 :is(.relay-planned, .relay-planned-rest) a:focus {
   outline: 2px solid var(--relay-action);
-  outline-offset: 2px;
 }
 :is(.relay-planned, .relay-planned-rest) a:not([href]) {
   color: inherit;
@@ -166,9 +173,18 @@
   overflow: hidden;
   white-space: nowrap;
 }
+/* Under a player everything starts at the left edge. In print the line is back under the caption. */
+@media screen {
+  .relay-stage ~ .relay-planned {
+    margin-inline: 0 auto;
+  }
+}
 @media print {
   .relay-figure {
     print-color-adjust: exact;
+  }
+  .relay-planned {
+    break-inside: avoid;
   }
   .relay-map {
     overflow: visible;
