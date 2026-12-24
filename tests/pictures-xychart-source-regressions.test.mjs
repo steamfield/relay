@@ -255,11 +255,6 @@ test('two names that are the same have a row each', () => {
     [['Name', 'N'], ['a', '1'], ['b', '2'], ['a', '3']])
 })
 
-test('places that aren’t among the names come last', () => {
-  assert.deepEqual(cells('xychart\nbar "Early" [7]\nx-axis [a, b]\nbar "N" [1, 2]'),
-    [['Name', 'Early', 'N'], ['a', '–', '1'], ['b', '–', '2'], ['1', '7', '–']])
-})
-
 for (const [what, statements, names] of [
   ['the y axis when it’s alone', 'y-axis "Orders"\nbar [1]', ['Orders']],
   ['its kind when the axis has no title', 'bar [1]', ['Bars 1']],

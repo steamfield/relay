@@ -67,7 +67,7 @@ const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']
 const amounts = ['180', '210', '260', '250', '340', '430']
 
 for (const [column, width, height, values] of [
-  [1088, 720, 340, amounts], [720, 720, 340, amounts], [328, 328, 155, []], ['phone', 328, 280, []],
+  [1088, 720, 340, amounts], [720, 720, 340, amounts], [328, 328, 160, []], ['phone', 328, 280, []],
 ])
   test(`Orders a day at ${column} shows values only when they fit at 12 px`, async () => {
     const geometry = column === 'phone' ? await phone(orders.view) : await draw(orders.view, column)

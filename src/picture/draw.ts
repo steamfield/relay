@@ -96,9 +96,10 @@ async function draw(mermaid: Mermaid, picture: Picture, arrangement: Arrangement
     const config = configOf(picture, arrangement, colors)
     const drawn = await mermaid.render('picture', arrangement.source ?? picture.source, { config })
     const whole = marked(arrangement.adjust?.(drawn.svg) ?? drawn.svg, markers)
-    const svg = arrangement.refine?.(whole) ?? whole
-    if (Math.max(drawn.width, drawn.height) > mostPixels || new TextEncoder().encode(svg).length > mostBytes)
+    // First, because the parser that `refine` uses refuses a large drawing without saying why.
+    if (Math.max(drawn.width, drawn.height) > mostPixels || new TextEncoder().encode(whole).length > mostBytes)
       throw tooLarge()
+    const svg = arrangement.refine?.(whole) ?? whole
     const tree = parseMarked(svg, picture.own.length)
     if (!tree) throw new Error('Mermaid drew something a marked drawing can’t have.')
     if (tree.viewBox.width > mostPixels) throw tooLarge()

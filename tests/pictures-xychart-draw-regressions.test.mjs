@@ -148,7 +148,7 @@ test('values the author wants beside the bars stay beside a short one', async ()
   assert.deepEqual(valuesIn(svg, 'ink'), ['4', '25', '40'])
 })
 
-test('the author’s size is used, and a narrow column keeps its proportions', async () => {
+test('the author’s size is used, and a narrow column keeps its proportions down to 160 px high', async () => {
   const sizes = async (options, width) => {
     const { width: w, height: h } = value(await layout(chart({ series: [{ values: [10, 20, 30] }], options }), width))
     return [w, h]
@@ -156,7 +156,7 @@ test('the author’s size is used, and a narrow column keeps its proportions', a
   assert.deepEqual(await sizes({ width: 900, height: 500 }, 1088), [901, 500])
   assert.deepEqual(await sizes({ width: 900, height: 500 }, 450), [450, 249])
   assert.deepEqual(await sizes({}, 1088), [721, 340])
-  assert.deepEqual(await sizes({}, 288), [288, 136])
+  assert.deepEqual(await sizes({}, 288), [288, 140])
 })
 
 test('words beside a point don’t make a chart scroll in a column of its own width', async () => {
