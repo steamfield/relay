@@ -3,6 +3,7 @@ import { mountReader } from '../../../dist/reader/session.js'
 import { mountColors } from './colors.ts'
 import { spelledPath } from '../../../dist/paths.js'
 import { renderSvg } from 'relay-diagrams/render'
+import { diagramsOf, encodeLink, LONG_LINK } from 'relay-diagrams/link'
 import { loadCompiler, scopeReport, scope, proposal, copyText, normalize, preserveLines } from './source.mjs'
 import { markup, highlight, copyText as copyClipboard, download } from './ui.mjs'
 import { diagnostics } from './diagnostics.mjs'
@@ -125,6 +126,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, change
     const current = selected()
     const invalid = pending || !draft?.report?.valid || !!draft?.error
     for (const control of [ui.svg, ui.copy, ui.edit, ui.single, ui.explain]) control.disabled = !current
+    ui.link.disabled = invalid || !draft.link
     ui.apply.disabled = invalid || applying || !draft?.target
     ui.save.disabled = invalid
     ui.apply.hidden = ui.cancel.hidden = !draft?.target
@@ -178,6 +180,10 @@ export function mountPlayground(container, { onApply, onCancel, onChange, change
     const report = draft.error ?? scopeReport(draft.article, draft.target, compiler)
     draft.report = report
     const valid = report.valid
+    // An error outside the view being edited still leaves the whole document unfit to share.
+    const diagrams = result.ok && draft.article.report.valid && diagramsOf(draft.article.document)
+    // Encoded ahead of the click, because Safari refuses the clipboard once a click has waited on other work.
+    draft.link = diagrams ? encodeLink(diagrams) : undefined
     if (!result.ok) {
       ui.article.hidden = true
       reader.current()?.player?.pause()
@@ -340,6 +346,13 @@ export function mountPlayground(container, { onApply, onCancel, onChange, change
   ui.copy.onclick = () => {
     const current = selected()
     copy(copyText(draft.compiler, draft.article, current, current.connected))
+  }
+  ui.link.onclick = async () => {
+    const link = await draft.link
+    if (!link.ok) return announce(link.diagnostics[0].message)
+    const address = location.href.split(/[?#]/)[0] + '#' + link.value
+    const long = address.length > LONG_LINK ? ' Some chat apps cut long links.' : ''
+    copyClipboard(ui, address, announce, 'Link copied. It holds the diagrams, not the text around them.' + long)
   }
   ui.single.onclick = () => copy(copyText(draft.compiler, draft.article, selected(), false))
   ui.save.onclick = () =>
