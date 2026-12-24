@@ -7,6 +7,7 @@ import { drawing } from '../render/drawing.js'
 import { drawings, playerFor } from './playable.js'
 import { windowFor } from '../render/window.js'
 import { animate } from './motion.js'
+import { highest, openAtStart } from './start.js'
 
 /**
  * Crop only unused top and bottom bands. Never change route coordinates during a step.
@@ -62,6 +63,8 @@ export function painter(figure: HTMLElement, stage: HTMLElement, map: HTMLElemen
   toggle.className = 'relay-scope'
   toggle.hidden = true
   map.after(toggle)
+  // A phone can show only the parts of one step. The rest are faded or out of the crop.
+  const reveal = openAtStart(map, () => highest([...map.querySelectorAll('[data-node]:not([style*=opacity])')]))
   let full = false,
     key = '',
     update: Paint,
@@ -110,6 +113,8 @@ export function painter(figure: HTMLElement, stage: HTMLElement, map: HTMLElemen
       for (const old of map.querySelectorAll(':scope > :not(button)')) old.remove()
       map.prepend(template.content)
       follow?.(frame, svg)
+      // A type that follows its messages scrolls by itself. A hidden map has no width to compare yet.
+      if (!type.follow && map.clientWidth) reveal(drawingWidth > map.clientWidth)
       update = animate(svg, scene, layout, visible, type.motion)
       figure.dispatchEvent(new Event('relay-draw'))
     }

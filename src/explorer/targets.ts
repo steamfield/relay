@@ -3,6 +3,7 @@ import { join, spelledPath } from '../paths.js'
 import { failure, insideText, sameInside, success, type Story, type Result } from '../contract.js'
 import { drawsAll } from '../player/index.js'
 import { canPlay, decodeScene } from '../player/playable.js'
+import { entrances, openAtStart } from '../player/start.js'
 import { decodeIndex, type ViewIndex } from '../payload/playing.js'
 
 type Entry = ViewIndex['views'][number]
@@ -130,27 +131,16 @@ export function targets(map: HTMLElement, view: View, views: Views, open: (id: s
     buttons.set(id, button)
     map.append(button)
   }
-  let wasOverflowing = false
+  // Keep the entry points in sight on an asymmetric map at phone width.
+  const parts = () => [...visibleSvg(map)!.querySelectorAll<SVGGElement>('[data-node]')]
+  const reveal = openAtStart(map, () => entrances(parts(), view.edges))
   function position() {
     const svg = visibleSvg(map)
+    // The player opens a view with a story at its start.
     const overflow = !view.story && !!svg && svg.getBoundingClientRect().width > map.clientWidth
     map.classList.toggle('relay-overflow', overflow)
     // A plan reads from its left edge.
-    if (overflow && !wasOverflowing && view.type !== 'gantt') {
-      // Keep the entry points in sight on an asymmetric map at phone width.
-      const incoming = new Set(view.edges.map((edge) => edge.to))
-      const starts = Array.from(svg.querySelectorAll<SVGGElement>('[data-node]'))
-        .filter((el) => !incoming.has(el.dataset.node!))
-        .map((el) => el.getBoundingClientRect())
-      const top = Math.min(...starts.map((b) => b.y))
-      const first = starts.filter((b) => b.y < top + 150)
-      if (first.length)
-        map.scrollLeft =
-          (Math.min(...first.map((b) => b.left)) + Math.max(...first.map((b) => b.right))) / 2 -
-          map.getBoundingClientRect().left -
-          map.clientWidth / 2
-    }
-    wasOverflowing = overflow
+    if (view.type !== 'gantt') reveal(overflow)
     const origin = map.getBoundingClientRect()
     for (const [id, button] of buttons) {
       const drawn = svg && drawnAs(map, svg.dataset.layout!, id)
