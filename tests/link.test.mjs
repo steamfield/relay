@@ -107,6 +107,9 @@ test('a fence that was never closed keeps the text it ran into out of the link',
   const open = marked + '\nText.\n\n' + huge + '~~\n\n## Notes\n\nPRIVATE\n'
   assert.equal(diagramsOf(compile(open, 'plain')), marked)
   assert.equal(diagramsOf(compile(huge + '~~~\n', 'plain')), '')
+  // Four spaces make the last line part of the text, not the end of the fence.
+  const indented = marked + '\nText.\n\n' + huge + '\n## Notes\n\nPRIVATE\n\n    ~~~'
+  assert.equal(diagramsOf(compile(indented, 'plain')), marked)
 })
 
 test('a comment with a very long run of backticks still makes a link', () => {

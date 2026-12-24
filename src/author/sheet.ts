@@ -202,7 +202,7 @@ function chosenView(views: PreparedView[], wanted: string | undefined): Result<P
   const names = [...new Set(views.map((view) => nameOf(summarizeView(view))))]
   return failure(
     'E_REFERENCE',
-    wanted === undefined ? 'There is no diagram to draw.' : `There is no diagram called ${wanted}.`,
+    wanted === undefined ? 'There is no diagram to draw.' : `There is no diagram called ${named.toWellFormed()}.`,
     names.length ? `Use one of: ${names.join(', ')}.` : 'Add %%@relay 1 to a mermaid fence.',
   )
 }
@@ -212,7 +212,7 @@ function unknownStep({ scene }: PreparedView, step: string | undefined) {
   if (step === undefined || steps.includes(step)) return
   return failure(
     'E_REFERENCE',
-    `There is no step called ${step}.`,
+    `There is no step called ${step.toWellFormed()}.`,
     steps.length ? `Use one of: ${steps.join(', ')}.` : 'This diagram has no steps. Leave the step out.',
   )
 }

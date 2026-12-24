@@ -75,12 +75,14 @@ function resolveBlock(block, lines, direct) {
     range.start += opening.text.indexOf(marker)
     range.column += opening.text.indexOf(marker)
   }
-  const rows = body.length > 32768 ? [] : body.split('\n')
+  const written = body.split('\n')
+  // Too large to compile, so nothing asks where its characters are.
+  const rows = body.length > 32768 ? [] : written
   // A host can include an indented or quoted fence-like final line in the body.
   const closingRun = closing.text.match(/^[ \t>]*(`{3,}|~{3,})[ \t]*$/)?.[1]
   const closed =
     direct ||
-    (end > first + 1 && !!closingRun?.startsWith(marker) && (!body || rows.length <= end - first - 2))
+    (end > first + 1 && !!closingRun?.startsWith(marker) && (!body || written.length <= end - first - 2))
   const mapping = []
   let control,
     offset = 0

@@ -229,6 +229,11 @@ test.each([
   ],
   [
     "rename_part",
+    { markdown: shop, part: '"\ud800".A', new_id: "B" },
+    'The document has no part "\ufffd".A. Write a part as its diagram’s path, a dot and its ID, such as shop.orders.',
+  ],
+  [
+    "rename_part",
     { markdown: shop, part: "shop.A", new_id: "B" },
     "The ID B already means another part in or around shop. Choose an ID that neither this view nor the one around it uses.",
   ],

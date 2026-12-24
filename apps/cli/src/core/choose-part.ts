@@ -9,7 +9,8 @@ export function choosePart(name: string, path: string, found: NamedPart[], line?
   const matching = line === undefined ? found : found.filter((part) => part.line === line);
   const [part] = matching;
   if (part && matching.length === 1) return { part };
-  if (!found.length) return { problem: "missing", message: `${name} has no part ${path}.` };
+  if (!found.length)
+    return { problem: "missing", message: `${name} has no part ${path.toWellFormed()}.` };
   const lines = new Intl.ListFormat("en").format(found.map((each) => String(each.line)));
   const message =
     found.length === 1

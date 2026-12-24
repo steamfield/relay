@@ -243,5 +243,8 @@ test('one view can be asked for by the path a summary gives', async () => {
 
 test('a view named with half a character is refused like any other unknown one', async () => {
   const { ok, diagnostics } = drawView(await rootsOf(plain), { view: '"\ud800"' })
-  assert.deepEqual([ok, diagnostics[0].code], [false, 'E_REFERENCE'])
+  assert.deepEqual(
+    [ok, diagnostics[0].code, diagnostics[0].message],
+    [false, 'E_REFERENCE', 'There is no diagram called "\ufffd".'],
+  )
 })
