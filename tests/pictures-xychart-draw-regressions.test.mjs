@@ -341,3 +341,38 @@ test('a larger value has a longer bar when its author’s axis goes down', async
   const [[small, large]] = barsIn(svg)
   near(large.height, 4 * small.height, 'the bar of 400')
 })
+
+for (const header of ['xychart', 'xychart horizontal'])
+  for (const mode of ['wide', 'compact'])
+    test(`names of points stay inside, apart, and off the ${mode} ${header}’s numbers`, async () => {
+      const source = header + '\nx-axis [Q1, Q2, Q3, Q4]\ny-axis 0 --> 100\n'
+        + 'line [25 "Launch in Europe", 30 "Launch in Asia", 45, 90 "The target for this year"]\n'
+        + 'line [25 "The same place", 60, 50, 92 "Another end"]'
+      const { svg } = value(await compile(source)).layouts[mode].picture
+      const browser = await chromium.launch()
+      try {
+        const page = await browser.newPage()
+        await page.setContent(svg.replaceAll('@', '#').replace('<svg', '<svg width="' + (mode === 'wide' ? 722 : 330) + '"'))
+        const boxes = await page.locator('text').evaluateAll((texts) => texts.map((text) => {
+          const { left, right, top, bottom } = text.getBoundingClientRect()
+          return { words: text.textContent, left, right, top: top + 3, bottom: bottom - 3 }
+        }))
+        const names = boxes.filter(({ words }) => /[a-z]/.test(words))
+        assert.equal(names.length, 5)
+        const frame = await page.locator('svg').evaluate((element) => element.getBoundingClientRect().toJSON())
+        for (const name of names) {
+          assert.ok(name.left >= frame.left && name.right <= frame.right + 0.5, name.words + ' is cut off')
+          const under = boxes.filter((other) => other !== name && other.left < name.right && name.left < other.right
+            && other.top < name.bottom && name.top < other.bottom)
+          assert.deepEqual(under.map(({ words }) => words), [], name.words + ' is on top of another')
+        }
+      } finally {
+        await browser.close()
+      }
+    })
+
+test('names of points don’t make a chart wider than a phone', async () => {
+  const name = 'Long name '.repeat(3) + 'end'
+  const scene = value(await compile(`xychart\nx-axis [Q1, Q2, Q3]\nline [25 "${name}", 45, 90 "${name}"]`))
+  assert.equal(scene.layouts.compact.width, 328)
+})

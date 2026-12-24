@@ -9,7 +9,7 @@ import { pictureText } from '../picture-labels.js'
 import { checkCount, trimmed } from '../reading.js'
 import { commonRepair } from '../repairs.js'
 import { readSettings } from '../settings.js'
-import { only, pictureGraph, placed, type PictureReader } from './graph.js'
+import { pictureGraph, placed, type PictureReader } from './graph.js'
 
 /**
  * Checks the topics Mermaid found, including a blank body that it accepts after a line break.
@@ -41,16 +41,12 @@ function topicName(node: MindmapNodeNode, range: Range, locate: Locate, ignored:
   return pictureText({ text, markdown: true, range: locate(words) }, ignored)
 }
 
-/** Mermaid can end a line with a comment before a Unicode separator, which counts as indentation. */
-function drawing(code: string, header: Range, nodes: MindmapNodeNode[]) {
-  let drawn = only(code, [header, ...nodes.map(({ range }) => range)])
-  for (const { range, indent } of nodes) {
-    const before = range.start - indent - 1
-    if (/[\u2028\u2029]/.test(code.slice(before + 1, range.start)) && drawn[before] === ' ')
-      drawn = drawn.slice(0, before) + '\n' + drawn.slice(before + 1)
-  }
-  return drawn
-}
+/**
+ * The topics alone, each on its own line. Mermaid refuses a blank line below the header and two in a row
+ * below a topic, so blanking Relay's commands and comments in place isn't enough.
+ */
+const drawing = (code: string, nodes: MindmapNodeNode[]) =>
+  ['mindmap', ...nodes.map(({ range, indent }) => ' '.repeat(indent) + code.slice(range.start, range.end))].join('\n')
 
 /** Mindmaps. */
 export const mindmap: PictureReader = {
@@ -76,7 +72,7 @@ export const mindmap: PictureReader = {
     return pictureGraph({
       source, header, statements: ast.children, locate, settings, ignored, title: '', warnings: [],
       data: { kind: 'mindmap', topics },
-      drawn: drawing(code, header, ast.children),
+      drawn: drawing(code, ast.children),
     })
   },
 }

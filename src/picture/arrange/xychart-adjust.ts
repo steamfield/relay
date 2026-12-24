@@ -1,6 +1,7 @@
 /** Corrects what Mermaid drew of an XY chart: where bars, the axis line and names are, and which numbers are shown. */
 import { rowWidth } from '../../layout/type.mjs'
 import { hiddenMark, type SeriesTypes } from '../kinds.js'
+import { pointNamesApart, type Room } from './xychart-points.js'
 
 interface Chart {
   series: SeriesTypes
@@ -35,8 +36,6 @@ const underAxis = 8
 const leastBar = 20
 /** Around a value in a lying bar, and between two numbers along the bottom or the top. */
 const besideNumber = 8
-/** Mermaid's text beside a point is 12 px, which a chart one pixel wider than its column would take under 12. */
-const pointLabel = { written: 'font-size="12"', drawn: 'font-size="13"' }
 /** How far apart two places can be that Mermaid rounded from the same number. */
 const rounding = 0.05
 
@@ -86,19 +85,33 @@ function inItsShare(group: string, place: number, count: number, lying: boolean)
   })
 }
 
-/** Puts the bars side by side in the order of their series, and every line in front of them. */
+/** Where the names of points can be: between the value axis and the right edge, and not on the names of the other. */
+function roomForPoints(svg: string, lying: boolean): Room {
+  const [x1, y1, , y2] = axisLine.exec(svg)?.slice(2).map(Number) ?? []
+  const right = Number(/<rect width="([\d.]+)"/.exec(svg)?.[1])
+  return lying ? { left: x1, right, top: y1, bottom: y2 } : { left: x1, right, top: 0, bottom: y1 }
+}
+
+/** Puts the bars side by side in the order of their series, and every line in front of them with its names. */
 function plotsApart(svg: string, { series, hasValuesOutside }: Chart, lying: boolean): string {
   const groups = [...svg.matchAll(plotGroup)].map(([markup, type]) => ({ markup, type }))
   if (groups.length !== series.length || groups.some(({ type }, i) => type !== series[i]))
     throw new Error('Mermaid drew other series than the chart has.')
   const bars = groups.filter(({ type }) => type === 'bar').map(({ markup }) => markup)
   const lines = groups.filter(({ type }) => type === 'line').map(({ markup }) => markup)
+  const room = roomForPoints(svg, lying)
+  const named = pointNamesApart(lines, room, lying)
   const ordered = [
     ...bars.map((markup, i) =>
       inItsShare(withoutCrampedValues(markup, lying, hasValuesOutside), i, bars.length, lying)),
-    ...lines.map((markup) => markup.replaceAll(pointLabel.written, pointLabel.drawn)),
+    ...named.lines,
   ]
-  return svg.replace(plotGroup, () => ordered.shift()!)
+  const drawn = svg.replace(plotGroup, () => ordered.shift()!)
+  const hasNames = lines.some((markup) => markup.includes('<text '))
+  // Mermaid keeps room on both sides for names over the first and last points, which are now inside.
+  const trimmed = hasNames && !lying
+    ? drawn.replace(/viewBox="[-\d.]+ ([-\d.]+) [-\d.]+/, `viewBox="0 $1 ${room.right + 1}`) : drawn
+  return withRoom(trimmed, { left: 0, right: named.reach, bottom: 0 })
 }
 
 /**

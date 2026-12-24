@@ -697,6 +697,7 @@ No question is left for the owner.
   - Mermaid draws 102 of the XY cases and 99 of the timeline ones, not 129 and 100.
   - The colors of a chart's series depend on its series, so `variablesOf(kind, series)` lists the variables and the checks read the data first.
   - Phase 1's limit for `validate` was too low for the four readers.
+- 24 December 2026: looked at Mermaid's documentation examples in light, dark and a team's dark, wide and on a phone. 73 of 74 draw; the England timeline has an event over 80 characters and gives `E_LIMIT`. That found two problems no test had. A mindmap with `%%@relay 1` right below its header never drew, since Mermaid refuses the blank line Relay left there. The names of points in an XY chart were cut off at the right edge, sat on the numbers of the value axis, and ran into each other on a phone. They now move inside, and away from each other and from the lines.
 
 ## Follow-ups
 

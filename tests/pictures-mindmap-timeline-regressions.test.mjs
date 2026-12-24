@@ -22,7 +22,7 @@ for (const kind of ['mindmap', 'timeline'])
 test('decorations disappear from the source and only icons warn', async () => {
   const source = 'mindmap\n Root\n  ::icon(fa fa-book)\n  :::blue\n    Read'
   const { picture, warnings } = read(source)
-  assert.equal(picture.source, 'mindmap\n Root\n                    \n         \n    Read')
+  assert.equal(picture.source, 'mindmap\n Root\n    Read')
   assert.deepEqual(warnings.map(({ code, message, range }) =>
     [code, message, source.slice(range.start, range.end)]),
   [['W_IGNORED', 'Relay ignores icons in a mindmap.', 'mindmap']])
@@ -144,6 +144,14 @@ for (const [kind, source, list, spoken] of [
     assert.ok(figure(scene).includes('<summary>See it as a list</summary><div><ul>' + list + '</ul></div>'))
     assert.ok(value(renderSvg(scene)).includes('<desc id="relay-desc">' + spoken + '</desc>'))
   })
+
+test('a mindmap draws with Relay’s line below its header, and with blank lines and comments among its topics', async () => {
+  const labels = async (source) => [...figure(await draw(source)).matchAll(/<text [^>]*>([^<]+)</g)].map(([, text]) => text)
+  const plain = await labels('mindmap\n Root\n  Read\n  Write')
+  assert.ok(plain.includes('Write'))
+  assert.deepEqual(await labels('mindmap\n%%@relay 1\n Root\n  Read\n  Write'), plain)
+  assert.deepEqual(await labels('mindmap\n Root\n  Read\n%% One\n%% Two\n  Write\n\n%%@relay 1'), plain)
+})
 
 for (const source of ['mindmap\n Root\n  Leaf', 'timeline\n Before\n Now : Leaf'])
   test(source.split('\n')[0] + ' keeps readable author text and replaces unreadable text', async () => {

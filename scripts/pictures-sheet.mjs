@@ -5,6 +5,7 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { basename, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
+import { compile } from 'relay-diagrams'
 import { renderSheet } from 'relay-diagrams/author'
 import { prepareDocument } from 'relay-diagrams/publish'
 import { codeOf } from '../dist/source/mermaid/parse.js'
@@ -21,7 +22,14 @@ function fence({ source, id }) {
   return '```mermaid\n' + source.slice(0, end) + '\n%%@relay 1' + source.slice(end) + '```\n'
 }
 
-function page(file) {
+/** An example Relay refuses is named with its reason and left out, so the rest of its page still gets drawn. */
+async function drawable({ source, id }) {
+  const result = await compile(source)
+  if (!result.ok) console.log('Left out', id, result.diagnostics[0].code, result.diagnostics[0].message)
+  return result.ok
+}
+
+async function page(file) {
   const name = basename(file, '-docs.md')
   const expected = resolve(import.meta.dirname, '../tests/mermaid', name + '-docs.md')
   if (!Object.hasOwn(counts, name) || resolve(file) !== expected)
@@ -29,7 +37,9 @@ function page(file) {
   const examples = docsExamples(name)
   if (examples.length !== counts[name])
     throw new Error(`${file} has ${examples.length} examples. Expected ${counts[name]}.`)
-  return { name, markdown: examples.map(fence).join('\n') }
+  const kept = []
+  for (const example of examples) if (await drawable(example)) kept.push(example)
+  return { name, count: kept.length, markdown: kept.map(fence).join('\n') }
 }
 
 function value(file, result) {
@@ -41,7 +51,7 @@ function value(file, result) {
 }
 
 async function sheets(file, folder) {
-  const { name, markdown } = page(file)
+  const { name, count, markdown } = await page(file)
   const { roots } = value(file, await prepareDocument(markdown, { strict: true }))
   for (const layout of ['wide', 'compact']) {
     const size = layout === 'wide' ? 'wide' : 'phone'
@@ -49,8 +59,8 @@ async function sheets(file, folder) {
       for (const colors of [undefined, team]) {
         const { html, pictures } = value(file, renderSheet(roots, { layout, theme, colors }))
         const target = join(folder, `${name}-${size}-${colors ? 'team-' : ''}${theme}.html`)
-        if (pictures.length !== counts[name])
-          throw new Error(`${target} drew ${pictures.length} views. Expected ${counts[name]}.`)
+        if (pictures.length !== count)
+          throw new Error(`${target} drew ${pictures.length} views. Expected ${count}.`)
         await writeFile(target, html)
         console.log(target, pictures.length, 'views')
       }
