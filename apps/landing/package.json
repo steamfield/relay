@@ -11,6 +11,7 @@
     "test:worker": "node --test tests/worker.test.mjs",
     "deploy": "npm --prefix ../.. run build:web && PUBLIC_POSTHOG_KEY=phc_ydp4qxgAzjHBKiH6oGe8WzCfnPtVc4hwF3NHY3VK3Uca npm run build && npm run test:worker && wrangler deploy",
     "mermaid": "node scripts/mermaid.mjs",
+    "og": "node scripts/og.mjs",
     "check": "astro check && biome check src e2e scripts tests",
     "format": "biome check --write src e2e scripts tests && prettier --write 'src/**/*.astro'",
     "test": "vitest run",
