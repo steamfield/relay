@@ -28,9 +28,20 @@ Relay's colors come from `relay-diagrams/theme.css` as utilities such as `bg-rel
 
 Every example is a Markdown file in `src/diagrams`. `shop.md` has 109 parts in the shop's drawing and the 18 inside it, which the Scale section's copy repeats: `npm run diagrams -- apps/landing/src/diagrams/shop.md` in the root counts them. `checkout-colors.md` is `checkout.md` with a color and its legend, for the Hosts section, and a unit test holds the two together.
 
+`plan.md` is the shop's winter plan, below the shop. Its tasks name parts of `shop.md`, so the Scale section publishes the two as one document, and `plan.md` on its own fails with `E_REFERENCE`. To check both in one go, run this in the root:
+
+```sh
+cat apps/landing/src/diagrams/{shop,plan}.md > /tmp/shop-and-plan.md
+npm run diagrams -- /tmp/shop-and-plan.md --width 1020
+```
+
+Its dates are real ones, so "done" and "under way" go out of date. Set them again before a release, within about eight weeks: ten turn the axis to months and make the bars small. No test depends on the day it is.
+
 The `*.mermaid.svg` files are Mermaid's own drawings, in its default and dark themes. After a change to an example, export its drawings again with `npm run mermaid`. It draws the checkout with the Mermaid that the pilot pins, 12.4.1, and the payment with 13.0.0.
 
 A sequence with a story plays with code that flowcharts don't need. `mountDiagram` loads it first, so mounting is asynchronous. If it doesn't arrive, the sequence stays a drawing with its steps in words.
+
+A Gantt chart never plays. It needs code for today's line, and to go from a task to what it changes and back. If that doesn't arrive, its links are ordinary ones.
 
 ## Tests
 

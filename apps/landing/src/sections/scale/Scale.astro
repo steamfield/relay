@@ -2,14 +2,22 @@
 /**
  * A large system as an overview of ten parts with 18 more diagrams inside it, up to two levels
  * down. It prints in once. Pointing at a part shows what it connects to, and most of them open.
+ * Below it is the shop's winter plan, whose tasks lead to the parts they change.
  */
 import SectionHeading from "../../components/SectionHeading.astro";
 import "./scale.css";
-import shop from "../../diagrams/shop.md?raw";
 import Diagram from "../../diagrams/Diagram.astro";
-import { publish } from "../../diagrams/publish";
+import plan from "../../diagrams/plan.md?raw";
+import { publishAll } from "../../diagrams/publish";
+import shop from "../../diagrams/shop.md?raw";
 
-const diagram = await publish(shop, { id: "scale", width: 1020, mustFit: true });
+// One document, so the plan's tasks find the shop's parts and the shop knows what is planned.
+const [system, schedule] = await publishAll(`${shop}\n${plan}`, {
+  id: "scale",
+  width: 1020,
+  mustFit: true,
+});
+if (!schedule) throw new Error("The winter plan has no Relay diagram in it.");
 ---
 
 <section aria-labelledby="scale-title" class="page pt-24 lg:pt-36" data-reveal>
@@ -26,12 +34,18 @@ const diagram = await publish(shop, { id: "scale", width: 1020, mustFit: true })
 
   {/* At 1024 px the drawing needs the page's margins to stay in one piece. */}
   <Diagram
-    diagram={diagram}
+    diagram={system}
     press
     ownHeights
     data-scale-diagram
     class="mt-10 lg:mt-14 lg:max-xl:-mx-8 lg:max-xl:**:[.relay-path]:px-8"
   />
+
+  <p class="max-w-copy mt-10 sm:text-lg">
+    The shop’s winter plan leads to what it changes. Press “Move to a new card provider” to see
+    Orders and Stripe marked above, then open Stripe to read what is planned for it.
+  </p>
+  <Diagram diagram={schedule} ownHeights data-scale-plan class="mt-6" />
 </section>
 
 <script>
