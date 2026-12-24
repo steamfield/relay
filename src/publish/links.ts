@@ -1,8 +1,10 @@
 /** Says which figures lead to which, once all of them are written. */
-import type { Diagnostic, Planned, TaskLink, ViewTies } from '../contract.js'
+import { oneLine } from '../contract.js'
+import type { Diagnostic, Plan, Planned, Task, TaskLink, ViewTies } from '../contract.js'
 import type { Document, Root } from '../markdown/index.js'
 import { parentOf, spelledPath } from '../paths.js'
-import { changesInFull } from '../plan-words.js'
+import { spanOf } from '../plan-dates.js'
+import { changesInFull, dateWords, joined } from '../plan-words.js'
 import type { ParsedView } from '../source/index.js'
 
 /** The figure ID of every view that has HTML, by the root it's in and then by its path. */
@@ -47,13 +49,74 @@ export function tiesBetween(doc: Document, written: Written): ReadonlyMap<Root, 
   return found
 }
 
+/** A task and the view that lists it, before that view's plans determine how to write the date. */
+interface Listing {
+  root: Root
+  path: string
+  plan: Plan
+  task: Task
+  firstYear?: string
+  entry: Omit<Planned, 'when'>
+}
+
+/** Lists each unfinished task once per view, naming parts only when the whole view wasn't named. */
+function listings(doc: Document, written: Written, source: Root, view: ParsedView): Listing[] {
+  const { plan, path, title, nodes } = view
+  if (!plan) return []
+  const firstYear = plan.without ? undefined : spanOf(plan.tasks, plan).from.slice(0, 4)
+  const figureId = written.get(source)?.get(path)
+  const found: Listing[] = []
+  for (const [i, task] of plan.tasks.entries()) {
+    if (!task.changes || task.status === 'done') continue
+    const root = rootOf(doc, task.changes.view)
+    if (!root) continue
+    const figures = written.get(root)
+    if (!figures) continue
+    const views = Map.groupBy(task.changes.paths, ({ path }) => (figures.has(path) ? path : parentOf(path)))
+    for (const [target, parts] of views) {
+      if (!figures.has(target)) continue
+      const whole = parts.some((part) => part.path === target)
+      const entry = {
+        task: task.id,
+        name: oneLine(nodes[i].label),
+        plan: path,
+        ...(task.status && { status: task.status }),
+        ...(!whole && { part: joined([...new Set(parts.map(({ name }) => name))]) }),
+        ...(title !== 'Plan' && { title }),
+        ...(figureId && { figureId }),
+      }
+      found.push({ root, path: target, plan, task, firstYear, entry })
+    }
+  }
+  return found
+}
+
+/** Keeps document order for equal starts and puts plans without a known year last. */
+function byDate(a: Listing, b: Listing) {
+  const unknown = Number(a.firstYear === undefined) - Number(b.firstYear === undefined)
+  if (unknown) return unknown
+  return a.task.from < b.task.from ? -1 : a.task.from > b.task.from ? 1 : 0
+}
+
+/** Say every known year when the plans in this view start in different years. */
+function dated(tasks: Listing[]): Planned[] {
+  const year = new Set(tasks.map((item) => item.firstYear).filter(Boolean)).size > 1
+  return tasks.sort(byDate).map(({ entry, task, plan }) => ({ ...entry, when: dateWords(task, plan, { year }) }))
+}
+
 /**
  * Finds the tasks that will change each view, by its root and then its path, in the order of their dates.
  * A view that no task changes isn't in it.
  */
 function plannedIn(doc: Document, written: Written): ReadonlyMap<Root, ReadonlyMap<string, Planned[]>> {
-  // Lane 4a.
-  return new Map()
+  const all = doc.roots.flatMap((root) => root.views.flatMap((view) => listings(doc, written, root, view)))
+  const found = new Map<Root, Map<string, Planned[]>>()
+  for (const [root, changes] of Map.groupBy(all, (item) => item.root)) {
+    const views = new Map<string, Planned[]>()
+    for (const [path, tasks] of Map.groupBy(changes, (item) => item.path)) views.set(path, dated(tasks))
+    found.set(root, views)
+  }
+  return found
 }
 
 /** Returns the outermost view on the way to `path` that has no HTML. Its own layout failed, and took the rest along. */
