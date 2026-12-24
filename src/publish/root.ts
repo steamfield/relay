@@ -30,7 +30,7 @@ export interface PreparedRoot {
   path: string
   views: PreparedView[]
   html: string
-  /** What a reader can see or follow of other diagrams, to compare two builds by. Left out for none. */
+  /** What the tasks of its plans say and lead to, to compare two builds by. Left out for none. */
   ties?: string
 }
 
@@ -136,7 +136,8 @@ export function write(
   const painted = palette
     ? views.map((view) => ({ ...view, scene: Object.freeze({ ...view.scene, palette }) }))
     : views
-  return success({ id, path: root.path, views: painted, html, ...(ties && { ties: tiesText(root, ties) }) })
+  const text = ties && tiesText(root, ties)
+  return success({ id, path: root.path, views: painted, html, ...(text && { ties: text }) })
 }
 
 function at(range: Span, diagnostics: Diagnostic[]): Result<never> {

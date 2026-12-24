@@ -63,14 +63,14 @@ test('a type that is the name of something every object has is mounted and remov
   assert.deepEqual(results, [true, true, true])
 })
 
-test('a still gets its behavior when it is shown, with the way to open views, and loses it when it is left', async (t) => {
+test('a still gets its behavior when it is shown, while the way to open views is there, and loses it when it is left', async (t) => {
   const page = await openPage(t)
   await page.evaluate(() => {
     window.calls = []
     const [, inside] = document.querySelectorAll('figure')
     inside.dataset.type = 'gantt'
-    relay.registerStill('gantt', (figure, sessions) => {
-      const session = () => sessions.get(figure.closest('section'))
+    relay.registerStill('gantt', (figure) => {
+      const session = () => relay.sessions.get(figure.closest('section'))
       calls.push(['shown', figure === inside, session()?.current()])
       return () => calls.push(['left', figure === inside])
     })

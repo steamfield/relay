@@ -12,6 +12,7 @@ import { planData } from './gantt-data.js'
 import { addressesOf } from './gantt-links.js'
 import { plans } from './gantt.js'
 import { sectioned } from './gantt-sections.js'
+import { plannedLine, plannedRest } from './planned.js'
 import { nowLine } from './state-now.js'
 import { summary } from './summary.js'
 import { drawing } from './drawing.js'
@@ -50,7 +51,8 @@ export function renderFigure(input: Diagram, options: FigureOptions): Result<str
 
 /**
  * A section supplies the drawing colors but owns the variables and saved palette itself.
- * @param ties - Where the tasks of a plan lead. Without it they only say what they change.
+ * @param ties - Where the tasks of a plan lead, and which tasks will change this view. Without it a task only says
+ * what it changes, and nothing is planned.
  */
 export function figure(
   input: Diagram,
@@ -101,10 +103,11 @@ export function figure(
     return success(
       `<figure class="relay-figure" id="${id}" data-theme="${theme}" data-metrics="${view.metrics}"${type}${style}>${preview}` +
         `<div class="relay-map" data-fit="${threshold}" tabindex="0" role="region" aria-label="${region}">${drawings}</div>` +
+        plannedLine(ties?.planned) +
         '<figcaption>' +
         (label ? `<strong>${escape(label)}</strong>` : '') +
         (view.summary ? `<p>${escape(view.summary)}</p>` : '') +
-        `${relations(view, addresses)}${sequence(view)}</figcaption>${data}</figure>`,
+        `${relations(view, addresses)}${plannedRest(ties?.planned)}${sequence(view)}</figcaption>${data}</figure>`,
     )
   } catch (cause) {
     return failure('E_PAYLOAD', 'The prepared figure is inconsistent.', 'Recompile the graph.', { cause })

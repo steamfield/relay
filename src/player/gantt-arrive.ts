@@ -40,7 +40,7 @@ function openWhole(root: HTMLElement, session: Session, view: string): boolean {
 }
 
 /** Scrolls smoothly, or at once for a reader who asked for less motion. */
-function scrollTo(element: Element, block: ScrollLogicalPosition) {
+export function scrollTo(element: Element, block: ScrollLogicalPosition) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   element.scrollIntoView({ block, inline: 'center', behavior: reduced ? 'instant' : 'smooth' })
 }

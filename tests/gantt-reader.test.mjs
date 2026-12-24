@@ -133,13 +133,14 @@ async function reading(t, options) {
 
 /**
  * Where every link of every task leads, once for each answer. The links in both drawings, over the rows and in the
- * text version have to agree, or a task is here twice. A figure in the other host doesn't count as there.
+ * text version have to agree, or a task is here twice. A figure in the other host doesn't count as there. What a
+ * system says about planned tasks leads the other way, so it isn't counted.
  */
 const links = (page, host = 'main') => page.evaluate((selector) => {
   const host = document.querySelector(selector)
   const views = [...host.querySelectorAll('[data-relay-index]')].flatMap((index) => JSON.parse(index.textContent).views)
   const path = (id) => views.find(({ figureId }) => figureId === id)?.path
-  const found = [...host.querySelectorAll('a[data-relay-to]')].map((link) => {
+  const found = [...host.querySelectorAll('a[data-relay-to]:not(.relay-planned a, .relay-planned-rest a)')].map((link) => {
     const id = link.getAttribute('href')?.slice(1)
     const figure = id && document.getElementById(id)
     const where = id === undefined ? 'nowhere' : figure && host.contains(figure) ? path(id) : 'a figure that is gone'

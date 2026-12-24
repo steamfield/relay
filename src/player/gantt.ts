@@ -6,11 +6,12 @@ import type { PlanData } from '../contract.js'
 import { readPlan } from '../payload/plan-data.js'
 import { arrive } from './gantt-arrive.js'
 import { leadsTo } from './gantt-lead.js'
+import { listen } from './gantt-planned.js'
 import { watch } from './gantt-return.js'
 import { rowOf, rows } from './gantt-rows.js'
 import { today } from './gantt-today.js'
 import { planOf, type Departure } from './gantt-visit.js'
-import type { Still } from './playable.js'
+import type { sessions as Sessions, Still } from './playable.js'
 
 function dataOf(figure: HTMLElement): PlanData | undefined {
   const read = readPlan(figure.querySelector(':scope > [data-relay-plan]')?.textContent ?? '')
@@ -46,7 +47,7 @@ function followed(event: MouseEvent, figure: HTMLElement, path: string): Departu
 }
 
 /** Makes the tasks of a plan lead to what they change, and draws today's line. Without readable data it does nothing. */
-export const gantt: Still = (figure, sessions) => {
+function mountPlan(figure: HTMLElement, sessions: typeof Sessions): () => void {
   const data = dataOf(figure)
   if (!data) return () => {}
   function follow(event: MouseEvent) {
@@ -67,4 +68,10 @@ export const gantt: Still = (figure, sessions) => {
     figure.removeEventListener('click', follow)
     for (const stop of stops) stop()
   }
+}
+
+/** Starts what a page needs once for its plans, and gives what each plan needs when it's shown. */
+export function gantt(sessions: typeof Sessions): Still {
+  listen(sessions)
+  return (figure) => mountPlan(figure, sessions)
 }
