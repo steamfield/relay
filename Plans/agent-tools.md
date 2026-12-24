@@ -7,7 +7,7 @@ Gate: `npm run verify && npm --prefix apps/cli run verify` (about 150s, plus the
 Runner: plain commands.
 Worktree setup: `npm ci --prefer-offline && npm --prefix apps/cli ci --prefer-offline && npm run build`. Skip the second part until `apps/cli/` exists.
 
-**Status:** in progress since 23 December 2026. Reviewed against the code, and the risky parts were tried (see [What was tried](#what-was-tried)). It comes after the six diagram types in [RFC 032](../RFCs/032-mermaid.md) by choice, and doesn't need them.
+**Status:** done, merged to local `main` 23 December 2026. Someone still has to open the shop's link from Slack, Gmail, Claude and ChatGPT, and try the server in Claude Desktop. Reviewed against the code, and the risky parts were tried (see [What was tried](#what-was-tried)). It comes after the six diagram types in [RFC 032](../RFCs/032-mermaid.md) by choice, and doesn't need them.
 
 ## Start here
 
@@ -658,6 +658,7 @@ Phase tags, review findings and what happened to each go here.
 - The first review read phases 1 to 5 and had 25 findings. Fixed: links and hard links in an output folder are replaced instead of written through; a password or query in `RELAY_PLAYGROUND_URL` never reaches a link; the MCP server draws one picture at a time and stops when a call is cancelled or the app leaves; stdin stops at 2 MiB; a result that can't be written exits 2; a byte order mark no longer hides a fence on line 1; a path from `check --json` works in `rename` and `draw_diagram`; and smaller ones.
 - Not fixed, on purpose. `parent/../file` through a linked folder follows the path as written, and `rename` can be fooled by swapping a link for one to an identical file while it runs. Neither happens by accident. `skill install` names the file it couldn't write but keeps the one it did, and running it again finishes. Ending Chrome's child processes on Windows needs someone with Windows.
 - Trials, one run each from the packed package with the skill installed: [results](agent-tools-briefs.md#results). The shop trial showed a queue breaking "stream" after the a in a tight drawing. Fixed in the layout.
+- The final review, over the whole diff, had eight blocks and two follow-ups. All ten are fixed: a link kept only part of a block whose fence was longer than three backticks; a rename, a sheet or a skill cut off halfway could leave a broken file, so each is now written beside the old one and swapped in; a byte order mark moved the drawing in the reader and on a site; a document with no diagram made a link; a `null` from Chrome and an ill-formed name crashed the command; many MCP calls at once printed a warning; CI tested links only in Chromium; and leaving an edit didn't stop a link that was still opening.
 
 ## Follow-ups
 
