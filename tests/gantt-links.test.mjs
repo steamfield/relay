@@ -81,15 +81,6 @@ test('two plans in one root keep their ties in view order even when both tasks a
   assert.deepEqual(words, ['Changes Inbox', 'Changes Payments'])
 })
 
-test('plans with the same path and task ID keep separate destinations', async () => {
-  const { roots } = await publish(move + mail + plan('mail.inbox') + shop + plan(), { strict: true })
-  const [first, post, second, store, third] = roots
-  assert.deepEqual(links(first.html), new Set(['provider shop ' + store.views[0].id]))
-  assert.deepEqual(links(second.html), new Set(['provider mail ' + post.views[0].id]))
-  assert.deepEqual(links(third.html), new Set())
-  assert.equal(Object.hasOwn(third, 'ties'), false)
-})
-
 test('a named diagram wins over an unnamed figure whose default path is diagram', async () => {
   const plain = fence('flowchart LR', 'payments --> bank', '%%@relay 1')
   const named = flow('diagram "Store"', 'payments --> bank')

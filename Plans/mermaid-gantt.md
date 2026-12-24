@@ -1476,6 +1476,7 @@ No question is left for the owner.
 
 ## Log
 
+- 23 December: three final reviews of the whole run, 20 findings. The guides now say what a written end date means, how to place a key date, which path a dashed part needs, and that a plan shares no parts. The author guide's limit went from 2,350 to 2,400 words for that. One old test still expected two plans with one name, and it's gone.
 - 23 December: Opus reviewed the way back. Five findings, all held and fixed: a page that ends soon after the system, a router that shows a loading page first, a Return that stopped working when the article went while it was going back, four rules for when Relay stops placing the reader that had no test, and one rule about figure IDs that was written twice.
 - 23 December: lane 5c landed. The plan mounts after the shop and not inside `mountWhenNear`, which would have left the shop blank until the plan's code arrived. A 320 px screen, which the plan didn't check, needed a rule of its own.
 - 23 December: phase 4 is tagged at fd5b2f8, with both gates passing. Lane 5a, the guides, landed after it.

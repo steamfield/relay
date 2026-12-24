@@ -41,6 +41,7 @@ test('all six public pages include Gantt charts among the types Relay draws toda
       .replace(/[*`]/g, '')
       .replace(/\s+/g, ' ')
     if (!/\bGantt charts?\b/i.test(prose)) problems.push(page + ' omits Gantt charts')
+    if (/\bdoes(?:n['’]| no)t draw\b[^.]*\bGantt\b/i.test(prose)) problems.push(page + ' says Gantt charts aren’t drawn')
     if (/\bfive types\b/i.test(prose)) problems.push(page + ' still counts five types')
   }
   assert.deepEqual(problems, [])

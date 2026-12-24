@@ -29,7 +29,7 @@ Pick the type by the question it answers, and put any type inside a part of any 
 | How does the code fit together? | Class | No |
 | What happens when, and what does it change? | Gantt | No |
 
-Start with a flowchart that everyone can read. Put an ER or class diagram inside a part, because its field and method names are for people who work on the system. Between a flowchart and a sequence, a neighbor's ID means the same part. Between other different types it doesn't, so write `%%@same`.
+Start with a flowchart that everyone can read. Put an ER or class diagram inside a part, because its field and method names are for people who work on the system. Between a flowchart and a sequence, a neighbor's ID means the same part. Between other different types it doesn't, so write `%%@same`. A Gantt chart shares no parts with any view: use `%%@changes`.
 
 When a document has both a plan and a system, suggest a `%%@changes` line for each task that changes a part of it. The task needs an ID, and both diagrams need a `%%@view`. Point at the deepest part that says enough.
 

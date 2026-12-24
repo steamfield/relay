@@ -265,7 +265,7 @@ gantt
   Move to the new company :move, after labels, 10d
 ```
 
-After the colon come the task's ID, its start and its end. The first task needs a start. `5d` is five days, `excludes weekends` skips Saturday and Sunday, and `after labels` waits for that task to finish.
+After the colon come the task's ID, its start and its end. The first task needs a start. `5d` is five days, `excludes weekends` skips Saturday and Sunday, and `after labels` waits for that task to finish. An end can be a date too: the first day after the task, or its last day if the chart says `inclusiveEndDates`.
 
 `%%@view plan` names the plan, so readers can come back to it. `%%@changes` takes the task's ID, then up to six paths, starting with the name in the system's `%%@view`:
 
@@ -302,7 +302,7 @@ gantt
   Print the new labels :labels, 2027-01-08, 2027-01-04
 ```
 
-Tags go before the ID, as in `:active, move, after labels, 10d`. `active` means under way, `done` finished, `crit` critical and `milestone` a key date. The system doesn't list finished tasks. A plan has no steps.
+Tags go before the ID, as in `:active, move, after labels, 10d`. `active` means under way, `done` finished and `crit` critical. `:milestone, launch, 2027-01-22, 0d` is a key date. Keep the `0d`, because a longer one is drawn halfway through. The system doesn't list finished tasks. A plan has no steps.
 
 ## Colors
 

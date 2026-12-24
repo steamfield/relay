@@ -37,7 +37,7 @@ Any of the [six types](author-guide.md) can go inside any other. Use the ID of a
 
 Follow the arrows in the first drawing. Anything linked directly to Background work, in either direction, is its neighbor. Orders has a link to Background work, so Relay draws `orders` in the second drawing with a dashed outline. It belongs to the first drawing. When you open a group, links to the parts inside it count too.
 
-An ID alone identifies a neighbor when both drawings have the same type, or when one is a flowchart and the other a sequence. Between any other two types the same word is a coincidence. If you put an ER diagram inside a flowchart, a table called `orders` is a new table even if Orders is a neighbor. That's usually what you want, because a table isn't a part of the system. When you do mean the part outside, write `%%@same orders shop.orders`.
+An ID alone identifies a neighbor when both drawings have the same type, or when one is a flowchart and the other a sequence. Between any other two types the same word is a coincidence. If you put an ER diagram inside a flowchart, a table called `orders` is a new table even if Orders is a neighbor. That's usually what you want, because a table isn't a part of the system. When you do mean the part outside, write `%%@same orders shop.orders`. A Gantt chart never shares a part with another drawing, not even another Gantt chart, so its tasks use [`%%@changes`](#show-what-a-plan-will-change) instead.
 
 You also need `%%@same` for a part that isn't a neighbor. Stripe has no link to Background work, so its ID alone would mean a new part. `%%@same stripe shop.stripe` says it's the Stripe from the first drawing. It's drawn dashed too, and isn't counted twice. The path has to lead to a part in an earlier diagram of the same set, where that part really lives.
 
@@ -104,7 +104,7 @@ gantt
   Record every refund :records, after cancel, 5d
 ```
 
-Point at the deepest part that says enough. `orders.writer.Cancelled` opens Order writer with that state tagged, and `orders.writer` alone would only tag Order writer in the first drawing. When a task's parts are in different drawings, it opens the closest one around all of them. The second task opens Orders and says “Changes Order store and Order API”.
+Point at the deepest part that says enough. `orders.writer.Cancelled` opens Order writer with that state tagged, and `orders.writer` alone would only tag Order writer in the first drawing. A part drawn dashed belongs to another drawing, so use its path there. When a task's parts are in different drawings, it opens the closest one around all of them. The second task opens Orders and says “Changes Order store and Order API”.
 
 What is planned for a part is listed under the drawing inside it, or under the drawing that shows it when nothing is inside. Each lists the first three tasks and counts the rest.
 
