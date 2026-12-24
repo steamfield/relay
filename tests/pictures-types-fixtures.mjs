@@ -95,7 +95,8 @@ ${commands('changes', 'How payments came into the shop.')}`
 /** Each reader also adds to the source what Mermaid has to be told. See the briefs of phase 2. */
 const written = {
   xychart: (source) => drawnOf(source) + '\ny-axis "Orders a day" -0.0005 --> 500',
-  mindmap: drawnOf,
+  // Mermaid refuses a blank line below the header of a mindmap.
+  mindmap: (source) => drawnOf(source).replace(/\n[ ]*(?=\n|$)/g, ''),
   timeline: drawnOf,
   gitGraph: (source) => drawnOf(source)
     .replace('msg: "Fix the totals"', '$& id:"Fix the totals"')

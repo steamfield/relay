@@ -23,6 +23,7 @@ const mostLifts = 3
 const halfLetters = 5
 const pointName = /<text [^>]*transform="translate\(([-\d.]+),([-\d.]+)\)[^>]*>(.*?)<\/text>/gs
 
+const round = (value: number) => Math.round(value * 1000) / 1000
 const areApart = (a: Name, b: Name) =>
   a.right + gap <= b.left || b.right + gap <= a.left || Math.abs(a.y - b.y) >= line
 
@@ -77,8 +78,8 @@ export function pointNamesApart(groups: readonly string[], room: Room, lying: bo
       if (!best) return ''
       placed.push(best)
       reach = Math.max(reach, best.right)
-      const at = Math.round((lying ? left : left + width / 2) * 1000) / 1000
-      return text.replace(/translate\([^)]*\)/, `translate(${at},${best.y})`)
+      const at = round(lying ? left : left + width / 2)
+      return text.replace(/translate\([^)]*\)/, `translate(${at},${round(best.y)})`)
     }))
   return { lines, reach }
 }

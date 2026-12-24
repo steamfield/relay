@@ -43,7 +43,7 @@ const repair = (problem: Problem) =>
 /** @throws An error with a diagnostic for a merge, a checkout or a copy Git couldn't do. */
 function checkGit(problem: Problem | undefined, locate: Locate) {
   if (!problem?.code.startsWith('GIT_')) return
-  const message = problem.message.replaceAll('`', '').replace(/\s*\n\s*/g, ' ')
+  const message = problem.message.replace(/\s*\n\s*/g, ' ')
   if (unknownNames.has(problem.code))
     fail('E_REFERENCE', locate(problem.range), message, 'Correct the name, or create it above this line.')
   fail('E_SYNTAX', locate(problem.range), message, 'Correct this line, or remove it.')
@@ -55,6 +55,7 @@ function parseGit(source: string, locate: Locate, options: Picture['options']): 
   const { ast, model, diagnostics } = parseGitGraph(source, mainBranch(options))
   const header = ast.children.find(({ type }) => type === 'Header')?.range
   const problems = placed(diagnostics, header)
+    .map((problem) => ({ ...problem, message: problem.message.replaceAll('`', '') }))
   checkGit(problems.find(isError), locate)
   checkSyntax(source, code, locate, problems, repair)
   const statements = new Map(ast.children.map((node) => [node.id, node]))

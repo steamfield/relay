@@ -4,7 +4,8 @@ version: 1
 hosts: [prod]
 local_fallback: never
 
-require: [node, npm, rsync]
+# The VS Code tests write and read archives.
+require: [node, npm, rsync, zip, unzip]
 
 # A full gate holds the host for several minutes, and several agents can be waiting behind it.
 lock:
@@ -29,8 +30,8 @@ sync:
 
 defaults:
   setup:
-    - "[ -d node_modules ] || npm ci --no-audit --no-fund --silent"
-    - "[ -d apps/cli/node_modules ] || npm --prefix apps/cli ci --no-audit --no-fund --silent"
+    - "[ node_modules/.package-lock.json -nt package-lock.json ] || npm ci --no-audit --no-fund --silent"
+    - "[ apps/cli/node_modules/.package-lock.json -nt apps/cli/package-lock.json ] || npm --prefix apps/cli ci --no-audit --no-fund --silent"
     - node_modules/.bin/playwright-core install chromium webkit firefox >/dev/null
 
 tasks:
@@ -45,4 +46,4 @@ tasks:
     run: npm run build:cli && npm --prefix apps/cli run verify
   landing:
     description: The landing page's gate
-    run: "([ -d apps/landing/node_modules ] || npm --prefix apps/landing ci --no-audit --no-fund --silent) && npm run build:web && npm --prefix apps/landing run verify"
+    run: "([ apps/landing/node_modules/.package-lock.json -nt apps/landing/package-lock.json ] || npm --prefix apps/landing ci --no-audit --no-fund --silent) && npm run build:web && npm --prefix apps/landing run verify"
