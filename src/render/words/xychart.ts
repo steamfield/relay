@@ -42,7 +42,7 @@ function alongNumbers(keys: string[], series: PictureSeries[]): string[] {
   return keys.toSorted((a, b) => (Number(placeOf(a)) - Number(placeOf(b))) * (falls ? -1 : 1))
 }
 
-/** Sorts places by the names of the axis. A series written above its axis can have others, and those come last. */
+/** Sorts places by the names of the axis. A view made by hand can have others, and those come last. */
 function alongNames(keys: string[], names: string[]): string[] {
   const order = keysOf(names)
   return [...order.filter((key) => keys.includes(key)), ...keys.filter((key) => !order.includes(key))]
