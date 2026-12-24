@@ -156,7 +156,7 @@ test("draw_diagram paints the requested phone step by line and links to both dia
   shop      2 parts   404 x 72    phone 224 x 72
   line 12   2 parts   460 x 108   phone 168 x 210
 
-Open it in Playground. Anyone with this link can read the diagrams: https://relay.test/#`;
+Open it in Playground. Anyone with this link can read the diagrams and the comments in them: https://relay.test/#`;
   const block = answer.content[1];
   if (block?.type !== "text") throw new Error("Missing findings and link.");
   const fragment = block.text.slice(text.length);

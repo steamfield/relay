@@ -1,5 +1,6 @@
 /** What agents can install and whether the instructions they get work with this CLI. */
 import {
+  link,
   mkdir,
   readdir,
   readFile,
@@ -153,4 +154,24 @@ test.each([
       expect((await relay(["guide", argument])).code).toBe(0);
     }
   }
+});
+
+test("--force leaves another file alone that shares its contents with the old skill", async () => {
+  const HOME = await folder({ "notes.md": "keep this" });
+  const [first] = targets(HOME);
+  await mkdir(dirname(first), { recursive: true });
+  await link(join(HOME, "notes.md"), first);
+  expect((await relay([...install, "--force"], { env: { HOME } })).code).toBe(0);
+  expect(await readFile(first, "utf8")).toBe(skillText);
+  expect(await readFile(join(HOME, "notes.md"), "utf8")).toBe("keep this");
+});
+
+test("a place that can't be written is named", async () => {
+  const HOME = await folder();
+  await mkdir(join(HOME, ".agents"), { mode: 0o555 });
+  const { code, stderr } = await relay(install, { env: { HOME } });
+  expect(code).toBe(2);
+  expect(stderr).toContain(
+    `could not install the skill at ${targets(HOME)[1]} (PermissionDenied).`,
+  );
 });

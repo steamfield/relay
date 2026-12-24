@@ -51,7 +51,7 @@ async function startDrawing(cwd: string) {
   });
   send({ method: "notifications/initialized" });
   send({ id: 2, method: "tools/call", params: { name: "draw_diagram", arguments: { markdown } } });
-  return { child, closed, lines, stderr, chrome, tmp };
+  return { child, closed, lines, send, stderr, chrome, tmp };
 }
 
 test("missing Chrome still gives findings and a link on protocol-only stdout, then EOF exits 0", async () => {
@@ -66,7 +66,7 @@ test("missing Chrome still gives findings and a link on protocol-only stdout, th
 
 There is no picture. Relay found no browser to take pictures with. It looked for ${chrome}. Install Chrome or Edge, or set CHROME_PATH to where one is.
 
-Open it in Playground. Anyone with this link can read the diagrams: https://relay.test/#playground/v1/`;
+Open it in Playground. Anyone with this link can read the diagrams and the comments in them: https://relay.test/#playground/v1/`;
   expect(answer).toEqual({
     jsonrpc: "2.0",
     id: 2,
@@ -85,11 +85,12 @@ Open it in Playground. Anyone with this link can read the diagrams: https://rela
 
 // Report readiness only after receiving a browser command. Never send a reply.
 const stalled = `#!${process.execPath}
-const { existsSync, renameSync, writeFileSync } = require("node:fs");
+const { appendFileSync, existsSync, renameSync, writeFileSync } = require("node:fs");
 const { Socket } = require("node:net");
 const parent = process.ppid;
 const pipe = new Socket({ fd: 3 });
 pipe.once("data", () => {
+  appendFileSync("started", process.pid + "\\n");
   writeFileSync("pid", String(process.pid));
   renameSync("pid", "ready");
 });
@@ -138,3 +139,43 @@ test.each([
     expect(await readdir(tmp)).toEqual([]);
   },
 );
+
+test("a second picture waits for the first, and cancelling the first ends its browser", async () => {
+  const cwd = await folder();
+  await writeFile(join(cwd, "chrome"), stalled, { mode: 0o755 });
+  const { child, closed, send } = await startDrawing(cwd);
+  const started = async () => {
+    const lines = await readFile(join(cwd, "started"), "utf8").catch(() => "");
+    return lines.split("\n").filter(Boolean).map(Number);
+  };
+  await expect.poll(started, { timeout: 10000 }).toHaveLength(1);
+  const [first = 0] = await started();
+  send({ id: 3, method: "tools/call", params: { name: "draw_diagram", arguments: { markdown } } });
+  send({ id: 4, method: "tools/call", params: { name: "check_diagram", arguments: { markdown } } });
+  // The second drawing is ready for a browser well before this. It must not have one.
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  expect(await started()).toEqual([first]);
+  send({ method: "notifications/cancelled", params: { requestId: 2 } });
+  await expect.poll(started, { timeout: 10000 }).toHaveLength(2);
+  expect(alive(first)).toBe(false);
+  child.stdin.end();
+  expect(await closed).toEqual([0, null]);
+  for (const pid of await started()) expect(alive(pid)).toBe(false);
+});
+
+test("an app that stops reading stdout ends the server quietly", async () => {
+  const { child, closed, lines, send, stderr } = await startDrawing(await folder());
+  await reply(lines);
+  child.stdout.destroy();
+  send({ id: 3, method: "tools/call", params: { name: "read_guide", arguments: {} } });
+  expect(await closed).toEqual([0, null]);
+  for (const line of (await stderr).trimEnd().split("\n"))
+    expect(() => JSON.parse(line)).not.toThrow();
+});
+
+test("mcp --json is refused before the protocol starts", async () => {
+  const child = spawn(process.execPath, [bin, "mcp", "--json"]);
+  const [stdout, [code]] = await Promise.all([text(child.stdout), once(child, "close")]);
+  expect(code).toBe(2);
+  expect(JSON.parse(stdout)).toMatchObject({ ok: false, error: { code: "Usage" } });
+});

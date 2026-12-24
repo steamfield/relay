@@ -248,7 +248,7 @@ Each failure is a tagged error in `apps/cli/src/errors.ts`, and one table there 
 | The file changed while renaming | `InputError` | `x.md changed while Relay was working. Run it again.` The file is untouched | 2 |
 | No Playground address | `NoPlayground` | `This build has no Playground address. Set RELAY_PLAYGROUND_URL.` | 2 |
 | The browser wouldn't open the link | `OpenFailed` | That it didn't open, and the link | 2 |
-| Can't link a document with errors, or with no Relay diagram | `NotLinkable` | `x.md has 2 errors. Run relay check x.md.` or `x.md has no Relay diagram. Add %%@relay 1 to a flowchart.` | 1 |
+| Can't link a document with errors, or with no Relay diagram | `NotLinkable` | `x.md has 2 errors. Run relay check x.md.` or `x.md has no Relay diagram. Add %%@relay 1 to a mermaid fence.` | 1 |
 | A different skill is installed | `SkillConflict` | Its path, and to inspect it before using `--force` | 2 |
 | Anything unexpected | `Defect` | `Relay hit a bug.` and the error's message. The stack only with `RELAY_DEBUG=1` | 2 |
 

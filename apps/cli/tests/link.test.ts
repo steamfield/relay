@@ -3,8 +3,8 @@ import { decodeLink } from "relay-diagrams/link";
 import { expect, test } from "vitest";
 import { folder, relay } from "./helpers/cli";
 
-const base = "https://example.test/relay/?theme=light&lang=en";
-const env = { RELAY_PLAYGROUND_URL: `${base}#read` };
+const base = "https://example.test/relay/";
+const env = { RELAY_PLAYGROUND_URL: `${base}?token=secret#read` };
 const diagram = "```mermaid\nflowchart LR\nCart --> Pay\n%%@relay 1\n```\n";
 const plain = "```mermaid\nflowchart LR\nPrivate --> Notes\n```\n";
 const stdin = `Private introduction.\n\n${diagram}\nPrivate notes.\n\n${plain}`;
@@ -17,7 +17,7 @@ async function expectLink(url: string, address: string, markdown: string) {
   expect(decoded.ok && decoded.value).toBe(markdown);
 }
 
-test("link prints just the address, replacing the old hash and excluding prose and unmarked diagrams", async () => {
+test("link prints just the address, without its query or old hash and excluding prose and unmarked diagrams", async () => {
   const cwd = await folder({ "shop.md": stdin });
   const printed = await relay(["link", "shop.md"], { cwd, env });
   const url = printed.stdout.trim();
@@ -45,7 +45,7 @@ test("open reports a missing Relay diagram as a JSON document error", async () =
     error: {
       code: "NotLinkable",
       message: "stdin has no Relay diagram.",
-      repair: "Add %%@relay 1 to a flowchart.",
+      repair: "Add %%@relay 1 to a mermaid fence.",
     },
   });
 });
@@ -58,8 +58,12 @@ test("link explains how to configure a missing Playground address", async () => 
   });
 });
 
-test("link rejects non-local HTTP addresses", async () => {
-  const address = "http://localhost.example.test/";
+test.each([
+  "http://localhost.example.test/",
+  "https://riley:hunter2@example.test/",
+  "https://:hunter2@example.test/",
+  "hunter2",
+])("link rejects %s and doesn't repeat it", async (address) => {
   const printed = await relay(["link", "-", "--json"], {
     env: { RELAY_PLAYGROUND_URL: address },
     stdin,
@@ -70,8 +74,9 @@ test("link rejects non-local HTTP addresses", async () => {
     ok: false,
     error: {
       code: "NoPlayground",
-      message: `RELAY_PLAYGROUND_URL is "${address}", which isn’t an address Relay can link to.`,
-      repair: "Use one that starts with https://, or http://localhost while testing.",
+      message: "RELAY_PLAYGROUND_URL isn’t an address Relay can link to.",
+      repair:
+        "Use one that starts with https://, or http://localhost while testing, without a user name or password.",
     },
   });
 });
@@ -99,7 +104,7 @@ test("a long address still prints, with a warning only in text mode", async () =
 });
 
 test("open passes the reported address to the browser exactly once", async () => {
-  const address = "http://127.0.0.1:4322/relay/?a=1&b=2";
+  const address = "http://127.0.0.1:4322/relay/";
   const opened: string[][] = [];
   const printed = await relay(["open", "-", "--json"], {
     env: { RELAY_PLAYGROUND_URL: address },
