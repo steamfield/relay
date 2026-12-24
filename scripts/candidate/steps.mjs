@@ -14,7 +14,8 @@ const readPackage = async (path) => JSON.parse(await readFile(join(project, path
 
 const steps = {
   async web({ output, staging }) {
-    execFileSync('npm', ['run', 'build'], { cwd: project, stdio: 'inherit' })
+    // Builds the command as well, because the library step only packs what is already in `dist/`.
+    execFileSync('npm', ['run', 'build:cli'], { cwd: project, stdio: 'inherit' })
     const { inputs } = await buildWeb({ output: staging })
     await writeFile(join(staging, 'THIRD-PARTY-NOTICES.txt'), await collectNotices(project, inputs))
     await archive(staging, join(output, 'relay-web.zip'))

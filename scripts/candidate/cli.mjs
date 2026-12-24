@@ -8,12 +8,16 @@ import { runStep } from './run-step.mjs'
 
 const checkout = resolve(import.meta.dirname, '../..')
 
-/** Everything reviewers and participants see or are scored against outside the artifacts. */
+/**
+ * Everything reviewers and participants see or are scored against outside the artifacts, and the lockfile
+ * of the command, because `source.lockfile` only covers the root's.
+ */
 const inputs = [
   'Examples',
   'Language.md',
   'Quality-bar.md',
   'Scenarios.md',
+  'apps/cli/package-lock.json',
   'pilot',
   'scripts/candidate',
   'scripts/pilot',

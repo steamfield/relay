@@ -66,7 +66,7 @@ async function notice(directory, { name, version }) {
 /**
  * Returns notices for bundled packages and the library's installed dependency tree.
  *
- * @param inputs - esbuild metafile paths relative to the project. Pass [] for the library.
+ * @param inputs - esbuild metafile paths relative to the project. Pass [] when nothing is bundled.
  * @throws {Error} When a dependency or license cannot be read or an input leaves the project.
  */
 export async function collectNotices(project, inputs) {
