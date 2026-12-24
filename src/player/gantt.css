@@ -49,6 +49,7 @@
   color: var(--relay-heading);
   background: var(--relay-tint);
   line-height: 22px;
+  overflow-wrap: anywhere;
 }
 .relay-visit strong {
   color: var(--relay-ink);
@@ -70,8 +71,9 @@
 }
 .relay-visit .relay-return {
   flex: none;
+  max-width: 50%;
   min-height: 44px;
-  padding: 0 14px;
+  padding: 8px 14px;
   border: 1.25px solid var(--relay-stroke);
   color: var(--relay-ink);
   background: var(--relay-face);
@@ -87,6 +89,9 @@
     flex-direction: column;
     align-items: stretch;
     padding: 12px;
+  }
+  .relay-visit .relay-return {
+    max-width: none;
   }
 }
 @media print {

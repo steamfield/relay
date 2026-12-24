@@ -134,3 +134,79 @@ test('looking at a plan again inside the shop, and leaving it, keeps the line', 
   assert.deepEqual((await reader(page)).views, ['shop'])
   assert.ok(await button(line(page), 'Payments').isVisible())
 })
+
+test('closing a section moves the rows below it when the map keeps its height', async (t) => {
+  const page = await open(t, await article(long), { column: 288 })
+  const map = system(page, 'A new shop').locator('.relay-map')
+  const height = () => map.evaluate((el) => el.offsetHeight)
+  const row = (name) => map.getByRole('link', { name })
+  const before = await height()
+  assert.ok(await row(/^Move to the new card provider,/).isVisible())
+  await map.locator('details').filter({ has: page.locator('[data-node="provider"]') }).locator('summary').click()
+  await row(/^Move to the new card provider,/).waitFor({ state: 'hidden' })
+  assert.equal(await height(), before)
+  const [ring, over] = await Promise.all([task(page, 'carts').locator('.relay-ring'), row(/^Save carts for later,/)]
+    .map((found) => found.evaluate((el) => Math.round(el.getBoundingClientRect().top))))
+  assert.equal(over, ring)
+})
+
+test('Back and Forward leave another article’s copy of the plan alone after its own is removed', async (t) => {
+  const page = await open(t, short + await article(example, { instanceId: 'second' }))
+  await follow(page.locator('main').nth(1), 'provider')
+  await page.evaluate(() => {
+    articles[1].destroy()
+    document.querySelectorAll('main')[1].remove()
+  })
+  await page.goBack()
+  assert.equal((await reader(page)).focus, '')
+  await page.goForward()
+  assert.equal(await line(page).count(), 0)
+})
+
+test('an article that is taken down and mounted again at once has no visit, and can start one', async (t) => {
+  const page = await open(t, short)
+  await follow(page, 'provider')
+  await page.evaluate(() => {
+    articles[0].destroy()
+    articles[0] = relay.mountArticle(document.querySelector('main')).value
+  })
+  await page.waitForFunction(() => !document.querySelector('.relay-visit, .relay-tag'))
+  await follow(page, 'provider')
+  await button(line(page), 'Return to Checkout rebuild').click()
+  await page.waitForFunction(() => document.activeElement.dataset.task === 'provider')
+})
+
+const unbroken = 'UpdateTheLegacyPaymentProviderIntegrationServiceOnProduction'
+for (const [what, column, from] of [
+  ['a task on a phone', 288, 'Move to the new card provider'],
+  ['a plan on a phone', 288, 'title Checkout rebuild'],
+  ['a plan just wide enough for one row', 641, 'title Checkout rebuild'],
+])
+  test(`a name without spaces wraps inside the line, for ${what}`, async (t) => {
+    const name = from.startsWith('title') ? 'title ' + unbroken + 'Early' : unbroken
+    const page = await open(t, await article(example.replace(from, name)), { column })
+    await follow(page, 'provider')
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0)
+    const outside = await line(page).evaluate((el) => {
+      const box = el.getBoundingClientRect()
+      const words = document.createRange()
+      words.selectNodeContents(el)
+      return [...words.getClientRects()].filter((rect) => rect.left < box.left || rect.right > box.right).length
+    })
+    assert.equal(outside, 0)
+  })
+
+test('a plan mounted without its explorer leaves a task to the browser as a plain link', async (t) => {
+  const page = await open(t, short, { mount: false })
+  await page.evaluate(async () => {
+    await relay.loadPlayers(document.body)
+    const [plan, shop] = document.querySelectorAll('[data-relay-root]')
+    for (const mounted of [relay.mount(plan.querySelector('figure')), relay.mountExplorer(shop)])
+      if (!mounted.ok) throw new Error(JSON.stringify(mounted.diagnostics))
+  })
+  const address = await text(page, 'provider').getAttribute('href')
+  await follow(page, 'provider')
+  const { hash, state } = await reader(page)
+  assert.deepEqual({ hash, state }, { hash: address, state: null })
+  assert.equal(await page.locator('.relay-visit, .relay-tag').count(), 0)
+})

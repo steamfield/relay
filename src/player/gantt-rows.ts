@@ -64,9 +64,9 @@ export function rows(figure: HTMLElement, data: PlanData): () => void {
     takeOffDeadLinks()
     placeRows(map)
   }
-  // It also sees a section open or close, because that changes the height of the map.
   const observer = new ResizeObserver(place)
-  observer.observe(map)
+  // The drawing with sections too: a map at its greatest height keeps it when one opens or closes.
+  for (const element of [map, ...map.querySelectorAll('.relay-sections')]) observer.observe(element)
   place()
   return () => {
     observer.disconnect()
