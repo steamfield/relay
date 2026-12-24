@@ -26,10 +26,13 @@ function around(figure: Element, target: Element): Element[] {
   return found
 }
 
+/** A task's own link. A plan can be changed by another plan too, and what is planned for it is a way out of it. */
+const ownLink = 'a[data-task][data-relay-to]:not(.relay-planned *, .relay-planned-rest *)'
+
 /** Reads which task a click followed, or gives nothing when the click is the browser's. */
 function followed(event: MouseEvent, figure: HTMLElement, path: string): Departure | undefined {
   if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-  const link = (event.target as Element).closest('a[data-task][data-relay-to]')
+  const link = (event.target as Element).closest(ownLink)
   const target = link && document.getElementById(leadsTo(link) ?? '')
   if (!link || !target) return
   const task = link.getAttribute('data-task')!

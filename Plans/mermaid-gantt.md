@@ -596,7 +596,7 @@ A plan doesn't count toward `W_CROWDED` and never gives `W_FOLD`. It has no dire
 | --- | --- | --- |
 | Bootstrap, gzip | 35,626 bytes | 35,840, not raised, and 35,806 for phase 3, which adds nothing to it. 35,715 with everything the scaffold adds, tried |
 | Player, explorer | 29,184 and 34,926 | Same limit |
-| What a page loads for a plan | new | 6.5 KiB, raised from 6 in phase 4's scaffold. All of phase 3 was written once, quickly, and measured: 4,946 bytes. The scaffold has 2,174. In phase 4's scaffold it's 5,024, with lane 3b still to come: see below |
+| What a page loads for a plan | new | 7 KiB, raised from 6 in phase 4's scaffold and from 6.5 for the review of phase 3. All of phase 3 was written once, quickly, and measured: 4,946 bytes. The scaffold has 2,174. In phase 4's scaffold it's 5,024, with lane 3b still to come: see below |
 | `validate` | 241,099 | 266,240, raised from 256,000 in phase 2's scaffold. It was 254,923 after phase 1 |
 | Layout of 60 tasks, both widths | new | 100 ms CPU |
 
@@ -608,7 +608,7 @@ A plan doesn't count toward `W_CROWDED` and never gives `W_FOLD`. It has no dire
 | Lane 3b, as phase 3's prototype had it | about 760 |
 | Lane 4c, as a prototype | about 380 |
 
-So the limit is 6.5 KiB: up to 1,230 bytes for 3b, which will be larger than its prototype, and 400 for 4c. Only a page with a plan loads this file.
+So the limit became 6.5 KiB, and 7 with what the review of phase 3 asked for. With lanes 3b and 4c and those fixes it's 6,812 bytes. Only a page with a plan loads this file.
 
 The bootstrap has 125 bytes left after that, and how the lazy file is written decides it. These were all built and measured:
 
@@ -1334,6 +1334,7 @@ No question is left for the owner.
 
 ## Log
 
+- 23 December: phase 4's lanes landed, with the fixes for the review of phase 3's arriving and tags. All eight findings held: a closed section at a map's greatest height, a copy of the plan in another article, a swatch that is only in the legend, an article mounted again at once, names without a space, a task of another plan with a tag, a plan without its explorer, and a missing doc comment. Fixed beside them: the explorer's buttons after a section closes, a second text version in the second print, a plan's own task taking the click on what is planned for that plan, and Read dropping the state of a history entry. The review of returning found that routers and a page's own anchors restore the wrong scroll after a jump. That is being fixed in `gantt-return.ts`.
 - 23 December: phase 3 landed at `ab6138a`. `npm run verify` had 7,191 passes of 7,218 with 27 skipped, and the landing page's gate 151 with 3 skipped. A plan's page script is 6,083 bytes, the bootstrap 35,808. Added while building: `history.scrollRestoration`, a router's copy of our state, and a page that scrolls inside an element, all under "History". Its reviews run while phase 4 is built.
 - 23 December: phase 4's scaffold. Bootstrap 35,807, explorer 35,101, `validate` 257,490, and 5,024 for a plan. All of the phase was written once as a prototype and tried in Chromium with a prototype of lane 3b: there, Back and Forward at both widths, a plan inside its shop that nobody had opened, print, destroying the article, and edits in Read. It isn't in the repository, apart from the wiring and the look. Found against the code and changed above:
   - With planned tasks in `ties`, every new date built the shop again. That ended an open visit and paused a story, and merged tests of phase 3 forbid both. The reader now changes only the words. `matches.ts` doesn't change.

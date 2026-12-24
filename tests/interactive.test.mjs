@@ -184,6 +184,9 @@ test('walkthrough pauses, print includes the original poster and returning keeps
     time,
     true,
   ])
+  await page.emulateMedia({ media: 'print' })
+  await page.locator('.relay-preview').waitFor()
+  assert.equal(await page.locator('figcaption:visible').count(), 1, 'the second print has the text version once')
 })
 test('the local preview compiles edits in a worker, zooms into actual nodes and downloads the selected outcome', async (t) => {
   const page = await setup(t)

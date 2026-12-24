@@ -199,3 +199,14 @@ test('a new theme in Read keeps the focus on the count and on a link in the text
   await show(five.source, { theme: 'light' })
   assert.ok(await focused(gifts(page)))
 })
+
+test('a plan that another plan changes leads to that plan, also when both have a task with one ID', async (t) => {
+  const inner = nested.slice(nested.indexOf(shop) + shop.length)
+  const outer = plan.replace('view plan', 'view roadmap').replace('Checkout rebuild', 'Roadmap')
+    .replace('provider shop.bank', 'provider shop.orders').replace(provider, 'Agree on the plan')
+  const page = await open(t, await article(shop + inner + outer))
+  await page.getByRole('button', { name: 'Explore Orders', exact: true }).click()
+  await planned(page, 'Agree on the plan').click()
+  assert.ok(await focused(row(page.locator('[data-relay-path=roadmap]'), 'provider')))
+  assert.equal(await page.locator('.relay-visit').count(), 0)
+})

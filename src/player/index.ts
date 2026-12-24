@@ -237,7 +237,7 @@ function enhance(
     const media = matchMedia('print')
     function showPoster() {
       if (print.isConnected) return
-      print.append(...(preview ? [preview] : []), original, caption.cloneNode(true))
+      print.replaceChildren(...(preview ? [preview] : []), original, caption.cloneNode(true))
       stage.before(print)
     }
     media.addEventListener('change', () => (media.matches ? showPoster() : print.remove()), { signal })

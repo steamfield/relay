@@ -64,7 +64,7 @@ function show(name) {
     else link.removeAttribute('aria-current')
   }
   document.title = 'Relay · ' + (name === 'read' ? 'Read' : 'Diagram playground')
-  if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name)
+  if (location.hash !== '#' + name) history.replaceState(history.state, '', '#' + name)
   window.scrollTo(0, positions[name])
 }
 
