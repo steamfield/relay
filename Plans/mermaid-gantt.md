@@ -9,6 +9,8 @@ Worktree setup: `npm ci && npm run build`.
 Suppressions: test.skip, test.only, test.todo, @ts-expect-error, @ts-nocheck
 Manifests: apps/landing/package.json, apps/landing/package-lock.json, apps/vscode/package.json, apps/site/package.json, apps/site/package-lock.json
 
+**Status:** done, merged to local `main` 23 December 2026.
+
 This is run 4 of six for [RFC 032](../RFCs/032-mermaid.md), step 7. It turns [the Gantt plan](gantt.md) into lanes. That plan owns the decisions, and its design is approved. This file owns the order, the contracts and the tests. [DESIGN.md](../DESIGN.md#gantt-charts) and the [mocks](../mocks/032/gantt.html) own the look.
 
 The base is run 3's final commit, e48d8a4, or `main` once [run 3](mermaid-structure.md) is merged there.
@@ -1260,6 +1262,7 @@ For the test writers:
 
 ### Phase 5: Guides, apps and the landing page
 
+Tag: mermaid-run-4-phase-5
 Demo: on the landing page, below the shop, that shop's winter plan. Press "Move to a new card provider", land on the shop with Orders and Stripe tagged, open Stripe and read "Under way: Move to a new card provider" below it, and return to the task. Then choose the plan among Playground's examples, and open the same file in VS Code.
 Depends on: phase 4
 
@@ -1476,6 +1479,7 @@ No question is left for the owner.
 
 ## Log
 
+- 23 December: phase 5 and the run are done. All five gates pass at fff6f0d: 7,361 library tests, 167 landing page tests, and the release candidate built, checked and installed in VS Code. Merged to local `main`, not pushed.
 - 23 December: the fixes were reviewed by the agent that didn't write them. `layout()` no longer takes whole-day plans in the year 0000, which only a direct call can ask for. `explorer/address.ts` first remembered the view a reader left, to restore it on Back. That memory went stale with a page's own routes, a rebuilt explorer and Forward, so it now only opens what the address names.
 - 23 December: three final reviews of the whole run, 20 findings. The guides now say what a written end date means, how to place a key date, which path a dashed part needs, and that a plan shares no parts. The author guide's limit went from 2,350 to 2,400 words for that. One old test still expected two plans with one name, and it's gone. In the code: lines that crossed headings and names, layout input the scheduler would refuse, a format without a date, a format so long that it froze the compiler (now 100 characters at most), a rename that blamed the wrong diagram, and a path written through a group. On the page: a plain link to a view inside another, which the explorer now opens with `explorer/address.ts`, a plan that started scrolled to the right on a phone, a tag that took no click at its center, and the landing page's plan staying off when a phone reloads far below the shop.
 - 23 December: Opus reviewed the way back. Five findings, all held and fixed: a page that ends soon after the system, a router that shows a loading page first, a Return that stopped working when the article went while it was going back, four rules for when Relay stops placing the reader that had no test, and one rule about figure IDs that was written twice.

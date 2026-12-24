@@ -95,7 +95,7 @@ States are Ready, Active, Waiting, Blocked, Done and Later. "Awaiting review" me
 | [031 · Authoring large systems](RFCs/031-authoring.md) | 018, 023 | Done | Claude | [Delivery record](Plans/authoring.md) |
 | [Agent tools](Plans/agent-tools.md) | 031, then 027 to go public | Ready, planned after 032 | Unassigned | An agent with only the package draws a large system without warnings |
 | [Hosted MCP server](Plans/agent-tools-hosted.md) | Agent tools, a domain and a host | Blocked | Unassigned | A chat app draws a diagram with nothing installed |
-| [032 · Mermaid 13, the diagram types people use](RFCs/032-mermaid.md) | 031 | Active | Claude | Steps 1 to 6 are done: [parser, link IDs, color roles and shared pieces](Plans/mermaid-foundation.md), then [sequence diagrams and the rest of flowcharts](Plans/mermaid-sequence-flowcharts.md). Step 6 is [state, ER and class](Plans/mermaid-structure.md). Step 7, [Gantt](Plans/mermaid-gantt.md), is built and awaits its last review. [Charts Mermaid draws](Plans/pictures.md) are still to come |
+| [032 · Mermaid 13, the diagram types people use](RFCs/032-mermaid.md) | 031 | Active | Claude | Steps 1 to 7 are done: [parser, link IDs, color roles and shared pieces](Plans/mermaid-foundation.md), then [sequence diagrams and the rest of flowcharts](Plans/mermaid-sequence-flowcharts.md). Step 6 is [state, ER and class](Plans/mermaid-structure.md). Step 7 is [Gantt](Plans/mermaid-gantt.md). [Charts Mermaid draws](Plans/pictures.md) are still to come |
 
 ### Optional follow-up after v1
 

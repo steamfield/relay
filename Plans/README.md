@@ -19,8 +19,8 @@
 | [Colors people can set](theming.md) | 032 | Done |
 | [State, ER and class diagrams, as lanes](mermaid-structure.md) | 032, step 6 as one delivery | Done, merged to local `main` 23 December 2026 |
 | [State, ER and class diagrams](structure-diagrams.md) | 032 | Done, merged to local `main` 23 December 2026 |
-| [Gantt charts, as lanes](mermaid-gantt.md) | 032, step 7 as one delivery | Built, last review open |
-| [Gantt charts](gantt.md) | 032, with links from a task to the system it changes | Built, waiting for two people to try it |
+| [Gantt charts, as lanes](mermaid-gantt.md) | 032, step 7 as one delivery | Done, merged to local `main` 23 December 2026 |
+| [Gantt charts](gantt.md) | 032, with links from a task to the system it changes | Done, merged to local `main` 23 December 2026. Two people still have to try it |
 | [Charts and other types](pictures.md) | 032, drawn by Mermaid | Proposed |
 
 ## The original product plan
