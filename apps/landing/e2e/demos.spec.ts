@@ -107,7 +107,7 @@ test.describe("on any screen", { tag: "@desktop" }, () => {
   test("moving into the diagram with Tab hands it to the reader", async ({ page }) => {
     await page.goto("/");
     await expect(caption(hero(page), captions.order)).toBeVisible();
-    await page.getByRole("link", { name: "See how it works" }).focus();
+    await page.getByRole("button", { name: "Copy", exact: true }).first().focus();
     await page.keyboard.press("Tab");
     await expect(hero(page).locator(":focus")).toHaveCount(1);
     // The story plays on. The script would have opened Payments before the retry.
@@ -256,12 +256,12 @@ test("switching the pasted example changes both the plain Mermaid and the drawin
   await expect(choice(example, "Flowchart")).toBeChecked();
   await choice(example, "Sequence").check();
   await expectPlainSequence(example);
-  await expect(example.getByRole("code")).toHaveCount(1);
+  await expect(example.getByRole("code").filter({ hasText: "```mermaid" })).toHaveCount(1);
   await expect(example.getByRole("region", { name: "System diagram" })).toBeHidden();
 
   await choice(example, "Flowchart").check();
   await expectPlainFlowchart(example);
-  await expect(example.getByRole("code")).toHaveCount(1);
+  await expect(example.getByRole("code").filter({ hasText: "```mermaid" })).toHaveCount(1);
   await expect(example.getByRole("region").filter({ hasText: "Charge $42" })).toBeHidden();
 });
 
