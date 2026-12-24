@@ -1173,8 +1173,8 @@ The files are `tests/gantt-planned.test.mjs`, `tests/gantt-planned-render.test.m
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | S | src/publish/links.ts, tests/gantt-planned-regressions.test.mjs | contracts, src/markdown/changes.ts, src/plan-words.ts | tests/gantt-planned.test.mjs, tests/gantt-links.test.mjs, tests/published.test.mjs | codex | pending | deliver/mermaid-run-4-4a | the right tasks under the right views |
-| b | S | src/render/planned.ts, src/render/figure.css, DESIGN.md, Language.md, tests/gantt-planned-render-regressions.test.mjs | contracts, src/plan-words.ts, src/render/figure.ts | tests/gantt-planned-render.test.mjs, tests/render.test.mjs | opus | pending | deliver/mermaid-run-4-4b | reads well at both widths and in both themes |
+| a | S | src/publish/links.ts, tests/gantt-planned-regressions.test.mjs | contracts, src/markdown/changes.ts, src/plan-words.ts | tests/gantt-planned.test.mjs, tests/gantt-links.test.mjs, tests/published.test.mjs | codex | merged | deliver/mermaid-run-4-4a | the right tasks under the right views |
+| b | S | src/render/planned.ts, src/render/figure.css, DESIGN.md, Language.md, tests/gantt-planned-render-regressions.test.mjs | contracts, src/plan-words.ts, src/render/figure.ts | tests/gantt-planned-render.test.mjs, tests/render.test.mjs | opus | merged | deliver/mermaid-run-4-4b | reads well at both widths and in both themes |
 | c | S | src/player/gantt-planned.ts, src/player/gantt-return.ts, src/reader/planned.ts, src/reader/place.ts, tests/gantt-planned-page-regressions.test.mjs | contracts, src/player/gantt-visit.ts, src/player/gantt-rows.ts, src/player/gantt-arrive.ts, src/reader/session.ts | tests/gantt-planned-page.test.mjs, tests/gantt-return.test.mjs, tests/gantt-reader.test.mjs | opus | pending | deliver/mermaid-run-4-4c | there and back from the system's side |
 
 Scaffold: 88a2575
