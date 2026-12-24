@@ -2,6 +2,7 @@
 import { examples as source } from '../../scripts/demo/examples.mjs'
 import walkthrough from '../../Examples/relay-walkthrough.md'
 import sequence from '../../Examples/checkout.md'
+import plan from '../../Examples/plan.md'
 import colors from '../../Examples/colors.md'
 import inside from '../../Examples/inside.md'
 const { shop, platform, rr, foreman, billing } = source
@@ -55,6 +56,7 @@ classDiagram
   }
   Customer --> Order : places
 \`\`\``,
+  plan,
   colors,
   inside,
 }

@@ -6,7 +6,7 @@ import { renderMarkdown } from 'relay-diagrams/reader'
 import { validateDocument } from 'relay-diagrams/validate'
 import { parse } from 'relay-diagrams/source'
 import { prose } from '../../../dist/reader/prose.mjs'
-import { revised } from './protocol.mjs'
+import { cursorTarget, revised } from './protocol.mjs'
 
 const reading = { instanceId: 'editor', plain: true }
 const refusal = ({ message, repair }) => ({ refused: message + ' ' + repair })
@@ -68,6 +68,13 @@ async function sheet({ text, theme, width, colors }) {
   return { page: page.value.html, findings: [...warnings, ...page.value.warnings.map(named), ...findings] }
 }
 
+function missingId(document, offset, partHint) {
+  const views = document.roots.map((root) => root.views)
+  if (cursorTarget({ views }, offset)?.type === 'gantt')
+    return { refused: 'Put the cursor on the ID of a task, such as move in Move :move, 5d.' }
+  return { refused: partHint }
+}
+
 /** The part under the cursor. Nothing outside a diagram, so another extension can rename there. */
 function part({ text, offset }) {
   const document = compileDocument(text)
@@ -77,14 +84,16 @@ function part({ text, offset }) {
   const inside = document.value.blocks.some(
     ({ range, disposition }) => disposition !== 'preserve' && range.start <= offset && offset <= range.end,
   )
-  return inside ? { refused: 'Put the cursor on the ID of a part, such as orders in orders[Orders].' } : {}
+  if (!inside) return {}
+  const hint = 'Put the cursor on the ID of a part, such as orders in orders[Orders].'
+  return missingId(document.value, offset, hint)
 }
 
 function rename({ text, offset, next }) {
   const document = compileDocument(text)
   if (!document.ok) return refusal(document.diagnostics[0])
   const target = partAt(document.value, offset)
-  if (!target) return { refused: 'Put the cursor on the ID of a part.' }
+  if (!target) return missingId(document.value, offset, 'Put the cursor on the ID of a part.')
   const renamed = renamePart(document.value, target, next)
   return renamed.ok ? { edits: renamed.value.edits } : refusal(renamed.diagnostics[0])
 }

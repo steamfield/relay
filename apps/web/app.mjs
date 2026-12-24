@@ -137,6 +137,7 @@ const titles = {
   state: 'State diagram · An order from start to finish',
   er: 'ER diagram · What the shop remembers',
   class: 'Class diagram · How a customer orders',
+  plan: 'Gantt chart · What changes in the shop, and when',
   colors: 'Colors and a legend',
   inside: 'A diagram inside a part',
 }
