@@ -19,15 +19,20 @@ const write = (writer: Writer, text: string) =>
 
 const oneLine = (text: string) => text.replace(/\s*\n\s*/g, " ");
 
-function envelope({ _tag, message, repair, ...rest }: PrintedError, debug: boolean) {
-  const stack = debug && "stack" in rest ? rest.stack : undefined;
+/** Where a bug happened. Other errors say all there is to say in their message. */
+const stackOf = (error: PrintedError, debug: boolean) =>
+  debug && error._tag === "Defect" ? error.stack : undefined;
+
+function envelope(error: PrintedError, debug: boolean) {
+  const { _tag, message, repair, diagnostic } = error;
+  const stack = stackOf(error, debug);
   return {
     ok: false,
     error: {
       code: _tag,
       message,
       repair,
-      ...(rest.diagnostic && { diagnostic: rest.diagnostic }),
+      ...(diagnostic && { diagnostic }),
       ...(stack && { stack }),
     },
   };
@@ -80,7 +85,8 @@ export class Output extends Context.Service<
           if (json) yield* write(stdout, JSON.stringify(envelope(error, debug)));
           else if (error._tag !== "Interrupted") {
             yield* write(stderr, `relay: ${oneLine(`${error.message} ${error.repair}`)}`);
-            if (debug && "stack" in error && error.stack) yield* write(stderr, error.stack);
+            const stack = stackOf(error, debug);
+            if (stack) yield* write(stderr, stack);
           }
           return exitCodes[error._tag];
         }),
