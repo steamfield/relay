@@ -561,7 +561,13 @@ No question is left for the owner.
   - Work: refusal tests moved by the scaffold (11), lanes that finish alone with separate integration cases (12), both fence names read and counted (13), and errors translated before the generic step, with a label reader and `W_HIDDEN` (14).
   - Finding 10 offered to narrow the landing page's selector instead, and 9 to hide labels. Relay writes the `data-type`, and shows an authored message as the label.
 - 23 December 2026: the page script came to 35,748 bytes with the checked index, against 35,772 in the critic's build.
+- 23 December 2026: phase 1 had three reviews on Codex: lane 1b, the whole phase, and the fixes.
+  - Fixed: layout draws a checked copy; percentages that would cover each other; room for legends in wider fonts, line by line; shares of enormous values; an outline for every slice in forced colors; the numbers table on pages that style tables; a picture is checked before new colors read it; a drawing's height has to follow from its shape; settings beside `config`; the repair in W_WIDE; warnings about colors that aren't drawn; and the source limit in bytes.
+  - Not changed: a hand-made view whose source and data disagree draws harmless shapes. A page's own `svg text` rules change every Relay type. A changed index that calls a pie a timeline only shows a wrong word. A slice can have an empty name.
 
 ## Follow-ups
 
+- A legend in two columns, or left of the pie, can have a name of many emoji that runs into what is beside it. Only the right edge gets more room.
+- Two neighbors that both round to the same percent keep the first one's text, which can be the slightly smaller slice.
+- A view made by hand with a name over 80 characters gives `E_LAYOUT` where the parser gives `E_LIMIT`.
 - The modules of `@mermaid-js/core` that the parsers and the drawing file share add 17 KB to Read's first download. A build that keeps them apart would send some code twice.
