@@ -122,7 +122,7 @@ const roomFor = (words: string) => [...words].reduce((sum, character) => sum + r
 /** The least width of a legend that keeps every word of an author's label whole. */
 export const wordsWidth = (label: string) => Math.max(...label.split(' ').map(roomFor)) + 68
 
-/** Breaks between words, and inside one that is wider than the room. */
+/** Breaks between words, and inside one that is wider than the room. A line has at least one character. */
 export function wrap(words: string, room: number) {
   const lines: string[] = []
   let line = ''
@@ -132,9 +132,9 @@ export function wrap(words: string, room: number) {
       line = ''
     }
     line += (line && ' ') + word
-    while (roomFor(line) > room) {
+    while (roomFor(line) > room && [...line].length > 1) {
       const characters = [...line]
-      while (roomFor(characters.join('')) > room) characters.pop()
+      while (roomFor(characters.join('')) > room && characters.length > 1) characters.pop()
       lines.push(characters.join(''))
       line = line.slice(characters.join('').length)
     }

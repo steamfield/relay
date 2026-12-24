@@ -140,7 +140,7 @@ test('an author’s area keeps its color, and text on it follows, also text writ
   const { light: day, swaps } = colorsOf(picture)
   assert.equal(day('own1'), '#0a0a0a')
   assert.equal(day('own0'), '#ffffff')
-  assert.deepEqual(swaps, [{ own: 0, mode: 'light' }, { own: 0, mode: 'dark' }])
+  assert.deepEqual(swaps, [{ role: 'own0', own: 0, mode: 'light' }, { role: 'own0', own: 0, mode: 'dark' }])
 })
 
 test('a sheet painted again in a team’s colors warns about the author’s color again', () => {
@@ -332,6 +332,13 @@ for (const [what, change] of [
   ['a picture without what it says', (scene) => delete scene.picture],
   ['a picture on a flowchart', (scene) => delete scene.type],
   ['a drawing with unknown markup', (scene) => (scene.layouts.wide.picture.svg = '<svg><script/></svg>')],
+  ['words in the color of a slice', (scene) => {
+    scene.picture.own = [{ name: 'pie1', color: '#0f3d5c', use: 'ground', range }]
+    scene.layouts.wide.picture.svg = scene.layouts.wide.picture.svg.replace(/"@[\w-]+"/, '"@text-own0"')
+  }],
+  ['a text that lies on itself', (scene) => {
+    scene.picture.own = [{ name: 'pieLegendTextColor', color: '#0f3d5c', use: 'text', on: 'own0', range }]
+  }],
   ['a drawing that isn’t text', (scene) => (scene.layouts.wide.picture.svg = 1)],
   ['a drawing behind an accessor', (scene) =>
     Object.defineProperty(scene.layouts.wide, 'picture', { enumerable: true, get: () => pieScene.layouts.wide.picture })],
@@ -430,4 +437,11 @@ test('new colors don’t read a picture before it’s checked', () => {
   const { picture, ...rest } = scene
   const hidden = Object.defineProperty({ ...rest, styles: {} }, 'picture', { enumerable: true, get: () => picture })
   assert.deepEqual([renderSvg(hidden, { colors: {} }).ok, reads], [false, 0])
+})
+
+test('a file drawn in its own colors doesn’t copy a picture before it’s checked', () => {
+  let reads = 0
+  const { picture, ...rest } = pieScene
+  const hidden = Object.defineProperty({ ...rest, styles: {} }, 'picture', { enumerable: true, get: () => (reads++, picture) })
+  assert.deepEqual([renderSvg(hidden).ok, reads], [false, 0])
 })

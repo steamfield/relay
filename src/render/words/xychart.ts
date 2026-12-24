@@ -63,13 +63,21 @@ function rowsOf({ x: { names }, series }: ChartData): string[][] {
   return sorted.map((key) => [oneLine(placeOf(key)), ...columns.map((column) => column.get(key) ?? missing)])
 }
 
+/** Says what the numbers are before them: "Temperature (C) by Time (s)." */
+function measures(unit: string, across: string): string {
+  if (!across) return unit && unit + '. '
+  return `${unit ? unit + ' by' : 'By'} ${across}. `
+}
+
 export function xyChartWords(data: ChartData): PictureWords {
   const names = seriesNames(data)
   const rows = rowsOf(data)
+  // A column with the same name says it already.
+  const unit = names.includes(data.y.title) ? '' : oneLine(data.y.title)
   return {
     label: 'See the numbers',
-    html: table([data.x.title || 'Name', ...names], rows),
-    spoken: rows
+    html: table([data.x.title || 'Name', ...names], rows, unit),
+    spoken: measures(unit, oneLine(data.x.title)) + rows
       .map(([place, ...values]) => `${place}: ${values.map((value, i) => names[i] + ' ' + value).join(', ')}.`)
       .join(' '),
   }

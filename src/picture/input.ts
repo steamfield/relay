@@ -64,7 +64,7 @@ function ownRule(variables: readonly Variable[]): Rule<Picture['own']> {
       check(variable && variable.use === use, here + '.name', 'Unknown color.')
       check(!i || order.indexOf(name) > order.indexOf(own[i - 1].name), here + '.name', 'Colors are out of order.')
       const behind = /^own(0|[1-9]\d?)$/.exec(on ?? '')
-      check(on === variable.on || (variable.on && behind && Number(behind[1]) < own.length), here + '.on')
+      check(on === variable.on || (variable.on && behind && own[Number(behind[1])] && own[Number(behind[1])].use !== 'text'), here + '.on')
     }
     return own
   }

@@ -10,8 +10,11 @@ export interface PicturePaint {
    * its token, so it follows the page. Any other is worked out here, light and dark.
    */
   colors: ReadonlyMap<string, Token | Shade>
-  /** The author's colors that had to change, by their place in `Picture.own`. */
-  swaps: { own: number; mode: 'light' | 'dark' }[]
+  /**
+   * The author's colors that had to change, each by the name of its role. `own` is its place in `Picture.own`.
+   * The words on a line need more contrast than the line, so they can change alone.
+   */
+  swaps: { role: string; own: number; mode: 'light' | 'dark' }[]
 }
 
 type Mode = keyof Palette
@@ -105,14 +108,16 @@ export function picturePaint({ own }: Picture, palette: Palette): PicturePaint {
   for (const [i, color] of inOrder) {
     const written = inBoth((mode) => readColor(color.color, palette[mode].paper)!)
     const drawn = inBoth((mode) => drawnAs(color, written[mode], palette[mode], colorIn(mode)))
-    for (const mode of modes) if (drawn[mode] !== written[mode]) swaps.push({ own: i, mode })
+    for (const mode of modes) if (drawn[mode] !== written[mode]) swaps.push({ role: 'own' + i, own: i, mode })
     colors.set('own' + i, drawn)
     colors.set('on-own' + i, inBoth((mode) => {
       const { ink, paper } = palette[mode]
       return [ink, paper, black, white].find((text) => contrast(text, drawn[mode]) >= textRatio)!
     }))
-    if (color.use === 'line')
-      colors.set('text-own' + i, inBoth((mode) => movedFrom(palette[mode].paper, written[mode], textRatio)))
+    if (color.use !== 'line') continue
+    const words = inBoth((mode) => movedFrom(palette[mode].paper, written[mode], textRatio))
+    for (const mode of modes) if (words[mode] !== written[mode]) swaps.push({ role: 'text-own' + i, own: i, mode })
+    colors.set('text-own' + i, words)
   }
   return { colors, swaps }
 }

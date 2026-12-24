@@ -26,6 +26,7 @@ const views = [
   "shop.background.fulfil",
   "shop.background.notify",
   "shop.reporting",
+  "shop.reporting.dashboards",
 ];
 
 const env = {

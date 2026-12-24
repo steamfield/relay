@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { compile } from 'relay-diagrams'
 import { layout } from 'relay-diagrams/layout'
+import { prepareDocument } from 'relay-diagrams/publish'
 import { parse } from 'relay-diagrams/source'
 import { chromium } from 'playwright-core'
 import { seriesLegend } from '../dist/render/picture-legend.js'
@@ -287,6 +288,23 @@ test('the legend names each series, and counts bars and lines apart', () => {
     { at: [210, 116], sample: 'rect', color: 'fill2', words: ['Bars 2'] },
     { at: [315, 116], sample: 'path', color: 'line2', words: ['Line 2'] },
   ])
+})
+
+test('a legend in no room at all ends, with one letter on a line', () => {
+  const view = chart({ series: [{ values: [1] }, { type: 'line', values: [1], name: 'Goal' }] })
+  assert.deepEqual(legendOf(view, 64).entries[1].words, ['G', 'o', 'a', 'l'])
+})
+
+test('words on a line in a color that is too pale for words have a warning of their own', async () => {
+  const config = '---\nconfig:\n  themeVariables:\n    xyChart:\n      plotColorPalette: "#888888"\n---\n'
+  const warned = async (line) => {
+    const source = '```mermaid\n' + config + `xychart\nline "Revenue" [${line}]\n%%@relay 1\n\`\`\`\n`
+    return value(await prepareDocument(source)).diagnostics.map(({ code, message }) => [code, message])
+  }
+  assert.deepEqual(await warned('10 "before", 12'), [
+    ['W_CONTRAST', 'Relay replaced text color #888888 in the light still drawing because it was hard to see.'],
+  ])
+  assert.deepEqual(await warned('10, 12'), [])
 })
 
 test('the legend wraps to a phone, with long names on lines of their own', () => {

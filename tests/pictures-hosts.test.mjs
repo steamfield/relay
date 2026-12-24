@@ -86,7 +86,7 @@ describe('Read and Playground under /relay/', () => {
     }
   })
 
-  test('the worker draws an ordinary diagram before loading the pie renderer on demand', async (t) => {
+  test('an ordinary diagram loads nothing that draws charts', async (t) => {
     const page = await browser.newPage()
     t.after(() => page.close())
     const requests = []
@@ -95,15 +95,35 @@ describe('Read and Playground under /relay/', () => {
     await page.locator('[data-pg=article] .relay-map svg:visible').first().waitFor()
     await page.evaluate(() => new Promise((done) => requestIdleCallback(done)))
     assert.ok(requests.includes('/relay/worker.js'))
-    const downloads = () => requests.filter((path) => drawings.includes(basename(path)))
-    assert.deepEqual(downloads(), [])
+    assert.deepEqual(requests.filter((path) => drawings.includes(basename(path))), [])
+  })
 
+  test('a chart is drawn on the next edit after its code didn’t load, and other diagrams never wait', async (t) => {
+    const context = await browser.newContext()
+    t.after(() => context.close())
     const chunk = drawings.find((file) => file.startsWith('worker-'))
-    const worker = page.workers().find((item) => item.url() === url + 'worker.js')
-    await worker.evaluate(async (file) => {
-      await import(new URL(file, location.href).href)
-    }, chunk)
-    assert.deepEqual(downloads(), ['/relay/' + chunk])
+    let isMissing = true
+    let requests = 0
+    await context.route('**/' + chunk, (route) => {
+      requests++
+      return isMissing ? route.fulfill({ status: 404 }) : route.continue()
+    })
+    const page = await context.newPage()
+    await page.goto(url)
+    await page.locator('[data-pg=status][data-state=ready]').waitFor()
+    const source = page.getByRole('textbox', { name: 'Diagram source' })
+    const document = (dogs) =>
+      `\`\`\`mermaid\nflowchart LR\nShop --> Bank\n\`\`\`\n\n\`\`\`mermaid\npie\n"Dogs" : ${dogs}\n"Cats" : 3\n\`\`\`\n`
+    await source.fill(document(5))
+    const article = page.locator('[data-pg=article]')
+    await article.getByText('The code that draws charts didn’t load.').first().waitFor()
+    assert.equal(await article.locator('[data-layout=wide] [data-node=Shop]').count(), 1)
+    assert.equal(requests, 1)
+
+    isMissing = false
+    await source.fill(document(6))
+    await article.locator('[data-node=picture]').first().waitFor()
+    assert.equal(requests, 2)
   })
 
   test('Playground recognizes and highlights a bare pie header', async (t) => {

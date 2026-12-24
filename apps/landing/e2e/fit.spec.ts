@@ -26,33 +26,37 @@ async function openPart(demo: Locator, name: string) {
 }
 
 for (const { wholeHero, ...size } of SIZES) {
-  const promise = wholeHero ? "shows the whole first diagram" : "fits";
-  test(`${size.width} by ${size.height} ${promise}, at a readable size`, {
-    tag: "@desktop",
-  }, async ({ page }) => {
-    await page.setViewportSize(size);
-    await page.goto("/");
-    await expect(caption(hero(page), captions.paid)).toBeVisible();
-    if (wholeHero)
-      await expect(hero(page).locator(".relay-map svg:visible")).toBeInViewport({ ratio: 1 });
-    expect(await pastTheEdge(page)).toBe(0);
-    expect(await smallestText(hero(page))).toBeGreaterThanOrEqual(12);
-    expect(await smallestText(tour(page))).toBeGreaterThanOrEqual(12);
-    for (const diagram of ["[data-scale-diagram]", "[data-start-diagram]"])
-      expect(await hiddenWidth(page.locator(diagram)), diagram).toBe(0);
+  test.describe(() => {
+    // A phone's scrollbar lies over the page. A desktop's can take 15 px from it, and no phone is that narrow.
+    if (size.width < 500) test.use({ isMobile: true, hasTouch: true });
+    const promise = wholeHero ? "shows the whole first diagram" : "fits";
+    test(`${size.width} by ${size.height} ${promise}, at a readable size`, {
+      tag: "@desktop",
+    }, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto("/");
+      await expect(caption(hero(page), captions.paid)).toBeVisible();
+      if (wholeHero)
+        await expect(hero(page).locator(".relay-map svg:visible")).toBeInViewport({ ratio: 1 });
+      expect(await pastTheEdge(page)).toBe(0);
+      expect(await smallestText(hero(page))).toBeGreaterThanOrEqual(12);
+      expect(await smallestText(tour(page))).toBeGreaterThanOrEqual(12);
+      for (const diagram of ["[data-scale-diagram]", "[data-start-diagram]"])
+        expect(await hiddenWidth(page.locator(diagram)), diagram).toBe(0);
 
-    for (const plan of await page.locator("[data-scale-plan]").all())
-      expect(await hiddenWidth(plan), "Winter plan").toBe(0);
+      for (const plan of await page.locator("[data-scale-plan]").all())
+        expect(await hiddenWidth(plan), "Winter plan").toBe(0);
 
-    if (size.width !== 320 && size.width !== 1020) return;
-    const demo = shop(page);
-    await jumpTo(demo);
-    for (const name of ["Orders", "Order writer", "Order store", "Order API"]) {
-      await openPart(demo, name);
-      expect(await hiddenWidth(demo), name).toBe(0);
-      expect(await pastTheEdge(page), name).toBe(0);
-      if (name !== "Orders") await demo.getByRole("button", { name: "Back to Orders" }).click();
-    }
+      if (size.width !== 320 && size.width !== 1020) return;
+      const demo = shop(page);
+      await jumpTo(demo);
+      for (const name of ["Orders", "Order writer", "Order store", "Order API"]) {
+        await openPart(demo, name);
+        expect(await hiddenWidth(demo), name).toBe(0);
+        expect(await pastTheEdge(page), name).toBe(0);
+        if (name !== "Orders") await demo.getByRole("button", { name: "Back to Orders" }).click();
+      }
+    });
   });
 }
 

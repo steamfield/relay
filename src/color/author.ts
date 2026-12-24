@@ -138,9 +138,9 @@ function pictureWarnings({ picture, layouts }: Diagram, palette: Palette): Diagn
   const drawings = Object.values(layouts).map((layout) => layout.picture!.svg).join('')
     .replace(/ stroke="@own\d+" stroke-width="0"/g, '')
   // A theme often has twelve colors for a pie with four slices.
-  const isDrawn = (i: number) => new RegExp(`"@(?:on-|text-)?own${i}"`).test(drawings)
-  const warnings = picturePaint(picture!, palette).swaps.filter(({ own: i }) => isDrawn(i)).map(({ own: i, mode }) =>
-    replaced(propertyOf[own[i].use], own[i], mode, 'plain'))
+  const isDrawn = (role: string) => new RegExp(`"@(?:on-)?${role}"`).test(drawings)
+  const warnings = picturePaint(picture!, palette).swaps.filter(({ role }) => isDrawn(role)).map(({ role, own: i, mode }) =>
+    replaced(role.startsWith('text-') ? 'text' : propertyOf[own[i].use], own[i], mode, 'plain'))
   // All colors in one directive have its place, so the same color twice would say the same thing twice.
   const said = new Map(warnings.map((warning) => [warning.range!.start + warning.message, warning]))
   return [...said.values()]

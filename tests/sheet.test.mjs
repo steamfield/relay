@@ -92,8 +92,9 @@ test('a nested picture shows the requested step at the size of the same view on 
 for (const [option, message, repair] of [
   [{ view: 'shop.bank' }, 'There is no diagram called shop.bank.', 'Use one of: shop, shop.payments.'],
   [{ view: 'shop.payments', step: 'pay' }, 'There is no step called pay.', 'Use one of: charge, answer.'],
+  [{ view: 'shop.payments', step: 2 }, 'There is no step called 2.', 'Use one of: charge, answer.'],
 ])
-  test(`drawView lists alternatives for an unknown ${option.step ? 'step' : 'view'}`, async () => {
+  test(`drawView lists alternatives for ${option.step ? 'step ' + option.step : 'view ' + option.view}`, async () => {
     const roots = await rootsOf(document('Examples/checkout'))
     assert.deepEqual(drawView(roots, option), {
       ok: false,

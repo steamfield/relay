@@ -265,7 +265,7 @@ The types are in `src/contract.ts`, each with its rule in a comment. What isn't 
 
 ### The drawing in the figure
 
-The player and the explorer look for exactly one `[data-node="picture"]` in each layout, with exactly one `.face` in it, and refuse the whole root otherwise. So `render/picture.ts` writes this, and an XY legend goes outside it:
+The explorer looks for exactly one `[data-node="picture"]` in each layout, with exactly one `.face` in it, and refuses the whole root otherwise. A figure on its own is a still like an ER diagram, so the player only counts its drawings. So `render/picture.ts` writes this, and an XY legend goes outside it:
 
 ```html
 <g data-node="picture"><g class="face" transform="scale(s) translate(-minX -minY)">…</g></g>

@@ -39,7 +39,11 @@ tasks:
     run: npm run build:web >/dev/null && node apps/cli/build.mjs >/dev/null && node --test {args}
   verify:
     description: The library's gate
-    run: npm run build:cli && npm run verify
+    # The release candidate is built from a git checkout, and the synced files aren't one.
+    run: >-
+      { [ -d .git ] || git init -q; } && git add -A &&
+      git -c user.name=rr -c user.email=rr@localhost commit -q --allow-empty -m Synced &&
+      npm run build:cli && npm run verify
   cli:
     description: The command's gate
     # The command looks for an installed Chrome or Edge, and the host only has Playwright's Chromium.

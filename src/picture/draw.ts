@@ -36,13 +36,19 @@ const arranges: Record<PictureKind, Arrange> = {
 
 let loading: Promise<Mermaid> | undefined
 
-/** Loads Mermaid once. A load that failed isn't kept, so the next picture tries again. */
+/**
+ * Loads Mermaid once. A load that failed isn't kept, so the next picture tries again. Chromium remembers a failed
+ * download as long as its page or worker lives, so a reader starts a new worker when it sees `E_RUNTIME`.
+ */
 function loaded(): Promise<Mermaid> {
   loading ??= import('./mermaid.js')
     .then(({ load }) => load())
     .catch((cause) => {
       loading = undefined
-      throw new LayoutError('The code that draws charts didn’t load.', 'Try again.', { cause })
+      throw new LayoutError(
+        'The code that draws charts didn’t load.', 'Reload the page, or install Relay again if you use its command.',
+        { code: 'E_RUNTIME', cause },
+      )
     })
   return loading
 }

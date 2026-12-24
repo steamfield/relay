@@ -46,6 +46,8 @@ function checkDrawings({ nodes, picture, layouts }: Diagram) {
     check(x === 0 && y === 0 && w === width && h === height && !content, at + '.boxes')
     const tree = parseMarked(drawn!.svg, own.length)
     check(tree, at + '.picture.svg', 'Unknown markup in a drawing.')
+    const worded = [...drawn!.svg.matchAll(/"@text-own(\d+)"/g)]
+    check(worded.every(([, i]) => own[Number(i)].use === 'line'), at + '.picture.svg', 'Only a line has words in its color.')
     check(height === heightAt(tree.viewBox, width), at + '.height')
   }
 }

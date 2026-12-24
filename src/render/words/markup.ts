@@ -10,12 +10,17 @@ export interface PictureWords {
   spoken: string
 }
 
-/** Writes a table whose first column names each row. */
-export function table(columns: string[], rows: string[][]): string {
+/**
+ * Writes a table whose first column names each row.
+ *
+ * @param caption - What its values measure, when no column says it.
+ */
+export function table(columns: string[], rows: string[][], caption = ''): string {
   const headings = columns.map((column) => `<th scope="col">${escape(column)}</th>`).join('')
   const body = rows.map(([name, ...cells]) =>
     `<tr><th scope="row">${escape(name)}</th>${cells.map((cell) => `<td>${escape(cell)}</td>`).join('')}</tr>`)
-  return `<table><thead><tr>${headings}</tr></thead><tbody>${body.join('')}</tbody></table>`
+  const above = caption && `<caption>${escape(caption)}</caption>`
+  return `<table>${above}<thead><tr>${headings}</tr></thead><tbody>${body.join('')}</tbody></table>`
 }
 
 /** One line of a list, and the lines under it. */

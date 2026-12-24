@@ -33,6 +33,10 @@ const closed = () => failure('E_LIFECYCLE', 'This reader has been destroyed.', '
 const invalid = () =>
   failure('E_INPUT', 'Invalid reader settings.', 'Use a document ID, a view path and a supported theme.')
 
+/** Whether a diagram of an article couldn't be drawn because its code didn't load. */
+const missesCode = (result: Result<Article>) =>
+  result.ok && result.value.diagnostics.some(({ code }) => code === 'E_RUNTIME')
+
 function execution(factory?: () => Worker) {
   let worker: Worker | undefined
   let operation = 0
@@ -96,7 +100,11 @@ function execution(factory?: () => Worker) {
           if (token !== operation || data?.operation !== token) return
           if (typeof data.html === 'string') pending?.outline(data.html)
           else if (data.ready) pending?.ready(data.ready.index, data.ready.root)
-          else if (typeof data.result?.ok === 'boolean') done(data.result)
+          else if (typeof data.result?.ok === 'boolean') {
+            done(data.result)
+            // Code that didn't load stays missing in this worker, so the next update gets a new one.
+            if (missesCode(data.result)) stop()
+          }
           else error(Error('Invalid reader response'))
         }
         worker.onerror = worker.onmessageerror = error

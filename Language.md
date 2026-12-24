@@ -731,7 +731,8 @@ A pie can have 24 slices. An XY chart can have 8 series, with 60 values each, an
 | An unknown branch or commit | `E_REFERENCE` | Mermaid's own sentence |
 | More or fewer values than names | `W_IGNORED` | ““Goal” has 5 values for 6 names.” |
 | A series above its axis | `W_IGNORED` | “Mermaid places “Goal” before it reads this axis.” |
-| A drawing that fails, or whose code didn't load | `E_LAYOUT` | “Relay couldn’t draw this pie chart.” or “The code that draws charts didn’t load.” |
+| A drawing that fails | `E_LAYOUT` | “Relay couldn’t draw this pie chart.” |
+| Its code didn't load | `E_RUNTIME` | “The code that draws charts didn’t load.” |
 
 ## Story language
 
@@ -806,6 +807,7 @@ Return a stable code, a one-based source range, a short message and a repair. Fo
 | Duplicate ID, conflicting actions or invalid ownership transition | `E_CONFLICT` | Show both lines. Split concurrent writes into steps. |
 | Limit exceeded | `E_LIMIT` | Identify the limit and recommend splitting the explanation. |
 | Unreadable layout after documented fallbacks, or a chart Mermaid couldn't draw | `E_LAYOUT` | Identify competing labels or paths and suggest a shorter label or smaller graph. |
+| The code that draws a chart didn't load | `E_RUNTIME` | Reload the page, or install Relay again. |
 
 A warning leaves the drawing in place:
 

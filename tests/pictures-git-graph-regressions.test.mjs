@@ -263,6 +263,17 @@ test('the list says what happened, with the message beside an ID', async () => {
   assert.match(spoken, /a1: Fix &lt;totals&gt;, on main\. Commit 2, on b, tagged x and y, undone\. c, on main\. M: b merged into main\./)
 })
 
+test('the words name the branches without a commit', async () => {
+  const wordsOf = async (...lines) => {
+    const scene = value(await compile(graph(...lines)))
+    const html = value(renderFigure(scene, { instanceId: 'git', theme: 'light' }))
+    return [/<\/ol>(.*?)<\/div>/s.exec(html)[1], /<desc[^>]*>(.*?)<\/desc>/s.exec(value(renderSvg(scene)))[1]]
+  }
+  assert.deepEqual(await wordsOf('commit', 'branch docs', 'branch help'),
+    ['<p>No commits on docs and help.</p>', 'Commit 1, on main. No commits on docs and help.'])
+  assert.deepEqual(await wordsOf('commit'), ['', 'Commit 1, on main.'])
+})
+
 test('an empty tag isn’t drawn, and a message over two lines is drawn on one', async () => {
   const source = graph('commit id:"A" tag:"" tag:"B"', 'commit msg:"Fix\n   the totals"')
   const { layouts, picture } = value(await compile(source))

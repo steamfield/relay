@@ -172,7 +172,7 @@ test('the table and screen reader give both numbers month by month', () => {
     ['Name', '2027', 'Goal'], ['Jan', '180', '200'], ['Feb', '210', '240'], ['Mar', '260', '280'],
     ['Apr', '250', '320'], ['May', '340', '360'], ['Jun', '430', '400'],
   ])
-  assert.equal(words.spoken, 'Jan: 2027 180, Goal 200. Feb: 2027 210, Goal 240. Mar: 2027 260, Goal 280. ' +
+  assert.equal(words.spoken, 'Orders a day. Jan: 2027 180, Goal 200. Feb: 2027 210, Goal 240. Mar: 2027 260, Goal 280. ' +
     'Apr: 2027 250, Goal 320. May: 2027 340, Goal 360. Jun: 2027 430, Goal 400.')
 })
 

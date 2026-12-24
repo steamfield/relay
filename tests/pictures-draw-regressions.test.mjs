@@ -346,7 +346,7 @@ function defineTests() {
 
   test('a drawing file that didn’t load is asked for again', async () => {
     assert.deepEqual(await inThread('loads again'), {
-      failed: [{ code: 'E_LAYOUT', message: 'The code that draws charts didn’t load.' }],
+      failed: [{ code: 'E_RUNTIME', message: 'The code that draws charts didn’t load.' }],
       later: 663,
     })
   })

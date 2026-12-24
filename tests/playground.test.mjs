@@ -447,6 +447,24 @@ for (const [type, lines] of [
   })
 }
 
+for (const lines of [
+  ['pie', '  "Dogs" : 5'],
+  ['xychart', '  bar [1, 2]'],
+  ['mindmap', '  Shop', '    Orders'],
+  ['timeline', '  2027 : Opened'],
+  ['gitGraph', '  commit'],
+])
+  test('a pasted ' + lines[0] + ' copies with Relay’s line at its end', async () => {
+    const { value: compiler } = await loadCompiler()
+    const draft = proposal(compiler, lines.join('\n')).value
+    const document = compileDocument(draft.source, { mode: 'plain' }).value
+    const [root] = document.roots
+    assert.equal(
+      copyText(compiler, { document }, { root, view: root.views[0] }, false),
+      ['```mermaid', ...lines, '%%@relay 1', '```'].join('\n'),
+    )
+  })
+
 test('a color edit keeps the step of every diagram, not just the last one used', async (t) => {
   const { page, put, wait, get } = await app(t)
   const fence = (name) =>

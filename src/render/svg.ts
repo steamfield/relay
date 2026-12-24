@@ -35,10 +35,10 @@ function descriptionOf(view: Diagram, frame: Frame) {
 /** Keeps unreadable in-memory styles on the same error path as malformed published paint. */
 export function forDrawing(input: Diagram, colors?: HostColors) {
   try {
-    // The colors of a picture are inside it, so it's checked before anything reads them.
+    // The colors of a picture are inside it, so it's checked before anything reads or copies it.
     const picture = input && typeof input === 'object' && Object.getOwnPropertyDescriptor(input, 'picture')
     const isPicture = picture && (!!picture.get || picture.value !== undefined)
-    const checked = colors && isPicture ? validateScene(input) : success(input)
+    const checked = isPicture ? validateScene(input) : success(input)
     if (!checked.ok) return checked
     return success(repainted(checked.value, colors))
   } catch (cause) {

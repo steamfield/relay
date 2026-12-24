@@ -238,8 +238,20 @@ test('the table has a column for each series, and a screen reader hears the same
   const source = 'xychart\nx-axis "Month" [Jan, Feb]\nbar "2027" [180, 42 "record"]\nline [200]'
   assert.equal(words(source).label, 'See the numbers')
   assert.deepEqual(cells(source), [['Month', '2027', 'Line 1'], ['Jan', '180', '200'], ['Feb', '42 (record)', '–']])
-  assert.equal(words(source).spoken, 'Jan: 2027 180, Line 1 200. Feb: 2027 42 (record), Line 1 –.')
+  assert.equal(words(source).spoken, 'By Month. Jan: 2027 180, Line 1 200. Feb: 2027 42 (record), Line 1 –.')
 })
+
+for (const [what, titles, caption, lead] of [
+  ['both axes', 'x-axis "Time (s)" [1]\ny-axis "Temperature (C)"', 'Temperature (C)', 'Temperature (C) by Time (s). '],
+  ['the y axis alone', 'y-axis "Temperature (C)"', 'Temperature (C)', 'Temperature (C). '],
+  ['no axis', '', undefined, ''],
+  ['a y axis called like a column', 'y-axis "Room A"', undefined, ''],
+])
+  test('the words say what the numbers measure, with a title on ' + what, () => {
+    const { html, spoken } = words(`xychart\n${titles}\nline "Room A" [20]\nline "Room B" [18]`)
+    assert.equal(/<caption>(.*?)<\/caption>/.exec(html)?.[1], caption)
+    assert.equal(spoken, lead + '1: Room A 20, Room B 18.')
+  })
 
 test('series on an axis of numbers share the places they have in common, in the order of the axis', () => {
   assert.deepEqual(cells('xychart\nx-axis 0 --> 10\nline "A" [1, 2]\nline "B" [3, 4, 5]'),

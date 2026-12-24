@@ -212,7 +212,7 @@ function unknownStep({ scene }: PreparedView, step: string | undefined) {
   if (step === undefined || steps.includes(step)) return
   return failure(
     'E_REFERENCE',
-    `There is no step called ${step.toWellFormed()}.`,
+    `There is no step called ${String(step).toWellFormed()}.`,
     steps.length ? `Use one of: ${steps.join(', ')}.` : 'This diagram has no steps. Leave the step out.',
   )
 }
