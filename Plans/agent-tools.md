@@ -541,7 +541,7 @@ One unit of work, so run it inline.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | S | apps/cli/src/guide/skill.ts, apps/cli/src/core/skill.ts, apps/cli/src/commands/skill.ts | contracts, foreman src/core/skill.ts | apps/cli/tests/skill.test.ts | opus | pending | | its tests pass and both trials below do |
+| a | S | apps/cli/src/guide/skill.ts, apps/cli/src/core/skill.ts, apps/cli/src/commands/skill.ts | contracts, foreman src/core/skill.ts | apps/cli/tests/skill.test.ts | opus | merged | | its tests pass and both trials below do |
 
 Then two trials, as [the briefs](agent-tools-briefs.md#how-to-run-one) describe: brief 1 once with Claude Code and once with Codex. Both have to use Relay and run `check` without being told. Keep the transcripts' key points in the Log. Riley decides about the full 40 runs.
 
