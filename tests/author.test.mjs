@@ -83,3 +83,38 @@ test('a document with no Relay diagram says so', async () => {
     'notes.md: No Relay diagrams found. Use a mermaid fence with %%@relay 1 after the graph.',
   )
 })
+
+test('text puts all errors before the first 20 warnings and leaves every finding in source order', async () => {
+  const wide = (id) =>
+    '```mermaid\nflowchart LR\nA --> B --> C --> D --> E\n%%@relay 1\n%%@view v' + id + ' "Turn"\n```\n'
+  const broken = '```mermaid\nflowchart LR\nA --> B\n%%@relay 1\n%%@kind nobody client\n```\n'
+  const later = Array.from({ length: 24 }, (_, i) => wide(i + 1)).join('')
+  const markdown = wide(0) + '\n'.repeat(9) + broken.repeat(21) + later
+  const summary = await checked(markdown, 480)
+  const text = describe('many.md', summary)
+  const errors = [20, 26, 32, 38, 44, 50, 56, 62, 68, 74, 80, 86, 92, 98, 104, 110, 116, 122, 128, 134, 140]
+  const warnings = [
+    5, 146, 152, 158, 164, 170, 176, 182, 188, 194, 200, 206, 212, 218, 224, 230, 236, 242,
+    248, 254, 260, 266, 272, 278, 284,
+  ]
+  assert.deepEqual(summary.findings.map(({ range }) => range.line), [5, ...errors, ...warnings.slice(1)])
+  const problems = text.split('\n\n').slice(2)
+  assert.deepEqual(problems, [
+    ...errors.map((line) => `many.md:${line} error E_REFERENCE Unknown node nobody.\n  Use one of: A, B.`),
+    ...warnings.slice(0, 20).map(
+      (line) => `many.md:${line} warning W_FOLD Turn is written left to right but drawn top to bottom. ` +
+        'It needs 724 px and its column has 480.\n  It has to lose 244 px. Take a step out of its longest path.',
+    ),
+    'and 5 more warnings.',
+  ])
+})
+
+test('the warning count appears only past 20 and uses the singular for one more', async () => {
+  const summary = await checked(shop, NARROW)
+  const warnings = Array(20).fill(summary.findings[0])
+  const atLimit = describe('shop.md', { ...summary, findings: warnings })
+  assert.equal(atLimit.split('warning W_FOLD').length - 1, 20)
+  assert.doesNotMatch(atLimit, /more warnings?/)
+  const over = describe('shop.md', { ...summary, findings: [...warnings, ...summary.findings] })
+  assert.equal(over, atLimit + '\n\nand 1 more warning.')
+})

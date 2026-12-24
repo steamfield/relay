@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, Layer } from "effect";
-import { onTestFinished } from "vitest";
+import { expect, onTestFinished } from "vitest";
 import { jsonRequested, main } from "../../src/main";
 import { AppLayer, runInvocation } from "../../src/runtime";
 import { Host } from "../../src/services/host";
@@ -21,6 +21,7 @@ export async function folder(files: Record<string, string | Uint8Array> = {}): P
 }
 
 export interface RunOptions {
+  program?: Parameters<typeof main>[1];
   /** The folder that relative paths start from. */
   cwd?: string;
   env?: Record<string, string>;
@@ -54,6 +55,24 @@ export async function relay(args: string[], options: RunOptions = {}) {
       stderr += text;
     },
   ).pipe(Layer.provideMerge(host), Layer.provideMerge(NodeServices.layer));
-  const code = await runInvocation(main(args).pipe(Effect.provide(app), Effect.scoped));
+  const code = await runInvocation(
+    main(args, options.program).pipe(Effect.provide(app), Effect.scoped),
+  );
   return { code, stdout, stderr };
+}
+
+/** Checks both forms of a command failure, including the stream each one belongs on. */
+export async function expectFailure(
+  args: string[],
+  error: { code: string; message: string; repair: string; diagnostic?: string },
+  options: RunOptions = {},
+) {
+  expect(await relay(args, options)).toEqual({
+    code: 2,
+    stdout: "",
+    stderr: `relay: ${error.message} ${error.repair}\n`,
+  });
+  const { stdout, ...status } = await relay([...args, "--json"], options);
+  expect(status).toEqual({ code: 2, stderr: "" });
+  expect(JSON.parse(stdout)).toEqual({ ok: false, error });
 }
