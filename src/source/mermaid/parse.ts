@@ -96,8 +96,16 @@ function forgiving(source: string) {
     .replace(/^([ \t]*subgraph[ \t][^\n]*?\])([^\S\r\n]+)(\r?\n)/gm, '$1$3$2')
 }
 
+/** The last source and its code. Everything that reads one diagram asks for the same one, some for each statement. */
+let last = { source: '', code: '' }
+
 /** Returns the source with everything but the diagram blanked, so offsets still match. */
-export function codeOf(source: string) {
+export function codeOf(source: string): string {
+  if (source !== last.source) last = { source, code: blankedAround(source) }
+  return last.code
+}
+
+function blankedAround(source: string): string {
   const text = forgiving(source)
   const { bodyStart, directives } = preprocess(text)
   const { holes } = sourceView(

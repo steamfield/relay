@@ -79,7 +79,7 @@ const commit = record({
   id: optional(written),
   message: optional(written),
   branch: written,
-  tags: list(written, 1000),
+  tags: atMost(1000, 'tags on a commit', written, 0),
   merges: optional(written),
   copies: optional(written),
   reversed: optional(oneOf(true)),

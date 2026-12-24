@@ -191,3 +191,13 @@ for (const engine of [chromium, webkit])
       })), [])
     }
   })
+
+test('code in a topic is drawn and said as plain words, with nothing in it read as markup', async () => {
+  const source = 'mindmap\n root\n  Run `git *status*` now\n  An empty `` stays'
+  assert.deepEqual(read(source).picture.data.topics.map(({ name }) => name),
+    ['root', 'Run git *status* now', 'An empty `` stays'])
+  const { layouts } = await draw(source)
+  const words = layouts.wide.picture.svg.replace(/<\/text>/g, '\n').replace(/<[^>]*>/g, '')
+  assert.match(words, /Run git \*status\* now/)
+  assert.match(words, /An empty `` stays/)
+})

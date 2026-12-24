@@ -1,5 +1,6 @@
 /** Keeps the names an author gives the points of a line inside the chart, clear of each other and of the lines. */
 import { rounded, textWidth } from './mermaid-svg.js'
+import { placedText, textSize } from './xychart-markup.js'
 
 interface Name {
   left: number
@@ -20,6 +21,8 @@ const gap = 4
 const toBelow = 20
 /** The most lines a name moves up. Any further, and it wouldn't be clear which point it belongs to. */
 const mostLifts = 3
+/** The radius of the dot a single point gets. */
+const dot = 4
 /** Half the height of the letters. */
 const halfLetters = 5
 const pointName = /<text [^>]*transform="translate\(([-\d.]+),([-\d.]+)\)[^>]*>(.*?)<\/text>/gs
@@ -32,6 +35,23 @@ const pointsOf = (group: string): Point[] =>
     const [x, y] = pair.split(',').map(Number)
     return { x, y }
   })
+
+/** Where the letters of a value on a bar are, from where Mermaid hangs the text. */
+const besideHook: Record<string, number> = { auto: -halfLetters, hanging: halfLetters }
+const startsAt: Record<string, number> = { start: 0, middle: 0.5, end: 1 }
+
+/** The places the values of the bars take. */
+const valuesOf = (bars: readonly string[]): Name[] =>
+  bars.flatMap((group) => [...group.matchAll(placedText)]).map(([text, x, y, words]) => {
+    const width = textWidth(words, textSize)
+    const left = +x - width * (startsAt[/ text-anchor="(\w+)"/.exec(text)?.[1] ?? 'start'] ?? 0)
+    return { left, right: left + width, y: +y + (besideHook[/ dominant-baseline="(\w+)"/.exec(text)?.[1] ?? 'auto'] ?? 0) }
+  })
+
+/** Draws a dot where a line has a single point, because a path that goes nowhere paints nothing. */
+const withDot = (group: string) =>
+  group.replace(/<path d="M([-\d.]+),([-\d.]+)Z"([^>]*?) stroke-width="[^"]*"([^>]*>)/g,
+    `<circle cx="$1" cy="$2" r="${dot / 2}"$3 stroke-width="${dot}"$4`)
 
 /** Whether the line from one point to the next goes through the name. */
 function crosses({ left, right, y }: Name, a: Point, b: Point): boolean {
@@ -57,16 +77,17 @@ export interface Room {
  * would hang over the edge. Then come the one below and those further up. A name without a free place is left out,
  * and the table has it.
  *
+ * @param bars - The groups of the bars as they are drawn, whose values the names keep clear of.
  * @returns The groups, and how far the names reach to the right.
  */
-export function pointNamesApart(groups: readonly string[], room: Room, lying: boolean) {
+export function pointNamesApart(groups: readonly string[], bars: readonly string[], room: Room, lying: boolean) {
   const paths = groups.map(pointsOf)
   const isOnLine = (name: Name) =>
     paths.some((points) => points.some((point, i) => i > 0 && crosses(name, points[i - 1], point)))
-  const placed: Name[] = []
+  const placed = valuesOf(bars)
   let reach = room.right
   const lines = groups.map((group) =>
-    group.replaceAll(written, `font-size="${size}"`).replace(pointName, (text, x, y, words) => {
+    withDot(group).replaceAll(written, `font-size="${size}"`).replace(pointName, (text, x, y, words) => {
       const width = textWidth(words, size)
       // Beside lying bars a name starts next to its point, and Mermaid puts the middle of it over a standing one.
       const left = lying ? +x : Math.max(room.left + gap, Math.min(+x - width / 2, room.right - width))

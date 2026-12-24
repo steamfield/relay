@@ -40,27 +40,29 @@ function hasValues(node) {
   return Boolean(clause.name) || !names || names.some(({ isTypeOnly }) => !isTypeOnly)
 }
 
-/** The modules of Relay whose values a file imports, also the ones it loads later. */
-function importsOf(file) {
+/** What a file imports the values of, as it's written, also what it loads later. */
+function specifiersIn(file) {
   const found = []
-  const add = ({ text }) => {
-    if (!text.startsWith('.')) return
-    const target = join(dirname(file), text)
-    const written = existsSync(target) ? target : target.replace(/\.js$/, '.ts')
-    assert.ok(existsSync(written), `${nameOf(file)} imports ${text}, which isn't there`)
-    found.push(nameOf(written))
-  }
   const visit = (node) => {
     if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) {
-      if (hasValues(node)) add(node.moduleSpecifier)
+      if (hasValues(node)) found.push(node.moduleSpecifier.text)
     } else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
-      if (ts.isStringLiteral(node.arguments[0])) add(node.arguments[0])
+      if (ts.isStringLiteral(node.arguments[0])) found.push(node.arguments[0].text)
     }
     ts.forEachChild(node, visit)
   }
   visit(ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest))
   return found
 }
+
+/** The modules of Relay among them. */
+const importsOf = (file) =>
+  specifiersIn(file).filter((text) => text.startsWith('.')).map((text) => {
+    const target = join(dirname(file), text)
+    const written = existsSync(target) ? target : target.replace(/\.js$/, '.ts')
+    assert.ok(existsSync(written), `${nameOf(file)} imports ${text}, which isn't there`)
+    return nameOf(written)
+  })
 
 const files = globSync('**/*.{ts,mjs}', { cwd: src }).filter((name) => !/\.d\.m?ts$/.test(name))
 const graph = new Map(files.map((name) => [name.replaceAll('\\', '/'), importsOf(join(src, name))]))
@@ -86,9 +88,12 @@ test('no module uses itself through others', () => {
   for (const name of graph.keys()) visit(name, [])
 })
 
-test('only the parsers and one other module use Mermaid', () => {
-  const users = files.filter((name) => /from '(?:@mermaid-js\/|mermaid)|import\('(?:@mermaid-js\/|mermaid)/.test(
-    readFileSync(join(src, name), 'utf8')))
-  assert.ok(users.length > 5)
-  assert.deepEqual(users.filter((name) => !name.startsWith('source/mermaid/')), ['picture/mermaid.ts'])
+test('only the parsers read with Mermaid, and one other module draws with it', () => {
+  // A parser needs the language of a diagram. The rest of a diagram's package draws, and is several times larger.
+  const reads = /^@mermaid-js\/(?:diagram-[a-z]+\/language|core\/(?:parser-kit(?:\/support)?|preprocess|text)|shared\/parser\/[a-z-]+)$/
+  const uses = files.flatMap((name) =>
+    specifiersIn(join(src, name)).filter((text) => /^(?:@mermaid-js\/|mermaid)/.test(text)).map((text) => [name, text]))
+  assert.ok(uses.length > 20)
+  const allowed = ([name, text]) => (name.startsWith('source/mermaid/') ? reads.test(text) : name === 'picture/mermaid.ts')
+  assert.deepEqual(uses.filter((use) => !allowed(use)), [])
 })

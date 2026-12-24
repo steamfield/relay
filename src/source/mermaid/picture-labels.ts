@@ -23,7 +23,7 @@ const leftOut: [what: string, written: RegExp][] = [
   ['icons', /fa[bdklrs]?:fa-\w/],
   ['HTML', new RegExp(
     '<\\/?(?:blockquote|button|code|dd|div|dl|dt|font|form|h[1-6]|header|hr|iframe|img|input|kbd|label|li|main|mark' +
-      '|nav|ol|p|pre|script|section|small|span|style|svg|table|tbody|td|th|thead|tr|ul)(?:[\\s/][^<>]*)?>',
+      '|nav|ol|p|pre|script|section|small|span|style|svg|table|tbody|td|th|thead|tr|ul)(?:[\\s/][^<>]*)?>', 'i',
   )],
 ]
 
@@ -50,7 +50,7 @@ interface Reading {
   ignored: Set<string>
 }
 
-/** Reads the tag, link, image or escape that starts here: the words it shows, and its length in the source. */
+/** Reads the tag, link, image, code or escape that starts here: the words it shows, and its length in the source. */
 function readMarkup(line: string, at: number, reading: Reading): [words: string, length: number] | undefined {
   const { markdown, linked, ignored } = reading
   const character = line[at]
@@ -64,6 +64,9 @@ function readMarkup(line: string, at: number, reading: Reading): [words: string,
     return tag ? ['', tag[0].length] : undefined
   }
   if (!markdown) return
+  // Code is drawn like the words around it, with nothing in it read as markup.
+  const end = character === '`' ? line.indexOf('`', at + 1) : -1
+  if (end > at + 1) return [line.slice(at + 1, end), end + 1 - at]
   if (character === '\\' && escapable.test(line[at + 1] ?? '')) return [line[at + 1], 2]
   // Mermaid shows an image as it's written.
   const image = character === '!' && matchAt(markdownLink, line, at + 1)

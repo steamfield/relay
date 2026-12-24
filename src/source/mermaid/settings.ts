@@ -1,4 +1,5 @@
 /** Reads the settings an author gave a picture. Mermaid never sees them, only what Relay takes from them. */
+import { decodeEntities } from '@mermaid-js/core/text'
 import type { PreprocessResult, YamlPair } from '@mermaid-js/core/preprocess'
 import { readColor } from '../../color/value.js'
 import type { OwnColor, Picture, PictureKind } from '../../contract.js'
@@ -64,7 +65,7 @@ function written(keys: YamlPair[], { directives, diagnostics }: PreprocessResult
   return [...front, ...direct, ...unsafe]
 }
 
-/** Checks an option's value. A size among the theme's variables can be text, such as "5px". */
+/** Checks an option's value. A size among the theme's variables can be text, such as "5px". A name has to show. */
 function readOption(rule: OptionRule, value: unknown): string | number | boolean | undefined {
   if (rule.type === 'flag') return typeof value === 'boolean' ? value : undefined
   if (rule.type === 'number') {
@@ -74,7 +75,8 @@ function readOption(rule: OptionRule, value: unknown): string | number | boolean
   }
   if (typeof value !== 'string') return
   if (rule.type === 'choice') return rule.choices.includes(value) ? value : undefined
-  return [...value].length <= rule.most && !/\p{Cc}/u.test(value) ? value : undefined
+  const isSeen = decodeEntities(value).trim() !== ''
+  return isSeen && [...value].length <= rule.most && !/\p{Cc}/u.test(value) ? value : undefined
 }
 
 /** Finds an author's name for each color that can be set, in the order of the variables. */
@@ -87,12 +89,16 @@ function colorsOf(variables: readonly Variable[]) {
   return colors
 }
 
+/** The setting that has a color for each series. */
+const colorList = 'plotColorPalette'
 /** One color of a list such as `#0f3d5c, rgb(1, 2, 3)`, where a comma can be in a color too. */
 const listedColor = /(?:[^,(]|\([^)]*\))+/g
 
+const isColor = (value: unknown): value is string => typeof value === 'string' && !!readColor(value, '#ffffff')
+
 /** Gives each color of the series a name of its own, because an author writes them as one list. */
 function eachColor(setting: Setting): Setting[] {
-  if (setting.key !== 'plotColorPalette' || typeof setting.value !== 'string') return [setting]
+  if (setting.key !== colorList || typeof setting.value !== 'string') return [setting]
   return (setting.value.match(listedColor) ?? []).map((value, i) => ({ ...setting, key: setting.key + i, value }))
 }
 
@@ -104,7 +110,7 @@ function take(
   function takesColor({ key, value, valueRange }: Setting, within?: string) {
     const variable = colors.get(key)
     if (!variable || variable.within !== within) return false
-    if (typeof value !== 'string' || !readColor(value, '#ffffff')) return false
+    if (!isColor(value)) return false
     own.set(key, { name: key, color: value.trim(), use: variable.use!, range: locate(valueRange) })
     return true
   }
@@ -115,15 +121,20 @@ function take(
     options[key] = read
     return true
   }
+  /** Takes a color, or a list of them in place of the whole list before it. Says whether nothing in it was left out. */
+  function takesColors(setting: Setting, within: string) {
+    const isList = setting.key === colorList
+    // A list can have more colors than there are series. Those have nothing to color, as in Mermaid.
+    const parts = eachColor(setting).filter(({ key }) => !isList || colors.has(key))
+    if (isList && parts.some(({ value }) => isColor(value)))
+      for (const name of own.keys()) if (name.startsWith(colorList)) own.delete(name)
+    return parts.length > 0 && !parts.map((part) => takesColor(part, within)).includes(false)
+  }
   /** A map of colors inside the theme's variables is only left out by the names in it that Relay doesn't take. */
   function leftOfTheme(setting: Setting): Setting[] {
     const { key, inside } = setting
     if (inside && type.variables.some(({ within }) => within === key))
-      return inside.filter((entry) => {
-        // A list can have more colors than there are series. Those have nothing to color, as in Mermaid.
-        const taken = eachColor(entry).map((part) => takesColor(part, key))
-        return !taken.includes(true)
-      })
+      return inside.filter((entry) => !takesColors(entry, key))
     return takesColor(setting) || takesOption(setting, true) ? [] : [setting]
   }
   return settings.flatMap((setting) => {

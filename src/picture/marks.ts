@@ -58,8 +58,8 @@ const piece = /<(\/?)([a-zA-Z]+)((?: [\w:-]+="[^"]*")*)(\/?)>|[^<]+/gy
 const attribute = / ([\w:-]+)="([^"]*)"/g
 /** What Mermaid writes for scripts, styles and screen readers. Some of it repeats the author's text. */
 const isLeftOut = (name: string) => /^(?:id|class|style|role|opacity|aria-.+|data-.+)$/.test(name)
-/** Raised, lowered, underlined and struck text in a label. Relay shows a label plain, on one baseline. */
-const labelStyles = ['dy', 'text-decoration']
+/** Raised, lowered, underlined and struck text and code in a label. Relay shows a label plain, on one baseline. */
+const labelStyles = ['dy', 'text-decoration', 'font-family']
 /** Relay says these itself, as text beside the drawing. */
 const spokenElements = ['title', 'desc']
 const rootAttributes = ['xmlns', 'viewBox']

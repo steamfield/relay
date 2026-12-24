@@ -67,7 +67,9 @@ test('the manifest records the lockfile of the relay command', () => {
 
 test('no artifact carries local paths, private directories, source maps or stale files', () => {
   const roots = [first, candidate.web, candidate.site, join(directory, 'library'), join(directory, 'extension')]
-  const identity = new RegExp(`\\b(${[userInfo().username, hostname()].map(RegExp.escape).join('|')})\\b`, 'i')
+  // A name such as `rr` or `prod`, as on a test host, is also a word in any bundle. Its paths are looked for below.
+  const names = [userInfo().username, hostname()].filter((name) => name.length > 4)
+  const identity = names.length ? new RegExp(`\\b(${names.map(RegExp.escape).join('|')})\\b`, 'i') : /(?!)/
   const found = []
   for (const root of roots) {
     const files = readdirSync(root, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())

@@ -37,11 +37,12 @@ function plotsApart(svg: string, { series, hasValuesOutside }: Chart, lying: boo
   const groups = [...svg.matchAll(plotGroup)].map(([markup, type]) => ({ markup, type }))
   if (groups.length !== series.length || groups.some(({ type }, i) => type !== series[i]))
     throw new Error('Mermaid drew other series than the chart has.')
-  const bars = groups.filter(({ type }) => type === 'bar').map(({ markup }) => markup)
+  const bars = barsApart(
+    groups.filter(({ type }) => type === 'bar').map(({ markup }) => markup), lying, hasValuesOutside)
   const lines = groups.filter(({ type }) => type === 'line').map(({ markup }) => markup)
   const forNames = roomForPoints(svg, lying)
-  const named = pointNamesApart(lines, forNames, lying)
-  const ordered = [...barsApart(bars, lying, hasValuesOutside), ...named.lines]
+  const named = pointNamesApart(lines, bars, forNames, lying)
+  const ordered = [...bars, ...named.lines]
   const drawn = svg.replace(plotGroup, () => ordered.shift()!)
   const hasNames = lines.some((markup) => markup.includes('<text '))
   // Mermaid keeps room on both sides for names over the first and last points, which are now inside.

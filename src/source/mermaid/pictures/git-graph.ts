@@ -90,7 +90,9 @@ function parseGit(source: string, locate: Locate, options: Picture['options']): 
   checkGit(problems.find(isError), locate)
   checkSyntax(source, code, locate, problems, repair)
   const statements = new Map(ast.children.map((node) => [node.id, node]))
-  return { document: ast, model, code, header: header!, statements, repeated: diagnostics, locate }
+  return { document: ast, model, code, header: header!, statements, locate,
+    repeated: diagnostics.filter(({ code }) => code === 'GIT_DUPLICATE_ID'),
+  }
 }
 
 /** The settings that decide which names a source can check out, and in what order branches are drawn. */
@@ -219,30 +221,15 @@ function drawnOf({ document, model, code, header, statements, locate }: GitTree,
   )
 }
 
-/** Leaves out a name for the main branch that shows nothing. Only this reader knows what a name shows. */
-function withoutBlankMain(options: Picture['options']): Picture['options'] {
-  const { mainBranchName, ...rest } = options
-  return typeof mainBranchName === 'string' && !shown(mainBranchName) ? rest : options
-}
-
-/** Says it as `readSettings` does for every other setting that can't be used, which has no place for this one. */
-const ignoredMainBranch = ({ header, locate }: GitTree): Notice => ({
-  code: 'W_IGNORED', places: [locate(header)],
-  message: () => 'Relay ignores these settings: mainBranchName.',
-  repair: 'Remove them, or keep them for Mermaid.',
-})
-
 function readGitGraph(source: string): PictureGraph {
   const locate = locator(source)
   const settings = readSettings('gitGraph', source, locate)
-  const options = withoutBlankMain(settings.options)
-  const tree = parseGit(source, locate, options)
+  const tree = parseGit(source, locate, settings.options)
   const ignored = new Set<string>()
   const data: PictureData = { kind: 'gitGraph', branches: readBranches(tree), commits: readCommits(tree) }
   return pictureGraph({
-    source, header: tree.header, statements: tree.document.children, locate, ignored,
-    settings: { ...settings, options }, title: readTitle(tree, ignored), data, drawn: drawnOf(tree, options),
-    warnings: [...(options === settings.options ? [] : [ignoredMainBranch(tree)]), ...repeatedIds(tree)],
+    source, header: tree.header, statements: tree.document.children, locate, settings, ignored,
+    title: readTitle(tree, ignored), data, drawn: drawnOf(tree, settings.options), warnings: repeatedIds(tree),
   })
 }
 

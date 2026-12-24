@@ -420,3 +420,17 @@ test('a chart much wider than it is high can be drawn in a narrow column', async
   const source = '---\nconfig:\n  xyChart:\n    width: 2000\n    height: 200\n---\nxychart\nx-axis [A, B, C]\nbar [-3, 0, 6]'
   value(await layout(value(parse(source)), 328))
 })
+
+test('the name of a point stays clear of the values on the bars', async () => {
+  for (const header of ['xychart', 'xychart horizontal']) {
+    const { layouts } = value(await compile(`${header}\nx-axis [A, B, C]\nbar [10, 20, 30]\nline [5 "Goal", 10, 15]`))
+    for (const { picture } of Object.values(layouts)) await assertApart(picture.svg, ['Goal', '10', '20', '30'])
+  }
+})
+
+test('a line with one point is a dot in its color', async () => {
+  const svg = await svgOf(chart({ names: ['A'], series: [{ type: 'line', values: [25] }] }))
+  assert.match(svg, /<circle [^>]*r="2" fill="none" stroke="@line1" stroke-width="4"\/>/)
+  const longer = await svgOf(chart({ names: ['A', 'B'], series: [{ type: 'line', values: [25, 30] }] }))
+  assert.doesNotMatch(longer, /<circle/)
+})

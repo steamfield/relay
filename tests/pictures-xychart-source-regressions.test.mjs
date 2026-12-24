@@ -75,10 +75,23 @@ test('colors belong to the series in the order they are written', () => {
     [['plotColorPalette0', '#112233', 'line'], ['plotColorPalette1', 'rgb(1, 2, 3)', 'area']])
 })
 
-test('a list of colors with something else in it keeps the colors and never reaches Mermaid', () => {
+const palette = (list) => `%%{init: ${JSON.stringify({ themeVariables: { xyChart: { plotColorPalette: list } } })}}%%\n`
+
+test('a later list of colors takes the place of the whole earlier one, unless it has no color', () => {
+  const colorsOf = (...lists) => read(lists.map(palette).join('') + 'xychart\nbar [1]\nbar [2]').picture.own.map(({ color }) => color)
+  assert.deepEqual(colorsOf('#123, #456', '#abc'), ['#abc'])
+  assert.deepEqual(colorsOf('#123, #456', 'url(x)'), ['#123', '#456'])
+})
+
+test('a list with more colors than series warns only about the ones that count', () => {
+  assert.deepEqual(warned(palette('#abc, url(x)') + 'xychart\nbar [1]'), [])
+})
+
+test('a list of colors with something else in it keeps the colors, says so and never reaches Mermaid', () => {
   const settings = '---\nconfig:\n  themeVariables:\n    xyChart:\n      plotColorPalette: "#abc, url(x)"\n---\n'
-  const { picture } = read(settings + 'xychart\nbar [1]\nbar [2]')
+  const { picture, warnings } = read(settings + 'xychart\nbar [1]\nbar [2]')
   assert.deepEqual(picture.own.map(({ color }) => color), ['#abc'])
+  assert.deepEqual(warnings.map(({ message }) => message), ['Relay ignores these settings: plotColorPalette.'])
   assert.doesNotMatch(picture.source, /url/)
 })
 

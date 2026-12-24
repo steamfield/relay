@@ -18,6 +18,8 @@ const clear = 4
 const branchNameSize = 15
 /** The size of labels and tags when the author chose none. */
 const labelSize = 13
+/** Half the height of a commit, with room for the outline of the largest kind. */
+const commitRadius = 10
 /** How far the outline of a tag reaches past its words, on both sides together. */
 const tagSides = 16
 /** Where the first commit is, and where the box of a branch's name ends when labels are turned and when they aren't. */
@@ -69,12 +71,14 @@ function gapAcross(picture: Picture, { branches }: GitGraph, commits: Measured):
   const longest = Math.max(0, ...above.map(({ label }) => label))
   // Where the lowest corner of the ground behind the longest label is, turned by 45 degrees.
   const turned = Math.SQRT1_2 * (longest + 1.2 * (size - labelSize)) + 27
-  const label = picture.options.rotateCommitLabel === false ? 16 + 1.3 * size : turned
+  const named = picture.options.rotateCommitLabel === false ? 16 + 1.3 * size : turned
+  // Tags can reach a commit that has no label.
+  const label = longest ? named : commitRadius
   const tags = Math.max(0, ...below.map(({ tags }) => tags))
   // Half a commit, or the tags, which stand on each other.
   const tagSize = sizeOf(picture, 'tagLabelFontSize')
   const tag = tags ? 21 + 0.6 * tagSize + tagStep(tagSize) * (tags - 1) : 8
-  return longest ? label + tag + clear : 0
+  return longest || tags ? label + tag + clear : 0
 }
 
 /** Mermaid gives the box of each branch's name this much more width, and the drawing puts half on each side. */

@@ -227,6 +227,25 @@ describe('mistakes', () => {
       ])
     })
 
+  test('settings that can’t be used share one warning, where the first is', () => {
+    const source = '%%{init: {"gitGraph": {"mainBranchName": " "}, "theme": "dark"}}%%\n' + graph('commit')
+    assert.deepEqual(value(parse(source)).warnings.map(({ message, range }) => [message, range.start]),
+      [['Relay ignores these settings: mainBranchName, theme.', 0]])
+  })
+
+  test('a directive Mermaid can’t read says nothing about commits', () => {
+    const source = '%%{init: {bad: 123}}%%\n' + graph('commit')
+    assert.deepEqual(value(parse(source)).warnings.map(({ message }) => message), ['Relay ignores these settings: init.'])
+  })
+
+  test('a commit can have 1000 tags and no more', async () => {
+    const tagged = (count) => compile(graph('commit' + ' tag:"v"'.repeat(count)))
+    value(await tagged(3))
+    const { diagnostics } = await tagged(1001)
+    assert.deepEqual(diagnostics.map(({ code, message }) => [code, message]),
+      [['E_LIMIT', 'A diagram can have up to 1000 tags on a commit.']])
+  })
+
   test('100 commits and 12 branches are drawn', async () => {
     const source = graph('commit', ...many(11, (i) => 'branch b' + i), ...many(99, () => 'commit msg:"Same"'))
     const { layouts, picture } = value(await compile(source))
@@ -436,4 +455,25 @@ test('an author’s color for a branch and its tag text changes only when it can
   assert.match(svg, /<text [^>]*fill="#121816"[^>]*>Trial</)
   const dark = value(renderSvg(diagram, { layout: 'wide', theme: 'dark' }))
   assert.match(dark, /<text [^>]*fill="#dfe8e4"[^>]*>Trial</)
+})
+
+test('tags end below a commit of the branch above that has no label', async () => {
+  const tags = [1, 2, 3, 4, 5].map((i) => ` tag:"${i}"`).join('')
+  const source = '%%{init: {"gitGraph": {"parallelCommits": true}}}%%\n' +
+    graph('commit', 'branch dev', 'commit' + tags, 'checkout main', 'commit')
+  const { layouts } = value(await compile(source))
+  const { svg } = layouts.wide.picture
+  const tops = [...svg.matchAll(/<polygon points="([^"]*)"/g)]
+    .map(([, points]) => Math.min(...points.split(' ').map((point) => Number(point.split(',')[1]))))
+  const [main] = [...svg.matchAll(/<circle cx="[^"]*" cy="([^"]*)" r="8"/g)].map(([, y]) => Number(y)).sort((a, b) => a - b)
+  assert.equal(tops.length, 5)
+  assert.ok(Math.min(...tops) > main + 8, `${tops} under ${main}`)
+})
+
+test('a size with many digits is drawn at that size', async () => {
+  const theme = { commitLabelFontSize: 13.3333333, tagLabelFontSize: 13.3333333 }
+  const source = `%%{init: ${JSON.stringify({ themeVariables: theme })}}%%\n` + graph('commit id:"A" tag:"B"')
+  const { layouts } = value(await compile(source))
+  for (const { picture } of Object.values(layouts))
+    for (const words of ['A', 'B']) assert.match(picture.svg, new RegExp(`<text [^>]*font-size="13.33"[^>]*>${words}<`))
 })

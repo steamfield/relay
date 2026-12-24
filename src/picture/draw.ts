@@ -65,11 +65,14 @@ function merged(under: Settings, over: Settings): Settings {
   return { ...under, ...Object.fromEntries(inside) }
 }
 
+/** Mermaid takes no size with many digits, and draws 10 px in its place. */
+const short = (value: unknown) => (typeof value === 'number' ? Math.round(value * 100) / 100 : value)
+
 /** The config of one call. It has every setting Mermaid gets, because the source can't have any. */
 function configOf({ kind, options }: Picture, arrangement: Arrangement, colors: Record<string, unknown>) {
   const type = pictureTypes[kind]
-  const chosen = Object.entries({ ...options, ...arrangement.options })
-  const isVariable = ([name]: [string, unknown]) => !!type.options[name].variable
+  const chosen = Object.entries({ ...options, ...arrangement.options }).map(([name, value]) => [name, short(value)] as const)
+  const isVariable = ([name]: readonly [string, unknown]) => !!type.options[name].variable
   const section = Object.fromEntries(chosen.filter((option) => !isVariable(option)))
   return {
     theme: 'base' as const,

@@ -21,6 +21,12 @@ const headers: [header: RegExp, message: string, name: string][] = [
     [new RegExp(header.source, 'i'), 'Expected ' + name + '.', name]),
 ]
 
+/** The words a diagram Relay draws can start with. */
+export const startWords = [
+  'flowchart', 'sequenceDiagram', 'stateDiagram-v2', 'erDiagram', 'classDiagram', 'gantt',
+  ...pictureReaders.map(({ name }) => name),
+]
+
 /**
  * Looks past front matter, directives and comments. Broken ones can hide the header, so when nothing
  * is left, use the first line that looks like a header.

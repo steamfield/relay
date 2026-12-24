@@ -4,8 +4,9 @@ import { issue } from './diagnostic.mjs'
 import { project } from './graph.mjs'
 import { outerSource } from './mermaid/embeds.js'
 import { codeOf } from './mermaid/parse.js'
-import { diagramType } from './mermaid/header.js'
+import { diagramType, startWords } from './mermaid/header.js'
 import { readPath, segment } from '../paths.js'
+import { joined } from '../sentences.js'
 import { pictureNames } from '../picture/kinds.js'
 
 const maxDepth = 4
@@ -96,7 +97,7 @@ function inside(block, context, depth) {
       problem: issue(
         'E_UNSUPPORTED',
         'Relay can’t draw this kind of diagram.',
-        'Start with flowchart, sequenceDiagram, stateDiagram-v2, erDiagram, classDiagram, gantt or pie.',
+        `Start with ${joined(startWords, 'or')}.`,
         span(block, first.index, first[0].length),
       ),
     }
