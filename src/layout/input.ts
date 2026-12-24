@@ -231,9 +231,11 @@ function validatePlan({ type, plan, nodes, groups }: View) {
  * Mermaid reads settings out of the text it draws, so a picture someone made or changed by hand is checked as
  * strictly as one from a page.
  */
-function validatePicture({ type, picture }: View) {
+function validatePicture({ type, picture, nodes }: View) {
   if ((type === 'picture') !== (picture !== undefined)) invalid('picture')
-  if (picture) checkPicture(picture)
+  if (!picture) return
+  if (nodes[0].id !== 'picture' || nodes[0].inside) invalid('picture')
+  checkPicture(picture)
 }
 
 /** @throws {LayoutError} If no drawing is made for a column of this width. */
