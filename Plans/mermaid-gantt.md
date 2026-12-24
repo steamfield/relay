@@ -986,6 +986,7 @@ The files are `tests/gantt-arrive.test.mjs`, `gantt-return.test.mjs`, `gantt-tod
 | d | M | src/reader/, apps/vscode/src/panel.mjs, apps/vscode/src/worker.mjs, apps/site/mount.mjs, Architecture.md, Apps.md, tests/gantt-reader-regressions.test.mjs | contracts, src/publish/root.ts, src/player/gantt-lead.ts | tests/gantt-reader.test.mjs, tests/reader.test.mjs, tests/vscode.test.mjs, tests/site.test.mjs | codex | merged | deliver/mermaid-run-4-3d | links hold after every edit |
 
 Scaffold: b83071f
+Tag: mermaid-run-4-phase-3
 
 Tests: Codex writes those of lanes a and c, Opus those of b and d.
 
@@ -1333,6 +1334,7 @@ No question is left for the owner.
 
 ## Log
 
+- 23 December: phase 3 landed at `ab6138a`. `npm run verify` had 7,191 passes of 7,218 with 27 skipped, and the landing page's gate 151 with 3 skipped. A plan's page script is 6,083 bytes, the bootstrap 35,808. Added while building: `history.scrollRestoration`, a router's copy of our state, and a page that scrolls inside an element, all under "History". Its reviews run while phase 4 is built.
 - 23 December: phase 4's scaffold. Bootstrap 35,807, explorer 35,101, `validate` 257,490, and 5,024 for a plan. All of the phase was written once as a prototype and tried in Chromium with a prototype of lane 3b: there, Back and Forward at both widths, a plan inside its shop that nobody had opened, print, destroying the article, and edits in Read. It isn't in the repository, apart from the wiring and the look. Found against the code and changed above:
   - With planned tasks in `ties`, every new date built the shop again. That ended an open visit and paused a story, and merged tests of phase 3 forbid both. The reader now changes only the words. `matches.ts` doesn't change.
   - Swapping the line itself didn't last. A player puts back the elements it started with when its view closes, so the element has to be there from the start.
