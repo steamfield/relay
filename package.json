@@ -21,6 +21,7 @@
     "./source": "./dist/source/index.js",
     "./story": "./dist/story/index.js",
     "./layout": "./dist/layout/index.js",
+    "./link": "./dist/link/index.js",
     "./author": "./dist/author/index.js",
     "./markdown": "./dist/markdown/index.js",
     "./payload": "./dist/payload/index.js",
