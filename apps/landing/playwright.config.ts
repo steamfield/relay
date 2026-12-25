@@ -19,7 +19,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npx astro preview --host 127.0.0.1 --port ${port} --ignore-lock`,
+    // Cloudflare's own runtime, so a page a header breaks fails here too.
+    command: `npx wrangler dev --ip 127.0.0.1 --port ${port} --inspector-port 0`,
+    env: { WRANGLER_SEND_METRICS: "false" },
     url: baseURL,
     reuseExistingServer: false,
   },

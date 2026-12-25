@@ -76,7 +76,7 @@ test("a page is checked for changes and can't be framed", async () => {
 test("a page runs only this site's scripts, so Cloudflare can't add its analytics", async () => {
   for (const path of ["/", "/docs/", "/privacy/", "/no-such-page/"]) {
     const policy = (await get(path)).headers.get("content-security-policy");
-    assert.equal(policy, "script-src 'self' 'unsafe-inline'", path);
+    assert.equal(policy, "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'", path);
   }
 });
 

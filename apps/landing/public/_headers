@@ -9,12 +9,12 @@
 
 # Cloudflare adds its analytics script to every page of the zone, and the privacy page says what this site
 # sends, so scripts come only from here. `no-transform` would keep that script out too, but it also turns
-# off compression.
+# off compression. The docs search is WebAssembly, which needs a permission of its own.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
-  Content-Security-Policy: script-src 'self' 'unsafe-inline'
+  Content-Security-Policy: script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'
 
 # Playground promises that a diagram stays in the browser. This policy is what holds it to that: no
 # request can go anywhere but here. scripts/web/server.mjs sends the same one.
