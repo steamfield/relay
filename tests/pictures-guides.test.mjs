@@ -15,7 +15,7 @@ for (const page of pages)
     const missing = names.filter((name) => !name.test(prose))
     const outdated = prose.split(/[.!?|]/).filter((sentence) => {
       if (/\b(?:six|6) (?:diagram )?(?:types|kinds)\b/i.test(sentence)) return true
-      if (!names.some((name) => name.test(sentence)) && !/charts (?:that )?Mermaid draws/i.test(sentence)) return false
+      if (!names.some((name) => name.test(sentence))) return false
       return /\bstill to come\b|\bnot yet (?:drawn|supported)\b|\bdoes(?:n['’]t| not) (?:draw|support)\b/i.test(sentence)
     })
     assert.deepEqual({ missing, outdated }, { missing: [], outdated: [] })

@@ -1,4 +1,4 @@
-/** What Relay changes in the axes of an XY chart before reading the values, and what an axis can't have. */
+/** Checks an XY chart's axes and puts them before the series that use them. */
 import type { XyChartAxisNode, XyChartDocument } from '@mermaid-js/diagram-xychart/language'
 import { pictureTypes } from '../../../picture/kinds.js'
 import { fail } from '../../syntax.mjs'

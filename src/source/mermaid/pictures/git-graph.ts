@@ -101,7 +101,7 @@ const mainBranch = ({ mainBranchName, mainBranchOrder }: Picture['options']) => 
   ...(typeof mainBranchOrder === 'number' && { mainBranchOrder }),
 })
 
-/** The words as they are seen. Mermaid draws marks and HTML as they are written, and an entity as its character. */
+/** Keeps marks and HTML as written and reads an entity as its character. */
 const shown = (written: string) => decodeEntities(written).replace(/\s+/g, ' ').replace(/\p{Cc}/gu, '').trim()
 
 /** @throws An error with a diagnostic at a text of more than 80 characters. */
@@ -177,7 +177,7 @@ function readCommit(commit: GitCommit, before: readonly PictureCommit[], tree: G
 }
 
 /**
- * Lists the commits Mermaid draws, in the order they were made.
+ * Lists the commits in the order they were made.
  * @throws A positioned diagnostic for a graph with nothing to draw, or with too much.
  */
 function readCommits(tree: GitTree): PictureCommit[] {

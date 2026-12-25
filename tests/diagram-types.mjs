@@ -199,9 +199,7 @@ export const types = [
   },
 ]
 
-/**
- * A type Mermaid draws. It never opens anything, so it has no `outside`, and its one part is made by Relay.
- */
+/** A chart has no `outside` because nothing opens inside it. Relay creates its only part. */
 export const picture = {
   type: 'picture',
   shares: [],

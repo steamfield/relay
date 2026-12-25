@@ -28,7 +28,7 @@ export interface ChartTree {
   locate: Locate
 }
 
-/** Mermaid draws every larger number as this one. */
+/** The largest magnitude the chart reader accepts. */
 const largest = 1e300
 /** Mermaid's code for a series above the x axis. */
 export const beforeAxis = 'XYCHART_PLOT_BEFORE_AXIS'

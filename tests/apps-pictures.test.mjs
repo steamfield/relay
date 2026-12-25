@@ -1,4 +1,4 @@
-/** The five types Mermaid draws, as someone meets them in Playground's examples, in Read and in VS Code. */
+/** The five chart types in Playground, Read and VS Code. */
 import test, { after, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'

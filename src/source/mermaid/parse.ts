@@ -1,7 +1,4 @@
-/**
- * Calls Mermaid's parsers, and turns their positions and errors into Relay's. A type Mermaid draws has its parser in
- * its own file in `pictures/`, which ends here too.
- */
+/** Calls Mermaid's parsers and turns their positions and errors into Relay's. */
 import { sourceView } from '@mermaid-js/core/parser-kit'
 import { preprocess } from '@mermaid-js/core/preprocess'
 import { parseClass as parseClasses } from '@mermaid-js/diagram-class/language'

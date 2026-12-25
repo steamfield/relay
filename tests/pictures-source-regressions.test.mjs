@@ -50,7 +50,7 @@ for (const [what, label, name] of [
   ['Markdown marks', '"`**Late** _parcel_`"', 'Late parcel'],
   ['marks outside a Markdown label', '"**Late**"', '**Late**'],
   ['a line break', '"Late<br/>parcel"', 'Late parcel'],
-  ['a tag Mermaid draws', '"<b>Late</b> parcel"', 'Late parcel'],
+  ['a formatting tag', '"<b>Late</b> parcel"', 'Late parcel'],
   ['a tag it doesn’t', '"<script>late</script>"', '<script>late</script>'],
   ['a link over two lines', '"<a href=\'#\'>Late<br>parcel</a>"', 'Late parcel'],
   ['a Markdown image', '"`![Late](a.png)`"', '![Late](a.png)'],
