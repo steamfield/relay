@@ -1,7 +1,12 @@
 ---
 /** One docs page. */
+import AgentDemo from "../../agent/AgentDemo.astro";
+import ColorsDemo from "../../colors/ColorsDemo.astro";
+import DocsBody from "../../components/docs/DocsBody.astro";
+import { demoOf } from "../../docs/demos";
 import DocsLayout from "../../layouts/DocsLayout.astro";
 import { readDocs } from "../../docs/entries";
+import ReaderDemo from "../../reader-demo/ReaderDemo.astro";
 
 export async function getStaticPaths() {
   const pages = await readDocs();
@@ -13,8 +18,16 @@ const index = pages.findIndex(({ id }) => id === Astro.params.id);
 const page = pages[index];
 if (!page) throw new Error(`No docs page has the address ${Astro.url.pathname}.`);
 const { Content } = page;
+const demo = demoOf(page.id);
 ---
 
 <DocsLayout page={page} previous={pages[index - 1]} next={pages[index + 1]}>
-  <Content />
+  <DocsBody page={page.id}>
+    <Content />
+    <Fragment slot="demo">
+      {demo === "colors" && <ColorsDemo />}
+      {demo === "reader" && <ReaderDemo />}
+      {demo === "agent" && <AgentDemo id="docs-agent" layout="stacked" />}
+    </Fragment>
+  </DocsBody>
 </DocsLayout>

@@ -1,0 +1,9 @@
+---
+/** An agent that draws with Relay, is told about its mistake, and fixes it. */
+interface Props {
+  /** Unique on the page. The drawings' element ids start with it. */
+  id: string;
+  /** Side by side where there is room, or always one above the other. */
+  layout: "wide" | "stacked";
+}
+---

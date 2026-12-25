@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { unified } from "@astrojs/markdown-remark";
+import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
 import { remarkRelay } from "@steamfield/relay/publish";
 import tailwind from "@tailwindcss/vite";
@@ -9,6 +10,7 @@ import { sourceListing } from "./src/docs/listing.ts";
 import { publishedLinks } from "./src/docs/page-links.ts";
 import { pageText } from "./src/docs/page-text.ts";
 import { tableBoxes } from "./src/docs/table-box.ts";
+import { searchIndex } from "./src/search/search-index.ts";
 import { site } from "./src/site.ts";
 import { relayTheme } from "./src/styles/relay-theme.ts";
 
@@ -23,7 +25,7 @@ export default defineConfig({
   trailingSlash: "always",
   build: { format: "directory" },
   cacheDir: "./.astro-cache",
-  integrations: [sitemap()],
+  integrations: [react(), sitemap(), searchIndex()],
   markdown: {
     // Relay is a remark plugin, and Astro's default processor doesn't run those. Without an `instanceId`
     // Relay names a document's figures after its text, so no two pages share an id.
