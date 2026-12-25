@@ -44,8 +44,8 @@ export const revisions: readonly Revision[] = [
     lines: lines.slice(kindsStart, storyStart),
   },
   {
-    title: "Story",
-    detail: "What gets sent, in order, and how each step ends.",
+    title: "Steps",
+    detail: "What gets sent, in order, and each part’s state afterwards.",
     lines: lines.slice(storyStart),
   },
 ];

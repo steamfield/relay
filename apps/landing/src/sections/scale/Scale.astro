@@ -21,14 +21,10 @@ if (!schedule) throw new Error("The winter plan has no Relay diagram in it.");
 ---
 
 <section aria-labelledby="scale-title" class="page pt-24 lg:pt-36" data-reveal>
-  <SectionHeading id="scale-title" title="It works for large systems too">
+  <SectionHeading id="scale-title" title="Large systems">
     <p>
-      This shop has 109 parts, and the first drawing shows ten. Open Background work to see how an
-      order ships, or Stripe to play what happens when a customer pays.
-    </p>
-    <p class="mt-4">
-      Orders goes further in. Order writer plays an order’s life, Order store shows what the shop
-      remembers, and Order API shows how the code fits together.
+      This shop has 109 parts in 20 diagrams. The first one shows ten parts. Open Stripe to play a
+      payment. Inside Orders are diagrams of an order’s states, the database tables and the classes.
     </p>
   </SectionHeading>
 
@@ -41,13 +37,12 @@ if (!schedule) throw new Error("The winter plan has no Relay diagram in it.");
     class="mt-10 lg:mt-14 lg:max-xl:-mx-8 lg:max-xl:**:[.relay-path]:px-8"
   />
 
-  {/* Under the shop: another line above it, and a link to this section shows too little to print it. */}
-  <p class="max-w-copy mt-10 sm:text-lg">
-    Open Reporting, then Dashboards, for the orders of the last six months.
-  </p>
-  <p class="max-w-copy mt-4 sm:text-lg">
-    The shop’s winter plan leads to what it changes. Press “Move to a new card provider” to see
-    Orders and Stripe marked above, then open Stripe to read what is planned for it.
+  <h3 class="text-relay-ink mt-14 text-2xl font-bold tracking-[-0.02em]">
+    A plan linked to the system
+  </h3>
+  <p class="mt-2 max-w-[44rem] sm:text-lg">
+    Press “Move to a new card provider” to go back up to the shop, where the two parts it changes
+    are marked. Open Stripe there to read what is planned for it.
   </p>
   <Diagram diagram={schedule} ownHeights data-scale-plan class="mt-6" />
 </section>

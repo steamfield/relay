@@ -21,14 +21,14 @@ const examples = [
   {
     value: "flowchart",
     label: "Flowchart",
-    caption: "An ordinary Mermaid flowchart works as it is, with nothing added",
+    caption: "A Mermaid flowchart, with nothing added for Relay",
     markdown: repairs,
     diagram: await publish(repairs, { id: "start", ...pasted }),
   },
   {
     value: "sequence",
     label: "Sequence",
-    caption: "An ordinary Mermaid sequence diagram works as it is, with nothing added",
+    caption: "A Mermaid sequence diagram, with nothing added for Relay",
     markdown: order,
     diagram: await publish(order, { id: "start-sequence", ...pasted }),
   },
@@ -37,19 +37,18 @@ const listed = (markdown: string) => ["```mermaid", ...firstDiagram(markdown), "
 ---
 
 <section id="start" aria-labelledby="start-title" class="page pt-24 lg:pt-36" data-reveal>
-  <SectionHeading id="start-title" title="Try it with your own diagram" alignTop>
+  <SectionHeading id="start-title" title="Try it with your own diagram">
     <p>
-      Paste a Mermaid flowchart, sequence diagram or Gantt chart into the playground and see it
-      drawn. It runs in your browser, so the diagram stays on your computer.
+      Paste a Mermaid diagram into the playground. It’s drawn in your browser and isn’t uploaded.
     </p>
-    <Button href={site.playground} plate="store" size="large" class="mt-8">
+  </SectionHeading>
+  <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4 text-base">
+    <Button href={site.playground} plate="store" size="large">
       Open the playground
     </Button>
-    <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-base">
-      <InstallCommand />
-      <Button href={`${site.docs}getting-started/`}>Get started</Button>
-    </div>
-  </SectionHeading>
+    <InstallCommand />
+    <Button href={`${site.docs}getting-started/`}>Get started</Button>
+  </div>
 
   <div class="mt-10 lg:mt-14">
     <Switch legend="Example" name="start-example" choices={examples} chosen="flowchart" />

@@ -62,7 +62,7 @@ async function room(page: Page): Promise<{ height: number; top: number; gap: num
   });
   const bottom = await drawing(page).evaluate((svg) => svg.getBoundingClientRect().bottom);
   const next = await page
-    .getByRole("heading", { name: "Write it yourself, or ask an agent" })
+    .getByRole("heading", { name: "Write diagrams by hand or with an agent" })
     .evaluate((heading) => heading.getBoundingClientRect().top);
   return { ...box, gap: next - bottom };
 }
@@ -227,7 +227,7 @@ test.describe("with reduced motion", () => {
     await expect.poll(() => standingOut(page)).toEqual(AROUND_ORDERS);
     const link = drawing(page).locator('[data-route="orders>stripe"] path');
     await expect(link).toHaveCSS("stroke", "rgb(34, 84, 181)");
-    await page.getByRole("heading", { name: "It works for large systems too" }).hover();
+    await page.getByRole("heading", { name: "Large systems" }).hover();
     await expect.poll(() => strongCount(page)).toEqual(WHOLE);
   });
 
@@ -264,7 +264,7 @@ test.describe("on a small touch screen", { tag: "@desktop" }, () => {
         parts: ["background", "catalog", "events", "orders", "reporting"],
         links: ["catalog>events", "events>background", "events>reporting", "orders>events"],
       });
-    await page.getByRole("heading", { name: "It works for large systems too" }).tap();
+    await page.getByRole("heading", { name: "Large systems" }).tap();
     await expect.poll(() => strongCount(page)).toEqual(WHOLE);
   });
 });

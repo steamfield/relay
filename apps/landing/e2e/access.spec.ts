@@ -236,10 +236,7 @@ test.describe("without scripts", () => {
         /how the code fits together/i,
       ])
         await expect(
-          page
-            .getByRole("region", { name: "It works for large systems too" })
-            .getByText(words)
-            .first(),
+          page.getByRole("region", { name: "Large systems" }).getByText(words).first(),
         ).toBeVisible();
     });
   }

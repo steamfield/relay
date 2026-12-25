@@ -1,6 +1,6 @@
 # Relay
 
-Relay draws the Mermaid diagrams in your Markdown, plays them step by step, and opens a part to show the diagram inside it.
+Relay draws the Mermaid diagrams in your Markdown. Add a few lines to play one step by step, or to put a diagram inside a part.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/steamfield/relay/main/.github/images/mermaid-and-relay-dark.png">

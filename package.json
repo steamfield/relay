@@ -1,7 +1,7 @@
 {
   "name": "@steamfield/relay",
   "version": "0.1.0",
-  "description": "Draws the Mermaid diagrams in your Markdown, plays them step by step, and opens a part to show the diagram inside it.",
+  "description": "Draws the Mermaid diagrams in your Markdown. Add a few lines to play one step by step, or to put a diagram inside a part.",
   "keywords": [
     "mermaid",
     "diagram",

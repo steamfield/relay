@@ -20,7 +20,7 @@ export const kinds: readonly Kind[] = [
   {
     id: "gantt",
     name: "Gantt",
-    answers: "What happens when?",
+    answers: "When does each task happen?",
     source: `gantt
   dateFormat YYYY-MM-DD
   section Kitchen
@@ -39,7 +39,7 @@ export const kinds: readonly Kind[] = [
   {
     id: "xychart",
     name: "XY chart",
-    answers: "How much, over time or side by side?",
+    answers: "How do the amounts compare?",
     source: `xychart
   title "Bikes rented a day"
   x-axis [Apr, May, Jun, Jul, Aug, Sep]
@@ -111,7 +111,7 @@ export const kinds: readonly Kind[] = [
   {
     id: "er",
     name: "Data model",
-    answers: "What does the system keep?",
+    answers: "What data does the system store?",
     source: `erDiagram
   direction LR
   MEMBER ||--o{ LOAN : takes

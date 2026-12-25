@@ -15,14 +15,16 @@ test("the last button opens the playground", { tag: "@desktop" }, async ({ page 
   await expect(page).toHaveTitle(/playground/i);
 });
 
-for (const place of [
-  "Better system diagrams, written in Mermaid.",
-  "Try it with your own diagram",
-]) {
+for (const place of ["Animated system diagrams from Mermaid", "Try it with your own diagram"]) {
   test(`the install command under “${place}” is copied as it is written`, async ({
     page,
     context,
+    isMobile,
   }) => {
+    test.skip(
+      isMobile && place !== "Try it with your own diagram",
+      "A phone's first screen has no command",
+    );
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto("/");
     const section = page.getByRole("region", { name: place });
@@ -90,7 +92,7 @@ test("an ordinary Mermaid flowchart is drawn beside its source", async ({ page }
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const start = page.getByRole("region", { name: "Try it with your own diagram" });
-  const source = start.getByRole("figure", { name: /^An ordinary Mermaid flowchart/ });
+  const source = start.getByRole("figure", { name: /^A Mermaid flowchart/ });
   await expect(source).toContainText("customer -->|Emails| front-desk");
   await expect(source).toContainText("front-desk --- visits");
   await expect(source).not.toContainText("%%@");
@@ -118,11 +120,7 @@ test("changing the example shows its own source, and moves nothing on a wide pag
   const before = await footerTop(page);
   const start = page.getByRole("region", { name: "Try it with your own diagram" });
   await start.getByRole("radio", { name: "Sequence" }).check();
-  await expect(
-    start.getByRole("figure", { name: /^An ordinary Mermaid sequence diagram/ }),
-  ).toBeVisible();
-  await expect(start.getByRole("figure", { name: /^An ordinary Mermaid flowchart/ })).toHaveCount(
-    0,
-  );
+  await expect(start.getByRole("figure", { name: /^A Mermaid sequence diagram/ })).toBeVisible();
+  await expect(start.getByRole("figure", { name: /^A Mermaid flowchart/ })).toHaveCount(0);
   if (project.name === "desktop") expect(await footerTop(page)).toBe(before);
 });

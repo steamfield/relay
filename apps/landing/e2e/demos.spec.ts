@@ -39,7 +39,7 @@ test("the tour opens Payments, shows the waiting charge, and returns to finish t
 }) => {
   const shift = await watchShift(page);
   await page.goto("/");
-  const link = page.getByRole("link", { name: "See how it works" });
+  const link = page.getByRole("link", { name: "Open the playground" }).first();
   await link.focus();
   await jumpTo(tour(page));
   const scrolled = await page.evaluate(() => window.scrollY);

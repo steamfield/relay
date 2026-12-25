@@ -3,11 +3,11 @@ export const site = {
   name: "Relay",
   /** The address every canonical link, sitemap entry and social card starts from. */
   url: "https://relay.steamfield.io",
-  title: "Relay · Better system diagrams, written in Mermaid",
+  title: "Relay · Animated system diagrams from Mermaid",
   /** The first screen's heading, which the social card repeats. */
-  headline: "Better system diagrams, written in Mermaid.",
+  headline: "Animated system diagrams from Mermaid",
   description:
-    "Relay draws the Mermaid diagrams in your Markdown, plays them step by step, and opens a part to show the diagram inside it.",
+    "Relay draws the Mermaid diagrams in your Markdown. Add a few lines to play one step by step, or to put a diagram inside a part.",
   playground: "/playground/#playground",
   docs: "/docs/",
   repo: "https://github.com/steamfield/relay",
