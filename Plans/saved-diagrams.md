@@ -2,7 +2,7 @@
 
 > **Status:** Proposal, 25 December 2026. Nothing here is built. Reviewed once by `ce:devils-advocate`, with [what changed](#review) at the end.
 > **Asked for by:** the owner, as a feature request.
-> **Closest prior work:** OpenStudio's library and projects (shipped 19 December 2026), its accounts server, and its [publishing design](https://github.com/tryopendata/openstudio) (`plans/28-publishing-to-cloudflare.md`, privately tested 20 December, public rollout pending). Paths starting `openstudio:` are in that repository.
+> **Closest prior work:** OpenStudio's library and projects (shipped 19 December 2026), its accounts server, and its publishing design (`openstudio:plans/28-publishing-to-cloudflare.md`, privately tested 20 December, public rollout pending). Paths starting `openstudio:` are in that repository.
 
 ## Summary
 
@@ -109,9 +109,9 @@ The two products differ in three ways that matter here. A chart project can be 2
 | Cost at launch | $5 a month | A small host, not priced here | Not priced here |
 | Fits how Relay deploys today | Yes, the site is already a Worker | A second deployment, and a route from the site to it | Partly |
 
-B is closest to what the owner expected, and it's a real option. It would reach phase 2 sooner. Running it on the owner's `prod-local` machine, as the OpenStudio demo plans to, would make that machine a dependency for everybody's saved work.
+B is closest to what the owner expected, and it's a real option. It would reach phase 2 sooner. Running it on the owner's own machine, as the OpenStudio demo plans to, would make that machine a dependency for everybody's saved work.
 
-**Recommendation: A.** The deciding difference is who the product is for. OpenStudio's server assumes one workspace of people who know each other, and nearly every query and page follows from that. Relay needs many strangers who can't see each other's diagrams. Changing that assumption in a copy of the server costs about what it saves, and leaves a machine to look after. If the owner would rather have one codebase for both products, choose B and do that work in OpenStudio.
+**Recommendation: A.** The deciding difference is who the product is for. OpenStudio's server holds one workspace, whose members were invited and can see each other's charts. Relay needs many strangers who can't. We expect that changing this throughout a copy of the server would use up much of what the copy saves, and it leaves a machine to look after. Nobody has estimated either. If the owner would rather have one codebase for both products, choose B and do that work in OpenStudio.
 
 What it costs, from Cloudflare's pages on 25 December 2026:
 
@@ -139,8 +139,6 @@ flowchart LR
   api -->|Each published version| files
   reader -->|Open or embed| files
   %%@relay 1
-  %%@kind db store
-  %%@kind files store
   %%@kind github external
 ```
 
