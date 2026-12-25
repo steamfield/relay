@@ -4,7 +4,7 @@ import { drawingOf } from '../drawing/elements.js'
 import { key } from '../drawing/key.js'
 import { acrossPlaces, type Step } from './places.js'
 import { downPlaces } from './down.js'
-import { dotted, tracks } from './across.js'
+import { dotted, tracks } from './tracks.js'
 import { caption, colorsOf, mark, tag } from './marks.js'
 
 function legend(nodes: Step[], colors: ReturnType<typeof colorsOf>) {

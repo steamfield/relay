@@ -12,18 +12,33 @@ export type Caption = Block & {
   lane: number
   kind: 'name' | 'tag' | 'label'
   muted?: boolean
+  leftAligned?: boolean
 }
 
 /** Assigns each commit to a branch and a step in time. */
 export function steps(data: History, options: Picture['options'], down: boolean) {
   const depths: number[] = []
-  return data.commits.map((commit, i) => {
+  const nodes = data.commits.map((commit, i) => {
     const parents = commit.parents ?? (i ? [i - 1] : [])
     const lane = data.branches.indexOf(commit.branch)
     const depth = options.parallelCommits && !down ? Math.max(-1, ...parents.map(p => depths[p])) + 1 : i
     depths.push(depth)
-    return { commit, parents, lane, depth, x: 0, y: 0, ...labels(commit, options, down) }
+    return { commit, parents, lane, depth, x: 0, y: 0, shift: 0, room: 0, ...labels(commit, options, down) }
   })
+  for (const [i, parent] of nodes.entries()) {
+    const source = parent.commit.merges && nodes[parent.parents[1]]
+    for (const side of [-1, 1]) {
+      const onSide = (node: { lane: number }) => Math.sign(node.lane - parent.lane) === side
+      const forks = nodes.filter(node => node.parents[0] === i && onSide(node))
+      let shift = source && onSide(source) ? 24 : 0
+      for (const fork of forks.sort((a, b) => side * (a.lane - b.lane))) {
+        fork.shift = shift
+        parent.room = Math.max(parent.room, shift)
+        shift += 24
+      }
+    }
+  }
+  return nodes
 }
 
 /** A commit and the space for what the reader sees beside it. */
@@ -34,13 +49,13 @@ function extent(step: Step, turn: boolean) {
   const reach = label && turn ? (label.width + label.height) / Math.SQRT2 : 0
   const labelSpace = label && turn ? label.height / Math.SQRT2 : (label?.width ?? 0) / 2
   const half = Math.max(14, ...tags.map(tag => tag.width / 2), labelSpace)
-  const tagHeight = tags.reduce((sum, tag) => sum + tag.height + 6, 0)
-  return { left: half, right: Math.max(half, reach), labelHeight: reach || label?.height || 0, tagHeight }
+  return { left: half, right: Math.max(half, reach), labelHeight: reach || label?.height || 0 }
 }
 
 function forkSpace(parent: Step, lane: number, turn: boolean) {
   const below = parent.lane > 0 && parent.lane < lane
-  return below && (parent.label || parent.tags.length) ? extent(parent, turn).right + 28 : 20
+  const space = below && (parent.label || parent.tags.length) ? extent(parent, turn).right + 28 : 20
+  return space + parent.room
 }
 
 function columns(nodes: Step[], names: (Block | undefined)[], turn: boolean, gap: number) {
@@ -54,9 +69,10 @@ function columns(nodes: Step[], names: (Block | undefined)[], turn: boolean, gap
     const parent = nodes[parents[0]]
     const start = parent ? levels[parent.depth] + forkSpace(parent, lane, turn) : 10
     const plateEnd = name ? start + name.width + 12 : 0
+    const forkEnd = parent && parent.lane !== lane ? start + 8 : 0
     const end = last ? levels[last.depth] + extent(last, turn).left : 4
     levels[depth] = Math.max(levels[depth] ?? 0, depth ? levels[depth - 1] + gap : 0,
-      end + left + 8, plateEnd + 14, name && step.label ? plateEnd + left : 0)
+      forkEnd, end + left + 8, plateEnd + 14, name && step.label ? plateEnd + left : 0)
     previous.set(lane, step)
   }
   for (const node of nodes) node.x = levels[node.depth]
@@ -64,14 +80,49 @@ function columns(nodes: Step[], names: (Block | undefined)[], turn: boolean, gap
   return Math.max(...right, ...names.map(n => n ? n.width + 10 : 0)) + 12
 }
 
+// A turned line occupies a diagonal strip. Only its part over the tag can push the tag away.
+function tagOffset(row: Step[], node: Step, tag: Block, offset: number) {
+  for (const other of row.toReversed()) {
+    if (!other.label || other === node) continue
+    const dx = node.x - other.x
+    const reach = extent(other, true).labelHeight
+    const half = tag.width / 2 + 5
+    if (dx + half < 0 || dx - half > reach) continue
+    const thickness = other.label.height / Math.SQRT2
+    const start = 20 + dx - half - thickness
+    const end = 20 + Math.min(reach, dx + half + thickness)
+    if (offset + tag.height > start - 5 && offset < end + 5) offset = end + 5
+  }
+  return offset
+}
+
+function rowCaptions(row: Step[], turn: boolean) {
+  const captions: Caption[] = []
+  let height = 22
+  for (const node of row) {
+    const { x, lane, label, tags } = node
+    let offset = 20
+    if (label) {
+      const reach = extent(node, turn).labelHeight
+      captions.push({ ...label, kind: 'label', lane, x: x + (turn ? reach / 2 : 0), y: offset + reach / 2 })
+      offset += reach + 6
+    }
+    for (const tag of tags) {
+      if (turn) offset = tagOffset(row, node, tag, offset)
+      captions.push({ ...tag, kind: 'tag', lane, x, y: offset + tag.height / 2 })
+      offset += tag.height + 6
+    }
+    height = Math.max(height, offset)
+  }
+  return { captions, height }
+}
+
 function rows(nodes: Step[], names: (Block | undefined)[], turn: boolean) {
   const captions: Caption[] = []
   let bottom = 0
   for (const [lane, name] of names.entries()) {
     const row = nodes.filter(node => node.lane === lane)
-    const sizes = row.map(node => extent(node, turn))
-    const tallest = Math.max(0, ...sizes.map(size => size.labelHeight))
-    const height = Math.max(22, ...sizes.map(size => 20 + (turn ? tallest : size.labelHeight) + size.tagHeight))
+    const { captions: items, height } = rowCaptions(row, turn)
     const y = lane ? bottom + 32 : height + 12
     bottom = y + (lane ? Math.max(60, height) : 60)
     if (name) {
@@ -80,23 +131,8 @@ function rows(nodes: Step[], names: (Block | undefined)[], turn: boolean) {
       const x = parent ? (parent.x + forkSpace(parent, lane, turn) - 20 + first.x) / 2 : 10 + name.width / 2
       captions.push({ ...name, kind: 'name', lane, x, y })
     }
-    for (const node of row) {
-      node.y = y
-      const { x, label, tags } = node
-      const sign = lane ? 1 : -1
-      let offset = 20
-      if (label) {
-        const reach = turn ? (label.width + label.height) / Math.SQRT2 : label.height
-        captions.push({ ...label, kind: 'label', lane,
-          x: x + (turn ? reach / 2 : 0), y: y + sign * (offset + reach / 2) })
-        offset += reach + 6
-      }
-      if (turn) offset = 26 + tallest
-      for (const tag of tags) {
-        captions.push({ ...tag, kind: 'tag', lane, x, y: y + sign * (offset + tag.height / 2) })
-        offset += tag.height + 6
-      }
-    }
+    for (const node of row) node.y = y
+    for (const item of items) captions.push({ ...item, y: y + (lane ? item.y : -item.y) })
   }
   return { captions, height: bottom, turn, nodes }
 }
