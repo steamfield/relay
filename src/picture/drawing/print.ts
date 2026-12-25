@@ -25,6 +25,21 @@ export function plate(area: Area, fill: Role, look: PlateLook): string {
     element('rect', { ...box, fill: look === 'filled' ? 'none' : face, stroke, 'stroke-width': 1.25 })
 }
 
+/** How the name on a plate looks. Its color is a role. */
+export interface NameLook {
+  size: number
+  weight: number
+  color: Role
+}
+
+/** Draws a plate with the lines of its name in the middle. */
+export function namedPlate(area: Area, lines: readonly string[], fill: Role, look: PlateLook, name: NameLook): string {
+  const { size } = name
+  // A line's baseline is about a third of its size under its middle, and lines are 1.3 sizes apart.
+  const baseline = area.y + area.height / 2 + size * (0.35 - (lines.length - 1) * 0.65)
+  return plate(area, fill, look) + words(lines, area.x + area.width / 2, baseline, { ...name, anchor: 'middle' })
+}
+
 /** The role for words on a plate, such as `on-fill1`. */
 export function wordsOnPlate(fill: Role, look: PlateLook): Role {
   return look === 'filled' ? wordsOn(fill) : look === 'dark' ? 'onPlate' : 'ink'

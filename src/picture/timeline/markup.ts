@@ -1,7 +1,7 @@
 /** Writes a timeline from its places. */
 import type { Picture } from '../../contract.js'
-import { drawingOf, element, words } from '../drawing/elements.js'
-import { arrowhead, plate, section, type Area } from '../drawing/print.js'
+import { drawingOf, element } from '../drawing/elements.js'
+import { arrowhead, namedPlate, section, type Area } from '../drawing/print.js'
 import { rolesOf } from '../drawing/roles.js'
 import type { across } from './across.js'
 import type { down } from './down.js'
@@ -10,11 +10,9 @@ type Layout = NonNullable<ReturnType<typeof across>> | ReturnType<typeof down>
 type Label = { area: Area; lines: string[] }
 
 function box({ area, lines }: Label, fill: string, label?: string) {
-  const size = label ? 14 : 15
-  const x = area.x + area.width / 2
-  const y = area.y + area.height / 2 + size * (0.35 - (lines.length - 1) * 0.65)
-  return plate(area, fill, label ? 'filled' : 'dark') +
-    words(lines, x, y, { size, weight: label ? 400 : 600, anchor: 'middle', color: label ?? 'onPlate' })
+  return label === undefined
+    ? namedPlate(area, lines, fill, 'dark', { size: 15, weight: 600, color: 'onPlate' })
+    : namedPlate(area, lines, fill, 'filled', { size: 14, weight: 400, color: label })
 }
 
 function arrow(vertical: boolean, axis: number, start: number, end: number, stroke: string, width: number) {

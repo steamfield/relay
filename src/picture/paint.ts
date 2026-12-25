@@ -72,9 +72,12 @@ function onLine(line: Shade, palette: Palette): Token | Shade {
 
 /** The grounds behind sections in the first three fills, which are those of the groups in a map. */
 const grounds: readonly Token[] = ['workGround', 'storeGround', 'laterGround']
-/** A ground for any other fill: one part of it in four of paper. */
+/** A ground for any other fill: one part of it in four, and the rest paper. A section's name can be read on it. */
 const groundOf = (color: Shade, palette: Palette) =>
-  inBoth((mode) => mix(palette[mode].paper, color[mode], 0.75))
+  inBoth((mode) => {
+    const { paper, heading } = palette[mode]
+    return movedFrom(heading, mix(paper, color[mode], 0.25), textRatio)
+  })
 
 /** Every role that doesn't depend on the author. */
 function relayRoles(palette: Palette): Colors {

@@ -1,7 +1,7 @@
 /** Writes what stands on the tracks: commits, names, labels and tags. */
 import type { Picture, PictureCommit } from '../../contract.js'
 import { element, words } from '../drawing/elements.js'
-import { dot, plate } from '../drawing/print.js'
+import { dot, namedPlate } from '../drawing/print.js'
 import { pair } from '../drawing/path.js'
 import { rolesOf } from '../drawing/roles.js'
 import type { Caption } from './places.js'
@@ -51,8 +51,8 @@ export function caption(item: Caption, colors: Colors, main: number, turned: boo
   if (kind === 'name') {
     color = colors.name(lane)
     const dark = lane === main && !color.startsWith('own')
-    ground = plate(area, colors.fill(lane), dark ? 'dark' : 'filled')
-    if (dark) color = 'onPlate'
+    return namedPlate(area, lines, colors.fill(lane), dark ? 'dark' : 'filled',
+      { size, weight, color: dark ? 'onPlate' : color })
   } else if (kind === 'tag') {
     ground = tag(area.x, area.y, width, height, colors)
     color = role('tagLabelColor').fill

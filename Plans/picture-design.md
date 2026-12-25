@@ -204,4 +204,7 @@ Depends on: phase 2
 
 - Lane 2a landed. Forced colors made the gap of a crossing track an 18 px bar, so `figure.css` gives a line in paper the color of the page. The tests that made Mermaid's drawing fail are gone from publish, hosts, draw and draw-regressions, because no picture reaches it. Lost with them, for 3a to decide: a phone that borrows the wide drawing (`canBorrow`), which no real source is known to reach now.
 
+- Phase 2 review (Opus): 10 findings, all held. Fixed on landing: grounds were three parts of the fill instead of one (`paint.ts`), and plates with words, and the timeline's measuring, have one place each. Sent back to lane 2a: gaps that erase joins, tags far from their commit, the ragged label column, tracks in a file of their own. Sent back to lane 2d: labels nearer to another point, years with a comma, slow labels, titles that widen a phone's chart, numbers written as code.
+- Decision: a number in an XY chart is written the same in the drawing and in its table. Numbers on an x axis never have a comma, because they're often years. Values have one from 1,000 on.
+
 ## Follow-ups

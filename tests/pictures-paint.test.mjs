@@ -39,6 +39,20 @@ for (const [role, mode, expected] of roles) {
   })
 }
 
+test('the ground of a section is mostly paper, and its name can be read on it', () => {
+  const range = { start: 0, end: 7, line: 1, column: 1, endColumn: 8 }
+  const own = ['#1f4e79', '#7a1f3d', '#ffee88', '#000000', '#ffffff'].map((color, i) =>
+    ({ name: 'pie' + (i + 1), color, use: 'area', range }))
+  const { colors } = picturePaint({ ...pieScene.picture, own }, palette)
+  const relayGrounds = Array.from({ length: 12 }, (_, i) => 'ground' + (i + 1))
+  for (const mode of ['light', 'dark']) {
+    for (const role of [...relayGrounds, ...own.keys().map(i => 'ground-own' + i)])
+      assert.ok(ratio(palette[mode].heading, colorOf(colors, role, mode)) >= 4.5, role + ' ' + mode)
+  }
+  // One part in four of #c9e08f in white.
+  assert.equal(colorOf(colors, 'ground4', 'light'), '#f2f7e3')
+})
+
 function sheet(scene, colors, theme = 'light') {
   const range = { start: 0, end: 7, line: 1, column: 1, endColumn: 8 }
   const view = { id: 'calls', scene, range, fence: range, fit: { kind: 'fits' }, notes: [] }

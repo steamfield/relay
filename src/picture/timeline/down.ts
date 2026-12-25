@@ -1,7 +1,7 @@
 /** Places a timeline whose time runs down the page. */
 import { wrapped } from '../drawing/measure.js'
 import { sectionHead } from '../drawing/print.js'
-import { eventsAt, periodAt, periodWidth, type Sections } from './across.js'
+import { eventsAt, periodAt, periodWidth, type Sections } from './plates.js'
 
 /** Runs time through the middle of the period column, with section names clear of the line. */
 export function down(sections: Sections, available: number) {
