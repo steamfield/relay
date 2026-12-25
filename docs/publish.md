@@ -59,6 +59,17 @@ writeFileSync(
 
 `node build.mjs` writes `public/orders.html`. The page asks for `figures.css` and `figures.js`, which you make in [Add the styles and playback](#add-the-styles-and-playback).
 
+This is the diagram on that page. It has one step, which readers can play:
+
+```mermaid
+flowchart LR
+  app[Checkout] --> api[Orders API]
+
+  %%@relay 1
+  %%@step submit "Checkout submits the order"
+  %%@send app -> api
+```
+
 A broken diagram makes `process` throw, so the build fails instead of publishing it. Warnings are in `article.messages`.
 
 Give each document on a page its own `instanceId`, such as its file name. It starts with a letter and has only letters, digits, `-` and `_`. If your column is narrower than 1088 pixels, pass its `width`, from 480 up, and Relay draws for that.
