@@ -1,3 +1,4 @@
+/** Writes a timeline from its places. */
 import type { Picture } from '../../contract.js'
 import { drawingOf, element, words } from '../drawing/elements.js'
 import { arrowhead, plate, section, type Area } from '../drawing/print.js'
@@ -20,7 +21,7 @@ function arrow(vertical: boolean, axis: number, start: number, end: number, stro
   const line = vertical ? { x1: axis, y1: start, x2: axis, y2: end - 6 }
     : { x1: start, y1: axis, x2: end - 6, y2: axis }
   return element('line', { ...line, stroke, 'stroke-width': width }) +
-    (vertical ? arrowhead(axis, end, 'down') : arrowhead(end, axis, 'right'))
+    (vertical ? arrowhead(axis, end, 'down', stroke) : arrowhead(end, axis, 'right', stroke))
 }
 
 /** Prints the timeline over section outlines and behind the plates. */

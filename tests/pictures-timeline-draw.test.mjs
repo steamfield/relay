@@ -1,3 +1,4 @@
+/** What a reader can find in a timeline across the page and down it. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { chromium, webkit } from 'playwright-core'
@@ -87,14 +88,16 @@ for (const label of ['#ffe9a8', '#123456', undefined])
     if (warnings.length) assert.deepEqual(warnings.map(d => /light|dark/.exec(d.message)[0]).sort(), ['dark', 'light'])
     assert.deepEqual(warnings.map(d => d.code), label === '#123456' ? ['W_CONTRAST', 'W_CONTRAST'] : [])
     assert.deepEqual(fills(items(scene)), ['ground1', 'ground-own0', 'fill1', 'fill1', 'own0', 'own0'])
-    assert.ok(lines(items(scene)).every(line => line.stroke === (label ? 'own2' : 'own1')))
+    const color = label ? 'own2' : 'own1'
+    assert.ok(lines(items(scene)).every(line => line.stroke === color))
+    assert.ok(paths(items(scene)).every(head => head.attributes.fill === color))
     for (const theme of ['light', 'dark']) {
       const svg = value(renderSvg(scene, { theme }))
       assert.ok(svg.includes('fill="' + navy + '"'))
       assert.ok(svg.includes(theme === 'light' ? '#8b9dff' : '#4d59b8'))
-      const color = /<text [^>]* fill="([^"]+)"[^>]*>Tea</.exec(svg)[1]
-      if (label === '#ffe9a8') assert.equal(color, label)
-      assert.ok(ratio(color, navy) >= 4.5)
+      const words = /<text [^>]* fill="([^"]+)"[^>]*>Tea</.exec(svg)[1]
+      if (label === '#ffe9a8') assert.equal(words, label)
+      assert.ok(ratio(words, navy) >= 4.5)
     }
   })
 

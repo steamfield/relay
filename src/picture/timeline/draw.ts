@@ -1,3 +1,4 @@
+/** Draws a timeline: periods along a line, with what happened in each. */
 import type { DrawPicture } from '../drawing/contract.js'
 import { across } from './across.js'
 import { down } from './down.js'

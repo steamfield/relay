@@ -120,7 +120,7 @@ The scaffold registers all four drawers in `src/picture/draw.ts`, with stubs, an
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/picture/git-graph/, src/picture/types/git-graph.ts, tests/pictures-git-graph.test.mjs, tests/pictures-git-graph-regressions.test.mjs, tests/pictures-git-graph-draw.test.mjs | src/picture/pie/draw.ts | | astra | running | deliver/picture-design-2a | Git graph tests pass |
-| b | M | src/picture/timeline/, src/picture/types/timeline.ts, tests/pictures-timeline.test.mjs, tests/pictures-timeline-draw.test.mjs | src/picture/pie/draw.ts | | astra | running | deliver/picture-design-2b | timeline tests pass |
+| b | M | src/picture/timeline/, src/picture/types/timeline.ts, tests/pictures-timeline.test.mjs, tests/pictures-timeline-draw.test.mjs | src/picture/pie/draw.ts | | astra | merged | deliver/picture-design-2b | timeline tests pass |
 | c | M | src/picture/mindmap/, src/picture/types/mindmap.ts, tests/pictures-mindmap.test.mjs, tests/pictures-mindmap-draw.test.mjs | src/picture/pie/draw.ts | | astra | running | deliver/picture-design-2c | mindmap tests pass |
 | d | M | src/picture/xychart/, src/picture/types/xychart.ts, src/picture/kinds.ts, src/render/picture.ts, src/render/picture-legend.ts, tests/pictures-xychart-draw.test.mjs, tests/pictures-xychart-draw-regressions.test.mjs | src/picture/pie/draw.ts | | astra | running | deliver/picture-design-2d | XY tests pass |
 

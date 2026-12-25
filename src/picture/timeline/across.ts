@@ -1,3 +1,4 @@
+/** Places a timeline whose time runs to the right, and measures the plates both directions share. */
 import type { PictureData } from '../../contract.js'
 import { wordsWidth, wrapped } from '../drawing/measure.js'
 import { sectionHead } from '../drawing/print.js'

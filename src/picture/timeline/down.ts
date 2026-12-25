@@ -1,3 +1,4 @@
+/** Places a timeline whose time runs down the page. */
 import { wrapped } from '../drawing/measure.js'
 import { sectionHead } from '../drawing/print.js'
 import { eventsAt, periodAt, periodWidth, type Sections } from './across.js'

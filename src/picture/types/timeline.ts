@@ -1,8 +1,8 @@
+/** A timeline: the colors its author can set, its options and limits. */
 import { flag, upTo, wordsOn, type PictureType } from '../type.js'
 
 const twelve = upTo(12)
 
-/** The colors, settings and limits of a timeline. */
 export const timeline: PictureType = {
   noun: 'timeline',
   section: 'timeline',

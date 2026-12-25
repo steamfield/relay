@@ -69,10 +69,18 @@ export function section(
   return { ground, outline }
 }
 
-/** Draws an arrowhead of 9 by 10 px in stroke with its tip at a place. */
-export function arrowhead(x: number, y: number, towards: 'up' | 'down' | 'left' | 'right'): string {
+/**
+ * Draws an arrowhead of 9 by 10 px with its tip at a place.
+ *
+ * @param color - The role of the line it ends, when that isn't stroke.
+ */
+export function arrowhead(
+  x: number, y: number, towards: 'up' | 'down' | 'left' | 'right', color: Role = 'stroke',
+): string {
   const angle = { up: -90, down: 90, left: 180, right: 0 }[towards]
+  // Forced colors take away every fill but stroke's, and give an edge of no width one that can be seen.
+  const edge = color === 'stroke' ? {} : { stroke: color, 'stroke-width': 0 }
   return element('path', {
-    d: 'M0,0L-9,-5L-9,5Z', fill: 'stroke', transform: `translate(${pair(x, y)}) rotate(${angle})`,
+    d: 'M0,0L-9,-5L-9,5Z', fill: color, ...edge, transform: `translate(${pair(x, y)}) rotate(${angle})`,
   })
 }
