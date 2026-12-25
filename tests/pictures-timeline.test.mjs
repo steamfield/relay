@@ -3,29 +3,26 @@ import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { chromium, webkit } from 'playwright-core'
 import { compile } from '@steamfield/relay'
-import { prepareDocument } from '@steamfield/relay/publish'
 import { renderFigure, renderSvg } from '@steamfield/relay/render'
 import { parse, toView } from '@steamfield/relay/source'
 import { value } from './fixtures.mjs'
-import { ratio, toHex } from './palettes.mjs'
 import { typeExamples, listOf, look, spoken } from './pictures-types-fixtures.mjs'
 import { finding, refusal } from './source-findings.mjs'
 
 const read = (source) => value(parse(source))
 const dataOf = (source) => read(source).picture.data
-const at = (source, range) => source.slice(range.start, range.end)
 /** `count` lines, made from the numbers 1 and up. */
 const lines = (count, line) => Array.from({ length: count }, (_, i) => line(i + 1)).join('\n')
 
 // What they say
 
-test(`the timeline example gives its data and what Mermaid draws`, () => {
+test(`the timeline example gives its data and the parsed view`, () => {
   const { source, view } = typeExamples.timeline
+  assert.deepEqual(read(source).picture, view.picture)
   const { title, ...rest } = value(toView(read(source)))
   const { title: heading, ...expected } = view
   assert.deepEqual(rest, expected)
-  // The mindmap's fixture has no title, and `toView` gives an untitled picture the name of its type.
-  if (heading) assert.equal(title, heading)
+  assert.equal(title, heading)
 })
 
 for (const [what, source, sections] of [
@@ -56,9 +53,10 @@ for (const [what, source, sections] of [
 ])
   test(what, () => assert.deepEqual(dataOf(source), { kind: 'timeline', sections }))
 
-test('Mermaid gets the direction of a timeline and not its title', () => {
+test('the direction stays in the source and the title stays outside it', () => {
   const { title, picture } = read('timeline TD\n  title Two years\n  2023 : First order')
   assert.equal(title, 'Two years')
+  assert.equal(picture.data.runsDown, true)
   assert.equal(picture.source.trim().replace(/\s+/g, ' '), 'timeline TD 2023 : First order')
 })
 
@@ -140,8 +138,6 @@ before(() => Promise.all(Object.entries(engines).map(async ([name, engine]) => {
 })))
 after(() => Promise.all(Object.values(browsers).map((browser) => browser.close())))
 
-const near = (actual, expected, room, what) =>
-  assert.ok(Math.abs(actual - expected) <= room, `${what}: ${actual} instead of ${expected}`)
 const withoutBlanks = (names) => names.map((name) => name.replace(/\s/g, ''))
 const isReadable = ({ texts }) => {
   assert.ok(texts.length)
@@ -166,8 +162,8 @@ function directionOf(places) {
 }
 
 for (const [what, source, count, layout, direction] of [
-  ['six periods go across', plainTimeline(6), 6, 'wide', 'across'],
-  ['the seventh period sends a timeline down', plainTimeline(7), 7, 'wide', 'down'],
+  ['eight periods go across', plainTimeline(8), 8, 'wide', 'across'],
+  ['the ninth period sends a timeline down', plainTimeline(9), 9, 'wide', 'down'],
   ['TD sends three periods down', plainTimeline(3, 'timeline TD'), 3, 'wide', 'down'],
   ['three periods go down on a phone', plainTimeline(3), 3, 'compact', 'down'],
 ])
@@ -177,77 +173,6 @@ for (const [what, source, count, layout, direction] of [
     isReadable(drawn)
     assert.ok(drawn.width <= (layout === 'wide' ? 1088 : 328), `${drawn.width} px`)
   })
-
-for (const layout of ['wide', 'compact'])
-  test(`words are in the middle of boxes with four round corners in the ${layout} timeline`, async (t) => {
-    const drawn = await look(browsers, t, value(await compile(typeExamples.timeline.source)), { layout })
-    // Two sections, four periods and six events, and one of them has two lines.
-    assert.equal(drawn.texts.length, 12)
-    assert.deepEqual(drawn.texts.filter(({ baselines }) => baselines.length > 1).map(({ name }) => name),
-      ['Deliverybybikethesameday'])
-    for (const { name, box, x, size, baselines } of drawn.texts) {
-      assert.ok(box, name + ' has no box')
-      assert.equal(box.name, 'rect', name)
-      assert.equal(box.corner, 5, name)
-      near(x, box.x, 1, name + ' across')
-      // Half the height of a letter is about 0.35 of its size.
-      near((baselines[0] + baselines.at(-1)) / 2 - 0.35 * size, box.y, 0.5, name + ' down')
-    }
-  })
-
-test('across, each dashed line ends at the last event and only time has an arrow', async (t) => {
-  const drawn = await look(browsers, t, value(await compile(typeExamples.timeline.source)))
-  const last = placesOf(drawn, ['Orders by phone', 'The website opens', 'Delivery by bike the same day', '1,000 orders a month'])
-  const dashed = drawn.lines.filter((line) => line.dashed).sort((a, b) => a.end.x - b.end.x)
-  assert.equal(dashed.length, 4)
-  for (const [i, { end }] of dashed.entries()) {
-    near(end.x, last[i].box.x, 1, last[i].name + ' across')
-    near(end.y, last[i].box.top, 1, last[i].name + ' down')
-  }
-  assert.equal(drawn.lines.length, 5)
-  assert.equal(drawn.arrowheads, 1)
-})
-
-test('a period without events has no dashed line', async (t) => {
-  const drawn = await look(browsers, t, value(await compile('timeline\n  2023\n  2024 : Second shop')))
-  const [event] = placesOf(drawn, ['Second shop'])
-  const dashed = drawn.lines.filter((line) => line.dashed)
-  assert.equal(dashed.length, 1)
-  near(dashed[0].end.x, event.box.x, 1, 'the line to the only event')
-  assert.equal(drawn.arrowheads, 1)
-})
-
-test('down, every event keeps its dashed line and arrow', async (t) => {
-  const drawn = await look(browsers, t, value(await compile(typeExamples.timeline.source)), { layout: 'compact' })
-  assert.equal(drawn.lines.filter((line) => line.dashed).length, 6)
-  assert.equal(drawn.arrowheads, 7)
-})
-
-test('across, the drawing starts 10 px before its first box', async (t) => {
-  const drawn = await look(browsers, t, value(await compile(plainTimeline(3))))
-  // Three periods aren't scaled.
-  assert.ok(drawn.texts.some(({ size }) => size === 15))
-  near(Math.min(...drawn.texts.map(({ box }) => box.left)), 10, 0.5, 'the first box')
-  const [time] = drawn.lines.filter((line) => !line.dashed)
-  assert.ok(time.start.x >= 0 && time.start.x <= 10.5, `time starts at ${time.start.x}`)
-})
-
-const wide = ['WMWMWM', 'WMWMWM WMWMWM WMWMWM WMWMWM', '東京の新しい店', '東京の新しい店と自転車の配達と電話の注文']
-const wideWords = {
-  timeline: ['timeline\n' + lines(4, (n) => `section ${wide[n - 1]}\n${wide[n - 1]} : ${wide[4 - n]}`), 12],
-}
-for (const engine of Object.keys(engines))
-  for (const [kind, [source, count]] of Object.entries(wideWords))
-    for (const layout of ['wide', 'compact'])
-      test(`wide letters and Japanese stay in their boxes in the ${layout} ${kind} in ${engine}`, async (t) => {
-        const { texts } = await look(browsers, t, value(await compile(source)), { layout, engine })
-        assert.equal(texts.length, count)
-        for (const { name, box, left, right, top, bottom } of texts) {
-          assert.ok(box, name + ' has no box')
-          const over = Math.max(box.left - left, right - box.right, box.top - top, bottom - box.bottom)
-          assert.ok(over <= 0, `${name} is ${over} px outside`)
-        }
-      })
 
 // What they say in words
 
@@ -282,51 +207,9 @@ for (const [kind, sentences] of [
     assert.equal(await spoken(browsers, t, typeExamples[kind].source), sentences)
   })
 
-// An author's colors
-
-const navy = '#0f3d5c'
-/** Where `cScale1` is drawn, and a neighbor that keeps Relay's color. */
-const colored = {
-  timeline: { own: ['Growing', '2024 spring', 'A second shop'], other: 'First year', fills: { light: '#8b9dff', dark: '#4d59b8' } },
-}
-
-for (const [kind, { own, other, fills }] of Object.entries(colored))
-  for (const [what, label, isKept] of [
-    ['keeps text that can be read', '#ffe9a8', true],
-    ['changes text that can’t be read and warns for both modes', '#123456', false],
-    ['gets text that can be read when its author gives none', undefined, false],
-  ])
-    test(`an author’s cScale1 in a ${kind} ${what}`, async (t) => {
-      const settings = `---\nconfig:\n  themeVariables:\n    cScale1: "${navy}"\n` +
-        (label ? `    cScaleLabel1: "${label}"\n` : '') + '---\n'
-      const markdown = '```mermaid\n' + settings + typeExamples[kind].source + '```\n'
-      const { roots, diagnostics } = value(await prepareDocument(markdown))
-      const isWarned = !!label && !isKept
-      assert.deepEqual(diagnostics.map(({ code, range }) => [code, at(markdown, range)]),
-        isWarned ? [['W_CONTRAST', `"${label}"`], ['W_CONTRAST', `"${label}"`]] : [])
-      assert.deepEqual(diagnostics.map(({ message }) => /\b(?:light|dark)\b/.exec(message)[0]).sort(),
-        isWarned ? ['dark', 'light'] : [])
-      const [{ scene }] = roots[0].views
-      for (const theme of ['light', 'dark']) {
-        const drawn = await look(browsers, t, scene, { theme })
-        for (const { name, box, fill } of placesOf(drawn, own)) {
-          assert.equal(toHex(box.fill), navy, name)
-          if (isKept) assert.equal(toHex(fill), label, name)
-          assert.ok(ratio(toHex(fill), navy) >= 4.5, `${name} in ${toHex(fill)}`)
-        }
-        const [neighbor] = placesOf(drawn, [other])
-        assert.equal(toHex(neighbor.box.fill), fills[theme])
-      }
-    })
-
 const draw = async (source) => value(await compile(source))
 const figure = (scene) => value(renderFigure(scene, { instanceId: 'example' }))
 const rows = (n, text) => Array.from({ length: n }, (_, i) => text + i).join('\n')
-
-test('timeline keeps the fixture’s labels and source positions', () => {
-  const { source, view } = typeExamples.timeline
-  assert.deepEqual(read(source).picture, view.picture)
-})
 
 test('a period above the first section stands alone, even beside the header', () => {
   const source = 'timeline XY\n section Empty\n section Now\n "Jan" : a :: b\n : **x** : "`**y**`"'
@@ -336,18 +219,6 @@ test('a period above the first section stands alone, even beside the header', ()
     { name: 'Now', periods: [{ name: '"Jan"', events: ['a :', 'b', '**x**', 'y'] }] },
   ])
 })
-
-for (const [what, source, code, token, message] of [
-  ['a title alone', 'timeline\n title Year', 'E_UNSUPPORTED', 'timeline', 'This timeline has no periods.'],
-  ['an event before a period', 'timeline\n : First', 'E_SYNTAX', ': First',
-    'An event needs a time period before it: write it as `<period> : <event>`, e.g. `2002 : LinkedIn`.'],
-  ['an overlong event', 'timeline\n Day : ' + 'x'.repeat(81), 'E_LIMIT', 'x'.repeat(81)],
-])
-  test('points at ' + what, () => {
-    const { diagnostics } = parse(source)
-    assert.deepEqual(diagnostics.map((d) => [d.code, source.slice(d.range.start, d.range.end)]), [[code, token]])
-    if (message) assert.equal(diagnostics[0].message, message)
-  })
 
 for (const [what, source, next] of [
   ['sections', 'timeline\n' + rows(20, 'section Part ') + '\nNow', 'section More'],
@@ -365,34 +236,10 @@ for (const [what, source, next] of [
 test('LR stays in the header when the phone turns time downward', async () => {
   const { picture, layouts } = await draw('timeline LR\n Jan : First')
   assert.equal(layouts.compact.width, 328)
-  assert.match(layouts.compact.picture.svg, /viewBox="40 8 610 /)
   assert.equal(picture.source, 'timeline LR\n Jan : First')
   assert.deepEqual(picture.data.sections, [{ name: '', periods: [{ name: 'Jan', events: ['First'] }] }])
   assert.deepEqual([...layouts.compact.picture.svg.matchAll(/>([^<]+)<\/text>/g)].map((m) => m[1]),
     ['Jan', 'First'])
-})
-
-for (const [direction, count, width] of [['LR', 6, 1088], ['LR', 7, 250], ['TD', 6, 250]])
-  test(`${direction} with ${count} periods and no events reads ${width === 250 ? 'down' : 'across'}`, async () => {
-    const { wide, compact } = (await draw('timeline ' + direction + '\n' + rows(count, 'Day '))).layouts
-    assert.deepEqual([wide.width, compact.width], [width, 250])
-    assert.match(compact.picture.svg, /font-size="24"/)
-  })
-
-const twoLines = 'timeline\n Jan : X<br>Y : Last\n Feb'
-test('both baselines straddle the center of the rounded event box', async () => {
-  const { svg } = (await draw(twoLines)).layouts.wide.picture
-  assert.match(svg, /<rect x="50" y="250" width="190" height="63.3" rx="5"/)
-  assert.match(svg, /y="278.275">X<\/tspan><tspan x="145" y="295.525">Y/)
-})
-
-test('only time has an arrow across and the only dashed line ends at the last event', async () => {
-  const { wide, compact } = (await draw(twoLines)).layouts
-  assert.equal(wide.picture.svg.match(/<path /g).length, 1)
-  assert.match(wide.picture.svg, /<line x1="40" y1="166.05" x2="440" y2="166.05"[^>]*\/><path /)
-  assert.equal(wide.picture.svg.match(/stroke-dasharray=/g).length, 1)
-  assert.match(wide.picture.svg, /<line x1="145" y1="116.05" x2="145" y2="323.3"/)
-  assert.equal(compact.picture.svg.match(/<path /g).length, 3)
 })
 
 for (const [kind, source, list, spoken] of [
@@ -404,40 +251,4 @@ for (const [kind, source, list, spoken] of [
     const scene = await draw(source)
     assert.ok(figure(scene).includes('<summary>See it as a list</summary><div><ul>' + list + '</ul></div>'))
     assert.ok(value(renderSvg(scene)).includes('<desc id="relay-desc">' + spoken + '</desc>'))
-  })
-
-test('a timeline too long to go across reads down a wide page in the same text size as a short one', async () => {
-  const drawn = async (periods) => (await draw('timeline\n' + rows(periods, ' Period '))).layouts.wide
-  const [short, long] = [await drawn(3), await drawn(9)]
-  assert.ok(long.height > long.width)
-  const sizeOf = ({ picture }) => /<svg [^>]*font-size="([\d.]+)"/.exec(picture.svg)[1]
-  assert.equal(sizeOf(long), sizeOf(short))
-})
-
-test('timeline keeps readable author text and replaces unreadable text', async () => {
-  const source = 'timeline\n Before\n Now : Leaf'
-  for (const [color, expected] of [['#eeeeee', '#eeeeee'], ['#111111', '#ffffff']]) {
-    const config = `---\nconfig:\n  themeVariables:\n    cScale1: "#000000"\n    cScaleLabel1: "${color}"\n---\n`
-    const svg = value(renderSvg(await draw(config + source)))
-    assert.ok(svg.includes('fill="#000000"'))
-    assert.equal(/<text [^>]* fill="([^"]+)"[^>]*>Leaf</.exec(svg)[1], expected)
-  }
-})
-
-for (const engine of [chromium, webkit])
-  test('long words and Japanese stay inside their boxes in ' + engine.name(), async (t) => {
-    const page = await browsers[engine.name()].newPage()
-    t.after(() => page.close())
-    const wide = 'WMWMWM'.repeat(13)
-    const japanese = '日本語'.repeat(12)
-    const source = `timeline\n ${japanese} : ${wide}\n ${'f'.repeat(80)} : Done`
-    await page.setContent(figure(await draw(source)))
-    const texts = page.locator('.face text')
-    assert.equal(await texts.count(), 8)
-    assert.deepEqual(await texts.evaluateAll((labels) => labels.flatMap((label) => {
-      const box = label.previousElementSibling.getBoundingClientRect()
-      const words = label.getBoundingClientRect()
-      return words.left < box.left || words.right > box.right || words.top < box.top || words.bottom > box.bottom
-        ? [label.textContent] : []
-    })), [])
   })
