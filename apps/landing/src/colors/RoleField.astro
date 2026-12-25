@@ -1,0 +1,35 @@
+---
+/** One role's color: a well that opens the browser's color picker, and the value as text. */
+import type { Role } from "./palettes";
+
+interface Props {
+  role: Role;
+  /** What the role colors, in a few words. */
+  use: string;
+}
+const { role, use } = Astro.props;
+const id = `colors-${role}`;
+---
+
+<div data-role={role} class="flex items-center gap-x-3">
+  <input
+    type="color"
+    data-role-well
+    aria-label={`Pick a color for ${role}`}
+    class="border-relay-stroke rounded-part size-11 shrink-0 cursor-pointer border bg-transparent p-1"
+  />
+  <label for={id} class="min-w-0 flex-1 leading-tight">
+    <span class="text-relay-ink font-mono text-sm font-semibold">{role}</span>
+    <span class="block text-sm">{use}</span>
+  </label>
+  <input
+    id={id}
+    type="text"
+    data-role-text
+    aria-describedby="colors-advice"
+    spellcheck="false"
+    autocapitalize="off"
+    autocomplete="off"
+    class="border-relay-stroke bg-relay-paper text-relay-ink rounded-part aria-invalid:border-relay-failed h-11 w-28 shrink-0 border px-2.5 font-mono text-base sm:w-32 sm:text-sm"
+  />
+</div>

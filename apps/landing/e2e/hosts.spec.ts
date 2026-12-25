@@ -24,8 +24,16 @@ const lastWords = (page: Page) =>
   place(page, "GitHub").getByText(
     "When the bank doesn’t answer, the charge waits in a queue and a worker tries it again.",
   );
-const colors = (page: Page, whose: "Site’s" | "Relay’s") =>
-  place(page, "Docs site").getByRole("radio", { name: `${whose} colors` });
+const colors = (page: Page, name: "Blue" | "Sand" | "Plum" | "Relay’s") =>
+  place(page, "Docs site")
+    .getByRole("group", { name: "Colors of the diagram" })
+    .getByRole("radio", { name, exact: true });
+
+/** The demo's first part: the pointer changes the colors, and changes them back to the site's. */
+async function expectColorsPlayed(page: Page): Promise<void> {
+  await expect(colors(page, "Sand")).toBeChecked({ timeout: 15_000 });
+  await expect(colors(page, "Blue")).toBeChecked();
+}
 
 /** What a reader sees of the palette: the open view, its controls, and the site around it. */
 function inks(docs: Locator): Promise<Record<string, string | undefined>> {
@@ -70,6 +78,12 @@ const inRelaysColors = {
     site: NIGHT_BLUE,
   },
 };
+const inSand = {
+  part: "rgb(58, 42, 28)",
+  controls: "rgb(96, 74, 55)",
+  sheet: "rgb(251, 243, 228)",
+  site: PALE_BLUE,
+};
 const still = (page: Page) => place(page, "SVG file").getByRole("img", { name: "Checkout" });
 
 /** The named place is the only one on show, to the eye and to a screen reader. */
@@ -79,7 +93,7 @@ async function expectOnly(page: Page, name: string, line: string): Promise<void>
   await expect(place(page, name).getByText(line)).toBeVisible();
 }
 
-test("goes through the four places by itself, moving nothing below, and ends on the docs site", async ({
+test("changes the diagram’s colors, goes through the four places by itself, moving nothing below, and ends on the docs site", async ({
   page,
 }) => {
   await page.goto("/");
@@ -87,6 +101,12 @@ test("goes through the four places by itself, moving nothing below, and ends on 
   await heightSettles(page);
   const before = await footerTop(page);
   await jumpTo(page.getByRole("tablist", { name: "Places" }));
+  const docs = place(page, "Docs site");
+  expect(await inks(docs)).toEqual(inSiteColors.light);
+  await expect(colors(page, "Sand")).toBeChecked({ timeout: 15_000 });
+  expect(await inks(docs)).toEqual(inSand);
+  await expect(colors(page, "Blue")).toBeChecked();
+  expect(await inks(docs)).toEqual(inSiteColors.light);
   for (const [name, line] of [
     ["VS Code", keeps.editor],
     ["GitHub", keeps.github],
@@ -104,6 +124,7 @@ test("no place leaves a large empty area at its end while they change by themsel
   await page.goto("/");
   await expect(caption(place(page, "Docs site"), captions.paid)).toBeAttached();
   await jumpTo(page.getByRole("tablist", { name: "Places" }));
+  await expectColorsPlayed(page);
   for (const [name, line, end] of [
     ["VS Code", keeps.editor, place(page, "VS Code").getByText("Read the walkthrough")],
     ["GitHub", keeps.github, lastWords(page)],
@@ -123,6 +144,16 @@ test("a place the reader chooses stays", async ({ page }) => {
   await expectOnly(page, "GitHub", keeps.github);
   await page.clock.runFor(10_000);
   await expectOnly(page, "GitHub", keeps.github);
+});
+
+test("a palette the reader picks stays, and so does the place", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/");
+  await jumpTo(page.getByRole("tablist", { name: "Places" }));
+  await colors(page, "Plum").check();
+  await page.clock.runFor(10_000);
+  await expect(colors(page, "Plum")).toBeChecked();
+  await expectOnly(page, "Docs site", keeps.docs);
 });
 
 test("a docs site shows a diagram that opens", async ({ page }) => {
@@ -155,8 +186,8 @@ for (const theme of ["light", "dark"] as const)
     await expect(viewTitle(docs)).toHaveText("Payments");
     await expect.poll(() => inks(docs)).toEqual(inRelaysColors[theme]);
 
-    await relays.press("ArrowLeft");
-    await expect(colors(page, "Site’s")).toBeChecked();
+    await relays.press("ArrowRight");
+    await expect(colors(page, "Blue")).toBeChecked();
     await expect.poll(() => inks(docs)).toEqual(inSiteColors[theme]);
     await expect(tab(page, "Docs site")).toHaveAttribute("aria-selected", "true");
   });
@@ -231,6 +262,7 @@ test("a place the reader picks while it shows by itself leaves no empty room bel
 }) => {
   await page.goto("/");
   await jumpTo(page.getByRole("tablist", { name: "Places" }));
+  await expectColorsPlayed(page);
   await expectOnly(page, "GitHub", keeps.github);
   await tab(page, "GitHub").click();
   await expect(lastWords(page)).toBeVisible();

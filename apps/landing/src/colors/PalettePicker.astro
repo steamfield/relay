@@ -1,0 +1,60 @@
+---
+/**
+ * The ready palettes as a row of choices, each with a sample of its colors. Every choice carries the
+ * variables that put its palette on a drawing. It holds its place, out of sight, until `followSwitch`
+ * connects it. Without scripts it isn't there.
+ */
+import { type Palette, palettes } from "./palettes";
+import { publishedVariables } from "./published-variables";
+import { colorOf } from "./variables";
+
+interface Props {
+  /** Unique on the page: it ties the choices together. */
+  name: string;
+  /** The id of the palette the drawing was published with. */
+  chosen: Palette["id"];
+  /** Keeps them two to a row, for a column too narrow for all four. */
+  inPairs?: boolean;
+}
+const { name, chosen, inPairs = false } = Astro.props;
+
+const sampled = ["store", "later", "action"] as const;
+const choices = await Promise.all(
+  Object.values(palettes).map(async (palette) => {
+    const variables = await publishedVariables(palette);
+    const samples = sampled.map(
+      (role) =>
+        `light-dark(${colorOf(variables, "light", role)}, ${colorOf(variables, "dark", role)})`,
+    );
+    return { ...palette, variables, samples };
+  }),
+);
+---
+
+<fieldset data-switch={name} class="invisible hidden scripted:block">
+  <legend class="sr-only">Colors of the diagram</legend>
+  <div class:list={["grid grid-cols-2 gap-3", !inPairs && "sm:flex sm:flex-wrap"]}>
+    {choices.map(({ id, name: label, variables, samples }) => (
+      <label class="border-relay-stroke bg-relay-paper text-relay-ink rounded-part has-checked:plate-action/4 relative flex h-11 cursor-pointer items-center gap-x-2.5 border px-3 text-label font-semibold whitespace-nowrap">
+        <input
+          type="radio"
+          name={name}
+          value={id}
+          checked={id === chosen}
+          data-choice
+          data-variables={variables}
+          class="rounded-part absolute inset-0 cursor-pointer appearance-none"
+        />
+        <span aria-hidden="true" class="flex">
+          {samples.map((color) => (
+            <span
+              class="border-relay-stroke h-4 w-3 border not-first:border-l-0 forced-color-adjust-none"
+              style={`background: ${color}`}
+            />
+          ))}
+        </span>
+        {label}
+      </label>
+    ))}
+  </div>
+</fieldset>
