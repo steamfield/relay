@@ -19,7 +19,7 @@ const lines = (count, line) => Array.from({ length: count }, (_, i) => line(i + 
 
 // What they say
 
-test(`the mindmap example gives its data and what Mermaid draws`, () => {
+test(`the mindmap example gives its data and what Relay draws`, () => {
   const { source, view } = typeExamples.mindmap
   const { title, ...rest } = value(toView(read(source)))
   const { title: heading, ...expected } = view
@@ -174,20 +174,20 @@ const placesOf = ({ texts }, names) => withoutBlanks(names).map((name) => {
 
 const topicNames = typeExamples.mindmap.view.picture.data.topics.map(({ name }) => name)
 
-test('a mindmap fits an article, with branches of 2 px', async (t) => {
+test('a mindmap fits an article, with branches of 1.5 px', async (t) => {
   const drawn = await look(browsers, t, value(await compile(typeExamples.mindmap.source)))
   isReadable(drawn)
   assert.ok(drawn.width <= 1088)
   assert.deepEqual(drawn.texts.map(({ name }) => name).sort(), withoutBlanks(topicNames).sort())
-  assert.deepEqual(drawn.branches, Array(12).fill('2px'))
+  assert.deepEqual(drawn.branches, Array(12).fill('1.5px'))
 })
 
-test('a mindmap scrolls on a phone, with text of 13 px and branches of 2 px', async (t) => {
+test('a mindmap becomes a list on a phone, with readable text and branches of 1.5 px', async (t) => {
   const drawn = await look(browsers, t, value(await compile(typeExamples.mindmap.source)), { layout: 'compact' })
-  assert.ok(drawn.width > 328)
-  assert.deepEqual(drawn.texts.map(({ size }) => Math.round(size)), Array(13).fill(13))
+  assert.ok(drawn.width <= 328)
+  isReadable(drawn)
   assert.deepEqual(drawn.texts.map(({ name }) => name).sort(), withoutBlanks(topicNames).sort())
-  assert.deepEqual(drawn.branches, Array(12).fill('2px'))
+  assert.deepEqual(drawn.branches, Array(12).fill('1.5px'))
 })
 
 for (const layout of ['wide', 'compact'])
@@ -195,7 +195,7 @@ for (const layout of ['wide', 'compact'])
     const drawn = await look(browsers, t, value(await compile(mindmapOf(60))), { layout })
     isReadable(drawn)
     placesOf(drawn, Array.from({ length: 60 }, (_, i) => `Topic ${i + 1}`))
-    assert.deepEqual(drawn.branches, Array(59).fill('2px'))
+    assert.deepEqual(drawn.branches, Array(59).fill('1.5px'))
   })
 
 const wide = ['WMWMWM', 'WMWMWM WMWMWM WMWMWM WMWMWM', '東京の新しい店', '東京の新しい店と自転車の配達と電話の注文']
@@ -207,7 +207,9 @@ for (const engine of Object.keys(engines))
     for (const layout of ['wide', 'compact'])
       test(`wide letters and Japanese stay in their boxes in the ${layout} ${kind} in ${engine}`, async (t) => {
         const { texts } = await look(browsers, t, value(await compile(source)), { layout, engine })
-        assert.equal(texts.length, count)
+        assert.equal(new Set(texts.map(({ box }) => [box.left, box.top].join(','))).size, count)
+        const names = dataOf(source).topics.map(({ name }) => name)
+        assert.equal(texts.map(text => text.name).join(''), withoutBlanks(names).join(''))
         for (const { name, box, left, right, top, bottom } of texts) {
           assert.ok(box, name + ' has no box')
           const over = Math.max(box.left - left, right - box.right, box.top - top, bottom - box.bottom)
@@ -242,7 +244,7 @@ for (const [kind, sentences] of [
 const navy = '#0f3d5c'
 /** Where `cScale1` is drawn, and a neighbor that keeps Relay's color. */
 const colored = {
-  mindmap: { own: ['Selling', 'Website', 'Two shops in town'], other: 'Packing', fills: { light: '#8fdfe6', dark: '#1d6b74' } },
+  mindmap: { own: ['Selling'], other: 'Packing', fills: { light: '#ffb0d5', dark: '#8c3768' } },
 }
 
 for (const [kind, { own, other, fills }] of Object.entries(colored))
@@ -263,7 +265,16 @@ for (const [kind, { own, other, fills }] of Object.entries(colored))
         isWarned ? ['dark', 'light'] : [])
       const [{ scene }] = roots[0].views
       for (const theme of ['light', 'dark']) {
-        const drawn = await look(browsers, t, scene, { theme })
+        const page = await browsers.chromium.newPage()
+        t.after(() => page.close())
+        await page.setContent(value(renderSvg(scene, { theme })))
+        const texts = await page.locator('[data-node="picture"] text').evaluateAll(labels => labels.map(label => ({
+          name: label.textContent.replace(/\s/g, ''), fill: getComputedStyle(label).fill,
+          box: { fill: getComputedStyle(label.previousElementSibling.previousElementSibling).fill },
+        })))
+        const drawn = { texts }
+        for (const child of placesOf(drawn, ['Website', 'Two shops in town']))
+          assert.equal(toHex(child.box.fill), navy, child.name)
         for (const { name, box, fill } of placesOf(drawn, own)) {
           assert.equal(toHex(box.fill), navy, name)
           if (isKept) assert.equal(toHex(fill), label, name)
@@ -332,18 +343,18 @@ for (const [what, source, next] of [
       [['E_LIMIT', next]])
   })
 
-test('all 60 topics keep their branches at two pixels in both layouts', async () => {
+test('all 60 topics keep their branches at 1.5 pixels in both layouts', async () => {
   for (const { picture } of Object.values((await draw(fullMap)).layouts)) {
     assert.equal(picture.svg.match(/<text /g).length, 60)
-    assert.equal(picture.svg.match(/<path [^>]*stroke-width="2"/g).length, 59)
+    assert.equal(picture.svg.match(/<path [^>]*stroke-width="1\.5"/g).length, 59)
   }
 })
 
-test('the phone map scrolls at a readable size', async () => {
+test('the phone list keeps both sizes of text', async () => {
   const { wide, compact } = (await draw(typeExamples.mindmap.source)).layouts
-  assert.deepEqual([wide.width, compact.width], [779, 690])
+  assert.ok(compact.width < wide.width)
   assert.match(wide.picture.svg, /font-size="15"/)
-  assert.match(compact.picture.svg, /font-size="13"/)
+  assert.match(compact.picture.svg, /font-size="14"/)
 })
 
 for (const [kind, source, list, spoken] of [
@@ -383,10 +394,12 @@ for (const engine of [chromium, webkit])
     const japanese = '日本語'.repeat(12)
     const source = `mindmap\n ${wide}\n  ${japanese}`
     await page.setContent(figure(await draw(source)))
-    const texts = page.locator('.face text')
-    assert.equal(await texts.count(), 4)
+    const texts = page.locator('[data-node="picture"] text')
+    assert.equal((await texts.allTextContents()).join(''), (wide + japanese).repeat(2))
     assert.deepEqual(await texts.evaluateAll((labels) => labels.flatMap((label) => {
-      const box = label.previousElementSibling.getBoundingClientRect()
+      let outline = label.previousElementSibling
+      while (outline.localName === 'text') outline = outline.previousElementSibling
+      const box = outline.getBoundingClientRect()
       const words = label.getBoundingClientRect()
       return words.left < box.left || words.right > box.right || words.top < box.top || words.bottom > box.bottom
         ? [label.textContent] : []
