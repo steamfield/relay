@@ -124,6 +124,15 @@ The scaffold registers all four drawers in `src/picture/draw.ts`, with stubs, an
 
 Every lane of this phase: layout functions return places as data, and only markup functions write strings. Use the kit for everything out of register, for words, keys and paths. Export measured places through nothing but the drawing. Types keep their entries in `src/picture/types/<type>.ts`, with roles changed to what is drawn now. A variable the drawing has no use for goes from the table, and is reported so that Language.md follows. Old tests of a correction to Mermaid's SVG go, and tests of what a reader sees stay. Geometry is checked in a browser test for every type: no words cross a line, a plate or other words that aren't theirs, and nothing is outside the view box, at 328 and 720.
 
+What phase 1 taught, for every lane:
+
+- `section()` takes the lines of a name from `wrapped()`, and `sectionHead(lines)` says how much room they need.
+- In forced colors, `figure.css` hides a path that has a stroke, no fill and a `transform`, because that is a track's band. So a line that has to be seen has its places in `d`, and no `transform`. An arrowhead comes from `arrowhead()`.
+- An SVG arc whose rounded ends are in one place isn't drawn. Split an arc that is over half a turn.
+- `data` was checked before a drawer gets it, so don't check it again: a value is inside `y.range`, a parent is before its commit and only once, and the first commit has no `parents`.
+- A chart with a label, a size or a color that other tests expect: grep `tests/`, `apps/cli/tests`, `apps/landing/e2e` and `tests/candidate` for it. Those files aren't yours, so list each line that has to change, with its new value, in the report.
+- Run your own test files with `rr t`. The other three types throw "not implemented" in your worktree, so tests that draw them fail, and that's not yours to fix.
+
 #### Lane 2a brief: Git graph
 
 - Goal: `drawGitGraph` in `src/picture/git-graph/draw.ts` draws the graph from `PictureData` alone.

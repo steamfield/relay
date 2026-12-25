@@ -5,10 +5,14 @@ import { LayoutError } from '../layout/error.js'
 import type { Fit } from '../layout/fit.js'
 import { arrangeGitGraph } from './arrange/git-graph.js'
 import { arrangeMindmap } from './arrange/mindmap.js'
-import { drawPie } from './pie/draw.js'
-import type { Column, DrawPicture } from './drawing/contract.js'
 import { arrangeTimeline } from './arrange/timeline.js'
 import { arrangeXyChart } from './arrange/xychart.js'
+import type { Column, DrawPicture } from './drawing/contract.js'
+import { drawGitGraph } from './git-graph/draw.js'
+import { drawMindmap } from './mindmap/draw.js'
+import { drawPie } from './pie/draw.js'
+import { drawTimeline } from './timeline/draw.js'
+import { drawXyChart } from './xychart/draw.js'
 import type { Arrange, Arrangement, PictureMode } from './arrangement.js'
 import { checkPicture } from './input.js'
 import { mostBytes, pictureTypes } from './kinds.js'
@@ -27,7 +31,13 @@ interface Drawing {
 /** The smallest text anyone has to read, in pixels as it's shown. */
 const leastText = 12
 
-const drawers: Partial<Record<PictureKind, DrawPicture>> = { pie: drawPie }
+const drawers: Partial<Record<PictureKind, DrawPicture>> = {
+  pie: drawPie,
+  xychart: drawXyChart,
+  mindmap: drawMindmap,
+  timeline: drawTimeline,
+  gitGraph: drawGitGraph,
+}
 const arranges: Partial<Record<PictureKind, Arrange>> = {
   xychart: arrangeXyChart,
   mindmap: arrangeMindmap,
