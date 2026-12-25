@@ -49,8 +49,8 @@
 .pg .pg-bar button.pg-primary { background:var(--relay-action); color:var(--relay-paper) }
 .pg-split { display:flex; flex:none }
 .pg-bar svg { flex:none }
-.pg .pg-split :first-child { border-radius:6px 0 0 6px }
-.pg .pg-split :last-child { border-radius:0 6px 6px 0; padding:0 6px; margin-left:1px }
+.pg .pg-split > :first-child { border-radius:6px 0 0 6px }
+.pg .pg-split > :last-child { border-radius:0 6px 6px 0; padding:0 6px; margin-left:1px }
 .pg-bar [data-pg=expand] { margin-right:auto }
 .pg-menu { position:fixed; inset:auto; margin:0; padding:6px; border:1px solid var(--edge); border-radius:8px; background:var(--relay-paper) }
 .pg .pg-menu button { display:flex; width:100%; min-width:210px; min-height:40px; justify-content:space-between; gap:24px }

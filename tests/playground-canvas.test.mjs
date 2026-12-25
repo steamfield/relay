@@ -131,6 +131,15 @@ test('zooming with the wheel keeps the point under the pointer, and dragging mov
   assert.ok(Math.abs((await middle()).width - start.width) < 1)
 })
 
+test('every icon in the toolbars is drawn at the same size', async (t) => {
+  const page = await open(t)
+  const scales = await page.locator('.pg-bar button svg:visible').evaluateAll((icons) =>
+    icons.map((icon) => Math.round(icon.getScreenCTM().a * 20)),
+  )
+  assert.ok(scales.length > 2)
+  assert.deepEqual([...new Set(scales)], [17])
+})
+
 test('either size can be saved whatever is on screen', async (t) => {
   const page = await open(t)
   assert.equal(await layout(page), 'compact')
