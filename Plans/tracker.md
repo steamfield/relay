@@ -65,7 +65,7 @@ The owner accepted 011, 012 and 014 to 023 on 24 December 2026. The checks their
 | [Hosted MCP server](agent-tools-hosted.md) | Agent tools, a domain and a host | Blocked | Unassigned | A chat app draws a diagram with nothing installed |
 | [032 · Mermaid 13, the diagram types people use](../RFCs/032-mermaid.md) | 031 | Done | Claude | All nine steps are built: [parser, link IDs, color roles and shared pieces](mermaid-foundation.md), then [sequence diagrams and the rest of flowcharts](mermaid-sequence-flowcharts.md). Step 6 is [state, ER and class](mermaid-structure.md). Step 7 is [Gantt](mermaid-gantt.md) and step 8 is [the agent tools](agent-tools.md). Step 9 is [the charts Mermaid draws](pictures.md) |
 | [Public release](public-release.md) | The owner's npm login | Waiting | Owner | The repository and site are live. [Still to do](public-release.md#not-done-yet): publish 0.1.0 to npm, make the GitHub release, change two Cloudflare settings |
-| [Daily use](daily-use.md) | The owner's npm login | Waiting | Unassigned | Approved, in the [roadmap's](roadmap.md) order. A week of writing every diagram in two other repositories with Relay |
+| [Daily use](daily-use.md) | Phase 1 of the [delivery plan](daily-use-build.md). Publishing waits for the owner's npm login | Active | `deliver/daily-use` | Approved, in the [roadmap's](roadmap.md) order. A week of writing every diagram in two other repositories with Relay |
 | [Saved diagrams](saved-diagrams.md) | The owner's [decisions](saved-diagrams.md#decisions-for-the-owner), then a Cloudflare setup | Later | Unassigned | Proposed and reviewed. Nothing is built |
 
 ### Optional follow-up after v1

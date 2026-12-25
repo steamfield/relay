@@ -42,7 +42,8 @@ function fencesOf(document: Document, run: Root): Block[] {
 const errorsIn = ({ diagnostics }: Document, { range }: { range: Span }) =>
   diagnostics.filter(
     (found) =>
-      found.severity === 'error' &&
+      // A problem in an ordinary fence can be a warning, and it still leaves a view unread.
+      found.code.startsWith('E_') &&
       found.range &&
       found.range.start >= range.start &&
       found.range.start < range.end,
@@ -87,15 +88,6 @@ function applied(markdown: string, edits: Edit[]): string {
   return pieces.join('') + markdown.slice(copied)
 }
 
-/** Compiles the way the run was compiled. Only a diagram without Relay commands depends on the mode. */
-function recompile(document: Document, markdown: string) {
-  const { host, blocks } = document
-  if (!blocks[0].marker) return compileDocument(markdown, { host, mode: 'direct' })
-  // Plain figures before an unnamed run count towards its generated address.
-  const plain = document.roots.some((root) => !root.views[0].actions.length)
-  return compileDocument(markdown, { host, mode: plain ? 'plain' : 'marker' })
-}
-
 /** Says why the edited document can't stand, given the first view that no longer means the same. */
 function changedView(
   document: Document,
@@ -130,7 +122,7 @@ function verify(
   next: string,
   markdown: string,
 ): Result<string> {
-  const compiled = recompile(document, markdown)
+  const compiled = compileDocument(markdown, { host: document.host, mode: document.mode })
   if (!compiled.ok) return compiled
   const edited = compiled.value
   const spelling = spellingAfter(family, next)

@@ -22,11 +22,13 @@ function fenced(body: string): string {
 
 /**
  * Returns the diagrams of a document as Markdown, without the text around them. It's empty when none can be drawn.
+ * An ordinary fence that Relay couldn't draw in `warn` mode is left out.
  * Diagrams that the text kept apart stay apart, because two fences with nothing between them can join up.
  */
 export function diagramsOf({ blocks }: Document): string {
   // A fence that was never closed runs on into the author's own text.
-  const kept = ({ disposition, closed }: Block) => disposition !== 'preserve' && closed
+  const kept = ({ disposition, closed, lenient }: Block) =>
+    disposition !== 'preserve' && closed && !(lenient && disposition === 'fallback')
   if (!blocks.some(({ disposition }) => disposition === 'selected')) return ''
   let markdown = ''
   for (const [index, block] of blocks.entries()) {
