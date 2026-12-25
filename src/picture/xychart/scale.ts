@@ -1,6 +1,6 @@
 /** Ranges and evenly spaced numbers for either axis. */
 import type { PictureData } from '../../contract.js'
-import { numbers } from './numbers.js'
+import { numbers } from '../numbers.js'
 
 /** The resolved axes and series. */
 export type Chart = Extract<PictureData, { kind: 'xychart' }>

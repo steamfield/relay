@@ -5,7 +5,7 @@ import type { Area } from '../drawing/print.js'
 import type { Bars } from './bars.js'
 import type { Lines } from './lines.js'
 import type { Plot } from './names.js'
-import { numbers } from './numbers.js'
+import { numbers } from '../numbers.js'
 import type { Scales } from './scale.js'
 
 interface Caption extends Area {
