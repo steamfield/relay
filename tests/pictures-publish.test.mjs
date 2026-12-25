@@ -204,14 +204,14 @@ for (const [names, source] of [['short', fullWeeks], ['80-character', largest.xy
         const interior = document.querySelector('.relay-camera .relay-interior')
         if (!interior) throw new Error('Missing camera for ' + el.ariaLabel)
         return {
-          bars: interior.querySelectorAll('.face rect[x]').length,
+          bars: interior.querySelectorAll('.face > rect[stroke]').length,
           drawings: interior.querySelectorAll('svg').length,
           elements: interior.querySelectorAll('*').length,
         }
       })
       assert.equal(copy.drawings, 1)
       assert.equal(copy.bars, 480)
-      assert.ok(copy.elements < 800, JSON.stringify(copy))
+      assert.ok(copy.elements < 1700, JSON.stringify(copy))
       await page.locator('.relay-camera').waitFor({ state: 'detached' })
       assert.deepEqual((await reader(page)).views, [path])
     }

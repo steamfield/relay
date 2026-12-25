@@ -2,9 +2,12 @@
 import { measured, span, title, type Label, type Plot } from './names.js'
 import type { Chart, Scales } from './scale.js'
 
+/** The part of the column that names can take, so bars keep room for their lengths to be compared. */
+const nameShare = 0.4
+
 /** Fits a horizontal plot to the column, allowing a row for every category. */
 export function lying({ x, y }: Chart, s: Scales, width: number, height: number): Plot {
-  const names = measured(s.labels)
+  const names = measured(s.labels, width * nameShare)
   const ticks = measured(s.axis.labels)
   const widest = Math.max(...ticks.map(t => t.width))
   const left = Math.max(42, widest / 2 + 6, ...names.map(n => n.width + 16))

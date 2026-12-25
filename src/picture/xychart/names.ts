@@ -1,5 +1,5 @@
 /** Places axis labels at reading size. */
-import { wordsWidth } from '../drawing/measure.js'
+import { wordsWidth, wrapped } from '../drawing/measure.js'
 import type { Area } from '../drawing/print.js'
 import type { Scales } from './scale.js'
 
@@ -23,10 +23,10 @@ export interface Plot extends Area {
   value: (fraction: number) => number
 }
 
-/** Measures each name with its line breaks intact. */
-export function measured(labels: Scales['labels']) {
+/** Measures each name with its line breaks intact, and wraps it where it's wider than `most`. */
+export function measured(labels: Scales['labels'], most = Infinity) {
   return labels.map(({ text, at }) => {
-    const lines = text.split('\n')
+    const lines = most === Infinity ? text.split('\n') : wrapped(text, most, 13)
     return { lines, at, width: Math.max(...lines.map(s => wordsWidth(s, 13))), extra: (lines.length - 1) * 17 }
   })
 }

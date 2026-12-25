@@ -302,3 +302,12 @@ for (const width of [328, 720]) for (const direction of ['', ' horizontal'])
     assert.deepEqual(collisions, [])
     assert.match(picture.svg, />Goal</)
   })
+
+test('a long name beside a lying bar wraps on a phone, so the chart needs no scrolling', async () => {
+  const names = ['Customer support', 'Sales', 'Research and development']
+  const drawing = await phone(chart(names, [['bar', [38, 12, 27.5]]], '0 --> 40', ' horizontal'))
+  assert.ok(drawing.width <= 328, drawing.width + ' px')
+  const words = [...drawing.picture.svg.matchAll(/>([^<]+)<\/text>/g)].map(([, text]) => text)
+  assert.ok(!words.includes(names[2]))
+  assert.ok(words.join(' ').includes(names[2]))
+})

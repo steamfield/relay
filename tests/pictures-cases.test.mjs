@@ -67,9 +67,9 @@ function expectedCode(id, drawn) {
   return references.has(id) ? 'E_REFERENCE' : 'E_SYNTAX'
 }
 
-const palette = /^@(?:paper|ink|heading|muted|line|border|stroke|face|tint|on-face)$/
-const numbered = /^@(?:on-)?(?:fill(?:[1-9]|1[012])|line[1-8])$/
-const authored = /^@(?:on-|text-)?own(\d+)$/
+const palette = /^@(?:paper|ink|heading|muted|line|border|stroke|face|tint|on-face|plate|onPlate|plateStroke)$/
+const numbered = /^@(?:(?:on-)?(?:fill(?:[1-9]|1[012])|line[1-8])|ground(?:[1-9]|1[012]))$/
+const authored = /^@(?:on-|text-|ground-)?own(\d+)$/
 
 function checkColors({ picture }, own) {
   const colors = [...picture.svg.matchAll(/\s(?:fill|stroke)="([^"]*)"/g)]
