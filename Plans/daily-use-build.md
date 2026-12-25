@@ -117,7 +117,7 @@ Test cases:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | apps/cli/src/commands/, apps/cli/src/core/, apps/cli/src/services/, apps/cli/src/mcp/, apps/cli/src/guide/, apps/cli/src/errors.ts, apps/cli/tests/, apps/cli/e2e/ | contracts, apps/cli/src/services/source.ts, apps/cli/src/core/check.ts | | astra | merged | deliver/daily-use-1a | `rr cli` passes |
-| b | M | src/source/mermaid/, src/payload/, src/layout/, src/render/, src/story/, src/source/notices.ts, tests/source.test.mjs, tests/gantt-payload.test.mjs, tests/sequence-payload.test.mjs, tests/sequence-layout.test.mjs, tests/wrapped-text.test.mjs, tests/long-names.test.mjs, tests/label-tags.test.mjs, tests/mermaid.test.mjs, tests/sequence-source.test.mjs, tests/state-source.test.mjs, tests/er-source.test.mjs, tests/class-source.test.mjs | contracts, src/source/mermaid/labels.ts, src/layout/measure.mjs | | astra | running | deliver/daily-use-1b | the new tests and every source test pass |
+| b | M | src/source/mermaid/, src/payload/, src/layout/, src/render/, src/story/, src/source/notices.ts, tests/source.test.mjs, tests/gantt-payload.test.mjs, tests/sequence-payload.test.mjs, tests/sequence-layout.test.mjs, tests/wrapped-text.test.mjs, tests/long-names.test.mjs, tests/label-tags.test.mjs, tests/mermaid.test.mjs, tests/sequence-source.test.mjs, tests/state-source.test.mjs, tests/er-source.test.mjs, tests/class-source.test.mjs | contracts, src/source/mermaid/labels.ts, src/layout/measure.mjs | | astra | merged | deliver/daily-use-1b | the new tests and every source test pass |
 
 #### Lane a brief: the command
 

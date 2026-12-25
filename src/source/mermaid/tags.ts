@@ -16,7 +16,7 @@ const elements = new Set(`
 `.trim().split(/\s+/))
 
 /** Match a whole tag, including any greater-than signs inside quoted attributes, on one line. */
-const tag = /<\/?([a-z][a-z0-9]*)(?:[ \t](?:[^<>"'\r\n]|"[^"\r\n]*"|'[^'\r\n]*')*)?\/?>/iy
+const tag = /<\/?([a-z][\w-]*)(?:[ \t](?:[^<>"'\r\n]|"[^"\r\n]*"|'[^'\r\n]*')*)?\/?>/iy
 
 /** Drops formatting, keeps non-HTML words such as <JWT>, and refuses other markup. */
 export function withoutFormatting(text: string): string | undefined {

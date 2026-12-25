@@ -23,7 +23,7 @@ test('a token placeholder survives in the message and its caption', async () => 
 })
 
 test('comparisons and entity-encoded tags stay literal', async () => {
-  assert.equal(await name('< a < b <3 &lt;b&gt; <Word>'), '< a < b <3 <b> <Word>')
+  assert.equal(await name('< a < b <3 &lt;b&gt; <Word> <order_id> <task-id>'), '< a < b <3 <b> <Word> <order_id> <task-id>')
 })
 
 test('quoted, bare and settings labels preserve written and real breaks', async () => {
