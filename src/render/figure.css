@@ -353,10 +353,6 @@
     & path[fill=none][data-stroke][transform] {
       stroke: none !important;
     }
-    /* The gap a track leaves where it crosses another. */
-    & path[fill=none][data-stroke=paper] {
-      stroke: Canvas !important;
-    }
     & path[data-fill=stroke] {
       fill: CanvasText !important;
     }
