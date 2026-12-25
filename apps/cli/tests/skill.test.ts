@@ -144,7 +144,7 @@ test.each([
   // A flag in the prose belongs to the preceding command in the same section.
   const examples = markdown
     .split(/^#+ /m)
-    .flatMap((section) => section.split("npx @steamfield/relay ").slice(1));
+    .flatMap((section) => section.split(/npx (?:-y )?@steamfield\/relay /).slice(1));
   expect(examples.length).toBeGreaterThan(0);
   for (const example of examples) {
     const [command = "", argument] = example.split(/[`\n]/)[0]?.split(/\s+/) ?? [];

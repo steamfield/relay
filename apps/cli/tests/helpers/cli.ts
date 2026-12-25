@@ -1,6 +1,6 @@
 /** Runs the command in this process with the real parser and real files, and collects what it prints. */
 
-import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { glob, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -34,6 +34,7 @@ export async function relay(args: string[], options: RunOptions = {}) {
   let stdout = "";
   let stderr = "";
   const host = Host.layer({
+    glob,
     version: "0.0.0-test",
     platform: process.platform,
     cwd: options.cwd ?? (await folder()),

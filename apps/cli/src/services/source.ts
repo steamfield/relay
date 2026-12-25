@@ -10,13 +10,13 @@ const unreadable: Record<string, string> = {
   PermissionDenied: "You have no permission to read",
 };
 
-const notRead =
-  (path: string) =>
-  ({ reason }: PlatformError.PlatformError) =>
-    new InputError({
-      message: `${unreadable[reason._tag] ?? "Relay could not read"} ${path}.`,
-      repair: "Check the path.",
-    });
+/** Explains why a path could not be read. */
+export const notRead = (path: string) => (cause: PlatformError.PlatformError) =>
+  new InputError({
+    cause,
+    message: `${unreadable[cause.reason._tag] ?? "Relay could not read"} ${path}.`,
+    repair: "Check the path.",
+  });
 
 /** Turns a failed write into an error that names the file or folder. */
 export const notWritten =

@@ -1,6 +1,6 @@
 /** What rename edits, how it reports each place, and when it must leave the file alone. */
 
-import { chmod, readdir, readFile, readlink, stat, symlink } from "node:fs/promises";
+import { chmod, glob, readdir, readFile, readlink, stat, symlink } from "node:fs/promises";
 import { join } from "node:path";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect } from "effect";
@@ -62,11 +62,11 @@ test("rename through a symlink updates every reference and preserves permissions
 const plain = "```mermaid\nflowchart LR\nA --> B\n```\n";
 const marked = "```mermaid\nflowchart LR\nA --> B\n%%@relay 1\n```";
 
-test("stdin changes only the marked diagram and keeps the note out of the Markdown", async () => {
+test("stdin changes the selected ordinary diagram and keeps the note out of the Markdown", async () => {
   const stdin = `\uFEFF# Notes\r\n${plain}${marked}`;
-  expect(await relay(["rename", "-", "diagram.A", "C"], { stdin })).toEqual({
+  expect(await relay(["rename", "-", "diagram.A", "C", "--line", "2"], { stdin })).toEqual({
     code: 0,
-    stdout: `\uFEFF# Notes\r\n${plain}\`\`\`mermaid\nflowchart LR\nC --> B\n%%@relay 1\n\`\`\``,
+    stdout: `\uFEFF# Notes\r\n\`\`\`mermaid\nflowchart LR\nC --> B\n\`\`\`\n${marked}`,
     stderr: "Renamed diagram.A to C in 1 place.\n",
   });
 });
@@ -192,6 +192,7 @@ test("a writable folder does not let rename overwrite a read-only file", async (
 test("a stale replacement keeps the author's new bytes and removes its temporary copy", async () => {
   const cwd = await folder({ "a.md": shop("newest") });
   const host = Host.layer({
+    glob,
     cwd,
     platform: process.platform,
     guides: cwd,

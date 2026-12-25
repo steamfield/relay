@@ -1,0 +1,170 @@
+/** What a person sees when checking one or more Markdown files. */
+import { chmod, mkdir, symlink, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { expect, test } from "vitest";
+import { expectFailure, folder, relay } from "./helpers/cli";
+
+const ordinary = "~~~mermaid\nflowchart LR\nA --> B\n~~~\n";
+const broken = "~~~mermaid\nflowchart LR\na[Shop --> b\n~~~\n";
+const clean = { code: 0, stderr: "", stdout: "1 file, 1 diagram, 0 errors, 0 warnings.\n" };
+
+test("a literal bracketed name wins over a pattern and journey is ignored", async () => {
+  const cwd = await folder({
+    "[old].md": `${ordinary}\n~~~mermaid\njourney\ntitle Day\n~~~\n`,
+    "o.md": broken,
+  });
+  expect(await relay(["check", "[old].md", "--strict"], { cwd })).toEqual({
+    code: 0,
+    stderr: "",
+    stdout:
+      "[old].md: 1 diagram, 2 parts, checked for a 1088 px column\n\n  line 1   2 parts   404 x 72   phone 224 x 72\n",
+  });
+});
+
+test.each(["docs", "docs/**/*.md"])(
+  "%s skips hidden paths, dependencies and links to a parent",
+  async (argument) => {
+    const cwd = await folder({ "outside.md": broken });
+    for (const dir of ["nested", "node_modules", ".hidden"]) {
+      await mkdir(join(cwd, "docs", dir), { recursive: true });
+      await writeFile(join(cwd, "docs", dir, "a.md"), ordinary);
+    }
+    await symlink("../..", join(cwd, "docs/nested/up"));
+    expect(await relay(["check", argument], { cwd })).toEqual(clean);
+  },
+);
+
+test("mixed paths count each file once, including blank files and explicit non-Markdown", async () => {
+  const cwd = await folder({
+    "a.MD": ordinary,
+    "b.MarkDown": "  ",
+    "c.md": "",
+    "d.txt": ordinary,
+    ".secret.md": broken,
+  });
+  expect(await relay(["check", "d.txt", ".", "./a.MD", "*.MD"], { cwd })).toEqual({
+    code: 0,
+    stdout: "4 files, 2 diagrams, 0 errors, 0 warnings.\n",
+    stderr: "",
+  });
+});
+
+test("a read failure leaves later diagrams in the report in path order", async () => {
+  const cwd = await folder({
+    "a.md": Buffer.from([255]),
+    "b.md": "a".repeat(2 ** 21 + 1),
+    "c.md": ordinary,
+  });
+  expect(await relay(["check", "c.md", "b.md", "a.md"], { cwd })).toEqual({
+    code: 1,
+    stderr: "",
+    stdout:
+      "a.md: a.md is not UTF-8 text. Save it as UTF-8.\n\nb.md: Document exceeds 2 MiB. Divide the document into smaller articles.\n\n3 files, 1 diagram, 2 errors, 0 warnings.\n",
+  });
+});
+
+test("JSON lists empty and oversized files with their own outcomes", async () => {
+  const cwd = await folder({ "a.md": "", "b.md": "a".repeat(2 ** 21 + 1) });
+  const { stdout, ...status } = await relay(["check", "b.md", "a.md", "--json"], { cwd });
+  expect(status).toEqual({ code: 1, stderr: "" });
+  expect(JSON.parse(stdout)).toEqual({
+    ok: true,
+    version: 1,
+    valid: false,
+    files: [
+      {
+        file: "a.md",
+        version: 1,
+        column: 1088,
+        valid: false,
+        message: "No diagrams found. Add a mermaid fence with a diagram Relay draws.",
+        diagrams: [],
+        parts: 0,
+        findings: [],
+      },
+      {
+        file: "b.md",
+        error: {
+          message: "Document exceeds 2 MiB.",
+          repair: "Divide the document into smaller articles.",
+          diagnostic: "E_LIMIT",
+        },
+      },
+    ],
+    totals: { files: 2, diagrams: 0, errors: 1, warnings: 0 },
+  });
+});
+
+test("a folder of prose fails without listing each file", async () => {
+  const cwd = await folder({ "notes.md": "# Notes" });
+  expect(await relay(["check", "."], { cwd })).toEqual({
+    code: 1,
+    stderr: "",
+    stdout: "1 file, 0 diagrams, 0 errors, 0 warnings.\n",
+  });
+});
+
+test.each([
+  [["a.txt", "missing.md"], "There is no file at missing.md.", "Check the path."],
+  [["a.txt", "-"], "Stdin cannot be combined with other paths.", "Use relay check - on its own."],
+  [
+    ["."],
+    'No Markdown files found for ".".',
+    "Name a Markdown file or check the folder or pattern.",
+  ],
+  [
+    ["*.md"],
+    'No Markdown files found for "*.md".',
+    "Name a Markdown file or check the folder or pattern.",
+  ],
+  [["[abc"], "Invalid pattern [abc.", "Close each bracket or brace."],
+] as const)("invalid paths %j stop before checking", async (paths, message, repair) => {
+  const cwd = await folder({ "a.txt": broken });
+  await expectFailure(["check", ...paths], { code: "InputError", message, repair }, { cwd });
+});
+
+test("a warning by itself fails a folder only in strict mode", async () => {
+  const cwd = await folder({ "bad.md": broken });
+  const stdout =
+    "bad.md: All selected diagrams are valid.\n\nbad.md:3 warning E_SYNTAX Unclosed node label: the `[` has no closing `]`. Add `]` to close it.\n  Add ] to close it.\n\n1 file, 0 diagrams, 0 errors, 1 warning.\n";
+  expect(await relay(["check", "."], { cwd })).toEqual({ code: 0, stderr: "", stdout });
+  expect(await relay(["check", ".", "--strict"], { cwd })).toEqual({ code: 1, stderr: "", stdout });
+});
+
+test("a glob naming a linked folder cannot reach files outside the tree", async () => {
+  const cwd = await folder({ "outside.md": ordinary });
+  await mkdir(join(cwd, "docs"));
+  await symlink("..", join(cwd, "docs/up"));
+  await expectFailure(
+    ["check", "docs/up/*.md"],
+    {
+      code: "InputError",
+      message: 'No Markdown files found for "docs/up/*.md".',
+      repair: "Name a Markdown file or check the folder or pattern.",
+    },
+    { cwd },
+  );
+});
+
+test.skipIf(process.getuid?.() === 0)(
+  "an unreadable folder stops discovery before any checks",
+  async () => {
+    const cwd = await folder({ "a.md": broken });
+    const dir = join(cwd, "private");
+    await mkdir(dir);
+    await chmod(dir, 0);
+    try {
+      await expectFailure(
+        ["check", "a.md", "private"],
+        {
+          code: "InputError",
+          message: "You have no permission to read private.",
+          repair: "Check the path.",
+        },
+        { cwd },
+      );
+    } finally {
+      await chmod(dir, 0o700);
+    }
+  },
+);

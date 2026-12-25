@@ -84,7 +84,7 @@ export const sheet = Effect.fn("sheet")(function* (asked: Asked) {
   const { describe, renderSheet, summarize } = yield* author;
   const { prepareDocument } = yield* publish;
   const prepared = yield* accepted(
-    yield* Effect.promise(() => prepareDocument(markdown, { width: asked.width })),
+    yield* Effect.promise(() => prepareDocument(markdown, { width: asked.width, plain: "warn" })),
     unusable,
   );
   const layout = asked.phone ? "compact" : "wide";

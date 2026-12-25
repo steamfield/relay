@@ -32,7 +32,7 @@ test("help lists every command and goes to stderr when no command was given", as
 
 test.each([
   ["relay", "relay <subcommand>"],
-  ["check", "relay check [flags] <file>"],
+  ["check", "relay check [flags] <paths...>"],
   ["guide", "relay guide [flags] [<topic>]"],
 ])("%s help is also available as one JSON object", async (name, usage) => {
   const args = name === "relay" ? ["--help"] : [name, "--help"];

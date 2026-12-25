@@ -1,5 +1,6 @@
 /** Connects the command to this process: its arguments, streams, signals and exit code. */
 
+import { glob } from "node:fs/promises";
 import { join } from "node:path";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, Layer } from "effect";
@@ -38,6 +39,7 @@ process.stderr.on("error", () => {});
 
 const args = process.argv.slice(2);
 const host = Host.layer({
+  glob,
   version: RELAY_VERSION,
   platform: process.platform,
   cwd: process.cwd(),

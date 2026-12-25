@@ -27,7 +27,9 @@ export function playgroundAt(address = builtIn): Playground {
   return { url: url.href };
 }
 
+/** A shareable address and the number of skipped ordinary diagrams. */
 export interface Link {
+  omitted: number;
   url: string;
   length: number;
   /** Some chat apps would cut it. */
@@ -41,10 +43,13 @@ export async function linkTo(playground: string, markdown: string): Promise<Resu
     import("@steamfield/relay/link"),
   ]);
   // check selects diagrams the same way, so a link holds the ones it lists.
-  const document = compileDocument(markdown, { mode: "marker" });
+  const document = compileDocument(markdown, { mode: "warn" });
   if (!document.ok) return document;
+  const omitted = document.value.blocks.filter(
+    ({ lenient, disposition }) => lenient && disposition === "fallback",
+  ).length;
   const fragment = await encodeLink(diagramsOf(document.value));
   if (!fragment.ok) return fragment;
   const url = `${playground}#${fragment.value}`;
-  return { ok: true, value: { url, length: url.length, long: url.length > LONG_LINK } };
+  return { ok: true, value: { omitted, url, length: url.length, long: url.length > LONG_LINK } };
 }

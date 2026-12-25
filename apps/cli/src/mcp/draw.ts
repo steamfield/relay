@@ -49,7 +49,7 @@ export async function draw(
   signal: AbortSignal,
 ): Promise<Answer> {
   const { markdown, view, step, width, theme } = asked;
-  const document = accepted(await prepareDocument(markdown, { width }));
+  const document = accepted(await prepareDocument(markdown, { width, plain: "warn" }));
   const summary = summarize(document);
   const findings = describe("document", summary);
   const layout = asked.layout === "phone" ? "compact" : "wide";
@@ -59,7 +59,7 @@ export async function draw(
     layout,
     theme,
   });
-  if (!drawing.ok && !summary.valid) {
+  if (!drawing.ok && (!summary.valid || !document.roots.length)) {
     // An error may be why the view or step is missing, so the model needs the findings.
     const missing = "There is no picture, because the document has a problem.";
     return { text: [findings, missing, byHand].join("\n\n"), structured: summary };

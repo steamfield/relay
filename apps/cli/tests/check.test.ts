@@ -168,7 +168,7 @@ shop.md:17 error E_REFERENCE Missing parent view shop.
 
 test("a document without a Relay diagram on stdin needs fixing", async () => {
   const stdin = "# Notes";
-  const message = "No Relay diagrams found. Use a mermaid fence with %%@relay 1 after the graph.";
+  const message = "No diagrams found. Add a mermaid fence with a diagram Relay draws.";
   expect(await relay(["check", "-"], { stdin })).toEqual({
     code: 1,
     stdout: `stdin: ${message}\n`,
@@ -232,8 +232,7 @@ test.each([
 
 const usage = "Usage: relay check <file> [--width <px>] [--strict] [--json]";
 test.each([
-  ["check", "The <file> argument is missing."],
-  ["check x y", 'Unexpected argument "y".'],
+  ["check", "The <paths> argument is missing."],
   ["check x --wide", "There is no option --wide."],
   ["check x --width", "--width needs a value."],
   [
@@ -254,7 +253,6 @@ test.each(["479", "1089", "640.5", "wide"])("width %s gives the allowed range", 
 
 test.each([
   ["missing.md", "There is no file at missing.md.", "Check the path."],
-  [".", "Expected a Markdown file, and found a folder at ..", "Name a file inside it."],
   ["bad.md", "bad.md is not UTF-8 text.", "Save it as UTF-8."],
   ["-", "stdin is not UTF-8 text.", "Save it as UTF-8."],
 ])("check explains why it cannot read %s", async (file, message, repair) => {

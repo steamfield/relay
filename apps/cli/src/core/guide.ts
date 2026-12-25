@@ -21,7 +21,7 @@ export const guide = Effect.fn("guide")(function* ({ topic }: { topic: string })
     .pipe(Effect.orDie);
   const others = topicNames.filter((name) => name !== topic);
   const more = others.map(
-    (name) => `Run npx @steamfield/relay guide ${name} to learn ${topics[name].about}.`,
+    (name) => `Run npx -y @steamfield/relay guide ${name} to learn ${topics[name].about}.`,
   );
   const text = [topic === "author" ? loop : "", markdown.trimEnd(), ...more]
     .filter(Boolean)
