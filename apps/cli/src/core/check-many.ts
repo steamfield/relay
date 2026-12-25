@@ -86,4 +86,4 @@ export const checkMany = Effect.fn("checkMany")(function* (options: {
   const passed = summary.valid && !(options.strict && summary.totals.warnings);
   const { describe } = yield* author;
   yield* (yield* Output).result(summary, describeMany(summary, describe), passed ? 0 : 1);
-}, Effect.provide(Finder.layer));
+});

@@ -44,7 +44,7 @@ test.each([
       valid: !marked,
       message: marked
         ? "Review the marked errors before publishing."
-        : "All selected diagrams are valid.",
+        : "Relay can’t draw the diagrams here. The warnings say why.",
       diagrams: [],
       parts: 0,
       findings: [expect.objectContaining({ code, severity: marked ? "error" : "warning" })],

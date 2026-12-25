@@ -126,9 +126,24 @@ test.each([
 test("a warning by itself fails a folder only in strict mode", async () => {
   const cwd = await folder({ "bad.md": broken });
   const stdout =
-    "bad.md: All selected diagrams are valid.\n\nbad.md:3 warning E_SYNTAX Unclosed node label: the `[` has no closing `]`. Add `]` to close it.\n  Add ] to close it.\n\n1 file, 0 diagrams, 0 errors, 1 warning.\n";
+    "bad.md: Relay can’t draw the diagrams here. The warnings say why.\n\nbad.md:3 warning E_SYNTAX Unclosed node label: the `[` has no closing `]`. Add `]` to close it.\n  Add ] to close it.\n\n1 file, 0 diagrams, 0 errors, 1 warning.\n";
   expect(await relay(["check", "."], { cwd })).toEqual({ code: 0, stderr: "", stdout });
   expect(await relay(["check", ".", "--strict"], { cwd })).toEqual({ code: 1, stderr: "", stdout });
+});
+
+test("a folder named through a link is searched, and a dangling link in it is reported", async () => {
+  const cwd = await folder({});
+  await mkdir(join(cwd, "real"));
+  await writeFile(join(cwd, "real/a.md"), ordinary);
+  await symlink("real", join(cwd, "docs"));
+  expect(await relay(["check", "docs"], { cwd })).toEqual(clean);
+  await symlink("gone.md", join(cwd, "real/b.md"));
+  expect(await relay(["check", "docs"], { cwd })).toEqual({
+    code: 1,
+    stderr: "",
+    stdout:
+      "docs/b.md: There is no file at docs/b.md. Check the path.\n\n2 files, 1 diagram, 1 error, 0 warnings.\n",
+  });
 });
 
 test("a glob naming a linked folder cannot reach files outside the tree", async () => {

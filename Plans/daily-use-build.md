@@ -116,8 +116,8 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | apps/cli/src/commands/, apps/cli/src/core/, apps/cli/src/services/, apps/cli/src/mcp/, apps/cli/src/guide/, apps/cli/src/errors.ts, apps/cli/tests/, apps/cli/e2e/ | contracts, apps/cli/src/services/source.ts, apps/cli/src/core/check.ts | | astra | running | deliver/daily-use-1a | `rr cli` passes |
-| b | M | src/source/mermaid/, src/payload/, src/layout/, src/render/, src/story/, src/source/notices.ts, tests/source.test.mjs, tests/long-names.test.mjs, tests/label-tags.test.mjs, tests/mermaid.test.mjs, tests/sequence-source.test.mjs, tests/state-source.test.mjs, tests/er-source.test.mjs, tests/class-source.test.mjs | contracts, src/source/mermaid/labels.ts, src/layout/measure.mjs | | astra | running | deliver/daily-use-1b | the new tests and every source test pass |
+| a | M | apps/cli/src/commands/, apps/cli/src/core/, apps/cli/src/services/, apps/cli/src/mcp/, apps/cli/src/guide/, apps/cli/src/errors.ts, apps/cli/tests/, apps/cli/e2e/ | contracts, apps/cli/src/services/source.ts, apps/cli/src/core/check.ts | | astra | merged | deliver/daily-use-1a | `rr cli` passes |
+| b | M | src/source/mermaid/, src/payload/, src/layout/, src/render/, src/story/, src/source/notices.ts, tests/source.test.mjs, tests/gantt-payload.test.mjs, tests/sequence-payload.test.mjs, tests/sequence-layout.test.mjs, tests/wrapped-text.test.mjs, tests/long-names.test.mjs, tests/label-tags.test.mjs, tests/mermaid.test.mjs, tests/sequence-source.test.mjs, tests/state-source.test.mjs, tests/er-source.test.mjs, tests/class-source.test.mjs | contracts, src/source/mermaid/labels.ts, src/layout/measure.mjs | | astra | running | deliver/daily-use-1b | the new tests and every source test pass |
 
 #### Lane a brief: the command
 
@@ -298,7 +298,8 @@ The version number and `AGENTS.md` are changed inline when the phase lands.
 ## Log
 
 - Phases 2 and 3 share one scaffold on the landing branch, without tests, because their files don't overlap and their lanes write their own tests from the lists.
-- Lane 1b asked for `src/source/notices.ts` and `tests/source.test.mjs`, which hold the warning's code and two outdated cases. Given.
+- Lane 1b asked for `src/source/notices.ts` and `tests/source.test.mjs`, which hold the warning's code and two outdated cases. Given, and later four payload and layout tests that held the old limits.
+- Lane 1a landed with two lines of wiring in `bin.ts`. Fixed on landing: a folder named through a link was refused, a dangling link in a folder ended the whole run, and a file whose only diagram is broken said all its diagrams were valid.
 - 25 December 2026. Plan written from `daily-use.md`. The worktree is `.claude/worktrees/daily-use`.
 - The plan critique had eight findings and all held. They changed the long names (only parts and messages grow), where errors become warnings, the limit of 50 fences, `rename`, who owns the extension's manifest, a deleted file in `relay preview`, and the target below. Rejected in part: `review: lane` marks for phase 1, because its phase review blocks the tag and reads the same diff right after. Phase 3's lane a keeps the mark, because it guards the person's files.
 - Mermaid 13.0.0 accepts 149 of the 154 diagrams in the private set. Relay accepts 134 of those, 90%. The 12 label cases bring it to 146, 98%. The other three are a flowchart with over 100 links and two Gantt tasks that end before they start.

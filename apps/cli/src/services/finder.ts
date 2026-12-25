@@ -15,6 +15,16 @@ function noMatches(argument: string) {
   });
 }
 
+/** A link to nothing counts as a file, so reading it says what's wrong without ending the run. */
+const leadsToFile = Effect.fnUntraced(function* (link: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const target = yield* fs.stat(link).pipe(
+    Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed(undefined)),
+    Effect.mapError(notRead(link)),
+  );
+  return target === undefined || target.type === "File";
+});
+
 /** Walks real folders only, so a link back to a parent cannot start another walk. */
 const inFolder = Effect.fnUntraced(function* (folder: string) {
   const fs = yield* FileSystem.FileSystem;
@@ -31,12 +41,7 @@ const inFolder = Effect.fnUntraced(function* (folder: string) {
       if (skipped(name)) continue;
       const child = path.join(parent, name);
       if (type === "Directory") pending.push(child);
-      else if (
-        markdown.test(name) &&
-        (type === "File" ||
-          (type === "SymbolicLink" &&
-            (yield* fs.stat(child).pipe(Effect.mapError(notRead(child)))).type === "File"))
-      )
+      else if (markdown.test(name) && (type === "File" || (yield* leadsToFile(child))))
         files.push(child);
     }
   }
@@ -94,7 +99,6 @@ const matchFiles = Effect.fnUntraced(function* (pattern: string) {
       repair: "Close each bracket or brace.",
     });
   const entries = yield* expand(pattern, cwd, glob);
-  const fs = yield* FileSystem.FileSystem;
   const files: string[] = [];
   const parents = new Map<string, boolean>();
   for (const entry of entries) {
@@ -102,13 +106,7 @@ const matchFiles = Effect.fnUntraced(function* (pattern: string) {
     if (!parents.has(parent)) parents.set(parent, yield* visibleParent(parent));
     if (!parents.get(parent)) continue;
     const file = path.join(parent, entry.name);
-    if (
-      entry.isFile() ||
-      (entry.isSymbolicLink() &&
-        (yield* fs.stat(file).pipe(Effect.mapError(notRead(path.relative(cwd, file))))).type ===
-          "File")
-    )
-      files.push(file);
+    if (entry.isFile() || (entry.isSymbolicLink() && (yield* leadsToFile(file)))) files.push(file);
   }
   return files;
 });
@@ -125,13 +123,9 @@ const inspect = Effect.fnUntraced(function* (argument: string) {
     return yield* notRead(argument)(info.failure);
   }
   if (info.success.type === "File") return { kind: "file", target } as const;
-  if (
-    info.success.type === "Directory" &&
-    (yield* fs.lstat(target).pipe(Effect.mapError(notRead(argument)))).type !== "SymbolicLink"
-  )
-    return { kind: "folder", target } as const;
+  if (info.success.type === "Directory") return { kind: "folder", target } as const;
   return yield* new InputError({
-    message: `${argument} is not a file or a real folder.`,
+    message: `${argument} is not a file or a folder.`,
     repair: "Name a file or folder directly.",
   });
 });

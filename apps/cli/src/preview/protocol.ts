@@ -43,9 +43,7 @@ export interface Changed {
 
 /** One line of `GET /api/changes`, which stays open. `alive` comes every 15 seconds. */
 export type Change =
-  | { id: string; revision: string }
-  | { id: string; unavailable: Problem }
-  | { alive: true };
+  { id: string; revision: string } | { id: string; unavailable: Problem } | { alive: true };
 
 /** The body of every other failure: 400, 401, 403, 404, 413 or 500. */
 export interface Failed {

@@ -87,10 +87,12 @@ export function findings(doc: Document, id: string, warnings: Diagnostic[]) {
   ]
 }
 
+/** @param drawn - How many diagrams could be drawn. Before any layout, that's every one that could be read. */
 export function report(
   doc: Document,
   id: string,
   findings = doc.diagnostics.map((d) => finding(doc, id, d)),
+  drawn = doc.roots.length,
 ): ValidationReport {
   const diagnostics = findings.map(({ cause, ...safe }) => safe)
   const valid = !diagnostics.some((item) => item.severity === 'error')
@@ -104,6 +106,8 @@ export function report(
         ? doc.mode === 'warn'
           ? 'No diagrams found. Add a mermaid fence with a diagram Relay draws.'
           : 'No Relay diagrams found. Use a mermaid fence with %%@relay 1 after the graph.'
-        : 'All selected diagrams are valid.'
+        : drawn
+          ? 'All selected diagrams are valid.'
+          : 'Relay can’t draw the diagrams here. The warnings say why.'
   return freeze({ version: 1, document: id, revision: doc.revision, valid, status, diagnostics, message })
 }

@@ -109,7 +109,7 @@ export async function assembleParsed(
   // Completion order never affects the published order.
   const roots = doc.roots.flatMap((root) => built.get(root)?.prepared ?? [])
   diagnostics.sort((a, b) => (a.range?.start ?? 0) - (b.range?.start ?? 0))
-  return success({ width, roots, diagnostics, report: report(doc, id, diagnostics) })
+  return success({ width, roots, diagnostics, report: report(doc, id, diagnostics, roots.length) })
 }
 
 export async function prepareDocument(
