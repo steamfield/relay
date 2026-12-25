@@ -73,13 +73,13 @@ test.describe("the reader's turn", () => {
 
   test("a changed number redraws a chart, and Reset puts it back", async ({ page }) => {
     await page.goto("/");
-    await tab(page, "XY chart").click();
+    await tab(page, "Pie").click();
     const source = await file(page).inputValue();
-    await file(page).fill(source.replace("540", "444"));
-    await expect(words(page, "444")).toBeVisible({ timeout: DEMO_TIMEOUT });
+    await file(page).fill(source.replace("42", "80"));
+    await expect(words(page, "Questions [80]")).toBeVisible({ timeout: DEMO_TIMEOUT });
     await demo(page).getByRole("button", { name: "Reset" }).click();
     await expect(file(page)).toHaveValue(source);
-    await expect(words(page, "540")).toBeVisible();
+    await expect(words(page, "Questions [42]")).toBeVisible();
     await expect(demo(page).getByRole("button", { name: "Reset" })).toBeHidden();
   });
 
