@@ -131,6 +131,30 @@ test('zooming with the wheel keeps the point under the pointer, and dragging mov
   assert.ok(Math.abs((await middle()).width - start.width) < 1)
 })
 
+test('the next arrow is never on a line of its own on a phone', async (t) => {
+  for (const width of [320, 375]) {
+    const page = await open(t, width)
+    await showsLayout(page, 'compact')
+    const next = await button(page, 'Next step').boundingBox()
+    const steps = await page.locator('.relay-steps:visible .relay-stop').evaluateAll((stops) =>
+      stops.map((stop) => stop.getBoundingClientRect().toJSON()),
+    )
+    const last = steps.at(-1)
+    assert.ok(Math.abs(last.y + last.height / 2 - (next.y + next.height / 2)) < 4, `${width} px`)
+    assert.ok(next.x >= last.right, `${width} px: the arrow covers a step`)
+    assert.ok(next.x + next.width <= width, `${width} px: the arrow is cut off`)
+  }
+})
+
+test('every icon in the toolbars is drawn at the same size', async (t) => {
+  const page = await open(t)
+  const scales = await page.locator('.pg-bar button svg:visible').evaluateAll((icons) =>
+    icons.map((icon) => Math.round(icon.getScreenCTM().a * 20)),
+  )
+  assert.ok(scales.length > 2)
+  assert.deepEqual([...new Set(scales)], [17])
+})
+
 test('either size can be saved whatever is on screen', async (t) => {
   const page = await open(t)
   assert.equal(await layout(page), 'compact')
