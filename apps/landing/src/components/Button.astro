@@ -12,7 +12,11 @@ interface Props extends Omit<HTMLAttributes<"a">, "type"> {
 }
 
 const plates = { store: "plate-store", later: "plate-later" };
-const sizes = { medium: "h-11 px-4 text-label sm:px-5 sm:text-base", large: "h-14 px-7 text-lg" };
+const sizes = {
+  small: "h-11 px-4 text-label",
+  medium: "h-11 px-4 text-label sm:px-5 sm:text-base",
+  large: "h-14 px-7 text-lg",
+};
 
 const { plate, size = "medium", href, class: className, ...rest } = Astro.props;
 const look = plate

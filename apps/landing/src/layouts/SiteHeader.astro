@@ -1,41 +1,74 @@
 ---
-/** Name, the docs, the playground, the source and the theme button. */
-import { site } from "../site";
+/**
+ * The bar that stays at the top of every page: name, docs, playground, the star, the theme button and
+ * the main button. Its height is `--header-height`, and anything else that sticks starts below it.
+ *
+ * At 320 px there is just enough room left for one more 44 px control, so measure before widening a gap.
+ */
+import Button from "../components/Button.astro";
+import GitHubStar from "../components/GitHubStar.astro";
 import Mark from "../components/Mark.astro";
+import { site } from "../site";
 
 const links = [
   { label: "Docs", href: site.docs },
   { label: "Playground", href: site.playground },
-  { label: "GitHub", href: site.repo },
 ];
+
+/** Says that a link leads to the page on screen, or to the part of the site that page belongs to. */
+function currentAt(href: string): "page" | "true" | undefined {
+  if (href === Astro.url.pathname) return "page";
+  return Astro.url.pathname.startsWith(href) ? "true" : undefined;
+}
 ---
 
-<header class="page flex h-16 items-center gap-4 sm:gap-7">
-  <a
-    href="/"
-    class="text-relay-ink mr-auto flex items-center gap-2.5 text-lg font-bold tracking-tight"
-  >
-    <Mark />
-    <span class="max-[26rem]:sr-only">{site.name}</span>
-  </a>
-  {links.map(({ label, href }) => (
+<header class="bg-relay-paper lifts-on-scroll sticky top-0 z-20">
+  <div class="page flex h-(--header-height) items-center">
     <a
-      href={href}
-      class="text-relay-ink hover:text-relay-action text-label flex h-11 items-center font-medium transition-colors"
+      href="/"
+      class="text-relay-ink mr-auto flex h-11 items-center gap-2.5 text-lg font-bold tracking-tight"
     >
-      {label}
+      <Mark />
+      <span class="max-[26rem]:sr-only">{site.name}</span>
     </a>
-  ))}
-  <button
-    type="button"
-    data-theme-toggle
-    aria-pressed="false"
-    class="text-soft hover:text-relay-ink rounded-part invisible -mx-3 grid size-11 cursor-pointer place-items-center transition-colors"
-  >
-    <svg viewBox="0 0 16 16" aria-hidden="true" class="size-[1.125rem]">
-      <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle>
-      <path d="M8 1.75a6.25 6.25 0 0 1 0 12.5Z" fill="currentColor"></path>
-    </svg>
-    <span class="sr-only">Dark theme</span>
-  </button>
+    <div class="flex items-center gap-3 sm:gap-5 md:gap-7">
+      {links.map(({ label, href }) => (
+        <a
+          href={href}
+          aria-current={currentAt(href)}
+          class="text-relay-ink hover:text-relay-action aria-[current]:text-relay-action text-label flex h-11 items-center font-medium transition-colors aria-[current]:font-bold"
+        >
+          {label}
+        </a>
+      ))}
+    </div>
+    <GitHubStar class="sm:ml-5 md:ml-7" />
+    <button
+      type="button"
+      data-theme-toggle
+      aria-pressed="false"
+      class="text-soft hover:text-relay-ink rounded-part invisible grid size-11 cursor-pointer place-items-center transition-colors max-sm:-mr-3 sm:mx-2"
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true" class="size-[1.125rem]">
+        <circle
+          cx="8"
+          cy="8"
+          r="6.25"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+        ></circle>
+        <path d="M8 1.75a6.25 6.25 0 0 1 0 12.5Z" fill="currentColor"></path>
+      </svg>
+      <span class="sr-only">Dark theme</span>
+    </button>
+    <Button
+      href={`${site.docs}getting-started/`}
+      plate="store"
+      size="small"
+      class="mr-1.5 max-sm:hidden"
+    >
+      Get started
+    </Button>
+  </div>
 </header>
