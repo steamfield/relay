@@ -119,7 +119,7 @@ The scaffold registers all four drawers in `src/picture/draw.ts`, with stubs, an
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/picture/git-graph/, src/picture/types/git-graph.ts, tests/pictures-git-graph.test.mjs, tests/pictures-git-graph-regressions.test.mjs, tests/pictures-git-graph-draw.test.mjs | src/picture/pie/draw.ts | | astra | running | deliver/picture-design-2a | Git graph tests pass |
+| a | M | src/picture/git-graph/, src/picture/types/git-graph.ts, tests/pictures-git-graph.test.mjs, tests/pictures-git-graph-regressions.test.mjs, tests/pictures-git-graph-draw.test.mjs | src/picture/pie/draw.ts | | astra | merged | deliver/picture-design-2a | Git graph tests pass |
 | b | M | src/picture/timeline/, src/picture/types/timeline.ts, tests/pictures-timeline.test.mjs, tests/pictures-timeline-draw.test.mjs | src/picture/pie/draw.ts | | astra | merged | deliver/picture-design-2b | timeline tests pass |
 | c | M | src/picture/mindmap/, src/picture/types/mindmap.ts, tests/pictures-mindmap.test.mjs, tests/pictures-mindmap-draw.test.mjs | src/picture/pie/draw.ts | | astra | merged | deliver/picture-design-2c | mindmap tests pass |
 | d | M | src/picture/xychart/, src/picture/types/xychart.ts, src/picture/kinds.ts, src/render/picture.ts, src/render/picture-legend.ts, tests/pictures-xychart-draw.test.mjs, tests/pictures-xychart-draw-regressions.test.mjs | src/picture/pie/draw.ts | | astra | merged | deliver/picture-design-2d | XY tests pass |
@@ -201,5 +201,7 @@ Depends on: phase 2
 - Phase 1 gate, first run: 3 library, 2 command and 3 landing tests failed, all of them outside the lanes' files and all expecting the old drawing: "Late parcel [42]" as one label, a pie too wide for its column, `range` nowhere in a view, and the shop page's hash. The hash's page was compared with the one before, and only the ER tables differ. A phase 2 lane that changes a type has to grep `tests/`, `apps/cli/tests`, `apps/landing/e2e` and `tests/candidate` for its old labels.
 
 - Phase 2, on landing: `arrowhead()` takes the color of its line, because an author's `lineColor` left the tips behind. Names beside a lying bar wrap at 40% of the column. Tests that make Mermaid fail (in `pictures-draw-regressions`) can't reach it any more once all five types have a drawer, so they go with the Git graph's merge, and `relayDrawing`'s own tests stay.
+
+- Lane 2a landed. Forced colors made the gap of a crossing track an 18 px bar, so `figure.css` gives a line in paper the color of the page. The tests that made Mermaid's drawing fail are gone from publish, hosts, draw and draw-regressions, because no picture reaches it. Lost with them, for 3a to decide: a phone that borrows the wide drawing (`canBorrow`), which no real source is known to reach now.
 
 ## Follow-ups

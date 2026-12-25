@@ -1,3 +1,4 @@
+/** Places a Git graph down the page, with a row for each commit. */
 import type { Picture } from '../../contract.js'
 import { nameOf } from './labels.js'
 import { steps, type Caption, type History, type Step } from './places.js'

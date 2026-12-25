@@ -17,7 +17,7 @@ const { inlined } = await import('../dist/render/picture.js')
 const { platesFor } = await import('../dist/render/plates.js')
 const { summarizeView } = await import('../dist/author/summary.js')
 const { light, dark } = await import('../dist/render/ink.js')
-const { drawingOf } = await import('../dist/picture/drawing/elements.js')
+const { drawingOf, element } = await import('../dist/picture/drawing/elements.js')
 const { arrowhead, track } = await import('../dist/picture/drawing/print.js')
 const { parseMarked } = await import('../dist/picture/svg.js')
 
@@ -234,18 +234,20 @@ test('in forced colors slices keep an outline and every word can be read, in a l
 
 test('in forced colors a track is one line and its arrowhead is solid', async () => {
   const { colors } = picturePaint(pieScene.picture, relay)
+  const gap = element('path', { d: 'M40,0L40,20', fill: 'none', stroke: 'paper', 'stroke-width': 18 })
   const marks = drawingOf(100, 100, track('M0,10L80,10', 'fill2') +
-    arrowhead(90, 10, 'right') + arrowhead(90, 30, 'right', 'line2'))
+    arrowhead(90, 10, 'right') + arrowhead(90, 30, 'right', 'line2') + gap)
   const markup = inlined(parseMarked(marks.svg, 0), 100, colors, platesFor(light, 'light'))
   await show(`<div class="relay-figure" data-theme="auto"><svg><g data-node="picture">${markup}</g></svg></div>`, {
     forcedColors: 'active',
   })
-  const [band, line, tip, colored] = await page.locator('path').evaluateAll((paths) =>
+  const [band, line, tip, colored, cut] = await page.locator('path').evaluateAll((paths) =>
     paths.map((path) => [getComputedStyle(path).stroke, getComputedStyle(path).fill, getComputedStyle(path).strokeWidth]))
   assert.equal(band[0], 'none')
   assert.equal(line[0], 'rgb(0, 0, 0)')
   assert.equal(tip[1], 'rgb(0, 0, 0)')
   assert.deepEqual([colored[0], colored[2]], ['rgb(0, 0, 0)', '1.25px'])
+  assert.equal(cut[0], 'rgb(255, 255, 255)')
 })
 
 test('in forced colors words in a span or without a color of their own can be read', async () => {

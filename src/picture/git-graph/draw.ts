@@ -1,3 +1,4 @@
+/** Draws a Git graph: a track for each branch, a dot for each commit and a key for what the marks mean. */
 import type { DrawPicture } from '../drawing/contract.js'
 import { drawingOf } from '../drawing/elements.js'
 import { key } from '../drawing/key.js'

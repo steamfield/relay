@@ -98,34 +98,6 @@ describe('Read and Playground under /relay/', () => {
     assert.deepEqual(requests.filter((path) => drawings.includes(basename(path))), [])
   })
 
-  test('a chart is drawn on the next edit after its code didn’t load, and other diagrams never wait', async (t) => {
-    const context = await browser.newContext()
-    t.after(() => context.close())
-    const chunk = drawings.find((file) => file.startsWith('worker-'))
-    let isMissing = true
-    let requests = 0
-    await context.route('**/' + chunk, (route) => {
-      requests++
-      return isMissing ? route.fulfill({ status: 404 }) : route.continue()
-    })
-    const page = await context.newPage()
-    await page.goto(url)
-    await page.locator('[data-pg=status][data-state=ready]').waitFor()
-    const source = page.getByRole('textbox', { name: 'Diagram source' })
-    const document = (id) =>
-      `\`\`\`mermaid\nflowchart LR\nShop --> Bank\n\`\`\`\n\n\`\`\`mermaid\ngitGraph\ncommit id: "Change ${id}"\n\`\`\`\n`
-    await source.fill(document(5))
-    const article = page.locator('[data-pg=article]')
-    await article.getByText('The code that draws charts didn’t load.').first().waitFor()
-    assert.equal(await article.locator('[data-layout=wide] [data-node=Shop]').count(), 1)
-    assert.equal(requests, 1)
-
-    isMissing = false
-    await source.fill(document(6))
-    await article.locator('[data-node=picture]').first().waitFor()
-    assert.equal(requests, 2)
-  })
-
   test('Playground recognizes and highlights a bare pie header', async (t) => {
     const page = await browser.newPage()
     t.after(() => page.close())

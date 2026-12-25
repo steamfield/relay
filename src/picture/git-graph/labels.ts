@@ -1,3 +1,4 @@
+/** Measures the names, labels and tags of a Git graph. */
 import { oneLine, type Picture, type PictureCommit } from '../../contract.js'
 import { wordsWidth, wrapped } from '../drawing/measure.js'
 

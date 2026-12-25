@@ -1,3 +1,4 @@
+/** Routes the tracks between commits and writes them. */
 import { element } from '../drawing/elements.js'
 import { rounded, type Point } from '../drawing/path.js'
 import { arrowhead, track } from '../drawing/print.js'

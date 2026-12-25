@@ -1,3 +1,4 @@
+/** Writes what stands on the tracks: commits, names, labels and tags. */
 import type { Picture, PictureCommit } from '../../contract.js'
 import { element, words } from '../drawing/elements.js'
 import { dot, plate } from '../drawing/print.js'

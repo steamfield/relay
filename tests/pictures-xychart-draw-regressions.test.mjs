@@ -127,8 +127,9 @@ async function assertApart(svg, names) {
       assert.ok(x > -2 && y > -1 && x < box.width + 2 && y < box.height + 1, `“${words}” is cut off`)
     for (const other of texts.slice(i + 1)) assert.ok(!overlap(corners, other.corners), `“${words}” covers “${other.words}”`)
   }
-  const drawn = texts.map(({ words }) => words)
-  for (const name of names.flatMap(s => s.split('\n'))) assert.ok(drawn.includes(name), `“${name}” is missing`)
+  // A name beside a lying bar can wrap, and its lines follow one another.
+  const drawn = ' ' + texts.map(({ words }) => words).join(' ') + ' '
+  for (const name of names) assert.ok(drawn.includes(` ${name.replaceAll('\n', ' ')} `), `“${name}” is missing`)
   return texts
 }
 const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']

@@ -1,3 +1,4 @@
+/** Places a Git graph across the page, with a row for each branch. */
 import type { Picture, PictureData } from '../../contract.js'
 import { labels, nameOf, type Block } from './labels.js'
 

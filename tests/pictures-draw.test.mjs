@@ -9,9 +9,7 @@ import { layout } from '@steamfield/relay/layout'
 import { parseMarked } from '../dist/picture/svg.js'
 import { value } from './fixtures.mjs'
 import { paintedPieScene, pieDrawings, pieTrees, pieView, shiftedDrawing } from './pictures-fixtures.mjs'
-import { typeExamples } from './pictures-types-fixtures.mjs'
 
-const graph = typeExamples.gitGraph.view
 const withPicture = (changes) => ({ ...pieView, picture: { ...pieView.picture, ...changes } })
 const draw = async (view, width) => value(await layout(view, width))
 
@@ -83,7 +81,6 @@ const [color] = paintedPieScene.picture.own
 for (const [what, changes, code = 'E_LAYOUT'] of [
   ['front matter', { source: '---\nconfig:\n  fontFamily: serif\n  pie:\n    width: 100\n---\npie\n"A":1' }],
   ['a directive', { source: 'pie\n%%{init: {"securityLevel":"loose"}}%%\n"A":1' }],
-  ['an invalid statement', { ...graph.picture, source: 'gitGraph\ninvalid' }],
   ['a different kind', { kind: 'journey' }],
   ['another kind’s option', { options: { width: 100 } }],
   ['an unsafe key', { options: { themeCSS: 'body {}' } }],
@@ -98,7 +95,7 @@ for (const [what, changes, code = 'E_LAYOUT'] of [
 ])
   for (const [entry, run] of [['layout', layout], ['prepare', prepare]])
     test(entry + ' refuses ' + what + ' in a supplied view', async () => {
-      const view = changes.kind === 'gitGraph' ? { ...graph, picture: changes } : withPicture(changes)
+      const view = withPicture(changes)
       const answer = await run(view, 720)
       assert.equal(answer.ok, false)
       assert.deepEqual(answer.diagnostics.map((d) => d.code), [code])

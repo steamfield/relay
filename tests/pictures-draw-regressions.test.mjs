@@ -2,78 +2,20 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { once } from 'node:events'
-import { registerHooks } from 'node:module'
 import { test } from 'node:test'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
+import { compile, prepare } from '@steamfield/relay'
+import { layout } from '@steamfield/relay/layout'
 import { marked } from '../dist/picture/marks.js'
 import { dataRule } from '../dist/picture/data.js'
 import { relayDrawing } from '../dist/picture/draw.js'
 import { parseMarked } from '../dist/picture/svg.js'
 import { paintedPieScene, pieDrawings, pieLayouts, pieTrees, pieView, shiftedDrawing } from './pictures-fixtures.mjs'
-import { typeExamples } from './pictures-types-fixtures.mjs'
 
-const graph = typeExamples.gitGraph.view
-const script = (code) => 'data:text/javascript,' + encodeURIComponent(code)
-/** Modules that are replaced when they load, by the end of their address. */
-const replaced = new Map()
-registerHooks({
-  resolve(specifier, context, next) {
-    const found = next(specifier, context)
-    const replacement = [...replaced].find(([path]) => found.url.endsWith(path))
-    return replacement ? { ...found, url: replacement[1](found.url), format: 'module' } : found
-  },
-})
-const { compile, prepare } = await import('@steamfield/relay')
-const { layout } = await import('@steamfield/relay/layout')
 
-const drawingFile = '/dist/picture/mermaid.js'
-/** Puts code around the real Mermaid's `render`, which it can call as `render(source, config)`. */
-const renderWith = (body) =>
-  replaced.set(drawingFile, (url) =>
-    script(`import { load as real } from ${JSON.stringify(url + '?real')}
-      export async function load() {
-        const mermaid = await real()
-        let down = 0
-        const render = (source, config) => mermaid.render('p', source, { config })
-        return { render: async (id, source, { config }) => { ${body} } }
-      }`))
-
-const summary = (result) => (result.ok ? result.value : result.diagnostics.map(({ code, message }) => ({ code, message })))
-
-/** What runs in a thread of its own, where Mermaid hasn't loaded yet. */
+/** What runs in a thread of its own. */
 const jobs = {
   draws: () => layout(pieView, 720),
-  async 'loads again'() {
-    replaced.set(drawingFile, () => 'file:///missing/drawing.js')
-    const failed = await layout(graph, 720)
-    replaced.delete(drawingFile)
-    return { failed: summary(failed), later: (await layout(graph, 720)).ok }
-  },
-  async 'borrows the wide drawing'() {
-    renderWith(`if (source.startsWith('gitGraph TB')) throw new Error('No room')
-      return render(source, config)`)
-    return summary(await prepare(graph, 720))
-  },
-  async 'has nothing to borrow'() {
-    renderWith(`if (source.startsWith('gitGraph TB') && ++down > 1) throw new Error('No room')
-      const drawn = await render(source, config)
-      return { ...drawn, svg: drawn.svg.replace('font-size="15"', 'font-size="11"') }`)
-    return summary(await prepare(graph, 720))
-  },
-  async 'is over a limit of Mermaid'() {
-    renderWith(`throw Object.assign(new Error('Too much'), { code: 'LIMIT' })`)
-    return summary(await layout(graph, 720))
-  },
-  async 'is too large'() {
-    renderWith(`const drawn = await render(source, config)
-      return { ...drawn, svg: drawn.svg.replace('</svg>', '<g/>'.repeat(66_000) + '</svg>') }`)
-    return summary(await layout(graph, 720))
-  },
-  async 'has something new'() {
-    renderWith(`const drawn = await render(source, config)
-      return { ...drawn, svg: drawn.svg.replace('</svg>', '<image href="x"/></svg>') }`)
-    return summary(await layout(graph, 720))
-  },
 }
 
 async function inThread(job) {
@@ -346,40 +288,6 @@ function defineTests() {
     assert.equal((await refusal(pieView, 100)).message, 'The article width is outside the supported range.')
   })
 
-  test('a source that no longer parses says so and keeps Mermaid’s error', async () => {
-    const result = await layout({ ...graph, picture: { ...graph.picture, source: 'gitGraph\ninvalid' } }, 720)
-    const [{ code, message, repair, cause }] = result.diagnostics
-    assert.deepEqual(
-      [code, message, repair],
-      ['E_LAYOUT', 'Relay couldn’t draw this Git graph.', 'Check it in Mermaid, or report this.'],
-    )
-    assert.equal(cause.code, 'SYNTAX')
-  })
-
-  test('a drawing file that didn’t load is asked for again', async () => {
-    assert.deepEqual(await inThread('loads again'), {
-      failed: [{ code: 'E_RUNTIME', message: 'The code that draws charts didn’t load.' }],
-      later: true,
-    })
-  })
-
-  test('a phone borrows the wide drawing when its own fails', async () => {
-    const { layouts } = await inThread('borrows the wide drawing')
-    assert.deepEqual(layouts.compact, layouts.wide)
-    assert.ok(layouts.wide.width > 328)
-  })
-
-  test('a phone doesn’t borrow a drawing with text under 12 px', async () => {
-    const failed = [{ code: 'E_LAYOUT', message: 'Relay couldn’t draw this Git graph.' }]
-    assert.deepEqual(await inThread('has nothing to borrow'), failed)
-  })
-
-  test('a drawing over a limit is E_LIMIT, whoever counts', async () => {
-    const tooLarge = [{ code: 'E_LIMIT', message: 'This drawing is too large.' }]
-    assert.deepEqual(await inThread('is over a limit of Mermaid'), tooLarge)
-    assert.deepEqual(await inThread('is too large'), tooLarge)
-  })
-
   test('one of Relay’s own drawings says whether it’s too large or wrong, and why', () => {
     const drawn = (inside) => {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">${inside}</svg>`
@@ -400,11 +308,6 @@ function defineTests() {
       code: undefined, message: 'Relay couldn’t draw this pie chart.', repair: 'Report this.',
       cause: 'The marked drawing reader refused the markup.',
     })
-  })
-
-  test('an element Relay doesn’t know is a failure to draw', async () => {
-    const failed = [{ code: 'E_LAYOUT', message: 'Relay couldn’t draw this Git graph.' }]
-    assert.deepEqual(await inThread('has something new'), failed)
   })
 
   test('Mermaid’s own colors, elements, attributes and markup are named when they are refused', () => {
