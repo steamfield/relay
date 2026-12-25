@@ -184,6 +184,10 @@ test("only a page with diagrams loads Relay's player", { tag: "@desktop" }, asyn
   await page.goto("/docs/limits/");
   await expect(page.getByRole("button", { name: "Dark theme" })).toBeVisible();
   await page.evaluate(() => new Promise<void>((done) => requestIdleCallback(() => done())));
+  // Its drawing is a still, which nothing plays.
+  await page.goto("/docs/colors/");
+  await expect(page.getByRole("button", { name: "Copy", exact: true }).first()).toBeVisible();
+  await page.evaluate(() => new Promise<void>((done) => requestIdleCallback(() => done())));
   log.push("with diagrams");
   await page.goto("/docs/author-guide/");
   await expect(playable(sequences(page))).toBeAttached();

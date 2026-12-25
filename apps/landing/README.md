@@ -19,6 +19,10 @@ npm run verify                  # types, lint, unit tests, build, the Worker, br
 | `src/demo` | What any self-playing diagram needs: when it may play, how a script drives it, the room it holds, and how the reader takes over. |
 | `src/motion` | GSAP loading, and the movements more than one section uses. GSAP never loads under reduced motion. |
 | `src/live` | A file the reader can edit beside its drawing: the editor, the compiler in the browser, and the movement from one drawing to the next. The writing section, the kinds of diagram and the docs' examples use it. |
+| `src/agent` | The agent's session: its script, the drawing that follows it, and when it plays. `tests/agent-session.test.mjs` in the root holds its transcript to what the command prints. |
+| `src/search` | The docs search: the index the build writes with Pagefind, and the dialog. `npm run dev` writes no index, so search works only in a build. |
+| `src/colors` | The colors guide's demo, and the ready palettes the landing page's docs site offers too. They are in `palettes.ts`. |
+| `src/reader-demo` | The reader guide's demo: a document to edit and Relay's reader under it. |
 | `src/diagrams` | The example systems, the component that publishes them, and what reads their source and drawings. |
 | `src/dom` | Small helpers for the page itself: finding elements, their width, whether they are in view, reduced motion. |
 | `src/styles` | Tailwind's theme, variants and utilities, and the few rules that reach inside Relay's own markup. |

@@ -1,0 +1,39 @@
+/* In the layer Relay's other stylesheets are in, so the page's own rules win over it. */
+@import "@steamfield/relay/reader.css" layer(relay);
+@reference "../styles/global.css";
+
+/* The document in the reader's guide. Relay generates its markup, and the page's reset takes its lists' marks. */
+@layer components {
+  .reader-document .relay-article {
+    @apply text-relay-ink font-sans;
+
+    > :is(p, ul, ol, pre, table, blockquote) {
+      @apply my-4;
+    }
+
+    > :is(ul, ol) {
+      @apply pl-6;
+    }
+
+    > ul {
+      @apply list-disc;
+    }
+
+    > ol {
+      @apply list-decimal;
+    }
+
+    > :is(h1, h2, h3, h4, h5, h6) {
+      @apply font-bold;
+    }
+
+    > :last-child {
+      @apply mb-0;
+    }
+
+    /* A listing that scrolled sideways couldn't be reached with the keyboard. */
+    pre {
+      @apply whitespace-pre-wrap;
+    }
+  }
+}

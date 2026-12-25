@@ -1,3 +1,95 @@
 ---
-/** A drawing the reader recolors. */
+/**
+ * A drawing the reader recolors, with the `colors` object that gives a site the same colors. It stays a
+ * still, so the controls are near it at any width. Without scripts it is only the drawing.
+ */
+import { compileError, paletteError } from "../diagrams/problem";
+import { compile } from "../live/compile";
+import { editedRoles, printColors } from "./choice";
+import order from "./order.md?raw";
+import PalettePicker from "./PalettePicker.astro";
+import { palettes } from "./palettes";
+import RoleField from "./RoleField.astro";
+import { stillOf } from "./still";
+import { variablesIn } from "./variables";
+
+const start = palettes.blue;
+const uses: Record<(typeof editedRoles)[number], string> = {
+  action: "The current step",
+  store: "Parts that keep data",
+  later: "Queues and workers",
+  line: "Links and outlines",
+};
+
+const control =
+  "text-relay-ink hover:text-relay-action rounded-part inline-flex min-h-9 cursor-pointer items-center px-2.5 font-medium transition-colors";
+
+const drawn = await compile(order, "colors-guide", start.colors);
+if (!drawn.ok) throw compileError("The colors guide's drawing", drawn.problem);
+const [warning] = drawn.warnings;
+if (warning) throw paletteError("The colors guide's drawing", warning);
+const { svgs, fit } = stillOf(drawn.drawing.html);
 ---
+
+<div data-colors-demo data-markdown={order} class="my-8">
+  {/* Not a `figure`, which the page would give a player. */}
+  <div
+    data-colors-drawing
+    data-theme="auto"
+    role="img"
+    aria-label="Shop sends an order to Orders. Orders waits while Orders DB saves it, and puts a receipt in the queue of Receipts."
+    style={variablesIn(drawn.drawing.html)}
+    class="relay-figure rounded-part bg-(--relay-paper) py-3"
+  >
+    <div class="relay-map" data-fit={fit} set:html={svgs} />
+  </div>
+
+  <div
+    data-colors-panel
+    class="invisible mt-6 hidden gap-x-10 gap-y-8 scripted:grid md:grid-cols-2"
+  >
+    <div class="min-w-0">
+      <PalettePicker name="guide-palette" chosen={start.id} inPairs />
+      <p class="mt-5 text-label">
+        <span class="dark:hidden">
+          You are changing the light theme’s colors. For the dark theme’s, use the theme button at
+          the top of the page.
+        </span>
+        <span class="hidden dark:inline">
+          You are changing the dark theme’s colors. For the light theme’s, use the theme button at
+          the top of the page.
+        </span>
+      </p>
+      <div class="mt-4 grid gap-y-3">
+        {editedRoles.map((role) => (
+          <RoleField role={role} use={uses[role]} />
+        ))}
+      </div>
+      <div id="colors-advice" data-colors-advice role="status" class="mt-4 grid gap-y-2"></div>
+    </div>
+
+    <div class="bg-wash rounded-part flex min-w-0 flex-col self-start md:min-h-full">
+      <div class="flex min-h-11 items-center gap-x-1 pr-1.5 pl-4 text-sm">
+        <p class="text-relay-ink mr-auto font-semibold">Your colors</p>
+        <button type="button" data-colors-reset class={control}>
+          Reset
+        </button>
+        <button type="button" data-colors-copy aria-live="polite" class={control}>
+          Copy
+        </button>
+      </div>
+      <pre
+        tabindex="0"
+        role="region"
+        aria-label="The colors object"
+        class="text-relay-ink overflow-x-auto px-4 pb-4 font-mono text-code leading-5"
+      ><code data-colors-code set:text={printColors(start.colors)} /></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { startColorsDemo } from "./start";
+
+  startColorsDemo();
+</script>

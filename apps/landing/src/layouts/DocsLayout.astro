@@ -39,8 +39,10 @@ const rail =
       </nav>
     </details>
     <div class="min-w-0 pt-8 lg:pt-9">
-      <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">{page.title}</h1>
-      <article data-docs-article class="docs-article">
+      <h1 data-pagefind-body class="text-4xl font-bold tracking-tight sm:text-5xl">
+        {page.title}
+      </h1>
+      <article data-docs-article data-pagefind-body class="docs-article">
         <slot />
       </article>
       <PageEnd {page} {previous} {next} />

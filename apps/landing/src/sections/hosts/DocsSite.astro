@@ -1,26 +1,28 @@
 ---
 /**
  * The file on a docs site: a page of a small manual in its own colors, with the live diagram in them
- * too. The switch puts the diagram in Relay's colors and leaves the site as it is.
+ * too. The palettes change the diagram and leave the site as it is.
  */
-import Switch from "../../components/Switch.astro";
+import PalettePicker from "../../colors/PalettePicker.astro";
+import Pointer from "../../demo/Pointer.astro";
 import checkout from "../../diagrams/checkout-colors.md?raw";
 import Diagram from "../../diagrams/Diagram.astro";
 import { publish } from "../../diagrams/publish";
-import { siteColors, siteStyle } from "./site-colors";
+import { PICKER, sitePalette } from "./palettes";
+import { siteStyle } from "./site-colors";
 
-const diagram = await publish(checkout, { id: "hosts-docs", width: 832, colors: siteColors });
-const choices = [
-  { value: "site", label: "Site’s colors" },
-  { value: "relay", label: "Relay’s colors" },
-] as const;
+const diagram = await publish(checkout, {
+  id: "hosts-docs",
+  width: 832,
+  colors: sitePalette.colors,
+});
 const pages = ["Shop", "Orders", "Checkout", "Receipts"];
 ---
 
 <div
   data-docs-site
   style={siteStyle}
-  class="bg-relay-paper grid min-w-0 xl:grid-cols-[15rem_minmax(0,1fr)]"
+  class="bg-relay-paper relative grid min-w-0 xl:grid-cols-[15rem_minmax(0,1fr)]"
 >
   <div aria-hidden="true" data-surroundings class="hidden px-8 py-10 xl:block">
     <p class="text-relay-ink font-bold">Shop docs</p>
@@ -42,13 +44,14 @@ const pages = ["Shop", "Orders", "Checkout", "Receipts"];
       <p data-surroundings class="text-relay-ink text-3xl font-bold tracking-tight">
         Checkout
       </p>
-      <Switch legend="Colors of the diagram" name="docs-colors" choices={choices} chosen="site" />
+      <PalettePicker name={PICKER} chosen={sitePalette.id} />
     </div>
-    {/* In Relay's colors the diagram is a sheet of its own on the site's page, so it needs margins. */}
+    {/* In another palette the diagram is a sheet of its own on the site's page, so it needs margins. */}
     <Diagram
       diagram={diagram}
       data-live="docs site"
       class="-mx-4 mt-4 grid [&>[data-relay-root]]:px-4 [&>[data-relay-root]]:rounded-part [&>[data-relay-root]]:pb-4"
     />
   </div>
+  <Pointer />
 </div>

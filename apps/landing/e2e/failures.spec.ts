@@ -35,6 +35,7 @@ test.describe("on any screen", { tag: "@desktop" }, () => {
     await page.goto("/");
     await expect(caption(hero(page), captions.paid)).toBeVisible();
     await expect(caption(tour(page), captions.paid)).toBeVisible();
+    await page.getByRole("radio", { name: "Write it yourself" }).check();
     for (const diagram of ["[data-hero]", "[data-scale-diagram]", "[data-write-stage]"])
       await expect(page.locator(`${diagram} .relay-map svg:visible`)).toHaveCSS("opacity", "1");
     await expect(page.getByRole("radio", { name: "Relay", exact: true })).toBeChecked();

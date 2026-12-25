@@ -17,6 +17,11 @@ const VIEW_HEIGHT = "--tallest-view";
 /** A diagram without its script, and the steps of its story, if it has one. */
 export type StoryDrawing = { html: string; steps: readonly StepTime[] };
 
+/** Reads a drawing the build left in a `<template>`, with its steps in `data-steps`. */
+export function storyDrawingOf({ innerHTML, dataset }: HTMLTemplateElement): StoryDrawing {
+  return { html: innerHTML, steps: JSON.parse(dataset.steps ?? "[]") };
+}
+
 type Seek = (time: number) => void;
 type ViewHeights = { diagram: number; maps: number[] };
 type DrawingHeights = { map: number; whole: number };

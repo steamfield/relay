@@ -6,13 +6,9 @@ import type { MotionTools } from "../motion/tools";
 import { glide, type Placement, placementOf } from "./glide";
 import { reshape } from "./reshape";
 
-type Player = NonNullable<ReturnType<Instance["current"]>["player"]>;
-
 type Change = {
   /** Leave them out to swap at once. */
   tools?: MotionTools;
-  /** Opens the story at its beginning. Otherwise it stays at the moment the last drawing was at. */
-  fromStart?: boolean;
 };
 
 /** The drawing that was on screen, and where everything in it was. */
@@ -35,8 +31,6 @@ export type DrawingView = {
    */
   show: (html: string, change?: Change) => gsap.core.Timeline | undefined;
   clear: () => void;
-  /** The drawing's story, when it has one. */
-  player: () => Player | undefined;
 };
 
 /**
@@ -71,7 +65,7 @@ export function createDrawingView(host: HTMLElement, published: string): Drawing
     host.replaceChildren();
   }
 
-  function replace(html: string, fromStart: boolean): Before | undefined {
+  function replace(html: string): Before | undefined {
     const svg = visibleDrawing(host);
     const old = svg && { svg, placement: placementOf(svg) };
     const before = player()?.snapshot();
@@ -79,18 +73,21 @@ export function createDrawingView(host: HTMLElement, published: string): Drawing
     host.innerHTML = html;
     shown = html;
     start();
-    if (fromStart) player()?.seek(0);
-    else if (before && !before.poster) player()?.seek(before.time);
+    // The story stays at the moment the last drawing was at.
+    if (before && !before.poster) player()?.seek(before.time);
     return old;
   }
 
   start();
+  // A hidden drawing has no size. Its story waits, so the reader finds it where they left it.
+  new ResizeObserver(() => {
+    if (host.clientWidth === 0) player()?.pause();
+  }).observe(host);
   return {
-    player,
     clear,
-    show(html, { tools, fromStart = false } = {}) {
+    show(html, { tools } = {}) {
       if (html === shown) return undefined;
-      const before = replace(html, fromStart);
+      const before = replace(html);
       const svg = tools && visibleDrawing(host);
       if (!svg) return undefined;
       movement = before ? moveInto(tools, before, svg) : press(tools, svg);

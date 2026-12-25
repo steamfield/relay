@@ -1,9 +1,9 @@
-/** The writing section: an agent's three edits, then the reader's own. */
+/** The writing section: the agent's session, and the file the reader can edit instead. */
 
 import type { Locator, Page } from "@playwright/test";
 import { test as unguarded } from "@playwright/test";
-import { caption, captions, DEMO_TIMEOUT, jumpTo } from "./support/diagram";
-import { heightSettles, watchShift } from "./support/measure";
+import { caption, captions, jumpTo } from "./support/diagram";
+import { footerTop, heightSettles } from "./support/measure";
 import { expect, test } from "./support/test";
 
 const FINISHED = `# Checkout
@@ -50,13 +50,16 @@ flowchart LR
   %%@state mail done "Sent"
 \`\`\``;
 
-/** What the agent starts from. */
-const EMPTY = "# Checkout\n\n```mermaid\n```";
-
 /** Everything else on the page is much smaller than the compiler, in bytes. */
 const COMPILER_SIZE = 1_000_000;
 
-const demo = (page: Page) => page.locator("[data-write-demo]");
+const demo = (page: Page) => page.locator("[data-write-file]");
+const agent = (page: Page) => page.locator("[data-write] [data-agent-demo]");
+const said = (page: Page) => agent(page).getByRole("group", { name: "Agent’s session" });
+const firstReply = "The drawing now shows the order waiting while Payments tries the bank again.";
+const lastReply = "Orders now says what it is waiting for: the payment.";
+const writer = (page: Page, name: "Ask an agent" | "Write it yourself") =>
+  page.getByRole("radio", { name });
 const stage = (page: Page) => page.locator("[data-write-stage]");
 const file = (page: Page) => page.getByRole("textbox", { name: "checkout.md" });
 const revision = (page: Page, name: string) =>
@@ -90,133 +93,136 @@ test("what it says about agents leads to how to set one up", { tag: "@desktop" }
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Use Relay with a coding agent");
 });
 
-test.describe("the agent's session", { tag: "@desktop" }, () => {
-  test.describe.configure({ timeout: 90_000 });
+/** Opens the page on the file, ready to edit. */
+async function openFile(page: Page) {
+  await page.goto("/");
+  await writer(page, "Write it yourself").check();
+  await expect(file(page)).toBeEditable();
+}
 
-  test("ends with the finished file and its story played, and moves nothing else", async ({
-    page,
-  }) => {
-    const shift = await watchShift(page);
-    await page.goto("/");
-    await jumpTo(demo(page));
-    await expect(revision(page, "Flowchart")).toHaveAttribute("aria-current", "step");
-    await expect(parts(page)).toContainText([
-      "Shop",
-      "Orders",
-      "Payments",
-      "Bank",
-      "Orders DB",
-      "Receipts",
-    ]);
-    await expect(stage(page).getByText("someone else’s").first()).toBeHidden();
-    await expect(revision(page, "Parts")).toHaveAttribute("aria-current", "step");
-    await expect(stage(page).locator("svg:visible").getByText("someone else’s")).toBeVisible();
-    await expect(stage(page).getByText("Complete · Step 5 of 5")).toBeVisible({
-      timeout: DEMO_TIMEOUT,
-    });
-    await expect(caption(stage(page), captions.paid)).toBeVisible();
-    await expect(file(page)).toHaveValue(FINISHED);
-    await expect(file(page)).toBeEditable();
-    expect(await shift()).toBeLessThan(0.02);
-  });
+test("the agent plays first, and the switch gives the reader the file", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/");
+  await expect(writer(page, "Ask an agent")).toBeChecked();
+  await expect(file(page)).toBeHidden();
+  await jumpTo(agent(page));
+  await expect(agent(page).getByRole("button", { name: "Pause" })).toBeVisible();
+  await heightSettles(page);
+  const bottom = await footerTop(page);
+  await page.clock.runFor(3000);
+  await expect(said(page)).toContainText("Show what happens when the bank times out");
+  await expect(said(page)).not.toContainText(lastReply);
+  // The transcript scrolls to its latest message, and nothing outside it moves.
+  expect(await footerTop(page)).toBe(bottom);
 
-  test("a press while the agent types finishes that edit and hands over the file", async ({
-    page,
-  }) => {
-    await page.goto("/");
-    await jumpTo(demo(page));
-    await expect(file(page)).toHaveValue(/%%@step order/, { timeout: DEMO_TIMEOUT });
-    await expect(file(page)).not.toHaveValue(FINISHED, { timeout: 1 });
-    await file(page).click();
-    await expect(file(page)).toHaveValue(FINISHED);
-    await expect(file(page)).toBeFocused();
-    await expect(stage(page).getByText("Preview · Step 5 of 5")).toBeVisible();
-  });
-
-  test("Tab passes Watch again and takes over at the first revision", async ({ page }) => {
-    await page.goto("/");
-    await jumpTo(demo(page));
-    await expect(revision(page, "Flowchart")).toHaveAttribute("aria-current", "step");
-    await demo(page).getByRole("button", { name: "Watch again" }).focus();
-    await expect(file(page)).not.toBeEditable();
-    await page.keyboard.press("Tab");
-    await expect(revision(page, "Flowchart")).toBeFocused();
-    await expect(file(page)).toBeEditable({ timeout: 1000 });
-  });
-
-  test("a press or a choice while parts are moving leaves every part in its place", async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/");
-    await revision(page, "Parts").click();
-    const expected = await places(stage(page));
-    expect(Object.keys(expected)).toEqual(["shop", "orders", "payments", "bank", "db", "mail"]);
-
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    // A reload can put the old scroll position back after the jump, with the demo out of sight.
-    await page.goto("about:blank");
-    await page.goto("/");
-    await jumpTo(demo(page));
-    await expect(revision(page, "Parts")).toHaveAttribute("aria-current", "step", {
-      timeout: DEMO_TIMEOUT,
-    });
-    await expect(stage(page).locator("svg:visible").getByText("someone else’s")).toBeAttached();
-    await file(page).click();
-    expect(await places(stage(page))).toEqual(expected);
-    await revision(page, "Flowchart").click();
-    await revision(page, "Parts").click();
-    await expect.poll(() => places(stage(page))).toEqual(expected);
-    await expect(file(page)).toHaveValue(/%%@kind mail worker\n```$/);
-  });
-
-  test("needs no compiler, which loads when the reader enters the file", async ({ page }) => {
-    const sizes: Promise<number>[] = [];
-    page.on("response", (response) => {
-      if (/\.js$/.test(response.url())) sizes.push(response.body().then((body) => body.length));
-    });
-    await page.goto("/");
-    await jumpTo(demo(page));
-    await expect(stage(page).getByRole("button", { name: "Pause" })).toBeVisible({
-      timeout: DEMO_TIMEOUT,
-    });
-    const before = await Promise.all(sizes);
-    expect(before.length).toBeGreaterThan(0);
-    expect(Math.max(...before)).toBeLessThan(COMPILER_SIZE);
-    await file(page).focus();
-    await expect
-      .poll(async () => Math.max(...(await Promise.all(sizes))))
-      .toBeGreaterThan(COMPILER_SIZE);
-  });
+  const top = () =>
+    page
+      .getByRole("heading", { name: "Agents draw the system, you review it" })
+      .evaluate((heading) => Math.round(heading.getBoundingClientRect().top + scrollY));
+  const before = await top();
+  await writer(page, "Write it yourself").check();
+  await expect(agent(page)).toBeHidden();
+  await expect(file(page)).toHaveValue(FINISHED);
+  await expect(file(page)).toBeEditable();
+  await expect(parts(page)).toHaveCount(6);
+  expect(await top()).toBe(before);
 });
 
-test.describe("on a phone, where the drawing is below the file", { tag: "@desktop" }, () => {
-  test.use({ viewport: { width: 390, height: 844 } });
+test("the agent stops while the file is on show, and goes on from there", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/");
+  await jumpTo(agent(page));
+  await expect(agent(page).getByRole("button", { name: "Pause" })).toBeVisible();
+  await page.clock.runFor(3000);
+  await writer(page, "Write it yourself").check();
+  await expect(
+    agent(page).getByRole("button", { name: "Play", includeHidden: true }),
+  ).toBeAttached();
+  // Twice as long as the first reply takes.
+  await page.clock.runFor(20_000);
+  await expect(agent(page)).not.toContainText(firstReply);
+  await writer(page, "Ask an agent").check();
+  await jumpTo(agent(page));
+  await expect(file(page)).toBeHidden();
+  await expect
+    .poll(
+      async () => {
+        await page.clock.runFor(1000);
+        return said(page).textContent();
+      },
+      { intervals: [20], timeout: 20_000 },
+    )
+    .toContain(firstReply);
+});
 
-  const drawing = (page: Page) => stage(page).locator(".relay-map svg:visible");
+test("the reader's edits are still there after a look at the agent", {
+  tag: "@desktop",
+}, async ({ page }) => {
+  await openFile(page);
+  const edited = FINISHED.replace("bank[Bank]", "bank[Card network]");
+  await file(page).fill(edited);
+  await expect(parts(page).filter({ hasText: "Card" })).toHaveCount(1);
+  const height = () => stage(page).evaluate((host: HTMLElement) => host.offsetHeight);
+  const before = await height();
+  await writer(page, "Ask an agent").check();
+  await heightSettles(page);
+  await writer(page, "Write it yourself").check();
+  expect(await height()).toBe(before);
+  await expect(file(page)).toHaveValue(edited);
+  await expect(parts(page).filter({ hasText: "Card" })).toHaveCount(1);
+});
 
-  test("the session waits for the drawing to be seen", async ({ page }) => {
-    await page.clock.install();
-    await page.goto("/");
-    await expect(page.locator("[data-write]").getByText("Watch again")).toBeAttached();
-    await jumpTo(page.locator("[data-write]"));
-    await expect(file(page)).toBeInViewport();
-    await expect(file(page)).toHaveValue(EMPTY);
-    await page.clock.runFor(10_000);
-    await expect(file(page)).toHaveValue(EMPTY);
-    await jumpTo(stage(page));
-    await expect(file(page)).toHaveValue(/shop\[Shop\]/);
+test("a story the reader plays waits while its drawing is put away", { tag: "@desktop" }, async ({
+  page,
+}) => {
+  await openFile(page);
+  await stage(page).getByRole("button", { name: "Play from start" }).click();
+  await expect(caption(stage(page), captions.order)).toBeVisible();
+  await writer(page, "Ask an agent").check();
+  await expect(
+    stage(page).getByRole("button", { name: "Continue", includeHidden: true }),
+  ).toHaveCount(1);
+  await writer(page, "Write it yourself").check();
+  await expect(stage(page).getByRole("button", { name: "Continue" })).toBeVisible();
+});
+
+test("a choice while parts are moving leaves every part in its place", {
+  tag: "@desktop",
+}, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openFile(page);
+  await revision(page, "Parts").click();
+  const expected = await places(stage(page));
+  expect(Object.keys(expected)).toEqual(["shop", "orders", "payments", "bank", "db", "mail"]);
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("about:blank");
+  await openFile(page);
+  await jumpTo(stage(page));
+  await revision(page, "Flowchart").click();
+  await expect(stage(page).locator("svg:visible").getByText("someone else’s")).toHaveCount(0);
+  await revision(page, "Parts").click();
+  await expect.poll(() => places(stage(page))).toEqual(expected);
+  await expect(file(page)).toHaveValue(/%%@kind mail worker\n```$/);
+});
+
+test("the compiler loads only when the reader enters the file", { tag: "@desktop" }, async ({
+  page,
+}) => {
+  const sizes: Promise<number>[] = [];
+  page.on("response", (response) => {
+    if (/\.js$/.test(response.url())) sizes.push(response.body().then((body) => body.length));
   });
-
-  test("Watch again brings the drawing into view and plays", async ({ page }) => {
-    await page.goto("/");
-    await jumpTo(page.locator("[data-write]"));
-    await revision(page, "Parts").click();
-    await expect(drawing(page)).not.toBeInViewport({ ratio: 0.5 });
-    await demo(page).getByRole("button", { name: "Watch again" }).click();
-    await expect(drawing(page)).toBeInViewport({ ratio: 0.5 });
-    await expect(revision(page, "Flowchart")).toHaveAttribute("aria-current", "step");
-  });
+  await openFile(page);
+  await jumpTo(stage(page));
+  await page.waitForLoadState("networkidle");
+  const before = await Promise.all(sizes);
+  expect(before.length).toBeGreaterThan(0);
+  expect(Math.max(...before)).toBeLessThan(COMPILER_SIZE);
+  await file(page).focus();
+  await expect
+    .poll(async () => Math.max(...(await Promise.all(sizes))))
+    .toBeGreaterThan(COMPILER_SIZE);
 });
 
 test.describe("the reader's edits", () => {
@@ -224,7 +230,7 @@ test.describe("the reader's edits", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
 
   test("renaming a part in the file renames it in the drawing", async ({ page }) => {
-    await page.goto("/");
+    await openFile(page);
     await expect(caption(stage(page), captions.paid)).toBeVisible();
     await file(page).fill(FINISHED.replace("bank[Bank]", "bank[Card network]"));
     await expect(parts(page).filter({ hasText: "Card" })).toHaveCount(1);
@@ -233,7 +239,7 @@ test.describe("the reader's edits", () => {
   });
 
   test("a broken line is named and keeps the drawing until it is fixed", async ({ page }) => {
-    await page.goto("/");
+    await openFile(page);
     await file(page).fill(FINISHED.replace("shop -> orders", "shop -> warehouse"));
     await expect(lineNote(page)).toHaveText(/^Line 17: .*warehouse/);
     await expect(
@@ -246,7 +252,7 @@ test.describe("the reader's edits", () => {
   });
 
   test("a flowchart Relay can't read is explained by its line", async ({ page }) => {
-    await page.goto("/");
+    await openFile(page);
     await file(page).fill("```mermaid\nflowchart LR\n  a[Shop --> b\n```");
     await expect(lineNote(page)).toHaveText(/^Line 3: Unclosed node label.*Add `]` to close it\.$/);
   });
@@ -256,7 +262,7 @@ test.describe("the reader's edits", () => {
     const released = new Promise<void>((resolve) => {
       release = resolve;
     });
-    await page.goto("/");
+    await openFile(page);
     await expect(caption(stage(page), captions.paid)).toBeVisible();
     await stage(page).evaluate((host) =>
       new MutationObserver(() => {
@@ -280,7 +286,7 @@ test.describe("the reader's edits", () => {
   test("a window made narrow and wide again leaves no extra room", {
     tag: "@desktop",
   }, async ({ page }) => {
-    await page.goto("/");
+    await openFile(page);
     await heightSettles(page);
     const height = () => stage(page).evaluate((host: HTMLElement) => host.offsetHeight);
     const before = await height();
@@ -293,7 +299,7 @@ test.describe("the reader's edits", () => {
 
   test("Copy file puts the whole file on the clipboard and says so", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.goto("/");
+    await openFile(page);
     await page.getByRole("button", { name: "Copy file" }).click();
     await expect(demo(page).getByText("Copied")).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(FINISHED);
@@ -310,7 +316,7 @@ unguarded(
     await page.addInitScript(() => {
       navigator.clipboard.writeText = () => Promise.reject(new Error("Refused"));
     });
-    await page.goto("/");
+    await openFile(page);
     await page.getByRole("button", { name: "Copy file" }).click();
     await expect(demo(page).getByText(/^Copying is blocked here/)).toBeVisible();
     expect(await page.evaluate(() => getSelection()?.toString())).toBe(FINISHED);
@@ -319,7 +325,7 @@ unguarded(
 
 unguarded("says so when the compiler can't load", { tag: "@desktop" }, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await openFile(page);
   await expect(page.getByRole("button", { name: "Copy file" })).toBeVisible();
   await page.route("**/*.js", (route) => route.abort());
   await file(page).fill("# Empty");
@@ -329,10 +335,12 @@ unguarded("says so when the compiler can't load", { tag: "@desktop" }, async ({ 
 test.describe("without scripts", { tag: "@desktop" }, () => {
   test.use({ javaScriptEnabled: false });
 
-  test("the finished file and its drawing are there, with no buttons that do nothing", async ({
+  test("the agent's session, the finished file and its drawing are there, with no buttons that do nothing", async ({
     page,
   }) => {
     await page.goto("/");
+    await expect(said(page)).toContainText(lastReply);
+    await expect(writer(page, "Ask an agent")).toBeHidden();
     await expect(file(page)).toHaveValue(FINISHED);
     await expect(parts(page)).toHaveCount(6);
     await expect(stage(page).getByText(captions.timeout)).toBeVisible();

@@ -1,0 +1,31 @@
+---
+/**
+ * The header's search button: its mark alone, and from 1024 px its name and shortcut. It keeps its room but
+ * doesn't show until `start-search.ts` has run, because it does nothing without scripts.
+ */
+import SearchMark from "./SearchMark.astro";
+
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+---
+
+<button
+  type="button"
+  data-search-open
+  aria-haspopup="dialog"
+  class:list={[
+    "text-soft hover:text-relay-ink rounded-part text-label invisible flex h-11 min-w-11 cursor-pointer items-center justify-center gap-2.5 font-medium transition-colors lg:px-3",
+    className,
+  ]}
+>
+  <SearchMark />
+  <span class="max-lg:sr-only">Search</span>
+  {/* As wide as the longest of its texts, so the header doesn't move when a script fills it. */}
+  <span
+    data-search-keys
+    aria-hidden="true"
+    class="text-relay-muted w-11 text-left text-sm font-normal max-lg:hidden"
+  ></span>
+</button>

@@ -1,0 +1,134 @@
+/*
+ * The markup of `@steamfield/ui`'s agent demo and of the drawing beside it, which have no classes to style.
+ * The transcript is a box on a slipped color, like the site's editor.
+ */
+@import "@steamfield/ui/agent-demo/styles.css";
+@reference "../styles/global.css";
+
+@layer components {
+  .agent-session {
+    --sf-demo-height: 21rem;
+    --sf-fg: var(--color-soft);
+    --sf-muted: var(--color-relay-muted);
+    --sf-accent: var(--color-relay-action);
+    --sf-ok: var(--color-relay-done);
+    --sf-fail: var(--color-relay-failed);
+    --sf-surface: var(--color-wash);
+    --sf-font: var(--font-mono);
+    --sf-font-size: var(--text-label);
+    --sf-radius: var(--radius-part);
+    /* One flat color for text on its way, and no lines inside a card. */
+    --sf-demo-shimmer: var(--color-line);
+    --sf-demo-shimmer-hi: var(--color-line);
+    --sf-border: transparent;
+    --sf-demo-bubble-bg: var(--color-relay-work-ground);
+
+    @apply @container mt-6 mb-8 grid grid-cols-[minmax(0,1fr)] gap-y-6 overflow-visible border-0;
+
+    [data-part="window"] {
+      @apply border-relay-stroke bg-relay-paper rounded-part plate-store mr-1.5 flex min-w-0 flex-col border;
+    }
+
+    /* The controls join the title later, and find their room here. */
+    [data-part="window-bar"] {
+      @apply flex min-h-[3.75rem] flex-wrap items-center gap-x-4 px-3 pb-1;
+    }
+
+    [data-part="window-title"] {
+      @apply text-relay-ink mr-auto text-sm font-semibold;
+    }
+
+    [data-part="transcript"]:focus-visible {
+      @apply outline-relay-action rounded-part;
+    }
+
+    [data-part="turns"] {
+      @apply gap-3 px-3 pt-1 pb-4;
+    }
+
+    /* Pausing stops the session, but text that is fading in still arrives, or it would stay faint. */
+    [data-part="turns"] > * {
+      animation-play-state: running;
+    }
+
+    [data-part="message"][data-from="user"] [data-part="text"] {
+      @apply text-relay-ink max-w-[85%] px-3 py-2 font-medium;
+    }
+
+    [data-part="tool-header"] {
+      @apply flex-wrap gap-x-2 gap-y-0 px-3 pt-2 pb-1 text-sm;
+    }
+
+    [data-part="tool-status"] {
+      @apply w-4 bg-transparent text-sm;
+    }
+
+    [data-part="tool-label"] {
+      @apply text-relay-ink;
+    }
+
+    [data-part="tool-args"] {
+      @apply text-relay-ink text-code font-mono wrap-anywhere whitespace-normal;
+    }
+
+    [data-part="tool-body"] {
+      @apply text-code px-3 pt-1 pb-2.5 leading-[1.5];
+    }
+
+    [data-part="output"] {
+      @apply text-soft;
+    }
+  }
+
+  @container (width < 30rem) {
+    .agent-session [data-part="window-bar"] {
+      @apply min-h-[5.75rem] content-center pt-1;
+    }
+
+    .agent-session [data-part="window-title"] {
+      @apply w-full;
+    }
+  }
+
+  /* The drawing's room depends on its own column, which is part of the page in the wide layout. */
+  .agent-session [data-part="stage"] {
+    @apply @container;
+  }
+
+  /*
+   * As tall as the drawing gets with its player, a little more for a wider system font. The player takes
+   * over later, and nothing below may move. Without scripts the steps are there in words and no room is
+   * held. While motion is allowed the player tells the story instead.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    .js .agent-drawing {
+      @apply min-h-[53rem] @min-[344px]:min-h-[48.5rem] @min-[448px]:min-h-[69.5rem] @min-[641px]:min-h-[54.5rem] @min-[768px]:min-h-[39.5rem];
+
+      figure > :is(.relay-preview, figcaption) {
+        @apply sr-only;
+      }
+    }
+  }
+
+  /* Then the player opens the steps in words, which wrap to more lines the narrower the column is. */
+  @media (prefers-reduced-motion: reduce) {
+    .js .agent-drawing {
+      @apply min-h-[109rem] @min-[309px]:min-h-[101rem] @min-[328px]:min-h-[96rem] @min-[398px]:min-h-[88rem] @min-[448px]:min-h-[108rem] @min-[641px]:min-h-[94rem] @min-[768px]:min-h-[79rem];
+    }
+  }
+
+  /* Beside the drawing the transcript is as tall as it is. */
+  @media (width >= 80rem) {
+    .agent-session-wide {
+      @apply grid-cols-[minmax(0,1fr)_48rem] gap-x-8;
+
+      [data-part="window-body"] {
+        @apply flex flex-1 flex-col;
+      }
+
+      [data-part="transcript"] {
+        @apply h-auto min-h-(--sf-demo-height) flex-1 contain-size;
+      }
+    }
+  }
+}
