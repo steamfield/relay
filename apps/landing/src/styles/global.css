@@ -50,6 +50,9 @@
 }
 
 @theme static {
+  /* The site's header, which stays on screen. Anything else that sticks starts below it. */
+  --header-height: 4rem;
+
   --font-sans: "Commissioner Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 

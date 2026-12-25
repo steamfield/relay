@@ -68,7 +68,7 @@ const still = (page: Page) => place(page, "SVG file").getByRole("img", { name: "
 /** The named place is the only one on show, to the eye and to a screen reader. */
 async function expectOnly(page: Page, name: string, line: string): Promise<void> {
   await expect(tab(page, name)).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tabpanel")).toHaveCount(1);
+  await expect(page.locator("[data-hosts]").getByRole("tabpanel")).toHaveCount(1);
   await expect(place(page, name).getByText(line)).toBeVisible();
 }
 
