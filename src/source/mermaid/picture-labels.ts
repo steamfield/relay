@@ -1,7 +1,4 @@
-/**
- * Reads the words of a picture's labels as Mermaid draws them. Its own layout of a label would answer too, but adds
- * 10 KB to everything that checks a document.
- */
+/** Reads the words of chart labels without loading Mermaid's text layout. */
 import { emphasisAt, entityAt, labelSource, markdownLines, Style } from '@mermaid-js/core/text'
 import type { Span } from '../../contract.js'
 import { fail } from '../syntax.mjs'
@@ -9,7 +6,7 @@ import { fail } from '../syntax.mjs'
 const textLimit = 80
 const bullets = ['• ', '◦ ']
 const lineBreak = /<br\s*\/?>|\r\n?|\n/i
-/** Tags Mermaid draws as a style, so nobody sees them. */
+/** Formatting tags that leave only their words in a chart. */
 const styleTag = /<\/?(?:br|b|strong|i|em|sub|sup|u|ins|s|strike|del)(?:\s[^<>]*)?\/?>/iy
 const openAnchor = /<a(?:\s[^<>]*)?>/iy
 const closeAnchor = /<\/a\s*>/iy

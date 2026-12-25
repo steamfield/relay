@@ -45,9 +45,10 @@ for (const size of [
       await openDashboards(page);
       const drawing = figure(page).locator('svg:visible [data-node="picture"]');
       await expect(drawing).toBeVisible();
-      const bars = drawing.locator("rect[stroke]");
-      await expect(bars).toHaveCount(6);
-      await expect(drawing.locator('path[data-stroke="own"]')).toHaveCount(1);
+      // Six months of bars and the goal's line, and a sample of each in the key.
+      const bars = drawing.locator('rect[data-fill="own"]');
+      await expect(bars).toHaveCount(7);
+      await expect(drawing.locator('path[data-stroke="own"]')).toHaveCount(2);
       const fill = colorScheme === "dark" ? "rgb(77, 89, 184)" : "rgb(139, 157, 255)";
       await expect(bars.first()).toHaveCSS("fill", fill);
 

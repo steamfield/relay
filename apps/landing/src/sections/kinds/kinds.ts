@@ -45,7 +45,7 @@ export const kinds: readonly Kind[] = [
   x-axis [Apr, May, Jun, Jul, Aug, Sep]
   y-axis "Bikes" 0 --> 600
   bar "This year" [180, 260, 390, 520, 540, 350]
-  line "Last year" [150, 230, 340, 450, 480, 330]`,
+  line "Last year" [150, 230, 340, 450, 480, 420]`,
     edit: {
       line: '  bar "This year" [180, 260, 390, 520, 540, 350]',
       erase: "350]",
@@ -174,26 +174,41 @@ export const kinds: readonly Kind[] = [
     answers: "What happened in each period?",
     source: `timeline
   title A small bakery
-  2019 : Market stall
-  2021 : First shop
-       : Four people
-  2023 : Online orders
-  2026 : Second shop
-       : Night baking`,
+  section Market
+    2019 : Market stall
+         : Sourdough only
+    2020 : Home delivery
+  section Shops
+    2021 : First shop
+         : Four people
+    2023 : Online orders
+  section Growing
+    2026 : Second shop
+         : Night baking
+         : Twelve people`,
   },
   {
     id: "git",
     name: "Git graph",
     answers: "How do branches split and merge?",
     source: `gitGraph
-  commit id: "start"
+  commit id: "Checkout"
   branch search
-  commit id: "index"
-  commit id: "ranking"
+  commit id: "Index"
   checkout main
-  commit id: "fix login"
-  merge search tag: "v2"
-  commit id: "docs"`,
+  commit id: "Fix login" tag: "v1.1"
+  checkout search
+  commit id: "Ranking"
+  checkout main
+  branch refunds
+  commit id: "Refund form"
+  checkout main
+  merge search tag: "v1.2"
+  checkout refunds
+  commit id: "Emails"
+  commit id: "Partial refunds"
+  checkout main
+  merge refunds tag: "v2.0"`,
   },
 ];
 

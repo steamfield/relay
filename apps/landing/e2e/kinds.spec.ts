@@ -21,8 +21,8 @@ const EVERY_KIND = {
   Flowchart: "Urgent?",
   Class: "Notifier",
   Pie: "42%",
-  Timeline: "Market stall",
-  "Git graph": "search",
+  Timeline: "Growing",
+  "Git graph": "refunds",
 };
 
 test.describe("the pointer's tour", { tag: "@desktop" }, () => {
@@ -38,7 +38,7 @@ test.describe("the pointer's tour", { tag: "@desktop" }, () => {
     await expect(tab(page, "Pie")).toHaveAttribute("aria-selected", "true", {
       timeout: DEMO_TIMEOUT,
     });
-    await expect(words(page, "Ideas [34]")).toBeVisible({ timeout: DEMO_TIMEOUT });
+    await expect(words(page, "34")).toBeVisible({ timeout: DEMO_TIMEOUT });
     await expect(demo(page)).toHaveAttribute("data-demo", "done", { timeout: DEMO_TIMEOUT });
     await expect(file(page)).toBeEditable();
   });
@@ -76,10 +76,10 @@ test.describe("the reader's turn", () => {
     await tab(page, "Pie").click();
     const source = await file(page).inputValue();
     await file(page).fill(source.replace("42", "80"));
-    await expect(words(page, "Questions [80]")).toBeVisible({ timeout: DEMO_TIMEOUT });
+    await expect(words(page, "80")).toBeVisible({ timeout: DEMO_TIMEOUT });
     await demo(page).getByRole("button", { name: "Reset" }).click();
     await expect(file(page)).toHaveValue(source);
-    await expect(words(page, "Questions [42]")).toBeVisible();
+    await expect(words(page, "42")).toBeVisible();
     await expect(demo(page).getByRole("button", { name: "Reset" })).toBeHidden();
   });
 

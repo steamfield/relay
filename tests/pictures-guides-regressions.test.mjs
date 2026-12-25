@@ -1,4 +1,4 @@
-/** Holds the documents to the limits, settings and messages they give for the charts Mermaid draws. */
+/** Holds the documents to the limits, settings and messages they give for the charts Relay draws. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { compile, renderFigure } from '@steamfield/relay'
@@ -154,7 +154,8 @@ test('a chart’s text follows the page’s variables, and only `colors` changes
   const colors = document('docs/colors').replace(/\s+/g, ' ')
   assert.match(colors, /CSS variables itself.*fills aren't worked out again\. To change those, pass `colors`\./)
   const diagram = value(await compile('pie\n"a" : 1'))
-  const slice = (html) => /<path [^>]*>/.exec(html)[0]
+  // The first path is the white face, and the one that is moved has the slice's color.
+  const slice = (html) => /<path [^>]*translate[^>]*>/.exec(html)[0]
   const figure = (options) => value(renderFigure(diagram, { instanceId: 'chart', ...options }))
   const relay = figure()
   // A token follows the page's stylesheet, and `own` is a fixed pair.

@@ -40,6 +40,7 @@ for (const [name, original, change] of [
     wide.height = wide.picture.height = --wide.boxes[0].h
   }],
   ['a flowchart with picture data', flowchart, (scene) => (scene.picture = pieScene.picture)],
+  ['a picture with source', pieScene, (scene) => (scene.picture.source = 'pie')],
   ['a pie without its data', pieScene, (scene) => delete scene.picture],
   ['a pie without its phone drawing', pieScene, (scene) => delete scene.layouts.compact.picture],
   ['an unknown element in the phone drawing', pieScene, (scene) => {

@@ -41,13 +41,6 @@ function topicName(node: MindmapNodeNode, range: Range, locate: Locate, ignored:
   return pictureText({ text, markdown: true, range: locate(words) }, ignored)
 }
 
-/**
- * The topics alone, each on its own line. Mermaid refuses a blank line below the header and two in a row
- * below a topic, so blanking Relay's commands and comments in place isn't enough.
- */
-const drawing = (code: string, nodes: MindmapNodeNode[]) =>
-  ['mindmap', ...nodes.map(({ range, indent }) => ' '.repeat(indent) + code.slice(range.start, range.end))].join('\n')
-
 /** Mindmaps. */
 export const mindmap: PictureReader = {
   header: /^mindmap(?=[\s;]|$)/, name: 'mindmap', called: 'a mindmap', admitted: true,
@@ -72,7 +65,6 @@ export const mindmap: PictureReader = {
     return pictureGraph({
       source, header, statements: ast.children, locate, settings, ignored, title: '', warnings: [],
       data: { kind: 'mindmap', topics },
-      drawn: drawing(code, ast.children),
     })
   },
 }

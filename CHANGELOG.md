@@ -4,7 +4,7 @@
 
 The first public release. Relay draws the Mermaid diagrams in a Markdown file so that they look finished without styling.
 
-- Flowcharts, sequence, state, ER and class diagrams and Gantt charts, drawn by Relay. Pie charts, XY charts, mindmaps, timelines and Git graphs, drawn by Mermaid in Relay's colors.
+- Flowcharts, sequence, state, ER and class diagrams, Gantt charts, pie charts, XY charts, mindmaps, timelines and Git graphs, all drawn by Relay.
 - Stories. Comments in the diagram's source (`%%@step`, `%%@send`, `%%@state`) play what happens, step by step. Without JavaScript, a reader sees the drawing and the steps as text.
 - Diagrams inside diagrams. A part can open to show a diagram of its own, and a task in a Gantt chart can lead to the parts it changes.
 - Your own colors, for one diagram or for a whole team, with a legend.

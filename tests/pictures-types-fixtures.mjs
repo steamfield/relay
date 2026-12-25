@@ -1,39 +1,11 @@
-/**
- * One example each of an XY chart, a mindmap, a timeline and a Git graph, in the forms the lanes hand each other: its
- * source, its view, the marked drawing at each width, what `parseMarked` makes of that, and the prepared scene.
- *
- * The drawings in `pictures/` came from Mermaid 13.0.0 with the tables in `src/picture/types/` and the options in
- * `drawnWith`. They are what `marked` makes of Mermaid's own SVG, before any `adjust`, so a lane that improves a
- * drawing gets something else than these. They are there to be read, painted and checked, not to compare with.
- */
-import { readFileSync } from 'node:fs'
-import { pieScene, pieView } from './pictures-fixtures.mjs'
+/** One source and its expected view for each chart besides a pie. */
+import assert from 'node:assert/strict'
+import { compile } from '@steamfield/relay'
+import { renderFigure, renderSvg } from '@steamfield/relay/render'
+import { value } from './fixtures.mjs'
+import { pieView } from './pictures-fixtures.mjs'
 
-const read = (name) => readFileSync(new URL('./pictures/' + name, import.meta.url), 'utf8')
-const blanked = (text) => ' '.repeat(text.length)
-/** What's left of a fence for Mermaid: no title and no command, and every token in its place. */
-const drawnOf = (source) => source.replace(/title .*$/m, blanked).replace(/^%%@.*$/gm, blanked)
 const commands = (path, summary) => `%%@relay 1\n%%@view ${path}\n%%@summary "${summary}"\n`
-
-/** What drew each of them, wide and for a phone. */
-export const drawnWith = {
-  xychart: {
-    wide: { config: { width: 720, height: 340, showDataLabel: true }, sizes: {} },
-    phone: { config: { width: 328, height: 280 }, sizes: {} },
-  },
-  mindmap: {
-    wide: { config: { maxNodeWidth: 200 }, sizes: { fontSize: 15 } },
-    phone: { config: { maxNodeWidth: 120 }, sizes: { fontSize: 13 } },
-  },
-  timeline: {
-    wide: { config: {}, sizes: { fontSize: 15 } },
-    phone: { config: {}, sizes: { fontSize: 24 }, header: ['timeline', 'timeline TD'] },
-  },
-  gitGraph: {
-    wide: { config: {}, sizes: { fontSize: 15 } },
-    phone: { config: { rotateCommitLabel: false }, sizes: { fontSize: 15 }, header: ['gitGraph', 'gitGraph TB:'] },
-  },
-}
 
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']
 const plotted = (values) => values.map((y, i) => ({ x: months[i], y }))
@@ -92,17 +64,6 @@ const gitGraph = `gitGraph
   merge payments tag: "Version 1"
 ${commands('changes', 'How payments came into the shop.')}`
 
-/** Each reader also adds to the source what Mermaid has to be told. See the briefs of phase 2. */
-const written = {
-  xychart: (source) => drawnOf(source) + '\ny-axis "Orders a day" -0.0005 --> 500',
-  // Mermaid refuses a blank line below the header of a mindmap.
-  mindmap: (source) => drawnOf(source).replace(/\n[ ]*(?=\n|$)/g, ''),
-  timeline: drawnOf,
-  gitGraph: (source) => drawnOf(source)
-    .replace('msg: "Fix the totals"', `$& id:'5'`)
-    .replace(/commit$/m, `$& id:'6'`),
-}
-
 const example = (kind, name, source, [path, title, summary], data) => {
   const view = {
     ...pieView,
@@ -110,24 +71,12 @@ const example = (kind, name, source, [path, title, summary], data) => {
     title,
     summary,
     nodes: [{ ...pieView.nodes[0], label: name }],
-    picture: { kind, source: written[kind](source), options: {}, own: [], data: { kind, ...data } },
+    picture: { kind, options: {}, own: [], data: { kind, ...data } },
   }
-  const drawings = { wide: read(kind + '-wide.svg').trimEnd(), phone: read(kind + '-phone.svg').trimEnd() }
-  const trees = { wide: JSON.parse(read(kind + '-wide.json')), phone: JSON.parse(read(kind + '-phone.json')) }
-  const layoutOf = (layout, shown) => {
-    const [, , width, height] = /viewBox="(\S+) (\S+) (\S+) (\S+)"/.exec(drawings[shown]).slice(1).map(Number)
-    const { boxes: [box], ...around } = pieScene.layouts[layout]
-    const size = { width, height }
-    return {
-      ...around, ...size, boxes: [{ ...box, w: width, h: height, lines: [name] }],
-      picture: { svg: drawings[shown], ...size },
-    }
-  }
-  const layouts = { wide: layoutOf('wide', 'wide'), compact: layoutOf('compact', 'phone') }
-  return { source, view, drawings, trees, scene: { ...pieScene, ...view, layouts } }
+  return { source, view }
 }
 
-/** By kind: the `source` an author writes, the `view`, its `drawings` and `trees`, and the `scene`. */
+/** The examples by kind. */
 export const typeExamples = {
   xychart: example('xychart', 'Chart', xychart, ['orders', 'Orders a day', 'Orders grew in the first half of the year.'], {
     x: { title: '', names: months },
@@ -157,9 +106,83 @@ export const typeExamples = {
       { id: 'Basket', branch: 'main', tags: [] },
       { id: 'Card form', branch: 'payments', tags: [] },
       { id: 'Refunds', branch: 'payments', tags: ['Trial'] },
-      { message: 'Fix the totals', branch: 'main', tags: [] },
+      { message: 'Fix the totals', branch: 'main', tags: [], parents: [1] },
       { branch: 'main', tags: [] },
-      { branch: 'main', tags: ['Version 1'], merges: 'payments' },
+      { branch: 'main', tags: ['Version 1'], merges: 'payments', parents: [5, 3] },
     ],
   }),
+}
+
+/** Measures the words, their smallest enclosing shapes and the branches in a drawing. */
+export async function look(browsers, t, scene, { layout = 'wide', theme = 'light', engine = 'chromium' } = {}) {
+  const page = await browsers[engine].newPage()
+  t.after(() => page.close())
+  await page.setContent('<style>body{margin:0}svg{display:block}</style>' + value(renderSvg(scene, { layout, theme })))
+  return page.evaluate(() => {
+    const drawing = document.querySelector('[data-node="picture"]')
+    const all = (names) => [...drawing.querySelectorAll(names)]
+    const isPainted = (color) => color !== 'none' && !/, 0\)$/.test(color)
+    const place = (element) => {
+      const { left, top, right, bottom } = element.getBoundingClientRect()
+      return { left, top, right, bottom, x: (left + right) / 2, y: (top + bottom) / 2 }
+    }
+    /** An outline is half outside its shape, so a shape is measured without it. */
+    const shapeOf = (element) => {
+      const { x, y, width, height } = element.getBBox()
+      const matrix = element.getScreenCTM()
+      const [start, end] = [new DOMPoint(x, y), new DOMPoint(x + width, y + height)].map((p) => p.matrixTransform(matrix))
+      return {
+        left: start.x, top: start.y, right: end.x, bottom: end.y, x: (start.x + end.x) / 2, y: (start.y + end.y) / 2,
+        name: element.localName, corner: Number(element.getAttribute('rx')), fill: getComputedStyle(element).fill,
+      }
+    }
+    const isArrowhead = ({ left, right, top, bottom }) => Math.max(right - left, bottom - top) < 15
+    const filled = all('rect, path, circle, polygon').filter((shape) => isPainted(getComputedStyle(shape).fill)).map(shapeOf)
+    const boxes = filled.filter((shape) => !isArrowhead(shape))
+    const area = ({ left, right, top, bottom }) => (right - left) * (bottom - top)
+    const texts = all('text').filter((text) => text.textContent.trim()).map((text) => {
+      const matrix = text.getScreenCTM()
+      const { fill, fontSize } = getComputedStyle(text)
+      const words = place(text)
+      const [box] = boxes
+        .filter(({ left, right, top, bottom }) => left < words.x && words.x < right && top < words.y && words.y < bottom)
+        .sort((a, b) => area(a) - area(b))
+      return {
+        ...words, box, fill, size: parseFloat(fontSize) * matrix.a, name: text.textContent.replace(/\s/g, ''),
+      }
+    })
+    const branches = all('path')
+      .filter((path) => !isPainted(getComputedStyle(path).fill))
+      .map((path) => getComputedStyle(path).strokeWidth)
+    const { width, height } = document.querySelector('svg').getBoundingClientRect()
+    return { width, height, texts, branches }
+  })
+}
+
+/** Each line of a list with the lines under it, as a reader finds them on a page. */
+export async function listOf(browsers, t, source) {
+  const page = await browsers.chromium.newPage({ javaScriptEnabled: false })
+  t.after(() => page.close())
+  await page.setContent(value(renderFigure(value(await compile(source)), { instanceId: 'words' })))
+  const details = page.locator('figcaption details.relay-numbers')
+  assert.equal(await details.locator('summary').innerText(), 'See it as a list')
+  assert.equal(await details.evaluate((element) => element.open), false)
+  await details.locator('summary').click()
+  assert.ok(await details.getByRole('listitem').first().isVisible())
+  return details.evaluate((element) => {
+    const read = (list) => [...list.children].map((item) => {
+      const inside = item.querySelector(':scope > ul, :scope > ol')
+      const words = [...item.childNodes].filter((node) => node !== inside).map((node) => node.textContent).join('').trim()
+      return inside ? [words, read(inside)] : words
+    })
+    return read(element.querySelector('ul, ol'))
+  })
+}
+
+/** What a screen reader says after the title of the drawing. */
+export async function spoken(browsers, t, source) {
+  const page = await browsers.chromium.newPage({ javaScriptEnabled: false })
+  t.after(() => page.close())
+  await page.setContent(value(renderSvg(value(await compile(source)))))
+  return page.locator('svg > desc').textContent()
 }

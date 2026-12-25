@@ -80,7 +80,7 @@ test('an entry wider than the drawing wraps, and the next one starts under it', 
   const drawn = await words(view)
   const legend = legendOf(drawn)
   assert.ok(legend.length > 2)
-  assert.equal(legend.join(' '), 'one can’t exist without the other New')
+  assert.equal(legend.join(' '), 'keeps data one can’t exist without the other New')
   assert.deepEqual(drawn.filter((word) => !word.whole).map((word) => word.text), [])
   const tops = await page.locator('[data-legend] text').evaluateAll((all) => all.map((e) => e.getBoundingClientRect().y))
   tops.reduce((above, y) => (assert.ok(y - above >= 15), y))
@@ -97,18 +97,27 @@ test('a key that only a hidden field has is not in the legend', async () => {
       more: { y: 273, count: 1 },
     }]
   }
-  assert.deepEqual(legendOf(await words(view)), ['tells them apart', 'points to another table'])
+  assert.deepEqual(legendOf(await words(view)), ['keeps data', 'tells them apart', 'points to another table'])
 })
 
-test('an author’s text color is on the name, the fields and the key marks of a table', async () => {
+test('an author’s fill replaces the store print while key plates keep Relay’s inks', async () => {
   const view = pair()
   view.nodes[0].paint = { fill: { light: '#112233', dark: '#112233' }, text: { light: '#ffeedd', dark: '#ffeedd' } }
   const drawn = (await words(view)).filter((word) => word.node === 'customer')
   assert.equal(drawn.length, 9)
-  assert.deepEqual(new Set(drawn.map((word) => word.fill)), new Set(['#ffeedd']))
+  assert.deepEqual(drawn.map((word) => word.fill), [
+    '#ffeedd', '#121816', '#52605b', '#ffeedd', '#ffeedd', '#121816', '#52605b', '#ffeedd', '#ffeedd',
+  ])
+  const fills = await page.locator('[data-node="customer"] rect')
+    .evaluateAll((all) => all.map((e) => getComputedStyle(e).fill))
+  assert.deepEqual(fills.map(toHex), ['#ffffff', '#112233', undefined, '#e0f5f7', '#e0f5f7'])
   const marks = await page.locator('[data-node="customer"] path[transform]')
     .evaluateAll((all) => all.map((e) => getComputedStyle(e).stroke))
-  assert.deepEqual(marks.map(toHex), ['#ffeedd', '#ffeedd'])
+  assert.deepEqual(marks.map(toHex), ['#36443e', '#36443e'])
+  view.nodes[1].paint = view.nodes[0].paint
+  assert.deepEqual(legendOf(await words(view, 'compact')), [
+    'tells them apart', 'points to another table', 'no two the same',
+  ])
 })
 
 test('two tables with one name are told apart, and a name keeps its own first letter', () => {

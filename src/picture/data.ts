@@ -31,6 +31,7 @@ const written = lines(80)
 
 const pie: Rule<Data<'pie'>> = record({
   kind: oneOf('pie'),
+  showsValues: optional(oneOf(true)),
   slices: atMost(
     pictureTypes.pie.limits.slices, 'slices', record({ name, value: number(0, Number.MAX_VALUE, false) }),
   ),
@@ -38,15 +39,36 @@ const pie: Rule<Data<'pie'>> = record({
 
 const { series, values, names } = pictureTypes.xychart.limits
 const point = record({ x: name, y: optional(number(-Number.MAX_VALUE, Number.MAX_VALUE, false)), label: optional(written) })
-const xychart: Rule<Data<'xychart'>> = record({
+const end = number(-Number.MAX_VALUE, Number.MAX_VALUE, false)
+/** Two different ends. */
+const range: Rule<[number, number]> = (raw, at) => {
+  const [from, to] = list(end, 2, 2)(raw, at)
+  check(from !== to, at)
+  return [from, to]
+}
+const plot = record({
   kind: oneOf('xychart'),
-  x: record({ title: name, names: optional(atMost(names, 'names on an axis', name)) }),
-  y: record({ title: name }),
+  isLying: optional(oneOf(true)),
+  x: record({ title: name, names: optional(atMost(names, 'names on an axis', name)), range: optional(range) }),
+  y: record({ title: name, range: optional(range) }),
   series: atMost(
     series, 'bars and lines',
     record({ type: oneOf('bar', 'line'), name, points: atMost(values, 'values in one series', point) }),
   ),
 })
+
+/** An axis has names or numbers. A range has every value in it, and falls only when no bar's length depends on it. */
+const xychart: Rule<Data<'xychart'>> = (raw, at) => {
+  const data = plot(raw, at)
+  const { x, y, series } = data
+  check(!x.names || !x.range, at + '.x')
+  if (!y.range) return data
+  const [from, to] = y.range
+  check(from < to || series.every(({ type }) => type === 'line'), at + '.y.range')
+  const isInside = (value: number) => value >= Math.min(from, to) && value <= Math.max(from, to)
+  check(series.every(({ points }) => points.every(({ y = from }) => isInside(y))), at + '.y.range')
+  return data
+}
 
 const topicList = record({
   kind: oneOf('mindmap'),
@@ -64,6 +86,7 @@ const { sections, periods, events } = pictureTypes.timeline.limits
 const period = record({ name, events: atMost(events, 'events', name, 0) })
 const sectionList = record({
   kind: oneOf('timeline'),
+  runsDown: optional(oneOf(true)),
   sections: atMost(sections, 'sections', record({ name, periods: atMost(periods, 'periods', period, 0) })),
 })
 const timeline: Rule<Data<'timeline'>> = (raw, at) => {
@@ -75,24 +98,34 @@ const timeline: Rule<Data<'timeline'>> = (raw, at) => {
 }
 
 const { commits, branches } = pictureTypes.gitGraph.limits
+/** No source is long enough for this many. It bounds a view made by hand. */
+const mostTags = 1000
 const commit = record({
   id: optional(written),
   message: optional(written),
   branch: written,
-  tags: atMost(1000, 'tags on a commit', written, 0),
+  tags: atMost(mostTags, 'tags', written, 0),
   merges: optional(written),
   copies: optional(written),
   reversed: optional(oneOf(true)),
+  parents: optional(list(number(0, commits - 1), 2)),
+  highlighted: optional(oneOf(true)),
 })
 const commitList = record({
   kind: oneOf('gitGraph'),
+  direction: optional(oneOf('TB', 'BT')),
   branches: atMost(branches, 'branches', written),
   commits: atMost(commits, 'commits', commit),
 })
 const gitGraph: Rule<Data<'gitGraph'>> = (raw, at) => {
   const data = commitList(raw, at)
-  for (const [i, { branch, merges = branch }] of data.commits.entries())
+  checkMost(data.commits.flatMap((one) => one.tags).length, mostTags, 'tags', at + '.commits')
+  for (const [i, { branch, merges = branch, parents }] of data.commits.entries()) {
     check([branch, merges].every((one) => data.branches.includes(one)), `${at}.commits[${i}].branch`)
+    if (!parents) continue
+    const isOrdered = i > 0 && parents.every((parent) => parent < i) && new Set(parents).size === parents.length
+    check(isOrdered, `${at}.commits[${i}].parents`)
+  }
   return data
 }
 

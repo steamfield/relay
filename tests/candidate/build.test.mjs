@@ -77,6 +77,8 @@ test('no artifact carries local paths, private directories, source maps or stale
       // Archives are compressed, so their contents are read from the unpacked copies instead.
       if (/\.(zip|tgz|vsix)$/.test(file.name)) continue
       const text = readFileSync(join(file.parentPath, file.name), 'utf8')
+      if (/\.[cm]?js$/.test(file.name))
+        assert.doesNotMatch(text, /pieOuterCircle|@mermaid-js\/mermaid-base/, file.name)
       const problem =
         file.name.endsWith('.map') ||
         /sourceMappingURL=|planted stale file|(^|[\s"'`(/])(experiments|mocks|evidence)\//.test(text) ||

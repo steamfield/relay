@@ -4,7 +4,7 @@ Instructions for coding agents working in this repository. Keep this file short,
 
 ## What this is
 
-Relay is a TypeScript library that draws the Mermaid diagrams in a Markdown file. It draws flowcharts, sequence, state, ER and class diagrams and Gantt charts itself, and has Mermaid draw pie charts, XY charts, mindmaps, timelines and Git graphs in Relay's colors. The drawings look finished without styling, comments in the source (`%%@...`) animate what happens step by step, and a part can hold a diagram of its own. It's a general tool for system diagrams.
+Relay is a TypeScript library that draws the Mermaid diagrams in a Markdown file. It reads Mermaid's syntax and draws flowcharts, sequence, state, ER and class diagrams, Gantt charts, pie charts, XY charts, mindmaps, timelines and Git graphs itself. The drawings look finished without styling, comments in the source (`%%@...`) animate what happens step by step, and a part can hold a diagram of its own. It's a general tool for system diagrams.
 
 Someone who isn't an engineer must be able to read a diagram Relay draws. That decides most design arguments.
 
@@ -55,7 +55,7 @@ src/
   markdown/     finds fences in a document, joins connected views, edits source by exact range
   story/        steps to snapshots; samples any instant. No geometry, no timers
   layout/       measures text, places parts, routes links (ELK). Doesn't know the clock
-  picture/      has Mermaid draw its own charts, and turns the result into a drawing Relay can check and color
+  picture/      draws pies, XY charts, mindmaps, timelines and Git graphs, checks their SVG and assigns colors
   core/         compile and prepare: source, story and layout together
   color/        a team's colors: checks them, works out the palette, warns about contrast
   payload/      validates and encodes what a published page carries. Strict: unknown fields are refused

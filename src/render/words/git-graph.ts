@@ -17,9 +17,10 @@ function sentence(commit: PictureCommit, place: number): string {
 }
 
 function lineOf(commit: PictureCommit, place: number): string {
-  const { tags, reversed } = commit
+  const { tags, reversed, highlighted } = commit
   const tagged = tags.length ? ', tagged ' + tags.join(' and ') : ''
-  return sentence(commit, place) + tagged + (reversed ? ', undone' : '')
+  return sentence(commit, place) + tagged + (highlighted ? ', marked by the author' : '') +
+    (reversed ? ', undoes a change' : '')
 }
 
 /** Names the branches no commit is on, which are drawn as lines without dots. */

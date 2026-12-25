@@ -338,17 +338,25 @@
     fill: Canvas !important;
   }
   :is(.relay-figure, .relay-camera) svg g.face.face[transform] {
-    & [data-fill]:not(text, tspan) {
+    & [data-fill]:not(text) {
       fill: Canvas !important;
     }
     & [data-stroke] {
       stroke: CanvasText !important;
     }
-    /* Without its fill a slice is only its outline, which an author can set to nothing. */
-    & path[data-fill][data-stroke] {
+    /* Forced colors hide the fills. Keep outlines visible even when drawn separately at zero width. */
+    & path[data-fill][data-stroke],
+    & path[fill=none][data-stroke][stroke-width="0"] {
       stroke-width: 1.25px !important;
     }
-    & :is(text, tspan) {
+    /* A track's band would cover the line it belongs to, and an arrowhead has only its fill. */
+    & path[fill=none][data-stroke][transform] {
+      stroke: none !important;
+    }
+    & path[data-fill=stroke] {
+      fill: CanvasText !important;
+    }
+    & text {
       fill: CanvasText !important;
     }
   }

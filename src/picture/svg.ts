@@ -7,7 +7,7 @@
  * - The attributes in `looks` and `places`, once each. A pattern matches the whole value, so none can hold a
  *   link, a script, a style, an entity or a real color. A fill or a stroke is a role in `isPaint`.
  * - Finite numbers of at most six digits, and a view box with a size.
- * - Text inside `text` and `tspan`. It's plain, so whoever writes it into a page has to escape it.
+ * - Text inside `text`. It's plain, so whoever writes it into a page has to escape it.
  *
  * Anything else, such as a comment, CDATA, an entity of its own or space between elements, refuses the whole
  * drawing. Nothing is repaired. It reads forward once and every pattern has one way to match, so the time grows
@@ -16,14 +16,14 @@
 import { mostBytes } from './kinds.js'
 
 /** The elements a marked drawing can have inside its root. */
-export type MarkedName = 'g' | 'path' | 'circle' | 'rect' | 'polygon' | 'line' | 'text' | 'tspan'
+export type MarkedName = 'g' | 'path' | 'circle' | 'rect' | 'polygon' | 'line' | 'text'
 
-/** One element. A fill and a stroke name a role without its `@`, or are `none` or `transparent`. */
+/** One element. A fill and a stroke name a role without its `@`, or are `none`. */
 export interface MarkedElement {
   name: MarkedName
   /** Checked, with the character codes read. */
   attributes: Readonly<Record<string, string>>
-  /** Text is plain, with the character codes read. It's only in a `text` or a `tspan`. */
+  /** Text is plain, with the character codes read. It's only in a `text`. */
   children: readonly (MarkedElement | string)[]
 }
 
@@ -43,7 +43,8 @@ export const mostPixels = 65_536
 export const heightAt = ({ width, height }: Marked['viewBox'], shown: number) =>
   Math.max(1, Math.round((height * shown) / width))
 
-const mostElements = 5000
+/** The most elements a drawing can have inside its root. */
+export const mostElements = 5000
 const mostDepth = 20
 
 /** The one font a drawing names. It's the reader's own, as in every Relay figure. */
@@ -55,13 +56,13 @@ const whole = (pattern: string) => new RegExp(`^(?:${pattern})$`)
 const size = String.raw`\d{1,6}(?:\.\d{1,6})?`
 const number = '-?' + size
 const pair = `${number},${number}`
-const turn = String.raw`translate\(${pair}\)|rotate\(${number}(?:,${pair})?\)|scale\(${number}(?:,${number})?\)`
-const stretch = `[ML]${pair}|C${pair} ${pair} ${pair}|Q${pair} ${pair}|A${size},${size} ${number} [01],[01] ${pair}|Z`
+const turn = String.raw`translate\(${pair}\)|rotate\(${number}(?:,${pair})?\)`
+const stretch = `[ML]${pair}|Q${pair} ${pair}|A${size},${size} ${number} [01],[01] ${pair}|Z`
 
-const paletteRoles = 'paper|ink|heading|muted|line|border|stroke|face|tint'
-const numberedRoles = 'fill(?:[1-9]|1[0-2])|line[1-8]'
-const paint = whole(`none|transparent|@(?:${paletteRoles}|(?:on-)?(?:${numberedRoles})|on-face)`)
-const ownPaint = /^@(?:on-|text-)?own(0|[1-9]\d?)$/
+const paletteRoles = 'paper|ink|heading|muted|stroke|face|tint|plate|onPlate|plateStroke'
+const numbered = '(?:[1-9]|1[0-2])'
+const paint = whole(`none|@(?:${paletteRoles}|(?:on-)?fill${numbered}|ground${numbered})`)
+const ownPaint = /^@(?:on-|text-|ground-)?own(0|[1-9]\d?)$/
 
 type Check = (value: string, own: number) => boolean
 const matches = (pattern: string): Check => {
@@ -77,13 +78,11 @@ const looks = new Map<string, Check>([
   ['stroke', isPaint],
   ['stroke-width', matches(size)],
   ['stroke-dasharray', matches(`none|${size}(?:(?:, ?| )${size}){0,7}`)],
-  ['stroke-linecap', matches('butt|round|square')],
+  ['stroke-linejoin', matches('round')],
   ['font-family', (value) => value === pictureFont],
   ['font-size', matches(size)],
-  ['font-weight', matches('normal|bold|[1-9]00')],
-  ['font-style', matches('normal|italic')],
+  ['font-weight', matches('[1-9]00')],
   ['text-anchor', matches('start|middle|end')],
-  ['dominant-baseline', matches('auto|alphabetic|middle|central|hanging|text-before-edge|text-after-edge')],
 ])
 /** Where an element is and what shape it has. */
 const places = new Map<string, Check>([
@@ -91,25 +90,17 @@ const places = new Map<string, Check>([
   ['d', matches(`(?:${stretch})+`)],
   ['points', matches(`${pair}(?: ${pair})*`)],
   ...['x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy'].map((name) => [name, matches(number)] as const),
-  ...['r', 'rx', 'ry', 'width', 'height'].map((name) => [name, matches(size)] as const),
+  ...['r', 'rx', 'width', 'height'].map((name) => [name, matches(size)] as const),
   ['xml:space', matches('preserve')],
 ])
 const elementChecks = new Map([...looks, ...places])
 
 const shapes = ['g', 'path', 'circle', 'rect', 'polygon', 'line', 'text']
-/** What each element can have in it. Text itself is only where a `tspan` can be. */
 const holds = new Map<string, readonly string[]>([
   ['svg', shapes],
   ['g', shapes],
-  ['text', ['tspan']],
-  ['tspan', ['tspan']],
-  ...['path', 'circle', 'rect', 'polygon', 'line'].map((name) => [name, []] as const),
+  ...shapes.filter(name => name !== 'g').map(name => [name, []] as const),
 ])
-
-/** Whether a marked drawing has this element, for the code that writes one. */
-export const isMarkedElement = (name: string) => holds.has(name)
-/** Whether an element of a marked drawing has this attribute, for the code that writes one. */
-export const isMarkedAttribute = (name: string) => elementChecks.has(name)
 
 const opening = /<([a-z]+)/y
 const attribute = / ([A-Za-z\d:-]+)="([^"<>&]*)"/y
@@ -208,7 +199,7 @@ function readChildren(scanner: Scanner, own: number): Children | undefined {
     }
     const text = scanner.take(words)?.[0]
     if (text) {
-      if (!inside.includes('tspan') || strayAmpersand.test(text)) return
+      if (parent.name !== 'text' || strayAmpersand.test(text)) return
       parent.children.push(text.replace(entity, (_, name) => entities[name]))
       continue
     }

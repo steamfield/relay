@@ -95,7 +95,7 @@ Relay comes with `red` and `green`, and your team can replace either one. In a d
 
 ## The colors of a chart
 
-The first three fills in a pie chart, an XY chart, a mindmap or a timeline come from your `gateway`, `store` and `later`. The first three lines in an XY chart or a Git graph come from `line`, `action` and `later`. Relay works out the rest and makes each one readable.
+Relay uses your `gateway`, `store` and `later` colors for the first three slices, series, timeline sections or Git branches. Bars and lines take colors in the order you write them. In a mindmap, the middle topic takes the first color and the branches start with the second. Relay works out the remaining colors and adjusts them for contrast.
 
 It does that when it writes the figure. If your page sets one of Relay's CSS variables itself, such as `--relay-ink` or `--relay-stroke`, the text or the outlines of a chart that use it change, but its fills aren't worked out again. To change those, pass `colors`.
 

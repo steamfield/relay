@@ -4,7 +4,7 @@ import type { PreprocessResult, YamlPair } from '@mermaid-js/core/preprocess'
 import { readColor } from '../../color/value.js'
 import type { OwnColor, Picture, PictureKind } from '../../contract.js'
 import {
-  pictureTypes, variablesOf, type OptionRule, type PictureType, type SeriesTypes, type Variable,
+  pictureTypes, variablesOf, type OptionRule, type SeriesTypes, type Variable,
 } from '../../picture/kinds.js'
 import type { Notice } from '../notices.js'
 import type { Locate, Range } from './parse.js'
@@ -79,16 +79,6 @@ function readOption(rule: OptionRule, value: unknown): string | number | boolean
   return shown.trim() && [...value].length <= rule.most && !/\p{Cc}/u.test(value + shown) ? value : undefined
 }
 
-/** Finds an author's name for each color that can be set, in the order of the variables. */
-function colorsOf(variables: readonly Variable[]) {
-  const colors = new Map<string, Variable>()
-  for (const variable of variables) {
-    const { name, from = name, use } = variable
-    if (use && !colors.has(from)) colors.set(from, variable)
-  }
-  return colors
-}
-
 /** The setting that has a color for each series. */
 const colorList = 'plotColorPalette'
 /**
@@ -107,14 +97,16 @@ function eachColor(setting: Setting): Setting[] {
 
 /** Collects what Relay takes, where a later setting replaces an earlier one. Returns the settings it leaves out. */
 function take(
-  settings: Setting[], type: PictureType, colors: ReadonlyMap<string, Variable>,
+  settings: Setting[], kind: PictureKind, colors: ReadonlyMap<string, Variable>,
   options: Picture['options'], own: Map<string, OwnColor>, locate: Locate,
 ) {
+  const type = pictureTypes[kind]
+  const section = kind === 'xychart' ? 'xyChart' : kind
   function takesColor({ key, value, valueRange }: Setting, within?: string) {
     const variable = colors.get(key)
     if (!variable || variable.within !== within) return false
     if (!isColor(value)) return false
-    own.set(key, { name: key, color: value.trim(), use: variable.use!, range: locate(valueRange) })
+    own.set(key, { name: key, color: value.trim(), use: variable.use, range: locate(valueRange) })
     return true
   }
   function takesOption({ key, value }: Setting, variable: boolean) {
@@ -143,7 +135,7 @@ function take(
   return settings.flatMap((setting) => {
     const { key, inside } = setting
     if (inside && key === 'themeVariables') return inside.flatMap(leftOfTheme)
-    if (inside && key === type.section) return inside.filter((entry) => !takesOption(entry, false))
+    if (inside && key === section) return inside.filter((entry) => !takesOption(entry, false))
     return [setting]
   })
 }
@@ -168,8 +160,8 @@ export function readSettings(kind: PictureKind, source: string, locate: Locate, 
   const { title, keys, preamble } = openPreamble(source, locate)
   const options: Picture['options'] = {}
   const own = new Map<string, OwnColor>()
-  const colors = colorsOf(variablesOf(kind, series))
-  const left = take(written(keys, preamble, source), pictureTypes[kind], colors, options, own, locate)
+  const colors = new Map(variablesOf(kind, series).map(variable => [variable.name, variable]))
+  const left = take(written(keys, preamble, source), kind, colors, options, own, locate)
   const names = [...new Set(left.map(({ key }) => key))]
   const warnings: Notice[] = names.length ? [{
     code: 'W_IGNORED', places: [locate(left[0].range)],

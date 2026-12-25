@@ -13,8 +13,8 @@ import { pictureText } from '../picture-labels.js'
 import { checkCount, trimmed } from '../reading.js'
 import { commonRepair, type Problem } from '../repairs.js'
 import { readSettings } from '../settings.js'
-import { withLabels, type GitCommit, type GitModel } from './git-graph-labels.js'
-import { only, pictureGraph, placed, type PictureGraph, type PictureReader } from './graph.js'
+import { parentsOf, type GitCommit, type GitModel } from './git-graph-parents.js'
+import { pictureGraph, placed, type PictureGraph, type PictureReader } from './graph.js'
 
 /** A Git graph Mermaid accepted. */
 interface GitTree {
@@ -101,7 +101,7 @@ const mainBranch = ({ mainBranchName, mainBranchOrder }: Picture['options']) => 
   ...(typeof mainBranchOrder === 'number' && { mainBranchOrder }),
 })
 
-/** The words as they are seen. Mermaid draws marks and HTML as they are written, and an entity as its character. */
+/** Keeps marks and HTML as written and reads an entity as its character. */
 const shown = (written: string) => decodeEntities(written).replace(/\s+/g, ' ').replace(/\p{Cc}/gu, '').trim()
 
 /** @throws An error with a diagnostic at a text of more than 80 characters. */
@@ -137,12 +137,21 @@ function readBranches(tree: GitTree): string[] {
   return model.branches.map(({ name }) => shown(name))
 }
 
-/** @throws An error with a diagnostic at a later commit with the ID, which takes the place of the copied one. */
-function copiedName(id: string, before: readonly PictureCommit[], { model, statements, locate }: GitTree): string {
+/** Finds the authored commit named by a copy and reports an invented or replaced ID. */
+function copiedName(target: GitValue, before: readonly PictureCommit[], tree: GitTree): string {
+  const { model, statements, locate } = tree
+  const { value: id } = target
   const place = model.commits.findIndex((commit) => commit.id === id)
-  if (place < before.length) return nameOf(before[place], place)
-  const again = statements.get(model.commits[place].astId)!
-  const range = locate('commitId' in again && again.commitId ? again.commitId.range : again.range)
+  const original = statements.get(model.commits[place].astId)!
+  if (place < before.length) {
+    if ((original.type === 'Commit' || original.type === 'Merge') && original.commitId)
+      return nameOf(before[place], place)
+    return fail(
+      'E_REFERENCE', locate(target.range), 'This commit has no ID in the source.',
+      'Give the commit an ID and use it in cherry-pick.',
+    )
+  }
+  const range = locate('commitId' in original && original.commitId ? original.commitId.range : original.range)
   return fail(
     'E_REFERENCE', range, `The ID “${shown(id)}” is used again here, so the commit that was copied is gone.`,
     'Give each commit its own ID.',
@@ -156,29 +165,34 @@ function readCommit(commit: GitCommit, before: readonly PictureCommit[], tree: G
   const id = node.type === 'Commit' || node.type === 'Merge' ? read(node.commitId) : undefined
   const message = node.type === 'Commit' ? read(node.message) : undefined
   const tags = 'tags' in node ? node.tags.map((tag) => readWords(tag, tree)).filter(Boolean) : []
-  const isReversed = (commit.customType ?? commit.type) === 'REVERSE'
+  const type = commit.customType ?? commit.type
   const written = {
     ...(id && { id }), ...(message && { message }), branch: shown(commit.branch), tags,
-    ...(isReversed && { reversed: true as const }),
+    ...(type === 'REVERSE' && { reversed: true as const }),
+    ...(type === 'HIGHLIGHT' && { highlighted: true as const }),
   }
   if (node.type === 'Merge') return { ...written, merges: shown(node.branch.value) }
   if (node.type !== 'CherryPick') return written
-  return { ...written, copies: copiedName(node.commitId!.value, before, tree) }
+  return { ...written, copies: copiedName(node.commitId!, before, tree) }
 }
 
 /**
- * Lists the commits Mermaid draws, in the order they were made.
+ * Lists the commits in the order they were made.
  * @throws A positioned diagnostic for a graph with nothing to draw, or with too much.
  */
 function readCommits(tree: GitTree): PictureCommit[] {
   const { model, statements, header, locate } = tree
   if (!model.commits.length)
     fail('E_UNSUPPORTED', locate(header), 'This Git graph has no commits.', 'Add commit id: "Start".')
+  const ancestry = parentsOf(tree.document, model)
   const commits: PictureCommit[] = []
   for (const commit of model.commits) {
     const { range } = statements.get(commit.astId)!
     checkCount(commits.length + 1, pictureTypes.gitGraph.limits.commits, 'commits', locate(range))
-    commits.push(readCommit(commit, commits, tree))
+    const written = readCommit(commit, commits, tree)
+    const parents = ancestry[commits.length]
+    if (parents) written.parents = parents
+    commits.push(written)
   }
   return commits
 }
@@ -203,33 +217,18 @@ function readTitle({ document, locate, code }: GitTree, ignored: Set<string>): s
   return pictureText({ text: title.text, markdown: false, range }, ignored)
 }
 
-/** @throws An error with a diagnostic when Mermaid reads something else once each commit has an ID. */
-function drawnOf({ document, model, code, header, statements, locate }: GitTree, options: Picture['options']): string {
-  const isSaid = ({ type }: GitStatementNode) => /^(?:Title|AccTitle|AccDescr)$/.test(type)
-  const drawn = withLabels({
-    code: only(code, document.children.filter((node) => !isSaid(node)).map(({ range }) => range)),
-    model, statements,
-    isBlank: (words) => !shown(words),
-    parse(written) {
-      const { model, diagnostics } = parseGitGraph(written, mainBranch(options))
-      return diagnostics.some(isError) ? undefined : model
-    },
-  })
-  return drawn ?? fail(
-    'E_UNSUPPORTED', locate(header), 'Relay can’t give the commits of this Git graph IDs.',
-    'Give each commit an ID, and take HTML out of the texts.',
-  )
-}
-
 function readGitGraph(source: string): PictureGraph {
   const locate = locator(source)
   const settings = readSettings('gitGraph', source, locate)
   const tree = parseGit(source, locate, settings.options)
   const ignored = new Set<string>()
-  const data: PictureData = { kind: 'gitGraph', branches: readBranches(tree), commits: readCommits(tree) }
+  const { direction } = tree.model
+  const data: PictureData = {
+    kind: 'gitGraph', ...(direction !== 'LR' && { direction }), branches: readBranches(tree), commits: readCommits(tree),
+  }
   return pictureGraph({
     source, header: tree.header, statements: tree.document.children, locate, settings, ignored,
-    title: readTitle(tree, ignored), data, drawn: drawnOf(tree, settings.options), warnings: repeatedIds(tree),
+    title: readTitle(tree, ignored), data, warnings: repeatedIds(tree),
   })
 }
 

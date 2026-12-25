@@ -5,6 +5,9 @@ import { chromium } from 'playwright-core'
 import { compile, prepare } from '@steamfield/relay'
 import { parse } from '@steamfield/relay/source'
 import { renderFigure, renderSvg } from '@steamfield/relay/render'
+import { parseMarked } from '../dist/picture/svg.js'
+import { pictureWords } from '../dist/render/picture-text.js'
+import { webServer } from '../scripts/web/server.mjs'
 import { value } from './fixtures.mjs'
 import { docsExamples } from './pictures-fixtures.mjs'
 import { typeExamples } from './pictures-types-fixtures.mjs'
@@ -12,8 +15,6 @@ import { typeExamples } from './pictures-types-fixtures.mjs'
 const graph = (...lines) => ['gitGraph', ...lines].join('\n')
 const pictureOf = async (source) => value(await compile(source)).picture
 const commitsOf = async (source) => (await pictureOf(source)).data.commits
-/** What each statement of the source Mermaid gets has at its end. */
-const drawnLines = async (source) => (await pictureOf(source)).source.split('\n').slice(1)
 
 async function problemOf(source) {
   const result = await compile(source)
@@ -21,36 +22,29 @@ async function problemOf(source) {
   const [{ code, message, range }] = result.diagnostics
   return { code, message, at: source.slice(range.start, range.end) }
 }
-const texts = ({ svg }) =>
-  [...svg.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map(([, words]) => words.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&amp;', '&'))
+const texts = ({ svg }) => parseMarked(svg, 0).children
+  .filter(item => item.name === 'text').map(item => item.children.join(''))
 
 describe('labels that Relay adds', () => {
-  test('the fixture gives its data and the source for Mermaid', async () => {
-    const { data, source } = await pictureOf(typeExamples.gitGraph.source)
+  test('the fixture gives its data', async () => {
+    const { data } = await pictureOf(typeExamples.gitGraph.source)
     const { picture } = typeExamples.gitGraph.view
-    assert.deepEqual([data, source], [picture.data, picture.source])
+    assert.deepEqual(data, picture.data)
   })
 
-  test('two equal messages both stay, and commits without an ID get a short one of their own', async () => {
+  test('two equal messages both stay, and unnamed commits stay unnamed', async () => {
     const source = graph('commit "Fix"', 'commit msg:"Fix"', 'commit', 'commit id:""')
-    assert.deepEqual(await drawnLines(source), [
-      `commit "Fix" id:'1'`, `commit msg:"Fix" id:'2'`, `commit id:'3'`, `commit id:"" id:'4'`,
-    ])
     assert.deepEqual(await commitsOf(source), [
       { message: 'Fix', branch: 'main', tags: [] }, { message: 'Fix', branch: 'main', tags: [] },
       { branch: 'main', tags: [] }, { branch: 'main', tags: [] },
     ])
   })
 
-  test('an added ID gives way to one an author wrote, and a copy still finds that commit', async () => {
+  test('a copy finds the commit with the authored ID', async () => {
     const source = graph('commit msg:"a"', 'branch b', 'commit id:"1"', 'checkout main', 'cherry-pick id:"1"', 'commit')
-    assert.deepEqual(await drawnLines(source), [
-      `commit msg:"a" id:'1_'`, 'branch b', 'commit id:"1"', 'checkout main', `cherry-pick id:"1" tag:'copy'`,
-      `commit id:'4'`,
-    ])
     const { layouts, picture } = value(await compile(source))
     assert.equal(picture.data.commits[2].copies, '1')
-    assert.deepEqual(texts(layouts.wide.picture), ['main', 'b', 'a', '1', 'Copy of 1'])
+    assert.deepEqual(texts(layouts.wide.picture), ['main', 'a', 'Copy of 1', 'b', '1'])
   })
 
   test('a merge and a copy never say what Mermaid makes up', async () => {
@@ -58,14 +52,13 @@ describe('labels that Relay adds', () => {
       'commit id:"A"', 'branch b', 'commit id:"M" msg:"Card form"', 'commit id:" "', 'checkout main', 'merge b',
       'branch c', 'commit id:"C"', 'cherry-pick id:" " tag:""', 'cherry-pick id:"M" tag:"Kept"',
     )
-    const { data, source: drawn } = await pictureOf(source)
+    const { data } = await pictureOf(source)
     assert.deepEqual(data.commits.slice(3), [
-      { branch: 'main', tags: [], merges: 'b' },
+      { branch: 'main', tags: [], merges: 'b', parents: [0, 2] },
       { id: 'C', branch: 'c', tags: [] },
-      { branch: 'c', tags: [], copies: 'Commit 3' },
-      { branch: 'c', tags: ['Kept'], copies: 'M' },
+      { branch: 'c', tags: [], copies: 'Commit 3', parents: [4, 2] },
+      { branch: 'c', tags: ['Kept'], copies: 'M', parents: [5, 1] },
     ])
-    assert.equal(drawn, source)
   })
 
   const quotes = [
@@ -80,9 +73,9 @@ describe('labels that Relay adds', () => {
       const { layouts, picture } = value(await compile(source))
       assert.deepEqual(picture.data.commits, [
         { branch: 'main', tags: [] }, { id: words, branch: 'b', tags: [] },
-        { branch: 'main', tags: [], copies: words }, { id: 'M', branch: 'main', tags: [] },
+        { branch: 'main', tags: [], copies: words, parents: [0, 1] }, { id: 'M', branch: 'main', tags: [] },
       ])
-      assert.deepEqual(texts(layouts.wide.picture), ['main', 'b', words, 'Copy of ' + words, 'M'])
+      assert.deepEqual(texts(layouts.wide.picture), ['main', 'Copy of ' + words, 'M', 'b', words])
     })
 
   // Mermaid changes the quotes after an equals sign between < and >, wherever those are.
@@ -105,12 +98,12 @@ describe('labels that Relay adds', () => {
     [
       'a copy of a commit without a name says which one it is',
       ['commit id:"A"', 'branch b', 'commit id:"&nbsp;"', 'checkout main', 'cherry-pick id:"&nbsp;"'],
-      ['main', 'b', 'A', 'Copy of Commit 2'], ['A, on main', 'Commit 2, on b', 'Commit 2 copied to main'],
+      ['main', 'A', 'Copy of Commit 2', 'b'], ['A, on main', 'Commit 2, on b', 'Commit 2 copied to main'],
     ],
     [
-      'a blank tag on a copy stays blank',
+      'a blank tag on a copy leaves only the copy label',
       ['commit id:"A"', 'branch b', 'commit id:"B"', 'checkout main', 'cherry-pick id:"B" tag:" "'],
-      ['main', 'b', 'A', 'B'], ['A, on main', 'B, on b', 'B copied to main'],
+      ['main', 'A', 'Copy of B', 'b', 'B'], ['A, on main', 'B, on b', 'B copied to main'],
     ],
   ]
   for (const [what, lines, drawn, list] of blanks)
@@ -124,14 +117,14 @@ describe('labels that Relay adds', () => {
   test('100 long messages in Japanese are drawn when their fence is small enough', async () => {
     const message = '日'.repeat(80)
     const { layouts } = value(await compile(graph(...Array(100).fill(`commit msg:"${message}"`))))
-    assert.equal(texts(layouts.compact.picture).filter((words) => words === message).length, 100)
+    assert.equal(texts(layouts.compact.picture).filter(line => line !== 'main').join(''), message.repeat(100))
   })
 
   test('a copy that names an ID Mermaid made up is refused instead of drawn wrong', async () => {
     const source = graph('commit', 'branch b', 'commit', 'checkout main', 'commit', 'cherry-pick id:"1-3c6ef36"')
-    const { code, message } = await problemOf(source)
-    assert.match(code, /^E_(?:UNSUPPORTED|REFERENCE)$/)
-    assert.ok(message)
+    const { code, at } = await problemOf(source)
+    assert.equal(code, 'E_REFERENCE')
+    assert.equal(at, '"1-3c6ef36"')
   })
 
   test('marks and HTML are words, and an entity is its character, in the drawing and in the data', async () => {
@@ -238,12 +231,14 @@ describe('mistakes', () => {
     assert.deepEqual(value(parse(source)).warnings.map(({ message }) => message), ['Relay ignores these settings: init.'])
   })
 
-  test('a commit can have 1000 tags and no more', async () => {
+  test('a graph can have 1000 tags and no more', async () => {
     const tagged = (count) => compile(graph('commit' + ' tag:"v"'.repeat(count)))
     value(await tagged(3))
+    const split = graph(...many(2, (i) => `commit id:"${i}"` + ' tag:"v"'.repeat(501)))
+    assert.equal((await compile(split)).diagnostics[0].code, 'E_LIMIT')
     const { diagnostics } = await tagged(1001)
     assert.deepEqual(diagnostics.map(({ code, message }) => [code, message]),
-      [['E_LIMIT', 'A diagram can have up to 1000 tags on a commit.']])
+      [['E_LIMIT', 'A diagram can have up to 1000 tags.']])
   })
 
   test('100 commits and 12 branches are drawn', async () => {
@@ -285,10 +280,10 @@ test('the list says what happened, with the message beside an ID', async () => {
   )
   const html = value(renderFigure(value(await compile(source)), { instanceId: 'git', theme: 'light' }))
   const list = /<ol>.*?<\/ol>/s.exec(html)[0]
-  assert.equal(list, '<ol><li>a1: Fix &lt;totals&gt;, on main</li><li>Commit 2, on b, tagged x and y, undone</li>' +
+  assert.equal(list, '<ol><li>a1: Fix &lt;totals&gt;, on main</li><li>Commit 2, on b, tagged x and y, undoes a change</li>' +
     '<li>c, on main</li><li>M: b merged into main</li></ol>')
   const spoken = /<desc[^>]*>(.*?)<\/desc>/s.exec(value(renderSvg(value(await compile(source)), { layout: 'wide' })))[1]
-  assert.match(spoken, /a1: Fix &lt;totals&gt;, on main\. Commit 2, on b, tagged x and y, undone\. c, on main\. M: b merged into main\./)
+  assert.match(spoken, /a1: Fix &lt;totals&gt;, on main\. Commit 2, on b, tagged x and y, undoes a change\. c, on main\. M: b merged into main\./)
 })
 
 test('the words name the branches without a commit', async () => {
@@ -305,29 +300,148 @@ test('the words name the branches without a commit', async () => {
 test('an empty tag isn’t drawn, and a message over two lines is drawn on one', async () => {
   const source = graph('commit id:"A" tag:"" tag:"B"', 'commit msg:"Fix\n   the totals"')
   const { layouts, picture } = value(await compile(source))
-  assert.deepEqual(texts(layouts.compact.picture), ['main', 'A', 'B', 'Fix the totals'])
+  assert.deepEqual(texts(layouts.compact.picture), ['A', 'main', 'B', 'Fix the totals'])
   assert.deepEqual(picture.data.commits.map(({ tags }) => tags), [['B'], []])
 })
 
-test('a drawing whose tags aren’t the ones in the data is refused, not drawn with the wrong words', async () => {
-  const view = structuredClone(value(parse(graph('commit id:"A" tag:"One"', 'commit id:"B" tag:"Two"'))))
-  view.picture.data.commits[0].tags = []
-  const { ok, diagnostics } = await prepare(view)
-  assert.deepEqual([ok, diagnostics?.[0].message], [false, 'Relay couldn’t draw this Git graph.'])
-})
-
-test('a level label is centered under its commit, whatever its ID says', async () => {
+test('a level label is centered above its commit, whatever its ID says', async () => {
   const source = '%%{init: {"gitGraph": {"rotateCommitLabel": false}}}%%\n' + graph('commit id:"rotate(WWWW"')
   const { svg } = value(await compile(source)).layouts.wide.picture
   const [, center] = /<circle cx="([^"]*)"/.exec(svg)
-  const [, x, width] = /<rect x="([^"]*)" [^>]*width="([^"]*)"[^>]*fill="@paper"/.exec(svg)
-  assert.ok(Math.abs(Number(x) + Number(width) / 2 - Number(center)) < 0.02)
+  assert.match(svg, new RegExp(`<text x="${center}" [^>]*text-anchor="middle"[^>]*>rotate`))
 })
+
+const junctions = {
+  'two forks': graph('commit id:"Start"', 'branch cart', 'commit id:"Add a cart"', 'checkout main',
+    'branch search', 'commit id:"Add search"', 'checkout main', 'merge cart', 'merge search'),
+  'two forks after a label': graph('commit id:"Start"', 'branch develop', 'commit id:"Common branch"',
+    'branch cart', 'commit id:"Add a cart"', 'checkout develop', 'branch search', 'commit id:"Add search"',
+    'checkout develop', 'merge cart', 'merge search'),
+  'fork after a merge': graph('commit id:"Start"', 'branch develop', 'commit id:"Work"', 'checkout main',
+    'merge develop', 'branch hotfix', 'commit id:"Fix"', 'checkout main', 'merge hotfix'),
+  'merges both ways': graph('commit id:"Start"', 'branch dev', 'commit id:"Work"', 'checkout main',
+    'merge dev', 'checkout dev', 'merge main'),
+  'feature and hotfix': graph('commit id:"Start"', 'branch develop', 'commit id:"Plan"', 'branch feature',
+    'commit id:"Search"', 'checkout develop', 'merge feature', 'checkout main', 'merge develop',
+    'branch hotfix', 'commit id:"Fix"', 'checkout main', 'merge hotfix', 'checkout develop', 'merge main'),
+}
+
+// Sample the ink in paint order. A real crossing has another line passing through both sides of this one.
+function missingInk(root) {
+  const paths = [...root.querySelectorAll('path[stroke-width="2"]')]
+  const paint = [...root.querySelectorAll('path[stroke], rect[data-fill=paper]')].reverse()
+  const visible = point => paint.find(shape => {
+    const local = point.matrixTransform(shape.getCTM().inverse().multiply(root.querySelector('.face').getCTM()))
+    return shape.tagName === 'rect' ? shape.isPointInFill(local) : shape.isPointInStroke(local)
+  })
+  const holes = []
+  for (const path of paths) {
+    const length = path.getTotalLength()
+    for (let i = 10; i < length - 10; i++) {
+      const point = path.getPointAtLength(i)
+      if (paths.includes(visible(point))) continue
+      const next = path.getPointAtLength(i + 1)
+      const dx = next.x - point.x
+      const dy = next.y - point.y
+      const crosses = paths.some(other => {
+        if (other === path) return false
+        for (let d = -12; d <= 12; d++) {
+          const x = point.x + d * dx
+          const y = point.y + d * dy
+          if (other.isPointInStroke(new DOMPoint(x - 8 * dy, y + 8 * dx)) &&
+              other.isPointInStroke(new DOMPoint(x + 8 * dy, y - 8 * dx))) return true
+        }
+        return false
+      })
+      if (!crosses) {
+        holes.push([path.getAttribute('d'), point.x, point.y])
+        break
+      }
+    }
+  }
+  return holes
+}
 
 describe('in a browser', () => {
   let browser
   before(async () => { browser = await chromium.launch() })
   after(() => browser?.close())
+
+  for (const [name, source] of Object.entries(junctions))
+    test(`every track stays connected through ${name} across and down`, async t => {
+      const diagram = value(await prepare(value(parse(source)), 1088))
+      const page = await browser.newPage()
+      t.after(() => page.close())
+      for (const layout of ['wide', 'compact']) {
+        await page.setContent(value(renderSvg(diagram, { layout })))
+        const drawing = page.locator('[data-node=picture]')
+        const dots = drawing.locator('.face > circle[r="9"][data-fill=face]')
+        const points = await dots.evaluateAll(all => all.map(c => [c.cx.baseVal.value, c.cy.baseVal.value]))
+        assert.equal(points.length, diagram.picture.data.commits.length)
+        assert.equal(points[0][0] < points[1][0] && points[1][0] - points[0][0] > 36, layout === 'wide')
+        const lines = await drawing.locator('path[stroke-width="2"]').evaluateAll(paths =>
+          paths.map(path => [0, path.getTotalLength()].map(at => {
+            const point = path.getPointAtLength(at)
+            return [point.x, point.y]
+          })))
+        const matches = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.1
+        for (const [i, commit] of diagram.picture.data.commits.entries()) {
+          for (const parent of commit.parents ?? (i ? [i - 1] : []))
+            assert.ok(lines.some(([a, b]) => matches(a, points[parent]) && matches(b, points[i])),
+              `${layout} has no track from ${parent} to ${i}`)
+        }
+        assert.deepEqual(await drawing.evaluate(missingInk), [], layout)
+      }
+    })
+
+  test('two forks take separate channels even beside a label', async t => {
+    const page = await browser.newPage()
+    t.after(() => page.close())
+    const diagram = value(await compile(junctions['two forks after a label']))
+    for (const layout of ['wide', 'compact']) {
+      await page.setContent(value(renderSvg(diagram, { layout })))
+      const positions = await page.locator('[data-node=picture]').evaluate((root, wide) => {
+        const dots = [...root.querySelectorAll('.face > circle[r="9"][data-fill=face]')]
+        const along = wide ? 'y' : 'x'
+        const across = wide ? 'x' : 'y'
+        const start = dots[1].getBBox()
+        const end = dots[2].getBBox()
+        const halfway = (start[along] + end[along]) / 2 + 9
+        const channels = []
+        for (const line of root.querySelectorAll('path[stroke-width="2"]')) {
+          const origin = line.getPointAtLength(0)
+          if (!dots[1].isPointInFill(origin)) continue
+          for (let d = 0; d < line.getTotalLength(); d++) {
+            const point = line.getPointAtLength(d)
+            if (Math.abs(point[along] - halfway) > 0.5) continue
+            channels.push(point[across])
+            break
+          }
+        }
+        return channels
+      }, layout === 'wide')
+      assert.equal(positions.length, 2)
+      assert.ok(Math.abs(positions[0] - positions[1]) > 12, positions.join(', '))
+    }
+  })
+
+  test('the Playground worker draws a history inside a part', async t => {
+    const server = webServer()
+    t.after(() => server.close())
+    await new Promise(done => server.listen(0, '127.0.0.1', done))
+    const page = await browser.newPage()
+    t.after(() => page.close())
+    page.setDefaultTimeout(8000)
+    await page.goto('http://127.0.0.1:' + server.address().port + '/relay/')
+    await page.locator('[data-pg=status][data-state=ready]').waitFor()
+    const fence = body => ['```mermaid', body, '```'].join('\n')
+    const shop = fence('flowchart LR\nshop --> support[Support]\n%%@relay 1\n%%@view shop "Shop"')
+    const git = fence(typeExamples.gitGraph.source.replace(/%%@view .*/, '%%@view shop.support'))
+    await page.getByRole('textbox', { name: 'Diagram source' }).fill(shop + '\n\n' + git)
+    const article = page.locator('[data-pg=article]')
+    await article.getByRole('button', { name: 'Explore Support' }).first().click()
+    await article.locator('[data-node=picture]:visible').getByText('Card form', { exact: true }).first().waitFor()
+  })
 
   /** Lists the labels, tags and branch names that cover each other, by their words. */
   async function covered(diagram, layout) {
@@ -341,14 +455,10 @@ describe('in a browser', () => {
           return [[x, y], [x + width, y], [x + width, y + height], [x, y + height]]
             .map(([left, top]) => new DOMPoint(left, top).matrixTransform(matrix))
         }
-        // A label and a name have a ground before them, and a tag has a polygon and a circle.
-        const things = [...document.querySelectorAll('text')].flatMap((text) => {
-          const group = text.parentElement.querySelector(':scope > rect') ?? text.parentElement.previousElementSibling
-          const ground = text.previousElementSibling?.tagName === 'circle'
-            ? text.previousElementSibling.previousElementSibling : group
-          return ground ? [{ words: text.textContent, text: cornersOf(text), ground: cornersOf(ground) }] : []
-        })
-        const isApart = (a, b) => [a, b].some((shape) => shape.some((from, i) => {
+        const things = [...document.querySelectorAll('text')].map(text => ({
+          words: text.textContent, ground: cornersOf(text),
+        }))
+        const isApart = (a, b) => [a, b].filter(shape => shape.length > 1).some((shape) => shape.some((from, i) => {
           const to = shape[(i + 1) % 4]
           const along = ({ x, y }) => (to.y - from.y) * x - (to.x - from.x) * y
           const [first, second] = [a.map(along), b.map(along)]
@@ -359,9 +469,42 @@ describe('in a browser', () => {
         for (const [i, one] of things.entries())
           for (const other of things.slice(i + 1))
             if (!isApart(one.ground, other.ground)) found.push([one.words, other.words])
-        for (const { words, text, ground } of things) {
-          const [least, most] = [Math.min, Math.max].map((pick) => pick(...ground.map(({ x }) => x)))
-          if (text.some(({ x }) => x < least - 0.5 || x > most + 0.5)) found.push([words, 'its own ground'])
+        const box = document.querySelector('svg').getBoundingClientRect()
+        const shapes = [...document.querySelector('[data-node=picture]').querySelectorAll('path, rect, circle, polygon')]
+        for (const shape of [...shapes, ...document.querySelectorAll('text')]) {
+          const b = shape.getBoundingClientRect()
+          if (b.left < box.left - 1 || b.right > box.right + 1 || b.top < box.top - 1 || b.bottom > box.bottom + 1)
+            found.push([shape.outerHTML, 'outside'])
+        }
+        for (const { words, ground } of things) {
+          const inside = shape => {
+            const b = shape.getBoundingClientRect()
+            return ground.every(p => p.x >= b.left - 1 && p.x <= b.right + 1 &&
+              p.y >= b.top - 1 && p.y <= b.bottom + 1)
+          }
+          const plate = shapes.find(shape => shape.tagName === 'rect' && shape.hasAttribute('rx') &&
+            !shape.hasAttribute('transform') && inside(shape))
+          for (const shape of shapes) {
+            const b = shape.getBoundingClientRect()
+            if (ground.every(p => p.x < b.left) || ground.every(p => p.x > b.right) ||
+                ground.every(p => p.y < b.top) || ground.every(p => p.y > b.bottom)) continue
+            if (shape.tagName !== 'path') {
+              if (inside(shape) || isApart(cornersOf(shape), ground)) continue
+              if (plate && shape.tagName === 'rect' && shape.getAttribute('x') === plate.getAttribute('x')) continue
+              found.push([words, shape.outerHTML])
+              continue
+            }
+            if (plate && (shape.compareDocumentPosition(plate) & Node.DOCUMENT_POSITION_FOLLOWING)) continue
+            const matrix = shape.getScreenCTM()
+            const length = shape.getTotalLength()
+            for (let i = 0; i <= length; i += 2) {
+              const point = shape.getPointAtLength(i).matrixTransform(matrix)
+              if (!isApart(ground, [point])) {
+                found.push([words, shape.outerHTML])
+                break
+              }
+            }
+          }
         }
         return { count: things.length, found }
       })
@@ -387,6 +530,11 @@ describe('in a browser', () => {
   )
   const hard = {
     'the fixture': typeExamples.gitGraph.source,
+    'turned labels': graph(...Array.from({ length: 8 }, (_, i) => `commit id:"Version number ${i}"`)),
+    'a version past turned labels': graph(...Array.from({ length: 8 }, (_, i) =>
+      `commit id:"Version number ${i}"` + (i === 2 ? ' tag:"Launch"' : ''))),
+    'a fork below the second lane': graph('commit id:"A"', 'branch a', 'commit id:"Fix"',
+      'branch b', 'commit id:"Ship"', 'checkout a', 'merge b'),
     'long names': crowded,
     'long names with level labels': settings({ rotateCommitLabel: false }) + crowded,
     'long names without branch names': settings({ showBranches: false }) + crowded,
@@ -410,7 +558,7 @@ describe('in a browser', () => {
   }
   for (const [what, source] of Object.entries(hard))
     test(`nothing covers anything in ${what}`, async () => {
-      const diagram = value(await compile(source))
+      const diagram = value(await prepare(value(parse(source)), 720))
       for (const shown of ['wide', 'compact']) {
         const { count, found } = await covered(diagram, shown)
         assert.ok(count > 1)
@@ -420,7 +568,7 @@ describe('in a browser', () => {
 
   test('nothing covers anything in Mermaid’s own examples', async () => {
     for (const { id, source } of docsExamples('gitGraph')) {
-      const diagram = value(await compile(source))
+      const diagram = value(await prepare(value(parse(source)), 720))
       for (const shown of ['wide', 'compact']) assert.deepEqual((await covered(diagram, shown)).found, [], id)
     }
   })
@@ -428,31 +576,13 @@ describe('in a browser', () => {
 
 /** Whether branches are beside each other, which they are when a graph goes down or up. */
 const goesDown = ({ picture }) => {
-  const [first, second] = [...picture.svg.matchAll(/<line x1="([^"]*)" y1="[^"]*" x2="([^"]*)"/g)]
-  return first[1] === first[2] && second[1] === second[2]
+  const [first, second] = [...picture.svg.matchAll(/<circle cx="([^"]*)" [^>]*r="9" fill="@face"/g)]
+  return first[1] === second[1]
 }
-
-test('two wide tags on neighbors send the drawing down, and narrow ones don’t', async () => {
-  const tagged = (one, two) => graph(`commit tag:"${one}"`, `commit tag:"${two}"`, 'branch b', 'commit')
-  assert.equal(goesDown(value(await compile(tagged('First version', 'Second version'))).layouts.wide), true)
-  assert.equal(goesDown(value(await compile(tagged('v1', 'v2'))).layouts.wide), false)
-})
 
 test('a graph across that would be too small to read goes down', async () => {
   const commits = Array.from({ length: 40 }, (_, i) => `commit id:"c${i}"`)
   assert.equal(goesDown(value(await compile(graph(...commits, 'branch b', 'commit'))).layouts.wide), true)
-})
-
-test('a commit without a label has no ground, which would cover a line', async () => {
-  const { layouts } = value(await compile(graph('commit id:"A"', 'commit', 'commit')))
-  assert.equal(layouts.wide.picture.svg.match(/<rect [^>]*fill="@paper"/g).length, 1)
-})
-
-test('a box around a branch’s name is as high as before when branches are moved apart', async () => {
-  const boxes = ({ picture }) =>
-    [...picture.svg.matchAll(/<rect [^>]*height="([^"]*)" rx="4"/g)].map(([, height]) => Number(height))
-  const { layouts } = value(await compile(typeExamples.gitGraph.source))
-  assert.deepEqual(boxes(layouts.wide), [21.25, 21.25])
 })
 
 test('an author’s color for a branch and its tag text changes only when it can’t be read', async () => {
@@ -472,9 +602,9 @@ test('tags end below a commit of the branch above that has no label', async () =
     graph('commit', 'branch dev', 'commit' + tags, 'checkout main', 'commit')
   const { layouts } = value(await compile(source))
   const { svg } = layouts.wide.picture
-  const tops = [...svg.matchAll(/<polygon points="([^"]*)"/g)]
+  const tops = [...svg.split('<g transform="translate(')[0].matchAll(/<polygon points="([^"]*)"/g)]
     .map(([, points]) => Math.min(...points.split(' ').map((point) => Number(point.split(',')[1]))))
-  const [main] = [...svg.matchAll(/<circle cx="[^"]*" cy="([^"]*)" r="8"/g)].map(([, y]) => Number(y)).sort((a, b) => a - b)
+  const [main] = [...svg.matchAll(/<circle cx="[^"]*" cy="([^"]*)" r="9"/g)].map(([, y]) => Number(y)).sort((a, b) => a - b)
   assert.equal(tops.length, 5)
   assert.ok(Math.min(...tops) > main + 8, `${tops} under ${main}`)
 })
@@ -485,4 +615,49 @@ test('a size with many digits is drawn at that size', async () => {
   const { layouts } = value(await compile(source))
   for (const { picture } of Object.values(layouts))
     for (const words of ['A', 'B']) assert.match(picture.svg, new RegExp(`<text [^>]*font-size="13.33"[^>]*>${words}<`))
+})
+
+test('branches from one commit leave before the next commit on its row, and never cross each other', async () => {
+  const later = (...names) => names.map((id) => `commit id:"${id}"`)
+  const sources = [
+    ['main', graph('commit', 'branch a', 'checkout main', 'branch b', 'checkout main', 'branch c', 'checkout main',
+      'branch d', 'checkout main', ...Array(5).fill('commit'), ...['a', 'b', 'c', 'd'].flatMap((b) => ['checkout ' + b, 'commit']))],
+    ['develop', graph('commit id:"Start"', 'branch develop', 'commit id:"Set up the app"', 'branch login', 'checkout develop',
+      'branch search', 'checkout develop', 'branch billing', 'checkout develop', ...later('Logs', 'Lint', 'Docs'),
+      ...['login', 'search', 'billing'].flatMap((b) => ['checkout ' + b, 'commit']))],
+  ]
+  for (const [branch, source] of sources) {
+    const { picture, layouts } = value(await compile(source))
+    const { commits, branches } = picture.data
+    const drawing = layouts.wide.picture.svg
+    const places = [...drawing.matchAll(/<circle cx="([^"]*)" cy="([^"]*)" r="9" fill="@face"/g)]
+      .map(([, x, y]) => [Number(x), Number(y)]).slice(0, commits.length)
+    const row = places.filter((_, i) => commits[i].branch === branch)
+    const from = row[0]
+    const lines = [...drawing.matchAll(/<path d="([^"]*)"(?![^>]*transform)[^>]*stroke-width="2"/g)]
+      .map(([, d]) => [...d.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map(([, x, y]) => [Number(x), Number(y)]))
+      .filter(([[x, y]]) => x === from[0] && y === from[1])
+    const forks = lines.map((points) => [points.find(([, y]) => y !== from[1])?.[0], points.at(-1)[1]])
+      .filter(([x]) => x !== undefined).sort((a, b) => a[1] - b[1])
+    assert.equal(forks.length, branches.length - branches.indexOf(branch) - 1)
+    for (const [i, [x]] of forks.entries()) {
+      assert.ok(x < row[1][0] - 9, `a branch leaves at ${x}, after the commit at ${row[1][0]}`)
+      if (i) assert.ok(x < forks[i - 1][0], 'a lower branch leaves first')
+    }
+  }
+})
+
+test('two copies that go opposite ways between the same two branches never share their dots', async () => {
+  const source = graph('commit id:"Start"', 'branch one', 'commit id:"Fix one"', 'checkout main', 'branch two',
+    'commit id:"Fix two"', 'checkout one', 'cherry-pick id:"Fix two"', 'checkout two', 'cherry-pick id:"Fix one"')
+  const { svg } = value(await compile(source)).layouts.compact.picture
+  const dots = [...svg.matchAll(/<path d="M([\d.]+),[\d.]+[^"]*"[^>]*stroke-dasharray/g)].map(([d]) =>
+    [...d.matchAll(/([\d.]+),[\d.]+/g)].map(([, x]) => Number(x)))
+  const upright = dots.slice(0, 2).map((xs) => xs.find((x, i) => xs.indexOf(x) !== i && x !== xs[0] && x !== xs.at(-1)))
+  assert.ok(Math.abs(upright[0] - upright[1]) >= 6, String(upright))
+})
+
+test('the list says which commit its author marked', async () => {
+  const view = value(parse(graph('commit id:"A" type: HIGHLIGHT', 'commit id:"B" type: REVERSE')))
+  assert.match(pictureWords(view).html, /A, on main, marked by the author<.*B, on main, undoes a change</)
 })

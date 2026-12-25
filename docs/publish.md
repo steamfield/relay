@@ -175,6 +175,6 @@ globalThis.playback = {
 
 ## What your readers download
 
-A published page has the finished drawing, so the code that draws never reaches its readers. That includes the 200 KB of Mermaid code, compressed, that Relay loads during the build when a document has a pie chart, an XY chart, a mindmap, a timeline or a Git graph.
+Relay draws all eleven types during the build. Readers get the finished drawings without downloading Mermaid or Relay's compiler.
 
 If your site sends a content security policy, see [the one Relay works with](limits.md#content-security-policy). To use your own colors, see [Use your own colors](colors.md).
