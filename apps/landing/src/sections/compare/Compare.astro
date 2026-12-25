@@ -11,12 +11,18 @@ import checkout from "../../diagrams/checkout.md?raw";
 import { mermaidDrawing } from "../../diagrams/mermaid";
 import payment from "../../diagrams/payment.md?raw";
 import { publish } from "../../diagrams/publish";
-import { listFirstDiagram, listInOrder } from "./listing";
+import FoldButton from "./FoldButton.astro";
+import { foldAfter, listFirstDiagram, listInOrder } from "./listing";
 import { relayStill } from "./still";
 
 const relay = relayStill(await publish(checkout, { id: "compare", width: 768 }));
 const listing = listFirstDiagram(checkout);
+/** About as many of Relay's lines as fit beside the drawing. */
+const shownCommands = foldAfter(2, [{ reader: "relay", lines: listing.relay }])[0]?.shown ?? 0;
 const sequence = relayStill(await publish(payment, { id: "compare-sequence", width: 768 }));
+const conversation = foldAfter(1, listInOrder(payment));
+/** Its lines and the two fences around them. */
+const conversationLines = conversation.reduce((sum, { run }) => sum + run.lines.length, 2);
 
 const examples = [
   { value: "flowchart", label: "Flowchart" },
@@ -28,6 +34,8 @@ const choices = [
 ] as const;
 /** A line of the file. Where it has to wrap, the rest of it is indented. */
 const line = "block pl-[4ch] -indent-[4ch]";
+/** Out of sight while the listing is folded. */
+const folded = "scripted:group-not-data-open/listing:hidden";
 /** The lines only Relay reads. They fade while Mermaid's drawing shows. */
 const relayLines =
   "bg-wash group-data-[drawing=mermaid]/compare:text-relay-muted text-relay-ink transition-colors duration-500";
@@ -59,7 +67,10 @@ const paper = "border-line rounded-part mb-10 border bg-white";
   </SectionHeading>
 
   <div class="mt-10 grid gap-x-12 gap-y-10 lg:mt-14 xl:grid-cols-[minmax(0,1fr)_51rem]">
-    <div data-compare-demo class="min-w-0 xl:sticky xl:top-8 xl:order-last xl:self-start">
+    <div
+      data-compare-demo
+      class="min-w-0 xl:sticky xl:top-[calc(var(--header-height,4rem)+1rem)] xl:order-last xl:self-start"
+    >
       <div class="flex flex-wrap gap-x-8 gap-y-3">
         <Switch
           legend="Example"
@@ -149,7 +160,12 @@ const paper = "border-line rounded-part mb-10 border bg-white";
     </div>
 
     <div class="grid min-w-0 gap-y-10">
-      <figure data-example="flowchart" data-chosen class={example}>
+      <figure
+        data-example="flowchart"
+        data-listing
+        data-chosen
+        class:list={["group/listing", example]}
+      >
         <figcaption class="text-relay-ink flex min-h-11 items-center font-semibold">
           The Markdown behind both drawings
         </figcaption>
@@ -161,17 +177,19 @@ const paper = "border-line rounded-part mb-10 border bg-white";
             </p>
             <pre
               class:list={[relayLines, "mt-2 py-3 pr-3 whitespace-pre-wrap"]}
-            ><code>{listing.relay.map((text) => <span class={line}><span class={command} set:text={text.command} /><Fragment set:text={text.rest} /></span>)}</code></pre>
+            ><code>{listing.relay.map((text, index) => <span class:list={[line, index >= shownCommands && folded]}><span class={command} set:text={text.command} /><Fragment set:text={text.rest} /></span>)}</code></pre>
+            <FoldButton total={listing.relay.length} />
           </div>
         </div>
       </figure>
 
-      <figure data-example="sequence" class={example}>
+      <figure data-example="sequence" data-listing class:list={["group/listing", example]}>
         <figcaption class="text-relay-ink flex min-h-11 items-center font-semibold">
           The Markdown behind both drawings
         </figcaption>
         <p class="text-soft mt-5 text-label leading-5">Mermaid skips the shaded lines.</p>
-        <pre class="text-relay-ink mt-4 font-mono text-code leading-5 whitespace-pre-wrap"><code><span class="block">```mermaid</span>{listInOrder(payment).map((run) => run.reader === "relay" ? <span class:list={[relayLines, "block py-1 pr-3"]}>{run.lines.map((text) => <span class={line}><span class={command} set:text={text.command} /><Fragment set:text={text.rest} /></span>)}</span> : run.lines.map((text) => <span class={line} set:text={text} />))}<span class="block">```</span></code></pre>
+        <pre class="text-relay-ink mt-4 font-mono text-code leading-5 whitespace-pre-wrap"><code><span class="block">```mermaid</span>{conversation.map(({ run, shown }) => run.reader === "relay" ? <span class:list={[relayLines, "block py-1 pr-3", shown === 0 && folded]}>{run.lines.map((text, index) => <span class:list={[line, index >= shown && folded]}><span class={command} set:text={text.command} /><Fragment set:text={text.rest} /></span>)}</span> : run.lines.map((text, index) => <span class:list={[line, index >= shown && folded]} set:text={text} />))}<span class:list={["block", folded]}>```</span></code></pre>
+        <FoldButton total={conversationLines} />
       </figure>
     </div>
   </div>

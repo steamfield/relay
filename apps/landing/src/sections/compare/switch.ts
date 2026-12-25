@@ -17,8 +17,13 @@ export type DrawingSwitch = {
 /**
  * Connects the switches in `section`, which shows Relay's drawing until told otherwise. The section gets
  * `data-taken` when the reader uses either switch.
+ *
+ * @param onExample Called with the example on show, at once and after every change.
  */
-export function createSwitch(section: HTMLElement): DrawingSwitch {
+export function createSwitch(
+  section: HTMLElement,
+  onExample: (example: string) => void,
+): DrawingSwitch {
   const layers = [...section.querySelectorAll<HTMLElement>("[data-drawn-by]")];
   const control = find(section, '[data-switch="drawn-by"]');
   const choices = [...control.querySelectorAll<HTMLInputElement>("[data-choice]")];
@@ -49,6 +54,7 @@ export function createSwitch(section: HTMLElement): DrawingSwitch {
     // The flowchart's parts would be left halfway, with nobody to see them arrive.
     morph?.jumpTo(shown);
     showExample(section, value);
+    onExample(value);
   });
 
   return {
