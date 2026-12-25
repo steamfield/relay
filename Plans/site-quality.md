@@ -32,7 +32,7 @@ Assumptions the owner can override:
 
 Error model: at build time, an example that doesn't compile, a demo name nobody knows and a search index that can't be written stop the build with a message that names the file. In the browser, a piece that fails to load is logged once with what it is, and the page keeps the still drawing or text it was published with. A failure the reader caused (a color with too little contrast, a broken line) is shown in Relay's own words with its repair. Nothing is swallowed. The `test` in `e2e/support/test` fails any page that logs.
 
-Design rules, for every lane: `DESIGN.md`, and the owner's taste. No left bars, bottom rules, brackets, dividers or eyebrow labels. No pill shapes, no gradients, no drawn browser windows. One main button style. Relay's colors come only from its theme utilities. Every movement has a still end state for reduced motion, and everything readable is there without scripts. Phone width 320 to 390 is as important as desktop.
+Design rules, for every lane: `DESIGN.md`, and the owner's taste. No left bars, bottom rules, brackets, dividers or eyebrow labels. No pill shapes, no gradients, no drawn browser windows. One main button style. Relay's colors come only from its theme utilities. Copy is plain: headings name the topic, a paragraph leads with its fact, and nothing implies that a diagram plays without added steps (the owner's request of 24 December 2026). A drawing on a first screen shows with the first paint and never waits for a script. Every movement has a still end state for reduced motion, and everything readable is there without scripts. Phone width 320 to 390 is as important as desktop.
 
 ## Contracts (scaffold commit)
 
