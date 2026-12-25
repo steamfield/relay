@@ -291,7 +291,7 @@ for (const [problem, input] of [
   ['a missing sequence', missing],
   ['13 participants', conversation(names(13))],
   ['61 messages', conversation(shop, calls(61))],
-  ['81 characters in a message', conversation(shop, [[0, 1, 'W'.repeat(81)]])],
+  ['301 characters in a message', conversation(shop, [[0, 1, 'W'.repeat(301)]])],
 ]) {
   test(`layout refuses ${problem} with a diagnostic`, async () => {
     const result = await layout(input, 1088)

@@ -208,9 +208,10 @@ for (const [what, body, line, words] of [
     assert.doesNotMatch(repair, /subgraph|flowchart|sequence|-\.->/)
   })
 
-test('a tag in a name is refused at the name', () => {
-  const { code, at } = problem('a : <b>Paid</b>')
-  assert.deepEqual([code, at], ['E_UNSUPPORTED', '<b>Paid</b>'])
+test('a state keeps the words inside formatting and refuses other HTML at the name', () => {
+  assert.equal(read('a : <b>Paid</b>').nodes[0].label, 'Paid')
+  const { code, at } = problem('a : <div>Paid</div>')
+  assert.deepEqual([code, at], ['E_UNSUPPORTED', '<div>Paid</div>'])
 })
 
 test('a header in capitals is an error that shows the right one, and a document leaves it alone', () => {

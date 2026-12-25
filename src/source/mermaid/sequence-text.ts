@@ -3,6 +3,7 @@ import { ampEntities } from '@mermaid-js/core/parser-kit/support'
 import { parseYaml, type YamlPair } from '@mermaid-js/core/preprocess'
 import type { SequenceParticipantStmt } from '@mermaid-js/diagram-sequence/language'
 import type { Span } from '../../contract.js'
+import { longLabel, shortLabel } from '../../payload/limits.js'
 import { spelledId } from '../../paths.js'
 import { inOrder, thenLines, type Notice } from '../notices.js'
 import { fail } from '../syntax.mjs'
@@ -10,8 +11,6 @@ import { readLines } from './labels.js'
 import type { Locate, Range, SequenceTree } from './parse.js'
 
 type Model = SequenceTree['model']
-
-const textLimit = 80
 
 /** Mermaid accepts an extra colon before wrap or nowrap. Neither prefix belongs to the label. */
 function trimmed(source: string, { start, end }: Range): Range {
@@ -33,7 +32,7 @@ export function textRange(source: string, statement: Range): Range {
  * Decodes a name or message without changing the offsets used for edits.
  * @throws A positioned diagnostic for text Relay can't draw.
  */
-export function sequenceLabel(text: string, range: Range, locate: Locate, limit = textLimit) {
+export function sequenceLabel(text: string, range: Range, locate: Locate, limit = shortLabel) {
   return readLines({ text: ampEntities(text), markdown: false, range }, limit, locate)
 }
 
@@ -53,7 +52,7 @@ export function labelIn(source: string, written: Range, limit: number, locate: L
  * @throws A positioned diagnostic for text Relay can't draw.
  */
 export function messageText(source: string, statement: Range, locate: Locate) {
-  return labelIn(source, textRange(source, statement), textLimit, locate)
+  return labelIn(source, textRange(source, statement), longLabel, locate)
 }
 
 /** Mermaid reads several lines as a YAML mapping, and a single line with its braces. */

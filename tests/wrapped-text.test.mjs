@@ -114,7 +114,7 @@ test('a drawing is as wide as its wrapped text, not as the same text on one line
 
 for (const [name, graph, code, text] of [
   ['link text over 80 characters', `a -->|${long}!| b`, 'E_LIMIT', long + '!'],
-  ['another tag', 'a["Order<b>desk</b>"] --> b', 'E_UNSUPPORTED', 'Order<b>desk</b>'],
+  ['another tag', 'a["Order<div>desk</div>"] --> b', 'E_UNSUPPORTED', 'Order<div>desk</div>'],
   ['a break in a group’s name', 'subgraph g["One<br/>two"]\na\nend', 'E_UNSUPPORTED', 'One<br/>two'],
 ])
   test(name + ' is refused where it is', () => {

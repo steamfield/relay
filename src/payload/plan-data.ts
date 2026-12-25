@@ -1,10 +1,10 @@
 /** Reads a plan's script data using the same date reader as today's line on the page. */
 import type { PlanData } from '../contract.js'
+import { longLabel, shortLabel } from './limits.js'
 import { readDay } from '../plan-dates.js'
 
 const limit = 2 * 1024 * 1024
 const maxId = 32768
-const maxName = 80
 
 // The writer also takes objects from callers. Reject accessors and serialization hooks before reading a field.
 function own(value: object, key: string) {
@@ -24,7 +24,7 @@ function list(value: unknown, max: number): value is unknown[] {
   return true
 }
 
-const words = (value: unknown) =>
+const words = (value: unknown, maxName = shortLabel) =>
   typeof value === 'string' && value.length <= 2 * maxName && !!value.trim() && value.isWellFormed() &&
   [...value].length <= maxName &&
   !/[\x00-\x1f\x7f]/.test(value)
@@ -71,10 +71,10 @@ function task(value: unknown, ids: Set<string>) {
   ids.add(value.id)
   const { name, when, view, parts, place, paths } = value
   if (!words(name) || !words(when) || !path(view) || !list(parts, 6) || !list(paths, 6)) return false
-  if (place === undefined ? !parts.length : !words(place)) return false
+  if (place === undefined ? !parts.length : !words(place, longLabel)) return false
   const partIds = new Set<string>()
   for (const part of parts) {
-    if (!fields(part, ['id', 'name']) || !id(part.id) || !words(part.name) || partIds.has(part.id)) return false
+    if (!fields(part, ['id', 'name']) || !id(part.id) || !words(part.name, longLabel) || partIds.has(part.id)) return false
     partIds.add(part.id)
   }
   if (!paths.length || new Set(paths).size !== paths.length) return false
@@ -89,7 +89,7 @@ function task(value: unknown, ids: Set<string>) {
 /** Checks a plan's script data before writing it or using it on a page. */
 export function isPlanData(value: unknown): value is PlanData {
   if (!fields(value, ['version', 'path', 'title', 'today', 'tasks'])) return false
-  if (value.version !== 1 || !path(value.path) || (value.title !== '' && !words(value.title))) return false
+  if (value.version !== 1 || !path(value.path) || (value.title !== '' && !words(value.title, longLabel))) return false
   if (value.today !== undefined && !today(value.today)) return false
   const ids = new Set<string>()
   return list(value.tasks, 60) && value.tasks.every((entry) => task(entry, ids))

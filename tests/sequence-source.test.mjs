@@ -335,7 +335,7 @@ test('12 participants, 60 messages and 80 characters fit', () => {
 for (const [what, body, token] of [
   ['13 participants', participants(13), 'p13'],
   ['61 messages', messages(61), 'a->>b: m61'],
-  ['81 characters', ['a->>b: ' + 'm'.repeat(81)], 'm'.repeat(81)],
+  ['301 characters', ['a->>b: ' + 'm'.repeat(301)], 'm'.repeat(301)],
 ])
   test(what + ' are an error in a marked diagram, and a warning that leaves the source in another', () => {
     for (const [marker, severity, disposition] of [

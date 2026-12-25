@@ -19,7 +19,7 @@ import {
   type Rule,
 } from './check.js'
 import { checkGeometry, geometryFields } from './geometry.js'
-import { flowchartLimits, storyGraph, type Limits } from './limits.js'
+import { flowchartLimits, longLabel, shortLabel, storyGraph, type Limits } from './limits.js'
 import { paint, palette } from './palette.js'
 import { checkStory, storyFields } from './story.js'
 import { flag, graph, inside, link, mark } from './views.js'
@@ -37,7 +37,7 @@ export const nodeFields = {
   paint: optional(paint),
   href: optional(address),
   id,
-  label: lines(80),
+  label: lines(shortLabel),
   shape: oneOf(
     'square',
     'round',
@@ -66,6 +66,7 @@ export const nodeFields = {
   details: list(text(40), 160),
 }
 const node = record(nodeFields)
+const flowPart = record({ ...nodeFields, label: lines(longLabel) })
 const end = oneOf('none', 'arrow', 'open', 'circle', 'cross', 'half-top', 'half-bottom')
 const bothEnds = record({ from: end, to: end })
 /** The usual ends are left out, so there is one way to publish them. */
@@ -79,7 +80,7 @@ const edge = (limits: Limits) =>
   link({
     from: id,
     to: id,
-    label: lines(80, true, limits.labelLines),
+    label: lines(limits.linkText, true, limits.labelLines),
     ends,
     style: oneOf('solid', 'dotted'),
     weight: oneOf('normal', 'thick'),
@@ -113,7 +114,7 @@ export const sceneFields = (
     palette: optional(palette),
     legend: optional(list(record({ label: text(60), paint }), 24, 1)),
     path,
-    title: text(80, true),
+    title: text(longLabel, true),
     summary: text(300, true),
     direction,
     nodes: list(part, limits.parts, 1),
@@ -137,7 +138,7 @@ export interface SceneType {
 }
 
 const flowchartRule = (limits: Limits) => record({
-  ...sceneFields(limits, record(geometryFields(limits))),
+  ...sceneFields(limits, record(geometryFields(limits)), undefined, flowPart),
   accessible,
 })
 const still = flowchartRule(flowchartLimits)

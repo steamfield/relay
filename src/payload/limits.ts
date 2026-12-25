@@ -7,6 +7,8 @@ export interface Limits {
   groups: number
   /** Lines of text on one link. */
   labelLines: number
+  /** Code points on one link, before wrapping. */
+  linkText: number
   /** Whether a group can have an empty name. */
   unnamedGroups: boolean
   /** Whether a group can hold groups and have a direction of its own. */
@@ -42,25 +44,36 @@ export const storyGraph = { parts: 24, links: 40, groups: 6 }
 /** A flowchart without steps can hold more. The published index also uses these bounds. */
 export const stillGraph = { parts: 60, links: 100, groups: 16 }
 
+/** Most names and link labels, in Unicode code points. */
+export const shortLabel = 80
+/** Flowchart part names and sequence messages can carry longer explanations. */
+export const longLabel = 300
+
 /** Used when a view has no `type`. */
 export const flowchartLimits: Limits = {
   ...stillGraph,
   labelLines: 5,
+  linkText: shortLabel,
   unnamedGroups: false,
   nestedGroups: true,
   story: { steps: 40, phases: 4, sends: 6, checkpoint: 24, caption: 140, madeCaption: 140, length: 600_000 },
 }
 
-/** Participants, messages and boxes. A message of 80 characters can wrap to one on each line. */
+/** Six simultaneous messages, including “ to ”, “: ” and “. ” between sentences. */
+const parallel = 6
+const madeCaption = parallel * (2 * shortLabel + longLabel + 8) - 1
+
+/** Participants, messages and boxes. A message can wrap to one character on each line. */
 export const sequenceLimits: Limits = {
   parts: 12,
   links: 60,
   groups: 12,
-  labelLines: 80,
+  labelLines: longLabel,
+  linkText: longLabel,
   unnamedGroups: true,
   nestedGroups: false,
   // Eight messages in a row, after one phase for the states written before the first.
-  story: { steps: 60, phases: 9, sends: 6, checkpoint: 24, caption: 140, madeCaption: 1600, length: 900_000 },
+  story: { steps: 60, phases: 9, sends: parallel, checkpoint: 24, caption: 140, madeCaption, length: 900_000 },
 }
 
 const states = 30
@@ -72,7 +85,8 @@ export const stateLimits = {
   parts: states + marks,
   links: 60,
   groups: 16,
-  labelLines: 80,
+  labelLines: shortLabel,
+  linkText: shortLabel,
   unnamedGroups: false,
   nestedGroups: true,
   story: { ...flowchartLimits.story, steps: 0 },
@@ -83,7 +97,8 @@ export const erLimits: Limits = {
   parts: 30,
   links: 60,
   groups: 16,
-  labelLines: 80,
+  labelLines: shortLabel,
+  linkText: shortLabel,
   unnamedGroups: false,
   nestedGroups: true,
   story: { ...flowchartLimits.story, steps: 0 },
