@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import checkout from "./checkout.md?raw";
 import colored from "./checkout-colors.md?raw";
-import { splitCommand } from "./source";
+import { blocksOf, splitCommand } from "./source";
 
 it.each([
   {
@@ -21,9 +21,27 @@ it.each(["  %% an ordinary comment", "  shop[Shop] ==> orders[Orders]"])(
   },
 );
 
-it("keeps the colored checkout the same as the checkout, apart from its color and legend", () => {
+it("keeps the colored checkout the same as the checkout, apart from its color, legend and words", () => {
   const color = /^ {2}(?:class payments,bank card|classDef card .*|%%@legend card ".*")$/;
-  const lines = colored.split("\n");
+  const words = /^[A-Z].*\.\n\n?/gm;
+  expect(colored.match(words)).toHaveLength(2);
+  const lines = colored.replace(words, "").split("\n");
   expect(lines.filter((line) => color.test(line))).toHaveLength(3);
-  expect(lines.filter((line) => !color.test(line)).join("\n")).toBe(checkout);
+  expect(
+    lines
+      .filter((line) => !color.test(line))
+      .join("\n")
+      .trimEnd(),
+  ).toBe(checkout.trimEnd());
+});
+
+it("lists what a page shows of a file in order, without reading words inside a diagram", () => {
+  const diagram = "```mermaid\nflowchart LR\nshop --> bank\n```";
+  expect(blocksOf(`# Shop\n\nIt sells.\n\n${diagram}\n\nIt charges.\n\n${diagram}\n`)).toEqual([
+    { kind: "heading", text: "Shop" },
+    { kind: "paragraph", text: "It sells." },
+    { kind: "diagram" },
+    { kind: "paragraph", text: "It charges." },
+    { kind: "diagram" },
+  ]);
 });

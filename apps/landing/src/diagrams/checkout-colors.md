@@ -1,5 +1,7 @@
 # Checkout
 
+An order is saved first. Then Payments asks the bank to charge the card.
+
 ```mermaid
 flowchart LR
   shop[Shop] ==> orders[Orders]
@@ -69,3 +71,5 @@ flowchart LR
   %%@then
   %%@send worker -> bank "Retry"
 ```
+
+When the bank doesn’t answer, the charge waits in a queue and a worker tries it again.

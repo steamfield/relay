@@ -17,6 +17,13 @@ const tab = (page: Page, name: string) => page.getByRole("tab", { name, exact: t
 const place = (page: Page, name: string) => page.getByRole("tabpanel", { name, exact: true });
 const mermaidDrawing = (page: Page) =>
   place(page, "GitHub").getByRole("img", { name: /^Shop leads to Orders\./ });
+const paymentsDrawing = (page: Page) =>
+  place(page, "GitHub").getByRole("img", { name: /^Orders leads to Charge\./ });
+/** The last words of `checkout.md`, under its second diagram. */
+const lastWords = (page: Page) =>
+  place(page, "GitHub").getByText(
+    "When the bank doesn’t answer, the charge waits in a queue and a worker tries it again.",
+  );
 const colors = (page: Page, whose: "Site’s" | "Relay’s") =>
   place(page, "Docs site").getByRole("radio", { name: `${whose} colors` });
 
@@ -91,6 +98,24 @@ test("goes through the four places by itself, moving nothing below, and ends on 
   }
 });
 
+test("no place leaves a large empty area at its end while they change by themselves", {
+  tag: "@desktop",
+}, async ({ page }) => {
+  await page.goto("/");
+  await expect(caption(place(page, "Docs site"), captions.paid)).toBeAttached();
+  await jumpTo(page.getByRole("tablist", { name: "Places" }));
+  for (const [name, line, end] of [
+    ["VS Code", keeps.editor, place(page, "VS Code").getByText("Read the walkthrough")],
+    ["GitHub", keeps.github, lastWords(page)],
+    ["SVG file", keeps.svg, place(page, "SVG file").getByText("checkout.svg")],
+    ["Docs site", keeps.docs, place(page, "Docs site").getByText("Read the walkthrough")],
+  ] as const) {
+    await expectOnly(page, name, line);
+    // The words can stand in a box of their own, whose padding counts too.
+    expect(await roomBelow(end, place(page, name)), name).toBeLessThan(160);
+  }
+});
+
 test("a place the reader chooses stays", async ({ page }) => {
   await page.clock.install();
   await page.goto("/");
@@ -160,7 +185,7 @@ test("VS Code’s line leads to how to build the extension", { tag: "@desktop" }
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Preview in VS Code");
 });
 
-test("GitHub shows Mermaid’s drawing", async ({ page }) => {
+test("GitHub shows the whole file, with Mermaid’s drawings of both diagrams", async ({ page }) => {
   await page.goto("/");
   await tab(page, "GitHub").click();
   await expectOnly(page, "GitHub", keeps.github);
@@ -180,6 +205,16 @@ test("GitHub shows Mermaid’s drawing", async ({ page }) => {
     "Orders DB",
     "Receipts",
   ]);
+  const words = "An order is saved first. Then Payments asks the bank to charge the card.";
+  await expect(place(page, "GitHub").getByText(words)).toBeVisible();
+  await expect(paymentsDrawing(page).locator(".nodeLabel:visible")).toHaveText([
+    "Orders",
+    "Charge",
+    "Retries",
+    "Worker",
+    "Bank",
+  ]);
+  await expect(lastWords(page)).toBeVisible();
 });
 
 test("an SVG file shows the step where the order waits", async ({ page }) => {
@@ -198,8 +233,8 @@ test("a place the reader picks while it shows by itself leaves no empty room bel
   await jumpTo(page.getByRole("tablist", { name: "Places" }));
   await expectOnly(page, "GitHub", keeps.github);
   await tab(page, "GitHub").click();
-  await expect(mermaidDrawing(page)).toBeVisible();
-  expect(await roomBelow(mermaidDrawing(page), place(page, "GitHub"))).toBeLessThan(120);
+  await expect(lastWords(page)).toBeVisible();
+  expect(await roomBelow(lastWords(page), place(page, "GitHub"))).toBeLessThan(120);
   await tab(page, "Docs site").click();
   await expect(caption(place(page, "Docs site"), captions.paid)).toBeVisible();
 });
@@ -268,11 +303,15 @@ test.describe("without scripts", () => {
       await expect(docs.getByRole("radio")).toHaveCount(0);
     });
 
-  test("GitHub’s drawing is the dark one on a dark page", { tag: "@desktop" }, async ({ page }) => {
+  test("GitHub’s drawings are the dark ones on a dark page", { tag: "@desktop" }, async ({
+    page,
+  }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/");
     await expect(mermaidDrawing(page).locator("svg#hosts-mermaid-dark")).toBeVisible();
     await expect(mermaidDrawing(page).locator("svg#hosts-mermaid-light")).toBeHidden();
+    await expect(paymentsDrawing(page).locator("svg#hosts-payments-dark")).toBeVisible();
+    await expect(paymentsDrawing(page).locator("svg#hosts-payments-light")).toBeHidden();
   });
 
   test("all four places follow each other, each with its drawing", async ({ page }) => {

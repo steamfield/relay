@@ -23,11 +23,14 @@ function packed(version) {
   return join(folder, "package/dist/mermaid.min.js");
 }
 
-/** Draws the first diagram of an example in both themes. */
-async function save(browser, { example, id, library }) {
+/**
+ * Draws one diagram of an example in both themes. `diagram` is its place in the file, from 0, and
+ * `name` starts the names of the two files.
+ */
+async function save(browser, { example, diagram = 0, name = example, id, library }) {
   const markdown = await readFile(at(`../src/diagrams/${example}.md`), "utf8");
-  const source = /```mermaid\n([\s\S]*?)```/.exec(markdown)?.[1];
-  if (!source) throw new Error(`${example}.md has no Mermaid block.`);
+  const source = [...markdown.matchAll(/```mermaid\n([\s\S]*?)```/g)][diagram]?.[1];
+  if (!source) throw new Error(`${example}.md has no Mermaid block number ${diagram + 1}.`);
   const page = await browser.newPage();
   await page.addScriptTag({ path: library });
   for (const [suffix, look] of [
@@ -42,7 +45,7 @@ async function save(browser, { example, id, library }) {
       },
       { id, text: source, look },
     );
-    await writeFile(at(`../src/diagrams/${example}.mermaid${suffix}.svg`), `${svg}\n`);
+    await writeFile(at(`../src/diagrams/${name}.mermaid${suffix}.svg`), `${svg}\n`);
   }
   await page.close();
 }
@@ -52,6 +55,13 @@ try {
   const library = packed("12.4.1");
   for (const example of ["checkout", "checkout-colors"])
     await save(browser, { example, id: "mermaid-checkout", library });
+  await save(browser, {
+    example: "checkout-colors",
+    diagram: 1,
+    name: "checkout-payments",
+    id: "mermaid-checkout-payments",
+    library,
+  });
   await save(browser, { example: "payment", id: "mermaid-payment", library: packed("13.0.0") });
 } finally {
   await browser.close();

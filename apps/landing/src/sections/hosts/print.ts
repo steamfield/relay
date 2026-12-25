@@ -16,16 +16,17 @@ export function printPanel(tools: MotionTools, panel: HTMLElement): gsap.core.Ti
   const drawing = visibleDrawing(panel);
   if (drawing) timeline.add(press(tools, drawing).timeScale(PRESS_SPEED).paused(false), 0.05);
 
-  // Mermaid's drawing is shown exactly as it is, so it is uncovered whole.
-  const sheet = panel.querySelector("[data-sheet]");
-  if (sheet)
+  // Mermaid's drawings are shown exactly as they are, so each is uncovered whole.
+  const sheets = panel.querySelectorAll("[data-sheet]");
+  if (sheets.length > 0)
     timeline.fromTo(
-      sheet,
+      sheets,
       { clipPath: "inset(0% 100% 0% 0%)" },
       {
         clipPath: "inset(0% 0% 0% 0%)",
         duration: 0.6,
         ease: "power3.inOut",
+        stagger: 0.12,
         clearProps: "clipPath",
       },
       0.05,

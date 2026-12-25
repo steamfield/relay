@@ -1,33 +1,67 @@
 ---
-/** The file on GitHub, which draws it with Mermaid in the reader's theme. */
+/**
+ * The whole file on GitHub: its words, and both of its diagrams drawn by Mermaid in the reader's
+ * theme. GitHub shows the diagram inside Payments under the one it belongs to.
+ */
+import checkout from "../../diagrams/checkout-colors.md?raw";
 import { mermaidDrawing } from "../../diagrams/mermaid";
+import { blocksOf } from "../../diagrams/source";
+
+/** The file's diagrams in order, each with what it shows in words. */
+const drawings = [
+  {
+    example: "checkout-colors",
+    id: "hosts-mermaid",
+    label:
+      "Shop leads to Orders. Orders leads to Payments, Orders DB and Receipts. Payments leads to Bank.",
+  },
+  {
+    example: "checkout-payments",
+    id: "hosts-payments",
+    label:
+      "Orders leads to Charge. Charge leads to Retries. Retries leads to Worker. Worker leads to Bank.",
+  },
+] as const;
+
+const nextDrawing = drawings.values();
+const blocks = blocksOf(checkout).map((block) => {
+  if (block.kind !== "diagram") return block;
+  const drawing = nextDrawing.next().value;
+  if (!drawing)
+    throw new Error(
+      `checkout-colors.md has more than the ${drawings.length} diagrams the GitHub panel can show. Export the others in scripts/mermaid.mjs and list them in GitHub.astro.`,
+    );
+  return { ...block, ...drawing };
+});
 ---
 
-<div class="grid min-w-0 content-start px-4 py-8 sm:px-8 lg:py-10">
+<div class="grid min-w-0 content-start px-4 py-8 sm:px-8 lg:content-center lg:py-10">
   <div class="mx-auto w-full max-w-[58rem] min-w-0">
     <p data-surroundings class="text-relay-muted text-label">
       shop / docs / <span class="text-relay-ink font-semibold">checkout.md</span>
     </p>
-    <div class="border-relay-stroke bg-relay-paper rounded-part mt-4 border px-4 py-6 sm:px-8 sm:py-8">
-      <p data-surroundings class="text-relay-ink text-3xl font-bold tracking-tight">
-        Checkout
-      </p>
-      <div data-sheet class="mt-5 py-2">
-        <div
-          role="img"
-          aria-label="Shop leads to Orders. Orders leads to Payments, Orders DB and Receipts. Payments leads to Bank."
-          class="mx-auto max-w-[46.5rem]"
-        >
-          <div
-            class="dark:hidden"
-            set:html={mermaidDrawing("checkout-colors", "hosts-mermaid-light")}
-          />
-          <div
-            class="hidden dark:block"
-            set:html={mermaidDrawing("checkout-colors", "hosts-mermaid-dark", "dark")}
-          />
-        </div>
-      </div>
+    <div class="border-relay-stroke bg-relay-paper rounded-part mt-4 grid gap-y-5 border sm:gap-y-6 px-4 py-6 sm:px-8 sm:py-8">
+      {blocks.map((block) => {
+        if (block.kind === "heading")
+          return (
+            <p data-surroundings class="text-relay-ink text-3xl font-bold tracking-tight">
+              {block.text}
+            </p>
+          );
+        if (block.kind === "paragraph") return <p data-surroundings>{block.text}</p>;
+        const { example, id, label } = block;
+        return (
+          <div data-sheet class="min-w-0 py-2 [&_svg]:mx-auto sm:py-6">
+            <div role="img" aria-label={label}>
+              <div class="dark:hidden" set:html={mermaidDrawing(example, `${id}-light`)} />
+              <div
+                class="hidden dark:block"
+                set:html={mermaidDrawing(example, `${id}-dark`, "dark")}
+              />
+            </div>
+          </div>
+        );
+      })}
     </div>
   </div>
 </div>

@@ -1,15 +1,18 @@
 ---
-/** The file in VS Code: its source, with Relay's live preview beside it. */
+/**
+ * The file in VS Code: its source, with Relay's live preview beside it. The drawing runs across like
+ * the file says, and each view has its own height, so the panel is about as tall as the other places.
+ */
 import checkout from "../../diagrams/checkout-colors.md?raw";
 import Diagram from "../../diagrams/Diagram.astro";
 import { publish } from "../../diagrams/publish";
 
-const diagram = await publish(checkout, { id: "hosts-editor", width: 480 });
+const diagram = await publish(checkout, { id: "hosts-editor", width: 640 });
 const lines = checkout.trimEnd().split("\n");
 ---
 
-<div class="grid min-w-0 grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-1">
-  <div class="bg-wash relative h-56 min-w-0 lg:h-auto" data-surroundings>
+<div class="grid min-w-0 grid-rows-[auto_1fr] xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:grid-rows-1">
+  <div class="bg-wash relative h-56 min-w-0 xl:h-auto" data-surroundings>
     <div class="absolute inset-0 flex flex-col">
       <p class="text-relay-ink px-5 py-3 text-sm font-semibold">checkout.md</p>
       <div
@@ -28,6 +31,6 @@ const lines = checkout.trimEnd().split("\n");
     <p data-surroundings class="text-relay-ink text-sm font-semibold">
       Relay Preview
     </p>
-    <Diagram diagram={diagram} data-live="VS Code" class="mt-3" />
+    <Diagram diagram={diagram} data-live="VS Code" ownHeights class="mt-3" />
   </div>
 </div>

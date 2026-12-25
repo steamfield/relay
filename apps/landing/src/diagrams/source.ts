@@ -1,4 +1,4 @@
-/** Reads the text of a Relay file: its first diagram, and which lines are Relay's. */
+/** Reads the text of a Relay file: its blocks, its first diagram, and which lines are Relay's. */
 
 /**
  * Returns the lines inside the first Mermaid block, without its fences.
@@ -8,6 +8,21 @@ export function firstDiagram(markdown: string): string[] {
   const block = /^```mermaid\n([\s\S]*?)\n```$/m.exec(markdown)?.[1];
   if (!block) throw new Error("The example has no Mermaid block.");
   return block.split("\n");
+}
+
+/** A piece of a file as a page shows it. A diagram has no text here, because it is shown drawn. */
+export type Block =
+  { kind: "heading"; text: string } | { kind: "paragraph"; text: string } | { kind: "diagram" };
+
+const BLOCK = /^```mermaid\n[\s\S]*?\n```$|^# (?<heading>.+)$|^(?<paragraph>\S.*)$/gm;
+
+/** Lists the title, the one-line paragraphs and the diagrams of an example, in the file's order. */
+export function blocksOf(markdown: string): Block[] {
+  return [...markdown.matchAll(BLOCK)].map(({ groups }) => {
+    if (groups?.heading) return { kind: "heading", text: groups.heading };
+    if (groups?.paragraph) return { kind: "paragraph", text: groups.paragraph };
+    return { kind: "diagram" };
+  });
 }
 
 /** One of Relay's lines: the command, with the space before it, and what follows. */
