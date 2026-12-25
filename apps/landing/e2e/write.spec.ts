@@ -138,8 +138,9 @@ test("the agent stops while the file is on show, and goes on from there", async 
   await expect(
     agent(page).getByRole("button", { name: "Play", includeHidden: true }),
   ).toBeAttached();
-  await page.clock.runFor(90_000);
-  await expect(agent(page)).not.toContainText(lastReply);
+  // Twice as long as the first reply takes.
+  await page.clock.runFor(20_000);
+  await expect(agent(page)).not.toContainText(firstReply);
   await writer(page, "Ask an agent").check();
   await jumpTo(agent(page));
   await expect(file(page)).toBeHidden();
@@ -149,7 +150,7 @@ test("the agent stops while the file is on show, and goes on from there", async 
         await page.clock.runFor(1000);
         return said(page).textContent();
       },
-      { timeout: 25_000 },
+      { intervals: [20], timeout: 20_000 },
     )
     .toContain(firstReply);
 });
