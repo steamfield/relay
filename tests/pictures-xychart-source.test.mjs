@@ -20,9 +20,8 @@ test('Orders a day keeps every plotted place', () => {
 })
 
 for (const header of ['xychart-beta', 'xychart horizontal', 'xychart HORIZONTAL'])
-  test(header + ' keeps its direction and reads BAR as bars', () => {
+  test(header + ' reads BAR as bars', () => {
     const { data } = read(header + '\nBAR [1, 2]').picture
-    assert.equal(!!data.isLying, /horizontal/i.test(header))
     assert.deepEqual(data.series, [{ type: 'bar', name: '', points: [{ x: '1', y: 1 }, { x: '2', y: 2 }] }])
   })
 

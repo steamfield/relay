@@ -121,9 +121,9 @@ describe('labels that Relay adds', () => {
 
   test('a copy that names an ID Mermaid made up is refused instead of drawn wrong', async () => {
     const source = graph('commit', 'branch b', 'commit', 'checkout main', 'commit', 'cherry-pick id:"1-3c6ef36"')
-    const { code, message } = await problemOf(source)
-    assert.match(code, /^E_(?:UNSUPPORTED|REFERENCE)$/)
-    assert.ok(message)
+    const { code, at } = await problemOf(source)
+    assert.equal(code, 'E_REFERENCE')
+    assert.equal(at, '"1-3c6ef36"')
   })
 
   test('marks and HTML are words, and an entity is its character, in the drawing and in the data', async () => {

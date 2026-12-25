@@ -13,12 +13,19 @@ import { largest } from './pictures/limits.ts'
 import { docsExamples } from './pictures-fixtures.mjs'
 
 const parsers = {
-  pie: parsePie, xychart: parseXyChart, mindmap: parseMindmap, timeline: parseTimeline, gitGraph: parseGitGraph,
+  pie: parsePie, xychart: parseXyChart, mindmap: parseMindmap, timeline: parseTimeline,
+  // The Git parser takes the main branch separately from the diagram.
+  gitGraph(source) {
+    const mainBranchName = /^ +mainBranchName: '([^']+)'/m.exec(source)?.[1]
+    return parseGitGraph(source, mainBranchName ? { mainBranchName } : undefined)
+  },
 }
 
 const unsupported = (prefix, ids) => Object.fromEntries(ids.map((id) => [prefix + id, 'E_UNSUPPORTED']))
 // Mermaid accepts these, but Relay reports the listed error. Docs numbers repeat on each page.
 const exceptions = {
+  // The parser accepts uppercase here, but Relay requires the diagram name in lowercase.
+  'xychart-cases/header-uppercase-not-detected': 'E_SYNTAX',
   // One header has a comment in place of the separator after pie.
   'pie-cases/quirk 47': 'E_SYNTAX',
   // Zero, negative zero, and charts without any slices.
@@ -96,7 +103,7 @@ test('Mermaid accepts 119 pie cases, 118 with a separator after the header', () 
 
 for (const [kind, count, validCases, relayed, docs, shown] of [
   ['pie', 174, 119, 89, 2, 2],
-  ['xychart', 237, 102, 96, 8, 8],
+  ['xychart', 237, 103, 96, 8, 8],
   ['mindmap', 128, 85, 83, 15, 15],
   ['timeline', 127, 99, 88, 14, 13],
   ['gitGraph', 159, 107, 102, 35, 35],

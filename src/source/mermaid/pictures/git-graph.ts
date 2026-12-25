@@ -137,12 +137,21 @@ function readBranches(tree: GitTree): string[] {
   return model.branches.map(({ name }) => shown(name))
 }
 
-/** @throws An error with a diagnostic at a later commit with the ID, which takes the place of the copied one. */
-function copiedName(id: string, before: readonly PictureCommit[], { model, statements, locate }: GitTree): string {
+/** Finds the authored commit named by a copy and reports an invented or replaced ID. */
+function copiedName(target: GitValue, before: readonly PictureCommit[], tree: GitTree): string {
+  const { model, statements, locate } = tree
+  const { value: id } = target
   const place = model.commits.findIndex((commit) => commit.id === id)
-  if (place < before.length) return nameOf(before[place], place)
-  const again = statements.get(model.commits[place].astId)!
-  const range = locate('commitId' in again && again.commitId ? again.commitId.range : again.range)
+  const original = statements.get(model.commits[place].astId)!
+  if (place < before.length) {
+    if ((original.type === 'Commit' || original.type === 'Merge') && original.commitId)
+      return nameOf(before[place], place)
+    return fail(
+      'E_REFERENCE', locate(target.range), 'This commit has no ID in the source.',
+      'Give the commit an ID and use it in cherry-pick.',
+    )
+  }
+  const range = locate('commitId' in original && original.commitId ? original.commitId.range : original.range)
   return fail(
     'E_REFERENCE', range, `The ID “${shown(id)}” is used again here, so the commit that was copied is gone.`,
     'Give each commit its own ID.',
@@ -164,7 +173,7 @@ function readCommit(commit: GitCommit, before: readonly PictureCommit[], tree: G
   }
   if (node.type === 'Merge') return { ...written, merges: shown(node.branch.value) }
   if (node.type !== 'CherryPick') return written
-  return { ...written, copies: copiedName(node.commitId!.value, before, tree) }
+  return { ...written, copies: copiedName(node.commitId!, before, tree) }
 }
 
 /**

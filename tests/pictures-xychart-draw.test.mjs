@@ -23,16 +23,13 @@ before(async () => {
 })
 after(() => browser?.close())
 
-/** Supply both halves of the view so drawing doesn't depend on the source reader. */
+/** Supply the plotted data independently of the source reader. */
 function chart(names, plots, range, direction = '') {
   const series = plots.map(([type, values, name = '']) => ({
     type, name, points: values.map((y, i) => ({ x: names[i], y })),
   }))
-  const lines = plots.map(([type, values, name]) =>
-    `${type}${name ? ' "' + name + '"' : ''} [${values.join(', ')}]`)
-  const source = [`xychart${direction}`, `x-axis [${names.join(', ')}]`, 'y-axis ' + range, ...lines].join('\n')
   const data = { kind: 'xychart', x: { title: '', names }, y: { title: '', range: range.split(' --> ').map(Number) }, series, ...(direction && { isLying: true }) }
-  return { ...orders.view, picture: { ...orders.view.picture, source, data } }
+  return { ...orders.view, picture: { ...orders.view.picture, data } }
 }
 
 /** Read the visible rectangles and text at the scale the reader gets, including rotations. */
