@@ -101,8 +101,9 @@ const code = "bg-wash text-relay-ink rounded-part px-1 py-0.5 font-mono text-[0.
         another site.
       </p>
       <p class="mt-4">
-        Playground doesn’t keep your diagrams after you close it. If you change its colors, your
-        choice is kept in <code class={code}>localStorage</code>. Its Copy link button puts your
+        Playground doesn’t keep your diagrams after you close it. Its colors, the size of its
+        preview and whether its source is hidden are kept in{" "}
+        <code class={code}>localStorage</code> if you change them. Its Copy link button puts your
         diagrams in the link itself, after the <code class={code}>#</code>. Browsers don’t send that
         part to a server, but anyone you give the link to can see the diagrams.
       </p>

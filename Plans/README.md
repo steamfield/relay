@@ -12,6 +12,7 @@
 | [Authoring large systems](authoring.md) | 031 | Done |
 | [Agent tools](agent-tools.md) | A command, Playground links, a skill and a local MCP server, with [briefs](agent-tools-briefs.md) to try them | Done, merged to local `main` 23 December 2026. Someone still has to try a link in chat apps and the server in Claude Desktop |
 | [Hosted MCP server](agent-tools-hosted.md) | The same tools for chat apps, with nothing installed | Blocked on a domain and a host |
+| [Saved diagrams](saved-diagrams.md) | Accounts, projects, share links, published pages and embeds | Proposed 25 December 2026. Waiting for the owner's decisions |
 | [Mermaid foundation](mermaid-foundation.md) | 032, steps 1 to 3 as one delivery | Done |
 | [Sequence diagrams and the whole flowchart syntax](mermaid-sequence-flowcharts.md) | 032, steps 4 and 5 as one delivery | Done |
 | [Mermaid 13 and flowcharts](mermaid-flowcharts.md) | 032, foundation and full flowchart syntax | Done |
