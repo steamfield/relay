@@ -149,6 +149,20 @@ function copiedName(id: string, before: readonly PictureCommit[], { model, state
   )
 }
 
+/** A repeated ID can replace a parent with a later commit. Follow the last surviving one on this branch. */
+function parentPlaces(commit: GitCommit, { commits }: GitModel, place: number): number[] {
+  const parents = new Set<number>()
+  for (const id of commit.parents) {
+    const index = commits.findIndex((one) => one.id === id)
+    if (index >= 0 && index < place) parents.add(index)
+    else {
+      const earlier = commits.findLastIndex((one, i) => i < place && one.branch === commit.branch)
+      if (earlier >= 0) parents.add(earlier)
+    }
+  }
+  return [...parents]
+}
+
 /** Reads one commit without the names and messages Mermaid makes up. */
 function readCommit(commit: GitCommit, before: readonly PictureCommit[], tree: GitTree): PictureCommit {
   const node = tree.statements.get(commit.astId)!
@@ -156,10 +170,11 @@ function readCommit(commit: GitCommit, before: readonly PictureCommit[], tree: G
   const id = node.type === 'Commit' || node.type === 'Merge' ? read(node.commitId) : undefined
   const message = node.type === 'Commit' ? read(node.message) : undefined
   const tags = 'tags' in node ? node.tags.map((tag) => readWords(tag, tree)).filter(Boolean) : []
-  const isReversed = (commit.customType ?? commit.type) === 'REVERSE'
+  const type = commit.customType ?? commit.type
   const written = {
     ...(id && { id }), ...(message && { message }), branch: shown(commit.branch), tags,
-    ...(isReversed && { reversed: true as const }),
+    ...(type === 'REVERSE' && { reversed: true as const }),
+    ...(type === 'HIGHLIGHT' && { highlighted: true as const }),
   }
   if (node.type === 'Merge') return { ...written, merges: shown(node.branch.value) }
   if (node.type !== 'CherryPick') return written
@@ -178,7 +193,10 @@ function readCommits(tree: GitTree): PictureCommit[] {
   for (const commit of model.commits) {
     const { range } = statements.get(commit.astId)!
     checkCount(commits.length + 1, pictureTypes.gitGraph.limits.commits, 'commits', locate(range))
-    commits.push(readCommit(commit, commits, tree))
+    const written = readCommit(commit, commits, tree)
+    const parents = parentPlaces(commit, model, commits.length)
+    if (commits.length && (parents.length !== 1 || parents[0] !== commits.length - 1)) written.parents = parents
+    commits.push(written)
   }
   return commits
 }
@@ -226,7 +244,10 @@ function readGitGraph(source: string): PictureGraph {
   const settings = readSettings('gitGraph', source, locate)
   const tree = parseGit(source, locate, settings.options)
   const ignored = new Set<string>()
-  const data: PictureData = { kind: 'gitGraph', branches: readBranches(tree), commits: readCommits(tree) }
+  const { direction } = tree.model
+  const data: PictureData = {
+    kind: 'gitGraph', ...(direction !== 'LR' && { direction }), branches: readBranches(tree), commits: readCommits(tree),
+  }
   return pictureGraph({
     source, header: tree.header, statements: tree.document.children, locate, settings, ignored,
     title: readTitle(tree, ignored), data, drawn: drawnOf(tree, settings.options), warnings: repeatedIds(tree),

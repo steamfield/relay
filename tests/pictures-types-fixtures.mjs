@@ -6,6 +6,10 @@
  * `drawnWith`. They are what `marked` makes of Mermaid's own SVG, before any `adjust`, so a lane that improves a
  * drawing gets something else than these. They are there to be read, painted and checked, not to compare with.
  */
+import assert from 'node:assert/strict'
+import { compile } from '@steamfield/relay'
+import { renderFigure, renderSvg } from '@steamfield/relay/render'
+import { value } from './fixtures.mjs'
 import { readFileSync } from 'node:fs'
 import { pieScene, pieView } from './pictures-fixtures.mjs'
 
@@ -157,9 +161,95 @@ export const typeExamples = {
       { id: 'Basket', branch: 'main', tags: [] },
       { id: 'Card form', branch: 'payments', tags: [] },
       { id: 'Refunds', branch: 'payments', tags: ['Trial'] },
-      { message: 'Fix the totals', branch: 'main', tags: [] },
+      { message: 'Fix the totals', branch: 'main', tags: [], parents: [1] },
       { branch: 'main', tags: [] },
-      { branch: 'main', tags: ['Version 1'], merges: 'payments' },
+      { branch: 'main', tags: ['Version 1'], merges: 'payments', parents: [5, 3] },
     ],
   }),
+}
+
+/**
+ * Opens a drawing and measures it as it's shown, in pixels. A word's `box` is the smallest filled shape its middle is
+ * on, and `baselines` are those of its lines. The line that carries the arrow of time is solid, and the others dashed.
+ */
+export async function look(browsers, t, scene, { layout = 'wide', theme = 'light', engine = 'chromium' } = {}) {
+  const page = await browsers[engine].newPage()
+  t.after(() => page.close())
+  await page.setContent('<style>body{margin:0}svg{display:block}</style>' + value(renderSvg(scene, { layout, theme })))
+  return page.evaluate(() => {
+    const drawing = document.querySelector('[data-node="picture"]')
+    const all = (names) => [...drawing.querySelectorAll(names)]
+    const isPainted = (color) => color !== 'none' && !/, 0\)$/.test(color)
+    const place = (element) => {
+      const { left, top, right, bottom } = element.getBoundingClientRect()
+      return { left, top, right, bottom, x: (left + right) / 2, y: (top + bottom) / 2 }
+    }
+    /** An outline is half outside its shape, so a shape is measured without it. */
+    const shapeOf = (element) => {
+      const { x, y, width, height } = element.getBBox()
+      const matrix = element.getScreenCTM()
+      const [start, end] = [new DOMPoint(x, y), new DOMPoint(x + width, y + height)].map((p) => p.matrixTransform(matrix))
+      return {
+        left: start.x, top: start.y, right: end.x, bottom: end.y, x: (start.x + end.x) / 2, y: (start.y + end.y) / 2,
+        name: element.localName, corner: Number(element.getAttribute('rx')), fill: getComputedStyle(element).fill,
+      }
+    }
+    const isArrowhead = ({ left, right, top, bottom }) => Math.max(right - left, bottom - top) < 15
+    const filled = all('rect, path, circle, polygon').filter((shape) => isPainted(getComputedStyle(shape).fill)).map(shapeOf)
+    const boxes = filled.filter((shape) => !isArrowhead(shape))
+    const area = ({ left, right, top, bottom }) => (right - left) * (bottom - top)
+    const texts = all('text').filter((text) => text.textContent.trim()).map((text) => {
+      const matrix = text.getScreenCTM()
+      const { fill, fontSize } = getComputedStyle(text)
+      const placed = [text, ...text.querySelectorAll('tspan')].filter((line) => line.hasAttribute('y'))
+      const words = place(text)
+      const [box] = boxes
+        .filter(({ left, right, top, bottom }) => left < words.x && words.x < right && top < words.y && words.y < bottom)
+        .sort((a, b) => area(a) - area(b))
+      return {
+        ...words, box, fill, size: parseFloat(fontSize) * matrix.a, name: text.textContent.replace(/\s/g, ''),
+        baselines: placed.map((line) => Number(line.getAttribute('y')) * matrix.d + matrix.f),
+      }
+    })
+    const lines = all('line').map((line) => {
+      const [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map((name) => Number(line.getAttribute(name)))
+      const matrix = line.getScreenCTM()
+      const [start, end] = [new DOMPoint(x1, y1), new DOMPoint(x2, y2)].map((p) => p.matrixTransform(matrix))
+      const dashed = getComputedStyle(line).strokeDasharray !== 'none'
+      return { start: { x: start.x, y: start.y }, end: { x: end.x, y: end.y }, dashed }
+    })
+    const branches = all('path')
+      .filter((path) => !isPainted(getComputedStyle(path).fill))
+      .map((path) => getComputedStyle(path).strokeWidth)
+    const { width, height } = document.querySelector('svg').getBoundingClientRect()
+    return { width, height, texts, lines, branches, arrowheads: filled.filter(isArrowhead).length }
+  })
+}
+
+/** Each line of a list with the lines under it, as a reader finds them on a page. */
+export async function listOf(browsers, t, source) {
+  const page = await browsers.chromium.newPage({ javaScriptEnabled: false })
+  t.after(() => page.close())
+  await page.setContent(value(renderFigure(value(await compile(source)), { instanceId: 'words' })))
+  const details = page.locator('figcaption details.relay-numbers')
+  assert.equal(await details.locator('summary').innerText(), 'See it as a list')
+  assert.equal(await details.evaluate((element) => element.open), false)
+  await details.locator('summary').click()
+  assert.ok(await details.getByRole('listitem').first().isVisible())
+  return details.evaluate((element) => {
+    const read = (list) => [...list.children].map((item) => {
+      const inside = item.querySelector(':scope > ul, :scope > ol')
+      const words = [...item.childNodes].filter((node) => node !== inside).map((node) => node.textContent).join('').trim()
+      return inside ? [words, read(inside)] : words
+    })
+    return read(element.querySelector('ul, ol'))
+  })
+}
+
+/** What a screen reader says after the title of the drawing. */
+export async function spoken(browsers, t, source) {
+  const page = await browsers.chromium.newPage({ javaScriptEnabled: false })
+  t.after(() => page.close())
+  await page.setContent(value(renderSvg(value(await compile(source)))))
+  return page.locator('svg > desc').textContent()
 }
