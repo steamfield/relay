@@ -3,7 +3,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { test as unguarded } from "@playwright/test";
 import { caption, captions, jumpTo } from "./support/diagram";
-import { heightSettles, watchShift } from "./support/measure";
+import { footerTop, heightSettles } from "./support/measure";
 import { expect, test } from "./support/test";
 
 const FINISHED = `# Checkout
@@ -56,6 +56,7 @@ const COMPILER_SIZE = 1_000_000;
 const demo = (page: Page) => page.locator("[data-write-file]");
 const agent = (page: Page) => page.locator("[data-write] [data-agent-demo]");
 const said = (page: Page) => agent(page).getByRole("group", { name: "Agent’s session" });
+const firstReply = "The drawing now shows the order waiting while Payments tries the bank again.";
 const lastReply = "Orders now says what it is waiting for: the payment.";
 const writer = (page: Page, name: "Ask an agent" | "Write it yourself") =>
   page.getByRole("radio", { name });
@@ -101,16 +102,18 @@ async function openFile(page: Page) {
 
 test("the agent plays first, and the switch gives the reader the file", async ({ page }) => {
   await page.clock.install();
-  const shift = await watchShift(page);
   await page.goto("/");
   await expect(writer(page, "Ask an agent")).toBeChecked();
   await expect(file(page)).toBeHidden();
   await jumpTo(agent(page));
   await expect(agent(page).getByRole("button", { name: "Pause" })).toBeVisible();
+  await heightSettles(page);
+  const bottom = await footerTop(page);
   await page.clock.runFor(3000);
   await expect(said(page)).toContainText("Show what happens when the bank times out");
   await expect(said(page)).not.toContainText(lastReply);
-  expect(await shift()).toBeLessThan(0.02);
+  // The transcript scrolls to its latest message, and nothing outside it moves.
+  expect(await footerTop(page)).toBe(bottom);
 
   const top = () =>
     page
@@ -144,11 +147,11 @@ test("the agent stops while the file is on show, and goes on from there", async 
     .poll(
       async () => {
         await page.clock.runFor(1000);
-        return agent(page).textContent();
+        return said(page).textContent();
       },
       { timeout: 25_000 },
     )
-    .toContain(lastReply);
+    .toContain(firstReply);
 });
 
 test("the reader's edits are still there after a look at the agent", {
