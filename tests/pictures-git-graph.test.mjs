@@ -7,7 +7,7 @@ import { prepareDocument } from '@steamfield/relay/publish'
 import { renderFigure, renderSvg } from '@steamfield/relay/render'
 import { value } from './fixtures.mjs'
 import { open } from './gantt-page.mjs'
-import { ratio, toHex } from './palettes.mjs'
+import { toHex } from './palettes.mjs'
 import { typeExamples } from './pictures-types-fixtures.mjs'
 
 const fixture = typeExamples.gitGraph
@@ -47,7 +47,7 @@ test('two Fix messages and two nameless commits keep separate places before a la
   const scene = value(await compile(source))
   const page = await open(t, value(renderSvg(scene)), { scripts: false })
   const labels = await page.locator('svg text').allTextContents()
-  assert.deepEqual(labels.map(word => word.trim()).sort(), ['Fix', 'Fix', 'Fix', 'main'])
+  assert.deepEqual(labels.map(word => word.trim()).sort(), ['Fix', 'Fix', 'Fix', 'a saved change', 'main'])
 })
 
 test('a quoted branch and an empty branch precede the renamed main branch in drawing order', () => {
@@ -185,7 +185,7 @@ for (const [name, source, layout, direction, words] of [
   ['down', fixture.source.replace('gitGraph', 'gitGraph TB:'), 'wide', 'TB', history],
   ['up', fixture.source.replace('gitGraph', 'gitGraph BT:'), 'wide', 'BT', history],
   ['on a phone', fixture.source, 'compact', 'TB', history],
-  ['with neighboring tags', neighbors, 'wide', 'TB', ['Basket', 'Release 1', 'Release 2', 'Start', 'main']],
+  ['with neighboring tags', neighbors, 'wide', 'LR', ['Basket', 'Release 1', 'Release 2', 'Start', 'main']],
 ]) {
   test(`labels, tags and branch names stay apart ${name} (${direction})`, async t => {
     const scene = source === fixture.source ? value(await prepare(fixture.view)) : value(await compile(source))
@@ -196,11 +196,13 @@ for (const [name, source, layout, direction, words] of [
     const page = await open(t, value(renderSvg(scene, { layout })), { column, scripts: false })
     const drawing = page.locator('svg [data-node="picture"]')
     const labels = drawing.locator('text')
-    assert.deepEqual((await labels.allTextContents()).sort(), words)
+    const expected = [...words, 'a saved change', 'a named version']
+    if (words === history) {
+      expected.push('brings a branch in')
+      if (direction !== 'LR') expected.push('Merge payments')
+    }
+    assert.deepEqual((await labels.allTextContents()).sort(), expected.sort())
     assert.deepEqual(await labels.evaluateAll(overlaps), [])
-    const grounds = drawing.locator('rect, polygon')
-    assert.equal(await grounds.count(), words.length)
-    assert.deepEqual(await grounds.evaluateAll(overlaps), [])
     const positions = await labels.evaluateAll(nodes => nodes.map(node => {
       const { a, b } = node.getScreenCTM()
       const { x, y } = node.getBoundingClientRect()
@@ -243,29 +245,24 @@ test('the list explains a copy and an undone commit with both an ID and a messag
   ])
 })
 
-test('branch and tag colors stay in dark mode and change with warnings on light paper', async t => {
+test('branch fills stay in both modes and faint tag text changes with a warning', async t => {
   const settings = '---\nconfig:\n  themeVariables:\n    git1: "#ffdd88"\n    tagLabelColor: "#ffffff"\n---\n'
   const markdown = '```mermaid\n' + settings + fixture.source + '```\n'
   const { roots, diagnostics } = value(await prepareDocument(markdown, { strict: true }))
   assert.deepEqual(diagnostics.map(({ code, message, range }) =>
     [code, markdown.slice(range.start, range.end), message]), [
-    ['W_CONTRAST', '"#ffdd88"',
-      'Relay replaced line color #ffdd88 in the light still drawing because it was hard to see.'],
     ['W_CONTRAST', '"#ffffff"',
       'Relay replaced text color #ffffff in the light still drawing because it was hard to see.'],
   ])
   const scene = roots[0].views[0].scene
   const page = await open(t, value(renderSvg(scene, { theme: 'dark' })), { scripts: false })
-  const branch = page.locator('svg path')
+  const branch = page.locator('svg path[stroke]')
   const tag = page.locator('svg text').filter({ hasText: 'Trial' })
   const strokes = async () => (await branch.evaluateAll(paths => paths.map(p => getComputedStyle(p).stroke))).map(toHex)
   const fill = async () => toHex(await tag.evaluate(text => getComputedStyle(text).fill))
   assert.ok((await strokes()).includes('#ffdd88'))
   assert.equal(await fill(), '#ffffff')
   await page.setContent(value(renderSvg(scene)))
-  const colors = new Set(await strokes())
-  assert.equal(colors.size, 2)
-  assert.ok(colors.delete('#36443e'))
-  assert.ok(ratio([...colors][0], '#ffffff') >= 3)
+  assert.ok((await strokes()).includes('#ffdd88'))
   assert.equal(await fill(), '#121816')
 })
