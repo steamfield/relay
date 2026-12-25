@@ -279,7 +279,16 @@ test("the header's and footer's links are easy to hit at 320 px", { tag: "@deskt
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/docs/");
   const names = { banner: ["Relay", "Docs", "Playground", "GitHub"], contentinfo: [] as string[] };
-  names.contentinfo = ["Docs", "Playground", "GitHub", "npm", "MIT license"];
+  names.contentinfo = [
+    "Docs",
+    "Playground",
+    "npm",
+    "GitHub",
+    "Changelog",
+    "MIT license",
+    "Report a problem",
+    "Privacy",
+  ];
   for (const [role, links] of Object.entries(names) as ["banner" | "contentinfo", string[]][]) {
     const all = page.getByRole(role).getByRole("link");
     await expect(all).toHaveText(links);
@@ -354,7 +363,7 @@ test("agents and crawlers find every page", { tag: "@desktop" }, async ({ reques
   );
   const sitemap = await (await request.get("/sitemap-0.xml")).text();
   const listed = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, address]) => address).sort();
-  const pages = ["", "docs/", ...docsPages.map(({ id }) => `docs/${id}/`)];
+  const pages = ["", "privacy/", "docs/", ...docsPages.map(({ id }) => `docs/${id}/`)];
   expect(listed).toEqual(pages.map((path) => `https://relay.steamfield.io/${path}`).sort());
 });
 

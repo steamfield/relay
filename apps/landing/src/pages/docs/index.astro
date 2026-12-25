@@ -18,13 +18,12 @@ const pages = await readDocs();
     <div class="mx-auto max-w-4xl">
       <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">Docs</h1>
       <p class="max-w-copy mt-5 text-lg">
-        Write a diagram in your Markdown, and Relay draws it and plays what happens, one step at a
-        time.
+        Write a diagram in your Markdown and Relay draws it. Add steps, and readers can play them.
       </p>
-      <HomeDrawing />
-      <Button href={`${site.docs}getting-started/`} plate="store" class="mt-8">
+      <Button href={`${site.docs}getting-started/`} plate="store" class="mt-6">
         Get started
       </Button>
+      <HomeDrawing />
       <div class="mt-16">
         <DocsList {pages} />
       </div>
