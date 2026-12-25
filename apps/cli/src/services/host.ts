@@ -5,6 +5,7 @@ import { Context, Layer } from "effect";
 export class Host extends Context.Service<
   Host,
   {
+    glob: typeof import("node:fs/promises").glob;
     version: string;
     platform: string;
     /** The folder that relative paths start from. */

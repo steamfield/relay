@@ -19,11 +19,7 @@ const instructions =
   "Then call draw_diagram with the whole document, look at the picture, fix what the findings say and draw it again. " +
   "Give the person the picture, the link and the Markdown.";
 
-const markdown = z
-  .string()
-  .describe(
-    "The whole Markdown document, with its mermaid fences. Relay draws those with %%@relay 1",
-  );
+const markdown = z.string().describe("The whole Markdown document, with its mermaid fences.");
 const width = z
   .int()
   .min(480)
@@ -58,7 +54,9 @@ export function createServer({ version, guide, log, ...painter }: Deps): McpServ
     },
     (asked) =>
       runTool(log, "check_diagram", async () => {
-        const summary = accepted(await checkMarkdown(asked.markdown, asked.width));
+        const summary = accepted(
+          await checkMarkdown(asked.markdown, asked.width, { plain: "warn" }),
+        );
         return { text: describe("document", summary), structured: summary };
       }),
   );

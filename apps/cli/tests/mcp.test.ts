@@ -261,3 +261,41 @@ test.each([
   });
   expect(records).toEqual([]);
 });
+
+const ordinary = "```mermaid\nflowchart LR\nA --> B\n```\n";
+const unnamed = { ...summary, diagrams: [[{ ...view, path: "diagram", title: "" }]] };
+const plainText =
+  "document: 1 diagram, 2 parts, checked for a 1088 px column\n\n  line 1   2 parts   404 x 72   phone 224 x 72";
+
+test("check_diagram lists an ordinary flowchart", async () => {
+  const { call } = await connect();
+  expect(await call("check_diagram", { markdown: ordinary })).toEqual({
+    content: [words(plainText)],
+    structuredContent: unnamed,
+  });
+});
+
+test("draw_diagram includes an ordinary flowchart in its picture and link", async () => {
+  const { call } = await connect();
+  const answer = await call("draw_diagram", { markdown: ordinary });
+  const block = answer.content[1];
+  if (block?.type !== "text") throw new Error("Missing findings and link.");
+  const fragment = block.text.split("#").at(-1) ?? "";
+  expect(await decodeLink(fragment)).toEqual({ ok: true, value: ordinary });
+  expect(answer).toEqual({
+    content: [
+      image,
+      words(
+        `${plainText}\n\nOpen it in Playground. Anyone with this link can read the diagrams and the comments in them: https://relay.test/#${fragment}`,
+      ),
+    ],
+    structuredContent: unnamed,
+  });
+});
+
+test("rename_part edits an ordinary flowchart", async () => {
+  const { call } = await connect();
+  expect(
+    await call("rename_part", { markdown: ordinary, part: "diagram.A", new_id: "web" }),
+  ).toEqual({ content: [words("```mermaid\nflowchart LR\nweb --> B\n```\n")] });
+});

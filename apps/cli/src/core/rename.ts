@@ -50,7 +50,7 @@ export const rename = Effect.fn("rename")(function* (asked: Asked) {
   const { partsNamed, renamePart } = yield* author;
   const { compileDocument } = yield* markdownModule;
   // check selects diagrams the same way, so both commands agree on what's in a file.
-  const document = yield* accepted(compileDocument(markdown, { mode: "marker" }), unusable);
+  const document = yield* accepted(compileDocument(markdown, { mode: "warn" }), unusable);
   const part = yield* choose(name, asked, partsNamed(document, asked.part));
   const renamed = yield* accepted(renamePart(document, part, asked.next), (found) => {
     const { message, repair, code, range } = found;
