@@ -181,8 +181,34 @@ Depends on: phase 2
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/, scripts/, tests/, Architecture.md | | | astra | pending | | library and command gates pass |
+| a | M | src/, scripts/, tests/, package.json, package-lock.json, Architecture.md, AGENTS.md | | | astra | pending | | library and command gates pass |
 | b | M | apps/, Examples/, docs/, Language.md, README.md, CHANGELOG.md, Product.md | | | astra | pending | | landing gate passes |
+
+#### Lane 3a brief: Mermaid's drawing code goes
+
+- Goal: nothing in the repository draws with Mermaid any more, and nothing that only served that is left.
+- Remove: `src/picture/arrange/`, `arrangement.ts`, `marks.ts`, `mermaid.ts`, and in `draw.ts` everything only `mermaidDrawing` uses. All five kinds are in one full `Record` of drawers. `layoutPicture` stays async only if a caller needs a promise. In `types/` and `type.ts`: `config`, `fixed`, `section`, and variables or options that no drawer reads, unless they're needed to refuse or warn about one in a source. `git-graph-names.ts` and `kinds.ts` only as far as nothing uses them.
+- `Picture.source` leaves the contract, the readers, `input.ts`, the payload check and every fixture. A payload that has it is refused like any unknown field. What the readers did to build a source for Mermaid (IDs for commits, extended ranges, quoting) goes too, unless `data` needs it. Data stays byte for byte the same: compare it for every example, for `typeExamples` and for Mermaid's own examples in `docsExamples`, before and after.
+- `parseMarked` stays strict and is still the check of what a page gets. Element, attribute or role support only Mermaid's markup needed goes when no drawer writes it, with its tests.
+- `canBorrow`: find out whether a phone's drawing can still fail when the wide one doesn't, for example from `E_LIMIT`. If it can, keep it and test it with a real source. If it can't, remove it and the branch in `prepare.ts`, and say which argument you relied on.
+- `src/render/figure.css`: rules for charts that nothing draws now.
+- Packages: `package.json` keeps the pinned Mermaid parser packages, and drops the renderer if parsing doesn't import it. Check how `src/source/mermaid/` imports it first. Licenses, `scripts/bundles.mjs`, `scripts/candidate/` and the size limits follow: a limit goes down to what's needed, with the room other limits have. Report the bundle sizes before and after.
+- Tests: a test of how Mermaid's SVG was corrected goes. A test of what a reader sees stays. `tests/pictures/` loses fixtures nothing reads. `tests/pictures-hosts.test.mjs` and the manifest tests stop expecting a Mermaid drawing chunk, and gain one check that no built bundle has Mermaid's renderer.
+- `Architecture.md`: the lines on `src/picture/`, on what imports Mermaid and why, and on bundle sizes say what is true now. AGENTS.md too: its first section and the `picture/` line in the map.
+- Also: a pie's values are written as an XY chart's are, `1,200` from 1,000 on, in the drawing and in its table. Move `src/picture/xychart/numbers.ts` to where both can use it.
+- Not yours: `apps/`, `Examples/`, `docs/`, Language.md, README.md, CHANGELOG.md, Product.md. When something there has to change because of you, such as a script or license list in `apps/`, list the file, line and new text in the report.
+- Done when: `npm run check` and `rr verify` pass, and `rr cli` passes. Say which tests you removed and why each had nothing left to hold.
+
+#### Lane 3b brief: the page and the docs show the new drawings
+
+- Goal: the site, examples and docs show and describe charts Relay draws.
+- Landing page, `apps/landing/src/sections/kinds/kinds.ts`: `git` gets three branches and `timeline` gets sections, as in `.qa/mocks/git-timeline.png` in the landing worktree. The Git graph: main has "Checkout", then "Fix login" with tag v1.1, merges search with v1.2 and refunds with v2.0; search has "Index" and "Ranking"; refunds has "Refund form", "Emails" and "Partial refunds". The timeline: "Market" with 2019 (Market stall, Sourdough only) and 2020 (Home delivery); "Shops" with 2021 (First shop, Four people) and 2023 (Online orders); "Growing" with 2026 (Second shop, Night baking, Twelve people). In `xychart`, last year's September is 420, so the line and the bars tell different stories. An example that types itself still ends in a drawing that makes sense. The board has to fit all of these at 1440, 768 and 375 px without its size jumping as a kind is picked.
+- `Examples/git-graph.md`, `timeline.md`, `mindmap.md`, `pie.md` and `xychart.md`: keep them. Change one only where its words describe the old drawing, because tests read them.
+- Language.md: "Charts Mermaid draws" becomes "Charts", with every link to its anchor in the repository changed. It says what Relay draws, which syntax it reads, and what it changes or leaves out. Go through every setting and theme variable it lists and check it against `src/picture/types/*.ts` and the drawers: what no longer does anything leaves the list, and what is new is described. Numbers: values have a comma from 1,000 on, places on an x axis never do. A label that has no room near its point is only in the table. DESIGN.md "Charts" is the owner of how it looks, so link to it and don't repeat it. Don't edit DESIGN.md.
+- `docs/`, README.md, Product.md, CHANGELOG.md (the Unreleased or 0.1.0 section it's in, no new version), `apps/*/README.md`, the VS Code extension's README and description, and the site's pages about docs, SEO and `llms.txt`: wherever they say Mermaid draws charts, or that Relay only colors them, they say Relay draws them. Pictures in the README made by `scripts/readme-images.mjs` change only if one shows a chart or an ER diagram. Say which.
+- Plain, specific words. No hype, no emoji, no em dashes. Someone who doesn't know the code reads these.
+- Not yours: `src/`, `scripts/`, `tests/`, Architecture.md, AGENTS.md, DESIGN.md. Report what has to change there, with file, line and new text. Lane 3a removes `Picture.source` at the same time, so don't describe it.
+- Done when: `rr landing` passes, and you have looked at the board in light and dark at the three widths. Report the paths of the screenshots.
 
 ## Log
 
