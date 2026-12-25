@@ -83,7 +83,7 @@ async function drawings(container) {
 const onDarkPhone = [
   ['compact', 'Late parcel', '#d4e0da'],
   ['compact', 'Goal', '#d4e0da'],
-  ['compact', 'Our shop', '#edf3f0'],
+  ['compact', 'Our shop', '#ffffff'],
   ['compact', 'A second shop', '#edf3f0'],
   ['compact', 'Basket', '#edf3f0'],
 ]
