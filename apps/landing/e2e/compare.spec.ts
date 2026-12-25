@@ -218,56 +218,42 @@ test.describe("the listing beside the drawings", () => {
   const showAll = (page: Page) => section(page).getByRole("button", { name: /^Show all/ });
   const showFewer = (page: Page) => section(page).getByRole("button", { name: "Show fewer lines" });
   const line = (page: Page, text: string) => section(page).getByText(text, { exact: true });
-  const listings = [
-    {
-      name: "Flowchart",
-      all: "Show all 33 lines",
-      first: [
-        '%%@step charge "Payments asks the bank to charge the card"',
-        "orders -.-> mail[Receipts]",
-      ],
-      rest: [
-        '%%@step timeout "The bank doesn’t answer, so the order waits"',
-        '%%@state mail done "Sent"',
-      ],
-    },
-    {
-      name: "Sequence",
-      all: "Show all 20 lines",
-      first: ["stripe->>bank: Charge $42", '%%@state stripe waiting "For the bank’s answer"'],
-      rest: [
-        '%%@step answer "The bank approves, and checkout can finish"',
-        "bank-->>stripe: Declined",
-      ],
-    },
+  const all = "Show all 33 lines";
+  const first = [
+    '%%@step charge "Payments asks the bank to charge the card"',
+    "orders -.-> mail[Receipts]",
   ] as const;
+  const rest = [
+    '%%@step timeout "The bank doesn’t answer, so the order waits"',
+    '%%@state mail done "Sent"',
+  ] as const;
+  /** The sequence's is shorter than its drawing, so all of it shows. */
+  const sequence = ["stripe->>bank: Charge $42", "bank-->>stripe: Declined"];
 
   test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: "reduce" }));
 
-  for (const { name, all, first, rest } of listings)
-    test(`the ${name.toLowerCase()}’s shows its first steps, and a button opens the rest and folds it`, async ({
-      page,
-    }) => {
-      await page.goto("/");
-      await example(page, name).check();
-      const button = section(page).getByRole("button", { name: all, exact: true });
-      await expect(button).toHaveAttribute("aria-expanded", "false");
-      for (const text of first) await expect(line(page, text)).toBeVisible();
-      for (const text of rest) await expect(line(page, text)).toBeHidden();
-      await button.scrollIntoViewIfNeeded();
-      const firstLine = await line(page, first[0]).boundingBox();
+  test("the flowchart’s shows its first steps, and a button opens the rest and folds it", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const button = section(page).getByRole("button", { name: all, exact: true });
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    for (const text of first) await expect(line(page, text)).toBeVisible();
+    for (const text of rest) await expect(line(page, text)).toBeHidden();
+    await button.scrollIntoViewIfNeeded();
+    const firstLine = await line(page, first[0]).boundingBox();
 
-      await button.press("Enter");
-      await expect(showFewer(page)).toBeFocused();
-      await expect(showFewer(page)).toHaveAttribute("aria-expanded", "true");
-      for (const text of [...first, ...rest]) await expect(line(page, text)).toBeVisible();
-      expect(await line(page, first[0]).boundingBox()).toEqual(firstLine);
+    await button.press("Enter");
+    await expect(showFewer(page)).toBeFocused();
+    await expect(showFewer(page)).toHaveAttribute("aria-expanded", "true");
+    for (const text of [...first, ...rest]) await expect(line(page, text)).toBeVisible();
+    expect(await line(page, first[0]).boundingBox()).toEqual(firstLine);
 
-      await showFewer(page).press("Enter");
-      await expect(button).toBeFocused();
-      await expect(button).toBeInViewport();
-      for (const text of rest) await expect(line(page, text)).toBeHidden();
-    });
+    await showFewer(page).press("Enter");
+    await expect(button).toBeFocused();
+    await expect(button).toBeInViewport();
+    for (const text of rest) await expect(line(page, text)).toBeHidden();
+  });
 
   test("ends beside the drawing, which stays in sight below the header while the open lines scroll", {
     tag: "@desktop",
@@ -287,7 +273,6 @@ test.describe("the listing beside the drawings", () => {
   test("stays open when the other tool draws, and folds when its example is put away", async ({
     page,
   }) => {
-    const [flowchart, sequence] = listings;
     await page.goto("/");
     await example(page, "Sequence").check();
     await heightSettles(page);
@@ -297,16 +282,17 @@ test.describe("the listing beside the drawings", () => {
     await showAll(page).click();
     await choice(page, "Mermaid").check();
     await choice(page, "Relay").check();
-    await expect(line(page, flowchart.rest[0])).toBeVisible();
+    await expect(line(page, rest[0])).toBeVisible();
 
     await example(page, "Sequence").check();
-    await expect(section(page).getByRole("button", { name: sequence.all })).toBeVisible();
+    for (const text of sequence) await expect(line(page, text)).toBeVisible();
+    await expect(showAll(page)).toBeHidden();
     await heightSettles(page);
     expect(await footerTop(page)).toBe(folded);
 
     await example(page, "Flowchart").check();
-    await expect(section(page).getByRole("button", { name: flowchart.all })).toBeVisible();
-    await expect(line(page, flowchart.rest[0])).toBeHidden();
+    await expect(section(page).getByRole("button", { name: all })).toBeVisible();
+    await expect(line(page, rest[0])).toBeHidden();
   });
 
   test("stays open through a wider window and another theme", { tag: "@desktop" }, async ({
@@ -318,7 +304,7 @@ test.describe("the listing beside the drawings", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByRole("button", { name: "Dark theme" }).click();
     await expect(showFewer(page)).toBeVisible();
-    await expect(line(page, listings[0].rest[1])).toBeVisible();
+    await expect(line(page, rest[1])).toBeVisible();
   });
 
   test.describe("without scripts", () => {
@@ -326,8 +312,8 @@ test.describe("the listing beside the drawings", () => {
 
     test("shows every line of both files and no button", async ({ page }) => {
       await page.goto("/");
-      for (const { first, rest } of listings)
-        for (const text of [...first, ...rest]) await expect(line(page, text)).toBeVisible();
+      for (const text of [...first, ...rest, ...sequence])
+        await expect(line(page, text)).toBeVisible();
       await expect(section(page).getByRole("button")).toHaveCount(0);
     });
   });

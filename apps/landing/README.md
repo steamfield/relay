@@ -33,7 +33,7 @@ Relay's colors come from `@steamfield/relay/theme.css` as utilities such as `bg-
 
 ## Examples
 
-Every example is a Markdown file in `src/diagrams`. `shop.md` has 109 parts in the shop's drawing and the 19 inside it, which the Scale section's copy repeats: `npm run diagrams -- apps/landing/src/diagrams/shop.md` in the root counts them. `checkout-colors.md` is `checkout.md` with a color and its legend, for the Hosts section, and a unit test holds the two together.
+Every example is a Markdown file in `src/diagrams`. `shop.md` has 109 parts in the shop's drawing and the 19 inside it, which the Scale section's copy repeats: `npm run diagrams -- apps/landing/src/diagrams/shop.md` in the root counts them. `checkout-colors.md` is `checkout.md` with a color, its legend and two paragraphs around the diagrams, for the Hosts section, and a unit test holds the two together.
 
 The kinds of diagram are the exception: their short examples are in `src/sections/kinds/kinds.ts`, with the edit the demonstration types into four of them.
 

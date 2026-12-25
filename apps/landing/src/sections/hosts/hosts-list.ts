@@ -15,13 +15,13 @@ export const hosts: readonly Host[] = [
     id: "docs",
     name: "Docs site",
     keeps:
-      "Keeps everything. The steps play, Payments opens to show what is inside it, and the diagram can use your site’s colors.",
+      "The steps play, Payments opens to show what is inside it, and the diagram can use your site’s colors.",
   },
   {
     id: "editor",
     name: "VS Code",
     keeps:
-      "Keeps everything, beside the file. With Relay’s extension the drawing follows your edits.",
+      "Relay’s extension shows the diagram beside the file and redraws it as you type. The steps play there too.",
     setup: {
       text: "For now you build the extension from source.",
       href: `${site.docs}vscode/`,
@@ -31,11 +31,11 @@ export const hosts: readonly Host[] = [
     id: "github",
     name: "GitHub",
     keeps:
-      "Keeps the parts, the links and your own colors, drawn by Mermaid. The steps, states and color key don’t show.",
+      "GitHub draws the file with Mermaid. It shows the parts, the links and the colors you set, but not Relay’s steps, states or color key.",
   },
   {
     id: "svg",
     name: "SVG file",
-    keeps: "Keeps one diagram at one step, as a picture. It needs no scripts.",
+    keeps: "A picture of one diagram at one step.",
   },
 ];

@@ -1,6 +1,6 @@
 /**
  * Tells the lines Mermaid reads from the lines only Relay reads, in an example's first diagram, and
- * which of them a folded listing shows.
+ * how many of them a folded listing shows.
  */
 import { type Command, firstDiagram, splitCommand } from "../../diagrams/source";
 
@@ -45,25 +45,17 @@ export function listInOrder(markdown: string): Run[] {
   return runs;
 }
 
-/** A run, and how many of its lines still show when the listing is folded. */
-export type FoldedRun = { run: Run; shown: number };
-
-const startsStep = (line: string | Command) =>
-  typeof line !== "string" && line.command.trim() === "%%@step";
-
 /**
- * Folds a listing after its first steps, which keeps each step's lines together.
+ * How many of Relay's lines there are up to the end of a step, which is where a folded listing stops.
  *
- * @param steps How many steps still show.
- * @throws {Error} When the example has no more steps than that, so there is nothing to fold.
+ * @throws {Error} When no step follows it, so there is nothing to fold.
  */
-export function foldAfter(steps: number, runs: readonly Run[]): FoldedRun[] {
-  let started = 0;
-  const shows = (line: string | Command) => {
-    if (startsStep(line)) started += 1;
-    return started <= steps;
-  };
-  const folded = runs.map((run) => ({ run, shown: [...run.lines].filter(shows).length }));
-  if (started <= steps) throw new Error(`The listing has ${started} steps, so none can be folded.`);
-  return folded;
+export function countThrough(steps: number, commands: readonly Command[]): number {
+  const starts = commands.flatMap(({ command }, index) =>
+    command.trim() === "%%@step" ? [index] : [],
+  );
+  const next = starts[steps];
+  if (next === undefined)
+    throw new Error(`The listing has ${starts.length} steps, so none can be folded.`);
+  return next;
 }
