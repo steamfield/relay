@@ -46,7 +46,7 @@ const range: Rule<[number, number]> = (raw, at) => {
   check(from !== to, at)
   return [from, to]
 }
-const xychart: Rule<Data<'xychart'>> = record({
+const plot = record({
   kind: oneOf('xychart'),
   isLying: optional(oneOf(true)),
   x: record({ title: name, names: optional(atMost(names, 'names on an axis', name)), range: optional(range) }),
@@ -56,6 +56,19 @@ const xychart: Rule<Data<'xychart'>> = record({
     record({ type: oneOf('bar', 'line'), name, points: atMost(values, 'values in one series', point) }),
   ),
 })
+
+/** An axis has names or numbers. A range has every value in it, and falls only when no bar's length depends on it. */
+const xychart: Rule<Data<'xychart'>> = (raw, at) => {
+  const data = plot(raw, at)
+  const { x, y, series } = data
+  check(!x.names || !x.range, at + '.x')
+  if (!y.range) return data
+  const [from, to] = y.range
+  check(from < to || series.every(({ type }) => type === 'line'), at + '.y.range')
+  const isInside = (value: number) => value >= Math.min(from, to) && value <= Math.max(from, to)
+  check(series.every(({ points }) => points.every(({ y = from }) => isInside(y))), at + '.y.range')
+  return data
+}
 
 const topicList = record({
   kind: oneOf('mindmap'),
@@ -104,9 +117,11 @@ const commitList = record({
 })
 const gitGraph: Rule<Data<'gitGraph'>> = (raw, at) => {
   const data = commitList(raw, at)
-  for (const [i, { branch, merges = branch, parents = [] }] of data.commits.entries()) {
+  for (const [i, { branch, merges = branch, parents }] of data.commits.entries()) {
     check([branch, merges].every((one) => data.branches.includes(one)), `${at}.commits[${i}].branch`)
-    check(parents.every((parent) => parent < i), `${at}.commits[${i}].parents`)
+    if (!parents) continue
+    const isOrdered = i > 0 && parents.every((parent) => parent < i) && new Set(parents).size === parents.length
+    check(isOrdered, `${at}.commits[${i}].parents`)
   }
   return data
 }

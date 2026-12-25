@@ -153,7 +153,12 @@ function geometryOf({ id, label }: View['nodes'][number], { svg, tree }: Drawing
   }
 }
 
-function relayDrawing(drawer: DrawPicture, picture: Picture, column: Column): Drawing {
+/**
+ * Draws a picture with one of Relay's own drawers, and reads the result back as a page would.
+ *
+ * @throws {LayoutError} If the drawing is too large, or the drawer failed or wrote something `parseMarked` refuses.
+ */
+export function relayDrawing(drawer: DrawPicture, picture: Picture, column: Column): Drawing {
   try {
     const { svg, width, height } = drawer(picture, column)
     if (Math.max(width, height) > mostPixels || new TextEncoder().encode(svg).length > mostBytes ||

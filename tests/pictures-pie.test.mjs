@@ -46,6 +46,15 @@ test('zero and tiny slices have only a key entry and a crowded one percent keeps
   assert.deepEqual(labels(items), ['99%', 'A 0%', 'B under 1%', 'C 1%', 'D'])
 })
 
+test('a slice that is almost everything is still a circle, and still a ring', async () => {
+  for (const options of [{}, { donutHole: 0.5 }]) {
+    const [slice] = colors(await draw([1_000_000, 3], options))
+    const places = [...slice.attributes.d.matchAll(/A112,112 0 0,1 (\S+?)(?=[A-Z])/g)].map(([, place]) => place)
+    assert.deepEqual(places, ['124,236', '124,12'])
+    assert.equal(slice.attributes.d.match(/A56,56 /g)?.length, options.donutHole && 2)
+  }
+})
+
 test('two maximum values still give two halves', async () => {
   const items = await draw([Number.MAX_VALUE, Number.MAX_VALUE])
   assert.deepEqual(labels(items), ['50%', '50%', 'A', 'B'])
@@ -53,7 +62,7 @@ test('two maximum values still give two halves', async () => {
 
 test('one slice closes a full circle without a radial seam', async () => {
   const items = await draw([7])
-  assert.equal(colors(items)[0].attributes.d, 'M124,12A112,112 0 1,1 124,236A112,112 0 1,1 124,12Z')
+  assert.equal(colors(items)[0].attributes.d, 'M124,12A112,112 0 0,1 124,236A112,112 0 0,1 124,12Z')
   assert.deepEqual(labels(items), ['100%', 'A'])
 })
 
@@ -87,6 +96,11 @@ test('below 180 pixels the phone scrolls with a readable pie', async () => {
 
 test('even at text position zero two halves never put their shares on top of one another', async () => {
   assert.deepEqual(labels(await draw([1, 1], { textPosition: 0 })), ['A 50%', 'B 50%'])
+})
+
+test('a share over both cuts goes to the key, and the only slice keeps its share there', async () => {
+  assert.deepEqual(labels(await draw([55, 45], { textPosition: 0 })), ['A 55%', 'B 45%'])
+  assert.deepEqual(labels(await draw([1], { textPosition: 0 })), ['100%', 'A'])
 })
 
 test('an empty name still has a row and quoted names stay plain text in the authored key color', async () => {

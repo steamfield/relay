@@ -6,6 +6,8 @@ import { registerHooks } from 'node:module'
 import { test } from 'node:test'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
 import { marked } from '../dist/picture/marks.js'
+import { dataRule } from '../dist/picture/data.js'
+import { relayDrawing } from '../dist/picture/draw.js'
 import { parseMarked } from '../dist/picture/svg.js'
 import { paintedPieScene, pieDrawings, pieLayouts, pieTrees, pieView, shiftedDrawing } from './pictures-fixtures.mjs'
 import { typeExamples } from './pictures-types-fixtures.mjs'
@@ -378,6 +380,28 @@ function defineTests() {
     assert.deepEqual(await inThread('is too large'), tooLarge)
   })
 
+  test('one of Relay’s own drawings says whether it’s too large or wrong, and why', () => {
+    const drawn = (inside) => {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">${inside}</svg>`
+      return () => relayDrawing(() => ({ svg, width: 10, height: 10 }), pieView.picture, { width: 720, mode: 'wide' })
+    }
+    const problem = (inside) => {
+      try {
+        drawn(inside)()
+      } catch ({ code, message, repair, cause }) {
+        return { code, message, repair, cause: cause?.message }
+      }
+    }
+    assert.equal(problem('<g/>'.repeat(5000)), undefined)
+    assert.equal(problem('<g/>'.repeat(5001)).code, 'E_LIMIT')
+    assert.equal(problem(`<text>${'x'.repeat(256 * 1024)}</text>`).code, 'E_LIMIT')
+    assert.deepEqual(problem('<image/>'), {
+      // `layout` adds E_LAYOUT to an error without a code.
+      code: undefined, message: 'Relay couldn’t draw this pie chart.', repair: 'Report this.',
+      cause: 'The marked drawing reader refused the markup.',
+    })
+  })
+
   test('an element Relay doesn’t know is a failure to draw', async () => {
     const failed = [{ code: 'E_LAYOUT', message: 'Relay couldn’t draw this Git graph.' }]
     assert.deepEqual(await inThread('has something new'), failed)
@@ -415,6 +439,35 @@ function defineTests() {
       ],
     })
   })
+
+  const chart = (y, type = 'bar', x = {}) => ({
+    kind: 'xychart', x: { title: '', ...x }, y: { title: '', ...y },
+    series: [{ type, name: '', points: [{ x: '1', y: 5 }] }],
+  })
+  const history = (...parents) => ({
+    kind: 'gitGraph', branches: ['main'],
+    commits: parents.map((own) => ({ branch: 'main', tags: [], ...(own && { parents: own }) })),
+  })
+  const charts = {
+    'a range with its value at the end': [chart({ range: [0, 5] }), true],
+    'a line on a falling range': [chart({ range: [9, 0] }, 'line'), true],
+    'a range with equal ends': [chart({ range: [5, 5] })],
+    'a bar on a falling range': [chart({ range: [9, 0] })],
+    'a value over the range': [chart({ range: [0, 4] })],
+    'a value under a falling range': [chart({ range: [9, 6] }, 'line')],
+    'an axis with names and numbers': [chart({}, 'bar', { names: ['1'], range: [0, 1] })],
+    'a second root and a merge': [history(undefined, [], [1, 0]), true],
+    'parents of the first commit': [history([])],
+    'a commit that follows itself': [history(undefined, [1])],
+    'a commit that follows a later one': [history(undefined, [2], undefined)],
+    'the same parent twice': [history(undefined, undefined, [0, 0])],
+  }
+  for (const [what, [data, isAllowed = false]] of Object.entries(charts))
+    test(`the data rule ${isAllowed ? 'takes' : 'refuses'} ${what}`, () => {
+      const read = () => dataRule(data.kind)(data, 'data')
+      if (isAllowed) assert.deepEqual(read(), data)
+      else assert.throws(read, { name: 'Error' })
+    })
 
   const root = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">'
   const around = (inside) => root + inside + '</svg>'
@@ -461,6 +514,7 @@ function defineTests() {
     'a color by name': '<g fill="red"/>',
     'a link as a color': '<g fill="url(#a)"/>',
     'an unknown role': '<g fill="@fill13"/>',
+    'words on a ground, which have no color of their own': '<g fill="@on-ground1"/>',
     'a role with more after it': '<g fill="@fill1;x"/>',
     'a role with a line after it': '<g fill="@fill1\n"/>',
     'an entity in an attribute': '<g fill="&#64;fill1"/>',

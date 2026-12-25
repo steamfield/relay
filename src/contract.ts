@@ -464,7 +464,10 @@ export type PictureData =
       kind: 'xychart'
       /** The bars lie on their side, by its header or its settings. */
       isLying?: true
-      /** `names` are the categories. An axis of numbers has a `range`, from its left end to its right one. */
+      /**
+       * `names` are the categories. An axis of numbers has a `range` instead, from its left end to its right one. An
+       * axis its author left out has neither.
+       */
       x: { title: string; names?: string[]; range?: [number, number] }
       /**
        * `range` is the author's, from the bottom to the top, made longer where a value is outside it. It falls only

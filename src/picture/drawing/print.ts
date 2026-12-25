@@ -48,12 +48,24 @@ export function track(d: string, fill: Role, band = 6): string {
     element('path', { d, fill: 'none', stroke: 'stroke', 'stroke-width': 2 })
 }
 
-/** Draws the outline and the offset ground of a section, and its name. `fill` is its fill, and the ground follows it. */
-export function section(area: Area, fill: Role, name: string, nameX?: number): { ground: string; outline: string } {
+const nameSize = 14
+
+/** How far below the top of a section its content can start, when its name has this many lines. */
+export const sectionHead = (lines: number) => (lines ? 32 + (lines - 1) * 1.3 * nameSize : 0)
+
+/**
+ * Draws the outline and the offset ground of a section, and its name.
+ *
+ * @param fill - The section's fill. The ground follows it.
+ * @param name - The lines of its name, wrapped at 14 px and a weight of 500. None for a section without a name.
+ */
+export function section(
+  area: Area, fill: Role, name: readonly string[], nameX?: number,
+): { ground: string; outline: string } {
   const box = { ...area, rx: 3 }
   const ground = element('rect', { ...box, fill: groundOf(fill), transform: 'translate(5,5)' })
   const outline = element('rect', { ...box, fill: 'none', stroke: 'stroke', 'stroke-width': 1.25 }) +
-    words([name], nameX ?? area.x + 12, area.y + 22, { color: 'heading', size: 14, weight: 500 })
+    words(name, nameX ?? area.x + 12, area.y + 22, { color: 'heading', size: nameSize, weight: 500 })
   return { ground, outline }
 }
 

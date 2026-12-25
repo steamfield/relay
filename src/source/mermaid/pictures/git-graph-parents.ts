@@ -34,8 +34,8 @@ export function parentsOf({ children }: GitGraphDocument, model: GitModel): (num
       const commit = model.commits[place]
       if (node.id !== commit?.astId) continue
       const places = parentPlaces(commit, node, drawn, heads)
-      const implicit = place === 0 || (places.length === 1 && places[0] === place - 1)
-      parents.push(implicit && commit.parents.length < 2 ? undefined : places)
+      const isNext = commit.parents.length < 2 && places.length === 1 && places[0] === place - 1
+      parents.push(place === 0 || isNext ? undefined : places)
       heads.set(branch, place)
       drawn.set(commit.id, place)
     }

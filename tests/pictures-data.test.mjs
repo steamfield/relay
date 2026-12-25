@@ -168,6 +168,19 @@ commit id:"X"`), {
   })
 })
 
+test('the first commit has no parents, even when it’s a merge that lost both', async () => {
+  const { commits } = await pictureOf(`gitGraph
+commit id:"X"
+branch dev
+commit id:"Y"
+checkout main
+merge dev
+commit id:"X"
+checkout dev
+commit id:"Y"`)
+  assert.deepEqual(commits[0], { branch: 'main', tags: [], merges: 'dev' })
+})
+
 test('a merge keeps its one distinct parent explicit when both sides lead back to it', async () => {
   assert.deepEqual(await pictureOf(`gitGraph
 commit id:"S"

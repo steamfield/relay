@@ -2,6 +2,7 @@
 import type { Picture, PictureData } from '../../contract.js'
 import type { Column } from '../drawing/contract.js'
 import { wordsWidth, wrapped } from '../drawing/measure.js'
+import { sharesOf, shareText } from './shares.js'
 
 type Pie = Extract<PictureData, { kind: 'pie' }>
 const turn = 2 * Math.PI
@@ -9,43 +10,49 @@ const gap = 40
 const sampleSpace = 48
 const padding = 12
 
-// Project the label box onto each cut so even two adjacent shares stay apart.
-function fitsBetween(start: number, end: number, half: number, distance: number) {
-  if (end - start > Math.PI) return true
+interface Cut {
+  start: number
+  end: number
+  share: number
+}
+
+/** Places a share in the middle of its slice, or nowhere when it would touch a cut or an edge. */
+function labelOf({ start, end, share }: Cut, percent: string, radius: number, hole: number, distance: number) {
+  if (share < 0.01) return
+  const middle = (start + end) / 2
+  const [x, y] = [Math.cos(middle), Math.sin(middle)]
+  const half = wordsWidth(percent, 15, 600) / 2
+  const reach = (angle: number) => Math.abs(Math.cos(angle)) * half + Math.abs(Math.sin(angle)) * 10
+  const depth = reach(middle)
+  if (distance + depth >= radius || (hole && distance - depth <= hole)) return
+  // Both cuts of a slice over half are behind the middle of the pie, as its label sees it.
   const clearance = distance * Math.sin((end - start) / 2)
-  return [start, end].every(angle => Math.abs(Math.sin(angle)) * half + Math.abs(Math.cos(angle)) * 10 <= clearance)
+  const isClear = end - start > Math.PI
+    ? share === 1 || distance >= depth
+    : [start, end].every((cut) => reach(cut + Math.PI / 2) <= clearance)
+  return isClear ? { x: x * distance, y: y * distance, percent } : undefined
 }
 
 function slicesOf(data: Pie, options: Picture['options'], radius: number, hole: number) {
-  const values = data.slices.map(slice => slice.value)
-  const total = values.reduce((sum, value) => sum + value, 0)
-  if (!total) throw new Error('The pie has no positive slice.')
-  // Match the table's rounding and divide before adding when the total overflows.
-  const scale = Number.isFinite(total) ? 1 : Math.max(...values)
-  const sum = values.reduce((sum, value) => sum + value / scale, 0)
+  if (!data.slices.some(({ value }) => value > 0)) throw new Error('The pie has no positive slice.')
+  const shares = sharesOf(data.slices.map(({ value }) => value))
   const middleOfRing = (radius + hole) / 2
   const distance = options.textPosition === undefined
     ? Math.max(0.64 * radius, middleOfRing)
     : Number(options.textPosition) * radius
   let angle = -Math.PI / 2
-  return data.slices.map(({ name, value }) => {
-    const share = value / scale / sum
+  return data.slices.map(({ name, value }, i) => {
+    const share = shares[i]
     const start = angle
-    angle += share * turn
-    const end = angle
+    const end = (angle += share * turn)
     const middle = (start + end) / 2
-    const dx = Math.cos(middle)
-    const dy = Math.sin(middle)
     const move = options.highlightSlice === name ? 10 : 0
-    const percent = value > 0 && share < 0.01 ? 'under 1%' : Math.round(share * 100) + '%'
-    const half = wordsWidth(percent, 15, 600) / 2
-    const depth = Math.abs(dx) * half + Math.abs(dy) * 10
-    const fits = share >= 0.01 && distance + depth < radius && (!hole || distance - depth > hole) &&
-      fitsBetween(start, end, half, distance)
+    const percent = shareText(share)
+    const label = labelOf({ start, end, share }, percent, radius, hole, distance)
     return {
-      start, end, dx: move * dx, dy: move * dy, visible: share >= 0.01, full: share === 1,
-      label: fits ? { x: dx * distance, y: dy * distance, percent } : undefined,
-      name: fits ? name : (name + ' ' + percent).trimStart(),
+      start, end, dx: move * Math.cos(middle), dy: move * Math.sin(middle),
+      visible: share >= 0.01, full: share === 1, label,
+      name: label ? name : (name + ' ' + percent).trimStart(),
       value: data.showsValues ? String(value) : '',
     }
   })

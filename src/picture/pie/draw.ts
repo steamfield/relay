@@ -8,18 +8,21 @@ import { pieLayout } from './layout.js'
 type Layout = ReturnType<typeof pieLayout>
 type Slice = Layout['slices'][number]
 
+/** The path of a slice, or of a whole ring without a cut. */
 function wedge({ cx, cy, radius, hole }: Layout, slice: Slice) {
   const { start, end, full } = slice
   const x = cx + slice.dx
   const y = cy + slice.dy
   const point = (r: number, angle: number) => pair(x + r * Math.cos(angle), y + r * Math.sin(angle))
-  const arc = (r: number, clockwise: number, to: number) =>
-    `A${pair(r, r)} 0 ${end - start > Math.PI ? 1 : 0},${clockwise} ${point(r, to)}`
-  const ring = (r: number, direction: number) =>
-    'M' + point(r, start) + arc(r, direction, 0.5 * Math.PI) + arc(r, direction, start) + 'Z'
-  if (full) return ring(radius, 1) + (hole ? ring(hole, 0) : '')
-  const outside = 'M' + point(radius, start) + arc(radius, 1, end)
-  const inside = hole ? point(hole, end) + arc(hole, 0, start) : pair(x, y)
+  const arc = (r: number, from: number, to: number): string => {
+    // Rounding can put both ends of a nearly full turn in one place, and an arc between them isn't drawn.
+    const middle = (from + to) / 2
+    if (Math.abs(to - from) > Math.PI) return arc(r, from, middle) + arc(r, middle, to)
+    return `A${pair(r, r)} 0 0,${to > from ? 1 : 0} ${point(r, to)}`
+  }
+  const outside = 'M' + point(radius, start) + arc(radius, start, end)
+  const inside = hole ? point(hole, end) + arc(hole, end, start) : pair(x, y)
+  if (full) return outside + 'Z' + (hole ? 'M' + inside + 'Z' : '')
   return outside + 'L' + inside + 'Z'
 }
 

@@ -60,8 +60,9 @@ const turn = String.raw`translate\(${pair}\)|rotate\(${number}(?:,${pair})?\)|sc
 const stretch = `[ML]${pair}|C${pair} ${pair} ${pair}|Q${pair} ${pair}|A${size},${size} ${number} [01],[01] ${pair}|Z`
 
 const paletteRoles = 'paper|ink|heading|muted|line|border|stroke|face|tint|plate|onPlate|plateStroke'
-const numberedRoles = '(?:fill|ground)(?:[1-9]|1[0-2])|line[1-8]'
-const paint = whole(`none|transparent|@(?:${paletteRoles}|(?:on-)?(?:${numberedRoles})|on-face)`)
+const numbered = '(?:[1-9]|1[0-2])'
+const numberedRoles = `fill${numbered}|line[1-8]`
+const paint = whole(`none|transparent|@(?:${paletteRoles}|(?:on-)?(?:${numberedRoles})|ground${numbered}|on-face)`)
 const ownPaint = /^@(?:on-|text-|ground-)?own(0|[1-9]\d?)$/
 
 type Check = (value: string, own: number) => boolean

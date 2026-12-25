@@ -5,7 +5,7 @@ import { drawingOf, words } from '../dist/picture/drawing/elements.js'
 import { key } from '../dist/picture/drawing/key.js'
 import { wrapped } from '../dist/picture/drawing/measure.js'
 import { rounded } from '../dist/picture/drawing/path.js'
-import { arrowhead, dot, plate, section, track, wordsOnPlate } from '../dist/picture/drawing/print.js'
+import { arrowhead, dot, plate, section, sectionHead, track, wordsOnPlate } from '../dist/picture/drawing/print.js'
 import { rolesOf } from '../dist/picture/drawing/roles.js'
 import { parseMarked } from '../dist/picture/svg.js'
 import { paintedPieScene } from './pictures-fixtures.mjs'
@@ -34,11 +34,19 @@ test('a short elbow gives half its shortest leg to each curve', () => {
 })
 
 test('a section uses the ground of its author’s color and keeps the outline', () => {
-  const { ground, outline } = section(area, 'own0', 'Sales')
+  const { ground, outline } = section(area, 'own0', ['Sales'])
   const marks = read(ground + outline)
   assert.equal(marks[0].attributes.fill, 'ground-own0')
   assert.equal(marks[1].attributes.stroke, 'stroke')
   assert.deepEqual(marks[2].children, ['Sales'])
+})
+
+test('a section keeps every line of its name above what is in it', () => {
+  const lines = read(section(area, 'fill1', ['Before the', 'first shop']).outline).filter(mark => mark.name === 'text')
+  assert.deepEqual(lines.map(line => line.children[0]), ['Before the', 'first shop'])
+  assert.ok(Number(lines[1].attributes.y) > Number(lines[0].attributes.y) + 14)
+  assert.ok(area.y + sectionHead(2) > Number(lines[1].attributes.y))
+  assert.equal(sectionHead(0), 0)
 })
 
 test('a narrow key starts another row with its sample and an empty key takes no space', () => {

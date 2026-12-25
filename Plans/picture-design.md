@@ -185,4 +185,6 @@ Depends on: phase 2
 
 - Landing check of 1a: a donut's shares now default to the middle of the ring. At 0.64 of the radius they overlapped the hole, so all of them went to the key.
 
+- Phase 1 review (Opus): 8 findings, all held, all fixed on the landing branch. A nearly full slice vanished; tracks and arrowheads were wrong in forced colors; `on-groundN` was accepted without a color; the data rules now hold what `contract.ts` says; the new refusals have tests; a share can't sit on a cut; `section()` takes the lines of a name, with `sectionHead()` for its height; the drawing and the table share `src/picture/pie/shares.ts`. Found while fixing: a first commit could get `parents: []`.
+
 ## Follow-ups
