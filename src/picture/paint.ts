@@ -84,7 +84,7 @@ function drawnAs({ use, on = 'paper' }: OwnColor, written: string, { paper, ink 
   return contrast(written, colorOf(on)) >= textRatio ? written : colorOf('on-' + on)
 }
 
-/** The drawing, an XY chart's legend and the warnings all use this, so they never disagree. */
+/** The drawing and the warnings both use this, so they never disagree. */
 export function picturePaint({ own }: Picture, palette: Palette): PicturePaint {
   const colors = relayRoles(palette)
   const swaps: PicturePaint['swaps'] = []

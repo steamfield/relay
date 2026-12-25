@@ -13,8 +13,9 @@ export function sharesOf(values: readonly number[]): number[] {
   return values.map((value) => value / scale / total)
 }
 
-/** "42%". A slice that is there but too small for a whole percent is "under 1%". */
+/** "42%". A slice too small for a whole percent is "under 1%", and one that leaves too little for another "over 99%". */
 export function shareText(share: number): string {
   const percent = share * 100
+  if (percent > 99 && percent < 100) return 'over 99%'
   return percent > 0 && percent < 1 ? 'under 1%' : Math.round(percent) + '%'
 }

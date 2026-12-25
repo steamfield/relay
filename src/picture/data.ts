@@ -98,11 +98,13 @@ const timeline: Rule<Data<'timeline'>> = (raw, at) => {
 }
 
 const { commits, branches } = pictureTypes.gitGraph.limits
+/** No source is long enough for this many. It bounds a view made by hand. */
+const mostTags = 1000
 const commit = record({
   id: optional(written),
   message: optional(written),
   branch: written,
-  tags: atMost(1000, 'tags on a commit', written, 0),
+  tags: atMost(mostTags, 'tags', written, 0),
   merges: optional(written),
   copies: optional(written),
   reversed: optional(oneOf(true)),
@@ -117,6 +119,7 @@ const commitList = record({
 })
 const gitGraph: Rule<Data<'gitGraph'>> = (raw, at) => {
   const data = commitList(raw, at)
+  checkMost(data.commits.flatMap((one) => one.tags).length, mostTags, 'tags', at + '.commits')
   for (const [i, { branch, merges = branch, parents }] of data.commits.entries()) {
     check([branch, merges].every((one) => data.branches.includes(one)), `${at}.commits[${i}].branch`)
     if (!parents) continue

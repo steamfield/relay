@@ -53,7 +53,7 @@ function slicesOf(data: Pie, options: Picture['options'], radius: number, hole: 
     return {
       start, end, dx: move * Math.cos(middle), dy: move * Math.sin(middle),
       visible: share >= 0.01, full: share === 1, label,
-      name: label ? name : (name + ' ' + percent).trimStart(),
+      name, percent: label ? '' : percent,
       value: data.showsValues ? numbers([value])[0] : '',
     }
   })
@@ -66,12 +66,20 @@ function keyOf(slices: Slices, available: number) {
   const room = Math.max(80, available - sampleSpace - values)
   let width = 0
   let height = 0
-  const rows = slices.map(({ name, value }) => {
-    const lines = wrapped(name, room, 15, 600)
+  const rows = slices.map(({ name, percent, value }) => {
+    const share = percent ? wordsWidth(percent, 15) : 0
+    const lines = name ? wrapped(name, room, 15, 600) : ['']
+    const widths = lines.map(line => line ? wordsWidth(line, 15, 600) + 10 : 0)
+    // The share follows the last line of the name, or has a line of its own when that is full.
+    if (share && widths.at(-1)! + share > room) {
+      lines.push('')
+      widths.push(0)
+    }
     const y = height
+    const after = widths.at(-1)!
     height += gap + (lines.length - 1) * 20
-    width = Math.max(width, ...lines.map(line => wordsWidth(line, 15, 600)))
-    return { lines, y, value }
+    width = Math.max(width, share && after + share, ...widths.map(one => one - 10))
+    return { lines, y, percent, after, value }
   })
   return { rows, width: Math.ceil(sampleSpace + width + values), height: height - 16 }
 }

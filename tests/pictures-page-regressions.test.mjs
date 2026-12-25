@@ -262,7 +262,7 @@ test('the numbers are in a closed table, with a small share, a zero and names as
   await details.locator('summary').click()
   assert.deepEqual(await details.locator('tr').evaluateAll((rows) => rows.map((row) => [...row.cells].map((c) => c.innerText))), [
     ['Name', 'Value', 'Share'],
-    ['Late <b>parcel</b> & co', '996', '100%'],
+    ['Late <b>parcel</b> & co', '996', 'over 99%'],
     ['Rare', '4', 'under 1%'],
     ['Never', '0', '0%'],
   ])

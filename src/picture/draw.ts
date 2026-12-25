@@ -1,6 +1,6 @@
 /** Chooses a drawer and checks the drawing before it becomes geometry. */
 import { oneLine } from '../contract.js'
-import type { Geometry, Picture, PictureGeometry, PictureKind, View } from '../contract.js'
+import type { Geometry, Picture, PictureKind, View } from '../contract.js'
 import { LayoutError } from '../layout/error.js'
 import type { Fit } from '../layout/fit.js'
 import type { Column, DrawPicture, PictureMode } from './drawing/contract.js'
@@ -11,7 +11,7 @@ import { drawTimeline } from './timeline/draw.js'
 import { drawXyChart } from './xychart/draw.js'
 import { checkPicture } from './input.js'
 import { mostBytes, pictureTypes } from './kinds.js'
-import { mostElements, mostPixels, parseMarked, type Marked, type MarkedElement } from './svg.js'
+import { mostElements, mostPixels, parseMarked, type Marked } from './svg.js'
 
 /** A drawing and its text, before it has a size in the column. */
 interface Drawing {
@@ -29,17 +29,6 @@ const drawers: Record<PictureKind, DrawPicture> = {
 
 const tooLarge = () =>
   new LayoutError('This drawing is too large.', 'Split the diagram.', { code: 'E_LIMIT' })
-
-function smallestText({ attributes, children }: Marked | MarkedElement): number {
-  const inside = children.map(child => typeof child === 'string' ? Infinity : smallestText(child))
-  return Math.min(Number(attributes['font-size'] ?? Infinity), ...inside)
-}
-
-/** Whether the wide drawing can scroll on a phone with all its words at 12 px or more. */
-export function canBorrow({ svg }: PictureGeometry, { own }: Picture): boolean {
-  const tree = parseMarked(svg, own.length)
-  return !!tree && smallestText(tree) >= 12
-}
 
 /** Places the drawing at its own size, scrolling when the column is narrower. */
 function geometryOf({ id, label }: View['nodes'][number], { svg, tree }: Drawing): Geometry {

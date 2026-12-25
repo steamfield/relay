@@ -3,7 +3,7 @@ import type { Picture, PictureCommit } from '../../contract.js'
 import { element, words } from '../drawing/elements.js'
 import { dot, namedPlate } from '../drawing/print.js'
 import { pair } from '../drawing/path.js'
-import { rolesOf } from '../drawing/roles.js'
+import { rolesOf, wordsOn } from '../drawing/roles.js'
 import type { Caption } from './places.js'
 
 /** Resolves the branch colors in drawing order, including branches beyond Mermaid's eight. */
@@ -25,7 +25,9 @@ export function mark(x: number, y: number, fill: string, commit: Partial<Picture
     element('rect', { ...box, fill, transform: 'translate(3,3)' }) +
     element('rect', { ...box, ...ink, 'stroke-width': 1.25 }) : dot(x, y, 9, fill)
   if (commit.merges) body += element('circle', { cx: x, cy: y, r: 5, ...ink, fill: 'face' })
-  if (commit.reversed) body += element('path', { ...ink,
+  // An author's branch can be too dark for the outline's color. A merge has a light middle.
+  const cross = fill.startsWith('own') && !commit.merges ? wordsOn(fill) : ink.stroke
+  if (commit.reversed) body += element('path', { ...ink, stroke: cross,
     d: 'M' + pair(x - 4, y - 4) + 'L' + pair(x + 4, y + 4) + 'M' + pair(x - 4, y + 4) + 'L' + pair(x + 4, y - 4) })
   return body
 }

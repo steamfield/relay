@@ -237,7 +237,7 @@ Locked on 25 December 2026. A pie, an XY chart, a mindmap, a timeline and a Git 
 **A pie**
 
 - The slices start at the top and go clockwise, in the author's order. All their fills move together under the outlines.
-- A share is in the middle of its slice in semibold, without decimals. One that has no room is in the key, after the name. A slice under 1% has no wedge.
+- A share is in the middle of its slice in semibold, without decimals. One that has no room is in the key, after the name and in regular weight, so it doesn't read as part of the name. More than 99% but not all is “over 99%”. A slice under 1% has no wedge.
 - The key has a row for each slice, 40 px apart: a sample, the name in semibold, and the value at the right when the author asked for values. It's beside the pie when both fit and below it when they don't.
 
 **An XY chart**

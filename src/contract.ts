@@ -487,7 +487,7 @@ export interface Picture {
   kind: PictureKind
   /** The chart's own title, when the view is inside a part and has the part's name. */
   title?: string
-  /** The author's options that Relay passes on, by the names in `picture/kinds.ts`. */
+  /** The author's options, by the names in `picture/kinds.ts`. */
   options: Record<string, string | number | boolean>
   /** In the order of the variables in `picture/kinds.ts`. */
   own: OwnColor[]

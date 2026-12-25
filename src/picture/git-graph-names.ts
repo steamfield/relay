@@ -1,4 +1,4 @@
-/** Names the commits in a Git history and the tags of copies. */
+/** Names the commits in a Git history. */
 import type { PictureCommit } from '../contract.js'
 
 /**

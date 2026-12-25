@@ -236,4 +236,11 @@ Depends on: phase 2
 - Phase 2 fix review: a branch must leave its commit before the next commit on that row. Branches from one commit leave in order, the one going furthest first, so they never cross each other. A history that can't do that across the page runs down it.
 - A label on a bar goes straight past the bar's end or on the bar, never beside it, where it could be read as the next bar's.
 
+- Final review (Opus, two halves): 7 and 5 findings. Fixed on landing: the list said a REVERSE commit was "undone" where the key says it undoes a change; a pie said 100% with other slices there; two copies shared one dotted line; a cross vanished on a dark branch; the list left out marked commits; a share in the key read as part of the name; tags are counted over a whole graph; `canBorrow` is gone, because every drawer writes at 13 px or more; three old comments.
+
 ## Follow-ups
+
+- In forced colors, the samples in a key all look the same, so series and slices are told apart only by order and by the table. Give them a difference that isn't color.
+- `heightAt`, the scale in `render/picture.ts` and view boxes that don't start at 0 are left from Mermaid's drawings. `checkDrawings` could require `0 0 width height`.
+- `apps/cli/package-lock.json` has an old copy of the root's dependencies (`hast-util-from-html`, `markdown-it`). It was so before this plan.
+

@@ -54,7 +54,7 @@ test('a highlighted half moves ten pixels with its offset fill and share', async
 test('zero and tiny slices have only a key entry and a crowded one percent keeps its wedge', async () => {
   const items = await draw([0, 0.4, 1, 98.6])
   assert.deepEqual(colors(items).map(item => item.attributes.fill), ['fill3', 'fill4'])
-  assert.deepEqual(labels(items), ['99%', 'A 0%', 'B under 1%', 'C 1%', 'D'])
+  assert.deepEqual(labels(items), ['99%', 'A', '0%', 'B', 'under 1%', 'C', '1%', 'D'])
 })
 
 test('a slice that is almost everything is still a circle, and still a ring', async () => {
@@ -106,11 +106,11 @@ test('below 180 pixels the phone scrolls with a readable pie', async () => {
 })
 
 test('even at text position zero two halves never put their shares on top of one another', async () => {
-  assert.deepEqual(labels(await draw([1, 1], { textPosition: 0 })), ['A 50%', 'B 50%'])
+  assert.deepEqual(labels(await draw([1, 1], { textPosition: 0 })), ['A', '50%', 'B', '50%'])
 })
 
 test('a share over both cuts goes to the key, and the only slice keeps its share there', async () => {
-  assert.deepEqual(labels(await draw([55, 45], { textPosition: 0 })), ['A 55%', 'B 45%'])
+  assert.deepEqual(labels(await draw([55, 45], { textPosition: 0 })), ['A', '55%', 'B', '45%'])
   assert.deepEqual(labels(await draw([1], { textPosition: 0 })), ['100%', 'A'])
 })
 
@@ -125,6 +125,14 @@ test('an empty name still has a row and quoted names stay plain text in the auth
   const { picture } = value(await layout(view, 720))
   const { children } = parseMarked(picture.svg, 1)
   const key = children.filter(item => item.name === 'text' && item.attributes.fill === 'own0')
-  assert.deepEqual(labels(key), ['', '1', '<東京 & "雨">', '1'])
-  assert.equal(Number(key[2].attributes.y) - Number(key[0].attributes.y), 40)
+  assert.deepEqual(labels(key), ['1', '<東京 & "雨">', '1'])
+  assert.equal(Number(key[1].attributes.y) - Number(key[0].attributes.y), 40)
+})
+
+test('a share is never 100% while another slice has something', async () => {
+  const values = [9970, 20, 0]
+  assert.deepEqual(labels(await draw(values)), ['over 99%', 'A', 'B', 'under 1%', 'C', '0%'])
+  const { html } = pieWords(pie(values).picture.data)
+  assert.match(html, /over 99%/)
+  assert.doesNotMatch(html, /100%/)
 })

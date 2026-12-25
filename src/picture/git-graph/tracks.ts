@@ -85,7 +85,8 @@ function connections(nodes: Step[], captions: Caption[], turn: boolean, down: bo
         continue
       }
       if (copy && down && from.lane !== to.lane) {
-        const x = from.x + 18 * Math.sign(to.x - from.x)
+        // Less than half the way to the next lane, so a copy from there never shares these dots.
+        const x = from.x + 14 * Math.sign(to.x - from.x)
         const points: Point[] = [[from.x, from.y], [x, from.y], [x, to.y], [to.x, to.y]]
         paths.push({ lane: from.lane, points, copy, merge })
         continue

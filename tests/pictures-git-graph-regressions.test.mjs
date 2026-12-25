@@ -6,6 +6,7 @@ import { compile, prepare } from '@steamfield/relay'
 import { parse } from '@steamfield/relay/source'
 import { renderFigure, renderSvg } from '@steamfield/relay/render'
 import { parseMarked } from '../dist/picture/svg.js'
+import { pictureWords } from '../dist/render/picture-text.js'
 import { webServer } from '../scripts/web/server.mjs'
 import { value } from './fixtures.mjs'
 import { docsExamples } from './pictures-fixtures.mjs'
@@ -230,12 +231,14 @@ describe('mistakes', () => {
     assert.deepEqual(value(parse(source)).warnings.map(({ message }) => message), ['Relay ignores these settings: init.'])
   })
 
-  test('a commit can have 1000 tags and no more', async () => {
+  test('a graph can have 1000 tags and no more', async () => {
     const tagged = (count) => compile(graph('commit' + ' tag:"v"'.repeat(count)))
     value(await tagged(3))
+    const split = graph(...many(2, (i) => `commit id:"${i}"` + ' tag:"v"'.repeat(501)))
+    assert.equal((await compile(split)).diagnostics[0].code, 'E_LIMIT')
     const { diagnostics } = await tagged(1001)
     assert.deepEqual(diagnostics.map(({ code, message }) => [code, message]),
-      [['E_LIMIT', 'A diagram can have up to 1000 tags on a commit.']])
+      [['E_LIMIT', 'A diagram can have up to 1000 tags.']])
   })
 
   test('100 commits and 12 branches are drawn', async () => {
@@ -277,10 +280,10 @@ test('the list says what happened, with the message beside an ID', async () => {
   )
   const html = value(renderFigure(value(await compile(source)), { instanceId: 'git', theme: 'light' }))
   const list = /<ol>.*?<\/ol>/s.exec(html)[0]
-  assert.equal(list, '<ol><li>a1: Fix &lt;totals&gt;, on main</li><li>Commit 2, on b, tagged x and y, undone</li>' +
+  assert.equal(list, '<ol><li>a1: Fix &lt;totals&gt;, on main</li><li>Commit 2, on b, tagged x and y, undoes a change</li>' +
     '<li>c, on main</li><li>M: b merged into main</li></ol>')
   const spoken = /<desc[^>]*>(.*?)<\/desc>/s.exec(value(renderSvg(value(await compile(source)), { layout: 'wide' })))[1]
-  assert.match(spoken, /a1: Fix &lt;totals&gt;, on main\. Commit 2, on b, tagged x and y, undone\. c, on main\. M: b merged into main\./)
+  assert.match(spoken, /a1: Fix &lt;totals&gt;, on main\. Commit 2, on b, tagged x and y, undoes a change\. c, on main\. M: b merged into main\./)
 })
 
 test('the words name the branches without a commit', async () => {
@@ -642,4 +645,19 @@ test('branches from one commit leave before the next commit on its row, and neve
       if (i) assert.ok(x < forks[i - 1][0], 'a lower branch leaves first')
     }
   }
+})
+
+test('two copies that go opposite ways between the same two branches never share their dots', async () => {
+  const source = graph('commit id:"Start"', 'branch one', 'commit id:"Fix one"', 'checkout main', 'branch two',
+    'commit id:"Fix two"', 'checkout one', 'cherry-pick id:"Fix two"', 'checkout two', 'cherry-pick id:"Fix one"')
+  const { svg } = value(await compile(source)).layouts.compact.picture
+  const dots = [...svg.matchAll(/<path d="M([\d.]+),[\d.]+[^"]*"[^>]*stroke-dasharray/g)].map(([d]) =>
+    [...d.matchAll(/([\d.]+),[\d.]+/g)].map(([, x]) => Number(x)))
+  const upright = dots.slice(0, 2).map((xs) => xs.find((x, i) => xs.indexOf(x) !== i && x !== xs[0] && x !== xs.at(-1)))
+  assert.ok(Math.abs(upright[0] - upright[1]) >= 6, String(upright))
+})
+
+test('the list says which commit its author marked', async () => {
+  const view = value(parse(graph('commit id:"A" type: HIGHLIGHT', 'commit id:"B" type: REVERSE')))
+  assert.match(pictureWords(view).html, /A, on main, marked by the author<.*B, on main, undoes a change</)
 })

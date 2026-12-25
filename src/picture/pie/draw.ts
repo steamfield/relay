@@ -34,7 +34,8 @@ function legend(layout: Layout, fills: string[], color: string, stroke: string) 
     return element('rect', { ...sample, fill: 'face' }) +
       element('rect', { ...sample, fill: fills[i], transform: 'translate(4,4)' }) +
       element('rect', { ...sample, fill: 'none', stroke, 'stroke-width': 1.25 }) +
-      words(row.lines, x + 48, y + 15, { color, size: 15, weight: 600 }) +
+      words(row.lines.filter(Boolean), x + 48, y + 15, { color, size: 15, weight: 600 }) +
+      (row.percent ? words([row.percent], x + 48 + row.after, y + 15 + (row.lines.length - 1) * 19.5, { color, size: 15 }) : '') +
       (row.value ? words([row.value], x + key.width, y + 15, { color, size: 14, anchor: 'end' }) : '')
   }).join('')
 }

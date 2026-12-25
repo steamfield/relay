@@ -124,7 +124,7 @@ function defineTests() {
     assert.doesNotMatch(picture.svg, /#/)
   })
 
-  const percentages = ({ picture: { svg } }) => [...svg.matchAll(/>([\d.]+%)<\/text>/g)].map(([, words]) => words)
+  const percentages = ({ picture: { svg } }) => [...svg.matchAll(/text-anchor="middle"[^>]*>([\d.]+%)<\/text>/g)].map(([, words]) => words)
   const withValues = (values) => {
     const view = withSlices(values.map((_, i) => 'Slice ' + i))
     const slices = values.map((value, i) => ({ name: 'Slice ' + i, value }))
@@ -135,7 +135,7 @@ function defineTests() {
     for (const width of [328, 720]) {
       const drawing = await drawn(withValues([1, 1, 98]), width)
       assert.deepEqual(percentages(drawing), ['98%'])
-      assert.deepEqual(legend(drawing), ['Slice 0 1%', 'Slice 1 1%', 'Slice 2'])
+      assert.deepEqual(legend(drawing), ['Slice 0', '1%', 'Slice 1', '1%', 'Slice 2'])
     }
   })
 
@@ -156,7 +156,7 @@ function defineTests() {
     assert.equal(percentages(await drawn(withValues(Array(6).fill(1)), 720)).length, 6)
     const crowded = await drawn(withValues(Array(24).fill(1)), 720)
     assert.deepEqual(percentages(crowded), [])
-    assert.ok(legend(crowded).every(row => row.endsWith(' 4%')))
+    assert.ok(legend(crowded).filter(words => words === '4%').length === 24)
   })
 
   test('changing a view during its drawing changes nothing', async () => {
@@ -255,7 +255,7 @@ function defineTests() {
 
   test('24 slices are drawn, and one more is over the limit', async () => {
     const names = Array.from({ length: 25 }, (_, i) => 'Slice ' + i)
-    assert.equal(legend(await drawn(withSlices(names.slice(1)), 1088)).length, 24)
+    assert.equal(legend(await drawn(withSlices(names.slice(1)), 1088)).filter(words => words.startsWith('Slice')).length, 24)
     assert.deepEqual(await refusal(withSlices(names)), {
       code: 'E_LIMIT',
       message: 'A diagram can have up to 24 slices.',

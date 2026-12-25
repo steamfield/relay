@@ -227,7 +227,7 @@ test('the list explains a copy and an undone commit with both an ID and a messag
   const scene = value(await compile(copies + '\ncommit id:"a1" msg:"Fix the totals" type:REVERSE'))
   const page = await open(t, value(renderFigure(scene, { instanceId: 'copies' })), { scripts: false })
   assert.deepEqual(await page.locator('figcaption ol > li').allTextContents(), [
-    'Start, on main', 'Card form, on payments', 'Card form copied to main', 'a1: Fix the totals, on main, undone',
+    'Start, on main', 'Card form, on payments', 'Card form copied to main', 'a1: Fix the totals, on main, undoes a change',
   ])
 })
 
