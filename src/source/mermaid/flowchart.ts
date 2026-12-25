@@ -10,7 +10,7 @@ import type {
 } from '@mermaid-js/diagram-flowchart/language'
 import type { Diagnostic, Edge, Part, Span, View } from '../../contract.js'
 import { encoded, linkId } from '../../links.js'
-import { stillGraph, storyGraph } from '../../payload/limits.js'
+import { longLabel, stillGraph, storyGraph } from '../../payload/limits.js'
 import type { Notice } from '../notices.js'
 import { fail } from '../syntax.mjs'
 import { addAccessible } from './accessible.js'
@@ -23,6 +23,7 @@ import { readPart, refuseKeyword } from './parts.js'
 import { pictureWarnings, shapeRange, type Pictures } from './shapes.js'
 import { refuseOtherDiagram } from './header.js'
 import { readDirection, readPreamble } from './preamble.js'
+import { warnLong } from './reading.js'
 import { readStyles, type WrittenStyles } from './styles.js'
 
 type Node = ReturnType<typeof readPart> & Pick<Part, 'group' | 'href'>
@@ -69,8 +70,6 @@ interface Reading extends Pick<View, 'accessible'> {
   embeds: Embed[]
   mentions: Graph['mentions']
 }
-
-const titleLimit = 80
 
 /** Parses the graph, and explains a keyword used as an ID better than Mermaid's own error does. */
 function parseNamed(source: string, locate: Locate): Tree {
@@ -295,14 +294,15 @@ export function readFlowchart(source: string, { story }: { story: boolean }): Gr
     const repair = 'Move some of them inside another part.'
     warnings.push({ code: 'W_CROWDED', places: [headerRange], message, repair })
   }
-  const long = nodes.find(({ label }) => [...label].length > titleLimit)
+  const long = nodes.find(({ label }) => [...label].length > longLabel)
   if (long)
     fail(
       'E_LIMIT',
       long.idRange,
-      'The node title exceeds 80 code points.',
+      'The node title exceeds ' + longLabel + ' code points.',
       'Give the node a shorter explicit label.',
     )
+  warnLong(warnings, nodes, 'part name')
   return {
     title,
     ...(reading.accessible && { accessible: reading.accessible }),

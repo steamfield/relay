@@ -3,7 +3,7 @@ import type { Box, Content, Geometry, Part, Point, View } from '../contract.js'
 import { linkEnds } from '../groups.js'
 import { labelLine, messageLine, onOutline } from '../outline.js'
 import { check, id, list, nullable, number, oneOf, optional, record, same, text } from './check.js'
-import type { Limits } from './limits.js'
+import { longLabel, type Limits } from './limits.js'
 
 /** A place along one axis, in CSS pixels. */
 export const position = number(0, 65536, false)
@@ -13,7 +13,7 @@ export const point = { x: position, y: position }
 /** The fields of a named size. */
 export const rect = { id, w: extent, h: extent }
 /** Text as it was broken into lines for drawing. */
-export const lines = list(text(256), 256)
+export const lines = list(text(longLabel), longLabel)
 /** Fields of the text and rows inside a box. */
 export const content = {
   ...rect,
@@ -30,7 +30,7 @@ export const content = {
 export const routeFields = (limits: Limits) => ({
   key: text(32768),
   points: list(record(point), 512, 2),
-  label: nullable(record({ ...point, lines: optional(list(text(80), limits.labelLines, 2)) })),
+  label: nullable(record({ ...point, lines: optional(list(text(limits.linkText), limits.labelLines, 2)) })),
   messages: optional(list(record({ ...point, step: id, lines, width: position }), 40)),
   distances: list(number(0, 50000000, false), 512, 2),
 })

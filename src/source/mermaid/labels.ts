@@ -2,19 +2,19 @@
 import type { FlowLabelNode } from '@mermaid-js/diagram-flowchart/language'
 import { emphasisAt, entityAt, Style } from '@mermaid-js/core/text'
 import type { Span } from '../../contract.js'
+import { shortLabel } from '../../payload/limits.js'
 import { fail } from '../syntax.mjs'
 import type { Locate, Range } from './parse.js'
+import { withoutFormatting } from './tags.js'
 
 /** The quotes around each way to write a label. */
 const quotes = { text: '', string: '"', markdown: '"`' }
-const tag = /<[a-z/!?]/i
-const breakTag = /<br\s*\/?>/gi
+const breakTag = /<br[ \t]*\/?>/gi
 /** Mermaid starts a new line at a written `\n` too. */
 const lineBreak = /[\r\n]|\\n/i
 /** A link, an image or a list item, which only a Markdown label can hold. */
 const richMarkdown = /\[[^[\]]*\]\(|^\s*[-*] /
 const escapable = /[!-/:-@[-`{-~]/
-const linkLimit = 80
 /** Link text covers part of the drawing, so it stays small enough to go beside its line. */
 const linkLines = 5
 /** What Mermaid's decoder gives for a null character or half of a pair, and the two ways to ask for it by number. */
@@ -83,9 +83,10 @@ const withoutBlanks = (text: string) =>
 /** Reads text whose breaks are already a `\n`, and refuses what Relay can't show. */
 function shown({ text: source, markdown, range }: WrittenText, limit: number, repair: string, locate: Locate) {
   const at: Span = locate(range)
-  if (tag.test(source) || (markdown && richMarkdown.test(source)))
+  const plain = withoutFormatting(source)
+  if (plain === undefined || (markdown && richMarkdown.test(plain)))
     fail('E_UNSUPPORTED', at, 'Relay can’t draw this tag, link or list in a label yet.', repair)
-  const text = decoded(source.replaceAll('\t', ' '), markdown)
+  const text = decoded(plain.replaceAll('\t', ' '), markdown)
   if (text === undefined || /[^\P{Cc}\n]/u.test(text))
     fail('E_SYNTAX', at, 'A label can’t hold a control character.', 'Remove the entity code for it.')
   const label = withoutBlanks(text)
@@ -118,9 +119,8 @@ export function readLabel(label: FlowLabelNode, limit: number, source: string, l
  */
 export function readLines(text: WrittenText, limit: number, locate: Locate) {
   const repair = 'Write plain text, with <br/> for a new line.'
-  if (lineBreak.test(text.text))
-    fail('E_UNSUPPORTED', locate(text.range), 'Relay can’t draw this line break.', repair)
-  return shown({ ...text, text: text.text.replace(breakTag, '\n') }, limit, repair, locate)
+  const lines = text.text.replace(/\r\n?|\\n/gi, '\n').replace(breakTag, '\n')
+  return shown({ ...text, text: lines }, limit, repair, locate)
 }
 
 /** Reads the name of a part from its brackets, as `readLines` does. */
@@ -134,7 +134,7 @@ export function readName(label: FlowLabelNode, limit: number, source: string, lo
  * @throws An error with a `diagnostic` at the label when it's too long, or has more lines than fit beside a link.
  */
 export function readLinkText(label: FlowLabelNode, source: string, locate: Locate) {
-  const read = readLines(written(label, source), linkLimit, locate)
+  const read = readLines(written(label, source), shortLabel, locate)
   if (read.text.split('\n').length > linkLines)
     fail('E_LIMIT', read.range, 'Link text has more than ' + linkLines + ' lines.', 'Remove a line break.')
   return read

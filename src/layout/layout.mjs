@@ -1,4 +1,5 @@
 /** Fit an authored view into a measured article slot without scaling its type. */
+import { shortLabel } from '../payload/limits.js'
 import { circular } from '../outline.js'
 import { LayoutError } from './error.js'
 import { sheetsOf, sizeOf, wordWidth, wrapLinkText } from './type.mjs'
@@ -164,9 +165,11 @@ function plans(view, rows, width, dense, large) {
   }
   // Without messages to place, a phone can keep the authored direction or put branches side by side.
   if (width < 500 && !view.story) {
+    const long = view.nodes.some(({ label }) => [...label].length > shortLabel)
     const sideways = { across: true, compact: true, tight: true, cap: 110 }
     const down = { compact: true, tight: true, cap: Math.floor((width - 42) / 2) }
     return [
+      ...(long ? [{ compact: true, cap: width - 24 }] : []),
       ...(['LR', 'RL'].includes(view.direction) ? [sideways, { ...sideways, snug: true }] : []),
       down,
       { ...down, cap: 100 },

@@ -4,7 +4,7 @@ import { readDay } from '../plan-dates.js'
 import { idsIn } from '../paths.js'
 import { check, id, lines, list, oneOf, optional, path, record, text, unique } from './check.js'
 import { checkDrawings, ganttGeometry, mostMarkers, mostIntervals } from './gantt-geometry.js'
-import { ganttLimits } from './limits.js'
+import { ganttLimits, longLabel } from './limits.js'
 import { accessible, nodeFields, sceneFields, type SceneType } from './scene.js'
 import { mark } from './views.js'
 
@@ -18,7 +18,7 @@ const node = record({
   owners: list(id, 0),
   details: list(id, 0),
 })
-const name = lines(80)
+const name = lines(longLabel)
 const changes = record({
   view: path,
   parts: list(record({ id, name }), 6),

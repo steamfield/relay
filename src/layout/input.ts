@@ -1,7 +1,9 @@
 /** Check the placement inventory before building any engine objects. */
 import { partsWithin } from '../groups.js'
 import type { Group, Inside, Plan, SequenceItem, View } from '../contract.js'
-import { classLimits, erLimits, ganttLimits, mostRows, pictureLimits, stillGraph, storyGraph } from '../payload/limits.js'
+import {
+  classLimits, erLimits, ganttLimits, longLabel, mostRows, pictureLimits, shortLabel, stillGraph, storyGraph,
+} from '../payload/limits.js'
 import { shapes } from '../outline.js'
 import { checkPicture } from '../picture/input.js'
 import { planLimit, readDay, startOfWeek } from '../plan-dates.js'
@@ -34,7 +36,7 @@ const sequence = {
   groups: 12,
   links: 60,
   // A message has a row to itself, so it can break as often as its author likes.
-  lines: 80,
+  lines: longLabel,
   ends: [...ends, 'half-top', 'half-bottom'],
   kinds: [...kinds, 'person'],
 }
@@ -288,13 +290,14 @@ export function validateGraph(view: View) {
     !['LR', 'RL', 'TB', 'BT'].includes(view.direction)
   )
     invalid('graph')
+  const nameLimit = view.type === undefined ? longLabel : shortLabel
   const ids = new Set(view.nodes.map((node) => node?.id))
   if (ids.size !== view.nodes.length) invalid('node IDs')
   for (const n of view.nodes) {
     if (
       !n ||
       !id(n.id) ||
-      !lines(n.label, isNote(n) || (view.type === 'class' && n.shape === 'note') ? longestNote : 80) ||
+      !lines(n.label, isNote(n) || (view.type === 'class' && n.shape === 'note') ? longestNote : nameLimit) ||
       !n.label.trim() ||
       !text(n.subtitle, allowed.subtitle ?? 40) ||
       !shapes.includes(n.shape) ||
@@ -372,7 +375,7 @@ export function validateGraph(view: View) {
       !['solid', 'dotted'].includes(edge.style) ||
       !['normal', 'thick'].includes(edge.weight) ||
       typeof edge.heavy !== 'boolean' ||
-      !lines(edge.label, 80) ||
+      !lines(edge.label, view.type === 'sequence' ? longLabel : shortLabel) ||
       edge.label.split('\n').length > allowed.lines ||
       (edge.ends && (!allowed.ends.includes(edge.ends.from) || !allowed.ends.includes(edge.ends.to)))
     )
