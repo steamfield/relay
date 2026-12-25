@@ -177,7 +177,10 @@
 @container relay (max-width:640px) {
   .relay-stage { gap: 6px }
   .relay-controls { display: contents }
-  .relay-controls .relay-steps { order: -1; margin-bottom: 8px }
+  /* The next arrow stays at the end of the last line, so it never wraps to a line of its own. */
+  .relay-controls .relay-steps { order: -1; margin-bottom: 8px; position: relative; padding-right: 36px }
+  .relay-controls .relay-steps > button:last-child { position: absolute; right: 4px; bottom: 0 }
+  .relay-controls .relay-link { flex-basis: 22px; min-width: 22px }
   .relay-controls .relay-stop { padding-inline: 9px }
   .relay-controls .relay-dock {
     display: flex;
