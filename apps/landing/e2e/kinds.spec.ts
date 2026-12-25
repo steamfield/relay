@@ -21,8 +21,8 @@ const EVERY_KIND = {
   Flowchart: "Urgent?",
   Class: "Notifier",
   Pie: "42%",
-  Timeline: "Market stall",
-  "Git graph": "search",
+  Timeline: "Growing",
+  "Git graph": "refunds",
 };
 
 test.describe("the pointer's tour", { tag: "@desktop" }, () => {
