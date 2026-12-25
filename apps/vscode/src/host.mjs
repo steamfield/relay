@@ -5,6 +5,7 @@ import { basename } from 'node:path'
 import { spelledPath } from '@steamfield/relay/source'
 import { renderSvg } from '@steamfield/relay/render'
 import { matches, panelTarget, cursorTarget } from './protocol.mjs'
+import { languageFeatures } from './language.mjs'
 import { renamer } from './rename.mjs'
 import { drawing, onDrawingChange, theme } from './settings.mjs'
 import { allViews } from './views.mjs'
@@ -302,6 +303,7 @@ export function activate(context) {
       views.open(editor.document)
     }),
     languages.registerRenameProvider('markdown', rename),
+    languageFeatures(context, notice),
     register('relay.insertDiagram', async () => {
       const editor = markdown()
       if (!editor) return

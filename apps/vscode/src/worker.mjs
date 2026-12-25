@@ -1,6 +1,6 @@
 /** Compile editor requests away from the extension thread. */
 import { parentPort } from 'node:worker_threads'
-import { partAt, renamePart, renderSheet } from '@steamfield/relay/author'
+import { completionsAt, explainAt, partAt, renamePart, renderSheet } from '@steamfield/relay/author'
 import { compileDocument } from '@steamfield/relay/markdown'
 import { renderMarkdown } from '@steamfield/relay/reader'
 import { validateDocument } from '@steamfield/relay/validate'
@@ -117,7 +117,10 @@ function repair({ text, items }) {
   return { choices: items.map((item) => repairChoice(text, item)) }
 }
 
-const jobs = { preview, sheet, part, rename, repair }
+const complete = ({ text, offset }) => ({ items: completionsAt(text, offset) })
+const explain = ({ text, offset }) => ({ explanation: explainAt(text, offset) })
+
+const jobs = { preview, sheet, part, rename, repair, complete, explain }
 
 // Each worker belongs to a single panel or feature. Never run the layout engine on VS Code's extension thread.
 parentPort.on('message', async ({ op, ticket, ...input }) => {

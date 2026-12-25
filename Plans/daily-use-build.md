@@ -55,6 +55,7 @@ Error model:
     src/author/commands.ts               each %%@ command: its form, one sentence, the types it works in; data only
     src/author/complete.ts               what can be typed at an offset; pure
     src/author/explain.ts                what the command at an offset does; pure
+    src/author/cursor.ts                 finds the fence, the view, the command and the argument at an offset; pure
     apps/vscode/src/problems.mjs         reports problems for open Markdown files, with or without a preview
     apps/vscode/src/language.mjs         completion and hover providers, over the worker
     apps/vscode/syntaxes/relay.json      highlights Mermaid and %%@ lines inside a fence
@@ -62,6 +63,7 @@ Error model:
 
     apps/cli/src/preview/protocol.ts     the types the server and the page share
     apps/cli/src/preview/files.ts        reads, watches and saves the files preview was started with
+    apps/cli/src/preview/access.ts       whether a request may be answered; pure
     apps/cli/src/preview/server.ts       HTTP: the page, the files, a stream of changes
     apps/cli/src/core/preview.ts         `relay preview`: starts the server and opens the page
     apps/cli/src/commands/preview.ts     flags and help
@@ -89,6 +91,7 @@ The preview's protocol, version 1. All under `/api/`, all with `Authorization: B
 ### Phase 1: ordinary Mermaid, in many files (MVP)
 
 Demo: `node dist/cli/relay.js check <another repository>/docs <another repository>/plans`
+Scaffold: 4a1f11ca8daa9dcaec5148ad66361b79efe53f15
 Test cases:
 
 - One file with only unmarked fences lists its diagrams and exits 0.
@@ -113,8 +116,8 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | apps/cli/src/commands/, apps/cli/src/core/, apps/cli/src/services/, apps/cli/src/mcp/, apps/cli/src/guide/, apps/cli/src/errors.ts, apps/cli/tests/, apps/cli/e2e/ | contracts, apps/cli/src/services/source.ts, apps/cli/src/core/check.ts | | astra | pending | | `rr cli` passes |
-| b | M | src/source/mermaid/, src/payload/, src/layout/, src/render/, src/story/, tests/long-names.test.mjs, tests/label-tags.test.mjs, tests/mermaid.test.mjs, tests/sequence-source.test.mjs, tests/state-source.test.mjs, tests/er-source.test.mjs, tests/class-source.test.mjs | contracts, src/source/mermaid/labels.ts, src/layout/measure.mjs | | astra | pending | | the new tests and every source test pass |
+| a | M | apps/cli/src/commands/, apps/cli/src/core/, apps/cli/src/services/, apps/cli/src/mcp/, apps/cli/src/guide/, apps/cli/src/errors.ts, apps/cli/tests/, apps/cli/e2e/ | contracts, apps/cli/src/services/source.ts, apps/cli/src/core/check.ts | | astra | running | deliver/daily-use-1a | `rr cli` passes |
+| b | M | src/source/mermaid/, src/payload/, src/layout/, src/render/, src/story/, src/source/notices.ts, tests/source.test.mjs, tests/long-names.test.mjs, tests/label-tags.test.mjs, tests/mermaid.test.mjs, tests/sequence-source.test.mjs, tests/state-source.test.mjs, tests/er-source.test.mjs, tests/class-source.test.mjs | contracts, src/source/mermaid/labels.ts, src/layout/measure.mjs | | astra | running | deliver/daily-use-1b | the new tests and every source test pass |
 
 #### Lane a brief: the command
 
@@ -159,30 +162,126 @@ Test cases:
 
 Demo: `node apps/vscode/build.mjs`, then install the file it prints in Cursor and open a Markdown file.
 Depends on: phase 1
+Test cases:
+
+- A Markdown file with a broken marked fence shows an error in Problems without the preview. A broken ordinary fence shows a warning.
+- Fixing it clears the problem. Closing the file clears its problems. Two open files keep their own problems.
+- Opening, moving and closing the preview leaves the problems of every open file in place, without a double.
+- A file without a `mermaid` fence starts no worker. A document from Git's side of a diff, or over 2 MiB, isn't checked.
+- Typing quickly checks the last text only, and a slow answer for older text is dropped.
+- A Quick Fix works without the preview.
+- A worker that stops is reported once, and the next edit checks again.
+- After `%%@` every command this diagram type takes is offered, and none it refuses. In a sequence there is no `send`, in an ER diagram no `step`.
+- `%%@send ` offers parts with links, and after `->` only parts linked to the sender. `%%@state api ` offers the five states. `%%@kind api ` offers the seven kinds. `%%@poster ` offers step IDs. `%%@same api ` and `%%@changes task ` offer paths.
+- An ID with a dot, a space or a quote is written so that Relay reads it back.
+- Completion works on an unfinished line, in a view inside a part, in a quote or a list, with CRLF, and next to another broken line.
+- Nothing is offered in prose, in a graph line, inside quoted text, or in a fence of another language.
+- Hovering a command shows its form and one sentence. Hovering anything else shows nothing.
+- `%%@step`, IDs, quoted text, arrows and Mermaid's comments each get a scope inside a `mermaid` fence with backticks or tildes, indented or in a list, and nothing changes outside it. The fence's end ends it.
+- Each snippet, inserted into an empty file, is checked by Relay without a warning.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | apps/vscode/src/problems.mjs, apps/vscode/src/host.mjs, tests/vscode-problems.test.mjs, tests/vscode.test.mjs | contracts, apps/vscode/src/compiler.mjs | | astra | pending | | |
-| b | M | src/author/commands.ts, src/author/complete.ts, src/author/explain.ts, apps/vscode/src/language.mjs, tests/complete.test.mjs, tests/vscode-language.test.mjs | contracts, src/source/commands.mjs, src/author/mentions.ts | | astra | pending | | |
-| c | S | apps/vscode/syntaxes/, apps/vscode/snippets/, tests/vscode-grammar.test.mjs | contracts, Language.md | | astra | pending | | |
+| a | M | apps/vscode/src/problems.mjs, apps/vscode/src/host.mjs, apps/vscode/src/worker.mjs, apps/vscode/src/compiler.mjs, tests/vscode-problems.test.mjs, tests/vscode.test.mjs, tests/vscode-editor.mjs | contracts | | astra | pending | | `rr t` passes for the owned tests |
+| b | M | src/author/commands.ts, src/author/complete.ts, src/author/explain.ts, src/author/cursor.ts, apps/vscode/src/language.mjs, tests/complete.test.mjs, tests/vscode-language.test.mjs | contracts, src/source/commands.mjs, src/author/mentions.ts | | astra | pending | | `rr t` passes for the owned tests |
+| c | S | apps/vscode/syntaxes/, apps/vscode/snippets/, tests/vscode-grammar.test.mjs | contracts, Language.md | | astra | pending | | `rr t` passes for the owned test |
 
-The scaffold owns what makes the extension load: `apps/vscode/package.json` (publisher `steamfield`, engine `^1.128.0`, `onLanguage:markdown`, the grammar and the snippets), `apps/vscode/build.mjs`, the job table in `apps/vscode/src/worker.mjs`, the exports of `@steamfield/relay/author`, `tests/candidate/`, and the publisher and engine written in `scripts/candidate/desktop/`.
+The scaffold holds what makes the extension load: `apps/vscode/package.json` (publisher `steamfield`, engine `^1.128.0`, `onLanguage:markdown`, the grammar and the snippets), `apps/vscode/build.mjs`, the `complete` and `explain` jobs in the worker, the registration of `languageFeatures` in the host, the exports of `@steamfield/relay/author`, `tests/candidate/consumer.test.mjs`, the publisher and engine in `scripts/candidate/desktop/`, and three dev dependencies for the grammar tests.
 
-(Briefs are written while phase 1 runs.)
+#### Lane a brief: problems without a preview
+
+- Goal: Problems lists what's wrong in every open Markdown file with diagrams, whether or not the preview is open.
+- Interface: `problems.mjs` exports `problems(context, notice)`, which returns `{ findingsFor(document), dispose }` and owns the one diagnostic collection. The host starts it and the preview no longer writes diagnostics. A new worker job `problems` returns `{ findings }` from `prepareDocument(text, { plain: 'warn', width })`. The preview, the sheet, the part and the rename jobs read with `plain: 'warn'` or `mode: 'warn'` too, so all agree.
+- Behavior: check on activation for files already open, on open, 300 ms after the last edit, and when `relay.columnWidth` changes. Schemes `file` and `untitled` only. One worker, one document at a time, the active editor's first. An edit to a document that waits replaces its request. A problem about `relay.colors` isn't about the document, so it stays in the preview.
+- Entry points: the preview's `compile`, `refresh` and dispose all touch the collection today; Quick Fix and `relay.applyRepair` take findings from the preview's result.
+- Invalid inputs: an empty file, a file closed while it is checked, a language changed from or to Markdown, a worker that exits.
+- Mutations: the preview's dispose clears every problem; an answer for an older version is shown; a closed file keeps its problems.
+- Decisions: move the fake editor from `tests/vscode.test.mjs` to `tests/vscode-editor.mjs` so lane b's test can grow its own small one without a conflict. Don't change what existing tests assert, except where an ordinary fence's error is now a warning.
+- Out of scope: problems for files that aren't open, a setting to turn it off, a status bar.
+
+#### Lane b brief: completion and hover
+
+- Goal: someone who has never read the docs can write a story from the editor's suggestions.
+- Interface: `completionsAt(markdown, offset): Completion[]` and `explainAt(markdown, offset): Explanation | undefined`, as typed in the scaffold. `cursor.ts` finds the fence, the view, the command and the argument at an offset, even when that line is unfinished. `language.mjs` registers the providers over a `compiler()` of its own, with `%`, `@`, space, `"` and `.` as trigger characters, and answers `undefined` outside a diagram before it starts a worker.
+- Behavior:
+  - To read a diagram whose current line is unfinished, blank that line with spaces and compile. If that fails, blank every `%%@` line but the marker and the view. If the graph itself is broken, offer commands and fixed values only.
+  - The command table comes with a test that takes the list of commands the parser accepts for each type and compares it with the table, by compiling one document for each pair.
+  - Fixed values (states, kinds, `attention`, `blocked`) come from `src/source/arguments.mjs`; export them there if needed and say so in the report, as that file isn't yours: two lines are allowed.
+  - `detail` is the part's visible name on one line.
+- Entry points: flowchart, sequence, state, ER, class, Gantt, the five pictures; a view inside a part (`mermaid x {`) and a view in a fence of its own (`%%@view shop.orders`); a neighbor with `%%@same`.
+- Invalid inputs: an offset outside the text, in the middle of a surrogate pair, in an unclosed fence, in a fence over 32 KiB; Markdown with a lone surrogate.
+- Mutations: parts of another view are offered; a quoted ID is inserted bare; `send` offers parts without a link; the completion replaces text after the cursor.
+- Out of scope: completion of Mermaid's own syntax, snippets, docs links, fuzzy ranking (the editor does it).
+
+#### Lane c brief: highlighting and snippets
+
+- Goal: a `mermaid` fence in Markdown is colored, and three snippets start a diagram.
+- Interface: `syntaxes/relay.json` is injected into `text.html.markdown`, as the manifest in the scaffold says. `snippets/relay.json` has "Relay flowchart with steps" (`relay-flow`), "Relay sequence" (`relay-sequence`) and "Relay diagram inside a part" (`relay-inside`).
+- Behavior: use the standard scope names themes know: `comment.line`, `keyword.control`, `string.quoted.double`, `entity.name`, `keyword.operator`, `constant.numeric`. A `%%@` line isn't a comment. Its command name is a keyword. The grammar covers headers, `subgraph` and `end`, arrows with IDs and text, brackets, `classDef` and `style`, and the words that open a line in the other types. When unsure, leave the text without a scope.
+- Tests: load the real Markdown grammar from `@shikijs/langs` with `vscode-textmate` and `vscode-oniguruma`, inject ours, and assert tokens. Assert once that the same fence without the injection has none of our scopes.
+- Mutations: a longer fence closes at a shorter one; the grammar runs on after the fence; `%%@step` is a comment.
+- Out of scope: a language of its own for `.mmd` files, semantic tokens, colors.
 
 ### Phase 3: `relay preview`
 
 Demo: `node dist/cli/relay.js preview Examples/shop.md`
 Depends on: phase 1
+Test cases:
+
+- One file, several, a folder and a pattern open the page with those files. A folder lists only the files with diagrams. None is exit 2.
+- The command prints the address, opens the browser unless `--no-open`, and runs until Ctrl-C, which ends it with exit 0 and closes every connection. `--json` prints one line with the address. `--port` picks the port, and a taken one is exit 2.
+- Without a token, with a wrong token, with another `Host` and from another `Origin`, nothing is given and nothing is written.
+- An ID that isn't in the list, a path with `..`, and a link that now points elsewhere are refused.
+- A save keeps CRLF, a byte order mark, the file's permissions and a link's target.
+- A save with an old `base` answers 409 with the text on disk and writes nothing. Two saves at once: one wins, the other gets 409.
+- A file replaced by a rename, as editors do, is one change. A deleted file is reported as gone after 500 ms, and as changed when it comes back.
+- The page follows a change on disk, and keeps the open view, the step and the scroll position.
+- Unsaved edits and a change on disk: the page shows both choices and does nothing until one is chosen. Each choice does what it says.
+- A save that fails says why, and the text stays. The tab warns before it closes with unsaved edits.
+- A dropped connection says so and comes back by itself, and changes in between aren't lost.
+- **Copy reference** copies `docs/refunds.md:14 shop.orders`.
+- Playground on the site behaves and looks as before.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | apps/cli/src/preview/files.ts, apps/cli/src/preview/server.ts, apps/cli/src/core/preview.ts, apps/cli/src/commands/preview.ts, apps/cli/src/errors.ts, apps/cli/tests/preview.test.ts, apps/cli/tests/preview-server.test.ts, apps/cli/e2e/preview.test.ts | contracts, apps/cli/src/services/files.ts, apps/cli/src/core/mcp.ts | | astra | pending | | |
-| b | M | apps/web/local/, apps/web/playground/, scripts/web/local.mjs, tests/preview-page.test.mjs | contracts, apps/web/app.mjs, scripts/web/build.mjs | | astra | pending | | |
+| a | M | apps/cli/src/preview/, apps/cli/src/core/preview.ts, apps/cli/src/commands/preview.ts, apps/cli/src/cli.ts, apps/cli/src/bin.ts, apps/cli/src/errors.ts, apps/cli/src/services/host.ts, apps/cli/src/platform/, apps/cli/tests/, apps/cli/e2e/ | contracts, apps/cli/src/services/files.ts, apps/cli/src/core/mcp.ts | | astra | pending | | `rr cli` passes |
+| b | M | apps/web/local/, apps/web/playground/, scripts/web/, apps/cli/build.mjs, tests/preview-page.test.mjs, tests/playground.test.mjs | contracts, apps/web/app.mjs, scripts/web/build.mjs | | astra | pending | | `rr t` passes for the owned tests and every `tests/playground*.test.mjs` |
 
-The scaffold owns `apps/cli/src/preview/protocol.ts`, `apps/cli/build.mjs`, the package's `files`, and wiring the command into `apps/cli/src/cli.ts`.
+The scaffold holds only `apps/cli/src/preview/protocol.ts`. The protocol settles everything the lanes share: lane a tests against a folder with a small page of its own, and lane b against a small server of its own that speaks the protocol.
 
-(Briefs are written while phase 1 runs.)
+#### Lane a brief: the server
+
+- Goal: `relay preview <paths…>` serves a page and the files on this computer, safely, until it is stopped.
+- Interface: `commands/preview.ts` takes the paths, `--port` and `--no-open`. `preview/files.ts` has the list, the reads, the saves and the watching. `preview/server.ts` has the HTTP and nothing about disks. `preview/access.ts` decides whether a request may be answered; pure. `Host` gets `previewPage`, the folder with the page (`dist/preview` beside the command).
+- Behavior:
+  - Listen on `127.0.0.1` only, on a free port unless one is given. The token is 32 random bytes in base64url, compared in constant time.
+  - The page's own files need no token, and are only the files in that folder, with their types, `no-store`, `nosniff`, `Referrer-Policy: no-referrer` and `Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`.
+  - The real path of each file is fixed at the start. Every read and save checks that the name still leads there.
+  - A save goes through `replaceFile`, which writes a copy and moves it into place. Saves to one file run one at a time.
+  - Watch the folder of each file, not the file, because a replaced file ends a watch on it. Compare the hash, so a touch isn't a change. The page's own save isn't sent back as a change.
+  - A body over 2 MiB is refused before it's read to the end. A save that isn't well-formed text is 400.
+  - A folder is searched once, at the start. The Finder from phase 1 does it.
+- Invalid inputs: `-`, no path, over 200 files, a method the address doesn't take, a body that isn't JSON, extra fields, a client that leaves in the middle of a stream.
+- Mutations: the `Host` check is dropped; the token is compared by its start; a save skips the check of `base`; a link swapped after the start is followed.
+- Out of scope: HTTPS, other machines, new files, deleting, live updates of the file list, writing outside the list.
+- Review: `lane`, because it writes to the person's files and guards them against other pages.
+
+#### Lane b brief: the page
+
+- Goal: Playground on a local file: it follows the file, and saves to it.
+- Interface: `mountPlayground` gets options for a host that owns the text: a **Save** button with its state in place of the download, `replace(markdown)` that keeps the view, the step, the scroll and the cursor's line, `text()`, and `markSaved()`. Without them it behaves exactly as today. `local/connection.mjs` speaks the protocol. `local/document.mjs` decides what a change on disk means, given what is saved, edited and on disk; pure and tested without a browser. `local/app.mjs` wires the page. `scripts/web/local.mjs` exports `buildLocalPage({ output })`, which returns the bundle's inputs, and `apps/cli/build.mjs` calls it for `dist/preview/` and adds its inputs to `.qa/cli-inputs.json`.
+- Behavior:
+  - The token is read from the address and kept in memory, and stays in the address so a reload works. Without a token the page says to run `relay preview` again.
+  - The header has the file's name, or a menu when there are several, the theme button and nothing that leads off the page. Switching with unsaved edits asks first.
+  - Ctrl-S or Cmd-S saves.
+  - When the file changed under unsaved edits, a bar says "This file changed on disk." with **Keep mine** and **Take the file's**. Keep mine makes the disk's revision the new base, so the next save replaces it. Until then Save is off.
+  - Text identical to what is on disk is never a conflict.
+  - **Copy reference** sits beside the other copy buttons: the file's name, the line of the view's own source, and its path. Without a path of its own, only the file and the line.
+  - Follow DESIGN.md. No borders on a single side, no left bars, no dividers.
+- Size: the package is 1.0 MB packed. Leave the examples, Read and the embed out of the bundle, and share chunks between the page and its worker where esbuild can. Report the packed size of `dist/preview` with `npm pack --dry-run`; 1.2 MB is the most.
+- Invalid inputs: a 401 after the command was restarted, an answer that isn't JSON, a file with only CR line ends, an empty file.
+- Mutations: a change on disk replaces unsaved edits; a failed save marks the text as saved; `replace` resets the step.
+- Out of scope: editing on a phone, several files side by side, a reference to a single part, the hosted Playground's CSP or looks.
 
 ### Phase 4: ready to tag
 
@@ -198,6 +297,8 @@ The version number and `AGENTS.md` are changed inline when the phase lands.
 
 ## Log
 
+- Phases 2 and 3 share one scaffold on the landing branch, without tests, because their files don't overlap and their lanes write their own tests from the lists.
+- Lane 1b asked for `src/source/notices.ts` and `tests/source.test.mjs`, which hold the warning's code and two outdated cases. Given.
 - 25 December 2026. Plan written from `daily-use.md`. The worktree is `.claude/worktrees/daily-use`.
 - The plan critique had eight findings and all held. They changed the long names (only parts and messages grow), where errors become warnings, the limit of 50 fences, `rename`, who owns the extension's manifest, a deleted file in `relay preview`, and the target below. Rejected in part: `review: lane` marks for phase 1, because its phase review blocks the tag and reads the same diff right after. Phase 3's lane a keeps the mark, because it guards the person's files.
 - Mermaid 13.0.0 accepts 149 of the 154 diagrams in the private set. Relay accepts 134 of those, 90%. The 12 label cases bring it to 146, 98%. The other three are a flowchart with over 100 links and two Gantt tasks that end before they start.

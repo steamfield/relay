@@ -8,7 +8,7 @@ import { preview, navigate } from './preview.mjs'
 import { exportSvg } from './export.mjs'
 import { toggle } from './enablement.mjs'
 
-const id = 'relay-local.relay-diagrams'
+const id = 'steamfield.relay-diagrams'
 
 async function verify(desktop, stage, trusted, enabled, report) {
   const status = await desktop.request('status')

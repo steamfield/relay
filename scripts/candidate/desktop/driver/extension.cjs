@@ -6,7 +6,7 @@ const { join } = require('node:path')
 const { connect } = require('node:net')
 const { lookup } = require('node:dns/promises')
 const root = process.env.RELAY_DESKTOP_TEST
-const id = 'relay-local.relay-diagrams'
+const id = 'steamfield.relay-diagrams'
 
 async function probe() {
   const address = await lookup('example.com').catch((error) => error)

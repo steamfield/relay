@@ -105,10 +105,13 @@
     "unified": "11.0.5"
   },
   "devDependencies": {
+    "@shikijs/langs": "4.8.2",
     "esbuild": "0.25.5",
     "playwright-core": "1.63.0",
     "rehype-stringify": "10.0.1",
     "remark-rehype": "11.1.2",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vscode-oniguruma": "2.0.1",
+    "vscode-textmate": "9.4.1"
   }
 }

@@ -21,7 +21,7 @@ const entries = {
   './layout': ['layout'],
   './link': ['LONG_LINK', 'decodeLink', 'diagramsOf', 'encodeLink', 'isLink'],
   './markdown': ['compileDocument', 'editBlock', 'editToken', 'tokenAt'],
-  './author': ['checkMarkdown', 'describe', 'drawView', 'partAt', 'partsNamed', 'renamePart', 'renderSheet', 'summarize'],
+  './author': ['checkMarkdown', 'completionsAt', 'describe', 'drawView', 'explainAt', 'partAt', 'partsNamed', 'renamePart', 'renderSheet', 'summarize'],
   './payload': ['decodeIndex', 'decodeScene', 'encodeIndex', 'encodeScene', 'validateScene'],
   './render': ['renderFigure', 'renderSvg'],
   './figure.css': 'file',

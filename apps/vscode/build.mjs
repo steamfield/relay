@@ -2,7 +2,7 @@
 import { build } from 'esbuild'
 import { archive } from '../../scripts/candidate/archive.mjs'
 import { collectNotices } from '../../scripts/candidate/notices.mjs'
-import { mkdtemp, mkdir, copyFile, readFile, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdtemp, mkdir, copyFile, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -89,6 +89,8 @@ async function stageExtension(dir, notices) {
   ]
   const inputs = [...new Set(bundles.flat())].sort()
   for (const file of ['package.json', 'README.md']) await copyFile(join(here, file), join(extension, file))
+  for (const folder of ['syntaxes', 'snippets'])
+    await cp(join(here, folder), join(extension, folder), { recursive: true })
   await writeFile(join(extension, 'THIRD-PARTY-NOTICES.txt'), await notices(inputs))
   await writeMetadata(dir)
   return inputs

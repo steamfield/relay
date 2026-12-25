@@ -2,16 +2,19 @@
   "name": "relay-diagrams",
   "displayName": "Relay Diagrams",
   "description": "Read, inspect and export animated diagrams in Markdown beside the editor.",
-  "publisher": "relay-local",
+  "publisher": "steamfield",
   "version": "0.1.0",
   "engines": {
-    "vscode": "^1.150.0"
+    "vscode": "^1.128.0"
   },
   "categories": [
     "Visualization",
     "Other"
   ],
   "main": "./host.cjs",
+  "activationEvents": [
+    "onLanguage:markdown"
+  ],
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": true
@@ -21,6 +24,21 @@
     }
   },
   "contributes": {
+    "grammars": [
+      {
+        "scopeName": "markdown.relay.codeblock",
+        "path": "./syntaxes/relay.json",
+        "injectTo": [
+          "text.html.markdown"
+        ]
+      }
+    ],
+    "snippets": [
+      {
+        "language": "markdown",
+        "path": "./snippets/relay.json"
+      }
+    ],
     "commands": [
       {
         "command": "relay.openSidePreview",
