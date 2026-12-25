@@ -88,8 +88,11 @@ function belongs(box: Area, own: Point, marks: Point[]) {
     !marks.some(p => p !== own && (center(p) <= distance || edge(p) <= gap))
 }
 
-function beside(dot: Point, text: string, plot: Plot, marks: Point[], free: (box: Area) => boolean) {
-  const right = plot.x + plot.width
+function beside(dot: Point, text: string, plot: Plot, marks: Point[], lying: boolean,
+  fit: (box: Area) => Area | undefined) {
+  // The tallest bar's label uses the room its amount would have.
+  const top = plot.y - (lying ? 0 : 26)
+  const right = lying ? plot.outerWidth - 2 : plot.x + plot.width
   const bottom = plot.y + plot.height
   const width = wordsWidth(text, 13)
   const height = 17
@@ -97,10 +100,21 @@ function beside(dot: Point, text: string, plot: Plot, marks: Point[], free: (box
   for (const distance of [12, 20]) {
     for (const [dx, dy] of [[0, -1], [0, 1], [1, 0], [-1, 0], [1, -1], [-1, 1], [1, 1], [-1, -1]]) {
       const x = Math.max(plot.x, Math.min(right - width, dot.x - width / 2 + dx * (distance + width / 2)))
-      const y = Math.max(plot.y, Math.min(bottom - height, dot.y - height / 2 + dy * (distance + height / 2)))
-      const box = { x, y, width, height }
-      if (belongs(box, dot, marks) && free(box)) return { ...box, lines: [text] }
+      const y = Math.max(top, Math.min(bottom - height, dot.y - height / 2 + dy * (distance + height / 2)))
+      const box = fit({ x, y, width, height })
+      if (box && belongs(box, dot, marks)) return { ...box, lines: [text] }
     }
+  }
+}
+
+/** Slides words sideways onto the colored part of the bar around them, where one color is behind them all. */
+function onto(bars: Bars, box: Area) {
+  for (const { id, face, color } of bars) {
+    const left = Math.max(face.x, color.x) + 2
+    const right = face.x + face.width - 2 - box.width
+    const x = Math.max(left, Math.min(right, box.x))
+    if (left <= right && Math.abs(x - box.x) <= 5 && box.y >= Math.max(face.y, color.y) + 2 &&
+      box.y + box.height <= face.y + face.height - 2) return { id, box: { ...box, x } }
   }
 }
 
@@ -110,20 +124,30 @@ export function captions(bars: Bars, lines: Lines, plot: Plot, s: Scales, option
   const base = plot.value(s.axis.zero)
   const free = (box: Area) => {
     const start = lying ? box.x : box.y
-    return (start > base + 3 || start + (lying ? box.width : box.height) < base - 3) &&
+    const isFree = (start > base + 3 || start + (lying ? box.width : box.height) < base - 3) &&
       !bars.some(b => touches(box, b.face) || touches(box, b.color)) && clear(box, lines, taken, 10)
+    return isFree ? box : undefined
+  }
+  const onBar = (box: Area) => {
+    const place = onto(bars, box)?.box
+    return place && clear(place, lines, taken, 6) ? place : undefined
   }
   const tips = bars.map(({ center, end }) => lying ? { x: end, y: center } : { x: center, y: end })
   const marks = [...tips, ...lines.flatMap(line => line.dots)]
   for (const [i, { label }] of bars.entries()) {
     if (!label) continue
-    const place = beside(tips[i], label, plot, marks, free)
+    const place = beside(tips[i], label, plot, marks, lying, free)
     if (place) taken.push({ ...place, annotation: true })
   }
   for (const { id, dots } of lines) for (const dot of dots) {
     if (!dot.label) continue
-    const place = beside(dot, dot.label, plot, marks, free)
-    if (place) taken.push({ ...place, point: id, annotation: true })
+    const place = beside(dot, dot.label, plot, marks, lying, free)
+    if (place) {
+      taken.push({ ...place, point: id, annotation: true })
+      continue
+    }
+    const within = beside(dot, dot.label, plot, marks, lying, onBar)
+    if (within) taken.push({ ...within, inside: onto(bars, within)?.id, annotation: true })
   }
   if (s.bars === 1 && options.showDataLabel !== false)
     amounts(bars, lines, lying, !!options.showDataLabelOutsideBar, plot, taken)

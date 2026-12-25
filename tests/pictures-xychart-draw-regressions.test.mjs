@@ -351,10 +351,19 @@ for (const [type, count] of [['line', 4], ['bar', 8]])
       assert.equal(picture.svg.split('<g ')[0].match(/fill="@face"/g).length, count * 60)
   })
 
-test('a point hidden among bars keeps its label in the correct row', async () => {
-  const source = 'xychart\nx-axis [Jan, Feb, Mar]\nbar "Shipped" [120, 150, 180]\n' +
+test('a label with no free space around its mark goes on the bar behind it or above the tallest bar', async () => {
+  const goal = 'xychart\nx-axis [Jan, Feb, Mar]\ny-axis 0 --> 200\nbar "Shipped" [120, 150, 180]\n' +
     'line "Goal" [130, 140, 150 "new goal"]'
-  const scene = value(await compile(source))
-  assert.doesNotMatch(scene.layouts.compact.picture.svg, />new goal</)
-  assert.match(pictureWords(scene).html, /Mar<\/th><td>180<\/td><td>150 \(new goal\)<\/td>/)
+  const record = 'xychart\nx-axis [Jan, Feb, Mar, Apr]\nbar [40, 30, 20, 60 "record"]'
+  for (const [source, label] of [[goal, 'new goal'], [record, 'record']])
+    for (const { picture } of Object.values(value(await compile(source)).layouts))
+      await assertApart(picture.svg, [label])
+})
+
+test('a point whose label fits nowhere near it keeps the label in the correct row', async () => {
+  const label = 'the goal we agreed on with every shop in the spring'
+  const scene = value(await compile('xychart\nx-axis [Jan, Feb, Mar]\nbar "Shipped" [120, 150, 180]\n' +
+    'line "Goal" [130, 140, 150 "' + label + '"]'))
+  assert.ok(!scene.layouts.compact.picture.svg.includes('the goal we'))
+  assert.ok(pictureWords(scene).html.includes('Mar</th><td>180</td><td>150 (' + label + ')</td>'))
 })
