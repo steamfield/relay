@@ -294,3 +294,8 @@ for (const [what, statements, names] of [
   test('a series without a name is called after ' + what, () => {
     assert.deepEqual(cells('xychart\n' + statements)[0], ['Name', ...names])
   })
+
+test('the table groups amounts but keeps years and labels intact', () => {
+  assert.deepEqual(cells('xychart\nx-axis 2019 --> 2021\nbar [0.0000001, 1000000 "peak", 3]').slice(1),
+    [['2019', '0.0000001'], ['2020', '1,000,000 (peak)'], ['2021', '3']])
+})

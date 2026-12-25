@@ -1,5 +1,5 @@
 /** Places categories along the bottom, turning crowded names around their ends. */
-import { measured, span, title, type Label, type Plot } from './names.js'
+import { measured, span, title, titleLines, type Label, type Plot } from './names.js'
 import type { Chart, Scales } from './scale.js'
 
 /** Fits a standing plot to the column without shortening bars for turned names. */
@@ -16,7 +16,9 @@ export function standing({ x, y }: Chart, s: Scales, width: number, height: numb
   const step = Math.max(minimum, (width - left - 12) / s.count,
     span(names, turn ? minimum : widest + 6) / Math.max(1, s.count - 1))
   const right = left + s.count * step
-  const top = y.title ? 52 : 30
+  const across = titleLines(x.title, width - left)
+  const amount = titleLines(y.title, width - 4)
+  const top = y.title ? 52 + amount.extra : 30
   const pad = s.negative ? 24 : 0
   const bottom = top + Math.max(80, height - top - 40 - pad - (x.title ? 24 : 0), span(s.axis.labels, 22))
   const category = (at: number) => left + step * (0.5 + at * (s.count - 1))
@@ -34,8 +36,8 @@ export function standing({ x, y }: Chart, s: Scales, width: number, height: numb
     else labels.push({ lines, x: cx, y: bottom + pad + 25, anchor: 'middle', variable: 'xAxisLabelColor' })
   }
   const end = bottom + pad + 40 + extra + (turn ? reach : 0)
-  if (y.title) labels.push(title(y.title, 4, 21, 'y'))
-  if (x.title) labels.push(title(x.title, left, end + 9, 'x'))
-  return { outerWidth: right + 12, outerHeight: end + (x.title ? 24 : 0),
+  if (y.title) labels.push(title(amount.lines, 4, 21, 'y'))
+  if (x.title) labels.push(title(across.lines, left, end + 9, 'x'))
+  return { outerWidth: right + 12, outerHeight: end + (x.title ? 24 + across.extra : 0),
     x: left, y: top, width: right - left, height: bottom - top, step, labels, category, value }
 }

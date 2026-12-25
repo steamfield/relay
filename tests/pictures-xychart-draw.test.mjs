@@ -311,3 +311,35 @@ test('a long name beside a lying bar wraps on a phone, so the chart needs no scr
   assert.ok(!words.includes(names[2]))
   assert.ok(words.join(' ').includes(names[2]))
 })
+
+for (const direction of ['', ' horizontal']) for (const width of [328, 720])
+  test(`annotations stay by their own mark at ${width}${direction}`, async () => {
+    for (const [amounts, goals, labels] of [
+      [[120, 150, 180], [130, 140, 150], { 'new goal': 5 }],
+      [[40, 30, 20, 60], [30, 25, 50, 10], { launch: 0, record: 3, 'a quiet month': 5 }],
+      [[10, 15, 20], [70, 50, 40], { Start: 3, Sale: 1 }],
+    ]) {
+      const view = chart(months.slice(0, amounts.length), [['bar', amounts], ['line', goals]],
+        '0 --> ' + (amounts[0] === 120 ? 200 : Math.max(...amounts, ...goals)), direction)
+      for (const [label, i] of Object.entries(labels))
+        view.picture.data.series[Number(i >= amounts.length)].points[i % amounts.length].label = label
+      const { picture } = width === 328 ? await phone(view) : await draw(view, width)
+      await page.setContent(picture.svg)
+      const marks = await page.locator('svg > rect[stroke], svg > circle[stroke]').evaluateAll(nodes =>
+        nodes.map(n => {
+          const { x, y, width, height } = n.getBBox()
+          return [x + width / 2, y + height / 2, width, height, n.tagName]
+        }))
+      for (const [label, i] of Object.entries(labels)) {
+        const text = page.getByText(label, { exact: true })
+        if (!['Start', 'Sale'].includes(label) && !(await text.count())) continue
+        const [cx, cy] = await text.evaluate(n => {
+          const b = n.getBBox()
+          return [b.x + b.width / 2, b.y + b.height / 2]
+        })
+        const distances = marks.map(([x, y, w, h, tag]) => tag === 'circle' ? Math.hypot(cx - x, cy - y)
+          : Math.hypot(cx - x - (direction ? w / 2 : 0), cy - y + (direction ? 0 : h / 2)))
+        assert.ok(distances[i] <= Math.min(...distances) + 1 && distances[i] < 60, label)
+      }
+    }
+  })

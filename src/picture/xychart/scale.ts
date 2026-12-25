@@ -1,17 +1,9 @@
 /** Ranges and evenly spaced numbers for either axis. */
 import type { PictureData } from '../../contract.js'
+import { numbers } from './numbers.js'
 
 /** The resolved axes and series. */
 export type Chart = Extract<PictureData, { kind: 'xychart' }>
-
-/** Prints a set of numbers with the same precision, keeping very large and small numbers short. */
-export function numbers(values: number[]) {
-  const scientific = values.some(v => Math.abs(v) >= 1e15 || (v !== 0 && Math.abs(v) < 1e-6))
-  const parts = values.map(v => (scientific ? v.toExponential() : String(v)).split('e')[0])
-  const decimals = Math.max(0, ...parts.map(s => s.split('.')[1]?.length ?? 0))
-  const format = new Intl.NumberFormat('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
-  return values.map(v => scientific ? v.toExponential(decimals) : format.format(v))
-}
 
 function extent(values: number[], bars: boolean) {
   if (bars || !values.length) values = [...values, 0]
@@ -48,7 +40,7 @@ function ticks(low: number, high: number, fixed: boolean) {
   throw new Error('No finite step for the axis.')
 }
 
-function scale([a, b]: number[], fixed: boolean) {
+function scale([a, b]: number[], fixed: boolean, useGrouping = true) {
   const values = ticks(Math.min(a, b), Math.max(a, b), fixed)
   if (a > b) values.reverse()
   const first = values[0]
@@ -56,7 +48,7 @@ function scale([a, b]: number[], fixed: boolean) {
   const span = last - first
   const fraction = (v: number) => Number.isFinite(span)
     ? (v - first) / span : (v / 2 - first / 2) / (last / 2 - first / 2)
-  const labels = numbers(values).map((text, i) => ({ text, at: fraction(values[i]) }))
+  const labels = numbers(values, useGrouping).map((text, i) => ({ text, at: fraction(values[i]) }))
   return { fraction, labels, zero: Math.min(1, Math.max(0, fraction(0))) }
 }
 
@@ -70,7 +62,7 @@ export function scales({ x, y, series }: Chart) {
   const count = Math.max(x.range ? 2 : 1, x.names?.length ?? 0, ...series.map(s => s.points.length))
   const axis = scale(y.range ?? extent(values, !!bars), !!y.range)
   const names = x.names ?? series.find(s => s.points.length === count)?.points.map(p => p.x) ?? []
-  const labels = x.range ? scale(x.range, true).labels : names.map((text, i) => ({ text, at: i / (count - 1 || 1) }))
+  const labels = x.range ? scale(x.range, true, false).labels : names.map((text, i) => ({ text, at: i / (count - 1 || 1) }))
   const place = (i: number, length: number) => i / ((x.range ? length : count) - 1 || 1)
   return { bars, count, axis, labels, place, negative: bars > 0 && values.some(v => v < 0) }
 }

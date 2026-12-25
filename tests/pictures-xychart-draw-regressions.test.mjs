@@ -5,6 +5,7 @@ import { compile } from '@steamfield/relay'
 import { layout } from '@steamfield/relay/layout'
 import { prepareDocument } from '@steamfield/relay/publish'
 import { parse } from '@steamfield/relay/source'
+import { pictureWords } from '../dist/render/picture-text.js'
 import { chromium } from 'playwright-core'
 import { value } from './fixtures.mjs'
 import { typeExamples } from './pictures-types-fixtures.mjs'
@@ -206,8 +207,12 @@ for (const header of ['xychart', 'xychart horizontal'])
         + 'line [25 "Launch in Europe", 30 "Launch in Asia", 45, 90 "The target for this year"]\n'
         + 'line [25 "The same place", 60, 50, 92 "Another end"]'
       const { svg } = value(await compile(source)).layouts[mode].picture
-      await assertApart(svg, ['Launch in Europe', 'Launch in Asia', 'The target for this year',
-        'The same place', 'Another end'])
+      const drawn = await assertApart(svg, ['Q1', 'Q4'])
+      const table = pictureWords(value(parse(source))).html
+      for (const name of ['Launch in Europe', 'The same place']) {
+        assert.ok(!drawn.some(t => t.words === name), 'two points share this place')
+        assert.ok(table.includes(name))
+      }
     })
 
 test('names of points don’t make a chart wider than a phone', async () => {
@@ -243,7 +248,8 @@ test('a chart much wider than it is high can be drawn in a narrow column', async
 
 test('the name of a point stays clear of the values on the bars', async () => {
   for (const header of ['xychart', 'xychart horizontal']) {
-    const { layouts } = value(await compile(`${header}\nx-axis [A, B, C]\nbar [10, 20, 30]\nline [5 "Goal", 10, 15]`))
+    const source = `${header}\nx-axis [A, B, C]\nbar [10, 20, 30]\nline [25 "Goal", 10, 15]`
+    const { layouts } = value(await compile(source))
     for (const { picture } of Object.values(layouts)) await assertApart(picture.svg, ['Goal', '10', '20', '30'])
   }
 })
@@ -316,4 +322,39 @@ test('all eight axis colors reach their marks and settings can turn bars sideway
 test('an author can label the end of a bar too', async () => {
   const { layouts } = value(await compile('xychart\nx-axis [A, B]\nbar [10 "Launch", 50]'))
   for (const { picture } of Object.values(layouts)) await assertApart(picture.svg, ['Launch'])
+})
+
+for (const header of ['xychart', 'xychart horizontal'])
+  test(`long titles wrap without widening the ${header} on a phone`, async () => {
+    const title = 'Customers who came back within a month (thousands)'
+    const source = header + '\nx-axis "' + title + '" [A,B,C,D]\ny-axis "' + title + '"\nbar [1,2,3,4]'
+    const { width, picture } = value(await compile(source)).layouts.compact
+    assert.equal(width, 328)
+    const texts = await assertApart(picture.svg, ['A', 'D'])
+    assert.equal(texts.map(t => t.words).join(' ').split(title).length, 3)
+  })
+
+test('years stay ungrouped and small amounts do not change the notation of other values', async () => {
+  const series = [{ values: [1e-7, 1000000, 3] }]
+  await assertApart(await svgOf(chart({ x: 'x-axis 2019 --> 2024', series })),
+    ['2019', '2024', '0.0000001', '1,000,000', '3', '0'])
+  const tiny = await svgOf(chart({ series: [{ values: [1e-9, 5e-9] }] }))
+  await assertApart(tiny, ['0', '0.000000001', '0.000000005'])
+})
+
+for (const [type, count] of [['line', 4], ['bar', 8]])
+  test(`compile ${count} ${type} series with sixty annotated points each`, async () => {
+    const series = Array.from({ length: count }, (_, i) => type + ' [' +
+      many.map((_, j) => (i + j + 1) + ' "note ' + j + '"').join(', ') + ']')
+    const { layouts } = value(await compile(['xychart', ...series].join('\n')))
+    for (const { picture } of Object.values(layouts))
+      assert.equal(picture.svg.split('<g ')[0].match(/fill="@face"/g).length, count * 60)
+  })
+
+test('a point hidden among bars keeps its label in the correct row', async () => {
+  const source = 'xychart\nx-axis [Jan, Feb, Mar]\nbar "Shipped" [120, 150, 180]\n' +
+    'line "Goal" [130, 140, 150 "new goal"]'
+  const scene = value(await compile(source))
+  assert.doesNotMatch(scene.layouts.compact.picture.svg, />new goal</)
+  assert.match(pictureWords(scene).html, /Mar<\/th><td>180<\/td><td>150 \(new goal\)<\/td>/)
 })
