@@ -160,6 +160,20 @@ test.describe("while it is out of sight", { tag: "@desktop" }, () => {
     });
 });
 
+test("on a phone the session plays while its transcript shows, with the drawing still below", {
+  tag: "@desktop",
+}, async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.install();
+  await page.goto(GUIDE);
+  await expect(button(page, "Play")).toBeAttached();
+  // The transcript's last line is at the window's lower edge.
+  await demo(page)
+    .locator("[data-part=window]")
+    .evaluate((box) => box.scrollIntoView({ block: "end", behavior: "instant" }));
+  await playUntil(page, says(page, firstReply));
+});
+
 test("using the drawing pauses the session, and Play goes on from there", async ({ page }) => {
   await openHeld(page);
   await playUntil(page, says(page, firstReply));

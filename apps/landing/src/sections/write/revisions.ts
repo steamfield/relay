@@ -1,6 +1,5 @@
 /**
- * The three edits an agent makes to the checkout file, and the file at any moment of them. The lines
- * come from the page's own checkout example, so this section can't drift from the diagrams above it.
+ * The three edits that make the checkout file, and the file after each of them. The lines come from the page's own checkout example, so this section can't drift from the diagrams above it.
  */
 import checkout from "../../diagrams/checkout.md?raw";
 import { firstDiagram } from "../../diagrams/source";
@@ -12,9 +11,6 @@ export type Revision = {
   detail: string;
   lines: readonly string[];
 };
-
-/** What the reader asks for in the demonstration. */
-export const request = "Show what happens when the bank times out";
 
 const OPENING = ["# Checkout", "", "```mermaid"];
 const CLOSING = ["```"];
@@ -50,15 +46,10 @@ export const revisions: readonly Revision[] = [
   },
 ];
 
-/**
- * The file with every edit before `index` in place and that one typed up to `typed` characters.
- *
- * @param typed Leave it out for the whole edit.
- */
-export function draftAt(index: number, typed?: number): Draft {
+/** The file after the edit at `index`, which is marked as the latest. */
+export function draftAt(index: number): Draft {
   const before = [...OPENING, ...revisions.slice(0, index).flatMap((revision) => revision.lines)];
-  const edit = (revisions[index]?.lines ?? []).join("\n").slice(0, typed);
-  const added = edit === "" ? [] : edit.split("\n");
+  const added = revisions[index]?.lines ?? [];
   return {
     lines: [...before, ...added, ...CLOSING],
     added: { from: before.length, to: before.length + added.length },

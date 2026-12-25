@@ -1,20 +1,25 @@
 ---
 /**
- * The file beside its drawing. An agent answers one request with three edits, and the drawing changes
- * after each. Then the file is the reader's: they can type in it, pick a revision, or copy it.
+ * How a diagram gets written. An agent's session plays first. The switch gives the reader the file instead:
+ * they can type in it, pick a revision, or copy it. Without scripts one follows the other.
  */
-import Button from "../../components/Button.astro";
+import AgentDemo from "../../agent/AgentDemo.astro";
 import SectionHeading from "../../components/SectionHeading.astro";
+import Switch from "../../components/Switch.astro";
 import TextLink from "../../components/TextLink.astro";
 import Diagram from "../../diagrams/Diagram.astro";
 import { compileError } from "../../diagrams/problem";
 import { compile } from "../../live/compile";
 import FileEditor from "../../live/FileEditor.astro";
 import { site } from "../../site";
-import { draftAt, request, revisions } from "./revisions";
+import { draftAt, revisions } from "./revisions";
 
 const LAST = revisions.length - 1;
 const file = draftAt(LAST);
+const writers = [
+  { value: "agent", label: "Ask an agent" },
+  { value: "file", label: "Write it yourself" },
+] as const;
 const drawings = await Promise.all(
   revisions.map(async ({ title }, index) => {
     const result = await compile(draftAt(index).lines.join("\n"), `write-${index}`);
@@ -40,22 +45,21 @@ const drawings = await Promise.all(
     </p>
   </SectionHeading>
 
+  <div class="mt-8 lg:mt-10">
+    <Switch legend="How to write it" name="write-by" choices={writers} chosen="agent" />
+  </div>
+
+  <div data-example="agent" data-chosen class="scripted:not-data-chosen:hidden">
+    <AgentDemo id="write-agent" layout="wide" />
+  </div>
+
   <div
-    class="mt-10 grid gap-x-8 gap-y-8 lg:mt-14 xl:grid-cols-[minmax(0,1fr)_48rem]"
-    data-write-demo
+    data-example="file"
+    data-write-file
+    class="mt-14 grid gap-x-8 gap-y-8 scripted:mt-6 scripted:not-data-chosen:hidden xl:grid-cols-[minmax(0,1fr)_48rem]"
   >
     <div class="flex min-w-0 flex-col">
-      <div class="flex min-h-11 items-center justify-between gap-x-6">
-        <p class="text-relay-ink font-medium text-pretty">
-          <span class="text-relay-muted block text-sm font-normal">Request to the agent</span>“
-          {request}”
-        </p>
-        <Button data-write-replay data-demo-control class="text-label invisible shrink-0">
-          Watch again
-        </Button>
-      </div>
-
-      <ol class="mt-5 flex max-w-[26rem] items-center">
+      <ol class="flex max-w-[26rem] items-center">
         {revisions.map(({ title }, index) => (
           <li class="flex items-center not-first:flex-1">
             {index > 0 && (
@@ -118,14 +122,13 @@ const drawings = await Promise.all(
     </div>
     <Diagram
       diagram={{ html: drawings[LAST]?.html ?? "", times: {} }}
-      press
       data-write-stage
       class="min-h-[43rem] [&_.relay-map]:min-h-(--tallest-map) [&_.relay-map]:content-center scripted:[&_figure>.relay-preview]:hidden scripted:[&_figure>figcaption]:sr-only"
     />
+    {drawings.map(({ html, steps }) => (
+      <template data-drawing={JSON.stringify(steps)} set:html={html} />
+    ))}
   </div>
-  {drawings.map(({ html, steps }) => (
-    <template data-drawing={JSON.stringify(steps)} set:html={html} />
-  ))}
 </section>
 
 <script>

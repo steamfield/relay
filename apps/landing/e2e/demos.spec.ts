@@ -72,6 +72,8 @@ test("the hero's drawing shows before any script arrives", async ({ page }) => {
   await page.route("**/_astro/*.js", () => {});
   await page.goto("/", { waitUntil: "commit" });
   const drawing = hero(page).locator(".relay-map svg:visible");
+  // The page arrives in pieces, and until its stylesheet is there every view's drawing counts as visible.
+  await expect(drawing).toHaveCount(1);
   await expect(drawing.locator('[data-node="orders"]')).toBeInViewport();
   await expect(drawing).toHaveCSS("opacity", "1", { timeout: 1000 });
 });
