@@ -1,3 +1,47 @@
 ---
-/** Relay's Markdown reader, beside a document to edit. */
+/**
+ * Relay's Markdown reader, under a document to edit. The document is published at build time, so it is there
+ * with the first paint and without scripts. The live reader takes its place once its code is here.
+ */
+import FileEditor from "../live/FileEditor.astro";
+import { publishDocument } from "./published";
+import "./reader-demo.css";
+import markdown from "./refunds.md?raw";
+
+const NAME = "refunds.md";
+const source = markdown.trimEnd();
+const html = await publishDocument(source, NAME);
 ---
+
+<div data-reader-demo data-pagefind-ignore="all" class="mt-8">
+  <p class="scripted:hidden text-label">
+    The reader needs scripts. This is its document as the page was published, and the Markdown it
+    comes from.
+  </p>
+  <p class="scripted:block hidden text-label">
+    Edit the Markdown. The reader under it shows your change when you stop typing.
+  </p>
+  <FileEditor
+    id="reader-demo-file"
+    name={NAME}
+    lines={source.split("\n")}
+    readonly
+    class="mt-3 mr-1.5"
+  />
+  <section
+    aria-label={`${NAME} in the reader`}
+    class="reader-document border-line rounded-part mt-6 border px-3 py-5 sm:px-6"
+  >
+    <div class="relative">
+      <div data-reader-still set:html={html} />
+      <div data-reader-live class="invisible absolute inset-x-0 top-0" />
+    </div>
+  </section>
+</div>
+
+<script>
+  import { find } from "../dom/find";
+  import { startReaderDemo } from "./reader-demo";
+
+  startReaderDemo(find(document, "[data-reader-demo]"));
+</script>
