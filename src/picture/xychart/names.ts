@@ -37,6 +37,12 @@ export function span(labels: { at: number }[], spacing: number) {
 }
 
 /** A title stays level in both orientations. */
-export function title(text: string, x: number, y: number, axis: string): Label {
-  return { lines: [text], x, y, variable: axis + 'AxisTitleColor', anchor: 'start' }
+export function title(lines: string[], x: number, y: number, axis: string): Label {
+  return { lines, x, y, variable: axis + 'AxisTitleColor', anchor: 'start' }
+}
+
+/** Each extra title line needs the same leading as the printed words. */
+export function titleLines(text: string, width: number) {
+  const lines = text ? wrapped(text, Math.max(30, width - 4), 14, 600) : []
+  return { lines, extra: Math.max(0, lines.length - 1) * 19 }
 }
