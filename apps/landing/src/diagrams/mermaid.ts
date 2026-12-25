@@ -5,6 +5,8 @@ import checkoutDark from "./checkout.mermaid.dark.svg?raw";
 import checkout from "./checkout.mermaid.svg?raw";
 import colorsDark from "./checkout-colors.mermaid.dark.svg?raw";
 import colors from "./checkout-colors.mermaid.svg?raw";
+import retriesDark from "./checkout-payments.mermaid.dark.svg?raw";
+import retries from "./checkout-payments.mermaid.svg?raw";
 import paymentDark from "./payment.mermaid.dark.svg?raw";
 import payment from "./payment.mermaid.svg?raw";
 
@@ -15,6 +17,7 @@ import payment from "./payment.mermaid.svg?raw";
 const drawings = {
   checkout: { id: "mermaid-checkout", light: checkout, dark: checkoutDark },
   "checkout-colors": { id: "mermaid-checkout", light: colors, dark: colorsDark },
+  "checkout-payments": { id: "mermaid-checkout-payments", light: retries, dark: retriesDark },
   payment: { id: "mermaid-payment", light: payment, dark: paymentDark },
 };
 

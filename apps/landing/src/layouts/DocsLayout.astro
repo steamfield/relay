@@ -17,7 +17,8 @@ interface Props {
 const { page, previous, next } = Astro.props;
 const sections = page.headings.filter(({ depth }) => depth === 2);
 /** Stays beside the article while it scrolls, and scrolls by itself when it is taller than the window. */
-const rail = "sticky top-0 max-h-screen overflow-y-auto py-10 max-lg:hidden";
+const rail =
+  "sticky top-(--header-height) max-h-[calc(100dvh-var(--header-height))] overflow-y-auto py-10 max-lg:hidden";
 ---
 
 <BaseLayout
@@ -52,10 +53,12 @@ const rail = "sticky top-0 max-h-screen overflow-y-auto py-10 max-lg:hidden";
 
 <script>
   import { addCopyButtons } from "../components/docs/copy-buttons";
+  import { offerEditing } from "../components/docs/live-examples";
   import { playFigures } from "../components/docs/play-figures";
   import { find } from "../dom/find";
 
   const article = find(document, "[data-docs-article]");
   addCopyButtons(article);
+  offerEditing(article);
   playFigures(article);
 </script>

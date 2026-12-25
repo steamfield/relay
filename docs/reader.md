@@ -4,6 +4,8 @@ Draw the diagrams in Markdown that arrives in the browser, such as a file a user
 
 The reader shows a whole Markdown document, with its diagrams drawn and ready to play. It draws in the browser, so it shows nothing when scripts are off. If you have the Markdown when your site builds, [publish it then](publish.md) instead.
 
+<!-- demo: reader -->
+
 ## Add it to a page
 
 You need a page with a `main` element, and the Markdown at an address you can fetch. Save this as `reader.js`:

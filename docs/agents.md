@@ -4,6 +4,8 @@ Teach your agent to draw with Relay, look at what it drew and fix it before it s
 
 An agent can't see a drawing it writes as text. Relay tells it the size of each diagram and what's wrong, and saves pictures it can look at.
 
+<!-- demo: agent -->
+
 ## Install the skill
 
 Claude Code, Codex and other agents that run commands need only the skill. In a project where you [installed Relay](getting-started.md#install-it), run:

@@ -139,8 +139,61 @@
     @apply bg-wash text-relay-ink rounded-part hover:text-relay-action absolute top-1.5 right-1.5 min-h-8 cursor-pointer px-2.5 text-sm font-medium transition-colors;
   }
 
-  .docs-article > :is(.relay-figure, [data-relay-root]) {
+  .docs-article .docs-code[data-editable] > pre {
+    @apply sm:pr-32;
+  }
+
+  .docs-edit {
+    @apply bg-relay-paper border-relay-stroke text-relay-ink rounded-part hover:text-relay-action absolute top-1.5 right-16 min-h-8 cursor-pointer border px-3 text-sm font-semibold transition-colors aria-busy:cursor-progress;
+  }
+
+  .docs-article > :is(.relay-figure, [data-relay-root], .docs-live-stage) {
     @apply mt-6 mb-8;
+  }
+
+  /* An example being edited: the file with its color slipped out from under it, as on the landing page. */
+  .docs-live-file {
+    @apply border-relay-stroke bg-relay-paper rounded-part plate-store mt-5 mr-1.5 border outline-offset-2;
+
+    &:has(textarea:focus-visible) {
+      @apply outline-relay-action outline-2;
+    }
+  }
+
+  .docs-live-bar {
+    @apply flex min-h-11 flex-wrap items-center gap-x-1 pr-1 pl-3 text-sm;
+
+    label {
+      @apply text-relay-ink mr-auto font-semibold;
+    }
+
+    span {
+      @apply text-relay-muted;
+    }
+
+    :is(button, a) {
+      @apply text-relay-ink rounded-part hover:bg-wash inline-flex min-h-9 cursor-pointer items-center px-2.5 font-medium transition-colors disabled:text-relay-muted disabled:cursor-default disabled:bg-transparent;
+    }
+  }
+
+  .docs-live-scroll {
+    @apply max-h-[28rem] overflow-x-hidden overflow-y-auto;
+  }
+
+  .docs-live-text {
+    @apply text-code relative font-mono leading-[1.55] wrap-break-word [counter-reset:line];
+
+    [data-file-sheet] {
+      @apply pb-3;
+    }
+
+    textarea {
+      @apply caret-relay-ink absolute inset-0 block size-full resize-none overflow-hidden bg-transparent pr-3 pb-3 pl-11 text-transparent outline-none;
+    }
+  }
+
+  .docs-live-note {
+    @apply bg-relay-waiting text-relay-on-waiting px-3 py-2.5 text-sm leading-snug;
   }
 
   /*

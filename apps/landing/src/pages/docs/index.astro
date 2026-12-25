@@ -1,10 +1,13 @@
 ---
-/** Every docs page by group, with what each is for. */
-import BaseLayout from "../../layouts/BaseLayout.astro";
+/** The docs home: a drawing to play, where to start, and every page. */
+import Button from "../../components/Button.astro";
+import DocsList from "../../components/docs/home/DocsList.astro";
+import HomeDrawing from "../../components/docs/home/HomeDrawing.astro";
 import { readDocs } from "../../docs/entries";
+import BaseLayout from "../../layouts/BaseLayout.astro";
 import { site } from "../../site";
 
-const groups = Map.groupBy(await readDocs(), ({ group }) => group);
+const pages = await readDocs();
 ---
 
 <BaseLayout
@@ -15,33 +18,15 @@ const groups = Map.groupBy(await readDocs(), ({ group }) => group);
     <div class="mx-auto max-w-4xl">
       <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">Docs</h1>
       <p class="max-w-copy mt-5 text-lg">
-        New here?{" "}
-        <a
-          href={`${site.docs}getting-started/`}
-          class="text-relay-action underline underline-offset-4"
-        >
-          Get started
-        </a>{" "}
-        takes about five minutes.
+        Write a diagram in your Markdown and Relay draws it. Add steps, and readers can play them.
       </p>
-      {[...groups].map(([group, pages]) => (
-        <section class="mt-14">
-          <h2 class="text-2xl font-bold tracking-tight">{group}</h2>
-          <ul class="mt-5 grid gap-y-5">
-            {pages.map(({ id, label, description }) => (
-              <li class="grid gap-x-8 md:grid-cols-[15rem_1fr]">
-                <a
-                  href={`${site.docs}${id}/`}
-                  class="text-relay-action justify-self-start font-semibold underline-offset-4 hover:underline"
-                >
-                  {label}
-                </a>
-                <p>{description}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+      <Button href={`${site.docs}getting-started/`} plate="store" class="mt-6">
+        Get started
+      </Button>
+      <HomeDrawing />
+      <div class="mt-16">
+        <DocsList {pages} />
+      </div>
     </div>
   </div>
 </BaseLayout>

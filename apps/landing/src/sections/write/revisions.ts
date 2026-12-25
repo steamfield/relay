@@ -4,6 +4,7 @@
  */
 import checkout from "../../diagrams/checkout.md?raw";
 import { firstDiagram } from "../../diagrams/source";
+import type { Draft } from "../../live/editor";
 
 export type Revision = {
   title: string;
@@ -11,9 +12,6 @@ export type Revision = {
   detail: string;
   lines: readonly string[];
 };
-
-/** The file at one moment, and the lines the latest edit has put in so far, counted from zero. */
-export type Draft = { lines: string[]; added: { from: number; to: number } };
 
 /** What the reader asks for in the demonstration. */
 export const request = "Show what happens when the bank times out";
@@ -46,8 +44,8 @@ export const revisions: readonly Revision[] = [
     lines: lines.slice(kindsStart, storyStart),
   },
   {
-    title: "Story",
-    detail: "What gets sent, in order, and how each step ends.",
+    title: "Steps",
+    detail: "What gets sent, in order, and each part’s state afterwards.",
     lines: lines.slice(storyStart),
   },
 ];

@@ -83,8 +83,8 @@ test("what it says about agents leads to how to set one up", { tag: "@desktop" }
 }) => {
   await page.goto("/");
   await page
-    .getByRole("region", { name: "Write it yourself, or ask an agent" })
-    .getByRole("link", { name: "Relay’s command tells it" })
+    .getByRole("region", { name: "Agents draw the system, you review it" })
+    .getByRole("link", { name: "a skill" })
     .click();
   await expect(page).toHaveURL(/\/docs\/agents\/$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Use Relay with a coding agent");
@@ -229,7 +229,7 @@ test.describe("the reader's edits", () => {
     await file(page).fill(FINISHED.replace("bank[Bank]", "bank[Card network]"));
     await expect(parts(page).filter({ hasText: "Card" })).toHaveCount(1);
     await expect(parts(page).filter({ hasText: "Bank" })).toHaveCount(0);
-    await expect(revision(page, "Story")).not.toHaveAttribute("aria-current", "step");
+    await expect(revision(page, "Steps")).not.toHaveAttribute("aria-current", "step");
   });
 
   test("a broken line is named and keeps the drawing until it is fixed", async ({ page }) => {

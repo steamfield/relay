@@ -1,6 +1,6 @@
 # Relay
 
-Relay draws the Mermaid diagrams in your Markdown, plays them step by step, and opens a part to show the diagram inside it.
+Relay makes Mermaid diagrams well designed, interactive and animated. You write them in Markdown, with a few extra lines for the animation.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/steamfield/relay/main/.github/images/mermaid-and-relay-dark.png">
@@ -10,6 +10,12 @@ Relay draws the Mermaid diagrams in your Markdown, plays them step by step, and 
 Both drawings come from [the same Markdown](https://github.com/steamfield/relay/blob/main/apps/landing/src/diagrams/checkout.md). Relay's shows the last of its five steps.
 
 [See it play](https://relay.steamfield.io/) · [Try it in Playground](https://relay.steamfield.io/playground/) · [Read the docs](https://relay.steamfield.io/docs/)
+
+## Why I made it
+
+I've always wanted good-looking system diagrams. Mermaid was a step in the right direction, but it never made them look good.
+
+This matters more now that I design systems with AI agents. The agent draws the system it has in mind and I review it, so the diagram has to tell me as much as it can. You can write Relay's diagrams by hand, but it's built for agents first. [A skill](https://relay.steamfield.io/docs/agents/) teaches them to write a diagram, check it, look at the picture and fix it.
 
 ## Try it
 

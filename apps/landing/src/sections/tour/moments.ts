@@ -16,13 +16,13 @@ export const moments: readonly Moment[] = [
   },
   {
     title: "Back to the checkout",
-    detail: "It carries on from where it stopped, and the retry goes through.",
+    detail: "A minute later the retry goes through.",
     path: "checkout",
     step: "retry",
   },
   {
     title: "The order closes",
-    detail: "The payment is done and the receipt goes out.",
+    detail: "The receipt goes out.",
     path: "checkout",
     step: "paid",
   },

@@ -21,15 +21,16 @@ const diagram = await publish(checkout, { id: "tour", width: 896 });
   data-tour
   data-reveal
 >
-  <SectionHeading id="tour-title" title="Open a part to see inside it">
-    <p>
-      In this checkout the bank stops answering, and the main diagram shows Payments waiting.
-      Payments has a diagram of its own, which shows why: the charge is in the retry queue.
-    </p>
-  </SectionHeading>
-
-  <div class="mt-10 grid gap-x-12 gap-y-8 lg:mt-14 xl:grid-cols-[minmax(0,1fr)_56rem]">
-    <div class="xl:pt-16">
+  <div class="grid gap-x-12 gap-y-8 xl:grid-cols-[minmax(0,1fr)_56rem] xl:grid-rows-[auto_1fr]">
+    <div class="max-xl:order-first">
+      <SectionHeading id="tour-title" title="A diagram inside a part">
+        <p>
+          Press Payments to open the diagram inside it. When the bank doesn’t answer, that diagram
+          shows where the charge is waiting.
+        </p>
+      </SectionHeading>
+    </div>
+    <div>
       <div class="relative isolate">
         <div data-marker class="bg-wash rounded-part invisible absolute -z-10"></div>
         <ol class="grid gap-1 sm:grid-cols-2 sm:gap-x-6 xl:grid-cols-1">
@@ -56,7 +57,7 @@ const diagram = await publish(checkout, { id: "tour", width: 896 });
     <Diagram
       diagram={diagram}
       data-tour-diagram
-      class="order-first min-h-[62rem] drawing:min-h-[47.5rem] xl:order-none"
+      class="min-h-[62rem] drawing:min-h-[47.5rem] max-xl:order-first xl:col-start-2 xl:row-span-2 xl:row-start-1"
     >
       <Pointer />
     </Diagram>

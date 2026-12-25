@@ -3,9 +3,9 @@
 import type { StoryDrawing } from "../../demo/reserve";
 import type { Actions, Beat } from "../../demo/run";
 import { playStory } from "../../demo/story";
+import type { DrawingView } from "../../live/drawing-view";
+import type { Editor } from "../../live/editor";
 import type { MotionTools } from "../../motion/tools";
-import type { DrawingView } from "./drawing/drawing-view";
-import type { Editor } from "./file/editor";
 import { draftAt, revisions } from "./revisions";
 
 /** Typing speed, in characters a second: quick, but slow enough to see which lines arrive. */

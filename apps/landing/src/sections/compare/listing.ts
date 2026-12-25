@@ -1,4 +1,7 @@
-/** Tells the lines Mermaid reads from the lines only Relay reads, in an example's first diagram. */
+/**
+ * Tells the lines Mermaid reads from the lines only Relay reads, in an example's first diagram, and
+ * how many of them a folded listing shows.
+ */
 import { type Command, firstDiagram, splitCommand } from "../../diagrams/source";
 
 /** Lines next to each other that have the same reader. */
@@ -40,4 +43,19 @@ export function listInOrder(markdown: string): Run[] {
     else runs.push({ reader: "mermaid", lines: [line] });
   }
   return runs;
+}
+
+/**
+ * How many of Relay's lines there are up to the end of a step, which is where a folded listing stops.
+ *
+ * @throws {Error} When no step follows it, so there is nothing to fold.
+ */
+export function countThrough(steps: number, commands: readonly Command[]): number {
+  const starts = commands.flatMap(({ command }, index) =>
+    command.trim() === "%%@step" ? [index] : [],
+  );
+  const next = starts[steps];
+  if (next === undefined)
+    throw new Error(`The listing has ${starts.length} steps, so none can be folded.`);
+  return next;
 }

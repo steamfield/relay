@@ -1,8 +1,8 @@
 /** Plays the agent's three edits once, then hands the file and its drawing to the reader. */
 import { createDemo, type Demo } from "../../demo/run";
 import { find } from "../../dom/find";
+import { offerCopy } from "../../live/offer-copy";
 import { withMotion } from "../../motion/tools";
-import { offerCopy } from "./file/copy";
 import { openEmpty, playSession } from "./session";
 import { createWorkspace, type Workspace } from "./workspace";
 

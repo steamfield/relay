@@ -31,6 +31,8 @@ This purple is too pale for text on white, so it prints:
 W_CONTRAST In light mode, action #c77dff on paper #ffffff has 2.7:1 contrast. Choose colors with at least 4.5:1 contrast.
 ```
 
+<!-- demo: colors -->
+
 | Role | What it colors |
 | --- | --- |
 | `paper` | The background |

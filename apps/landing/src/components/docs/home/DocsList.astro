@@ -1,0 +1,32 @@
+---
+/** Every docs page by group, with what each is for. */
+import type { DocsEntry } from "../../../docs/entries";
+import { site } from "../../../site";
+
+interface Props {
+  pages: readonly DocsEntry[];
+}
+const { pages } = Astro.props;
+const groups = Map.groupBy(pages, ({ group }) => group);
+---
+
+<nav aria-label="All docs pages" class="grid gap-y-12">
+  {[...groups].map(([group, members]) => (
+    <section class="grid gap-x-8 gap-y-5 lg:grid-cols-[9rem_1fr]">
+      <h2 class="text-2xl font-bold tracking-tight lg:text-xl">{group}</h2>
+      <ul class="grid gap-x-10 gap-y-6 sm:grid-cols-2">
+        {members.map(({ id, label, description }) => (
+          <li>
+            <a
+              href={`${site.docs}${id}/`}
+              class="text-relay-action inline-block py-0.5 text-lg font-semibold underline-offset-4 hover:underline"
+            >
+              {label}
+            </a>
+            <p class="text-label leading-snug">{description}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</nav>

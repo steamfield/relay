@@ -1,7 +1,7 @@
 /** The message under the file: why it can't be drawn, or what the reader is waiting for. */
 
-import type { Problem } from "../../../diagrams/problem";
-import { find } from "../../../dom/find";
+import type { Problem } from "../diagrams/problem";
+import { find } from "../dom/find";
 
 export type ProblemNote = {
   /** Says what is wrong and how to put it right. The drawing keeps its last working version. */

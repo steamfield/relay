@@ -39,7 +39,7 @@ test("the tour opens Payments, shows the waiting charge, and returns to finish t
 }) => {
   const shift = await watchShift(page);
   await page.goto("/");
-  const link = page.getByRole("link", { name: "See how it works" });
+  const link = page.getByRole("link", { name: "Open the playground" }).first();
   await link.focus();
   await jumpTo(tour(page));
   const scrolled = await page.evaluate(() => window.scrollY);
@@ -65,6 +65,15 @@ test("the tour opens Payments, shows the waiting charge, and returns to finish t
   await expect(link).toBeFocused();
   expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
   expect(await shift()).toBeLessThan(0.02);
+});
+
+test("the hero's drawing shows before any script arrives", async ({ page }) => {
+  // Requests that never finish, as on a slow connection.
+  await page.route("**/_astro/*.js", () => {});
+  await page.goto("/", { waitUntil: "commit" });
+  const drawing = hero(page).locator(".relay-map svg:visible");
+  await expect(drawing.locator('[data-node="orders"]')).toBeInViewport();
+  await expect(drawing).toHaveCSS("opacity", "1", { timeout: 1000 });
 });
 
 test.describe("on any screen", { tag: "@desktop" }, () => {
@@ -202,7 +211,9 @@ test("dragging along the story by touch stops the script there", async ({ page, 
   await page.goto("/");
   await jumpTo(tour(page));
   await expect(tour(page).getByRole("button", { name: "Pause" })).toBeVisible();
-  const stop = await tour(page).getByRole("button", { name: "Retry", exact: true }).boundingBox();
+  const retry = tour(page).getByRole("button", { name: "Retry", exact: true });
+  await retry.scrollIntoViewIfNeeded();
+  const stop = await retry.boundingBox();
   if (!stop) throw new Error("The Retry step is not on screen.");
   const touch = await page.context().newCDPSession(page);
   const at = (x: number) => [{ x, y: stop.y + stop.height / 2 }];

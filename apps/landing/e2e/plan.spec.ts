@@ -10,6 +10,8 @@ const provider = "Move to a new card provider";
 const row = (page: Page) => plan(page).getByRole("link", { name: new RegExp(`^${provider},`) });
 const line = (page: Page) => shop(page).getByRole("status").filter({ hasText: provider });
 const back = (page: Page) => shop(page).getByRole("button", { name: "Return to Winter plan" });
+/** What a link leads to stops under the header, which is this tall. */
+const HEADER = 64;
 const top = (element: Locator) => element.evaluate((el) => el.getBoundingClientRect().top);
 
 async function expectReturn(page: Page, before: number) {
@@ -78,7 +80,7 @@ test("pressing a task before the shop prints shows the whole shop and returns to
   await expect(line(page)).toBeFocused();
   expect(await print.jsonValue()).toEqual({ before: false, onArrival: true });
   await expect(line(page)).toContainText(`${provider} changes Orders and Stripe`);
-  await expect.poll(async () => Math.abs(await top(line(page)))).toBeLessThanOrEqual(1);
+  await expect.poll(async () => Math.abs((await top(line(page))) - HEADER)).toBeLessThanOrEqual(1);
   await expect(shop(page).locator(".relay-tag:visible")).toHaveText(["Changes", "Changes"]);
   expect(await taggedParts(page)).toEqual(["orders", "stripe"]);
   if (isMobile) await back(page).tap();
@@ -118,7 +120,7 @@ test("Enter follows a task and returns, then Tab reveals the plan in words", {
   const before = await top(row(page));
   await page.keyboard.press("Enter");
   await expect(line(page)).toBeFocused();
-  await expect.poll(async () => Math.abs(await top(line(page)))).toBeLessThanOrEqual(1);
+  await expect.poll(async () => Math.abs((await top(line(page))) - HEADER)).toBeLessThanOrEqual(1);
   for (const name of ["Orders", "Stripe", "Return to Winter plan"]) {
     await page.keyboard.press("Tab");
     await expect(line(page).getByRole("button", { name })).toBeFocused();
@@ -181,7 +183,7 @@ for (const [width, height] of [
     await page.reload();
     const linked = plan(page).getByRole("link", { name: /^Follow a parcel,/ });
     await expect(linked).toBeVisible();
-    await expect.poll(async () => Math.abs(await top(task))).toBeLessThanOrEqual(1);
+    await expect.poll(async () => Math.abs((await top(task)) - HEADER)).toBeLessThanOrEqual(1);
     const before = await top(linked);
     await task.tap();
     await expect(shop(page).locator(".relay-tag:visible")).toHaveCount(2);

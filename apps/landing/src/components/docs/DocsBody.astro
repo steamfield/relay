@@ -1,0 +1,14 @@
+---
+/** A page's text, with its demo in the `demo` slot put where the text has a comment for it. */
+import { splitAtDemo } from "../../docs/demos";
+
+interface Props {
+  page: string;
+}
+const { before, after } = splitAtDemo(await Astro.slots.render("default"), Astro.props.page);
+---
+
+{/* The slot is rendered once, in its place: rendering it to text as well would drop its script. */}
+<Fragment set:html={before} />
+<slot name="demo" />
+<Fragment set:html={after} />

@@ -210,3 +210,111 @@ test("the two switches have names of their own", { tag: "@desktop" }, async ({ p
     2,
   );
 });
+
+test.describe("the listing beside the drawings", () => {
+  const section = (page: Page) => page.locator("[data-compare]");
+  const example = (page: Page, name: "Flowchart" | "Sequence") =>
+    demo(page).getByRole("radio", { name, exact: true });
+  const showAll = (page: Page) => section(page).getByRole("button", { name: /^Show all/ });
+  const showFewer = (page: Page) => section(page).getByRole("button", { name: "Show fewer lines" });
+  const line = (page: Page, text: string) => section(page).getByText(text, { exact: true });
+  const all = "Show all 33 lines";
+  const first = [
+    '%%@step charge "Payments asks the bank to charge the card"',
+    "orders -.-> mail[Receipts]",
+  ] as const;
+  const rest = [
+    '%%@step timeout "The bank doesn’t answer, so the order waits"',
+    '%%@state mail done "Sent"',
+  ] as const;
+  /** The sequence's is shorter than its drawing, so all of it shows. */
+  const sequence = ["stripe->>bank: Charge $42", "bank-->>stripe: Declined"];
+
+  test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: "reduce" }));
+
+  test("the flowchart’s shows its first steps, and a button opens the rest and folds it", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const button = section(page).getByRole("button", { name: all, exact: true });
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    for (const text of first) await expect(line(page, text)).toBeVisible();
+    for (const text of rest) await expect(line(page, text)).toBeHidden();
+    await button.scrollIntoViewIfNeeded();
+    const firstLine = await line(page, first[0]).boundingBox();
+
+    await button.press("Enter");
+    await expect(showFewer(page)).toBeFocused();
+    await expect(showFewer(page)).toHaveAttribute("aria-expanded", "true");
+    for (const text of [...first, ...rest]) await expect(line(page, text)).toBeVisible();
+    expect(await line(page, first[0]).boundingBox()).toEqual(firstLine);
+
+    await showFewer(page).press("Enter");
+    await expect(button).toBeFocused();
+    await expect(button).toBeInViewport();
+    for (const text of rest) await expect(line(page, text)).toBeHidden();
+  });
+
+  test("ends beside the drawing, which stays in sight below the header while the open lines scroll", {
+    tag: "@desktop",
+  }, async ({ page }) => {
+    // The narrowest page with the two beside each other, where the most lines wrap.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/");
+    expect(await roomBelow(showAll(page), demo(page))).toBeGreaterThanOrEqual(0);
+    expect(await roomBelow(showAll(page), demo(page))).toBeLessThan(160);
+    await showAll(page).click();
+    await jumpTo(line(page, "orders ==> payments[Payments]"));
+    const top = (await demo(page).boundingBox())?.y;
+    expect(top).toBeGreaterThanOrEqual(64);
+    expect(top).toBeLessThan(120);
+  });
+
+  test("stays open when the other tool draws, and folds when its example is put away", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await example(page, "Sequence").check();
+    await heightSettles(page);
+    const folded = await footerTop(page);
+    await example(page, "Flowchart").check();
+
+    await showAll(page).click();
+    await choice(page, "Mermaid").check();
+    await choice(page, "Relay").check();
+    await expect(line(page, rest[0])).toBeVisible();
+
+    await example(page, "Sequence").check();
+    for (const text of sequence) await expect(line(page, text)).toBeVisible();
+    await expect(showAll(page)).toBeHidden();
+    await heightSettles(page);
+    expect(await footerTop(page)).toBe(folded);
+
+    await example(page, "Flowchart").check();
+    await expect(section(page).getByRole("button", { name: all })).toBeVisible();
+    await expect(line(page, rest[0])).toBeHidden();
+  });
+
+  test("stays open through a wider window and another theme", { tag: "@desktop" }, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await showAll(page).click();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.getByRole("button", { name: "Dark theme" }).click();
+    await expect(showFewer(page)).toBeVisible();
+    await expect(line(page, rest[1])).toBeVisible();
+  });
+
+  test.describe("without scripts", () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("shows every line of both files and no button", async ({ page }) => {
+      await page.goto("/");
+      for (const text of [...first, ...rest, ...sequence])
+        await expect(line(page, text)).toBeVisible();
+      await expect(section(page).getByRole("button")).toHaveCount(0);
+    });
+  });
+});

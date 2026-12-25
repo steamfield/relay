@@ -213,8 +213,13 @@ test.describe("without scripts", () => {
     await words.getByRole("link", { name: "Changes Orders and Stripe" }).click();
     const overview = shop(page).getByRole("figure").first().and(page.locator(":target"));
     await expect(overview.locator(".relay-map > svg:visible")).toBeInViewport();
+    // Right under the header, which stays on screen.
+    const header = page.getByRole("banner");
+    const lower = await header.evaluate((el) => el.getBoundingClientRect().bottom);
     await expect
-      .poll(() => overview.evaluate((el) => Math.abs(el.getBoundingClientRect().top)))
+      .poll(() =>
+        overview.evaluate((el, at) => Math.abs(el.getBoundingClientRect().top - at), lower),
+      )
       .toBeLessThanOrEqual(1);
   });
 
@@ -230,17 +235,6 @@ test.describe("without scripts", () => {
         const figure = await expectDrawing(page, view, colorScheme);
         if (view.id === "writer") await expectOrderStory(figure);
       }
-      for (const words of [
-        /an order['’]s life/i,
-        /what the shop remembers/i,
-        /how the code fits together/i,
-      ])
-        await expect(
-          page
-            .getByRole("region", { name: "It works for large systems too" })
-            .getByText(words)
-            .first(),
-        ).toBeVisible();
     });
   }
 

@@ -18,6 +18,7 @@ npm run verify                  # types, lint, unit tests, build, the Worker, br
 | `src/analytics` | Page views and four named clicks, without cookies. |
 | `src/demo` | What any self-playing diagram needs: when it may play, how a script drives it, the room it holds, and how the reader takes over. |
 | `src/motion` | GSAP loading, and the movements more than one section uses. GSAP never loads under reduced motion. |
+| `src/live` | A file the reader can edit beside its drawing: the editor, the compiler in the browser, and the movement from one drawing to the next. The writing section, the kinds of diagram and the docs' examples use it. |
 | `src/diagrams` | The example systems, the component that publishes them, and what reads their source and drawings. |
 | `src/dom` | Small helpers for the page itself: finding elements, their width, whether they are in view, reduced motion. |
 | `src/styles` | Tailwind's theme, variants and utilities, and the few rules that reach inside Relay's own markup. |
@@ -32,7 +33,9 @@ Relay's colors come from `@steamfield/relay/theme.css` as utilities such as `bg-
 
 ## Examples
 
-Every example is a Markdown file in `src/diagrams`. `shop.md` has 109 parts in the shop's drawing and the 19 inside it, which the Scale section's copy repeats: `npm run diagrams -- apps/landing/src/diagrams/shop.md` in the root counts them. `checkout-colors.md` is `checkout.md` with a color and its legend, for the Hosts section, and a unit test holds the two together.
+Every example is a Markdown file in `src/diagrams`. `shop.md` has 109 parts in the shop's drawing and the 19 inside it, which the Scale section's copy repeats: `npm run diagrams -- apps/landing/src/diagrams/shop.md` in the root counts them. `checkout-colors.md` is `checkout.md` with a color, its legend and two paragraphs around the diagrams, for the Hosts section, and a unit test holds the two together.
+
+The kinds of diagram are the exception: their short examples are in `src/sections/kinds/kinds.ts`, with the edit the demonstration types into four of them.
 
 `plan.md` is the shop's winter plan, below the shop. Its tasks name parts of `shop.md`, so the Scale section publishes the two as one document, and `plan.md` on its own fails with `E_REFERENCE`. To check both in one go, run this in the root:
 

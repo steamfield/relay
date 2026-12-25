@@ -2,9 +2,9 @@
  * Moves one drawing into the next. A part in both glides from its old place and grows to its new size,
  * a new part or color is printed, and links that changed are drawn again once the parts have landed.
  */
-import { drawLine } from "../../../motion/draw-line";
-import { pressPart, slip } from "../../../motion/press";
-import type { MotionTools } from "../../../motion/tools";
+import { drawLine } from "../motion/draw-line";
+import { pressPart, slip } from "../motion/press";
+import type { MotionTools } from "../motion/tools";
 
 type Part = {
   face: DOMRect;

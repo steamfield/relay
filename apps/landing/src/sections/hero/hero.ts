@@ -1,11 +1,12 @@
-/** Prints the checkout diagram in, then plays its story once, going inside Payments and back. */
+/**
+ * Plays the checkout's story once, going inside Payments and back. The drawing is in the page's HTML and
+ * shows with the first paint, so a slow connection only delays the story.
+ */
 import { mountDiagram } from "../../demo/mount";
 import { createDemo } from "../../demo/run";
 import { storyActions } from "../../demo/story";
 import { visit } from "../../demo/visit";
-import { visibleDrawing } from "../../diagrams/drawing";
 import { find } from "../../dom/find";
-import { press } from "../../motion/press";
 import { withMotion } from "../../motion/tools";
 
 const PARENT = "checkout";
@@ -19,23 +20,15 @@ const REPLAY = ".relay-play, .relay-restart";
  */
 export async function startHero(): Promise<void> {
   const host = find(document, "[data-hero]");
-  const show = () => {
-    host.dataset.pressed = "";
-  };
   const mounted = await mountDiagram(host, "the hero");
-  if (!mounted) {
-    show();
-    return;
-  }
+  if (!mounted) return;
   const { explorer } = mounted;
-  let printing: gsap.core.Timeline | undefined;
 
   const demo = createDemo({
     label: "hero",
     host,
     async script(actions, tools) {
       const story = storyActions(actions, mounted, tools);
-      await story.wait(printing ? printing.duration() - printing.time() + 0.2 : 0);
       story.open(PARENT);
       story.cueTo("order");
       await story.playThrough("timeout");
@@ -64,22 +57,12 @@ export async function startHero(): Promise<void> {
     demo.replay();
   }
 
-  withMotion(
-    "the hero",
-    (tools) => {
-      const drawing = visibleDrawing(host);
-      // The drawing prints as the page opens. Only the story waits until enough of it is in view.
-      if (drawing && demo.status() === "waiting") printing = press(tools, drawing).play();
-      show();
-      const disable = demo.enable(tools);
-      host.addEventListener("click", replayAll, { capture: true });
-      return () => {
-        host.removeEventListener("click", replayAll, { capture: true });
-        printing?.progress(1).kill();
-        printing = undefined;
-        disable();
-      };
-    },
-    show,
-  );
+  withMotion("the hero", (tools) => {
+    const disable = demo.enable(tools);
+    host.addEventListener("click", replayAll, { capture: true });
+    return () => {
+      host.removeEventListener("click", replayAll, { capture: true });
+      disable();
+    };
+  });
 }

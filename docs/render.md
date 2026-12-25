@@ -21,7 +21,18 @@ if (!svg.ok) throw new Error(svg.diagnostics[0].message)
 writeFileSync('checkout.svg', svg.value)
 ```
 
-It writes `checkout.svg`, which shows the diagram as it looks once the `submit` step has finished. `compile` takes what's inside a `mermaid` fence, without the backticks. It draws any type in the [author guide](author-guide.md), with or without `%%@relay 1`.
+It writes `checkout.svg`, which shows the diagram as it looks once the `submit` step has finished. This is the same source in a Markdown file:
+
+```mermaid
+flowchart LR
+  app[Checkout] --> api[Orders API]
+
+  %%@relay 1
+  %%@step submit "Checkout submits the order"
+  %%@send app -> api
+```
+
+`compile` takes what's inside a `mermaid` fence, without the backticks. It draws any type in the [author guide](author-guide.md), with or without `%%@relay 1`.
 
 The package is ESM only, so use `import`, not `require`.
 

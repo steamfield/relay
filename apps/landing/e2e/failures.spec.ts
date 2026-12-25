@@ -5,16 +5,29 @@ import { caption, captions, hero, tour, viewTitle } from "./support/diagram";
 import { shop } from "./support/examples";
 
 test.describe("on any screen", { tag: "@desktop" }, () => {
-  test("the hero's drawing shows without the hero's script", async ({ page }) => {
-    const script = /\/Hero\.astro.*\.js$/;
+  test("the large system's drawing shows without its section's script", async ({ page }) => {
+    const script = /\/Scale\.astro.*\.js$/;
     await page.route(script, (route) => route.abort());
     const blocked = page.waitForEvent("requestfailed", (request) => script.test(request.url()));
     await page.goto("/");
     await blocked;
-    const drawing = hero(page).locator(".relay-map svg:visible").first();
+    const drawing = shop(page).locator(".relay-map svg:visible").first();
     await expect(drawing).toHaveCSS("opacity", "0");
     // The stylesheet waits four seconds for the script before it shows the drawing itself.
     await expect(drawing).toHaveCSS("opacity", "1", { timeout: 10_000 });
+  });
+
+  test("the comparison's listing shows every line without its section's script", async ({
+    page,
+  }) => {
+    const script = /\/Compare\.astro.*\.js$/;
+    await page.route(script, (route) => route.abort());
+    const blocked = page.waitForEvent("requestfailed", (request) => script.test(request.url()));
+    await page.goto("/");
+    await blocked;
+    const section = page.locator("[data-compare]");
+    await expect(section.getByText('%%@state mail done "Sent"', { exact: true })).toBeVisible();
+    await expect(section.getByRole("button", { name: /^Show/ })).toHaveCount(0);
   });
 
   test("every section is finished and usable without the animations", async ({ page }) => {

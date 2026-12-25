@@ -1,0 +1,20 @@
+---
+/**
+ * Opens and folds the listing in the `figure` around it. Until `fold.ts` has connected it, every line
+ * shows and there is no button.
+ */
+import Button from "../../components/Button.astro";
+
+interface Props {
+  /** How many lines there are once the listing is open. */
+  total: number;
+}
+const { total } = Astro.props;
+---
+
+<div class="mt-2 hidden font-sans text-label group-data-foldable/listing:block">
+  <Button data-fold aria-expanded="false">
+    <span class="group-not-data-folded/listing:hidden">Show all {total} lines</span>
+    <span class="group-data-folded/listing:hidden">Show fewer lines</span>
+  </Button>
+</div>

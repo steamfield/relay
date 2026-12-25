@@ -5,18 +5,25 @@ import { footerTop, heightSettles, roomBelow } from "./support/measure";
 import { expect, test } from "./support/test";
 
 const keeps = {
-  docs: "Keeps everything. The steps play, Payments opens to show what is inside it, and the diagram can use your site’s colors.",
+  docs: "The steps play, Payments opens to show what is inside it, and the diagram can use your site’s colors.",
   editor:
-    "Keeps everything, beside the file. With Relay’s extension the drawing follows your edits. For now you build the extension from source.",
+    "Relay’s extension shows the diagram beside the file and redraws it as you type. The steps play there too. For now you build the extension from source.",
   github:
-    "Keeps the parts, the links and your own colors, drawn by Mermaid. The steps, states and color key don’t show.",
-  svg: "Keeps one diagram at one step, as a picture. It needs no scripts.",
+    "GitHub draws the file with Mermaid. It shows the parts, the links and the colors you set, but not Relay’s steps, states or color key.",
+  svg: "A picture of one diagram at one step.",
 };
 
 const tab = (page: Page, name: string) => page.getByRole("tab", { name, exact: true });
 const place = (page: Page, name: string) => page.getByRole("tabpanel", { name, exact: true });
 const mermaidDrawing = (page: Page) =>
   place(page, "GitHub").getByRole("img", { name: /^Shop leads to Orders\./ });
+const paymentsDrawing = (page: Page) =>
+  place(page, "GitHub").getByRole("img", { name: /^Orders leads to Charge\./ });
+/** The last words of `checkout.md`, under its second diagram. */
+const lastWords = (page: Page) =>
+  place(page, "GitHub").getByText(
+    "When the bank doesn’t answer, the charge waits in a queue and a worker tries it again.",
+  );
 const colors = (page: Page, whose: "Site’s" | "Relay’s") =>
   place(page, "Docs site").getByRole("radio", { name: `${whose} colors` });
 
@@ -68,7 +75,7 @@ const still = (page: Page) => place(page, "SVG file").getByRole("img", { name: "
 /** The named place is the only one on show, to the eye and to a screen reader. */
 async function expectOnly(page: Page, name: string, line: string): Promise<void> {
   await expect(tab(page, name)).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tabpanel")).toHaveCount(1);
+  await expect(page.locator("[data-hosts]").getByRole("tabpanel")).toHaveCount(1);
   await expect(place(page, name).getByText(line)).toBeVisible();
 }
 
@@ -88,6 +95,24 @@ test("goes through the four places by itself, moving nothing below, and ends on 
   ] as const) {
     await expectOnly(page, name, line);
     expect(await footerTop(page), name).toBe(before);
+  }
+});
+
+test("no place leaves a large empty area at its end while they change by themselves", {
+  tag: "@desktop",
+}, async ({ page }) => {
+  await page.goto("/");
+  await expect(caption(place(page, "Docs site"), captions.paid)).toBeAttached();
+  await jumpTo(page.getByRole("tablist", { name: "Places" }));
+  for (const [name, line, end] of [
+    ["VS Code", keeps.editor, place(page, "VS Code").getByText("Read the walkthrough")],
+    ["GitHub", keeps.github, lastWords(page)],
+    ["SVG file", keeps.svg, place(page, "SVG file").getByText("checkout.svg")],
+    ["Docs site", keeps.docs, place(page, "Docs site").getByText("Read the walkthrough")],
+  ] as const) {
+    await expectOnly(page, name, line);
+    // The words can stand in a box of their own, whose padding counts too.
+    expect(await roomBelow(end, place(page, name)), name).toBeLessThan(160);
   }
 });
 
@@ -160,12 +185,12 @@ test("VS Code’s line leads to how to build the extension", { tag: "@desktop" }
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Preview in VS Code");
 });
 
-test("GitHub shows Mermaid’s drawing", async ({ page }) => {
+test("GitHub shows the whole file, with Mermaid’s drawings of both diagrams", async ({ page }) => {
   await page.goto("/");
   await tab(page, "GitHub").click();
   await expectOnly(page, "GitHub", keeps.github);
   // Relay shows its current caption with an inline style, which a hidden place has to outrank.
-  const section = page.getByRole("region", { name: "Where it works" });
+  const section = page.getByRole("region", { name: "Where you can show a diagram" });
   await expect(caption(section, captions.paid)).toHaveCount(0);
   await expect(mermaidDrawing(page)).toBeVisible();
   // Mermaid shows the author's color too, without the key that says what it means.
@@ -180,6 +205,16 @@ test("GitHub shows Mermaid’s drawing", async ({ page }) => {
     "Orders DB",
     "Receipts",
   ]);
+  const words = "An order is saved first. Then Payments asks the bank to charge the card.";
+  await expect(place(page, "GitHub").getByText(words)).toBeVisible();
+  await expect(paymentsDrawing(page).locator(".nodeLabel:visible")).toHaveText([
+    "Orders",
+    "Charge",
+    "Retries",
+    "Worker",
+    "Bank",
+  ]);
+  await expect(lastWords(page)).toBeVisible();
 });
 
 test("an SVG file shows the step where the order waits", async ({ page }) => {
@@ -198,8 +233,8 @@ test("a place the reader picks while it shows by itself leaves no empty room bel
   await jumpTo(page.getByRole("tablist", { name: "Places" }));
   await expectOnly(page, "GitHub", keeps.github);
   await tab(page, "GitHub").click();
-  await expect(mermaidDrawing(page)).toBeVisible();
-  expect(await roomBelow(mermaidDrawing(page), place(page, "GitHub"))).toBeLessThan(120);
+  await expect(lastWords(page)).toBeVisible();
+  expect(await roomBelow(lastWords(page), place(page, "GitHub"))).toBeLessThan(120);
   await tab(page, "Docs site").click();
   await expect(caption(place(page, "Docs site"), captions.paid)).toBeVisible();
 });
@@ -268,11 +303,15 @@ test.describe("without scripts", () => {
       await expect(docs.getByRole("radio")).toHaveCount(0);
     });
 
-  test("GitHub’s drawing is the dark one on a dark page", { tag: "@desktop" }, async ({ page }) => {
+  test("GitHub’s drawings are the dark ones on a dark page", { tag: "@desktop" }, async ({
+    page,
+  }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/");
     await expect(mermaidDrawing(page).locator("svg#hosts-mermaid-dark")).toBeVisible();
     await expect(mermaidDrawing(page).locator("svg#hosts-mermaid-light")).toBeHidden();
+    await expect(paymentsDrawing(page).locator("svg#hosts-payments-dark")).toBeVisible();
+    await expect(paymentsDrawing(page).locator("svg#hosts-payments-light")).toBeHidden();
   });
 
   test("all four places follow each other, each with its drawing", async ({ page }) => {

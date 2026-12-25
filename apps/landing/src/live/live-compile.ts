@@ -1,6 +1,7 @@
 /** Redraws the diagram from what the reader types, and says what is wrong when it can't be drawn. */
-import { preparePlayers } from "../../../demo/players";
-import type { Compiled } from "./compile";
+import { preparePlayers } from "../demo/players";
+import type { Problem } from "../diagrams/problem";
+import type { Compiled, compile } from "./compile";
 import type { Editor } from "./editor";
 import type { ProblemNote } from "./problem-note";
 
@@ -18,16 +19,29 @@ const UNLOADED = {
 export type LiveCompile = {
   /** Forgets an edit that hasn't been drawn yet, and what was said about the last one. */
   cancel: () => void;
+  /** Draws the file as it is now, without waiting for a pause. */
+  draw: () => void;
 };
 
-type Options = {
+type Source = {
+  /** Unique on the page. The drawing's element ids start with it. */
+  id: string;
+  /** Names the editor in a logged error, as in "the writing section". */
+  label: string;
+  /** The Markdown file the text stands for, when the reader edits only part of one. */
+  toFile?: (text: string) => { markdown: string; linesBefore: number };
+  /** The reader's own. One Relay can't use is a problem. */
+  colors?: Parameters<typeof compile>[2];
+};
+
+const load = () => import("./compile");
+
+type Options = Source & {
   editor: Editor;
   note: ProblemNote;
   /** Called with each edit's drawing. */
   onDrawing: (html: string) => void;
 };
-
-const load = () => import("./compile");
 
 /** The drawing off the page, to see what it needs before it is shown. */
 function figureIn(html: string): Element {
@@ -36,14 +50,19 @@ function figureIn(html: string): Element {
   return holder;
 }
 
-async function draw(text: string): Promise<Compiled> {
+/** Compiles `text` and loads what its drawing needs to play. A failure to load is a problem like any other. */
+export async function draw(text: string, { id, label, toFile, colors }: Source): Promise<Compiled> {
   try {
     const { compile } = await load();
-    const result = await compile(text, "write-live");
-    if (result.ok) await preparePlayers(figureIn(result.drawing.html), "the writing section");
-    return result;
+    const { markdown, linesBefore } = toFile?.(text) ?? { markdown: text, linesBefore: 0 };
+    const result = await compile(markdown, id, colors);
+    const inText = (problem: Problem): Problem =>
+      problem.line === undefined ? problem : { ...problem, line: problem.line - linesBefore };
+    if (!result.ok) return { ok: false, problem: inText(result.problem) };
+    await preparePlayers(figureIn(result.drawing.html), label);
+    return { ...result, warnings: result.warnings.map(inText) };
   } catch (error) {
-    console.error("The writing section couldn't run Relay's compiler.", error);
+    console.error(`Relay's compiler couldn't run for ${label}.`, error);
     return { ok: false, problem: UNLOADED };
   }
 }
@@ -75,7 +94,7 @@ export function compileLive(options: Options): LiveCompile {
   async function redraw() {
     const current = edit;
     patience = setTimeout(() => note.say("Loading the compiler."), PATIENCE);
-    const result = await draw(editor.text());
+    const result = await draw(editor.text(), options);
     if (current !== edit) return;
     clearTimeout(patience);
     show(result, options);
@@ -93,6 +112,10 @@ export function compileLive(options: Options): LiveCompile {
     cancel() {
       forget();
       note.clear();
+    },
+    draw() {
+      forget();
+      redraw();
     },
   };
 }

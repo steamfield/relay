@@ -21,11 +21,6 @@
 }
 /* The page's scripts are running. */
 @custom-variant scripted (.js &);
-/* The reader's browser runs scripts and allows motion, so an entrance may start hidden. */
-@custom-variant gated (:root[data-motion-ready] &);
-/* The section around it is still waiting for its entrance, or has had it. */
-@custom-variant unseen (:root[data-motion-ready] [data-reveal]:not([data-revealed]) &);
-@custom-variant seen (:root[data-motion-ready] [data-revealed] &);
 /* The comparison shows Mermaid's drawing: chosen, on its way in or out, or about to be. */
 @custom-variant mermaid-shown {
   :root[data-motion-ready] [data-compare]:not([data-drawing]) &,
@@ -50,6 +45,9 @@
 }
 
 @theme static {
+  /* The site's header, which stays on screen. Anything else that sticks starts below it. */
+  --header-height: 4rem;
+
   --font-sans: "Commissioner Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
@@ -70,14 +68,6 @@
 
   --radius-part: 4px;
   --ease-press: cubic-bezier(0.16, 1, 0.3, 1);
-
-  --animate-rise: rise 700ms var(--ease-press) both;
-
-  @keyframes rise {
-    from {
-      transform: translateY(105%);
-    }
-  }
 }
 
 @layer base {
@@ -95,6 +85,8 @@
   html {
     -webkit-text-size-adjust: 100%;
     scrollbar-gutter: stable;
+    /* Whatever a link or a script scrolls to lands below the header. */
+    scroll-padding-top: var(--header-height);
     @apply motion-safe:scroll-smooth;
   }
 
@@ -110,6 +102,38 @@
 
   :focus-visible {
     @apply outline-relay-action outline-2 outline-offset-2;
+  }
+}
+
+@layer components {
+  /* What Relay pins to the top of the window while a drawing scrolls goes below the header instead. */
+  :is(.relay-tall .relay-controls, .relay-controls .relay-dock) {
+    top: var(--header-height);
+  }
+  .relay-beside .relay-controls {
+    top: calc(var(--header-height) + 12px);
+    max-height: calc(100dvh - var(--header-height) - 24px);
+  }
+}
+
+/* A soft shadow once the page has scrolled under it. A browser without scroll timelines shows none. */
+@utility lifts-on-scroll {
+  @supports (animation-timeline: scroll()) {
+    /* Not the shorthand: the build would fold the timeline into it, which browsers don't read. */
+    animation-name: lift;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll();
+    animation-range: 0 var(--header-height);
+  }
+}
+
+@keyframes lift {
+  from {
+    box-shadow: 0 0 1.25rem transparent;
+  }
+  to {
+    box-shadow: 0 0 1.25rem light-dark(rgb(18 24 22 / 0.14), rgb(0 0 0 / 0.6));
   }
 }
 

@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { type Locator, type Page, test as unguarded } from "@playwright/test";
 import { docsPages } from "../src/docs/pages";
 import { DEMO_TIMEOUT } from "./support/diagram";
-import { pastTheEdge } from "./support/measure";
+import { heightSettles, pastTheEdge } from "./support/measure";
 import { expect, test } from "./support/test";
 
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
@@ -24,6 +24,43 @@ const mounted = (page: Page) =>
     .getByRole("group", { name: "Playback" })
     .or(article(page).locator("[data-relay-active]"))
     .first();
+
+/** The drawing the docs open with. */
+const homeDrawing = (page: Page) => page.locator("[data-docs-home]");
+const homeSteps = [
+  "You add a photo, and your phone waits",
+  "The photo is safe, so your phone can move on",
+  "The small copies follow, and nobody waits for them",
+];
+const PLAYER = /\/_astro\/mount[^/]*\.js$/;
+
+/** Where the first thing under the docs home's drawing is on the page. */
+const belowDrawing = (page: Page) =>
+  page
+    .getByRole("navigation", { name: "All docs pages" })
+    .evaluate((list) => Math.round(list.getBoundingClientRect().top + scrollY));
+
+/** Opens the docs home and returns where things are before and after its player arrives. */
+async function mountHome(page: Page) {
+  let release = () => {};
+  const released = new Promise<void>((done) => {
+    release = done;
+  });
+  await page.route(PLAYER, async (route) => {
+    await released;
+    await route.continue();
+  });
+  const requested = page.waitForRequest(PLAYER);
+  await page.goto("/docs/", { waitUntil: "domcontentloaded" });
+  await requested;
+  await page.evaluate(() => document.fonts.ready);
+  await expect(homeDrawing(page).getByRole("group", { name: "Playback" })).toHaveCount(0);
+  const before = await belowDrawing(page);
+  release();
+  await expect(homeDrawing(page).getByRole("group", { name: "Playback" })).toBeVisible();
+  await heightSettles(page);
+  return { before, after: await belowDrawing(page) };
+}
 
 async function playToTheEnd(figure: Locator) {
   await figure.getByRole("button", { name: "Play from start" }).click();
@@ -56,7 +93,7 @@ test("the docs index leads to every page and says what it's for", { tag: "@deskt
   page,
 }) => {
   await page.goto("/docs/");
-  const rows = page.getByRole("main").getByRole("listitem");
+  const rows = page.getByRole("navigation", { name: "All docs pages" }).getByRole("listitem");
   await expect(rows).toHaveCount(docsPages.length);
   for (const [index, { id, label }] of docsPages.entries()) {
     const row = rows.nth(index);
@@ -64,6 +101,44 @@ test("the docs index leads to every page and says what it's for", { tag: "@deskt
     await expect(row.getByRole("paragraph")).toHaveText(/\w/);
   }
 });
+
+test("the drawing on the docs home plays, and nothing below it moves", async ({ page }) => {
+  const { before, after } = await mountHome(page);
+  expect(after).toBe(before);
+  await playToTheEnd(homeDrawing(page));
+  await expect(homeDrawing(page).getByRole("heading", { name: homeSteps[2] })).toBeVisible();
+  expect(await belowDrawing(page)).toBe(before);
+});
+
+test("under reduced motion the docs home has its steps in words, and nothing below them moves", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const { before, after } = await mountHome(page);
+  expect(after).toBe(before);
+  const steps = homeDrawing(page).getByRole("listitem").getByRole("strong");
+  await expect(steps).toHaveText(homeSteps);
+  for (const step of await steps.all()) await expect(step).toBeVisible();
+  await expect(homeDrawing(page).getByRole("button", { name: "Play from start" })).toBeHidden();
+});
+
+// Chromium logs the blocked download as an error as well as the page's explanation.
+unguarded(
+  "without its player the docs home keeps the drawing and its steps, and says so once",
+  { tag: "@desktop" },
+  async ({ page }) => {
+    const explained: string[] = [];
+    page.on("console", (message) => {
+      if (message.text().includes("docs home")) explained.push(message.text());
+    });
+    await page.route(PLAYER, (route) => route.abort());
+    await page.goto("/docs/");
+    await expect(homeDrawing(page).getByText(homeSteps[2] ?? "")).toBeVisible();
+    await expect(homeDrawing(page).locator(".relay-map > svg:visible")).toBeVisible();
+    await expect(homeDrawing(page).getByRole("group", { name: "Playback" })).toHaveCount(0);
+    expect(explained).toHaveLength(1);
+  },
+);
 
 test("a flowchart plays", async ({ page }) => {
   await page.goto("/docs/author-guide/");
@@ -185,6 +260,8 @@ for (const width of [320, 390, 1440])
     for (const path of ["/", "/docs/", ...longPages]) {
       await page.goto(path);
       if (longPages.includes(path)) await expect(mounted(page)).toBeAttached();
+      if (path === "/docs/")
+        await expect(homeDrawing(page).getByRole("group", { name: "Playback" })).toBeVisible();
       expect(await pastTheEdge(page), path).toBe(0);
       const hidden = () =>
         page.evaluate(
@@ -199,8 +276,17 @@ test("the header's and footer's links are easy to hit at 320 px", { tag: "@deskt
 }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/docs/");
-  const names = { banner: ["Relay", "Docs", "Playground", "GitHub"], contentinfo: [] as string[] };
-  names.contentinfo = ["Docs", "Playground", "GitHub", "npm", "MIT license"];
+  const names = { banner: ["Relay", "Docs", "Playground", "Star"], contentinfo: [] as string[] };
+  names.contentinfo = [
+    "Docs",
+    "Playground",
+    "npm",
+    "GitHub",
+    "Changelog",
+    "MIT license",
+    "Report a problem",
+    "Privacy",
+  ];
   for (const [role, links] of Object.entries(names) as ["banner" | "contentinfo", string[]][]) {
     const all = page.getByRole(role).getByRole("link");
     await expect(all).toHaveText(links);
@@ -216,7 +302,9 @@ for (const colorScheme of ["light", "dark"] as const)
     test(`${path} has no accessibility violations in ${colorScheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
       await page.goto(path);
-      if (path !== "/docs/")
+      if (path === "/docs/")
+        await expect(homeDrawing(page).getByRole("group", { name: "Playback" })).toBeVisible();
+      else
         await expect(
           article(page).getByRole("button", { name: "Copy", exact: true }).first(),
         ).toBeVisible();
@@ -244,6 +332,21 @@ test.describe("without scripts", () => {
   });
 });
 
+test.describe("the docs home without scripts", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("shows the drawing, its steps in words and the way to every page", async ({ page }) => {
+    await page.goto("/docs/");
+    await expect(homeDrawing(page).locator(".relay-map > svg:visible")).toBeVisible();
+    const steps = homeDrawing(page).getByRole("listitem").getByRole("strong");
+    await expect(steps).toHaveText(homeSteps);
+    for (const step of await steps.all()) await expect(step).toBeVisible();
+    await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
+    await page.getByRole("link", { name: "Get started" }).first().click();
+    await expect(page).toHaveURL(/\/docs\/getting-started\/$/);
+  });
+});
+
 test("agents and crawlers find every page", { tag: "@desktop" }, async ({ request }) => {
   const index = await (await request.get("/llms.txt")).text();
   const addresses = [...index.matchAll(/\]\((.*?)\)/g)].map(([, address]) => address);
@@ -258,7 +361,7 @@ test("agents and crawlers find every page", { tag: "@desktop" }, async ({ reques
   );
   const sitemap = await (await request.get("/sitemap-0.xml")).text();
   const listed = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, address]) => address).sort();
-  const pages = ["", "docs/", ...docsPages.map(({ id }) => `docs/${id}/`)];
+  const pages = ["", "privacy/", "docs/", ...docsPages.map(({ id }) => `docs/${id}/`)];
   expect(listed).toEqual(pages.map((path) => `https://relay.steamfield.io/${path}`).sort());
 });
 

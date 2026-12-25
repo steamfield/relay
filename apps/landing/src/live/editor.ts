@@ -2,9 +2,11 @@
  * The file as the reader sees it: a real text box, over a printed copy of the same lines that adds
  * line numbers, color and marks. Both wrap in the same places, so the caret sits on the printed text.
  */
-import { find } from "../../../dom/find";
-import type { Draft } from "../revisions";
+import { find } from "../dom/find";
 import { LINE, tokensOf } from "./syntax";
+
+/** The file at one moment, and the lines the latest edit has put in so far, counted from zero. */
+export type Draft = { lines: string[]; added: { from: number; to: number } };
 
 type Mark = "added" | "error";
 
@@ -12,6 +14,9 @@ export type Editor = {
   text: () => string;
   /** Selects the whole file. */
   select: () => void;
+  focus: () => void;
+  /** Scrolls to the first line that reads `line`, or to the last line, and returns its printed row. */
+  row: (line: string) => HTMLElement;
   /** Replaces the file and marks what the draft added, with its start or its typed end in view. */
   show: (draft: Draft, options?: { typing: boolean }) => void;
   /** Lets the reader type, or holds the file still while it is typed for them. */
@@ -92,6 +97,13 @@ export function createEditor(root: HTMLElement): Editor {
     select() {
       box.focus({ preventScroll: true });
       box.select();
+    },
+    focus: () => box.focus({ preventScroll: true }),
+    row(line) {
+      const rows = rowsOf(sheet);
+      const found = rows.find((row) => row.dataset.text === line) ?? rows.at(-1);
+      reveal(scroller, found);
+      return found ?? sheet;
     },
     show({ lines, added }, { typing } = { typing: false }) {
       typed.remove();

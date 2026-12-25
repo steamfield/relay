@@ -29,11 +29,29 @@ export function whenNear(element: Element): Promise<void> {
   });
 }
 
-/** Scrolls to an element, for a press whose result would otherwise happen off screen. */
+/** How many pixels of an element's height lie between the header's lower edge and the window's. */
+export function shownBelow(
+  header: number,
+  { top, bottom }: Pick<DOMRect, "top" | "bottom">,
+  viewport: number,
+): number {
+  return Math.max(0, Math.min(bottom, viewport) - Math.max(top, header));
+}
+
+/** The height the header covers, which is also what the browser leaves free when it scrolls to something. */
+function headerHeight(): number {
+  const { scrollPaddingTop } = getComputedStyle(document.documentElement);
+  return Number.parseFloat(scrollPaddingTop) || 0;
+}
+
+/**
+ * Scrolls to an element, for a press whose result would otherwise happen off screen. What the header
+ * covers doesn't count as shown.
+ */
 export function bringIntoView(element: HTMLElement): void {
-  const { top, bottom, height } = element.getBoundingClientRect();
-  const visible = Math.min(bottom, innerHeight) - Math.max(top, 0);
-  if (enoughInView(visible, height, innerHeight)) return;
+  const box = element.getBoundingClientRect();
+  // The share is of the whole window, as it is for whether a demo may play, so what counts as enough here plays.
+  if (enoughInView(shownBelow(headerHeight(), box, innerHeight), box.height, innerHeight)) return;
   element.scrollIntoView({
     block: "start",
     behavior: prefersReducedMotion() ? "instant" : "smooth",

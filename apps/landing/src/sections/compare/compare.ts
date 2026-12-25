@@ -4,6 +4,7 @@ import { visibleDrawing } from "../../diagrams/drawing";
 import { find } from "../../dom/find";
 import { prefersReducedMotion } from "../../dom/reduced-motion";
 import { type MotionTools, withMotion } from "../../motion/tools";
+import { startFolding } from "./fold";
 import { createMorph, type Morph } from "./morph";
 import type { Scene } from "./redraw";
 import { createSwitch } from "./switch";
@@ -28,7 +29,7 @@ function findScene(stage: HTMLElement): Scene {
 export function startCompare(): void {
   const section = find(document, "[data-compare]");
   const stage = find(section, "[data-stage]");
-  const drawings = createSwitch(section);
+  const drawings = createSwitch(section, startFolding(section));
   let morph: Morph | undefined;
 
   const demo: Demo = createDemo({
