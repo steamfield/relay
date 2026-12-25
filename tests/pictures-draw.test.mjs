@@ -9,7 +9,9 @@ import { layout } from '@steamfield/relay/layout'
 import { parseMarked } from '../dist/picture/svg.js'
 import { value } from './fixtures.mjs'
 import { paintedPieScene, pieDrawings, pieTrees, pieView, shiftedDrawing } from './pictures-fixtures.mjs'
+import { typeExamples } from './pictures-types-fixtures.mjs'
 
+const graph = typeExamples.gitGraph.view
 const withPicture = (changes) => ({ ...pieView, picture: { ...pieView.picture, ...changes } })
 const draw = async (view, width) => value(await layout(view, width))
 
@@ -34,7 +36,8 @@ for (const width of [720, 1088, 328])
     readable(drawn, width)
     if (width >= 720) {
       assert.ok(drawn.width <= 663 && drawn.height <= 450)
-      assert.match(drawn.picture.svg, />Late parcel \[42\]</)
+      assert.match(drawn.picture.svg, />Late parcel</)
+      assert.match(drawn.picture.svg, />42</)
     }
   })
 
@@ -45,10 +48,10 @@ test('a narrow article keeps the legend above the pie and a phone moves it below
   for (const [drawing, column] of [[article, 328], [wide, 1088], [compact, 328]]) readable(drawing, column)
   for (const drawing of [article, wide, compact]) {
     const { children, viewBox } = parseMarked(drawing.picture.svg, 0)
-    const swatch = children.flatMap((group) => group.children).find((item) => item.name === 'rect')
+    const swatch = children.find((item) => item.name === 'rect')
     assert.equal(Number(swatch.attributes.y) > viewBox.height / 2, drawing === compact)
   }
-  assert.equal(compact.width, 328)
+  assert.ok(compact.width <= 328)
 })
 
 function named(label, name = label) {
@@ -58,21 +61,20 @@ function named(label, name = label) {
   })
 }
 
-test('a longer legend fits the phone at the first readable text size', async () => {
-  // At 18 the drawing is 508 px wide, so the letters would be 11.6 px. At 20 they fit.
+test('a longer legend wraps at reading size on the phone', async () => {
   const { compact } = value(await prepare(named('W'.repeat(26)))).layouts
   readable(compact, 328)
-  assert.equal(compact.width, 328)
-  assert.match(compact.picture.svg, /font-size="20"/)
+  assert.ok(compact.width <= 328)
+  assert.match(compact.picture.svg, /font-size="15"/)
 })
 
-test('the full name stays legible even when a phone has to scroll', async () => {
+test('the full name wraps within the column', async () => {
   const name = 'W'.repeat(80)
   const { wide, compact } = value(await prepare(named(name), 720)).layouts
   for (const [drawing, column] of [[wide, 720], [compact, 328]]) {
     readable(drawing, column)
-    assert.ok(drawing.picture.svg.includes(name))
-    assert.ok(drawing.width > column)
+    assert.equal([...drawing.picture.svg.matchAll(/>(W+)</g)].map(match => match[1]).join(''), name)
+    assert.ok(drawing.width <= column)
   }
 })
 
@@ -81,7 +83,7 @@ const [color] = paintedPieScene.picture.own
 for (const [what, changes, code = 'E_LAYOUT'] of [
   ['front matter', { source: '---\nconfig:\n  fontFamily: serif\n  pie:\n    width: 100\n---\npie\n"A":1' }],
   ['a directive', { source: 'pie\n%%{init: {"securityLevel":"loose"}}%%\n"A":1' }],
-  ['an invalid statement', { source: 'pie\n"A" 1' }],
+  ['an invalid statement', { ...graph.picture, source: 'gitGraph\ninvalid' }],
   ['a different kind', { kind: 'journey' }],
   ['another kind’s option', { options: { width: 100 } }],
   ['an unsafe key', { options: { themeCSS: 'body {}' } }],
@@ -96,7 +98,8 @@ for (const [what, changes, code = 'E_LAYOUT'] of [
 ])
   for (const [entry, run] of [['layout', layout], ['prepare', prepare]])
     test(entry + ' refuses ' + what + ' in a supplied view', async () => {
-      const answer = await run(withPicture(changes), 720)
+      const view = changes.kind === 'gitGraph' ? { ...graph, picture: changes } : withPicture(changes)
+      const answer = await run(view, 720)
       assert.equal(answer.ok, false)
       assert.deepEqual(answer.diagnostics.map((d) => d.code), [code])
       const [problem] = answer.diagnostics

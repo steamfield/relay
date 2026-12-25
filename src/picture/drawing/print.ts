@@ -1,4 +1,7 @@
 /** Draws the shapes all pictures share, with their color out of register. DESIGN.md has the distances. */
+import { element, words } from './elements.js'
+import { pair } from './path.js'
+import { groundOf, wordsOn } from './roles.js'
 import type { Role } from './elements.js'
 
 /** A place and a size in pixels. */
@@ -14,17 +17,25 @@ export type PlateLook = 'filled' | 'edge' | 'dark'
 
 /** Draws the outline of a named thing, without its words. */
 export function plate(area: Area, fill: Role, look: PlateLook): string {
-  throw new Error('not implemented: plate ' + area + fill + look)
+  const box = { ...area, rx: 3 }
+  const face = look === 'dark' ? 'plate' : 'face'
+  const stroke = look === 'dark' ? 'plateStroke' : 'stroke'
+  return element('rect', { ...box, fill: 'face' }) +
+    element('rect', { ...box, transform: 'translate(5,5)', fill }) +
+    element('rect', { ...box, fill: look === 'filled' ? 'none' : face, stroke, 'stroke-width': 1.25 })
 }
 
 /** The role for words on a plate, such as `on-fill1`. */
 export function wordsOnPlate(fill: Role, look: PlateLook): Role {
-  throw new Error('not implemented: wordsOnPlate ' + fill + look)
+  return look === 'filled' ? wordsOn(fill) : look === 'dark' ? 'onPlate' : 'ink'
 }
 
 /** Draws a round mark around its middle. */
 export function dot(x: number, y: number, radius: number, fill: Role): string {
-  throw new Error('not implemented: dot ' + x + y + radius + fill)
+  const circle = { cx: x, cy: y, r: radius }
+  return element('circle', { ...circle, fill: 'face' }) +
+    element('circle', { ...circle, fill, transform: 'translate(3,3)' }) +
+    element('circle', { ...circle, fill: 'none', stroke: 'stroke', 'stroke-width': 1.25 })
 }
 
 /**
@@ -33,15 +44,23 @@ export function dot(x: number, y: number, radius: number, fill: Role): string {
  * @param d - A path as `parseMarked` reads it, with only `M`, `L`, `Q` and absolute places.
  */
 export function track(d: string, fill: Role, band = 6): string {
-  throw new Error('not implemented: track ' + d + fill + band)
+  return element('path', { d, transform: 'translate(3,3)', fill: 'none', stroke: fill, 'stroke-width': band }) +
+    element('path', { d, fill: 'none', stroke: 'stroke', 'stroke-width': 2 })
 }
 
 /** Draws the outline and the offset ground of a section, and its name. `fill` is its fill, and the ground follows it. */
 export function section(area: Area, fill: Role, name: string, nameX?: number): { ground: string; outline: string } {
-  throw new Error('not implemented: section ' + area + fill + name + nameX)
+  const box = { ...area, rx: 3 }
+  const ground = element('rect', { ...box, fill: groundOf(fill), transform: 'translate(5,5)' })
+  const outline = element('rect', { ...box, fill: 'none', stroke: 'stroke', 'stroke-width': 1.25 }) +
+    words([name], nameX ?? area.x + 12, area.y + 22, { color: 'heading', size: 14, weight: 500 })
+  return { ground, outline }
 }
 
 /** Draws an arrowhead of 9 by 10 px in stroke with its tip at a place. */
 export function arrowhead(x: number, y: number, towards: 'up' | 'down' | 'left' | 'right'): string {
-  throw new Error('not implemented: arrowhead ' + x + y + towards)
+  const angle = { up: -90, down: 90, left: 180, right: 0 }[towards]
+  return element('path', {
+    d: 'M0,0L-9,-5L-9,5Z', fill: 'stroke', transform: `translate(${pair(x, y)}) rotate(${angle})`,
+  })
 }

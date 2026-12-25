@@ -71,7 +71,7 @@ for (const [name, draw] of [
           return [style.fill, style.stroke]
         }))
       const colors = paints.map(toHex).filter(Boolean)
-      assert.equal(await drawing.locator('[data-node="picture"] path').count(), 4)
+      assert.equal(await drawing.locator('[data-node="picture"] path[stroke]').count(), 4)
       assert.ok(colors.includes(strange[mode].paper))
       assert.ok(colors.includes(strange[mode].ink))
       assert.deepEqual(colors.filter(color => defaults.has(color)), [], mode)

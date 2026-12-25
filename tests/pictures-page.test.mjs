@@ -13,18 +13,17 @@ const { open } = await import('./gantt-page.mjs')
 const figure = (scene = pieScene, theme = 'auto', instanceId = 'calls') =>
   value(renderFigure(scene, { instanceId, theme }))
 const face = '[data-node="picture"] .face'
-const slice = face + ' path'
 
-test('an authored slice has one style for both its fill and its outline', async (t) => {
+test('an authored slice keeps the colors of its fill and its outline', async (t) => {
   const html = figure(paintedPieScene)
   // HTML parsers discard duplicate attributes before the page can report them.
   const paths = [...html.matchAll(/<path\b[^>]*>/g)]
-  assert.equal(paths.length, 8)
-  for (const i of [0, 4]) assert.equal(paths[i][0].match(/\sstyle=/g)?.length, 1)
+  assert.equal(paths.length, 24)
+  for (const i of [4, 8, 16, 20]) assert.equal(paths[i][0].match(/\sstyle=/g)?.length, 1)
   const page = await open(t, html, { scripts: false })
-  const colors = () => page.locator(slice + ':visible').first().evaluate(path => {
-    const { fill, stroke } = getComputedStyle(path)
-    return [fill, stroke]
+  const colors = () => page.locator(face + ':visible').evaluate(group => {
+    return [getComputedStyle(group.querySelector('path[transform]')).fill,
+      getComputedStyle(group.querySelector('path[stroke]')).stroke]
   }).then(pair => pair.map(toHex))
   const [fill, stroke] = await colors()
   assert.ok(ratio(fill, '#121816') >= 4.5)
@@ -70,7 +69,7 @@ for (const [theme, system, column, layout, fill, ink] of [
     const visible = page.locator('svg[data-layout]:visible')
     assert.equal(await visible.getAttribute('data-layout'), layout)
     const colors = await visible.locator(face).evaluate(group =>
-      ['path', 'rect', 'text'].map(tag => getComputedStyle(group.querySelector(tag)).fill))
+      ['path[transform]', 'rect[transform]', 'text'].map(tag => getComputedStyle(group.querySelector(tag)).fill))
     assert.deepEqual(colors.map(toHex), [fill, fill, ink])
   })
 }
@@ -79,7 +78,7 @@ test('without a stylesheet both drawings keep their light colors on a dark page'
   const page = await open(t, figure(), { scripts: false, colorScheme: 'dark' })
   await page.locator('style').evaluateAll(styles => styles.forEach(style => style.remove()))
   const fills = await page.locator(face).evaluateAll(groups =>
-    groups.map(group => getComputedStyle(group.querySelector('path')).fill))
+    groups.map(group => getComputedStyle(group.querySelector('path[transform]')).fill))
   assert.deepEqual(fills.map(toHex), ['#8b9dff', '#8b9dff'])
 })
 
@@ -90,8 +89,8 @@ test('forced colors keep the percentages, key and slice outlines visible', async
   const drawing = page.locator('svg:visible ' + face)
   const labels = await drawing.locator('text:visible').evaluateAll(words =>
     words.map(w => getComputedStyle(w).fill))
-  assert.deepEqual(labels, Array(8).fill(ink))
-  const slices = await drawing.locator('path:visible').evaluateAll(paths => paths.map(path => {
+  assert.deepEqual(labels, Array(12).fill(ink))
+  const slices = await drawing.locator('path[stroke]:visible').evaluateAll(paths => paths.map(path => {
     const { fill, stroke, strokeWidth } = getComputedStyle(path)
     return [fill, stroke, parseFloat(strokeWidth)]
   }))
@@ -137,7 +136,7 @@ test('the camera follows the dark system colors as Support opens', async (t) => 
     const opened = mounted.value.open('shop.support')
     if (!opened.ok) throw new Error(JSON.stringify(opened.diagnostics))
     const copy = document.querySelector('.relay-camera .relay-interior')
-    return ['path', 'text'].map(tag => getComputedStyle(copy.querySelector(tag)).fill)
+    return ['path[transform]', 'text'].map(tag => getComputedStyle(copy.querySelector(tag)).fill)
   })
   assert.deepEqual(colors.map(toHex), ['#4d59b8', '#edf3f0'])
 })

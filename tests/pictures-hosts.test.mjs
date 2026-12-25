@@ -112,8 +112,8 @@ describe('Read and Playground under /relay/', () => {
     await page.goto(url)
     await page.locator('[data-pg=status][data-state=ready]').waitFor()
     const source = page.getByRole('textbox', { name: 'Diagram source' })
-    const document = (dogs) =>
-      `\`\`\`mermaid\nflowchart LR\nShop --> Bank\n\`\`\`\n\n\`\`\`mermaid\npie\n"Dogs" : ${dogs}\n"Cats" : 3\n\`\`\`\n`
+    const document = (id) =>
+      `\`\`\`mermaid\nflowchart LR\nShop --> Bank\n\`\`\`\n\n\`\`\`mermaid\ngitGraph\ncommit id: "Change ${id}"\n\`\`\`\n`
     await source.fill(document(5))
     const article = page.locator('[data-pg=article]')
     await article.getByText('The code that draws charts didn’t load.').first().waitFor()

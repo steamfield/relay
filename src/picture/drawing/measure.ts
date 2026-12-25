@@ -1,8 +1,9 @@
 /** Says how much room words take in the widest system font a reader has. */
+import { rowWidth, wrapRow } from '../../layout/type.mjs'
 
 /** How wide one line is at a size in pixels. A weight of 500 or more is measured as bold. */
 export function wordsWidth(line: string, size: number, weight = 400): number {
-  throw new Error('not implemented: wordsWidth ' + line + size + weight)
+  return rowWidth(line, weight >= 500) * size / 13
 }
 
 /**
@@ -10,5 +11,6 @@ export function wordsWidth(line: string, size: number, weight = 400): number {
  * than the line between its graphemes.
  */
 export function wrapped(text: string, most: number, size: number, weight = 400): string[] {
-  throw new Error('not implemented: wrapped ' + text + most + size + weight)
+  const width = Math.floor(most * 13 / size)
+  return text.split('\n').flatMap(line => line.trim() ? wrapRow(line, width, weight >= 500) : [''])
 }

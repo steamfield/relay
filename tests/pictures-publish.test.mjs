@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
-import { pie } from '@mermaid-js/diagram-pie'
+import { gitGraph } from '@mermaid-js/diagram-gitgraph'
 import { chromium } from 'playwright-core'
 import { decodeIndex } from '@steamfield/relay/payload'
 import { prepareDocument } from '@steamfield/relay/publish'
@@ -23,26 +23,27 @@ const fence = (source) => '```mermaid\n' + source.trimEnd() + '\n```\n'
 const chart = fence(pieSource)
 const [shop, calls] = bodies('tests/fixtures/pie-inside')
 const mail = fence('flowchart LR\nqueue --> sender\n%%@relay 1\n%%@view mail "Mail"')
-const broken = new Error('The pie plugin failed')
-const layout = pie.layout
+const broken = new Error('The Git graph plugin failed')
+const layout = gitGraph.layout
 
-// Mermaid snapshots the plugin when it registers it. Pick the failing charts by their slice names.
+// Mermaid snapshots the plugin when it registers it. Pick the failing charts by their first commit.
 before(() => {
-  pie.layout = function (model, context) {
-    const first = model.sections[0]?.label
-    if (first === 'Broken' || (first === 'Phone' && context.config.pie.legendPosition === 'bottom'))
+  gitGraph.layout = function (model, context) {
+    const first = model.commits[0]?.id
+    if (first === 'Broken' || (first === 'Phone' && model.direction === 'TB'))
       throw broken
     return layout.call(this, model, context)
   }
 })
-after(() => { pie.layout = layout })
+after(() => { gitGraph.layout = layout })
 
-test('a plugin error points at the pie and removes just its opener from the published shop', async () => {
-  const markdown = fence(shop) + fence(calls.replace('Late parcel', 'Broken')) + mail
+test('a plugin error points at the Git graph and removes just its opener from the published shop', async () => {
+  const graph = typeExamples.gitGraph.source.replace('Start', 'Broken').replace(/%%@view .*/, '%%@view shop.support')
+  const markdown = fence(shop) + fence(graph) + mail
   const { roots, diagnostics } = value(await prepareDocument(markdown))
   assert.deepEqual(diagnostics.map(({ block, code, stage, severity, message, repair }) =>
     [block, code, stage, severity, message, repair]), [[
-    2, 'E_LAYOUT', 'layout', 'error', 'Relay couldn’t draw this pie chart.', 'Check it in Mermaid, or report this.',
+    2, 'E_LAYOUT', 'layout', 'error', 'Relay couldn’t draw this Git graph.', 'Check it in Mermaid, or report this.',
   ]])
   const [{ cause }] = diagnostics
   assert.ok(cause === broken || cause?.cause === broken, 'the plugin error was lost')
@@ -53,8 +54,8 @@ test('a plugin error points at the pie and removes just its opener from the publ
   assert.doesNotMatch(roots[0].html, /Explore Support/)
 })
 
-test('if the phone layout fails the wide pie scrolls at its full width', async (t) => {
-  const { roots, diagnostics } = value(await prepareDocument(chart.replace('Late parcel', 'Phone')))
+test('if the phone layout fails the wide Git graph scrolls at its full width', async (t) => {
+  const { roots, diagnostics } = value(await prepareDocument(fence(typeExamples.gitGraph.source.replace('Start', 'Phone'))))
   assert.deepEqual(diagnostics, [])
   const { wide, compact } = roots[0].views[0].scene.layouts
   assert.ok(compact.width > 328)
@@ -96,11 +97,11 @@ async function quiet(t) {
 async function visiblePie(article) {
   const drawing = article.locator('figure[data-type="picture"] svg:visible').first()
   assert.ok(await drawing.isVisible(), await article.innerText())
-  assert.ok(await drawing.getByText('Late parcel [42]', { exact: true }).isVisible())
+  assert.ok(await drawing.getByText('Late parcel', { exact: true }).isVisible())
   assert.ok(await drawing.getByText('42%', { exact: true }).isVisible())
 }
 
-test('the module worker requests Mermaid once, only after a pie, and writes the same bytes as Node', async (t) => {
+test('the module worker requests Mermaid once, only after a Git graph, and writes the same bytes as Node', async (t) => {
   const page = await openPage(t, await quiet(t))
   const requests = []
   page.on('request', (request) => {
@@ -131,6 +132,10 @@ test('the module worker requests Mermaid once, only after a pie, and writes the 
   assert.equal(first.html, value(await renderMarkdown(chart, { instanceId: 'article' })).html)
   await visiblePie(page.locator('main'))
   assert.equal((await render(chart)).html, first.html)
+  assert.deepEqual(requests, [])
+  const graph = fence(typeExamples.gitGraph.source)
+  assert.deepEqual((await render(graph)).diagnostics, [])
+  assert.deepEqual((await render(graph)).diagnostics, [])
   assert.equal(requests.length, 1)
 })
 
@@ -170,7 +175,7 @@ const back = (page) => page.getByRole('button', { name: 'Back to Shop', exact: t
 
 for (const [parent, body] of Object.entries(parents)) {
   for (const [kind, label] of [
-    ['pie', 'Late parcel [42]'], ['xychart', 'Jan'], ['mindmap', 'Selling'],
+    ['pie', 'Late parcel'], ['xychart', 'Jan'], ['mindmap', 'Selling'],
     ['timeline', 'First year'], ['gitGraph', 'Card form'],
   ]) {
     test(`a reader opens and closes ${kind} inside a ${parent}`, async (t) => {
