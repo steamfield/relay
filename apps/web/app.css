@@ -165,7 +165,9 @@ body { margin: 0 }
   .brand span { display: none }
   .shell { gap: 12px }
 }
-@media (max-width: 350px) {
+@media (max-width: 400px) {
+  /* A reader's system font can be a fifth wider than ours. Then the links scroll, and the page never does. */
+  .shell nav { min-width: 0; overflow-x: auto; scrollbar-width: none }
   .shell { gap: 6px; padding-inline: 12px }
   .shell nav a { padding-inline: 5px; font-size: 12.5px }
   .shell-tools .action { padding: 0 5px }

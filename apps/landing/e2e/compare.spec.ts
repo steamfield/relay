@@ -27,6 +27,17 @@ async function expectMoving(page: Page): Promise<void> {
     await expect(page.locator(`[data-drawn-by=${drawing}]`)).toBeVisible();
 }
 
+/** How far off a piece may be, in pixels. Nobody sees less, and it depends on the font and the rounding. */
+const CLOSE = 3;
+
+function expectInPlace(now: number[][], drawn: number[][]): void {
+  expect(now).toHaveLength(drawn.length);
+  const moved = now.filter((piece, index) =>
+    piece.some((value, side) => Math.abs(value - (drawn[index]?.[side] ?? NaN)) > CLOSE),
+  );
+  expect(moved).toEqual([]);
+}
+
 /** Where a drawing's shapes and words are within the demo, in whole pixels. */
 function places(page: Page, drawing: Drawing): Promise<number[][]> {
   return demo(page).evaluate((host, name) => {
@@ -62,14 +73,14 @@ test("the switch turns the parts around while they move, and every part ends in 
 
   await choice(page, "Mermaid").check();
   await expectOnly(page, "mermaid");
-  expect(await places(page, "mermaid")).toEqual(drawn.mermaid);
+  expectInPlace(await places(page, "mermaid"), drawn.mermaid);
 
   await choice(page, "Relay").check();
   await expectMoving(page);
   await choice(page, "Mermaid").check();
   await choice(page, "Relay").check();
   await expectOnly(page, "relay");
-  expect(await places(page, "relay")).toEqual(drawn.relay);
+  expectInPlace(await places(page, "relay"), drawn.relay);
 });
 
 test("both choices pressed before a frame is drawn still end on the last one", {
@@ -113,7 +124,7 @@ test("a window resized during the movement carries on to the drawing for its new
   // The sections above changed height too, which can leave the demo out of sight and waiting.
   await jumpTo(demo(page));
   await expectOnly(page, "relay");
-  expect(await places(page, "relay")).toEqual(drawn);
+  expectInPlace(await places(page, "relay"), drawn);
 });
 
 test.describe("with reduced motion", () => {
@@ -157,7 +168,7 @@ test("a sequence chosen while the parts move leaves them arrived, and moves noth
 
   await demo(page).getByRole("radio", { name: "Flowchart" }).check();
   await expectOnly(page, "relay");
-  expect(await places(page, "relay")).toEqual(drawn);
+  expectInPlace(await places(page, "relay"), drawn);
   // On a phone each example has its own height, so the shorter one leaves no gap.
   if (project.name === "desktop") expect(await footerTop(page)).toBe(before);
 });

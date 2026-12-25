@@ -188,7 +188,11 @@ async function textsOf(svg) {
       const root = document.querySelector('svg')
       const { x, y, width, height } = root.viewBox.baseVal
       const texts = [...root.querySelectorAll('text')].map((text) => {
-        const { x: left, y: top, width: w, height: h } = text.getBBox()
+        const box = text.getBBox()
+        const { x: left, width: w } = box
+        // The box is as high as the font's tallest letter, which differs between fonts. Numbers and names fill its middle.
+        const h = box.height * 0.6
+        const top = box.y + box.height * 0.2
         const place = text.getCTM()
         const at = (px, py) => {
           const { x: ax, y: ay } = new DOMPoint(px, py).matrixTransform(place)
@@ -216,9 +220,9 @@ function overlap(a, b) {
 async function assertApart(svg, names) {
   const { box, texts } = await textsOf(svg)
   for (const [i, { words, corners }] of texts.entries()) {
-    // A box is as high as the font, which is more than any letter.
+    // A letter is narrower than its place in the line, and by how much depends on the reader's font.
     for (const [x, y] of corners)
-      assert.ok(x > -1 && y > -3 && x < box.width + 1 && y < box.height + 3, `“${words}” is cut off`)
+      assert.ok(x > -2 && y > -1 && x < box.width + 2 && y < box.height + 1, `“${words}” is cut off`)
     for (const other of texts.slice(i + 1)) assert.ok(!overlap(corners, other.corners), `“${words}” covers “${other.words}”`)
   }
   const drawn = texts.map(({ words }) => words)

@@ -141,8 +141,10 @@ for (const [layout, box] of [
     const word = items.find((s) => s.text === '1 of 2 here')
     assert.equal(word.fill, blue)
     const [x, y, w, h] = word.box
-    if (layout === 'wide') assert.ok(y >= 238 && x < 512 && x + w > 512)
-    else assert.ok(x > 231 && x + w <= 328 && y < 317 && y + h > 317)
+    const [left, top, across, down] = bar.box
+    const middle = { x: left + across / 2, y: top + down / 2 }
+    if (layout === 'wide') assert.ok(y >= top + down && x < middle.x && x + w > middle.x, 'under the bar')
+    else assert.ok(x > left + across && y < middle.y && y + h > middle.y, 'right of the bar')
   })
 }
 

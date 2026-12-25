@@ -4,7 +4,7 @@ import { arrivedAt } from '../state-words.js'
 import type { Area } from './own-group.js'
 
 /** The dot and “1 of 2 here”. Each further digit in both numbers takes up to 8.5 px. */
-const single = 78
+const single = 84
 const pair = 17
 const height = 16
 const gap = 8

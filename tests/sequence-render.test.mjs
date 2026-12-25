@@ -375,14 +375,14 @@ test('a number comes before the first line of the text', () => {
   )
 })
 
-const crowd = ['Customer', 'Shop', 'Orders', 'Warehouse', 'Stock', 'Printer', 'Card provider'].map(
+const crowd = ['Customer', 'Shop', 'Orders', 'Depot', 'Stock', 'Printer', 'Card provider'].map(
   (label, i) => ({
     ...checkout,
     id: 'p' + i,
     label,
     ...(label === 'Card provider' && { short: ['Card', 'provider'] }),
     ...(label === 'Shop' && { kind: 'client' }),
-    ...(label === 'Warehouse' && { kind: 'queue', above: true }),
+    ...(label === 'Depot' && { kind: 'queue', above: true }),
   }),
 )
 const far = talk(

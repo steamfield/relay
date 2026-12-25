@@ -110,7 +110,7 @@ test('a link has no starting dot at a mark or on the blue behind a current state
   assert.equal((await ends('charging>meet')).dots, 1)
 })
 
-for (const [layout, [x, y, w, h]] of [['compact', [47, 314, 184, 6]], ['wide', [645, 98, 6, 140]]])
+for (const [layout, [x, y, w, h]] of [['compact', [47, 314, 150, 6]], ['wide', [645, 98, 6, 140]]])
   test(layout + ' has room for what a join says when nothing else reaches as far', async () => {
     const input = structuredClone(scene)
     const { [layout]: geometry } = input.layouts
