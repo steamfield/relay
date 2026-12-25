@@ -274,6 +274,6 @@ for (const [host, open] of [['packed library', openRemark], ['VSIX', openExtensi
     const article = shown.article ?? shown.page.locator('body')
     const chart = article.locator('figure[data-type="picture"] svg:visible').first()
     assert.ok(await chart.isVisible(), await article.innerText())
-    assert.ok(await chart.getByText('Late parcel [42]', { exact: true }).isVisible())
+    assert.ok(await chart.getByText('Late parcel', { exact: true }).isVisible())
     assert.ok(await chart.getByText('42%', { exact: true }).isVisible())
   })

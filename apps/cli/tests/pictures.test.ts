@@ -47,9 +47,9 @@ test("the pie on the sheet has a PNG at its reported size", async () => {
       height: png.readUInt32BE(20),
     },
   ]);
-  expect(await readFile(join(cwd, "out/index.html"), "utf8")).toContain(
-    encodeURIComponent("Late parcel [42]"),
-  );
+  const sheet = await readFile(join(cwd, "out/index.html"), "utf8");
+  expect(sheet).toContain(encodeURIComponent(">Late parcel<"));
+  expect(sheet).toContain(encodeURIComponent(">42<"));
 });
 
 test("the Playground link recovers the complete pie fence", async () => {
@@ -98,7 +98,7 @@ test("draw_diagram returns the pie image and a link to the public Playground", a
     diagrams: [[{ path: "calls", type: "picture", picture: "pie", parts: 0 }]],
   });
   expect(shots).toMatchObject([
-    { name: "calls.png", html: expect.stringContaining("Late parcel [42]") },
+    { name: "calls.png", html: expect.stringMatching(/>Late parcel<[\s\S]*>42</) },
   ]);
 });
 

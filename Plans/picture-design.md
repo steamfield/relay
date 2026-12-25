@@ -187,4 +187,6 @@ Depends on: phase 2
 
 - Phase 1 review (Opus): 8 findings, all held, all fixed on the landing branch. A nearly full slice vanished; tracks and arrowheads were wrong in forced colors; `on-groundN` was accepted without a color; the data rules now hold what `contract.ts` says; the new refusals have tests; a share can't sit on a cut; `section()` takes the lines of a name, with `sectionHead()` for its height; the drawing and the table share `src/picture/pie/shares.ts`. Found while fixing: a first commit could get `parents: []`.
 
+- Phase 1 gate, first run: 3 library, 2 command and 3 landing tests failed, all of them outside the lanes' files and all expecting the old drawing: "Late parcel [42]" as one label, a pie too wide for its column, `range` nowhere in a view, and the shop page's hash. The hash's page was compared with the one before, and only the ER tables differ. A phase 2 lane that changes a type has to grep `tests/`, `apps/cli/tests`, `apps/landing/e2e` and `tests/candidate` for its old labels.
+
 ## Follow-ups
