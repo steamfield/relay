@@ -201,6 +201,21 @@ test("a sequence chosen while Mermaid’s drawing shows by itself leaves no empt
   expect(await roomBelow(payment, demo(page))).toBeLessThan(60);
 });
 
+test("Relay’s names in the sequence are all as tall as each other", { tag: "@desktop" }, async ({
+  page,
+}) => {
+  await page.goto("/");
+  await demo(page).getByRole("radio", { name: "Sequence" }).check();
+  await choice(page, "Relay").check();
+  const drawing = page.getByRole("img", { name: /^Relay’s drawing of the payment/ });
+  await expect(drawing).toBeVisible();
+  const heights = await drawing
+    .locator('svg[data-layout="wide"] [data-node] > rect.face')
+    .evaluateAll((names) => names.map((name) => name.getAttribute("height")));
+  expect(heights).toHaveLength(3);
+  expect(new Set(heights).size).toBe(1);
+});
+
 test("the two switches have names of their own", { tag: "@desktop" }, async ({ page }) => {
   await page.goto("/");
   await expect(demo(page).getByRole("group", { name: "Example" }).getByRole("radio")).toHaveCount(

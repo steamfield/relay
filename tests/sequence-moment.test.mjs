@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fromHtml } from 'hast-util-from-html'
+import { compile } from '@steamfield/relay'
 import { renderFigure, renderSvg } from '@steamfield/relay/render'
 import { value } from './fixtures.mjs'
 import { dark, light, ratio } from './palettes.mjs'
@@ -210,7 +211,8 @@ for (const [layout, { wait, done }] of Object.entries(positions)) {
         names: svg.filter((m) => m.dataNode && m.tag === 'text' &&
           (layout === 'compact' || !['Waiting', 'Done'].includes(m.text)))
           .map(({ text, x, y }) => [text, x, y]),
-        boxes: svg.filter((m) => m.tag === 'rect' && m.stroke && !m.dataLegend)
+        // The whole still has no line for a state in its names, which the next test holds.
+        boxes: svg.filter((m) => m.tag === 'rect' && m.stroke && !m.dataLegend && !m.dataNode)
           .map(({ x, y, width, height }) => [x, y, width, height]).sort(),
       }
     }
@@ -232,9 +234,48 @@ test('the wide names report just the current state during play and no state on t
     assert.deepEqual(text.map((m) => m.text), ['Payments', status].filter(Boolean))
     if (status) assert.deepEqual([text[1].x, text[1].y, +text[1].fontSize], [311, 66, 13])
     const box = name.find((m) => m.tag === 'rect')
-    assert.deepEqual([box.x, box.y, +box.width, +box.height], [280, 14, 160, 72])
+    assert.deepEqual([box.x, box.y, +box.width, +box.height], [280, 14, 160, status ? 72 : 48])
     assert.equal(box.fill, step === 'charge' ? '#f4b740' : '#ffffff')
   }
+})
+
+test('a figure keeps the room for a state before Play, because nothing may move when it plays', () => {
+  const box = marks(byClass(figure(scene), 'relay-map')[0].children[0])
+    .find((m) => m.dataNode === 'payments' && m.tag === 'rect')
+  assert.equal(+box.height, 72)
+})
+
+test('on the whole still a line starts at its name, a message meets a new name in the middle, and a frame fits', async () => {
+  const still = value(await compile(`sequenceDiagram
+%%@relay 1
+box Shop
+participant a as Orders
+participant b as Stripe
+end
+%%@step ask "Ask"
+a->>b: Pay
+%%@state b waiting
+%%@state a running
+%%@step make "Make"
+create participant c as Receipt
+b->>c: Write
+%%@state c done
+c->>b: Written`))
+  const svg = draw(undefined, 'wide', 'light', still)
+  const step = draw('ask', 'wide', 'light', still)
+  const name = (from, id) => from.find((m) => m.dataNode === id && m.tag === 'rect')
+  const starts = svg.filter((m) => m.tag === 'path' && /^M\S+ \S+V/.test(m.d ?? ''))
+    .map((m) => m.d.match(/^M(\S+) (\S+)V/).slice(1).map(Number))
+  for (const id of ['a', 'b', 'c']) {
+    const { x, y, width, height } = name(svg, id)
+    assert.equal(+height, +name(step, id).height - 24)
+    assert.ok(starts.some(([left, top]) => left === x + width / 2 && top === y + +height), id)
+  }
+  const made = name(svg, 'c')
+  const arrow = svg.find((m) => m.dataRoute === 'b>c' && m.tag === 'path')
+  assert.equal(made.y + made.height / 2, +/^M\S+ (\S+)L/.exec(arrow.d)[1])
+  const frame = (from) => from.find((m) => m.tag === 'rect' && +m.rx === 7 && m.stroke)
+  assert.equal(+frame(svg).height, +frame(step).height - 24)
 })
 
 function unresolved() {
