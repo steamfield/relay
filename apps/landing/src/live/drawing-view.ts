@@ -4,6 +4,7 @@ import { visibleDrawing } from "../diagrams/drawing";
 import { press } from "../motion/press";
 import type { MotionTools } from "../motion/tools";
 import { glide, type Placement, placementOf } from "./glide";
+import { reshape } from "./reshape";
 
 type Player = NonNullable<ReturnType<Instance["current"]>["player"]>;
 
@@ -13,6 +14,18 @@ type Change = {
   /** Opens the story at its beginning. Otherwise it stays at the moment the last drawing was at. */
   fromStart?: boolean;
 };
+
+/** The drawing that was on screen, and where everything in it was. */
+type Before = { svg: SVGSVGElement; placement: Placement };
+
+/** Charts have no links. Their shapes move, or the new chart fades in when its shapes are others. */
+function moveInto(tools: MotionTools, { svg: old, placement }: Before, svg: SVGSVGElement) {
+  if (svg.querySelector("[data-route]")) return glide(tools, placement, svg);
+  return (
+    reshape(tools, old, svg) ??
+    tools.gsap.timeline({ paused: true }).from(svg, { opacity: 0, duration: 0.35 })
+  );
+}
 
 export type DrawingView = {
   /**
@@ -58,9 +71,9 @@ export function createDrawingView(host: HTMLElement, published: string): Drawing
     host.replaceChildren();
   }
 
-  function replace(html: string, fromStart: boolean): Placement | undefined {
-    const old = visibleDrawing(host);
-    const placement = old && placementOf(old);
+  function replace(html: string, fromStart: boolean): Before | undefined {
+    const svg = visibleDrawing(host);
+    const old = svg && { svg, placement: placementOf(svg) };
     const before = player()?.snapshot();
     clear();
     host.innerHTML = html;
@@ -68,7 +81,7 @@ export function createDrawingView(host: HTMLElement, published: string): Drawing
     start();
     if (fromStart) player()?.seek(0);
     else if (before && !before.poster) player()?.seek(before.time);
-    return placement;
+    return old;
   }
 
   start();
@@ -80,7 +93,7 @@ export function createDrawingView(host: HTMLElement, published: string): Drawing
       const before = replace(html, fromStart);
       const svg = tools && visibleDrawing(host);
       if (!svg) return undefined;
-      movement = before ? glide(tools, before, svg) : press(tools, svg);
+      movement = before ? moveInto(tools, before, svg) : press(tools, svg);
       return movement;
     },
   };

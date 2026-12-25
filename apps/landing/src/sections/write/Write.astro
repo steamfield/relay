@@ -9,9 +9,9 @@ import TextLink from "../../components/TextLink.astro";
 import Diagram from "../../diagrams/Diagram.astro";
 import { compileError } from "../../diagrams/problem";
 import { compile } from "../../live/compile";
+import FileEditor from "../../live/FileEditor.astro";
 import { site } from "../../site";
 import { draftAt, request, revisions } from "./revisions";
-import { LINE, tokensOf } from "../../live/syntax";
 
 const LAST = revisions.length - 1;
 const file = draftAt(LAST);
@@ -95,58 +95,26 @@ const drawings = await Promise.all(
         ))}
       </div>
 
-      <div class="border-relay-stroke bg-relay-paper rounded-part plate-store has-[textarea:focus-visible]:outline-relay-action mt-4 mr-1.5 flex h-[11rem] flex-col border outline-offset-2 has-[textarea:focus-visible]:outline-2 xl:h-auto xl:max-h-[36rem] xl:min-h-[24rem] xl:flex-1 xl:contain-size">
-        <div class="flex min-h-11 items-center gap-x-3 pr-1 pl-3 text-sm">
-          <label for="write-file" class="text-relay-ink mr-auto font-semibold">
-            checkout.md
-          </label>
-          <span
-            role="status"
-            data-copy-status
-            class="text-relay-muted text-right leading-tight"
-          ></span>
-          <button
-            type="button"
-            data-copy
-            class="text-relay-ink hover:bg-wash rounded-part invisible min-h-9 shrink-0 cursor-pointer px-2.5 font-medium transition-colors"
-          >
-            Copy file
-          </button>
-        </div>
-        <div data-file-scroll class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
-          <div class="relative min-h-full font-mono text-code leading-[1.55] wrap-break-word [counter-reset:line]">
-            <div aria-hidden="true" data-file-sheet class="pb-3">
-              {file.lines.map((line) => (
-                <div class={LINE} data-text={line}>
-                  {tokensOf(line).map(({ text, className }) => (
-                    <span class={className} set:text={text} />
-                  ))}
-                </div>
-              ))}
-            </div>
-            <textarea
-              id="write-file"
-              data-file-text
-              readonly
-              spellcheck="false"
-              autocapitalize="off"
-              autocomplete="off"
-              class="caret-relay-ink absolute inset-0 block size-full resize-none overflow-hidden bg-transparent pr-3 pb-3 pl-11 text-transparent outline-none"
-              set:text={file.lines.join("\n")}
-            />
-          </div>
-        </div>
-        <div role="status">
-          <p
-            data-note
-            hidden
-            class="bg-relay-waiting text-relay-on-waiting px-3 py-2.5 text-sm leading-snug"
-          >
-            <strong data-note-title class="block font-semibold"></strong>
-            <span data-note-detail></span>
-          </p>
-        </div>
-      </div>
+      <FileEditor
+        id="write-file"
+        name="checkout.md"
+        lines={file.lines}
+        readonly
+        class="mt-4 mr-1.5 h-[11rem] xl:h-auto xl:max-h-[36rem] xl:min-h-[24rem] xl:flex-1 xl:contain-size"
+      >
+        <span
+          role="status"
+          data-copy-status
+          class="text-relay-muted text-right leading-tight"
+        ></span>
+        <button
+          type="button"
+          data-copy
+          class="text-relay-ink hover:bg-wash rounded-part invisible min-h-9 shrink-0 cursor-pointer px-2.5 font-medium transition-colors"
+        >
+          Copy file
+        </button>
+      </FileEditor>
     </div>
     <Diagram
       diagram={{ html: drawings[LAST]?.html ?? "", times: {} }}

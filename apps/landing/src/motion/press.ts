@@ -22,10 +22,12 @@ export function pressPart(tools: MotionTools, part: SVGGElement, from: number): 
   const plate = part.querySelector(".slab");
   const print = part.querySelectorAll("text, g > path[transform]:not(.slab)");
   const timeline = tools.gsap.timeline({ delay: from });
-  timeline.from(outlines, { drawSVG: "0% 0%", duration: 0.55, ease: "power2.inOut" }, 0);
-  timeline.from(print, { opacity: 0, duration: 0.25, stagger: 0.03 }, 0.3);
+  if (outlines.length > 0)
+    timeline.from(outlines, { drawSVG: "0% 0%", duration: 0.55, ease: "power2.inOut" }, 0);
+  if (print.length > 0) timeline.from(print, { opacity: 0, duration: 0.25, stagger: 0.03 }, 0.3);
   // A solid part would show whole before its outline is drawn.
-  timeline.from(part.querySelectorAll(".face"), { fillOpacity: 0, duration: 0.4 }, 0);
+  const faces = part.querySelectorAll(".face");
+  if (faces.length > 0) timeline.from(faces, { fillOpacity: 0, duration: 0.4 }, 0);
   if (plate) timeline.add(slip(tools, plate), 0.5);
   return timeline;
 }
@@ -53,6 +55,6 @@ export function press(
   for (const part of svg.querySelectorAll<SVGGElement>("[data-node]"))
     timeline.add(pressPart(tools, part, startOf(part)), 0);
   const rest = svg.querySelectorAll(":scope > text, [data-terminal], [data-group], [data-legend]");
-  timeline.from(rest, { opacity: 0, duration: 0.35, stagger: 0.03 }, 0.7);
+  if (rest.length > 0) timeline.from(rest, { opacity: 0, duration: 0.35, stagger: 0.03 }, 0.7);
   return timeline;
 }

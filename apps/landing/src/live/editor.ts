@@ -14,6 +14,9 @@ export type Editor = {
   text: () => string;
   /** Selects the whole file. */
   select: () => void;
+  focus: () => void;
+  /** Scrolls to the first line that reads `line`, or to the last line, and returns its printed row. */
+  row: (line: string) => HTMLElement;
   /** Replaces the file and marks what the draft added, with its start or its typed end in view. */
   show: (draft: Draft, options?: { typing: boolean }) => void;
   /** Lets the reader type, or holds the file still while it is typed for them. */
@@ -94,6 +97,13 @@ export function createEditor(root: HTMLElement): Editor {
     select() {
       box.focus({ preventScroll: true });
       box.select();
+    },
+    focus: () => box.focus({ preventScroll: true }),
+    row(line) {
+      const rows = rowsOf(sheet);
+      const found = rows.find((row) => row.dataset.text === line) ?? rows.at(-1);
+      reveal(scroller, found);
+      return found ?? sheet;
     },
     show({ lines, added }, { typing } = { typing: false }) {
       typed.remove();
