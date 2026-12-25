@@ -128,6 +128,7 @@ Tag: site-quality-phase-1
 
 ### Phase 2: docs you can try
 
+Tag: site-quality-phase-2
 Demo: ⌘K finds "contrast"; each of the six guides has something to use.
 Depends on: phase 1
 Scaffold: 7080f8fdbb30023501e4ba5808a7367fc4ce3223
@@ -191,6 +192,7 @@ Scaffold: 7080f8fdbb30023501e4ba5808a7367fc4ce3223
 The owner's reason for Relay, 24 December 2026: it is agent first. An agent designs a system and a developer reviews it, and the diagram is how they understand each other. The section says so, and comes right after the comparison. Keep its heading, "Agents draw the system, you review it".
 
 Runs inline, because it is one unit of work in one section.
+Tag: site-quality-phase-3
 Demo: scroll to "Write it yourself, or ask an agent": the agent plays, and the switch gives you the file.
 Depends on: phase 2
 
@@ -217,5 +219,8 @@ Depends on: phase 2
 - On the owner's request the landing page's copy was rewritten plainly, and the hero's drawing stopped waiting for GSAP. It had shown nothing for seconds on a distant connection.
 - `rr` let two runs share the host at once, and both wanted port 4390. Lanes run browser tests on a port of their own with `PORT_E2E`.
 - The landing section with eleven kinds of diagram and the docs' Edit buttons were made before this plan, as samples the owner looked at. The final review covers them.
+- The site's `Content-Security-Policy` stops Cloudflare adding its analytics. It would also have stopped the search's WebAssembly, so it allows that, and browser tests now run behind `wrangler dev` with the real headers.
+- Final review, opus, over phases 2 and 3: nothing blocking and six findings, all applied. The main ones were color changes lost when the theme switched, and stories that played on while hidden.
+- Done. The owner approved the merge and deploy on 24 December 2026.
 
 ## Follow-ups
