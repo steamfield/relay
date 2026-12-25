@@ -1,0 +1,39 @@
+---
+/**
+ * The drawing the docs open with: a photo upload whose steps play. Without scripts it is a still with
+ * its steps in words. The box around it keeps room for the player, so nothing below it moves.
+ */
+import Diagram from "../../../diagrams/Diagram.astro";
+import { publish } from "../../../diagrams/publish";
+import photo from "./photo.md?raw";
+
+/** The column a tablet gives it, so it lies across the page from there up. */
+const WIDTH = 704;
+const diagram = await publish(photo, { id: "docs-home", width: WIDTH, mustFit: true });
+
+/**
+ * As tall as the drawing gets with its player, which is under it on a phone and lower on a wide page.
+ * Under reduced motion the player opens the steps in words, so that takes more, and more again where the
+ * system's font is wide and their lines wrap.
+ */
+const room = [
+  "motion-safe:scripted:min-h-[52.5rem] motion-reduce:scripted:min-h-[109rem]",
+  "motion-reduce:scripted:@min-[350px]:min-h-[97.5rem] motion-safe:scripted:@min-[480px]:min-h-[55.25rem]",
+  "motion-safe:scripted:@min-[704px]:min-h-[29.25rem] motion-reduce:scripted:@min-[704px]:min-h-[69.5rem]",
+];
+/** One view has no title bar to leave room for, and steps that stay open don't wait for the player. */
+const beforeMounting = "[&_[data-relay-root]]:pt-0 motion-reduce:[&_figcaption]:block";
+---
+
+<div class="@container mt-8">
+  <div data-docs-home class:list={room}>
+    <Diagram {diagram} class={beforeMounting} />
+  </div>
+</div>
+
+<script>
+  import { find } from "../../../dom/find";
+  import { startHomeDrawing } from "./home-drawing";
+
+  startHomeDrawing(find(document, "[data-docs-home] [data-diagram]"));
+</script>

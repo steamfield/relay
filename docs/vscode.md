@@ -33,7 +33,18 @@ Open a Markdown file and run **Relay: Open Side Preview**. The preview follows y
 
 VS Code's own **Markdown: Open Preview to the Side** stays as it was. It doesn't play Relay's steps.
 
-If you don't have a diagram yet, **Relay: Insert Relay Diagram** adds a working example at the cursor.
+If you don't have a diagram yet, **Relay: Insert Relay Diagram** adds this one at the cursor:
+
+```mermaid
+flowchart LR
+  app[App] --> worker[Worker]
+  %%@relay 1
+  %%@step start "The worker receives a job"
+  %%@send app -> worker "Start"
+  %%@state worker running
+```
+
+Change `Worker` to `Printer`, and the drawing changes with it. Rename `worker` in the last line only, and you get an error there that names the parts you can use.
 
 ## See every diagram at once
 
