@@ -113,6 +113,7 @@ Lanes write their own tests, and the reviewer comes from another provider. Test 
 ### Phase 2: the other four
 
 Scaffold: 3cfba43597f3fb1126b55c56e15eefcca50db7ee
+Tag: picture-design-phase-2
 Demo: `npm run diagrams -- Examples/<type>.md --out .qa/<type>` for each.
 Depends on: phase 1
 The scaffold registers all four drawers in `src/picture/draw.ts`, with stubs, and deletes `tests/pictures-types-fixtures.test.mjs`, which compares stored drawings with Mermaid's.
