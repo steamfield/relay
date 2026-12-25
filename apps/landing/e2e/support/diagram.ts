@@ -37,6 +37,29 @@ export async function setTabHidden(page: Page, hidden: boolean): Promise<void> {
   );
 }
 
+/**
+ * Puts the tab in the background in the frame that first shows `target`. Asking from out here could take
+ * longer than what is on its way.
+ */
+export async function hideTabOnceShown(target: Locator): Promise<void> {
+  await target.evaluate(
+    (element) =>
+      new Promise<void>((resolve) => {
+        const look = () => {
+          if (!element.checkVisibility({ visibilityProperty: true }))
+            return requestAnimationFrame(look);
+          Object.defineProperty(document, "visibilityState", {
+            value: "hidden",
+            configurable: true,
+          });
+          document.dispatchEvent(new Event("visibilitychange"));
+          resolve();
+        };
+        look();
+      }),
+  );
+}
+
 /** Waits for a demo to play to its end, by what it shows. */
 export async function expectPaid(demo: Locator): Promise<void> {
   await expect(demo.getByText("Complete · Step 5 of 5")).toBeVisible({ timeout: DEMO_TIMEOUT });

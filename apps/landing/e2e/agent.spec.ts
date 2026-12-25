@@ -2,7 +2,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, test as unguarded } from "@playwright/test";
 import { jumpTo, setTabHidden } from "./support/diagram";
-import { pastTheEdge, watchShift } from "./support/measure";
+import { footerTop, heightSettles, pastTheEdge, watchShift } from "./support/measure";
 import { expect, test } from "./support/test";
 
 const GUIDE = "/docs/agents/";
@@ -268,6 +268,31 @@ for (const reducedMotion of ["no-preference", "reduce"] as const)
     await expect.poll(() => drawn(page)).toContain("Waiting");
     expect(await top()).toBe(before);
     expect(await shift()).toBeLessThan(0.02);
+  });
+
+for (const width of [320, 375, 480])
+  test(`under reduced motion the scripts move nothing in a ${width} px window`, {
+    tag: "@desktop",
+  }, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width, height: 800 });
+    let release = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/*.js", async (route) => {
+      await released;
+      await route.continue();
+    });
+    await page.goto(GUIDE, { waitUntil: "commit" });
+    await expect(page.getByRole("contentinfo")).toBeAttached();
+    await page.evaluate(() => document.fonts.ready);
+    const before = await footerTop(page);
+    release();
+    await jumpTo(demo(page));
+    await expect(demo(page).locator("[data-agent-live]")).toBeVisible();
+    await heightSettles(page);
+    expect(await footerTop(page)).toBe(before);
   });
 
 test("under reduced motion the session stays finished and its drawing can be used", async ({

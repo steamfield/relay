@@ -180,6 +180,9 @@ for (const [width, height] of [
     await page.goto("/");
     const task = plan(page).locator('svg:visible a[data-task="parcels"]');
     await jumpTo(task);
+    // The diagrams near it turn on now. A reload in the middle of that comes back to a place in between.
+    await expect(plan(page).locator("[data-relay-active]")).toBeAttached();
+    await heightSettles(page);
     await page.reload();
     const linked = plan(page).getByRole("link", { name: /^Follow a parcel,/ });
     await expect(linked).toBeVisible();

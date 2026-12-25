@@ -6,6 +6,7 @@ import {
   DEMO_TIMEOUT,
   expectPaid,
   hero,
+  hideTabOnceShown,
   jumpTo,
   setTabHidden,
   tour,
@@ -105,8 +106,7 @@ test.describe("on any screen", { tag: "@desktop" }, () => {
   }) => {
     await page.clock.install();
     await page.goto("/");
-    await expect(hero(page).locator("[data-pointer]")).toBeVisible({ timeout: DEMO_TIMEOUT });
-    await setTabHidden(page, true);
+    await hideTabOnceShown(hero(page).locator("[data-pointer]"));
     await page.clock.runFor(10_000);
     await expect(viewTitle(hero(page))).toHaveText("Checkout");
     await expect(caption(hero(page), captions.timeout)).toBeVisible();
