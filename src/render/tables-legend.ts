@@ -2,6 +2,7 @@
 import { endsOf, type Diagram, type Edge } from '../contract.js'
 import { messageLine } from '../outline.js'
 import { keyMeanings, lineMeanings, memberMeanings, relationWords, visibilities } from '../table-words.js'
+import { offset } from './grounds.js'
 import { text } from './ink.js'
 import { authorEntry, wrap } from './legend.js'
 import { fill, stroke, type Plates } from './plates.js'
@@ -95,7 +96,13 @@ function relationEntries({ edges }: Diagram, p: Plates['ordinary']): Entry[] {
 
 function entriesOf(view: Diagram, layout: 'wide' | 'compact', p: Plates['ordinary']) {
   if (view.type === 'class') return [...memberEntries(view, layout, p), ...relationEntries(view, p)]
-  return [...keyEntries(view, layout, p), ...lineEntries(view, p)]
+  const entries = [...keyEntries(view, layout, p), ...lineEntries(view, p)]
+  if (view.nodes.some((n) => !n.paint?.fill)) {
+    const line = `${stroke(p.stroke)} stroke-width="1.25"`
+    const sample = offset('rect', 'width="30" height="20" rx="3"', 4, p.store, p.face, line, true)
+    entries.unshift({ sample, words: 'keeps data', wordsAt: 40, room: 70 })
+  }
+  return entries
 }
 
 /** Lists only what this drawing uses. The words at each end of a link between tables already explain its marks. */

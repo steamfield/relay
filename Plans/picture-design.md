@@ -59,6 +59,7 @@ A drawer is pure: no clock, no DOM, no fonts of the machine. Layout functions re
 
 ### Phase 1: a pie in Relay's own hand, and teal tables (MVP)
 
+Scaffold: f9ab998f16e1e79758caae1e73fd952b63a42454
 Demo: `npm run diagrams -- Examples/pie.md --out .qa/pie`, and the same for a file with an ER diagram.
 
 Lanes write their own tests, and the reviewer comes from another provider. Test cases:
@@ -68,9 +69,9 @@ Lanes write their own tests, and the reviewer comes from another provider. Test 
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | tests/pictures-fixtures.mjs, tests/pictures/pie-wide.svg, tests/pictures/pie-wide.json, tests/pictures/pie-phone.svg, tests/pictures/pie-phone.json, tests/pictures-payload.test.mjs, src/picture/drawing/, src/picture/pie/, src/picture/draw.ts, src/picture/types/pie.ts, src/picture/arrange/pie.ts, src/picture/arrange/pie-words.ts, tests/pictures-pie.test.mjs, tests/pictures-drawing-kit.test.mjs, tests/pictures-draw.test.mjs, tests/pictures-draw-regressions.test.mjs, tests/pictures-paint.test.mjs, tests/pictures-page.test.mjs, tests/pictures-page-regressions.test.mjs, tests/pictures-publish.test.mjs, tests/pictures-cases.test.mjs, tests/pictures-hosts.test.mjs, tests/apps-pictures.test.mjs | contracts, DESIGN.md | | astra | pending | | pie tests pass |
-| b | M | src/source/mermaid/pictures/, tests/pictures-source.test.mjs, tests/pictures-source-regressions.test.mjs, tests/pictures-xychart-source.test.mjs, tests/pictures-xychart-source-regressions.test.mjs, tests/pictures-git-graph.test.mjs, tests/pictures-git-graph-regressions.test.mjs, tests/pictures-mindmap-timeline.test.mjs, tests/pictures-mindmap-timeline-regressions.test.mjs, tests/pictures-mindmap.test.mjs, tests/pictures-timeline.test.mjs, tests/pictures-types-fixtures.mjs, tests/pictures-data.test.mjs | contracts | | astra | pending | | source tests pass |
-| c | S | src/render/tables.ts, src/render/tables-legend.ts, src/render/rows.ts, tests/er-render.test.mjs, tests/er-render-regressions.test.mjs, tests/structure-guides.test.mjs, tests/structure-guides-regressions.test.mjs | contracts, DESIGN.md | | astra | pending | | ER and class render tests pass |
+| a | M | src/render/figure.css, tests/pictures-fixtures.mjs, tests/pictures/pie-wide.svg, tests/pictures/pie-wide.json, tests/pictures/pie-phone.svg, tests/pictures/pie-phone.json, tests/pictures-payload.test.mjs, src/picture/drawing/, src/picture/pie/, src/picture/draw.ts, src/picture/types/pie.ts, src/picture/arrange/pie.ts, src/picture/arrange/pie-words.ts, tests/pictures-pie.test.mjs, tests/pictures-drawing-kit.test.mjs, tests/pictures-draw.test.mjs, tests/pictures-draw-regressions.test.mjs, tests/pictures-paint.test.mjs, tests/pictures-page.test.mjs, tests/pictures-page-regressions.test.mjs, tests/pictures-publish.test.mjs, tests/pictures-cases.test.mjs, tests/pictures-hosts.test.mjs, tests/apps-pictures.test.mjs | contracts, DESIGN.md | | astra | running | deliver/picture-design-1a | pie tests pass |
+| b | M | src/source/mermaid/pictures/, tests/pictures-source.test.mjs, tests/pictures-source-regressions.test.mjs, tests/pictures-xychart-source.test.mjs, tests/pictures-xychart-source-regressions.test.mjs, tests/pictures-git-graph.test.mjs, tests/pictures-git-graph-regressions.test.mjs, tests/pictures-mindmap-timeline.test.mjs, tests/pictures-mindmap-timeline-regressions.test.mjs, tests/pictures-mindmap.test.mjs, tests/pictures-timeline.test.mjs, tests/pictures-types-fixtures.mjs, tests/pictures-data.test.mjs | contracts | | astra | running | deliver/picture-design-1b | source tests pass |
+| c | S | src/render/tables.ts, src/render/tables-legend.ts, src/render/rows.ts, tests/er-render.test.mjs, tests/er-render-regressions.test.mjs, tests/structure-guides.test.mjs, tests/structure-guides-regressions.test.mjs | contracts, DESIGN.md | | astra | merged | deliver/picture-design-1c | ER and class render tests pass |
 
 #### Lane a brief
 
@@ -121,6 +122,45 @@ The scaffold registers all four drawers in `src/picture/draw.ts`, with stubs, an
 | c | M | src/picture/mindmap/, src/picture/types/mindmap.ts, tests/pictures-mindmap.test.mjs, tests/pictures-mindmap-draw.test.mjs | src/picture/pie/draw.ts | | astra | pending | | mindmap tests pass |
 | d | M | src/picture/xychart/, src/picture/types/xychart.ts, src/picture/kinds.ts, src/render/picture.ts, src/render/picture-legend.ts, tests/pictures-xychart-draw.test.mjs, tests/pictures-xychart-draw-regressions.test.mjs | src/picture/pie/draw.ts | | astra | pending | | XY tests pass |
 
+Every lane of this phase: layout functions return places as data, and only markup functions write strings. Use the kit for everything out of register, for words, keys and paths. Export measured places through nothing but the drawing. Types keep their entries in `src/picture/types/<type>.ts`, with roles changed to what is drawn now. A variable the drawing has no use for goes from the table, and is reported so that Language.md follows. Old tests of a correction to Mermaid's SVG go, and tests of what a reader sees stay. Geometry is checked in a browser test for every type: no words cross a line, a plate or other words that aren't theirs, and nothing is outside the view box, at 328 and 720.
+
+#### Lane 2a brief: Git graph
+
+- Goal: `drawGitGraph` in `src/picture/git-graph/draw.ts` draws the graph from `PictureData` alone.
+- Behavior: DESIGN.md, "A Git graph". Mock: `.qa/mocks/git-timeline.png`, `mock.mjs`. Modules: `places.ts` (rows for branches, columns for commits), `labels.ts` (level, turned, or down), `across.ts` and `down.ts` (markup), `marks.ts` (commit, merge, highlight, undone, tag). Rows are in the order of `data.branches`, 92 px apart, more where labels or tags need it. Columns are in the order of the commits, as close as 44 px, spread to fill the column up to 110 px each, and pushed apart by labels and plates on the same row. A branch's plate stands on its row between the commit it leaves and its own first commit. A branch without commits has its plate alone at the left, and no track. `parents` gives each fork and merge. A second root starts its own track with no link. A copy has a dotted 1.5 px line from the commit it copies. When a track would pass under a dot or plate of a row between, it goes up or down in the gap beside that column instead.
+- Down: `BT` runs up the page. On a phone it's always `TB` unless the author wrote `BT`. Lanes are 36 px apart. Twelve lanes with labels scroll.
+- Settings: `showBranches: false` leaves out plates and names. `showCommitLabel: false` leaves out labels. `rotateCommitLabel: false` never turns labels, so a crowded graph runs down. `parallelCommits` gives commits with the same distance from the root the same column. `commitLabelFontSize`, `tagLabelFontSize`, `git0` to `git7`, `gitBranchLabel0` to `7`, and the label and tag colors work. The branches take `fill1` and up now, not lines.
+- Entry points: `compile`, a chart inside a part, an article under 480 px, the phone, Playground's worker. All go through `layoutPicture`.
+- Invalid inputs: 100 commits on 12 branches; 1,000 tags on one commit (`E_LIMIT`); commits without labels; an 80-character label, wrapped at 160 px down the page; a merge right after a fork; a branch that forks from a branch; a branch merged twice; `mainBranchOrder` that puts main last.
+- Mutations: a fork starts at the commit just before instead of its parent; the arrowhead is on the wrong end; a label on the first row is below and crosses a fork; the merge's ring is missing.
+
+#### Lane 2b brief: timeline
+
+- Goal: `drawTimeline` in `src/picture/timeline/draw.ts`.
+- Behavior: DESIGN.md, "A timeline". Mock: `.qa/mocks/git-timeline.png`, `mock.mjs`. Modules: `across.ts`, `down.ts` (places), `markup.ts`. Across, a column is as wide as its longest event up to 150 px, at least 116, and shares spare room up to 180. Words wrap, and a plate grows. Every period plate is on the line, in a row as high as the highest. When the columns don't fit, time runs down. `runsDown` always runs down. Down, the period column is as wide as the widest period up to 140 px, and events take the rest up to 420.
+- A period without events has a plate and no arrow. A period above the first section stands outside any group, with the first fill. A section without periods has its name and an empty group. The line is behind plates, in front of grounds and outlines, and never crosses a section's name.
+- Settings: `disableMulticolor` gives everything the first fill. `cScale0` to `11` are the sections' fills, or the first one's without sections. `cScaleLabel` colors the words on events. `lineColor` colors the line.
+- Invalid inputs: 40 periods, 120 events, 20 sections (fills repeat after 12); an 80-character period; Japanese; empty names.
+- Mutations: periods without sections get different fills; the arrow of an empty period stays; the line crosses a section's name; the last event isn't inside its group.
+
+#### Lane 2c brief: mindmap
+
+- Goal: `drawMindmap` in `src/picture/mindmap/draw.ts`.
+- Behavior: DESIGN.md, "A mindmap". Mock: `.qa/mocks/pie-mindmap.png`, `mock-pm.mjs`. Modules: `tree.ts` (topics by depth to a tree), `sides.ts` (both sides and one side), `list.ts` (the phone's), `markup.ts`. A tidy tree: a parent is centered on its children, siblings are 12 px apart and branches 28, and a level starts 40 px past the widest plate of the level before on that side. The middle is centered between its first and last branch on each side. The sides are split by count, the first half (rounded up) to the right, top to bottom, and the rest to the left, top to bottom. Three arrangements are tried: both sides, all to the right, the list. The first that fits the column wins, and the list is always used on a phone.
+- Settings: `maxNodeWidth` is where words wrap, 200 without it. `colorBy: depth` gives each level the next fill in place of each branch. `git0` and `gitBranchLabel0` color the middle's plate and words, and then it's a filled plate in that color. `cScale1` to `11` are the branches' fills in order, starting with the second fill of DESIGN.md, so the role table shifts by one. `cScaleLabel` colors words on a filled plate.
+- Invalid inputs: one topic alone; 60 topics in one chain of depth 60, which scrolls; 59 branches; 80-character words without spaces; Japanese; an empty name.
+- Mutations: the two sides overlap; a link ends inside a plate; a branch's children take another branch's fill; the list loses the order of the source.
+
+#### Lane 2d brief: XY chart
+
+- Goal: `drawXyChart` in `src/picture/xychart/draw.ts`. The key moves into the drawing, so `src/render/picture-legend.ts` goes and `src/render/picture.ts` draws every picture the same way.
+- Behavior: DESIGN.md, "An XY chart". Mock: `.qa/mocks/xychart.png`, `mock-xy.mjs`. Modules: `scale.ts` (range, round numbers and their words), `bars.ts`, `lines.ts`, `values.ts` (where a value goes, and when it's left out), `names.ts` (level, turned), `standing.ts` and `lying.ts` (places), `markup.ts`. The value axis: the author's `y.range` as its ends, otherwise zero and the values with bars, and the values alone without, out to round steps of 1, 2 or 5. An author's end that isn't round is shown too. Numbers have the same decimals, and thousands take a comma as in the table. The size is 720 by 340 on a wide page, scaled to the column's width but not its text, 328 by 300 on a phone, and `width` and `height` replace it as they do now.
+- An x axis of numbers has round numbers and spreads values evenly over its `range`, as `readSeries` does. A point's `label` is beside its dot, clear of other dots, values and lines, as today's tests ask. A missing value breaks a line. A line with one value is a dot. Lines are in front of bars whatever their order.
+- `src/picture/kinds.ts`: `variablesOf` keeps the names `plotColorPalette0` and up, and a line takes a fill now, counted with the bars, so no two series share one.
+- Settings: `showDataLabel: false` leaves values out, `showDataLabelOutsideBar` never puts one inside, `chartOrientation`, `width`, `height`, and the eight axis colors.
+- Invalid inputs: eight series of 60; all values equal; all 0; negative and mixed values, where bars hang from zero; `1e300` and `1e-9`; a falling range with only lines; names of three lines; 60 names on a phone.
+- Mutations: color hangs below the axis; a value covers a line; a negative bar grows upward; the key's order differs from the source's.
+
 ### Phase 3: Mermaid's drawing code goes, and the page shows the new ones
 
 Lane a removes `Picture.source` from the published format, so it's `review: lane`. No version is on npm yet, so no page of anyone's has the old form.
@@ -138,5 +178,7 @@ Depends on: phase 2
 - Scaffold choice: lanes own their test files instead of getting them read-only, because most of the work is changing about 4,000 lines of tests that hold Mermaid's drawings. Every phase is reviewed by a model of another provider than the lanes'.
 
 - Critique: 8 findings, all held. Changed: `parents` can be empty, table fill stays, drawers registered in the phase 2 scaffold, fixtures moved to lane 1a, error codes corrected, refused markup and element limit specified, phase 3 split, two lanes marked for review.
+
+- Lane 1a also owns `src/render/figure.css`: in forced colors an outline of width 0 has to come back, and the new pie draws fills and outlines as separate paths.
 
 ## Follow-ups
