@@ -2,8 +2,7 @@
  * The pie of research-archive:mocks/032/chart-pie.html in every form the lanes hand each other: its source, its view, the marked
  * drawing at each width, what a parser makes of that, and the whole prepared scene.
  *
- * The drawings in `pictures/` came from Mermaid 13.0.0 with the variables of `src/picture/kinds.ts`. The wide one
- * has its legend beside it and text of 17, the phone's has it below and text of 18.
+ * Relay draws the key beside the pie on a wide page and below it on a phone.
  */
 import { readFileSync } from 'node:fs'
 import phoneTree from './pictures/pie-phone.json' with { type: 'json' }
@@ -71,7 +70,7 @@ export const pieView = {
   },
 }
 
-/** The marked drawing at each width, as `marked` returns it. */
+/** The marked drawing at each width, as Relay draws it. */
 export const pieDrawings = {
   wide: read('pictures/pie-wide.svg').trimEnd(),
   phone: read('pictures/pie-phone.svg').trimEnd(),
@@ -91,10 +90,10 @@ const around = (svg, width, height) => ({
   routes: [],
   picture: { svg, width, height },
 })
-/** The two drawings as layout returns them. The phone's is 490 × 538, and shown at 328 wide. */
+/** The two drawings as layout returns them. */
 export const pieLayouts = {
-  wide: around(pieDrawings.wide, 663, 450),
-  compact: around(pieDrawings.phone, 328, 360),
+  wide: around(pieDrawings.wide, 513, 248),
+  compact: around(pieDrawings.phone, 248, 424),
 }
 /** The scene that is drawn and checked. */
 export const pieScene = {
@@ -106,7 +105,7 @@ export const pieScene = {
   transcript: [],
 }
 
-/** The same scene with colors its author gave a slice and every edge. Both are on one path, `@own0` and `@own1`. */
+/** The same scene with colors its author gave a slice and every edge. The separate paths use `@own0` and `@own1`. */
 export const paintedPieScene = {
   ...pieScene,
   picture: {

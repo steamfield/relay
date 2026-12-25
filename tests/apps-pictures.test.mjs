@@ -71,7 +71,7 @@ async function drawings(container) {
   const shown = container.locator('figure[data-type="picture"] svg[data-layout]:visible')
   await shown.nth(4).waitFor()
   const found = []
-  for (const [i, words] of ['Late parcel [42]', 'Goal', 'Our shop', 'The website opens', 'Basket'].entries()) {
+  for (const [i, words] of ['Late parcel', 'Goal', 'Our shop', 'The website opens', 'Basket'].entries()) {
     const word = shown.nth(i).getByText(words, { exact: true }).first()
     assert.ok(await word.isVisible(), words)
     const ink = toHex(await word.evaluate((text) => getComputedStyle(text).fill))
@@ -81,7 +81,7 @@ async function drawings(container) {
 }
 /** On a phone each has its narrow drawing, in the light inks that Relay writes with on dark. */
 const onDarkPhone = [
-  ['compact', 'Late parcel [42]', '#d4e0da'],
+  ['compact', 'Late parcel', '#d4e0da'],
   ['compact', 'Goal', '#d4e0da'],
   ['compact', 'Our shop', '#edf3f0'],
   ['compact', 'The website opens', '#edf3f0'],

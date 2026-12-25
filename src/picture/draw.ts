@@ -1,11 +1,12 @@
-/** Lets Mermaid draw a picture, in the first arrangement whose text can be read in the column. */
+/** Chooses a drawer and checks the drawing before it becomes geometry. */
 import { oneLine } from '../contract.js'
 import type { Geometry, Picture, PictureGeometry, PictureKind, View } from '../contract.js'
 import { LayoutError } from '../layout/error.js'
 import type { Fit } from '../layout/fit.js'
 import { arrangeGitGraph } from './arrange/git-graph.js'
 import { arrangeMindmap } from './arrange/mindmap.js'
-import { arrangePie } from './arrange/pie.js'
+import { drawPie } from './pie/draw.js'
+import type { Column, DrawPicture } from './drawing/contract.js'
 import { arrangeTimeline } from './arrange/timeline.js'
 import { arrangeXyChart } from './arrange/xychart.js'
 import type { Arrange, Arrangement, PictureMode } from './arrangement.js'
@@ -13,7 +14,7 @@ import { checkPicture } from './input.js'
 import { mostBytes, pictureTypes } from './kinds.js'
 import { marked, variables } from './marks.js'
 import type { load } from './mermaid.js'
-import { heightAt, mostPixels, parseMarked, pictureFont, type Marked, type MarkedElement } from './svg.js'
+import { heightAt, mostElements, mostPixels, parseMarked, pictureFont, type Marked, type MarkedElement } from './svg.js'
 
 type Mermaid = Awaited<ReturnType<typeof load>>
 
@@ -26,8 +27,8 @@ interface Drawing {
 /** The smallest text anyone has to read, in pixels as it's shown. */
 const leastText = 12
 
-const arranges: Record<PictureKind, Arrange> = {
-  pie: arrangePie,
+const drawers: Partial<Record<PictureKind, DrawPicture>> = { pie: drawPie }
+const arranges: Partial<Record<PictureKind, Arrange>> = {
   xychart: arrangeXyChart,
   mindmap: arrangeMindmap,
   timeline: arrangeTimeline,
@@ -152,6 +153,30 @@ function geometryOf({ id, label }: View['nodes'][number], { svg, tree }: Drawing
   }
 }
 
+function relayDrawing(drawer: DrawPicture, picture: Picture, column: Column): Drawing {
+  try {
+    const { svg, width, height } = drawer(picture, column)
+    if (Math.max(width, height) > mostPixels || new TextEncoder().encode(svg).length > mostBytes ||
+      (svg.match(/<[a-z]/g)?.length ?? 0) > mostElements + 1) throw tooLarge()
+    const tree = parseMarked(svg, picture.own.length)
+    if (!tree) throw new Error('The marked drawing reader refused the markup.')
+    return { svg, tree }
+  } catch (cause) {
+    if (cause instanceof LayoutError) throw cause
+    throw new LayoutError(`Relay couldn’t draw this ${pictureTypes[picture.kind].noun}.`, 'Report this.', { cause })
+  }
+}
+
+async function mermaidDrawing(picture: Picture, { mode, width }: Column): Promise<Drawing> {
+  const mermaid = await loaded()
+  let drawing: Drawing | undefined
+  for (const arrangement of arranges[picture.kind]!(picture, mode, width)) {
+    drawing = await draw(mermaid, picture, arrangement)
+    if (isReadable(drawing.tree, width)) break
+  }
+  return drawing!
+}
+
 /**
  * Draws a picture as it is now. The caller can change its view while Mermaid works.
  *
@@ -164,12 +189,9 @@ export async function layoutPicture(
 ): Promise<{ geometry: Geometry; fit: Fit }> {
   const picture = checkPicture(view.picture!)
   const part = { ...view.nodes[0] }
-  const mermaid = await loaded()
-  let drawing: Drawing | undefined
-  for (const arrangement of arranges[picture.kind](picture, mode, width)) {
-    drawing = await draw(mermaid, picture, arrangement)
-    if (isReadable(drawing.tree, width)) break
-  }
-  const geometry = geometryOf(part, drawing!, width)
+  const drawer = drawers[picture.kind]
+  const column = { width, mode }
+  const drawing = drawer ? relayDrawing(drawer, picture, column) : await mermaidDrawing(picture, column)
+  const geometry = geometryOf(part, drawing, drawer ? drawing.tree.viewBox.width : width)
   return { geometry, fit: geometry.width > width ? { kind: 'wide', width: geometry.width } : { kind: 'fits' } }
 }

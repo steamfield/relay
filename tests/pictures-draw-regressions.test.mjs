@@ -1,4 +1,4 @@
-/** How Relay lets Mermaid draw a pie, and what its parser of marked drawings lets through. */
+/** How Relay draws a pie, and what its parser of marked drawings lets through. */
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { once } from 'node:events'
@@ -8,7 +8,9 @@ import { isMainThread, parentPort, Worker, workerData } from 'node:worker_thread
 import { marked } from '../dist/picture/marks.js'
 import { parseMarked } from '../dist/picture/svg.js'
 import { paintedPieScene, pieDrawings, pieLayouts, pieTrees, pieView, shiftedDrawing } from './pictures-fixtures.mjs'
+import { typeExamples } from './pictures-types-fixtures.mjs'
 
+const graph = typeExamples.gitGraph.view
 const script = (code) => 'data:text/javascript,' + encodeURIComponent(code)
 /** Modules that are replaced when they load, by the end of their address. */
 const replaced = new Map()
@@ -19,7 +21,7 @@ registerHooks({
     return replacement ? { ...found, url: replacement[1](found.url), format: 'module' } : found
   },
 })
-const { prepare } = await import('@steamfield/relay')
+const { compile, prepare } = await import('@steamfield/relay')
 const { layout } = await import('@steamfield/relay/layout')
 
 const drawingFile = '/dist/picture/mermaid.js'
@@ -29,6 +31,7 @@ const renderWith = (body) =>
     script(`import { load as real } from ${JSON.stringify(url + '?real')}
       export async function load() {
         const mermaid = await real()
+        let down = 0
         const render = (source, config) => mermaid.render('p', source, { config })
         return { render: async (id, source, { config }) => { ${body} } }
       }`))
@@ -40,44 +43,45 @@ const jobs = {
   draws: () => layout(pieView, 720),
   async 'loads again'() {
     replaced.set(drawingFile, () => 'file:///missing/drawing.js')
-    const failed = await layout(pieView, 720)
+    const failed = await layout(graph, 720)
     replaced.delete(drawingFile)
-    return { failed: summary(failed), later: summary(await layout(pieView, 720)).width }
+    return { failed: summary(failed), later: (await layout(graph, 720)).ok }
   },
   async 'borrows the wide drawing'() {
-    renderWith(`if (config.pie.legendPosition) throw new Error('No room')
+    renderWith(`if (source.startsWith('gitGraph TB')) throw new Error('No room')
       return render(source, config)`)
-    return summary(await prepare(pieView, 720))
+    return summary(await prepare(graph, 720))
   },
   async 'has nothing to borrow'() {
-    // Its author chose the legend, so there is one wide arrangement, and only its legend comes out at 11 px.
-    renderWith(`if (config.pie.legendPosition === 'bottom') throw new Error('No room')
+    renderWith(`if (source.startsWith('gitGraph TB') && ++down > 1) throw new Error('No room')
       const drawn = await render(source, config)
-      return { ...drawn, svg: drawn.svg.replaceAll(/<text [^>]*text-anchor="start"[^>]*>/g, (tag) => tag.replace('font-size="17"', 'font-size="11"')) }`)
-    const view = { ...pieView, picture: { ...pieView.picture, options: { legendPosition: 'left' } } }
-    return summary(await prepare(view, 720))
+      return { ...drawn, svg: drawn.svg.replace('font-size="15"', 'font-size="11"') }`)
+    return summary(await prepare(graph, 720))
   },
   async 'is over a limit of Mermaid'() {
     renderWith(`throw Object.assign(new Error('Too much'), { code: 'LIMIT' })`)
-    return summary(await layout(pieView, 720))
+    return summary(await layout(graph, 720))
   },
   async 'is too large'() {
     renderWith(`const drawn = await render(source, config)
       return { ...drawn, svg: drawn.svg.replace('</svg>', '<g/>'.repeat(66_000) + '</svg>') }`)
-    return summary(await layout(pieView, 720))
+    return summary(await layout(graph, 720))
   },
   async 'has something new'() {
     renderWith(`const drawn = await render(source, config)
       return { ...drawn, svg: drawn.svg.replace('</svg>', '<image href="x"/></svg>') }`)
-    return summary(await layout(pieView, 720))
+    return summary(await layout(graph, 720))
   },
 }
 
 async function inThread(job) {
   const worker = new Worker(new URL(import.meta.url), { workerData: job })
-  const [answer] = await once(worker, 'message')
-  await worker.terminate()
-  return answer
+  try {
+    const [answer] = await once(worker, 'message')
+    return answer
+  } finally {
+    await worker.terminate()
+  }
 }
 
 const withPicture = (changes) => ({ ...pieView, picture: { ...pieView.picture, ...changes } })
@@ -99,7 +103,7 @@ const smallest = ({ picture: { svg, width } }) => {
 /** The words of the legend, a line for each entry. */
 const legend = ({ picture: { svg } }) =>
   [...svg.matchAll(/<text [^>]*text-anchor="start"[^>]*>(.*?)<\/text>/g)].map(([, words]) => words)
-const swatches = ({ picture: { svg } }) => [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)"/g)].map(([, x, y]) => [+x, +y])
+const swatches = ({ picture: { svg } }) => [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)"[^>]*fill="@face"/g)].map(([, x, y]) => [+x, +y])
 const refusal = async (view, width = 720) => {
   const result = await layout(view, width)
   assert.equal(result.ok, false)
@@ -124,40 +128,43 @@ function defineTests() {
 
   test('a pie that is too wide for its column with a legend beside it gets the legend below', async () => {
     const drawing = await drawn(withSlices(['A'.repeat(20), 'B']), 480)
-    assert.deepEqual(swatches(drawing).map(([, y]) => y), [432, 454])
+    assert.deepEqual(swatches(drawing).map(([, y]) => y), [272, 312])
     assert.ok(smallest(drawing) >= 12)
     assert.ok(drawing.width <= 480)
   })
 
   test('a pie that fits in no arrangement keeps its size and scrolls', async () => {
-    const drawing = await drawn(withSlices(['W'.repeat(60), 'B']), 328)
-    assert.ok(drawing.width > 328)
-    assert.equal(smallest(drawing), 17)
+    const view = withPicture({ data: {
+      kind: 'pie', showsValues: true, slices: [{ name: 'W'.repeat(60), value: Number.MAX_VALUE }],
+    } })
+    const drawing = await drawn(view, 288)
+    assert.ok(drawing.width > 288)
+    assert.equal(smallest(drawing), 14)
     assert.equal(drawing.picture.width, drawing.width)
   })
 
-  test('longer names get larger text on a phone', async () => {
+  test('longer names wrap without shrinking on a phone', async () => {
     const result = await prepare(withSlices(['A label of some length, that needs more room to', 'B']), 720)
     assert.ok(result.ok, JSON.stringify(result.diagnostics))
     const { compact } = result.value.layouts
-    assert.match(compact.picture.svg, /font-size="22"/)
-    assert.equal(compact.width, 328)
+    assert.match(compact.picture.svg, /font-size="15"/)
+    assert.ok(compact.width <= 328)
     assert.ok(smallest(compact) >= 12)
   })
 
-  test('an author’s legend stays in a narrow article, and a phone moves it below', async () => {
+  test('a left key moves below when the column is too narrow', async () => {
     const view = withPicture({ options: { legendPosition: 'left' } })
     const article = await drawn(view, 328)
-    assert.deepEqual(swatches(article).map(([, y]) => y), [181, 203, 225, 247])
-    assert.ok(article.width > 328, 'it scrolls')
+    assert.deepEqual(swatches(article).map(([, y]) => y), [272, 312, 352, 392])
+    assert.equal(swatches(await drawn(view, 720))[0][0], 4)
     const result = await prepare(view, 720)
     assert.ok(result.ok, JSON.stringify(result.diagnostics))
     assert.deepEqual(result.value.layouts.compact, pieLayouts.compact)
   })
 
-  test('an author’s options reach Mermaid', async () => {
+  test('a half-radius hole keeps the authored outline width', async () => {
     const { picture } = await drawn(withPicture({ options: { donutHole: 0.5, pieStrokeWidth: 4 } }), 720)
-    assert.match(picture.svg, /A92\.5,92\.5/)
+    assert.match(picture.svg, /A56,56/)
     assert.match(picture.svg, /<path [^>]*stroke-width="4"/)
     assert.doesNotMatch(picture.svg, /<path [^>]*stroke-width="1\.25"/)
   })
@@ -170,7 +177,7 @@ function defineTests() {
   test('an author’s color that is also a marker stays the author’s', async () => {
     const [slice] = paintedPieScene.picture.own
     const { picture } = await drawn(withPicture({ own: [{ ...slice, name: 'pie2', color: '#0b0001' }] }), 720)
-    const slices = [...picture.svg.matchAll(/<path [^>]*fill="(.*?)"/g)].map(([, role]) => role)
+    const slices = [...picture.svg.matchAll(/<path [^>]*fill="(@(?:fill|own)\d+)"/g)].map(([, role]) => role)
     assert.deepEqual(slices, ['@fill1', '@own0', '@fill3', '@fill4'])
     assert.doesNotMatch(picture.svg, /#/)
   })
@@ -183,32 +190,32 @@ function defineTests() {
     return { ...view, picture: { ...view.picture, source, data: { kind: 'pie', slices } } }
   }
 
-  test('a percentage that would cover a larger slice’s is left out', async () => {
+  test('percentages without room move to the key', async () => {
     for (const width of [328, 720]) {
       const drawing = await drawn(withValues([1, 1, 98]), width)
-      assert.deepEqual(percentages(drawing), ['1%', '98%'])
-      assert.deepEqual(legend(drawing), ['Slice 0 [1]', 'Slice 1 [1]', 'Slice 2 [98]'])
+      assert.deepEqual(percentages(drawing), ['98%'])
+      assert.deepEqual(legend(drawing), ['Slice 0 1%', 'Slice 1 1%', 'Slice 2'])
     }
-    assert.deepEqual(percentages(await drawn(withValues([1, 3, 96]), 720)), ['3%', '96%'])
   })
 
-  test('a legend that some system font draws wider than Mermaid thinks gets the room', async () => {
-    // Mermaid ends this drawing at 1100 px or less, and an emoji is up to one and a half times as wide as it's high.
-    const drawing = await drawn(withSlices(['😀'.repeat(40), 'B']), 1088)
-    const start = Number(/ x="([\d.]+)" y="[\d.]+" text-anchor="start"/.exec(drawing.picture.svg)[1])
-    const [, left, width] = /viewBox="(\S+) \S+ (\S+) /.exec(drawing.picture.svg).map(Number)
-    assert.ok(left + width >= start + 40 * 1.5 * 17, 'the words end inside the drawing')
-    assert.equal(drawing.width, 1088)
+  test('a wide emoji name wraps without losing a character', async () => {
+    const drawing = await drawn(withSlices(['😀'.repeat(40), 'B']), 720)
+    assert.equal(legend(drawing).join(''), '😀'.repeat(40) + 'B')
+    assert.ok(drawing.width <= 720)
   })
 
   test('a name on three lines takes the room of its longest', async () => {
-    const drawing = await drawn(withSlices([Array(3).fill('W'.repeat(12)).join('<br>'), 'B']), 1088)
+    const drawing = await drawn(withSlices([Array(3).fill('W'.repeat(12)).join('\n'), 'B']), 1088)
     const one = await drawn(withSlices(['W'.repeat(16), 'B']), 1088)
-    assert.ok(drawing.width <= one.width, drawing.width + ' is no wider than ' + one.width)
+    assert.ok(drawing.width <= one.width)
+    assert.equal(legend(drawing).length, 4)
   })
 
   test('percentages with room between them all stay', async () => {
-    assert.equal(percentages(await drawn(withValues(Array(24).fill(1)), 720)).length, 24)
+    assert.equal(percentages(await drawn(withValues(Array(6).fill(1)), 720)).length, 6)
+    const crowded = await drawn(withValues(Array(24).fill(1)), 720)
+    assert.deepEqual(percentages(crowded), [])
+    assert.ok(legend(crowded).every(row => row.endsWith(' 4%')))
   })
 
   test('changing a view during its drawing changes nothing', async () => {
@@ -237,26 +244,29 @@ function defineTests() {
       '[x](javascript:alert(1))',
       'url(https://example.com/a)',
     ]
-    const drawing = await drawn(withSlices(labels), 1088)
+    const view = withSlices(labels)
+    for (const slice of view.picture.data.slices) slice.value = 1
+    const drawing = await drawn(view, 1088)
     assert.deepEqual(legend(drawing), [
-      '&lt;script&gt;alert(1)&lt;/script&gt; [1]',
-      '&lt;/text&gt;&lt;/svg&gt; [2]',
-      '&lt;img src=x onerror=alert(1)&gt; [3]',
-      '[x](javascript:alert(1)) [4]',
-      'url(https://example.com/a) [5]',
+      '&lt;script&gt;alert(1)&lt;/script&gt;',
+      '&lt;/text&gt;&lt;/svg&gt;',
+      '&lt;img src=x onerror=alert(1)&gt;',
+      '[x](javascript:alert(1))',
+      'url(https://example.com/a)',
     ])
     assert.doesNotMatch(drawing.picture.svg, /<(?:a|script|img|style)\b| (?:href|style|class|id|data-[\w-]+)=/)
   })
 
   test('a link, raised text and struck text keep only their words', async () => {
-    const drawing = await drawn(withSlices(['`[Docs](https://example.com)`', 'H<sub>2</sub>O', '<s>old</s><u>new</u>']), 720)
-    const words = legend(drawing).map((line) => line.replaceAll(/<[^>]*>/g, ''))
-    assert.deepEqual(words, ['Docs [1]', 'H2O [2]', 'oldnew [3]'])
+    const source = 'pie\n"`[Docs](https://example.com)`":1\n"H<sub>2</sub>O":2\n"<s>old</s><u>new</u>":3'
+    const scene = await compile(source)
+    assert.ok(scene.ok, JSON.stringify(scene.diagnostics))
+    const drawing = scene.value.layouts.wide
+    assert.deepEqual(legend(drawing), ['Docs', 'H2O', 'oldnew'])
     assert.doesNotMatch(drawing.picture.svg, /<a|href| dy=|text-decoration/)
   })
 
   test('a canvas in the host doesn’t change the drawing', async (t) => {
-    // Without a fixed font table Mermaid would measure with this.
     globalThis.OffscreenCanvas = class {
       getContext = () => ({ measureText: (text) => ({ width: 40 * text.length }) })
     }
@@ -311,7 +321,7 @@ function defineTests() {
 
   test('text can be on another color its author gave', async () => {
     const { picture } = await drawn(withPicture({ own: [slice, { ...legendText, on: 'own0' }] }), 720)
-    assert.match(picture.svg, /<text fill="@own1"/)
+    assert.match(picture.svg, /<text [^>]*fill="@own1"/)
   })
 
   test('a picture’s one part has its name and opens nothing', async () => {
@@ -335,11 +345,11 @@ function defineTests() {
   })
 
   test('a source that no longer parses says so and keeps Mermaid’s error', async () => {
-    const result = await layout(withPicture({ source: 'pie\n "A" 3' }), 720)
+    const result = await layout({ ...graph, picture: { ...graph.picture, source: 'gitGraph\ninvalid' } }, 720)
     const [{ code, message, repair, cause }] = result.diagnostics
     assert.deepEqual(
       [code, message, repair],
-      ['E_LAYOUT', 'Relay couldn’t draw this pie chart.', 'Check it in Mermaid, or report this.'],
+      ['E_LAYOUT', 'Relay couldn’t draw this Git graph.', 'Check it in Mermaid, or report this.'],
     )
     assert.equal(cause.code, 'SYNTAX')
   })
@@ -347,17 +357,18 @@ function defineTests() {
   test('a drawing file that didn’t load is asked for again', async () => {
     assert.deepEqual(await inThread('loads again'), {
       failed: [{ code: 'E_RUNTIME', message: 'The code that draws charts didn’t load.' }],
-      later: 663,
+      later: true,
     })
   })
 
   test('a phone borrows the wide drawing when its own fails', async () => {
     const { layouts } = await inThread('borrows the wide drawing')
-    assert.deepEqual(layouts.compact, pieLayouts.wide)
+    assert.deepEqual(layouts.compact, layouts.wide)
+    assert.ok(layouts.wide.width > 328)
   })
 
   test('a phone doesn’t borrow a drawing with text under 12 px', async () => {
-    const failed = [{ code: 'E_LAYOUT', message: 'Relay couldn’t draw this pie chart.' }]
+    const failed = [{ code: 'E_LAYOUT', message: 'Relay couldn’t draw this Git graph.' }]
     assert.deepEqual(await inThread('has nothing to borrow'), failed)
   })
 
@@ -368,7 +379,7 @@ function defineTests() {
   })
 
   test('an element Relay doesn’t know is a failure to draw', async () => {
-    const failed = [{ code: 'E_LAYOUT', message: 'Relay couldn’t draw this pie chart.' }]
+    const failed = [{ code: 'E_LAYOUT', message: 'Relay couldn’t draw this Git graph.' }]
     assert.deepEqual(await inThread('has something new'), failed)
   })
 
