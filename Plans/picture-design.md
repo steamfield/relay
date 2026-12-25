@@ -183,7 +183,7 @@ Depends on: phase 2
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/, scripts/, tests/, package.json, package-lock.json, Architecture.md, AGENTS.md | | | astra | running | deliver/picture-design-3a | library and command gates pass |
-| b | M | apps/, Examples/, docs/, Language.md, README.md, CHANGELOG.md, Product.md | | | astra | running | deliver/picture-design-3b | landing gate passes |
+| b | M | apps/, Examples/, docs/, Language.md, README.md, CHANGELOG.md, Product.md | | | astra | merged | deliver/picture-design-3b | landing gate passes |
 
 #### Lane 3a brief: Mermaid's drawing code goes
 
