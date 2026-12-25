@@ -47,7 +47,10 @@ async function tab(t, engine = chromium) {
   if (!browsers.has(engine)) browsers.set(engine, await launch(engine))
   const page = await browsers.get(engine).newPage()
   const errors = []
-  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('pageerror', (error) => {
+    // WebKit reports this when a resize takes a second frame. Nothing failed.
+    if (!error.message.startsWith('ResizeObserver loop completed')) errors.push(error.message)
+  })
   t.after(async () => {
     await page.close()
     assert.deepEqual(errors, [])

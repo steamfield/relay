@@ -7,6 +7,8 @@ import { diagramsOf, encodeLink, LONG_LINK } from '@steamfield/relay/link'
 import { loadCompiler, scopeReport, scope, proposal, copyText, normalize, preserveLines } from './source.mjs'
 import { markup, highlight, copyText as copyClipboard, download } from './ui.mjs'
 import { diagnostics } from './diagnostics.mjs'
+import { mountCanvas } from './canvas.mjs'
+import { loadView, saveView } from './preferences.mjs'
 import './style.css'
 import './colors.css'
 
@@ -68,11 +70,22 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
   ui.paletteTab.onclick = () => pane(false, true)
   ui.previewTab.onclick = () => pane(true)
   ui.sourceTab.onclick = () => pane(false)
-  ui.expand.onclick = () => {
-    const expanded = container.classList.toggle('pg-wide')
-    ui.expand.setAttribute('aria-pressed', String(expanded))
-    ui.expand.ariaLabel = ui.expand.title = expanded ? 'Show source' : 'Expand preview'
+  const view = loadView()
+  function showSource(shown) {
+    container.classList.toggle('pg-wide', !shown)
+    ui.expand.setAttribute('aria-pressed', String(!shown))
+    ui.expandLabel.textContent = shown ? 'Hide source' : 'Show source'
   }
+  ui.expand.onclick = () => {
+    view.sourceHidden = !container.classList.contains('pg-wide')
+    showSource(!view.sourceHidden)
+    saveView(view)
+  }
+  showSource(!view.sourceHidden)
+  const canvas = mountCanvas(ui, view.size, (size) => {
+    view.size = size
+    saveView(view)
+  })
   function jump({ start, end }) {
     pane(false)
     input.setSelectionRange(start, end)
@@ -125,7 +138,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
   function actions() {
     const current = selected()
     const invalid = pending || !draft?.report?.valid || !!draft?.error
-    for (const control of [ui.svg, ui.copy, ui.edit, ui.single, ui.explain]) control.disabled = !current
+    for (const control of [ui.svg, ui.choose, ui.copy, ui.edit, ui.single, ui.explain]) control.disabled = !current
     ui.link.disabled = invalid || !draft.link
     ui.apply.disabled = invalid || applying || !draft?.target
     ui.save.disabled = invalid
@@ -219,6 +232,9 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     ui.status.dataset.state = valid ? 'ready' : 'error'
     ui.kind.textContent = draft.target ? 'View' : (draft.kind ?? 'Markdown')
     diagnostics(ui, draft, { copy, jump, repair, compiler })
+    // The errors are listed with the source.
+    if (!valid) showSource(true)
+    canvas.apply()
     actions()
     onDrawn?.()
     if (draft.article && draft.scrollToTarget && active() && ui.article.clientWidth) {
@@ -275,7 +291,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     highlight(ui)
     position()
     sync()
-    if (container.classList.contains('pg-wide')) ui.expand.click()
+    showSource(!!target || !view.sourceHidden)
     if (phone.matches || !ui.panel.hidden) pane(phone.matches && preview)
     if (target) input.focus({ preventScroll: true })
     return schedule(true, path)
@@ -289,7 +305,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     session++
     host = { ...request, original: target?.body ?? request.markdown }
     saved = null
-    ui.article.scrollTop = 0
+    ui.canvas.scrollTop = 0
     return start(host.original, target, request.path, !target)
   }
 
@@ -363,8 +379,9 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
       'relay.md',
       announce,
     )
-  function exportStill(explain) {
-    const { scene, layout, step, label } = selected()
+  function exportStill(explain, chosen) {
+    const { scene, step, label, ...current } = selected()
+    const layout = chosen ?? current.layout
     const result = renderSvg(scene, { layout, theme, step })
     if (!result.ok) return announce(result.diagnostics[0].message)
     if (explain) {
@@ -379,6 +396,26 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     download(result.value, 'image/svg+xml', filename, announce)
   }
   ui.svg.onclick = () => exportStill(false)
+  const downloads = [[ui.svgDesktop, ['wide']], [ui.svgPhone, ['compact']], [ui.svgBoth, ['wide', 'compact']]]
+  for (const [item, layouts] of downloads)
+    item.onclick = () => {
+      ui.menu.hidePopover()
+      for (const layout of layouts) exportStill(false, layout)
+      if (layouts.length > 1) announce('Two downloads requested')
+    }
+  ui.menu.addEventListener('beforetoggle', ({ newState }) => {
+    if (newState !== 'open') return
+    const { scene, step } = selected()
+    for (const [item, [layout, other]] of downloads) {
+      if (other) continue
+      const [, width, height] = /^<svg [^>]*? width="([\d.]+)" height="([\d.]+)"/
+        .exec(renderSvg(scene, { layout, theme, step }).value ?? '') ?? []
+      item.querySelector('small').textContent = width ? Math.ceil(width) + ' × ' + Math.ceil(height) : ''
+    }
+    const { right, bottom } = ui.choose.getBoundingClientRect()
+    ui.menu.style.top = bottom + 6 + 'px'
+    ui.menu.style.right = document.documentElement.clientWidth - right + 'px'
+  })
   ui.explain.onclick = () => exportStill(true)
   ui.article.addEventListener('relay-change', actions)
   const redraw = () =>
@@ -408,6 +445,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
       cancelPending()
       clearTimeout(toast)
       resize.disconnect()
+      canvas.destroy()
       ui.article.removeEventListener('relay-draw', redraw, true)
       ui.article.removeEventListener('relay-change', actions)
       reader.destroy()

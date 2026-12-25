@@ -3,7 +3,8 @@ const icon = (path) => `<svg viewBox="0 0 20 20" width="17" height="17" fill="no
 const copy = icon('M7 7 h10 v10 H7 z M3 13 V3 H13')
 const downloadIcon = icon('M10 2 v11 m-4 -4 4 4 4 -4 M3 13 v4 h14 v-4')
 const edit = icon('M3 17 l4-1 10-10 -3-3 L4 13 z M12 5 l3 3')
-const expand = icon('M3 8 V3 H8 M12 3 H17 V8 M17 12 V17 H12 M8 17 H3 V12')
+const sidebar = icon('M3 4 h14 v12 H3 z M8 4 v12')
+const chevron = icon('M6 8 l4 4 4-4')
 
 export const markup = `
 <div class="pg-switch" role="group" aria-label="Editor panels">
@@ -34,14 +35,34 @@ export const markup = `
 </section>
 <section class="pg-view" aria-label="Diagram preview">
   <div class="pg-bar">
-    <strong>Preview</strong>
+    <button data-pg="expand" aria-pressed="false">${sidebar}<span data-pg="expandLabel">Hide source</span></button>
     <button data-pg="edit">${edit}Edit this view</button>
     <button data-pg="explain" aria-label="Copy explanation" title="Copy explanation">${icon('M5 4 h10 v12 H5 z M8 2 h4 v4 H8 z M8 9 h4 M8 12 h4')}</button>
-    <button data-pg="svg" class="pg-primary">${downloadIcon}Download SVG</button>
-    <button data-pg="expand" title="Expand preview" aria-label="Expand preview" aria-pressed="false">${expand}</button>
+    <span class="pg-split">
+      <button data-pg="svg" class="pg-primary">${downloadIcon}Download SVG</button>
+      <button data-pg="choose" class="pg-primary" popovertarget="pg-downloads" aria-label="Choose a size to download"
+        title="Choose a size">${chevron}</button>
+    </span>
+    <div class="pg-menu" id="pg-downloads" data-pg="menu" popover role="group" aria-label="Download SVG">
+      <button data-pg="svgDesktop"><span>Desktop</span><small></small></button>
+      <button data-pg="svgPhone"><span>Phone</span><small></small></button>
+      <button data-pg="svgBoth"><span>Both sizes</span><small>2 files</small></button>
+    </div>
   </div>
   <div class="pg-export"><span data-pg="still"></span><select data-pg="jump" aria-label="Preview contents" hidden></select><button data-pg="single" hidden>Copy this view</button></div>
-  <div class="pg-article" data-pg="article"></div>
+  <div class="pg-canvas" data-pg="canvas"><div class="pg-article" data-pg="article"></div></div>
+  <div class="pg-size">
+    <div data-pg="sizes" role="group" aria-label="Preview size">
+      <button value="auto" title="As wide as this pane">Auto</button>
+      <button value="desktop" title="As on a desktop page">Desktop</button>
+      <button value="phone" title="As on a phone">Phone</button>
+    </div>
+    <div role="group" aria-label="Zoom">
+      <button data-pg="zoomOut" aria-label="Zoom out" title="Zoom out">${icon('M5 10 h10')}</button>
+      <button data-pg="zoomFit" title="Zoom to fit"></button>
+      <button data-pg="zoomIn" aria-label="Zoom in" title="Zoom in">${icon('M5 10 h10 M10 5 v10')}</button>
+    </div>
+  </div>
 </section>
 <div class="pg-notice" role="status" data-pg="notice" hidden></div>
 <dialog class="pg-fallback" data-pg="dialog" aria-label="Copy text">
