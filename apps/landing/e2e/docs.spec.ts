@@ -278,7 +278,7 @@ test("the header's and footer's links are easy to hit at 320 px", { tag: "@deskt
 }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/docs/");
-  const names = { banner: ["Relay", "Docs", "Playground", "GitHub"], contentinfo: [] as string[] };
+  const names = { banner: ["Relay", "Docs", "Playground", "Star"], contentinfo: [] as string[] };
   names.contentinfo = [
     "Docs",
     "Playground",

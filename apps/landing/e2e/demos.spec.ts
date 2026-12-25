@@ -211,7 +211,9 @@ test("dragging along the story by touch stops the script there", async ({ page, 
   await page.goto("/");
   await jumpTo(tour(page));
   await expect(tour(page).getByRole("button", { name: "Pause" })).toBeVisible();
-  const stop = await tour(page).getByRole("button", { name: "Retry", exact: true }).boundingBox();
+  const retry = tour(page).getByRole("button", { name: "Retry", exact: true });
+  await retry.scrollIntoViewIfNeeded();
+  const stop = await retry.boundingBox();
   if (!stop) throw new Error("The Retry step is not on screen.");
   const touch = await page.context().newCDPSession(page);
   const at = (x: number) => [{ x, y: stop.y + stop.height / 2 }];
