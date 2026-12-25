@@ -71,6 +71,13 @@ test('a centered key goes inside a large hole and beside a small one', async () 
   }
 })
 
+test('the shares of a donut are in the middle of its ring', async () => {
+  const items = await draw([1, 1], { donutHole: 0.5 })
+  assert.deepEqual(labels(items), ['50%', '50%', 'A', 'B'])
+  const [right, left] = items.filter(item => item.name === 'text').map(item => Number(item.attributes.x))
+  assert.deepEqual([right, left], [208, 40])
+})
+
 test('below 180 pixels the phone scrolls with a readable pie', async () => {
   const { geometry, fit } = await layoutPicture(pie([1]), 160, 'phone')
   assert.equal(fit.kind, 'wide')

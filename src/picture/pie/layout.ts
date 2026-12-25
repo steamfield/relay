@@ -23,7 +23,10 @@ function slicesOf(data: Pie, options: Picture['options'], radius: number, hole: 
   // Match the table's rounding and divide before adding when the total overflows.
   const scale = Number.isFinite(total) ? 1 : Math.max(...values)
   const sum = values.reduce((sum, value) => sum + value / scale, 0)
-  const distance = Number(options.textPosition ?? 0.64) * radius
+  const middleOfRing = (radius + hole) / 2
+  const distance = options.textPosition === undefined
+    ? Math.max(0.64 * radius, middleOfRing)
+    : Number(options.textPosition) * radius
   let angle = -Math.PI / 2
   return data.slices.map(({ name, value }) => {
     const share = value / scale / sum
