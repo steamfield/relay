@@ -128,8 +128,9 @@ Locked on 23 December 2026 with the [order mock](https://github.com/steamfield/r
 
 Locked on 23 December 2026 with the [order store](https://github.com/steamfield/relay/blob/research-archive/mocks/032/er.html) and [dark](https://github.com/steamfield/relay/blob/research-archive/mocks/032/er-dark.html) mocks.
 
-- **A table** is a plain part, 230 px wide or up to 300 when its rows need it (wider only when the words at several upright links need the room), with corners of 4 and a 1.25 px line in stroke. Its name is above its fields, 15 px in semibold and 14 px from the left. It has no job color, because every table keeps data, and also none when it's opened from a cylinder. Only an author's color changes it. Weight, space and columns separate the name from the fields. There are no rules, stripes or cells.
+- **A table** is a plain part, 230 px wide or up to 300 when its rows need it (wider only when the words at several upright links need the room), with corners of 4 and a 1.25 px line in stroke. Its name is above its fields, 15 px in semibold and 14 px from the left. It shows the store color 6 px out of register, only at its edge, because a table keeps data. The legend says so, as it does under a map. An author's color takes its place and fills the table. Weight, space and columns separate the name from the fields. There are no rules, stripes or cells.
 - **A field** is one 22 px row: key marks, the name as written, and the type at the right in secondary ink. A field's name is 13 px in ink, and semibold when it tells records apart. The type is 13 px too. A type that doesn't fit beside its name goes on the next line. Names in a table line up, past the most key marks any of its drawn fields has.
+- **Fields with a key mark** lie on a pale plate in storeGround, inset 6 px from the outline, with corners of 2 and no line. Fields that follow each other share one. It stays when an author colors the table, and its text keeps Relay's inks.
 - **A long table** draws ten fields and says how many are left, "6 more", in secondary ink where the next name would be. The text version has them all.
 - **A table that opens** says what is inside, "2 tables", on its last line, under the fields.
 - **Key marks** are small drawn icons, 14 px in stroke, and several can share a row. The legend says "tells them apart" (primary key), "points to another table" (foreign key) and "no two the same" (unique).
@@ -209,12 +210,16 @@ Locked on 23 December 2026 with the [ten-task plan](https://github.com/steamfiel
 - **The way back** is a tinted, fully outlined line above the figure: "Move to the new card provider changes Payments and Card provider, 11 to 22 January", with a button, "Return to Checkout rebuild". The part names in it scroll to their part.
 - **What is planned** for a system is under its drawing, tinted and fully outlined like the way back: "Planned: Move to the new card provider, 11 to 22 January". Only the task's name is a link. One that has started says "Under way", one that's done isn't there, and a part without a diagram of its own is named: "Planned for Card provider: …". There are three at most, each on its own line, then "and 4 more in Checkout rebuild". The text version lists only those it leaves out. The words are 14 px in heading, start at the same edge as the caption, and wrap inside the outline. Under a player the outline starts at the left edge, like the controls. A link's target is at least 24 px high, and focus puts a 2 px blue ring around it, after a mouse click too. A name whose plan can't be reached looks like the words around it. It prints below the drawing, or below the caption once a player has run. A system no plan changes has no line.
 
-### Charts Mermaid draws
+### Charts
 
-Locked on 23 December 2026 with a [pie](https://github.com/steamfield/relay/blob/research-archive/mocks/032/chart-pie.html), [dark](https://github.com/steamfield/relay/blob/research-archive/mocks/032/chart-pie-dark.html), and an [XY chart](https://github.com/steamfield/relay/blob/research-archive/mocks/032/chart-xy.html), [dark](https://github.com/steamfield/relay/blob/research-archive/mocks/032/chart-xy-dark.html). Mermaid 13.0.0 drew both. All five types are built. Mindmaps, timelines and Git graphs have no mock, so the rules below are their design.
+Locked on 25 December 2026. A pie, an XY chart, a mindmap, a timeline and a Git graph are drawn by Relay, with the same outlines, colors out of register and words as a flowchart. The first version had Mermaid draw them in Relay's colors, and they looked like guests.
 
-- **The title** is the figure's heading, in the same place and size as for any other type. It isn't drawn inside the picture.
-- **Fills**, in order. The first three are job colors in a map, but in a chart they only tell one series from another:
+**All five**
+
+- **The print.** A colored shape is face, then its fill moved down and to the right, then its outline in stroke at 1.25 px. The move is 5 px for a plate, 6 for a pie, 4 for a sample in a key and 3 for a dot. The outline is where the shape is. The color never says a place or an amount.
+- **A dark plate** is plate with a plateStroke outline and words in onPlate, and shows its color only at the edge. It marks where a drawing starts: the main branch, the topic in the middle, a year.
+- **A track** is a 2 px line in stroke over a 6 px line in its fill, moved 3 px down and right. Its corners have a radius of 12.
+- **Fills**, in order. The first three are job colors in a map, but in a chart they only tell one series, slice, branch or section from another:
 
 | | 1 | 2 | 3 | 4 | 5 | 6 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -222,17 +227,47 @@ Locked on 23 December 2026 with a [pie](https://github.com/steamfield/relay/blob
 | Dark | `#4D59B8` | store | later | `#4C6420` | `#53655E` | `#8C3A35` |
 
 - **Seven to twelve** are the same six mixed half and half with paper. All twelve hold ink text at 4.5 to 1. Amber isn't used, because it means waiting.
-- **Outlines** go around every slice, bar and legend square, in stroke at 1.25 px. The fills alone don't reach 3 to 1 on paper.
-- **Lines** in a chart, and the branches of a Git graph, take stroke, action and laterLine. The fourth to sixth are store, the green and the red of the table above, moved until they have 4.5 to 1 on paper. Then the six repeat. A line never takes a fill color as it is.
-- **Text** is at least 12 px as it's shown. When a drawing would need smaller text to fit its column, it scrolls.
-- **Bars start at zero** unless their author gives a range, because a bar's length is what people compare. A bar for 0 has no height, and the axis line is at the zero. Two bar series stand side by side.
-- **Bars show their values** when the chart has one bar series and the text is at least 12 px. Otherwise they are in the table.
-- **Names along the bottom** are level when they fit side by side, and turned by 45 degrees when they don't.
-- **An XY chart's legend** is Relay's, under the chart, with the author's words. A pie keeps Mermaid's own legend, beside it when wide and below it on a phone.
-- **A mindmap** has its middle topic in face with semibold text. Each branch takes the next fill for all its topics, with a stroke outline and corners of 5. Every connecting line is 2 px, because Mermaid's 8 px ones outweigh the topics. A wide one scrolls on a phone.
-- **A timeline** gives each section one fill for its heading, its periods and their events, or each period one when there are no sections. Boxes have four round corners and their words in the middle. When time runs across, a dashed line leads from each period to its last event. On a phone time runs down.
-- **A Git graph** has a 3 px line for each branch, with the branch's name on a box in the same color. A commit is a dot, a merge a ring, and a highlighted commit a square. A tag is a paper label in tint. A commit's label is the author's ID or message on a paper ground, so no line runs through the words. Labels are turned when the graph runs across. On a phone it runs down with every label level.
+- **Grounds** behind a section follow its fill: workGround, storeGround and laterGround, and for the others the fill mixed with paper, one part in four.
+- **Words** are 15 px in semibold for a name, 14 for what belongs to it, 13 for labels and keys, and never under 12. A drawing is made for its column at this size and isn't scaled. When it can't fit, it scrolls.
+- **The title** is the figure's heading, in the same place and size as for any other type. It isn't drawn inside the picture.
+- **A key** is under the drawing, starts at its left edge, wraps to its width and lists only what is there.
+- **An author's color** takes the place of the fill it's given for, moved out of register like Relay's. An outline and a line of Relay's own stay.
 - **"See the numbers"** replaces "Read the walkthrough" on a pie and an XY chart, and opens a table with pale rows and no rules. On the other three it says "See it as a list".
+
+**A pie**
+
+- The slices start at the top and go clockwise, in the author's order. All their fills move together under the outlines.
+- A share is in the middle of its slice in semibold, without decimals. One that has no room is in the key, after the name. A slice under 1% has no wedge.
+- The key has a row for each slice, 40 px apart: a sample, the name in semibold, and the value at the right when the author asked for values. It's beside the pie when both fit and below it when they don't.
+
+**An XY chart**
+
+- Bars start at zero unless their author gives a range, because a bar's length is what people compare. Their color ends at the axis, so nothing hangs below zero. A bar for 0 has no height. Bars of several series stand side by side.
+- A value is in semibold just past the end of its bar. When a line or a dot is less than 14 px from it, it goes inside the bar. When it has no room there either, and when there are several bar series, it's only in the table.
+- A line is a track with a 5 px band and a dot of 5 px at each value, so it shows what was measured.
+- The value axis has three to six round numbers, no line and no rules across. Its title is level, above the numbers.
+- Names along the bottom are level when they fit side by side, and turned by 45 degrees when they don't.
+- The key is there with two series or more.
+
+**A mindmap**
+
+- The topic in the middle is a dark plate. The branches take the fills from the second on, so none has the color at the edge of the middle. A branch's own topic is filled. Everything under it is on face and shows the color only at its edge.
+- Links are 1.5 px in stroke with corners of 8, and no arrows, because they mean "belongs to".
+- On a wide page branches go to both sides, the first half to the right. When that doesn't fit, all go to the right. On a phone, and when neither fits, topics are a list that steps in 40 px a level, with links down its left side.
+
+**A timeline**
+
+- A period is a dark plate on one 2 px line, which ends in an arrow. Its events are filled plates under it, with an arrow to the first. On a phone time runs down, and events are to the right of their period.
+- A section is a group: a full outline, its name and an offset ground. Its periods and events have its fill. Without sections there are no groups, and everything has the first fill, because the color would mean nothing.
+
+**A Git graph**
+
+- A branch is a track in its fill. Its name is a plate where the branch starts, dark for the main branch. A track starts at the commit it leaves and ends at the commit that takes it in, with an arrowhead there. Where two cross, the later branch is in front, in a gap of 6 px on each side.
+- A commit is a dot of 9 px in its branch's fill. A merge has a second ring inside it, a highlighted commit is a square, and one that undoes another has a cross.
+- A label is level: above its commit on the first row, and below on the others. Labels turn by 45 degrees when they would touch, and the graph runs down when they would still touch or it's wider than its column.
+- A tag is a paper label in tint, past the commit's label.
+- Down the page, and always on a phone, each commit has a row, 42 px high. Its label is in one column to the right of the tracks, then the name of its branch if it's the first there, then its tags. A merge without a label says "Merge search" in muted.
+- The key says "a saved change", "brings a branch in", "a named version", "marked by the author", "undoes a change" and "copied from another branch".
 
 ## State grammar
 

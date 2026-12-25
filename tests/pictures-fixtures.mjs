@@ -60,6 +60,7 @@ export const pieView = {
     own: [],
     data: {
       kind: 'pie',
+      showsValues: true,
       slices: [
         { name: 'Late parcel', value: 42 },
         { name: 'Wrong size', value: 27 },

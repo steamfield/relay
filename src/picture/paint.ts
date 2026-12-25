@@ -29,7 +29,8 @@ const red: Shade = { light: '#f4a6a0', dark: '#8c3a35' }
 /** What a chart uses in place of two of Relay's own dark colors, as the approved drawings have them. */
 const darkFills = { gateway: '#4d59b8', tint: '#53655e' }
 /** The roles that are colors of the palette. */
-const tokens = ['paper', 'ink', 'heading', 'muted', 'line', 'border', 'stroke', 'face', 'tint'] as const
+const tokens = ['paper', 'ink', 'heading', 'muted', 'line', 'border', 'stroke', 'face', 'tint',
+  'plate', 'onPlate', 'plateStroke'] as const
 const lineCount = 8
 /** How finely a color moves while it looks for one that can be read. */
 const steps = 64
@@ -69,6 +70,12 @@ function onLine(line: Shade, palette: Palette): Token | Shade {
   return better('light') === better('dark') ? better('light') : inBoth((mode) => palette[mode][better(mode)])
 }
 
+/** The grounds behind sections in the first three fills, which are those of the groups in a map. */
+const grounds: readonly Token[] = ['workGround', 'storeGround', 'laterGround']
+/** A ground for any other fill: one part of it in four of paper. */
+const groundOf = (color: Shade, palette: Palette) =>
+  inBoth((mode) => mix(palette[mode].paper, color[mode], 0.75))
+
 /** Every role that doesn't depend on the author. */
 function relayRoles(palette: Palette): Colors {
   const fills = { light: fillsIn('light', palette.light), dark: fillsIn('dark', palette.dark) }
@@ -78,6 +85,7 @@ function relayRoles(palette: Palette): Colors {
   for (const i of fills.light.keys()) {
     colors.set('fill' + (i + 1), inBoth((mode) => fills[mode][i]))
     colors.set('on-fill' + (i + 1), 'ink')
+    colors.set('ground' + (i + 1), grounds[i] ?? groundOf(inBoth((mode) => fills[mode][i]), palette))
   }
   for (let i = 0; i < lineCount; i++) {
     const line = inBoth((mode) => lines[mode][i % lines[mode].length])
@@ -110,6 +118,7 @@ export function picturePaint({ own }: Picture, palette: Palette): PicturePaint {
     const drawn = inBoth((mode) => drawnAs(color, written[mode], palette[mode], colorIn(mode)))
     for (const mode of modes) if (drawn[mode] !== written[mode]) swaps.push({ role: 'own' + i, own: i, mode })
     colors.set('own' + i, drawn)
+    colors.set('ground-own' + i, groundOf(drawn, palette))
     colors.set('on-own' + i, inBoth((mode) => {
       const { ink, paper } = palette[mode]
       return [ink, paper, black, white].find((text) => contrast(text, drawn[mode]) >= textRatio)!

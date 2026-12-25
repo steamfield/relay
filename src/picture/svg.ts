@@ -43,7 +43,8 @@ export const mostPixels = 65_536
 export const heightAt = ({ width, height }: Marked['viewBox'], shown: number) =>
   Math.max(1, Math.round((height * shown) / width))
 
-const mostElements = 5000
+/** The most elements a drawing can have inside its root. */
+export const mostElements = 5000
 const mostDepth = 20
 
 /** The one font a drawing names. It's the reader's own, as in every Relay figure. */
@@ -58,10 +59,10 @@ const pair = `${number},${number}`
 const turn = String.raw`translate\(${pair}\)|rotate\(${number}(?:,${pair})?\)|scale\(${number}(?:,${number})?\)`
 const stretch = `[ML]${pair}|C${pair} ${pair} ${pair}|Q${pair} ${pair}|A${size},${size} ${number} [01],[01] ${pair}|Z`
 
-const paletteRoles = 'paper|ink|heading|muted|line|border|stroke|face|tint'
-const numberedRoles = 'fill(?:[1-9]|1[0-2])|line[1-8]'
+const paletteRoles = 'paper|ink|heading|muted|line|border|stroke|face|tint|plate|onPlate|plateStroke'
+const numberedRoles = '(?:fill|ground)(?:[1-9]|1[0-2])|line[1-8]'
 const paint = whole(`none|transparent|@(?:${paletteRoles}|(?:on-)?(?:${numberedRoles})|on-face)`)
-const ownPaint = /^@(?:on-|text-)?own(0|[1-9]\d?)$/
+const ownPaint = /^@(?:on-|text-|ground-)?own(0|[1-9]\d?)$/
 
 type Check = (value: string, own: number) => boolean
 const matches = (pattern: string): Check => {
@@ -78,6 +79,7 @@ const looks = new Map<string, Check>([
   ['stroke-width', matches(size)],
   ['stroke-dasharray', matches(`none|${size}(?:(?:, ?| )${size}){0,7}`)],
   ['stroke-linecap', matches('butt|round|square')],
+  ['stroke-linejoin', matches('miter|round|bevel')],
   ['font-family', (value) => value === pictureFont],
   ['font-size', matches(size)],
   ['font-weight', matches('normal|bold|[1-9]00')],

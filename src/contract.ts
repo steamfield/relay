@@ -445,23 +445,39 @@ export interface PictureCommit {
   merges?: string
   /** What a cherry-pick copies: that commit's label, or "Commit 3". */
   copies?: string
+  /**
+   * The places of the commits it follows, from 0: its own branch's first, then the one a merge brings in or a copy
+   * comes from. Left out when it only follows the commit just before it in the list, and for the first one. Empty
+   * for a later commit that follows none.
+   */
+  parents?: number[]
+  /** Its type is HIGHLIGHT. */
+  highlighted?: true
   /** Its type is REVERSE, which Mermaid draws with a cross. */
   reversed?: true
 }
 /** What a picture says, for its version in words. All text is plain. */
 export type PictureData =
-  | { kind: 'pie'; slices: { name: string; value: number }[] }
+  /** `showsValues` is there when its author wrote `showData`. */
+  | { kind: 'pie'; showsValues?: true; slices: { name: string; value: number }[] }
   | {
       kind: 'xychart'
-      /** `names` are the categories, and left out on an axis of numbers. */
-      x: { title: string; names?: string[] }
-      y: { title: string }
+      /** The bars lie on their side, by its header or its settings. */
+      isLying?: true
+      /** `names` are the categories. An axis of numbers has a `range`, from its left end to its right one. */
+      x: { title: string; names?: string[]; range?: [number, number] }
+      /**
+       * `range` is the author's, from the bottom to the top, made longer where a value is outside it. It falls only
+       * in a chart without bars.
+       */
+      y: { title: string; range?: [number, number] }
       series: PictureSeries[]
     }
   | { kind: 'mindmap'; topics: { name: string; depth: number }[] }
-  | { kind: 'timeline'; sections: { name: string; periods: { name: string; events: string[] }[] }[] }
+  /** `runsDown` is there when its author wrote `TD`. */
+  | { kind: 'timeline'; runsDown?: true; sections: { name: string; periods: { name: string; events: string[] }[] }[] }
   /** `branches` are in the order they are drawn, with those that have no commit of their own. */
-  | { kind: 'gitGraph'; branches: string[]; commits: PictureCommit[] }
+  | { kind: 'gitGraph'; direction?: 'TB' | 'BT'; branches: string[]; commits: PictureCommit[] }
 /** What a chart or another type Mermaid draws adds to a view. The view's only part is called `picture`. */
 export interface Picture {
   /** The same as `data.kind`. */

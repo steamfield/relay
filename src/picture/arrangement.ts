@@ -1,8 +1,8 @@
 /** What a type says about how to draw it. Only types, so that each type's arrangements stand alone. */
 import type { Picture } from '../contract.js'
+import type { PictureMode } from './drawing/contract.js'
 
-/** A phone gets an arrangement of its own. An article as narrow as a phone keeps the one its author chose. */
-export type PictureMode = 'wide' | 'phone'
+export type { PictureMode }
 
 /** One way to draw a picture. What it sets wins over the author's options. */
 export interface Arrangement {
