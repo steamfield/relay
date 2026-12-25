@@ -1,6 +1,6 @@
 # Product milestones
 
-**Where things are.** The library, player, explorer, reader, apps and landing page are built. The [tracker](tracker.md) owns current status. Quality review, the pilot and distribution are what's left before a release.
+**Where things are.** The library, player, explorer, reader, apps and landing page are built. The [tracker](tracker.md) owns current status. The repository and the site are public. The npm package [isn't published yet](public-release.md#not-done-yet). Quality review and the pilot are still open.
 
 | Delivery record | Covers | State |
 | --- | --- | --- |
@@ -12,7 +12,8 @@
 | [Authoring large systems](authoring.md) | 031 | Done |
 | [Agent tools](agent-tools.md) | A command, Playground links, a skill and a local MCP server, with [briefs](agent-tools-briefs.md) to try them | Done, merged to local `main` 23 December 2026. Someone still has to try a link in chat apps and the server in Claude Desktop |
 | [Hosted MCP server](agent-tools-hosted.md) | The same tools for chat apps, with nothing installed | Blocked on a domain and a host |
-| [Saved diagrams](saved-diagrams.md) | Accounts, projects, share links, published pages and embeds | Proposed 25 December 2026. Waiting for the owner's decisions |
+| [Public release](public-release.md) | The public repository, the site and the npm package | The repository and site are live. [Not done yet](public-release.md#not-done-yet): npm, the GitHub release and two Cloudflare settings |
+| [Saved diagrams](saved-diagrams.md) | Accounts, projects, share links, published pages and embeds | Proposed 25 December 2026, then put off. The owner's decisions and the Cloudflare setup are still to do |
 | [Mermaid foundation](mermaid-foundation.md) | 032, steps 1 to 3 as one delivery | Done |
 | [Sequence diagrams and the whole flowchart syntax](mermaid-sequence-flowcharts.md) | 032, steps 4 and 5 as one delivery | Done |
 | [Mermaid 13 and flowcharts](mermaid-flowcharts.md) | 032, foundation and full flowchart syntax | Done |

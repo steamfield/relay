@@ -64,6 +64,8 @@ The owner accepted 011, 012 and 014 to 023 on 24 December 2026. The checks their
 | [Agent tools](agent-tools.md) | 031, then 027 to go public | Done | Claude | [Delivery record](agent-tools.md#log) and [trials](agent-tools-briefs.md#results). An agent with only the packed package drew a 15-view system without warnings |
 | [Hosted MCP server](agent-tools-hosted.md) | Agent tools, a domain and a host | Blocked | Unassigned | A chat app draws a diagram with nothing installed |
 | [032 · Mermaid 13, the diagram types people use](../RFCs/032-mermaid.md) | 031 | Done | Claude | All nine steps are built: [parser, link IDs, color roles and shared pieces](mermaid-foundation.md), then [sequence diagrams and the rest of flowcharts](mermaid-sequence-flowcharts.md). Step 6 is [state, ER and class](mermaid-structure.md). Step 7 is [Gantt](mermaid-gantt.md) and step 8 is [the agent tools](agent-tools.md). Step 9 is [the charts Mermaid draws](pictures.md) |
+| [Public release](public-release.md) | The owner's npm login | Waiting | Owner | The repository and site are live. [Still to do](public-release.md#not-done-yet): publish 0.1.0 to npm, make the GitHub release, change two Cloudflare settings |
+| [Saved diagrams](saved-diagrams.md) | The owner's [decisions](saved-diagrams.md#decisions-for-the-owner), then a Cloudflare setup | Later | Unassigned | Proposed and reviewed. Nothing is built |
 
 ### Optional follow-up after v1
 

@@ -312,6 +312,23 @@ Depends on: phase 3
 - Final review, two opus reviewers: 13 findings, 12 fixed. The npm archive test failed on the owner's own machine, because the license names them; tests now hold the whole Playground policy, links to missing files, the color of Relay's lines and the GitHub release step.
 - Every artifact's notices now open with Relay's own license, instead of naming a file that only the npm archive has.
 
+## Not done yet
+
+The owner put these off on 25 December 2026. The repository, the site and the tag `v0.1.0` are public. The npm package isn't, so `npm install @steamfield/relay` fails, although the README and the docs tell people to run it.
+
+**Publish 0.1.0 to npm** (steps 5 to 7 of [phase 4](#phase-4-publish)).
+
+1. The owner runs `npm login` with an account that can publish under `@steamfield`.
+2. Download the archive the release workflow built: `gh run download 51759398999 -R steamfield/relay -n release -D <folder>`. GitHub keeps it until 25 March 2027. Its SHA-256 is `e63e9f6ae27a3b135f048d71a4107a3df5b4ca2c57e581479224cb5953943de8`.
+3. From a checkout of `v0.1.0`, run `node scripts/release/cli.mjs publish <folder>`.
+4. Rerun the failed job: `gh run rerun 51759398999 -R steamfield/relay --failed`. It finds the same bytes on npm and makes the GitHub release. GitHub allows a rerun for 30 days, so until 24 January 2027. After that, make the release by hand.
+5. Install the package in an empty folder and run the commands in the docs.
+6. Set up npm's trusted publisher just before 0.1.1, not now.
+
+**Cloudflare settings for the site**, in the dashboard: turn on "Always Use HTTPS", and exclude `relay.steamfield.io` from Web Analytics.
+
+Cloudflare for saved diagrams is separate, and waits on [its own decisions](saved-diagrams.md#decisions-for-the-owner).
+
 ## Follow-ups
 
 - `readme`, `docs`, `guides` and `guides-regressions` tests each parse fences themselves, and the README's anchors aren't numbered when a heading repeats. Move that into one helper.

@@ -1,6 +1,6 @@
 # Saved diagrams, sharing and publishing
 
-> **Status:** Proposal, 25 December 2026. Nothing here is built. Reviewed once by `ce:devils-advocate`, with [what changed](#review) at the end.
+> **Status:** Proposal, 25 December 2026. Put off by the owner the same day: nothing is built, no Cloudflare database or storage is set up, and the [decisions](#decisions-for-the-owner) are open. Reviewed once by `ce:devils-advocate`, with [what changed](#review) at the end.
 > **Asked for by:** the owner, as a feature request.
 > **Closest prior work:** OpenStudio's library and projects (shipped 19 December 2026), its accounts server, and its publishing design (`openstudio:plans/28-publishing-to-cloudflare.md`, privately tested 20 December, public rollout pending). Paths starting `openstudio:` are in that repository.
 
