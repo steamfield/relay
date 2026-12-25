@@ -1,0 +1,131 @@
+---
+/**
+ * What the site records about a visit, in plain words. Everything here describes this repository's code:
+ * `src/analytics`, `src/layouts/theme-toggle.ts`, `public/_headers` and Playground in `apps/web`. A change to
+ * one of them may need a change here.
+ */
+import { events } from "../analytics/events";
+import TextLink from "../components/TextLink.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { site } from "../site";
+
+/** What each click means. The type asks for one sentence per event, so a new event can't be left out. */
+const clicks: Record<keyof typeof events, string> = {
+  installCopied: "You pressed the copy button beside an install command.",
+  playgroundOpened: "You followed a link to Playground.",
+  repositoryOpened: "You followed a link to Relay’s repository on GitHub.",
+  packageOpened: "You followed a link to Relay’s package on npm.",
+};
+const names = Object.keys(events) as (keyof typeof events)[];
+const counted = [
+  { name: "$pageview", meaning: "You opened a page." },
+  ...names.map((key) => ({ name: events[key], meaning: clicks[key] })),
+];
+
+const heading = "mt-12 text-2xl font-bold tracking-tight";
+const list = "mt-4 grid list-disc gap-y-2 pl-6";
+const code = "bg-wash text-relay-ink rounded-part px-1 py-0.5 font-mono text-[0.86em]";
+---
+
+<BaseLayout
+  title={`Privacy · ${site.name}`}
+  description="What Relay’s site counts, what it leaves out, and what stays in your browser."
+>
+  <div class="page pt-10 lg:pt-16">
+    <div class="mx-auto max-w-2xl">
+      <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">Privacy</h1>
+      <p class="text-relay-ink mt-6 text-xl leading-relaxed">
+        This site counts page views and a few kinds of click, without cookies. The diagrams you
+        write or open here stay in your browser.
+      </p>
+
+      <h2 id="counted" class={heading}>
+        What the site counts
+      </h2>
+      <p class="mt-4">
+        It sends these events to PostHog, an analytics service, at{" "}
+        <code class={code}>us.i.posthog.com</code>:
+      </p>
+      <ul aria-labelledby="counted" class={list}>
+        {counted.map(({ name, meaning }) => (
+          <li>
+            {meaning} <code class={code}>{name}</code>
+          </li>
+        ))}
+      </ul>
+      <p class="mt-4">
+        Nothing is sent until you move the pointer, touch the screen, turn the mouse wheel, click or
+        press a key. If your browser blocks PostHog, the site still works.
+      </p>
+
+      <h2 class={heading}>What an event says</h2>
+      <p class="mt-4">
+        Each event has the time, and the address and title of the page. A click also says which part
+        of the site it was in, such as the header or the docs. PostHog’s script adds your browser
+        and its version, your operating system, the type of device, your language and time zone, and
+        the size of your screen and window.
+      </p>
+      <p class="mt-4">
+        The site sends the same visitor ID for everyone. PostHog’s server also sees your IP address,
+        as any server does when your browser contacts it.
+      </p>
+
+      <h2 class={heading}>What is cut from addresses</h2>
+      <p class="mt-4">The site shortens addresses before an event leaves your browser:</p>
+      <ul class={list}>
+        <li>
+          The page’s address loses everything after a <code class={code}>?</code> or{" "}
+          <code class={code}>#</code>. The one exception is a short label that says where a link was
+          shared, in <code class={code}>utm_source</code>, <code class={code}>utm_medium</code> or{" "}
+          <code class={code}>utm_campaign</code>.
+        </li>
+        <li>
+          If you came from another page, only its site is kept, such as{" "}
+          <code class={code}>https://www.google.com</code>. What you searched for is left out.
+        </li>
+      </ul>
+
+      <h2 class={heading}>What stays on your device</h2>
+      <p class="mt-4">
+        The site sets no cookies, and the counting leaves nothing in your browser’s storage. If you
+        press the theme button, your choice of light or dark is kept in{" "}
+        <code class={code}>localStorage</code>, which is your browser’s storage for this site. That
+        choice isn’t sent anywhere. Clear the site’s data in your browser to remove it.
+      </p>
+
+      <h2 class={heading}>Playground and Read</h2>
+      <p class="mt-4">
+        Playground and Read send no events. They draw your diagrams and files in your browser and
+        don’t upload them. The site also tells your browser to block any request these pages make to
+        another site.
+      </p>
+      <p class="mt-4">
+        Playground doesn’t keep your diagrams after you close it. If you change its colors, your
+        choice is kept in <code class={code}>localStorage</code>. Its Copy link button puts your
+        diagrams in the link itself, after the <code class={code}>#</code>. Browsers don’t send that
+        part to a server, but anyone you give the link to can see the diagrams.
+      </p>
+      <p class="mt-4">
+        The examples you can edit on the rest of the site are drawn in your browser too, and what
+        you type in them isn’t sent.
+      </p>
+
+      <h2 class={heading}>Cloudflare and other sites</h2>
+      <p class="mt-4">
+        Cloudflare serves this site, Playground and Read included. It sees each request your browser
+        makes here, with your IP address and the address of the page or file.
+      </p>
+      <p class="mt-4">
+        When you follow a link to another site, your browser tells it that you came from{" "}
+        <code class={code}>relay.steamfield.io</code>, but not from which page. From Playground and
+        Read it doesn’t tell it even that.
+      </p>
+
+      <h2 class={heading}>Questions</h2>
+      <p class="mt-4">
+        <TextLink href={site.issues}>Open an issue on GitHub</TextLink>. Issues are public, so leave
+        out anything private.
+      </p>
+    </div>
+  </div>
+</BaseLayout>
