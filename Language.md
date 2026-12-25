@@ -2,7 +2,7 @@
 
 Every form Relay reads in a `mermaid` fence, every `%%@` command, and every error.
 
-To learn by example, start with [Write a Relay diagram](docs/author-guide.md). In a flowchart, [state diagram](#state-diagrams), [ER diagram](#er-diagrams) or [class diagram](#class-diagrams), optional instructions follow the graph. In a [sequence diagram](#sequence-diagrams), settings go before the first message. In a [Gantt chart](#gantt-charts) or a [chart Mermaid draws](#charts-mermaid-draws), instructions can go anywhere after the header. Write each instruction as a full-line comment. Mermaid reads these lines as ordinary comments. In JavaScript, pass Relay just the contents of the fence.
+To learn by example, start with [Write a Relay diagram](docs/author-guide.md). In a flowchart, [state diagram](#state-diagrams), [ER diagram](#er-diagrams) or [class diagram](#class-diagrams), optional instructions follow the graph. In a [sequence diagram](#sequence-diagrams), settings go before the first message. In a [Gantt chart](#gantt-charts) or any of the [other charts](#charts), instructions can go anywhere after the header. Write each instruction as a full-line comment. Mermaid reads these lines as ordinary comments. In JavaScript, pass Relay just the contents of the fence.
 
 ## A complete example
 
@@ -583,11 +583,11 @@ different systems give `E_CONFLICT`.
 The same conflict applies if the task already opens a diagram or has a `click` address. In a preview these
 errors leave the plan visible without the affected link. A strict build stops.
 
-## Charts Mermaid draws
+## Charts
 
-Relay has Mermaid draw pie charts, XY charts, mindmaps, timelines and Git graphs, then puts the drawing in Relay's colors. Mermaid's pages have the full syntax: [pie](https://mermaid.js.org/syntax/pie.html), [XY chart](https://mermaid.js.org/syntax/xyChart.html), [mindmap](https://mermaid.js.org/syntax/mindmap.html), [timeline](https://mermaid.js.org/syntax/timeline.html) and [Git graph](https://mermaid.js.org/syntax/gitgraph.html). This section has what Relay adds, changes or leaves out.
+Relay reads Mermaid syntax and [draws the charts itself](DESIGN.md#charts). See Mermaid's guides to [pie](https://mermaid.js.org/syntax/pie.html), [XY chart](https://mermaid.js.org/syntax/xyChart.html), [mindmap](https://mermaid.js.org/syntax/mindmap.html), [timeline](https://mermaid.js.org/syntax/timeline.html) and [Git graph](https://mermaid.js.org/syntax/gitgraph.html). This section covers what Relay adds, changes or leaves out.
 
-A chart can sit inside a part of any other type, which then says “Pie chart”, “Chart”, “Mindmap”, “Timeline” or “Git graph”. Nothing opens inside one, and none of them has steps.
+A chart can open from a part, participant, state, table, class, task or group. The link says “Pie chart”, “Chart”, “Mindmap”, “Timeline” or “Git graph”. Nothing opens inside these charts. They have no steps.
 
 ### Pie charts
 
@@ -599,7 +599,7 @@ pie showData
   "Nobody home" : 28
 ```
 
-Write each slice as a name in quotes, a colon and a number of 0 or more. The numbers don't have to add up to 100. `showData` puts each value after its name in the legend. A slice under 1% has no wedge, but it's in the legend and the table. When a name repeats, Relay draws the first one and warns.
+Write each slice as a name in quotes, a colon and a number of 0 or more. The numbers don't have to add up to 100. `showData` puts each value beside its name in the legend. Relay uses commas for values from 1,000 up in the legend and the table. A slice under 1% has no wedge, but it's in the legend and the table. When a name repeats, Relay draws the first one and warns.
 
 ### XY charts
 
@@ -612,12 +612,14 @@ xychart
   line "Goal" [130, 140, 150 "new goal"]
 ```
 
-Start with `xychart` or `xychart-beta`. Add `horizontal` after it to lay the bars on their side. Put the axes above the bars and lines, because Mermaid places a series before it knows an axis below it. The x axis takes names or a range such as `0 --> 24`. Spread over a range, three values are at its start, middle and end. Give each name one value. Text in quotes after a value labels that point.
+Start with `xychart` or `xychart-beta`. Add `horizontal` after it to lay the bars on their side. Put the axes above the bars and lines, because Mermaid places a series before it knows an axis below it. The x axis takes names or a range such as `0 --> 24`. Spread over a range, three values are at its start, middle and end. Give each name one value.
 
-- Without a range on the y axis, a chart with bars starts at zero, because people compare the length of bars. A chart with only lines starts where its values do.
+Text in quotes after a value labels that point. If the label won't fit near the point, it appears only in the table. In both the drawing and the table, values from 1,000 up have commas. Numbers on the x axis never have commas.
+
+- Without a range on the y axis, Relay fits the scale to the values and includes zero if there are bars.
 - If a value is outside the range you wrote, Relay makes the axis longer and warns.
-- Two or more bar series stand side by side, without values in the bars. Mermaid draws them on top of each other.
-- Names that don't fit side by side are turned.
+- Two or more bar series stand side by side, without values in the bars.
+- Relay turns names along the bottom if they don't fit side by side.
 - With two or more series, Relay draws a legend under the chart. A series without a name takes the title of the y axis if it's the only one. Otherwise it's called “Bars 1” or “Line 1”.
 
 ### Mindmaps
@@ -631,7 +633,7 @@ mindmap
       Courier
 ```
 
-The first topic is the middle one. Indent every other topic under its parent. Brackets give a topic another shape, as in `((Shop))`. A mindmap has no line for a title or a screen reader, because Mermaid reads `title Hello` and `accTitle: Hello` as topics. Its title comes from the [front matter](#front-matter-and-directives), `%%@view` or the part it's in.
+The first topic is the middle one. Indent every other topic under its parent. Relay reads shape markers such as `((Shop))` and `{{Shop}}` but draws every topic on a plate. A mindmap has no line for a title or a screen reader, because Mermaid reads `title Hello` and `accTitle: Hello` as topics. Its title comes from the [front matter](#front-matter-and-directives), `%%@view` or the part it's in.
 
 ### Timelines
 
@@ -644,7 +646,7 @@ timeline
     2027 : Second warehouse
 ```
 
-Write a period, then its events, each after a colon. A line that starts with a colon adds events to the period above it. `section` groups the periods below it. Time runs across a wide page. Write `timeline TD` to run it down.
+Write a period, then its events, each after a colon. A line that starts with a colon adds events to the period above it. `section` groups the periods below it. Time runs across the page when the periods fit and down it otherwise. Write `timeline TD` to run it down.
 
 ### Git graphs
 
@@ -658,7 +660,7 @@ gitGraph
   merge refunds tag: "v1.2"
 ```
 
-`commit`, `branch`, `checkout` or `switch`, `merge` and `cherry-pick` work as in Mermaid. Write `gitGraph TB:` or `gitGraph BT:` to run it down or up. A commit shows the ID you gave it, else its message (`msg: "…"`), else nothing. Mermaid would make up an ID there. A copy made with `cherry-pick` gets the tag “Copy of …” unless you give it one. When an ID repeats, Relay draws the last commit that has it and warns.
+`commit`, `branch`, `checkout` or `switch`, `merge` and `cherry-pick` work as in Mermaid. Write `gitGraph TB:` or `gitGraph BT:` to run it down or up. A commit shows its ID or, if you left that out, its message (`msg: "…"`). Relay leaves other commits unnamed. In a vertical graph, an unnamed merge says which branch came in, such as “Merge refunds”. A copy made with `cherry-pick` gets the tag “Copy of …” unless you give it one. When an ID repeats, Relay draws the last commit that has it and warns.
 
 ### Commands on a chart
 
@@ -685,9 +687,9 @@ Relay takes the settings below from `config` in the front matter and from `%%{in
 | `timeline` | `disableMulticolor` as `true` or `false` |
 | `gitGraph` | `showBranches`, `showCommitLabel`, `rotateCommitLabel` and `parallelCommits` as `true` or `false`, `mainBranchName`, `mainBranchOrder` from 0 to 100 |
 
-On a phone Relay arranges the chart itself, so a setting for its size, direction or legend can give way there without a warning.
+A pie's legend goes in the center only if it fits in the hole. On a phone it goes below the pie. An XY chart can shrink to fit its column. Git graphs run vertically on a phone, so `parallelCommits` and `rotateCommitLabel` apply only across the page.
 
-Colors go in `themeVariables`:
+Set these colors and sizes in `themeVariables`.
 
 | Type | Colors | Sizes |
 | --- | --- | --- |
@@ -710,7 +712,7 @@ config:
 ---
 ```
 
-The colors take the same values as [everywhere else](#colors-and-the-legend). A line or a text that would be hard to see gets a readable color, with `W_CONTRAST`. A bar, a topic or a period keeps the color you gave it, and the text on it changes if it has to. A pie has one text color for all its slices, so there the slice changes. No color can carry both Relay's dark text on a light page and its light text on a dark one, so expect that warning for one of the two modes.
+The colors take the same values as [everywhere else](#colors-and-the-legend). A line or a text that would be hard to see gets a readable color, with `W_CONTRAST`. Bars, topics and events keep the color you gave them. Relay adjusts the text if it has to. A pie has one text color for all its slices, so there the slice changes. No color can carry both Relay's dark text on a light page and its light text on a dark one, so expect that warning for one of the two modes.
 
 Names in a Git graph are plain text. In the other four they can have Mermaid's Markdown, `<br>` and tags for bold and the like. A link keeps only its words. Icons, math and other HTML show as they are written. Each of these gives `W_IGNORED`.
 
@@ -734,7 +736,7 @@ A pie can have 24 slices. An XY chart can have 8 series, with 60 values each, an
 | More or fewer values than names | `W_IGNORED` | ““Goal” has 5 values for 6 names.” |
 | A series above its axis | `W_IGNORED` | “Mermaid places “Goal” before it reads this axis.” |
 | A drawing that fails | `E_LAYOUT` | “Relay couldn’t draw this pie chart.” |
-| Its code didn't load | `E_RUNTIME` | “The code that draws charts didn’t load.” |
+| The drawing exceeds 256 KiB, 65,536 px on either side or 5,000 elements | `E_LIMIT` | “This drawing is too large.” |
 
 ## Story language
 
@@ -808,8 +810,7 @@ Every error and warning has a code that stays the same between versions, a sente
 | Missing node, group named where a part is required, missing link, unknown link after `via`, unknown poster or nonadjacent row | `E_REFERENCE` | Point to the matching graph statement or step if one exists. |
 | Duplicate ID, conflicting actions or invalid ownership transition | `E_CONFLICT` | Show both lines. Split concurrent writes into steps. |
 | Limit exceeded | `E_LIMIT` | Identify the limit and recommend splitting the explanation. |
-| Unreadable layout after documented fallbacks, or a chart Mermaid couldn't draw | `E_LAYOUT` | Identify competing labels or paths and suggest a shorter label or smaller graph. |
-| The code that draws a chart didn't load | `E_RUNTIME` | Reload the page, or install Relay again. |
+| Unreadable layout after documented fallbacks, or a chart Relay couldn't draw | `E_LAYOUT` | Identify competing labels or paths and suggest a shorter label or smaller graph. |
 
 A warning leaves the drawing in place:
 
@@ -834,7 +835,7 @@ Use one metadata line immediately after the marker in each participating fence. 
 | `%%@view shop.payments` | The interior of node or named group `payments` in Shop. Inherit its title. |
 | `%%@view shop.payments.retry` | Inside Payments, resolve `retry` against that diagram's local IDs. |
 
-Each part of a path is an ID from the diagram above it. A path with one part needs a quoted title, except in a Gantt chart or a [chart Mermaid draws](#charts-mermaid-draws). Longer paths take no title. Dots separate the parts. An ID with a dot of its own goes in quotes, as in `shop."api.v2"`. `compile` reads one block, so it draws that diagram alone. Connecting views takes the whole document.
+Each part of a path is an ID from the diagram above it. A path with one part needs a quoted title, except in a Gantt chart or any of the [other charts](#charts). Longer paths take no title. Dots separate the parts. An ID with a dot of its own goes in quotes, as in `shop."api.v2"`. `compile` reads one block, so it draws that diagram alone. Connecting views takes the whole document.
 
 A root starts a run of fences with nothing but blank lines between them. Another root, a block without a view declaration, or text ends the run, and so does moving into or out of a list or a quote. Relay never collects diagrams from across a page by name. A child needs an earlier parent in that run. The same root ID may be used in a separate run. Every path adds exactly one ID to its parent's path. A group can open a view, and so can the parts in it.
 
