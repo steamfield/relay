@@ -17,20 +17,21 @@ const inset = 14
 const nameLine = 20
 const subtitleLine = 18
 
-/** A plain part with its name above its rows. Only an author gives it a color. */
-function table(n: Part, box: Box, p: Plates['ordinary']) {
+/** A table shows the store color at its edge unless the author supplies a fill. */
+function table(n: Part, box: Box, p: Plates['ordinary'], er: boolean) {
   const { paint, inside } = n
   const letters = lettering(p, p, true, undefined, paint)
   const lined = { ...p, stroke: own(paint?.line, p.stroke) }
-  const slab = paint?.fill && own(paint.fill, p.face)
+  const edge = er && !paint?.fill
+  const slab = edge ? p.store : paint?.fill && own(paint.fill, p.face)
   const onFace = { ink: letters.ink, muted: letters.muted, mark: own(paint?.text, p.stroke) }
   const nameEnd = box.titleY + (box.lines.length - 1) * nameLine
   return (
     `<g data-node="${escape(n.id)}" transform="translate(${box.x} ${box.y})">` +
-    outline(n, box, lined, false, true, false, slab) +
+    outline(n, box, lined, false, true, edge, slab) +
     linked(n, lines(box.lines, inset, box.titleY, letters.ink, 650, 15)) +
     lines(box.subtitle, inset, nameEnd + subtitleLine, letters.muted) +
-    sectionRows(n, box, onFace, { ink: p.ink, muted: p.muted, mark: p.stroke }, p.tint) +
+    sectionRows(n, box, onFace, { ink: p.ink, muted: p.muted, mark: p.stroke }, er ? p.storeGround : p.tint) +
     (inside ? opening(inside, box.w, box.h, inset, letters.action) : '') +
     '</g>'
   )
@@ -85,7 +86,7 @@ export const tables: Draw = (view, frame, layout, plates) => {
     const box = boxes.get(n.id)!
     // A note and a lollipop have no rows and look the way they do in a flowchart.
     const isSmall = n.shape === 'note' || n.shape === 'round'
-    return isSmall ? plate(n, box, frame.facts, plates, onlyName(n, box), true) : table(n, box, p)
+    return isSmall ? plate(n, box, frame.facts, plates, onlyName(n, box), true) : table(n, box, p, view.type === 'er')
   }).join('')
   return {
     markup: grounds + all('wire') + all('words') + parts + all('marks'),
