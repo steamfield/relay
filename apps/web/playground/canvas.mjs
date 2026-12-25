@@ -87,12 +87,12 @@ export function mountCanvas({ canvas, article: sheet, sizes, zoomOut, zoomIn, zo
     zoomTo(pinched * event.scale, event.clientX, event.clientY)
   })
 
-  // Dragging the drawing or the space around it moves the sheet. Words, links and controls keep their own behavior.
+  // Dragging the drawing or the space around it moves the sheet. Words and controls around the drawing keep their own behavior.
   canvas.addEventListener('pointerdown', (event) => {
     const { target, clientX, clientY, pointerId } = event
     if (event.button || event.pointerType !== 'mouse' || !canvas.classList.contains('pg-sized')) return
-    const free = target === canvas || target === sheet || target.closest('.relay-map')
-    if (!free || target.closest('a, button, input, select, summary')) return
+    // A part that opens a diagram is a button in the drawing. A press on it can still turn into a drag.
+    if (target !== canvas && target !== sheet && !target.closest('.relay-map')) return
     const { scrollLeft, scrollTop } = canvas
     // A press on the scrollbar is also a press on the canvas.
     const box = canvas.getBoundingClientRect()
