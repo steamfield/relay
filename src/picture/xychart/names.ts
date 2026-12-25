@@ -1,0 +1,42 @@
+/** Places axis labels at reading size. */
+import { wordsWidth } from '../drawing/measure.js'
+import type { Area } from '../drawing/print.js'
+import type { Scales } from './scale.js'
+
+/** One axis label, possibly turned or in several rows. */
+export interface Label {
+  lines: string[]
+  x: number
+  y: number
+  turn?: number
+  anchor: 'middle' | 'end' | 'start'
+  variable: string
+}
+
+/** The plot bounds and the places on both axes. */
+export interface Plot extends Area {
+  step: number
+  outerWidth: number
+  outerHeight: number
+  labels: Label[]
+  category: (fraction: number) => number
+  value: (fraction: number) => number
+}
+
+/** Measures each name with its line breaks intact. */
+export function measured(labels: Scales['labels']) {
+  return labels.map(({ text, at }) => {
+    const lines = text.split('\n')
+    return { lines, at, width: Math.max(...lines.map(s => wordsWidth(s, 13))), extra: (lines.length - 1) * 17 }
+  })
+}
+
+/** Minimum distance between the first and last marks at a given spacing. */
+export function span(labels: { at: number }[], spacing: number) {
+  return Math.max(0, ...labels.slice(1).map(({ at }, i) => spacing / (at - labels[i].at)))
+}
+
+/** A title stays level in both orientations. */
+export function title(text: string, x: number, y: number, axis: string): Label {
+  return { lines: [text], x, y, variable: axis + 'AxisTitleColor', anchor: 'start' }
+}

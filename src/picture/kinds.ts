@@ -28,19 +28,12 @@ export type SeriesTypes = readonly PictureSeries['type'][]
 export const seriesOf = (data: PictureData): SeriesTypes =>
   data.kind === 'xychart' ? data.series.map(({ type }) => type) : []
 
-/**
- * Lists the variables of a type, and for an XY chart one more for each series: `plotColorPalette0` and up. Bars and
- * lines are counted apart, so the first line has the first line color.
- */
+/** Gives each XY series its own fill in source order. */
 export function variablesOf(kind: PictureKind, series: SeriesTypes = []): readonly Variable[] {
-  const counts = { bar: 0, line: 0 }
-  const colors = series.map((type, i): Variable => {
-    const plot = { name: 'plotColorPalette' + i, within: 'xyChart' } as const
-    const n = ++counts[type]
-    // Eight series at most, and there are twelve fills and eight lines.
-    if (type === 'bar') return { ...plot, fill: 'fill' + n, stroke: 'stroke', use: 'area' }
-    return { ...plot, fill: 'line' + n, use: 'line', words: true }
-  })
+  const colors = series.map((type, i): Variable => ({
+    name: 'plotColorPalette' + i, within: 'xyChart', fill: 'fill' + (i + 1),
+    stroke: 'stroke', use: type === 'bar' ? 'area' : 'line',
+  }))
   return [...colors, ...pictureTypes[kind].variables]
 }
 
