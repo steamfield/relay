@@ -60,6 +60,7 @@ A drawer is pure: no clock, no DOM, no fonts of the machine. Layout functions re
 ### Phase 1: a pie in Relay's own hand, and teal tables (MVP)
 
 Scaffold: f9ab998f16e1e79758caae1e73fd952b63a42454
+Tag: picture-design-phase-1
 Demo: `npm run diagrams -- Examples/pie.md --out .qa/pie`, and the same for a file with an ER diagram.
 
 Lanes write their own tests, and the reviewer comes from another provider. Test cases:
@@ -111,16 +112,17 @@ Lanes write their own tests, and the reviewer comes from another provider. Test 
 
 ### Phase 2: the other four
 
+Scaffold: 3cfba43597f3fb1126b55c56e15eefcca50db7ee
 Demo: `npm run diagrams -- Examples/<type>.md --out .qa/<type>` for each.
 Depends on: phase 1
 The scaffold registers all four drawers in `src/picture/draw.ts`, with stubs, and deletes `tests/pictures-types-fixtures.test.mjs`, which compares stored drawings with Mermaid's.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/picture/git-graph/, src/picture/types/git-graph.ts, tests/pictures-git-graph.test.mjs, tests/pictures-git-graph-regressions.test.mjs, tests/pictures-git-graph-draw.test.mjs | src/picture/pie/draw.ts | | astra | pending | | Git graph tests pass |
-| b | M | src/picture/timeline/, src/picture/types/timeline.ts, tests/pictures-timeline.test.mjs, tests/pictures-timeline-draw.test.mjs | src/picture/pie/draw.ts | | astra | pending | | timeline tests pass |
-| c | M | src/picture/mindmap/, src/picture/types/mindmap.ts, tests/pictures-mindmap.test.mjs, tests/pictures-mindmap-draw.test.mjs | src/picture/pie/draw.ts | | astra | pending | | mindmap tests pass |
-| d | M | src/picture/xychart/, src/picture/types/xychart.ts, src/picture/kinds.ts, src/render/picture.ts, src/render/picture-legend.ts, tests/pictures-xychart-draw.test.mjs, tests/pictures-xychart-draw-regressions.test.mjs | src/picture/pie/draw.ts | | astra | pending | | XY tests pass |
+| a | M | src/picture/git-graph/, src/picture/types/git-graph.ts, tests/pictures-git-graph.test.mjs, tests/pictures-git-graph-regressions.test.mjs, tests/pictures-git-graph-draw.test.mjs | src/picture/pie/draw.ts | | astra | running | deliver/picture-design-2a | Git graph tests pass |
+| b | M | src/picture/timeline/, src/picture/types/timeline.ts, tests/pictures-timeline.test.mjs, tests/pictures-timeline-draw.test.mjs | src/picture/pie/draw.ts | | astra | running | deliver/picture-design-2b | timeline tests pass |
+| c | M | src/picture/mindmap/, src/picture/types/mindmap.ts, tests/pictures-mindmap.test.mjs, tests/pictures-mindmap-draw.test.mjs | src/picture/pie/draw.ts | | astra | running | deliver/picture-design-2c | mindmap tests pass |
+| d | M | src/picture/xychart/, src/picture/types/xychart.ts, src/picture/kinds.ts, src/render/picture.ts, src/render/picture-legend.ts, tests/pictures-xychart-draw.test.mjs, tests/pictures-xychart-draw-regressions.test.mjs | src/picture/pie/draw.ts | | astra | running | deliver/picture-design-2d | XY tests pass |
 
 Every lane of this phase: layout functions return places as data, and only markup functions write strings. Use the kit for everything out of register, for words, keys and paths. Export measured places through nothing but the drawing. Types keep their entries in `src/picture/types/<type>.ts`, with roles changed to what is drawn now. A variable the drawing has no use for goes from the table, and is reported so that Language.md follows. Old tests of a correction to Mermaid's SVG go, and tests of what a reader sees stay. Geometry is checked in a browser test for every type: no words cross a line, a plate or other words that aren't theirs, and nothing is outside the view box, at 328 and 720.
 
