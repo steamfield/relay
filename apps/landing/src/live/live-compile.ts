@@ -1,6 +1,7 @@
 /** Redraws the diagram from what the reader types, and says what is wrong when it can't be drawn. */
 import { preparePlayers } from "../demo/players";
-import type { Compiled } from "./compile";
+import type { Problem } from "../diagrams/problem";
+import type { Compiled, compile } from "./compile";
 import type { Editor } from "./editor";
 import type { ProblemNote } from "./problem-note";
 
@@ -29,6 +30,8 @@ type Source = {
   label: string;
   /** The Markdown file the text stands for, when the reader edits only part of one. */
   toFile?: (text: string) => { markdown: string; linesBefore: number };
+  /** The reader's own. One Relay can't use is a problem. */
+  colors?: Parameters<typeof compile>[2];
 };
 
 const load = () => import("./compile");
@@ -48,19 +51,16 @@ function figureIn(html: string): Element {
 }
 
 /** Compiles `text` and loads what its drawing needs to play. A failure to load is a problem like any other. */
-export async function draw(text: string, { id, label, toFile }: Source): Promise<Compiled> {
+export async function draw(text: string, { id, label, toFile, colors }: Source): Promise<Compiled> {
   try {
     const { compile } = await load();
     const { markdown, linesBefore } = toFile?.(text) ?? { markdown: text, linesBefore: 0 };
-    const result = await compile(markdown, id);
-    if (result.ok) {
-      await preparePlayers(figureIn(result.drawing.html), label);
-      return result;
-    }
-    const { line } = result.problem;
-    return line === undefined
-      ? result
-      : { ok: false, problem: { ...result.problem, line: line - linesBefore } };
+    const result = await compile(markdown, id, colors);
+    const inText = (problem: Problem): Problem =>
+      problem.line === undefined ? problem : { ...problem, line: problem.line - linesBefore };
+    if (!result.ok) return { ok: false, problem: inText(result.problem) };
+    await preparePlayers(figureIn(result.drawing.html), label);
+    return { ...result, warnings: result.warnings.map(inText) };
   } catch (error) {
     console.error(`Relay's compiler couldn't run for ${label}.`, error);
     return { ok: false, problem: UNLOADED };

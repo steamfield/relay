@@ -37,10 +37,8 @@ const PLAYER = /\/_astro\/mount[^/]*\.js$/;
 /** Where the first thing under the docs home's drawing is on the page. */
 const belowDrawing = (page: Page) =>
   page
-    .getByRole("main")
-    .getByRole("link", { name: "Get started" })
-    .first()
-    .evaluate((link) => Math.round(link.getBoundingClientRect().top + scrollY));
+    .getByRole("navigation", { name: "All docs pages" })
+    .evaluate((list) => Math.round(list.getBoundingClientRect().top + scrollY));
 
 /** Opens the docs home and returns where things are before and after its player arrives. */
 async function mountHome(page: Page) {

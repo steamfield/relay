@@ -1,7 +1,7 @@
 ---
 /**
- * Opens and folds the listing in the `figure` around it. `fold.ts` connects it. Without scripts every
- * line shows and there is no button.
+ * Opens and folds the listing in the `figure` around it. Until `fold.ts` has connected it, every line
+ * shows and there is no button.
  */
 import Button from "../../components/Button.astro";
 
@@ -12,9 +12,9 @@ interface Props {
 const { total } = Astro.props;
 ---
 
-<div class="mt-2 hidden font-sans text-label scripted:block">
+<div class="mt-2 hidden font-sans text-label group-data-foldable/listing:block">
   <Button data-fold aria-expanded="false">
-    <span class="group-data-open/listing:hidden">Show all {total} lines</span>
-    <span class="hidden group-data-open/listing:inline">Show fewer lines</span>
+    <span class="group-not-data-folded/listing:hidden">Show all {total} lines</span>
+    <span class="group-data-folded/listing:hidden">Show fewer lines</span>
   </Button>
 </div>

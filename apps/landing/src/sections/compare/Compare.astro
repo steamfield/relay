@@ -31,8 +31,8 @@ const choices = [
 ] as const;
 /** A line of the file. Where it has to wrap, the rest of it is indented. */
 const line = "block pl-[4ch] -indent-[4ch]";
-/** Out of sight while the listing is folded. */
-const folded = "scripted:group-not-data-open/listing:hidden";
+/** Out of sight while the listing is folded, which it is once `fold.ts` has connected its button. */
+const folded = "group-data-folded/listing:hidden";
 /** The lines only Relay reads. They fade while Mermaid's drawing shows. */
 const relayLines =
   "bg-wash group-data-[drawing=mermaid]/compare:text-relay-muted text-relay-ink transition-colors duration-500";

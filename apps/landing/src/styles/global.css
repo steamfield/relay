@@ -21,11 +21,6 @@
 }
 /* The page's scripts are running. */
 @custom-variant scripted (.js &);
-/* The reader's browser runs scripts and allows motion, so an entrance may start hidden. */
-@custom-variant gated (:root[data-motion-ready] &);
-/* The section around it is still waiting for its entrance, or has had it. */
-@custom-variant unseen (:root[data-motion-ready] [data-reveal]:not([data-revealed]) &);
-@custom-variant seen (:root[data-motion-ready] [data-revealed] &);
 /* The comparison shows Mermaid's drawing: chosen, on its way in or out, or about to be. */
 @custom-variant mermaid-shown {
   :root[data-motion-ready] [data-compare]:not([data-drawing]) &,
@@ -73,14 +68,6 @@
 
   --radius-part: 4px;
   --ease-press: cubic-bezier(0.16, 1, 0.3, 1);
-
-  --animate-rise: rise 700ms var(--ease-press) both;
-
-  @keyframes rise {
-    from {
-      transform: translateY(105%);
-    }
-  }
 }
 
 @layer base {

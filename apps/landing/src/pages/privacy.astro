@@ -60,10 +60,11 @@ const code = "bg-wash text-relay-ink rounded-part px-1 py-0.5 font-mono text-[0.
 
       <h2 class={heading}>What an event says</h2>
       <p class="mt-4">
-        Each event has the time, and the address and title of the page. A click also says which part
-        of the site it was in, such as the header or the docs. PostHog’s script adds your browser
-        and its version, your operating system, the type of device, your language and time zone, and
-        the size of your screen and window.
+        Each event has the time and the address of the page. A page view also has the page’s title,
+        and a click says which part of the site it was in, such as the header or the docs. PostHog’s
+        script adds your browser and its version, the user agent text your browser sends to every
+        site, your operating system, the type of device, your language and time zone, and the size
+        of your screen and window.
       </p>
       <p class="mt-4">
         The site sends the same visitor ID for everyone. PostHog’s server also sees your IP address,
