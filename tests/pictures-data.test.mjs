@@ -104,9 +104,98 @@ commit
 commit id:"A"
 merge dev`), {
     kind: 'gitGraph', branches: ['main', 'dev'], commits: [
-      { branch: 'main', tags: [] }, { branch: 'dev', tags: [], parents: [] },
+      { branch: 'main', tags: [] }, { branch: 'dev', tags: [] },
       { branch: 'main', tags: [], parents: [0] }, { branch: 'main', id: 'A', tags: [] },
       { branch: 'main', tags: [], merges: 'dev', parents: [3, 1] },
+    ],
+  })
+})
+
+test('a merge follows the previous commit of the branch whose tip was replaced', async () => {
+  assert.deepEqual(await pictureOf(`gitGraph
+commit id:"S"
+branch dev
+commit id:"D1"
+commit id:"X"
+checkout main
+commit id:"M1"
+merge dev
+commit id:"X"`), {
+    kind: 'gitGraph', branches: ['main', 'dev'], commits: [
+      { branch: 'main', id: 'S', tags: [] },
+      { branch: 'dev', id: 'D1', tags: [] },
+      { branch: 'main', id: 'M1', tags: [], parents: [0] },
+      { branch: 'main', tags: [], merges: 'dev', parents: [2, 1] },
+      { branch: 'main', id: 'X', tags: [] },
+    ],
+  })
+})
+
+test('a merge keeps its own fork first when its own tip was replaced', async () => {
+  assert.deepEqual(await pictureOf(`gitGraph
+commit id:"S"
+branch a
+checkout main
+branch rel
+commit id:"X"
+checkout a
+commit id:"D"
+checkout rel
+merge a
+commit id:"X"`), {
+    kind: 'gitGraph', branches: ['main', 'a', 'rel'], commits: [
+      { branch: 'main', id: 'S', tags: [] },
+      { branch: 'a', id: 'D', tags: [] },
+      { branch: 'rel', tags: [], merges: 'a', parents: [0, 1] },
+      { branch: 'rel', id: 'X', tags: [] },
+    ],
+  })
+})
+
+test('a fork from a replaced commit follows the surviving commit just before it', async () => {
+  assert.deepEqual(await pictureOf(`gitGraph
+commit id:"S"
+commit id:"X"
+branch dev
+commit id:"D1"
+checkout main
+commit id:"X"`), {
+    kind: 'gitGraph', branches: ['main', 'dev'], commits: [
+      { branch: 'main', id: 'S', tags: [] },
+      { branch: 'dev', id: 'D1', tags: [] },
+      { branch: 'main', id: 'X', tags: [], parents: [0] },
+    ],
+  })
+})
+
+test('a merge keeps its one distinct parent explicit when both sides lead back to it', async () => {
+  assert.deepEqual(await pictureOf(`gitGraph
+commit id:"S"
+branch dev
+commit id:"X"
+checkout main
+merge dev
+commit id:"X"`), {
+    kind: 'gitGraph', branches: ['main', 'dev'], commits: [
+      { branch: 'main', id: 'S', tags: [] },
+      { branch: 'main', tags: [], merges: 'dev', parents: [0] },
+      { branch: 'main', id: 'X', tags: [] },
+    ],
+  })
+})
+
+test('a copy names its source even when its own branch has no surviving ancestor', async () => {
+  assert.deepEqual(await pictureOf(`gitGraph
+branch dev
+commit id:"D"
+checkout main
+commit id:"X"
+cherry-pick id:"D"
+commit id:"X"`), {
+    kind: 'gitGraph', branches: ['main', 'dev'], commits: [
+      { branch: 'dev', id: 'D', tags: [] },
+      { branch: 'main', tags: [], copies: 'D', parents: [0] },
+      { branch: 'main', id: 'X', tags: [] },
     ],
   })
 })

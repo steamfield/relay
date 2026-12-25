@@ -14,6 +14,7 @@ import { checkCount, trimmed } from '../reading.js'
 import { commonRepair, type Problem } from '../repairs.js'
 import { readSettings } from '../settings.js'
 import { withLabels, type GitCommit, type GitModel } from './git-graph-labels.js'
+import { parentsOf } from './git-graph-parents.js'
 import { only, pictureGraph, placed, type PictureGraph, type PictureReader } from './graph.js'
 
 /** A Git graph Mermaid accepted. */
@@ -149,20 +150,6 @@ function copiedName(id: string, before: readonly PictureCommit[], { model, state
   )
 }
 
-/** A repeated ID can replace a parent with a later commit. Follow the last surviving one on this branch. */
-function parentPlaces(commit: GitCommit, { commits }: GitModel, place: number): number[] {
-  const parents = new Set<number>()
-  for (const id of commit.parents) {
-    const index = commits.findIndex((one) => one.id === id)
-    if (index >= 0 && index < place) parents.add(index)
-    else {
-      const earlier = commits.findLastIndex((one, i) => i < place && one.branch === commit.branch)
-      if (earlier >= 0) parents.add(earlier)
-    }
-  }
-  return [...parents]
-}
-
 /** Reads one commit without the names and messages Mermaid makes up. */
 function readCommit(commit: GitCommit, before: readonly PictureCommit[], tree: GitTree): PictureCommit {
   const node = tree.statements.get(commit.astId)!
@@ -189,13 +176,14 @@ function readCommits(tree: GitTree): PictureCommit[] {
   const { model, statements, header, locate } = tree
   if (!model.commits.length)
     fail('E_UNSUPPORTED', locate(header), 'This Git graph has no commits.', 'Add commit id: "Start".')
+  const ancestry = parentsOf(tree.document, model)
   const commits: PictureCommit[] = []
   for (const commit of model.commits) {
     const { range } = statements.get(commit.astId)!
     checkCount(commits.length + 1, pictureTypes.gitGraph.limits.commits, 'commits', locate(range))
     const written = readCommit(commit, commits, tree)
-    const parents = parentPlaces(commit, model, commits.length)
-    if (commits.length && (parents.length !== 1 || parents[0] !== commits.length - 1)) written.parents = parents
+    const parents = ancestry[commits.length]
+    if (parents) written.parents = parents
     commits.push(written)
   }
   return commits
