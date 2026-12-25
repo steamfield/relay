@@ -1,9 +1,55 @@
 ---
-/** An agent that draws with Relay, is told about its mistake, and fixes it. */
+/**
+ * An agent that draws with Relay, is told about its mistake, and fixes it. The build prints the finished
+ * session with its drawing. React arrives when the reader is near and plays it.
+ */
+import { compileError } from "../diagrams/problem";
+import { compile } from "../live/compile";
+import { AgentSession } from "./AgentSession";
+import { drawnFiles } from "./drawings";
+import { session } from "./session";
+import "./agent.css";
+
 interface Props {
   /** Unique on the page. The drawings' element ids start with it. */
   id: string;
   /** Side by side where there is room, or always one above the other. */
   layout: "wide" | "stacked";
 }
+const { id, layout } = Astro.props;
+
+async function draw(name: string, markdown: string, instance = name) {
+  const result = await compile(markdown, `${id}-${instance}`);
+  if (!result.ok) throw compileError(`The agent's file "${name}"`, result.problem);
+  return { name, ...result.drawing };
+}
+
+const files = drawnFiles(session);
+const drawings = await Promise.all(files.map(([name, markdown]) => draw(name, markdown)));
+const last = files.at(-1);
+if (!last) throw new Error("The agent's session has no drawing.");
+// The live copy of the same drawing takes its place, and two on a page can't share ids.
+const finished = await draw(...last, "finished");
 ---
+
+<div data-agent-demo data-pagefind-ignore>
+  <AgentSession {layout} client:visible={{ rootMargin: "100% 0px" }}>
+    {/*
+      Relay counts a block as one diagram, its first figure. So a docs page, which makes every diagram in
+      the article playable, turns this one on and leaves the live drawing to the session.
+    */}
+    <div data-relay-block data-diagram data-static class="agent-drawing">
+      <Fragment set:html={finished.html} />
+      <div data-agent-live hidden></div>
+    </div>
+    {drawings.map(({ name, html, steps }) => (
+      <template data-agent-drawing={name} data-steps={JSON.stringify(steps)} set:html={html} />
+    ))}
+  </AgentSession>
+</div>
+
+<script>
+  import { watchEarly } from "./early";
+
+  for (const demo of document.querySelectorAll<HTMLElement>("[data-agent-demo]")) watchEarly(demo);
+</script>

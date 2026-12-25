@@ -4,6 +4,8 @@ Teach your agent to draw with Relay, look at what it drew and fix it before it s
 
 An agent can't see a drawing it writes as text. Relay tells it the size of each diagram and what's wrong, and saves pictures it can look at.
 
+An agent that misspells a part's name, for example, gets the line it's on and the names it can use, so it can fix the line and check again.
+
 <!-- demo: agent -->
 
 ## Install the skill
