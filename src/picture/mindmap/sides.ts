@@ -1,3 +1,4 @@
+/** Places a mindmap as a tree, with its branches on one side of the middle or on both. */
 import type { Place, Topic } from './tree.js'
 
 interface Row {

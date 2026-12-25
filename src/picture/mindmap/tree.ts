@@ -1,3 +1,4 @@
+/** Turns the topics of a mindmap into a tree, each with its words wrapped and its plate measured. */
 import type { Picture, PictureData } from '../../contract.js'
 import { wordsWidth, wrapped } from '../drawing/measure.js'
 import type { Point } from '../drawing/path.js'

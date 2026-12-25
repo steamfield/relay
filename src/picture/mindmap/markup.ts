@@ -1,3 +1,4 @@
+/** Writes a mindmap from its places. */
 import type { Picture } from '../../contract.js'
 import { element, words } from '../drawing/elements.js'
 import { rounded } from '../drawing/path.js'

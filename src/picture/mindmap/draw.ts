@@ -1,3 +1,4 @@
+/** Draws a mindmap: a topic in the middle with its branches around it, or a list where that is too wide. */
 import type { Column, DrawPicture } from '../drawing/contract.js'
 import { drawingOf } from '../drawing/elements.js'
 import { list } from './list.js'

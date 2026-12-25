@@ -1,3 +1,4 @@
+/** Places a mindmap as a list that steps in with each level. */
 import type { Place, Topic } from './tree.js'
 
 /** Steps in one level at a time, leaving a lane under each parent for links to its children. */
