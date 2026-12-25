@@ -176,6 +176,47 @@ test("a color Relay refused is gone after a change of theme", async ({ page }) =
   await expect(field(page, "store")).toHaveValue("#a9d68a");
 });
 
+test.describe("a change of theme before Relay has answered", { tag: "@desktop" }, () => {
+  /** Holds the compiler until the returned function is called. */
+  async function holdCompiler(page: Page) {
+    const held = Promise.withResolvers<void>();
+    await page.route(COMPILER, async (route) => {
+      await held.promise;
+      await route.continue();
+    });
+    return held.resolve;
+  }
+
+  test("takes back a color that Relay then refuses", async ({ page }) => {
+    const release = await holdCompiler(page);
+    await page.goto(GUIDE);
+    await field(page, "store").fill("#12");
+    await expect(advice(page)).toHaveText("Loading the compiler.");
+    await themeButton(page).click();
+    release();
+    await expect(advice(page)).toBeEmpty();
+    await field(page, "later").fill("teal");
+    await expect(printed(page)).toContainText("later: 'teal'");
+    await expect(advice(page)).toBeEmpty();
+    await themeButton(page).click();
+    await expect(field(page, "store")).toHaveValue("#a9d68a");
+  });
+
+  test("keeps a color that corrects a refused one", async ({ page }) => {
+    await page.clock.install();
+    await page.goto(GUIDE);
+    await field(page, "store").fill("#12");
+    await expect(advice(page)).toContainText("Invalid color");
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+    await field(page, "store").fill("gold");
+    await themeButton(page).click();
+    await page.clock.resume();
+    await expect(printed(page)).toContainText("store: 'gold'");
+    await themeButton(page).click();
+    await expect(field(page, "store")).toHaveValue("gold");
+  });
+});
+
 test("Reset brings the palette back", async ({ page }) => {
   await page.goto(GUIDE);
   await palette(page, "Plum").check();

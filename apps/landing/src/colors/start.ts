@@ -52,6 +52,9 @@ export function startColorsDemo(): void {
     paletteOf(find<HTMLInputElement>(panel, "[data-choice]:checked").value),
   );
 
+  /** The colors Relay refused last. */
+  let refused: Colors | undefined;
+
   function update(changed: Partial<State>) {
     state = { ...state, ...changed };
     const { drawn, variables, wanted, advice } = state;
@@ -75,9 +78,21 @@ export function startColorsDemo(): void {
     recompile.request(wanted, by === "typing" ? TYPING_PAUSE : 0);
   }
 
+  /** Takes back what Relay refused. It belongs to the theme the reader has left, where its field is. */
+  function dropRefused() {
+    const { warnings } = state.advice;
+    update({ wanted: state.drawn, advice: { warnings } });
+  }
+
   function onResult(result: Compiled, colors: Colors) {
     const { warnings } = state.advice;
-    if (!result.ok) return update({ advice: { warnings, problem: result.problem } });
+    if (!result.ok) {
+      refused = colors;
+      update({ advice: { warnings, problem: result.problem } });
+      const other = pageTheme() === "light" ? "dark" : "light";
+      if (state.wanted === colors && result.problem.message.includes(`${other}.`)) dropRefused();
+      return;
+    }
     update({
       drawn: colors,
       variables: variablesIn(result.drawing.html),
@@ -89,9 +104,11 @@ export function startColorsDemo(): void {
   find(panel, "[data-colors-reset]").addEventListener("click", () => pick(state.palette));
   copyOnPress(find<HTMLButtonElement>(panel, "[data-colors-copy]"), code);
   followPageTheme(() => {
-    // A color Relay refused belongs to the theme the reader has left, where its field is.
     const { problem, warnings } = state.advice;
-    update(problem ? { wanted: state.drawn, advice: { warnings } } : {});
+    // A newer color is still being checked, and its own answer settles it.
+    if (problem && state.wanted !== refused) return update({ advice: { warnings } });
+    if (problem) return dropRefused();
+    update({});
   });
   panel.classList.remove("invisible");
 }

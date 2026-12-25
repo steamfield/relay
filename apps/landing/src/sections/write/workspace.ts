@@ -1,5 +1,5 @@
 /** Keeps the file, its drawing, the note under it and the revision buttons showing the same thing. */
-import { reserveDrawings, type StoryDrawing } from "../../demo/reserve";
+import { reserveDrawings, storyDrawingOf } from "../../demo/reserve";
 import { find } from "../../dom/find";
 import { createDrawingView } from "../../live/drawing-view";
 import { createEditor, type Editor } from "../../live/editor";
@@ -19,19 +19,12 @@ export type Workspace = {
   moveWith: (tools: MotionTools | undefined) => void;
 };
 
-/** Reads the drawings the build made for the three revisions. */
-function publishedDrawings(section: ParentNode): StoryDrawing[] {
-  return [...section.querySelectorAll<HTMLTemplateElement>("[data-drawing]")].map((template) => ({
-    html: template.innerHTML,
-    steps: JSON.parse(template.dataset.drawing ?? "[]"),
-  }));
-}
-
 /** Sets up the file on its last revision, which is what the page was published with. */
 export function createWorkspace(section: HTMLElement): Workspace {
   const box = find(section, "[data-write-stage]");
   const showRevision = createRevisionButtons(section);
-  const drawings = publishedDrawings(section);
+  const templates = section.querySelectorAll<HTMLTemplateElement>("[data-drawing]");
+  const drawings = [...templates].map(storyDrawingOf);
   const editor = createEditor(section);
   const view = createDrawingView(box, drawings[LAST]?.html ?? "");
   const note = createProblemNote(find(section, "[data-note]"));

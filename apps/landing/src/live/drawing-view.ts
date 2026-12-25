@@ -6,8 +6,6 @@ import type { MotionTools } from "../motion/tools";
 import { glide, type Placement, placementOf } from "./glide";
 import { reshape } from "./reshape";
 
-type Player = NonNullable<ReturnType<Instance["current"]>["player"]>;
-
 type Change = {
   /** Leave them out to swap at once. */
   tools?: MotionTools;
@@ -33,8 +31,6 @@ export type DrawingView = {
    */
   show: (html: string, change?: Change) => gsap.core.Timeline | undefined;
   clear: () => void;
-  /** The drawing's story, when it has one. */
-  player: () => Player | undefined;
 };
 
 /**
@@ -83,8 +79,11 @@ export function createDrawingView(host: HTMLElement, published: string): Drawing
   }
 
   start();
+  // A hidden drawing has no size. Its story waits, so the reader finds it where they left it.
+  new ResizeObserver(() => {
+    if (host.clientWidth === 0) player()?.pause();
+  }).observe(host);
   return {
-    player,
     clear,
     show(html, { tools } = {}) {
       if (html === shown) return undefined;

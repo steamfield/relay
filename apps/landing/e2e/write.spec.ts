@@ -168,6 +168,20 @@ test("the reader's edits are still there after a look at the agent", {
   await expect(parts(page).filter({ hasText: "Card" })).toHaveCount(1);
 });
 
+test("a story the reader plays waits while its drawing is put away", { tag: "@desktop" }, async ({
+  page,
+}) => {
+  await openFile(page);
+  await stage(page).getByRole("button", { name: "Play from start" }).click();
+  await expect(caption(stage(page), captions.order)).toBeVisible();
+  await writer(page, "Ask an agent").check();
+  await expect(
+    stage(page).getByRole("button", { name: "Continue", includeHidden: true }),
+  ).toHaveCount(1);
+  await writer(page, "Write it yourself").check();
+  await expect(stage(page).getByRole("button", { name: "Continue" })).toBeVisible();
+});
+
 test("a choice while parts are moving leaves every part in its place", {
   tag: "@desktop",
 }, async ({ page }) => {

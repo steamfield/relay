@@ -1,5 +1,5 @@
 /** The drawing beside the transcript. It replaces the published one and follows the session. */
-import { reserveDrawings, type StoryDrawing } from "../demo/reserve";
+import { reserveDrawings, type StoryDrawing, storyDrawingOf } from "../demo/reserve";
 import { find } from "../dom/find";
 import { createDrawingView, type DrawingView } from "../live/drawing-view";
 import { type MotionTools, withMotion } from "../motion/tools";
@@ -15,9 +15,9 @@ export type Stage = {
 function publishedDrawings(box: ParentNode): Map<string, StoryDrawing> {
   const templates = box.querySelectorAll<HTMLTemplateElement>("[data-agent-drawing]");
   return new Map(
-    [...templates].map(({ innerHTML, dataset }) => [
-      dataset.agentDrawing ?? "",
-      { html: innerHTML, steps: JSON.parse(dataset.steps ?? "[]") },
+    [...templates].map((template) => [
+      template.dataset.agentDrawing ?? "",
+      storyDrawingOf(template),
     ]),
   );
 }

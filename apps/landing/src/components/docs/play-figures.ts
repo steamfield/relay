@@ -18,7 +18,7 @@ function holdPlace<Outcome>(article: HTMLElement, change: () => Outcome): Outcom
  * figures. A failure leaves the drawings as they are and is logged once.
  */
 export async function playFigures(article: HTMLElement): Promise<void> {
-  if (!article.querySelector(".relay-figure")) return;
+  if (!article.querySelector("[data-relay-root], figure.relay-figure")) return;
   try {
     const { loadPlayers, mountArticle } = await import("@steamfield/relay/bootstrap");
     const loaded = await loadPlayers(article);

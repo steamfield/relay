@@ -45,7 +45,7 @@ export type StoryActions = Actions & {
  *
  * @param until A time in the story, in milliseconds. `Infinity` is its end.
  */
-export function playStory(
+function playStory(
   { gsap }: MotionTools,
   player: Player,
   steps: readonly StepTime[],

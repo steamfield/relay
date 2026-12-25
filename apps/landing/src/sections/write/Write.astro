@@ -126,7 +126,7 @@ const drawings = await Promise.all(
       class="min-h-[43rem] [&_.relay-map]:min-h-(--tallest-map) [&_.relay-map]:content-center scripted:[&_figure>.relay-preview]:hidden scripted:[&_figure>figcaption]:sr-only"
     />
     {drawings.map(({ html, steps }) => (
-      <template data-drawing={JSON.stringify(steps)} set:html={html} />
+      <template data-drawing data-steps={JSON.stringify(steps)} set:html={html} />
     ))}
   </div>
 </section>
