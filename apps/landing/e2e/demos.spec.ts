@@ -67,6 +67,15 @@ test("the tour opens Payments, shows the waiting charge, and returns to finish t
   expect(await shift()).toBeLessThan(0.02);
 });
 
+test("the hero's drawing shows before any script arrives", async ({ page }) => {
+  // Requests that never finish, as on a slow connection.
+  await page.route("**/_astro/*.js", () => {});
+  await page.goto("/", { waitUntil: "commit" });
+  const drawing = hero(page).locator(".relay-map svg:visible");
+  await expect(drawing.locator('[data-node="orders"]')).toBeInViewport();
+  await expect(drawing).toHaveCSS("opacity", "1", { timeout: 1000 });
+});
+
 test.describe("on any screen", { tag: "@desktop" }, () => {
   test("the hero holds its place when scrolled away, plays on when it returns, and starts nothing out of sight", async ({
     page,
