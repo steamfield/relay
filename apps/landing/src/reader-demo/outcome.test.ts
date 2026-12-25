@@ -4,14 +4,14 @@ import { outcomeOf } from "./outcome";
 
 type Answer = Awaited<ReturnType<Reader["update"]>>;
 
-test("a document that opens without a diagram whose code didn't arrive counts as not loaded", () => {
+test("a failed reader worker counts as not loaded", () => {
   const missing = {
     code: "E_RUNTIME",
     severity: "error",
-    message: "Could not load the code that draws a pie chart.",
-    repair: "Check that the page serves every file of its bundle.",
+    message: "Local diagram rendering failed.",
+    repair: "Retry the document or reload the reader.",
   };
-  const answer = { ok: true, value: { diagnostics: [missing] } } as unknown as Answer;
+  const answer = { ok: false, diagnostics: [missing] } as Answer;
   expect(outcomeOf(answer)).toEqual({ kind: "unloaded", cause: [missing] });
 });
 

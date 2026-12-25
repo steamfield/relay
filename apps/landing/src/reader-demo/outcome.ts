@@ -18,7 +18,6 @@ export type Outcome =
 /** The outcome of one update. */
 export function outcomeOf(answer: Answer): Outcome {
   const diagnostics = answer.ok ? answer.value.diagnostics : answer.diagnostics;
-  // A document can also open with one diagram missing, because only that diagram's code didn't arrive.
   if (diagnostics.some(({ code }) => code === "E_RUNTIME"))
     return { kind: "unloaded", cause: diagnostics };
   if (answer.ok) return { kind: "shown" };

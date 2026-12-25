@@ -77,5 +77,3 @@ You can leave out the `worker` option. Relay then draws on the main thread, and 
 ## Content security policy
 
 The example needs one more directive than the [policy for published pages](limits.md#content-security-policy), because it fetches `manual.md`. Add `connect-src 'self'`, or the origin your Markdown comes from. The worker needs `worker-src 'self'`, which that policy has.
-
-Pie charts, XY charts, mindmaps, timelines and Git graphs load about 200 KB of compressed Mermaid code the first time a document has one. It's one of the files esbuild wrote, so it comes from your own site and the policy doesn't change.
