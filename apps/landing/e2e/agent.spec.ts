@@ -166,7 +166,8 @@ test("on a phone the session plays while its transcript shows, with the drawing 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.install();
   await page.goto(GUIDE);
-  await expect(button(page, "Play")).toBeAttached();
+  // The session may be in view already, and playing.
+  await expect(button(page, "Request 1")).toBeAttached();
   // The transcript's last line is at the window's lower edge.
   await demo(page)
     .locator("[data-part=window]")
