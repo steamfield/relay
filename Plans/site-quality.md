@@ -58,6 +58,7 @@ A demo is an Astro component with its own `<script>`, so what it shows without s
 
 Demo: the site served from this branch, any page: scroll, use the header, open /privacy/. On the landing page, let "Where it works" go through its four places.
 Scaffold: f1a3995cb305aa6bb957064356297309ee49b4d7
+Tag: site-quality-phase-1
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -129,13 +130,14 @@ Scaffold: f1a3995cb305aa6bb957064356297309ee49b4d7
 
 Demo: ⌘K finds "contrast"; each of the six guides has something to use.
 Depends on: phase 1
+Scaffold: 7080f8fdbb30023501e4ba5808a7367fc4ce3223
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | apps/landing/src/search/, apps/landing/src/layouts/, apps/landing/src/integrations/, apps/landing/src/styles/search.css, apps/landing/e2e/search.spec.ts | contracts, apps/landing/src/docs/pages.ts | | opus | pending | | search spec passes |
-| b | M | apps/landing/src/colors/, apps/landing/src/sections/hosts/, apps/landing/e2e/colors.spec.ts, apps/landing/e2e/hosts.spec.ts, docs/colors.md | contracts, apps/landing/src/live/live-compile.ts | | opus | pending | | colors and hosts specs pass |
-| c | M | apps/landing/src/reader-demo/, apps/landing/e2e/reader-demo.spec.ts, docs/reader.md | contracts, apps/landing/src/components/docs/live-example.ts | | opus | pending | | reader-demo spec and the root docs tests pass |
-| d | M | apps/landing/src/agent/, apps/landing/e2e/agent.spec.ts, tests/agent-session.test.mjs, docs/agents.md | contracts, apps/landing/src/live/drawing-view.ts | | opus | pending | | agent spec passes |
+| a | M | apps/landing/src/search/, apps/landing/src/layouts/, apps/landing/src/integrations/, apps/landing/src/styles/search.css, apps/landing/e2e/search.spec.ts | contracts, apps/landing/src/docs/pages.ts | | opus | running | deliver/site-quality-2a | search spec passes |
+| b | M | apps/landing/src/colors/, apps/landing/src/sections/hosts/, apps/landing/e2e/colors.spec.ts, apps/landing/e2e/hosts.spec.ts, docs/colors.md | contracts, apps/landing/src/live/live-compile.ts | | opus | running | deliver/site-quality-2b | colors and hosts specs pass |
+| c | M | apps/landing/src/reader-demo/, apps/landing/e2e/reader-demo.spec.ts, docs/reader.md | contracts, apps/landing/src/components/docs/live-example.ts | | opus | running | deliver/site-quality-2c | reader-demo spec and the root docs tests pass |
+| d | M | apps/landing/src/agent/, apps/landing/e2e/agent.spec.ts, tests/agent-session.test.mjs, docs/agents.md | contracts, apps/landing/src/live/drawing-view.ts | | opus | running | deliver/site-quality-2d | agent spec passes |
 
 #### Lane a brief (phase 2)
 
@@ -208,6 +210,10 @@ Depends on: phase 2
 - Plan critique, opus: eight findings, all checked and applied. The guide demos became Astro components with their own published HTML, after a trial build showed the mechanism works. The transcript's test moved to the root, where the command is built. Phase 1 has four lanes instead of two, so that no lane holds two jobs. The color controls are the four roles whose change a reader can see and Relay can warn about.
 - `hosts.spec.ts` counted the tab panels of the whole page, which the new section's panel broke. It counts its own section's now.
 
+- Phase 1 review, opus: five findings, all applied. The test under the docs home's drawing could no longer fail after "Get started" moved above it, two statements on the privacy page were wrong, and the folded listing needed its script.
+- The comparison's sequence listing stays open, against lane 1/b's brief: folded, it left about 300 px empty beside its drawing.
+- On the owner's request the landing page's copy was rewritten plainly, and the hero's drawing stopped waiting for GSAP. It had shown nothing for seconds on a distant connection.
+- `rr` let two runs share the host at once, and both wanted port 4390. Lanes run browser tests on a port of their own with `PORT_E2E`.
 - The landing section with eleven kinds of diagram and the docs' Edit buttons were made before this plan, as samples the owner looked at. The final review covers them.
 
 ## Follow-ups
