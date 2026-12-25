@@ -56,7 +56,7 @@ async function tab(t, engine = chromium) {
   return page
 }
 
-async function open(t, fragment = '#playground', engine) {
+async function open(t, fragment = '', engine) {
   const page = await tab(t, engine)
   await page.goto(url + fragment)
   await status(page)
@@ -116,7 +116,7 @@ test('editing the linked draft clears its old address', async (t) => {
   assert.equal(hash(page), fragment)
   await source(page).fill(second)
   await drawn(page, second, 'Parcel')
-  assert.equal(hash(page), '#playground')
+  assert.equal(page.url(), url)
 })
 
 test('declining another link preserves edits and accepting it replaces them', async (t) => {
@@ -130,7 +130,7 @@ test('declining another link preserves edits and accepting it replaces them', as
     return prompts.length === 1 ? dialog.dismiss() : dialog.accept()
   })
   await navigate(page, next)
-  await page.waitForURL(url + '#playground')
+  await page.waitForURL(url)
   assert.deepEqual(prompts, ['confirm'])
   assert.equal(await source(page).inputValue(), first)
   await navigate(page, next)

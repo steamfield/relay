@@ -56,7 +56,7 @@ async function open(t, hash) {
 }
 
 async function playground(t) {
-  const page = await open(t, '#playground')
+  const page = await open(t, '')
   const get = (name) => page.locator('[data-pg=' + name + ']')
   /** Waits for the update to end. Typing marks it busy at once. */
   const wait = async (state = 'ready') => {

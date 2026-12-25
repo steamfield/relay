@@ -115,7 +115,7 @@ test('bare graph exports a portable single fence, marker is idempotent and liter
     expected,
   )
   assert.equal(await get('svg').isDisabled(), true)
-  assert.equal(new URL(page.url()).hash, '#playground')
+  assert.equal(new URL(page.url()).hash, '')
 })
 
 test('Foreman exports the renamed selected outcome after playback advances and offers offline explanation', async (t) => {

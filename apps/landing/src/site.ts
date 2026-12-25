@@ -8,7 +8,7 @@ export const site = {
   headline: "Animated system diagrams from Mermaid",
   description:
     "Relay makes Mermaid diagrams well designed, interactive and animated. You write them in Markdown, with a few extra lines for the animation.",
-  playground: "/playground/#playground",
+  playground: "/playground/",
   docs: "/docs/",
   privacy: "/privacy/",
   repo: "https://github.com/steamfield/relay",
