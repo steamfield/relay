@@ -1,6 +1,6 @@
 # Product milestones
 
-**Where things are.** The library, player, explorer, reader, apps and landing page are built. The [tracker](tracker.md) owns current status. The repository and the site are public. The npm package [isn't published yet](public-release.md#not-done-yet). Quality review and the pilot are still open.
+**Where things are.** The library, player, explorer, reader, apps and landing page are built. The [tracker](tracker.md) owns current status, and the [roadmap](roadmap.md) ranks what's left before Relay is marketed. The repository and the site are public. The npm package [isn't published yet](public-release.md#not-done-yet). Quality review and the pilot are still open.
 
 | Delivery record | Covers | State |
 | --- | --- | --- |

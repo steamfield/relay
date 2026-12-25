@@ -4,7 +4,7 @@ What has been built, by whom, and what is left. The [plans](README.md) say how e
 
 A row can start when every RFC it requires is Done and its outside inputs exist. Rank is the earliest it could run. IDs don't change when the schedule does. The [engineering guide](../RFCs/README.md) has the dependency graphs and the module agreements.
 
-States are Ready, Active, Waiting, Blocked, Done and Later. "Awaiting review" means it's built and tested, and the owner hasn't accepted it formally. To take a row, put your name on it and set it to Active. If something blocks it, say what in the last column. When it's finished, link the [evidence](../RFCs/README.md#closing-an-rfc). This table owns current status.
+States are Ready, Active, Waiting, Blocked, Done and Later. "Awaiting review" means it's built and tested, and the owner hasn't accepted it formally. To take a row, put your name on it and set it to Active. If something blocks it, say what in the last column. When it's finished, link the [evidence](../RFCs/README.md#closing-an-rfc). This table owns current status, and the [roadmap](roadmap.md) ranks what's left.
 
 The owner accepted 011, 012 and 014 to 023 on 24 December 2026. The checks their evidence leaves open, such as real phones, screen readers and Firefox, are in [025](../RFCs/025-assurance.md#checks-carried-over), and those that need participants are in [026](../RFCs/026-pilot.md).
 
@@ -65,6 +65,7 @@ The owner accepted 011, 012 and 014 to 023 on 24 December 2026. The checks their
 | [Hosted MCP server](agent-tools-hosted.md) | Agent tools, a domain and a host | Blocked | Unassigned | A chat app draws a diagram with nothing installed |
 | [032 · Mermaid 13, the diagram types people use](../RFCs/032-mermaid.md) | 031 | Done | Claude | All nine steps are built: [parser, link IDs, color roles and shared pieces](mermaid-foundation.md), then [sequence diagrams and the rest of flowcharts](mermaid-sequence-flowcharts.md). Step 6 is [state, ER and class](mermaid-structure.md). Step 7 is [Gantt](mermaid-gantt.md) and step 8 is [the agent tools](agent-tools.md). Step 9 is [the charts Mermaid draws](pictures.md) |
 | [Public release](public-release.md) | The owner's npm login | Waiting | Owner | The repository and site are live. [Still to do](public-release.md#not-done-yet): publish 0.1.0 to npm, make the GitHub release, change two Cloudflare settings |
+| [Daily use](daily-use.md) | The owner's npm login | Waiting | Unassigned | Approved, in the [roadmap's](roadmap.md) order. A week of writing every diagram in two other repositories with Relay |
 | [Saved diagrams](saved-diagrams.md) | The owner's [decisions](saved-diagrams.md#decisions-for-the-owner), then a Cloudflare setup | Later | Unassigned | Proposed and reviewed. Nothing is built |
 
 ### Optional follow-up after v1
