@@ -31,11 +31,12 @@ const drawings = await Promise.all(
   data-write
   data-reveal
 >
-  <SectionHeading id="write-title" title="Write diagrams by hand or with an agent">
+  <SectionHeading id="write-title" title="Agents draw the system, you review it">
     <p>
-      The lines you add to a Mermaid diagram say what each part is, what gets sent and what changes.
-      An agent can <TextLink href={`${site.docs}agents/`}>run the relay command</TextLink> to check
-      its drawing and find out what to fix.
+      When you design a system with an AI agent, a diagram shows you what it has in mind. Relay is
+      built for agents first, with <TextLink href={`${site.docs}agents/`}>a skill</TextLink> that
+      teaches them to write a diagram, check it, look at the picture and fix it. You can also write
+      one by hand.
     </p>
   </SectionHeading>
 

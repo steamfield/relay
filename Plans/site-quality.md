@@ -188,6 +188,8 @@ Scaffold: 7080f8fdbb30023501e4ba5808a7367fc4ce3223
 
 ### Phase 3: the agent on the landing page
 
+The owner's reason for Relay, 24 December 2026: it is agent first. An agent designs a system and a developer reviews it, and the diagram is how they understand each other. The section says so, and comes right after the comparison. Keep its heading, "Agents draw the system, you review it".
+
 Runs inline, because it is one unit of work in one section.
 Demo: scroll to "Write it yourself, or ask an agent": the agent plays, and the switch gives you the file.
 Depends on: phase 2

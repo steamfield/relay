@@ -11,6 +11,12 @@ Both drawings come from [the same Markdown](https://github.com/steamfield/relay/
 
 [See it play](https://relay.steamfield.io/) · [Try it in Playground](https://relay.steamfield.io/playground/) · [Read the docs](https://relay.steamfield.io/docs/)
 
+## Why I made it
+
+I've always wanted good-looking system diagrams. Mermaid was a step in the right direction, but it never made them look good.
+
+This matters more now that I design systems with AI agents. The agent draws the system it has in mind and I review it, so the diagram has to tell me as much as it can. You can write Relay's diagrams by hand, but it's built for agents first. [A skill](https://relay.steamfield.io/docs/agents/) teaches them to write a diagram, check it, look at the picture and fix it.
+
 ## Try it
 
 [Playground](https://relay.steamfield.io/playground/) needs no install. Paste a Mermaid diagram you already have, and it stays in your browser.

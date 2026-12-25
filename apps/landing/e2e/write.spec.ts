@@ -83,8 +83,8 @@ test("what it says about agents leads to how to set one up", { tag: "@desktop" }
 }) => {
   await page.goto("/");
   await page
-    .getByRole("region", { name: "Write diagrams by hand or with an agent" })
-    .getByRole("link", { name: "run the relay command" })
+    .getByRole("region", { name: "Agents draw the system, you review it" })
+    .getByRole("link", { name: "a skill" })
     .click();
   await expect(page).toHaveURL(/\/docs\/agents\/$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Use Relay with a coding agent");

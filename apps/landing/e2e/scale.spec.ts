@@ -62,7 +62,7 @@ async function room(page: Page): Promise<{ height: number; top: number; gap: num
   });
   const bottom = await drawing(page).evaluate((svg) => svg.getBoundingClientRect().bottom);
   const next = await page
-    .getByRole("heading", { name: "Write diagrams by hand or with an agent" })
+    .getByRole("heading", { name: "Where you can show a diagram" })
     .evaluate((heading) => heading.getBoundingClientRect().top);
   return { ...box, gap: next - bottom };
 }
