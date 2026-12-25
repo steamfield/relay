@@ -134,10 +134,10 @@ Scaffold: 7080f8fdbb30023501e4ba5808a7367fc4ce3223
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | apps/landing/src/search/, apps/landing/src/layouts/, apps/landing/src/integrations/, apps/landing/src/styles/search.css, apps/landing/e2e/search.spec.ts | contracts, apps/landing/src/docs/pages.ts | | opus | running | deliver/site-quality-2a | search spec passes |
-| b | M | apps/landing/src/colors/, apps/landing/src/sections/hosts/, apps/landing/e2e/colors.spec.ts, apps/landing/e2e/hosts.spec.ts, docs/colors.md | contracts, apps/landing/src/live/live-compile.ts | | opus | running | deliver/site-quality-2b | colors and hosts specs pass |
-| c | M | apps/landing/src/reader-demo/, apps/landing/e2e/reader-demo.spec.ts, docs/reader.md | contracts, apps/landing/src/components/docs/live-example.ts | | opus | running | deliver/site-quality-2c | reader-demo spec and the root docs tests pass |
-| d | M | apps/landing/src/agent/, apps/landing/e2e/agent.spec.ts, tests/agent-session.test.mjs, docs/agents.md | contracts, apps/landing/src/live/drawing-view.ts | | opus | running | deliver/site-quality-2d | agent spec passes |
+| a | M | apps/landing/src/search/, apps/landing/src/layouts/, apps/landing/src/integrations/, apps/landing/src/styles/search.css, apps/landing/e2e/search.spec.ts | contracts, apps/landing/src/docs/pages.ts | | opus | merged | deliver/site-quality-2a | search spec passes |
+| b | M | apps/landing/src/colors/, apps/landing/src/sections/hosts/, apps/landing/e2e/colors.spec.ts, apps/landing/e2e/hosts.spec.ts, docs/colors.md | contracts, apps/landing/src/live/live-compile.ts | | opus | merged | deliver/site-quality-2b | colors and hosts specs pass |
+| c | M | apps/landing/src/reader-demo/, apps/landing/e2e/reader-demo.spec.ts, docs/reader.md | contracts, apps/landing/src/components/docs/live-example.ts | | opus | merged | deliver/site-quality-2c | reader-demo spec and the root docs tests pass |
+| d | M | apps/landing/src/agent/, apps/landing/e2e/agent.spec.ts, tests/agent-session.test.mjs, docs/agents.md | contracts, apps/landing/src/live/drawing-view.ts | | opus | merged | deliver/site-quality-2d | agent spec passes |
 
 #### Lane a brief (phase 2)
 
