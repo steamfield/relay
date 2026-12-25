@@ -338,7 +338,7 @@
     fill: Canvas !important;
   }
   :is(.relay-figure, .relay-camera) svg g.face.face[transform] {
-    & [data-fill]:not(text, tspan) {
+    & [data-fill]:not(text) {
       fill: Canvas !important;
     }
     & [data-stroke] {
@@ -356,7 +356,7 @@
     & path[data-fill=stroke] {
       fill: CanvasText !important;
     }
-    & :is(text, tspan) {
+    & text {
       fill: CanvasText !important;
     }
   }

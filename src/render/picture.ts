@@ -12,9 +12,9 @@ const colorsOn = (colors: PicturePaint['colors'], plates: Plates): ColorOf => (r
   return typeof color === 'string' ? plates.ordinary[color] : own(color, plates.ordinary.ink)
 }
 
-/** Writes the fill and the stroke of an element. One that is `none` or `transparent` has no color to follow. */
+/** Writes the fill and the stroke of an element. One that is `none` has no color to follow. */
 function paintOf({ fill: filled, stroke: lined }: MarkedElement['attributes'], colorOf: ColorOf): string {
-  const isRole = (value: string | undefined) => value !== undefined && value !== 'none' && value !== 'transparent'
+  const isRole = (value: string | undefined) => value !== undefined && value !== 'none'
   if (isRole(filled) && isRole(lined)) return ' ' + fillAndStroke(colorOf(filled), colorOf(lined))
   const one = (name: string, value: string | undefined, write: (color: Color) => string) =>
     value === undefined ? '' : ' ' + (isRole(value) ? write(colorOf(value)) : `${name}="${escape(value)}"`)

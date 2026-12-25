@@ -32,7 +32,6 @@ test('title starts a topic in a mindmap, and only the front matter has a title',
   const { title, picture } = read('---\ntitle: Our work\n---\nmindmap\n  title Hello\n    Selling')
   assert.equal(title, 'Our work')
   assert.deepEqual(picture.data.topics, [{ name: 'title Hello', depth: 0 }, { name: 'Selling', depth: 1 }])
-  assert.match(picture.source, /^\s*mindmap\n  title Hello\n    Selling$/)
 })
 
 test('topics keep their words without brackets, Markdown marks and line breaks', () => {
@@ -111,7 +110,6 @@ test('an icon warns at the header, and neither it nor a class reaches the drawin
   assert.deepEqual(picture.data.topics, [
     { name: 'Our shop', depth: 0 }, { name: 'Selling', depth: 1 }, { name: 'Packing', depth: 1 },
   ])
-  assert.equal(picture.source.trim().replace(/\s+/g, ' '), 'mindmap Our shop Selling Packing')
   const { layouts } = value(await compile(icons))
   for (const { picture: { svg } } of Object.values(layouts)) {
     assert.match(svg, />Selling</)
@@ -294,10 +292,9 @@ test('mindmap keeps the fixture’s labels and source positions', () => {
   assert.deepEqual(read(source).picture, view.picture)
 })
 
-test('decorations disappear from the source and only icons warn', async () => {
+test('decorations disappear from the drawing and only icons warn', async () => {
   const source = 'mindmap\n Root\n  ::icon(fa fa-book)\n  :::blue\n    Read'
-  const { picture, warnings } = read(source)
-  assert.equal(picture.source, 'mindmap\n Root\n    Read')
+  const { warnings } = read(source)
   assert.deepEqual(warnings.map(({ code, message, range }) =>
     [code, message, source.slice(range.start, range.end)]),
   [['W_IGNORED', 'Relay ignores icons in a mindmap.', 'mindmap']])

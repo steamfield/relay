@@ -49,8 +49,8 @@ export const drawPie: DrawPicture = (picture, column) => {
   const layout = pieLayout(data, options, column)
   const { slices, cx, cy, radius } = layout
   const role = rolesOf(picture)
-  const fills = slices.map((_, i) => role('pie' + (i % 12 + 1)).fill)
-  const stroke = role('pieStrokeColor').stroke
+  const fills = slices.map((_, i) => role('pie' + (i % 12 + 1)))
+  const stroke = role('pieStrokeColor')
   let faces = ''
   let colors = ''
   let outlines = ''
@@ -68,9 +68,9 @@ export const drawPie: DrawPicture = (picture, column) => {
       { color: 'ink', size: 15, weight: 600, anchor: 'middle' })
   }
   if (options.pieOuterStrokeWidth) outlines += element('circle', {
-    cx, cy, r: radius, fill: 'none', stroke: role('pieOuterStrokeColor').stroke,
+    cx, cy, r: radius, fill: 'none', stroke: role('pieOuterStrokeColor'),
     'stroke-width': Number(options.pieOuterStrokeWidth),
   })
-  const key = legend(layout, fills, role('pieLegendTextColor').fill, stroke)
+  const key = legend(layout, fills, role('pieLegendTextColor'), stroke)
   return drawingOf(layout.width, layout.height, faces + colors + outlines + shares + key)
 }

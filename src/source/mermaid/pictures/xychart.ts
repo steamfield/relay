@@ -6,8 +6,7 @@ import { pictureText } from '../picture-labels.js'
 import { checkCount, notices, trimmed } from '../reading.js'
 import { readSettings } from '../settings.js'
 import { pictureGraph, type PictureGraph, type PictureReader } from './graph.js'
-import { withDifferentNames } from './xychart-axes.js'
-import { extendedRange, rangeLine } from './xychart-range.js'
+import { extendedRange } from './xychart-range.js'
 import { beforeAxis, checkNumbers, parseChart, placesAxis, type ChartData, type ChartTree } from './xychart-tree.js'
 import { rangeWarnings, seriesWarnings } from './xychart-warnings.js'
 
@@ -79,23 +78,8 @@ function readData(tree: ChartTree, read: ReadLabel): ChartData {
   if (numbers) x.range = [Number(numbers.min) || 0, Number(numbers.max) || 0]
   const y: ChartData['y'] = { title: read(last('y')?.title) }
   const series = readSeries(tree, read)
-  if (range) {
-    const [from, to] = extendedRange(series, range)
-    y.range = [Number(from) || 0, Number(to) || 0]
-  }
+  if (range) y.range = extendedRange(series, range)
   return { kind: 'xychart', x, y, series }
-}
-
-/** Adds what Mermaid has to be told: names that are all different, and the range that makes bars start at zero. */
-function drawnSource({ axes, code, drawn, drawnAxes }: ChartTree, series: PictureSeries[]): string {
-  const values = axes.filter(({ axis }) => axis === 'y')
-  const title = values.at(-1)?.title?.range
-  const line = rangeLine(series, {
-    title: title ? code.slice(title.start, title.end) : '',
-    range: values.findLast(({ data }) => data)?.data,
-  })
-  const named = withDifferentNames(drawn, placesAxis(drawnAxes))
-  return line ? named + '\n' + line : named
 }
 
 function readXyChart(source: string): PictureGraph {
@@ -111,7 +95,7 @@ function readXyChart(source: string): PictureGraph {
   return pictureGraph({
     source, header, statements: document.children, locate, ignored, data,
     settings,
-    title: readTitle(tree, read), drawn: drawnSource(tree, data.series),
+    title: readTitle(tree, read),
     warnings: [...seriesWarnings(tree, data), ...rangeWarnings(tree, data.series), ...notices(others, locate)],
   })
 }

@@ -40,7 +40,6 @@ test('a chart in Markdown is read by the compiler and by the check for editors',
 
 test('the header can say beta and a direction in any capitals, and keywords any capitals too', () => {
   const { picture } = read('xychart-beta HORIZONTAL\nX-AXIS [a]\nY-AXIS 1 --> 2\nBAR "A" [1]')
-  assert.equal(picture.source, 'xychart-beta HORIZONTAL\nX-AXIS [a]\nY-AXIS 1 --> 2\nBAR "A" [1]')
   assert.deepEqual(picture.data.series, [{ type: 'bar', name: 'A', points: [{ x: 'a', y: 1 }] }])
 })
 
@@ -60,7 +59,6 @@ for (const [what, source, title] of [
 ])
   test('a chart is called by ' + what, () => {
     assert.equal(read(source).title, title)
-    assert.doesNotMatch(read(source).picture.source, /title|Front/)
   })
 
 test('an axis written again replaces the title, and only new names replace the names', () => {
@@ -98,7 +96,6 @@ test('a list of colors with something else in it keeps the colors, says so and n
   const { picture, warnings } = read(settings + 'xychart\nbar [1]\nbar [2]')
   assert.deepEqual(picture.own.map(({ color }) => color), ['#abc'])
   assert.deepEqual(warnings.map(({ message }) => message), ['Relay ignores these settings: plotColorPalette.'])
-  assert.doesNotMatch(picture.source, /url/)
 })
 
 // Places.
@@ -129,23 +126,16 @@ test('series above the x axis are one warning at the axis, and the y axis can be
   assert.deepEqual(warned(`xychart\n${axis}\nbar "A" [1, 2, 3]\ny-axis "Orders" 0 --> 5`), [])
 })
 
-test('names that are used again are told apart where Mermaid reads them, and stay equal in the data', () => {
+test('names that are used again stay equal in the data', () => {
   const { picture } = read('xychart\nx-axis [M, J, "J", J, "`J`"]\nline [1, 2, 3, 4, 5]')
-  assert.equal(picture.source, 'xychart\nx-axis [M, J, "J\u200b", "J\u200b\u200b", "`J`"]\nline [1, 2, 3, 4, 5]')
   assert.deepEqual(picture.data.x.names, ['M', 'J', 'J', 'J', 'J'])
   assert.deepEqual(picture.data.series[0].points.map(({ x }) => x), ['M', 'J', 'J', 'J', 'J'])
-})
-
-test('a name with the hidden character in it stays different from the ones Relay hides it in', () => {
-  const { picture } = read('xychart\nx-axis ["`A`", "`A`", "`A\u200b`"]\nbar [1, 2, 3]')
-  assert.equal(picture.source.split('\n')[1], 'x-axis ["`A`", "`A\u200b\u200b`", "`A\u200b`"]')
 })
 
 test('series above and below an axis are all placed on the last one', () => {
   const { picture } = read('xychart\nx-axis [A, B]\nbar [1, 2]\nx-axis 0 --> 10\nline [3, 4]')
   assert.deepEqual(picture.data.x, { title: '', range: [0, 10] })
   for (const { points } of picture.data.series) assert.deepEqual(points.map(({ x }) => x), ['0', '10'])
-  assert.match(picture.source, /^xychart\nx-axis \[A, B\]\nx-axis 0 --> 10\nbar/)
 })
 
 test('a line break in a name is kept for the drawing, and left out of the table', () => {
@@ -160,12 +150,12 @@ test('places on a long axis of large numbers have a row each', () => {
 })
 
 for (const [range, values, drawn] of [
-  ['0 --> 10', '5, 20, 90', '-0.00009 --> 90'],
-  ['10 --> 50', '-5, 20', '-5 --> 50'],
+  ['0 --> 10', '5, 20, 90', [0, 90]],
+  ['10 --> 50', '-5, 20', [-5, 50]],
 ])
   test(`the axis ${range} becomes longer for the values ${values}, and says so`, () => {
     const source = `xychart\ny-axis "Orders" ${range}\nbar [${values}]`
-    assert.equal(read(source).picture.source.split('\n').at(-1), 'y-axis "Orders" ' + drawn)
+    assert.deepEqual(dataOf(source).y.range, drawn)
     const furthest = values.includes('90') ? 90 : -5
     assert.deepEqual(warned(source), [['W_IGNORED',
       `The value ${furthest} is outside this axis, so Relay makes the axis longer.`,
@@ -173,42 +163,8 @@ for (const [range, values, drawn] of [
   })
 
 test('a chart of only lines gets a longer axis too, in its own direction', () => {
-  assert.equal(read('xychart\ny-axis 10 --> 0\nline [5, 20]').picture.source.split('\n').at(-1), 'y-axis 20 --> 0')
+  assert.deepEqual(dataOf('xychart\ny-axis 10 --> 0\nline [5, 20]').y.range, [20, 0])
 })
-
-// The range.
-
-for (const [what, statements, line] of [
-  ['starts just under zero', 'bar [180, 430]', 'y-axis -0.0005 --> 500'],
-  ['is 0 to 1 for zeros', 'bar [0, 0]', 'y-axis -0.000001 --> 1'],
-  ['ends at zero under it', 'bar [-5, -1]', 'y-axis -5 --> 0'],
-  ['has both sides of zero', 'bar [-1, 5]', 'y-axis -1 --> 5'],
-  ['has no exponent for a tiny value', 'bar [0.0000001]', 'y-axis -0.0000000000001 --> 0.0000001'],
-  ['has no exponent for 200 digits', `bar [9${'0'.repeat(199)}]`,
-    `y-axis -1${'0'.repeat(194)} --> 1${'0'.repeat(200)}`],
-  ['has no digits from rounding', 'bar [0.6]', 'y-axis -0.0000006 --> 0.6'],
-  ['has whole steps of 0.5', 'bar [2.1]', 'y-axis -0.0000025 --> 2.5'],
-  ['covers lines too', 'bar [1]\nline [9]', 'y-axis -0.00001 --> 10'],
-  ['leaves out values without a name', 'x-axis [a]\nbar [1, 900]', 'y-axis -0.000001 --> 1'],
-  ['keeps a title and its quotes', 'y-axis "a --> b"\nbar [5]', 'y-axis "a --> b" -0.000005 --> 5'],
-  ['keeps a title without quotes', 'y-axis Orders a day\nbar [5]', 'y-axis Orders a day -0.000005 --> 5'],
-  ['goes up even when its author’s goes down', 'y-axis 500 --> 0\nbar [5]', 'y-axis -0.0005 --> 500'],
-  ['keeps the author’s end', 'y-axis "T" 0 --> 3.10\nbar [2]', 'y-axis "T" -0.0000031 --> 3.10'],
-])
-  test('the range of a chart with bars ' + what, () => {
-    const source = 'xychart\n' + statements
-    assert.equal(read(source).picture.source, source + '\n' + line)
-  })
-
-for (const [what, statements] of [
-  ['with only lines', 'line [180, 430]'],
-  ['with a range that starts above zero', 'y-axis 100 --> 500\nbar [180]'],
-  ['with a range that starts under zero', 'y-axis -5 --> 500\nbar [180]'],
-  ['of lines with a range from high to low', 'y-axis 500 --> 0\nline [180]'],
-])
-  test('a chart ' + what + ' gets no range', () => {
-    assert.equal(read('xychart\n' + statements).picture.source, 'xychart\n' + statements)
-  })
 
 // Mistakes.
 

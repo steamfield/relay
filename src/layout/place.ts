@@ -9,7 +9,7 @@ import { messages } from './messages.js'
 import { validateGraph, validateWidth } from './input.js'
 import { layoutSequence } from './sequence.js'
 import { layoutStructure } from './structure.js'
-import type { PictureMode } from '../picture/arrangement.js'
+import type { PictureMode } from '../picture/drawing/contract.js'
 import { layoutPicture } from '../picture/draw.js'
 import { createPlacer, type Placer } from './placer.js'
 
@@ -44,7 +44,7 @@ export async function place(
       return success({ geometry: freeze(geometry), fit: async () => ({ kind: 'fits' }) })
     }
     if (view.type === 'picture') {
-      const { geometry, fit } = await layoutPicture(view, width, mode)
+      const { geometry, fit } = layoutPicture(view, width, mode)
       return success({ geometry: freeze(geometry), fit: async () => fit })
     }
     if (view.type) {

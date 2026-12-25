@@ -1,6 +1,10 @@
 /** Resolves Git parents to places in the drawing, including forks from commits a repeated ID removed. */
-import type { GitGraphDocument, GitStatementNode } from '@mermaid-js/diagram-gitgraph/language'
-import type { GitCommit, GitModel } from './git-graph-labels.js'
+import type { GitGraphDocument, GitStatementNode, parseGitGraph } from '@mermaid-js/diagram-gitgraph/language'
+
+/** A history read by Mermaid. */
+export type GitModel = ReturnType<typeof parseGitGraph>['model']
+/** One commit in that history. */
+export type GitCommit = GitModel['commits'][number]
 
 /** Keeps the branch parent first and counts a shared ancestor only once. */
 function parentPlaces(

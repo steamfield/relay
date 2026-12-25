@@ -14,8 +14,6 @@ import { typeExamples } from './pictures-types-fixtures.mjs'
 const graph = (...lines) => ['gitGraph', ...lines].join('\n')
 const pictureOf = async (source) => value(await compile(source)).picture
 const commitsOf = async (source) => (await pictureOf(source)).data.commits
-/** What each statement of the source Mermaid gets has at its end. */
-const drawnLines = async (source) => (await pictureOf(source)).source.split('\n').slice(1)
 
 async function problemOf(source) {
   const result = await compile(source)
@@ -27,29 +25,22 @@ const texts = ({ svg }) => parseMarked(svg, 0).children
   .filter(item => item.name === 'text').map(item => item.children.join(''))
 
 describe('labels that Relay adds', () => {
-  test('the fixture gives its data and the source for Mermaid', async () => {
-    const { data, source } = await pictureOf(typeExamples.gitGraph.source)
+  test('the fixture gives its data', async () => {
+    const { data } = await pictureOf(typeExamples.gitGraph.source)
     const { picture } = typeExamples.gitGraph.view
-    assert.deepEqual([data, source], [picture.data, picture.source])
+    assert.deepEqual(data, picture.data)
   })
 
-  test('two equal messages both stay, and commits without an ID get a short one of their own', async () => {
+  test('two equal messages both stay, and unnamed commits stay unnamed', async () => {
     const source = graph('commit "Fix"', 'commit msg:"Fix"', 'commit', 'commit id:""')
-    assert.deepEqual(await drawnLines(source), [
-      `commit "Fix" id:'1'`, `commit msg:"Fix" id:'2'`, `commit id:'3'`, `commit id:"" id:'4'`,
-    ])
     assert.deepEqual(await commitsOf(source), [
       { message: 'Fix', branch: 'main', tags: [] }, { message: 'Fix', branch: 'main', tags: [] },
       { branch: 'main', tags: [] }, { branch: 'main', tags: [] },
     ])
   })
 
-  test('an added ID gives way to one an author wrote, and a copy still finds that commit', async () => {
+  test('a copy finds the commit with the authored ID', async () => {
     const source = graph('commit msg:"a"', 'branch b', 'commit id:"1"', 'checkout main', 'cherry-pick id:"1"', 'commit')
-    assert.deepEqual(await drawnLines(source), [
-      `commit msg:"a" id:'1_'`, 'branch b', 'commit id:"1"', 'checkout main', `cherry-pick id:"1" tag:'copy'`,
-      `commit id:'4'`,
-    ])
     const { layouts, picture } = value(await compile(source))
     assert.equal(picture.data.commits[2].copies, '1')
     assert.deepEqual(texts(layouts.wide.picture), ['main', 'a', 'Copy of 1', 'b', '1'])
@@ -60,14 +51,13 @@ describe('labels that Relay adds', () => {
       'commit id:"A"', 'branch b', 'commit id:"M" msg:"Card form"', 'commit id:" "', 'checkout main', 'merge b',
       'branch c', 'commit id:"C"', 'cherry-pick id:" " tag:""', 'cherry-pick id:"M" tag:"Kept"',
     )
-    const { data, source: drawn } = await pictureOf(source)
+    const { data } = await pictureOf(source)
     assert.deepEqual(data.commits.slice(3), [
       { branch: 'main', tags: [], merges: 'b', parents: [0, 2] },
       { id: 'C', branch: 'c', tags: [] },
       { branch: 'c', tags: [], copies: 'Commit 3', parents: [4, 2] },
       { branch: 'c', tags: ['Kept'], copies: 'M', parents: [5, 1] },
     ])
-    assert.equal(drawn, source)
   })
 
   const quotes = [

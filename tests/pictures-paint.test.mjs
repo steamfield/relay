@@ -9,7 +9,7 @@ import { value } from './fixtures.mjs'
 import { dark, light, ratio, relays, strange, toHex } from './palettes.mjs'
 import { paintedPieScene, pieScene } from './pictures-fixtures.mjs'
 
-// The four slices in the stand-in drawings don't exercise the other eight fills or any line roles.
+// The four slices in the stand-in drawings don't exercise the other eight fills.
 const { picturePaint } = await import('../dist/picture/paint.js')
 const palette = { light, dark }
 const css = readFileSync(new URL(import.meta.resolve('@steamfield/relay/figure.css')), 'utf8')
@@ -26,8 +26,6 @@ function colorOf(colors, role, mode) {
 const roles = [
   ['fill', 'light', '8b9dff 8fdfe6 ffb0d5 c9e08f e4ece8 f4a6a0 c5ceff c7eff3 ffd8ea e4f0c7 f2f6f4 fad3d0'],
   ['fill', 'dark', '4d59b8 1d6b74 8c3768 4c6420 53655e 8c3a35 313a69 194347 502941 30401d 34403c 502b27'],
-  ['line', 'light', '36443e 2254b5 a62a70 2f7f86 687f2e ab5d57 36443e 2254b5'],
-  ['line', 'dark', 'a9bbb2 95baff ff9ccb 3f8d96 728a46 be6c67 a9bbb2 95baff'],
 ]
 for (const [role, mode, expected] of roles) {
   test(`the ${mode} ${role} colors match the chart palette in order`, () => {

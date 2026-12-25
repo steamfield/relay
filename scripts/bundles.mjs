@@ -59,13 +59,13 @@ for (const name of [
   const first = downloaded(outputs, 'bundles/entry.js')
   const files = [...new Set(first.flatMap((file) => Object.keys(outputs[file].inputs)))]
   report[name] = { ...total(bundle, first), files }
-  for (const file of files) {
-    // Mermaid's own drawing code comes only with a picture. Its parsers are in each plugin's `language` and `parser`.
+  for (const file of Object.keys(bundle.metafile.inputs))
     assert.doesNotMatch(
       file,
-      /@mermaid-js\/mermaid-base\/|@mermaid-js\/diagram-(?:pie|xychart|mindmap|timeline|gitgraph)\/dist\/(index|plugin|layout|render|theme)|dist\/picture\/mermaid/,
-      `${name} loads what draws a picture before there is one, through ${file}`,
+      /@mermaid-js\/mermaid-base\/|@mermaid-js\/diagram-[a-z]+\/dist\/(index|plugin|layout|render|theme)/,
+      `${name} imports Mermaid’s renderer, through ${file}`,
     )
+  for (const file of files) {
     if (!['layout', 'core', 'publish', 'author', 'reader', 'reader-worker'].includes(name))
       assert.doesNotMatch(file, /elkjs|^dist\/layout\//, `${name} imports the layout engine through ${file}`)
     if (!['markdown', 'publish', 'author', 'validate', 'reader', 'reader-worker'].includes(name))
@@ -92,15 +92,10 @@ for (const name of [
     assert.deepEqual(parser, [], name + ' carries Mermaid to the reader')
   if (['source', 'markdown', 'validate'].includes(name))
     assert.ok(parser.length, name + ' reads a flowchart without Mermaid’s parser')
+  if (name === 'layout') assert.ok(report[name].gzip < 570 * 1024, name + ' exceeds 570 KiB')
   if (name === 'validate') assert.ok(report[name].gzip < 300 * 1024, name + ' exceeds 300 KiB')
   if (['player', 'explorer', 'bootstrap'].includes(name)) assert.ok(report[name].gzip < 35 * 1024, name + ' exceeds 35 KiB')
   console.log(name, report[name].bytes, 'bytes,', report[name].gzip, 'gzip')
-  if (name === 'layout') {
-    const drawing = Object.keys(outputs).find((file) => outputs[file].entryPoint?.endsWith('picture/mermaid.js'))
-    const { bytes, gzip } = total(bundle, downloaded(outputs, drawing).filter((file) => !first.includes(file)))
-    console.log('What draws pictures, when a document has one', bytes, 'bytes,', gzip, 'gzip')
-    assert.ok(gzip < 215 * 1024, 'What draws pictures exceeds 215 KiB')
-  }
   if (name === 'bootstrap') {
     for (const [type, limit] of [['sequence', 12], ['state', 9], ['gantt', 7]]) {
       const extra = Object.keys(outputs).find((file) => outputs[file].entryPoint?.endsWith(`player/${type}.js`))

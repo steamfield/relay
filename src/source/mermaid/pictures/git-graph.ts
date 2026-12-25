@@ -13,9 +13,8 @@ import { pictureText } from '../picture-labels.js'
 import { checkCount, trimmed } from '../reading.js'
 import { commonRepair, type Problem } from '../repairs.js'
 import { readSettings } from '../settings.js'
-import { withLabels, type GitCommit, type GitModel } from './git-graph-labels.js'
-import { parentsOf } from './git-graph-parents.js'
-import { only, pictureGraph, placed, type PictureGraph, type PictureReader } from './graph.js'
+import { parentsOf, type GitCommit, type GitModel } from './git-graph-parents.js'
+import { pictureGraph, placed, type PictureGraph, type PictureReader } from './graph.js'
 
 /** A Git graph Mermaid accepted. */
 interface GitTree {
@@ -209,24 +208,6 @@ function readTitle({ document, locate, code }: GitTree, ignored: Set<string>): s
   return pictureText({ text: title.text, markdown: false, range }, ignored)
 }
 
-/** @throws An error with a diagnostic when Mermaid reads something else once each commit has an ID. */
-function drawnOf({ document, model, code, header, statements, locate }: GitTree, options: Picture['options']): string {
-  const isSaid = ({ type }: GitStatementNode) => /^(?:Title|AccTitle|AccDescr)$/.test(type)
-  const drawn = withLabels({
-    code: only(code, document.children.filter((node) => !isSaid(node)).map(({ range }) => range)),
-    model, statements,
-    isBlank: (words) => !shown(words),
-    parse(written) {
-      const { model, diagnostics } = parseGitGraph(written, mainBranch(options))
-      return diagnostics.some(isError) ? undefined : model
-    },
-  })
-  return drawn ?? fail(
-    'E_UNSUPPORTED', locate(header), 'Relay can’t give the commits of this Git graph IDs.',
-    'Give each commit an ID, and take HTML out of the texts.',
-  )
-}
-
 function readGitGraph(source: string): PictureGraph {
   const locate = locator(source)
   const settings = readSettings('gitGraph', source, locate)
@@ -238,7 +219,7 @@ function readGitGraph(source: string): PictureGraph {
   }
   return pictureGraph({
     source, header: tree.header, statements: tree.document.children, locate, settings, ignored,
-    title: readTitle(tree, ignored), data, drawn: drawnOf(tree, settings.options), warnings: repeatedIds(tree),
+    title: readTitle(tree, ignored), data, warnings: repeatedIds(tree),
   })
 }
 

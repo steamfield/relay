@@ -1,4 +1,4 @@
-/** The types Mermaid draws, each with its reader. A type that isn't admitted yet stays with the host. */
+/** The charts, each with its reader. A type that isn't admitted yet stays with the host. */
 import { codeOf } from '../parse.js'
 import { gitGraph } from './git-graph.js'
 import type { PictureGraph, PictureReader } from './graph.js'

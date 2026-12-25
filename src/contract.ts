@@ -44,7 +44,7 @@ export function freeze<T>(value: T): T {
 }
 /** A flowchart is the default and is never written on the wire. */
 export type DiagramType = 'flowchart' | 'sequence' | 'state' | 'er' | 'class' | 'gantt' | 'picture'
-/** The types Mermaid draws, by its own names for them. */
+/** The five charts by their Mermaid names. */
 export type PictureKind = 'pie' | 'xychart' | 'mindmap' | 'timeline' | 'gitGraph'
 /** What a reader sees on a part that opens one. */
 export type PictureName = 'Pie chart' | 'Chart' | 'Mindmap' | 'Timeline' | 'Git graph'
@@ -453,7 +453,7 @@ export interface PictureCommit {
   parents?: number[]
   /** Its type is HIGHLIGHT. */
   highlighted?: true
-  /** Its type is REVERSE, which Mermaid draws with a cross. */
+  /** Its type is REVERSE, which Relay draws with a cross. */
   reversed?: true
 }
 /** What a picture says, for its version in words. All text is plain. */
@@ -481,24 +481,19 @@ export type PictureData =
   | { kind: 'timeline'; runsDown?: true; sections: { name: string; periods: { name: string; events: string[] }[] }[] }
   /** `branches` are in the order they are drawn, with those that have no commit of their own. */
   | { kind: 'gitGraph'; direction?: 'TB' | 'BT'; branches: string[]; commits: PictureCommit[] }
-/** What a chart or another type Mermaid draws adds to a view. The view's only part is called `picture`. */
+/** What a chart adds to a view. The view's only part is called `picture`. */
 export interface Picture {
   /** The same as `data.kind`. */
   kind: PictureKind
   /** The chart's own title, when the view is inside a part and has the part's name. */
   title?: string
-  /**
-   * What Mermaid draws: only statements. Titles, settings and commands are blanked, and a reader can change a label or
-   * add a last line, such as the range of an axis.
-   */
-  source: string
   /** The author's options that Relay passes on, by the names in `picture/kinds.ts`. */
   options: Record<string, string | number | boolean>
   /** In the order of the variables in `picture/kinds.ts`. */
   own: OwnColor[]
   data: PictureData
 }
-/** A picture as Mermaid drew it, with roles for colors, and the size it's shown at. */
+/** A picture as Relay drew it, with roles for colors, and the size it's shown at. */
 export interface PictureGeometry {
   /** A marked drawing, in the one form `parseMarked` reads. */
   svg: string

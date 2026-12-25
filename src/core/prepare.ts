@@ -22,7 +22,7 @@ async function phoneLayout(parsed: View, wide: Result<Placement>, width: number,
   for (const slot of onePhoneWidth(parsed) ? [328] : [328, 480, 688]) {
     const result = await place(phone, slot, 'phone', run)
     if (result.ok) return result
-    // A picture is scaled to its column, so its wide drawing can have text too small to borrow.
+    // A phone can run out of room for wrapped labels. Borrow the wide drawing only at a readable size.
     if (parsed.picture && wide.ok && !canBorrow(wide.value.geometry.picture!, parsed.picture)) return result
   }
   // The engine can fail at one width and not at another, so what the wide page has is always good enough.

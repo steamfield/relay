@@ -99,12 +99,12 @@ test('no module uses itself through others', () => {
   for (const name of graph.keys()) visit(name, [])
 })
 
-test('only the parsers read with Mermaid, and one other module draws with it', () => {
+test('only the source readers import Mermaid’s parsers', () => {
   // A parser needs the language of a diagram. The rest of a diagram's package draws, and is several times larger.
   const reads = /^@mermaid-js\/(?:diagram-[a-z]+\/language|core\/(?:parser-kit(?:\/support)?|preprocess|text)|shared\/parser\/[a-z-]+)$/
   const uses = files.flatMap((name) =>
     specifiersIn(join(src, name)).filter((text) => /^(?:@mermaid-js\/|mermaid)/.test(text)).map((text) => [name, text]))
   assert.ok(uses.length > 20)
-  const allowed = ([name, text]) => (name.startsWith('source/mermaid/') ? reads.test(text) : name === 'picture/mermaid.ts')
+  const allowed = ([name, text]) => name.startsWith('source/mermaid/') && reads.test(text)
   assert.deepEqual(uses.filter((use) => !allowed(use)), [])
 })

@@ -6,7 +6,7 @@ import type { PictureData } from '../../../contract.js'
 import { fail } from '../../syntax.mjs'
 import { checkSyntax, codeOf, locator, type Locate, type Range } from '../parse.js'
 import { commonRepair, type Problem } from '../repairs.js'
-import { only, placed } from './graph.js'
+import { placed } from './graph.js'
 import { axesFirst, checkAxes } from './xychart-axes.js'
 
 /** What Relay keeps of an XY chart. */
@@ -19,9 +19,6 @@ export interface ChartTree {
   warnings: XyChart['warnings']
   /** Where the values are, with every axis above the bars and lines. */
   model: XyChart
-  /** The header, the axes and the series that `model` was read from, and the axes in it. */
-  drawn: string
-  drawnAxes: XyChartAxisNode[]
   axes: XyChartAxisNode[]
   /** In the order of `model.plots`. */
   plots: XyChartPlotNode[]
@@ -66,15 +63,13 @@ export function parseChart(source: string): ChartTree {
   checkSyntax(source, code, locate, placed(diagnostics, header), repair)
   const axes = ast.children.filter(isAxis)
   checkAxes(axes, locate)
-  const kept = ast.children.filter((node) => node.type === 'Header' || isAxis(node) || isPlot(node))
-  const drawn = only(code, kept.map(({ range }) => range))
   const chart = {
     document: ast, warnings: model.warnings, axes, plots: ast.children.filter(isPlot), code, header: header!, locate,
   }
-  if (!model.warnings.some((warning) => warning.code === beforeAxis)) return { ...chart, model, drawn, drawnAxes: axes }
-  const sorted = axesFirst(drawn, ast)
+  if (!model.warnings.some((warning) => warning.code === beforeAxis)) return { ...chart, model }
+  const sorted = axesFirst(code, ast)
   const again = parseXyChart(sorted)
-  return { ...chart, model: again.model, drawn: sorted, drawnAxes: again.ast.children.filter(isAxis) }
+  return { ...chart, model: again.model }
 }
 
 /** @throws A positioned diagnostic at a number that is too large to draw. */

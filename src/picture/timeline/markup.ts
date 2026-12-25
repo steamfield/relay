@@ -26,7 +26,7 @@ function arrow(vertical: boolean, axis: number, start: number, end: number, stro
 export function markup(picture: Picture, layout: Layout) {
   const { groups, down, width, height, axis } = layout
   const role = rolesOf(picture)
-  const stroke = role('lineColor').stroke
+  const stroke = role('lineColor')
   let grounds = ''
   let outlines = ''
   let plates = ''
@@ -34,8 +34,8 @@ export function markup(picture: Picture, layout: Layout) {
   for (const group of groups) {
     const named = group.lines.length > 0
     const slot = named && !picture.options.disableMulticolor ? index++ % 12 : 0
-    const fill = role('cScale' + slot).fill
-    const label = role('cScaleLabel' + slot).fill
+    const fill = role('cScale' + slot)
+    const label = role('cScaleLabel' + slot)
     if (named) {
       const parts = section(group.area, fill, group.lines, 'nameX' in group ? group.nameX : undefined)
       grounds += parts.ground

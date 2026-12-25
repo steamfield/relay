@@ -1,4 +1,4 @@
-/** Checks what a picture says before Mermaid or a page gets it. Layout and the payload share these rules. */
+/** Checks what a picture says before layout or display. Layout and the payload share these rules. */
 import type { Picture, PictureData, PictureKind } from '../contract.js'
 import { readColor } from '../color/value.js'
 import { LayoutError } from '../layout/error.js'
@@ -6,27 +6,7 @@ import { check, Invalid, list, number, oneOf, optional, record, text, type Rule 
 import { dataRule, OverLimit } from './data.js'
 import { pictureTypes, seriesOf, variablesOf, type OptionRule, type PictureType, type Variable } from './kinds.js'
 
-/** The most bytes a fence can have. */
-const mostSource = 32_768
-/** How many more its source can have where the reader writes a range, or a short ID or tag for each commit. */
-const mostAdded: Partial<Record<PictureKind, number>> = { xychart: 8192, gitGraph: 2048 }
 const farthest = 0x7fff_ffff
-
-/** Whether Mermaid would look for settings at the top. It passes blank lines and comments on the way. */
-function hasFrontMatter(source: string) {
-  const first = source.split(/[\r\n]/).find((line) => line.trim() && !line.trim().startsWith('%%'))
-  return !!first?.trim().startsWith('---')
-}
-const directive = /%%\{\s*\w/
-
-const sourceRule = (kind: PictureKind): Rule<string> => (raw, at) => {
-  check(typeof raw === 'string' && raw.isWellFormed(), at)
-  const most = mostSource + (mostAdded[kind] ?? 0)
-  if (new TextEncoder().encode(raw).length > most)
-    throw new OverLimit(at, 'Block exceeds 32 KiB.', 'Split the explanation.')
-  check(!hasFrontMatter(raw) && !directive.test(raw), at, 'A picture’s source can’t have settings.')
-  return raw
-}
 
 function optionRule(option: OptionRule): Rule<string | number | boolean> {
   if (option.type === 'number') return number(option.min, option.max, false)
@@ -52,8 +32,7 @@ const ownColor = record({
 
 /** Reads the colors, which are in the order of the variables because a drawing names them by their place. */
 function ownRule(variables: readonly Variable[]): Rule<Picture['own']> {
-  const givable = variables.filter(({ use }) => use)
-  const named = new Map(givable.map((variable) => [variable.from ?? variable.name, variable]))
+  const named = new Map(variables.map(variable => [variable.name, variable]))
   const order = [...named.keys()]
   const read = list(ownColor, order.length)
   return (raw, at) => {
@@ -76,23 +55,21 @@ const unread: Rule<unknown> = (raw) => raw
 const outline = record({
   kind: oneOf(...kinds),
   title: optional(text(80)),
-  source: unread,
   options: unread,
   own: unread,
   data: unread,
 })
 /**
- * Reads a picture and refuses a kind Relay doesn't draw, front matter or a directive in its source, an option or
+ * Reads a picture and refuses a kind Relay doesn't draw, an option or
  * a color that isn't in `kinds.ts`, and anything over its limit.
  */
 export const pictureRule: Rule<Picture> = (raw, at) => {
-  const { source, options, own, data, ...rest } = outline(raw, at)
+  const { options, own, data, ...rest } = outline(raw, at)
   const { kind } = rest
   // The data comes first, because the series of a chart have a color each.
   const said: PictureData = dataRule(kind)(data, at + '.data')
   return {
     ...rest,
-    source: sourceRule(kind)(source, at + '.source'),
     options: optionsRule(pictureTypes[kind])(options, at + '.options') as Picture['options'],
     own: ownRule(variablesOf(kind, seriesOf(said)))(own, at + '.own'),
     data: said,

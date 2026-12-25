@@ -6,7 +6,6 @@ import { test } from 'node:test'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
 import { compile, prepare } from '@steamfield/relay'
 import { layout } from '@steamfield/relay/layout'
-import { marked } from '../dist/picture/marks.js'
 import { dataRule } from '../dist/picture/data.js'
 import { relayDrawing } from '../dist/picture/draw.js'
 import { parseMarked } from '../dist/picture/svg.js'
@@ -31,7 +30,6 @@ async function inThread(job) {
 const withPicture = (changes) => ({ ...pieView, picture: { ...pieView.picture, ...changes } })
 const withSlices = (names) =>
   withPicture({
-    source: 'pie showData\n' + names.map((name, i) => `  "${name}" : ${i + 1}`).join('\n'),
     data: { kind: 'pie', slices: names.map((name, i) => ({ name, value: i + 1 })) },
   })
 const drawn = async (view, width) => {
@@ -130,8 +128,7 @@ function defineTests() {
   const withValues = (values) => {
     const view = withSlices(values.map((_, i) => 'Slice ' + i))
     const slices = values.map((value, i) => ({ name: 'Slice ' + i, value }))
-    const source = 'pie showData\n' + slices.map(({ name, value }) => `  "${name}" : ${value}`).join('\n')
-    return { ...view, picture: { ...view.picture, source, data: { kind: 'pie', slices } } }
+    return { ...view, picture: { ...view.picture, data: { kind: 'pie', slices } } }
   }
 
   test('percentages without room move to the key', async () => {
@@ -165,19 +162,11 @@ function defineTests() {
   test('changing a view during its drawing changes nothing', async () => {
     const view = structuredClone(pieView)
     const drawing = layout(view, 720)
-    view.picture.source = 'pie\n "Later" : 1'
     view.picture.data.slices = [{ name: 'Later', value: 1 }]
     view.nodes[0].label = 'Later'
     const result = await drawing
     assert.ok(result.ok, JSON.stringify(result.diagnostics))
     assert.deepEqual(result.value, pieLayouts.wide)
-  })
-
-  test('a source is counted in bytes', async () => {
-    const source = pieView.picture.source + '\n%% '
-    const filled = (bytes) => source + 'é'.repeat((bytes - Buffer.byteLength(source)) >> 1)
-    await drawn(withPicture({ source: filled(32_768) }), 720)
-    assert.equal((await refusal(withPicture({ source: filled(32_770) }))).code, 'E_LIMIT')
   })
 
   test('hostile labels come out as text', async () => {
@@ -230,10 +219,6 @@ function defineTests() {
   const [slice, edge] = paintedPieScene.picture.own
   const legendText = { ...slice, name: 'pieLegendTextColor', use: 'text', on: 'paper' }
   const refused = {
-    'front matter': { source: '---\nconfig:\n  fontFamily: serif\n  pie:\n    useWidth: 100\n---\npie\n "A" : 1' },
-    'front matter under a comment': { source: '\ufeff\n%% note\n  ---\ntitle: x\n  ---\npie\n "A" : 1' },
-    'a directive': { source: 'pie\n%%{init: {"themeCSS": "x"}}%%\n "A" : 1' },
-    'a directive after a slice': { source: 'pie\n "A" : 1 %%{\n wrap }%%' },
     'an unknown kind': { kind: 'journey' },
     'a kind that isn’t the data’s': { kind: 'mindmap' },
     'data of another kind': { data: { kind: 'mindmap', topics: [] } },
@@ -243,7 +228,7 @@ function defineTests() {
     'an unknown choice': { options: { legendPosition: 'middle' } },
     'a color that isn’t one': { own: [{ ...slice, color: 'url(x)' }] },
     'an unknown variable': { own: [{ ...slice, name: 'pie13' }] },
-    'a variable Relay sets itself': { own: [{ ...slice, name: 'pieTitleTextColor' }] },
+    'an unused theme variable': { own: [{ ...slice, name: 'pieTitleTextColor' }] },
     'a color used another way': { own: [{ ...slice, use: 'line' }] },
     'colors out of order': { own: [edge, slice] },
     'a color given twice': { own: [slice, slice] },
@@ -256,12 +241,6 @@ function defineTests() {
     test('layout refuses ' + what, async () => {
       assert.deepEqual(await refusal(withPicture(changes)), invalid)
     })
-
-  test('prepare refuses settings in a picture’s source too', async () => {
-    const result = await prepare(withPicture(refused['a directive']))
-    assert.equal(result.ok, false)
-    assert.deepEqual(result.diagnostics.map(({ code, message }) => [code, message]), [['E_LAYOUT', invalid.message]])
-  })
 
   test('text can be on another color its author gave', async () => {
     const { picture } = await drawn(withPicture({ own: [slice, { ...legendText, on: 'own0' }] }), 720)
@@ -308,16 +287,6 @@ function defineTests() {
       code: undefined, message: 'Relay couldn’t draw this pie chart.', repair: 'Report this.',
       cause: 'The marked drawing reader refused the markup.',
     })
-  })
-
-  test('Mermaid’s own colors, elements, attributes and markup are named when they are refused', () => {
-    const refusals = {
-      '<svg><image/></svg>': /unknown element, <image>/,
-      '<svg><g filter="x"/></svg>': /<g> with an unknown attribute, filter/,
-      '<svg><g fill="#123456"/></svg>': /fill="#123456"/,
-      '<svg><!-- x --></svg>': /can’t read/,
-    }
-    for (const [svg, message] of Object.entries(refusals)) assert.throws(() => marked(svg, new Map()), message)
   })
 
   test('the parser reads the fixtures', () => {
@@ -376,29 +345,13 @@ function defineTests() {
   const around = (inside) => root + inside + '</svg>'
   const reads = (inside, own = 0) => parseMarked(around(inside), own) !== undefined
 
-  test('the parser takes every form the five types are drawn in', () => {
-    // Collected from Mermaid's 74 documentation examples of these types.
-    for (const inside of [
-      '',
-      '<g transform="translate(-34.92,31.13) rotate(-45,0,-2)"><text transform="rotate(0)">a</text></g>',
-      '<path transform="scale(1.05,1.05)" d="M60,-2L60,68A20,20 0 0,0 80,88C1,2 3,4 5,6Q1,2 3,4Z" stroke-linecap="round"/>',
-      '<line x1="1" x2="2" y1="3" y2="4" stroke-dasharray="5, 5"/><line stroke-dasharray="2"/>',
-      '<polygon points="19.6,10 155.2,10 164.8,29.2" fill="transparent" stroke="none"/>',
-      '<text xml:space="preserve" dominant-baseline="text-before-edge" font-weight="600">a</text>',
-      '<text>a<tspan x="1" font-weight="bold" font-style="italic"> </tspan></text>',
-      '<rect rx="5" ry="4" fill="@fill12" stroke="@line8"/><circle cx="0" fill="@on-fill1" stroke="@on-line8"/>',
-      '<text fill="@on-face">a</text>',
-    ])
-      assert.ok(reads(inside), inside)
-  })
-
   test('character codes are read once', () => {
     const [{ children }] = parseMarked(around('<text>&amp;lt;b&gt; &quot;&apos;</text>'), 0).children
     assert.deepEqual(children, ['&lt;b> "\''])
   })
 
   test('a color its author gave has to be there', () => {
-    for (const role of ['own1', 'on-own1', 'text-own1']) {
+    for (const role of ['own1', 'on-own1', 'ground-own1', 'text-own1']) {
       assert.ok(reads(`<g fill="@${role}"/>`, 2), role)
       assert.ok(!reads(`<g fill="@${role}"/>`, 1), role)
     }
@@ -406,6 +359,9 @@ function defineTests() {
   })
 
   const refusedForms = {
+    'a span in a label': '<text><tspan>old</tspan></text>',
+    'a numbered line color': '<path stroke="@line1"/>',
+    'a scaled group': '<g transform="scale(2)"/>',
     'an unknown element': '<image/>',
     'a script': '<script>x</script>',
     'a link': '<a><text>x</text></a>',
@@ -443,7 +399,7 @@ function defineTests() {
     'attributes without space': '<g fill="@ink"stroke="@ink"/>',
     'an unknown transform': '<g transform="matrix(1,0,0,1,0,0)"/>',
     'a transform that is cut short': '<g transform="translate(1"/>',
-    'too many transforms': `<g transform="${Array(5).fill('scale(1)').join(' ')}"/>`,
+    'too many transforms': `<g transform="${Array(5).fill('rotate(1)').join(' ')}"/>`,
     'an infinite number': '<rect x="Infinity"/>',
     'a number with an exponent': '<rect x="1e999"/>',
     'a number that is too long': '<rect x="1234567"/>',
@@ -472,7 +428,7 @@ function defineTests() {
     'an empty view box': root.replace('10 10', '0 10') + '</svg>',
     'a view box that is too large': root.replace('10 10', '65537 10') + '</svg>',
     'a size on the root': root.replace('>', ' width="100%">') + '</svg>',
-    'a place on the root': root.replace('>', ' transform="scale(2)">') + '</svg>',
+    'a place on the root': root.replace('>', ' transform="rotate(2)">') + '</svg>',
     'nothing': '',
     'something that isn’t text': { toString: () => root + '</svg>' },
   }
@@ -503,7 +459,7 @@ function defineTests() {
         '<path d="' + full('A1,1 1 0,1 1,1') + '!"/>',
         '<path d="' + full('1') + '"/>',
         '<polygon points="' + full('1,1 ') + '"/>',
-        '<g transform="' + full('scale(1) ') + '"/>',
+        '<g transform="' + full('rotate(1) ') + '"/>',
         '<g fill="' + full('a'),
         '<g' + full(' a="b"'),
         '<text>' + full('&') + '</text>',

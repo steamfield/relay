@@ -12,18 +12,17 @@ const orders = typeExamples.xychart
 const read = (source) => value(parse(source))
 const chart = (body) => read('xychart\n' + body).picture
 
-test('Orders a day keeps every plotted place and blanks the heading and commands before drawing', () => {
+test('Orders a day keeps every plotted place', () => {
   const { picture, title, warnings } = read(orders.source)
   assert.deepEqual(warnings, [])
   assert.equal(title, 'Orders a day')
   assert.deepEqual(picture.data, orders.view.picture.data)
-  assert.equal(picture.source, orders.view.picture.source)
 })
 
 for (const header of ['xychart-beta', 'xychart horizontal', 'xychart HORIZONTAL'])
   test(header + ' keeps its direction and reads BAR as bars', () => {
-    const { source, data } = read(header + '\nBAR [1, 2]').picture
-    assert.equal(source.split('\n')[0], header)
+    const { data } = read(header + '\nBAR [1, 2]').picture
+    assert.equal(!!data.isLying, /horizontal/i.test(header))
     assert.deepEqual(data.series, [{ type: 'bar', name: '', points: [{ x: '1', y: 1 }, { x: '2', y: 2 }] }])
   })
 
@@ -46,7 +45,6 @@ xychart
       points: [{ x: 'Jan', y: 42, label: 'record' }, { x: 'Feb', y: 32 }, { x: 'Mar', y: 37, label: 'recovery' }],
     }],
   })
-  assert.doesNotMatch(picture.source, /Report|Sales|accTitle/)
 })
 
 test('front matter supplies the heading when the chart has none', () => {
@@ -94,23 +92,6 @@ test('a late x axis warns at the axis in Markdown and still places the points ab
 test('a late y axis needs no warning', () => {
   assert.deepEqual(read('xychart\nline "Goal" [2, 4]\ny-axis 0 --> 10').warnings, [])
 })
-
-for (const [body, added] of [
-  ['bar [180, 430]', 'y-axis -0.0005 --> 500'],
-  ['bar [0, 0]', 'y-axis -0.000001 --> 1'],
-  ['bar [-5, -1]', 'y-axis -5 --> 0'],
-  ['bar [-1, 5]', 'y-axis -1 --> 5'],
-  ['bar [0, 0.0000001]', 'y-axis -0.0000000000001 --> 0.0000001'],
-  ['bar [0.1, 0.3]', 'y-axis -0.0000003 --> 0.3'],
-  ['bar [1, 2]\nline [4, 9]', 'y-axis -0.00001 --> 10'],
-  ['y-axis "Paid orders" 0 --> 3\nbar [1, 2]', 'y-axis "Paid orders" -0.000003 --> 3'],
-  ['y-axis 100 --> 500\nbar [180, 430]'],
-  ['line [180, 430]'],
-  ['y-axis 0 --> 3\nline [1, 2]'],
-])
-  test(body.replace('\n', ' and ') + (added ? ' adds ' + added : ' keeps its own scale'), () => {
-    assert.equal(chart(body).source, 'xychart\n' + body + (added ? '\n' + added : ''))
-  })
 
 for (const [source, expected] of [
   ['Xychart\nbar [1]', ['E_SYNTAX', 'Xychart', 'Expected xychart.', 'Write xychart in small letters.']],

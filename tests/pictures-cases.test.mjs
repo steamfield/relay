@@ -1,24 +1,23 @@
-/** Mermaid 13's parser cases, v12 specs and documentation examples, through both renderers. */
+/** Mermaid 13's parser cases, v12 specs and documentation examples, through Relay. */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { gitGraph } from '@mermaid-js/diagram-gitgraph'
-import { mindmap } from '@mermaid-js/diagram-mindmap'
-import { pie } from '@mermaid-js/diagram-pie'
+import { parseGitGraph } from '@mermaid-js/diagram-gitgraph/language'
+import { parseMindmap } from '@mermaid-js/diagram-mindmap/language'
 import { parsePie } from '@mermaid-js/diagram-pie/language'
-import { timeline } from '@mermaid-js/diagram-timeline'
-import { xychart } from '@mermaid-js/diagram-xychart'
-import { createMermaid } from '@mermaid-js/mermaid-base'
+import { parseTimeline } from '@mermaid-js/diagram-timeline/language'
+import { parseXyChart } from '@mermaid-js/diagram-xychart/language'
 import { compile } from '@steamfield/relay'
 import { value } from './fixtures.mjs'
 import { largest } from './pictures/limits.ts'
 import { docsExamples } from './pictures-fixtures.mjs'
 
-const mermaid = createMermaid()
-await mermaid.registerPlugins([pie, xychart, mindmap, timeline, gitGraph])
+const parsers = {
+  pie: parsePie, xychart: parseXyChart, mindmap: parseMindmap, timeline: parseTimeline, gitGraph: parseGitGraph,
+}
 
 const unsupported = (prefix, ids) => Object.fromEntries(ids.map((id) => [prefix + id, 'E_UNSUPPORTED']))
-// Mermaid draws these, but Relay reports the listed error. Docs numbers repeat on each page.
+// Mermaid accepts these, but Relay reports the listed error. Docs numbers repeat on each page.
 const exceptions = {
   // One header has a comment in place of the separator after pie.
   'pie-cases/quirk 47': 'E_SYNTAX',
@@ -32,7 +31,7 @@ const exceptions = {
   ...unsupported('xychart-cases/unclosed-directive-', [
     'in-data', 'own-line', 'word-argument', 'colon-word', 'line-separator', 'twice',
   ]),
-  // Mermaid draws even when there are no topics, periods or commits.
+  // Mermaid accepts even when there are no topics, periods or commits.
   ...unsupported('mindmap-cases/', ['empty-body-line-break', 'edge case 48']),
   'timeline-cases/title-bare-takes-next-line': 'E_UNSUPPORTED',
   'timeline-cases/empty': 'E_UNSUPPORTED',
@@ -61,21 +60,21 @@ const references = new Set([
 // Both refuse a mindmap that is only its header. Relay reports it like the other types without anything in them.
 const empty = new Set(['mindmap-cases/reject-header-only', 'mindmap-cases/edge case 46'])
 
-function expectedCode(id, drawn) {
-  if (drawn) return exceptions[id]
+function expectedCode(id, valid) {
+  if (valid) return exceptions[id]
   if (empty.has(id)) return 'E_UNSUPPORTED'
   return references.has(id) ? 'E_REFERENCE' : 'E_SYNTAX'
 }
 
-const palette = /^@(?:paper|ink|heading|muted|line|border|stroke|face|tint|on-face|plate|onPlate|plateStroke)$/
-const numbered = /^@(?:(?:on-)?(?:fill(?:[1-9]|1[012])|line[1-8])|ground(?:[1-9]|1[012]))$/
+const palette = /^@(?:paper|ink|heading|muted|stroke|face|tint|plate|onPlate|plateStroke)$/
+const numbered = /^@(?:(?:on-)?(?:fill(?:[1-9]|1[012]))|ground(?:[1-9]|1[012]))$/
 const authored = /^@(?:on-|text-|ground-)?own(\d+)$/
 
 function checkColors({ picture }, own) {
   const colors = [...picture.svg.matchAll(/\s(?:fill|stroke)="([^"]*)"/g)]
   assert.ok(colors.length > 0)
   for (const [, color] of colors) {
-    if (color === 'none' || color === 'transparent') continue
+    if (color === 'none') continue
     const index = authored.exec(color)?.[1]
     assert.ok(palette.test(color) || numbered.test(color) || Number(index) < own.length, color)
   }
@@ -95,7 +94,7 @@ test('Mermaid accepts 119 pie cases, 118 with a separator after the header', () 
   assert.equal(accepted.filter(({ source }) => /^\s*pie(?=[\s;:]|$)/m.test(source)).length, 118)
 })
 
-for (const [kind, count, drawn, relayed, docs, shown] of [
+for (const [kind, count, validCases, relayed, docs, shown] of [
   ['pie', 174, 119, 89, 2, 2],
   ['xychart', 237, 102, 96, 8, 8],
   ['mindmap', 128, 85, 83, 15, 15],
@@ -108,19 +107,17 @@ for (const [kind, count, drawn, relayed, docs, shown] of [
   assert.equal(examples.length, docs)
 
   for (const [label, cases, expected, views] of [
-    ['cases', corpus, drawn, relayed], ['docs', examples, docs, shown],
+    ['cases', corpus, validCases, relayed], ['docs', examples, docs, shown],
   ]) {
     test(`${kind} ${label} draw with Relay colors in both layouts or give their listed code`, async (t) => {
       let accepted = 0
       let prepared = 0
       for (const { id, source } of cases) {
         await t.test(id, async () => {
-          const drawing = await mermaid.render('chart', source).catch(() => null)
-          if (drawing) {
-            assert.match(drawing.svg, /<svg\b/)
-            accepted++
-          }
-          const code = expectedCode(id, drawing)
+          const { diagnostics } = parsers[kind](source)
+          const valid = !diagnostics.some(({ severity }) => severity === 'error')
+          if (valid) accepted++
+          const code = expectedCode(id, valid)
           const compiled = await compile(source)
           if (code) {
             assert.equal(compiled.ok, false)

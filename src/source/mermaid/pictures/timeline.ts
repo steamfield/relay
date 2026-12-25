@@ -8,7 +8,7 @@ import { pictureText } from '../picture-labels.js'
 import { checkCount, trimmed } from '../reading.js'
 import { commonRepair } from '../repairs.js'
 import { readSettings } from '../settings.js'
-import { only, pictureGraph, placed, type PictureReader } from './graph.js'
+import { pictureGraph, placed, type PictureReader } from './graph.js'
 
 type WithText = Exclude<TimelineStatementNode, { type: 'Header' }>
 type Sections = Extract<PictureData, { kind: 'timeline' }>['sections']
@@ -74,7 +74,6 @@ export const timeline: PictureReader = {
       source, header: header!, statements: ast.children, locate, settings, ignored, warnings: [],
       title: title?.type === 'Title' ? label(code, title, locate, ignored) : '',
       data: { kind: 'timeline', ...(model.direction === 'TD' && { runsDown: true }), sections },
-      drawn: only(code, [header!, ...drawn.map(({ range }) => range)]),
     })
   },
 }

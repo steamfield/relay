@@ -9,6 +9,13 @@ import { largest } from './pictures/limits.ts'
 import { value } from './fixtures.mjs'
 import { typeExamples } from './pictures-types-fixtures.mjs'
 
+test('a phone borrows the wide history when wrapping the tags exceeds the drawing limit', async () => {
+  const source = 'gitGraph\ncommit' + (' tag:"' + 'W'.repeat(52) + '"').repeat(400)
+  const scene = value(await compile(source))
+  assert.throws(() => layoutPicture(scene, 328, 'phone'), { code: 'E_LIMIT' })
+  assert.deepEqual(scene.layouts.compact.picture, scene.layouts.wide.picture)
+})
+
 const main = 'main'
 const dev = 'dev'
 const change = (branch, id, extra) => ({ branch, tags: [], ...(id && { id }), ...extra })

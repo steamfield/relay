@@ -1,4 +1,4 @@
-/** Holds the documents to the limits, settings and messages they give for the charts Mermaid draws. */
+/** Holds the documents to the limits, settings and messages they give for the charts Relay draws. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { compile, renderFigure } from '@steamfield/relay'

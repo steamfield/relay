@@ -11,10 +11,7 @@ const axes = (['xAxis', 'yAxis'] as const).flatMap((axis): Variable[] => [
 /** The settings and limits of an XY chart. */
 export const xychart: PictureType = {
   noun: 'chart',
-  section: 'xyChart',
   variables: axes,
-  config: {},
-  fixed: {},
   options: {
     showDataLabel: flag,
     showDataLabelOutsideBar: flag,
