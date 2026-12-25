@@ -318,10 +318,119 @@ test('a level label is centered above its commit, whatever its ID says', async (
   assert.match(svg, new RegExp(`<text x="${center}" [^>]*text-anchor="middle"[^>]*>rotate`))
 })
 
+const junctions = {
+  'two forks': graph('commit id:"Start"', 'branch cart', 'commit id:"Add a cart"', 'checkout main',
+    'branch search', 'commit id:"Add search"', 'checkout main', 'merge cart', 'merge search'),
+  'two forks after a label': graph('commit id:"Start"', 'branch develop', 'commit id:"Common branch"',
+    'branch cart', 'commit id:"Add a cart"', 'checkout develop', 'branch search', 'commit id:"Add search"',
+    'checkout develop', 'merge cart', 'merge search'),
+  'fork after a merge': graph('commit id:"Start"', 'branch develop', 'commit id:"Work"', 'checkout main',
+    'merge develop', 'branch hotfix', 'commit id:"Fix"', 'checkout main', 'merge hotfix'),
+  'merges both ways': graph('commit id:"Start"', 'branch dev', 'commit id:"Work"', 'checkout main',
+    'merge dev', 'checkout dev', 'merge main'),
+  'feature and hotfix': graph('commit id:"Start"', 'branch develop', 'commit id:"Plan"', 'branch feature',
+    'commit id:"Search"', 'checkout develop', 'merge feature', 'checkout main', 'merge develop',
+    'branch hotfix', 'commit id:"Fix"', 'checkout main', 'merge hotfix', 'checkout develop', 'merge main'),
+}
+
+// Sample the ink in paint order. A real crossing has another line passing through both sides of this one.
+function missingInk(root) {
+  const paths = [...root.querySelectorAll('path[stroke-width="2"]')]
+  const paint = [...root.querySelectorAll('path[stroke], rect[data-fill=paper]')].reverse()
+  const visible = point => paint.find(shape => {
+    const local = point.matrixTransform(shape.getCTM().inverse().multiply(root.querySelector('.face').getCTM()))
+    return shape.tagName === 'rect' ? shape.isPointInFill(local) : shape.isPointInStroke(local)
+  })
+  const holes = []
+  for (const path of paths) {
+    const length = path.getTotalLength()
+    for (let i = 10; i < length - 10; i++) {
+      const point = path.getPointAtLength(i)
+      if (paths.includes(visible(point))) continue
+      const next = path.getPointAtLength(i + 1)
+      const dx = next.x - point.x
+      const dy = next.y - point.y
+      const crosses = paths.some(other => {
+        if (other === path) return false
+        for (let d = -12; d <= 12; d++) {
+          const x = point.x + d * dx
+          const y = point.y + d * dy
+          if (other.isPointInStroke(new DOMPoint(x - 8 * dy, y + 8 * dx)) &&
+              other.isPointInStroke(new DOMPoint(x + 8 * dy, y - 8 * dx))) return true
+        }
+        return false
+      })
+      if (!crosses) {
+        holes.push([path.getAttribute('d'), point.x, point.y])
+        break
+      }
+    }
+  }
+  return holes
+}
+
 describe('in a browser', () => {
   let browser
   before(async () => { browser = await chromium.launch() })
   after(() => browser?.close())
+
+  for (const [name, source] of Object.entries(junctions))
+    test(`every track stays connected through ${name} across and down`, async t => {
+      const diagram = value(await prepare(value(parse(source)), 1088))
+      const page = await browser.newPage()
+      t.after(() => page.close())
+      for (const layout of ['wide', 'compact']) {
+        await page.setContent(value(renderSvg(diagram, { layout })))
+        const drawing = page.locator('[data-node=picture]')
+        const dots = drawing.locator('.face > circle[r="9"][data-fill=face]')
+        const points = await dots.evaluateAll(all => all.map(c => [c.cx.baseVal.value, c.cy.baseVal.value]))
+        assert.equal(points.length, diagram.picture.data.commits.length)
+        assert.equal(points[0][0] < points[1][0] && points[1][0] - points[0][0] > 36, layout === 'wide')
+        const lines = await drawing.locator('path[stroke-width="2"]').evaluateAll(paths =>
+          paths.map(path => [0, path.getTotalLength()].map(at => {
+            const point = path.getPointAtLength(at)
+            return [point.x, point.y]
+          })))
+        const matches = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.1
+        for (const [i, commit] of diagram.picture.data.commits.entries()) {
+          for (const parent of commit.parents ?? (i ? [i - 1] : []))
+            assert.ok(lines.some(([a, b]) => matches(a, points[parent]) && matches(b, points[i])),
+              `${layout} has no track from ${parent} to ${i}`)
+        }
+        assert.deepEqual(await drawing.evaluate(missingInk), [], layout)
+      }
+    })
+
+  test('two forks take separate channels even beside a label', async t => {
+    const page = await browser.newPage()
+    t.after(() => page.close())
+    const diagram = value(await compile(junctions['two forks after a label']))
+    for (const layout of ['wide', 'compact']) {
+      await page.setContent(value(renderSvg(diagram, { layout })))
+      const positions = await page.locator('[data-node=picture]').evaluate((root, wide) => {
+        const dots = [...root.querySelectorAll('.face > circle[r="9"][data-fill=face]')]
+        const along = wide ? 'y' : 'x'
+        const across = wide ? 'x' : 'y'
+        const start = dots[1].getBBox()
+        const end = dots[2].getBBox()
+        const halfway = (start[along] + end[along]) / 2 + 9
+        const channels = []
+        for (const line of root.querySelectorAll('path[stroke-width="2"]')) {
+          const origin = line.getPointAtLength(0)
+          if (!dots[1].isPointInFill(origin)) continue
+          for (let d = 0; d < line.getTotalLength(); d++) {
+            const point = line.getPointAtLength(d)
+            if (Math.abs(point[along] - halfway) > 0.5) continue
+            channels.push(point[across])
+            break
+          }
+        }
+        return channels
+      }, layout === 'wide')
+      assert.equal(positions.length, 2)
+      assert.ok(Math.abs(positions[0] - positions[1]) > 12, positions.join(', '))
+    }
+  })
 
   test('the Playground worker draws a history inside a part', async t => {
     const server = webServer()

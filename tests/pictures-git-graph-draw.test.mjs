@@ -1,3 +1,4 @@
+/** Checks the paths, marks and captions in a resolved Git history. */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { compile } from '@steamfield/relay'
@@ -164,4 +165,18 @@ test('the longest permitted history on twelve branches still fits the drawing bu
     assert.equal(children.filter(c => c.name === 'polygon').length, 100)
     assert.equal(children.filter(c => c.name === 'circle' && c.attributes.r === '9').length, 300)
   }
+})
+
+test('a tag on an unnamed commit stays by its dot when distant labels turn', async () => {
+  const commits = [change(main, undefined, { tags: ['v1'] })]
+  for (let i = 0; i < 7; i++) commits.push(change(main, 'Version number ' + i))
+  const { svg, dots, words } = await draw(commits, {}, 620)
+  assert.match(svg, /rotate\(-45,/)
+  assert.ok(dots[0][1] - Number(words.get('v1').y) < 35)
+})
+
+test('vertical labels share their left edge even when the reader has a narrower font', async () => {
+  const { words } = await draw(history, {}, 328, 'phone')
+  const labels = ['Start', 'Fix', 'Try', 'Merge dev'].map(text => words.get(text))
+  assert.ok(labels.every(label => label['text-anchor'] === 'start' && label.x === labels[0].x))
 })

@@ -20,11 +20,17 @@ function channel(from: Step, to: Step, fork: boolean, nodes: Step[], captions: C
     blocked.push([x - reach, x + reach])
   }
   const clear = (x: number) => blocked.every(([a, b]) => x <= a || x >= b)
-  const preferred = fork ? from.x : to.x
-  if (clear(preferred)) return preferred
-  for (let offset = 24; offset <= to.x - from.x - 20; offset++) {
-    const x = preferred + (fork ? offset : -offset)
-    if (clear(x)) return x
+  // Count the channels after clearing the parent's label, or several forks can take the same detour.
+  if (fork) {
+    let first = from.x
+    if (!clear(first)) {
+      first += 24
+      while (first < to.x && !clear(first)) first++
+    }
+    for (let x = first + to.shift; x <= to.x - 20; x++) if (clear(x)) return x
+  } else {
+    if (clear(to.x)) return to.x
+    for (let x = to.x - 24; x >= from.x + 20; x--) if (clear(x)) return x
   }
 }
 
@@ -32,7 +38,12 @@ function route(from: Step, to: Step, fork: boolean, down: boolean, bend: number)
   const start: Point = [from.x, from.y]
   const end: Point = [to.x, to.y]
   if (from.lane === to.lane) return [start, end]
-  if (down) return [start, fork ? [to.x, from.y] : [from.x, to.y], end]
+  if (down) {
+    if (!fork) return [start, [from.x, to.y], end]
+    if (!to.shift) return [start, [to.x, from.y], end]
+    const y = from.y + Math.sign(to.y - from.y) * to.shift
+    return [start, [from.x, y], [to.x, y], end]
+  }
   if (bend === from.x) return [start, [bend, to.y], end]
   if (bend === to.x) return [start, [bend, from.y], end]
   return [start, [bend, from.y], [bend, to.y], end]
@@ -82,6 +93,58 @@ function connections(nodes: Step[], captions: Caption[], turn: boolean, down: bo
   return paths.sort((a, b) => a.lane - b.lane)
 }
 
+interface Segment {
+  vertical: boolean
+  axis: number
+  low: number
+  high: number
+}
+
+function segments(points: Point[]) {
+  return points.slice(1).map(([x, y], i) => {
+    const [a, b] = points[i]
+    const vertical = a === x
+    const start = vertical ? b : a
+    const end = vertical ? y : x
+    // A turn is rounded for up to twelve pixels. Keep the gap off turns and commit dots.
+    const before = i ? 12 : 20
+    const after = i === points.length - 2 ? 20 : 12
+    const low = Math.min(start, end) + (start < end ? before : after)
+    const high = Math.max(start, end) - (start < end ? after : before)
+    return { vertical, axis: vertical ? x : y, low, high }
+  })
+}
+
+function crossings(behind: Segment[], front: Segment[]) {
+  const gaps = []
+  for (const a of behind) {
+    for (const b of front) {
+      if (a.vertical === b.vertical || a.axis < b.low || a.axis > b.high ||
+          b.axis < a.low || b.axis > a.high) continue
+      // The ink and its offset band run from -1 to +6. Leave six pixels beyond each edge.
+      gaps.push(a.vertical
+        ? { x: a.axis - 1, y: b.axis - 7, width: 7, height: 19 }
+        : { x: b.axis - 7, y: a.axis - 1, width: 19, height: 7 })
+    }
+  }
+  return gaps
+}
+
+// Where two branches share a stretch of ink, the second band can cover the curve leaving it.
+function sharedBends(points: Point[], front: Segment[]) {
+  const bends: Point[][] = []
+  for (let i = 1; i < points.length - 1; i++) {
+    const [x, y] = points[i]
+    const shared = front.some(({ vertical, axis, low, high }) =>
+      vertical ? x === axis && y >= low && y <= high : y === axis && x >= low && x <= high)
+    if (!shared) continue
+    const toward = ([a, b]: Point): Point =>
+      [x + Math.sign(a - x) * Math.min(24, Math.abs(a - x)), y + Math.sign(b - y) * Math.min(24, Math.abs(b - y))]
+    bends.push([toward(points[i - 1]), points[i], toward(points[i + 1])])
+  }
+  return bends
+}
+
 /** Prints each branch over earlier ones, declining an across layout when no gap is clear. */
 export function tracks(
   nodes: Step[], captions: Caption[], turn: boolean, down: boolean, fill: (n: number) => string,
@@ -98,11 +161,23 @@ export function tracks(
     }
   }
   let arrows = ''
+  const behind: Segment[] = []
+  const earlier: Point[][] = []
   for (const { lane, points, copy, merge } of paths) {
     const d = rounded(points, 12)
-    if (!copy && points.length > 2)
-      body += element('path', { d, fill: 'none', stroke: 'paper', 'stroke-width': 18 })
-    body += copy ? dotted(d) : track(d, fill(lane))
+    if (copy) {
+      body += dotted(d)
+      continue
+    }
+    const front = segments(points)
+    for (const gap of crossings(behind, front)) body += element('rect', { ...gap, fill: 'paper' })
+    body += track(d, fill(lane))
+    for (const previous of earlier) {
+      for (const bend of sharedBends(previous, front))
+        body += element('path', { d: rounded(bend, 12), fill: 'none', stroke: 'stroke', 'stroke-width': 2 })
+    }
+    behind.push(...front)
+    earlier.push(points)
     if (merge) arrows += head(points)
   }
   return body + arrows

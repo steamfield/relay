@@ -7,7 +7,7 @@ function beside(node: Step, x: number, name?: string) {
   const { label, tags, lane, muted } = node
   const captions: Caption[] = []
   if (label) {
-    captions.push({ ...label, kind: 'label', lane, muted, x: x + label.width / 2, y: 0 })
+    captions.push({ ...label, kind: 'label', lane, muted, leftAligned: true, x: x + label.width / 2, y: 0 })
     x += label.width + 16
   }
   if (name) {
@@ -38,7 +38,8 @@ export function downPlaces(data: History, options: Picture['options'], column: n
     node.x = 20 + node.lane * 36
     node.y = height + row.height / 2
     for (const item of row.captions) captions.push({ ...item, y: node.y + item.y })
-    height += row.height
+    // Keep a full stretch of ink between the last crossing and the next dot.
+    height += row.height + Math.max(0, node.room + 32 - row.height / 2 - 21)
   }
   if (data.direction === 'BT') {
     for (const node of nodes) node.y = height + 8 - node.y

@@ -61,8 +61,9 @@ export function caption(item: Caption, colors: Colors, main: number, turned: boo
     if (fill !== 'paper') ground = element('rect', { ...area, fill })
   }
   const baseline = y + size * (0.35 - (lines.length - 1) * 0.65)
-  const body = ground + words(lines, x + (kind === 'tag' ? 5 : 0), baseline,
-    { size, weight, color, anchor: 'middle' })
+  const left = item.leftAligned ? area.x : x + (kind === 'tag' ? 5 : 0)
+  const body = ground + words(lines, left, baseline,
+    { size, weight, color, anchor: item.leftAligned ? 'start' : 'middle' })
   return turned && kind === 'label' ?
     element('g', { transform: 'rotate(' + (lane ? 45 : -45) + ',' + pair(x, y) + ')' }, body) : body
 }
