@@ -11,7 +11,7 @@ import './style.css'
 import './colors.css'
 
 /** Mount a draft editor and its diagram preview in the workspace. */
-export function mountPlayground(container, { onApply, onCancel, onChange, changeTheme, worker }) {
+export function mountPlayground(container, { onApply, onCancel, onChange, onDrawn, changeTheme, worker }) {
   container.classList.add('pg')
   container.innerHTML = markup
   const ui = Object.fromEntries([...container.querySelectorAll('[data-pg]')].map((el) => [el.dataset.pg, el]))
@@ -220,6 +220,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, change
     ui.kind.textContent = draft.target ? 'View' : (draft.kind ?? 'Markdown')
     diagnostics(ui, draft, { copy, jump, repair, compiler })
     actions()
+    onDrawn?.()
     if (draft.article && draft.scrollToTarget && active() && ui.article.clientWidth) {
       active().element.scrollIntoView({ block: 'start' })
       draft.scrollToTarget = false

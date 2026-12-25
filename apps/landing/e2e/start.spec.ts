@@ -11,7 +11,7 @@ test("the last button opens the playground", { tag: "@desktop" }, async ({ page 
     .getByRole("region", { name: "Try it with your own diagram" })
     .getByRole("link", { name: "Open the playground" })
     .click();
-  await expect(page).toHaveURL(/\/playground\/#playground$/);
+  await expect(page).toHaveURL(/\/playground\/$/);
   await expect(page).toHaveTitle(/playground/i);
 });
 

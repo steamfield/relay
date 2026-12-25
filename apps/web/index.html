@@ -18,7 +18,7 @@
         ><span>Relay</span>
       </a>
       <nav aria-label="Workspace">
-        <a href="#playground">Playground</a>
+        <a href="./">Playground</a>
         <a href="#read">Read</a>
         <a href="https://relay.steamfield.io/docs/">Docs</a>
       </nav>
@@ -46,6 +46,21 @@
       <button class="action" id="dismiss" aria-label="Dismiss message">×</button>
     </div>
     <main>
+      <!-- Stands where the first drawing will, from before the script arrives until that drawing is there. -->
+      <div id="opening" role="status">
+        <div>
+          <svg viewBox="0 0 92 28" width="184" height="56" aria-hidden="true">
+            <path class="opening-line" d="M20 11.5H64M60 7.5l5 4-5 4" />
+            <rect class="mark-plate" x="7" y="9" width="15" height="15" rx="2" />
+            <rect class="mark-part" x="2" y="4" width="15" height="15" rx="2" stroke-width="1.75" />
+            <rect class="mark-plate" x="74" y="9" width="15" height="15" rx="2" />
+            <rect class="mark-part" x="69" y="4" width="15" height="15" rx="2" stroke-width="1.75" />
+            <circle class="opening-dot" cx="20" cy="11.5" r="3" />
+          </svg>
+          <p id="opening-text">Opening Relay</p>
+          <p class="opening-slow">This is taking a while. If nothing appears, check your connection and reload.</p>
+        </div>
+      </div>
       <section id="playground" aria-label="Playground" hidden></section>
       <section id="read" aria-label="Read" hidden>
         <div class="read-tools">

@@ -346,6 +346,8 @@ Use native buttons with text labels, logical Tab order and Enter or Space activa
 
 The drawing and its playback controls stay consistent across [hosts](Apps.md). In an article align the figure with the text column. Keep file and export actions outside the reading flow. In Playground put source controls with the editor and export actions beside the preview. Keep Copy Markdown and Download SVG directly discoverable. State the selected export step in words. In VS Code respect native editor shortcuts and focus styling. Do not duplicate global editor toolbars in the drawing.
 
+While Relay's code arrives, a mark stands where the first drawing will be: Relay's own part passes its pink plate along a link to a second part. The published page holds it, so it shows before any script. It appears after 150 ms, stays put when the editor arrives beside it, and fades out in 150 ms once there is a drawing or an error. With reduced motion it stands still. Later drawings replace the one on screen without it.
+
 Use the actual preview width to choose geometry. A 360 px pane inside a large monitor follows the same compact rules as a phone. Switch to separate Source and Preview views when two panes would compromise either. Preserve cursor, scroll and selected step. Announce completion or an error once, without narrating every keystroke.
 
 A stale diagram has a visible “Previous version” label and disabled export actions. State the line, issue and repair near the source. Keep the visual result stationary during corrections. On a successful edit remove the warning and retain a valid selection. An invalid first render must still show the exact source and a way to fix it.

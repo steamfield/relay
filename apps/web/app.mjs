@@ -3,12 +3,17 @@ import { mountPlayground } from './playground/index.mjs'
 import { examples } from './examples.mjs'
 import { mountRead } from './read/index.mjs'
 import { openFile } from './read/files.mjs'
+import { mountOpening } from './opening.mjs'
 import { decodeLink, isLink } from '@steamfield/relay/link'
 
 const get = (id) => document.getElementById(id)
 const worker = () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
 const theme = () => document.documentElement.dataset.theme
 const pages = ['read', 'playground']
+const tabs = {
+  read: document.querySelector('.shell nav a[href="#read"]'),
+  playground: document.querySelector('.shell nav a[href="./"]'),
+}
 const positions = { read: 0, playground: 0 }
 let page
 let request
@@ -19,11 +24,13 @@ let count = 0
 let openedLink = ''
 // The link being read. Clearing or replacing it keeps an earlier link from opening late.
 let openingLink = ''
+const opening = mountOpening(get('opening'), get('opening-text'))
 const read = mountRead({ worker, theme, beginEdit, notify })
 const playground = mountPlayground(get('playground'), {
   examples,
   worker,
   changeTheme,
+  onDrawn: opening.finish,
   async onApply(proposed) {
     if (!request || updating) return false
     updating = true
@@ -65,9 +72,12 @@ function clearNotice() {
 get('dismiss').onclick = () => notify('')
 window.addEventListener('resize', clearNotice)
 
-const address = (name) => (name === 'playground' && openedLink) || '#' + name
+// Playground is the page itself, so only a link to a diagram or Read adds to its address.
+const plain = () => location.pathname + location.search
+const address = (name) => (name === 'read' ? '#read' : openedLink || plain())
+const current = () => location.hash || plain()
 function syncAddress() {
-  if (location.hash !== address(page)) history.replaceState(history.state, '', address(page))
+  if (current() !== address(page)) history.replaceState(history.state, '', address(page))
 }
 
 function show(name) {
@@ -75,10 +85,11 @@ function show(name) {
   page = name
   for (const key of pages) {
     get(key).hidden = page !== key
-    const link = document.querySelector('.shell a[href="#' + key + '"]')
+    const link = tabs[key]
     if (key === page) link.setAttribute('aria-current', 'page')
     else link.removeAttribute('aria-current')
   }
+  opening.show(name)
   document.title = name === 'read' ? 'Relay Read' : 'Relay Playground'
   syncAddress()
   window.scrollTo(0, positions[name])
@@ -137,7 +148,7 @@ async function open(input) {
     return false
   if (request && playground.dirty() && !confirm('Discard the diagram edit and open another document?'))
     return false
-  return read.open(input, () => {
+  const opened = read.open(input, () => {
     openingLink = ''
     if (request) {
       playground.close()
@@ -147,6 +158,8 @@ async function open(input) {
     show('read')
     window.scrollTo(0, 0)
   })
+  void opened.finally(opening.finish)
+  return opened
 }
 
 function route() {
@@ -257,12 +270,12 @@ window.addEventListener('pagehide', (event) => {
   read.destroy()
   playground.destroy()
 })
-for (const tab of document.querySelectorAll('.shell nav a[href^="#"]')) {
+for (const [name, tab] of Object.entries(tabs)) {
   tab.addEventListener('click', (event) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
-    const next = address(tab.hash.slice(1))
-    if (next !== location.hash) history.pushState(null, '', next)
+    const next = address(name)
+    if (next !== current()) history.pushState(null, '', next)
     route()
   })
 }

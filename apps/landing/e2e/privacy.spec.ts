@@ -55,7 +55,7 @@ for (const path of ["/", "/docs/", "/docs/render/", "/privacy/", "/404.html"])
         );
     expect(await linksOf("Product")).toEqual([
       ["Docs", "/docs/"],
-      ["Playground", "/playground/#playground"],
+      ["Playground", "/playground/"],
       ["npm", "https://www.npmjs.com/package/@steamfield/relay"],
     ]);
     expect(await linksOf("Project")).toEqual([

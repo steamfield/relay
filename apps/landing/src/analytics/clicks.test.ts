@@ -29,7 +29,7 @@ const link = (href: string, inside?: Parent): Parent => ({
 });
 
 it.each([
-  ["/playground/#playground", "playground_opened"],
+  ["/playground/", "playground_opened"],
   ["../../playground/", "playground_opened"],
   ["https://relay.steamfield.io/playground/", "playground_opened"],
   ["https://github.com/steamfield/relay", "repository_opened"],

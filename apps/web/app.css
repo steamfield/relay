@@ -146,8 +146,65 @@ body { margin: 0 }
   border: 2px dashed var(--relay-action);
   z-index: 30;
 }
+/*
+ * The opening mark. It stands in the preview's column, and the editor's room beside it is tinted until the
+ * editor is there, so nothing jumps when it arrives.
+ */
+main { position: relative }
+#opening {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: calc(100dvh - var(--bar-height));
+  min-height: 320px;
+  display: grid;
+  grid-template-columns: minmax(375px, 38%) minmax(0, 1fr);
+  place-items: center;
+  pointer-events: none;
+  color: var(--relay-muted);
+  font-size: 14px;
+  text-align: center;
+  transition: opacity 150ms, visibility 150ms;
+}
+#opening::before { content: ""; place-self: stretch; background: color-mix(in srgb, var(--soft) 52%, var(--relay-paper)) }
+#opening[data-page]::before { background: none }
+#opening[data-page=read] { grid-template-columns: 0 minmax(0, 1fr) }
+#opening[data-done] { opacity: 0; visibility: hidden }
+#opening > div { padding: 0 24px; animation: opening-in 200ms 150ms both }
+#opening svg { max-width: 100%; overflow: visible }
+#opening p { margin: 12px 0 0 }
+#opening .opening-slow { max-width: 36ch; animation: opening-in 200ms 12s both }
+.opening-line { fill: none; stroke: var(--relay-border); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round }
+.opening-dot { fill: var(--relay-action); opacity: 0 }
+@keyframes opening-in { from { opacity: 0; visibility: hidden } }
+@media (scripting: none) { #opening { display: none } }
+/* The first part passes its color plate along the line to the second, and takes it back. */
+@media (prefers-reduced-motion: no-preference) {
+  #opening:not([data-done]) {
+    .mark-plate { animation: opening-give 2.4s 150ms cubic-bezier(.3, 0, .2, 1) infinite backwards }
+    .mark-plate ~ .mark-plate { animation-name: opening-take }
+    .opening-dot { animation: opening-pass 2.4s 150ms cubic-bezier(.45, 0, .3, 1) infinite }
+  }
+}
+@keyframes opening-give {
+  0%, 12% { transform: none }
+  22%, 82% { transform: translate(-5px, -5px) }
+  94%, 100% { transform: none }
+}
+@keyframes opening-take {
+  0%, 52% { transform: translate(-5px, -5px) }
+  62%, 82% { transform: none }
+  94%, 100% { transform: translate(-5px, -5px) }
+}
+@keyframes opening-pass {
+  0%, 18% { transform: none; opacity: 0 }
+  22% { transform: none; opacity: 1 }
+  50% { transform: translate(46px, 0); opacity: 1 }
+  54%, 100% { transform: translate(46px, 0); opacity: 0 }
+}
 @media (max-width: 760px) {
   :root { --bar-height: 56px }
+  #opening { grid-template-columns: 0 minmax(0, 1fr) }
   .shell { gap: 16px }
   .shell-tools { gap: 2px }
   .shell-tools span, .shell .chevron { display: none }
@@ -173,7 +230,7 @@ body { margin: 0 }
   .shell-tools .action { padding: 0 5px }
 }
 @media print {
-  .shell, .read-tools, .read-source, #notice, #drop, #issues button { display: none !important }
+  .shell, .read-tools, .read-source, #notice, #drop, #opening, #issues button { display: none !important }
   #read { width: 100%; padding-bottom: 0 }
 }
 #article { margin-top: 32px }

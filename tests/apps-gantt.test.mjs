@@ -33,7 +33,7 @@ async function blank(t, options) {
 
 async function playground(t) {
   const page = await blank(t, { permissions: ['clipboard-write', 'clipboard-read'] })
-  await page.goto(url + '#playground')
+  await page.goto(url)
   const get = (name) => page.locator('[data-pg=' + name + ']')
   /** Waits for the update to end. Typing marks it busy at once. */
   const wait = async (state = 'ready') => {
