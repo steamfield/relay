@@ -70,7 +70,7 @@ it("lists every page by group for agents, with its Markdown address", async () =
   ];
   expect(llmsIndex(pages)).toBe(`# Relay
 
-> Relay draws the Mermaid diagrams in your Markdown. Add a few lines to play one step by step, or to put a diagram inside a part.
+> Relay makes Mermaid diagrams well designed, interactive and animated. You write them in Markdown, with a few extra lines for the animation.
 
 Install it with \`npm install @steamfield/relay\`. The source is at https://github.com/steamfield/relay.
 

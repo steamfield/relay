@@ -7,7 +7,7 @@ export const site = {
   /** The first screen's heading, which the social card repeats. */
   headline: "Animated system diagrams from Mermaid",
   description:
-    "Relay draws the Mermaid diagrams in your Markdown. Add a few lines to play one step by step, or to put a diagram inside a part.",
+    "Relay makes Mermaid diagrams well designed, interactive and animated. You write them in Markdown, with a few extra lines for the animation.",
   playground: "/playground/#playground",
   docs: "/docs/",
   privacy: "/privacy/",
