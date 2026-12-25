@@ -234,20 +234,20 @@ test('in forced colors slices keep an outline and every word can be read, in a l
 
 test('in forced colors a track is one line and its arrowhead is solid', async () => {
   const { colors } = picturePaint(pieScene.picture, relay)
-  const gap = element('path', { d: 'M40,0L40,20', fill: 'none', stroke: 'paper', 'stroke-width': 18 })
+  const gap = element('rect', { x: 40, y: 0, width: 19, height: 7, fill: 'paper' })
   const marks = drawingOf(100, 100, track('M0,10L80,10', 'fill2') +
     arrowhead(90, 10, 'right') + arrowhead(90, 30, 'right', 'line2') + gap)
   const markup = inlined(parseMarked(marks.svg, 0), 100, colors, platesFor(light, 'light'))
   await show(`<div class="relay-figure" data-theme="auto"><svg><g data-node="picture">${markup}</g></svg></div>`, {
     forcedColors: 'active',
   })
-  const [band, line, tip, colored, cut] = await page.locator('path').evaluateAll((paths) =>
+  const [band, line, tip, colored] = await page.locator('path').evaluateAll((paths) =>
     paths.map((path) => [getComputedStyle(path).stroke, getComputedStyle(path).fill, getComputedStyle(path).strokeWidth]))
   assert.equal(band[0], 'none')
   assert.equal(line[0], 'rgb(0, 0, 0)')
   assert.equal(tip[1], 'rgb(0, 0, 0)')
   assert.deepEqual([colored[0], colored[2]], ['rgb(0, 0, 0)', '1.25px'])
-  assert.equal(cut[0], 'rgb(255, 255, 255)')
+  assert.equal(await page.locator('rect').last().evaluate((cut) => getComputedStyle(cut).fill), 'rgb(255, 255, 255)')
 })
 
 test('in forced colors words in a span or without a color of their own can be read', async () => {

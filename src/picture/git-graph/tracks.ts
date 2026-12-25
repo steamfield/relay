@@ -27,10 +27,15 @@ function channel(from: Step, to: Step, fork: boolean, nodes: Step[], captions: C
       first += 24
       while (first < to.x && !clear(first)) first++
     }
-    for (let x = first + to.shift; x <= to.x - 20; x++) if (clear(x)) return x
+    const next = nodes.find(node => node.lane === from.lane && node.x > from.x)
+    const plate = captions.find(item => item.kind === 'name' && item.lane === to.lane)
+    const last = Math.min(to.x, next?.x ?? to.x, plate?.x ?? to.x) - 20
+    for (let x = first + to.shift; x <= last; x++) if (clear(x)) return x
   } else {
     if (clear(to.x)) return to.x
-    for (let x = to.x - 24; x >= from.x + 20; x--) if (clear(x)) return x
+    const before = nodes.findLast(node => node.lane === to.lane && node.x < to.x)
+    const least = Math.max(from.x, before?.x ?? from.x) + 20
+    for (let x = to.x - 24; x >= least; x--) if (clear(x)) return x
   }
 }
 

@@ -23,7 +23,7 @@ export function steps(data: History, options: Picture['options'], down: boolean)
     const lane = data.branches.indexOf(commit.branch)
     const depth = options.parallelCommits && !down ? Math.max(-1, ...parents.map(p => depths[p])) + 1 : i
     depths.push(depth)
-    return { commit, parents, lane, depth, x: 0, y: 0, shift: 0, room: 0, ...labels(commit, options, down) }
+    return { commit, parents, lane, depth, x: 0, y: 0, shift: 0, room: 0, forks: false, ...labels(commit, options, down) }
   })
   for (const [i, parent] of nodes.entries()) {
     const source = parent.commit.merges && nodes[parent.parents[1]]
@@ -31,7 +31,9 @@ export function steps(data: History, options: Picture['options'], down: boolean)
       const onSide = (node: { lane: number }) => Math.sign(node.lane - parent.lane) === side
       const forks = nodes.filter(node => node.parents[0] === i && onSide(node))
       let shift = source && onSide(source) ? 24 : 0
-      for (const fork of forks.sort((a, b) => side * (a.lane - b.lane))) {
+      parent.forks ||= forks.length > 0
+      // The branch going furthest leaves first, so branches from one commit never cross each other.
+      for (const fork of forks.sort((a, b) => side * (b.lane - a.lane))) {
         fork.shift = shift
         parent.room = Math.max(parent.room, shift)
         shift += 24
@@ -54,8 +56,14 @@ function extent(step: Step, turn: boolean) {
 
 function forkSpace(parent: Step, lane: number, turn: boolean) {
   const below = parent.lane > 0 && parent.lane < lane
-  const space = below && (parent.label || parent.tags.length) ? extent(parent, turn).right + 28 : 20
+  const space = below && (parent.label || parent.tags.length) ? extent(parent, turn).right + 32 : 20
   return space + parent.room
+}
+
+// The next commit on a row waits until every branch has left, or a branch would seem to start after it.
+function afterForks(parent: Step, left: number, turn: boolean) {
+  if (!parent.forks) return 0
+  return forkSpace(parent, parent.lane + 1, turn) - 20 + (parent.lane ? Math.max(20, left + 12) : 20)
 }
 
 function columns(nodes: Step[], names: (Block | undefined)[], turn: boolean, gap: number) {
@@ -71,7 +79,8 @@ function columns(nodes: Step[], names: (Block | undefined)[], turn: boolean, gap
     const plateEnd = name ? start + name.width + 12 : 0
     const forkEnd = parent && parent.lane !== lane ? start + 8 : 0
     const end = last ? levels[last.depth] + extent(last, turn).left : 4
-    levels[depth] = Math.max(levels[depth] ?? 0, depth ? levels[depth - 1] + gap : 0,
+    const waits = last ? levels[last.depth] + afterForks(last, left, turn) : 0
+    levels[depth] = Math.max(levels[depth] ?? 0, waits, depth ? levels[depth - 1] + gap : 0,
       forkEnd, end + left + 8, plateEnd + 14, name && step.label ? plateEnd + left : 0)
     previous.set(lane, step)
   }

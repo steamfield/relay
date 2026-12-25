@@ -623,3 +623,33 @@ test('a size with many digits is drawn at that size', async () => {
   for (const { picture } of Object.values(layouts))
     for (const words of ['A', 'B']) assert.match(picture.svg, new RegExp(`<text [^>]*font-size="13.33"[^>]*>${words}<`))
 })
+
+test('branches from one commit leave before the next commit on its row, and never cross each other', async () => {
+  const later = (...names) => names.map((id) => `commit id:"${id}"`)
+  const sources = [
+    ['main', graph('commit', 'branch a', 'checkout main', 'branch b', 'checkout main', 'branch c', 'checkout main',
+      'branch d', 'checkout main', ...Array(5).fill('commit'), ...['a', 'b', 'c', 'd'].flatMap((b) => ['checkout ' + b, 'commit']))],
+    ['develop', graph('commit id:"Start"', 'branch develop', 'commit id:"Set up the app"', 'branch login', 'checkout develop',
+      'branch search', 'checkout develop', 'branch billing', 'checkout develop', ...later('Logs', 'Lint', 'Docs'),
+      ...['login', 'search', 'billing'].flatMap((b) => ['checkout ' + b, 'commit']))],
+  ]
+  for (const [branch, source] of sources) {
+    const { picture, layouts } = value(await compile(source))
+    const { commits, branches } = picture.data
+    const drawing = layouts.wide.picture.svg
+    const places = [...drawing.matchAll(/<circle cx="([^"]*)" cy="([^"]*)" r="9" fill="@face"/g)]
+      .map(([, x, y]) => [Number(x), Number(y)]).slice(0, commits.length)
+    const row = places.filter((_, i) => commits[i].branch === branch)
+    const from = row[0]
+    const lines = [...drawing.matchAll(/<path d="([^"]*)"(?![^>]*transform)[^>]*stroke-width="2"/g)]
+      .map(([, d]) => [...d.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map(([, x, y]) => [Number(x), Number(y)]))
+      .filter(([[x, y]]) => x === from[0] && y === from[1])
+    const forks = lines.map((points) => [points.find(([, y]) => y !== from[1])?.[0], points.at(-1)[1]])
+      .filter(([x]) => x !== undefined).sort((a, b) => a[1] - b[1])
+    assert.equal(forks.length, branches.length - branches.indexOf(branch) - 1)
+    for (const [i, [x]] of forks.entries()) {
+      assert.ok(x < row[1][0] - 9, `a branch leaves at ${x}, after the commit at ${row[1][0]}`)
+      if (i) assert.ok(x < forks[i - 1][0], 'a lower branch leaves first')
+    }
+  }
+})

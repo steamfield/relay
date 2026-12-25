@@ -85,10 +85,13 @@ function belongs(box: Area, own: Point, marks: Point[]) {
   const distance = center(own)
   const gap = edge(own)
   return distance <= 56 ** 2 && gap <= 24 ** 2 &&
-    !marks.some(p => p !== own && (center(p) <= distance || edge(p) <= gap))
+    // Marks at one place share its label.
+    !marks.some(p => (p.x !== own.x || p.y !== own.y) && (center(p) <= distance || edge(p) <= gap))
 }
 
-function beside(dot: Point, text: string, plot: Plot, marks: Point[], lying: boolean,
+const around = [[0, -1], [0, 1], [1, 0], [-1, 0], [1, -1], [-1, 1], [1, 1], [-1, -1]]
+
+function beside(dot: Point, text: string, plot: Plot, marks: Point[], lying: boolean, ways: number[][],
   fit: (box: Area) => Area | undefined) {
   // The tallest bar's label uses the room its amount would have.
   const top = plot.y - (lying ? 0 : 26)
@@ -98,7 +101,7 @@ function beside(dot: Point, text: string, plot: Plot, marks: Point[], lying: boo
   const height = 17
   if (width > plot.width) return
   for (const distance of [12, 20]) {
-    for (const [dx, dy] of [[0, -1], [0, 1], [1, 0], [-1, 0], [1, -1], [-1, 1], [1, 1], [-1, -1]]) {
+    for (const [dx, dy] of ways) {
       const x = Math.max(plot.x, Math.min(right - width, dot.x - width / 2 + dx * (distance + width / 2)))
       const y = Math.max(top, Math.min(bottom - height, dot.y - height / 2 + dy * (distance + height / 2)))
       const box = fit({ x, y, width, height })
@@ -134,19 +137,21 @@ export function captions(bars: Bars, lines: Lines, plot: Plot, s: Scales, option
   }
   const tips = bars.map(({ center, end }) => lying ? { x: end, y: center } : { x: center, y: end })
   const marks = [...tips, ...lines.flatMap(line => line.dots)]
-  for (const [i, { label }] of bars.entries()) {
+  for (const [i, { label, amount }] of bars.entries()) {
     if (!label) continue
-    const place = beside(tips[i], label, plot, marks, lying, free)
+    // Anywhere but straight past the bar's end, it could be read as the next bar's.
+    const out = amount < 0 ? -1 : 1
+    const place = beside(tips[i], label, plot, marks, lying, [lying ? [out, 0] : [0, -out]], free)
     if (place) taken.push({ ...place, annotation: true })
   }
   for (const { id, dots } of lines) for (const dot of dots) {
     if (!dot.label) continue
-    const place = beside(dot, dot.label, plot, marks, lying, free)
+    const place = beside(dot, dot.label, plot, marks, lying, around, free)
     if (place) {
       taken.push({ ...place, point: id, annotation: true })
       continue
     }
-    const within = beside(dot, dot.label, plot, marks, lying, onBar)
+    const within = beside(dot, dot.label, plot, marks, lying, around, onBar)
     if (within) taken.push({ ...within, inside: onto(bars, within)?.id, annotation: true })
   }
   if (s.bars === 1 && options.showDataLabel !== false)

@@ -207,12 +207,10 @@ for (const header of ['xychart', 'xychart horizontal'])
         + 'line [25 "Launch in Europe", 30 "Launch in Asia", 45, 90 "The target for this year"]\n'
         + 'line [25 "The same place", 60, 50, 92 "Another end"]'
       const { svg } = value(await compile(source)).layouts[mode].picture
-      const drawn = await assertApart(svg, ['Q1', 'Q4'])
+      await assertApart(svg, ['Q1', 'Q4'])
       const table = pictureWords(value(parse(source))).html
-      for (const name of ['Launch in Europe', 'The same place']) {
-        assert.ok(!drawn.some(t => t.words === name), 'two points share this place')
-        assert.ok(table.includes(name))
-      }
+      for (const name of ['Launch in Europe', 'The same place', 'The target for this year', 'Another end'])
+        assert.ok(table.includes(name), name)
     })
 
 test('names of points don’t make a chart wider than a phone', async () => {
@@ -366,4 +364,40 @@ test('a point whose label fits nowhere near it keeps the label in the correct ro
     'line "Goal" [130, 140, 150 "' + label + '"]'))
   assert.ok(!scene.layouts.compact.picture.svg.includes('the goal we'))
   assert.ok(pictureWords(scene).html.includes('Mar</th><td>180</td><td>150 (' + label + ')</td>'))
+})
+
+test('a label is drawn where a bar and a line, or two lines, have the same value', async () => {
+  const bars = 'xychart\nbar [5000, 6000, 7500, 8200]\nline [5000, 6000 "Sale", 7500, 8200 "Record"]'
+  const lines = 'xychart\nline [20, 40 "On plan", 60]\nline [20, 40, 80]'
+  for (const [source, names] of [[bars, ['Sale', 'Record']], [lines, ['On plan']]])
+    for (const { picture } of Object.values(value(await compile(source)).layouts)) await assertApart(picture.svg, names)
+})
+
+test('the label of a lying bar is level with its own bar, past its end', async () => {
+  const source = 'xychart horizontal\nx-axis [North, South, East]\nbar "2024" [40, 55, 52]\n' +
+    'bar "2025" [50 "Opened", 95 "Sale", 60 "Fair"]'
+  const page = await browser.newPage()
+  for (const { picture } of Object.values(value(await compile(source)).layouts)) {
+    await page.setContent(picture.svg)
+    const faces = await page.locator('svg > rect[stroke]').evaluateAll((nodes) => nodes.map((n) => {
+      const { x, y, width, height } = n.getBBox()
+      return { x, y, width, height }
+    }))
+    let drawn = 0
+    for (const [i, label] of ['Opened', 'Sale', 'Fair'].entries()) {
+      const text = page.getByText(label, { exact: true })
+      if (!await text.count()) continue
+      drawn++
+      const box = await text.evaluate((n) => {
+        const { x, y, height } = n.getBBox()
+        return { x, y, height }
+      })
+      const middle = box.y + box.height / 2
+      const level = faces.filter((face) => face.y <= middle && middle <= face.y + face.height)
+      assert.deepEqual(level, [faces[i + 3]], label)
+      assert.ok(box.x >= level[0].x + level[0].width, label)
+    }
+    assert.ok(drawn >= 2)
+  }
+  await page.close()
 })

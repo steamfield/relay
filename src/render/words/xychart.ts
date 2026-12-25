@@ -63,7 +63,9 @@ function rowsOf({ x: { names }, series }: ChartData): string[][] {
   })
   const keys = [...new Set(columns.flatMap((column) => [...column.keys()]))]
   const sorted = names ? alongNames(keys, names) : alongNumbers(keys, series)
-  return sorted.map((key) => [oneLine(placeOf(key)), ...columns.map((column) => column.get(key) ?? missing)])
+  const places = sorted.map(placeOf)
+  const words = names ? places.map(oneLine) : numbers(places.map(Number), false)
+  return sorted.map((key, i) => [words[i], ...columns.map((column) => column.get(key) ?? missing)])
 }
 
 /** Says what the numbers are before them: "Temperature (C) by Time (s)." */

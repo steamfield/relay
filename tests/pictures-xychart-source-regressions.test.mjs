@@ -299,3 +299,8 @@ test('the table groups amounts but keeps years and labels intact', () => {
   assert.deepEqual(cells('xychart\nx-axis 2019 --> 2021\nbar [0.0000001, 1000000 "peak", 3]').slice(1),
     [['2019', '0.0000001'], ['2020', '1,000,000 (peak)'], ['2021', '3']])
 })
+
+test('the table writes tiny places on an axis of numbers as the axis does', () => {
+  assert.deepEqual(cells('xychart\nx-axis 0 --> 0.0000005\nbar [1, 2, 3]').slice(1).map(([place]) => place),
+    ['0', '0.00000025', '0.0000005'])
+})

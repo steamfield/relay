@@ -206,5 +206,7 @@ Depends on: phase 2
 
 - Phase 2 review (Opus): 10 findings, all held. Fixed on landing: grounds were three parts of the fill instead of one (`paint.ts`), and plates with words, and the timeline's measuring, have one place each. Sent back to lane 2a: gaps that erase joins, tags far from their commit, the ragged label column, tracks in a file of their own. Sent back to lane 2d: labels nearer to another point, years with a comma, slow labels, titles that widen a phone's chart, numbers written as code.
 - Decision: a number in an XY chart is written the same in the drawing and in its table. Numbers on an x axis never have a comma, because they're often years. Values have one from 1,000 on.
+- Phase 2 fix review: a branch must leave its commit before the next commit on that row. Branches from one commit leave in order, the one going furthest first, so they never cross each other. A history that can't do that across the page runs down it.
+- A label on a bar goes straight past the bar's end or on the bar, never beside it, where it could be read as the next bar's.
 
 ## Follow-ups
