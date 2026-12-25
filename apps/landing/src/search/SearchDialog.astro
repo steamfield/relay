@@ -1,0 +1,82 @@
+---
+/**
+ * The search over the docs: a field, a line that says how the search stands, and the list of what it found.
+ * `search-dialog.ts` runs it and draws each result from one of the two templates. It fills a phone's screen.
+ */
+import { site } from "../site";
+import SearchMark from "./SearchMark.astro";
+
+/** The option Enter follows is drawn like the step a diagram has reached. The outline also shows without color. */
+const option =
+  "rounded-part text-relay-ink aria-selected:border-relay-stroke aria-selected:bg-relay-paper aria-selected:plate-action/4 block scroll-my-3 border border-transparent px-3 py-2";
+const excerpt = "text-soft mt-0.5 line-clamp-3 sm:line-clamp-2 text-sm leading-snug wrap-anywhere";
+const marks =
+  "[&_mark]:bg-relay-store [&_mark]:text-relay-store-ink [&_mark]:rounded-[2px] [&_mark]:px-0.5";
+const action =
+  "text-relay-action min-h-11 cursor-pointer items-center font-medium underline underline-offset-4";
+---
+
+<dialog
+  data-search
+  aria-label="Search the docs"
+  class="text-soft bg-relay-paper border-relay-stroke sm:rounded-part sm:plate-store backdrop:bg-relay-plate/50 m-0 h-dvh max-h-none w-full max-w-none sm:mx-auto sm:mt-[10vh] sm:h-fit sm:w-[calc(100%-3rem)] sm:max-w-[42rem] sm:border"
+>
+  <div class="flex h-full flex-col sm:max-h-[76vh]">
+    <div class="flex items-center gap-2 p-3 pb-0">
+      <label class="border-relay-stroke rounded-part focus-within:outline-relay-action flex h-12 min-w-0 flex-1 items-center gap-2.5 border px-3 focus-within:outline-2 focus-within:outline-offset-2">
+        <SearchMark />
+        <span class="sr-only">Search the docs</span>
+        {/* 16 px or more, or an iPhone zooms in on the field. */}
+        <input
+          type="text"
+          data-search-field
+          role="combobox"
+          aria-expanded="false"
+          aria-controls="docs-search-list"
+          aria-autocomplete="list"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          enterkeyhint="go"
+          class="text-relay-ink h-full min-w-0 flex-1 bg-transparent text-base outline-none"
+        />
+      </label>
+      <button
+        type="button"
+        data-search-close
+        class="text-relay-ink hover:text-relay-action rounded-part text-label h-11 cursor-pointer px-2.5 font-medium transition-colors"
+      >
+        Close
+      </button>
+    </div>
+    <div class="flex flex-wrap items-center gap-x-4 px-6 text-sm">
+      <p role="status" data-search-message class="text-relay-muted py-3 wrap-anywhere"></p>
+      <a href={site.docs} data-search-home hidden class:list={[action, "inline-flex"]}>
+        Go to the docs home
+      </a>
+      <button type="button" data-search-retry hidden class:list={[action, "inline-flex"]}>
+        Try again
+      </button>
+    </div>
+    <div
+      id="docs-search-list"
+      role="listbox"
+      aria-label="Search results"
+      data-search-list
+      hidden
+      class:list={["grid gap-4 overflow-y-auto overscroll-contain px-3 pt-0.5 pb-5", marks]}
+    ></div>
+  </div>
+  <template data-search-page>
+    <a role="option" aria-selected="false" tabindex="-1" class={option}>
+      <span data-title class="block font-bold"></span>
+      <span data-excerpt class={excerpt}></span>
+    </a>
+  </template>
+  <template data-search-section>
+    <a role="option" aria-selected="false" tabindex="-1" class:list={[option, "ml-4"]}>
+      <span data-title class="text-label block font-semibold"></span>
+      <span data-excerpt class={excerpt}></span>
+    </a>
+  </template>
+</dialog>

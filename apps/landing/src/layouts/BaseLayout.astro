@@ -7,9 +7,11 @@ import "@steamfield/relay/figure.css";
 import "@steamfield/relay/interactive.css";
 import SiteFooter from "./SiteFooter.astro";
 import SiteHeader from "./SiteHeader.astro";
+import SearchDialog from "../search/SearchDialog.astro";
 import { site } from "../site";
 import "../styles/global.css";
 import "../styles/diagram.css";
+import "../styles/search.css";
 import { relayColor } from "../styles/relay-colors";
 
 interface Props {
@@ -82,9 +84,11 @@ const paper = relayColor("paper");
     <script>
       import { initReveal } from "@steamfield/ui/reveal";
       import { startAnalytics } from "../analytics/start";
+      import { startSearch } from "../search/start-search";
       import "./theme-toggle";
 
       initReveal();
+      startSearch();
       startAnalytics(import.meta.env.PUBLIC_POSTHOG_KEY);
     </script>
   </head>
@@ -100,5 +104,6 @@ const paper = relayColor("paper");
       <slot />
     </main>
     <SiteFooter />
+    <SearchDialog />
   </body>
 </html>

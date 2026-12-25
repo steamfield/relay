@@ -1,0 +1,6 @@
+/* What utilities on the search dialog can't reach: the page behind it stays where it is. */
+@layer base {
+  :root:has([data-search][open]) {
+    overflow: hidden;
+  }
+}
