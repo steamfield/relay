@@ -38,8 +38,9 @@ for (const { wholeHero, ...size } of SIZES) {
       await expect(caption(hero(page), captions.paid)).toBeVisible();
       if (wholeHero)
         await expect(hero(page).locator(".relay-map svg:visible")).toBeInViewport({ ratio: 1 });
-      const firstPart = hero(page).locator(".relay-map svg:visible [data-node]").first();
-      await expect(firstPart).toBeInViewport({ ratio: 1 });
+      // A narrow drawing shows the last step's parts, which start at Orders.
+      const orders = hero(page).locator('.relay-map svg:visible [data-node="orders"]');
+      await expect(orders).toBeInViewport({ ratio: 1 });
       const command = page.getByText("npm install @steamfield/relay", { exact: true }).first();
       // A phone's first screen leaves the command out, so the drawing starts on it.
       if (size.width < 640) await expect(command).toBeHidden();

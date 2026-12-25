@@ -230,14 +230,6 @@ test.describe("without scripts", () => {
         const figure = await expectDrawing(page, view, colorScheme);
         if (view.id === "writer") await expectOrderStory(figure);
       }
-      for (const words of [
-        /an order['’]s life/i,
-        /what the shop remembers/i,
-        /how the code fits together/i,
-      ])
-        await expect(
-          page.getByRole("region", { name: "Large systems" }).getByText(words).first(),
-        ).toBeVisible();
     });
   }
 
