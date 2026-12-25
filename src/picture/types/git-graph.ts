@@ -6,7 +6,6 @@ const eight = upTo(8)
 /** Settings, colors and limits for a Git history. */
 export const gitGraph: PictureType = {
   noun: 'Git graph',
-  section: 'gitGraph',
   variables: [
     ...eight.map((n) => ({ name: 'git' + (n - 1), fill: 'fill' + n, use: 'area' }) as const),
     ...eight.map((n) => wordsOn('gitBranchLabel' + (n - 1), 'fill' + n)),
@@ -16,8 +15,6 @@ export const gitGraph: PictureType = {
     { name: 'tagLabelColor', fill: 'ink', use: 'text', on: 'tint' },
     { name: 'tagLabelBorder', fill: 'stroke', use: 'line' },
   ],
-  config: {},
-  fixed: {},
   options: {
     showBranches: flag,
     showCommitLabel: flag,

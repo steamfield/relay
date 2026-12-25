@@ -1,4 +1,4 @@
-/** What Relay knows about each type Mermaid draws: its words, its colors, its options and its limits. Only data. */
+/** What Relay knows about each chart: its words, its colors, its options and its limits. Only data. */
 import type { PictureData, PictureKind, PictureName, PictureSeries } from '../contract.js'
 import type { PictureType, Variable } from './type.js'
 import { gitGraph } from './types/git-graph.js'
@@ -18,7 +18,7 @@ export const pictureNames: Record<PictureKind, PictureName> = {
   gitGraph: 'Git graph',
 }
 
-/** The types Mermaid draws for Relay. */
+/** The charts Relay draws. */
 export const pictureTypes: Readonly<Record<PictureKind, PictureType>> = { pie, xychart, mindmap, timeline, gitGraph }
 
 /** The bars and the lines of an XY chart, in the order they are written. */
@@ -32,13 +32,10 @@ export const seriesOf = (data: PictureData): SeriesTypes =>
 export function variablesOf(kind: PictureKind, series: SeriesTypes = []): readonly Variable[] {
   const colors = series.map((type, i): Variable => ({
     name: 'plotColorPalette' + i, within: 'xyChart', fill: 'fill' + (i + 1),
-    stroke: 'stroke', use: type === 'bar' ? 'area' : 'line',
+    use: type === 'bar' ? 'area' : 'line',
   }))
   return [...colors, ...pictureTypes[kind].variables]
 }
-
-/** A character without a width. It tells two equal names on an axis apart, and never reaches a drawing. */
-export const hiddenMark = '\u200b'
 
 /** The most bytes a marked drawing can have, as UTF-8. */
 export const mostBytes = 256 * 1024

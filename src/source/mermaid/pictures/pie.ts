@@ -11,7 +11,7 @@ import { pictureText } from '../picture-labels.js'
 import { checkCount, notices, trimmed } from '../reading.js'
 import { commonRepair, type Problem } from '../repairs.js'
 import { readSettings } from '../settings.js'
-import { only, pictureGraph, placed, type PictureGraph, type PictureReader } from './graph.js'
+import { pictureGraph, placed, type PictureGraph, type PictureReader } from './graph.js'
 
 /** A pie chart Mermaid accepted. */
 interface PieTree {
@@ -50,7 +50,7 @@ const isSlice = (node: PieStatementNode): node is PieSliceNode => node.type === 
 const isTitle = (node: PieStatementNode): node is PieTextNode => node.type === 'Title'
 
 /**
- * Lists the slices Mermaid draws, in source order.
+ * Lists the slices Mermaid found, in source order.
  * @throws A positioned diagnostic for a pie with nothing to draw, or with too much.
  */
 function readSlices({ document, model, locate }: PieTree, header: Span, ignored: Set<string>) {
@@ -102,7 +102,7 @@ function readTitle({ document, locate, code }: PieTree, ignored: Set<string>) {
 
 function readPie(source: string): PictureGraph {
   const tree = parsePie(source)
-  const { document, model, code, header, locate } = tree
+  const { document, model, header, locate } = tree
   const settings = readSettings('pie', source, locate)
   const ignored = new Set<string>()
   const slices = readSlices(tree, locate(header), ignored)
@@ -110,7 +110,6 @@ function readPie(source: string): PictureGraph {
   return pictureGraph({
     source, header, statements: document.children, locate, settings, ignored,
     title: readTitle(tree, ignored), data: { kind: 'pie', ...(model.showData && { showsValues: true }), slices },
-    drawn: only(code, [header, ...document.children.filter(isSlice).map(({ range }) => range)]),
     warnings: [...repeatedSlices(tree, slices), ...notices(tooLarge, locate)],
   })
 }

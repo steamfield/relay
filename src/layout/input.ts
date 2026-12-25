@@ -68,7 +68,7 @@ const plans = {
   groups: ganttLimits.groups,
   kinds: ['service'],
 }
-/** The one part of a picture. What Mermaid draws in it is checked with the picture. */
+/** The one part of a picture. What Relay draws in it is checked with the picture. */
 const picture = {
   ...flowchart,
   parts: pictureLimits.parts,

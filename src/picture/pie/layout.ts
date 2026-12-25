@@ -1,4 +1,5 @@
 /** Places the slices, their shares and the rows of the key at reading size. */
+import { numbers } from '../numbers.js'
 import type { Picture, PictureData } from '../../contract.js'
 import type { Column } from '../drawing/contract.js'
 import { wordsWidth, wrapped } from '../drawing/measure.js'
@@ -53,7 +54,7 @@ function slicesOf(data: Pie, options: Picture['options'], radius: number, hole: 
       start, end, dx: move * Math.cos(middle), dy: move * Math.sin(middle),
       visible: share >= 0.01, full: share === 1, label,
       name: label ? name : (name + ' ' + percent).trimStart(),
-      value: data.showsValues ? String(value) : '',
+      value: data.showsValues ? numbers([value])[0] : '',
     }
   })
 }

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { layout } from '@steamfield/relay/layout'
 import { layoutPicture } from '../dist/picture/draw.js'
+import { pieWords } from '../dist/render/words/pie.js'
 import { parseMarked } from '../dist/picture/svg.js'
 import { value } from './fixtures.mjs'
 import { pieView } from './pictures-fixtures.mjs'
@@ -20,6 +21,16 @@ async function draw(...args) {
 
 const colors = items => items.filter(item => item.name === 'path' && item.attributes.fill.startsWith('fill'))
 const labels = items => items.filter(item => item.name === 'text').map(item => item.children.join(''))
+
+test('values from a thousand have commas in the key and the table', async () => {
+  const values = [999, 1000, 1200.5]
+  const key = labels(await draw(values, {}, true))
+  const { html } = pieWords(pie(values).picture.data)
+  for (const amount of ['999', '1,000', '1,200.5']) {
+    assert.ok(key.includes(amount))
+    assert.ok(html.includes('>' + amount + '<'))
+  }
+})
 
 test('the first quarter runs clockwise from noon to three, then the remaining slices follow', async () => {
   const slices = colors(await draw([1, 2, 1]))

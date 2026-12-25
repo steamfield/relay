@@ -55,15 +55,13 @@ const withSlices = (slices) => {
   return scene
 }
 
-test('Relay’s fills and lines are the approved colors, light and dark', () => {
+test('Relay’s fills are the approved colors, light and dark', () => {
   const { light, dark } = colorsOf(pieScene.picture)
   const read = (mode, role, count) => names(role, count).map(mode).join(' ')
   assert.equal(read(light, 'fill', 12), '#8b9dff #8fdfe6 #ffb0d5 #c9e08f #e4ece8 #f4a6a0 ' +
     '#c5ceff #c7eff3 #ffd8ea #e4f0c7 #f2f6f4 #fad3d0')
   assert.equal(read(dark, 'fill', 12), '#4d59b8 #1d6b74 #8c3768 #4c6420 #53655e #8c3a35 ' +
     '#313a69 #194347 #502941 #30401d #34403c #502b27')
-  assert.equal(read(light, 'line', 8), '#36443e #2254b5 #a62a70 #2f7f86 #687f2e #ab5d57 #36443e #2254b5')
-  assert.equal(read(dark, 'line', 8), '#a9bbb2 #95baff #ff9ccb #3f8d96 #728a46 #be6c67 #a9bbb2 #95baff')
 })
 
 test('a team’s pale and dark colors move until its ink can be read on them', () => {
@@ -72,11 +70,6 @@ test('a team’s pale and dark colors move until its ink can be read on them', (
   for (const mode of ['light', 'dark'])
     for (const role of names('fill', 12))
       assert.ok(ratio(palette[mode].ink, colors[mode](role)) >= 4.5, `${role} in ${mode}`)
-})
-
-test('text on a line is paper or ink, whichever reads', () => {
-  const { light: day, dark: night } = colorsOf(pieScene.picture, { light, dark: { ...dark, action: '#2254b5' } })
-  assert.deepEqual([day('on-line2'), night('on-line2')], ['#ffffff', '#edf3f0'])
 })
 
 test('nothing of Relay’s shows in a team’s pie but the green and the red', () => {
@@ -236,7 +229,7 @@ test('in forced colors a track is one line and its arrowhead is solid', async ()
   const { colors } = picturePaint(pieScene.picture, relay)
   const gap = element('rect', { x: 40, y: 0, width: 19, height: 7, fill: 'paper' })
   const marks = drawingOf(100, 100, track('M0,10L80,10', 'fill2') +
-    arrowhead(90, 10, 'right') + arrowhead(90, 30, 'right', 'line2') + gap)
+    arrowhead(90, 10, 'right') + arrowhead(90, 30, 'right', 'fill2') + gap)
   const markup = inlined(parseMarked(marks.svg, 0), 100, colors, platesFor(light, 'light'))
   await show(`<div class="relay-figure" data-theme="auto"><svg><g data-node="picture">${markup}</g></svg></div>`, {
     forcedColors: 'active',
@@ -248,21 +241,6 @@ test('in forced colors a track is one line and its arrowhead is solid', async ()
   assert.equal(tip[1], 'rgb(0, 0, 0)')
   assert.deepEqual([colored[0], colored[2]], ['rgb(0, 0, 0)', '1.25px'])
   assert.equal(await page.locator('rect').last().evaluate((cut) => getComputedStyle(cut).fill), 'rgb(255, 255, 255)')
-})
-
-test('in forced colors words in a span or without a color of their own can be read', async () => {
-  const { colors } = picturePaint(paintedPieScene.picture, relay)
-  const word = (name, fill, children) => ({ name, attributes: fill ? { fill } : {}, children })
-  const drawing = {
-    viewBox: { x: 0, y: 0, width: 100, height: 100 },
-    attributes: {},
-    children: [word('g', 'fill1', [word('text', '', ['Plain ', word('tspan', 'own0', ['span'])])])],
-  }
-  const markup = inlined(drawing, 100, colors, platesFor(light, 'light'))
-  await show(`<div class="relay-figure" data-theme="auto"><svg><g data-node="picture">${markup}</g></svg></div>`, {
-    forcedColors: 'active',
-  })
-  assert.deepEqual([await painted('text', 'fill'), await painted('tspan', 'fill')], ['#000000', '#000000'])
 })
 
 test('the page has one drawn part with one face in each layout', () => {

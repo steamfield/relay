@@ -69,7 +69,7 @@ async function visiblePie(article) {
   assert.ok(await drawing.getByText('42%', { exact: true }).isVisible())
 }
 
-test('the module worker requests Mermaid once, only after a Git graph, and writes the same bytes as Node', async (t) => {
+test('the module worker never requests Mermaid, and writes the same bytes as Node', async (t) => {
   const page = await openPage(t, await quiet(t))
   const requests = []
   page.on('request', (request) => {

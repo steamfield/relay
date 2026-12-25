@@ -24,10 +24,9 @@ test('the mock’s pie gives the complete view before layout', () => {
 
 // Titles and descriptions.
 
-test('a title on the first line is blanked and leaves the header and every other token in place', () => {
-  const { title, picture } = read('pie showData title Pets\n"Dogs" : 3 %% by hand\ntitle Cats\n')
+test('a later title replaces one on the first line', () => {
+  const { title } = read('pie showData title Pets\n"Dogs" : 3 %% by hand\ntitle Cats\n')
   assert.equal(title, 'Cats')
-  assert.equal(picture.source, 'pie showData           \n"Dogs" : 3           \n          \n')
 })
 
 for (const [what, source, title] of [
@@ -40,10 +39,8 @@ for (const [what, source, title] of [
 
 test('text for screen readers is read in both forms, with Windows line endings', () => {
   const source = 'pie\r\n accTitle: Cats &amp; dogs\r\n accDescr {\r\n  One\r\n  two\r\n }\r\n"a" : 1\r\n'
-  const { accessible, picture } = read(source)
+  const { accessible } = read(source)
   assert.deepEqual(accessible, { title: 'Cats & dogs', description: 'One two' })
-  assert.equal(picture.source.trimEnd().replace(/\s+/g, ' '), 'pie "a" : 1')
-  assert.equal(picture.source.length, source.length)
 })
 
 // Names.
@@ -53,7 +50,7 @@ for (const [what, label, name] of [
   ['Markdown marks', '"`**Late** _parcel_`"', 'Late parcel'],
   ['marks outside a Markdown label', '"**Late**"', '**Late**'],
   ['a line break', '"Late<br/>parcel"', 'Late parcel'],
-  ['a tag Mermaid draws', '"<b>Late</b> parcel"', 'Late parcel'],
+  ['a formatting tag', '"<b>Late</b> parcel"', 'Late parcel'],
   ['a tag it doesn’t', '"<script>late</script>"', '<script>late</script>'],
   ['a link over two lines', '"<a href=\'#\'>Late<br>parcel</a>"', 'Late parcel'],
   ['a Markdown image', '"`![Late](a.png)`"', '![Late](a.png)'],

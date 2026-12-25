@@ -15,8 +15,8 @@ const area = { x: 4, y: 4, width: 120, height: 32 }
 
 test('a dark plate shows its color at the edge and reverses its words', () => {
   const role = rolesOf(paintedPieScene.picture)('pie1')
-  const label = words(['<東京 & "雨">'], 13, 25, { color: wordsOnPlate(role.fill, 'dark') })
-  const marks = read(plate(area, role.fill, 'dark') + label)
+  const label = words(['<東京 & "雨">'], 13, 25, { color: wordsOnPlate(role, 'dark') })
+  const marks = read(plate(area, role, 'dark') + label)
   assert.deepEqual(marks.map(mark => mark.attributes.fill), ['face', 'own0', 'plate', 'onPlate'])
   assert.equal(marks[1].attributes.transform, 'translate(5,5)')
   assert.equal(marks[2].attributes.stroke, 'plateStroke')

@@ -9,8 +9,8 @@ import type { Caption } from './places.js'
 /** Resolves the branch colors in drawing order, including branches beyond Mermaid's eight. */
 export function colorsOf(picture: Picture) {
   const role = rolesOf(picture)
-  const fill = (lane: number) => lane < 8 ? role('git' + lane).fill : 'fill' + (lane + 1)
-  const name = (lane: number) => lane < 8 ? role('gitBranchLabel' + lane).fill : 'ink'
+  const fill = (lane: number) => lane < 8 ? role('git' + lane) : 'fill' + (lane + 1)
+  const name = (lane: number) => lane < 8 ? role('gitBranchLabel' + lane) : 'ink'
   return { role, fill, name }
 }
 
@@ -35,9 +35,9 @@ export function tag(x: number, y: number, width: number, height: number, { role 
   const right = x + width
   const bottom = y + height
   const middle = y + height / 2
-  const stroke = role('tagLabelBorder').fill
+  const stroke = role('tagLabelBorder')
   const points = [pair(x, middle), pair(x + 10, y), pair(right, y), pair(right, bottom), pair(x + 10, bottom)]
-  return element('polygon', { points: points.join(' '), fill: role('tagLabelBackground').fill,
+  return element('polygon', { points: points.join(' '), fill: role('tagLabelBackground'),
     stroke, 'stroke-width': 1.25 }) + element('circle', { cx: x + 9, cy: middle, r: 1.6, fill: stroke })
 }
 
@@ -47,7 +47,7 @@ export function caption(item: Caption, colors: Colors, main: number, turned: boo
   const area = { x: x - width / 2, y: y - height / 2, width, height }
   const { role } = colors
   let ground = ''
-  let color = item.muted ? 'muted' : role('commitLabelColor').fill
+  let color = item.muted ? 'muted' : role('commitLabelColor')
   if (kind === 'name') {
     color = colors.name(lane)
     const dark = lane === main && !color.startsWith('own')
@@ -55,9 +55,9 @@ export function caption(item: Caption, colors: Colors, main: number, turned: boo
       { size, weight, color: dark ? 'onPlate' : color })
   } else if (kind === 'tag') {
     ground = tag(area.x, area.y, width, height, colors)
-    color = role('tagLabelColor').fill
+    color = role('tagLabelColor')
   } else {
-    const fill = role('commitLabelBackground').fill
+    const fill = role('commitLabelBackground')
     if (fill !== 'paper') ground = element('rect', { ...area, fill })
   }
   const baseline = y + size * (0.35 - (lines.length - 1) * 0.65)

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { basename, join, resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import test, { after, before, describe } from 'node:test'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
@@ -14,7 +14,7 @@ import { webServer } from '../scripts/web/server.mjs'
 import { documentedPolicy } from './candidate/serve.mjs'
 
 const project = resolve(import.meta.dirname, '..')
-const packages = ['@mermaid-js/mermaid-base', '@mermaid-js/diagram-pie']
+const packages = ['pie', 'xychart', 'mindmap', 'timeline', 'gitgraph'].map(kind => '@mermaid-js/diagram-' + kind)
 // Only Mermaid's pie renderer writes this class. The language parser has no drawing code.
 const pieRenderer = 'pieOuterCircle'
 
@@ -25,34 +25,32 @@ function directory(t) {
 }
 
 function checkNotices(notices) {
+  assert.ok(!notices.includes('@mermaid-js/mermaid-base'))
   for (const name of packages) {
     const license = readFileSync(join(project, 'node_modules', name, 'LICENSE'), 'utf8').trimEnd()
     assert.ok(notices.includes(`\n${name} 13.0.0\n\n${license}`), name + ' license missing')
   }
 }
 
-test('the packed library includes the drawing module, its dependencies and their licenses', async (t) => {
+test('the packed library includes the chart parsers and their licenses', async (t) => {
   const output = directory(t)
   const archive = await packLibrary({ project, output })
   execFileSync('tar', ['-xzf', archive], { cwd: output })
   const read = (name) => readFileSync(join(output, 'package', name), 'utf8')
   const { dependencies } = JSON.parse(read('package.json'))
-  const drawing = read('dist/picture/mermaid.js')
-  for (const name of packages) {
-    assert.equal(dependencies[name], '13.0.0')
-    assert.ok(drawing.includes(name), name)
-  }
+  assert.ok(!dependencies['@mermaid-js/mermaid-base'])
+  for (const name of packages) assert.equal(dependencies[name], '13.0.0')
   checkNotices(read('THIRD-PARTY-NOTICES.txt'))
 })
 
-test('the VSIX bundles the pie renderer only in its offline worker and includes its licenses', async (t) => {
+test('the VSIX includes parser licenses and leaves out the pie renderer', async (t) => {
   const folder = directory(t)
   const output = join(folder, 'relay.vsix')
   await buildExtension({ output })
   execFileSync('unzip', ['-q', output, '-d', folder])
   const read = (name) => readFileSync(join(folder, 'extension', name), 'utf8')
-  assert.ok(read('worker.cjs').includes(pieRenderer))
-  for (const name of ['host.cjs', 'media/panel.js']) assert.ok(!read(name).includes(pieRenderer), name)
+  for (const name of ['worker.cjs', 'host.cjs', 'media/panel.js'])
+    assert.ok(!read(name).includes(pieRenderer), name)
   checkNotices(read('THIRD-PARTY-NOTICES.txt'))
 })
 
@@ -74,28 +72,15 @@ describe('Read and Playground under /relay/', () => {
     if (output) rmSync(output, { recursive: true, force: true })
   })
 
-  test('the app and worker serve their drawing chunks under the documented policy', async () => {
-    assert.equal(drawings.length, 2)
-    assert.ok(drawings.some((file) => file.startsWith('worker-')))
-    for (const file of ['', 'worker.js', ...drawings]) {
+  test('the app and worker serve no Mermaid renderer under the documented policy', async () => {
+    assert.deepEqual(drawings, [])
+    for (const file of ['', 'worker.js']) {
       const response = await fetch(url + file)
       assert.equal(response.status, 200, file)
       assert.equal(response.headers.get('Content-Security-Policy'), documentedPolicy, file)
       if (file) assert.match(response.headers.get('Content-Type'), /^text\/javascript/)
       await response.arrayBuffer()
     }
-  })
-
-  test('an ordinary diagram loads nothing that draws charts', async (t) => {
-    const page = await browser.newPage()
-    t.after(() => page.close())
-    const requests = []
-    page.context().on('request', (request) => requests.push(new URL(request.url()).pathname))
-    await page.goto(url)
-    await page.locator('[data-pg=article] .relay-map svg:visible').first().waitFor()
-    await page.evaluate(() => new Promise((done) => requestIdleCallback(done)))
-    assert.ok(requests.includes('/relay/worker.js'))
-    assert.deepEqual(requests.filter((path) => drawings.includes(basename(path))), [])
   })
 
   test('Playground recognizes and highlights a bare pie header', async (t) => {

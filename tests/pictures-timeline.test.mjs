@@ -53,11 +53,10 @@ for (const [what, source, sections] of [
 ])
   test(what, () => assert.deepEqual(dataOf(source), { kind: 'timeline', sections }))
 
-test('the direction stays in the source and the title stays outside it', () => {
+test('a timeline keeps its direction and title', () => {
   const { title, picture } = read('timeline TD\n  title Two years\n  2023 : First order')
   assert.equal(title, 'Two years')
   assert.equal(picture.data.runsDown, true)
-  assert.equal(picture.source.trim().replace(/\s+/g, ' '), 'timeline TD 2023 : First order')
 })
 
 // What an author hears
@@ -236,7 +235,6 @@ for (const [what, source, next] of [
 test('LR stays in the header when the phone turns time downward', async () => {
   const { picture, layouts } = await draw('timeline LR\n Jan : First')
   assert.equal(layouts.compact.width, 328)
-  assert.equal(picture.source, 'timeline LR\n Jan : First')
   assert.deepEqual(picture.data.sections, [{ name: '', periods: [{ name: 'Jan', events: ['First'] }] }])
   assert.deepEqual([...layouts.compact.picture.svg.matchAll(/>([^<]+)<\/text>/g)].map((m) => m[1]),
     ['Jan', 'First'])

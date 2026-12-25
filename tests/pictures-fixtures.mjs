@@ -21,11 +21,6 @@ export const pieSource = `pie showData
 %%@view calls
 %%@summary "Why people called this month."
 `
-/** What Mermaid gets: every title and command is blanked, so each token keeps its place. */
-export const pieDrawn = pieSource
-  .replace('title Why customers call', (title) => ' '.repeat(title.length))
-  .replace(/^%%@.*$/gm, (command) => ' '.repeat(command.length))
-
 /** The view as `toView` returns it. Layout takes it as it is. */
 export const pieView = {
   type: 'picture',
@@ -54,7 +49,6 @@ export const pieView = {
   story: null,
   picture: {
     kind: 'pie',
-    source: pieDrawn,
     options: {},
     own: [],
     data: {
@@ -123,7 +117,7 @@ export const paintedPieScene = {
   ),
 }
 
-/** A drawing whose view box doesn’t start at 0 and has a font size on its root, as a timeline and a Git graph do. */
+/** A drawing whose view box doesn’t start at 0 and has a font size on its root. */
 export const shiftedDrawing =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 40 200 100" font-family="system-ui, sans-serif" font-size="16">' +
   '<rect x="-10" y="40" width="200" height="100" fill="@fill1" stroke="@stroke" stroke-width="1.25"/>' +

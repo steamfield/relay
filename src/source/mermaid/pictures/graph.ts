@@ -15,7 +15,7 @@ export interface PictureGraph extends Graph {
   picture: Picture
 }
 
-/** What Relay knows about reading one type Mermaid draws. */
+/** What Relay knows about reading one chart. */
 export interface PictureReader {
   /** The word the source starts with, and what can follow it. Mermaid wants these capitals. */
   header: RegExp
@@ -39,21 +39,10 @@ export interface PictureParts {
   settings: Settings
   /** The title written among the statements, which wins over the one in the front matter. */
   title: string
-  /** What Mermaid draws. */
-  drawn: string
   data: PictureData
   /** What `pictureText` left out of the labels. */
   ignored: ReadonlySet<string>
   warnings: Notice[]
-}
-
-const blank = (text: string) => text.replace(/[^\r\n]/g, ' ')
-
-/** Blanks everything outside these ranges, which are in source order, so each token keeps its place. */
-export function only(code: string, ranges: Range[]): string {
-  let kept = ''
-  for (const { start, end } of ranges) kept += blank(code.slice(kept.length, start)) + code.slice(start, end)
-  return kept + blank(code.slice(kept.length))
 }
 
 /**
@@ -87,7 +76,7 @@ export function pictureGraph(parts: PictureParts): PictureGraph {
     warnings: inOrder([...settings.warnings, ...leftOut, ...parts.warnings]),
     statements: statements.map(({ range }) => ({ range: locate(range), end: range.end })),
     nodes: [onlyPart(kind, headerRange)], groups: [], edges: [], mentions: [], styles: noStyles(),
-    picture: { kind, options: settings.options, own: settings.own, data, source: parts.drawn },
+    picture: { kind, options: settings.options, own: settings.own, data },
   }
   for (const { type, range } of statements)
     if (type === 'AccTitle' || type === 'AccDescr') addAccessible(graph, { type, range }, source, locate)

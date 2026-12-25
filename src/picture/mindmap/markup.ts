@@ -16,9 +16,9 @@ export function markup(picture: Picture, places: Place[]) {
   const plates = places.map(({ topic, link, ...area }) => {
     const { depth, scale, lines, size, weight } = topic
     const look: PlateLook = depth > 1 ? 'edge' : !depth && dark ? 'dark' : 'filled'
-    const fill = role(depth ? 'cScale' + scale : 'git0').fill
+    const fill = role(depth ? 'cScale' + scale : 'git0')
     const color = look === 'edge' ? 'ink' : look === 'dark' ? 'onPlate' :
-      role(depth ? 'cScaleLabel' + scale : 'gitBranchLabel0').fill
+      role(depth ? 'cScaleLabel' + scale : 'gitBranchLabel0')
     return namedPlate(area, lines, fill, look, { color, size, weight })
   })
   return links.join('') + plates.join('')
