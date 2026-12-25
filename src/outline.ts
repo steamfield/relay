@@ -27,6 +27,9 @@ export const labelLine = 15
 /** The same for the text of a message, which is a size larger. */
 export const messageLine = 16
 
+/** The room a participant's name keeps below it for a state. */
+export const statusLine = 24
+
 type Shape = Part['shape']
 type Bounds = Point & { w: number; h: number }
 

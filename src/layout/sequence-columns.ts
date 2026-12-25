@@ -1,6 +1,7 @@
 /** Finds the columns of a sequence: how wide its names are and how far apart its lifelines stand. */
 import { heading, insideText } from '../contract.js'
 import type { Box, Edge, Part, SequenceGeometry, View } from '../contract.js'
+import { statusLine } from '../outline.js'
 import { measure, minimumWidth, textWidth } from './measure.mjs'
 import { footerWidth, ownerText, sheetsOf, wordWidth } from './type.mjs'
 
@@ -196,7 +197,7 @@ function wideNames({ nodes }: View, centers: number[], widths: number[]): Box[] 
   )
   const base = Math.max(...measured.map((box) => box.h))
   return measured.map((box, i) => {
-    const h = base + (nodes[i].status ? 24 : 0)
+    const h = base + (nodes[i].status ? statusLine : 0)
     const down = Math.floor((base - box.h) / 2) + (nodes[i].shape === 'cylinder' ? 5 : 0)
     const detailY = box.details.length ? box.detailY + down : h
     const w = widths[i]

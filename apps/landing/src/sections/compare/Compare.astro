@@ -13,13 +13,13 @@ import payment from "../../diagrams/payment.md?raw";
 import { publish } from "../../diagrams/publish";
 import FoldButton from "./FoldButton.astro";
 import { countThrough, listFirstDiagram, listInOrder } from "./listing";
-import { relayStill } from "./still";
+import { relayStill, sequenceStill } from "./still";
 
 const relay = relayStill(await publish(checkout, { id: "compare", width: 768 }));
 const listing = listFirstDiagram(checkout);
 /** About as many of Relay's lines as fit beside the drawing. */
 const shownCommands = countThrough(2, listing.relay);
-const sequence = relayStill(await publish(payment, { id: "compare-sequence", width: 768 }));
+const sequence = sequenceStill(await publish(payment, { id: "compare-sequence", width: 768 }));
 
 const examples = [
   { value: "flowchart", label: "Flowchart" },

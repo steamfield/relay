@@ -1,4 +1,5 @@
 /** Compiles a Markdown example into the figures a section shows. Runs only at build time. */
+import type { Diagram } from "@steamfield/relay";
 import { type PreparedRoot, type PublishOptions, prepareDocument } from "@steamfield/relay/publish";
 import { compileError, misfitError, paletteError, problemOf } from "./problem";
 import { type StepTimes, timesOf } from "./times";
@@ -10,15 +11,20 @@ export type PublishedDiagram = {
   times: StepTimes;
 };
 
+/** A published figure with what it draws, for a picture of it that never plays. */
+export type PublishedRoot = PublishedDiagram & { scene: Diagram };
+
 export type DiagramOptions = Pick<PublishOptions, "colors" | "plain" | "width"> & {
   id: string;
   mustFit?: boolean;
 };
 
-function publishedRoot({ html, views }: PreparedRoot): PublishedDiagram {
+function publishedRoot({ html, views }: PreparedRoot): PublishedRoot {
+  const [first] = views;
+  if (!first) throw new Error("A published figure has no diagram in it.");
   const times: StepTimes = {};
   for (const { scene } of views) times[scene.path] = timesOf(scene);
-  return { html, times };
+  return { html, scene: first.scene, times };
 }
 
 /**
@@ -35,7 +41,7 @@ function publishedRoot({ html, views }: PreparedRoot): PublishedDiagram {
 export async function publishAll(
   markdown: string,
   { id, width, colors, plain, mustFit = false }: DiagramOptions,
-): Promise<[PublishedDiagram, ...PublishedDiagram[]]> {
+): Promise<[PublishedRoot, ...PublishedRoot[]]> {
   const result = await prepareDocument(markdown, {
     instanceId: id,
     theme: "auto",
@@ -66,10 +72,7 @@ export async function publishAll(
  *
  * @throws {Error} When `publishAll` does.
  */
-export async function publish(
-  markdown: string,
-  options: DiagramOptions,
-): Promise<PublishedDiagram> {
+export async function publish(markdown: string, options: DiagramOptions): Promise<PublishedRoot> {
   const [first] = await publishAll(markdown, options);
   return first;
 }
