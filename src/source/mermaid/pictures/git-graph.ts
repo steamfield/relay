@@ -14,6 +14,7 @@ import { checkCount, trimmed } from '../reading.js'
 import { commonRepair, type Problem } from '../repairs.js'
 import { readSettings } from '../settings.js'
 import { withLabels, type GitCommit, type GitModel } from './git-graph-labels.js'
+import { parentsOf } from './git-graph-parents.js'
 import { only, pictureGraph, placed, type PictureGraph, type PictureReader } from './graph.js'
 
 /** A Git graph Mermaid accepted. */
@@ -156,10 +157,11 @@ function readCommit(commit: GitCommit, before: readonly PictureCommit[], tree: G
   const id = node.type === 'Commit' || node.type === 'Merge' ? read(node.commitId) : undefined
   const message = node.type === 'Commit' ? read(node.message) : undefined
   const tags = 'tags' in node ? node.tags.map((tag) => readWords(tag, tree)).filter(Boolean) : []
-  const isReversed = (commit.customType ?? commit.type) === 'REVERSE'
+  const type = commit.customType ?? commit.type
   const written = {
     ...(id && { id }), ...(message && { message }), branch: shown(commit.branch), tags,
-    ...(isReversed && { reversed: true as const }),
+    ...(type === 'REVERSE' && { reversed: true as const }),
+    ...(type === 'HIGHLIGHT' && { highlighted: true as const }),
   }
   if (node.type === 'Merge') return { ...written, merges: shown(node.branch.value) }
   if (node.type !== 'CherryPick') return written
@@ -174,11 +176,15 @@ function readCommits(tree: GitTree): PictureCommit[] {
   const { model, statements, header, locate } = tree
   if (!model.commits.length)
     fail('E_UNSUPPORTED', locate(header), 'This Git graph has no commits.', 'Add commit id: "Start".')
+  const ancestry = parentsOf(tree.document, model)
   const commits: PictureCommit[] = []
   for (const commit of model.commits) {
     const { range } = statements.get(commit.astId)!
     checkCount(commits.length + 1, pictureTypes.gitGraph.limits.commits, 'commits', locate(range))
-    commits.push(readCommit(commit, commits, tree))
+    const written = readCommit(commit, commits, tree)
+    const parents = ancestry[commits.length]
+    if (parents) written.parents = parents
+    commits.push(written)
   }
   return commits
 }
@@ -226,7 +232,10 @@ function readGitGraph(source: string): PictureGraph {
   const settings = readSettings('gitGraph', source, locate)
   const tree = parseGit(source, locate, settings.options)
   const ignored = new Set<string>()
-  const data: PictureData = { kind: 'gitGraph', branches: readBranches(tree), commits: readCommits(tree) }
+  const { direction } = tree.model
+  const data: PictureData = {
+    kind: 'gitGraph', ...(direction !== 'LR' && { direction }), branches: readBranches(tree), commits: readCommits(tree),
+  }
   return pictureGraph({
     source, header: tree.header, statements: tree.document.children, locate, settings, ignored,
     title: readTitle(tree, ignored), data, drawn: drawnOf(tree, settings.options), warnings: repeatedIds(tree),

@@ -73,7 +73,8 @@ export const timeline: PictureReader = {
     return pictureGraph({
       source, header: header!, statements: ast.children, locate, settings, ignored, warnings: [],
       title: title?.type === 'Title' ? label(code, title, locate, ignored) : '',
-      data: { kind: 'timeline', sections }, drawn: only(code, [header!, ...drawn.map(({ range }) => range)]),
+      data: { kind: 'timeline', ...(model.direction === 'TD' && { runsDown: true }), sections },
+      drawn: only(code, [header!, ...drawn.map(({ range }) => range)]),
     })
   },
 }

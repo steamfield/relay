@@ -60,10 +60,10 @@ describe('labels that Relay adds', () => {
     )
     const { data, source: drawn } = await pictureOf(source)
     assert.deepEqual(data.commits.slice(3), [
-      { branch: 'main', tags: [], merges: 'b' },
+      { branch: 'main', tags: [], merges: 'b', parents: [0, 2] },
       { id: 'C', branch: 'c', tags: [] },
-      { branch: 'c', tags: [], copies: 'Commit 3' },
-      { branch: 'c', tags: ['Kept'], copies: 'M' },
+      { branch: 'c', tags: [], copies: 'Commit 3', parents: [4, 2] },
+      { branch: 'c', tags: ['Kept'], copies: 'M', parents: [5, 1] },
     ])
     assert.equal(drawn, source)
   })
@@ -80,7 +80,7 @@ describe('labels that Relay adds', () => {
       const { layouts, picture } = value(await compile(source))
       assert.deepEqual(picture.data.commits, [
         { branch: 'main', tags: [] }, { id: words, branch: 'b', tags: [] },
-        { branch: 'main', tags: [], copies: words }, { id: 'M', branch: 'main', tags: [] },
+        { branch: 'main', tags: [], copies: words, parents: [0, 1] }, { id: 'M', branch: 'main', tags: [] },
       ])
       assert.deepEqual(texts(layouts.wide.picture), ['main', 'b', words, 'Copy of ' + words, 'M'])
     })

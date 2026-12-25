@@ -65,7 +65,7 @@ for (const [what, source, title] of [
 
 test('an axis written again replaces the title, and only new names replace the names', () => {
   const { x, y } = dataOf('xychart\nx-axis "One" [a]\nx-axis "Two"\ny-axis "Old" 0 --> 3\ny-axis 0 --> 4\nline [1]')
-  assert.deepEqual([x, y], [{ title: 'Two', names: ['a'] }, { title: '' }])
+  assert.deepEqual([x, y], [{ title: 'Two', names: ['a'] }, { title: '', range: [0, 4] }])
 })
 
 test('colors belong to the series in the order they are written', () => {
@@ -105,7 +105,7 @@ test('a list of colors with something else in it keeps the colors, says so and n
 
 test('values are where Mermaid plots them on an axis of numbers', () => {
   const { x, series } = dataOf('xychart\nx-axis 0 --> 10\nline [1, 2, 3]\nline [4, -0]')
-  assert.deepEqual(x, { title: '' })
+  assert.deepEqual(x, { title: '', range: [0, 10] })
   assert.deepEqual(series.map(({ points }) => points),
     [[{ x: '0', y: 1 }, { x: '5', y: 2 }, { x: '10', y: 3 }], [{ x: '0', y: 4 }, { x: '10', y: 0 }]])
 })
@@ -143,7 +143,7 @@ test('a name with the hidden character in it stays different from the ones Relay
 
 test('series above and below an axis are all placed on the last one', () => {
   const { picture } = read('xychart\nx-axis [A, B]\nbar [1, 2]\nx-axis 0 --> 10\nline [3, 4]')
-  assert.deepEqual(picture.data.x, { title: '' })
+  assert.deepEqual(picture.data.x, { title: '', range: [0, 10] })
   for (const { points } of picture.data.series) assert.deepEqual(points.map(({ x }) => x), ['0', '10'])
   assert.match(picture.source, /^xychart\nx-axis \[A, B\]\nx-axis 0 --> 10\nbar/)
 })

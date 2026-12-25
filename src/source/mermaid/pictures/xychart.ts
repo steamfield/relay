@@ -7,7 +7,7 @@ import { checkCount, notices, trimmed } from '../reading.js'
 import { readSettings } from '../settings.js'
 import { pictureGraph, type PictureGraph, type PictureReader } from './graph.js'
 import { withDifferentNames } from './xychart-axes.js'
-import { rangeLine } from './xychart-range.js'
+import { extendedRange, rangeLine } from './xychart-range.js'
 import { beforeAxis, checkNumbers, parseChart, placesAxis, type ChartData, type ChartTree } from './xychart-tree.js'
 import { rangeWarnings, seriesWarnings } from './xychart-warnings.js'
 
@@ -72,13 +72,18 @@ function readSeries({ model, axes, plots, code, locate }: ChartTree, read: ReadL
 function readData(tree: ChartTree, read: ReadLabel): ChartData {
   const { axes } = tree
   const last = (axis: 'x' | 'y') => axes.findLast((node) => node.axis === axis)
-  const names = placesAxis(axes)?.categories
-  return {
-    kind: 'xychart',
-    x: { title: read(last('x')?.title), ...(names && { names: names.map((name) => read(name, true)) }) },
-    y: { title: read(last('y')?.title) },
-    series: readSeries(tree, read),
+  const { categories: names, data: numbers } = placesAxis(axes) ?? {}
+  const range = axes.findLast((node) => node.axis === 'y' && node.data)?.data
+  const x: ChartData['x'] = { title: read(last('x')?.title) }
+  if (names) x.names = names.map((name) => read(name, true))
+  if (numbers) x.range = [Number(numbers.min) || 0, Number(numbers.max) || 0]
+  const y: ChartData['y'] = { title: read(last('y')?.title) }
+  const series = readSeries(tree, read)
+  if (range) {
+    const [from, to] = extendedRange(series, range)
+    y.range = [Number(from) || 0, Number(to) || 0]
   }
+  return { kind: 'xychart', x, y, series }
 }
 
 /** Adds what Mermaid has to be told: names that are all different, and the range that makes bars start at zero. */
@@ -100,10 +105,12 @@ function readXyChart(source: string): PictureGraph {
   const ignored = new Set<string>()
   const read = labelReader(tree, ignored)
   const data = readData(tree, read)
+  const settings = readSettings('xychart', source, locate, data.series.map(({ type }) => type))
+  if ((tree.model.orientation ?? settings.options.chartOrientation) === 'horizontal') data.isLying = true
   const others = tree.warnings.filter(({ code }) => code !== beforeAxis)
   return pictureGraph({
     source, header, statements: document.children, locate, ignored, data,
-    settings: readSettings('xychart', source, locate, data.series.map(({ type }) => type)),
+    settings,
     title: readTitle(tree, read), drawn: drawnSource(tree, data.series),
     warnings: [...seriesWarnings(tree, data), ...rangeWarnings(tree, data.series), ...notices(others, locate)],
   })

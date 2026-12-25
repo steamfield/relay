@@ -22,9 +22,9 @@ test('the payments history keeps authored names and gives only the drawing extra
       { id: 'Basket', branch: 'main', tags: [] },
       { id: 'Card form', branch: 'payments', tags: [] },
       { id: 'Refunds', branch: 'payments', tags: ['Trial'] },
-      { message: 'Fix the totals', branch: 'main', tags: [] },
+      { message: 'Fix the totals', branch: 'main', tags: [], parents: [1] },
       { branch: 'main', tags: [] },
-      { merges: 'payments', branch: 'main', tags: ['Version 1'] },
+      { merges: 'payments', branch: 'main', tags: ['Version 1'], parents: [5, 3] },
     ],
   })
   assert.equal(picture.source, `gitGraph
@@ -70,7 +70,7 @@ commit id:"Undo" type:REVERSE`)
     commits: [
       { id: 'Start', branch: 'trunk', tags: [] },
       { message: '`**Fix**`<br>', branch: 'tax rules', tags: [] },
-      { id: 'Undo', branch: 'trunk', tags: [], reversed: true },
+      { id: 'Undo', branch: 'trunk', tags: [], reversed: true, parents: [0] },
     ],
   })
 })
@@ -87,9 +87,9 @@ test('a copy gets a readable tag only when the author left the tag out', () => {
   const picture = read(copies + tagged)
   assert.equal(picture.source, copies + ` tag:'copy'` + tagged)
   assert.deepEqual(picture.data.commits.slice(2), [
-    { branch: 'main', copies: 'Card form', tags: [] },
-    { branch: 'main', copies: 'Card form', tags: ['Trial'] },
-    { branch: 'main', copies: 'Card form', tags: [] },
+    { branch: 'main', copies: 'Card form', tags: [], parents: [0, 1] },
+    { branch: 'main', copies: 'Card form', tags: ['Trial'], parents: [2, 1] },
+    { branch: 'main', copies: 'Card form', tags: [], parents: [3, 1] },
   ])
 })
 

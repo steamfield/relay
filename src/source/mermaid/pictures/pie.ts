@@ -109,7 +109,7 @@ function readPie(source: string): PictureGraph {
   const tooLarge = model.warnings.filter(({ code }) => code === 'PIE_VALUE_TOO_LARGE')
   return pictureGraph({
     source, header, statements: document.children, locate, settings, ignored,
-    title: readTitle(tree, ignored), data: { kind: 'pie', slices },
+    title: readTitle(tree, ignored), data: { kind: 'pie', ...(model.showData && { showsValues: true }), slices },
     drawn: only(code, [header, ...document.children.filter(isSlice).map(({ range }) => range)]),
     warnings: [...repeatedSlices(tree, slices), ...notices(tooLarge, locate)],
   })

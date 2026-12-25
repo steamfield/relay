@@ -71,7 +71,7 @@ const numeric = 'x-axis 0 --> 10\nbar [8, 9, 7]\nline [2, 4]'
 
 test('each series spans the entire numeric axis independently', () => {
   assert.deepEqual(chart(numeric).data, {
-    kind: 'xychart', x: { title: '' }, y: { title: '' },
+    kind: 'xychart', x: { title: '', range: [0, 10] }, y: { title: '' },
     series: [
       { type: 'bar', name: '', points: [{ x: '0', y: 8 }, { x: '5', y: 9 }, { x: '10', y: 7 }] },
       { type: 'line', name: '', points: [{ x: '0', y: 2 }, { x: '10', y: 4 }] },

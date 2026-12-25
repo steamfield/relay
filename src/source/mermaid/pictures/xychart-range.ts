@@ -53,6 +53,19 @@ export function valuesOutside(series: PictureSeries[], { min, max }: { min: stri
   return valuesOf(series).filter((value) => distance(value) > 0).toSorted((a, b) => distance(b) - distance(a))
 }
 
+/** Extends an author's range to include every point, keeping the spelling of unchanged ends. */
+export function extendedRange(series: PictureSeries[], range: NonNullable<WrittenAxis['range']>): [string, string] {
+  const falls = Number(range.min) > Number(range.max)
+  let [least, most] = falls ? [range.max, range.min] : [range.min, range.max]
+  const outside = valuesOutside(series, range)
+  const low = Math.min(...outside, Number(least))
+  const high = Math.max(...outside, Number(most))
+  if (low < Number(least)) least = plain(low)
+  if (high > Number(most)) most = plain(high)
+  // On a falling axis the longest bar would stand for the smallest value.
+  return falls && !series.some(({ type }) => type === 'bar') ? [most, least] : [least, most]
+}
+
 /**
  * Returns the line that gives Mermaid the range, or nothing when its own is right. It repeats the title, because an
  * axis written again loses it. A range that leaves out a value becomes longer, because Mermaid draws a bar outside
@@ -66,15 +79,8 @@ export function rangeLine(series: PictureSeries[], { title, range }: WrittenAxis
     const { low, high } = roundRange(valuesOf(series))
     return line(plain(low || justUnderZero(high)), plain(high))
   }
-  const falls = Number(range.min) > Number(range.max)
-  let [least, most] = falls ? [range.max, range.min] : [range.min, range.max]
-  const outside = valuesOutside(series, range)
-  const low = Math.min(...outside, Number(least))
-  const high = Math.max(...outside, Number(most))
-  if (low < Number(least)) least = plain(low)
-  if (high > Number(most)) most = plain(high)
-  if (hasBars && Number(least) === 0 && Number(most) > 0) least = plain(justUnderZero(Number(most)))
-  // On an axis from high to low Mermaid would draw the longest bar for the smallest value.
-  const written = falls && !hasBars ? [most, least] : [least, most]
+  const written = extendedRange(series, range)
+  if (hasBars && Number(written[0]) === 0 && Number(written[1]) > 0)
+    written[0] = plain(justUnderZero(Number(written[1])))
   return written[0] === range.min && written[1] === range.max ? undefined : line(written[0], written[1])
 }
