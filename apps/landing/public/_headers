@@ -7,14 +7,19 @@
 /_astro/*
   Cache-Control: public, max-age=86400
 
+# Cloudflare adds its analytics script to every page of the zone, and the privacy page says what this site
+# sends, so scripts come only from here. `no-transform` would keep that script out too, but it also turns
+# off compression.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
+  Content-Security-Policy: script-src 'self' 'unsafe-inline'
 
 # Playground promises that a diagram stays in the browser. This policy is what holds it to that: no
 # request can go anywhere but here. scripts/web/server.mjs sends the same one.
 /playground/*
   ! Referrer-Policy
   Referrer-Policy: no-referrer
+  ! Content-Security-Policy
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'

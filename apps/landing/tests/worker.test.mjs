@@ -71,7 +71,13 @@ test("a page is checked for changes and can't be framed", async () => {
   assert.equal(headers.get("referrer-policy"), "strict-origin-when-cross-origin");
   assert.equal(headers.get("x-frame-options"), "DENY");
   assert.match(headers.get("cache-control"), /max-age=0/);
-  assert.equal(headers.get("content-security-policy"), null);
+});
+
+test("a page runs only this site's scripts, so Cloudflare can't add its analytics", async () => {
+  for (const path of ["/", "/docs/", "/privacy/", "/no-such-page/"]) {
+    const policy = (await get(path)).headers.get("content-security-policy");
+    assert.equal(policy, "script-src 'self' 'unsafe-inline'", path);
+  }
 });
 
 test("a file with a hash in its name is kept for a day, and so is a missing one", async () => {
