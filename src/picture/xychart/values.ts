@@ -1,0 +1,119 @@
+/** Finds clear space for amounts and point labels. */
+import type { Picture } from '../../contract.js'
+import { wordsWidth, wrapped } from '../drawing/measure.js'
+import type { Area } from '../drawing/print.js'
+import type { Bars } from './bars.js'
+import type { Lines } from './lines.js'
+import type { Plot } from './names.js'
+import { numbers, type Scales } from './scale.js'
+
+interface Caption extends Area {
+  lines: string[]
+  inside?: number
+  point?: number
+  annotation?: boolean
+}
+
+function touches(a: Area, b: Area) {
+  return a.x < b.x + b.width + 2 && b.x < a.x + a.width + 2 &&
+    a.y < b.y + b.height + 2 && b.y < a.y + a.height + 2
+}
+
+type Point = { x: number, y: number }
+
+function crosses(box: Area, a: Point, b: Point, gap: number) {
+  // Clip the segment to the box along each dimension, keeping the same interval on both.
+  let start = 0
+  let end = 1
+  for (const axis of ['x', 'y'] as const) {
+    const near = box[axis] - gap - a[axis]
+    const far = box[axis] + (axis === 'x' ? box.width : box.height) + gap - a[axis]
+    const delta = b[axis] - a[axis]
+    if (!delta) {
+      if (near > 0 || far < 0) return false
+    } else {
+      start = Math.max(start, (delta > 0 ? near : far) / delta)
+      end = Math.min(end, (delta > 0 ? far : near) / delta)
+    }
+  }
+  return start <= end
+}
+
+function clear(box: Area, lines: Lines, taken: Caption[], gap: number) {
+  return !taken.some(other => touches(box, other)) &&
+    !lines.some(({ dots }) => dots.some((dot, i) => crosses(box, dots[i - 1] ?? dot, dot, gap)))
+}
+
+function amounts(bars: Bars, lines: Lines, lying: boolean, outside: boolean, plot: Plot) {
+  const taken: Caption[] = []
+  const bottomPadding = bars.some(b => b.amount < 0) ? 24 : 2
+  const bottom = plot.y + plot.height + (lying ? 0 : bottomPadding)
+  const texts = numbers(bars.map(bar => bar.amount))
+  for (const [i, bar] of bars.entries()) {
+    const { end, center, thick, length, amount } = bar
+    const width = wordsWidth(texts[i], 14, 600)
+    const height = 14
+    const along = lying ? width : height
+    const across = lying ? height : width
+    const sign = (amount < 0 ? -1 : 1) * (lying ? 1 : -1)
+    for (const inside of [false, true]) {
+      if (inside && (outside || length < along + 10 || thick < across + 2)) break
+      const at = end + sign * (inside ? -along / 2 - 8 : along / 2 + (lying ? 8 : 10))
+      const x = (lying ? at : center + (inside ? 2 : 0)) - width / 2
+      const y = (lying ? center + (inside ? 2 : 0) : at) - height / 2
+      const box = { x, y, width, height }
+      if (x < (lying ? plot.x - 6 : plot.x) || x + width > plot.outerWidth - 2 ||
+        y < (lying ? plot.y : plot.y - 24) || y + height > bottom) continue
+      if (!inside && bars.some(b => b !== bar && touches(box, b.face))) continue
+      const middle = { x: x + width / 2, y: y + height / 2, width: 0, height: 0 }
+      // A sloping line can pass just beyond a corner while the number itself is clear.
+      const letters = { ...box, x: x + 3, width: width - 6 }
+      if (!clear(letters, lines, taken, 6) || !clear(middle, lines, [], 14)) continue
+      taken.push({ ...box, lines: [texts[i]], inside: inside ? bar.id : undefined })
+      break
+    }
+  }
+  return taken
+}
+
+function beside(dot: Point, text: string, plot: Plot, free: (box: Area) => boolean) {
+  const right = plot.x + plot.width
+  const bottom = plot.y + plot.height
+  for (const limit of [plot.width, Math.min(120, plot.width / 2), 64]) {
+    const lines = wrapped(text, limit, 13)
+    const width = Math.max(...lines.map(s => wordsWidth(s, 13)))
+    const height = lines.length * 17
+    for (let distance = 12; distance < Math.max(plot.width, plot.height); distance += 10) {
+      for (const [dx, dy] of [[0, -1], [0, 1], [1, 0], [-1, 0], [1, -1], [-1, 1], [1, 1], [-1, -1]]) {
+        const x = Math.max(plot.x, Math.min(right - width, dot.x - width / 2 + dx * (distance + width / 2)))
+        const y = Math.max(plot.y, Math.min(bottom - height, dot.y - height / 2 + dy * (distance + height / 2)))
+        if (x + width <= right && y + height <= bottom && free({ x, y, width, height }))
+          return { x, y, width, height, lines }
+      }
+    }
+  }
+}
+
+/** Leaves an amount in the table when neither side of the end is clear. */
+export function captions(bars: Bars, lines: Lines, plot: Plot, s: Scales, options: Picture['options'], lying: boolean) {
+  const taken = s.bars === 1 && options.showDataLabel !== false
+    ? amounts(bars, lines, lying, !!options.showDataLabelOutsideBar, plot) : []
+  const base = plot.value(s.axis.zero)
+  const free = (box: Area) => {
+    const start = lying ? box.x : box.y
+    return (start > base + 3 || start + (lying ? box.width : box.height) < base - 3) &&
+      !bars.some(b => touches(box, b.face) || touches(box, b.color)) && clear(box, lines, taken, 10)
+  }
+  for (const { label, center, end } of bars) {
+    if (!label) continue
+    const tip = lying ? { x: end, y: center } : { x: center, y: end }
+    const place = beside(tip, label, plot, free)
+    if (place) taken.push({ ...place, annotation: true })
+  }
+  for (const { id, dots } of lines) for (const dot of dots) {
+    if (!dot.label) continue
+    const place = beside(dot, dot.label, plot, free)
+    if (place) taken.push({ ...place, point: id, annotation: true })
+  }
+  return taken
+}
