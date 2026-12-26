@@ -44,14 +44,12 @@
         "command": "relay.openSidePreview",
         "title": "Open Side Preview",
         "category": "Relay",
-        "icon": "$(open-preview)",
-        "enablement": "editorLangId == markdown"
+        "icon": "$(open-preview)"
       },
       {
         "command": "relay.showAllViews",
         "title": "Show All Views",
-        "category": "Relay",
-        "enablement": "editorLangId == markdown"
+        "category": "Relay"
       },
       {
         "command": "relay.insertDiagram",
@@ -69,8 +67,25 @@
       "editor/title": [
         {
           "command": "relay.openSidePreview",
-          "when": "editorLangId == markdown",
+          "when": "resourceLangId == markdown",
           "group": "navigation@5"
+        },
+        {
+          "command": "relay.showAllViews",
+          "when": "resourceLangId == markdown",
+          "group": "navigation@6"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "relay.openSidePreview",
+          "when": "resourceLangId == markdown",
+          "group": "relay@5"
+        },
+        {
+          "command": "relay.showAllViews",
+          "when": "resourceLangId == markdown",
+          "group": "relay@6"
         }
       ]
     },
