@@ -137,6 +137,7 @@ Scaffold: 7e30f0323900a53ad2d9b8f71b4af8351aff5ad6
 - Lane 2a: accepted that `flowchart-plans.ts` holds the choice of plans, that a label without measured text is skipped where the old code would have crashed, and that `attach` builds new routes. The shared heading rectangle is `drawnHeading`, because `headings.ts` has a `headingArea` that starts 1 px higher.
 - Lane 2b: accepted that `repairs` returns `registrations` and `cancel`, which keeps the order things are disposed in, and that Read's download status stays until another document opens. If the extension forgets to cancel its repair workers, no test fails: the test process never exits. That was so before this change.
 - Final review, by Codex: six findings. Fixed: the clean script no longer asks `import.meta.main`, which Node 24.0 and 24.1 don't have; a test covers a `dist` it can't read; and no module in `src/` may import Relay by its package name, which the folder rules didn't see. Rejected: keeping Read's download status when a later document fails to open, because it reports one click and the button comes back; and a figure whose own `data-fit` is missing while a nested one has it, because Relay writes it on every figure.
+- Gates at `a3e00a5e`: `rr verify`, `rr cli` and `rr landing` pass. The 0.2.0 candidate's `candidate:check` passes on `prod` (46 passed, and 4 skipped), and `candidate:desktop` passes in both trust modes.
 
 ## Follow-ups
 
