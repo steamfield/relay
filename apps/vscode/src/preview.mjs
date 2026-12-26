@@ -40,6 +40,7 @@ export function preview(context, initial, { notice, save, span }, closed) {
   let generation = 0,
     ticket,
     doc,
+    version,
     column,
     watcher,
     status,
@@ -55,7 +56,7 @@ export function preview(context, initial, { notice, save, span }, closed) {
       !disposed &&
       matches(ticket, key) &&
       !doc.isClosed &&
-      doc.version === key.version &&
+      doc.version === version &&
       doc.uri.toString() === key.uri
     )
   }
@@ -81,14 +82,19 @@ export function preview(context, initial, { notice, save, span }, closed) {
     const next = await jobs.request(doc, key, { op: 'preview', ...drawing(doc) })
     if (!next || !valid(next.ticket)) return
     if (next.error) {
-      ticket = undefined
       console.error('Relay preview failed', next.cause)
-      post({ op: 'error', message: next.error })
+      failed(next.error)
       return
     }
     result = next
     show()
   }
+  function failed(message) {
+    ticket = undefined
+    status = { op: 'error', message }
+    post(status)
+  }
+  const unavailable = () => status?.op === 'pending'
   function missing(message) {
     reading++
     clearTimeout(timer)
@@ -106,7 +112,11 @@ export function preview(context, initial, { notice, save, span }, closed) {
       return
     }
     if (request !== reading || next.isClosed || next.languageId !== 'markdown') return
-    if (next !== doc || !valid(ticket)) refresh(next)
+    // VS Code closes and reopens documents by itself. The same text keeps its drawing, step and playback.
+    if (result && !status && doc.version === version && next.getText() === doc.getText()) {
+      doc = next
+      version = next.version
+    } else if (next !== doc || !valid(ticket)) refresh(next)
   }
   function follow(next, viewColumn) {
     reading++
@@ -122,6 +132,7 @@ export function preview(context, initial, { notice, save, span }, closed) {
   function refresh(next, delay = 0, clear = false) {
     clearTimeout(timer)
     doc = next
+    version = doc.version
     status = selected = result = undefined
     post({ op: 'pending', clear })
     panel.title = 'Relay · ' + basename(doc.fileName)
@@ -129,14 +140,13 @@ export function preview(context, initial, { notice, save, span }, closed) {
       panel: session,
       generation: ++generation,
       uri: doc.uri.toString(),
-      version: doc.version,
+      version,
     })
     timer = setTimeout(
       () =>
         compile(key).catch((error) => {
           if (!valid(key)) return
-          ticket = undefined
-          post({ op: 'error', message: 'Preview unavailable. Reopen Relay to retry.' })
+          failed('Preview unavailable. Reopen Relay to retry.')
           notice(error)
         }),
       delay,
@@ -177,7 +187,7 @@ export function preview(context, initial, { notice, save, span }, closed) {
     workspace.onDidCloseTextDocument((closedDoc) => {
       if (doc !== closedDoc) return
       if (doc.uri.scheme === 'untitled') missing('The untitled document was closed.')
-      else if (!status) void reload()
+      else if (!unavailable()) void reload()
     }),
     window.onDidChangeActiveTextEditor((next) => {
       if (next?.document.languageId === 'markdown') follow(next.document, next.viewColumn)
@@ -185,7 +195,7 @@ export function preview(context, initial, { notice, save, span }, closed) {
     ...onDrawingChange(
       () => doc,
       () => {
-        if (!status && !doc.isClosed) refresh(doc)
+        if (!unavailable() && !doc.isClosed) refresh(doc)
       },
     ),
     panel.onDidDispose(() => {

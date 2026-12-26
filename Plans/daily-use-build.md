@@ -168,7 +168,7 @@ Tag: daily-use-build-phase-2
 Test cases:
 
 - A Markdown file with a broken marked fence shows an error in Problems without the preview. A broken ordinary fence shows a warning.
-- Fixing it clears the problem. Closing the file clears its problems. Two open files keep their own problems.
+- Fixing it clears the problem. Closing the file clears its problems, unless the side preview still follows it. Two open files keep their own problems.
 - Opening, moving and closing the preview leaves the problems of every open file in place, without a double.
 - A file without a `mermaid` fence starts no worker. A document from Git's side of a diff, or over 2 MiB, isn't checked.
 - Typing quickly checks the last text only, and a slow answer for older text is dropped.
@@ -349,6 +349,8 @@ The version number, `AGENTS.md`, `tracker.md` and `roadmap.md` are changed inlin
 
 ## Log
 
+- Final review: seven findings, six held and fixed: a closed tab redrew unchanged text and lost the step, no test covered that, an error before the panel was ready was lost, the column of a visible file had no test, and the browser tests ignored page errors. The sixth is now the rule: problems stay listed while the side preview follows a closed file. The seventh is a follow-up. Fixed with them: the preview forgot the selected diagram when several had no name.
+- Lane 4c's preview was tried in a real VS Code 1.150 window: opened from the Explorer, edited on disk with and without an editor, replaced, deleted and restored, and left alone for three minutes. The try found two more: Relay's button had VS Code's own icon, and its menu entries didn't say Relay.
 - Phase 3 review: five findings, all held and fixed: a conflict shown after a save that restored line endings, a link that removed the token from the address, a second tab that didn't hear of a save, the wrong message after a failed or cancelled switch, and port 80.
 - The owner said during phase 3 that seeing the drawing in the IDE matters most, since agents write the source. Lane 4c was added for that: in VS Code 1.150 the preview draws well, but it goes blank when a person leaves the Markdown file.
 - The extension can't be checked in a Cursor window here. Cursor opens none without a login.
@@ -369,4 +371,5 @@ The version number, `AGENTS.md`, `tracker.md` and `roadmap.md` are changed inlin
 ## Follow-ups
 
 - On a phone, a name of more than about 200 characters in a circle or a stadium gives a drawing wider than the page, and `check` says that it scrolls. A rectangle fits. (phase 1 review)
+- `apps/vscode/src/host.mjs` still holds the SVG export and the repairs, and `span` is written three times. Move them to `export.mjs`, `repairs.mjs` and a small module of their own. (final review)
 - Copy a reference to a single part in `relay preview`. It needs parts that can be selected in the drawing.

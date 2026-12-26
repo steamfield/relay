@@ -55,8 +55,17 @@ for (const engine of [firefox, webkit]) {
   const skip = !process.env.CI && !existsSync(engine.executablePath()) && engine.name() + ' not installed'
   test(engine.name() + ' draws, plays and exports a Playground draft', { skip }, async (t) => {
     const browser = await launch(t, engine)
-    const page = await browser.newPage()
-    page.setDefaultTimeout(7500)
+    const errors = []
+    async function open() {
+      const page = await browser.newPage()
+      page.setDefaultTimeout(7500)
+      page.on('pageerror', ({ message }) => {
+        // WebKit reports this when a resize takes a second frame. Nothing failed.
+        if (!message.startsWith('ResizeObserver loop completed')) errors.push(message)
+      })
+      return page
+    }
+    const page = await open()
     const url = 'http://127.0.0.1:' + server.address().port + '/relay/'
     const click = (name) => page.getByRole('button', { name, exact: true }).click()
     async function download(name) {
@@ -86,8 +95,7 @@ for (const engine of [firefox, webkit]) {
       await page.getByText(/^Link copied\./).waitFor()
       const address = await paste(page)
       assert.ok(address.startsWith(url + '#'), address)
-      const linked = await browser.newPage()
-      linked.setDefaultTimeout(7500)
+      const linked = await open()
       await linked.goto(address)
       await drawn(linked)
       assert.equal((await linked.getByLabel('Diagram source').inputValue()).trimEnd(), markdown)
@@ -112,5 +120,6 @@ for (const engine of [firefox, webkit]) {
       assert.ok(drawing.width > 0 && drawing.height > 0)
       for (const label of ['Parcel', 'Door']) assert.ok(drawing.labels.includes(label), label)
     })
+    assert.deepEqual(errors, [])
   })
 }

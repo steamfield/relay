@@ -176,17 +176,64 @@ test('disposing during a read leaves the panel closed and stops following the fi
   assert.deepEqual(panel.messages.map((m) => m.op), ['render'])
 })
 
-test('closing alone reopens the file and follows edits on the replacement document', deadline, async (t) => {
-  const editor = launch(t, { markdown: diagram('Saved') })
-  const { panel } = await preview(editor)
-  const reopened = rendered(panel)
+test('closing an unchanged file keeps the step, and edits of the reopened document are drawn', deadline, async (t) => {
+  const editor = launch(t, { markdown: shop })
+  const { panel, first } = await preview(editor)
+  await panel.receive({ op: 'select', ticket: first.ticket, root: 0, path: 'shop.payments.retry', step: 'attempt' })
   editor.close(editor.document)
   const replacement = editor.files.current(editor.document.uri)
   assert.ok(replacement && !replacement.isClosed)
-  assert.match((await reopened).html, /Saved/)
+  replacement.version = 7
+  panel.active = true
+  await editor.commands.get('relay.exportSvg')()
+  assert.deepEqual(editor.dialogs, ['Export shop.payments.retry · attempt · light · wide?'])
+  assert.deepEqual(panel.messages.map((m) => m.op), ['render'])
+  await panel.receive({ op: 'reveal', ticket: first.ticket, root: 0, path: 'shop' })
+  assert.equal(editor.revealed.length, 1)
   const edited = rendered(panel)
-  editor.edit(diagram('Unsaved'), replacement)
-  assert.match((await edited).html, /Unsaved/)
+  editor.edit(shop.replace('Retry worker', 'Unsaved worker'), replacement)
+  assert.match((await edited).html, /Unsaved worker/)
+})
+
+test('problems stay listed while the preview follows a closed file', deadline, async (t) => {
+  const editor = launch(t, { markdown: '~~~mermaid\nflowchart LR\na[Open\n%%@relay 1\n~~~' })
+  await editor.checked()
+  await preview(editor)
+  const before = editor.diagnostics.get(String(editor.document.uri))
+  assert.equal(before.length, 1)
+  editor.close(editor.document)
+  const replacement = editor.files.current(editor.document.uri)
+  await editor.checked(replacement)
+  assert.deepEqual(editor.diagnostics.get(String(replacement.uri)), before)
+})
+
+test('a failure before the panel is ready is shown, and a changed setting tries again', deadline, async (t) => {
+  const editor = launch(t, { markdown: diagram('Original') })
+  await editor.checked()
+  const failure = Promise.withResolvers()
+  t.mock.method(console, 'error', () => failure.resolve())
+  const { extensionPath } = editor.context
+  editor.context.extensionPath = '/missing'
+  await editor.commands.get(side)()
+  const panel = editor.panels['relay.preview']
+  await failure.promise
+  const shown = panel.until((message) => message.op === 'error')
+  await panel.receive({ op: 'ready' })
+  assert.match((await shown).message, /Preview unavailable/)
+  editor.context.extensionPath = extensionPath
+  const drawing = rendered(panel)
+  editor.setColors({})
+  assert.match((await drawing).html, /Original/)
+})
+
+test('Reveal source uses the column that shows the file, not the active one', deadline, async (t) => {
+  const editor = launch(t, { markdown: diagram('Beside code') })
+  editor.focus(editor.open('', 'app.ts', 'file', 'typescript'), 1)
+  globalThis.relayEditorTest.window.visibleTextEditors.push({ document: editor.document, viewColumn: 2 })
+  await editor.commands.get(side)(editor.document.uri)
+  const { panel, first } = await ready(editor)
+  await panel.receive(reveal(first.ticket))
+  assert.equal(editor.revealed[0][1], 2)
 })
 
 test('switching the open preview drops the old watcher and its pending read', deadline, async (t) => {
