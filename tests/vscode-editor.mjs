@@ -85,6 +85,8 @@ export function launch(t, { markdown, others = [], cursor = 0, columnWidth = 108
   let document = open(markdown)
   const textDocuments = [...others.map((args) => open(...args)), document]
   const diagnostics = new Map()
+  // The version of each document that its listed problems are about.
+  const answered = new Map()
   const updates = new EventEmitter()
   const requests = []
   const send = Worker.prototype.postMessage
@@ -104,9 +106,11 @@ export function launch(t, { markdown, others = [], cursor = 0, columnWidth = 108
     get problems() {
       return diagnostics.get(document.uri.toString()) ?? []
     },
+    /** Waits for the problems of the text as it is now. */
     async checked(doc = document) {
-      while (!diagnostics.has(doc.uri.toString())) await once(updates, 'checked')
-      return diagnostics.get(doc.uri.toString())
+      const uri = doc.uri.toString()
+      while (!diagnostics.has(uri) || answered.get(uri) !== doc.version) await once(updates, 'checked')
+      return diagnostics.get(uri)
     },
     open(...args) {
       const doc = open(...args)
@@ -143,6 +147,7 @@ export function launch(t, { markdown, others = [], cursor = 0, columnWidth = 108
     },
     setColumnWidth(width) {
       columnWidth = width
+      answered.clear()
       listeners.settings.forEach((cb) => cb({ affectsConfiguration: (name) => name === 'relay.columnWidth' }))
     },
   }
@@ -215,6 +220,7 @@ export function launch(t, { markdown, others = [], cursor = 0, columnWidth = 108
       createDiagnosticCollection: () => ({
         set(uri, problems) {
           diagnostics.set(uri.toString(), problems)
+          answered.set(uri.toString(), textDocuments.find((doc) => doc.uri === uri).version)
           editor.history.push([uri.toString(), problems])
           updates.emit('checked')
         },

@@ -63,6 +63,7 @@ export function editorApi({ document, theme, panel, saving }) {
       showErrorMessage: record(seen.errors),
     },
     workspace: {
+      textDocuments: [],
       onDidChangeTextDocument(listener) {
         seen.changed = () => listener({ document, contentChanges: [{}] })
         return nothing()

@@ -104,6 +104,18 @@ test('an edit replaces a waiting check and the newly active file goes next', dea
   assert.deepEqual(editor.requests.map(({ text }) => text), [marked, ordinary, fixed])
 })
 
+test('problems stay listed while someone types and go when the last diagram does', deadline, async (t) => {
+  const editor = launch(t, { markdown: marked })
+  await editor.checked()
+  editor.edit(marked + '\n')
+  assert.deepEqual(summary(editor.diagnostics.get('file:///shop.md')), [['E_REFERENCE', 0]])
+  await editor.checked()
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  editor.edit('# Shop')
+  t.mock.timers.tick(300)
+  assert.equal(editor.diagnostics.size, 0)
+})
+
 test('Quick Fix repairs an error without a preview and clears Problems', deadline, async (t) => {
   const editor = launch(t, { markdown: marked })
   assert.deepEqual(summary(await editor.checked()), [['E_REFERENCE', 0]])

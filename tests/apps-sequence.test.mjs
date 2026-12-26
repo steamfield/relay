@@ -362,6 +362,7 @@ function editor(t, markdown, cursor = 0) {
       showErrorMessage: async (message) => assert.fail(message),
     },
     workspace: {
+      textDocuments: [],
       getConfiguration: () => ({ get: (key) => ({ columnWidth: 1088 })[key] }),
       onDidChangeConfiguration: noop,
       onDidChangeTextDocument: noop,

@@ -39,7 +39,7 @@ before(() => {
   writeFileSync(join(vscode, 'index.js'), 'module.exports=globalThis.relayLanguageEditor')
   buildSync({
     entryPoints: ['apps/vscode/src/language.mjs', 'apps/vscode/src/worker.mjs'],
-    alias: Object.fromEntries(['author', 'markdown', 'reader', 'validate', 'source'].map((entry) => {
+    alias: Object.fromEntries(['author', 'markdown', 'publish', 'reader', 'validate', 'source'].map((entry) => {
       const name = '@steamfield/relay/' + entry
       return [name, createRequire(import.meta.url).resolve(name)]
     })),

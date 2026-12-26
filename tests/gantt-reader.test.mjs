@@ -662,6 +662,7 @@ async function panel(t, markdown) {
       showErrorMessage: async (message) => assert.fail(message),
     },
     workspace: {
+      textDocuments: [],
       getConfiguration: () => ({ get: (key) => ({ columnWidth: 1088 })[key] }),
       onDidChangeConfiguration: noop,
       onDidChangeTextDocument: (listener) => (changes.push(listener), noop()),

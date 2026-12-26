@@ -25,6 +25,8 @@ for (const graph of diagrams) {
       'poster', 'step', 'take', 'send', 'then', 'owner', 'state',
     ]
     for (const name of names) {
+      // The parser knows it in a Gantt chart, and refuses every color because the chart has none to name.
+      if (name === 'legend' && graph.startsWith('gantt')) continue
       const body = graph + '\n%%@relay 1' + (name === 'relay' ? '' : '\n%%@' + name)
       const compiled = compileDocument(fence(body))
       assert.ok(compiled.ok)

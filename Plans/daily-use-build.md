@@ -184,9 +184,9 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | apps/vscode/src/problems.mjs, apps/vscode/src/host.mjs, apps/vscode/src/worker.mjs, apps/vscode/src/compiler.mjs, tests/vscode-problems.test.mjs, tests/vscode.test.mjs, tests/vscode-editor.mjs | contracts | | astra | running | deliver/daily-use-2a | `rr t` passes for the owned tests |
-| b | M | src/author/commands.ts, src/author/complete.ts, src/author/explain.ts, src/author/cursor.ts, apps/vscode/src/language.mjs, tests/complete.test.mjs, tests/vscode-language.test.mjs | contracts, src/source/commands.mjs, src/author/mentions.ts | | astra | running | deliver/daily-use-2b | `rr t` passes for the owned tests |
-| c | S | apps/vscode/syntaxes/, apps/vscode/snippets/, tests/vscode-grammar.test.mjs | contracts, Language.md | | astra | running | deliver/daily-use-2c | `rr t` passes for the owned test |
+| a | M | apps/vscode/src/problems.mjs, apps/vscode/src/host.mjs, apps/vscode/src/worker.mjs, apps/vscode/src/compiler.mjs, tests/vscode-problems.test.mjs, tests/vscode.test.mjs, tests/vscode-editor.mjs | contracts | | astra | merged | deliver/daily-use-2a | `rr t` passes for the owned tests |
+| b | M | src/author/commands.ts, src/author/complete.ts, src/author/explain.ts, src/author/cursor.ts, apps/vscode/src/language.mjs, tests/complete.test.mjs, tests/vscode-language.test.mjs | contracts, src/source/commands.mjs, src/author/mentions.ts | | astra | merged | deliver/daily-use-2b | `rr t` passes for the owned tests |
+| c | S | apps/vscode/syntaxes/, apps/vscode/snippets/, tests/vscode-grammar.test.mjs | contracts, Language.md | | astra | merged | deliver/daily-use-2c | `rr t` passes for the owned test |
 
 The scaffold holds what makes the extension load: `apps/vscode/package.json` (publisher `steamfield`, engine `^1.128.0`, `onLanguage:markdown`, the grammar and the snippets), `apps/vscode/build.mjs`, the `complete` and `explain` jobs in the worker, the registration of `languageFeatures` in the host, the exports of `@steamfield/relay/author`, `tests/candidate/consumer.test.mjs`, the publisher and engine in `scripts/candidate/desktop/`, and three dev dependencies for the grammar tests.
 

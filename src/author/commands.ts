@@ -37,10 +37,6 @@ export const commandHelp: readonly CommandHelp[] = [
     summary: 'Explain what a named color means.',
   },
   {
-    name: 'legend', types: ['gantt'], form: '%%@legend <color> "<meaning>"',
-    summary: 'A legend needs named colors, which a Gantt chart lacks.',
-  },
-  {
     name: 'kind', types: ['flowchart', 'sequence'], form: '%%@kind <part> <kind>',
     summary: 'Give a part a symbol for its role.',
   },

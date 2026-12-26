@@ -78,7 +78,12 @@ function checks(context, notice, collection, answers) {
   }
 }
 
-function watch(queue, forget) {
+/**
+ * @param forget - Drops what is known about an older text. Its problems stay in the list until the next answer,
+ * so the list doesn't blink while someone types.
+ * @param remove - Takes the problems of a document out of the list.
+ */
+function watch(queue, forget, remove) {
   const timers = new Map()
   function clear(doc) {
     clearTimeout(timers.get(doc))
@@ -86,9 +91,14 @@ function watch(queue, forget) {
     queue.waiting.delete(doc)
     forget(doc)
   }
+  function closed(doc) {
+    clear(doc)
+    remove(doc)
+  }
   function enqueue(doc) {
     timers.delete(doc)
     if (eligible(doc) && hasDiagram(doc)) queue.waiting.add(doc)
+    else remove(doc)
   }
   function opened(doc) {
     enqueue(doc)
@@ -112,7 +122,7 @@ function watch(queue, forget) {
   const subscriptions = [
     workspace.onDidOpenTextDocument(opened),
     workspace.onDidChangeTextDocument(changed),
-    workspace.onDidCloseTextDocument(clear),
+    workspace.onDidCloseTextDocument(closed),
     workspace.onDidChangeConfiguration(refresh),
   ]
   refresh()
@@ -128,9 +138,7 @@ export function problems(context, notice) {
   const answers = new Map()
   const queue = checks(context, notice, collection, answers)
 
-  const stop = watch(queue, (doc) => {
-    if (answers.delete(doc)) collection.delete(doc.uri)
-  })
+  const stop = watch(queue, (doc) => answers.delete(doc), (doc) => collection.delete(doc.uri))
   return {
     findingsFor(doc) {
       const answer = answers.get(doc)
