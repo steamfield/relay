@@ -4,7 +4,8 @@ import { plain, fail } from './syntax.mjs'
 import { encoded, isWritten } from '../links.js'
 import { readPath, segment, spelledId, spelledPath } from '../paths.js'
 const commands = new Set('relay view summary legend kind subtitle rows same poster step send then owner state'.split(' '))
-const allowed = {
+/** The fixed choices a command accepts. */
+export const allowed = {
   kind: ['service', 'client', 'worker', 'queue', 'host', 'gateway', 'external'],
   state: ['idle', 'running', 'waiting', 'done', 'failed'],
   send: ['attention', 'blocked'],
