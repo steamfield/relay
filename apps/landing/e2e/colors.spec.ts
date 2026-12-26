@@ -3,6 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { test as unguarded } from "@playwright/test";
 import { pastTheEdge } from "./support/measure";
+import { holdFiles } from "./support/network";
 import { expect, test } from "./support/test";
 
 const GUIDE = "/docs/colors/";
@@ -177,23 +178,13 @@ test("a color Relay refused is gone after a change of theme", async ({ page }) =
 });
 
 test.describe("a change of theme before Relay has answered", { tag: "@desktop" }, () => {
-  /** Holds the compiler until the returned function is called. */
-  async function holdCompiler(page: Page) {
-    const held = Promise.withResolvers<void>();
-    await page.route(COMPILER, async (route) => {
-      await held.promise;
-      await route.continue();
-    });
-    return held.resolve;
-  }
-
   test("takes back a color that Relay then refuses", async ({ page }) => {
-    const release = await holdCompiler(page);
+    const compiler = await holdFiles(page, COMPILER);
     await page.goto(GUIDE);
     await field(page, "store").fill("#12");
     await expect(advice(page)).toHaveText("Loading the compiler.");
     await themeButton(page).click();
-    release();
+    compiler.release();
     await expect(advice(page)).toBeEmpty();
     await field(page, "later").fill("teal");
     await expect(printed(page)).toContainText("later: 'teal'");
@@ -244,14 +235,7 @@ test.describe("on any screen", { tag: "@desktop" }, () => {
   test("a palette picked while the compiler loads wins over the color typed before", async ({
     page,
   }) => {
-    let release = () => {};
-    const released = new Promise<void>((done) => {
-      release = done;
-    });
-    await page.route(COMPILER, async (route) => {
-      await released;
-      await route.continue();
-    });
+    const compiler = await holdFiles(page, COMPILER);
     const log: string[] = [];
     page.on("request", (request) => {
       if (COMPILER.test(request.url())) log.push("compiler");
@@ -273,7 +257,7 @@ test.describe("on any screen", { tag: "@desktop" }, () => {
       });
       return texts;
     });
-    release();
+    compiler.release();
     // The next answer comes after the one that was overtaken.
     await field(page, "later").fill("teal");
     await expect(printed(page)).toContainText("later: 'teal'");
@@ -285,14 +269,7 @@ test.describe("on any screen", { tag: "@desktop" }, () => {
   });
 
   test("the controls arrive without moving anything", async ({ page }) => {
-    let release = () => {};
-    const released = new Promise<void>((done) => {
-      release = done;
-    });
-    await page.route(/\/ColorsDemo\.astro[^/]*\.js$/, async (route) => {
-      await released;
-      await route.continue();
-    });
+    const controls = await holdFiles(page, /\/ColorsDemo\.astro[^/]*\.js$/);
     await page.goto(GUIDE, { waitUntil: "commit" });
     await expect(drawing(page)).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
@@ -300,7 +277,7 @@ test.describe("on any screen", { tag: "@desktop" }, () => {
     const top = () => next.evaluate((table) => table.getBoundingClientRect().top + scrollY);
     await expect(palette(page, "Blue")).toHaveCount(0);
     const before = await top();
-    release();
+    controls.release();
     await expect(palette(page, "Blue")).toBeVisible();
     expect(await top()).toBe(before);
   });

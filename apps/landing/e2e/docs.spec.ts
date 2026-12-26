@@ -4,6 +4,7 @@ import { type Locator, type Page, test as unguarded } from "@playwright/test";
 import { docsPages } from "../src/docs/pages";
 import { DEMO_TIMEOUT } from "./support/diagram";
 import { heightSettles, pastTheEdge } from "./support/measure";
+import { holdFiles } from "./support/network";
 import { expect, test } from "./support/test";
 
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
@@ -42,21 +43,13 @@ const belowDrawing = (page: Page) =>
 
 /** Opens the docs home and returns where things are before and after its player arrives. */
 async function mountHome(page: Page) {
-  let release = () => {};
-  const released = new Promise<void>((done) => {
-    release = done;
-  });
-  await page.route(PLAYER, async (route) => {
-    await released;
-    await route.continue();
-  });
-  const requested = page.waitForRequest(PLAYER);
+  const player = await holdFiles(page, PLAYER);
   await page.goto("/docs/", { waitUntil: "domcontentloaded" });
-  await requested;
+  await player.requested;
   await page.evaluate(() => document.fonts.ready);
   await expect(homeDrawing(page).getByRole("group", { name: "Playback" })).toHaveCount(0);
   const before = await belowDrawing(page);
-  release();
+  player.release();
   await expect(homeDrawing(page).getByRole("group", { name: "Playback" })).toBeVisible();
   await heightSettles(page);
   return { before, after: await belowDrawing(page) };

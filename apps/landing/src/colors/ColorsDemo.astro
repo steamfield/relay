@@ -4,13 +4,13 @@
  * still, so the controls are near it at any width. Without scripts it is only the drawing.
  */
 import { compileError, paletteError } from "../diagrams/problem";
+import { stillOf } from "../diagrams/still";
 import { compile } from "../live/compile";
 import { editedRoles, printColors } from "./choice";
 import order from "./order.md?raw";
 import PalettePicker from "./PalettePicker.astro";
 import { palettes } from "./palettes";
 import RoleField from "./RoleField.astro";
-import { stillOf } from "./still";
 import { variablesIn } from "./variables";
 
 const start = palettes.blue;

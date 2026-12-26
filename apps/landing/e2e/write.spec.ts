@@ -4,6 +4,7 @@ import type { Locator, Page } from "@playwright/test";
 import { test as unguarded } from "@playwright/test";
 import { caption, captions, jumpTo } from "./support/diagram";
 import { footerTop, heightSettles } from "./support/measure";
+import { holdFiles } from "./support/network";
 import { expect, test } from "./support/test";
 
 const FINISHED = `# Checkout
@@ -261,10 +262,6 @@ test.describe("the reader's edits", () => {
   });
 
   test("a drawing that arrives after a newer choice is dropped", async ({ page }) => {
-    let release = () => {};
-    const released = new Promise<void>((resolve) => {
-      release = resolve;
-    });
     await openFile(page);
     await expect(caption(stage(page), captions.paid)).toBeVisible();
     await stage(page).evaluate((host) =>
@@ -272,14 +269,11 @@ test.describe("the reader's edits", () => {
         if (host.textContent?.includes("Card")) host.dataset.drewOldEdit = "";
       }).observe(host, { childList: true, subtree: true }),
     );
-    await page.route("**/*.js", async (route) => {
-      await released;
-      await route.continue();
-    });
+    const scripts = await holdFiles(page, "**/*.js");
     await file(page).fill(FINISHED.replace("bank[Bank]", "bank[Card network]"));
     await expect(demo(page).getByText("Loading the compiler.")).toBeVisible();
     await revision(page, "Parts").click();
-    release();
+    scripts.release();
     // This edit is compiled after the dropped one, so its drawing says the wait is over.
     await file(page).fill(FINISHED.replace("[Receipts]", "[Emails]"));
     await expect(parts(page).filter({ hasText: "Emails" })).toHaveCount(1);

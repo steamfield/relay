@@ -1,10 +1,10 @@
 /** The editor a listing in the docs turns into, over a drawing that follows it. It loads when a reader presses Edit. */
-import { encodeLink } from "@steamfield/relay/link";
 import { find } from "../../dom/find";
 import { createDrawingView } from "../../live/drawing-view";
 import { createEditor } from "../../live/editor";
 import { compileLive, draw } from "../../live/live-compile";
 import { offerCopy } from "../../live/offer-copy";
+import { playgroundLink } from "../../live/playground-link";
 import { createProblemNote } from "../../live/problem-note";
 import { type MotionTools, withMotion } from "../../motion/tools";
 import { site } from "../../site";
@@ -76,9 +76,8 @@ export async function openEditor(listing: HTMLElement, id: string): Promise<bool
 
   async function linkToPlayground() {
     const text = editor.text();
-    const link = await encodeLink(source.toFile(text).markdown);
-    if (link.ok && text === editor.text())
-      open.href = new URL(`#${link.value}`, new URL(site.playground, location.href)).href;
+    const link = await playgroundLink(source.toFile(text).markdown);
+    if (link && text === editor.text()) open.href = link;
   }
 
   const live = compileLive({
