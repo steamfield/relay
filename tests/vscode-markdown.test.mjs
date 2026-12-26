@@ -165,11 +165,10 @@ test('undoing an edit before it’s drawn leaves the diagram as it was', async (
   await page.getByRole('button', { name: 'Busy', exact: true }).click()
   await page.getByText('Paused · Step 2 of 3').waitFor()
   await update(plain + '\n' + story, story)
-  // Drawing something else afterwards shows that nothing of the undone edit is still to come.
-  await update(story + '\n' + plain.replace('Customer', 'Buyer'))
-  await drawn(page, 'Buyer')
-  assert.equal(await figures.count(), 2)
-  assert.equal(await page.getByText(/Step \d of 3/).innerText(), 'Paused · Step 2 of 3')
+  // Nothing says when the undone edit would have been drawn, which takes far less than this.
+  await page.waitForTimeout(2000)
+  assert.equal(await figures.count(), 1)
+  assert.deepEqual(await page.getByText(/Step \d of 3/).allInnerTexts(), ['Paused · Step 2 of 3'])
   assert.equal(await page.getByText('Customer', { exact: true }).count(), 0)
 })
 
