@@ -75,6 +75,7 @@ async function writeMetadata(dir) {
   <Default Extension="js" ContentType="application/javascript"/>
   <Default Extension="cjs" ContentType="application/javascript"/>
   <Default Extension="css" ContentType="text/css"/>
+  <Default Extension="svg" ContentType="image/svg+xml"/>
 </Types>`,
   )
 }
@@ -89,7 +90,7 @@ async function stageExtension(dir, notices) {
   ]
   const inputs = [...new Set(bundles.flat())].sort()
   for (const file of ['package.json', 'README.md']) await copyFile(join(here, file), join(extension, file))
-  for (const folder of ['syntaxes', 'snippets'])
+  for (const folder of ['syntaxes', 'snippets', 'icons'])
     await cp(join(here, folder), join(extension, folder), { recursive: true })
   await writeFile(join(extension, 'THIRD-PARTY-NOTICES.txt'), await notices(inputs))
   await writeMetadata(dir)

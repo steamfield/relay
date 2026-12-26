@@ -41,8 +41,10 @@ test('code and empty focus preserve the selected view and step until Markdown ta
 for (const command of [side, 'relay.showAllViews']) {
   test(command + ' offers both Markdown menus and draws the menu URI over the active editor', deadline, async (t) => {
     const { menus, commands } = manifest.contributes
-    for (const menu of ['explorer/context', 'editor/title'])
-      assert.equal(menus[menu].find((item) => item.command === command)?.when, 'resourceLangId == markdown')
+    const { when } = menus['editor/title'].find((item) => item.command === command)
+    const { submenu, when: explorer } = menus['explorer/context'][0]
+    assert.deepEqual([when, explorer], ['resourceLangId == markdown', 'resourceLangId == markdown'])
+    assert.ok(menus[submenu].some((item) => item.command === command))
     assert.equal(commands.find((item) => item.command === command).enablement, undefined)
     const editor = launch(t, { markdown: 'Just prose' })
     const uri = editor.files.uri('other file.md')

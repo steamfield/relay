@@ -44,7 +44,10 @@
         "command": "relay.openSidePreview",
         "title": "Open Side Preview",
         "category": "Relay",
-        "icon": "$(open-preview)"
+        "icon": {
+          "light": "./icons/light.svg",
+          "dark": "./icons/dark.svg"
+        }
       },
       {
         "command": "relay.showAllViews",
@@ -63,6 +66,12 @@
         "category": "Relay"
       }
     ],
+    "submenus": [
+      {
+        "id": "relay.file",
+        "label": "Relay"
+      }
+    ],
     "menus": {
       "editor/title": [
         {
@@ -73,19 +82,22 @@
         {
           "command": "relay.showAllViews",
           "when": "resourceLangId == markdown",
-          "group": "navigation@6"
+          "group": "1_relay"
         }
       ],
       "explorer/context": [
         {
-          "command": "relay.openSidePreview",
+          "submenu": "relay.file",
           "when": "resourceLangId == markdown",
-          "group": "relay@5"
+          "group": "navigation@9"
+        }
+      ],
+      "relay.file": [
+        {
+          "command": "relay.openSidePreview"
         },
         {
-          "command": "relay.showAllViews",
-          "when": "resourceLangId == markdown",
-          "group": "relay@6"
+          "command": "relay.showAllViews"
         }
       ]
     },
