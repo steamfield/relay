@@ -27,6 +27,7 @@ import {
   start,
 } from "./support/examples";
 import { footerTop, heightSettles, watchPlayButton, watchShift } from "./support/measure";
+import { holdFiles } from "./support/network";
 import { expect, test } from "./support/test";
 
 const watchAgain = (page: Page) =>
@@ -183,22 +184,14 @@ test.describe("on any screen", { tag: "@desktop" }, () => {
 });
 
 test("a choice made before the animations load is kept", async ({ page }) => {
-  let load = () => {};
-  const loading = new Promise<void>((resolve) => {
-    load = resolve;
-  });
   await page.clock.install();
-  await page.route(/\/_astro\/(gsap|Flip)[^/]*\.js$/, async (route) => {
-    await loading;
-    await route.continue();
-  });
-  const held = page.waitForRequest(/\/_astro\/gsap[^/]*\.js$/);
+  const animations = await holdFiles(page, /\/_astro\/(gsap|Flip)[^/]*\.js$/);
   await page.goto("/");
-  await held;
+  await animations.requested;
   await jumpTo(tour(page));
   await page.getByRole("button", { name: /^Payments opens/ }).click();
   await expect(watchAgain(page)).toBeHidden();
-  load();
+  animations.release();
   // The button appears once the animations are in, which is when the tour would have started.
   await expect(watchAgain(page)).toBeVisible();
   // Longer than the whole tour, which would leave the checkout on screen.
@@ -314,22 +307,16 @@ test("the docs diagram explains the author’s color", { tag: "@desktop" }, asyn
 test("a sequence chosen while the player downloads stays chosen when Stripe opens", {
   tag: "@desktop",
 }, async ({ page }) => {
-  const player = /\/_astro\/sequence[^/]*\.js$/;
-  const loading = Promise.withResolvers<void>();
-  await page.route(player, async (route) => {
-    await loading.promise;
-    await route.continue();
-  });
-  const requested = page.waitForRequest(player, { timeout: 10_000 });
+  const player = await holdFiles(page, /\/_astro\/sequence[^/]*\.js$/);
   const example = start(page);
   try {
     await page.goto("/", { waitUntil: "commit" });
     await jumpTo(shop(page));
-    await requested;
+    await player.requested;
     await expect(choice(example, "Sequence")).toBeVisible();
     await choice(example, "Sequence").check();
   } finally {
-    loading.resolve();
+    player.release();
   }
   await openStripe(page);
   await expect(shop(page).getByRole("button", { name: "Play from start" })).toBeVisible();

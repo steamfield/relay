@@ -1,14 +1,13 @@
 /** Keeps the tabs, the question, the file and its drawing on the same kind of diagram. */
-import { encodeLink } from "@steamfield/relay/link";
 import { reserveDrawings } from "../../demo/reserve";
 import { find } from "../../dom/find";
 import { createDrawingView } from "../../live/drawing-view";
 import { createEditor, type Editor } from "../../live/editor";
 import { compileLive } from "../../live/live-compile";
+import { playgroundLink } from "../../live/playground-link";
 import { createProblemNote } from "../../live/problem-note";
 import type { Marker } from "../../motion/marker";
 import type { MotionTools } from "../../motion/tools";
-import { site } from "../../site";
 import { draftOf, editedDraft, fileOf, type Kind } from "./kinds";
 
 /** The reader or the pointer asked for this drawing, so it prints faster than the page's entrances. */
@@ -53,9 +52,8 @@ export function createBoard(section: HTMLElement, first: Kind, marker: Marker): 
   async function follow() {
     const text = editor.text();
     reset.hidden = text === current.source;
-    const link = await encodeLink(fileOf(text).markdown);
-    if (link.ok && text === editor.text())
-      playground.href = new URL(`#${link.value}`, new URL(site.playground, location.href)).href;
+    const link = await playgroundLink(fileOf(text).markdown);
+    if (link && text === editor.text()) playground.href = link;
   }
 
   function open(kind: Kind) {

@@ -3,6 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { type Page, test as unguarded } from "@playwright/test";
 import { jumpTo, setTabHidden } from "./support/diagram";
 import { footerTop, heightSettles, pastTheEdge, watchShift } from "./support/measure";
+import { holdFiles } from "./support/network";
 import { expect, test } from "./support/test";
 
 const GUIDE = "/docs/agents/";
@@ -216,19 +217,12 @@ test("a session the reader paused stays paused when they come back to it", {
 test("a late session doesn't start over a drawing the reader is already using", {
   tag: "@desktop",
 }, async ({ page }) => {
-  let release = () => {};
-  const released = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route(SESSION_SCRIPT, async (route) => {
-    await released;
-    await route.continue();
-  });
+  const session = await holdFiles(page, SESSION_SCRIPT);
   await page.goto(GUIDE);
   const next = demo(page).getByRole("button", { name: "Next step" });
   await next.click();
   await expect(demo(page).getByText("Step 3 of 3")).toBeVisible();
-  release();
+  session.release();
   await expect(button(page, "Play")).toBeVisible();
   await expect(demo(page).getByText("Step 3 of 3")).toBeVisible();
   await expect(transcript(page)).toContainText(lastReply);
@@ -242,14 +236,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const)
     page,
   }) => {
     await page.emulateMedia({ reducedMotion });
-    let release = () => {};
-    const released = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    await page.route("**/*.js", async (route) => {
-      await released;
-      await route.continue();
-    });
+    const scripts = await holdFiles(page, "**/*.js");
     const shift = await watchShift(page);
     const below = page.getByRole("heading", { name: "Install the skill" });
     const top = () => below.evaluate((at) => Math.round(at.getBoundingClientRect().top + scrollY));
@@ -258,7 +245,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const)
     expect(await drawn(page)).toContain("For the payment");
     await page.evaluate(() => document.fonts.ready);
     const before = await top();
-    release();
+    scripts.release();
     await expect(demo(page).locator("[data-agent-live]")).toBeVisible();
     await jumpTo(demo(page));
     if (reducedMotion === "no-preference") {
@@ -277,19 +264,12 @@ for (const width of [320, 375, 480])
   }, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width, height: 800 });
-    let release = () => {};
-    const released = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    await page.route("**/*.js", async (route) => {
-      await released;
-      await route.continue();
-    });
+    const scripts = await holdFiles(page, "**/*.js");
     await page.goto(GUIDE, { waitUntil: "commit" });
     await expect(page.getByRole("contentinfo")).toBeAttached();
     await page.evaluate(() => document.fonts.ready);
     const before = await footerTop(page);
-    release();
+    scripts.release();
     await jumpTo(demo(page));
     await expect(demo(page).locator("[data-agent-live]")).toBeVisible();
     await heightSettles(page);
