@@ -248,7 +248,7 @@ Test cases:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | apps/cli/src/preview/, apps/cli/src/core/preview.ts, apps/cli/src/commands/preview.ts, apps/cli/src/cli.ts, apps/cli/src/bin.ts, apps/cli/src/runtime.ts, apps/cli/src/errors.ts, apps/cli/src/services/host.ts, apps/cli/src/platform/, apps/cli/tests/, apps/cli/e2e/ | contracts, apps/cli/src/services/files.ts, apps/cli/src/core/mcp.ts | | astra | running | deliver/daily-use-3a | `rr cli` passes |
-| b | M | apps/web/local/, apps/web/playground/, scripts/web/, apps/cli/build.mjs, tests/preview-page.test.mjs, tests/playground.test.mjs | contracts, apps/web/app.mjs, scripts/web/build.mjs | | astra | pending | | `rr t` passes for the owned tests and every `tests/playground*.test.mjs` |
+| b | M | apps/web/local/, apps/web/playground/, scripts/web/, apps/cli/build.mjs, tests/preview-page.test.mjs, tests/playground.test.mjs | contracts, apps/web/app.mjs, scripts/web/build.mjs | | astra | running | deliver/daily-use-3b | `rr t` passes for the owned tests and every `tests/playground*.test.mjs` |
 
 The scaffold holds only `apps/cli/src/preview/protocol.ts`. The protocol settles everything the lanes share: lane a tests against a folder with a small page of its own, and lane b against a small server of its own that speaks the protocol.
 
@@ -330,6 +330,7 @@ The version number, `AGENTS.md`, `tracker.md` and `roadmap.md` are changed inlin
 
 ## Log
 
+- Lane 3a's review: five findings, all held, and two more on landing. Sent back: a save that rewrote every line ending of a mixed file, a folder that comes back and isn't followed on Linux, an address printed only after the browser opener exits, a second name for a file that misses a save, two rules without a test, a limit of 200 that counted files without diagrams, and one unreadable file that ended the command.
 - Phase 1 review: six findings, two of them blocking, and all held. Fixed: patterns that start with `..`, absolute patterns below a link, a pipe given as a path, links that kept an ordinary diagram whose layout failed, and the reason `link` gives when it can't draw the only diagram. A pattern may now name a hidden or linked folder outright, as a plain path may, and a wildcard still never follows one. The sixth is a follow-up.
 - Phase 1's gate caught the longer labels taking what a page downloads over its limit of 35 KiB. The code was trimmed, and the limit stays. `rr landing` passed before that trim and hasn't run since; phase 2's gate runs it.
 - Phases 2 and 3 share one scaffold on the landing branch, without tests, because their files don't overlap and their lanes write their own tests from the lists.
