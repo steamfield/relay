@@ -19,7 +19,7 @@ Run these from the repository root with Node 24. If one is wrong, fix it here in
 | `npm ci` | Install. The landing page and the command have their own lockfiles: `npm --prefix apps/landing ci`, `npm --prefix apps/cli ci` |
 | `npm run build` | Empty the library's part of `dist/` and compile `src/` to it. Tests and scripts import `dist/`, so build after every source change |
 | `npm run check` | Types only |
-| `npm run build && node --test tests/<file>.test.mjs` | One test file |
+| `npm run build && node --test tests/<file>.test.mjs` | One test file, where `prod` isn't set up |
 | `npm run build:cli` | The library, then the `relay` command in `dist/cli/`. Packing needs it, and so do the packaging, site and guides tests |
 | `rr t tests/<file>.test.mjs …`, `rr verify`, `rr cli`, `rr landing` | The same tests and gates on the `prod` host, which is where to run them |
 | `npm run verify` | The library's gate: every test, bundle checks, a packed install |
@@ -32,7 +32,7 @@ Run these from the repository root with Node 24. If one is wrong, fix it here in
 | `npm run candidate:desktop` | Install the candidate's extension in a real, offline VS Code in both trust modes. Needed when the extension changes |
 | `node scripts/release/cli.mjs check v<version>` | Whether the tag, `package.json` and `CHANGELOG.md` agree, before you tag a release |
 
-Run tests with [`rr`](.rr.yaml), not on the machine you write on. It copies the working tree to the host, committed or not, and waits its turn while another run has it. Never unlock the host to get in sooner. Building, `npm run check` and looking at a drawing are fine locally.
+Run tests with [`rr`](.rr.yaml), not on the machine you write on. It copies the working tree to the host, committed or not, and waits its turn while another run has it. Never unlock the host to get in sooner. `.claude/hooks/tests-through-rr.mjs` refuses a local test run when `prod` is set up, and `RELAY_LOCAL=1` in front of the command lets one through. Building, `npm run check` and looking at a drawing are fine locally.
 
 The gates run in CI (`.github/workflows/library.yml`). Install Chromium once with `node_modules/.bin/playwright-core install chromium`.
 
