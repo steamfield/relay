@@ -6,42 +6,18 @@ import flowchart from './fixtures/scenes/scene.json' with { type: 'json' }
 import { scene } from './class-fixtures.mjs'
 import { scene as er } from './er-fixtures.mjs'
 import { value } from './fixtures.mjs'
+import { changed, indexRoundTrip, refusedAt, roundTrip } from './payload-checks.mjs'
 import { scene as sequence } from './sequence-fixtures.mjs'
 import { scene as state } from './state-fixtures.mjs'
-
-function changed(original, change) {
-  const copy = structuredClone(original)
-  change(copy)
-  return copy
-}
-
-function roundTrip(input) {
-  assert.deepEqual(value(validateScene(structuredClone(input))), input)
-  assert.deepEqual(value(decodeScene(value(encodeScene(structuredClone(input))))), input)
-}
-
-function indexRoundTrip(input) {
-  assert.deepEqual(value(decodeIndex(value(encodeIndex(structuredClone(input))))), input)
-}
-
-/** The problem is at `place` or at something in it, so a rule can name a field or the part that holds it. */
-function refused(result, place) {
-  assert.equal(result.ok, false)
-  assert.deepEqual(result.diagnostics.map((d) => d.code), ['E_PAYLOAD'])
-  const [{ location, cause }] = result.diagnostics
-  assert.equal(cause, undefined)
-  const within = location === place || location.startsWith(place + '.') || location.startsWith(place + '[')
-  assert.ok(within, location + ' is not in ' + place)
-}
 
 function rejects(what, original, cases) {
   for (const [name, place, change] of cases)
     test(what + ' refuses ' + name, () => {
       value(validateScene(original))
       const input = changed(original, change)
-      refused(validateScene(input), place)
-      refused(encodeScene(input), place)
-      refused(decodeScene(JSON.stringify(input)), place)
+      refusedAt(validateScene(input), place)
+      refusedAt(encodeScene(input), place)
+      refusedAt(decodeScene(JSON.stringify(input)), place)
     })
 }
 
@@ -196,11 +172,11 @@ for (const [name, has, draws] of [
 ])
   test('a drawing of a long class refuses ' + name, () => {
     value(validateScene(classOf(has, [7, 3])))
-    refused(validateScene(classOf(has, draws)), '$.layouts.wide.boxes[0]')
+    refusedAt(validateScene(classOf(has, draws)), '$.layouts.wide.boxes[0]')
   })
 test('a class refuses a 41st member, though neither section has 40', () => {
   value(validateScene(classOf([25, 15], [7, 3])))
-  refused(validateScene(classOf([26, 15], [7, 3])), '$.nodes[0]')
+  refusedAt(validateScene(classOf([26, 15], [7, 3])), '$.nodes[0]')
 })
 
 // Seven fields and "1 more" end at 207, the plate goes from 219 to 316, and its "5 more" is at 305.
@@ -546,6 +522,6 @@ for (const [name, original, place, change] of [
   test('the index refuses ' + name, () => {
     value(encodeIndex(structuredClone(original)))
     const input = changed(original, ({ views }) => change(views))
-    refused(encodeIndex(input), place)
-    refused(decodeIndex(JSON.stringify(input)), place)
+    refusedAt(encodeIndex(input), place)
+    refusedAt(decodeIndex(JSON.stringify(input)), place)
   })

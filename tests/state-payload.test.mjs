@@ -4,41 +4,17 @@ import { test } from 'node:test'
 import { decodeIndex, decodeScene, encodeIndex, encodeScene, validateScene } from '@steamfield/relay/payload'
 import flow from './fixtures/scenes/scene.json' with { type: 'json' }
 import { value } from './fixtures.mjs'
+import { changed, indexRoundTrip, refusedAt, roundTrip } from './payload-checks.mjs'
 import { scene } from './state-fixtures.mjs'
-
-function changed(original, change) {
-  const copy = structuredClone(original)
-  change(copy)
-  return copy
-}
-
-function roundTrip(input) {
-  assert.deepEqual(value(validateScene(structuredClone(input))), input)
-  assert.deepEqual(value(decodeScene(value(encodeScene(structuredClone(input))))), input)
-}
-
-function indexRoundTrip(input) {
-  assert.deepEqual(value(decodeIndex(value(encodeIndex(structuredClone(input))))), input)
-}
-
-/** The problem is at `place` or at something in it, so a rule can name a field or the part that holds it. */
-function refused(result, place) {
-  assert.equal(result.ok, false)
-  assert.deepEqual(result.diagnostics.map((d) => d.code), ['E_PAYLOAD'])
-  const [{ location, cause }] = result.diagnostics
-  assert.equal(cause, undefined)
-  const within = location === place || location.startsWith(place + '.') || location.startsWith(place + '[')
-  assert.ok(within, location + ' is not in ' + place)
-}
 
 function rejects(original, cases) {
   for (const [name, place, change] of cases)
     test('a scene refuses ' + name, () => {
       value(validateScene(original))
       const input = changed(original, change)
-      refused(validateScene(input), place)
-      refused(encodeScene(input), place)
-      refused(decodeScene(JSON.stringify(input)), place)
+      refusedAt(validateScene(input), place)
+      refusedAt(encodeScene(input), place)
+      refusedAt(decodeScene(JSON.stringify(input)), place)
     })
 }
 
@@ -47,8 +23,8 @@ function rejectsIndex(original, cases) {
     test('the index refuses ' + name, () => {
       value(encodeIndex(original))
       const input = changed(original, ({ views }) => change(...views, views))
-      refused(encodeIndex(input), place)
-      refused(decodeIndex(JSON.stringify(input)), place)
+      refusedAt(encodeIndex(input), place)
+      refusedAt(decodeIndex(JSON.stringify(input)), place)
     })
 }
 
@@ -305,6 +281,6 @@ for (const [name, list, change] of over)
   test('the index refuses ' + name, () => {
     const child = changed(scene, change)
     const input = indexOf(child, Math.min(30, child.nodes.filter((n) => !n.mark).length))
-    refused(encodeIndex(input), '$.views[1].' + list)
-    refused(decodeIndex(JSON.stringify(input)), '$.views[1].' + list)
+    refusedAt(encodeIndex(input), '$.views[1].' + list)
+    refusedAt(decodeIndex(JSON.stringify(input)), '$.views[1].' + list)
   })

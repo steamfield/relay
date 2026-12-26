@@ -6,19 +6,9 @@ import { decodeIndex, decodeScene, encodeIndex, encodeScene, validateScene } fro
 import flow from './fixtures/scenes/scene.json' with { type: 'json' }
 import flowIndex from './fixtures/scenes/index.json' with { type: 'json' }
 import { value } from './fixtures.mjs'
+import { changed, roundTrip } from './payload-checks.mjs'
 import { scene } from './sequence-fixtures.mjs'
 import { automaticScene, scene as checkout } from './sequence-play-fixtures.mjs'
-
-function changed(original, change) {
-  const copy = structuredClone(original)
-  change(copy)
-  return copy
-}
-
-function roundTrip(input) {
-  assert.deepEqual(value(validateScene(structuredClone(input))), input)
-  assert.deepEqual(value(decodeScene(value(encodeScene(structuredClone(input))))), input)
-}
 
 function refused(result) {
   assert.equal(result.ok, false)
