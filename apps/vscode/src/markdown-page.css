@@ -1,0 +1,11 @@
+[data-relay-fence] {
+  margin-block: 16px;
+}
+[data-relay-fence]:has(> .relay-article:empty) {
+  margin: 0;
+}
+/* VS Code rules off every heading, and a step's caption is one. */
+[data-relay-fence] h2 {
+  border: 0;
+  padding: 0;
+}

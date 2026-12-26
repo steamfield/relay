@@ -21,7 +21,7 @@ In scope, settled with the owner on 24 December 2026:
 - An agent demo from `@steamfield/ui` in "Write it yourself, or ask an agent": the agent writes a diagram, Relay's check finds a mistake, the agent fixes it, and the drawing follows.
 - A pointer that changes the diagram's colors on the landing page.
 
-Out of scope: deploying, tagging and publishing (they stay in [public-release.md](public-release.md), phase 4), a blog, a copy-page button, new diagram features, changes to Relay's layout or to `src/`, analytics events beyond the four there are, the VS Code Marketplace.
+Out of scope: deploying, tagging and publishing (they stay in [public-release.md](../public-release.md), phase 4), a blog, a copy-page button, new diagram features, changes to Relay's layout or to `src/`, analytics events beyond the four there are, the VS Code Marketplace.
 
 Assumptions the owner can override:
 

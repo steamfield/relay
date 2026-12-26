@@ -1,6 +1,6 @@
 # 032 Mermaid 13, the diagram types people use
 
-**Status:** built, 24 December 2026. All nine steps are built, the last being the charts Mermaid draws. Delivery: [foundation and flowcharts](../Plans/mermaid-flowcharts.md), [colors](../Plans/theming.md), [sequence diagrams](../Plans/sequence.md), [state, ER and class diagrams](../Plans/structure-diagrams.md), [Gantt](../Plans/gantt.md) with [its lanes](../Plans/mermaid-gantt.md), [charts and other types](../Plans/pictures.md) with [its lanes](../Plans/mermaid-pictures.md).
+**Status:** built, 24 December 2026. All nine steps are built, the last being the charts Mermaid draws. Delivery: [foundation and flowcharts](../Plans/done/mermaid-flowcharts.md), [colors](../Plans/done/theming.md), [sequence diagrams](../Plans/done/sequence.md), [state, ER and class diagrams](../Plans/done/structure-diagrams.md), [Gantt](../Plans/done/gantt.md) with [its lanes](../Plans/done/mermaid-gantt.md), [charts and other types](../Plans/done/pictures.md) with [its lanes](../Plans/done/mermaid-pictures.md).
 
 ## The problem
 
@@ -46,7 +46,7 @@ We compared both parsers on all 34 flowcharts in our examples, docs and landing 
 | Size | 8 KB | 148 KB compressed for flowchart and sequence, 211 KB for those plus state, ER and class |
 | Risk | Slow, and always behind | 13.0.0 is new, and the syntax tree isn't documented as a stable API |
 
-The size lands in the compiler, never in the player or the explorer. New drawing code does land in the player, and [has a budget](../Plans/mermaid-flowcharts.md#room-in-the-player). We contain the risk by pinning the exact version, touching Mermaid in one folder, and checking every upgrade against Mermaid's own test cases.
+The size lands in the compiler, never in the player or the explorer. New drawing code does land in the player, and [has a budget](../Plans/done/mermaid-flowcharts.md#room-in-the-player). We contain the risk by pinning the exact version, touching Mermaid in one folder, and checking every upgrade against Mermaid's own test cases.
 
 Relay still reads its own `%%@` lines. Mermaid treats them as comments.
 
@@ -62,9 +62,9 @@ Participants are parts. Messages are links with an order. `box` is a group. The 
 
 ### 4. Mermaid draws the charts and other common types
 
-Mermaid 13 draws without a browser, and each type is its own package. So those five types are drawn by Mermaid with Relay's colors, and Relay writes the shapes and text into its own SVG. Until 23 December 2026 this said they would be placed as an image. [The plan](../Plans/pictures.md#phase-1-a-picture-in-a-figure) says why that changed. They have no steps and nothing in them opens. They can sit inside a part: we added `%%@relay` and `%%@view` under the first line of every example in Mermaid's docs, and all of them drew the same picture as before.
+Mermaid 13 draws without a browser, and each type is its own package. So those five types are drawn by Mermaid with Relay's colors, and Relay writes the shapes and text into its own SVG. Until 23 December 2026 this said they would be placed as an image. [The plan](../Plans/done/pictures.md#phase-1-a-picture-in-a-figure) says why that changed. They have no steps and nothing in them opens. They can sit inside a part: we added `%%@relay` and `%%@view` under the first line of every example in Mermaid's docs, and all of them drew the same picture as before.
 
-We tried OpenChart for the charts. It works for two types, and [the plan](../Plans/pictures.md#why-not-openchart) says why it isn't worth it here.
+We tried OpenChart for the charts. It works for two types, and [the plan](../Plans/done/pictures.md#why-not-openchart) says why it isn't worth it here.
 
 ### 5. Two ways to put one diagram inside another
 
@@ -74,11 +74,11 @@ Both work in Relay. The guide keeps recommending separate fences, because a page
 
 ### 6. Colors follow roles, and an author's color wins
 
-Every color in a drawing belongs to a role, such as "keeps data" or "waiting". A team sets roles once. An author's `classDef` or `style` replaces the color of one part, and a new command puts its meaning in the legend. A story's state still wins while it lasts, because that's what the reader is following. [The plan](../Plans/theming.md) has the details.
+Every color in a drawing belongs to a role, such as "keeps data" or "waiting". A team sets roles once. An author's `classDef` or `style` replaces the color of one part, and a new command puts its meaning in the legend. A story's state still wins while it lasts, because that's what the reader is following. [The plan](../Plans/done/theming.md) has the details.
 
 ### 7. A task can point to parts of another diagram
 
-Until now a diagram opens what's inside its own parts. `%%@changes provider shop.payments` lets a Gantt task point to parts of a separate diagram in the same document. Clicking goes there and tags them, and a button returns. Diagrams that depend on each other across a document are new to the explorer, the reader, rename and publishing, and [the plan](../Plans/gantt.md#going-to-another-diagram) says what changes in each.
+Until now a diagram opens what's inside its own parts. `%%@changes provider shop.payments` lets a Gantt task point to parts of a separate diagram in the same document. Clicking goes there and tags them, and a button returns. Diagrams that depend on each other across a document are new to the explorer, the reader, rename and publishing, and [the plan](../Plans/done/gantt.md#going-to-another-diagram) says what changes in each.
 
 ## Order of work
 
@@ -100,15 +100,15 @@ flowchart TB
 
 | Step | Someone can | Plan |
 | --- | --- | --- |
-| 1. Parsers and link IDs | Paste flowcharts that failed on spacing, `&`, a self-link, a repeated link or a missing direction | [Flowcharts, phase 1](../Plans/mermaid-flowcharts.md#phase-1-parsers-and-link-ids) |
-| 2. Color roles | Set their own colors for a site or app | [Colors, phase 1](../Plans/theming.md#phase-1-color-roles-and-host-colors) |
-| 3. Shared pieces | Write line breaks, longer link text and any arrow end | [Flowcharts, phase 2](../Plans/mermaid-flowcharts.md#phase-2-pieces-every-type-uses) |
-| 4. Sequence diagrams | Read, play and open sequence diagrams, inside a flowchart or alone | [Sequence](../Plans/sequence.md) |
-| 5. Whole flowchart syntax | Paste any flowchart, colors included, and get Relay's drawing | [Flowcharts, phases 3 and 4](../Plans/mermaid-flowcharts.md#phase-3-shapes-groups-and-colors) |
-| 6. State, ER, class | Get the same for those | [State, ER and class](../Plans/structure-diagrams.md) |
-| 7. Gantt | Read a plan and go from a task to what it changes | [Gantt](../Plans/gantt.md) |
-| 8. Agent tools | Have an agent draw and check any of the six | [Agent tools](../Plans/agent-tools.md) |
-| 9. Charts and pictures | See the five other types in place | [Pictures](../Plans/pictures.md) |
+| 1. Parsers and link IDs | Paste flowcharts that failed on spacing, `&`, a self-link, a repeated link or a missing direction | [Flowcharts, phase 1](../Plans/done/mermaid-flowcharts.md#phase-1-parsers-and-link-ids) |
+| 2. Color roles | Set their own colors for a site or app | [Colors, phase 1](../Plans/done/theming.md#phase-1-color-roles-and-host-colors) |
+| 3. Shared pieces | Write line breaks, longer link text and any arrow end | [Flowcharts, phase 2](../Plans/done/mermaid-flowcharts.md#phase-2-pieces-every-type-uses) |
+| 4. Sequence diagrams | Read, play and open sequence diagrams, inside a flowchart or alone | [Sequence](../Plans/done/sequence.md) |
+| 5. Whole flowchart syntax | Paste any flowchart, colors included, and get Relay's drawing | [Flowcharts, phases 3 and 4](../Plans/done/mermaid-flowcharts.md#phase-3-shapes-groups-and-colors) |
+| 6. State, ER, class | Get the same for those | [State, ER and class](../Plans/done/structure-diagrams.md) |
+| 7. Gantt | Read a plan and go from a task to what it changes | [Gantt](../Plans/done/gantt.md) |
+| 8. Agent tools | Have an agent draw and check any of the six | [Agent tools](../Plans/done/agent-tools.md) |
+| 9. Charts and pictures | See the five other types in place | [Pictures](../Plans/done/pictures.md) |
 
 Color roles come before sequence diagrams so the new drawing code is written with roles from the start. Steps 4 and 5 can run side by side. The mock for sequence diagrams doesn't wait for any code, so it starts alongside step 1.
 

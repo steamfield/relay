@@ -38,7 +38,7 @@ Compile whole documents, expose validation and remark integration with safe gene
 
 ## Review log
 
-Review found a premature bank reply in Paid, controls outside the tablet viewport, a collapsed reduced-motion transcript and a stale destination after deleting a neighboring diagram. The recheck also caught lost selection after editing an unrelated node and scrolling the page instead of the inner delivery list. The [preview tests](../tests/interactive.test.mjs) cover the fixes. Both the working tree and a clean install passed 192 tests, bundle checks and the packed consumer check.
+Review found a premature bank reply in Paid, controls outside the tablet viewport, a collapsed reduced-motion transcript and a stale destination after deleting a neighboring diagram. The recheck also caught lost selection after editing an unrelated node and scrolling the page instead of the inner delivery list. The [preview tests](../../tests/interactive.test.mjs) cover the fixes. Both the working tree and a clean install passed 192 tests, bundle checks and the packed consumer check.
 
 ## Follow-ups
 

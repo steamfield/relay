@@ -98,7 +98,7 @@ The [nested diagram requirements](specs/2026-12-14-nested-diagrams.md) and [06d]
 
 ## Scope and release decisions
 
-**First product checkpoint.** Before completing the remaining RFCs, deliver the [working proof of concept](Plans/Proof-of-concept.md). An author pastes and changes Markdown on one local page. A reader sees the generated result, inspects a held exchange and explores one subsystem without losing their place. Review the actual interaction on desktop and phone. Stop for a decision to continue, revise or stop. This tests the core experience early. All v1 acceptance criteria still apply.
+**First product checkpoint.** Before completing the remaining RFCs, deliver the [working proof of concept](Plans/done/Proof-of-concept.md). An author pastes and changes Markdown on one local page. A reader sees the generated result, inspects a held exchange and explores one subsystem without losing their place. Review the actual interaction on desktop and phone. Stop for a decision to continue, revise or stop. This tests the core experience early. All v1 acceptance criteria still apply.
 
 After a proceed decision, work through these milestones.
 

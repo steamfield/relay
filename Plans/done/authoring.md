@@ -9,7 +9,7 @@ Worktree setup: `npm ci --prefer-offline && npm run build`.
 
 ## Spec
 
-[RFC 031](../RFCs/031-authoring.md). Authors of large nested diagrams, agents first, can check, see, fix and rename a whole file, through library functions that VS Code uses now and a published command will use next.
+[RFC 031](../../RFCs/031-authoring.md). Authors of large nested diagrams, agents first, can check, see, fix and rename a whole file, through library functions that VS Code uses now and a published command will use next.
 
 In scope:
 - `W_FOLD` and `W_WIDE` in every publication's diagnostics.

@@ -4,7 +4,7 @@ What has been built, by whom, and what is left. The [plans](README.md) say how e
 
 A row can start when every RFC it requires is Done and its outside inputs exist. Rank is the earliest it could run. IDs don't change when the schedule does. The [engineering guide](../RFCs/README.md) has the dependency graphs and the module agreements.
 
-States are Ready, Active, Waiting, Blocked, Done and Later. "Awaiting review" means it's built and tested, and the owner hasn't accepted it formally. To take a row, put your name on it and set it to Active. If something blocks it, say what in the last column. When it's finished, link the [evidence](../RFCs/README.md#closing-an-rfc). This table owns current status, and the [roadmap](roadmap.md) ranks what's left.
+States are Ready, Active, Waiting, Blocked, Done and Later. "Awaiting review" means it's built and tested, and the owner hasn't accepted it formally. To take a row, put your name on it and set it to Active. If something blocks it, say what in the last column. When it's finished, link the [evidence](../RFCs/README.md#closing-an-rfc). This table owns current status, and the [plans index](README.md#open-work-in-order) ranks what's left.
 
 The owner accepted 011, 012 and 014 to 023 on 24 December 2026. The checks their evidence leaves open, such as real phones, screen readers and Firefox, are in [025](../RFCs/025-assurance.md#checks-carried-over), and those that need participants are in [026](../RFCs/026-pilot.md).
 
@@ -59,13 +59,14 @@ The owner accepted 011, 012 and 014 to 023 on 24 December 2026. The checks their
 
 | Technical RFC | Requires | State | Owner | Exit evidence |
 | --- | --- | --- | --- | --- |
-| [030 · Landing page](../RFCs/030-landing.md) | 019, 020 | Done | Claude | [Delivery record](landing.md) · Going public waits for 027 |
-| [031 · Authoring large systems](../RFCs/031-authoring.md) | 018, 023 | Done | Claude | [Delivery record](authoring.md) |
-| [Agent tools](agent-tools.md) | 031, then 027 to go public | Done | Claude | [Delivery record](agent-tools.md#log) and [trials](agent-tools-briefs.md#results). An agent with only the packed package drew a 15-view system without warnings |
-| [Hosted MCP server](agent-tools-hosted.md) | Agent tools, a domain and a host | Blocked | Unassigned | A chat app draws a diagram with nothing installed |
-| [032 · Mermaid 13, the diagram types people use](../RFCs/032-mermaid.md) | 031 | Done | Claude | All nine steps are built: [parser, link IDs, color roles and shared pieces](mermaid-foundation.md), then [sequence diagrams and the rest of flowcharts](mermaid-sequence-flowcharts.md). Step 6 is [state, ER and class](mermaid-structure.md). Step 7 is [Gantt](mermaid-gantt.md) and step 8 is [the agent tools](agent-tools.md). Step 9 is [the charts Mermaid draws](pictures.md) |
+| [030 · Landing page](../RFCs/030-landing.md) | 019, 020 | Done | Claude | [Delivery record](done/landing.md) and the later [site quality work](done/site-quality.md). Public at relay.steamfield.io |
+| [031 · Authoring large systems](../RFCs/031-authoring.md) | 018, 023 | Done | Claude | [Delivery record](done/authoring.md) |
+| [Agent tools](done/agent-tools.md) | 031, then 027 to go public | Done | Claude | [Delivery record](done/agent-tools.md#log) and [trials](done/agent-tools-briefs.md#results). An agent with only the packed package drew a 15-view system without warnings |
+| [Hosted MCP server](agent-tools-hosted.md) | Agent tools, and the owner's choice of host | Later | Unassigned | A chat app draws a diagram with nothing installed |
+| [032 · Mermaid 13, the diagram types people use](../RFCs/032-mermaid.md) | 031 | Done | Claude | All nine steps are built: [parser, link IDs, color roles and shared pieces](done/mermaid-foundation.md), then [sequence diagrams and the rest of flowcharts](done/mermaid-sequence-flowcharts.md). Step 6 is [state, ER and class](done/mermaid-structure.md). Step 7 is [Gantt](done/mermaid-gantt.md) and step 8 is [the agent tools](done/agent-tools.md). Step 9 is [charts](done/pictures.md), which Relay has since [drawn itself](done/picture-design.md) |
 | [Public release](public-release.md) | The owner's npm login | Waiting | Owner | The repository and site are live. [Still to do](public-release.md#not-done-yet): publish 0.1.0 to npm, make the GitHub release, change two Cloudflare settings |
-| [Daily use](daily-use.md) | The owner's npm login and store accounts | Waiting | Owner | Version 0.2.0 is [built](daily-use-build.md): ordinary Mermaid in many files, `relay preview`, and the extension. Left: publish it, put the extension in the stores, and a week of writing every diagram in two other repositories with Relay |
+| [Daily use](daily-use.md) | The owner's npm login and store accounts | Waiting | Owner | Version 0.2.0 is [built](done/daily-use-build.md): ordinary Mermaid in many files, `relay preview`, and the extension. Diagrams in VS Code's own Markdown preview are [built too](done/daily-use-build.md#log). Left: publish 0.2.0, put the extension in the stores, and a week of writing every diagram in two other repositories with Relay |
+| [VS Code Marketplace and Open VSX](daily-use.md#put-it-in-the-stores) | The owner's store accounts | Waiting | Owner, then Claude | Not published. The extension is built and tested, and people have to build it from source. [What's left](daily-use.md#put-it-in-the-stores) |
 | [Saved diagrams](saved-diagrams.md) | The owner's [decisions](saved-diagrams.md#decisions-for-the-owner), then a Cloudflare setup | Later | Unassigned | Proposed and reviewed. Nothing is built |
 
 ### Optional follow-up after v1
@@ -112,7 +113,7 @@ The research uses the local landing-page sources and the linked external documen
 
 ### Working proof of concept
 
-**Proceed recorded on 15 December 2026.** The owner requested Phase 2 after reviewing the Phase 1 direction. The original [walkthrough](Proof-of-concept.md#stop-for-a-product-decision) is tagged `poc-phase-1` on `deliver/poc`. The [motion refinement](https://github.com/steamfield/relay/blob/research-archive/evidence/poc/motion/README.md) at `bb64d2d` is the starting point for integration.
+**Proceed recorded on 15 December 2026.** The owner requested Phase 2 after reviewing the Phase 1 direction. The original [walkthrough](done/Proof-of-concept.md#stop-for-a-product-decision) is tagged `poc-phase-1` on `deliver/poc`. The [motion refinement](https://github.com/steamfield/relay/blob/research-archive/evidence/poc/motion/README.md) at `bb64d2d` is the starting point for integration.
 
 | Task | Requires | State | Owner | Result |
 | --- | --- | --- | --- | --- |
@@ -133,6 +134,6 @@ The research uses the local landing-page sources and the linked external documen
 
 ### Integrated feasibility preview
 
-Phase 2 joined the spikes into one local proof: [the proof](https://github.com/steamfield/relay/blob/research-archive/proof/009/README.md), [its comparisons and checks](https://github.com/steamfield/relay/blob/research-archive/evidence/009/README.md) and [a recording](https://github.com/steamfield/relay/blob/research-archive/evidence/009/walkthrough.mp4). The owner approved Phase 3 on 15 December 2026 after reviewing it, then Phases 4 and 5. The [static](static.md), [interactive](interactive.md), [apps](hosts.md) and [candidate](candidate.md) records cover what came next.
+Phase 2 joined the spikes into one local proof: [the proof](https://github.com/steamfield/relay/blob/research-archive/proof/009/README.md), [its comparisons and checks](https://github.com/steamfield/relay/blob/research-archive/evidence/009/README.md) and [a recording](https://github.com/steamfield/relay/blob/research-archive/evidence/009/walkthrough.mp4). The owner approved Phase 3 on 15 December 2026 after reviewing it, then Phases 4 and 5. The [static](done/static.md), [interactive](done/interactive.md), [apps](done/hosts.md) and [candidate](done/candidate.md) records cover what came next.
 
 See the [independent review of all 29 RFCs](../RFCs/Review.md) for the findings, corrections and remaining decisions.

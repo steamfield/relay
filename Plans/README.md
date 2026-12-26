@@ -1,39 +1,76 @@
-# Product milestones
+# Plans
 
-**Where things are.** The library, player, explorer, reader, apps and landing page are built. The [tracker](tracker.md) owns current status, and the [roadmap](roadmap.md) ranks what's left before Relay is marketed. The repository and the site are public. The npm package [isn't published yet](public-release.md#not-done-yet). Quality review and the pilot are still open.
+Every plan for Relay: the open ones first, in the order to do them, then the finished ones. The library, apps, command and site are built. What's left is mostly getting them to people.
 
-| Delivery record | Covers | State |
+This page owns the order. The [roadmap](roadmap.md) has the dates, the finish line and what "done" means for each item. The [tracker](tracker.md) has the status of each RFC.
+
+## Open work, in order
+
+Ranked on 26 December 2026 by what a person gets for the effort, after what has to come first. The days are rough. Relay has no users yet, so the value is our judgment and nothing here is measured.
+
+| Rank | Work | State | Effort | Why it's here | Waits on |
+| --- | --- | --- | --- | --- | --- |
+| 1 | [Publish to npm](public-release.md#not-done-yet): 0.1.0, then 0.2.0 | In progress. Built and tested | Under a day | The least work for the most value. The install command on the site fails until then, and 2 to 5 need it | The owner's `npm login` |
+| 2 | [The extension in the stores](daily-use.md#put-it-in-the-stores) | In progress. Built, not ready to list | 2 days, and the stores' reviews | Seeing the drawing in the editor matters most to the owner, and today people have to build the extension | The owner's store accounts. The icon, the manifest and the store page can start now |
+| 3 | [Phones, browsers and chat apps](roadmap.md#launch-check) | Not started | Up to 3 days | A person on a phone is the likeliest first visitor, and nobody has tried a real one. The site is live, so most of it can start now | Somebody with an iPhone and an Android phone. One check needs 1 |
+| 4 | [Use it for a week](daily-use.md#order) in two other repositories | Not started | 7 days, beside other work | It finds what's wrong before strangers do | 1 and 2 |
+| 5 | [Fix what 3 and 4 found, and release](roadmap.md#before-the-line-in-order) | Not started | 2 days | The announcement should point at the version we tested | 3 and 4 |
+| | **Ready to market** | | | | |
+| 6 | [Pull request comments](daily-use.md#5-pull-requests) | Not started | 1 day | Small, and it puts Relay in front of every reviewer in a repository that uses it | The line |
+| 7 | [Docs site plugins](../RFCs/029-vitepress.md): Docusaurus, then VitePress | Not started | 2 days | Each one opens Relay to sites that already have Mermaid. Requests can change the order | The line |
+| 8 | [Accounts and saving](saved-diagrams.md#phases), phases 0 and 1 | Not started. Proposed and reviewed | 3 days or more | Useful to people without a repository. In a repository the file is the save. It also brings terms, and other people's data to look after | The line, and the owner's [decisions](saved-diagrams.md#decisions-for-the-owner) |
+| 9 | [Share, publish and embed](saved-diagrams.md#phases), phase 2 | Not started | Not estimated | A shared drawing brings new people. It needs a separate domain and somebody to answer reports | 8, and people who save a second diagram |
+| 10 | [Hosted MCP server](agent-tools-hosted.md) | Not started | A one-day test first | Only for chat apps with nothing installed. Coding agents and desktop apps are covered | People asking for it, and the owner's choice of host |
+| 11 | [Formal quality review](04-release/07-quality-review.md) and pilot, RFCs [025](../RFCs/025-assurance.md) and [026](../RFCs/026-pilot.md) | Not started | Not estimated | The best evidence that people understand the drawings, and the most work to arrange. The owner decided that it doesn't block a release. 3 and 4 answer part of it sooner | People to take part |
+| 12 | [Public pages and a gallery](saved-diagrams.md#phases), and [Obsidian](../RFCs/028-obsidian.md) | Not started | Not estimated | They need an audience first | 9 for the pages |
+
+RFCs [008](../RFCs/008-readers.md), [009](../RFCs/009-proof.md), [010](../RFCs/010-foundation.md) and [013](../RFCs/013-geometry.md) are still open in the tracker. Their code shipped, and what's left is review by people, so it's part of 11. [027](../RFCs/027-release.md) is mostly covered by the public release.
+
+## The open plans
+
+| Plan | Covers | Ranks |
 | --- | --- | --- |
-| [Static package](static.md) | RFCs 010 to 016 | Done |
-| [Playback and explorer](interactive.md) | 017 to 019 | Done |
-| [Reader and apps](hosts.md) | 020 to 023 | Done |
-| [Release candidate](candidate.md) | 024 | Done |
-| [Landing page](landing.md) | 030 | Done |
-| [Authoring large systems](authoring.md) | 031 | Done |
-| [Agent tools](agent-tools.md) | A command, Playground links, a skill and a local MCP server, with [briefs](agent-tools-briefs.md) to try them | Done, merged to local `main` 23 December 2026. Someone still has to try a link in chat apps and the server in Claude Desktop |
-| [Hosted MCP server](agent-tools-hosted.md) | The same tools for chat apps, with nothing installed | Blocked on a domain and a host |
-| [Public release](public-release.md) | The public repository, the site and the npm package | The repository and site are live. [Not done yet](public-release.md#not-done-yet): npm, the GitHub release and two Cloudflare settings |
-| [Saved diagrams](saved-diagrams.md) | Accounts, projects, share links, published pages and embeds | Proposed 25 December 2026, then put off. The owner's decisions and the Cloudflare setup are still to do |
-| [Mermaid foundation](mermaid-foundation.md) | 032, steps 1 to 3 as one delivery | Done |
-| [Sequence diagrams and the whole flowchart syntax](mermaid-sequence-flowcharts.md) | 032, steps 4 and 5 as one delivery | Done |
-| [Mermaid 13 and flowcharts](mermaid-flowcharts.md) | 032, foundation and full flowchart syntax | Done |
-| [Sequence diagrams](sequence.md) | 032 | Done |
-| [Colors people can set](theming.md) | 032 | Done |
-| [State, ER and class diagrams, as lanes](mermaid-structure.md) | 032, step 6 as one delivery | Done, merged to local `main` 23 December 2026 |
-| [State, ER and class diagrams](structure-diagrams.md) | 032 | Done, merged to local `main` 23 December 2026 |
-| [Gantt charts, as lanes](mermaid-gantt.md) | 032, step 7 as one delivery | Done, merged to local `main` 23 December 2026 |
-| [Gantt charts](gantt.md) | 032, with links from a task to the system it changes | Done, merged to local `main` 23 December 2026. Two people still have to try it |
-| [Charts and other types](pictures.md) | 032, step 9, drawn by Mermaid | Done, merged to local `main` 24 December 2026, with [its lanes](mermaid-pictures.md) |
-| [Clean architecture](clean-architecture.md) | Module boundaries, shared helpers, names and docs, after an audit | Done, merged to local `main` 26 December 2026 |
+| [Public release](public-release.md) | The public repository, the site and the npm package | 1 |
+| [Daily use](daily-use.md) | Relay in a repository where people and agents write docs every day | 1, 2, 4 and 6 |
+| [Roadmap](roadmap.md) | The dates, the finish line and the launch check | 3 and 5, and the summary of the rest |
+| [Saved diagrams](saved-diagrams.md) | Accounts, projects, share links, published pages and embeds | 8, 9 and 12 |
+| [Hosted MCP server](agent-tools-hosted.md) | The agent tools for chat apps, with nothing installed | 10 |
+| [Quality review](04-release/07-quality-review.md), [package and hand off](04-release/08-package-and-handoff.md) and [other hosts](04-release/09-other-hosts.md) | The last three steps of [the original product plan](#the-original-product-plan) | 7, 11 and 12 |
+
+When you add a plan, give it a rank here. When one is finished, set its status, move it to [done/](done/) with its links, and move its row to the table below.
+
+## Done
+
+These record how each part was built. Some end with follow-ups that nobody has taken, and a few of those were fixed later without a note, so check the code before you start one.
+
+| Delivery record | Covers |
+| --- | --- |
+| [Working proof of concept](done/Proof-of-concept.md), with [its delivery](done/poc.md) | The first page to try, and the proof after it |
+| [Static package](done/static.md) | RFCs 010 to 016 |
+| [Playback and explorer](done/interactive.md) | 017 to 019 |
+| [Reader and apps](done/hosts.md) | 020 to 023 |
+| [Release candidate](done/candidate.md) | 024 |
+| [Landing page](done/landing.md) | 030 |
+| [Authoring large systems](done/authoring.md) | 031 |
+| [Agent tools](done/agent-tools.md) | A command, Playground links, a skill and a local MCP server, with [briefs](done/agent-tools-briefs.md) to try them. Links in chat apps and Claude Desktop are in the [launch check](roadmap.md#launch-check) |
+| [Mermaid foundation](done/mermaid-foundation.md) | 032, steps 1 to 3: [Mermaid 13 and flowcharts](done/mermaid-flowcharts.md), and [colors people can set](done/theming.md) |
+| [Sequence diagrams and the rest of flowcharts](done/mermaid-sequence-flowcharts.md) | 032, steps 4 and 5, from the [sequence plan](done/sequence.md) |
+| [State, ER and class diagrams](done/mermaid-structure.md) | 032, step 6, from [its plan](done/structure-diagrams.md) |
+| [Gantt charts](done/mermaid-gantt.md) | 032, step 7, from [its plan](done/gantt.md). Two people still have to try it |
+| [Charts and other types](done/mermaid-pictures.md) | 032, step 9, from [its plan](done/pictures.md) |
+| [Relay's own charts](done/picture-design.md) | Pies, XY charts, mindmaps, timelines and Git graphs drawn by Relay, and color in data tables |
+| [Site quality](done/site-quality.md) | A plainer landing page, a docs home and a privacy page |
+| [Building daily use](done/daily-use-build.md) | Version 0.2.0: ordinary Mermaid in many files, `relay preview`, the extension, and drawing in VS Code's own Markdown preview |
+| [Clean architecture](done/clean-architecture.md) | Module boundaries, shared helpers, names and docs, after an audit |
 
 ## The original product plan
 
-[01](01-design/01-claude-mocks.md) records the Switchboard handoff. After a proceed decision, continue [02](02-static/02-feasibility.md) with [008](../RFCs/008-readers.md) and [009](../RFCs/009-proof.md). App requirements are in [Apps](../Apps.md). Steps 06a through 06e are required before release. Plan 09 covers follow-up hosts.
+[01](01-design/01-claude-mocks.md) records the Switchboard handoff. After a proceed decision, continue [02](02-static/02-feasibility.md) with [008](../RFCs/008-readers.md) and [009](../RFCs/009-proof.md). App requirements are in [Apps](../Apps.md). Steps 06a through 06e are required before release. Plan 09 covers follow-up hosts. These numbered plans stay here because the open quality review and pilot use them. Nobody ticks their boxes, so read the [tracker](tracker.md) for what's done.
 
 | Order | Work | Exit evidence | Requirements |
 | --- | --- | --- | --- |
 | 01 | [Switchboard handoff · selected](01-design/01-claude-mocks.md) | Reference pack, decisions and open tests | P0, P5, P8–P11 |
-| 02 | [Working demo and owner review](Proof-of-concept.md), then [prove automatic layout and integration](02-static/02-feasibility.md) | Generated platform and interiors, routing comparison, author edits, study results and editor path | P0, P1, P2, P10, P11 |
+| 02 | [Working demo and owner review](done/Proof-of-concept.md), then [prove automatic layout and integration](02-static/02-feasibility.md) | Generated platform and interiors, routing comparison, author edits, study results and editor path | P0, P1, P2, P10, P11 |
 | 03 | [Compile graph, views and story](02-static/03-source-and-story.md) | Deterministic scenes and a correct text explanation | P2, P3, P7, P11 |
 | 04 | [Render the static diagram](02-static/04-layout-and-components.md) | Publishable plain graph and both reference posters, internal review | P0, P1, P5, P11 |
 | 05 | [Add motion and inspection](03-motion/05-playback.md) | Three working stories with reliable pause, seek and teardown | P0, P3, P4, P5 |

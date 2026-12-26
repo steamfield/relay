@@ -9,7 +9,7 @@ Worktree setup: `npm ci && npm run build`.
 Suppressions: test.skip, test.only, test.todo, @ts-expect-error, @ts-nocheck
 Manifests: apps/landing/package.json, apps/landing/package-lock.json, apps/vscode/package.json
 
-This is run 2 of six for [RFC 032](../RFCs/032-mermaid.md), steps 4 and 5. It turns [the sequence plan](sequence.md), [phases 3 and 4 of the flowchart plan](mermaid-flowcharts.md) and [phase 2 of the colors plan](theming.md) into lanes. Those plans own the decisions, and the product design is approved. This file owns the order, the contracts and the tests. [DESIGN.md](../DESIGN.md) owns the look.
+This is run 2 of six for [RFC 032](../../RFCs/032-mermaid.md), steps 4 and 5. It turns [the sequence plan](sequence.md), [phases 3 and 4 of the flowchart plan](mermaid-flowcharts.md) and [phase 2 of the colors plan](theming.md) into lanes. Those plans own the decisions, and the product design is approved. This file owns the order, the contracts and the tests. [DESIGN.md](../../DESIGN.md) owns the look.
 
 The base is `main` after run 1 merges. This plan was written against e4d7493, which has run 1 up to lanes 4/a and 4/c. It assumes lane 4/b (`mermaid/shapes.ts`, `@{ shape, label }`, notes, stacked parts, wrapped text) and phase 5 (docs, Playground, landing page) have landed as [their briefs](mermaid-foundation.md) say. Check the names it takes from 4/b before the first scaffold: `readShapeData`, `names`, `outline.ts`.
 

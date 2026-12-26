@@ -91,7 +91,7 @@ Data goes one way: source, then markdown, core, publish, then a page. [Architect
 
 | Question | Owner |
 | --- | --- |
-| What's done and what's next | [Project tracker](Plans/tracker.md), then [Plans/](Plans/README.md) |
+| What's done and what's next | [Plans/](Plans/README.md) ranks the open work and lists every plan. The [project tracker](Plans/tracker.md) has each RFC's status. Finished plans are in `Plans/done/` |
 | Syntax and timing | [Language.md](Language.md) |
 | How it looks and moves | [DESIGN.md](DESIGN.md) |
 | What readers and authors can do | [Product.md](Product.md), [Apps.md](Apps.md) |

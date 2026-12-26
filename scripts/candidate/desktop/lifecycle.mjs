@@ -14,7 +14,7 @@ async function verify(desktop, stage, trusted, enabled, report) {
   const status = await desktop.request('status')
   assert.deepEqual(status, { trusted, enabled, panels: [], network: { connection: 'EPERM', lookup: 'ENOTFOUND' } }, stage + ' host state')
   report(stage, status)
-  await markdown(desktop, stage, report)
+  await markdown(desktop, stage, enabled, report)
 }
 
 async function exercise(desktop, trusted, report) {

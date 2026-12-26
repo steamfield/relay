@@ -69,7 +69,6 @@ test(
   'packaged commands export the selected view and the cursor poster, and reject edits during Save',
   { timeout: 20000 },
   async (t) => {
-    assert.equal(manifest.contributes['markdown.markdownItPlugins'], undefined)
     const editor = launch(t, { markdown: shop, cursor: shop.indexOf('orders[Orders]') })
     await editor.commands.get('relay.openSidePreview')()
     const panel = editor.panels['relay.preview']

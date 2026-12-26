@@ -1,6 +1,6 @@
 # Working proof of concept
 
-[Project tracker](tracker.md#working-proof-of-concept) · [Full product plan](README.md) · [Technical schedule](../RFCs/README.md#scheduling)
+[Project tracker](../tracker.md#working-proof-of-concept) · [Full product plan](../README.md) · [Technical schedule](../../RFCs/README.md#scheduling)
 
 **Stop after one local page lets the product owner paste Markdown, inspect a generated illustration, follow an exchange, open a subsystem, return and change the source.** The decision is whether the experience is worth taking through the rest of the plan. Completing whole RFCs in sequence would postpone the first usable paste experience until 022. The four tasks below bring it forward.
 
@@ -13,9 +13,9 @@ Start from a clean local launch. Show the source and the preview. Allow a single
 | Action | What must be visible |
 | --- | --- |
 | Paste the plain [Foreman graph](https://github.com/steamfield/relay/blob/research-archive/experiments/008/foreman.mmd) in a Mermaid fence. | Five parts, four connected routes and zero playback controls. Compare with the same graph in [stock Mermaid](https://github.com/steamfield/relay/blob/research-archive/experiments/008/captures/foreman.mermaid.1120.png) and [Beautiful Mermaid](https://github.com/steamfield/relay/blob/research-archive/experiments/008/captures/foreman.beautiful.1120.png). Identify a concrete improvement in type, spacing or tracing a path. |
-| Paste the [annotated Foreman fence](../Scenarios.md#b-foreman-holds-one-question). | The generated poster shows site-commands waiting and two peers running. Play from start, pause mid-hop, inspect Held, then Resume. The board and worker agree. The worker resumes only when the answer reaches it. |
+| Paste the [annotated Foreman fence](../../Scenarios.md#b-foreman-holds-one-question). | The generated poster shows site-commands waiting and two peers running. Play from start, pause mid-hop, inspect Held, then Resume. The board and worker agree. The worker resumes only when the answer reaches it. |
 | Change the displayed worker name and the matching caption. Render again. | The worker, board row and caption update. A longer name stays readable. Add a fourth leaf to the plain graph and verify that its new route is placed automatically. No code or coordinate change. |
-| Paste just the first two fences of [Shop](../Examples/shop.md) together. | One root and one interior. While a charge travels, open Payments from the diagram. See the Charge API, Retries and the two outside neighbors. Back returns to the same paused charge. Continue finishes it once. A small path and Back suffice. |
+| Paste just the first two fences of [Shop](../../Examples/shop.md) together. | One root and one interior. While a charge travels, open Payments from the diagram. See the Charge API, Retries and the two outside neighbors. Back returns to the same paused charge. Continue finishes it once. A small path and Back suffice. |
 | Break a send target, repair it and render again. | A helpful source error replaces the invalid preview. The source stays editable. Repair restores playback with no duplicate controls. |
 
 Use unmodified source fixtures as the initial input. Derive plain and edited variants in memory. An example picker can fill the source field but cannot select a drawing, timing table or layout. Accept pasted inputs within the demonstrated subset, including a fresh variation chosen during review.
@@ -47,15 +47,15 @@ Use a single in-memory result between compiler and page. Stop unsupported multi-
 
 ## Stop for a product decision
 
-Record the build, launch command, source variants, actual widths, short capture and open issues in `evidence/poc/README.md`. Keep the running page available for hands-on review. In the [tracker](tracker.md#working-proof-of-concept), mark the milestone **Awaiting review**. No next phase starts automatically.
+Record the build, launch command, source variants, actual widths, short capture and open issues in `evidence/poc/README.md`. Keep the running page available for hands-on review. In the [tracker](../tracker.md#working-proof-of-concept), mark the milestone **Awaiting review**. No next phase starts automatically.
 
-- **Design.** Review plain and animated output at a 1120 px viewport and a 360 × 640 viewport with a 328 px article slot. Keep meaningful type at least 12 rendered CSS px. No clipped labels, route collisions or sideways scrolling. The plain result must look materially better than stock Mermaid at both widths. Use the [phone baseline](https://github.com/steamfield/relay/blob/research-archive/experiments/008/captures/foreman.mermaid.360.png) at its recorded size. Compare the held state and motion to the [Foreman reference](../Problem-statement.md#foreman-at-revision-3a0f6ed) and [Switchboard phone target](https://github.com/steamfield/relay/blob/research-archive/mocks/screenshots/languages/foreman-held-switchboard-360.png). Record where the result meets or misses the [quality floor](../Quality-bar.md#reference-floor).
+- **Design.** Review plain and animated output at a 1120 px viewport and a 360 × 640 viewport with a 328 px article slot. Keep meaningful type at least 12 rendered CSS px. No clipped labels, route collisions or sideways scrolling. The plain result must look materially better than stock Mermaid at both widths. Use the [phone baseline](https://github.com/steamfield/relay/blob/research-archive/experiments/008/captures/foreman.mermaid.360.png) at its recorded size. Compare the held state and motion to the [Foreman reference](../../Problem-statement.md#foreman-at-revision-3a0f6ed) and [Switchboard phone target](https://github.com/steamfield/relay/blob/research-archive/mocks/screenshots/languages/foreman-held-switchboard-360.png). Record where the result meets or misses the [quality floor](../../Quality-bar.md#reference-floor).
 - **Behavior.** Verify Foreman at 7100, 7800, 11600 and 12300 ms. In an automated check, leave Shop at 350 ms, return to the halfway frame paused and observe a single arrival at 700 ms after Continue. The live walkthrough uses ordinary controls. No reviewer has to click at a precise millisecond.
 - **Generality.** Watch the changed label and extra leaf recompile from source. A hand-positioned example, embedded mock SVG, hard-coded story or loss of facts on mobile fails this checkpoint.
 
 | Owner decision | Next action |
 | --- | --- |
-| Proceed | Record the decision and open the remaining [008 study](../RFCs/008-readers.md) and [009 integration work](../RFCs/009-proof.md). Reuse matching evidence by digest. Both still have to pass before 010. |
+| Proceed | Record the decision and open the remaining [008 study](../../RFCs/008-readers.md) and [009 integration work](../../RFCs/009-proof.md). Reuse matching evidence by digest. Both still have to pass before 010. |
 | Revise | Name the failed observation and responsible proof task. Change the reusable rule, then repeat the affected demo and regression checks. |
 | Stop | Save the evidence and park the remaining plan. |
 

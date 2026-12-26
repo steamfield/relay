@@ -7,11 +7,11 @@ Gate: `rr verify && rr cli && rr landing` (about 3 min, 20 s and 6 min). Filtere
 Runner: `rr` on the `prod` host for tests. Builds, typechecks and lint run locally. The command's unit tests: `rr run "npm run build:cli && npm --prefix apps/cli test -- <file>"`.
 Worktree setup: `npm ci --no-audit --no-fund --silent && npm --prefix apps/cli ci --no-audit --no-fund --silent && npm --prefix apps/landing ci --no-audit --no-fund --silent && npm run build:web --silent && node apps/cli/build.mjs`.
 
-Where this stands: done. All four phases are built, reviewed and merged to `main`, 25 December 2026. The [log](#log) has what happened.
+Where this stands: done. All four phases are built, reviewed and merged to `main`, 25 December 2026. Drawing in VS Code's own Markdown preview came after, on its own branch. The [log](#log) has what happened.
 
 ## Spec
 
-Build items 2, 3 and 4 of [daily use](daily-use.md), prepare 0.2.0, and run the part of the [launch check](roadmap.md#launch-check) that needs no person. The readers are developers and coding agents who keep Mermaid in Markdown.
+Build items 2, 3 and 4 of [daily use](../daily-use.md), prepare 0.2.0, and run the part of the [launch check](../roadmap.md#launch-check) that needs no person. The readers are developers and coding agents who keep Mermaid in Markdown.
 
 In scope, approved by the owner on 25 December 2026:
 
@@ -350,6 +350,7 @@ The version number, `AGENTS.md`, `tracker.md` and `roadmap.md` are changed inlin
 
 ## Log
 
+- 26 December 2026, after 0.2.0 was merged: the owner asked for Relay's drawings in VS Code's own Markdown preview too. It's built on the branch `markdown-preview`, with `relay.markdownPreview.enabled` to turn it off. All the gates pass, and so does the desktop check in both trust modes. A review by Codex had nine findings. Eight are fixed. The ninth, that each edit reads the whole document again, stays: it takes about 10 ms with 48 diagrams. Trying it in a real window found one more: an open walkthrough stopped playback on every edit. Merged to `main` the same day.
 - Release candidate 0.2.0: `candidate:check` passes on `prod` (46 passed, and 4 skipped that need macOS), and `candidate:desktop` passes in a real VS Code 1.150 in both trust modes. Three tests failed first. One named version 0.1.0, and two read Problems before the extension's own check of the document had finished.
 - The full run of the landing page's gate had three failures, all `ERR_NETWORK_CHANGED` from the host's network. Those specs passed when they ran again, and so did a later full run (465 passed). It's the third time in this work.
 - Final review: seven findings, six held and fixed: a closed tab redrew unchanged text and lost the step, no test covered that, an error before the panel was ready was lost, the column of a visible file had no test, and the browser tests ignored page errors. The sixth is now the rule: problems stay listed while the side preview follows a closed file. The seventh is a follow-up. Fixed with them: the preview forgot the selected diagram when several had no name.
@@ -374,5 +375,5 @@ The version number, `AGENTS.md`, `tracker.md` and `roadmap.md` are changed inlin
 ## Follow-ups
 
 - On a phone, a name of more than about 200 characters in a circle or a stadium gives a drawing wider than the page, and `check` says that it scrolls. A rectangle fits. (phase 1 review)
-- `apps/vscode/src/host.mjs` still holds the SVG export and the repairs, and `span` is written three times. Move them to `export.mjs`, `repairs.mjs` and a small module of their own. (final review)
+- (Being done in the clean architecture work.) `apps/vscode/src/host.mjs` still holds the SVG export and the repairs, and `span` is written three times. Move them to `export.mjs`, `repairs.mjs` and a small module of their own. (final review)
 - Copy a reference to a single part in `relay preview`. It needs parts that can be selected in the drawing.

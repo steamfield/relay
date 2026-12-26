@@ -10,7 +10,7 @@
 | Owns | `project manifests, CI and contract fixtures` |
 | Product plans | [02](../Plans/02-static/02-feasibility.md), [03](../Plans/02-static/03-source-and-story.md) · [P0, P2, P5, P6, P7, P10, P11](../Product.md#what-ships) |
 
-The [working demo](../Plans/Proof-of-concept.md) is a product decision. The owner authorized local implementation of 010–016 on 15 December 2026. The [provisional record](https://github.com/steamfield/relay/blob/research-archive/evidence/010/README.md) separates the verified engineering results from acceptance, which still requires the listed prerequisites. For each prototype component, decide whether to keep it, replace it or keep only its tests. Check the decision against the full evidence before creating production dependencies.
+The [working demo](../Plans/done/Proof-of-concept.md) is a product decision. The owner authorized local implementation of 010–016 on 15 December 2026. The [provisional record](https://github.com/steamfield/relay/blob/research-archive/evidence/010/README.md) separates the verified engineering results from acceptance, which still requires the listed prerequisites. For each prototype component, decide whether to keep it, replace it or keep only its tests. Check the decision against the full evidence before creating production dependencies.
 
 Close the [feasibility plan](../Plans/02-static/02-feasibility.md) before landing production modules. The integration proof settles core behavior. The editor experiment and formative comparison settle which host path and reuse decisions the project can support.
 

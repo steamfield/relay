@@ -1,6 +1,6 @@
 # Execution review · 14 December 2026
 
-**Schedule update after review.** The [project-wide working demo](../Plans/Proof-of-concept.md) now comes first. Stop for an owner decision before full RFC work resumes. The reviews below covered the original 29 RFCs. The new checkpoint was added afterward.
+**Schedule update after review.** The [project-wide working demo](../Plans/done/Proof-of-concept.md) now comes first. Stop for an owner decision before full RFC work resumes. The reviews below covered the original 29 RFCs. The new checkpoint was added afterward.
 
 **Original recommendation.** Start [009](009-proof.md), prepare [008](008-readers.md) in parallel and hold [010](010-foundation.md). Two independent devil’s advocate reviews covered every numbered RFC after the first research round. One traced technical dependencies and experimental evidence. The other checked the product requirements, design floor, support apps and study protocols. Both reached this recommendation. The dispositions below include corrections made after their reviews.
 

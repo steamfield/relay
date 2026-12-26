@@ -9,7 +9,7 @@ Worktree setup: `npm ci && npm run build`.
 Suppressions: test.skip, test.only, test.todo, @ts-expect-error, @ts-nocheck
 Manifests: apps/landing/package.json, apps/landing/package-lock.json, apps/vscode/package.json
 
-This is run 1 of six for [RFC 032](../RFCs/032-mermaid.md), steps 1 to 3. It turns [phases 1 and 2 of the flowchart plan](mermaid-flowcharts.md) and [phase 1 of the colors plan](theming.md) into lanes. Those two plans own the decisions. This file owns the order, the contracts and the tests.
+This is run 1 of six for [RFC 032](../../RFCs/032-mermaid.md), steps 1 to 3. It turns [phases 1 and 2 of the flowchart plan](mermaid-flowcharts.md) and [phase 1 of the colors plan](theming.md) into lanes. Those two plans own the decisions. This file owns the order, the contracts and the tests.
 
 ## Spec
 

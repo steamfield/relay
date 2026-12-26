@@ -11,7 +11,7 @@ Manifests: apps/landing/package.json, apps/landing/package-lock.json, apps/vscod
 
 ## Spec
 
-The pie, XY chart, mindmap, timeline and Git graph look like guests: Mermaid draws them, and Relay only colors them. Relay will draw all five itself with the outlines, offset print and words of its flowcharts. ER tables get the store color, because teal already means "keeps data". [DESIGN.md](../DESIGN.md#charts) has the rules. The owner approved the direction on 25 December 2026 from mocks, which are in `/Users/riley/Projects/relay-worktrees/picture-design/.qa/mocks/` as `.png`, `.html` and the `.mjs` that made them. DESIGN.md wins where a mock differs.
+The pie, XY chart, mindmap, timeline and Git graph look like guests: Mermaid draws them, and Relay only colors them. Relay will draw all five itself with the outlines, offset print and words of its flowcharts. ER tables get the store color, because teal already means "keeps data". [DESIGN.md](../../DESIGN.md#charts) has the rules. The owner approved the direction on 25 December 2026 from mocks, which are in `/Users/riley/Projects/relay-worktrees/picture-design/.qa/mocks/` as `.png`, `.html` and the `.mjs` that made them. DESIGN.md wins where a mock differs.
 
 In scope:
 - The five drawings, wide and phone, light and dark, with team and author colors.

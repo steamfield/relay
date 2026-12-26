@@ -1,6 +1,6 @@
 # Plan: Gantt charts that open the system they change
 
-**Status:** done, 23 December 2026, in the lanes of [mermaid-gantt.md](mermaid-gantt.md), which has the order, the tests and the log. Still open: Riley has to ask the two people in the [Success](#success) table. Decisions are in [RFC 032](../RFCs/032-mermaid.md). Needs [the foundation, shared pieces and larger limits](mermaid-flowcharts.md), [color roles](theming.md#phase-1-color-roles-and-host-colors) and [sequence phase 2](sequence.md#phases), which lets any diagram type sit inside another.
+**Status:** done, 23 December 2026, in the lanes of [mermaid-gantt.md](mermaid-gantt.md), which has the order, the tests and the log. Still open: Riley has to ask the two people in the [Success](#success) table. Decisions are in [RFC 032](../../RFCs/032-mermaid.md). Needs [the foundation, shared pieces and larger limits](mermaid-flowcharts.md), [color roles](theming.md#phase-1-color-roles-and-host-colors) and [sequence phase 2](sequence.md#phases), which lets any diagram type sit inside another.
 
 ## TL;DR
 
@@ -76,7 +76,7 @@ If the parts are in different views, the page opens the closest one that holds t
 
 ## How it looks
 
-[DESIGN.md](../DESIGN.md#gantt-charts) has the rules and links every mock. What the mocks decided:
+[DESIGN.md](../../DESIGN.md#gantt-charts) has the rules and links every mock. What the mocks decided:
 
 - **Wide:** names and dates on the left, bars on the right, dates along the top. Sections are Relay groups with a full outline.
 - **Phone:** each task gets a full-width line with its name and dates, and its bar below at full width. Names never have to fit inside a bar.

@@ -2,7 +2,7 @@
 
 Fixed requests for testing whether an agent can make a good diagram with [the agent tools](agent-tools.md). Give an agent the brief's text and nothing else. Don't reword a brief after its first run, or results can't be compared.
 
-These are separate from the pilot in [RFC 026](../RFCs/026-pilot.md), where people do timed tasks without an agent.
+These are separate from the pilot in [RFC 026](../../RFCs/026-pilot.md), where people do timed tasks without an agent.
 
 ## How to run one
 

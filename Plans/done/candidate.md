@@ -9,7 +9,7 @@ Worktree setup: `npm ci`.
 
 ## Spec
 
-RFC 024 assembles one reproducible revision of the library, web app, example site and VS Code extension, proves the packaged outputs work together, and freezes them with the pilot materials. The reviewers in RFC 025 and the pilot owner in RFC 026 use the result. Sources: [RFC 024](../RFCs/024-candidate.md), [Apps](../Apps.md#walkthrough-for-acceptance), [Quality bar](../Quality-bar.md#release-pilot), [Plan 08](04-release/08-package-and-handoff.md).
+RFC 024 assembles one reproducible revision of the library, web app, example site and VS Code extension, proves the packaged outputs work together, and freezes them with the pilot materials. The reviewers in RFC 025 and the pilot owner in RFC 026 use the result. Sources: [RFC 024](../../RFCs/024-candidate.md), [Apps](../../Apps.md#walkthrough-for-acceptance), [Quality bar](../../Quality-bar.md#release-pilot), [Plan 08](../04-release/08-package-and-handoff.md).
 
 In scope:
 

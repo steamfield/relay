@@ -59,7 +59,7 @@ Draw a legend under the map in the map's own shapes when a drawing has a colored
 
 ### Author colors
 
-Locked on 23 December 2026 with the [light](https://github.com/steamfield/relay/blob/research-archive/mocks/032/colors.html) and [dark](https://github.com/steamfield/relay/blob/research-archive/mocks/032/colors-dark.html) mocks. [The plan](Plans/theming.md) has the syntax.
+Locked on 23 December 2026 with the [light](https://github.com/steamfield/relay/blob/research-archive/mocks/032/colors.html) and [dark](https://github.com/steamfield/relay/blob/research-archive/mocks/032/colors-dark.html) mocks. [The plan](Plans/done/theming.md) has the syntax.
 
 - An author's color prints like a job color: it fills the part in a plain drawing and shows only at the edge in a story. Amber stays the strongest color, and a state wins while it lasts.
 - It replaces the job color. The part keeps its shape and icon, so a red store still looks like a store.
@@ -285,7 +285,7 @@ Use the status color on the indicator and word. Waiting alone receives a solid a
 
 Use semantic variables scoped to the figure, such as `--relay-face` and `--relay-later-line`. Every shape keeps a fixed color, so a file with no stylesheet still reads, and names its token in `data-fill` or `data-stroke`, so a page can follow the theme and the team's palette. A plate and a waiting part look the same on a light and a dark page, so their tokens have one value. Default to the preferred color scheme, with explicit light and dark host options. A theme change updates paint only. Custom color tokens inherit within one figure. Keep dimensions and fonts fixed for the first release so their metrics stay predictable.
 
-These are the colors Relay ships and every approved mock uses. The names are the ones in `src/color/ink.ts`, and [the colors plan](Plans/theming.md#one-definition) makes them Tailwind theme tokens. A test compares this table with that file.
+These are the colors Relay ships and every approved mock uses. The names are the ones in `src/color/ink.ts`, and [the colors plan](Plans/done/theming.md#one-definition) makes them Tailwind theme tokens. A test compares this table with that file.
 
 | Token | Light | Dark | Usage |
 | --- | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Plan: State, ER and class diagrams
 
-**Status:** done, merged to local `main` 23 December 2026. [The delivery plan](mermaid-structure.md) has the order, the tests and what changed on the way. Decisions are in [RFC 032](../RFCs/032-mermaid.md). Builds on [the foundation](mermaid-flowcharts.md#phase-1-parsers-and-link-ids), and [nested groups, link ends and author colors](mermaid-flowcharts.md#phase-3-shapes-groups-and-colors).
+**Status:** done, merged to local `main` 23 December 2026. [The delivery plan](mermaid-structure.md) has the order, the tests and what changed on the way. Decisions are in [RFC 032](../../RFCs/032-mermaid.md). Builds on [the foundation](mermaid-flowcharts.md#phase-1-parsers-and-link-ids), and [nested groups, link ends and author colors](mermaid-flowcharts.md#phase-3-shapes-groups-and-colors).
 
 ## What someone gets
 
@@ -17,7 +17,7 @@ ER and class diagrams show structure, and nothing happens in them, so there's no
 
 All 19, 23 and 36 documentation examples of these types parse in Mermaid 13, and its test cases hold 141, 577 and 401 valid sources. As with flowcharts, those run as table tests.
 
-**Each type starts with a mock,** one example at desktop and phone width. Riley approved the direction on 23 December 2026 and no longer signs off each one. The mocks are still what the built drawing is compared with, and [DESIGN.md](../DESIGN.md#state-diagrams) has their rules.
+**Each type starts with a mock,** one example at desktop and phone width. Riley approved the direction on 23 December 2026 and no longer signs off each one. The mocks are still what the built drawing is compared with, and [DESIGN.md](../../DESIGN.md#state-diagrams) has their rules.
 
 | Mock | Light | Dark |
 | --- | --- | --- |

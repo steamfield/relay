@@ -7,13 +7,13 @@ Gate: `npm run verify && npm --prefix apps/cli run verify` (about 150s, plus the
 Runner: plain commands.
 Worktree setup: `npm ci --prefer-offline && npm --prefix apps/cli ci --prefer-offline && npm run build`. Skip the second part until `apps/cli/` exists.
 
-**Status:** done, merged to local `main` 23 December 2026. Someone still has to open the shop's link from Slack, Gmail, Claude and ChatGPT, and try the server in Claude Desktop. Reviewed against the code, and the risky parts were tried (see [What was tried](#what-was-tried)). It comes after the six diagram types in [RFC 032](../RFCs/032-mermaid.md) by choice, and doesn't need them.
+**Status:** done, merged to local `main` 23 December 2026. Someone still has to open the shop's link from Slack, Gmail, Claude and ChatGPT, and try the server in Claude Desktop. Reviewed against the code, and the risky parts were tried (see [What was tried](#what-was-tried)). It comes after the six diagram types in [RFC 032](../../RFCs/032-mermaid.md) by choice, and doesn't need them.
 
 ## Start here
 
 This plan is written for someone who hasn't seen the project.
 
-1. Read `AGENTS.md`, this file, and [RFC 031](../RFCs/031-authoring.md), which explains the functions these tools call. Read `src/author/`; it's small.
+1. Read `AGENTS.md`, this file, and [RFC 031](../../RFCs/031-authoring.md), which explains the functions these tools call. Read `src/author/`; it's small.
 2. Run `ce:deliver` on this file. It's already in the shape that skill wants. Cut `deliver/relay-cli` from `main`.
 3. Do [Check the ground](#check-the-ground) before the scaffold, because the diagram types may have landed since this was written.
 4. Load `ce:effect` before writing Effect code, and `ce:writing-tests` before tests.
@@ -29,7 +29,7 @@ The local branch `park/relay-cli` has an older hand-written `relay check`. Read 
 
 ## TL;DR
 
-People who want a Relay diagram mostly ask an agent for one, and their agent doesn't have this repository. We give the agent a `relay` command to write, check, see and fix a diagram, and give the person a link that opens the result in Playground. A skill tells agents with a shell when to use the command. An MCP server gives the same tools to apps whose agent has no shell. It runs on the person's own computer. A hosted one waits for a domain and has [its own plan](agent-tools-hosted.md).
+People who want a Relay diagram mostly ask an agent for one, and their agent doesn't have this repository. We give the agent a `relay` command to write, check, see and fix a diagram, and give the person a link that opens the result in Playground. A skill tells agents with a shell when to use the command. An MCP server gives the same tools to apps whose agent has no shell. It runs on the person's own computer. A hosted one waits for a domain and has [its own plan](../agent-tools-hosted.md).
 
 ## Problem
 
@@ -46,7 +46,7 @@ An agent struggles to draw a good diagram because it can't see what Relay drew, 
 
 ### Evidence
 
-One case is well documented and it's our own. An agent wrote the landing page's 15-view shop. All 15 views compiled on the first try, and then it took four throwaway scripts to learn that seven had folded into narrow columns ([RFC 031](../RFCs/031-authoring.md#the-problem)). We have no evidence from outside users, because nothing is published. The first evidence comes from our own trials in each phase. Keep them apart from the pilot in [RFC 026](../RFCs/026-pilot.md): its authors do timed tasks unaided on a frozen build, and an agent doing the typing would spoil the result.
+One case is well documented and it's our own. An agent wrote the landing page's 15-view shop. All 15 views compiled on the first try, and then it took four throwaway scripts to learn that seven had folded into narrow columns ([RFC 031](../../RFCs/031-authoring.md#the-problem)). We have no evidence from outside users, because nothing is published. The first evidence comes from our own trials in each phase. Keep them apart from the pilot in [RFC 026](../../RFCs/026-pilot.md): its authors do timed tasks unaided on a frozen build, and an agent doing the typing would spoil the result.
 
 ### Why now
 
@@ -180,7 +180,7 @@ Out of scope, and why:
 - Generating a diagram from code. The agent does that part.
 - Standalone binaries, self-update, a config file, a log file, telemetry.
 - Uploading to Notion, Confluence or GitHub.
-- The hosted server and interactive diagrams in a chat. They have [their own plan](agent-tools-hosted.md).
+- The hosted server and interactive diagrams in a chat. They have [their own plan](../agent-tools-hosted.md).
 
 ### Commands
 
@@ -602,7 +602,7 @@ Lane b's picture tests need `drawView`, so the scaffold writes a working first v
 - `relay mcp` works with a real MCP client, and Riley has seen it in Claude Desktop.
 - `README.md`'s tracker, `AGENTS.md`, `Architecture.md`, `Product.md`, `Apps.md` and `docs/install.md` describe what exists. `park/relay-cli` is deleted.
 
-Using any of it outside this repository waits on publishing: the package is private and the name, logo and domain are undecided ([RFC 027](../RFCs/027-release.md)). `npx relay-diagrams` works only where the packed archive is installed. A published `relay link` has nowhere to point until Playground has an address.
+Using any of it outside this repository waits on publishing: the package is private and the name, logo and domain are undecided ([RFC 027](../../RFCs/027-release.md)). `npx relay-diagrams` works only where the packed archive is installed. A published `relay link` has nowhere to point until Playground has an address.
 
 ## How we'll know it worked
 
@@ -634,7 +634,7 @@ There is no usage telemetry in this plan, so we won't know adoption beyond npm d
 Riley's answers, 22 December 2026:
 
 1. **The command ships in the npm package**, because that's easier to distribute. No compiled binaries.
-2. **Links may carry a diagram's source.** The v1 rule against it is gone from [Apps.md](../Apps.md).
+2. **Links may carry a diagram's source.** The v1 rule against it is gone from [Apps.md](../../Apps.md).
 3. **Nothing is published or deployed yet.** The npm release, the domain and the hosted server wait. Everything in this plan is built and tried from a packed archive.
 
 Defaults chosen here, which Riley can change: npm and Node instead of the starter's Bun, to match the rest of this repository; the MCP server lives inside `apps/cli/`, so there's one lockfile and one bundle; and the hosted server is its own plan.
