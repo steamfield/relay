@@ -1,0 +1,23 @@
+/* Let messages take their own space above both panes. */
+body { display:flex; flex-direction:column; height:100dvh }
+.shell { flex:none; height:auto; min-height:var(--bar-height) }
+#name { overflow-wrap:anywhere }
+#files { min-width:0; background:var(--relay-paper) }
+#theme { margin-left:auto; flex:none }
+#connection:not(:empty), #problem, #conflict {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+  background:var(--soft);
+  padding:8px var(--gutter);
+  overflow-wrap:anywhere;
+}
+#problem, #connection { color:var(--relay-failed) }
+#conflict { color:var(--relay-attention) }
+main.pg { height:auto; flex:1 }
+.pg-edit .pg-bar { flex-wrap:wrap; height:auto; min-height:58px; padding-block:6px }
+@media(max-width:1240px) {
+  .pg-edit .pg-bar strong { display:none }
+  .pg-edit .pg-bar { justify-content:space-between }
+}
