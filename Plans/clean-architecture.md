@@ -29,7 +29,7 @@ Out of scope: folders inside `tests/`, `layout/` or `render/`; a general utiliti
 
 Assumptions: nothing outside the package imports a path inside `dist/`, because `exports` lists every entry.
 
-Error model: unchanged. Moved code keeps its codes, messages and repairs. `cleanLibrary` throws with the folder's name when it can't read it.
+Error model: unchanged. Moved code keeps its codes, messages and repairs. `scripts/clean.mjs` stops with the folder's name when it can't read it.
 
 How it's checked: a fingerprint of 2,903 results, from every example, guide and Mermaid case, taken before the first change. It has to be the same after each phase. Bundle sizes come from `scripts/bundles.mjs`.
 
@@ -136,5 +136,8 @@ Scaffold: 7e30f0323900a53ad2d9b8f71b4af8351aff5ad6
 - Lane 2c: accepted that the animations case waits for the first of `gsap` and `Flip`, which the page asks for together, and that the sequence case has the test's own time limit.
 - Lane 2a: accepted that `flowchart-plans.ts` holds the choice of plans, that a label without measured text is skipped where the old code would have crashed, and that `attach` builds new routes. The shared heading rectangle is `drawnHeading`, because `headings.ts` has a `headingArea` that starts 1 px higher.
 - Lane 2b: accepted that `repairs` returns `registrations` and `cancel`, which keeps the order things are disposed in, and that Read's download status stays until another document opens. If the extension forgets to cancel its repair workers, no test fails: the test process never exits. That was so before this change.
+- Final review, by Codex: six findings. Fixed: the clean script no longer asks `import.meta.main`, which Node 24.0 and 24.1 don't have; a test covers a `dist` it can't read; and no module in `src/` may import Relay by its package name, which the folder rules didn't see. Rejected: keeping Read's download status when a later document fails to open, because it reports one click and the button comes back; and a figure whose own `data-fit` is missing while a nested one has it, because Relay writes it on every figure.
 
 ## Follow-ups
+
+- A worker that a host supplies can answer `{ ok: true }` without an article, and the reader then throws instead of returning a `Result`. It was so before this change. Check replies in `src/reader/execution.ts`.

@@ -88,6 +88,11 @@ test('a folder uses only the folders it is allowed to', () => {
   assert.deepEqual(wrong, [])
 })
 
+test('a module imports another by its path, so the folder rules see it', () => {
+  const byName = files.filter((name) => specifiersIn(join(src, name)).some((text) => /^@steamfield\/relay(?:\/|$)/.test(text)))
+  assert.deepEqual(byName, [])
+})
+
 test('no module uses itself through others', () => {
   const done = new Set()
   const visit = (name, path) => {
