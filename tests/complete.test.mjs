@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { completionsAt, explainAt } from '@steamfield/relay/author'
 import { compileDocument } from '@steamfield/relay/markdown'
+import { commands } from '../dist/source/arguments.mjs'
 
 const fence = (body) => ['```mermaid', body, '```'].join('\n')
 const at = (draft) => completionsAt(draft.replace('|', ''), draft.indexOf('|'))
@@ -20,11 +21,7 @@ const diagrams = [
 for (const graph of diagrams) {
   test(graph.split('\n')[0] + ' offers exactly the commands its parser recognizes', () => {
     const accepted = []
-    const names = [
-      'relay', 'view', 'summary', 'legend', 'kind', 'subtitle', 'rows', 'same', 'changes',
-      'poster', 'step', 'take', 'send', 'then', 'owner', 'state',
-    ]
-    for (const name of names) {
+    for (const name of commands) {
       // The parser knows it in a Gantt chart, and refuses every color because the chart has none to name.
       if (name === 'legend' && graph.startsWith('gantt')) continue
       const body = graph + '\n%%@relay 1' + (name === 'relay' ? '' : '\n%%@' + name)
@@ -94,6 +91,17 @@ test('a separate child fence inherits names and offers earlier paths only for pa
   assert.deepEqual(texts(child('%%@same a shop.|')), ['shop."stripe.v2"'])
   const draft = child('%%@same a shop."stripe.v2"\n%%@state |')
   assert.deepEqual(at(draft).map(({ detail }) => detail), ['local', 'stripe.v2', 'Orders API'])
+})
+
+test('a mistake in another fence or an unfinished view line keeps the parts', () => {
+  const typo = shop.replace('%%@view shop', '%%@kind api servic\n%%@view shop')
+  assert.deepEqual(texts(child('%%@state |').replace(shop, typo)), ['a', 'api', 'local'])
+  assert.deepEqual(texts(fence('flowchart LR\na --> b\n%%@relay 1\n%%@view\n%%@state |')), ['a', 'b'])
+})
+
+test('fifty ordinary diagrams above a marked one leave its suggestions alone', () => {
+  const ordinary = (fence('flowchart LR\na --> b') + '\n\n').repeat(50)
+  assert.deepEqual(texts(ordinary + flow('%%@state |')), ['alone', 'api', 'bank', 'db'])
 })
 
 test('changes lists named tasks and paths in a later system', () => {

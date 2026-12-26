@@ -142,6 +142,21 @@ test('Mermaid headers, declarations, links and labels expose theme scopes', () =
   scoped(rows.at(-2), '->>', 'keyword.operator')
 })
 
+test('labels, prose and table ends get no scope that misleads', () => {
+  const rows = tokens([
+    '~~~mermaid', 'A[50%% off] --> B[Next]', 'A ||--|{ B : has', 'customer->>baker: Do you have rye bread',
+    'title Checkout rebuild', 'Retry failed charges :done, a1, 2027-01-01, 2d', '2027 : The shop opens',
+    'checkout[Checkout] --> end', '~~~',
+  ])
+  const scopesOf = (row, prefix) =>
+    row.filter(({ scopes }) => scopes.some((scope) => scope.startsWith(prefix))).map(({ text }) => text)
+  assert.deepEqual(rows.flatMap((row) => scopesOf(row, 'comment.')), [])
+  assert.deepEqual(rows.flatMap((row) => scopesOf(row, 'string.')), [])
+  assert.deepEqual(rows.map((row) => scopesOf(row, 'entity.')),
+    [[], ['A', 'B'], ['A', 'B'], ['customer', 'baker'], [], [], [], ['checkout', 'end'], []])
+  assert.deepEqual(scopesOf(rows[2], 'keyword.operator'), ['||--|{'])
+})
+
 test('snippet defaults each open one diagram without findings', async () => {
   const snippets = await json(contributes.snippets.find((s) => s.language === 'markdown').path)
   assert.deepEqual(Object.fromEntries(Object.entries(snippets).map(([name, s]) => [name, s.prefix])), {

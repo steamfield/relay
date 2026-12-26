@@ -1,12 +1,20 @@
 /** Offers completion and hover for Relay commands in Markdown. */
 import * as vscode from 'vscode'
-import { blocks } from '../../../dist/markdown/blocks.mjs'
 import { compiler } from './compiler.mjs'
 
+const fence = /^[ \t>]*(?:(?:[-+*]|\d{1,9}[.)])[ \t>]+)*(`{3,}|~{3,})[ \t]*([^\s`]*)/
+
+/** A quick look, so that typing elsewhere starts no worker. The worker reads the Markdown properly. */
 function inCommand(doc, position) {
   if (!/^[\s>]*%%@/.test(doc.lineAt(position.line).text)) return false
-  return blocks(doc.getText(), 'markdown-it').some(({ closed, mapping }) =>
-    closed && mapping.some(({ line }) => line === position.line + 1))
+  let open
+  for (let line = 0; line < position.line; line++) {
+    const [, marks, language] = fence.exec(doc.lineAt(line).text) ?? []
+    if (!marks) continue
+    if (!open) open = { marks, language }
+    else if (!language && marks.startsWith(open.marks)) open = undefined
+  }
+  return open?.language === 'mermaid'
 }
 
 function span(doc, { start, end }) {
@@ -28,13 +36,14 @@ function suggestion(doc, { label, kind, detail, text, range }) {
 
 /** Registers both providers and returns what to dispose. */
 export function languageFeatures(context, notice) {
-  const jobs = compiler(context, notice)
+  // One request stops another on the same compiler, and a hover shouldn't stop a completion.
+  const compilers = { complete: compiler(context, notice), explain: compiler(context, notice) }
   let generation = 0
   async function ask(op, doc, position, token) {
     if (token?.isCancellationRequested || !inCommand(doc, position)) return
     const ticket = { panel: 'language', generation: ++generation, version: doc.version, uri: doc.uri.toString() }
     try {
-      const reply = await jobs.request(doc, ticket, { op, offset: doc.offsetAt(position) }, token)
+      const reply = await compilers[op].request(doc, ticket, { op, offset: doc.offsetAt(position) }, token)
       if (token?.isCancellationRequested || doc.isClosed || doc.version !== ticket.version) return
       if (reply?.error) return notice(new Error(reply.error, { cause: reply.cause }))
       return reply
@@ -58,7 +67,8 @@ export function languageFeatures(context, notice) {
   })
   return {
     dispose() {
-      jobs.cancel()
+      compilers.complete.cancel()
+      compilers.explain.cancel()
       completion?.dispose()
       hover?.dispose()
     },

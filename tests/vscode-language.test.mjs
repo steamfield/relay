@@ -107,3 +107,21 @@ test('neither provider starts a worker outside a Mermaid fence', async (t) => {
     assert.equal(await hover(doc, { line, character: 4 }), undefined)
   }
 })
+
+test('a hover and a completion at the same time both answer', async (t) => {
+  const [complete, hover] = providers(t, { extensionPath })
+  const doc = document('```mermaid\nflowchart LR\na --> b\n%%@relay 1\n%%@state \n```')
+  const [items, help] = await Promise.all([
+    complete(doc, { line: 4, character: 9 }), hover(doc, { line: 4, character: 4 }),
+  ])
+  assert.deepEqual(items.map(({ label }) => label), ['a', 'b'])
+  assert.match(help.contents[0], /%%@state/)
+})
+
+test('an answer about older text is dropped', async (t) => {
+  const [complete] = providers(t, { extensionPath })
+  const doc = document('```mermaid\nflowchart LR\na --> b\n%%@relay 1\n%%@state \n```')
+  const pending = complete(doc, { line: 4, character: 9 })
+  doc.version++
+  assert.equal(await pending, undefined)
+})

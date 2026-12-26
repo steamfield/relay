@@ -8,8 +8,12 @@
       "name": "meta.embedded.block.relay",
       "patterns": [
         {
-          "match": "%%(?!@).*",
-          "name": "comment.line.percentage.relay"
+          "match": "(?:^|\\G)\\s*(%%(?!@).*)",
+          "captures": {
+            "1": {
+              "name": "comment.line.percentage.relay"
+            }
+          }
         },
         {
           "match": "(^|\\G)\\s*(%%@[a-zA-Z]+)\\b(?:\\s+([a-zA-Z_][\\w.-]*))?",
@@ -31,7 +35,7 @@
           }
         },
         {
-          "match": "(?:^|\\G)\\s*(subgraph|end|direction|classDef|class|style|linkStyle|click|cssClass|title|accTitle|accDescr|mermaid)(?=\\s|:|$)",
+          "match": "(?:^|\\G)\\s*(title|section|accTitle|accDescr)(?=\\s|:|$).*",
           "captures": {
             "1": {
               "name": "keyword.control.relay"
@@ -39,7 +43,18 @@
           }
         },
         {
-          "match": "(?:^|\\G)\\s*(participant|actor|autonumber|box|rect|link|links|alt|else|opt|loop|critical|option|break|par|and|activate|deactivate|note|Note|state|namespace)(?=\\s|:|$)",
+          "match": "(?:^|\\G)\\s*(subgraph|class|classDef|style|participant|actor|activate|deactivate|state|namespace|branch|checkout|switch|merge)(?!\\s*(?:[\\[({@&]|--|==|-\\.|->|~~|<))(?:\\s+([A-Za-z_]\\w*(?:[.-]\\w+)*))?(?=\\s|:|$|\\[|\\{|,)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.relay"
+            },
+            "2": {
+              "name": "entity.name.relay"
+            }
+          }
+        },
+        {
+          "match": "(?:^|\\G)\\s*(end|direction|linkStyle|click|cssClass|mermaid|autonumber|box|rect|link|links|alt|else|opt|loop|critical|option|break|par|and|note|Note)(?!\\s*(?:[\\[({@&]|--|==|-\\.|->|~~|<))(?=\\s|:|$)",
           "captures": {
             "1": {
               "name": "keyword.control.relay"
@@ -47,7 +62,7 @@
           }
         },
         {
-          "match": "(?:^|\\G)\\s*(section|dateFormat|axisFormat|tickInterval|excludes|includes|weekday|weekend|topAxis|todayMarker|inclusiveEndDates|x-axis|y-axis|bar|line|commit|branch|checkout|switch|merge|cherry-pick)(?=\\s|:|$)",
+          "match": "(?:^|\\G)\\s*(dateFormat|axisFormat|tickInterval|excludes|includes|weekday|weekend|topAxis|todayMarker|inclusiveEndDates|x-axis|y-axis|bar|line|commit|cherry-pick)(?=\\s|:|$)",
           "captures": {
             "1": {
               "name": "keyword.control.relay"
@@ -59,6 +74,24 @@
           "name": "string.quoted.double.relay"
         },
         {
+          "match": "(?:\\|\\||\\|o|\\}o|\\}\\|)(?:--|\\.\\.)(?:\\|\\||o\\||o\\{|\\|\\{)",
+          "name": "keyword.operator.relay"
+        },
+        {
+          "match": "([\\[({]+[/\\\\>]?)([^\\[\\](){}\\\"]*)([/\\\\]?[\\])}]+)",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.brackets.relay"
+            },
+            "3": {
+              "name": "punctuation.section.brackets.relay"
+            }
+          }
+        },
+        {
+          "match": "(?<!:):(?!:)(?!\\s*\\\")(?!\\s*[\\d.]+\\s*$).*"
+        },
+        {
           "match": "\\|[^|\\n]+\\||(?<=-- )[^-\\n]+?(?= -->)",
           "name": "string.unquoted.relay"
         },
@@ -67,16 +100,16 @@
           "name": "constant.numeric.relay"
         },
         {
+          "match": "[A-Za-z_]\\w*(?:[.-]\\w+)*(?=\\s*(?:[\\[({]|@[\\{\\-=.<]|--|==|-\\.|->|-\\)|~~|\\.\\.|<-|<<|<\\||\\|\\||\\|o|\\}o|\\}\\||:::))|(?:(?<=->|>>|--|==|=>|\\.-|-\\)|-x|-o|--\\*|\\|>|\\.\\.|~~|\\|\\{|o\\{|\\|\\||o\\||\\w\\|)|(?<=->\\s|>>\\s|--\\s|==\\s|=>\\s|\\.-\\s|-\\)\\s|-x\\s|-o\\s|--\\*\\s|\\|>\\s|\\.\\.\\s|~~\\s|\\|\\{\\s|o\\{\\s|\\|\\|\\s|o\\|\\s|\\w\\|\\s))[A-Za-z_]\\w*(?:[.-]\\w+)*",
+          "name": "entity.name.relay"
+        },
+        {
           "match": "(?:<<|<\\|?|[ox*])?(?:-{2,}|={2,}|-\\.+-|\\.\\.)(?:>>?|\\|>|[ox*)])?|->>?|-\\)|~{3,}",
           "name": "keyword.operator.relay"
         },
         {
           "match": "[\\[\\](){}]",
           "name": "punctuation.section.brackets.relay"
-        },
-        {
-          "match": "\\w+(?:[.-]\\w+)*(?=\\s*(?:[\\[({@]|[-<~=]|\\.\\.|&|:|\\w+@|via\\b|\"|$))",
-          "name": "entity.name.relay"
         }
       ]
     }

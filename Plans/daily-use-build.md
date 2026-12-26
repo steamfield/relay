@@ -330,6 +330,8 @@ The version number, `AGENTS.md`, `tracker.md` and `roadmap.md` are changed inlin
 
 ## Log
 
+- Phase 2 review: six findings, all held and fixed. A mistake in one fence hid the suggestions in the views inside it, highlighting colored prose and labels, 50 ordinary diagrams stopped completion, a hover stopped a completion, and two tests couldn't fail. The gate also found that completion loaded a Markdown parser when the extension starts.
+- Phase 2, on landing: problems stay listed until the next answer, and a Gantt chart isn't offered `legend`. One landing page test failed with `ERR_NETWORK_CHANGED`, which is the host's network; it was run again.
 - Lane 3a's review: five findings, all held, and two more on landing. Sent back: a save that rewrote every line ending of a mixed file, a folder that comes back and isn't followed on Linux, an address printed only after the browser opener exits, a second name for a file that misses a save, two rules without a test, a limit of 200 that counted files without diagrams, and one unreadable file that ended the command.
 - Phase 1 review: six findings, two of them blocking, and all held. Fixed: patterns that start with `..`, absolute patterns below a link, a pipe given as a path, links that kept an ordinary diagram whose layout failed, and the reason `link` gives when it can't draw the only diagram. A pattern may now name a hidden or linked folder outright, as a plain path may, and a wildcard still never follows one. The sixth is a follow-up.
 - Phase 1's gate caught the longer labels taking what a page downloads over its limit of 35 KiB. The code was trimmed, and the limit stays. `rr landing` passed before that trim and hasn't run since; phase 2's gate runs it.

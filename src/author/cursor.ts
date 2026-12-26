@@ -38,7 +38,7 @@ export function commandAt(markdown: string, offset: number) {
   const scope = enclosing(block, line.offset + line.synthetic + start - left)
   if (!scope?.type) return
   const end = left + match[0].length
-  return { block, line, opening: scope.opening, type: scope.type, name: match[1], range: { start, end } }
+  return { fences, block, line, opening: scope.opening, type: scope.type, name: match[1], range: { start, end } }
 }
 
 /** Reads complete arguments before the current word, keeping spaces and escapes inside quotes. */
@@ -71,9 +71,9 @@ function blank(markdown: string, lines: LineMap[]) {
 
 /** Looks up the view by its opening line because blanking its last command can shorten its range. */
 export function viewAt(markdown: string, cursor: NonNullable<ReturnType<typeof commandAt>>) {
-  const { block, line, opening } = cursor
+  const { fences, block, line, opening } = cursor
   function read(lines: LineMap[]) {
-    const compiled = compileDocument(blank(markdown, lines))
+    const compiled = compileDocument(blank(markdown, lines), { mode: 'warn' })
     if (!compiled.ok) return
     const document = compiled.value
     const root = document.roots.find(({ views }) => views.some((v) => v.fence.start === block.range.start))
@@ -81,6 +81,12 @@ export function viewAt(markdown: string, cursor: NonNullable<ReturnType<typeof c
       (v.range.start === v.fence.start ? v.fence.line : v.pathRange?.line) === opening)
     if (root && view) return { document, root, view }
   }
-  return read([line]) ?? read(block.mapping.filter((row) => row === line ||
-    /^[ \t]*%%@(?!(?:relay|view)\b)/.test(markdown.slice(row.start + row.prefix.length, row.end))))
+  const written = (row: LineMap) => markdown.slice(row.start + row.prefix.length, row.end)
+  // A mistake in one fence takes the views inside it along, so the commands of every fence go.
+  const commands = fences.flatMap(({ mapping }) => mapping)
+    .filter((row) => row === line || /^[ \t]*%%@(?!(?:relay|view)\b)/.test(written(row)))
+  // An unfinished view line hides the whole fence.
+  const views = block.mapping.filter((row) => /^[ \t]*%%@view\b/.test(written(row)))
+  return read([line]) ?? read(commands) ??
+    read([...commands, ...views].sort((a, b) => a.start - b.start))
 }
