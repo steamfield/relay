@@ -1,6 +1,6 @@
 # Plan: Relay in daily development
 
-> **Status:** Items 2, 3 and 4 and the part of 1 that needs no login are being built, in the [delivery plan](daily-use-build.md). Started 25 December 2026. The [roadmap](roadmap.md) owns the order, the finish line and the open decisions.
+> **Status:** Items 2, 3 and 4 and the part of 1 that needs no login are built, in the [delivery plan](daily-use-build.md), 25 December 2026. Publishing and the stores wait for the owner. The [roadmap](roadmap.md) owns the order, the finish line and the open decisions.
 
 What's left before Relay can replace Mermaid in a repository where people and coding agents write docs every day. Each item is small enough to become its own `ce:deliver` plan.
 

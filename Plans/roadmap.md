@@ -1,6 +1,6 @@
 # Roadmap: from here to ready to market
 
-> **Status:** Approved by the owner, 25 December 2026. Waiting for `npm login`. This page owns the order and the finish line. The linked plans own the details.
+> **Status:** Approved by the owner, 25 December 2026. Ranks 2 and 3 and the build part of 4 are [built](daily-use-build.md) as version 0.2.0. Everything else waits for `npm login`, the store accounts or a real phone. This page owns the order and the finish line. The linked plans own the details.
 
 Relay is ready to market when a stranger can install it, use it on the Markdown they already have, watch a coding agent draw, and edit in VS Code or Cursor. Seven items are left before that. Everything after the line waits for people to arrive.
 
@@ -43,12 +43,14 @@ The dates assume npm is set up on 28 December and that decisions come the same d
 | 6 | Check phones and other browsers | People will open a post on their phones, and Relay hasn't been tried on a real one | The [launch check](#launch-check) passes | [025](../RFCs/025-assurance.md#checks-carried-over) |
 | 7 | Fix what 5 and 6 found, and release | The announcement should point at the version we tested | Nothing found in 5 or 6 still blocks a reader or an author, and that version is on npm, the site and both stores | |
 
+The owner said on 25 December 2026 that seeing the drawing in the IDE matters more than help with the syntax, because agents write the source. In 4, whatever keeps a drawing on screen comes first.
+
 If time runs short, cut completion and hover from 4. Don't cut 1, 2, 3 or 5.
 
 ### Launch check
 
 - [ ] The landing page, a docs page and a Playground link work on a real iPhone and a real Android phone.
-- [ ] Playground draws, copies and downloads in Safari and Firefox.
+- [ ] Playground draws, copies and downloads in Safari and Firefox. `tests/browsers.test.mjs` checks this in Firefox and in WebKit, the engine of Safari. It still needs a look in Safari itself.
 - [ ] A screen reader can read a diagram's steps and play them.
 - [ ] A Playground link still opens after being sent through Slack, Gmail, Claude and ChatGPT.
 - [ ] The local MCP server works in Claude Desktop.
