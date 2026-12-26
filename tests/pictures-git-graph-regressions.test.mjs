@@ -462,7 +462,8 @@ describe('in a browser', () => {
           const to = shape[(i + 1) % 4]
           const along = ({ x, y }) => (to.y - from.y) * x - (to.x - from.x) * y
           const [first, second] = [a.map(along), b.map(along)]
-          const least = 0.5 * Math.hypot(to.x - from.x, to.y - from.y)
+          // A text box is the font's whole line, and macOS's is a little taller than the letters.
+          const least = Math.hypot(to.x - from.x, to.y - from.y)
           return Math.max(...first) <= Math.min(...second) + least || Math.max(...second) <= Math.min(...first) + least
         }))
         const found = []

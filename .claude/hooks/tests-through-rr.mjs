@@ -13,7 +13,7 @@ const local = [
   /^(?:npx\s+(?:-\S+\s+)*)?(?:\S*\/)?(?:vitest|playwright\s+test)(?:\s|$)/,
 ]
 
-const advice = `Run tests on \`prod\` through rr, and only the ones your change affects:
+const advice = `Run tests on another host through rr, and only the ones your change affects:
   rr t tests/<file>.test.mjs ...   library tests, after a build
   rr page e2e/<file>.spec.ts ...   the landing page's unit tests, then these browser specs
   rr verify | rr cli | rr landing  a full gate, once, when the work is finished
