@@ -14,7 +14,7 @@ export async function buildLocalPage({ output }) {
   const { metafile } = await build({
     absWorkingDir: project,
     outdir: resolve(output),
-    entryPoints: { app: 'apps/web/local/app.mjs', worker: '@steamfield/relay/reader-worker' },
+    entryPoints: { app: 'apps/web/preview/app.mjs', worker: '@steamfield/relay/reader-worker' },
     bundle: true,
     splitting: true,
     conditions: ['worker'],
@@ -24,6 +24,6 @@ export async function buildLocalPage({ output }) {
     legalComments: 'none',
     metafile: true,
   })
-  await copyFile(join(project, 'apps/web/local/index.html'), join(output, 'index.html'))
+  await copyFile(join(project, 'apps/web/preview/index.html'), join(output, 'index.html'))
   return Object.keys(metafile.inputs)
 }
