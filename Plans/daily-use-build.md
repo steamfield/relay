@@ -293,6 +293,7 @@ The scaffold holds only `apps/cli/src/preview/protocol.ts`. The protocol settles
 Demo: `npm run candidate && npm run candidate:check`
 Depends on: phase 2, phase 3
 Scaffold: 3f33c691105892f6f78586fb467bfe964f890887
+Tag: daily-use-build-phase-4
 Test cases:
 
 - Every command in the docs starts with `npx -y @steamfield/relay`, runs as written, and prints what the docs show.
