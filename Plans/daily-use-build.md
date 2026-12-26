@@ -304,7 +304,7 @@ Test cases:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | docs/, Language.md, README.md, Apps.md, Product.md, Architecture.md, CHANGELOG.md, apps/vscode/README.md, apps/cli/README.md, tests/docs.test.mjs, tests/docs-regressions.test.mjs, tests/guides.test.mjs, tests/guides-regressions.test.mjs | contracts | | astra | running | deliver/daily-use-4a | `rr t` passes for the owned tests |
 | b | S | tests/browsers.test.mjs | contracts, tests/playground-link.test.mjs, tests/playground.test.mjs | | astra | merged | deliver/daily-use-4b | `rr t` passes for the owned test |
-| c | M | apps/vscode/src/, apps/vscode/package.json, tests/vscode.test.mjs, tests/vscode-problems.test.mjs, tests/vscode-editor.mjs, tests/vscode-preview.test.mjs | apps/vscode/build.mjs, tests/vscode-language.test.mjs | | astra | running | deliver/daily-use-4c | `rr t tests/vscode.test.mjs tests/vscode-problems.test.mjs tests/vscode-language.test.mjs tests/vscode-preview.test.mjs` passes |
+| c | M | apps/vscode/src/, apps/vscode/package.json, tests/vscode.test.mjs, tests/vscode-problems.test.mjs, tests/vscode-editor.mjs, tests/vscode-preview.test.mjs | apps/vscode/build.mjs, tests/vscode-language.test.mjs | | astra | merged | deliver/daily-use-4c | `rr t tests/vscode.test.mjs tests/vscode-problems.test.mjs tests/vscode-language.test.mjs tests/vscode-preview.test.mjs` passes |
 
 The version number, `AGENTS.md`, `tracker.md` and `roadmap.md` are changed inline when the phase lands.
 
