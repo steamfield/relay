@@ -31,7 +31,7 @@ export const preview = Effect.fn("preview")(function* ({
   });
   const server = yield* Effect.acquireRelease(
     Effect.tryPromise({
-      try: () => listen(files, page, port),
+      try: () => listen(files, page, port, host.heartbeatMs),
       catch: (cause) =>
         new InputError({
           message: `Relay could not start the preview${port ? ` on port ${port}` : ""}.`,
@@ -41,17 +41,22 @@ export const preview = Effect.fn("preview")(function* ({
     }),
     (server) => Effect.promise(() => server.close()),
   );
-  if (!noOpen)
-    yield* Effect.tryPromise(() => host.openUrl(server.url)).pipe(
-      Effect.catch(() =>
-        output.note("Relay could not open your browser. Open the printed address yourself."),
-      ),
-    );
+  const json = output.json;
   yield* output.result({ url: server.url }, server.url);
   yield* output.flush;
   // The address is the entire JSON response, including when Ctrl-C interrupts the wait.
   yield* output.setJson(false);
   host.previewReady();
+  if (!noOpen)
+    yield* Effect.tryPromise(() => host.openUrl(server.url)).pipe(
+      Effect.catch(() =>
+        Effect.sync(() => {
+          if (!json)
+            host.logLine("Relay could not open your browser. Open the printed address yourself.");
+        }),
+      ),
+      Effect.forkScoped,
+    );
   const cause = yield* Effect.promise(() => server.failed);
   return yield* new InputError({
     message: "Relay stopped watching a folder.",

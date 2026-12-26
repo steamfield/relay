@@ -145,7 +145,12 @@ function routes(
  * Starts a preview with a fresh token and owns all open connections.
  * @throws {Error} When the port or a watched folder is unavailable.
  */
-export async function listen(files: PreviewFiles, page: Map<string, Buffer>, port: number) {
+export async function listen(
+  files: PreviewFiles,
+  page: Map<string, Buffer>,
+  port: number,
+  heartbeatMs = 15000,
+) {
   const token = randomBytes(32).toString("base64url");
   const clients = new Set<ServerResponse>();
   const send = (change: Change) => {
@@ -164,7 +169,7 @@ export async function listen(files: PreviewFiles, page: Map<string, Buffer>, por
   }
   const address = server.address();
   if (!address || typeof address === "string") throw new Error("Missing port.");
-  const heartbeat = setInterval(() => send({ alive: true }), 15000);
+  const heartbeat = setInterval(() => send({ alive: true }), heartbeatMs);
   return {
     url: `http://127.0.0.1:${address.port}/#preview/${token}`,
     failed: failed.promise,

@@ -20,3 +20,14 @@ export async function runInvocation(program: Effect.Effect<number>, signal?: Abo
   if (Cause.hasInterruptsOnly(exit.cause)) return 130;
   throw Cause.squash(exit.cause);
 }
+
+/** Treats an interrupt as success only once the preview address has been printed. */
+export function previewLifecycle() {
+  let ready = false;
+  return {
+    previewReady: () => {
+      ready = true;
+    },
+    exitCode: (code: number) => (ready && code === 130 ? 0 : code),
+  };
+}

@@ -4,10 +4,10 @@ import { glob, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Effect, Layer } from "effect";
+import { Effect, FileSystem, Layer } from "effect";
 import { expect, onTestFinished } from "vitest";
 import { jsonRequested, main } from "../../src/main";
-import { AppLayer, runInvocation } from "../../src/runtime";
+import { AppLayer, previewLifecycle, runInvocation } from "../../src/runtime";
 import { Host } from "../../src/services/host";
 
 const guides = resolve(import.meta.dirname, "../../../../docs");
@@ -22,6 +22,9 @@ export async function folder(files: Record<string, string | Uint8Array> = {}): P
 
 export interface RunOptions {
   previewPage?: string;
+  heartbeatMs?: number;
+  afterWrite?: () => Promise<void>;
+  logged?: (line: string) => void;
   signal?: AbortSignal;
   printed?: (line: string) => void;
   program?: Parameters<typeof main>[1];
@@ -36,6 +39,7 @@ export interface RunOptions {
 export async function relay(args: string[], options: RunOptions = {}) {
   let stdout = "";
   let stderr = "";
+  const preview = previewLifecycle();
   const host = Host.layer({
     glob,
     version: "0.0.0-test",
@@ -43,14 +47,18 @@ export async function relay(args: string[], options: RunOptions = {}) {
     cwd: options.cwd ?? (await folder()),
     guides,
     previewPage: options.previewPage ?? "",
-    previewReady: () => {},
+    previewReady: preview.previewReady,
+    heartbeatMs: options.heartbeatMs,
     readStdin: async () => Buffer.from(options.stdin ?? ""),
     openUrl:
       options.openUrl ??
       (async (url) => {
         throw new Error(`The test did not expect ${url} to open.`);
       }),
-    logLine: () => {},
+    logLine: (line) => {
+      stderr += `${line}\n`;
+      options.logged?.(line);
+    },
   });
   const app = AppLayer(
     options.env ?? {},
@@ -61,13 +69,28 @@ export async function relay(args: string[], options: RunOptions = {}) {
     },
     async (text) => {
       stderr += text;
+      options.logged?.(text.trimEnd());
     },
   ).pipe(Layer.provideMerge(host), Layer.provideMerge(NodeServices.layer));
+  const { afterWrite } = options;
+  const program = main(args, options.program);
+  const command = afterWrite
+    ? Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        return yield* program.pipe(
+          Effect.provideService(FileSystem.FileSystem, {
+            ...fs,
+            writeFile: (...args) =>
+              fs.writeFile(...args).pipe(Effect.tap(() => Effect.promise(afterWrite))),
+          }),
+        );
+      })
+    : program;
   const code = await runInvocation(
-    main(args, options.program).pipe(Effect.provide(app), Effect.scoped),
+    command.pipe(Effect.provide(app), Effect.scoped),
     options.signal,
   );
-  return { code, stdout, stderr };
+  return { code: preview.exitCode(code), stdout, stderr };
 }
 
 /** Checks both forms of a command failure, including the stream each one belongs on. */

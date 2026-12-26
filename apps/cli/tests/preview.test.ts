@@ -12,11 +12,9 @@ import {
 } from "node:fs/promises";
 import { request } from "node:http";
 import { join } from "node:path";
-import { createInterface } from "node:readline";
-import { Readable } from "node:stream";
 import { expect, onTestFinished, test } from "vitest";
 import { folder } from "./helpers/cli";
-import { hash, start } from "./helpers/preview";
+import { changes, hash, start } from "./helpers/preview";
 
 const original = "first";
 const body = (markdown: string, base = hash(original)) => JSON.stringify({ base, markdown });
@@ -188,16 +186,7 @@ test("follows replacements and recovery after deletion without echoing saves or 
   const { get, put } = await start(cwd, ["a.md", "b.md"]);
   const dropped = await get("/api/changes");
   await dropped.body?.cancel();
-  const stream = await get("/api/changes");
-  if (!stream.body) throw new Error("Missing stream");
-  const reader = Readable.fromWeb(stream.body);
-  const lines = createInterface({ input: reader });
-  onTestFinished(() => {
-    lines.close();
-    reader.destroy();
-  });
-  const events = lines[Symbol.asyncIterator]();
-  const next = async () => JSON.parse((await events.next()).value ?? "");
+  const next = await changes(get);
   expect((await put(body("mine"))).status).toBe(200);
   await utimes(file, new Date(), new Date());
   // Wait for the other file's deletion to give the save and touch time to reach the watcher.
