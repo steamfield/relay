@@ -7,7 +7,7 @@ import type { Frame } from '../story/sample.js'
 import { names } from '../story/account.js'
 import type { TaskAddresses } from './gantt-links.js'
 import { planList, planText, spokenTask } from './gantt-text.js'
-import { escape } from './ink.js'
+import { escape } from './text.js'
 import { pictureWords } from './picture-text.js'
 import { stateNames } from '../story/state-names.js'
 import {

@@ -2,7 +2,7 @@
 import { ampEntities } from '@mermaid-js/core/parser-kit/support'
 import type { Span } from '../../contract.js'
 import { groupsAround, partsWithin } from '../../groups.js'
-import { groupLevels, shortLabel } from '../../payload/limits.js'
+import { groupLevels, shortLabel } from '../../limits.js'
 import type { Places } from '../gantt/schedule.js'
 import { inOrder, thenLines, type Notice } from '../notices.js'
 import { fail } from '../syntax.mjs'

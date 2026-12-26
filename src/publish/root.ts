@@ -11,7 +11,7 @@ import { paletteStyle } from '../color/variables.js'
 import type { CheckedOptions } from './options.js'
 import { DEFAULT_WIDTH, finding, type Finding } from './checks.js'
 import { fitWarning } from './fit.js'
-import { tiesText, type Ties } from './links.js'
+import { tiesText, type Ties } from './ties.js'
 
 export interface PreparedView {
   id: string

@@ -10,7 +10,7 @@ import { dark, light, ratio, relays, strange, toHex } from './palettes.mjs'
 import { paintedPieScene, pieScene } from './pictures-fixtures.mjs'
 
 // The four slices in the stand-in drawings don't exercise the other eight fills.
-const { picturePaint } = await import('../dist/picture/paint.js')
+const { picturePaint } = await import('../dist/color/picture-paint.js')
 const palette = { light, dark }
 const css = readFileSync(new URL(import.meta.resolve('@steamfield/relay/figure.css')), 'utf8')
 let browser

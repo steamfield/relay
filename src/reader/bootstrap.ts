@@ -3,7 +3,7 @@ import { failure, success, type Result } from '../contract.js'
 import { attach } from '../player/index.js'
 import type { Checkpoint, Controller } from '../player/types.js'
 import { attachExplorer, type History } from '../explorer/index.js'
-import { readOptions } from '../render/options.js'
+import { readOptions } from '../read-options.js'
 
 export { loadPlayers } from '../player/playable.js'
 

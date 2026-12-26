@@ -10,7 +10,7 @@ import type {
 } from '@mermaid-js/diagram-flowchart/language'
 import type { Diagnostic, Edge, Part, Span, View } from '../../contract.js'
 import { encoded, linkId } from '../../links.js'
-import { longLabel, stillGraph, storyGraph } from '../../payload/limits.js'
+import { longLabel, stillGraph, storyGraph } from '../../limits.js'
 import type { Notice } from '../notices.js'
 import { fail } from '../syntax.mjs'
 import { addAccessible } from './accessible.js'

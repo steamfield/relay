@@ -1,5 +1,5 @@
 /** Fit an authored view into a measured article slot without scaling its type. */
-import { shortLabel } from '../payload/limits.js'
+import { shortLabel } from '../limits.js'
 import { circular } from '../outline.js'
 import { LayoutError } from './error.js'
 import { sheetsOf, sizeOf, wordWidth, wrapLinkText } from './type.mjs'

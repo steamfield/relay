@@ -5,7 +5,7 @@ import { pictureNames } from '../picture/kinds.js'
 import { heightAt, parseMarked } from '../picture/svg.js'
 import { check, id, list, number, oneOf, record, type Rule } from './check.js'
 import { geometryFields } from './geometry.js'
-import { pictureLimits } from './limits.js'
+import { pictureLimits } from '../limits.js'
 import { accessible, nodeFields, sceneFields, type SceneType } from './scene.js'
 
 const { paint, href, self, ...fields } = nodeFields

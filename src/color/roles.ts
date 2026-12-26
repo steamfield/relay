@@ -1,7 +1,7 @@
 /** Checks a team's color options and reports the pairs that are hard to read. */
 import { failure, success, type Diagnostic, type Result, type Shade } from '../contract.js'
-import { dark, light, type Ink, type Palette } from '../render/ink.js'
-import { readOptions } from '../render/options.js'
+import { dark, light, type Ink, type Palette } from './ink.js'
+import { readOptions } from '../read-options.js'
 import { derive, plates, textRatio, lineRatio } from './derive.js'
 import { contrast, readColor } from './value.js'
 

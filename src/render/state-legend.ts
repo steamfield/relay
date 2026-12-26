@@ -1,7 +1,7 @@
 /** Explains the marks and the author's colors a state diagram uses, under the map. */
 import type { Diagram, Mark } from '../contract.js'
 import { markMeanings } from '../state-words.js'
-import { text } from './ink.js'
+import { text } from './text.js'
 import { authorEntry } from './legend.js'
 import { fill, stroke, type Plates } from './plates.js'
 import { drawMark } from './state-marks.js'

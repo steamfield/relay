@@ -1,8 +1,8 @@
 /** Turns the colors an author wrote into ones that can be read where they are drawn. */
 import type { Authored, ColorUse, Diagnostic, Diagram, Paint, Part, SequenceItem, Shade, Span } from '../contract.js'
-import { picturePaint } from '../picture/paint.js'
-import { dark, light, type Palette, type Token } from '../render/ink.js'
-import { ground, job } from '../render/parts.js'
+import { picturePaint } from './picture-paint.js'
+import { dark, light, type Palette, type Token } from './ink.js'
+import { ground, job } from './jobs.js'
 import { lineRatio, textRatio } from './derive.js'
 import { contrast, mix, readColor, shade } from './value.js'
 import { ownSwatches } from './roles.js'

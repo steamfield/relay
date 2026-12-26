@@ -2,7 +2,7 @@
 import type { FlowLabelNode } from '@mermaid-js/diagram-flowchart/language'
 import { emphasisAt, entityAt, Style } from '@mermaid-js/core/text'
 import type { Span } from '../../contract.js'
-import { shortLabel } from '../../payload/limits.js'
+import { shortLabel } from '../../limits.js'
 import { fail } from '../syntax.mjs'
 import type { Locate, Range } from './parse.js'
 import { withoutFormatting } from './tags.js'

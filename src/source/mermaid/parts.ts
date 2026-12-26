@@ -1,7 +1,7 @@
 /** Reads one mention of a part: its ID, its outline and its label. */
 import type { FlowNodeStmt } from '@mermaid-js/diagram-flowchart/language'
 import type { Part, Span } from '../../contract.js'
-import { longLabel } from '../../payload/limits.js'
+import { longLabel } from '../../limits.js'
 import { isKeyword, graphId } from '../names.mjs'
 import { fail } from '../syntax.mjs'
 import { readLines, readName } from './labels.js'

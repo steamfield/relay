@@ -11,12 +11,12 @@ import { value } from './fixtures.mjs'
 import { ratio, relays, strange, toHex } from './palettes.mjs'
 import { paintedPieScene, pieScene, pieView } from './pictures-fixtures.mjs'
 
-const { picturePaint } = await import('../dist/picture/paint.js')
+const { picturePaint } = await import('../dist/color/picture-paint.js')
 const { repainted } = await import('../dist/color/author.js')
 const { inlined } = await import('../dist/render/picture.js')
 const { platesFor } = await import('../dist/render/plates.js')
 const { summarizeView } = await import('../dist/author/summary.js')
-const { light, dark } = await import('../dist/render/ink.js')
+const { light, dark } = await import('../dist/color/ink.js')
 const { drawingOf, element } = await import('../dist/picture/drawing/elements.js')
 const { arrowhead, track } = await import('../dist/picture/drawing/print.js')
 const { parseMarked } = await import('../dist/picture/svg.js')

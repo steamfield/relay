@@ -11,21 +11,21 @@ const src = resolve(import.meta.dirname, '../src')
 /** The folders each folder may use. A module right in `src/` belongs to everyone, so it uses only data. */
 const allowed = {
   shared: ['picture'],
-  story: ['payload'],
-  color: ['picture', 'render'],
-  picture: ['color', 'layout', 'payload', 'render'],
+  story: [],
+  color: [],
+  picture: ['color', 'layout', 'payload'],
   layout: ['payload', 'picture'],
-  payload: ['picture', 'render', 'story'],
+  payload: ['color', 'picture', 'story'],
   render: ['color', 'payload', 'picture', 'story'],
-  source: ['color', 'payload', 'picture', 'story'],
+  source: ['color', 'picture', 'story'],
   link: [],
   markdown: ['picture', 'source', 'story'],
-  core: ['color', 'layout', 'payload', 'picture', 'render', 'source', 'story'],
+  core: ['color', 'layout', 'payload', 'render', 'source', 'story'],
   publish: ['color', 'core', 'markdown', 'payload', 'render'],
-  author: ['markdown', 'payload', 'picture', 'publish', 'render', 'source'],
+  author: ['color', 'markdown', 'payload', 'picture', 'publish', 'render', 'source'],
   player: ['color', 'payload', 'render', 'story'],
-  explorer: ['color', 'payload', 'player', 'render'],
-  reader: ['color', 'explorer', 'payload', 'player', 'publish', 'render'],
+  explorer: ['color', 'payload', 'player'],
+  reader: ['color', 'explorer', 'payload', 'player', 'publish'],
 }
 
 const nameOf = (file) => relative(src, file).replaceAll('\\', '/')

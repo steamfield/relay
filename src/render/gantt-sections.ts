@@ -4,7 +4,8 @@ import { stripGround, taskMark } from './gantt-bars.js'
 import { planLegend } from './gantt-legend.js'
 import type { TaskAddresses } from './gantt-links.js'
 import { aboveSections, dateRow, sectionName, taskRows } from './gantt.js'
-import { dark, escape, light, text } from './ink.js'
+import { dark, light } from '../color/ink.js'
+import { escape, text } from './text.js'
 import { platesFor, stroke, type Plates } from './plates.js'
 
 interface Frame {

@@ -4,7 +4,7 @@ import type {
   ClassMemberNode, ClassNoteStmt, ClassStatementNode, ClassTextNode,
 } from '@mermaid-js/diagram-class/language'
 import { oneLine, type Part, type Span } from '../../contract.js'
-import { classLimits } from '../../payload/limits.js'
+import { classLimits } from '../../limits.js'
 import { fail } from '../syntax.mjs'
 import { addAccessible } from './accessible.js'
 import { classSections } from './class-members.js'

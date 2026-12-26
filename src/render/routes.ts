@@ -4,8 +4,8 @@ import type { Diagram, Edge, Point, Route, Transfer } from '../contract.js'
 import { labelLine } from '../outline.js'
 import type { Frame } from '../story/sample.js'
 import { gap, mark, marksFor } from './ends.js'
-import { escape, text } from './ink.js'
-import { job } from './grounds.js'
+import { escape, text } from './text.js'
+import { job } from '../color/jobs.js'
 import { fill, own, stroke, type Color, type Plates } from './plates.js'
 
 function inset(a: Point, b: Point, distance: number) {

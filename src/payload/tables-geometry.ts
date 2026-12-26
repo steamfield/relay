@@ -4,7 +4,7 @@ import { labelLine } from '../outline.js'
 import { drawnRows, fewestMethods } from '../table-words.js'
 import { check, list, number, oneOf, optional, record, text, type Rule } from './check.js'
 import { content, geometryFields, keepsBreaks, point, position, routeFields } from './geometry.js'
-import { classLimits, erLimits, mostRows } from './limits.js'
+import { classLimits, erLimits, mostRows } from '../limits.js'
 
 const rowLines = list(text(80), 80, 1)
 const placedRow = record({

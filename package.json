@@ -67,12 +67,11 @@
     "./reader-worker": "./dist/reader/worker.js"
   },
   "scripts": {
-    "build": "tsc && node scripts/styles.mjs",
+    "build": "node scripts/clean.mjs && tsc && node scripts/styles.mjs",
     "check": "tsc --noEmit",
     "test": "npm run build:web && node apps/cli/build.mjs && node --test tests/*.test.mjs",
     "verify": "npm test && node scripts/bundles.mjs && node scripts/consumer.mjs && node --test tests/candidate/build.test.mjs",
     "start": "npm run build:web && node scripts/web/server.mjs",
-    "start:static": "npm run build && node scripts/preview.mjs",
     "start:interactive": "npm run build && node scripts/demo/server.mjs",
     "build:cli": "npm run build && node apps/cli/build.mjs",
     "build:web": "npm run build && node scripts/web/build.mjs",

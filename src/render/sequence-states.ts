@@ -4,7 +4,8 @@ import { contrast, mix } from '../color/value.js'
 import type { Diagram, Moment, SequenceGeometry, SequenceItem } from '../contract.js'
 import { messageLine } from '../outline.js'
 import { marks } from './glyphs.js'
-import { dark, escape, light, type Ink } from './ink.js'
+import { dark, light, type Ink } from '../color/ink.js'
+import { escape } from './text.js'
 import { fill, stroke, type Color, type Plates } from './plates.js'
 
 type StateItem = Extract<SequenceItem, { type: 'state' }>

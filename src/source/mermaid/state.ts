@@ -5,7 +5,7 @@ import type {
 } from '@mermaid-js/diagram-state/language'
 import { oneLine, type Mark, type Part, type Span } from '../../contract.js'
 import { linkId } from '../../links.js'
-import { groupLevels, storyGraph } from '../../payload/limits.js'
+import { groupLevels, storyGraph } from '../../limits.js'
 import { inOrder } from '../notices.js'
 import { fail } from '../syntax.mjs'
 import type { Graph } from './flowchart.js'

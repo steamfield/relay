@@ -1,8 +1,9 @@
 /** Draws a picture inside Relay's own SVG. It writes fresh markup, and never copies any from the scene. */
-import { picturePaint, type PicturePaint } from '../picture/paint.js'
+import { picturePaint, type PicturePaint } from '../color/picture-paint.js'
 import { parseMarked, type Marked, type MarkedElement } from '../picture/svg.js'
 import type { Draw } from './drawing.js'
-import { dark, escape, light } from './ink.js'
+import { dark, light } from '../color/ink.js'
+import { escape } from './text.js'
 import { fill, fillAndStroke, own, stroke, type Color, type ColorOf, type Plates } from './plates.js'
 
 /** Returns the color of a role on these plates. */
