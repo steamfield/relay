@@ -1,9 +1,10 @@
 /** Project nested ELK coordinates into one SVG and reserve clear group labels. */
-import { morePlaces, trace } from './routes.mjs'
+import { piecesOf } from './areas.js'
+import { morePlaces, trace } from './routes.js'
 import { countAreas } from './join-words.js'
 import { headingArea, placeHeading } from './headings.js'
 import { groupStyle, ownGroup, usesGroupTree } from './nesting.js'
-import { piecesOf, spreadLinks, straightOut } from './own-group.js'
+import { spreadLinks, straightOut } from './own-group.js'
 import { joinPieces, piecesOfLink, regionsCrossed } from './region-links.js'
 import { isFold, wideRegionStyle } from './regions.js'
 import { trim } from './trim.mjs'

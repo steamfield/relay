@@ -1,7 +1,7 @@
 /** Keeps room beside each join for every count its story could show. */
 import type { Rect, View } from '../contract.js'
 import { arrivedAt } from '../state-words.js'
-import type { Area } from './own-group.js'
+import type { Area } from './measured.js'
 
 /** The dot and “1 of 2 here”. Each further digit in both numbers takes up to 8.5 px. */
 const single = 84

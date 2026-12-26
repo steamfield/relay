@@ -5,7 +5,7 @@ import type { Item } from './column-lanes.js'
 import { barPitch, barReach, markSize } from './marks.js'
 import { measureState } from './measure.mjs'
 import type { GroupStyle } from './nesting.js'
-import type { MeasuredEdge, MeasuredView } from './own-group.js'
+import type { MeasuredEdge, MeasuredView } from './measured.js'
 import { regionGap } from './regions.js'
 
 export const narrowestState = 124

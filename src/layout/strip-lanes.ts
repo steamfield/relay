@@ -5,7 +5,7 @@ import { wordInset } from './end-words.js'
 import { LayoutError } from './error.js'
 import { countAreas } from './join-words.js'
 import { headingWidth, type GroupStyle } from './nesting.js'
-import type { Area, MeasuredView } from './own-group.js'
+import type { Area, MeasuredView } from './measured.js'
 import { regionStyle } from './regions.js'
 import {
   corner, isDot, margin, middleOf, portPitch, textClear, textGap, textLift, textOf, type Beside, type End,
