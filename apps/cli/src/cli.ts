@@ -7,6 +7,7 @@ import { guideCommand } from "./commands/guide";
 import { linkCommand } from "./commands/link";
 import { mcpCommand } from "./commands/mcp";
 import { openCommand } from "./commands/open";
+import { previewCommand } from "./commands/preview";
 import { renameCommand } from "./commands/rename";
 import { sheetCommand } from "./commands/sheet";
 import { skillCommand } from "./commands/skill";
@@ -30,6 +31,7 @@ export const cli = Command.make("relay").pipe(
     renameCommand,
     linkCommand,
     openCommand,
+    previewCommand,
     skillCommand,
     mcpCommand,
   ]),

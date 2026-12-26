@@ -196,6 +196,8 @@ test("a stale replacement keeps the author's new bytes and removes its temporary
     cwd,
     platform: process.platform,
     guides: cwd,
+    previewPage: cwd,
+    previewReady: () => {},
     version: "test",
     readStdin: async () => Buffer.alloc(0),
     openUrl: async () => {},

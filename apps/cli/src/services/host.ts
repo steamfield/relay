@@ -12,6 +12,10 @@ export class Host extends Context.Service<
     cwd: string;
     /** The folder that holds the guides. */
     guides: string;
+    /** The folder holding the local preview page. */
+    previewPage: string;
+    /** Marks Ctrl-C as a normal end to the preview. */
+    previewReady: () => void;
     readStdin: () => Promise<Uint8Array>;
     openUrl: (url: string) => Promise<void>;
     /** Writes one line of the MCP server's log to stderr. */

@@ -21,6 +21,9 @@ export async function folder(files: Record<string, string | Uint8Array> = {}): P
 }
 
 export interface RunOptions {
+  previewPage?: string;
+  signal?: AbortSignal;
+  printed?: (line: string) => void;
   program?: Parameters<typeof main>[1];
   /** The folder that relative paths start from. */
   cwd?: string;
@@ -39,6 +42,8 @@ export async function relay(args: string[], options: RunOptions = {}) {
     platform: process.platform,
     cwd: options.cwd ?? (await folder()),
     guides,
+    previewPage: options.previewPage ?? "",
+    previewReady: () => {},
     readStdin: async () => Buffer.from(options.stdin ?? ""),
     openUrl:
       options.openUrl ??
@@ -52,6 +57,7 @@ export async function relay(args: string[], options: RunOptions = {}) {
     jsonRequested(args),
     async (text) => {
       stdout += text;
+      options.printed?.(text);
     },
     async (text) => {
       stderr += text;
@@ -59,6 +65,7 @@ export async function relay(args: string[], options: RunOptions = {}) {
   ).pipe(Layer.provideMerge(host), Layer.provideMerge(NodeServices.layer));
   const code = await runInvocation(
     main(args, options.program).pipe(Effect.provide(app), Effect.scoped),
+    options.signal,
   );
   return { code, stdout, stderr };
 }

@@ -38,8 +38,13 @@ process.stdout.on("error", () => {});
 process.stderr.on("error", () => {});
 
 const args = process.argv.slice(2);
+let previewing = false;
 const host = Host.layer({
   glob,
+  previewPage: join(import.meta.dirname, "../preview"),
+  previewReady: () => {
+    previewing = true;
+  },
   version: RELAY_VERSION,
   platform: process.platform,
   cwd: process.cwd(),
@@ -65,5 +70,7 @@ process.on("SIGINT", interrupt);
 process.on("SIGTERM", interrupt);
 // Exits here because a diagram that's still being drawn would keep an interrupted process alive.
 process.exit(
-  await runInvocation(main(args).pipe(Effect.provide(app), Effect.scoped), controller.signal),
+  await runInvocation(main(args).pipe(Effect.provide(app), Effect.scoped), controller.signal).then(
+    (code) => (previewing && code === 130 ? 0 : code),
+  ),
 );
