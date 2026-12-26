@@ -17,7 +17,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
   container.classList.add('pg')
   container.innerHTML = markup
   const ui = Object.fromEntries([...container.querySelectorAll('[data-pg]')].map((el) => [el.dataset.pg, el]))
-  const { value: reader } = mountReader(ui.article, { instanceId: 'playground', plain: true, worker })
+  const { value: reader } = mountReader(ui.article, { instanceId: 'playground', plain: onSave ? 'warn' : true, worker })
   const input = ui.input
   if (onSave) {
     ui.save.removeAttribute('aria-label')

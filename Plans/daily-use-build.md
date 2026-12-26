@@ -248,8 +248,8 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | apps/cli/src/preview/, apps/cli/src/core/preview.ts, apps/cli/src/commands/preview.ts, apps/cli/src/cli.ts, apps/cli/src/bin.ts, apps/cli/src/runtime.ts, apps/cli/src/errors.ts, apps/cli/src/services/host.ts, apps/cli/src/platform/, apps/cli/tests/, apps/cli/e2e/ | contracts, apps/cli/src/services/files.ts, apps/cli/src/core/mcp.ts | | astra | running | deliver/daily-use-3a | `rr cli` passes |
-| b | M | apps/web/local/, apps/web/playground/, scripts/web/, apps/cli/build.mjs, tests/preview-page.test.mjs, tests/playground.test.mjs | contracts, apps/web/app.mjs, scripts/web/build.mjs | | astra | running | deliver/daily-use-3b | `rr t` passes for the owned tests and every `tests/playground*.test.mjs` |
+| a | M | apps/cli/src/preview/, apps/cli/src/core/preview.ts, apps/cli/src/commands/preview.ts, apps/cli/src/cli.ts, apps/cli/src/bin.ts, apps/cli/src/runtime.ts, apps/cli/src/errors.ts, apps/cli/src/services/host.ts, apps/cli/src/platform/, apps/cli/tests/, apps/cli/e2e/ | contracts, apps/cli/src/services/files.ts, apps/cli/src/core/mcp.ts | | astra | merged | deliver/daily-use-3a | `rr cli` passes |
+| b | M | apps/web/local/, apps/web/playground/, scripts/web/, apps/cli/build.mjs, tests/preview-page.test.mjs, tests/playground.test.mjs | contracts, apps/web/app.mjs, scripts/web/build.mjs | | astra | merged | deliver/daily-use-3b | `rr t` passes for the owned tests and every `tests/playground*.test.mjs` |
 
 The scaffold holds only `apps/cli/src/preview/protocol.ts`. The protocol settles everything the lanes share: lane a tests against a folder with a small page of its own, and lane b against a small server of its own that speaks the protocol.
 
