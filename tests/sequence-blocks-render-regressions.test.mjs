@@ -5,6 +5,7 @@ import { chromium } from 'playwright-core'
 import { validateScene } from '@steamfield/relay/payload'
 import { renderSvg } from '@steamfield/relay/render'
 import { value } from './fixtures.mjs'
+import { changed } from './payload-checks.mjs'
 import { scene as branches } from './sequence-blocks-fixtures.mjs'
 import { scene } from './sequence-fixtures.mjs'
 
@@ -12,11 +13,6 @@ let browser
 before(async () => (browser = await chromium.launch()))
 after(() => browser?.close())
 
-function changed(original, change) {
-  const copy = structuredClone(original)
-  change(copy)
-  return copy
-}
 const layouts = (s) => Object.values(s.layouts)
 const spoken = (s) => value(renderSvg(s)).match(/<desc [^>]*>(.*?)<\/desc>/)[1].replaceAll('&quot;', '"')
 

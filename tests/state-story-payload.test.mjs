@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { decodeScene, encodeScene, validateScene } from '@steamfield/relay/payload'
 import { value } from './fixtures.mjs'
+import { roundTrip } from './payload-checks.mjs'
 import { scene, steps, storyOf } from './state-play-fixtures.mjs'
 
 /** Every step of the fixture has the same checkpoint object, and JSON gives each its own. */
@@ -10,11 +11,6 @@ function changed(original, change) {
   const copy = JSON.parse(JSON.stringify(original))
   change(copy)
   return copy
-}
-
-function roundTrip(input) {
-  assert.deepEqual(value(validateScene(structuredClone(input))), input)
-  assert.deepEqual(value(decodeScene(value(encodeScene(structuredClone(input))))), input)
 }
 
 /** Refuses the scene at one exact place, whichever way it comes in. `original` has to be fine. */

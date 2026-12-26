@@ -6,31 +6,16 @@ import { readPlan } from '../dist/payload/plan-data.js'
 import { encodePlan } from '../dist/payload/plan-wire.js'
 import flowchart from './fixtures/scenes/scene.json' with { type: 'json' }
 import { value } from './fixtures.mjs'
+import { changed, refusedAt } from './payload-checks.mjs'
 import { longPlan, plan } from './gantt-fixtures.mjs'
 
-function changed(original, change) {
-  const copy = structuredClone(original)
-  change(copy)
-  return copy
-}
-
 const accepted = (input) => assert.deepEqual(value(validateScene(structuredClone(input))), input)
-
-/** The problem is at `place` or at something in it, so a rule can name a field or what holds it. */
-function refused(result, place) {
-  assert.equal(result.ok, false)
-  assert.deepEqual(result.diagnostics.map((d) => d.code), ['E_PAYLOAD'])
-  const [{ location, cause }] = result.diagnostics
-  assert.equal(cause, undefined)
-  const within = location === place || location.startsWith(place + '.') || location.startsWith(place + '[')
-  assert.ok(within, location + ' is not in ' + place)
-}
 
 function rejects(what, original, cases) {
   for (const [name, place, change] of cases)
     test(what + ' refuses ' + name, () => {
       value(validateScene(original))
-      refused(validateScene(changed(original, change)), place)
+      refusedAt(validateScene(changed(original, change)), place)
     })
 }
 
@@ -296,7 +281,7 @@ test('a plan has the same first and last day at both widths', () => {
   const five = planOf([1], { ...fiveDays, last: '2027-02-08', wide: [385, 95], phone: [13, 40] })
   accepted(five)
   const mixed = { ...four, layouts: { wide: four.layouts.wide, compact: five.layouts.compact } }
-  refused(validateScene(mixed), '$.layouts')
+  refusedAt(validateScene(mixed), '$.layouts')
 })
 
 const pieces = (s) => s.layouts.compact.plan.sections
@@ -368,7 +353,7 @@ for (const [what, change, most, place] of [
 ])
   test(`a plan can have ${most} ${what}, and no more`, () => {
     accepted(changed(one, (s) => change(s, most)))
-    refused(validateScene(changed(one, (s) => change(s, most + 1))), place)
+    refusedAt(validateScene(changed(one, (s) => change(s, most + 1))), place)
   })
 
 test('a plan can cover 100 years, and not a day more', () => {
@@ -376,7 +361,7 @@ test('a plan can cover 100 years, and not a day more', () => {
     from: '1950-01-01', to, first: '1950-01-01', last: to, wide: [385, 677], phone: [13, 294],
   })
   accepted(century('2050-01-01'))
-  refused(validateScene(century('2050-01-02')), '$')
+  refusedAt(validateScene(century('2050-01-02')), '$')
 })
 
 // The index
@@ -452,8 +437,8 @@ for (const [name, place, change] of [
     const original = indexOf(plan.scene)
     indexed(original)
     const input = changed(original, ({ views }) => change(views))
-    refused(encodeIndex(input), place)
-    refused(decodeIndex(JSON.stringify(input)), place)
+    refusedAt(encodeIndex(input), place)
+    refusedAt(decodeIndex(JSON.stringify(input)), place)
   })
 
 // What the page's script reads
@@ -538,7 +523,7 @@ function unreadable(original, cases) {
       survives(original)
       const input = changed(original, change)
       assert.deepEqual(readPlan(JSON.stringify(input)), { ok: false })
-      refused(encodePlan(input), '$')
+      refusedAt(encodePlan(input), '$')
     })
 }
 const long = 'x'.repeat(81)
@@ -599,5 +584,5 @@ for (const [name, broken] of [
 
 test('a page’s data isn’t written from fields it only inherits', () => {
   survives(data)
-  refused(encodePlan(Object.create(data)), '$')
+  refusedAt(encodePlan(Object.create(data)), '$')
 })
