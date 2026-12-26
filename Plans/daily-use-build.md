@@ -7,7 +7,7 @@ Gate: `rr verify && rr cli && rr landing` (about 3 min, 20 s and 6 min). Filtere
 Runner: `rr` on the `prod` host for tests. Builds, typechecks and lint run locally. The command's unit tests: `rr run "npm run build:cli && npm --prefix apps/cli test -- <file>"`.
 Worktree setup: `npm ci --no-audit --no-fund --silent && npm --prefix apps/cli ci --no-audit --no-fund --silent && npm --prefix apps/landing ci --no-audit --no-fund --silent && npm run build:web --silent && node apps/cli/build.mjs`.
 
-Where this stands: phases 1 and 2 are tagged, phase 3 is running, and phase 4 has started with its browser tests. The [log](#log) has what happened.
+Where this stands: all four phases are built, reviewed and tagged on `deliver/daily-use`. The merge to `main` waits for the owner. The [log](#log) has what happened.
 
 ## Spec
 
@@ -349,6 +349,8 @@ The version number, `AGENTS.md`, `tracker.md` and `roadmap.md` are changed inlin
 
 ## Log
 
+- Release candidate 0.2.0: `candidate:check` passes on `prod` (46 passed, and 4 skipped that need macOS), and `candidate:desktop` passes in a real VS Code 1.150 in both trust modes. Three tests failed first. One named version 0.1.0, and two read Problems before the extension's own check of the document had finished.
+- The full run of the landing page's gate had three failures, all `ERR_NETWORK_CHANGED` from the host's network. Those specs passed when they ran again. It's the third time in this work.
 - Final review: seven findings, six held and fixed: a closed tab redrew unchanged text and lost the step, no test covered that, an error before the panel was ready was lost, the column of a visible file had no test, and the browser tests ignored page errors. The sixth is now the rule: problems stay listed while the side preview follows a closed file. The seventh is a follow-up. Fixed with them: the preview forgot the selected diagram when several had no name.
 - Lane 4c's preview was tried in a real VS Code 1.150 window: opened from the Explorer, edited on disk with and without an editor, replaced, deleted and restored, and left alone for three minutes. The try found two more: Relay's button had VS Code's own icon, and its menu entries didn't say Relay.
 - Phase 3 review: five findings, all held and fixed: a conflict shown after a save that restored line endings, a link that removed the token from the address, a second tab that didn't hear of a save, the wrong message after a failed or cancelled switch, and port 80.
