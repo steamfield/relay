@@ -41,15 +41,21 @@ function engine(editor) {
     extended.renderer.render(extended.parse(markdown, {}), extended.options, env)
 }
 
-/** Opens the preview, and returns how VS Code changes its text. Like VS Code, that takes every drawing off the page. */
-async function preview(t, markdown, options) {
-  const editor = launch(t, { markdown, ...options })
+/**
+ * Opens the preview, and returns how VS Code changes its text. Like VS Code, that takes every drawing off the page,
+ * and every element with an ID out of its drawing.
+ *
+ * @param late - Whether Relay's script runs before VS Code has written the page.
+ */
+async function preview(t, markdown, { late = false } = {}) {
+  const editor = launch(t, { markdown })
   const html = engine(editor)
   const page = await browser.newPage({ viewport: { width: 700, height: 900 } })
   t.after(() => page.close())
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()))
+  const body = `<div class="markdown-body">${html(markdown)}</div>`
   const read = (path) => readFileSync(join(extensionPath, path), 'utf8')
   const [script] = manifest.contributes['markdown.previewScripts']
   const [style] = manifest.contributes['markdown.previewStyles']
@@ -59,22 +65,29 @@ async function preview(t, markdown, options) {
     if (pathname === '/style.css') return route.fulfill({ contentType: 'text/css', body: read(style) })
     return route.fulfill({
       contentType: 'text/html',
-      body: `<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; script-src 'nonce-n'; style-src 'self' 'unsafe-inline'"><link rel="stylesheet" href="/style.css"><body class="vscode-light" data-vscode-theme-kind="vscode-light"><div class="markdown-body">${html(markdown)}</div><script async nonce="n" src="/script.js"></script>`,
+      body: `<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; script-src 'nonce-n'; style-src 'self' 'unsafe-inline'"><link rel="stylesheet" href="/style.css"><body class="vscode-light" data-vscode-theme-kind="vscode-light">${late ? '' : body}<script async nonce="n" src="/script.js"></script>`,
     })
   })
   await page.goto('https://preview.test/')
+  if (late) await page.evaluate((body) => document.body.insertAdjacentHTML('beforeend', body), body)
   return {
     editor,
     page,
     errors,
     figures: page.locator('.markdown-body figure'),
-    update: (next) =>
-      page.evaluate((content) => {
-        document.querySelector('.markdown-body').innerHTML = content
-        window.dispatchEvent(new CustomEvent('vscode.markdown.updateContent'))
+    /** Several texts follow each other before any of them can be drawn. */
+    update: (...next) =>
+      page.evaluate((contents) => {
+        for (const content of contents) {
+          const body = document.querySelector('.markdown-body')
+          const named = [...body.querySelectorAll('[id]')]
+          body.innerHTML = content
+          for (const element of named) element.remove()
+          window.dispatchEvent(new CustomEvent('vscode.markdown.updateContent'))
+        }
         // What a person sees before the next drawing is ready.
         return document.querySelectorAll('.markdown-body figure').length
-      }, html(next)),
+      }, next.map((text) => html(text))),
   }
 }
 
@@ -111,6 +124,67 @@ test('an edit elsewhere lets a story play on', async (t) => {
   await page.getByText('Complete · Step 3 of 3').waitFor()
 })
 
+test('the drawings appear when Relay’s script runs before VS Code has written the page', async (t) => {
+  const { page } = await preview(t, plain, { late: true })
+  await drawn(page, 'Customer')
+})
+
+test('an open walkthrough stays open after an edit elsewhere', async (t) => {
+  const { page, update } = await preview(t, story)
+  await page.getByText('Read the walkthrough').click()
+  await update('Before.\n\n' + story)
+  await page.getByText('Before.').waitFor()
+  assert.equal(await page.locator('.relay-walkthrough').evaluate((section) => section.open), true)
+})
+
+test('two equal diagrams keep their own steps when one is edited', async (t) => {
+  const { page, update } = await preview(t, story + '\n' + story)
+  const statuses = page.getByText(/Step \d of 3/)
+  await page.getByRole('button', { name: 'Start', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Retry', exact: true }).last().click()
+  await statuses.first().getByText('Paused · Step 1 of 3').waitFor()
+  await statuses.last().getByText('Step 3 of 3').waitFor()
+  await update(story.replace('[Provider]', '[Post office]') + '\n' + story)
+  await drawn(page, 'Post office')
+  assert.match((await statuses.allInnerTexts()).join(), /Step 1 of 3.*Step 3 of 3/)
+})
+
+test('undoing an edit before it’s drawn leaves the diagram as it was', async (t) => {
+  const { page, figures, update } = await preview(t, story)
+  await page.getByRole('button', { name: 'Busy', exact: true }).click()
+  await page.getByText('Paused · Step 2 of 3').waitFor()
+  await update(plain + '\n' + story, story)
+  // Drawing something else afterwards shows that nothing of the undone edit is still to come.
+  await update(story + '\n' + plain.replace('Customer', 'Buyer'))
+  await drawn(page, 'Buyer')
+  assert.equal(await figures.count(), 2)
+  assert.equal(await page.getByText(/Step \d of 3/).innerText(), 'Paused · Step 2 of 3')
+  assert.equal(await page.getByText('Customer', { exact: true }).count(), 0)
+})
+
+test('a story plays on when a diagram is inserted above it', async (t) => {
+  const { page, update } = await preview(t, story)
+  await page.getByRole('button', { name: 'Play from start' }).click()
+  await page.getByRole('button', { name: 'Pause' }).waitFor()
+  await update(plain + '\n' + story)
+  await drawn(page, 'Customer')
+  await page.getByText('Complete · Step 3 of 3').waitFor()
+})
+
+test('a notice names the line it’s on now, also under a diagram that is drawn', async (t) => {
+  const plan = fence('gantt\n  dateFormat YYYY-MM-DD\n  Move :move, 2027-01-04, 5d\n  %%@relay 1\n  %%@view plan\n  %%@changes move shop.nowhere')
+  const { page, update } = await preview(t, plan)
+  const notice = page.locator('.relay-notice')
+  await notice.getByText('Line 7').waitFor()
+  await update('First.\n\n' + plan)
+  await notice.getByText('Line 9').waitFor()
+})
+
+test('a page’s own HTML can’t stand in for the document', async (t) => {
+  const { page } = await preview(t, '<div data-relay-document="invalid"></div>\n\n' + plain)
+  await drawn(page, 'Customer')
+})
+
 test('a diagram inserted above leaves the others on their step', async (t) => {
   const { page, update } = await preview(t, story)
   await page.getByRole('button', { name: 'Busy', exact: true }).click()
@@ -144,10 +218,10 @@ test('an open part stays open while its document is edited', async (t) => {
 test('a plan leads to the part it changes in another diagram, also after an edit', async (t) => {
   const plan = readFileSync('Examples/plan.md', 'utf8')
   const { page, update } = await preview(t, plan)
-  await page.locator('.relay-row[data-task=retries]').first().waitFor()
+  await page.locator('.relay-row[data-task=retries]').waitFor()
   await update('First.\n\n' + plan)
-  await page.locator('.relay-row[data-task=retries]').first().click()
-  await page.getByText('From the plan').or(page.locator('.relay-visit')).first().waitFor()
+  await page.locator('.relay-row[data-task=retries]').press('Enter')
+  await page.locator('.relay-visit').getByText('Return to Checkout rebuild').waitFor()
 })
 
 test('the drawings follow the editor’s theme', async (t) => {

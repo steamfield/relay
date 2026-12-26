@@ -8,18 +8,20 @@ import '@steamfield/relay/reader.css'
 import './markdown-page.css'
 
 /**
- * One fence of the page. `html` and `live` are missing until it's drawn. `step` is the one the reader last
- * asked for by itself. `stale` marks the drawing of an earlier text.
- * @typedef {{ holder: HTMLElement, text: string, html?: string, live?: object, scroll?: number[][], step?: string, stale?: boolean }} Item
+ * One fence of the page. `html`, `root` and `live` are missing until it's drawn. `root` is the path its views start
+ * with. `step` is the one the reader last asked for by itself. `stale` marks the drawing of an earlier text.
+ * @typedef {{ holder: HTMLElement, text: string, html?: string, root?: string, live?: object, scroll?: number[][], step?: string, stale?: boolean }} Item
  */
 
 /** @type {Item[]} In the order of the page. */
 let shown = []
-let drawnKey
+let drawn = {}
 let work = new AbortController()
 
-const maps = (item) => [...item.live.element.querySelectorAll('.relay-map')]
-const details = (item) => [...item.live.element.querySelectorAll('details')]
+// VS Code also takes every element with an ID out of a drawing it removes, so the figures are remembered.
+const inFigures = (item, selector) => item.live.figures.flatMap((figure) => [...figure.querySelectorAll(selector)])
+const maps = (item) => inFigures(item, '.relay-map')
+const details = (item) => inFigures(item, 'details')
 
 /** Writes a drawing into its fence. Place every drawing before starting one: a plan looks for the parts it links to. */
 function place(item) {
@@ -31,28 +33,26 @@ function place(item) {
   article.addEventListener('click', () => (item.step = undefined), true)
   article.addEventListener('relay-select', ({ detail }) => (item.step = detail.step))
   item.holder.replaceChildren(article)
-  item.live = { element: article }
+  item.live = { element: article, figures: [...article.querySelectorAll('figure')] }
 }
 
 /** Makes a placed drawing play and open, from where a reader was. */
 function start(item, selection, position) {
-  const { element } = item.live
+  const { element, figures } = item.live
   const block = element.querySelector('[data-relay-block]')
   if (!block) return
   const result = enhance(block, selection, () => {}, position)
-  if (result.ok) item.live = { ...result.value, element }
+  if (result.ok) item.live = { ...result.value, element, figures }
   else console.error('Relay could not play a diagram', result.diagnostics[0])
 }
 
 /**
- * VS Code took the drawing apart to compare the page with the new one. Puts a fresh copy in its place.
+ * Puts a fresh copy of the drawing in its place, because VS Code took the old one apart or its page changed.
  * @returns What starts the copy as the reader left the old one.
  */
 function rebuild(item) {
   const { live, scroll, step } = item
-  const playing = [...live.element.querySelectorAll('.relay-controls button')].some(
-    (button) => button.textContent.trim() === 'Pause',
-  )
+  const playing = inFigures(item, '.relay-controls button').some((button) => button.textContent.trim() === 'Pause')
   const open = details(item).map((section) => section.open)
   const position = live.position?.()
   live.destroy?.()
@@ -73,22 +73,19 @@ function rebuild(item) {
 /** Finds the drawing of each fence on the new page. An edited fence shows its old one until the new one is ready. */
 function settle() {
   const before = shown
-  const holders = [...document.querySelectorAll('[data-relay-fence]')]
   const unused = new Set(before)
-  const take = (item) => {
-    unused.delete(item)
-    return item
+  shown = [...document.querySelectorAll('[data-relay-fence]')].map((holder) => ({ holder, text: holder.dataset.relayFence }))
+  const adopt = (choose) => {
+    for (const [index, item] of shown.entries()) {
+      const old = !before.includes(item) && choose(item, index)
+      if (old && unused.delete(old)) shown[index] = Object.assign(old, item, { stale: old.stale || old.text !== item.text })
+    }
   }
-  shown = holders.map((holder) => {
-    const text = holder.dataset.relayFence
-    return Object.assign(take(before.find((item) => unused.has(item) && item.text === text)) ?? {}, { holder, text })
-  })
-  if (holders.length === before.length)
-    shown = shown.map(({ holder, text, ...item }, index) =>
-      !item.live && unused.has(before[index])
-        ? Object.assign(take(before[index]), { holder, text, stale: true })
-        : shown[index],
-    )
+  const aligned = shown.length === before.length
+  // The same place comes first, so two equal diagrams don't trade their steps.
+  adopt(({ text }, index) => aligned && before[index].text === text && before[index])
+  adopt(({ text }) => before.find((old) => unused.has(old) && old.text === text))
+  adopt((_, index) => aligned && unused.has(before[index]) && before[index])
   for (const { live } of unused) live?.destroy?.()
   shown
     .filter(({ live, holder }) => live && live.element.parentElement !== holder)
@@ -117,29 +114,32 @@ function pageOf({ html, roots }) {
 }
 
 /** The drawing and the notices of one fence. The later fences of connected diagrams can have neither. */
-function articleOf(page, { document: { blocks }, roots }, line) {
+function drawingOf(page, { document: { blocks }, roots }, line) {
   const block = blocks.findIndex(({ range }) => range.line === line)
-  const root = roots.findIndex(({ views }) => views[0].fence.line === line)
+  const index = roots.findIndex(({ views }) => views[0].fence.line === line)
   const article = document.importNode(page, false)
   article.dataset.relayHistory = 'off'
-  for (const part of page.querySelectorAll(`[data-relay-block="${root}"], [data-relay-error="${block}"]`))
+  for (const part of page.querySelectorAll(`[data-relay-block="${index}"], [data-relay-error="${block}"]`))
     article.append(document.importNode(part, true))
-  return article
+  // Only connected views have a path of their own. An unnamed root gets another one when a diagram is added above it.
+  return { html: article.outerHTML, root: article.querySelector('[data-relay-root]') ? roots[index].path : 'diagram' }
 }
 
 /** @returns What starts a drawing that is new or changed. */
-function show(item, article) {
-  const html = article.outerHTML
+function show(item, { html, root }) {
+  const { html: previous, root: from, live, stale } = item
   item.stale = false
-  if (item.html === html) {
-    item.live.element.inert = false
+  if (previous === html) {
+    live.element.inert = false
     return
   }
-  const last = item.live?.current?.()
-  item.live?.destroy?.()
-  Object.assign(item, { html, scroll: undefined })
+  Object.assign(item, { html, root })
+  if (live && !stale && from === root) return rebuild(item)
+  const last = live?.current?.()
+  live?.destroy?.()
+  item.scroll = undefined
   place(item)
-  return () => start(item, { path: last?.path || undefined, step: last?.step })
+  return () => start(item, last ? { path: root + last.path.slice(from.length), step: last.step } : {})
 }
 
 function explain({ message, repair }) {
@@ -154,13 +154,16 @@ function explain({ message, repair }) {
 }
 
 async function draw() {
-  const data = document.querySelector('[data-relay-document]')?.dataset.relayDocument
+  // Whatever is still being drawn is for an earlier page, also when this one turns out to need nothing.
+  work.abort()
+  const { signal } = (work = new AbortController())
+  const data = document.querySelector('[data-relay-document]:has(+ [data-relay-fence])')?.dataset.relayDocument
   if (!data) return
   const request = JSON.parse(data)
   const key = JSON.stringify([request.key, request.width, request.colors, theme()])
-  if (key === drawnKey && shown.every(({ live, stale }) => live && !stale)) return
-  work.abort()
-  const { signal } = (work = new AbortController())
+  // A notice names lines, so any edit can make it wrong.
+  const current = key === drawn.key && (!drawn.notices || request.text === drawn.text)
+  if (current && shown.every(({ live, stale }) => live && !stale)) return
   const result = await render(request, signal)
   if (signal.aborted) return
   if (!result.ok) return explain(result.diagnostics[0])
@@ -168,9 +171,9 @@ async function draw() {
   await loadPlayers(page)
   if (signal.aborted) return
   shown
-    .map((item) => show(item, articleOf(page, result.value, Number(item.holder.dataset.line) + 1)))
+    .map((item) => show(item, drawingOf(page, result.value, Number(item.holder.dataset.line) + 1)))
     .forEach((start) => start?.())
-  drawnKey = key
+  drawn = { key, text: request.text, notices: !!page.querySelector('[data-relay-error]') }
 }
 
 function update() {
@@ -189,4 +192,11 @@ document.addEventListener(
 )
 window.addEventListener('vscode.markdown.updateContent', update)
 new MutationObserver(() => void draw()).observe(document.body, { attributeFilter: ['data-vscode-theme-kind'] })
-update()
+if (document.querySelector('.markdown-body')) update()
+else
+  // Both scripts load on their own, so this one can run before VS Code has written the page. It says nothing when it does.
+  new MutationObserver((_, observer) => {
+    if (!document.querySelector('.markdown-body')) return
+    observer.disconnect()
+    update()
+  }).observe(document.body, { childList: true })
