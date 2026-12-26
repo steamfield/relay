@@ -1,6 +1,6 @@
 {
   "name": "@steamfield/relay",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Makes Mermaid diagrams well designed, interactive and animated. You write them in Markdown, with a few extra lines for the animation.",
   "keywords": [
     "mermaid",

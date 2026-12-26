@@ -3,7 +3,7 @@
   "displayName": "Relay Diagrams",
   "description": "Read, inspect and export animated diagrams in Markdown beside the editor.",
   "publisher": "steamfield",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "engines": {
     "vscode": "^1.128.0"
   },

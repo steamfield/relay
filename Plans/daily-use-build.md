@@ -230,6 +230,7 @@ The scaffold holds what makes the extension load: `apps/vscode/package.json` (pu
 Demo: `node dist/cli/relay.js preview Examples/shop.md`
 Depends on: phase 1
 Scaffold: 924f15a0297bf57ce440f710776a53168bfbff6a
+Tag: daily-use-build-phase-3
 Test cases:
 
 - One file, several, a folder and a pattern open the page with those files. A folder lists only the files with diagrams. None is exit 2.
@@ -301,8 +302,8 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | docs/, Language.md, README.md, Apps.md, Product.md, Architecture.md, CHANGELOG.md, apps/vscode/README.md, apps/cli/README.md, tests/docs.test.mjs, tests/docs-regressions.test.mjs, tests/guides.test.mjs, tests/guides-regressions.test.mjs | contracts | | astra | pending | | `rr t` passes for the owned tests |
-| b | S | tests/browsers.test.mjs | contracts, tests/playground-link.test.mjs, tests/playground.test.mjs | | astra | running | deliver/daily-use-4b | `rr t` passes for the owned test |
+| a | M | docs/, Language.md, README.md, Apps.md, Product.md, Architecture.md, CHANGELOG.md, apps/vscode/README.md, apps/cli/README.md, tests/docs.test.mjs, tests/docs-regressions.test.mjs, tests/guides.test.mjs, tests/guides-regressions.test.mjs | contracts | | astra | running | deliver/daily-use-4a | `rr t` passes for the owned tests |
+| b | S | tests/browsers.test.mjs | contracts, tests/playground-link.test.mjs, tests/playground.test.mjs | | astra | merged | deliver/daily-use-4b | `rr t` passes for the owned test |
 | c | M | apps/vscode/src/, apps/vscode/package.json, tests/vscode.test.mjs, tests/vscode-problems.test.mjs, tests/vscode-editor.mjs, tests/vscode-preview.test.mjs | apps/vscode/build.mjs, tests/vscode-language.test.mjs | | astra | running | deliver/daily-use-4c | `rr t tests/vscode.test.mjs tests/vscode-problems.test.mjs tests/vscode-language.test.mjs tests/vscode-preview.test.mjs` passes |
 
 The version number, `AGENTS.md`, `tracker.md` and `roadmap.md` are changed inline when the phase lands.
@@ -313,7 +314,7 @@ The version number, `AGENTS.md`, `tracker.md` and `roadmap.md` are changed inlin
 - Behavior:
   - `docs/command.md` starts with `npx -y @steamfield/relay check <file>` and needs no install. It covers ordinary Mermaid without a marker, several files, folders and patterns, what an exit code means, `--strict` for CI, and `relay preview` with saving, the choice when a file changed on disk, and what it lets no other page do.
   - `docs/agents.md`: the skill and the MCP settings use `npx -y @steamfield/relay …`, with `node` and a path as the alternative for an app that can't find `npx`. It says that a marker is needed only for steps, names and other `%%@` lines.
-  - `docs/vscode.md`: problems without the preview, completion, hover, highlighting, snippets, and how to install the file in Cursor. It isn't in a store yet, so don't say that it is.
+  - `docs/vscode.md`: problems without the preview, completion, hover, highlighting, snippets, and how to install the file in Cursor. Seeing the drawing is what the extension is for, so it comes first and gets the most room: how to open the preview from the editor and from the Explorer's menu, that it stays up while an agent edits, and that it follows the file on disk. Lane c's brief is the spec for that. It isn't in a store yet, so don't say that it is.
   - `docs/limits.md`: 300 characters for the name of a flowchart part and for a sequence message, 80 for the rest, and 50 ordinary fences.
   - `Language.md` where it describes names and link text, HTML in labels, and blocks without a marker. It owns the syntax, so it's exact.
   - `Apps.md`, `Product.md`, `Architecture.md`: only sentences that are now wrong or missing, such as the modules in the contracts above.
