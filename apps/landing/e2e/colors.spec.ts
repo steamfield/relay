@@ -194,11 +194,11 @@ test.describe("a change of theme before Relay has answered", { tag: "@desktop" }
   });
 
   test("keeps a color that corrects a refused one", async ({ page }) => {
-    await page.clock.install();
+    await page.clock.install({ time: new Date("2026-01-01T12:00:00Z") });
     await page.goto(GUIDE);
     await field(page, "store").fill("#12");
     await expect(advice(page)).toContainText("Invalid color");
-    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+    await page.clock.pauseAt(new Date("2026-01-01T12:01:00Z"));
     await field(page, "store").fill("gold");
     await themeButton(page).click();
     await page.clock.resume();

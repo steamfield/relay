@@ -27,6 +27,19 @@ async function expectMoving(page: Page): Promise<void> {
     await expect(page.locator(`[data-drawn-by=${drawing}]`)).toBeVisible();
 }
 
+/**
+ * Moves a paused clock on until the parts have just set off. They stay on their way however slow the
+ * machine is, because only this moves the clock.
+ */
+async function stepUntilMoving(page: Page): Promise<void> {
+  const drawings = page.locator("[data-drawn-by]").filter({ visible: true });
+  const step = async () => {
+    await page.clock.runFor(100);
+    return drawings.count();
+  };
+  await expect.poll(step, { intervals: [50], timeout: 15_000 }).toBe(2);
+}
+
 /** How far off a piece may be, in pixels. Nobody sees less, and it depends on the font and the rounding. */
 const CLOSE = 3;
 
@@ -110,12 +123,11 @@ test("a window resized during the movement carries on to the drawing for its new
 
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.clock.install();
+  await page.clock.install({ time: new Date("2026-01-01T12:00:00Z") });
   await page.reload();
+  await page.clock.pauseAt(new Date("2026-01-01T12:01:00Z"));
   await jumpTo(demo(page));
-  await expectMoving(page);
-  // Stops the clock just after the parts set off, so they are still on their way after the resize.
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
+  await stepUntilMoving(page);
   await page.setViewportSize(phone);
   await expect.poll(() => places(page, "relay")).toHaveLength(drawn.length);
   await expect.poll(() => places(page, "relay")).not.toEqual(drawn);

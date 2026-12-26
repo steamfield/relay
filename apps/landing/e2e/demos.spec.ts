@@ -272,7 +272,7 @@ test("switching the pasted example changes both the plain Mermaid and the drawin
 });
 
 test("Mermaid and Relay draw the same sequence from the listing beside them", async ({ page }) => {
-  await page.clock.install();
+  await page.clock.install({ time: new Date("2026-01-01T12:00:00Z") });
   await page.goto("/");
   const comparison = compare(page);
   await expect(choice(comparison, "Flowchart")).toBeChecked();
@@ -283,7 +283,7 @@ test("Mermaid and Relay draw the same sequence from the listing beside them", as
   const source = await sequenceSource(comparison).innerText();
 
   // The sequence swaps at once, even if the flowchart's animation clock can't advance.
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
+  await page.clock.pauseAt(new Date("2026-01-01T12:01:00Z"));
   await choice(comparison, "Relay").check();
   await expect(
     comparison.getByRole("img", { name: /^Mermaid\b/, includeHidden: true }),
