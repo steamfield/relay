@@ -106,7 +106,7 @@ Replace the two names with `.` for the current folder or `"docs/**/*.md"` for fi
 | 1 | There was an error, no recognized diagram in the selection, or a warning with `--strict`. In a batch, Relay reports unreadable files and continues checking the others. |
 | 2 | Relay couldn't run the check. A missing path or a pattern that matches nothing stops the whole run before any checks. An unreadable file named on its own also gives 2. |
 
-Use `-` alone in place of a file to read standard input with `check`, `sheet`, `link`, `open` or `rename`. With `rename` the edited Markdown goes to standard output.
+Use `-` alone in place of a file to read standard input with `check`, `sheet`, `link`, `open` or `rename`. `rename` then prints the edited Markdown instead of saving it.
 
 For `check` and `sheet`, `--width 720` sets the column width in pixels. Use a whole number from 480 to 1088. The default is 1088. Add `--json` for one JSON object, `--help` (`-h`) for help or `--version` (`-v`) for the version.
 
