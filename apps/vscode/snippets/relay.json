@@ -1,1 +1,47 @@
-{}
+{
+  "Relay flowchart with steps": {
+    "prefix": "relay-flow",
+    "body": [
+      "```mermaid",
+      "flowchart LR",
+      "  baker[${1:Baker}] --> oven[${2:Oven}] --> shelf[${3:Shop shelf}]",
+      "  %%@relay 1",
+      "  %%@step bake \"${4:The baker puts the dough in the oven}\"",
+      "  %%@send baker -> oven",
+      "  %%@step sell \"${5:The fresh bread goes on the shelf}\"",
+      "  %%@send oven -> shelf",
+      "```"
+    ]
+  },
+  "Relay sequence": {
+    "prefix": "relay-sequence",
+    "body": [
+      "```mermaid",
+      "sequenceDiagram",
+      "  actor customer as ${1:Customer}",
+      "  actor baker as ${2:Baker}",
+      "  %%@relay 1",
+      "  customer->>baker: ${3:Do you have rye bread?}",
+      "  baker-->>customer: ${4:Yes, it just came out of the oven.}",
+      "```"
+    ]
+  },
+  "Relay diagram inside a part": {
+    "prefix": "relay-inside",
+    "body": [
+      "```mermaid",
+      "flowchart LR",
+      "  kitchen[${1:Kitchen}] --> counter[${2:Shop counter}]",
+      "  %%@relay 1",
+      "  %%@view bakery \"${3:Bakery}\"",
+      "```",
+      "",
+      "```mermaid",
+      "flowchart LR",
+      "  mixer[${4:Mixer}] --> oven[${5:Oven}]",
+      "  %%@relay 1",
+      "  %%@view bakery.kitchen",
+      "```"
+    ]
+  }
+}
