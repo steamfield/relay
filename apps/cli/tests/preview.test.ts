@@ -13,6 +13,7 @@ import {
 import { request } from "node:http";
 import { join } from "node:path";
 import { expect, onTestFinished, test } from "vitest";
+import { refusal } from "../src/preview/access";
 import { folder } from "./helpers/cli";
 import { changes, hash, start } from "./helpers/preview";
 
@@ -180,7 +181,26 @@ test("only one concurrent save wins", async () => {
   });
 });
 
-test("follows replacements and recovery after deletion without echoing saves or touches", async () => {
+test("a save reaches every open page once", async () => {
+  const { get, put } = await setup();
+  const pages = [await changes(get), await changes(get)];
+  expect((await put(body("mine"))).status).toBe(200);
+  for (const next of pages) expect(await next()).toEqual({ id: "1", revision: hash("mine") });
+
+  expect((await put(body("again", hash("mine")))).status).toBe(200);
+  for (const next of pages) expect(await next()).toEqual({ id: "1", revision: hash("again") });
+});
+
+test.each([
+  ["127.0.0.1", 80, undefined],
+  ["localhost:80", 80, undefined],
+  ["127.0.0.1", 8080, 403],
+  ["outside.test", 80, 403],
+])("a page at %s on port %i gets %s", (host, port, status) => {
+  expect(refusal({ host, origin: `http://${host}` }, port, "token", false)).toBe(status);
+});
+
+test("follows replacements and recovery after deletion without reporting touches", async () => {
   const cwd = await folder({ "a.md": original, "b.md": original });
   const file = join(cwd, "a.md");
   const { get, put } = await start(cwd, ["a.md", "b.md"]);
@@ -188,8 +208,9 @@ test("follows replacements and recovery after deletion without echoing saves or 
   await dropped.body?.cancel();
   const next = await changes(get);
   expect((await put(body("mine"))).status).toBe(200);
+  expect(await next()).toEqual({ id: "1", revision: hash("mine") });
   await utimes(file, new Date(), new Date());
-  // Wait for the other file's deletion to give the save and touch time to reach the watcher.
+  // Wait for the other file's deletion to give the touch time to reach the watcher.
   await unlink(join(cwd, "b.md"));
   expect(await next()).toMatchObject({ id: "2", unavailable: expect.any(Object) });
   const replacement = `${file}.new`;

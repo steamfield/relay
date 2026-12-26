@@ -41,7 +41,10 @@ export interface Changed {
   revision: string;
 }
 
-/** One line of `GET /api/changes`, which stays open. `alive` comes every 15 seconds. */
+/**
+ * One line of `GET /api/changes`, which stays open. `alive` comes every 15 seconds. A save is sent
+ * to every page, the one that saved included.
+ */
 export type Change =
   { id: string; revision: string } | { id: string; unavailable: Problem } | { alive: true };
 

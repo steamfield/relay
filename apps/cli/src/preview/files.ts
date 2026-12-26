@@ -22,9 +22,8 @@ async function save(entry: Entry, body: Save, replace: Replace) {
   if (text === current.markdown) return { revision: current.revision };
   if (Buffer.byteLength(text) > sizeLimit) throw new RangeError("Document exceeds 2 MiB.");
   if (!(await replace(entry, text, body.base))) return read(entry);
-  const revision = revisionOf(text);
-  entry.revision = revision;
-  return { revision };
+  // The watcher reports this revision, so that every other open page follows it.
+  return { revision: revisionOf(text) };
 }
 
 function fileList(entries: Entry[], replace: Replace) {

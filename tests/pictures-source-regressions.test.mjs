@@ -84,7 +84,7 @@ for (const [what, source, ...expected] of [
     'Put a colon before the value, as in "Late parcel" : 42.'],
   ['a capital letter', '«Pie»\n"a" : 1', 'E_SYNTAX', 'Expected pie.', 'Write pie in small letters.'],
   ['front matter that never closes', '«---»\ntitle: Pets\npie\n"a" : 1', 'E_SYNTAX',
-    'The front matter is never closed. Add a line with `---` after it.', 'Add a line with --- after it.'],
+    'The front matter is never closed.', 'Add a line with --- after it.'],
   ['a directive that never closes', 'pie\n«%%{» init\n"a" : 1', 'E_UNSUPPORTED',
     'This directive hides the text after it.', 'Close it with }%%.'],
 ])

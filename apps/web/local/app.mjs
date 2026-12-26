@@ -55,6 +55,8 @@ function accept(disk) {
 }
 
 function reconcile(disk) {
+  // A save can write other line endings than the editor has, so the same revision settles it.
+  if (disk.revision === file.revision) return accept({ ...disk, markdown: file.markdown })
   const action = diskChange(file.markdown, editor.text(), disk.markdown, !!conflict)
   if (action === 'conflict') {
     conflict = disk
@@ -113,9 +115,12 @@ async function open(id) {
   controls()
   const next = await api.read(id)
   switching = undefined
-  problem(next.problem)
-  if (!next.problem && (!(editor.dirty() || conflict) || confirm('Discard your unsaved changes and switch files?'))) {
+  if (next.problem) {
+    const name = [...files.options].find((option) => option.value === id).text
+    problem([failedSave, (file ? name + ': ' : '') + next.problem].filter(Boolean).join(' '))
+  } else if (!(editor.dirty() || conflict) || confirm('Discard your unsaved changes and switch files?')) {
     failedSave = undefined
+    problem()
     file = next
     conflict = undefined
     main.hidden = false
@@ -128,6 +133,19 @@ async function open(id) {
 }
 
 files.onchange = () => open(files.value)
+// The address holds the token, so a link in the document must not replace it.
+main.addEventListener('click', (event) => {
+  const link = event.target.closest('a[href]')
+  if (!link || event.defaultPrevented) return
+  const href = link.getAttribute('href')
+  if (/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(href)) return link.setAttribute('target', '_blank')
+  event.preventDefault()
+  if (href.startsWith('#'))
+    [...main.querySelectorAll('[id]')]
+      .find(({ id }) => [id, encodeURIComponent(id)].includes(href.slice(1)))
+      ?.scrollIntoView()
+  else problem('Preview does not follow links to other files. Run relay preview with that file to open it.')
+})
 window.addEventListener('keydown', (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
     event.preventDefault()

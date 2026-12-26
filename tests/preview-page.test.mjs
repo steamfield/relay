@@ -33,7 +33,7 @@ function serve(disk) {
       res.writeHead(200, { 'Content-Type': 'application/x-ndjson' })
       return res.write('{"alive":true}\n')
     }
-    if (req.url === '/api/files/b') return send({ ...second, markdown: '', revision: 'empty' })
+    if (req.url === '/api/files/b' && !disk.gone) return send({ ...second, markdown: '', revision: 'empty' })
     if (req.url !== '/api/files/a') return send({ error: missing }, 404)
     if (req.method === 'GET') return send({ ...first, ...disk.file })
     const { markdown, base } = await json(req)
@@ -41,7 +41,7 @@ function serve(disk) {
     if (disk.failure) return send({ error: missing }, 404)
     if (base !== disk.file.revision) return send(disk.file, 409)
     await disk.delay
-    disk.file = { markdown, revision: 'saved' }
+    disk.file = { markdown: disk.normalize?.(markdown) ?? markdown, revision: 'saved' }
     send({ revision: 'saved' })
   })
 }
@@ -189,6 +189,57 @@ test('switching asks about edits before opening an empty file', async (t) => {
     await page.locator('#files:enabled').waitFor()
     assert.equal(await input.inputValue(), discard ? '' : 'Unsaved')
   }
+})
+
+test('line endings that a save restores are not a conflict', async (t) => {
+  const { page, input, button, disk } = await preview(t, 'One\r\nTwo\r\n')
+  disk.normalize = (text) => text.replace(/\r?\n/g, '\r\n')
+  await input.fill('')
+  await input.fill('New\nText\n')
+  await button('Save').click()
+  await page.locator('button:disabled', { hasText: /^Save$/ }).waitFor()
+  assert.equal(disk.file.markdown, 'New\r\nText\r\n')
+  await input.fill('New\nText\nMore\n')
+  disk.stream.write(JSON.stringify({ id: 'a', unavailable: missing }) + '\n')
+  await page.getByText('File is gone. Restore the file.').waitFor()
+  disk.stream.write('{"id":"a","revision":"saved"}\n')
+  await page.locator('#problem').waitFor({ state: 'hidden' })
+  assert.equal(await page.locator('#conflict').isVisible(), false)
+  assert.equal(await input.inputValue(), 'New\nText\nMore\n')
+  assert.ok(await button('Save').isEnabled())
+})
+
+test('links in the document keep the address that a reload needs', async (t) => {
+  const { page, input } = await preview(t, [
+    '# Top', '', '[jump](#top)', '', '```mermaid', 'flowchart LR', 'a[Cart] --> b[Pay]',
+    'click a "#two"', 'click b "refunds.md"', '```',
+  ].join('\n'))
+  const address = page.url()
+  for (const name of ['jump', 'Cart']) await page.getByRole('link', { name }).first().click()
+  assert.equal(page.url(), address)
+  await page.getByRole('link', { name: 'Pay' }).first().click()
+  await page.getByText(/does not follow links to other files/).waitFor()
+  assert.equal(page.url(), address)
+  await page.reload()
+  await input.waitFor()
+  assert.match(await input.inputValue(), /Cart/)
+})
+
+test('a failed switch names the other file, and a cancelled one keeps the failed save', async (t) => {
+  const { page, input, button, disk } = await preview(t)
+  const files = page.getByLabel('File', { exact: true })
+  disk.failure = 'missing'
+  await input.fill('Unsaved')
+  await button('Save').click()
+  await page.getByText('File is gone. Restore the file.').waitFor()
+  page.once('dialog', (dialog) => dialog.dismiss())
+  await files.selectOption('b')
+  await page.locator('#files:enabled').waitFor()
+  assert.equal(await page.locator('#problem span').textContent(), 'File is gone. Restore the file.')
+  disk.gone = true
+  await files.selectOption('b')
+  await page.getByText('empty.md: File is gone.').waitFor()
+  assert.equal(await files.inputValue(), 'a')
 })
 
 test('CR-only files keep their line endings and unnamed references omit the path', async (t) => {

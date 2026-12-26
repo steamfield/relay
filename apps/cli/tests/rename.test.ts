@@ -144,7 +144,7 @@ test.each([
     path: "shop.orders",
     next: "next",
     diagnostic: "E_SYNTAX",
-    message: "a.md:24 Unclosed node label: the `[` has no closing `]`. Add `]` to close it.",
+    message: "a.md:24 Unclosed node label: the `[` has no closing `]`.",
     repair: "Add ] to close it.",
   },
 ])(

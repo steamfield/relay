@@ -382,6 +382,10 @@ test('a repair says what to write without Mermaid’s own notation', () => {
     assert.equal(problem(body(statement), 'E_SYNTAX').repair, repair)
 })
 
+test('a message leaves the repair to the repair', () => {
+  assert.equal(problem(body('a[Pay'), 'E_SYNTAX').message, 'Unclosed node label: the `[` has no closing `]`.')
+})
+
 test('commands stay after the graph and outside its groups', () => {
   for (const [statement, at] of [
     ['subgraph s[Shop]\na\n%%@relay 1\nend', '%%@relay 1'],

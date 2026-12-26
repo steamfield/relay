@@ -37,7 +37,8 @@ test("a save notifies the other name for the same file", async () => {
   const { get, put } = await start(cwd, ["a.md", "b.md"]);
   const next = await changes(get);
   expect((await put(JSON.stringify({ base: hash("first"), markdown: "second" }))).status).toBe(200);
-  expect(await next()).toEqual({ id: "2", revision: hash("second") });
+  const heard = [await next(), await next()].sort((a, b) => a.id.localeCompare(b.id));
+  expect(heard).toEqual(["1", "2"].map((id) => ({ id, revision: hash("second") })));
 });
 
 test("an edit after the temporary write wins before the move", async () => {

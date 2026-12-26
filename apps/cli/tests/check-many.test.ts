@@ -128,7 +128,7 @@ test.each([
 test("a warning by itself fails a folder only in strict mode", async () => {
   const cwd = await folder({ "bad.md": broken });
   const stdout =
-    "bad.md: Relay can’t draw the diagrams here. The warnings say why.\n\nbad.md:3 warning E_SYNTAX Unclosed node label: the `[` has no closing `]`. Add `]` to close it.\n  Add ] to close it.\n\n1 file, 0 diagrams, 0 errors, 1 warning.\n";
+    "bad.md: Relay can’t draw the diagrams here. The warnings say why.\n\nbad.md:3 warning E_SYNTAX Unclosed node label: the `[` has no closing `]`.\n  Add ] to close it.\n\n1 file, 0 diagrams, 0 errors, 1 warning.\n";
   expect(await relay(["check", "."], { cwd })).toEqual({ code: 0, stderr: "", stdout });
   expect(await relay(["check", ".", "--strict"], { cwd })).toEqual({ code: 1, stderr: "", stdout });
 });
