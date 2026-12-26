@@ -184,6 +184,8 @@ test('closing an unchanged file keeps the step, and edits of the reopened docume
   const replacement = editor.files.current(editor.document.uri)
   assert.ok(replacement && !replacement.isClosed)
   replacement.version = 7
+  // The preview takes over the reopened document once its read resolves.
+  await new Promise(setImmediate)
   panel.active = true
   await editor.commands.get('relay.exportSvg')()
   assert.deepEqual(editor.dialogs, ['Export shop.payments.retry · attempt · light · wide?'])
@@ -211,12 +213,13 @@ test('a failure before the panel is ready is shown, and a changed setting tries 
   const editor = launch(t, { markdown: diagram('Original') })
   await editor.checked()
   const failure = Promise.withResolvers()
-  t.mock.method(console, 'error', () => failure.resolve())
+  t.mock.method(console, 'error', () => {})
+  t.mock.method(globalThis.relayEditorTest.window, 'showErrorMessage', async (message) => failure.resolve(message))
   const { extensionPath } = editor.context
   editor.context.extensionPath = '/missing'
   await editor.commands.get(side)()
   const panel = editor.panels['relay.preview']
-  await failure.promise
+  assert.match(await failure.promise, /could not complete the operation/)
   const shown = panel.until((message) => message.op === 'error')
   await panel.receive({ op: 'ready' })
   assert.match((await shown).message, /Preview unavailable/)

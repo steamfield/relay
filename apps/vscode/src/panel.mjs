@@ -40,7 +40,7 @@ function restore(message) {
   const root = previous.roots[rootIndex][0]
   const same = (views) => views[0].path === root.path && views[0].title === root.title
   if (!message.roots?.[rootIndex] || !same(message.roots[rootIndex])) return {}
-  // Diagrams without a name look alike, so only their count says that they are still in the same order.
+  // Diagrams without a name look alike. While their number stays the same, the one in the same place is the best guess.
   const alone = [previous, message].every(({ roots }) => roots.filter(same).length === 1)
   if (!alone && previous.roots.length !== message.roots.length) return {}
   return { rootIndex, path: active.path || undefined, step: active.step }
