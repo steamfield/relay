@@ -1,4 +1,7 @@
-/** Empties the library's part of `dist/` before a build, so a module that moved can't still be imported from there. */
+/**
+ * Empties the library's part of `dist/` before a build, so a module that moved can't still be imported from there.
+ * A type error then leaves no library, instead of the one from before.
+ */
 import { readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 

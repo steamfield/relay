@@ -2,8 +2,8 @@
 import { partsWithin } from '../groups.js'
 import type { Group, Inside, Plan, SequenceItem, View } from '../contract.js'
 import {
-  classLimits, erLimits, ganttLimits, groupLevels, longLabel, mostRows, pictureLimits, sequenceLimits, shortLabel,
-  stateLimits, stateStoryLimits, stillGraph, storyGraph,
+  classLimits, erLimits, flowchartLimits, ganttLimits, groupLevels, longLabel, mostRows, pictureLimits, sequenceLimits,
+  shortLabel, stateLimits, stateStoryLimits, stillGraph, storyGraph,
 } from '../limits.js'
 import { shapes } from '../outline.js'
 import { checkPicture } from '../picture/input.js'
@@ -30,7 +30,7 @@ const ends = ['none', 'arrow', 'open', 'circle', 'cross']
 const kinds = ['service', 'gateway', 'worker', 'queue', 'client', 'host', 'external']
 
 /** How much each type can hold, and the ends and kinds of part it has. */
-const flowchart = { ...stillGraph, lines: 5, ends, kinds }
+const flowchart = { ...stillGraph, lines: flowchartLimits.labelLines, ends, kinds }
 const animated = { ...flowchart, ...storyGraph }
 const sequence = {
   parts: sequenceLimits.parts,
