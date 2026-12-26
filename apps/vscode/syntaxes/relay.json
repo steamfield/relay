@@ -1,5 +1,84 @@
 {
   "scopeName": "markdown.relay.codeblock",
-  "injectionSelector": "L:text.html.markdown",
-  "patterns": []
+  "injectionSelector": "L:text.html.markdown - markup.fenced_code - markup.raw - markup.inline.raw - meta.embedded.block.relay",
+  "patterns": [
+    {
+      "begin": "(^|\\G) {0,3}((`|~)\\3{2,})[ \\t]*mermaid(?=[ \\t]|$).*$",
+      "end": "(^|\\G) {0,3}\\2\\3*[ \\t]*$",
+      "name": "meta.embedded.block.relay",
+      "patterns": [
+        {
+          "match": "%%(?!@).*",
+          "name": "comment.line.percentage.relay"
+        },
+        {
+          "match": "(^|\\G)\\s*(%%@[a-zA-Z]+)\\b(?:\\s+([a-zA-Z_][\\w.-]*))?",
+          "captures": {
+            "2": {
+              "name": "keyword.control.relay"
+            },
+            "3": {
+              "name": "entity.name.relay"
+            }
+          }
+        },
+        {
+          "match": "(?:^|\\G)\\s*(flowchart|graph|sequenceDiagram|stateDiagram(?:-v2)?|erDiagram|classDiagram(?:-v2)?|gantt|pie|xychart(?:-beta)?|mindmap|timeline|gitGraph)(?=\\s|:|$)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.relay"
+            }
+          }
+        },
+        {
+          "match": "(?:^|\\G)\\s*(subgraph|end|direction|classDef|class|style|linkStyle|click|cssClass|title|accTitle|accDescr|mermaid)(?=\\s|:|$)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.relay"
+            }
+          }
+        },
+        {
+          "match": "(?:^|\\G)\\s*(participant|actor|autonumber|box|rect|link|links|alt|else|opt|loop|critical|option|break|par|and|activate|deactivate|note|Note|state|namespace)(?=\\s|:|$)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.relay"
+            }
+          }
+        },
+        {
+          "match": "(?:^|\\G)\\s*(section|dateFormat|axisFormat|tickInterval|excludes|includes|weekday|weekend|topAxis|todayMarker|inclusiveEndDates|x-axis|y-axis|bar|line|commit|branch|checkout|switch|merge|cherry-pick)(?=\\s|:|$)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.relay"
+            }
+          }
+        },
+        {
+          "match": "\"(?:[^\"\\\\]|\\\\.)*\"",
+          "name": "string.quoted.double.relay"
+        },
+        {
+          "match": "\\|[^|\\n]+\\||(?<=-- )[^-\\n]+?(?= -->)",
+          "name": "string.unquoted.relay"
+        },
+        {
+          "match": "\\b\\d+(?:\\.\\d+)?(?:ms)?\\b",
+          "name": "constant.numeric.relay"
+        },
+        {
+          "match": "(?:<<|<\\|?|[ox*])?(?:-{2,}|={2,}|-\\.+-|\\.\\.)(?:>>?|\\|>|[ox*)])?|->>?|-\\)|~{3,}",
+          "name": "keyword.operator.relay"
+        },
+        {
+          "match": "[\\[\\](){}]",
+          "name": "punctuation.section.brackets.relay"
+        },
+        {
+          "match": "\\w+(?:[.-]\\w+)*(?=\\s*(?:[\\[({@]|[-<~=]|\\.\\.|&|:|\\w+@|via\\b|\"|$))",
+          "name": "entity.name.relay"
+        }
+      ]
+    }
+  ]
 }
