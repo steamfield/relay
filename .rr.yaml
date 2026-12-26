@@ -32,6 +32,8 @@ sync:
 
 defaults:
   setup:
+    # m4-mini's default node is a newer major than .node-version. Homebrew keeps 24 off PATH; prod's default is 24.
+    - export PATH="/opt/homebrew/opt/node@24/bin:$PATH"
     - "[ node_modules/.package-lock.json -nt package-lock.json ] || npm ci --no-audit --no-fund --silent"
     - "[ apps/cli/node_modules/.package-lock.json -nt apps/cli/package-lock.json ] || npm --prefix apps/cli ci --no-audit --no-fund --silent"
     - node_modules/.bin/playwright-core install chromium webkit firefox >/dev/null
