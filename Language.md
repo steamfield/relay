@@ -792,7 +792,7 @@ Take a flowchart with animation settings on a link. By default a remark build le
 
 ### Selection by host
 
-The [reader](docs/reader.md), Playground and the [VS Code side preview](docs/vscode.md) draw unmarked diagrams of every type on this page. VS Code's own Markdown preview doesn't use Relay. The reader shows a diagram type it doesn't draw as source. In a preview, an error stays in its own block.
+The [reader](docs/reader.md), Playground and the [VS Code side preview](docs/vscode.md) draw unmarked diagrams of every type on this page. So does the extension in VS Code's own Markdown preview, which leaves an unmarked diagram Relay can't read to VS Code. The reader shows a diagram type it doesn't draw as source. In a preview, an error stays in its own block.
 
 The [command](docs/command.md) and MCP tools also read ordinary Mermaid. They use `plain: 'warn'` for checks. Every problem in a block with no `%%@` line becomes a warning, even a syntax error. A failed block adds no drawing to a sheet or link. The first 50 ordinary fences count separately from the 50 marked ones. One warning covers all further ordinary fences. A block with a Relay command still needs the marker. A site can choose the same policy with `plain: 'warn'`.
 

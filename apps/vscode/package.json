@@ -39,6 +39,13 @@
         "path": "./snippets/relay.json"
       }
     ],
+    "markdown.markdownItPlugins": true,
+    "markdown.previewScripts": [
+      "./media/markdown.js"
+    ],
+    "markdown.previewStyles": [
+      "./media/markdown.css"
+    ],
     "commands": [
       {
         "command": "relay.openSidePreview",
@@ -104,6 +111,12 @@
     "configuration": {
       "title": "Relay",
       "properties": {
+        "relay.markdownPreview.enabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "Draw diagrams with Relay in VS Code's own Markdown preview. Turn it off to leave them to VS Code."
+        },
         "relay.columnWidth": {
           "type": "integer",
           "default": 1088,

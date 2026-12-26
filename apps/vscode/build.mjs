@@ -86,7 +86,9 @@ async function stageExtension(dir, notices) {
   const bundles = [
     await bundle(extension, 'host', 'host.cjs', 'node'),
     await bundle(extension, 'worker', 'worker.cjs', 'node'),
+    await bundle(extension, 'fences', 'fences.cjs', 'node'),
     await bundle(extension, 'panel', 'media/panel.js', 'browser'),
+    await bundle(extension, 'markdown-page', 'media/markdown.js', 'browser'),
   ]
   const inputs = [...new Set(bundles.flat())].sort()
   for (const file of ['package.json', 'README.md']) await copyFile(join(here, file), join(extension, file))

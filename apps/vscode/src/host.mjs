@@ -7,6 +7,7 @@ import { spelledPath } from '@steamfield/relay/source'
 import { renderSvg } from '@steamfield/relay/render'
 import { matches, cursorTarget } from './protocol.mjs'
 import { languageFeatures } from './language.mjs'
+import { markdownPreview } from './markdown.mjs'
 import { renamer } from './rename.mjs'
 import { drawing, theme } from './settings.mjs'
 import { allViews } from './views.mjs'
@@ -79,7 +80,7 @@ async function markdownDocument(uri) {
   void window.showInformationMessage('Open a Markdown file first.')
 }
 
-/** Registers the editor features for this extension session. */
+/** Registers the editor features for this extension session, and returns what VS Code's Markdown preview asks for. */
 export function activate(context) {
   const diagnostics = problems(context, notice)
   const temporary = compiler(context, notice)
@@ -229,6 +230,7 @@ export function activate(context) {
       },
     }),
   )
+  return markdownPreview(context, notice)
 }
 
 /** A cancelled check has no choices. A failed check needs an explanation. */

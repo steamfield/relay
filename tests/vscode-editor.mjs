@@ -117,7 +117,7 @@ function files(textDocuments, open, edit) {
 }
 
 /** Starts the extension with one Markdown document open, and returns what a person can do and see. */
-export function launch(t, { markdown, others = [], cursor = 0, columnWidth = 1088, colors }) {
+export function launch(t, { markdown, others = [], cursor = 0, columnWidth = 1088, colors, markdownPreview = true }) {
   const open = (text, name = 'shop.md', scheme = 'file', languageId = 'markdown') => ({
     text,
     uri: new Uri(name, scheme),
@@ -196,6 +196,10 @@ export function launch(t, { markdown, others = [], cursor = 0, columnWidth = 108
       colors = next
       listeners.settings.forEach((cb) => cb({ affectsConfiguration: (name) => name === 'relay.colors' }))
     },
+    setMarkdownPreview(enabled) {
+      markdownPreview = enabled
+      listeners.settings.forEach((cb) => cb({ affectsConfiguration: (name) => name === 'relay.markdownPreview.enabled' }))
+    },
     setColumnWidth(width) {
       columnWidth = width
       answered.clear()
@@ -204,6 +208,7 @@ export function launch(t, { markdown, others = [], cursor = 0, columnWidth = 108
   }
   editor.files = files(textDocuments, editor.open, editor.edit)
   editor.revealed = []
+  editor.executed = []
   const listeners = { change: [], close: [], active: [], open: [], settings: [] }
   const noop = () => ({ dispose() {} })
   const listen = (list) => (cb) => {
@@ -280,7 +285,7 @@ export function launch(t, { markdown, others = [], cursor = 0, columnWidth = 108
       textDocuments,
       openTextDocument: editor.files.read,
       createFileSystemWatcher: editor.files.watch,
-      getConfiguration: () => ({ get: (key) => ({ columnWidth, colors })[key] }),
+      getConfiguration: () => ({ get: (key) => ({ columnWidth, colors, 'markdownPreview.enabled': markdownPreview })[key] }),
       onDidChangeConfiguration: listen(listeners.settings),
       onDidChangeTextDocument: listen(listeners.change),
       onDidOpenTextDocument: listen(listeners.open),
@@ -306,6 +311,7 @@ export function launch(t, { markdown, others = [], cursor = 0, columnWidth = 108
     },
     commands: {
       registerCommand: (name, cb) => (editor.commands.set(name, cb), noop()),
+      executeCommand: async (name) => void editor.executed.push(name),
     },
   }
   const context = { extensionPath, extensionUri: 'extension', subscriptions: [] }
@@ -317,6 +323,6 @@ export function launch(t, { markdown, others = [], cursor = 0, columnWidth = 108
   const require = createRequire(import.meta.url)
   for (const path of [join(dir, 'node_modules/vscode/index.js'), join(extensionPath, manifest.main)])
     delete require.cache[realpathSync(path)]
-  require(join(extensionPath, manifest.main)).activate(context)
+  editor.api = require(join(extensionPath, manifest.main)).activate(context)
   return editor
 }

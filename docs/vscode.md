@@ -14,7 +14,13 @@ You can close the Markdown tab and keep watching an agent work. The preview foll
 
 Relay draws ordinary Mermaid with or without `%%@relay 1`. A type it doesn't draw, such as `journey`, appears as source.
 
-VS Code's own **Markdown: Open Preview to the Side** stays as it was. It doesn't play Relay's steps.
+## Use VS Code's own preview
+
+Relay also draws the diagrams in VS Code's own Markdown preview. Open it with **Markdown: Open Preview to the Side**, or press Cmd-Shift-V on a Mac and Ctrl-Shift-V elsewhere. You read the whole document there, and you can play steps and open parts. Edit the file, and each diagram stays on the step you left it on.
+
+VS Code still draws types Relay doesn't, such as `journey`, and any diagram without a `%%@` line that Relay can't read. To have VS Code draw them all, turn off `relay.markdownPreview.enabled` in your settings.
+
+Relay's side preview does more: it keeps following a file after you close its tab, and it can export an SVG and take you to a diagram's source.
 
 ## Write and fix a diagram
 
@@ -51,7 +57,7 @@ Put the cursor on the ID of a part or a task and press F2. **Rename Symbol** cha
 
 ## Use your colors
 
-Set `relay.colors` in your settings to draw in [your team's colors](colors.md). If one of them can't be used, the preview says what to fix and draws in Relay's colors.
+Set `relay.colors` in your settings to draw in [your team's colors](colors.md). If one of them can't be used, Relay's side preview says what to fix. Both previews then draw in Relay's colors.
 
 ## Build and install it
 
