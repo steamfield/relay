@@ -213,9 +213,7 @@ test("VS Code’s line leads to how to build the extension", { tag: "@desktop" }
     .getByRole("link", { name: "For now you build the extension from source." })
     .click();
   await expect(page).toHaveURL(/\/docs\/vscode\/$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Preview in VS Code and Cursor",
-  );
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Preview in VS Code and Cursor");
 });
 
 test("GitHub shows the whole file, with Mermaid’s drawings of both diagrams", async ({ page }) => {
