@@ -263,6 +263,7 @@ async function preview(t, markdown, panel) {
       showErrorMessage: async (message) => assert.fail(message),
     },
     workspace: {
+      textDocuments: [],
       getConfiguration: () => ({ get: (key) => ({ columnWidth: 1088 })[key] }),
       onDidChangeConfiguration: noop,
       onDidChangeTextDocument: noop,

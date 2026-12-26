@@ -13,12 +13,20 @@ import './style.css'
 import './colors.css'
 
 /** Mount a draft editor and its diagram preview in the workspace. */
-export function mountPlayground(container, { onApply, onCancel, onChange, onDrawn, changeTheme, worker }) {
+export function mountPlayground(container, { onApply, onCancel, onChange, onDrawn, changeTheme, worker, onSave }) {
   container.classList.add('pg')
   container.innerHTML = markup
   const ui = Object.fromEntries([...container.querySelectorAll('[data-pg]')].map((el) => [el.dataset.pg, el]))
-  const { value: reader } = mountReader(ui.article, { instanceId: 'playground', plain: true, worker })
+  const { value: reader } = mountReader(ui.article, { instanceId: 'playground', plain: onSave ? 'warn' : true, worker })
   const input = ui.input
+  if (onSave) {
+    ui.save.removeAttribute('aria-label')
+    ui.save.title = 'Save'
+    ui.save.textContent = 'Save'
+    ui.save.classList.add('pg-primary')
+    ui.link.textContent = 'Copy reference'
+    ui.edit.hidden = true
+  }
   let draft,
     host,
     saved,
@@ -139,14 +147,14 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     const current = selected()
     const invalid = pending || !draft?.report?.valid || !!draft?.error
     for (const control of [ui.svg, ui.choose, ui.copy, ui.edit, ui.single, ui.explain]) control.disabled = !current
-    ui.link.disabled = invalid || !draft.link
+    ui.link.disabled = onSave ? !current : invalid || !draft.link
     ui.apply.disabled = invalid || applying || !draft?.target
-    ui.save.disabled = invalid
+    if (!onSave) ui.save.disabled = invalid
     ui.apply.hidden = ui.cancel.hidden = !draft?.target
     ui.save.hidden = !!draft?.target
     ui.jump.disabled = !!pending
     if (pending) return
-    ui.edit.hidden = !!draft?.target || !(current?.connected || draft?.article?.roots.length > 1)
+    ui.edit.hidden = !!onSave || !!draft?.target || !(current?.connected || draft?.article?.roots.length > 1)
     ui.single.hidden = !current?.connected
     ui.single.textContent = current?.child ? 'Copy view · Requires parent views' : 'Copy this view'
     ui.copyLabel.textContent = current?.connected ? 'Copy system' : 'Copy Markdown'
@@ -194,7 +202,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     draft.report = report
     const valid = report.valid
     // An error outside the view being edited still leaves the whole document unfit to share.
-    const diagrams = result.ok && draft.article.report.valid && diagramsOf(draft.article.document)
+    const diagrams = !onSave && result.ok && draft.article.report.valid && diagramsOf(draft.article.document)
     // Encoded ahead of the click, because Safari refuses the clipboard once a click has waited on other work.
     draft.link = diagrams ? encodeLink(diagrams) : undefined
     if (!result.ok) {
@@ -365,6 +373,13 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     copy(copyText(draft.compiler, draft.article, current, current.connected))
   }
   ui.link.onclick = async () => {
+    if (onSave) {
+      const { view, scene } = selected()
+      const parsed = draft.article.document.roots.flatMap((root) => root.views)
+        .find((item) => item.range.start === view.range.start && item.path === scene.path)
+      const path = parsed?.pathRange ? ' ' + spelledPath(scene.path) : ''
+      return copy(host.name + ':' + view.range.line + path)
+    }
     const link = await draft.link
     if (!link.ok) return announce(link.diagnostics[0].message)
     const address = location.href.split(/[?#]/)[0] + '#' + link.value
@@ -372,13 +387,13 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     copyClipboard(ui, address, announce, 'Link copied. It holds the diagrams, not the text around them.' + long)
   }
   ui.single.onclick = () => copy(copyText(draft.compiler, draft.article, selected(), false))
-  ui.save.onclick = () =>
+  ui.save.onclick = onSave ?? (() =>
     download(
       draft.prefix && selected() ? copyText(draft.compiler, draft.article, selected(), false) : draft.source,
       'text/markdown;charset=utf-8',
       'relay.md',
       announce,
-    )
+    ))
   function exportStill(explain, chosen) {
     const { scene, step, label, ...current } = selected()
     const layout = chosen ?? current.layout
@@ -427,6 +442,31 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
   resize.observe(ui.article)
   return {
     open,
+    text: () => draft.raw,
+    copySource: () => copy(draft.raw),
+    markSaved(markdown = draft.raw) {
+      host.original = markdown
+    },
+    saveState(disabled, saving) {
+      ui.save.disabled = disabled
+      ui.save.textContent = saving ? 'Saving…' : 'Save'
+    },
+    replace(markdown) {
+      const { scrollTop, scrollLeft, selectionStart } = input
+      const before = input.value.slice(0, selectionStart).split('\n')
+      const lines = normalize(markdown).split('\n')
+      const line = Math.min(before.length, lines.length) - 1
+      const column = Math.min(before.at(-1).length, lines[line].length)
+      const offset = lines.slice(0, line).reduce((n, row) => n + row.length + 1, column)
+      host.original = draft.raw = markdown
+      input.value = markdown
+      input.setSelectionRange(offset, offset)
+      input.scrollTo(scrollLeft, scrollTop)
+      highlight(ui)
+      position()
+      sync()
+      return schedule(true)
+    },
     close() {
       cancelPending()
       draft = host = undefined

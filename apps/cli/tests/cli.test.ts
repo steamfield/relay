@@ -13,7 +13,7 @@ test("help lists every command and goes to stderr when no command was given", as
       ?.trim()
       .split("\n")
       .map((line) => line.trim().split(" ")[0]),
-  ).toEqual(["check", "guide", "sheet", "rename", "link", "open", "skill", "mcp"]);
+  ).toEqual(["check", "guide", "sheet", "rename", "link", "open", "preview", "skill", "mcp"]);
   expect(await relay([])).toEqual({ code: 2, stdout: "", stderr: stdout });
   const json = await relay(["--json"]);
   expect({ ...json, stdout: JSON.parse(json.stdout) }).toEqual({
@@ -32,7 +32,7 @@ test("help lists every command and goes to stderr when no command was given", as
 
 test.each([
   ["relay", "relay <subcommand>"],
-  ["check", "relay check [flags] <file>"],
+  ["check", "relay check [flags] <paths...>"],
   ["guide", "relay guide [flags] [<topic>]"],
 ])("%s help is also available as one JSON object", async (name, usage) => {
   const args = name === "relay" ? ["--help"] : [name, "--help"];
@@ -107,6 +107,11 @@ test.each([
     "rename",
     ["rename", "a.md", "a.b", "c", "--line", "1.5"],
     '"1.5" doesn’t work for --line. Expected a line number, from 1.',
+  ],
+  [
+    "preview",
+    ["preview", "a.md", "--port", "0"],
+    '"0" doesn’t work for --port. Expected a port from 1 to 65535.',
   ],
 ])("%s refuses a value it can’t use before it reads the file", async (_name, args, message) => {
   const { code, stdout, stderr } = await relay(args);

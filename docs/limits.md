@@ -5,8 +5,8 @@ What Relay runs on, how much one diagram can hold, and what readers see without 
 ## Where it runs
 
 - The library and the `relay` command need Node 24 or newer. The package is ESM only.
-- Published pages and the reader need a browser with ES2023 support. Playing a published page is tested in Chromium, Firefox and WebKit, and everything else mostly in Chromium.
-- The [extension](vscode.md) needs VS Code desktop 1.150.0 or newer. VS Code for the Web and virtual workspaces aren't supported.
+- Published pages and the reader need a browser with ES2023 support. Published playback and Playground are tested in Chromium, Firefox and WebKit, and everything else mostly in Chromium.
+- The [extension](vscode.md) needs VS Code desktop 1.128.0 or newer, or a compatible Cursor build. VS Code for the Web and virtual workspaces aren't supported.
 
 Relay hasn't been tested with screen readers, on physical phones and tablets, or with HTML sanitizers.
 
@@ -30,7 +30,9 @@ A diagram over a limit gets `E_LIMIT`. The way out is usually to [put some of it
 | Timeline | 20 sections, 40 periods and 120 events |
 | Git graph | 100 commits and 12 branches |
 
-A task in a Gantt chart can change up to six parts, all in one system in the same document. The text of one diagram can take 32 KiB. A document can have 50 diagrams and 2 MiB of text.
+A task in a Gantt chart can change up to six parts, all in one system in the same document. The text of one diagram can take 32 KiB. A document can have 2 MiB of text and 50 selected fences. The command and MCP tools check up to 50 ordinary Mermaid fences separately from the 50 marked ones. Relay warns once and skips any further ordinary fences. The [local preview](command.md#preview-and-save) opens up to 200 files.
+
+A flowchart part name or sequence message can have 300 characters. Relay warns above 80 with `W_LONG`. Other part names, group titles and flowchart link text have a limit of 80. That includes the names of sequence participants. Link text in a flowchart can span five lines. Each break counts as one character.
 
 Only flowcharts, sequences and state diagrams play steps. Relay never runs a script from the source. It leaves out callbacks with a warning, and refuses a `javascript:` address or a script tag in a label. A part, state, class or task can link to a web page, an email address or a path on your site.
 

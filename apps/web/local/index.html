@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" class="relay-article" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Relay preview</title>
+    <link rel="stylesheet" href="./app.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header class="shell">
+      <div class="brand">
+        <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+          <rect class="mark-plate" x="7" y="7" width="15" height="15" rx="2" />
+          <rect class="mark-part" x="2" y="2" width="15" height="15" rx="2" stroke-width="1.75" />
+        </svg><span>Relay</span>
+      </div>
+      <strong id="name"></strong>
+      <select class="action outlined" id="files" aria-label="File" hidden></select>
+      <button class="action" id="theme" aria-label="Dark mode" aria-pressed="false" title="Change theme">
+        <svg viewBox="0 0 24 24"><path d="M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z" /></svg>
+      </button>
+    </header>
+    <div id="connection" role="status"></div>
+    <div id="problem" role="alert" hidden>
+      <span></span><button class="action outlined" id="copy">Copy text</button>
+    </div>
+    <div id="conflict" role="alert" hidden>
+      This file changed on disk.
+      <button class="action outlined" id="keep">Keep mine</button>
+      <button class="action outlined" id="take">Take the file's</button>
+    </div>
+    <main hidden></main>
+  </body>
+</html>

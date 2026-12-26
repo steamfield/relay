@@ -1,37 +1,26 @@
-# Preview in VS Code
+# Preview in VS Code and Cursor
 
-See the diagrams beside the Markdown you're editing, with errors marked at the line to fix.
-
-The extension isn't in the Marketplace, so you build it yourself. It takes a minute or two.
-
-## Build and install it
-
-You need Node 24, `git`, `zip`, and VS Code desktop 1.150.0 or newer.
-
-```sh
-git clone https://github.com/steamfield/relay.git
-cd relay
-npm ci
-npm run build
-node apps/vscode/build.mjs
-code --install-extension .qa/relay-diagrams-0.1.0.vsix
-```
-
-The build prints the path of the file it wrote, and the last command ends with "Extension 'relay-diagrams-0.1.0.vsix' was successfully installed." If your shell doesn't know `code`, run **Extensions: Install from VSIX...** in VS Code and choose that file.
-
-To update, pull and run the last four commands again. To remove the extension:
-
-```sh
-code --uninstall-extension relay-local.relay-diagrams
-```
-
-VS Code for the Web and virtual workspaces aren't supported.
+Watch a Mermaid drawing beside your Markdown while you or a coding agent edit the file.
 
 ## Preview a file
 
-Open a Markdown file and run **Relay: Open Side Preview**. The preview follows your edits before you save, and problems show up in the editor. It draws fences with or without a `%%@relay 1` line, and shows a type Relay doesn't draw, such as `journey`, as source.
+[Build and install the extension](#build-and-install-it) first. It isn't in a store yet.
+
+Open a Markdown file. In the editor title bar, click the square with a pink square behind it, next to VS Code's own preview button. You can also run **Relay: Open Side Preview** from the Command Palette. In Explorer, right-click a Markdown file and choose **Relay** > **Open Side Preview**. You can do this without opening a text editor. This works even when you're looking at the file in Cursor's own editor or VS Code's Markdown preview.
+
+The drawing follows unsaved edits. Open a part or play a step, then switch to code, a terminal or chat. The preview stays on that view and step. Focus another Markdown file to switch the preview to it.
+
+You can close the Markdown tab and keep watching an agent work. The preview follows the file on disk. If the file disappears, the last drawing stays and the preview says “The file was deleted. Waiting for it to return.” When the file comes back, Relay draws it again. Closing an untitled tab leaves the last drawing with no file to follow. **Reveal source** reopens the file in its last column, or beside the preview if it had none.
+
+Relay draws ordinary Mermaid with or without `%%@relay 1`. A type it doesn't draw, such as `journey`, appears as source.
 
 VS Code's own **Markdown: Open Preview to the Side** stays as it was. It doesn't play Relay's steps.
+
+## Write and fix a diagram
+
+Relay highlights Mermaid and `%%@` lines. In a `mermaid` fence, type `%%@` to see commands for that diagram. Relay suggests arguments such as part IDs. Hover over a command to see how to write it and what it does.
+
+In Markdown, run **Snippets: Insert Snippet** and choose a Relay example. The prefixes are `relay-flow` for a flowchart with steps, `relay-sequence` for an exchange and `relay-inside` for a diagram inside a part.
 
 If you don't have a diagram yet, **Relay: Insert Relay Diagram** adds this one at the cursor:
 
@@ -46,9 +35,11 @@ flowchart LR
 
 Change `Worker` to `Printer`, and the drawing changes with it. Rename `worker` in the last line only, and you get an error there that names the parts you can use.
 
+Open **Problems** to see errors and warnings in every open Markdown file, even with the preview closed. Select a problem to jump to its line. When Relay can verify a replacement, use **Quick Fix** to review and apply it.
+
 ## See every diagram at once
 
-**Relay: Show All Views** draws every diagram in the file on one page, with its size and anything to fix. If your site's column is narrower than 1088 pixels, set `relay.columnWidth` to its width, and Relay draws and warns for that.
+Choose **Show All Views** from the **…** menu in the editor title bar or run **Relay: Show All Views** from the Command Palette. In Explorer, right-click the file and choose **Relay** > **Show All Views**. It draws every diagram in the file on one page, with its size and anything to fix. If your site's column is narrower than 1088 pixels, set `relay.columnWidth` to its width, and Relay draws and warns for that.
 
 ## Rename a part
 
@@ -56,8 +47,31 @@ Put the cursor on the ID of a part or a task and press F2. **Rename Symbol** cha
 
 ## Save an SVG
 
-**Relay: Export Diagram as SVG** saves the diagram under the cursor.
+**Relay: Export Diagram as SVG** saves the diagram under the cursor. **Export SVG** in the panel saves the view on screen. Check the selected step before saving. Playback alone never changes the selection.
 
 ## Use your colors
 
 Set `relay.colors` in your settings to draw in [your team's colors](colors.md). If one of them can't be used, the preview says what to fix and draws in Relay's colors.
+
+## Build and install it
+
+You need Node 24, `git`, `zip`, and VS Code desktop 1.128.0 or newer, or a compatible version of Cursor.
+
+```sh
+git clone https://github.com/steamfield/relay.git
+cd relay
+npm ci
+npm run build
+node apps/vscode/build.mjs
+code --install-extension .qa/relay-diagrams-0.2.0.vsix
+```
+
+The build prints the path to `.qa/relay-diagrams-0.2.0.vsix`. The last command installs it in VS Code. In Cursor, skip that command. Open the Command Palette, run **Extensions: Install from VSIX...** and choose the same file. This also works in VS Code if your shell doesn't know `code`.
+
+To update, pull and run the last four commands again. To remove it in Cursor, choose Uninstall on Relay Diagrams in Extensions. In VS Code, run the following command.
+
+```sh
+code --uninstall-extension steamfield.relay-diagrams
+```
+
+VS Code for the Web and virtual workspaces aren't supported.

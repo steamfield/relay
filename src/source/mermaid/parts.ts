@@ -1,6 +1,7 @@
 /** Reads one mention of a part: its ID, its outline and its label. */
 import type { FlowNodeStmt } from '@mermaid-js/diagram-flowchart/language'
 import type { Part, Span } from '../../contract.js'
+import { longLabel } from '../../payload/limits.js'
 import { isKeyword, graphId } from '../names.mjs'
 import { fail } from '../syntax.mjs'
 import { readLines, readName } from './labels.js'
@@ -16,7 +17,6 @@ export interface Named {
   range: Span
 }
 
-const titleLimit = 80
 /** Mermaid's names for the shapes Relay draws, with the brackets that close each. */
 const outlines = new Map<string, { shape: Part['shape']; close: string }>([
   ['square', { shape: 'square', close: ']' }],
@@ -90,10 +90,10 @@ function readOutline(node: FlowNodeStmt, source: string, locate: Locate): Part['
 function readFace(node: FlowNodeStmt, source: string, locate: Locate, pictures: Pictures) {
   if (node.dataRange && !node.shape && node.dataRange.end === node.range.end) {
     const { shape, label } = readShapeData(source, node.dataRange, locate, pictures)
-    return { shape, name: label && readLines(label, titleLimit, locate) }
+    return { shape, name: label && readLines(label, longLabel, locate) }
   }
   const shape = readOutline(node, source, locate)
-  return { shape: node.label && shape, name: node.label && readName(node.label, titleLimit, source, locate) }
+  return { shape: node.label && shape, name: node.label && readName(node.label, longLabel, source, locate) }
 }
 
 /**

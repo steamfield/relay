@@ -63,5 +63,5 @@ test('Windows line endings do not move an error', () => {
 
 test('Relay reads as many of Mermaid’s own cases as it did before', () => {
   // Raise this number when Relay draws more of Mermaid. It never goes down.
-  assert.equal([...cases, ...specs].filter(({ source }) => parse(source).ok).length, 321)
+  assert.equal([...cases, ...specs].filter(({ source }) => parse(source).ok).length, 324)
 })

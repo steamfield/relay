@@ -4,6 +4,7 @@ import { select } from '../source/selection.mjs'
 import type { ViewIndex } from '../payload/index.js'
 import { pictureNames } from '../picture/kinds.js'
 import type { ParsedView } from '../source/index.js'
+import { asAdvice } from './advice.js'
 import { blocks } from './blocks.mjs'
 import { resolveChanges } from './changes.js'
 import { group } from './views.mjs'
@@ -11,7 +12,8 @@ import { group } from './views.mjs'
 export type Host = 'markdown-it' | 'remark'
 export interface Options {
   host?: Host
-  mode?: 'plain' | 'marker' | 'direct'
+  /** Which fences are read. `warn` reads what `plain` does, and no fence without a Relay command can fail. */
+  mode?: 'plain' | 'warn' | 'marker' | 'direct'
   strict?: boolean
 }
 export interface LineMap {
@@ -30,6 +32,8 @@ export interface Block {
   closed: boolean
   adjacent: boolean
   mapping: LineMap[]
+  /** Whether every problem in it is only a warning: an ordinary Mermaid fence read in `warn` mode. */
+  lenient: boolean
   disposition: 'preserve' | 'selected' | 'error' | 'fallback'
 }
 export interface Root {
@@ -66,6 +70,7 @@ function viewIndex(root: Root): ViewIndex {
 export interface Document {
   markdown: string
   host: Host
+  mode: NonNullable<Options['mode']>
   revision: string
   blocks: Block[]
   roots: Root[]
@@ -83,6 +88,17 @@ function revisionOf(source: string) {
   return 'r' + (h1 >>> 0).toString(36) + '-' + (h2 >>> 0).toString(36)
 }
 
+const mostFences = 50
+
+/** Ordinary fences have a limit of their own, so they never use up the one for Relay's. */
+const tooManyOrdinary = (range: Span): Diagnostic => ({
+  code: 'W_IGNORED',
+  severity: 'warning',
+  message: 'Relay reads the first 50 ordinary Mermaid diagrams in a document. It left out this one and any after it.',
+  repair: 'Divide the document.',
+  range,
+})
+
 function valid(options: Options) {
   if (
     !options ||
@@ -93,7 +109,7 @@ function valid(options: Options) {
   const { mode = 'plain', host = 'markdown-it', strict = false } = options
   return (
     Object.keys(options).every((key) => ['host', 'mode', 'strict'].includes(key)) &&
-    ['plain', 'marker', 'direct'].includes(mode) &&
+    ['plain', 'warn', 'marker', 'direct'].includes(mode) &&
     ['markdown-it', 'remark'].includes(host) &&
     typeof strict === 'boolean'
   )
@@ -110,7 +126,7 @@ export function compileDocument(markdown: unknown, options: Options = {}): Resul
       return failure(
         'E_INPUT',
         'Invalid compiler options.',
-        'Use plain, marker or direct mode and a supported host.',
+        'Use plain, warn, marker or direct mode and a supported host.',
       )
     const { mode = 'plain', host = 'markdown-it', strict = false } = options
     const revision = revisionOf(markdown)
@@ -119,22 +135,29 @@ export function compileDocument(markdown: unknown, options: Options = {}): Resul
     const withEmbeds = new Set<ParsedView>()
     const fences: Block[] = []
     let count = 0
+    let lenientCount = 0
     for (const block of blocks(markdown, host, mode === 'direct')) {
-      const selection = select(block, mode)
-      if (selection && ++count > 50)
+      const read = select(block, mode)
+      const lenient = !!read?.lenient
+      const leftOut = lenient && ++lenientCount > mostFences
+      if (leftOut && lenientCount === mostFences + 1) diagnostics.push(tooManyOrdinary(block.range))
+      const selection = leftOut ? null : read
+      if (selection && !lenient && ++count > mostFences)
         return failure('E_LIMIT', 'More than 50 selected fences.', 'Divide the document.', { range: block.range })
       if (selection?.children?.length) withEmbeds.add(selection.view)
       records.push({ block, selection })
       if (selection?.view) diagnostics.push(...selection.view.warnings)
       const { range, body, marker, closed, adjacent, mapping } = block
-      const disposition = !selection
-        ? 'preserve'
-        : selection.view
-          ? 'selected'
-          : selection.problem.severity === 'warning'
-            ? 'fallback'
-            : 'error'
-      fences.push({ range, body, marker, closed, adjacent, mapping, disposition })
+      const disposition = leftOut
+        ? 'fallback'
+        : !selection
+          ? 'preserve'
+          : selection.view
+            ? 'selected'
+            : lenient || selection.problem.severity === 'warning'
+              ? 'fallback'
+              : 'error'
+      fences.push({ range, body, marker, closed, adjacent, mapping, lenient, disposition })
     }
     const roots = group(
       records,
@@ -149,13 +172,15 @@ export function compileDocument(markdown: unknown, options: Options = {}): Resul
       for (const view of root.views) resolved.add(view.fence.start)
     }
     for (const fence of fences)
-      if (fence.disposition === 'selected' && !resolved.has(fence.range.start)) fence.disposition = 'error'
+      if (fence.disposition === 'selected' && !resolved.has(fence.range.start))
+        fence.disposition = fence.lenient ? 'fallback' : 'error'
     if (roots.some((root) => root.views.some((view) => view.requested)))
       resolveChanges(roots, fences, (problem) => diagnostics.push(problem), diagnostics)
-    if (strict && diagnostics.some((d) => d.severity === 'error')) return { ok: false, diagnostics }
+    const found = diagnostics.map((item) => asAdvice(fences, item))
+    if (strict && found.some((d) => d.severity === 'error')) return { ok: false, diagnostics: found }
     // Paths are followed last, so their problems come after those of later fences.
-    diagnostics.sort((a, b) => (a.range?.start ?? 0) - (b.range?.start ?? 0))
-    return success(freeze({ roots, diagnostics, markdown, revision, host, blocks: fences }))
+    found.sort((a, b) => (a.range?.start ?? 0) - (b.range?.start ?? 0))
+    return success(freeze({ roots, diagnostics: found, markdown, revision, host, mode, blocks: fences }))
   } catch (cause) {
     return failure('E_INTERNAL', 'Document compilation failed.', 'Check the host parser error.', { cause })
   }

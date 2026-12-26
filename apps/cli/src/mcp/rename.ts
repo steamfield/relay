@@ -13,7 +13,7 @@ export interface Asked {
 }
 
 export async function rename({ markdown, part, new_id, line }: Asked): Promise<Answer> {
-  const document = accepted(compileDocument(markdown, { mode: "marker" }));
+  const document = accepted(compileDocument(markdown, { mode: "warn" }));
   const chosen = choosePart("The document", part, partsNamed(document, part), line);
   if ("part" in chosen)
     return { text: accepted(renamePart(document, chosen.part, new_id)).markdown };

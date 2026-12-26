@@ -12,7 +12,10 @@ const fields = {
 };
 
 export class Usage extends Schema.TaggedError<Usage>()("Usage", fields) {}
-export class InputError extends Schema.TaggedError<InputError>()("InputError", fields) {}
+export class InputError extends Schema.TaggedError<InputError>()("InputError", {
+  ...fields,
+  cause: Schema.optionalKey(Schema.Unknown),
+}) {}
 export class BrowserMissing extends Schema.TaggedError<BrowserMissing>()(
   "BrowserMissing",
   fields,

@@ -203,7 +203,7 @@ function chosenView(views: PreparedView[], wanted: string | undefined): Result<P
   return failure(
     'E_REFERENCE',
     wanted === undefined ? 'There is no diagram to draw.' : `There is no diagram called ${named.toWellFormed()}.`,
-    names.length ? `Use one of: ${names.join(', ')}.` : 'Add %%@relay 1 to a mermaid fence.',
+    names.length ? `Use one of: ${names.join(', ')}.` : 'Check the document. Its report says why nothing was drawn.',
   )
 }
 

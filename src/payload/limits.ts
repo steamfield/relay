@@ -7,6 +7,8 @@ export interface Limits {
   groups: number
   /** Lines of text on one link. */
   labelLines: number
+  /** Code points on one link, before wrapping. */
+  linkText: number
   /** Whether a group can have an empty name. */
   unnamedGroups: boolean
   /** Whether a group can hold groups and have a direction of its own. */
@@ -42,51 +44,57 @@ export const storyGraph = { parts: 24, links: 40, groups: 6 }
 /** A flowchart without steps can hold more. The published index also uses these bounds. */
 export const stillGraph = { parts: 60, links: 100, groups: 16 }
 
+/** Most names and link labels, in Unicode code points. */
+export const shortLabel = 80
+/** Flowchart part names and sequence messages can carry longer explanations. */
+export const longLabel = 300
+
 /** Used when a view has no `type`. */
 export const flowchartLimits: Limits = {
   ...stillGraph,
   labelLines: 5,
+  linkText: shortLabel,
   unnamedGroups: false,
   nestedGroups: true,
   story: { steps: 40, phases: 4, sends: 6, checkpoint: 24, caption: 140, madeCaption: 140, length: 600_000 },
 }
 
-/** Participants, messages and boxes. A message of 80 characters can wrap to one on each line. */
+/** Participants, messages and boxes. A message can wrap to one character on each line. */
 export const sequenceLimits: Limits = {
   parts: 12,
   links: 60,
   groups: 12,
-  labelLines: 80,
+  labelLines: longLabel,
+  linkText: longLabel,
   unnamedGroups: true,
   nestedGroups: false,
-  // Eight messages in a row, after one phase for the states written before the first.
-  story: { steps: 60, phases: 9, sends: 6, checkpoint: 24, caption: 140, madeCaption: 1600, length: 900_000 },
+  // Eight messages in a row, after one phase for the states written before the first. The caption Relay makes for
+  // six messages at once has two names and the text of each, with “ to ”, “: ” and “. ” between: 6 × 468 - 1.
+  story: { steps: 60, phases: 9, sends: 6, checkpoint: 24, caption: 140, madeCaption: 2807, length: 900_000 },
+}
+
+/** What the types without steps of their own share. A text can wrap to a character on each line. */
+const stillLimits: Limits = {
+  ...flowchartLimits,
+  links: 60,
+  labelLines: shortLabel,
+  story: { ...flowchartLimits.story, steps: 0 },
 }
 
 const states = 30
 const marks = 20
 /** States and marks share an array, with a separate limit for each. A still has no steps. */
 export const stateLimits = {
+  ...stillLimits,
   states,
   marks,
   parts: states + marks,
-  links: 60,
-  groups: 16,
-  labelLines: 80,
-  unnamedGroups: false,
-  nestedGroups: true,
-  story: { ...flowchartLimits.story, steps: 0 },
 }
 
 /** An ER diagram never plays. A link's text or a table's name can wrap to a character on each line. */
 export const erLimits: Limits = {
+  ...stillLimits,
   parts: 30,
-  links: 60,
-  groups: 16,
-  labelLines: 80,
-  unnamedGroups: false,
-  nestedGroups: true,
-  story: { ...flowchartLimits.story, steps: 0 },
 }
 const classes = 30
 /** A class diagram never plays. Classes share an array with notes and lollipops, which `marks` limits together. */

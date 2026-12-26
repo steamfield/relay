@@ -21,11 +21,7 @@ This matters more now that I design systems with AI agents. The agent draws the 
 
 [Playground](https://relay.steamfield.io/playground/) needs no install. Paste a Mermaid diagram you already have, and it stays in your browser.
 
-To use Relay in a project, you need Node 24 or newer:
-
-```sh
-npm install @steamfield/relay
-```
+With Node 24 or newer you can [check and preview](https://relay.steamfield.io/docs/command/) ordinary Mermaid without installing Relay first.
 
 Save this as `checkout.md`:
 
@@ -47,7 +43,7 @@ flowchart LR
 The `%%@` lines are for Relay. Mermaid skips them as comments. Check the file:
 
 ```sh
-npx @steamfield/relay check checkout.md
+npx -y @steamfield/relay check checkout.md
 ```
 
 ```text
@@ -61,7 +57,7 @@ The diagram on line 3 has no mistakes, and you see its size on a wide page and o
 Now play the two steps in your browser:
 
 ```sh
-npx @steamfield/relay open checkout.md
+npx -y @steamfield/relay open checkout.md
 ```
 
 This opens Playground with the diagram packed into the address, after the `#`. Browsers don't send that part, so nothing is uploaded.
@@ -80,11 +76,11 @@ Steps work in flowcharts, sequences and state diagrams. Relay also draws ER and 
 - [In a Node script](https://relay.steamfield.io/docs/render/) that writes an SVG.
 - [In your app](https://relay.steamfield.io/docs/reader/), as a reader for Markdown that arrives in the browser.
 - [With a coding agent](https://relay.steamfield.io/docs/agents/). A skill for Claude Code and Codex, or an MCP server, lets the agent check what it drew and look at it.
-- [In VS Code](https://relay.steamfield.io/docs/vscode/), as a preview beside the file. It isn't in the Marketplace, so you build it from source.
+- [In VS Code or Cursor](https://relay.steamfield.io/docs/vscode/), as a preview beside the file. It isn't in the Marketplace, so you build it from source.
 
 ## Limits
 
-Relay is new and made by one person. This is version 0.1.0, and the syntax and the API can still change.
+Relay is new and made by one person. This is version 0.2.0, and the syntax and the API can still change.
 
 GitHub doesn't run Relay. It draws a fence with its own Mermaid, without the steps, and npm shows only the text. This is how the fence from above looks here:
 

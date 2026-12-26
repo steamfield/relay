@@ -129,7 +129,7 @@ test('the VS Code panel draws the pie with its own worker and policy', async (t)
   execFileSync(process.execPath, ['apps/vscode/build.mjs', extension])
   const host = { ...(await quiet(t)), candidate: { extension } }
   const { article, seen } = await openExtension(t, host, chart)
-  assert.deepEqual(seen.problems, [])
+  assert.deepEqual(await seen.problems(), [])
   await visiblePie(article)
 })
 

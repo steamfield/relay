@@ -104,6 +104,6 @@ test('the VS Code preview draws all five in a narrow, dark panel', async (t) => 
   const host = { ...session, candidate: { extension } }
   const preview = await openExtension(t, host, article, { theme: 'dark' })
   await preview.article.page().setViewportSize({ width: 375, height: 800 })
-  assert.deepEqual(preview.seen.problems, [])
+  assert.deepEqual(await preview.seen.problems(), [])
   assert.deepEqual(await drawings(preview.article), onDarkPhone)
 })

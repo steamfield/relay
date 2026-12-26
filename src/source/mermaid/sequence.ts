@@ -19,6 +19,7 @@ import { addAccessible } from './accessible.js'
 import type { Graph } from './flowchart.js'
 import { readLines } from './labels.js'
 import { parseSequence, type Locate, type Range, type SequenceTree } from './parse.js'
+import { warnLong } from './reading.js'
 import { readPreamble } from './preamble.js'
 import {
   nameBoxes,
@@ -305,5 +306,6 @@ export function readSequence(source: string): SequenceGraph {
   nameBoxes(graph)
   addMermaidWarnings(model.warnings, reading.notices, locate)
   graph.warnings.push(...noticeWarnings(reading.notices))
+  warnLong(graph.warnings, graph.edges, 'message')
   return graph
 }

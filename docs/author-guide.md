@@ -11,7 +11,7 @@ flowchart LR
   app[Checkout] --> api[Orders API] --> db[(Order store)]
 ```
 
-[Playground](https://relay.steamfield.io/playground/) and VS Code draw it as it is. Elsewhere, add a `%%@relay 1` line to the fence.
+[Playground](https://relay.steamfield.io/playground/), VS Code, Cursor and the command draw it as written. Site builds need `%%@relay 1` by default.
 
 ## Flowcharts
 

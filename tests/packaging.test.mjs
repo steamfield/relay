@@ -34,7 +34,7 @@ const files = (path) =>
 test('the library archive holds the build, its license, notices and README, and can be published', async (t) => {
   const output = directory(t)
   const name = await packLibrary({ project, output })
-  assert.equal(name, 'steamfield-relay-0.1.0.tgz')
+  assert.equal(name, 'steamfield-relay-0.2.0.tgz')
   assert.deepEqual(readdirSync(output), [name])
   execFileSync('tar', ['-xzf', name], { cwd: output })
   const root = join(output, 'package')

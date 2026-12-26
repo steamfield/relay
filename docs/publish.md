@@ -82,6 +82,8 @@ By default `remarkRelay` draws only the fences that have a `%%@relay 1` line, an
 
 With `plain: true`, a fence without a marker that Relay can't draw stays for your Mermaid plugin. You get an `E_UNSUPPORTED` warning when it uses something Relay doesn't draw, and `E_LIMIT` when it's over a [limit](limits.md#how-much-one-diagram-can-hold). Other diagram types, such as `journey`, stay without a warning. A syntax error fails the build. So does any error in a fence that has the marker.
 
+Pass `plain: 'warn'` to treat every problem in ordinary Mermaid as a warning, including syntax errors. A fence with any `%%@` command still needs the marker.
+
 ## Put a diagram in a plain HTML page
 
 Without a Markdown build, run this once and commit the page it writes:

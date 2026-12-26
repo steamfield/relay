@@ -178,8 +178,16 @@ function readView(block, type, outer, context, depth) {
   return { view, children }
 }
 
-/** Return a working view, a positioned diagnostic, or null for a host-owned block. */
+/**
+ * Return a working view, a positioned diagnostic, or null for a host-owned block. In `warn` mode the result is
+ * `lenient` for a fence without any Relay command, whose author only wrote Mermaid.
+ */
 export function select(block, mode) {
+  const selection = read(block, mode)
+  return selection && mode === 'warn' && !/^[ \t]*%%@/m.test(block.body) ? { ...selection, lenient: true } : selection
+}
+
+function read(block, mode) {
   const { body, range } = block
   const outer = outerSource(body)
   const marked = /^[ \t]*%%@relay(?=\s|$)/m.test(outer)
@@ -196,7 +204,7 @@ export function select(block, mode) {
     }
   }
   if (!marked && mode === 'marker') return null
-  const fallback = mode === 'plain' && !marked
+  const fallback = (mode === 'plain' || mode === 'warn') && !marked
   const type = fallback ? diagramType(body) : undefined
   if (fallback && !type) return null
   if (body.length > 32768 || new TextEncoder().encode(body).length > 32768) {

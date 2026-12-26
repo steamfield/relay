@@ -1,4 +1,5 @@
 import { freeze, type Diagnostic } from '../contract.js'
+import { asAdvice } from '../markdown/advice.js'
 import { compileDocument, type Block, type Document } from '../markdown/index.js'
 import type { ValidationOptions } from './options.js'
 
@@ -21,7 +22,8 @@ export interface ValidationReport {
 }
 
 export function analyze(markdown: unknown, opts: ValidationOptions) {
-  return compileDocument(markdown, { host: opts.host, mode: opts.plain ? 'plain' : 'marker' })
+  const { host, plain } = opts
+  return compileDocument(markdown, { host, mode: plain === 'warn' ? 'warn' : plain ? 'plain' : 'marker' })
 }
 
 /** A malformed closer is a clue only. Never generate an edit that could consume later prose. */
@@ -50,9 +52,9 @@ export function finding(
     ? doc.blocks.findIndex((b) => range.start >= b.range.start && range.start <= b.range.end)
     : -1
   const block = doc.blocks[index]
-  let item = diagnostic
+  let item = asAdvice(doc.blocks, diagnostic)
   if (block && !block.closed && range?.start === block.range.start && diagnostic.code === 'E_SYNTAX') {
-    item = delimiter(block, doc.markdown, diagnostic)
+    item = delimiter(block, doc.markdown, item)
     stage = 'markdown'
   }
   const row = block?.mapping.find((m) => m.line === range?.line)
@@ -85,19 +87,27 @@ export function findings(doc: Document, id: string, warnings: Diagnostic[]) {
   ]
 }
 
+/** @param drawn - How many diagrams could be drawn. Before any layout, that's every one that could be read. */
 export function report(
   doc: Document,
   id: string,
   findings = doc.diagnostics.map((d) => finding(doc, id, d)),
+  drawn = doc.roots.length,
 ): ValidationReport {
   const diagnostics = findings.map(({ cause, ...safe }) => safe)
   const valid = !diagnostics.some((item) => item.severity === 'error')
-  const status = !valid ? 'invalid' : doc.roots.length ? 'valid' : 'none'
+  // An ordinary fence Relay can't draw is a diagram all the same, and its warning says why.
+  const found = doc.roots.length > 0 || doc.blocks.some(({ lenient }) => lenient)
+  const status = !valid ? 'invalid' : found ? 'valid' : 'none'
   const message =
     status === 'invalid'
       ? 'Review the marked errors before publishing.'
       : status === 'none'
-        ? 'No Relay diagrams found. Use a mermaid fence with %%@relay 1 after the graph.'
-        : 'All selected diagrams are valid.'
+        ? doc.mode === 'warn'
+          ? 'No diagrams found. Add a mermaid fence with a diagram Relay draws.'
+          : 'No Relay diagrams found. Use a mermaid fence with %%@relay 1 after the graph.'
+        : drawn
+          ? 'All selected diagrams are valid.'
+          : 'Relay can’t draw the diagrams here. The warnings say why.'
   return freeze({ version: 1, document: id, revision: doc.revision, valid, status, diagnostics, message })
 }

@@ -223,7 +223,7 @@ test('the language limits reject the first excess and measure unicode code point
       (i) => n(i, (k) => 'a --> b' + k) + '\n%%@relay 1\n%%@step x "Step"\n' + n(i, (k) => '%%@send a -> b' + k),
     ],
     [4, (i) => story + Array(i).fill('%%@send a -> b').join('\n%%@then\n')],
-    [80, (i) => 'a[' + '🚀'.repeat(i) + ']'],
+    [300, (i) => 'a[' + '🚀'.repeat(i) + ']'],
     [80, (i) => 'a -->|' + 'x'.repeat(i) + '| b'],
     [300, (i) => 'a\n%%@relay 1\n%%@summary "' + 'x'.repeat(i) + '"'],
     [140, (i) => 'a\n%%@relay 1\n%%@step x "' + 'x'.repeat(i) + '"'],
@@ -238,7 +238,7 @@ test('the language limits reject the first excess and measure unicode code point
 })
 
 test('a bare ID used as a visible label respects the title limit and renames suggest free IDs', () => {
-  problem(body('a'.repeat(81)), 'E_LIMIT')
+  problem(body('a'.repeat(301)), 'E_LIMIT')
   const error = problem(body('style --> style_id'), 'E_UNSUPPORTED')
   assert.match(error.repair, /style_id2/)
 })
@@ -253,7 +253,6 @@ const refusal = (statement) => {
 for (const [what, statement, at] of [
   ['a word Mermaid passes over', 'a\nclick\n', 'click'],
   ['a directive that is never closed', 'a\n%%{init: {}\nb', '%%{'],
-  ['a written line break', 'a["Pay\\nnow"]', 'Pay\\nnow'],
   ['a link in a Markdown label', 'a["`[Pay](https://example.com)`"]', '[Pay](https://example.com)'],
   ['a blank label', 'a[" "]', ' '],
   ['a link’s ID used as a part', 'a e1@--> b\ne1 --> c', 'e1'],
@@ -381,6 +380,10 @@ test('a repair says what to write without Mermaid’s own notation', () => {
     ['subgraph s[Shop]\na', 'Add end after its members.'],
   ])
     assert.equal(problem(body(statement), 'E_SYNTAX').repair, repair)
+})
+
+test('a message leaves the repair to the repair', () => {
+  assert.equal(problem(body('a[Pay'), 'E_SYNTAX').message, 'Unclosed node label: the `[` has no closing `]`.')
 })
 
 test('commands stay after the graph and outside its groups', () => {

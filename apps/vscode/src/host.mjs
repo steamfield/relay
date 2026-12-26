@@ -1,15 +1,17 @@
+/** Connects Relay commands, editor providers and the side preview to VS Code. */
+import { problems } from './problems.mjs'
 import * as vscode from 'vscode'
-import { randomBytes } from 'node:crypto'
+import { preview } from './preview.mjs'
 import { compiler } from './compiler.mjs'
-import { basename } from 'node:path'
 import { spelledPath } from '@steamfield/relay/source'
 import { renderSvg } from '@steamfield/relay/render'
-import { matches, panelTarget, cursorTarget } from './protocol.mjs'
+import { matches, cursorTarget } from './protocol.mjs'
+import { languageFeatures } from './language.mjs'
 import { renamer } from './rename.mjs'
-import { drawing, onDrawingChange, theme } from './settings.mjs'
+import { drawing, theme } from './settings.mjs'
 import { allViews } from './views.mjs'
 
-const { window, workspace, commands, languages, Uri } = vscode
+const { window, workspace, commands, languages } = vscode
 const example = [
   '```mermaid',
   'flowchart LR',
@@ -21,36 +23,8 @@ const example = [
   '```',
   '',
 ].join('\n')
-function markup(web, media) {
-  const nonce = randomBytes(24).toString('hex')
-  const asset = (name) => web.asWebviewUri(Uri.joinPath(media, name))
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${web.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'">
-<link rel="stylesheet" href="${asset('panel.css')}"></head><body>
-<header><span id="target" role="status">Preparing preview…</span><button id="source" disabled>Reveal source</button><button id="save" disabled>Export SVG</button></header>
-<section id="errors" aria-label="Diagnostics"></section>
-<main></main><script nonce="${nonce}" src="${asset('panel.js')}"></script></body></html>`
-}
 function span(doc, range) {
   return new vscode.Range(doc.positionAt(range?.start ?? 0), doc.positionAt(range?.end ?? 0))
-}
-function problem(doc, item) {
-  const text = item.message + ' ' + item.repair
-  const diagnostic = new vscode.Diagnostic(
-    span(doc, item.range),
-    text,
-    item.severity === 'warning' ? vscode.DiagnosticSeverity.Warning : vscode.DiagnosticSeverity.Error,
-  )
-  diagnostic.source = 'Relay'
-  diagnostic.code = item.code
-  if (item.related)
-    diagnostic.relatedInformation = [
-      new vscode.DiagnosticRelatedInformation(
-        new vscode.Location(doc.uri, span(doc, item.related)),
-        'Related source',
-      ),
-    ]
-  return diagnostic
 }
 
 function notice(error) {
@@ -89,168 +63,25 @@ async function save(view, step, valid) {
   await workspace.fs.writeFile(uri, Buffer.from(svg.value))
 }
 
-function preview(context, diagnostics, initial, closed) {
-  const media = Uri.joinPath(context.extensionUri, 'media')
-  const panel = window.createWebviewPanel('relay.preview', 'Relay Preview', vscode.ViewColumn.Beside, {
-    enableScripts: true,
-    localResourceRoots: [media],
-    retainContextWhenHidden: true,
-  })
-  const session = randomBytes(16).toString('hex')
-  let generation = 0,
-    ticket,
-    editor,
-    result,
-    selected,
-    timer,
-    ready = false,
-    disposed = false
-  const jobs = compiler(context, notice)
-  function valid(key) {
-    return (
-      !disposed &&
-      matches(ticket, key) &&
-      !editor.document.isClosed &&
-      editor.document.version === key.version &&
-      editor.document.uri.toString() === key.uri
-    )
-  }
-  function post(message) {
-    if (ready && !disposed) void panel.webview.postMessage(message).then(undefined, notice)
-  }
-  function show() {
-    if (!result || !valid(result.ticket)) return
-    const { ticket, html, findings, views } = result
-    post({
-      op: 'render',
-      ticket,
-      html,
-      findings,
-      roots: views?.map((root) =>
-        root.map((v) => ({ path: v.scene.path, title: v.scene.title, line: v.range.line })),
-      ),
-    })
-  }
-  async function compile(key) {
-    if (!valid(key)) return
-    const next = await jobs.request(editor.document, key, { op: 'preview', ...drawing(editor.document) })
-    if (!next || !valid(next.ticket)) return
-    if (next.error) {
-      console.error('Relay preview failed', next.cause)
-      post({ op: 'error', message: next.error })
+async function markdownDocument(uri) {
+  const doc = window.activeTextEditor?.document
+  if (!uri && doc?.languageId === 'markdown') return doc
+  uri ??= window.tabGroups.activeTabGroup.activeTab?.input?.uri
+  if (uri instanceof vscode.Uri) {
+    try {
+      const opened = await workspace.openTextDocument(uri)
+      if (opened.languageId === 'markdown' && !opened.isClosed) return opened
+    } catch (error) {
+      void window.showWarningMessage('Cannot open ' + uri.path + '. ' + error.message)
       return
     }
-    result = next
-    diagnostics.set(
-      editor.document.uri,
-      result.findings
-        .filter((item) => !item.location?.startsWith('colors'))
-        .map((item) => problem(editor.document, item)),
-    )
-    show()
   }
-  function refresh(next, delay = 0) {
-    clearTimeout(timer)
-    diagnostics.clear()
-    const changed = editor?.document !== next?.document
-    editor = next
-    selected = result = ticket = undefined
-    post({ op: 'pending', clear: !editor || changed, empty: !editor })
-    if (!next) {
-      jobs.cancel()
-      return
-    }
-    const doc = next.document
-    panel.title = 'Relay · ' + basename(doc.fileName)
-    const key = (ticket = {
-      panel: session,
-      generation: ++generation,
-      uri: doc.uri.toString(),
-      version: doc.version,
-    })
-    timer = setTimeout(
-      () =>
-        compile(key).catch((error) => {
-          if (!valid(key)) return
-          post({ op: 'error', message: 'Preview unavailable. Reopen Relay to retry.' })
-          notice(error)
-        }),
-      delay,
-    )
-  }
-  function exportSelected() {
-    if (!selected || !valid(result?.ticket))
-      return window.showInformationMessage('Select a current Relay diagram first.')
-    const key = ticket
-    const { view, step } = selected
-    return save(view, step, () => valid(key) && selected?.view === view && selected.step === step)
-  }
-  async function receive(message) {
-    if (message?.op === 'ready' && !ready) {
-      ready = true
-      show()
-      return
-    }
-    if (!valid(message?.ticket)) return
-    const action = panelTarget(result, message)
-    if (!action) return
-    if (action.op === 'reveal') {
-      const source = await window.showTextDocument(editor.document, editor.viewColumn)
-      if (!valid(message.ticket) || source.document !== editor.document) return
-      const range = span(source.document, action.range)
-      source.selection = new vscode.Selection(range.start, range.end)
-      source.revealRange(range)
-    } else {
-      selected = action
-      if (action.op === 'export') await exportSelected()
-    }
-  }
-  const subscriptions = [
-    panel.webview.onDidReceiveMessage((message) => receive(message).catch(notice)),
-    workspace.onDidChangeTextDocument((event) => {
-      if (editor?.document === event.document && event.contentChanges.length) refresh(editor, 150)
-    }),
-    workspace.onDidCloseTextDocument((doc) => {
-      if (editor?.document === doc) refresh()
-    }),
-    window.onDidChangeActiveTextEditor((next) => {
-      if (!next) return
-      if (next.document === editor?.document) {
-        editor = next
-        return
-      }
-      refresh(next.document.languageId === 'markdown' ? next : undefined)
-    }),
-    ...onDrawingChange(
-      () => editor?.document,
-      () => refresh(editor),
-    ),
-    panel.onDidDispose(() => {
-      disposed = true
-      clearTimeout(timer)
-      jobs.cancel()
-      diagnostics.clear()
-      for (const subscription of subscriptions) subscription.dispose()
-      closed()
-    }),
-  ]
-  panel.webview.html = markup(panel.webview, media)
-  refresh(initial)
-  return {
-    panel,
-    exportSelected,
-    current(doc) {
-      return doc === editor?.document && valid(result?.ticket) ? result : undefined
-    },
-    open(next) {
-      if (next.document !== editor?.document || !result) refresh(next)
-      panel.reveal()
-    },
-  }
+  void window.showInformationMessage('Open a Markdown file first.')
 }
 
+/** Registers the editor features for this extension session. */
 export function activate(context) {
-  const diagnostics = languages.createDiagnosticCollection('relay')
+  const diagnostics = problems(context, notice)
   const temporary = compiler(context, notice)
   const rename = renamer(context, notice)
   const suggestions = compiler(context, notice)
@@ -259,6 +90,8 @@ export function activate(context) {
   let lastSuggestion = Promise.resolve()
   let active,
     views,
+    opening = 0,
+    listing = 0,
     operation = 0
   const register = (name, fn) =>
     commands.registerCommand(name, async (...args) => {
@@ -276,6 +109,8 @@ export function activate(context) {
   context.subscriptions.push(
     {
       dispose() {
+        opening++
+        listing++
         active?.panel.dispose()
         views?.panel.dispose()
         rename.dispose()
@@ -285,23 +120,28 @@ export function activate(context) {
         diagnostics.dispose()
       },
     },
-    register('relay.openSidePreview', () => {
-      const editor = markdown()
-      if (!editor) return
-      if (active) return active.open(editor)
-      active = preview(context, diagnostics, editor, () => {
+    register('relay.openSidePreview', async (uri) => {
+      const request = ++opening
+      const doc = await markdownDocument(uri)
+      if (!doc || request !== opening) return
+      if (active) return active.open(doc)
+      active = preview(context, doc, { notice, save, span }, () => {
+        opening++
         active = undefined
       })
     }),
-    register('relay.showAllViews', () => {
-      const editor = markdown()
-      if (!editor) return
+    register('relay.showAllViews', async (uri) => {
+      const request = ++listing
+      const doc = await markdownDocument(uri)
+      if (!doc || request !== listing) return
       views ??= allViews(context, notice, () => {
+        listing++
         views = undefined
       })
-      views.open(editor.document)
+      views.open(doc)
     }),
     languages.registerRenameProvider('markdown', rename),
+    languageFeatures(context, notice),
     register('relay.insertDiagram', async () => {
       const editor = markdown()
       if (!editor) return
@@ -338,19 +178,19 @@ export function activate(context) {
     }),
     register('relay.applyRepair', async (key, index, replacement) => {
       const editor = window.activeTextEditor
-      const result = editor && active?.current(editor.document)
+      const result = editor && diagnostics.findingsFor(editor.document)
       if (!result || !matches(result.ticket, key) || !Number.isSafeInteger(index)) return
       const item = result.findings[index]
       if (!item?.expected?.includes(replacement) || typeof replacement !== 'string') return
       const checked = await repairs.request(editor.document, result.ticket, { op: 'repair', items: [item] })
-      if (editor !== window.activeTextEditor || active?.current(editor.document) !== result) return
+      if (editor !== window.activeTextEditor || diagnostics.findingsFor(editor.document) !== result) return
       if (choices(checked)[0] !== replacement) return
       if (!(await editor.edit((edit) => edit.replace(span(editor.document, item.range), replacement))))
         void window.showWarningMessage('The document changed. Check Problems before retrying.')
     }),
     languages.registerCodeActionsProvider('markdown', {
       async provideCodeActions(doc, range, context, token) {
-        const result = active?.current(doc)
+        const result = diagnostics.findingsFor(doc)
         if (!result || token?.isCancellationRequested) return []
         const candidates = result.findings.flatMap((item, index) =>
           item.actual && item.expected?.length && item.range && range.intersection(span(doc, item.range))
@@ -362,16 +202,16 @@ export function activate(context) {
         let checked
         try {
           const answer = lastSuggestion.then(() => {
-            if (!token?.isCancellationRequested && active?.current(doc) === result)
+            if (!token?.isCancellationRequested && diagnostics.findingsFor(doc) === result)
               return suggestions.request(doc, result.ticket, { op: 'repair', items }, token)
           })
           lastSuggestion = answer.catch(() => {})
           checked = await answer
         } catch (error) {
-          if (!token?.isCancellationRequested && active?.current(doc) === result) notice(error)
+          if (!token?.isCancellationRequested && diagnostics.findingsFor(doc) === result) notice(error)
           return []
         }
-        if (token?.isCancellationRequested || active?.current(doc) !== result) return []
+        if (token?.isCancellationRequested || diagnostics.findingsFor(doc) !== result) return []
         return choices(checked).flatMap((value, i) => {
           const { item, index } = candidates[i]
           if (!value) return []

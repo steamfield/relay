@@ -254,7 +254,10 @@ test.describe("the reader's edits", () => {
   test("a flowchart Relay can't read is explained by its line", async ({ page }) => {
     await openFile(page);
     await file(page).fill("```mermaid\nflowchart LR\n  a[Shop --> b\n```");
-    await expect(lineNote(page)).toHaveText(/^Line 3: Unclosed node label.*Add `]` to close it\.$/);
+    await expect(lineNote(page)).toHaveText(
+      "Line 3: Unclosed node label: the `[` has no closing `]`.",
+    );
+    await expect(demo(page).getByText(/^Add \] to close it\. The drawing shows/)).toBeVisible();
   });
 
   test("a drawing that arrives after a newer choice is dropped", async ({ page }) => {

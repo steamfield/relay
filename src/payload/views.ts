@@ -32,6 +32,7 @@ import {
   flowchartLimits,
   ganttLimits,
   groupLevels,
+  longLabel,
   pictureLimits,
   sequenceLimits,
   stateLimits,
@@ -122,7 +123,7 @@ export const mark = optional(oneOf(true))
 const entryFields = (limits: Limits, type: DiagramType) => ({
   figureId: text(128),
   path,
-  title: text(80),
+  title: text(longLabel),
   nodes: list(
     record({
       id,

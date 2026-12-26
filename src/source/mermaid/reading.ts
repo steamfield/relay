@@ -2,7 +2,7 @@
 import { ampEntities } from '@mermaid-js/core/parser-kit/support'
 import type { Span } from '../../contract.js'
 import { groupsAround, partsWithin } from '../../groups.js'
-import { groupLevels } from '../../payload/limits.js'
+import { groupLevels, shortLabel } from '../../payload/limits.js'
 import type { Places } from '../gantt/schedule.js'
 import { inOrder, thenLines, type Notice } from '../notices.js'
 import { fail } from '../syntax.mjs'
@@ -35,9 +35,8 @@ export function checkCount(count: number, limit: number, what: string, range: Sp
  * Reads text that Mermaid has already expanded into HTML entities.
  * @throws A positioned diagnostic for unsupported or overlong text.
  */
-export function readText(text: string, range: Range, locate: Locate, limit = 80) {
-  const written = text.replace(/\r?\n|\\n/gi, '<br>')
-  return readLines({ text: written, markdown: false, range }, limit, locate)
+export function readText(text: string, range: Range, locate: Locate, limit = shortLabel) {
+  return readLines({ text, markdown: false, range }, limit, locate)
 }
 
 /**
@@ -182,4 +181,21 @@ export function taskPlaces({ model, document, locate }: GanttTree): Places {
       ? trimmed(source, format.range.start + 'dateFormat'.length, format.range.end)
       : document.children[0].range),
   }
+}
+
+/** Gives one suggestion at the first long name or message, counting each visible label once. */
+export function warnLong(
+  warnings: Notice[],
+  labels: { label: string; labelRange?: Span; range: Span }[],
+  kind: 'part name' | 'message',
+) {
+  const places = labels.filter(({ label }) => [...label].length > shortLabel)
+    .map(({ labelRange, range }) => labelRange ?? range)
+    .sort((a, b) => a.start - b.start)
+  if (!places.length) return
+  const subject = places.length + ' ' + kind + (places.length === 1 ? ' is' : 's are')
+  warnings.push({
+    code: 'W_LONG', places, message: () => subject + ' longer than ' + shortLabel + ' characters.',
+    repair: 'Move detail into a subtitle or the text around the diagram.',
+  })
 }

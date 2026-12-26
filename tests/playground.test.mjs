@@ -308,7 +308,7 @@ test('rr and Billing announce the actual responsive SVG variant before export', 
 
 test('an unsupported bare graph still downloads as fenced Markdown and cannot replace a scoped diagram', async (t) => {
   const { page, get, put, wait } = await app(t)
-  const unsupported = 'flowchart LR\na[<b>Shop</b>] --> b'
+  const unsupported = 'flowchart LR\na[<img src=x>] --> b'
   await get('edit').click()
   await wait()
   await put(unsupported, 'error')

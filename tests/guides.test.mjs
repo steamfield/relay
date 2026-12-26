@@ -1,7 +1,9 @@
 /** Runs what the docs tell a reader to run, in a project that installed the packed library. */
 import test, { after, before } from 'node:test'
 import assert from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { once } from 'node:events'
+import { createInterface } from 'node:readline'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import {
   copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync,
 } from 'node:fs'
@@ -125,26 +127,62 @@ for (const { file, markdown } of pages.filter(({ markdown }) => fences(markdown,
     }
   })
 
+const prefix = 'npx -y @steamfield/relay '
+const relayLine = /^(?:npx .*@steamfield\/relay |relay )/m
+const offline = { ...process.env, npm_config_offline: 'true' }
+
+/** Start the packed binary directly so stopping it leaves no npx child behind. */
+async function previewAddress(command, folder) {
+  const args = command.slice(prefix.length).split(' ')
+  assert.ok(args.includes('--no-open'), command)
+  const child = spawn(process.execPath, [join(consumer, 'node_modules/@steamfield/relay/dist/cli/relay.js'), ...args],
+    { cwd: folder, timeout: 30_000 })
+  const closed = once(child, 'close')
+  try {
+    for await (const line of createInterface({ input: child.stdout })) {
+      assert.match(line, /^http:\/\/127\.0\.0\.1:\d+\/#preview\/[\w-]+$/)
+      return line.replace(/:\d+\/#preview\/[\w-]+$/, ':4321/#preview/EXAMPLE-TOKEN\n')
+    }
+    assert.fail(command + ' printed no address')
+  } finally {
+    child.kill('SIGINT')
+    await closed
+  }
+}
+
 /** Saves the files a page shows and runs its commands in order, each paired with the output the page shows. */
-function runCommands(markdown, folder) {
+async function runCommands(markdown, folder) {
   const env = {
-    ...process.env,
+    ...offline,
     // The host's browser script finds Playwright through this, as the packed library doesn't bring it.
     NODE_PATH: join(project, 'node_modules'),
     CHROME_PATH: join(project, 'scripts/host-chrome.sh'),
   }
   const blocks = [...markdown.matchAll(fence)]
-  return blocks.flatMap(({ index, 2: info, 3: text }, i) => {
+  const ran = []
+  for (const [i, { index, 2: info, 3: text }] of blocks.entries()) {
     if (info === 'markdown') {
       const name = markdown.slice(0, index).match(/`[\w-]+\.md`/g).at(-1).slice(1, -1)
       writeFileSync(join(folder, name), text)
     }
-    if (info !== 'sh' || !text.startsWith('npx @steamfield/relay ')) return []
-    const { stdout, stderr } = spawnSync('sh', ['-c', text], { cwd: folder, env, encoding: 'utf8' })
-    const next = blocks[i + 1]
-    const shown = next?.[2] === 'text' ? next[3] : undefined
-    return [{ command: text.trim(), printed: (stdout + stderr).replaceAll(folder, '/Users/you/shop'), shown }]
-  })
+    if (info !== 'sh') continue
+    for (let command of text.trim().split('\n')) {
+      if (!relayLine.test(command)) continue
+      assert.ok(command.startsWith(prefix), command)
+      const next = blocks[i + 1]
+      const shown = next?.[2] === 'text' ? next[3] : undefined
+      // `open` prints what `link` does and then starts a browser, which a test shouldn't.
+      if (command.startsWith(prefix + 'open ')) command = command.replace(' open ', ' link ')
+      if (command.startsWith(prefix + 'preview ')) {
+        ran.push({ command, printed: await previewAddress(command, folder), shown })
+        continue
+      }
+      const { stdout, stderr, status } = spawnSync('sh', ['-c', command], { cwd: folder, env, encoding: 'utf8' })
+      assert.equal(status, command === prefix + 'check late.md' ? 1 : 0, command + '\n' + stderr)
+      ran.push({ command, printed: (stdout + stderr).replaceAll(folder, '/Users/you/shop'), shown })
+    }
+  }
+  return ran
 }
 
 /** What a link opens, since its compressed bytes can differ between computers. Other text stays as it is. */
@@ -153,46 +191,56 @@ async function opened(text) {
   return fragment ? [address, value(await decodeLink(fragment))] : text
 }
 
-for (const [name, count] of [['getting-started', 3], ['command', 5], ['agents', 1]])
-  test(`every command in docs/${name}.md prints what the page shows`, async () => {
-    const folder = join(realpathSync(consumer), name)
+for (const { file, markdown } of [...pages, { file: 'README.md', markdown: read('README.md') }]) {
+  if (!fences(markdown, /^sh$/).some((text) => relayLine.test(text))) continue
+  test('every command in ' + file + ' prints what the page shows', async () => {
+    const folder = join(realpathSync(consumer), file.split('/').at(-1))
     mkdirSync(folder)
-    const ran = runCommands(read(`docs/${name}.md`), folder)
-    assert.equal(ran.length, count)
+    const ran = await runCommands(markdown, folder)
+    assert.equal(ran.length, markdown.split('\n').filter((line) => line.startsWith(prefix)).length)
     for (const { command, printed, shown } of ran) {
-      if (shown === undefined) assert.ok(printed.startsWith('https://relay.steamfield.io/playground/#'), command)
-      else assert.deepEqual(await opened(printed), await opened(shown), command)
+      if (command.startsWith(prefix + 'guide')) {
+        assert.ok(printed.includes(command.endsWith(' systems') ? read('docs/large-systems.md') : guide), command)
+      } else if (command.startsWith(prefix + 'link ') && !shown) {
+        assert.ok(printed.startsWith('https://relay.steamfield.io/playground/#'), command)
+      } else if (printed.startsWith('https://relay.steamfield.io/playground/#')) {
+        assert.deepEqual(await opened(printed), await opened(shown), command)
+      } else assert.equal(printed, shown, command)
     }
   })
+}
 
-test('the MCP settings on the agents page start a server with the tools it lists', () => {
-  const page = read('docs/agents.md')
-  const { command, args } = JSON.parse(fences(page, /^json$/)[0]).mcpServers.relay
-  const requests = [
-    {
-      id: 1,
-      method: 'initialize',
-      params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'docs', version: '1' } },
-    },
-    { method: 'notifications/initialized' },
-    { id: 2, method: 'tools/list' },
-  ]
-  // An app starts the server from a folder of its own, not from the project.
-  const { stdout, status, stderr } = spawnSync(
-    command,
-    args.map((arg) => arg.replace('/path/to/your/project', consumer)),
-    {
-      cwd: tmpdir(),
-      input: requests.map((request) => JSON.stringify({ jsonrpc: '2.0', ...request }) + '\n').join(''),
-      encoding: 'utf8',
-      timeout: 30_000,
-    },
-  )
-  assert.equal(status, 0, stderr)
-  const { result } = stdout.trim().split('\n').map((line) => JSON.parse(line)).find(({ id }) => id === 2)
-  const listed = [...page.matchAll(/^\| `(\w+)` \|/gm)].map(([, tool]) => tool)
-  assert.deepEqual(result.tools.map(({ name }) => name), listed)
-})
+for (const settings of fences(read('docs/agents.md'), /^json$/)) {
+  const { command, args } = JSON.parse(settings).mcpServers.relay
+  test('the ' + command + ' MCP settings start a server with the tools the agents page lists', () => {
+    const page = read('docs/agents.md')
+    const requests = [
+      {
+        id: 1,
+        method: 'initialize',
+        params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'docs', version: '1' } },
+      },
+      { method: 'notifications/initialized' },
+      { id: 2, method: 'tools/list' },
+    ]
+    // Resolve npx against the packed install. The absolute node path works from any folder.
+    const { stdout, status, stderr } = spawnSync(
+      command,
+      args.map((arg) => arg.replace('/path/to/your/project', consumer)),
+      {
+        cwd: command === 'npx' ? consumer : tmpdir(),
+        env: offline,
+        input: requests.map((request) => JSON.stringify({ jsonrpc: '2.0', ...request }) + '\n').join(''),
+        encoding: 'utf8',
+        timeout: 30_000,
+      },
+    )
+    assert.equal(status, 0, stderr)
+    const { result } = stdout.trim().split('\n').map((line) => JSON.parse(line)).find(({ id }) => id === 2)
+    const listed = [...page.matchAll(/^\| `(\w+)` \|/gm)].map(([, tool]) => tool)
+    assert.deepEqual(result.tools.map(({ name }) => name), listed)
+  })
+}
 
 test('the pages built from the publishing page show the story without scripts and play with them', async (context) => {
   for (const example of fences(publish, /^js run$/)) {

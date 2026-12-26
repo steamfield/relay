@@ -92,7 +92,7 @@ Publishing shows the source, including comments inside the fences. The text arou
 | Publishing as fixed files: numbered versions behind an unchanging address, a check on the expected version, an "unpublished changes" fingerprint, unpublish with a cache purge | Take the rules. The code that commits a version can't move, because it relies on one server process: an in-memory queue, and a rollback of every unfinished publish before each write (`openstudio:apps/api/src/publish/writer.ts`, `service.ts`). [Committing a version](#committing-a-version) replaces it |
 | Smaller parts of publishing: the cache purge (`purge.ts`), the storage interface (`storage.ts`), the limits (`quota.ts`), the "no longer available" page (`openstudio:packages/core/src/published-page.ts`), and the Cloudflare rules with a script that checks them live (`openstudio:deploy/publishing/`) | Take, with small changes |
 | Published files on `cdn.steamfield.io`, apart from the app | Take the idea, but on Relay's own host. See [Safety](#safety) |
-| Accounts on a server you run yourself, by invitation, with Better Auth and SQLite | Take Better Auth if the test in phase 0 passes. If not, its OpenID code (`openstudio:apps/api/src/accounts/oidc/`) is a start. Don't take invitations: Relay needs people to sign up by themselves |
+| Accounts on a server you run yourself, by invitation, with Better Auth and SQLite | Take Better Auth, [chosen by the owner](#decisions-for-the-owner). Don't take invitations: Relay needs people to sign up by themselves |
 | A routing Worker, a tunnel and a Docker server on the owner's machine | Don't take |
 
 The two products differ in three ways that matter here. A chart project can be 20 MB and carries data, fonts and map shapes, while Relay's limit is 32 KiB for each block. OpenStudio's demo is for invited members, while Relay wants strangers. And OpenStudio is meant to be self-hosted, which nobody has asked of Relay's library.
@@ -216,7 +216,7 @@ The site says today that diagrams stay in the browser. That stays true of Playgr
 Each can ship alone, and each has a reason to stop there.
 
 **0. Tests that decide the design.** One or two days.
-- Better Auth on a Worker with D1 and GitHub sign-in. We haven't confirmed that it supports D1. If it doesn't, use a small OAuth library and our own sessions.
+- Better Auth on our Worker: GitHub sign-in, sessions and deleting an account, end to end. Its code supports D1 directly, without interactive transactions, so leave its `transaction` option off.
 - Validating and rendering the 15-view shop and a mindmap in a Worker: CPU time, memory and size.
 - Two publishes of one diagram at the same moment, with a scheduled job and with a Durable Object.
 - A picture for social cards. Drawing one on a server is [an open question](agent-tools-hosted.md#do-this-first-a-one-day-test). If it fails, those cards show Relay's own picture.
@@ -249,6 +249,8 @@ There's no baseline, so these are guesses to argue with. They're counted from th
 3. **The host for published pages.** Recommended: a separate registered domain, bought before phase 2.
 4. **One account for Relay and OpenStudio.** Recommended: not now. Keep the account id our own, so the two can be joined later.
 5. **Who answers reports.** Phase 2 can't start without a name.
+
+Decided on 25 December 2026: **sign-in uses Better Auth**, not Clerk. Users and sessions stay in the same database as the diagrams, there's no other company holding them, and OpenStudio uses it too. Diagrams refer to our own user ID, and calls to Better Auth stay in one module, so it can be replaced.
 
 ## Review
 

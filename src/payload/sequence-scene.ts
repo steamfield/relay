@@ -2,13 +2,13 @@
 import { oneOf, record } from './check.js'
 import { geometryFields } from './geometry.js'
 import { sequenceLimits } from './limits.js'
-import { accessible, sceneFields, type SceneType } from './scene.js'
+import { accessible, nodeFields, sceneFields, type SceneType } from './scene.js'
 import { checkSequence, sequenceRule } from './sequence.js'
 import { sequenceGeometry } from './sequence-geometry.js'
 
 export const sequenceScene: SceneType = {
   rule: record({
-    ...sceneFields(sequenceLimits, record({ ...geometryFields(sequenceLimits), sequence: sequenceGeometry }), 'sequence'),
+    ...sceneFields(sequenceLimits, record({ ...geometryFields(sequenceLimits), sequence: sequenceGeometry }), 'sequence', record(nodeFields)),
     type: oneOf('sequence'),
     sequence: sequenceRule,
     accessible,

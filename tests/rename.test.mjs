@@ -299,7 +299,7 @@ const refused = [
     fence('a --> b', '%%@view shop "Shop"'),
     'shop',
     'a',
-    'a'.repeat(81),
+    'a'.repeat(301),
     ['E_LIMIT', 'a', undefined],
   ],
 ]

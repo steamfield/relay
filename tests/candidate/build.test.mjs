@@ -44,10 +44,10 @@ test('one commit builds the same candidate twice, including the relay command', 
   assert.deepEqual(names, [
     'AUTHOR-GUIDE.md',
     'manifest.json',
-    'relay-diagrams-0.1.0.vsix',
+    'relay-diagrams-0.2.0.vsix',
     'relay-example-site.zip',
     'relay-web.zip',
-    'steamfield-relay-0.1.0.tgz',
+    'steamfield-relay-0.2.0.tgz',
   ])
   assert.deepEqual(readdirSync(second).sort(), names)
   for (const name of names) assert.deepEqual(readFileSync(join(second, name)), readFileSync(join(first, name)), name)

@@ -17,12 +17,12 @@ async function expectLink(url: string, address: string, markdown: string) {
   expect(decoded.ok && decoded.value).toBe(markdown);
 }
 
-test("link prints just the address, without its query or old hash and excluding prose and unmarked diagrams", async () => {
+test("link prints just the address, without its query or old hash and excluding prose but keeping ordinary diagrams", async () => {
   const cwd = await folder({ "shop.md": stdin });
   const printed = await relay(["link", "shop.md"], { cwd, env });
   const url = printed.stdout.trim();
   expect(printed).toEqual({ code: 0, stdout: `${url}\n`, stderr: "" });
-  await expectLink(url, base, diagram);
+  await expectLink(url, base, `${diagram}\n---\n\n${plain}`);
 });
 
 test("link refuses a file with errors even when another diagram works", async () => {
@@ -37,7 +37,7 @@ test("link refuses a file with errors even when another diagram works", async ()
 });
 
 test("open reports a missing Relay diagram as a JSON document error", async () => {
-  const printed = await relay(["open", "-", "--json"], { env, stdin: plain });
+  const printed = await relay(["open", "-", "--json"], { env, stdin: "# Notes" });
   expect(printed.code).toBe(1);
   expect(printed.stderr).toBe("");
   expect(JSON.parse(printed.stdout)).toEqual({
@@ -45,7 +45,7 @@ test("open reports a missing Relay diagram as a JSON document error", async () =
     error: {
       code: "NotLinkable",
       message: "stdin has no Relay diagram.",
-      repair: "Add %%@relay 1 to a mermaid fence.",
+      repair: "Add a mermaid fence with a diagram Relay draws.",
     },
   });
 });
@@ -114,7 +114,7 @@ test("open passes the reported address to the browser exactly once", async () =>
   expect(printed.code).toBe(0);
   expect(printed.stderr).toBe("");
   const json = JSON.parse(printed.stdout);
-  await expectLink(json.url, address, diagram);
+  await expectLink(json.url, address, `${diagram}\n---\n\n${plain}`);
   expect(json).toEqual({ ok: true, url: json.url, length: json.url.length, long: false });
   expect(opened).toEqual([[json.url]]);
 });
@@ -133,5 +133,37 @@ test("open exits 2 and gives the address to open manually when the browser fails
     stdout: "",
     stderr: `relay: Relay could not open your browser. Open this yourself: ${url}\n`,
   });
-  await expectLink(url, base, diagram);
+  await expectLink(url, base, `${diagram}\n---\n\n${plain}`);
+});
+
+const crowd = Array.from({ length: 14 }, (_, i) =>
+  Array.from({ length: i }, (_, j) => `p${j} -->|${"W".repeat(80)}| p${i}`),
+)
+  .flat()
+  .join("\n");
+
+test.each([
+  ["can't be read", "a[Shop --> b"],
+  ["can't be laid out", crowd],
+])("link notes an ordinary diagram that %s and omits it from the address", async (_, graph) => {
+  const cwd = await folder({
+    "shop.md": `${plain}\nText.\n\n~~~mermaid\nflowchart LR\n${graph}\n~~~\n`,
+  });
+  const printed = await relay(["link", "shop.md"], { cwd, env });
+  const url = printed.stdout.trim();
+  expect(printed).toEqual({
+    code: 0,
+    stdout: `${url}\n`,
+    stderr: "Left out 1 diagram that Relay can’t draw.\n",
+  });
+  await expectLink(url, base, plain);
+});
+
+test("link says when Relay can't draw the only diagram", async () => {
+  const cwd = await folder({ "bad.md": "~~~mermaid\nflowchart LR\na[Shop --> b\n~~~\n" });
+  expect(await relay(["link", "bad.md"], { cwd, env })).toEqual({
+    code: 1,
+    stdout: "",
+    stderr: "relay: Relay can’t draw the diagrams in bad.md. Run relay check bad.md.\n",
+  });
 });

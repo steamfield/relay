@@ -7,6 +7,8 @@ import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 
+import { buildLocalPage } from "../../scripts/web/local.mjs";
+
 const project = resolve(import.meta.dirname, "../..");
 const output = join(project, "dist/cli");
 // esbuild is the library's own build dependency, so there is one version of it.
@@ -34,7 +36,9 @@ const { metafile } = await build({
 for (const guide of ["author-guide.md", "large-systems.md"])
   await copyFile(join(project, "docs", guide), join(output, "guide", guide));
 await mkdir(join(project, ".qa"), { recursive: true });
+const preview = await buildLocalPage({ output: join(project, "dist/preview") });
+const inputs = new Set([...Object.keys(metafile.inputs), ...preview]);
 await writeFile(
   join(project, ".qa/cli-inputs.json"),
-  `${JSON.stringify(Object.keys(metafile.inputs).sort(), null, 2)}\n`,
+  `${JSON.stringify([...inputs].sort(), null, 2)}\n`,
 );

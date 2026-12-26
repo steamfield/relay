@@ -19,7 +19,7 @@ import {
   type Rule,
 } from './check.js'
 import { mostWrites, type Limits } from './limits.js'
-import { flag } from './views.js'
+import { flag, mark } from './views.js'
 
 const state = oneOf('idle', 'running', 'waiting', 'done', 'failed')
 const detail = text(40, true)
@@ -40,7 +40,6 @@ const transfer = record({
   tone: oneOf('', 'attention', 'blocked'),
   length: oneOf(1),
 })
-const mark = optional(oneOf(true))
 
 /** The story of a view, with the neighborhoods and the text version made from it. */
 export function storyFields({ parts, links, story: most }: Limits, type?: View['type']) {

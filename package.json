@@ -1,6 +1,6 @@
 {
   "name": "@steamfield/relay",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Makes Mermaid diagrams well designed, interactive and animated. You write them in Markdown, with a few extra lines for the animation.",
   "keywords": [
     "mermaid",
@@ -105,10 +105,13 @@
     "unified": "11.0.5"
   },
   "devDependencies": {
+    "@shikijs/langs": "4.8.2",
     "esbuild": "0.25.5",
     "playwright-core": "1.63.0",
     "rehype-stringify": "10.0.1",
     "remark-rehype": "11.1.2",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vscode-oniguruma": "2.0.1",
+    "vscode-textmate": "9.4.1"
   }
 }

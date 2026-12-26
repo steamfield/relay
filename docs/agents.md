@@ -10,10 +10,10 @@ An agent that misspells a part's name, for example, gets the line it's on and th
 
 ## Install the skill
 
-Claude Code, Codex and other agents that run commands need only the skill. In a project where you [installed Relay](getting-started.md#install-it), run:
+Claude Code, Codex and other agents that run commands need only the skill. With Node 24 or newer, run this in your project.
 
 ```sh
-npx @steamfield/relay skill install --project
+npx -y @steamfield/relay skill install --project
 ```
 
 ```text
@@ -21,13 +21,28 @@ Installed /Users/you/shop/.claude/skills/relay/SKILL.md
 Installed /Users/you/shop/.agents/skills/relay/SKILL.md
 ```
 
-Commit both files and your teammates' agents have it too. Without `--project`, the skill goes in your home folder and works in every project. If you've edited the skill, a later install stops and leaves your version alone unless you add `--force`.
+The paths above are examples. Add `--print` to read the skill without writing files. Commit both files and your teammates' agents have it too. Without `--project`, the skill goes in your home folder and works in every project. If you've edited the skill, a later install stops and leaves your version alone unless you add `--force`.
 
-Then ask for a drawing in your own words, such as "draw how a refund works in docs/refunds.md". The agent reads the author guide, writes the diagram, checks it and looks at the pictures. For the pictures it needs Chrome or Edge on your computer.
+The command and MCP tools read ordinary Mermaid. Add `%%@relay 1` only for steps, view names and other `%%@` lines. Ask the agent to [check the files](command.md), fix warnings as well as errors in diagrams it changes, and check again.
+
+Ask for a drawing in your own words, such as "draw how a refund works in docs/refunds.md". The agent reads the author guide, writes the diagram, checks it and looks at the pictures. For the pictures it needs Chrome or Edge on your computer.
 
 ## Connect an app over MCP
 
-An app that can't run commands, such as Claude Desktop, can use the same tools from an MCP server on your computer. Install Relay in a folder, then add this to the app's MCP settings with the full path to that folder:
+An app that can't run commands, such as Claude Desktop, can use the same tools from an MCP server on your computer. Add this to the app's MCP settings to run `npx -y @steamfield/relay mcp`.
+
+```json
+{
+  "mcpServers": {
+    "relay": {
+      "command": "npx",
+      "args": ["-y", "@steamfield/relay", "mcp"]
+    }
+  }
+}
+```
+
+If the app can't find `npx`, [install Relay](getting-started.md#install-it) in a project and use this instead. Replace `/path/to/your/project` with its full path.
 
 ```json
 {

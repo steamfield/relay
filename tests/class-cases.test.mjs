@@ -36,17 +36,16 @@ const exceptions = {
   ...each(Array.from({ length: 100 }, (_, index) => spec(36 + index)), noClasses),
   // Class1 is written in all four namespaces and belongs to the last, so the first three are empty.
   [spec(344)]: ['E_UNSUPPORTED', /^Namespace[123]$/],
-  // A label with a tag, which Relay refuses in every type of diagram.
-  'class-cases/line separators 13': ['E_UNSUPPORTED', '<b class="x">y</b>'],
   // The backtick never closes, so the name holds the line break after it.
   'class-cases/lexer case 18': ['E_UNSUPPORTED', '`A'],
   // Mermaid keeps the first `;` as part of the color, and it isn't a color Relay can read.
   'class-cases/lexer case 21': ['E_SYNTAX', '#f00;stroke:#0f0'],
 }
 
-/** The only entities and line breaks in these cases, and no blanks around a line. */
+/** The only entities, line breaks and formatting tag in these cases, and no blanks around a line. */
 const shown = (text) =>
   text
+    .replaceAll("<b class='x'>y</b>", 'y')
     .replaceAll('&#35;', '#')
     .replaceAll('&quot;', '"')
     .replaceAll('&#9829;', '♥')
@@ -212,5 +211,5 @@ test('every class diagram of Mermaid’s that Relay reads is drawn', async () =>
     const compiled = await compile(source)
     if (!compiled.ok) failed.push([id, compiled.diagnostics[0].message])
   }
-  assert.deepEqual([drawn.length, failed], [313, []])
+  assert.deepEqual([drawn.length, failed], [314, []])
 })

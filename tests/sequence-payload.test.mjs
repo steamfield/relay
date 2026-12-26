@@ -124,7 +124,7 @@ rejects(scene, [
   ['a route ending off its phone lifeline', (s) => move(s.layouts.compact.routes[0], 1, 156)],
   ['a route on the wrong lifelines', (s) => s.layouts.wide.routes[0].points.reverse()],
   ['changed message text', (s) => (s.layouts.compact.routes[0].label.lines = ['Pay for', 'two orders'])],
-  ['81 characters in a message', (s) => (s.edges[0].label = 'a'.repeat(81))],
+  ['301 characters in a message', (s) => (s.edges[0].label = 'a'.repeat(301))],
 ])
 
 rejects(detailed, [
@@ -355,10 +355,10 @@ function caption(s, length) {
 }
 
 test('a written caption can have 140 characters', () => roundTrip(changed(checkout, (s) => caption(s, 140))))
-test('an automatic caption can have 1600 characters', () => {
-  roundTrip(changed(automaticScene(1), (s) => caption(s, 1600)))
+test('an automatic caption can have 2807 characters', () => {
+  roundTrip(changed(automaticScene(1), (s) => caption(s, 2807)))
 })
-rejects(automaticScene(1), [['1601 characters in a made caption', (s) => caption(s, 1601)]])
+rejects(automaticScene(1), [['2808 characters in a made caption', (s) => caption(s, 2808)]])
 rejects(flow, [
   ['a whole still flag in a flowchart', (s) => (s.story.whole = true)],
   ['automatic steps in a flowchart', (s) => (s.story.automatic = true)],

@@ -149,8 +149,11 @@ export function checkSyntax(
   const range = visible(text, code, opening ?? problem.range)
   if (limits.has(problem.code))
     fail('E_LIMIT', locate(range), 'Too many nodes, links or nested groups.', 'Split the explanation.')
+  const fix = repair(problem, source.slice(range.start, range.end))
   const message = problem.message.replace(/\s*\n\s*/g, ' ')
-  fail('E_SYNTAX', locate(range), message, repair(problem, source.slice(range.start, range.end)))
+  // Mermaid ends some messages with the repair, which readers get right after it.
+  const repeated = message.replaceAll('`', '').endsWith('. ' + fix)
+  fail('E_SYNTAX', locate(range), repeated ? message.slice(0, message.lastIndexOf('. ') + 1) : message, fix)
 }
 
 /**

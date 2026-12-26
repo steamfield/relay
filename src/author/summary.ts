@@ -3,7 +3,7 @@ import { success, type Diagram, type PictureKind, type Result } from '../contrac
 import type { Fit } from '../layout/fit.js'
 import { contentsOf, isOwnPart } from '../parts.js'
 import { prepareDocument, type PreparedView, type Publication } from '../publish/prepare.js'
-import { DEFAULT_WIDTH, type Finding } from '../publish/checks.js'
+import { DEFAULT_WIDTH, type Finding, type PublishOptions } from '../publish/checks.js'
 import { windowFor } from '../render/window.js'
 
 /** The widest drawing that fits a phone inside its page margins. */
@@ -94,8 +94,14 @@ export function summarize({ width, roots, report }: Publication): Summary {
 /**
  * Prepares every Relay diagram in a document and sums it up. A document with errors still succeeds,
  * with the errors among its findings. Only input that can't be read as a document fails.
+ *
+ * @param settings - `plain: 'warn'` checks ordinary Mermaid fences too, with only warnings for what's wrong in them.
  */
-export async function checkMarkdown(markdown: string, column = DEFAULT_WIDTH): Promise<Result<Summary>> {
-  const prepared = await prepareDocument(markdown, { width: column })
+export async function checkMarkdown(
+  markdown: string,
+  column = DEFAULT_WIDTH,
+  { plain }: Pick<PublishOptions, 'plain'> = {},
+): Promise<Result<Summary>> {
+  const prepared = await prepareDocument(markdown, { width: column, ...(plain !== undefined && { plain }) })
   return prepared.ok ? success(summarize(prepared.value)) : prepared
 }

@@ -23,7 +23,7 @@ Open [Playground](https://relay.steamfield.io/playground/) and paste a Mermaid d
 
 ## Install it
 
-You need Node 24 or newer. In a new folder, run `npm init -y` first.
+You need Node 24 or newer. The commands below work without installing Relay first. To use the library in code, install it in your project. In a new folder, run `npm init -y` first.
 
 ```sh
 npm install @steamfield/relay
@@ -48,12 +48,12 @@ flowchart LR
 ```
 ````
 
-The first two lines in the fence are ordinary Mermaid. The `%%@` lines are for Relay, and other Mermaid viewers skip them as comments. `%%@relay 1` tells Relay to draw this fence, `%%@step` starts a step with its caption, and `%%@send` moves a message along a link.
+The first two lines in the fence are ordinary Mermaid. The `%%@` lines are for Relay, and other Mermaid viewers skip them as comments. `%%@relay 1` introduces the commands, `%%@step` starts a step with its caption, and `%%@send` moves a message along a link.
 
 ## Check it
 
 ```sh
-npx @steamfield/relay check checkout.md
+npx -y @steamfield/relay check checkout.md
 ```
 
 ```text
@@ -67,7 +67,7 @@ The diagram starts on line 3. It's drawn 752 by 83 pixels on a wide page and 168
 ## Look at it
 
 ```sh
-npx @steamfield/relay sheet checkout.md --out drawings
+npx -y @steamfield/relay sheet checkout.md --out drawings
 ```
 
 ```text
@@ -81,7 +81,7 @@ drawings/index.html
 Open `drawings/index.html` in a browser to see the drawing. The steps don't play on that page. They do in Playground, and this prints an address that opens your diagram there:
 
 ```sh
-npx @steamfield/relay link checkout.md
+npx -y @steamfield/relay link checkout.md
 ```
 
 ```text
@@ -102,4 +102,4 @@ Send it to a colleague and they can press play without installing anything. The 
 | Use your team's colors | [Use your own colors](colors.md) |
 | Fail a CI job on a broken diagram | [The relay command](command.md) |
 | Have Claude Code or Codex draw for you | [Use Relay with a coding agent](agents.md) |
-| See the drawing while you edit | [Preview in VS Code](vscode.md) |
+| See the drawing while you edit | [Preview in VS Code and Cursor](vscode.md) |

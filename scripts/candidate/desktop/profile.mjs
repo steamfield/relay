@@ -22,9 +22,9 @@ async function prepareDriver(root) {
     join(driver, 'package.json'),
     JSON.stringify({
       name: 'relay-desktop-driver',
-      publisher: 'relay-local',
+      publisher: 'steamfield',
       version: '0.0.1',
-      engines: { vscode: '^1.150.0' },
+      engines: { vscode: '^1.128.0' },
       activationEvents: ['*'],
       main: './extension.cjs',
       capabilities: { untrustedWorkspaces: { supported: true } },

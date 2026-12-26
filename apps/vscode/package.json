@@ -2,16 +2,19 @@
   "name": "relay-diagrams",
   "displayName": "Relay Diagrams",
   "description": "Read, inspect and export animated diagrams in Markdown beside the editor.",
-  "publisher": "relay-local",
-  "version": "0.1.0",
+  "publisher": "steamfield",
+  "version": "0.2.0",
   "engines": {
-    "vscode": "^1.150.0"
+    "vscode": "^1.128.0"
   },
   "categories": [
     "Visualization",
     "Other"
   ],
   "main": "./host.cjs",
+  "activationEvents": [
+    "onLanguage:markdown"
+  ],
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": true
@@ -21,19 +24,35 @@
     }
   },
   "contributes": {
+    "grammars": [
+      {
+        "scopeName": "markdown.relay.codeblock",
+        "path": "./syntaxes/relay.json",
+        "injectTo": [
+          "text.html.markdown"
+        ]
+      }
+    ],
+    "snippets": [
+      {
+        "language": "markdown",
+        "path": "./snippets/relay.json"
+      }
+    ],
     "commands": [
       {
         "command": "relay.openSidePreview",
         "title": "Open Side Preview",
         "category": "Relay",
-        "icon": "$(open-preview)",
-        "enablement": "editorLangId == markdown"
+        "icon": {
+          "light": "./icons/light.svg",
+          "dark": "./icons/dark.svg"
+        }
       },
       {
         "command": "relay.showAllViews",
         "title": "Show All Views",
-        "category": "Relay",
-        "enablement": "editorLangId == markdown"
+        "category": "Relay"
       },
       {
         "command": "relay.insertDiagram",
@@ -47,12 +66,38 @@
         "category": "Relay"
       }
     ],
+    "submenus": [
+      {
+        "id": "relay.file",
+        "label": "Relay"
+      }
+    ],
     "menus": {
       "editor/title": [
         {
           "command": "relay.openSidePreview",
-          "when": "editorLangId == markdown",
+          "when": "resourceLangId == markdown",
           "group": "navigation@5"
+        },
+        {
+          "command": "relay.showAllViews",
+          "when": "resourceLangId == markdown",
+          "group": "1_relay"
+        }
+      ],
+      "explorer/context": [
+        {
+          "submenu": "relay.file",
+          "when": "resourceLangId == markdown",
+          "group": "navigation@9"
+        }
+      ],
+      "relay.file": [
+        {
+          "command": "relay.openSidePreview"
+        },
+        {
+          "command": "relay.showAllViews"
         }
       ]
     },

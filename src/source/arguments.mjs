@@ -3,8 +3,10 @@ import { unknownTask } from './gantt/problems.js'
 import { plain, fail } from './syntax.mjs'
 import { encoded, isWritten } from '../links.js'
 import { readPath, segment, spelledId, spelledPath } from '../paths.js'
-const commands = new Set('relay view summary legend kind subtitle rows same poster step send then owner state'.split(' '))
-const allowed = {
+/** Every command of the language. `take` is only for a sequence, and `changes` only for a Gantt chart. */
+export const commands = new Set('relay view summary legend kind subtitle rows same poster step send then owner state take changes'.split(' '))
+/** The fixed choices a command accepts. */
+export const allowed = {
   kind: ['service', 'client', 'worker', 'queue', 'host', 'gateway', 'external'],
   state: ['idle', 'running', 'waiting', 'done', 'failed'],
   send: ['attention', 'blocked'],
@@ -36,7 +38,7 @@ export function refuseUnknown(name, span, sequence, plan = false) {
     fail('E_UNSUPPORTED', span(3, name.length),
       'Only a task in a Gantt chart can say what it changes.', 'Remove this command.')
   }
-  if (!commands.has(name) && !(sequence && name === 'take'))
+  if (!commands.has(name) || (name === 'take' && !sequence))
     fail('E_UNSUPPORTED', span(3, name.length), 'Unknown Relay command.', 'Use a documented Relay command.')
 }
 

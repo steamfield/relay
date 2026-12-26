@@ -1,14 +1,15 @@
 /** Compile editor requests away from the extension thread. */
 import { parentPort } from 'node:worker_threads'
-import { partAt, renamePart, renderSheet } from '@steamfield/relay/author'
+import { completionsAt, explainAt, partAt, renamePart, renderSheet } from '@steamfield/relay/author'
 import { compileDocument } from '@steamfield/relay/markdown'
+import { prepareDocument } from '@steamfield/relay/publish'
 import { renderMarkdown } from '@steamfield/relay/reader'
 import { validateDocument } from '@steamfield/relay/validate'
 import { parse } from '@steamfield/relay/source'
 import { prose } from '../../../dist/reader/prose.mjs'
 import { cursorTarget, revised } from './protocol.mjs'
 
-const reading = { instanceId: 'editor', plain: true }
+const reading = { instanceId: 'editor', plain: 'warn' }
 const refusal = ({ message, repair }) => ({ refused: message + ' ' + repair })
 
 const aboutColors = ({ location }) => !!location?.startsWith('colors')
@@ -36,6 +37,12 @@ function previewHtml({ document, roots, diagnostics, html }, theme) {
   if (!notes.length) return html
   const palette = roots[0]?.views[0].scene.palette
   return prose(document, roots, [...diagnostics, ...notes], { theme, palette })
+}
+
+async function problems({ text, width }) {
+  const prepared = await prepareDocument(text, { plain: 'warn', width })
+  if (prepared.ok) return { findings: prepared.value.report.diagnostics }
+  return { findings: prepared.diagnostics.map(({ cause, ...item }) => item) }
 }
 
 async function preview({ text, theme, width, colors }) {
@@ -77,7 +84,7 @@ function missingId(document, offset, partHint) {
 
 /** The part under the cursor. Nothing outside a diagram, so another extension can rename there. */
 function part({ text, offset }) {
-  const document = compileDocument(text)
+  const document = compileDocument(text, { mode: 'warn' })
   if (!document.ok) return refusal(document.diagnostics[0])
   const { root, view, id, range } = partAt(document.value, offset) ?? {}
   if (range) return { part: { root, view, id }, range }
@@ -90,7 +97,7 @@ function part({ text, offset }) {
 }
 
 function rename({ text, offset, next }) {
-  const document = compileDocument(text)
+  const document = compileDocument(text, { mode: 'warn' })
   if (!document.ok) return refusal(document.diagnostics[0])
   const target = partAt(document.value, offset)
   if (!target) return missingId(document.value, offset, 'Put the cursor on the ID of a part.')
@@ -105,7 +112,7 @@ function repairChoice(text, item) {
   for (const value of item.expected) {
     const proposal = revised(text, item, value)
     if (!proposal) continue
-    const check = validateDocument(proposal, { plain: true })
+    const check = validateDocument(proposal, { plain: 'warn' })
     if (!check.ok || check.value.status !== 'valid') continue
     if (choice !== undefined) return
     choice = value
@@ -117,7 +124,10 @@ function repair({ text, items }) {
   return { choices: items.map((item) => repairChoice(text, item)) }
 }
 
-const jobs = { preview, sheet, part, rename, repair }
+const complete = ({ text, offset }) => ({ items: completionsAt(text, offset) })
+const explain = ({ text, offset }) => ({ explanation: explainAt(text, offset) })
+
+const jobs = { problems, preview, sheet, part, rename, repair, complete, explain }
 
 // Each worker belongs to a single panel or feature. Never run the layout engine on VS Code's extension thread.
 parentPort.on('message', async ({ op, ticket, ...input }) => {

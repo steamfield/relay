@@ -9,7 +9,8 @@ export const DEFAULT_WIDTH = 1088
 
 export interface ValidationOptions {
   instanceId?: string
-  plain?: boolean
+  /** Reads ordinary Mermaid fences too. With `'warn'`, a problem in one of them is only a warning. */
+  plain?: boolean | 'warn'
   host?: Host
 }
 export interface PublishOptions extends ValidationOptions {
@@ -61,8 +62,10 @@ export function options(input: unknown, publish = false): Result<CheckedOptions>
       )
     if (host !== undefined && host !== 'remark' && host !== 'markdown-it')
       return invalid('Unknown Markdown host.', 'Choose remark or markdown-it.')
-    if ([plain, strict].some((item) => item !== undefined && typeof item !== 'boolean'))
+    if (strict !== undefined && typeof strict !== 'boolean')
       return invalid('Invalid selection or build policy.', 'Use true or false for each flag.')
+    if (plain !== undefined && plain !== 'warn' && typeof plain !== 'boolean')
+      return invalid('Invalid selection or build policy.', "Use true, false or 'warn' for plain.")
     if (signal !== undefined) {
       if (!(signal instanceof AbortSignal) || Object.hasOwn(signal, 'aborted'))
         return invalid('Invalid cancellation signal.', 'Pass an AbortController signal.')

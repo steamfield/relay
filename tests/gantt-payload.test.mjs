@@ -504,10 +504,10 @@ for (const [name, input] of [
     Object.assign(d.tasks[1], { view: 'shop.api%2Ev2', paths: ['shop.api%2Ev2.delivery'] })
   })],
   // A character outside the basic plane counts as one, as it does in a scene.
-  ['names of 80 characters', changed(data, (d) => {
-    d.title = '🌳'.repeat(80)
-    Object.assign(d.tasks[1], { name: 'n'.repeat(80), place: 'p'.repeat(80) })
-    d.tasks[1].parts[0].name = 'd'.repeat(80)
+  ['an 80-character task and 300-character names', changed(data, (d) => {
+    d.title = '🌳'.repeat(300)
+    Object.assign(d.tasks[1], { name: 'n'.repeat(80), place: 'p'.repeat(300) })
+    d.tasks[1].parts[0].name = 'd'.repeat(300)
   })],
 ])
   test('a page’s data survives writing and reading with ' + name, () => survives(input))
@@ -551,11 +551,11 @@ unreadable(data, [
   ['a field it doesn’t know for today', (d) => (d.today.now = '2027-01-12')],
   ['no title at all', (d) => delete d.title],
   ['a title that isn’t text', (d) => (d.title = 7)],
-  ['a title of 81 characters', (d) => (d.title = long)],
+  ['a title of 301 characters', (d) => (d.title = 'x'.repeat(301))],
   ['a task’s name of 81 characters', (d) => (d.tasks[0].name = long)],
   ['dates of 81 characters', (d) => (d.tasks[0].when = long)],
-  ['a part’s name of 81 characters', (d) => (d.tasks[0].parts[0].name = long)],
-  ['a place of 81 characters', (d) => (d.tasks[1].place = long)],
+  ['a part’s name of 301 characters', (d) => (d.tasks[0].parts[0].name = 'x'.repeat(301))],
+  ['a place of 301 characters', (d) => (d.tasks[1].place = 'x'.repeat(301))],
   ['a plan at a path that isn’t one', (d) => (d.path = 'checkout.')],
   ['a view at a path that isn’t one', (d) => (d.tasks[0].view = 'shop payments')],
   ['a broken escape in a path', (d) => (d.tasks[0].paths[0] = 'shop.%zz')],

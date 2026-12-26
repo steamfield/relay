@@ -16,29 +16,44 @@ const playgroundAddress = Effect.fnUntraced(function* () {
   return yield* new NoPlayground(playground);
 });
 
-/** Fails unless every diagram in the file draws, because the person opening the link can't fix it. */
+/** Requires a drawable diagram and no errors in marked fences. */
 const checked = Effect.fnUntraced(function* (file: string) {
   const { name, markdown } = yield* (yield* Source).read(file);
   const { checkMarkdown } = yield* author;
-  const summary = yield* accepted(yield* Effect.promise(() => checkMarkdown(markdown)), unusable);
+  const summary = yield* accepted(
+    yield* Effect.promise(() => checkMarkdown(markdown, undefined, { plain: "warn" })),
+    unusable,
+  );
   const errors = summary.findings.filter(({ severity }) => severity === "error").length;
   if (errors)
     return yield* new NotLinkable({
       message: `${name} has ${errors} error${errors === 1 ? "" : "s"}.`,
       repair: `Run relay check ${file}.`,
     });
-  if (!summary.valid)
+  if (summary.valid && !summary.diagrams.length)
+    return yield* new NotLinkable({
+      message: `Relay can’t draw the diagrams in ${name}.`,
+      repair: `Run relay check ${file}.`,
+    });
+  if (!summary.diagrams.length)
     return yield* new NotLinkable({
       message: `${name} has no Relay diagram.`,
-      repair: "Add %%@relay 1 to a mermaid fence.",
+      repair: "Add a mermaid fence with a diagram Relay draws.",
     });
-  return markdown;
+  return { markdown, findings: summary.findings };
 });
 
 const makeLink = Effect.fnUntraced(function* (file: string) {
   const playground = yield* playgroundAddress();
-  const markdown = yield* checked(file);
-  const made = yield* accepted(yield* Effect.promise(() => linkTo(playground, markdown)), unusable);
+  const { markdown, findings } = yield* checked(file);
+  const { omitted, ...made } = yield* accepted(
+    yield* Effect.promise(() => linkTo(playground, markdown, findings)),
+    unusable,
+  );
+  if (omitted)
+    yield* (yield* Output).note(
+      `Left out ${omitted} diagram${omitted === 1 ? "" : "s"} that Relay can’t draw.`,
+    );
   if (made.long)
     yield* (yield* Output).note(
       `The link has ${made.length} characters, and some chat apps cut long links.`,

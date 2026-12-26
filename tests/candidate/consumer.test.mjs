@@ -21,7 +21,7 @@ const entries = {
   './layout': ['layout'],
   './link': ['LONG_LINK', 'decodeLink', 'diagramsOf', 'encodeLink', 'isLink'],
   './markdown': ['compileDocument', 'editBlock', 'editToken', 'tokenAt'],
-  './author': ['checkMarkdown', 'describe', 'drawView', 'partAt', 'partsNamed', 'renamePart', 'renderSheet', 'summarize'],
+  './author': ['checkMarkdown', 'completionsAt', 'describe', 'drawView', 'explainAt', 'partAt', 'partsNamed', 'renamePart', 'renderSheet', 'summarize'],
   './payload': ['decodeIndex', 'decodeScene', 'encodeIndex', 'encodeScene', 'validateScene'],
   './render': ['renderFigure', 'renderSvg'],
   './figure.css': 'file',
@@ -372,5 +372,5 @@ test('npm refuses the library on a Node version below its engines range', (t) =>
   assert.equal(supported.status, 0, supported.stderr)
   const refused = install({ NODE_OPTIONS: `--require=${preload}` })
   assert.notEqual(refused.status, 0)
-  assert.match(refused.stderr, /EBADENGINE[\s\S]*@steamfield\/relay@0\.1\.0[\s\S]*"node":">=24"[\s\S]*"node":"v23\.11\.0"/)
+  assert.match(refused.stderr, /EBADENGINE[\s\S]*@steamfield\/relay@0\.2\.0[\s\S]*"node":">=24"[\s\S]*"node":"v23\.11\.0"/)
 })
