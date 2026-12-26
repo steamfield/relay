@@ -297,7 +297,7 @@ Test cases:
 - Every command in the docs starts with `npx -y @steamfield/relay`, runs as written, and prints what the docs show.
 - The docs name every command, option, extension feature and limit that exists, and none that doesn't.
 - Every diagram and link in the docs works, as `tests/docs.test.mjs` checks.
-- In Firefox and WebKit, Playground draws, plays a step, copies its Markdown and its picture, and downloads both.
+- In Firefox and WebKit, Playground draws, plays a step, copies its Markdown and its link, and downloads the drawing and the Markdown.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -325,13 +325,14 @@ The version number, `AGENTS.md`, `tracker.md` and `roadmap.md` are changed inlin
 #### Lane b brief: Playground in Firefox and WebKit
 
 - Goal: a test for each engine that a person's first minutes in Playground work: it draws, plays, copies and downloads.
-- Behavior: `tests/browsers.test.mjs` runs in Firefox and WebKit as `tests/playground-link.test.mjs` does, with the same rule for an engine that isn't installed. Assert what a person gets: the text pasted into a field, the picture's type and size, and the content of the downloaded files. Neither engine takes Playwright's clipboard permissions, so paste for real where the engine allows it, and say in the report where it doesn't.
+- Behavior: `tests/browsers.test.mjs` runs in Firefox and WebKit as `tests/playground-link.test.mjs` does, with the same rule for an engine that isn't installed. Assert what a person gets: the text pasted into a field, the diagram a copied link opens, and the content of the downloaded files. Neither engine takes Playwright's clipboard permissions, so paste for real where the engine allows it, and say in the report where it doesn't.
 - A failure in the product is a finding, not a reason to weaken the test. Report it with the engine, the step and the error.
 - Mutations: the Markdown button copies nothing; the SVG download is empty.
 - Out of scope: phones, screen readers, Chromium.
 
 ## Log
 
+- Lane 4b's brief asked for a copied picture, which Playground doesn't offer. It tests the copied link instead.
 - Lane 4b started before phase 3 was tagged, because it only adds a test file.
 - Phase 2 review: six findings, all held and fixed. A mistake in one fence hid the suggestions in the views inside it, highlighting colored prose and labels, 50 ordinary diagrams stopped completion, a hover stopped a completion, and two tests couldn't fail. The gate also found that completion loaded a Markdown parser when the extension starts.
 - Phase 2, on landing: problems stay listed until the next answer, and a Gantt chart isn't offered `legend`. One landing page test failed with `ERR_NETWORK_CHANGED`, which is the host's network; it was run again.
