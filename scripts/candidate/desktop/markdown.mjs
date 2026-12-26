@@ -10,7 +10,7 @@ import assert from 'node:assert/strict'
 export async function markdown({ request, side }, stage, enabled, report) {
   await request('relay-walkthrough.md')
   await request('markdown.showPreviewToSide')
-  const frame = await side(enabled ? '[data-relay-fence] figure[data-type=sequence]' : 'svg[aria-roledescription=sequence]')
+  const frame = await side(enabled ? '[data-relay-fence^=sequenceDiagram] figure' : 'svg[aria-roledescription=sequence]')
   const diagrams = await frame
     .locator('svg[aria-roledescription], figure.relay-figure')
     .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-roledescription') ?? 'relay'))
