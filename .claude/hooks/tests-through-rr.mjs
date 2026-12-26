@@ -2,10 +2,9 @@
  * Stops a coding agent from running tests on this machine when rr can run them on `prod`, and names the command to use.
  * Claude Code and Codex both run it before a shell command. Without rr or that host, everything is allowed.
  */
-import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { delimiter, join } from 'node:path'
 
 const local = [
   /^node\s(?:.*\s)?--test(?:\s|$)/,
@@ -30,12 +29,12 @@ function commandsOf(line) {
 }
 
 function hasHost() {
-  try {
-    execFileSync('rr', ['--version'], { stdio: 'ignore' })
-    return /^\s+prod:/m.test(readFileSync(join(homedir(), '.rr/config.yaml'), 'utf8'))
-  } catch {
-    return false
-  }
+  const config = join(homedir(), '.rr/config.yaml')
+  return (
+    process.env.PATH.split(delimiter).some((folder) => existsSync(join(folder, 'rr'))) &&
+    existsSync(config) &&
+    /^\s+prod:/m.test(readFileSync(config, 'utf8'))
+  )
 }
 
 const line = JSON.parse(readFileSync(0, 'utf8')).tool_input?.command ?? ''

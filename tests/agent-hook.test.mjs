@@ -10,7 +10,8 @@ const home = mkdtempSync(join(tmpdir(), 'relay-hook-'))
 after(() => rmSync(home, { recursive: true, force: true }))
 mkdirSync(join(home, '.rr'))
 writeFileSync(join(home, '.rr/config.yaml'), 'hosts:\n    prod:\n        ssh: [prod]\n')
-writeFileSync(join(home, 'rr'), '#!/bin/sh\n')
+// It fails when it's run, as rr does for an option it doesn't have.
+writeFileSync(join(home, 'rr'), '#!/bin/sh\nexit 1\n')
 chmodSync(join(home, 'rr'), 0o755)
 
 const ask = (command, HOME = home) =>
