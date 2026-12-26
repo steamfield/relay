@@ -153,7 +153,7 @@ test.each([
     expect(status, example).toEqual({ code: 0, stderr: "" });
     expect(stdout).toContain(`USAGE\n  relay ${path.join(" ")} `);
     const flags = [...stdout.matchAll(/^ {2}(--[\w-]+)[, ]/gm)].map((match) => match[1]);
-    for (const [flag] of example.matchAll(/--[\w-]+/g)) expect(flags, command).toContain(flag);
+    for (const [flag] of example.matchAll(/--[a-z][\w-]*/g)) expect(flags, command).toContain(flag);
     if (command === "guide" && argument && !argument.startsWith("-")) {
       expect((await relay(["guide", argument])).code).toBe(0);
     }

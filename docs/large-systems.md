@@ -192,6 +192,6 @@ The warnings assume a column of 1088 pixels. If your site is narrower, pass `--w
 
 ## Check all of it
 
-The `check` command lists every drawing in a file with its size and what to fix, and `sheet` puts them all on one page. In VS Code, **Relay: Show All Views** does both. Problems lists errors and warnings even with the preview closed. In code, `checkMarkdown(markdown, 1088, { plain: 'warn' })` from `@steamfield/relay/author` returns each view with its size, its parts and what to fix.
+`npx -y @steamfield/relay check` lists every drawing in a file with its size and what to fix, and `npx -y @steamfield/relay sheet` puts them all on one page. In VS Code, **Relay: Show All Views** does both. Problems lists errors and warnings even with the preview closed. In code, `checkMarkdown(markdown, 1088, { plain: 'warn' })` from `@steamfield/relay/author` returns each view with its size, its parts and what to fix.
 
-To change a part's ID, use the `rename` command, or in VS Code put the cursor on it and use Rename Symbol. The ID changes in links, commands, view paths and every diagram that shows the part. A box or group that uses its ID as its title shows the new name. Separate labels and captions stay as you wrote them. If any diagram can’t use the new ID, Relay names that diagram and leaves the file alone.
+To change a part's ID, use `npx -y @steamfield/relay rename`, or in VS Code put the cursor on it and use Rename Symbol. The ID changes in links, commands, view paths and every diagram that shows the part. A box or group that uses its ID as its title shows the new name. Separate labels and captions stay as you wrote them. If any diagram can’t use the new ID, Relay names that diagram and leaves the file alone.
