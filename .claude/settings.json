@@ -5,12 +5,16 @@
       "Bash(npm run build)",
       "Bash(npm run build:web)",
       "Bash(npm run check)",
-      "Bash(npm test)",
-      "Bash(npm run verify)",
       "Bash(npm run diagrams *)",
-      "Bash(node --test *)",
       "Bash(npm --prefix apps/landing ci)",
-      "Bash(npm --prefix apps/landing run *)",
+      "Bash(npm --prefix apps/landing run build)",
+      "Bash(npm --prefix apps/landing run check)",
+      "Bash(npm --prefix apps/landing run dev)",
+      "Bash(rr t *)",
+      "Bash(rr page *)",
+      "Bash(rr verify)",
+      "Bash(rr cli)",
+      "Bash(rr landing)",
       "Bash(git status *)",
       "Bash(git diff *)",
       "Bash(git log *)",
@@ -24,6 +28,20 @@
       "Edit(./dist/**)",
       "Read(./**/.env)",
       "Read(./**/.env.*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/tests-through-rr.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }
