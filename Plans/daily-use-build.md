@@ -7,7 +7,7 @@ Gate: `rr verify && rr cli && rr landing` (about 3 min, 20 s and 6 min). Filtere
 Runner: `rr` on the `prod` host for tests. Builds, typechecks and lint run locally. The command's unit tests: `rr run "npm run build:cli && npm --prefix apps/cli test -- <file>"`.
 Worktree setup: `npm ci --no-audit --no-fund --silent && npm --prefix apps/cli ci --no-audit --no-fund --silent && npm --prefix apps/landing ci --no-audit --no-fund --silent && npm run build:web --silent && node apps/cli/build.mjs`.
 
-Where this stands: phase 1 is running. The [log](#log) has what happened.
+Where this stands: phase 1 is tagged, and phases 2 and 3 are running. The [log](#log) has what happened.
 
 ## Spec
 
@@ -92,6 +92,7 @@ The preview's protocol, version 1. All under `/api/`, all with `Authorization: B
 
 Demo: `node dist/cli/relay.js check <another repository>/docs <another repository>/plans`
 Scaffold: 4a1f11ca8daa9dcaec5148ad66361b79efe53f15
+Tag: daily-use-build-phase-1
 Test cases:
 
 - One file with only unmarked fences lists its diagrams and exits 0.
@@ -162,6 +163,7 @@ Test cases:
 
 Demo: `node apps/vscode/build.mjs`, then install the file it prints in Cursor and open a Markdown file.
 Depends on: phase 1
+Scaffold: 924f15a0297bf57ce440f710776a53168bfbff6a
 Test cases:
 
 - A Markdown file with a broken marked fence shows an error in Problems without the preview. A broken ordinary fence shows a warning.
@@ -182,9 +184,9 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | apps/vscode/src/problems.mjs, apps/vscode/src/host.mjs, apps/vscode/src/worker.mjs, apps/vscode/src/compiler.mjs, tests/vscode-problems.test.mjs, tests/vscode.test.mjs, tests/vscode-editor.mjs | contracts | | astra | pending | | `rr t` passes for the owned tests |
-| b | M | src/author/commands.ts, src/author/complete.ts, src/author/explain.ts, src/author/cursor.ts, apps/vscode/src/language.mjs, tests/complete.test.mjs, tests/vscode-language.test.mjs | contracts, src/source/commands.mjs, src/author/mentions.ts | | astra | pending | | `rr t` passes for the owned tests |
-| c | S | apps/vscode/syntaxes/, apps/vscode/snippets/, tests/vscode-grammar.test.mjs | contracts, Language.md | | astra | pending | | `rr t` passes for the owned test |
+| a | M | apps/vscode/src/problems.mjs, apps/vscode/src/host.mjs, apps/vscode/src/worker.mjs, apps/vscode/src/compiler.mjs, tests/vscode-problems.test.mjs, tests/vscode.test.mjs, tests/vscode-editor.mjs | contracts | | astra | running | deliver/daily-use-2a | `rr t` passes for the owned tests |
+| b | M | src/author/commands.ts, src/author/complete.ts, src/author/explain.ts, src/author/cursor.ts, apps/vscode/src/language.mjs, tests/complete.test.mjs, tests/vscode-language.test.mjs | contracts, src/source/commands.mjs, src/author/mentions.ts | | astra | running | deliver/daily-use-2b | `rr t` passes for the owned tests |
+| c | S | apps/vscode/syntaxes/, apps/vscode/snippets/, tests/vscode-grammar.test.mjs | contracts, Language.md | | astra | running | deliver/daily-use-2c | `rr t` passes for the owned test |
 
 The scaffold holds what makes the extension load: `apps/vscode/package.json` (publisher `steamfield`, engine `^1.128.0`, `onLanguage:markdown`, the grammar and the snippets), `apps/vscode/build.mjs`, the `complete` and `explain` jobs in the worker, the registration of `languageFeatures` in the host, the exports of `@steamfield/relay/author`, `tests/candidate/consumer.test.mjs`, the publisher and engine in `scripts/candidate/desktop/`, and three dev dependencies for the grammar tests.
 
@@ -226,6 +228,7 @@ The scaffold holds what makes the extension load: `apps/vscode/package.json` (pu
 
 Demo: `node dist/cli/relay.js preview Examples/shop.md`
 Depends on: phase 1
+Scaffold: 924f15a0297bf57ce440f710776a53168bfbff6a
 Test cases:
 
 - One file, several, a folder and a pattern open the page with those files. A folder lists only the files with diagrams. None is exit 2.
@@ -244,7 +247,7 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | apps/cli/src/preview/, apps/cli/src/core/preview.ts, apps/cli/src/commands/preview.ts, apps/cli/src/cli.ts, apps/cli/src/bin.ts, apps/cli/src/errors.ts, apps/cli/src/services/host.ts, apps/cli/src/platform/, apps/cli/tests/, apps/cli/e2e/ | contracts, apps/cli/src/services/files.ts, apps/cli/src/core/mcp.ts | | astra | pending | | `rr cli` passes |
+| a | M | apps/cli/src/preview/, apps/cli/src/core/preview.ts, apps/cli/src/commands/preview.ts, apps/cli/src/cli.ts, apps/cli/src/bin.ts, apps/cli/src/runtime.ts, apps/cli/src/errors.ts, apps/cli/src/services/host.ts, apps/cli/src/platform/, apps/cli/tests/, apps/cli/e2e/ | contracts, apps/cli/src/services/files.ts, apps/cli/src/core/mcp.ts | | astra | running | deliver/daily-use-3a | `rr cli` passes |
 | b | M | apps/web/local/, apps/web/playground/, scripts/web/, apps/cli/build.mjs, tests/preview-page.test.mjs, tests/playground.test.mjs | contracts, apps/web/app.mjs, scripts/web/build.mjs | | astra | pending | | `rr t` passes for the owned tests and every `tests/playground*.test.mjs` |
 
 The scaffold holds only `apps/cli/src/preview/protocol.ts`. The protocol settles everything the lanes share: lane a tests against a folder with a small page of its own, and lane b against a small server of its own that speaks the protocol.
@@ -260,7 +263,7 @@ The scaffold holds only `apps/cli/src/preview/protocol.ts`. The protocol settles
   - A save goes through `replaceFile`, which writes a copy and moves it into place. Saves to one file run one at a time.
   - Watch the folder of each file, not the file, because a replaced file ends a watch on it. Compare the hash, so a touch isn't a change. The page's own save isn't sent back as a change.
   - A body over 2 MiB is refused before it's read to the end. A save that isn't well-formed text is 400.
-  - A folder is searched once, at the start. The Finder from phase 1 does it.
+  - A folder is searched once, at the start. The Finder from phase 1 does it. It gives a pipe back as a file, and preview refuses anything that isn't a regular file.
 - Invalid inputs: `-`, no path, over 200 files, a method the address doesn't take, a body that isn't JSON, extra fields, a client that leaves in the middle of a stream.
 - Mutations: the `Host` check is dropped; the token is compared by its start; a save skips the check of `base`; a link swapped after the start is followed.
 - Out of scope: HTTPS, other machines, new files, deleting, live updates of the file list, writing outside the list.
@@ -287,13 +290,43 @@ The scaffold holds only `apps/cli/src/preview/protocol.ts`. The protocol settles
 
 Demo: `npm run candidate && npm run candidate:check`
 Depends on: phase 2, phase 3
+Test cases:
+
+- Every command in the docs starts with `npx -y @steamfield/relay`, runs as written, and prints what the docs show.
+- The docs name every command, option, extension feature and limit that exists, and none that doesn't.
+- Every diagram and link in the docs works, as `tests/docs.test.mjs` checks.
+- In Firefox and WebKit, Playground draws, plays a step, copies its Markdown and its picture, and downloads both.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | docs/, Language.md, README.md, Apps.md, Product.md, Architecture.md, CHANGELOG.md, apps/vscode/README.md, apps/cli/README.md, tests/docs.test.mjs, tests/docs-regressions.test.mjs, tests/guides.test.mjs | contracts | | astra | pending | | |
-| b | S | tests/browsers.test.mjs | contracts, tests/browser.test.mjs | | astra | pending | | |
+| a | M | docs/, Language.md, README.md, Apps.md, Product.md, Architecture.md, CHANGELOG.md, apps/vscode/README.md, apps/cli/README.md, tests/docs.test.mjs, tests/docs-regressions.test.mjs, tests/guides.test.mjs, tests/guides-regressions.test.mjs | contracts | | astra | pending | | `rr t` passes for the owned tests |
+| b | S | tests/browsers.test.mjs | contracts, tests/playground-link.test.mjs, tests/playground.test.mjs | | astra | pending | | `rr t` passes for the owned test |
 
-The version number and `AGENTS.md` are changed inline when the phase lands.
+The version number, `AGENTS.md`, `tracker.md` and `roadmap.md` are changed inline when the phase lands.
+
+#### Lane a brief: the docs
+
+- Goal: someone who has never installed Relay can check, preview and fix the diagrams in any repository from the docs, and a coding agent can too.
+- Behavior:
+  - `docs/command.md` starts with `npx -y @steamfield/relay check <file>` and needs no install. It covers ordinary Mermaid without a marker, several files, folders and patterns, what an exit code means, `--strict` for CI, and `relay preview` with saving, the choice when a file changed on disk, and what it lets no other page do.
+  - `docs/agents.md`: the skill and the MCP settings use `npx -y @steamfield/relay …`, with `node` and a path as the alternative for an app that can't find `npx`. It says that a marker is needed only for steps, names and other `%%@` lines.
+  - `docs/vscode.md`: problems without the preview, completion, hover, highlighting, snippets, and how to install the file in Cursor. It isn't in a store yet, so don't say that it is.
+  - `docs/limits.md`: 300 characters for the name of a flowchart part and for a sequence message, 80 for the rest, and 50 ordinary fences.
+  - `Language.md` where it describes names and link text, HTML in labels, and blocks without a marker. It owns the syntax, so it's exact.
+  - `Apps.md`, `Product.md`, `Architecture.md`: only sentences that are now wrong or missing, such as the modules in the contracts above.
+  - `CHANGELOG.md`: a section `## 0.2.0` for people who use Relay, not for its authors. 0.1.0 stays as it is. Relay's own drawing of pies, XY charts, mindmaps, timelines and Git graphs came after the tag `v0.1.0`; check with `git log v0.1.0..HEAD` what else did.
+- Voice: `docs/` is read by people who don't know Relay. Plain words, short sentences, what to type and what they then see. Outputs are pasted from a real run.
+- Invalid claims to avoid: that a store has the extension, that phones or screen readers were tested, that 0.2.0 is published.
+- Mutations: a command in the docs with a misspelled option; a changed line in a pasted output.
+- Out of scope: new pages, the landing page, pictures.
+
+#### Lane b brief: Playground in Firefox and WebKit
+
+- Goal: a test for each engine that a person's first minutes in Playground work: it draws, plays, copies and downloads.
+- Behavior: `tests/browsers.test.mjs` runs in Firefox and WebKit as `tests/playground-link.test.mjs` does, with the same rule for an engine that isn't installed. Assert what a person gets: the text pasted into a field, the picture's type and size, and the content of the downloaded files. Neither engine takes Playwright's clipboard permissions, so paste for real where the engine allows it, and say in the report where it doesn't.
+- A failure in the product is a finding, not a reason to weaken the test. Report it with the engine, the step and the error.
+- Mutations: the Markdown button copies nothing; the SVG download is empty.
+- Out of scope: phones, screen readers, Chromium.
 
 ## Log
 
