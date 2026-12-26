@@ -6,7 +6,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, Layer } from "effect";
 import { jsonRequested, main } from "./main";
 import { openUrl } from "./platform/opener";
-import { AppLayer, runInvocation } from "./runtime";
+import { AppLayer, previewLifecycle, runInvocation } from "./runtime";
 import { Host } from "./services/host";
 import type { Writer } from "./services/output";
 import { sizeLimit } from "./services/source";
@@ -38,8 +38,11 @@ process.stdout.on("error", () => {});
 process.stderr.on("error", () => {});
 
 const args = process.argv.slice(2);
+const preview = previewLifecycle();
 const host = Host.layer({
   glob,
+  previewPage: join(import.meta.dirname, "../preview"),
+  previewReady: preview.previewReady,
   version: RELAY_VERSION,
   platform: process.platform,
   cwd: process.cwd(),
@@ -65,5 +68,7 @@ process.on("SIGINT", interrupt);
 process.on("SIGTERM", interrupt);
 // Exits here because a diagram that's still being drawn would keep an interrupted process alive.
 process.exit(
-  await runInvocation(main(args).pipe(Effect.provide(app), Effect.scoped), controller.signal),
+  await runInvocation(main(args).pipe(Effect.provide(app), Effect.scoped), controller.signal).then(
+    preview.exitCode,
+  ),
 );

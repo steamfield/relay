@@ -13,7 +13,7 @@ test("help lists every command and goes to stderr when no command was given", as
       ?.trim()
       .split("\n")
       .map((line) => line.trim().split(" ")[0]),
-  ).toEqual(["check", "guide", "sheet", "rename", "link", "open", "skill", "mcp"]);
+  ).toEqual(["check", "guide", "sheet", "rename", "link", "open", "preview", "skill", "mcp"]);
   expect(await relay([])).toEqual({ code: 2, stdout: "", stderr: stdout });
   const json = await relay(["--json"]);
   expect({ ...json, stdout: JSON.parse(json.stdout) }).toEqual({

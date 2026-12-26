@@ -12,9 +12,15 @@ export class Host extends Context.Service<
     cwd: string;
     /** The folder that holds the guides. */
     guides: string;
+    /** The folder holding the local preview page. */
+    previewPage: string;
+    /** Milliseconds between preview stream heartbeats. */
+    heartbeatMs?: number;
+    /** Marks Ctrl-C as a normal end to the preview. */
+    previewReady: () => void;
     readStdin: () => Promise<Uint8Array>;
     openUrl: (url: string) => Promise<void>;
-    /** Writes one line of the MCP server's log to stderr. */
+    /** Writes one line of server output to stderr. */
     logLine: (text: string) => void;
   }
 >()("relay/Host") {
