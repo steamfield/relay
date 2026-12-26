@@ -1,3 +1,5 @@
+/** Connects Relay commands, editor providers and the side preview to VS Code. */
+import { problems } from './problems.mjs'
 import * as vscode from 'vscode'
 import { randomBytes } from 'node:crypto'
 import { compiler } from './compiler.mjs'
@@ -34,24 +36,6 @@ function markup(web, media) {
 }
 function span(doc, range) {
   return new vscode.Range(doc.positionAt(range?.start ?? 0), doc.positionAt(range?.end ?? 0))
-}
-function problem(doc, item) {
-  const text = item.message + ' ' + item.repair
-  const diagnostic = new vscode.Diagnostic(
-    span(doc, item.range),
-    text,
-    item.severity === 'warning' ? vscode.DiagnosticSeverity.Warning : vscode.DiagnosticSeverity.Error,
-  )
-  diagnostic.source = 'Relay'
-  diagnostic.code = item.code
-  if (item.related)
-    diagnostic.relatedInformation = [
-      new vscode.DiagnosticRelatedInformation(
-        new vscode.Location(doc.uri, span(doc, item.related)),
-        'Related source',
-      ),
-    ]
-  return diagnostic
 }
 
 function notice(error) {
@@ -90,7 +74,7 @@ async function save(view, step, valid) {
   await workspace.fs.writeFile(uri, Buffer.from(svg.value))
 }
 
-function preview(context, diagnostics, initial, closed) {
+function preview(context, initial, closed) {
   const media = Uri.joinPath(context.extensionUri, 'media')
   const panel = window.createWebviewPanel('relay.preview', 'Relay Preview', vscode.ViewColumn.Beside, {
     enableScripts: true,
@@ -142,17 +126,10 @@ function preview(context, diagnostics, initial, closed) {
       return
     }
     result = next
-    diagnostics.set(
-      editor.document.uri,
-      result.findings
-        .filter((item) => !item.location?.startsWith('colors'))
-        .map((item) => problem(editor.document, item)),
-    )
     show()
   }
   function refresh(next, delay = 0) {
     clearTimeout(timer)
-    diagnostics.clear()
     const changed = editor?.document !== next?.document
     editor = next
     selected = result = ticket = undefined
@@ -230,7 +207,6 @@ function preview(context, diagnostics, initial, closed) {
       disposed = true
       clearTimeout(timer)
       jobs.cancel()
-      diagnostics.clear()
       for (const subscription of subscriptions) subscription.dispose()
       closed()
     }),
@@ -250,8 +226,9 @@ function preview(context, diagnostics, initial, closed) {
   }
 }
 
+/** Registers the editor features for this extension session. */
 export function activate(context) {
-  const diagnostics = languages.createDiagnosticCollection('relay')
+  const diagnostics = problems(context, notice)
   const temporary = compiler(context, notice)
   const rename = renamer(context, notice)
   const suggestions = compiler(context, notice)
@@ -290,7 +267,7 @@ export function activate(context) {
       const editor = markdown()
       if (!editor) return
       if (active) return active.open(editor)
-      active = preview(context, diagnostics, editor, () => {
+      active = preview(context, editor, () => {
         active = undefined
       })
     }),
@@ -340,19 +317,19 @@ export function activate(context) {
     }),
     register('relay.applyRepair', async (key, index, replacement) => {
       const editor = window.activeTextEditor
-      const result = editor && active?.current(editor.document)
+      const result = editor && diagnostics.findingsFor(editor.document)
       if (!result || !matches(result.ticket, key) || !Number.isSafeInteger(index)) return
       const item = result.findings[index]
       if (!item?.expected?.includes(replacement) || typeof replacement !== 'string') return
       const checked = await repairs.request(editor.document, result.ticket, { op: 'repair', items: [item] })
-      if (editor !== window.activeTextEditor || active?.current(editor.document) !== result) return
+      if (editor !== window.activeTextEditor || diagnostics.findingsFor(editor.document) !== result) return
       if (choices(checked)[0] !== replacement) return
       if (!(await editor.edit((edit) => edit.replace(span(editor.document, item.range), replacement))))
         void window.showWarningMessage('The document changed. Check Problems before retrying.')
     }),
     languages.registerCodeActionsProvider('markdown', {
       async provideCodeActions(doc, range, context, token) {
-        const result = active?.current(doc)
+        const result = diagnostics.findingsFor(doc)
         if (!result || token?.isCancellationRequested) return []
         const candidates = result.findings.flatMap((item, index) =>
           item.actual && item.expected?.length && item.range && range.intersection(span(doc, item.range))
@@ -364,16 +341,16 @@ export function activate(context) {
         let checked
         try {
           const answer = lastSuggestion.then(() => {
-            if (!token?.isCancellationRequested && active?.current(doc) === result)
+            if (!token?.isCancellationRequested && diagnostics.findingsFor(doc) === result)
               return suggestions.request(doc, result.ticket, { op: 'repair', items }, token)
           })
           lastSuggestion = answer.catch(() => {})
           checked = await answer
         } catch (error) {
-          if (!token?.isCancellationRequested && active?.current(doc) === result) notice(error)
+          if (!token?.isCancellationRequested && diagnostics.findingsFor(doc) === result) notice(error)
           return []
         }
-        if (token?.isCancellationRequested || active?.current(doc) !== result) return []
+        if (token?.isCancellationRequested || diagnostics.findingsFor(doc) !== result) return []
         return choices(checked).flatMap((value, i) => {
           const { item, index } = candidates[i]
           if (!value) return []

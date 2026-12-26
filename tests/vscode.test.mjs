@@ -1,10 +1,9 @@
-import test, { after, before } from 'node:test'
+/** Exercises the packaged editor commands and preview. */
+import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, readFileSync, realpathSync, writeFileSync, rmSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
-import { tmpdir } from 'node:os'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { createRequire } from 'node:module'
+import { launch, dir, extensionPath, manifest } from './vscode-editor.mjs'
 import { renamePart } from '@steamfield/relay/author'
 import { compileDocument } from '@steamfield/relay/markdown'
 import { renderMarkdown } from '@steamfield/relay/reader'
@@ -65,200 +64,6 @@ test('source reveal and token repair stay inside the validated original UTF-16 r
   assert.equal(revised(markdown, findings[0], 'provider'), undefined)
   assert.equal(revised(broken, findings[0], 'provider\n```'), undefined)
 })
-
-/** Installs the packed extension once. Each test then starts it against a narrow stand-in for VS Code. */
-let dir, extensionPath, manifest
-before(() => {
-  dir = mkdtempSync(join(tmpdir(), 'relay-vsix-check-'))
-  extensionPath = join(dir, 'extension')
-  const archive = join(dir, 'host.vsix')
-  execFileSync(process.execPath, ['apps/vscode/build.mjs', archive])
-  execFileSync('unzip', ['-q', archive, '-d', dir])
-  manifest = JSON.parse(readFileSync(join(extensionPath, 'package.json')))
-  mkdirSync(join(dir, 'node_modules/vscode'), { recursive: true })
-  writeFileSync(join(dir, 'node_modules/vscode/index.js'), 'module.exports=globalThis.relayEditorTest')
-})
-after(() => {
-  delete globalThis.relayEditorTest
-  rmSync(dir, { recursive: true, force: true })
-})
-
-/** A panel that records what it is sent, and lets a test wait for a page or a message. */
-function fakePanel() {
-  const waiting = new Set()
-  const listeners = {}
-  const seen = (item) => waiting.forEach((check) => check(item))
-  let html = ''
-  const until = (matches) =>
-    new Promise((resolve) => {
-      const check = (item) => {
-        if (!matches(item)) return
-        waiting.delete(check)
-        resolve(item)
-      }
-      waiting.add(check)
-    })
-  return {
-    active: false,
-    until,
-    receive: (message) => listeners.message(message),
-    reveal() {},
-    dispose: () => listeners.dispose(),
-    onDidDispose: (cb) => ((listeners.dispose = cb), { dispose() {} }),
-    webview: {
-      cspSource: 'https://local.invalid',
-      asWebviewUri: (s) => s,
-      onDidReceiveMessage: (cb) => ((listeners.message = cb), { dispose() {} }),
-      async postMessage(message) {
-        seen(message)
-        return true
-      },
-      get html() {
-        return html
-      },
-      set html(value) {
-        html = value
-        seen(value)
-      },
-    },
-  }
-}
-
-/** Starts the extension with one Markdown document open, and returns what a person can do and see. */
-function launch(t, { markdown, cursor = 0, columnWidth = 1088, colors }) {
-  const open = (text) => ({
-    text,
-    uri: 'file:///shop.md',
-    fileName: 'shop.md',
-    version: 1,
-    isClosed: false,
-    languageId: 'markdown',
-    getText() {
-      return this.text
-    },
-    offsetAt: (position) => position,
-    positionAt: (offset) => offset,
-  })
-  let document = open(markdown)
-  const editor = {
-    commands: new Map(),
-    panels: {},
-    dialogs: [],
-    warnings: [],
-    outputs: [],
-    problems: [],
-    whileSaving() {},
-    document,
-    /** Replaces the text as typing would. */
-    edit(next) {
-      document.text = next
-      document.version++
-      listeners.change.forEach((cb) => cb({ document, contentChanges: [{}] }))
-    },
-    /** Closes the file and opens it again with what is on disk by then, which gives it a new document. */
-    reopen(saved) {
-      document.isClosed = true
-      document = open(saved)
-      listeners.open.forEach((cb) => cb(document))
-    },
-    setColors(next) {
-      colors = next
-      listeners.settings.forEach((cb) => cb({ affectsConfiguration: (name) => name === 'relay.colors' }))
-    },
-    setColumnWidth(width) {
-      columnWidth = width
-      listeners.settings.forEach((cb) => cb({ affectsConfiguration: (name) => name === 'relay.columnWidth' }))
-    },
-  }
-  const listeners = { change: [], open: [], settings: [] }
-  const noop = () => ({ dispose() {} })
-  const listen = (list) => (cb) => (list.push(cb), { dispose() {} })
-  globalThis.relayEditorTest = {
-    ColorThemeKind: { Light: 1, HighContrastLight: 4 },
-    ViewColumn: { Beside: -2 },
-    Uri: { joinPath: join },
-    Range: function (start, end) {
-      return { start, end }
-    },
-    CodeActionKind: { QuickFix: 'quickfix' },
-    CodeAction: class {
-      constructor(title, kind) {
-        Object.assign(this, { title, kind })
-      }
-    },
-    DiagnosticSeverity: { Error: 0, Warning: 1 },
-    Diagnostic: class {
-      constructor(range, message, severity) {
-        Object.assign(this, { range, message, severity })
-      }
-    },
-    WorkspaceEdit: class {
-      edits = []
-      replace(uri, range, replacement) {
-        this.edits.push([uri, range.start, range.end, replacement])
-      }
-    },
-    window: {
-      activeTextEditor: {
-        document,
-        selection: { active: cursor },
-        async edit(change) {
-          change({
-            replace({ start, end }, value) {
-              editor.edit(document.text.slice(0, start) + value + document.text.slice(end))
-            },
-          })
-          return true
-        },
-      },
-      activeColorTheme: { kind: 1 },
-      createWebviewPanel: (type) => (editor.panels[type] = fakePanel()),
-      onDidChangeActiveColorTheme: noop,
-      onDidChangeActiveTextEditor: noop,
-      showInformationMessage: async (message) => {
-        editor.dialogs.push(message)
-        return 'Choose destination'
-      },
-      showSaveDialog: async () => {
-        editor.whileSaving()
-        return { scheme: 'file', path: 'chosen.svg' }
-      },
-      showWarningMessage: async (message) => editor.warnings.push(message),
-      showErrorMessage: async (message) => assert.fail(message),
-    },
-    workspace: {
-      getConfiguration: () => ({ get: (key) => ({ columnWidth, colors })[key] }),
-      onDidChangeConfiguration: listen(listeners.settings),
-      onDidChangeTextDocument: listen(listeners.change),
-      onDidOpenTextDocument: listen(listeners.open),
-      onDidCloseTextDocument: noop,
-      fs: { writeFile: async (uri, data) => editor.outputs.push([uri.path, data.toString()]) },
-    },
-    languages: {
-      createDiagnosticCollection: () => ({
-        ...noop(),
-        set: (_, problems) => (editor.problems = problems),
-        clear: () => (editor.problems = []),
-      }),
-      registerCodeActionsProvider: (_, provider) => ((editor.fixes = provider), noop()),
-      registerRenameProvider: (_, provider) => ((editor.rename = provider), noop()),
-    },
-    commands: {
-      registerCommand: (name, cb) => (editor.commands.set(name, cb), noop()),
-    },
-  }
-  const context = { extensionPath, extensionUri: 'extension', subscriptions: [] }
-  editor.context = context
-  t.after(() => {
-    for (const item of context.subscriptions.reverse()) item.dispose()
-  })
-  // A fresh copy of the bundle reads this test's stand-in.
-  const require = createRequire(import.meta.url)
-  for (const path of [join(dir, 'node_modules/vscode/index.js'), join(extensionPath, manifest.main)])
-    delete require.cache[realpathSync(path)]
-  require(join(extensionPath, manifest.main)).activate(context)
-  return editor
-}
 
 test(
   'packaged commands export the selected view and the cursor poster, and reject edits during Save',
@@ -326,6 +131,7 @@ test('a warning about the colors names the setting and leaves the document clean
   const drawn = panel.until((message) => message.op === 'render')
   await panel.receive({ op: 'ready' })
   assert.deepEqual((await drawn).findings.map(({ code, message }) => [code, /relay\.colors/.test(message)]), [['W_COLORS', true]])
+  await editor.checked()
   assert.deepEqual(editor.problems, [])
 })
 
@@ -431,11 +237,13 @@ test(
     const wide = drawn()
     await panel.receive({ op: 'ready' })
     await wide
+    await editor.checked()
     assert.deepEqual(editor.problems, [])
 
     const narrow = drawn()
     editor.setColumnWidth(100)
     await narrow
+    await editor.checked()
     assert.deepEqual(
       editor.problems.map(({ code, severity }) => [code, severity]),
       [['W_FOLD', 1]],
@@ -600,7 +408,7 @@ for (const [place, words, asked, renaming] of [
     await assert.rejects(rename.provideRenameEdits(document, at, 'next'), { message: renaming })
   })
 
-for (const [name, body, code, token] of [
+for (const [name, body, code, token, severity = 0] of [
   [
     'a state diagram',
     [
@@ -621,6 +429,7 @@ for (const [name, body, code, token] of [
     ['classDiagram', '  Order --> Receipt', '  note for Ordr "Kept"'],
     'E_REFERENCE',
     'Ordr',
+    1,
   ],
   [
     'a plan',
@@ -637,9 +446,10 @@ for (const [name, body, code, token] of [
     const drawn = panel.until((message) => message.op === 'render')
     await panel.receive({ op: 'ready' })
     await drawn
+    await editor.checked()
     assert.deepEqual(
       editor.problems.map((p) => [p.code, p.severity, markdown.slice(p.range.start, p.range.end)]),
-      [[code, 0, token]],
+      [[code, severity, token]],
     )
   })
 
@@ -666,7 +476,9 @@ async function quickFixes(t, markdown = typo) {
   const panel = editor.panels['relay.preview']
   const drawn = panel.until((message) => message.op === 'render')
   await panel.receive({ op: 'ready' })
-  const { ticket } = await drawn
+  await drawn
+  await editor.checked()
+  const { ticket } = editor.requests[0]
   const range = { intersection: (span) => span }
   const actions = (token) => editor.fixes.provideCodeActions(editor.document, range, {}, token)
   const apply = editor.commands.get('relay.applyRepair')

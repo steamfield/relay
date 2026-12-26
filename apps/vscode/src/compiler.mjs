@@ -1,8 +1,9 @@
+/** Runs a feature's requests on a reusable worker thread. */
 import { Worker } from 'node:worker_threads'
 import { join } from 'node:path'
 import { matches } from './protocol.mjs'
 
-// An interrupted solve never queues behind another document. Reuse the worker only after it settles.
+/** Cancels an interrupted solve and reuses the worker after a settled request. */
 export function compiler(context, notice) {
   let worker, pending
   function cancel() {
@@ -23,8 +24,10 @@ export function compiler(context, notice) {
       })
       function fail(error) {
         if (thread !== worker) return
-        pending?.reject(error)
+        const task = pending
         pending = worker = undefined
+        if (task) task.reject(error)
+        else notice(error)
       }
       thread.on('error', fail)
       thread.on('messageerror', fail)
