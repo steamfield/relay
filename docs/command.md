@@ -1,10 +1,31 @@
 # The relay command
 
-Check the diagrams in a Markdown file, look at them, rename a part or share a link.
+Run `npx -y @steamfield/relay check <file>` with Node 24 or newer. Replace `<file>` with a Markdown file. You can run it without installing Relay first.
 
-The command comes with the [package](getting-started.md#install-it), so run it in the project where you installed that. It reads fences that have a `%%@relay 1` line.
+## Check a file
 
-The examples below use this file, `shop.md`:
+Save this as `parcel.md` in an empty folder.
+
+````markdown
+```mermaid
+flowchart LR
+  shop[Shop] --> courier[Courier]
+```
+````
+
+```sh
+npx -y @steamfield/relay check parcel.md
+```
+
+```text
+parcel.md: 1 diagram, 2 parts, checked for a 1088 px column
+
+  line 1   2 parts   404 x 72   phone 232 x 72
+```
+
+Relay checks ordinary Mermaid of [all eleven types](author-guide.md). Add `%%@relay 1` for steps, named views and other `%%@` lines. Without any `%%@` lines, even a syntax error is a warning. Relay skips types it doesn't recognize, such as `journey`.
+
+Save this second file as `shop.md`. It names two views so you can open Orders to see what happens inside.
 
 ````markdown
 # Shop
@@ -26,10 +47,8 @@ sequenceDiagram
 ```
 ````
 
-## Check a file
-
 ```sh
-npx @steamfield/relay check shop.md
+npx -y @steamfield/relay check shop.md
 ```
 
 ```text
@@ -55,7 +74,7 @@ flowchart LR
 ````
 
 ```sh
-npx @steamfield/relay check late.md
+npx -y @steamfield/relay check late.md
 ```
 
 ```text
@@ -65,14 +84,56 @@ late.md:7 error E_REFERENCE Unknown node curier.
   Use one of: shop, courier.
 ```
 
-The command exits 1 when the file has an error or no Relay diagram, and 2 when it couldn't run, for example because there's no such file. Add `--strict` to exit 1 on warnings too, which suits a CI job.
+Change `curier` to `courier` on line 7 and run the check again.
 
-If your site's column is narrower than 1088 pixels, pass its width, as in `--width 720`. Relay then warns when a drawing doesn't fit. `--json` prints the same facts as one JSON object.
+## Check a repository
+
+Give the command several paths to check them together. For a continuous integration (CI) job, add `--strict` to fail on warnings too.
+
+```sh
+npx -y @steamfield/relay check shop.md parcel.md --strict
+```
+
+```text
+2 files, 3 diagrams, 0 errors, 0 warnings.
+```
+
+Replace the two names with `.` for the current folder or `"docs/**/*.md"` for files under `docs`. Quote the pattern so Relay expands it. Folders and patterns include `.md` and `.markdown` files in subfolders. Relay skips hidden entries and `node_modules` and checks each path once. It lists problems first, then totals.
+
+| Exit code | What happened |
+| --- | --- |
+| 0 | The check passed. Without `--strict`, warnings alone pass even if Relay couldn't draw the only diagram. |
+| 1 | There was an error, no recognized diagram in the selection, or a warning with `--strict`. In a batch, Relay reports unreadable files and continues checking the others. |
+| 2 | Relay couldn't run the check. A missing path or a pattern that matches nothing stops the whole run before any checks. An unreadable file named on its own also gives 2. |
+
+Use `-` alone in place of a file to read standard input with `check`, `sheet`, `link`, `open` or `rename`. With `rename` the edited Markdown goes to standard output.
+
+For `check` and `sheet`, `--width 720` sets the column width in pixels. Use a whole number from 480 to 1088. The default is 1088. Add `--json` for one JSON object, `--help` (`-h`) for help or `--version` (`-v`) for the version.
+
+## Preview and save
+
+```sh
+npx -y @steamfield/relay preview shop.md --no-open
+```
+
+```text
+http://127.0.0.1:4321/#preview/EXAMPLE-TOKEN
+```
+
+Open the address your terminal prints. The port and token above are examples. Leave out `--no-open` to open the browser automatically. Use `--port 4321` to choose a free port from 1 to 65535. Press Ctrl-C in the terminal to stop the preview.
+
+Change Website in the browser and watch the drawing update. Press Ctrl-S or Command-S to save to `shop.md`. Change it back and save again to follow the examples below.
+
+If an agent edits the file on disk, the page follows along. If you both made changes, Relay stops the save. **Take the file's** replaces your edits with the disk version. **Keep mine** keeps your edits in the browser. Save again to write them. If the file disappears, use **Copy text** to keep your work.
+
+You can pass several files, folders or quoted patterns and pick a file on the page. Relay selects up to 200 files at startup. Folders and patterns select files with diagrams. Name a file directly to start without a diagram. **Copy reference** gives you a reference to the view on screen.
+
+Keep the address private. The server listens only on this computer. It requires the token after `#` for file access, rejects requests from other websites and lets the preview read and save only the selected files.
 
 ## Look at the drawings
 
 ```sh
-npx @steamfield/relay sheet shop.md --out drawings --png
+npx -y @steamfield/relay sheet shop.md --out drawings --png
 ```
 
 ```text
@@ -86,32 +147,39 @@ drawings/shop.png
 drawings/shop.orders.png
 ```
 
-`index.html` has every diagram in the file on one page. `--phone` draws them as a phone shows them, and `--theme dark` uses the dark colors.
+`index.html` has every diagram in the file on one page. `--phone` draws them as a phone shows them, and `--theme dark` uses the dark colors. The default is `--theme light`.
 
 The pictures need Chrome or Edge. If yours is somewhere unusual, set `CHROME_PATH` to it, or leave out `--png` to get only the page. Nobody has tried the pictures on Windows yet.
 
 ## Rename a part
 
 ```sh
-npx @steamfield/relay rename shop.md shop.orders purchases
+npx -y @steamfield/relay rename shop.md shop.orders purchases
 ```
 
 ```text
 Renamed shop.orders to purchases in 4 places.
 ```
 
-The first name is the path of the diagram, a dot and the part's ID. The ID changes in links, commands, view paths and connected diagrams. Labels and captions stay as you wrote them. If the new ID is taken, or one of those diagrams has an error, Relay says why and leaves the file alone.
+If two diagrams have the same path, add `--line 3` for the one whose fence starts on line 3. The first name is the path of the diagram, a dot and the part's ID. The ID changes in links, commands, view paths and connected diagrams. Labels and captions stay as you wrote them. If the new ID is taken, or one of those diagrams has an error, Relay says why and leaves the file alone.
 
 ## Share a link
 
 ```sh
-npx @steamfield/relay link shop.md
+npx -y @steamfield/relay link shop.md
 ```
 
-This prints a [Playground](https://relay.steamfield.io/playground/) address that holds the file's diagrams. `open` does the same and opens it in your browser. Nothing is uploaded, because the diagrams are in the part of the address after `#`, which a browser doesn't send. Anyone who has the link can read them, along with any comments inside the fences. The text around the fences is left out.
+This prints a [Playground](https://relay.steamfield.io/playground/) address that holds the file's diagrams. `open` does the same and opens it in your browser. Nothing is uploaded, because the diagrams are in the part of the address after `#`, which a browser doesn't send. Anyone who has the link can read them, along with any comments inside the fences. Relay leaves out the surrounding prose and warns when it skips an ordinary diagram it can't draw. It needs at least one drawing and no errors in marked fences.
 
 If you host your own Playground, set `RELAY_PLAYGROUND_URL` to its address.
 
 ## Read the guide in a terminal
 
-`npx @steamfield/relay guide` prints [how to write a diagram](author-guide.md), and `npx @steamfield/relay guide systems` prints [how to draw a large system](large-systems.md).
+Print the [author guide](author-guide.md) (the default topic is `author`) or the [guide to large systems](large-systems.md).
+
+```sh
+npx -y @steamfield/relay guide
+npx -y @steamfield/relay guide systems
+```
+
+For `skill install` and `mcp`, see [Use Relay with a coding agent](agents.md).
