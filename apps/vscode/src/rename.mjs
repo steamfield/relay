@@ -1,6 +1,7 @@
 /** Rename Symbol on the ID of a part, in every place that means that part. */
 import * as vscode from 'vscode'
 import { compiler } from './compiler.mjs'
+import { span } from './ranges.mjs'
 
 /** @returns A rename provider for Markdown. It refuses by throwing, and VS Code shows the message. */
 export function renamer(context, notice) {
@@ -16,7 +17,6 @@ export function renamer(context, notice) {
     if (result.error || result.refused) throw new Error(result.error ?? result.refused)
     return result
   }
-  const span = (doc, range) => new vscode.Range(doc.positionAt(range.start), doc.positionAt(range.end))
 
   return {
     dispose: jobs.cancel,

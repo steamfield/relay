@@ -14,4 +14,4 @@ It's its own npm project so that Effect stays out of the library's dependencies.
 | `npm run e2e` | The built command as its own process |
 | `npm run verify` | Lint, types, tests, build and `e2e` |
 
-`src/preview/` serves the page built from `apps/web/local/`, watches the selected files and checks revisions before saving. `src/services/output.ts` is the only one that prints. Each file in `src/commands/` holds flags and help, and calls one program in `src/core/`. A command never looks at a diagram's type: it prints what `@steamfield/relay/author` returns.
+`src/preview/` serves the page built from `apps/web/preview/`, watches the selected files and checks revisions before saving. `src/services/output.ts` is the only one that prints. Each file in `src/commands/` holds flags and help, and calls one program in `src/core/`. A command never looks at a diagram's type: it prints what `@steamfield/relay/author` returns.

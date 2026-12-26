@@ -78,7 +78,7 @@ Scaffold: 7e30f0323900a53ad2d9b8f71b4af8351aff5ad6
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/layout/ | contracts | tests/layout.test.mjs, tests/fit.test.mjs | opus | merged | deliver/clean-architecture-2a | the fingerprint is the same |
-| b | M | apps/vscode/src/, apps/web/, scripts/web/local.mjs, tests/preview-page.test.mjs, tests/read.test.mjs, apps/cli/src/preview/protocol.ts, apps/cli/README.md | contracts | tests/vscode.test.mjs, tests/vscode-problems.test.mjs, tests/playground.test.mjs | opus | running | deliver/clean-architecture-2b | their tests pass |
+| b | M | apps/vscode/src/, apps/web/, scripts/web/local.mjs, tests/preview-page.test.mjs, tests/read.test.mjs, apps/cli/src/preview/protocol.ts, apps/cli/README.md | contracts | tests/vscode.test.mjs, tests/vscode-problems.test.mjs, tests/playground.test.mjs | opus | merged | deliver/clean-architecture-2b | their tests pass |
 | c | M | apps/landing/src/, apps/landing/e2e/, apps/landing/README.md | contracts | | opus | merged | deliver/clean-architecture-2c | its unit tests and the specs it changed pass |
 | d | S | tests/payload-checks.mjs, tests/class-payload.test.mjs, tests/er-payload.test.mjs, tests/gantt-payload.test.mjs, tests/state-payload.test.mjs, tests/state-inside.test.mjs, tests/state-story-payload.test.mjs, tests/sequence-payload.test.mjs, tests/sequence-blocks-payload.test.mjs, tests/sequence-blocks-render-regressions.test.mjs, tests/inside-payload.test.mjs, tests/inside-payload-regressions.test.mjs | contracts | | sonnet | merged | deliver/clean-architecture-2d | the same tests pass, and a broken rule fails them |
 
@@ -135,5 +135,6 @@ Scaffold: 7e30f0323900a53ad2d9b8f71b4af8351aff5ad6
 - Phase 1 review: no blockers. Fixed: the clean test runs the script itself and checks that the build does, and a flowchart's lines come from the shared limits. Rejected: keeping the old library when the types fail, because an empty folder is noticed at once and a stale one isn't.
 - Lane 2c: accepted that the animations case waits for the first of `gsap` and `Flip`, which the page asks for together, and that the sequence case has the test's own time limit.
 - Lane 2a: accepted that `flowchart-plans.ts` holds the choice of plans, that a label without measured text is skipped where the old code would have crashed, and that `attach` builds new routes. The shared heading rectangle is `drawnHeading`, because `headings.ts` has a `headingArea` that starts 1 px higher.
+- Lane 2b: accepted that `repairs` returns `registrations` and `cancel`, which keeps the order things are disposed in, and that Read's download status stays until another document opens. If the extension forgets to cancel its repair workers, no test fails: the test process never exits. That was so before this change.
 
 ## Follow-ups

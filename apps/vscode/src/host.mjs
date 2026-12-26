@@ -5,9 +5,11 @@ import { preview } from './preview.mjs'
 import { compiler } from './compiler.mjs'
 import { spelledPath } from '@steamfield/relay/source'
 import { renderSvg } from '@steamfield/relay/render'
-import { matches, cursorTarget } from './protocol.mjs'
+import { cursorTarget } from './protocol.mjs'
 import { languageFeatures } from './language.mjs'
+import { span } from './ranges.mjs'
 import { renamer } from './rename.mjs'
+import { repairs } from './repairs.mjs'
 import { drawing, theme } from './settings.mjs'
 import { allViews } from './views.mjs'
 
@@ -23,9 +25,6 @@ const example = [
   '```',
   '',
 ].join('\n')
-function span(doc, range) {
-  return new vscode.Range(doc.positionAt(range?.start ?? 0), doc.positionAt(range?.end ?? 0))
-}
 
 function notice(error) {
   console.error('Relay extension operation failed', error)
@@ -84,10 +83,6 @@ export function activate(context) {
   const diagnostics = problems(context, notice)
   const temporary = compiler(context, notice)
   const rename = renamer(context, notice)
-  const suggestions = compiler(context, notice)
-  const repairs = compiler(context, notice)
-  // VS Code can ask for fixes from two places at once. A compiler answers only its newest request, so they wait in line.
-  let lastSuggestion = Promise.resolve()
   let active,
     views,
     opening = 0,
@@ -101,6 +96,7 @@ export function activate(context) {
         notice(error)
       }
     })
+  const fixes = repairs(context, { diagnostics, notice, register })
   const markdown = () => {
     const editor = window.activeTextEditor
     if (editor?.document.languageId === 'markdown') return editor
@@ -115,8 +111,7 @@ export function activate(context) {
         views?.panel.dispose()
         rename.dispose()
         temporary.cancel()
-        suggestions.cancel()
-        repairs.cancel()
+        fixes.cancel()
         diagnostics.dispose()
       },
     },
@@ -176,63 +171,6 @@ export function activate(context) {
         return window.showInformationMessage('Place the cursor inside a valid Relay fence and try again.')
       return save(view, undefined, current)
     }),
-    register('relay.applyRepair', async (key, index, replacement) => {
-      const editor = window.activeTextEditor
-      const result = editor && diagnostics.findingsFor(editor.document)
-      if (!result || !matches(result.ticket, key) || !Number.isSafeInteger(index)) return
-      const item = result.findings[index]
-      if (!item?.expected?.includes(replacement) || typeof replacement !== 'string') return
-      const checked = await repairs.request(editor.document, result.ticket, { op: 'repair', items: [item] })
-      if (editor !== window.activeTextEditor || diagnostics.findingsFor(editor.document) !== result) return
-      if (choices(checked)[0] !== replacement) return
-      if (!(await editor.edit((edit) => edit.replace(span(editor.document, item.range), replacement))))
-        void window.showWarningMessage('The document changed. Check Problems before retrying.')
-    }),
-    languages.registerCodeActionsProvider('markdown', {
-      async provideCodeActions(doc, range, context, token) {
-        const result = diagnostics.findingsFor(doc)
-        if (!result || token?.isCancellationRequested) return []
-        const candidates = result.findings.flatMap((item, index) =>
-          item.actual && item.expected?.length && item.range && range.intersection(span(doc, item.range))
-            ? [{ item, index }]
-            : [],
-        )
-        if (!candidates.length) return []
-        const items = candidates.map(({ item }) => item)
-        let checked
-        try {
-          const answer = lastSuggestion.then(() => {
-            if (!token?.isCancellationRequested && diagnostics.findingsFor(doc) === result)
-              return suggestions.request(doc, result.ticket, { op: 'repair', items }, token)
-          })
-          lastSuggestion = answer.catch(() => {})
-          checked = await answer
-        } catch (error) {
-          if (!token?.isCancellationRequested && diagnostics.findingsFor(doc) === result) notice(error)
-          return []
-        }
-        if (token?.isCancellationRequested || diagnostics.findingsFor(doc) !== result) return []
-        return choices(checked).flatMap((value, i) => {
-          const { item, index } = candidates[i]
-          if (!value) return []
-          const action = new vscode.CodeAction(
-            'Replace ' + item.actual + ' with ' + value,
-            vscode.CodeActionKind.QuickFix,
-          )
-          action.command = {
-            command: 'relay.applyRepair',
-            title: action.title,
-            arguments: [result.ticket, index, value],
-          }
-          return [action]
-        })
-      },
-    }),
+    ...fixes.registrations,
   )
-}
-
-/** A cancelled check has no choices. A failed check needs an explanation. */
-function choices(checked) {
-  if (checked?.error) notice(new Error(checked.error, { cause: checked.cause }))
-  return checked?.choices ?? []
 }
