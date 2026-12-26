@@ -1,5 +1,5 @@
 import { failure, success, type Diagram, type Result } from '../contract.js'
-import { readOptions } from '../render/options.js'
+import { readOptions } from '../read-options.js'
 import { controls } from './controls.js'
 import { painter } from './draw.js'
 import { canPlay, decodeScene, stills } from './playable.js'

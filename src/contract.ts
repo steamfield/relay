@@ -1,4 +1,4 @@
-import type { Palette } from './render/ink.js'
+import type { Palette } from './color/ink.js'
 
 /** Coordinates are UTF-16 offsets in the original source. Lines and columns start at one. */
 export interface Span {

@@ -2,18 +2,19 @@
 import { isPath } from '../payload/check.js'
 import { failure, success, type Result } from '../contract.js'
 import type { PreparedRoot, PreparedView } from '../publish/prepare.js'
-import { readOptions } from '../render/options.js'
+import { readOptions } from '../read-options.js'
 import { options, type CheckedOptions } from '../publish/options.js'
 import { register, registerStill, sessions } from '../player/playable.js'
 import { sequence } from '../player/sequence.js'
 import { state } from '../player/state.js'
 import { gantt } from '../player/gantt.js'
+import { execution, obsolete } from './execution.js'
 import { enhance, type Instance, type Current } from './bootstrap.js'
 import { matches, editedSlot } from './matches.js'
 import { relink } from './relink.js'
 import { holdPlanned, refreshPlanned } from './planned.js'
 import { copyPlace, focusOn } from './place.js'
-import type { Article, ArticleOptions, Pending } from './render.js'
+import type { Article, ArticleOptions } from './render.js'
 
 export type ReaderOptions = Omit<ArticleOptions, 'signal'> & { worker?: () => Worker }
 /** `theme` and `colors` last for one update. Without them it uses the ones the reader was mounted with. */
@@ -27,98 +28,9 @@ export interface Reader {
 }
 const readers = new WeakSet<HTMLElement>()
 let serial = 0
-const obsolete = () =>
-  failure('E_CANCELLED', 'A newer operation replaced this render.', 'Use the current document.')
 const closed = () => failure('E_LIFECYCLE', 'This reader has been destroyed.', 'Mount a new reader.')
 const invalid = () =>
   failure('E_INPUT', 'Invalid reader settings.', 'Use a document ID, a view path and a supported theme.')
-
-function execution(factory?: () => Worker) {
-  let worker: Worker | undefined
-  let operation = 0
-  let cancel: (() => void) | undefined
-  let visible: readonly number[] = []
-  function stop() {
-    operation++
-    cancel?.()
-    cancel = undefined
-    worker?.terminate()
-    worker = undefined
-  }
-  function run(
-    markdown: string,
-    opts: CheckedOptions,
-    pending?: Omit<Pending, 'visible'>,
-  ): Promise<Result<Article>> {
-    if (cancel) stop()
-    const token = ++operation
-    visible = []
-    return new Promise((resolve) => {
-      const abort = new AbortController()
-      cancel = () => {
-        abort.abort()
-        resolve(obsolete())
-      }
-      const done = (result: Result<Article>) => {
-        if (token !== operation) return
-        cancel = undefined
-        if (worker) worker.onmessage = worker.onerror = worker.onmessageerror = null
-        resolve(result)
-      }
-      const error = (cause: unknown) => {
-        if (token !== operation) return
-        done(
-          failure(
-            'E_RUNTIME',
-            'Local diagram rendering failed.',
-            'Retry the document or reload the reader.',
-            { cause },
-          ),
-        )
-        stop()
-      }
-      try {
-        if (!factory) {
-          import('./render.js')
-            .then(({ render }) => {
-              if (token !== operation) return obsolete()
-              return render(
-                markdown,
-                { ...opts, signal: abort.signal },
-                pending && { ...pending, visible: () => visible },
-              )
-            })
-            .then(done, error)
-          return
-        }
-        worker ??= factory()
-        worker.onmessage = ({ data }) => {
-          if (token !== operation || data?.operation !== token) return
-          if (typeof data.html === 'string') pending?.outline(data.html)
-          else if (data.ready) pending?.ready(data.ready.index, data.ready.root)
-          else if (typeof data.result?.ok === 'boolean') done(data.result)
-          else error(Error('Invalid reader response'))
-        }
-        worker.onerror = worker.onmessageerror = error
-        worker.postMessage({ operation: token, markdown, options: opts, progressive: !!pending })
-      } catch (cause) {
-        error(cause)
-      }
-    })
-  }
-  return {
-    run,
-    stop,
-    /** Compile what the reader can see before the rest of the article. */
-    prefer(roots: readonly number[]) {
-      visible = roots
-      if (cancel) worker?.postMessage({ operation, visible: roots })
-    },
-    interrupt() {
-      if (cancel) stop()
-    },
-  }
-}
 
 /** Points a saved view at the same place in a run whose root got another address. */
 const readdressed = <T extends { path: string }>(saved: T, from: string, to: string): T => ({

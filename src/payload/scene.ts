@@ -19,7 +19,7 @@ import {
   type Rule,
 } from './check.js'
 import { checkGeometry, geometryFields } from './geometry.js'
-import { flowchartLimits, longLabel, shortLabel, storyGraph, type Limits } from './limits.js'
+import { flowchartLimits, longLabel, shortLabel, storyGraph, type Limits } from '../limits.js'
 import { paint, palette } from './palette.js'
 import { checkStory, storyFields } from './story.js'
 import { flag, graph, inside, link, mark } from './views.js'

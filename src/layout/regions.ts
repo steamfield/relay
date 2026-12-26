@@ -3,7 +3,7 @@ import type { ElkExtendedEdge, ElkNode } from 'elkjs/lib/elk-api.js'
 import type { Group, Point, View } from '../contract.js'
 import { groupsAround } from '../groups.js'
 import type { GroupStyle } from './nesting.js'
-import type { MeasuredEdge } from './own-group.js'
+import type { MeasuredEdge } from './measured.js'
 
 /** Between two regions. */
 export const regionGap = 12

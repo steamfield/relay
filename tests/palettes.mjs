@@ -1,5 +1,5 @@
 /** Palettes for tests that have to tell a team's colors from Relay's. */
-import { dark, light } from '../dist/render/ink.js'
+import { dark, light } from '../dist/color/ink.js'
 
 const plates = Object.keys(light).slice(Object.keys(light).indexOf('plate'))
 const hex = (n) => '#' + n.toString(16).padStart(6, '0')

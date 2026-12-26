@@ -2,7 +2,7 @@
 import type { Diagram, Transfer } from '../contract.js'
 import { arrive, begin, canLeave, depart, follow, type Place } from '../story/states.js'
 import { check, unique } from './check.js'
-import { flowchartLimits, stateStoryLimits } from './limits.js'
+import { flowchartLimits, stateStoryLimits } from '../limits.js'
 
 const markOf = (view: Diagram, id: string) => view.nodes.find((node) => node.id === id)?.mark
 

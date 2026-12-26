@@ -3,6 +3,7 @@
 import { type Locator, type Page, test as unguarded } from "@playwright/test";
 import { jumpTo, viewTitle } from "./support/diagram";
 import { footerTop, heightSettles } from "./support/measure";
+import { holdFiles } from "./support/network";
 import { expect, test } from "./support/test";
 
 const scale = (page: Page) => page.locator("[data-scale-diagram]");
@@ -374,22 +375,14 @@ unguarded(
 test("the shop prints while the plan's code is still on its way", { tag: "@desktop" }, async ({
   page,
 }) => {
-  let arrive = () => {};
-  const held = new Promise<void>((resolve) => {
-    arrive = resolve;
-  });
-  await page.route(/\/_astro\/gantt[^/]*\.js$/, async (route) => {
-    await held;
-    await route.continue();
-  });
-  const asked = page.waitForRequest(/\/_astro\/gantt[^/]*\.js$/);
+  const planCode = await holdFiles(page, /\/_astro\/gantt[^/]*\.js$/);
   await page.goto("/");
   await jumpTo(scale(page));
-  await asked;
+  await planCode.requested;
   await expect.poll(() => unfinished(drawing(page))).toBe(0);
   const rows = page.locator("[data-scale-plan] .relay-row");
   await expect(rows).toHaveCount(0);
-  arrive();
+  planCode.release();
   await expect(rows).toHaveCount(4);
 });
 

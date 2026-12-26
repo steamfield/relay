@@ -2,7 +2,7 @@
 import type { ClassRelation, ClassRelationStmt, ClassTextNode } from '@mermaid-js/diagram-class/language'
 import { oneLine } from '../../contract.js'
 import { linkId } from '../../links.js'
-import { classLimits } from '../../payload/limits.js'
+import { classLimits } from '../../limits.js'
 import { endWords, relationWords } from '../../table-words.js'
 import { fail } from '../syntax.mjs'
 import type { ClassGraph } from './class.js'

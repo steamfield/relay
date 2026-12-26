@@ -1,20 +1,17 @@
 /** Places the text of links clear of everything else, and checks the finished text of a drawing. */
 import type { Edge, Geometry, Point, Route, View } from '../contract.js'
+import { drawnHeading, near, piecesOf } from './areas.js'
 import {
   aboveLine, ascent, belowLine, descent, endAreas, linkText, readsAlong, textClear, writeLabel,
 } from './end-words.js'
 import { LayoutError } from './error.js'
-import { piecesOf, type Area, type MeasuredEdge, type MeasuredView, type TextSize } from './own-group.js'
+import type { Area, MeasuredEdge, MeasuredView, TextSize } from './measured.js'
 import { textArea } from './type.mjs'
 
 /** An upright link shows at least this much of itself above and below its text. */
 const shownBeside = 10
 /** How far apart the places are that text is tried at. */
 const stride = 8
-
-/** Tells whether two areas are closer than a gap. */
-export const near = (a: Area, b: Area, gap: number) =>
-  a.x < b.x + b.w + gap && a.x + a.w + gap > b.x && a.y < b.y + b.h + gap && a.y + a.h + gap > b.y
 
 /** The middle first, then places further and further from it. */
 function placesAlong(middle: number, half: number): number[] {
@@ -82,8 +79,7 @@ const sidesOf = ({ x, y, w, h }: Area): Area[] => [
 const linesOf = (routes: Route[]) =>
   routes.flatMap(({ key, points }) => piecesOf(points).map((piece) => ({ key, piece })))
 /** What the headings of the groups cover. */
-export const headingsOf = ({ groups }: Pick<Geometry, 'groups'>): Area[] =>
-  groups.map(({ headingX, headingY, headingWidth }) => ({ x: headingX, y: headingY - 14, w: headingWidth, h: 19 }))
+export const headingsOf = ({ groups }: Pick<Geometry, 'groups'>): Area[] => groups.map(drawnHeading)
 
 /** What the text of a link covers, once it's written. */
 const labelArea = (edge: Edge, { label, reads }: Route): Area[] =>

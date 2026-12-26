@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { json } from 'node:stream/consumers'
 import { chromium } from 'playwright-core'
 import { examples } from '../scripts/demo/examples.mjs'
-import { diskChange } from '../apps/web/local/document.mjs'
+import { diskChange } from '../apps/web/preview/document.mjs'
 
 const policy = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 const assets = new Map(readdirSync('dist/preview').map((file) => [file, readFileSync('dist/preview/' + file)]))

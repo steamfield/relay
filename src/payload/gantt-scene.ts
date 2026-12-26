@@ -4,7 +4,7 @@ import { readDay } from '../plan-dates.js'
 import { idsIn } from '../paths.js'
 import { check, id, lines, list, oneOf, optional, path, record, text, unique } from './check.js'
 import { checkDrawings, ganttGeometry, mostMarkers, mostIntervals } from './gantt-geometry.js'
-import { ganttLimits, longLabel } from './limits.js'
+import { ganttLimits, longLabel } from '../limits.js'
 import { accessible, nodeFields, sceneFields, type SceneType } from './scene.js'
 import { mark } from './views.js'
 

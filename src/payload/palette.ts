@@ -1,5 +1,5 @@
 /** Checks the colors a published page carries. Anything but a plain hex value could reach another site. */
-import { light, type Ink, type Palette } from '../render/ink.js'
+import { light, type Ink, type Palette } from '../color/ink.js'
 import { check, optional, record, type Rule } from './check.js'
 
 const color: Rule<string> = (raw, at) => {

@@ -2,7 +2,7 @@
 import type { Edge, End, Part, Row } from '../contract.js'
 import { endWords, relationWords } from '../table-words.js'
 import { check, id, lines, list, oneOf, optional, record, text, type Rule } from './check.js'
-import { classLimits, erLimits, mostRows, type Limits } from './limits.js'
+import { classLimits, erLimits, mostRows, type Limits } from '../limits.js'
 import { paint } from './palette.js'
 import { accessible, nodeFields, sceneFields, type SceneType } from './scene.js'
 import { checkDrawings, tableGeometry } from './tables-geometry.js'

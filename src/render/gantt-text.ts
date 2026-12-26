@@ -3,7 +3,7 @@ import { insideText, oneLine, type Part, type View } from '../contract.js'
 import { dayLength, readDay, spanOf } from '../plan-dates.js'
 import { changesInFull, dateWords, markWords, waitingWords } from '../plan-words.js'
 import { taskLink, type TaskAddresses } from './gantt-links.js'
-import { escape } from './ink.js'
+import { escape } from './text.js'
 
 /** What the text says about one task: "Cut over, 25 January, key date.", and then "Changes Payments" without its stop. */
 export interface TaskText {

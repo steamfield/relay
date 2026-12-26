@@ -285,7 +285,7 @@ Use the status color on the indicator and word. Waiting alone receives a solid a
 
 Use semantic variables scoped to the figure, such as `--relay-face` and `--relay-later-line`. Every shape keeps a fixed color, so a file with no stylesheet still reads, and names its token in `data-fill` or `data-stroke`, so a page can follow the theme and the team's palette. A plate and a waiting part look the same on a light and a dark page, so their tokens have one value. Default to the preferred color scheme, with explicit light and dark host options. A theme change updates paint only. Custom color tokens inherit within one figure. Keep dimensions and fonts fixed for the first release so their metrics stay predictable.
 
-These are the colors Relay ships and every approved mock uses. The names are the ones in `src/render/ink.ts`, and [the colors plan](Plans/theming.md#one-definition) makes them Tailwind theme tokens. A test compares this table with that file.
+These are the colors Relay ships and every approved mock uses. The names are the ones in `src/color/ink.ts`, and [the colors plan](Plans/theming.md#one-definition) makes them Tailwind theme tokens. A test compares this table with that file.
 
 | Token | Light | Dark | Usage |
 | --- | --- | --- | --- |

@@ -1,6 +1,6 @@
 import type { Diagram, Facts } from '../contract.js'
 import { names } from '../story/account.js'
-import { escape } from './ink.js'
+import { escape } from './text.js'
 
 /** Lead with the constraints a reader would otherwise have to find below the fold. */
 export function summary(view: Diagram, facts: Facts) {

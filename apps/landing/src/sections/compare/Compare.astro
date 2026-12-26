@@ -11,11 +11,12 @@ import checkout from "../../diagrams/checkout.md?raw";
 import { mermaidDrawing } from "../../diagrams/mermaid";
 import payment from "../../diagrams/payment.md?raw";
 import { publish } from "../../diagrams/publish";
+import { stillOf } from "../../diagrams/still";
 import FoldButton from "./FoldButton.astro";
 import { countThrough, listFirstDiagram, listInOrder } from "./listing";
-import { relayStill, sequenceStill } from "./still";
+import { sequenceStill } from "./still";
 
-const relay = relayStill(await publish(checkout, { id: "compare", width: 768 }));
+const relay = stillOf((await publish(checkout, { id: "compare", width: 768 })).html);
 const listing = listFirstDiagram(checkout);
 /** About as many of Relay's lines as fit beside the drawing. */
 const shownCommands = countThrough(2, listing.relay);

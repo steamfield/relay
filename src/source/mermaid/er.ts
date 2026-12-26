@@ -7,7 +7,7 @@ import type {
 import { oneLine, type Part, type Row } from '../../contract.js'
 import { groupsAround } from '../../groups.js'
 import { linkId } from '../../links.js'
-import { erLimits, mostRows } from '../../payload/limits.js'
+import { erLimits, mostRows } from '../../limits.js'
 import { endWords } from '../../table-words.js'
 import { fail } from '../syntax.mjs'
 import { addAccessible } from './accessible.js'

@@ -1,4 +1,5 @@
 import { mountReader } from '../../../dist/reader/session.js'
+import { download } from '../download.mjs'
 import { openDocument, matchesEdit, revisedName } from './files.mjs'
 
 const get = (id) => document.getElementById(id)
@@ -215,6 +216,7 @@ export function mountRead({ worker, beginEdit, notify, theme }) {
       host.replaceChildren(stage)
       get('issues').replaceChildren()
       get('filename').textContent = name
+      get('download-status').textContent = ''
       get('contents').hidden = get('download').hidden = true
       present()
     }
@@ -274,13 +276,10 @@ export function mountRead({ worker, beginEdit, notify, theme }) {
   }
 
   get('download').onclick = () => {
-    const link = node('a')
-    link.download = revisedName(session.name)
-    link.href = URL.createObjectURL(
-      new Blob([session.document.markdown], { type: 'text/markdown;charset=utf-8' }),
-    )
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+    const { name, document: doc } = session
+    download(doc.markdown, 'text/markdown;charset=utf-8', revisedName(name), (message) => {
+      get('download-status').textContent = message
+    })
   }
 
   return {

@@ -1,7 +1,7 @@
 /** The checks only a sequence needs. A page that plays flowcharts doesn't load them. */
 import { oneOf, record } from './check.js'
 import { geometryFields } from './geometry.js'
-import { sequenceLimits } from './limits.js'
+import { sequenceLimits } from '../limits.js'
 import { accessible, nodeFields, sceneFields, type SceneType } from './scene.js'
 import { checkSequence, sequenceRule } from './sequence.js'
 import { sequenceGeometry } from './sequence-geometry.js'

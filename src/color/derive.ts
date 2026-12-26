@@ -1,5 +1,5 @@
 /** Derives only the tokens affected by a team's choices, keeping Relay's hand-picked colors elsewhere. */
-import { dark, light, type Ink, type Palette } from '../render/ink.js'
+import { dark, light, type Ink, type Palette } from './ink.js'
 import type { Role } from './roles.js'
 import { contrast, mix, shade } from './value.js'
 

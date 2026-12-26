@@ -3,12 +3,11 @@ import { insideText } from '../contract.js'
 import type { Box, Content, Facts, Inside, Part, State } from '../contract.js'
 import { circular, fold, innerWidth, sheet } from '../outline.js'
 import { paths, second } from './outlines.js'
-import { job, offset, type Job } from './grounds.js'
+import { job, type Job } from '../color/jobs.js'
+import { offset } from './grounds.js'
 import { glyphs, marks } from './glyphs.js'
-import { escape, text } from './ink.js'
+import { escape, text } from './text.js'
 import { fill, own, stroke, type Color, type Plates, type Surface } from './plates.js'
-
-export { ground, job } from './grounds.js'
 
 function icon(path: string, x: number, y: number, color: Color, solid = false) {
   return `<path transform="translate(${x} ${y})" d="${path}" ${solid ? fill(color) : 'fill="none"'} ${stroke(color)} stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>`

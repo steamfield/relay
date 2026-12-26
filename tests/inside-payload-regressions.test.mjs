@@ -8,14 +8,9 @@ import { decodeIndex, encodeIndex, validateScene } from '@steamfield/relay/paylo
 import { prepareDocument } from '@steamfield/relay/publish'
 import { renderFigure } from '@steamfield/relay/render'
 import { value } from './fixtures.mjs'
+import { changed } from './payload-checks.mjs'
 import { scene as nested } from './nested-fixtures.mjs'
 import { scene as sequence } from './sequence-fixtures.mjs'
-
-function changed(original, change) {
-  const copy = structuredClone(original)
-  change(copy)
-  return copy
-}
 
 function refused(result) {
   assert.equal(result.ok, false)

@@ -114,6 +114,53 @@ test('open, edit and download exactly the second fence, restore focus and protec
   assert.equal(await page.locator('#filename').innerText(), 'sample.md · Edited')
 })
 
+const editSecondDiagram = async (page) => {
+  await page.locator('#file').setInputFiles(upload(source))
+  await page.getByText('sample.md', { exact: true }).waitFor()
+  await page.locator('#article .read-source button').nth(1).click()
+  const editor = page.getByLabel('Diagram source')
+  await editor.fill((await editor.inputValue()).replace('[Mailer]', '[Courier]'))
+  await page.getByRole('button', { name: 'Apply', exact: true }).click()
+  await page.getByText('sample.md · Edited', { exact: true }).waitFor()
+}
+
+test('Read says a download was requested until another document opens', async (t) => {
+  const page = await setup(t)
+  await editSecondDiagram(page)
+  const status = page.locator('.read-tools').getByRole('status')
+  assert.equal(await status.innerText(), '')
+  await page.getByRole('button', { name: 'Download revised Markdown' }).click()
+  await page.getByText('Download requested · sample.revised.md', { exact: true }).waitFor()
+  assert.equal(await status.innerText(), 'Download requested · sample.revised.md')
+  page.once('dialog', (d) => d.accept())
+  await page.locator('#file').setInputFiles(upload('# Next', 'next.md'))
+  await page.getByText('next.md', { exact: true }).waitFor()
+  assert.equal(await status.innerText(), '')
+})
+
+test('Read says when the browser refuses a download, and the next try works', async (t) => {
+  const page = await setup(t)
+  await editSecondDiagram(page)
+  await page.evaluate(() => {
+    const create = URL.createObjectURL
+    URL.createObjectURL = () => {
+      URL.createObjectURL = create
+      throw new Error('Refused')
+    }
+  })
+  const status = page.locator('.read-tools').getByRole('status')
+  const button = page.getByRole('button', { name: 'Download revised Markdown' })
+  await button.click()
+  await page.getByText(/^Download failed/).waitFor()
+  assert.equal(
+    await status.innerText(),
+    'Download failed. Check browser permissions and try the download again.',
+  )
+  const [file] = await Promise.all([page.waitForEvent('download'), button.click()])
+  assert.equal(await readFile(await file.path(), 'utf8'), revised)
+  assert.equal(await status.innerText(), 'Download requested · sample.revised.md')
+})
+
 test('phone Read protects a live article from failed opens and keeps imported prose local', async (t) => {
   const page = await setup(t, 360)
   const urls = []

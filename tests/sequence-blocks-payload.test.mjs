@@ -3,14 +3,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { decodeScene, encodeScene, validateScene } from '@steamfield/relay/payload'
 import { value } from './fixtures.mjs'
+import { changed } from './payload-checks.mjs'
 import { scene as branches } from './sequence-blocks-fixtures.mjs'
 import { scene } from './sequence-fixtures.mjs'
-
-function changed(original, change) {
-  const copy = structuredClone(original)
-  change(copy)
-  return copy
-}
 
 function accepts(name, input) {
   test(name, () => assert.deepEqual(value(decodeScene(value(encodeScene(input)))), input))

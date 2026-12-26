@@ -1,6 +1,6 @@
 /** The inks one drawing uses, for one mode. Each keeps its token, so a page can follow the theme and the team. */
 import type { Shade } from '../contract.js'
-import type { Ink, Token } from './ink.js'
+import type { Ink, Token } from '../color/ink.js'
 
 /** A color to draw with, and the token it came from. */
 export interface Color {

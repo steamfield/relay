@@ -2,32 +2,18 @@
 import { oneLine } from '../contract.js'
 import type { Geometry, Point, View } from '../contract.js'
 import { linkEnds } from '../groups.js'
+import { drawnHeading, piecesOf } from './areas.js'
+import type { Area } from './measured.js'
 import { labelWidth, ownerText, sizeOf, textArea } from './type.mjs'
 
-interface Area extends Point {
-  w: number
-  h: number
-}
-
 function obstacles(view: View, geometry: Geometry) {
-  const areas: Area[] = [
-    ...geometry.boxes,
-    ...geometry.groups.map((g) => ({ x: g.headingX, y: g.headingY - 14, w: g.headingWidth, h: 19 })),
-  ]
+  const areas: Area[] = [...geometry.boxes, ...geometry.groups.map(drawnHeading)]
   for (const route of geometry.routes) {
     if (route.label) {
       const lines = route.label.lines ?? [view.edges.find((e) => e.id === route.key)!.label]
       areas.push(textArea(route.label, sizeOf(lines)))
     }
-    for (const [i, b] of route.points.slice(1).entries()) {
-      const a = route.points[i]
-      areas.push({
-        x: Math.min(a.x, b.x),
-        y: Math.min(a.y, b.y),
-        w: Math.abs(a.x - b.x),
-        h: Math.abs(a.y - b.y),
-      })
-    }
+    areas.push(...piecesOf(route.points))
   }
   return areas
 }

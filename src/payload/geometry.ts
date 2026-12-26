@@ -3,7 +3,7 @@ import type { Box, Content, Geometry, Part, Point, View } from '../contract.js'
 import { linkEnds } from '../groups.js'
 import { labelLine, messageLine, onOutline } from '../outline.js'
 import { check, id, list, nullable, number, optional, record, same, text } from './check.js'
-import { longLabel, type Limits } from './limits.js'
+import { longLabel, type Limits } from '../limits.js'
 import { mark } from './views.js'
 
 /** A place along one axis, in CSS pixels. */

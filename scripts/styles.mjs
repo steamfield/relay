@@ -1,5 +1,5 @@
 /** Concrete SVG attributes survive host filtering. Auto figures can also follow the page. */
-import { light, dark } from '../dist/render/ink.js'
+import { light, dark } from '../dist/color/ink.js'
 import { modeVariable, variable } from '../dist/color/variables.js'
 import { readFile, writeFile } from 'node:fs/promises'
 const base = await readFile('src/render/figure.css', 'utf8')

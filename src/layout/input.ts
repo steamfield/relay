@@ -2,8 +2,9 @@
 import { partsWithin } from '../groups.js'
 import type { Group, Inside, Plan, SequenceItem, View } from '../contract.js'
 import {
-  classLimits, erLimits, ganttLimits, longLabel, mostRows, pictureLimits, shortLabel, stillGraph, storyGraph,
-} from '../payload/limits.js'
+  classLimits, erLimits, flowchartLimits, ganttLimits, groupLevels, longLabel, mostRows, pictureLimits, sequenceLimits,
+  shortLabel, stateLimits, stateStoryLimits, stillGraph, storyGraph,
+} from '../limits.js'
 import { shapes } from '../outline.js'
 import { checkPicture } from '../picture/input.js'
 import { planLimit, readDay, startOfWeek } from '../plan-dates.js'
@@ -29,12 +30,12 @@ const ends = ['none', 'arrow', 'open', 'circle', 'cross']
 const kinds = ['service', 'gateway', 'worker', 'queue', 'client', 'host', 'external']
 
 /** How much each type can hold, and the ends and kinds of part it has. */
-const flowchart = { ...stillGraph, lines: 5, ends, kinds }
+const flowchart = { ...stillGraph, lines: flowchartLimits.labelLines, ends, kinds }
 const animated = { ...flowchart, ...storyGraph }
 const sequence = {
-  parts: 12,
-  groups: 12,
-  links: 60,
+  parts: sequenceLimits.parts,
+  groups: sequenceLimits.groups,
+  links: sequenceLimits.links,
   // A message has a row to itself, so it can break as often as its author likes.
   lines: longLabel,
   ends: [...ends, 'half-top', 'half-bottom'],
@@ -44,8 +45,22 @@ const sequence = {
 /** A mark takes its shape from what it is. */
 const markShapes = { start: 'circle', end: 'circle', choice: 'diamond', fork: 'square', join: 'square' }
 /** Marks and notes are counted apart from the states. */
-const stillStates = { ...flowchart, parts: 30, marks: 20, links: 60, groups: 16, subtitle: 80, kinds: ['service'] }
-const animatedStates = { ...stillStates, parts: 24, marks: 16, links: 40, groups: 6 }
+const stillStates = {
+  ...flowchart,
+  parts: stateLimits.states,
+  marks: stateLimits.marks,
+  links: stateLimits.links,
+  groups: stateLimits.groups,
+  subtitle: shortLabel,
+  kinds: ['service'],
+}
+const animatedStates = {
+  ...stillStates,
+  parts: stateStoryLimits.states,
+  marks: stateStoryLimits.marks,
+  links: stateStoryLimits.links,
+  groups: stateStoryLimits.groups,
+}
 
 /** What a table can hold, and the crow's feet at the ends of its links. */
 const tables = {
@@ -253,8 +268,6 @@ export function validateWidth(width: number) {
 const opens = (inside: Inside | null) =>
   inside === null || (inside && Number.isInteger(inside.count) && inside.count > 0 && inside.count <= 100)
 
-/** Groups can hold each other this deep. */
-const mostLevels = 4
 const longestNote = 200
 
 /** Every group is in one that exists, not inside itself, and has a part at some level. */
@@ -264,7 +277,7 @@ function validateLevels(groups: Group[]) {
     let level = 1
     for (let next = group; next.parent !== undefined; level++) {
       const around = byId.get(next.parent)
-      if (!around || level === mostLevels) invalid('group')
+      if (!around || level === groupLevels) invalid('group')
       next = around
     }
     if (!partsWithin(groups, group.id).length) invalid('group')

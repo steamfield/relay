@@ -18,7 +18,7 @@ import {
   unique,
   type Rule,
 } from './check.js'
-import { mostWrites, type Limits } from './limits.js'
+import { mostWrites, type Limits } from '../limits.js'
 import { flag, mark } from './views.js'
 
 const state = oneOf('idle', 'running', 'waiting', 'done', 'failed')

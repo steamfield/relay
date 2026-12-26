@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { compileDocument } from '@steamfield/relay/markdown'
 import { prepareDocument } from '@steamfield/relay/publish'
-import { tiesBetween } from '../dist/publish/links.js'
+import { tiesBetween } from '../dist/publish/ties.js'
 import { value } from './fixtures.mjs'
 import { five, one, shop, two } from './planned-fixtures.mjs'
 

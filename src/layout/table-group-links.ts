@@ -3,9 +3,10 @@ import { endsOf, type Edge, type Geometry, type Point, type Route } from '../con
 import { reach } from '../outline.js'
 import { endAreas, halfMark, linkText, textClear, wordsAt, writeLabel } from './end-words.js'
 import { LayoutError } from './error.js'
-import { headingsOf, inkOf, isWithin, near, placeLabel, type Ink } from './link-texts.js'
+import { headingsOf, inkOf, isWithin, placeLabel, type Ink } from './link-texts.js'
 import { ownGroup } from './nesting.js'
-import { piecesOf, type Area, type MeasuredEdge, type MeasuredView } from './own-group.js'
+import { near, piecesOf } from './areas.js'
+import type { Area, MeasuredEdge, MeasuredView } from './measured.js'
 
 type Outline = Area & { id: string }
 

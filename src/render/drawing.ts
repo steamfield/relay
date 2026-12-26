@@ -1,7 +1,8 @@
 /** Lays out one still on its paper: the diagram, whatever its type, and the legend under it. */
 import type { Diagram } from '../contract.js'
 import type { Frame } from '../story/index.js'
-import { dark, light, text } from './ink.js'
+import { dark, light } from '../color/ink.js'
+import { text } from './text.js'
 import { legend, type BoxKey } from './legend.js'
 import { enclosures } from './grounds.js'
 import { onlyName, plate } from './parts.js'

@@ -1,5 +1,5 @@
 /** Names the CSS variables that carry a palette. The stylesheets read them and fall back to Relay's colors. */
-import type { Ink, Palette, Token } from '../render/ink.js'
+import type { Ink, Palette, Token } from './ink.js'
 
 const kebab = (token: string) => token.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase())
 

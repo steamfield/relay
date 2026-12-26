@@ -25,7 +25,7 @@ import {
 } from '../contract.js'
 import { join, lastId, parentOf } from '../paths.js'
 import { shareParts } from '../parts.js'
-import type { Palette } from '../render/ink.js'
+import type { Palette } from '../color/ink.js'
 import {
   classLimits,
   erLimits,
@@ -37,7 +37,7 @@ import {
   sequenceLimits,
   stateLimits,
   type Limits,
-} from './limits.js'
+} from '../limits.js'
 import { palette } from './palette.js'
 import { groupsAround, neighborsOf, partsWithin } from '../groups.js'
 import { linkId } from '../links.js'

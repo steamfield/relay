@@ -1,30 +1,11 @@
 /** Draws a link between a group and something inside it, straight to the nearest side of the group. */
 import { endsOf } from '../contract.js'
-import type { Edge, Group, Point, View } from '../contract.js'
+import type { Group, Point } from '../contract.js'
 import { reach } from '../outline.js'
+import { near, piecesOf } from './areas.js'
 import { LayoutError } from './error.js'
+import type { Area, MeasuredEdge } from './measured.js'
 import { ownGroup } from './nesting.js'
-
-/** A part, a group, a heading or one straight piece of a link. */
-export interface Area extends Point {
-  w: number
-  h: number
-}
-
-/** Text in lines. `rise` is how much taller it is than one line. */
-export interface TextSize {
-  lines: string[]
-  w: number
-  rise: number
-}
-
-/** A link with its text measured. `text` is empty without one, and `words` are at its ends. */
-export type MeasuredEdge = Edge & {
-  text?: '' | { w: number; rise: number }
-  words?: { from?: TextSize; to?: TextSize }
-}
-/** A view whose link text is measured. */
-export type MeasuredView = Omit<View, 'edges'> & { edges: MeasuredEdge[] }
 
 /** From this many links with text on, one side of a part has no room for all of them. */
 const manyTexts = 3
@@ -53,14 +34,6 @@ const corner = 12
 /** How far apart the places are that a link is tried at. */
 const stride = 4
 
-/** The straight pieces of a link. */
-export function piecesOf(points: Point[]): Area[] {
-  return points.slice(1).map((b, i) => {
-    const a = points[i]
-    return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) }
-  })
-}
-
 /** The places on a side of this length, from the middle outward. */
 function placesOn(length: number): number[] {
   const middle = Math.round(length / 2)
@@ -76,9 +49,6 @@ function leastLength(edge: MeasuredEdge, upright: boolean): number {
   if (!edge.text) return bare
   return Math.max(bare, upright ? 36 + edge.text.rise : edge.text.w + 24)
 }
-
-const near = (a: Area, b: Area, gap: number) =>
-  a.x < b.x + b.w + gap && a.x + a.w + gap > b.x && a.y < b.y + b.h + gap && a.y + a.h + gap > b.y
 
 /**
  * Finds the shortest straight way from something inside a group to the group's outline. It can cross other links.

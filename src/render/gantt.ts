@@ -7,7 +7,7 @@ import { planLegend } from './gantt-legend.js'
 import { taskLink, type TaskAddresses } from './gantt-links.js'
 import { glyphs } from './glyphs.js'
 import { offset } from './grounds.js'
-import { escape, text } from './ink.js'
+import { escape, text } from './text.js'
 import { linked } from './parts.js'
 import { stroke, type Plates } from './plates.js'
 

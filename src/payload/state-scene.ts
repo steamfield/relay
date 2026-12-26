@@ -4,7 +4,7 @@ import { markNames, regionLabel } from '../state-words.js'
 import { stateAccount } from '../story/state-account.js'
 import { check, id, lines, list, number, oneOf, optional, record, type Rule } from './check.js'
 import { geometryFields } from './geometry.js'
-import { stateLimits, stateStoryLimits } from './limits.js'
+import { stateLimits, stateStoryLimits } from '../limits.js'
 import { accessible, groupFields, nodeFields, sceneFields, type SceneType } from './scene.js'
 import { checkStateStory } from './state-story.js'
 
