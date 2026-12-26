@@ -1,8 +1,9 @@
 /** How each command is written, for error messages. */
 
 const commands: Record<string, string> = {
-  check: "<file> [--width <px>] [--strict] [--json]",
+  check: "<file|folder|pattern>... [--width <px>] [--strict] [--json]",
   guide: "[topic] [--json]",
+  preview: "<file|folder|pattern>... [--port <n>] [--no-open] [--json]",
   sheet: "<file> --out <folder> [--png] [--width <px>] [--phone] [--theme light|dark] [--json]",
   rename: "<file> <path.to.part> <new-id> [--line <n>] [--json]",
   link: "<file> [--json]",

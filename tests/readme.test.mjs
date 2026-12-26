@@ -69,8 +69,8 @@ test('the README shows a picture for each theme, small enough to load quickly', 
 test('checking the README’s example prints what the README shows', (t) => {
   const folder = mkdtempSync(join(tmpdir(), 'relay-readme-'))
   t.after(() => rmSync(folder, { recursive: true, force: true }))
-  const at = fences.findIndex(({ text }) => text.startsWith('npx @steamfield/relay check '))
-  const [, name] = /^npx @steamfield\/relay check (\S+)\n$/.exec(fences[at].text)
+  const at = fences.findIndex(({ text }) => text.startsWith('npx -y @steamfield/relay check '))
+  const [, name] = /^npx -y @steamfield\/relay check (\S+)\n$/.exec(fences[at].text)
   writeFileSync(join(folder, name), fences.find(({ info }) => info === 'markdown').text)
   const command = [join(project, 'dist/cli/relay.js'), 'check', name]
   const { status, stdout, stderr } = spawnSync(process.execPath, command, { cwd: folder, encoding: 'utf8' })

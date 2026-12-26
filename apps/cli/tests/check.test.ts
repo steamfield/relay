@@ -230,7 +230,7 @@ test.each([
   });
 });
 
-const usage = "Usage: relay check <file> [--width <px>] [--strict] [--json]";
+const usage = "Usage: relay check <file|folder|pattern>... [--width <px>] [--strict] [--json]";
 test.each([
   ["check", "The <paths> argument is missing."],
   ["check x --wide", "There is no option --wide."],

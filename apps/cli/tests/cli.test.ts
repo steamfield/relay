@@ -108,6 +108,11 @@ test.each([
     ["rename", "a.md", "a.b", "c", "--line", "1.5"],
     '"1.5" doesn’t work for --line. Expected a line number, from 1.',
   ],
+  [
+    "preview",
+    ["preview", "a.md", "--port", "0"],
+    '"0" doesn’t work for --port. Expected a port from 1 to 65535.',
+  ],
 ])("%s refuses a value it can’t use before it reads the file", async (_name, args, message) => {
   const { code, stdout, stderr } = await relay(args);
   expect({ code, stdout }).toEqual({ code: 2, stdout: "" });

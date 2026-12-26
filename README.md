@@ -54,13 +54,13 @@ checkout.md: 1 diagram, 3 parts, checked for a 1088 px column
 
 The diagram on line 3 has no mistakes, and you see its size on a wide page and on a phone. A misspelled ID gets an error with its line and the IDs you could have meant.
 
-Make a link to play the two steps in your browser.
+Now play the two steps in your browser:
 
 ```sh
-npx -y @steamfield/relay link checkout.md
+npx -y @steamfield/relay open checkout.md
 ```
 
-Open the printed address in your browser. Playground reads the diagram from the part after `#`. Browsers don't send that part, so nothing is uploaded.
+This opens Playground with the diagram packed into the address, after the `#`. Browsers don't send that part, so nothing is uploaded.
 
 ## What it adds to Mermaid
 

@@ -166,11 +166,13 @@ async function runCommands(markdown, folder) {
       writeFileSync(join(folder, name), text)
     }
     if (info !== 'sh') continue
-    for (const command of text.trim().split('\n')) {
+    for (let command of text.trim().split('\n')) {
       if (!relayLine.test(command)) continue
       assert.ok(command.startsWith(prefix), command)
       const next = blocks[i + 1]
       const shown = next?.[2] === 'text' ? next[3] : undefined
+      // `open` prints what `link` does and then starts a browser, which a test shouldn't.
+      if (command.startsWith(prefix + 'open ')) command = command.replace(' open ', ' link ')
       if (command.startsWith(prefix + 'preview ')) {
         ran.push({ command, printed: await previewAddress(command, folder), shown })
         continue
