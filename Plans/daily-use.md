@@ -1,6 +1,6 @@
 # Plan: Relay in daily development
 
-> **Status:** Version 0.2.0 is on `main`, not published. Items 2, 3 and 4 and the part of 1 that needs no login are built, in the [delivery plan](done/daily-use-build.md), 25 December 2026. Publishing and the stores wait for the owner. The [roadmap](roadmap.md) owns the order, the finish line and the open decisions.
+> **Status:** Version 0.2.0 is on `main`, not published. Items 2, 3 and 4 and the part of 1 that needs no login are built, in the [delivery plan](done/daily-use-build.md), 25 December 2026. Publishing and the stores wait for the owner. The [plans index](README.md#open-work-in-order) owns the order, and the [roadmap](roadmap.md) the finish line and the open decisions.
 
 What's left before Relay can replace Mermaid in a repository where people and coding agents write docs every day. Each item is small enough to become its own `ce:deliver` plan.
 
@@ -113,7 +113,7 @@ A GitHub Action, in this repository, that runs `relay check` on the Markdown fil
 
 ## Order
 
-The [roadmap](roadmap.md) ranks these. 1 to 4 come before Relay is marketed, and 5 after.
+The [plans index](README.md#open-work-in-order) ranks these. 1 to 4 come before Relay is marketed, and 5 after.
 
 1 comes first. 2 and 4 don't depend on each other and can run side by side. 3 follows 2, because it opens the same ordinary files. 5 follows 2, because it checks many files.
 

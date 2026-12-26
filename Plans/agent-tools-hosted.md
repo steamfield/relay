@@ -1,6 +1,6 @@
 # Hosted MCP server and diagrams in the chat
 
-**Status:** later, after launch. It's rank 12 on the [roadmap](roadmap.md#after-the-line-in-order). Split out of [the agent tools plan](done/agent-tools.md) on 22 December 2026.
+**Status:** later, after launch. The [plans index](README.md#open-work-in-order) has its rank. Split out of [the agent tools plan](done/agent-tools.md) on 22 December 2026.
 
 **Don't start this until all three are true.** The first two are, as of 26 December 2026: the local server is on `main`, and Playground is at relay.steamfield.io.
 
