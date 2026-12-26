@@ -262,7 +262,7 @@ The scaffold holds only `apps/cli/src/preview/protocol.ts`. The protocol settles
   - The page's own files need no token, and are only the files in that folder, with their types, `no-store`, `nosniff`, `Referrer-Policy: no-referrer` and `Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`.
   - The real path of each file is fixed at the start. Every read and save checks that the name still leads there.
   - A save goes through `replaceFile`, which writes a copy and moves it into place. Saves to one file run one at a time.
-  - Watch the folder of each file, not the file, because a replaced file ends a watch on it. Compare the hash, so a touch isn't a change. The page's own save isn't sent back as a change.
+  - Watch the folder of each file, not the file, because a replaced file ends a watch on it. Compare the hash, so a touch isn't a change. A save is sent to every open page, and the page that made it already has that revision.
   - A body over 2 MiB is refused before it's read to the end. A save that isn't well-formed text is 400.
   - A folder is searched once, at the start. The Finder from phase 1 does it. It gives a pipe back as a file, and preview refuses anything that isn't a regular file.
 - Invalid inputs: `-`, no path, over 200 files, a method the address doesn't take, a body that isn't JSON, extra fields, a client that leaves in the middle of a stream.
@@ -303,6 +303,7 @@ Test cases:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | docs/, Language.md, README.md, Apps.md, Product.md, Architecture.md, CHANGELOG.md, apps/vscode/README.md, apps/cli/README.md, tests/docs.test.mjs, tests/docs-regressions.test.mjs, tests/guides.test.mjs, tests/guides-regressions.test.mjs | contracts | | astra | pending | | `rr t` passes for the owned tests |
 | b | S | tests/browsers.test.mjs | contracts, tests/playground-link.test.mjs, tests/playground.test.mjs | | astra | running | deliver/daily-use-4b | `rr t` passes for the owned test |
+| c | M | apps/vscode/src/, apps/vscode/package.json, tests/vscode.test.mjs, tests/vscode-problems.test.mjs, tests/vscode-editor.mjs, tests/vscode-preview.test.mjs | apps/vscode/build.mjs, tests/vscode-language.test.mjs | | astra | running | deliver/daily-use-4c | `rr t tests/vscode.test.mjs tests/vscode-problems.test.mjs tests/vscode-language.test.mjs tests/vscode-preview.test.mjs` passes |
 
 The version number, `AGENTS.md`, `tracker.md` and `roadmap.md` are changed inline when the phase lands.
 
@@ -330,8 +331,26 @@ The version number, `AGENTS.md`, `tracker.md` and `roadmap.md` are changed inlin
 - Mutations: the Markdown button copies nothing; the SVG download is empty.
 - Out of scope: phones, screen readers, Chromium.
 
+#### Lane c brief: the preview stays on screen while an agent works
+
+- Goal: a person watches a diagram in VS Code or Cursor while an agent edits files. Seeing the drawing is the most important thing the extension does. Today the side preview goes blank when the person focuses a file that isn't Markdown or closes the Markdown tab, and it opens only from a Markdown text editor.
+- Interface: `preview()` moves out of `host.mjs` into `apps/vscode/src/preview.mjs`, with one job: the side preview and what it follows. It follows a document, not a text editor. `relay.openSidePreview` and `relay.showAllViews` take an optional URI, which is what VS Code passes from a menu.
+- Behavior:
+  - The preview changes file when a person focuses another Markdown file. Focusing anything else (code, a terminal, a chat, another preview, no editor at all) leaves the drawing, its selected view and its step as they are.
+  - Closing the Markdown tab leaves the drawing. The preview goes on following the file on disk: when an agent changes it, the drawing changes, and it does so for as long as the preview is open, although VS Code closes a document that no editor shows. Read the URI again with `workspace.openTextDocument` when the document closes and when a file watcher for that one file reports a change. A file that is deleted leaves the last drawing and says that the file is gone. When it comes back, it's drawn again. An untitled document that closes leaves the last drawing, with nothing to follow.
+  - **Relay: Open Side Preview** is in the Explorer's menu and the editor title's menu for a Markdown file, and works when no text editor shows the file, as with an editor of Cursor's own or VS Code's Markdown preview. It's enabled whenever it can work: from the Command Palette without a URI it takes the active text editor, then the file of the active tab when that is Markdown (`window.tabGroups.activeTabGroup.activeTab.input` has a `uri` for text, custom and notebook tabs), and only then says to open a Markdown file.
+  - **Show All Views** gets the same URI, menu entry and rules for opening. It keeps its own way of following a file unless the new one replaces it with less code.
+  - **Reveal source** opens the document in the column it was last shown in, and beside the preview when there is none.
+  - Export, rename, Problems, quick fixes and the stale answer checks stay as they are.
+- Invalid inputs: a URI that isn't Markdown, a URI that can't be read, two quick changes on disk, a change while the last one is drawn, a preview closed while a file is being read.
+- Mutations: focusing a code file clears the preview; a closed document stops the updates; the URI from the menu is ignored; a deleted file clears the drawing.
+- Out of scope: VS Code's own Markdown preview, a preview that opens by itself, docs, the version number.
+
 ## Log
 
+- Phase 3 review: five findings, all held and fixed: a conflict shown after a save that restored line endings, a link that removed the token from the address, a second tab that didn't hear of a save, the wrong message after a failed or cancelled switch, and port 80.
+- The owner said during phase 3 that seeing the drawing in the IDE matters most, since agents write the source. Lane 4c was added for that: in VS Code 1.150 the preview draws well, but it goes blank when a person leaves the Markdown file.
+- The extension can't be checked in a Cursor window here. Cursor opens none without a login.
 - Lane 4b's brief asked for a copied picture, which Playground doesn't offer. It tests the copied link instead.
 - Lane 4b started before phase 3 was tagged, because it only adds a test file.
 - Phase 2 review: six findings, all held and fixed. A mistake in one fence hid the suggestions in the views inside it, highlighting colored prose and labels, 50 ordinary diagrams stopped completion, a hover stopped a completion, and two tests couldn't fail. The gate also found that completion loaded a Markdown parser when the extension starts.
