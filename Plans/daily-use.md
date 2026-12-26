@@ -76,6 +76,30 @@ The skill then tells an agent to offer `relay preview` when the person wants to 
 
 **Done when** someone installs it from the store in VS Code and in Cursor, and writes a story with completion alone, without opening the language reference.
 
+#### Put it in the stores
+
+Everything else in this item is built. As of 26 December 2026 the extension is in neither store.
+
+The owner:
+
+- [ ] Create the publisher `steamfield` at [marketplace.visualstudio.com/manage](https://marketplace.visualstudio.com/manage), with a Microsoft account. The ID can't be changed later. If it's taken, choose another before the first upload, because it's also `publisher` in `apps/vscode/package.json`.
+- [ ] For Open VSX, which Cursor and other editors use, sign in at [open-vsx.org](https://open-vsx.org) with GitHub, connect an eclipse.org account and accept the Publisher Agreement. Then make an access token.
+
+Before the first upload:
+
+- [ ] Add `icon` to the manifest, a PNG of at least 128 by 128 pixels. The stores refuse an SVG. The owner approves the picture.
+- [ ] Add `license`, `repository`, `homepage`, `bugs` and `keywords` to the manifest, and put `LICENSE` and a changelog in the VSIX. `apps/vscode/build.mjs` writes the VSIX itself, so check that its `extension.vsixmanifest` carries them too.
+- [ ] Rewrite `apps/vscode/README.md` as the store page. It still says "This local build". Pictures need `https` addresses and can't be SVG.
+
+Publish:
+
+- [ ] Upload the VSIX that the release candidate tested, by hand, on the publisher's page. For Open VSX, run `npx ovsx create-namespace steamfield`, then `npx ovsx publish <file>`.
+- [ ] Install it from the store in VS Code and in Cursor, and open a file with diagrams.
+- [ ] Change the places that say it isn't in a store: `README.md`, `docs/vscode.md` and the tracker.
+- [ ] Later, publish from `release.yml` with the Marketplace's trusted publishing. Don't build on a global access token: Azure DevOps retires those on 27 January 2027.
+
+The rules are from the [Marketplace](https://code.visualstudio.com/api/working-with-extensions/publishing-extension) and [Open VSX](https://github.com/eclipse-openvsx/openvsx/wiki/Publishing-Extensions) guides, read on 26 December 2026.
+
 ### 5. Pull requests
 
 A GitHub Action, in this repository, that runs `relay check` on the Markdown files a pull request changes and keeps one comment up to date.
