@@ -7,7 +7,7 @@ Gate: `rr verify && rr cli && rr landing` (about 3 min, 20 s and 6 min). Filtere
 Runner: `rr` on the `prod` host for tests. Builds, typechecks and lint run locally. The command's unit tests: `rr run "npm run build:cli && npm --prefix apps/cli test -- <file>"`.
 Worktree setup: `npm ci --no-audit --no-fund --silent && npm --prefix apps/cli ci --no-audit --no-fund --silent && npm --prefix apps/landing ci --no-audit --no-fund --silent && npm run build:web --silent && node apps/cli/build.mjs`.
 
-Where this stands: phase 1 is tagged, and phases 2 and 3 are running. The [log](#log) has what happened.
+Where this stands: phases 1 and 2 are tagged, phase 3 is running, and phase 4 has started with its browser tests. The [log](#log) has what happened.
 
 ## Spec
 
@@ -164,6 +164,7 @@ Test cases:
 Demo: `node apps/vscode/build.mjs`, then install the file it prints in Cursor and open a Markdown file.
 Depends on: phase 1
 Scaffold: 924f15a0297bf57ce440f710776a53168bfbff6a
+Tag: daily-use-build-phase-2
 Test cases:
 
 - A Markdown file with a broken marked fence shows an error in Problems without the preview. A broken ordinary fence shows a warning.
@@ -290,6 +291,7 @@ The scaffold holds only `apps/cli/src/preview/protocol.ts`. The protocol settles
 
 Demo: `npm run candidate && npm run candidate:check`
 Depends on: phase 2, phase 3
+Scaffold: 3f33c691105892f6f78586fb467bfe964f890887
 Test cases:
 
 - Every command in the docs starts with `npx -y @steamfield/relay`, runs as written, and prints what the docs show.
@@ -300,7 +302,7 @@ Test cases:
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | docs/, Language.md, README.md, Apps.md, Product.md, Architecture.md, CHANGELOG.md, apps/vscode/README.md, apps/cli/README.md, tests/docs.test.mjs, tests/docs-regressions.test.mjs, tests/guides.test.mjs, tests/guides-regressions.test.mjs | contracts | | astra | pending | | `rr t` passes for the owned tests |
-| b | S | tests/browsers.test.mjs | contracts, tests/playground-link.test.mjs, tests/playground.test.mjs | | astra | pending | | `rr t` passes for the owned test |
+| b | S | tests/browsers.test.mjs | contracts, tests/playground-link.test.mjs, tests/playground.test.mjs | | astra | running | deliver/daily-use-4b | `rr t` passes for the owned test |
 
 The version number, `AGENTS.md`, `tracker.md` and `roadmap.md` are changed inline when the phase lands.
 
@@ -330,6 +332,7 @@ The version number, `AGENTS.md`, `tracker.md` and `roadmap.md` are changed inlin
 
 ## Log
 
+- Lane 4b started before phase 3 was tagged, because it only adds a test file.
 - Phase 2 review: six findings, all held and fixed. A mistake in one fence hid the suggestions in the views inside it, highlighting colored prose and labels, 50 ordinary diagrams stopped completion, a hover stopped a completion, and two tests couldn't fail. The gate also found that completion loaded a Markdown parser when the extension starts.
 - Phase 2, on landing: problems stay listed until the next answer, and a Gantt chart isn't offered `legend`. One landing page test failed with `ERR_NETWORK_CHANGED`, which is the host's network; it was run again.
 - Lane 3a's review: five findings, all held, and two more on landing. Sent back: a save that rewrote every line ending of a mixed file, a folder that comes back and isn't followed on Linux, an address printed only after the browser opener exits, a second name for a file that misses a save, two rules without a test, a limit of 200 that counted files without diagrams, and one unreadable file that ended the command.
