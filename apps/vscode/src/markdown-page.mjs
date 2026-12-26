@@ -60,7 +60,12 @@ function rebuild(item) {
   item.live.element.inert = !!item.stale
   return () => {
     start(item, {}, position)
-    details(item).forEach((section, index) => (section.open = open[index] ?? section.open))
+    details(item).forEach((section, index) => {
+      if (open[index] === undefined || open[index] === section.open) return
+      // A story pauses when a reader opens its walkthrough. Opening it again here isn't that.
+      section.addEventListener('toggle', (event) => event.stopImmediatePropagation(), { capture: true, once: true })
+      section.open = open[index]
+    })
     scroll?.forEach(([left, top], index) => maps(item)[index]?.scrollTo(left, top))
     if (!playing) return
     // A step on its own stops at its end, so it's shown finished instead of playing into the next one.

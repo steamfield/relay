@@ -137,6 +137,17 @@ test('an open walkthrough stays open after an edit elsewhere', async (t) => {
   assert.equal(await page.locator('.relay-walkthrough').evaluate((section) => section.open), true)
 })
 
+test('a story plays on beside its open walkthrough', async (t) => {
+  const { page, update } = await preview(t, story + '\n' + plain)
+  await page.getByText('Read the walkthrough').click()
+  await page.getByRole('button', { name: 'Play from start' }).click()
+  await page.getByRole('button', { name: 'Pause' }).waitFor()
+  await update('Before.\n\n' + story + '\n' + plain.replace('Customer', 'Buyer'))
+  await drawn(page, 'Buyer')
+  await page.getByText('Complete · Step 3 of 3').waitFor()
+  assert.equal(await page.locator('.relay-walkthrough').evaluate((section) => section.open), true)
+})
+
 test('two equal diagrams keep their own steps when one is edited', async (t) => {
   const { page, update } = await preview(t, story + '\n' + story)
   const statuses = page.getByText(/Step \d of 3/)
