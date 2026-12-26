@@ -1,15 +1,18 @@
-# rr (Road Runner) runs this repository's tests on the Ubuntu host `prod` from ~/.rr/config.yaml, so parallel
-# agents queue on its lock instead of starving the machine they are written on. AGENTS.md says when to use which task.
+# rr (Road Runner) runs this repository's tests on the hosts below from ~/.rr/config.yaml, so parallel agents queue
+# on a lock instead of starving the machine they are written on. AGENTS.md says when to use which task.
 version: 1
-hosts: [prod]
+# `t` and `page` take whichever host is free, `prod` first. The full gates stay on `prod`, the Ubuntu host.
+hosts: [prod, m4-mini]
 local_fallback: never
 
 # The VS Code tests write and read archives.
 require: [node, npm, rsync, zip, unzip]
 
 # A full gate holds the host for several minutes, and several agents can be waiting behind it.
+# rr reads `timeout` for a task with one host and `wait_timeout` for a task with several.
 lock:
   timeout: 45m
+  wait_timeout: 45m
 
 sync:
   # Setting exclude replaces rr's defaults. `.claude/` stays in, because tests read its rules.
@@ -29,6 +32,8 @@ sync:
 
 defaults:
   setup:
+    # m4-mini's default node is a newer major than .node-version. Homebrew keeps 24 off PATH; prod's default is 24.
+    - export PATH="/opt/homebrew/opt/node@24/bin:$PATH"
     - "[ node_modules/.package-lock.json -nt package-lock.json ] || npm ci --no-audit --no-fund --silent"
     - "[ apps/cli/node_modules/.package-lock.json -nt apps/cli/package-lock.json ] || npm --prefix apps/cli ci --no-audit --no-fund --silent"
     - node_modules/.bin/playwright-core install chromium webkit firefox >/dev/null
@@ -39,6 +44,7 @@ tasks:
     run: npm run build:web >/dev/null && node apps/cli/build.mjs >/dev/null && node --test {args}
   verify:
     description: The library's gate
+    hosts: [prod]
     # The release candidate is built from a git checkout, and the synced files aren't one.
     run: >-
       { [ -d .git ] || git init -q; } && git add -A &&
@@ -46,10 +52,12 @@ tasks:
       npm run build:cli && npm run verify
   cli:
     description: The command's gate
+    hosts: [prod]
     # The command looks for an installed Chrome or Edge, and the host only has Playwright's Chromium.
     run: npm run build:cli && CHROME_PATH=$PWD/scripts/host-chrome.sh npm --prefix apps/cli run verify
   landing:
     description: The landing page's gate
+    hosts: [prod]
     run: "([ apps/landing/node_modules/.package-lock.json -nt apps/landing/package-lock.json ] || npm --prefix apps/landing ci --no-audit --no-fund --silent) && npm run build:web && npm --prefix apps/landing run verify"
   page:
     description: "The landing page's unit tests, then the browser specs given: rr page e2e/docs.spec.ts"

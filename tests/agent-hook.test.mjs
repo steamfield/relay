@@ -8,8 +8,11 @@ import { after, test } from 'node:test'
 const hook = resolve(import.meta.dirname, '../.claude/hooks/tests-through-rr.mjs')
 const home = mkdtempSync(join(tmpdir(), 'relay-hook-'))
 after(() => rmSync(home, { recursive: true, force: true }))
-mkdirSync(join(home, '.rr'))
-writeFileSync(join(home, '.rr/config.yaml'), 'hosts:\n    prod:\n        ssh: [prod]\n')
+const configure = (folder, ...hosts) => {
+  mkdirSync(join(folder, '.rr'), { recursive: true })
+  writeFileSync(join(folder, '.rr/config.yaml'), `hosts:\n${hosts.map((host) => `    ${host}:\n        ssh: [${host}]\n`).join('')}`)
+}
+configure(home, 'prod', 'm4-mini')
 // It fails when it's run, as rr does for an option it doesn't have.
 writeFileSync(join(home, 'rr'), '#!/bin/sh\nexit 1\n')
 chmodSync(join(home, 'rr'), 0o755)
@@ -54,6 +57,7 @@ test('an agent can still use rr, build, and write about tests', () => {
     assert.equal(ask(command).status, 0, command)
 })
 
-test('tests run locally where rr has no such host', () => {
-  assert.equal(ask('npm test', join(home, 'nobody')).status, 0)
+test('tests run locally where rr lacks a host they need', () => {
+  configure(join(home, 'one-host'), 'prod')
+  for (const folder of ['nobody', 'one-host']) assert.equal(ask('npm test', join(home, folder)).status, 0, folder)
 })
