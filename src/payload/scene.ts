@@ -65,7 +65,6 @@ export const nodeFields = {
   owners: list(id, 23),
   details: list(text(40), 160),
 }
-const node = record(nodeFields)
 const flowPart = record({ ...nodeFields, label: lines(longLabel) })
 const end = oneOf('none', 'arrow', 'open', 'circle', 'cross', 'half-top', 'half-bottom')
 const bothEnds = record({ from: end, to: end })
@@ -105,7 +104,7 @@ export const sceneFields = (
   limits: Limits,
   geometry: Rule<Geometry>,
   type?: Diagram['type'],
-  part: Rule<Part> = node,
+  part: Rule<Part> = flowPart,
 ) => {
   const { story, focus, transcript } = storyFields(limits, type)
   return {
@@ -138,7 +137,7 @@ export interface SceneType {
 }
 
 const flowchartRule = (limits: Limits) => record({
-  ...sceneFields(limits, record(geometryFields(limits)), undefined, flowPart),
+  ...sceneFields(limits, record(geometryFields(limits))),
   accessible,
 })
 const still = flowchartRule(flowchartLimits)

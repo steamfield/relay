@@ -2,8 +2,9 @@
 import type { Box, Content, Geometry, Part, Point, View } from '../contract.js'
 import { linkEnds } from '../groups.js'
 import { labelLine, messageLine, onOutline } from '../outline.js'
-import { check, id, list, nullable, number, oneOf, optional, record, same, text } from './check.js'
+import { check, id, list, nullable, number, optional, record, same, text } from './check.js'
 import { longLabel, type Limits } from './limits.js'
+import { mark } from './views.js'
 
 /** A place along one axis, in CSS pixels. */
 export const position = number(0, 65536, false)
@@ -30,7 +31,7 @@ export const content = {
 export const routeFields = (limits: Limits) => ({
   key: text(32768),
   points: list(record(point), 512, 2),
-  label: nullable(record({ ...point, lines: optional(list(text(limits.linkText), limits.labelLines, 2)) })),
+  label: nullable(record({ ...point, lines: optional(list(text(longLabel), limits.labelLines, 2)) })),
   messages: optional(list(record({ ...point, step: id, lines, width: position }), 40)),
   distances: list(number(0, 50000000, false), 512, 2),
 })
@@ -47,7 +48,7 @@ export const geometryFields = (limits: Limits) => ({
       headingX: position,
       headingY: position,
       headingWidth: limits.unnamedGroups ? position : extent,
-      ...(limits.unnamedGroups && { listed: optional(oneOf(true)) }),
+      ...(limits.unnamedGroups && { listed: mark }),
     }),
     limits.groups,
   ),

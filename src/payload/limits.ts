@@ -59,10 +59,6 @@ export const flowchartLimits: Limits = {
   story: { steps: 40, phases: 4, sends: 6, checkpoint: 24, caption: 140, madeCaption: 140, length: 600_000 },
 }
 
-/** Six simultaneous messages, including “ to ”, “: ” and “. ” between sentences. */
-const parallel = 6
-const madeCaption = parallel * (2 * shortLabel + longLabel + 8) - 1
-
 /** Participants, messages and boxes. A message can wrap to one character on each line. */
 export const sequenceLimits: Limits = {
   parts: 12,
@@ -72,36 +68,33 @@ export const sequenceLimits: Limits = {
   linkText: longLabel,
   unnamedGroups: true,
   nestedGroups: false,
-  // Eight messages in a row, after one phase for the states written before the first.
-  story: { steps: 60, phases: 9, sends: parallel, checkpoint: 24, caption: 140, madeCaption, length: 900_000 },
+  // Eight messages in a row, after one phase for the states written before the first. The caption Relay makes for
+  // six messages at once has two names and the text of each, with “ to ”, “: ” and “. ” between: 6 × 468 - 1.
+  story: { steps: 60, phases: 9, sends: 6, checkpoint: 24, caption: 140, madeCaption: 2807, length: 900_000 },
+}
+
+/** What the types without steps of their own share. A text can wrap to a character on each line. */
+const stillLimits: Limits = {
+  ...flowchartLimits,
+  links: 60,
+  labelLines: shortLabel,
+  story: { ...flowchartLimits.story, steps: 0 },
 }
 
 const states = 30
 const marks = 20
 /** States and marks share an array, with a separate limit for each. A still has no steps. */
 export const stateLimits = {
+  ...stillLimits,
   states,
   marks,
   parts: states + marks,
-  links: 60,
-  groups: 16,
-  labelLines: shortLabel,
-  linkText: shortLabel,
-  unnamedGroups: false,
-  nestedGroups: true,
-  story: { ...flowchartLimits.story, steps: 0 },
 }
 
 /** An ER diagram never plays. A link's text or a table's name can wrap to a character on each line. */
 export const erLimits: Limits = {
+  ...stillLimits,
   parts: 30,
-  links: 60,
-  groups: 16,
-  labelLines: shortLabel,
-  linkText: shortLabel,
-  unnamedGroups: false,
-  nestedGroups: true,
-  story: { ...flowchartLimits.story, steps: 0 },
 }
 const classes = 30
 /** A class diagram never plays. Classes share an array with notes and lollipops, which `marks` limits together. */

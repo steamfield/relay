@@ -1,10 +1,12 @@
 /** Reads a plan's script data using the same date reader as today's line on the page. */
 import type { PlanData } from '../contract.js'
-import { longLabel, shortLabel } from './limits.js'
 import { readDay } from '../plan-dates.js'
 
 const limit = 2 * 1024 * 1024
 const maxId = 32768
+// The same as in limits.ts. Importing that here would make every page download it as a file of its own.
+const shortLabel = 80
+const longLabel = 300
 
 // The writer also takes objects from callers. Reject accessors and serialization hooks before reading a field.
 function own(value: object, key: string) {
