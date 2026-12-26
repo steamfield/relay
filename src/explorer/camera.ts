@@ -1,6 +1,6 @@
 /** Captures the two maps and moves between them as a view opens or closes. */
 import { modeVariable, variable } from '../color/variables.js'
-import { light, type Token } from '../render/ink.js'
+import { light, type Token } from '../color/ink.js'
 import { visibleSvg } from './targets.js'
 
 /** Save a still of the live frame before the old player releases its drawing. */

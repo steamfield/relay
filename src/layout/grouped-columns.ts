@@ -2,7 +2,7 @@
 import type { Box, Group, View } from '../contract.js'
 import { headingEnd, placeHeading, type TitledGroup } from './headings.js'
 import { groupStyle, headingWidth } from './nesting.js'
-import type { MeasuredEdge, MeasuredView, TextSize } from './own-group.js'
+import type { MeasuredEdge, MeasuredView, TextSize } from './measured.js'
 import { linkText, textClear, wordInset } from './end-words.js'
 import { squeeze } from './gap-lanes.js'
 import { blocksOf, crossingsIn, evenly, isWithin, lanePitch, type ColumnPlace, type Gap } from './table-gaps.js'

@@ -12,13 +12,15 @@ This describes the code as it is, with the reasons for the decisions that would 
 
 The parser is in the compiler, never in the player, the explorer or the bootstrap. The web app loads it after its first script, and VS Code in a worker. `scripts/bundles.mjs` checks each entry.
 
-Seven small modules hold rules that several folders share. Each is about one thing, and there is no file for helpers in general:
+These modules in `src/` hold what several folders share. Each is about one thing, and there is no file for helpers in general:
 
 - `links.ts` names links. An ID an author wrote is kept, and the others are `from>to`, then `from>to#2`. `linkBetween` decides which link two parts mean. A published page leaves out an ID equal to `from>to`.
 - `paths.ts` joins, splits and spells view paths. A stored path is percent-encoded IDs joined with dots, so a dot inside an ID can't split it. An author writes the same path with quotes, and `spelledPath` turns one into the other wherever a person reads it.
 - `parts.ts` says which parts a view counts as its own. Neighbors from outside and notes aren't counted.
 - `groups.ts` says who is in which group, at any depth.
 - `address.ts` decides which web addresses may become links.
+- `limits.ts` says how much a diagram of each type can hold. The reader of the source, the story, layout and the payload check all take their counts from it. `payload/plan-data.ts` has a copy of one, for the same reason as `plan-words.ts` below.
+- `read-options.ts` reads the options a host passes, without running any code in them.
 - `sentences.ts` joins names and counts things in the sentences Relay writes. `plan-words.ts` has a copy of `joined`, because a page with a plan has no bytes left for a shared file.
 - `outline.ts` has the sizes that layout, the payload check and the drawing must agree on, such as the sheets of a stack and where a link can meet a part.
 
@@ -43,7 +45,7 @@ Relay draws pie charts, XY charts, mindmaps, timelines and Git graphs, and the c
 - `source/mermaid/pictures/` has a reader for each type. It returns the data, options and author colors. `graph.ts` builds the view for all five.
 - `picture/types/` lists each chart's theme variables, settings and limits. `kinds.ts` collects them.
 - `picture/draw.ts` chooses a drawer by kind and checks the result. Each kind has its own folder for layout and markup. The drawers share text measurement, wrapping, shapes and keys in `picture/drawing/`. They draw at the size a reader sees. If wrapping makes the phone drawing too large, the wide one scrolls in its place.
-- `picture/drawing/roles.ts` gives each color a role. `picture/paint.ts` finds its color in each theme, so one drawing serves light, dark and a team's colors.
+- `picture/drawing/roles.ts` gives each color a role. `color/picture-paint.ts` finds its color in each theme, so one drawing serves light, dark and a team's colors.
 - `picture/svg.ts` checks the marked SVG at layout and again when reading a payload. `parseMarked` accepts only the elements, attributes and colors a chart can have. `render/picture.ts` writes fresh markup from the checked drawing. `render/words/` has its text version.
 
 To add a chart, write a reader, a table in `types/`, a drawer and its words, and register each beside the others.
@@ -54,27 +56,33 @@ Every page can play a flowchart. The code that checks, draws and plays a sequenc
 
 ## Colors
 
-`src/render/ink.ts` holds Relay's own colors, light and dark, and the build writes the figure's variables and `theme.css` from it. `src/color/` turns a team's ten roles into a palette with the same tokens. `value.ts` parses, blends and measures, `derive.ts` works out the shades that follow from each role, and `roles.ts` checks the option and collects the warnings. `author.ts` turns the colors written in a diagram into ones that can be read where they are drawn.
+`src/color/ink.ts` holds Relay's own colors, light and dark, and the build writes the figure's variables and `theme.css` from it. `src/color/` turns a team's ten roles into a palette with the same tokens. `value.ts` parses, blends and measures, `derive.ts` works out the shades that follow from each role, and `roles.ts` checks the option and collects the warnings. `jobs.ts` says which color a part or a group earns. `author.ts` turns the colors written in a diagram into ones that can be read where they are drawn.
 
 A palette is worked out once, when a document is prepared. Every colored shape carries its token next to its fixed color. An exported file uses the color, and a page's stylesheet goes by the token, so two roles with the same value can still differ in the dark. The player redraws from the palette in the published data, which `src/payload/palette.ts` checks first.
 
-## Phase 5 implementation
+## From source to a page
 
-The [reader](https://github.com/steamfield/relay/blob/research-archive/evidence/020/README.md) selects Markdown blocks before loading layout. It uses the same positioned document and publication pipeline as remark. The standalone prose renderer escapes authored HTML and uses image descriptions in place of external requests. The reader returns HTML separately from editable source metadata. The [precompiled bootstrap](src/reader/bootstrap.ts) has no parser or graph engine.
+### Core and render
 
-The [web app](apps/web/app.mjs) uses a dedicated local worker per session. Every update supersedes pending work. The reader retains unchanged mounted roots and identifies a targeted view by its original block position within the document. Distinct document IDs isolate replacements. The host verifies revision, range and unedited bytes again before Apply. Explicit step choices control export independently of the playhead. The [VS Code extension](apps/vscode/README.md) compiles in a local worker and sends generated figures to a restricted panel. Source jumps and save operations remain in the extension host.
+The root entry has `compile` for the body of one fence and `prepare` for a view that is already resolved. The Markdown entry resolves roots, boundaries and diagnostics before layout. Both make the same immutable version 1 scene, with wide and compact geometry, measured labels, step checkpoints and a transcript. [contract.ts](src/contract.ts) has its shape, and [contracts.test.mjs](tests/contracts.test.mjs) checks it.
 
-## Phase 4 implementation
+`render/` draws a checked scene without ELK or a Markdown parser. The caller gives a figure an ID that is unique on the page and loads the figure stylesheet once. A figure has a responsive poster and text, and only a story carries inert scene data. A standalone SVG can show a settled step.
 
-The [publication entry](https://github.com/steamfield/relay/blob/research-archive/evidence/018/README.md) resolves the whole document before preparing views. The remark adapter inserts only generated subtrees. The validation entry reports source positions and repair suggestions without layout. The local preview compiles in a worker. The host owns source revisions and rejects stale results.
+### Publish
 
-The [player](https://github.com/steamfield/relay/blob/research-archive/evidence/017/README.md) samples the existing scene and draws on measured SVG routes. No parser or layout solver runs on the playback path. The host loads figure and interactive CSS once. Mount one player per standalone figure or one [explorer](https://github.com/steamfield/relay/blob/research-archive/evidence/019/README.md) per connected section. The explorer mounts only the visible player, animates the whole map around a visible target and saves per-view checkpoints before leaving. Returning restores focus, scroll and paused time. Destroy the owner before replacing its markup.
+`publish/` resolves the whole document before it prepares any view. The remark plugin inserts only generated subtrees. `publish/ties.ts` says which figures lead to which, once all are written. The validation entry reports positions and repairs without layout.
 
-## Phase 3 implementation
+### Player and explorer
 
-The [local package](https://github.com/steamfield/relay/blob/research-archive/evidence/010/README.md) separates single-graph compilation from Markdown selection. The root entry exposes `compile` for a fence body and `prepare` for an already resolved view. The Markdown entry resolves roots, boundaries and diagnostics before layout. Both paths produce the same immutable version 1 scene with wide and compact geometry, measured labels, step checkpoints and a transcript. The [contracts](src/contract.ts) and [executable checks](tests/contracts.test.mjs) track the current shape.
+The [player](https://github.com/steamfield/relay/blob/research-archive/evidence/017/README.md) samples the prepared scene and draws on measured SVG routes, so no parser or layout runs during playback. The host loads the figure and interactive CSS once, and mounts one player for a standalone figure or one [explorer](https://github.com/steamfield/relay/blob/research-archive/evidence/019/README.md) for a connected section. The explorer mounts only the visible player, moves the whole map around a visible target and saves a checkpoint for each view before it leaves. Going back restores focus, scroll and paused time. Destroy the owner before you replace its markup.
 
-The render entry consumes a checked scene without importing ELK or a Markdown parser. The caller supplies a page-unique ID for a figure and loads the figure stylesheet once. The figure includes a responsive poster and text. Only stories carry inert scene data. A standalone SVG can select a settled step. See the [working example](https://github.com/steamfield/relay/blob/research-archive/evidence/016/README.md#public-api-example). The Phase 4 package examples describe the player and publishing APIs. The [validation plan](Plans/03-motion/06e-validation.md) extends the current positioned diagnostics to authoring tools and builds.
+### Reader
+
+The [reader](https://github.com/steamfield/relay/blob/research-archive/evidence/020/README.md) chooses Markdown blocks before it loads layout, and publishes them the way remark does. Its prose renderer escapes HTML an author wrote and shows an image's description in place of an external request. It returns HTML apart from the editable source. `reader/execution.ts` runs one render at a time, in a worker or on the page, and `reader/session.ts` keeps the reader's place when a new one arrives. [bootstrap.ts](src/reader/bootstrap.ts), for pages that are already published, has no parser or graph engine.
+
+### Apps
+
+The [web app](apps/web/app.mjs) has one local worker for each session, and an update replaces the work before it. The reader keeps roots that didn't change mounted, and finds an edited view by the position of its block. Distinct document IDs keep replacements apart. The host checks the revision, the range and the bytes around it again before Apply. The step chosen for an export doesn't depend on the playhead. The [VS Code extension](apps/vscode/README.md) compiles in a local worker and sends figures to a restricted panel. Jumping to source and saving stay in the extension host.
 
 ## Author tools
 
@@ -82,9 +90,9 @@ The render entry consumes a checked scene without importing ELK or a Markdown pa
 
 `relay` ships inside the package, bundled into `dist/cli/`. It's its own npm project in `apps/cli`, because it's written with Effect and the library shouldn't depend on that. The bundle holds Effect and leaves `@steamfield/relay/*` out, so the command runs the library it was installed with. It knows nothing about diagram types: it prints what the author entry returns. [The command guide](docs/command.md) describes its output and exit codes. `services/finder.ts` expands folders and patterns for checks and previews. `core/check-many.ts` combines reports. The command and MCP tools call `checkMarkdown` with `plain: 'warn'`. In `src/markdown`, `document.ts` tracks which blocks have no Relay commands and `advice.ts` turns their errors into warnings.
 
-`commands/preview.ts` passes options to `core/preview.ts`. In `apps/cli/src/preview/`, `server.ts` serves the page and change stream, `access.ts` checks the host, origin and token, and `files.ts` watches files and checks revisions before saving. `protocol.ts` defines the messages. `scripts/web/local.mjs` builds `apps/web/local/` into `dist/preview/`. The page's `app.mjs` uses `connection.mjs` for requests and `document.mjs` to decide when two edits need a choice.
+`commands/preview.ts` passes options to `core/preview.ts`. In `apps/cli/src/preview/`, `server.ts` serves the page and change stream, `access.ts` checks the host, origin and token, and `files.ts` watches files and checks revisions before saving. `protocol.ts` defines the messages. `scripts/web/local.mjs` builds `apps/web/preview/` into `dist/preview/`. The page's `app.mjs` uses `connection.mjs` for requests and `document.mjs` to decide when two edits need a choice.
 
-In `src/author/`, `commands.ts` describes the commands and `cursor.ts` finds the argument under the cursor. `complete.ts` and `explain.ts` supply suggestions and hover text to the extension's `language.mjs`. In the extension, `problems.mjs` checks open Markdown independently of `preview.mjs`, which follows the selected file even after its tab closes. The grammar and snippets live in `syntaxes/relay.json` and `snippets/relay.json`.
+In `src/author/`, `commands.ts` describes the commands and `cursor.ts` finds the argument under the cursor. `complete.ts` and `explain.ts` supply suggestions and hover text to the extension's `language.mjs`. In the extension, `repairs.mjs` offers the quick fixes. `problems.mjs` checks open Markdown independently of `preview.mjs`, which follows the selected file even after its tab closes. The grammar and snippets live in `syntaxes/relay.json` and `snippets/relay.json`.
 
 Pictures come from the Chrome or Edge already on the computer, driven over a pipe so that no port is open. The MCP server in `apps/cli/src/mcp/` is plain promises over functions it's given, without Effect, so a hosted server can reuse it.
 
@@ -95,8 +103,6 @@ Pictures come from the Chrome or Edge already on the computer, driven over a pip
 Values go one way between folders, and no module uses itself through others. `tests/architecture.test.mjs` has the list of what each folder may import and fails on anything else, and `scripts/bundles.mjs` checks what each entry ends up loading. Types are free, because they're gone when the code runs. If a change needs a new direction, add it to the list in the same change and say why in the commit.
 
 Something two modules need goes in the nearest folder that owns the subject, under a name that says what it's about. Two similar pieces that can change for different reasons stay two.
-
-`color/` and `picture/paint.ts` read Relay's own palette from `render/ink.ts`, which is why they depend on `render/`. The palette is data and would be better placed in `color/`.
 
 ## Data flow
 
@@ -150,10 +156,10 @@ A figure ID is a stable, page-unique prefix from the host or Markdown block ordi
 | `src/core` | Compose parsing, story compilation, layout and serialization for standalone and document consumers. | Owns the compiler entry. No host imports. |
 | `src/payload` | Validate and serialize versioned prepared data. | Browser decoder stays independent of the compiler. |
 | `src/source` | Read the graph with Mermaid's parser and the `%%@` lines with Relay's, map offsets and validate references. | Pure. Only `mermaid/` imports a Mermaid package. |
-| `src/links.ts`, `src/paths.ts`, `src/parts.ts`, `src/groups.ts`, `src/address.ts`, `src/outline.ts`, `src/sequence-words.ts`, `src/state-words.ts`, `src/table-words.ts`, `src/plan-dates.ts`, `src/plan-words.ts` | Name links, spell view paths, count a view's own parts, follow groups, check web addresses, read the days of a plan, and keep the sizes of outlines and the words Relay adds to every type but a flowchart. | Pure. No parser, so the browser entries can use them. |
-| `src/color` | Check a team's and an author's colors, work out the palette and warn about contrast. | Pure. Knows `ink.ts`, not the drawing. |
+| `src/links.ts`, `src/paths.ts`, `src/parts.ts`, `src/groups.ts`, `src/address.ts`, `src/limits.ts`, `src/read-options.ts`, `src/sentences.ts`, `src/outline.ts`, `src/sequence-words.ts`, `src/state-words.ts`, `src/table-words.ts`, `src/plan-dates.ts`, `src/plan-words.ts` | Name links, spell view paths, count a view's own parts, follow groups, check web addresses, hold the limits, read a host's options, join names in sentences, read the days of a plan, and keep the sizes of outlines and the words Relay adds to every type but a flowchart. | Pure. No parser, so the browser entries can use them. |
+| `src/color` | Hold Relay's palette, check a team's and an author's colors, color charts and warn about contrast. | Pure. Holds the palette, and uses no other folder. |
 | `src/story` | Compile immutable snapshots and sample `frameAt`. Derive the transcript from the same resolved actions. | No geometry, timers or DOM. |
-| `src/picture` | Draw charts at reading size, check their marked SVG and assign colors. | The drawers use no DOM, clock, system fonts or Mermaid packages. |
+| `src/picture` | Draw charts at reading size, check their marked SVG and give each color a role. | The drawers use no DOM, clock, system fonts or Mermaid packages. |
 | `src/layout` | Measure node variants, place ranks and ports, route links, verify free space, build distance tables. | Knows sizes and graph IDs. Receives no running clock. |
 | `src/render` | Generate escaped SVG and semantic HTML. Share attribute and text decisions between static output and dynamic patches. | Consumes prepared data. No calls back into layout. |
 | `src/player` | Read prepared data, bind controls, adapt visibility and motion preferences, patch the visible drawing and release resources. | No compiler, Markdown or graph engine import. |

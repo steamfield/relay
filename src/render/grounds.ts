@@ -1,27 +1,10 @@
-/** Prints flat color out of register: the color a part earns from its job, and the grounds of the groups. */
+/** Prints flat color out of register, and the grounds of the groups. */
 import { heading } from '../contract.js'
-import type { Diagram, Geometry, Group, Part, View } from '../contract.js'
-import { groupsAround, partsWithin } from '../groups.js'
-import { escape, text } from './ink.js'
+import type { Diagram, Geometry } from '../contract.js'
+import { groupsAround } from '../groups.js'
+import { ground } from '../color/jobs.js'
+import { escape, text } from './text.js'
 import { fill, own, stroke, type Color, type Plates } from './plates.js'
-
-export type Job = 'store' | 'gateway' | 'later'
-
-/** The color a part earns from its shape or authored kind. Names are never used to guess. */
-export function job(n: Part): Job | undefined {
-  if (n.shape === 'note') return undefined
-  if (n.kind === 'gateway') return 'gateway'
-  if (n.shape === 'pipe' || n.kind === 'queue' || n.kind === 'worker') return 'later'
-  return n.shape === 'cylinder' ? 'store' : undefined
-}
-
-/** A group takes the pale version of the color most of its members carry. */
-export function ground(group: Group, { nodes, groups }: View) {
-  const members = partsWithin(groups, group.id)
-  const jobs = nodes.filter((n) => members.includes(n.id) && n.shape !== 'note').map(job)
-  const most = (kind: Job) => jobs.filter((j) => j === kind).length * 2 > jobs.length
-  return most('later') ? 'laterGround' : most('store') ? 'storeGround' : 'workGround'
-}
 
 /** Print a flat color out of register with its outline. An edge leaves the face clear for state. */
 export function offset(

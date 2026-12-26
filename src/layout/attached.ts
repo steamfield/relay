@@ -2,7 +2,7 @@
 import type { Box, Part, Point, Rect, View } from '../contract.js'
 import { LayoutError } from './error.js'
 import { measure, minimumWidth } from './measure.mjs'
-import type { Area } from './own-group.js'
+import type { Area } from './measured.js'
 import { nameWidth } from './type.mjs'
 
 /** From a state to its note. */

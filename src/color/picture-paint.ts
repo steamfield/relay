@@ -1,8 +1,8 @@
 /** Works out the color of each role in a picture, for both modes of a palette at once. */
 import type { OwnColor, Picture, Shade } from '../contract.js'
-import { lineRatio, textRatio } from '../color/derive.js'
-import { contrast, mix, readColor, shade } from '../color/value.js'
-import { dark, type Ink, type Palette, type Token } from '../render/ink.js'
+import { lineRatio, textRatio } from './derive.js'
+import { contrast, mix, readColor, shade } from './value.js'
+import { dark, type Ink, type Palette, type Token } from './ink.js'
 
 export interface PicturePaint {
   /**

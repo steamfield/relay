@@ -1,6 +1,6 @@
 import { heading } from '../contract.js'
 /** Single-column fallback with explicit side lanes for bypasses and reverse paths. */
-import { labelError, trace } from './routes.mjs'
+import { labelError, trace } from './routes.js'
 import { measure, minimumWidth, naturalWidth, textWidth } from './measure.mjs'
 import { circular } from '../outline.js'
 import { LayoutError } from './error.js'

@@ -1,7 +1,7 @@
 /** Measures the words at the ends of links and the text between them, and says where they stand on a link. */
 import { endsOf, type Edge, type EndText, type Point, type Route } from '../contract.js'
 import { reach } from '../outline.js'
-import type { Area, MeasuredEdge, MeasuredView, TextSize } from './own-group.js'
+import type { Area, MeasuredEdge, MeasuredView, TextSize } from './measured.js'
 import { labelWidth, sizeOf, sizeOfEnd, wrapLinkText } from './type.mjs'
 
 /** From a part to the words beside a level link. */

@@ -3,7 +3,7 @@ import type { Edge, Point, Route } from '../contract.js'
 import { aboveLine, belowLine, halfMark, textClear, wordInset } from './end-words.js'
 import { squeeze, type Block, type Crossing } from './gap-lanes.js'
 import { corners } from './marks.js'
-import type { MeasuredEdge, TextSize } from './own-group.js'
+import type { MeasuredEdge, TextSize } from './measured.js'
 import type { Joined } from './table-ports.js'
 
 /** Between two columns with links, when the words don't need more. */

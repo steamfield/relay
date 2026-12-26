@@ -1,7 +1,7 @@
 /** Reads tasks, sections, markers and what waits for what from a Mermaid Gantt chart. */
 import { oneLine, type Plan, type Span } from '../../contract.js'
 import { linkId } from '../../links.js'
-import { ganttLimits } from '../../payload/limits.js'
+import { ganttLimits } from '../../limits.js'
 import { dayLength, startOfMonth, startOfWeek, writeDay } from '../../plan-dates.js'
 import { taskLine } from '../gantt/changes.js'
 import { dateFormat, type DateFormat } from '../gantt/date-format.js'

@@ -114,17 +114,3 @@ export async function copyText(ui, text, announce, message = 'Copied to clipboar
     ui.manual.select()
   }
 }
-
-export function download(text, type, filename, announce) {
-  const anchor = document.createElement('a')
-  try {
-    anchor.download = filename
-    anchor.href = URL.createObjectURL(new Blob([text], { type }))
-    anchor.click()
-    announce('Download requested · ' + filename)
-  } catch {
-    announce('Download failed. Check browser permissions and try the download again.')
-  } finally {
-    if (anchor.hasAttribute('href')) setTimeout(() => URL.revokeObjectURL(anchor.href), 30000)
-  }
-}

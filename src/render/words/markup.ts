@@ -1,5 +1,5 @@
 /** What the words of a picture are, and the two shapes they take: a table and nested lists. Both escape their text. */
-import { escape } from '../ink.js'
+import { escape } from '../text.js'
 
 /** All three are made from `picture.data`. */
 export interface PictureWords {

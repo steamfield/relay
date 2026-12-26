@@ -2,7 +2,7 @@
 import type { Box, Geometry } from '../contract.js'
 import { addWords } from './end-words.js'
 import { frame, requireLabels } from './link-texts.js'
-import type { MeasuredView } from './own-group.js'
+import type { MeasuredView } from './measured.js'
 import { measureTable, tableWidth } from './rows.js'
 import { columnGap } from './table-gaps.js'
 import { mostColumns } from './three-columns.js'

@@ -1,6 +1,6 @@
 /**
  * What the preview server and its page say to each other, version 1. The page is plain JavaScript in
- * apps/web/local/, so these types are its reference too. Every address is under `/api/` and needs
+ * apps/web/preview/, so these types are its reference too. Every address is under `/api/` and needs
  * `Authorization: Bearer <token>`.
  */
 

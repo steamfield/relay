@@ -1,19 +1,20 @@
 /** Fit directional endpoints to the painted outline rather than the layout rectangle. */
-import { labelBranches } from './decisions.mjs'
+import type { Geometry, Part, Point, Rect, Route } from '../contract.js'
+import { labelBranches } from './decisions.js'
 import { verify } from './clearance.js'
 import { LayoutError } from './error.js'
+import { corners, distancesAlong } from './marks.js'
+import type { MeasuredView } from './measured.js'
+import type { TracedRoute } from './routes.js'
 import { inset, onOutline } from '../outline.js'
 
-function distances(points) {
-  const cumulative = [0]
-  for (const [i, point] of points.slice(1).entries()) {
-    const from = points[i]
-    cumulative.push(cumulative[i] + Math.hypot(point.x - from.x, point.y - from.y))
-  }
-  return cumulative
-}
+type Shape = Part['shape']
+/** A drawing whose links still end on the layout rectangles. */
+export type TracedGeometry = Omit<Geometry, 'routes' | 'solves'> & { routes: TracedRoute[] }
+/** What a link can end on. Its rows are only counted. */
+type EndArea = Rect & { rows: readonly unknown[] }
 
-function attachEnd(point, next, box, shape) {
+function attachEnd(point: Point, next: Point, box: Rect, shape: Shape): void {
   const horizontal = point.y === next.y
   const axis = horizontal ? 'x' : 'y'
   const far = point[axis] > box[axis]
@@ -22,25 +23,15 @@ function attachEnd(point, next, box, shape) {
   point[axis] += far ? -distance : distance
 }
 
-/** Remove redundant hierarchy bends before sampling the SVG's rounded corners. */
-function simplify(points) {
-  const out = []
-  for (const point of points) {
-    const a = out.at(-2),
-      b = out.at(-1)
-    if (b && point.x === b.x && point.y === b.y) continue
-    if (a && ((a.x === b.x && b.x === point.x) || (a.y === b.y && b.y === point.y))) out.pop()
-    out.push(point)
-  }
-  return out
-}
-
 /** What a link can end on, and how it's outlined. A group is a plain rectangle there. */
-function endsIn(view, geometry) {
-  const outlines = geometry.groups.map((group) => [group.id, { ...group, rows: [] }])
+function endsIn(view: MeasuredView, geometry: TracedGeometry) {
+  const outlines = geometry.groups.map((group) => [group.id, { ...group, rows: [] }] as const)
   return {
-    boxes: new Map([...outlines, ...geometry.boxes.map((box) => [box.id, box])]),
-    shapes: new Map([...outlines.map(([id]) => [id, 'square']), ...view.nodes.map(({ id, shape }) => [id, shape])]),
+    boxes: new Map<string, EndArea>([...outlines, ...geometry.boxes.map((box) => [box.id, box] as const)]),
+    shapes: new Map<string, Shape>([
+      ...outlines.map(([id]) => [id, 'square'] as const),
+      ...view.nodes.map(({ id, shape }) => [id, shape] as const),
+    ]),
   }
 }
 
@@ -55,10 +46,10 @@ const portGap = 12
  * @param points - The link's points, from the end to move. It loses the step when there is room to.
  * @param others - Where the other links meet the same part.
  */
-function straighten(points, box, shape, others) {
+function straighten(points: Point[], box: EndArea, shape: Shape, others: Point[]): void {
   const [end, corner, step, next] = points
   if (!next || box.rows.length) return
-  const [along, side] = end.x === corner.x ? ['x', 'w'] : ['y', 'h']
+  const [along, side] = end.x === corner.x ? (['x', 'w'] as const) : (['y', 'h'] as const)
   if (corner[along] === step[along] || step[along] !== next[along]) return
   const at = { ...end, [along]: step[along] }
   const inside = at[along] - box[along]
@@ -74,23 +65,23 @@ function straighten(points, box, shape, others) {
 }
 
 /** Takes small steps out of the links that have room for it. */
-function straightened(view, geometry) {
+function straightened(view: MeasuredView, geometry: TracedGeometry): TracedGeometry {
   const { boxes, shapes } = endsIn(view, geometry)
   const routes = geometry.routes.map((route) => ({ ...route, points: [...route.points] }))
   for (const [i, { points }] of routes.entries()) {
     const { from, to } = view.edges[i]
-    const ends = routes.flatMap((route) => (route.points === points ? [] : [route.points[0], route.points.at(-1)]))
-    straighten(points, boxes.get(from), shapes.get(from), ends)
+    const ends = routes.flatMap((route) => (route.points === points ? [] : [route.points[0], route.points.at(-1)!]))
+    straighten(points, boxes.get(from)!, shapes.get(from)!, ends)
     points.reverse()
-    straighten(points, boxes.get(to), shapes.get(to), ends)
+    straighten(points, boxes.get(to)!, shapes.get(to)!, ends)
     points.reverse()
   }
   return { ...geometry, routes }
 }
 
 /** Prepare one independent, serializable result per layout. */
-export function finish(view, geometry, solves) {
-  for (const route of geometry.routes) route.points = simplify(route.points)
+export function finish(view: MeasuredView, geometry: TracedGeometry, solves: number): Geometry {
+  for (const route of geometry.routes) route.points = corners(route.points)
   const straight = straightened(view, structuredClone(geometry))
   if (straight.routes.every(({ points }, i) => points.length === geometry.routes[i].points.length))
     return attach(view, geometry, solves)
@@ -102,17 +93,18 @@ export function finish(view, geometry, solves) {
   }
 }
 
-function attach(view, geometry, solves) {
+function attach(view: MeasuredView, geometry: TracedGeometry, solves: number): Geometry {
   const { boxes, shapes } = endsIn(view, geometry)
   const decisions = new Set(view.nodes.filter((n) => n.shape === 'diamond').map((n) => n.id))
-  for (const [i, route] of geometry.routes.entries()) {
+  const routes = geometry.routes.map((route, i): Route => {
     const { from, to } = view.edges[i]
     const { points } = route
-    attachEnd(points[0], points[1], boxes.get(from), shapes.get(from))
-    attachEnd(points.at(-1), points.at(-2), boxes.get(to), shapes.get(to))
-    route.distances = distances(route.points)
-  }
-  if (decisions.size) labelBranches(geometry, view, decisions)
-  verify(view, geometry)
-  return { ...geometry, solves }
+    attachEnd(points[0], points[1], boxes.get(from)!, shapes.get(from)!)
+    attachEnd(points.at(-1)!, points.at(-2)!, boxes.get(to)!, shapes.get(to)!)
+    return { ...route, distances: distancesAlong(points) }
+  })
+  const drawn: Geometry = { ...geometry, routes, solves }
+  if (decisions.size) labelBranches(drawn, view, decisions)
+  verify(view, drawn)
+  return drawn
 }

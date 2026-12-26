@@ -7,7 +7,7 @@ import { arrivedAt, arrivedText } from '../state-words.js'
 import type { Frame } from '../story/sample.js'
 import { nowWords } from '../story/state-names.js'
 import { whereabouts, type Whereabouts } from '../story/states.js'
-import { escape, text } from './ink.js'
+import { escape, text } from './text.js'
 import { offset } from './grounds.js'
 import { fill, own, stroke, type Color } from './plates.js'
 

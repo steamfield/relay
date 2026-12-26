@@ -1,15 +1,13 @@
 /** Checks open Markdown documents independently of preview panels. */
 import * as vscode from 'vscode'
 import { compiler } from './compiler.mjs'
+import { span } from './ranges.mjs'
 import { drawing } from './settings.mjs'
 
 const { workspace, window } = vscode
 const maxBytes = 2 * 1024 * 1024
 const editDelay = 300
 
-function span(doc, range) {
-  return new vscode.Range(doc.positionAt(range?.start ?? 0), doc.positionAt(range?.end ?? 0))
-}
 function problem(doc, item) {
   const text = item.message + ' ' + item.repair
   const diagnostic = new vscode.Diagnostic(

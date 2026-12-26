@@ -2,7 +2,7 @@
 import type { Planned } from '../contract.js'
 import { joined } from '../plan-words.js'
 import { taskLink } from './gantt-links.js'
-import { escape } from './ink.js'
+import { escape } from './text.js'
 
 /** How many tasks the line names. More would push the caption off the screen. */
 export const plannedShown = 3

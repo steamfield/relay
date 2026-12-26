@@ -4,7 +4,7 @@ import { dayLength, readDay, spanOf } from '../plan-dates.js'
 import { changesWords } from '../plan-words.js'
 import { check, id, list, nullable, number, oneOf, optional, record, text, type Rule } from './check.js'
 import { geometryFields, keepsBreaks, point, position } from './geometry.js'
-import { ganttLimits } from './limits.js'
+import { ganttLimits } from '../limits.js'
 import { flag } from './views.js'
 
 /** The most lines an author can put across the plan. */

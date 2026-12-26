@@ -2,7 +2,7 @@
 import type { Box, Part } from '../contract.js'
 import { whereabouts } from '../story/states.js'
 import type { Draw } from './drawing.js'
-import { escape } from './ink.js'
+import { escape } from './text.js'
 import { enclosures } from './grounds.js'
 import { lettering, linked, lines, opening, outline, plate } from './parts.js'
 import { own, stroke, type Plates } from './plates.js'

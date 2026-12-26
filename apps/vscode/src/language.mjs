@@ -1,6 +1,7 @@
 /** Offers completion and hover for Relay commands in Markdown. */
 import * as vscode from 'vscode'
 import { compiler } from './compiler.mjs'
+import { span } from './ranges.mjs'
 
 const fence = /^[ \t>]*(?:(?:[-+*]|\d{1,9}[.)])[ \t>]+)*(`{3,}|~{3,})[ \t]*([^\s`]*)/
 
@@ -15,10 +16,6 @@ function inCommand(doc, position) {
     else if (!language && marks.startsWith(open.marks)) open = undefined
   }
   return open?.language === 'mermaid'
-}
-
-function span(doc, { start, end }) {
-  return new vscode.Range(doc.positionAt(start), doc.positionAt(end))
 }
 
 function suggestion(doc, { label, kind, detail, text, range }) {

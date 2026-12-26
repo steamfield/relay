@@ -2,6 +2,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, test as unguarded } from "@playwright/test";
 import { heightSettles, pastTheEdge } from "./support/measure";
+import { holdFiles } from "./support/network";
 import { expect, test } from "./support/test";
 
 const GUIDE = "/docs/reader/";
@@ -30,19 +31,6 @@ async function replace(page: Page, from: string, to: string) {
   await file(page).fill(text.replace(from, to));
 }
 
-/** Holds back the files that match until `release`. */
-async function hold(page: Page, files: RegExp) {
-  let release = () => {};
-  const released = new Promise<void>((done) => {
-    release = done;
-  });
-  await page.route(files, async (route) => {
-    await released;
-    await route.continue();
-  });
-  return { requested: page.waitForRequest(files), release };
-}
-
 /** Where the guide goes on after the demo. */
 const belowDemo = (page: Page) =>
   page
@@ -69,7 +57,7 @@ test("an edit shows in the reader, which is the only document left on the page",
 test("the live document takes the published one's place without moving what follows", async ({
   page,
 }) => {
-  const reader = await hold(page, READER);
+  const reader = await holdFiles(page, READER);
   await page.goto(GUIDE);
   await reader.requested;
   await expect(title(page)).toBeVisible();
@@ -85,7 +73,7 @@ test("the live document takes the published one's place without moving what foll
 });
 
 test("a story started before the reader arrives goes on until the first edit", async ({ page }) => {
-  const reader = await hold(page, READER);
+  const reader = await holdFiles(page, READER);
   await page.goto(GUIDE);
   await reader.requested;
   await playback(page).getByRole("button", { name: "Send" }).click();
@@ -152,7 +140,7 @@ test("HTML in the Markdown shows as text", { tag: "@desktop" }, async ({ page })
 });
 
 test("an edit while the document is being drawn replaces it without a word", async ({ page }) => {
-  const renderer = await hold(page, RENDERER);
+  const renderer = await holdFiles(page, RENDERER);
   await page.goto(GUIDE);
   await renderer.requested;
   const said = await note(page).evaluateHandle((box) => {

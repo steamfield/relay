@@ -2,7 +2,7 @@
 import type { PictureCommit, PictureData } from '../../contract.js'
 import { nameOf } from '../../picture/git-graph-names.js'
 import { joined } from '../../sentences.js'
-import { escape } from '../ink.js'
+import { escape } from '../text.js'
 import { nestedList, type PictureWords } from './markup.js'
 
 type GitGraph = Extract<PictureData, { kind: 'gitGraph' }>

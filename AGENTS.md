@@ -17,9 +17,9 @@ Run these from the repository root with Node 24. If one is wrong, fix it here in
 | Command | What it does |
 | --- | --- |
 | `npm ci` | Install. The landing page and the command have their own lockfiles: `npm --prefix apps/landing ci`, `npm --prefix apps/cli ci` |
-| `npm run build` | Compile `src/` to `dist/`. Tests and scripts import `dist/`, so build after every source change |
+| `npm run build` | Empty the library's part of `dist/` and compile `src/` to it. Tests and scripts import `dist/`, so build after every source change |
 | `npm run check` | Types only |
-| `npm run build && node --test tests/<file>.test.mjs` | One test file |
+| `npm run build && node --test tests/<file>.test.mjs` | One test file, where `prod` isn't set up |
 | `npm run build:cli` | The library, then the `relay` command in `dist/cli/`. Packing needs it, and so do the packaging, site and guides tests |
 | `rr t tests/<file>.test.mjs …`, `rr verify`, `rr cli`, `rr landing` | The same tests and gates on the `prod` host, which is where to run them |
 | `npm run verify` | The library's gate: every test, bundle checks, a packed install |
@@ -32,7 +32,7 @@ Run these from the repository root with Node 24. If one is wrong, fix it here in
 | `npm run candidate:desktop` | Install the candidate's extension in a real, offline VS Code in both trust modes. Needed when the extension changes |
 | `node scripts/release/cli.mjs check v<version>` | Whether the tag, `package.json` and `CHANGELOG.md` agree, before you tag a release |
 
-Run tests with [`rr`](.rr.yaml), not on the machine you write on. It copies the working tree to the host, committed or not, and waits its turn while another run has it. Never unlock the host to get in sooner. Building, `npm run check` and looking at a drawing are fine locally.
+Run tests with [`rr`](.rr.yaml), not on the machine you write on. It copies the working tree to the host, committed or not, and waits its turn while another run has it. Never unlock the host to get in sooner. `.claude/hooks/tests-through-rr.mjs` refuses a local test run when `prod` is set up, and `RELAY_LOCAL=1` in front of the command lets one through. Building, `npm run check` and looking at a drawing are fine locally.
 
 The gates run in CI (`.github/workflows/library.yml`). Install Chromium once with `node_modules/.bin/playwright-core install chromium`.
 
@@ -51,13 +51,19 @@ src/
   paths.ts      joins, splits and spells view paths
   parts.ts      says which parts a view counts as its own
   outline.ts    sizes and outlines that layout, payload and render share
+  groups.ts     says who is in which group
+  limits.ts     how much a diagram of each type can hold
+  address.ts    decides which web addresses may become links
+  sentences.ts  joins names and counts things in what Relay writes
+  *-words.ts    the words Relay adds to sequences, states, tables and plans; plan-dates.ts reads a plan's days
+  read-options.ts  reads what a host passes to a public function
   source/       reads one fence: the graph with Mermaid's parser (mermaid/), %%@ commands, positioned errors. Pure
   markdown/     finds fences in a document, joins connected views, edits source by exact range
   story/        steps to snapshots; samples any instant. No geometry, no timers
   layout/       measures text, places parts, routes links (ELK). Doesn't know the clock
-  picture/      draws pies, XY charts, mindmaps, timelines and Git graphs, checks their SVG and assigns colors
+  picture/      draws pies, XY charts, mindmaps, timelines and Git graphs, checks their SVG and gives each color a role
   core/         compile and prepare: source, story and layout together
-  color/        a team's colors: checks them, works out the palette, warns about contrast
+  color/        Relay's palette and a team's colors: works them out, checks contrast, colors charts
   payload/      validates and encodes what a published page carries. Strict: unknown fields are refused
   render/       escaped SVG and HTML from a prepared diagram
   player/       plays one figure in the browser. Never imports the compiler
@@ -68,7 +74,7 @@ src/
   author/       tells an author what was drawn and edits it; for VS Code, scripts and the command
 apps/
   landing/      the site: the landing page, and docs/ as pages (Astro, Tailwind, GSAP, a Cloudflare Worker). See its README
-  web/          Playground and Read
+  web/          Playground and Read; preview/ is the page `relay preview` opens
   vscode/       the extension
   cli/          the relay command (Effect), which ships in the package. See its README
   site/         an example of a published site, used by the tests

@@ -1,6 +1,6 @@
 /** Where the tasks of a plan lead, and the element that takes a reader there. */
 import type { ViewTies } from '../contract.js'
-import { escape } from './ink.js'
+import { escape } from './text.js'
 
 /** The address of each task that leads somewhere, by the ID of the task. Every other task only says what it changes. */
 export type TaskAddresses = ReadonlyMap<string, { to: string; href: string }>

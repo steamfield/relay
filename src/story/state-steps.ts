@@ -1,7 +1,7 @@
 /** Plays the written sends of a state diagram, refuses the ones that can't happen, and adds what follows by itself. */
 import { oneLine, type Edge, type Transfer } from '../contract.js'
 import { groupsAround } from '../groups.js'
-import { stateStoryLimits } from '../payload/limits.js'
+import { stateStoryLimits } from '../limits.js'
 import { joined } from '../sentences.js'
 import { reject, type Action, type Commands, type Heading } from './compile.js'
 import { arrive, begin, canLeave, depart, follow, type Graph as Followed, type Place } from './states.js'

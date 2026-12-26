@@ -3,8 +3,9 @@ import type { Diagram, Geometry, Group, Paint, SequenceGeometry, SequenceItem } 
 import { partsWithin } from '../groups.js'
 import { messageLine } from '../outline.js'
 import { messageHead } from './ends.js'
-import { escape, text } from './ink.js'
-import { ground, job, offset } from './grounds.js'
+import { escape, text } from './text.js'
+import { ground, job } from '../color/jobs.js'
+import { offset } from './grounds.js'
 import { fill, own, stroke, type Color, type Plates } from './plates.js'
 import { deferred } from './routes.js'
 

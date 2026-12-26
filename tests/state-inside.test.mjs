@@ -7,6 +7,7 @@ import { decodeIndex, decodeScene, encodeIndex, encodeScene, validateScene } fro
 import { prepareDocument } from '@steamfield/relay/publish'
 import flow from './fixtures/scenes/scene.json' with { type: 'json' }
 import { value } from './fixtures.mjs'
+import { changed, indexRoundTrip, roundTrip } from './payload-checks.mjs'
 import { scene, source as shipping } from './state-regions-fixtures.mjs'
 
 const states = (...lines) => ['stateDiagram-v2', ...lines].join('\n')
@@ -280,18 +281,6 @@ for (const [name, markdown, view, id, next, code, says] of [
     assert.match(result.diagnostics[0].message, says)
   })
 
-function changed(original, change) {
-  const copy = structuredClone(original)
-  change(copy)
-  return copy
-}
-function roundTrip(input) {
-  assert.deepEqual(value(validateScene(structuredClone(input))), input)
-  assert.deepEqual(value(decodeScene(value(encodeScene(structuredClone(input))))), input)
-}
-function indexRoundTrip(input) {
-  assert.deepEqual(value(decodeIndex(value(encodeIndex(structuredClone(input))))), input)
-}
 function refused(...results) {
   for (const { ok, diagnostics } of results) {
     assert.equal(ok, false)

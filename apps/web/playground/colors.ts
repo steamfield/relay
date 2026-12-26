@@ -3,7 +3,7 @@ import { finish, ownSwatches, type Colors, type Role } from '../../../dist/color
 import { textRatio } from '../../../dist/color/derive.js'
 import { contrast, readColor } from '../../../dist/color/value.js'
 import type { Diagnostic } from '../../../dist/contract.js'
-import { dark, light } from '../../../dist/render/ink.js'
+import { dark, light } from '../../../dist/color/ink.js'
 
 type Mode = 'light' | 'dark'
 type Swatch = 'red' | 'green'

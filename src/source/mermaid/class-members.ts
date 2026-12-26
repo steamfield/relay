@@ -2,7 +2,7 @@
 import type { ClassMember, ClassMemberNode, ClassNode } from '@mermaid-js/diagram-class/language'
 import { parseGenericTypes, REFERENCES } from '@mermaid-js/shared/parser/generic-types'
 import { oneLine, type Row, type Section } from '../../contract.js'
-import { mostRows } from '../../payload/limits.js'
+import { mostRows } from '../../limits.js'
 import { fail } from '../syntax.mjs'
 import type { Locate } from './parse.js'
 import { checkCount, readText } from './reading.js'

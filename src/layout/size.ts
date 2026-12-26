@@ -1,7 +1,7 @@
 /** Tells how much work a graph is to place, and keeps the largest ones within reach. */
 import type { View } from '../contract.js'
 import { partsWithin } from '../groups.js'
-import { storyGraph } from '../payload/limits.js'
+import { storyGraph } from '../limits.js'
 import { ranksThroughCircles } from './ranks.js'
 
 /**

@@ -1,6 +1,6 @@
 /** What a caller may set, checked without loading a parser, so a page can check it before it compiles. */
 import { finish, type Colors } from '../color/roles.js'
-import type { Palette } from '../render/ink.js'
+import type { Palette } from '../color/ink.js'
 import { failure, freeze, success, type Diagnostic, type Result, type Shade } from '../contract.js'
 import type { Host } from '../markdown/index.js'
 

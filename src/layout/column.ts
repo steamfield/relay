@@ -5,6 +5,7 @@
 import type { Box, Geometry, Group, Part, Point } from '../contract.js'
 import { groupsAround } from '../groups.js'
 import { circular } from '../outline.js'
+import { piecesOf } from './areas.js'
 import {
   allocate,
   distribute,
@@ -28,9 +29,10 @@ import {
 import { LayoutError } from './error.js'
 import { headingArea, placeHeading } from './headings.js'
 import { measure, naturalWidth } from './measure.mjs'
+import type { Area, MeasuredEdge, MeasuredView } from './measured.js'
 import { groupStyle, headingWidth, ownGroup, type GroupStyle } from './nesting.js'
-import { piecesOf, spreadLinks, straightOut, type Area, type MeasuredEdge, type MeasuredView } from './own-group.js'
-import { morePlaces, trace } from './routes.mjs'
+import { spreadLinks, straightOut } from './own-group.js'
+import { morePlaces, trace } from './routes.js'
 import { endpoint, grow, leastPitch, portsAt } from './stack.mjs'
 import { tallest, trim } from './trim.mjs'
 

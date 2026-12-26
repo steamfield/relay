@@ -2,7 +2,7 @@
 import type { Diagram } from '../contract.js'
 import { markWords } from '../plan-words.js'
 import { isStacked, taskMark } from './gantt-bars.js'
-import { text } from './ink.js'
+import { text } from './text.js'
 import type { legend } from './legend.js'
 import { fill, stroke, type Plates } from './plates.js'
 

@@ -2,7 +2,7 @@
 import { insideText, type Diagram, type Facts } from '../contract.js'
 import { partsWithin } from '../groups.js'
 import { stateScene } from '../payload/state-scene.js'
-import { escape } from '../render/ink.js'
+import { escape } from '../render/text.js'
 import { states } from '../render/state.js'
 import { nowLine } from '../render/state-now.js'
 import { arrivedAt } from '../state-words.js'

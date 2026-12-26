@@ -1,7 +1,7 @@
 /** Puts the parts of a column in order, and shares its links out over the lanes beside them. */
 import type { Group, Part, View } from '../contract.js'
 import { groupsAround } from '../groups.js'
-import type { MeasuredEdge } from './own-group.js'
+import type { MeasuredEdge } from './measured.js'
 import { channelCost } from './stack.mjs'
 
 /** The parts in order, with the top and the bottom of every group. A place is an index in this list. */

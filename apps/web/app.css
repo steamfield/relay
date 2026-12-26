@@ -77,7 +77,11 @@ body { margin: 0 }
 #theme[aria-pressed=true] { color: var(--relay-action); background: var(--soft) }
 #read { width: min(100% - 2 * var(--gutter), 990px); margin: auto; padding-bottom: 96px }
 .read-tools { gap: 12px; padding: 16px 0; flex-wrap: wrap }
-#filename { color: var(--relay-muted); margin-right: auto; font-size: 14px; overflow-wrap: anywhere }
+#filename, #download-status { color: var(--relay-muted); font-size: 14px; overflow-wrap: anywhere }
+#filename { margin-right: auto }
+/* A line of its own keeps the button still when the text appears. An empty one takes no room. */
+#download-status { flex-basis: 100%; text-align: end }
+#download-status:empty { position: absolute }
 #contents { margin-left: -10px }
 #notice { position: sticky; top: 0; z-index: 10; justify-content: center; background: var(--soft); gap: 12px; padding: 6px 16px; overflow-wrap: anywhere }
 #notice[data-error] { color: var(--relay-failed) }
@@ -217,10 +221,12 @@ main { position: relative }
   #contents { margin-left: -7px }
   #filename { max-width: 100%; order: -1; flex-basis: 100%; font-size: 13px }
   #paste { margin-left: auto }
+  #download-status { font-size: 13px }
 }
 @media (max-width: 440px) {
   .brand span { display: none }
   .shell { gap: 12px }
+  #download-status { text-align: start }
 }
 @media (max-width: 400px) {
   /* A reader's system font can be a fifth wider than ours. Then the links scroll, and the page never does. */

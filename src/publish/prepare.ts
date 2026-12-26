@@ -13,7 +13,7 @@ import {
   type PublishOptions,
   type ValidationReport,
 } from './checks.js'
-import { brokenLinks, mayHaveTies, tiesBetween } from './links.js'
+import { brokenLinks, mayHaveTies, tiesBetween } from './ties.js'
 import { arrange, write, type ArrangedRoot, type PreparedRoot } from './root.js'
 
 export type { PreparedRoot, PreparedView } from './root.js'

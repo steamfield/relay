@@ -2,7 +2,7 @@
 import type { Group, Point } from '../contract.js'
 import { LayoutError } from './error.js'
 import { headingWidth, type GroupStyle } from './nesting.js'
-import type { Area } from './own-group.js'
+import type { Area } from './measured.js'
 
 /** From the heading to a link beside it. */
 const beside = 10

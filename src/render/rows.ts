@@ -1,7 +1,7 @@
 /** Draws the rows a part lists under its name. */
 import type { Box, Part, PlacedRow, Row } from '../contract.js'
 import { moreRows, visibilities } from '../table-words.js'
-import { text } from './ink.js'
+import { text } from './text.js'
 import { lines } from './parts.js'
 import { fill, stroke, type Color } from './plates.js'
 
