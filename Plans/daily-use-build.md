@@ -7,7 +7,7 @@ Gate: `rr verify && rr cli && rr landing` (about 3 min, 20 s and 6 min). Filtere
 Runner: `rr` on the `prod` host for tests. Builds, typechecks and lint run locally. The command's unit tests: `rr run "npm run build:cli && npm --prefix apps/cli test -- <file>"`.
 Worktree setup: `npm ci --no-audit --no-fund --silent && npm --prefix apps/cli ci --no-audit --no-fund --silent && npm --prefix apps/landing ci --no-audit --no-fund --silent && npm run build:web --silent && node apps/cli/build.mjs`.
 
-Where this stands: all four phases are built, reviewed and tagged on `deliver/daily-use`. The merge to `main` waits for the owner. The [log](#log) has what happened.
+Where this stands: done. All four phases are built, reviewed and merged to `main`, 25 December 2026. The [log](#log) has what happened.
 
 ## Spec
 
@@ -91,7 +91,7 @@ The preview's protocol, version 1. All under `/api/`, all with `Authorization: B
 ### Phase 1: ordinary Mermaid, in many files (MVP)
 
 Demo: `node dist/cli/relay.js check <another repository>/docs <another repository>/plans`
-Scaffold: 4a1f11ca8daa9dcaec5148ad66361b79efe53f15
+Scaffold: 4f5c75a20f2d4414e392f010173d917684de30cb
 Tag: daily-use-build-phase-1
 Test cases:
 
@@ -163,7 +163,7 @@ Test cases:
 
 Demo: `node apps/vscode/build.mjs`, then install the file it prints in Cursor and open a Markdown file.
 Depends on: phase 1
-Scaffold: 924f15a0297bf57ce440f710776a53168bfbff6a
+Scaffold: b7522e8cdd52c95782b87d37dba042c770915a9b
 Tag: daily-use-build-phase-2
 Test cases:
 
@@ -229,7 +229,7 @@ The scaffold holds what makes the extension load: `apps/vscode/package.json` (pu
 
 Demo: `node dist/cli/relay.js preview Examples/shop.md`
 Depends on: phase 1
-Scaffold: 924f15a0297bf57ce440f710776a53168bfbff6a
+Scaffold: b7522e8cdd52c95782b87d37dba042c770915a9b
 Tag: daily-use-build-phase-3
 Test cases:
 
@@ -292,7 +292,7 @@ The scaffold holds only `apps/cli/src/preview/protocol.ts`. The protocol settles
 
 Demo: `npm run candidate && npm run candidate:check`
 Depends on: phase 2, phase 3
-Scaffold: 3f33c691105892f6f78586fb467bfe964f890887
+Scaffold: 4dd3f6120d40644d1a58e35515058c625eae234a
 Tag: daily-use-build-phase-4
 Test cases:
 
@@ -351,7 +351,7 @@ The version number, `AGENTS.md`, `tracker.md` and `roadmap.md` are changed inlin
 ## Log
 
 - Release candidate 0.2.0: `candidate:check` passes on `prod` (46 passed, and 4 skipped that need macOS), and `candidate:desktop` passes in a real VS Code 1.150 in both trust modes. Three tests failed first. One named version 0.1.0, and two read Problems before the extension's own check of the document had finished.
-- The full run of the landing page's gate had three failures, all `ERR_NETWORK_CHANGED` from the host's network. Those specs passed when they ran again. It's the third time in this work.
+- The full run of the landing page's gate had three failures, all `ERR_NETWORK_CHANGED` from the host's network. Those specs passed when they ran again, and so did a later full run (465 passed). It's the third time in this work.
 - Final review: seven findings, six held and fixed: a closed tab redrew unchanged text and lost the step, no test covered that, an error before the panel was ready was lost, the column of a visible file had no test, and the browser tests ignored page errors. The sixth is now the rule: problems stay listed while the side preview follows a closed file. The seventh is a follow-up. Fixed with them: the preview forgot the selected diagram when several had no name.
 - Lane 4c's preview was tried in a real VS Code 1.150 window: opened from the Explorer, edited on disk with and without an editor, replaced, deleted and restored, and left alone for three minutes. The try found two more: Relay's button had VS Code's own icon, and its menu entries didn't say Relay.
 - Phase 3 review: five findings, all held and fixed: a conflict shown after a save that restored line endings, a link that removed the token from the address, a second tab that didn't hear of a save, the wrong message after a failed or cancelled switch, and port 80.
