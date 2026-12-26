@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0
+
+- Check ordinary Mermaid without adding a marker. The command and MCP tools report problems in those fences as warnings. Check files, folders and quoted patterns together. Use `--strict` to fail on warnings.
+- Preview Markdown in a local browser, follow changes on disk and save edits back to the file. If both copies change, choose which to keep.
+- In VS Code and Cursor, open a preview from Explorer and keep watching the drawing after you close the tab. Problems and quick fixes work without a preview. The editor highlights Mermaid, suggests and explains commands, and offers three snippets.
+- Flowchart part names and sequence messages can have 300 characters. Relay keeps the words inside formatting tags and shows placeholders like `<JWT>`.
+- Relay now draws pies, XY charts, mindmaps, timelines and Git graphs itself. Published pages need no Mermaid download. ER diagrams highlight key fields.
+- In Playground, hide the source, zoom and pan, switch between desktop and phone layouts and download either size or both.
+
 ## 0.1.0
 
 The first public release. Relay draws the Mermaid diagrams in a Markdown file so that they look finished without styling.

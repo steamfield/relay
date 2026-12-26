@@ -96,11 +96,13 @@ Without `via`, a send takes the first link from the sender to the receiver, or e
 
 ### Names and link text
 
-`<br/>` starts a new line in a part's name and in link text. Where a name has room for one line, such as a status row or the walkthrough, the break becomes a space.
+`<br>`, `<br/>`, `<br />` and a written `\n` start a new line in a part's name or link text. Relay trims each line and drops empty lines. Where a name has room for one line, such as a status row or the walkthrough, the break becomes a space.
 
-Quote a label that holds brackets: `a["Pay (card)"]`. Entity codes such as `#quot;` and `&amp;` become their characters. A Markdown label, `` a["`**Pay** now`"] ``, loses its marks for bold and italic and keeps the words. Other HTML, links and lists in a label are `E_UNSUPPORTED`.
+Quote a label that holds brackets: `a["Pay (card)"]`. Entity codes such as `#quot;` and `&amp;` become their characters. A Markdown label, `` a["`**Pay** now`"] ``, loses its marks for bold and italic and keeps the words. Relay also keeps the words inside formatting tags. For example, `a["<i>Pay</i> <JWT>"]` reads `Pay <JWT>`. A single word in angle brackets stays as written if it isn't an HTML tag and has no attributes or closing slash.
 
-A part's name and a link's text can have 80 characters each, counting a break as one, and link text can have five lines. More is `E_LIMIT`. A group's title is one line of up to 80.
+Relay drops these tags and their attributes, regardless of case: `b`, `strong`, `i`, `em`, `u`, `s`, `del`, `ins`, `mark`, `small`, `big`, `sub`, `sup`, `code`, `kbd`, `samp`, `var`, `tt`, `span`, `font` and `center`. Other HTML, Markdown links and lists in a label give `E_UNSUPPORTED`.
+
+A flowchart part's name can have 300 Unicode code points. Above 80, Relay warns with `W_LONG`. Link text can have 80 code points and five lines. Each break counts as one code point. More is `E_LIMIT`. A group's title is one line of up to 80.
 
 ### Shapes
 
@@ -198,7 +200,7 @@ flowchart LR
   e1@{ animate: true }
 ```
 
-In a block without `%%@relay`, `E_UNSUPPORTED` and `E_LIMIT` are warnings and the block stays with the host's Mermaid. The rest of the document still draws. With the marker it's an error, so nothing the author wrote disappears without a word.
+With `plain: true`, a site leaves an ordinary flowchart like this one to its Mermaid renderer and reports `E_UNSUPPORTED` or `E_LIMIT` as a warning. With the marker, either code is an error. See [selection by host](#selection-by-host).
 
 ### Route emphasis
 
@@ -230,6 +232,8 @@ Write the ID first and the name after `as`, as in `participant L as Long name`. 
 Use `actor` for a person. A declaration can also give a type and a name together, as in `participant jobs@{ "type": "queue", "alias": "Print jobs" }`. The types `actor`, `queue` and `collections` draw a person, a queue and a stack. Both `database` and `entity` draw a store. The types `participant`, `boundary` and `control` draw a plain part. An unknown type draws a plain part with a warning.
 
 ### Messages
+
+A message can have 300 Unicode code points, with a `W_LONG` warning above 80. A participant's name can have 80. Both use the [same formatting tags and line breaks](#names-and-link-text) as flowchart names.
 
 Write a colon after the receiver, even for an empty message. Text after the colon keeps any further colons, arrows and `%%@` marks. A `wrap:` or `nowrap:` at the start is a setting for Mermaid, and only the first one is left out of the text. Use `<br/>` for a new line and `#59;` for a semicolon. A `#` starts a comment, so write `#35;` for one. Relay warns when the comment looks like part of the text, as in `Order #42`. This goes for titles, names, notes, headings, boxes and menu links too. Inside `@{ … }`, put the name in double quotes instead. A literal semicolon starts another statement. Two messages between the same participants get separate lines, and a message to the sender itself makes a loop.
 
@@ -782,13 +786,15 @@ For the checkout example, `waiting` begins at 3200 ms. At 3899 ms the API is run
 
 ## Selecting Markdown blocks
 
-By default Relay draws the `mermaid` blocks that have a `%%@relay` line, and reports an error when its version is wrong. A block that has another Relay command, such as `%%@view`, `%%@step` or `%%@send`, but no marker gives `E_SYNTAX` at that line and suggests the marker. Relay leaves ordinary comments alone. With `plain: true`, a site also draws unmarked `graph`, `flowchart`, `sequenceDiagram`, `stateDiagram`, `stateDiagram-v2`, `erDiagram`, `classDiagram`, `classDiagram-v2`, `gantt`, `pie`, `xychart`, `xychart-beta`, `mindmap`, `timeline` and `gitGraph` blocks. An unmarked diagram that uses something Relay doesn't draw, or that is over a limit, then stays for the site's own Mermaid renderer, with a warning at its line. A syntax error fails, and so does unsupported syntax in a marked diagram, which never goes to another renderer. Run Relay before the site's Mermaid renderer. `compile` in JavaScript draws whatever you pass it, marked or not.
+By default a [remark build](docs/publish.md) draws the `mermaid` blocks that have a `%%@relay` line, and reports an error when its version is wrong. A block that has another Relay command, such as `%%@view`, `%%@step` or `%%@send`, but no marker gives `E_SYNTAX` at that line and suggests the marker. Relay leaves ordinary comments alone. With `plain: true`, a site also draws unmarked `graph`, `flowchart`, `sequenceDiagram`, `stateDiagram`, `stateDiagram-v2`, `erDiagram`, `classDiagram`, `classDiagram-v2`, `gantt`, `pie`, `xychart`, `xychart-beta`, `mindmap`, `timeline` and `gitGraph` blocks. An unmarked diagram that uses something Relay doesn't draw, or that is over a limit, then stays for the site's own Mermaid renderer, with a warning at its line. A syntax error fails, and so does unsupported syntax in a marked diagram, which never goes to another renderer. Run Relay before the site's Mermaid renderer. `compile` in JavaScript draws whatever you pass it, marked or not.
 
-Take a flowchart with animation settings on a link. Without a marker, Relay leaves the block alone by default. With `plain: true` it warns and leaves the block to the site's Mermaid renderer, or shows the source when there is none. In a marked block, or in `compile`, it's `E_UNSUPPORTED`. A link without an end (`a -->`) is a syntax error in any block Relay draws. A type Relay doesn't know, without a marker, passes through without a message.
+Take a flowchart with animation settings on a link. By default a remark build leaves the unmarked block alone. With `plain: true` it warns and leaves the block to the site's Mermaid renderer, or shows the source when there is none. In a marked block, or in `compile`, it's `E_UNSUPPORTED`. A link without an end (`a -->`) is a syntax error in any block Relay draws. A type Relay doesn't know, without a marker, passes through without a message.
 
 ### Selection by host
 
-The same source works everywhere. The [reader](docs/reader.md), Playground and the [VS Code side preview](docs/vscode.md) draw unmarked diagrams of every type on this page. The [`relay` command](docs/command.md) and a [remark build](docs/publish.md) draw marked ones, unless the build passes `plain: true`. VS Code's own Markdown preview doesn't use Relay. The reader shows a diagram type it doesn't draw as source. In a preview, an error stays in its own block. In a site build it fails the build.
+The [reader](docs/reader.md), Playground and the [VS Code side preview](docs/vscode.md) draw unmarked diagrams of every type on this page. VS Code's own Markdown preview doesn't use Relay. The reader shows a diagram type it doesn't draw as source. In a preview, an error stays in its own block.
+
+The [command](docs/command.md) and MCP tools also read ordinary Mermaid. They use `plain: 'warn'` for checks. Every problem in a block with no `%%@` line becomes a warning, even a syntax error. A failed block adds no drawing to a sheet or link. The first 50 ordinary fences count separately from the 50 marked ones. One warning covers all further ordinary fences. A block with a Relay command still needs the marker. A site can choose the same policy with `plain: 'warn'`.
 
 A block counts when it's a fenced code block with `mermaid` as the first word after the backticks or tildes, also inside a list or a quote. Inline code, indented samples and a fence shown inside a longer fence don't count. A fence that is never closed is an error at its opening line.
 
@@ -812,16 +818,17 @@ Every error and warning has a code that stays the same between versions, a sente
 | Limit exceeded | `E_LIMIT` | Identify the limit and recommend splitting the explanation. |
 | Unreadable layout after documented fallbacks, or a chart Relay couldn't draw | `E_LAYOUT` | Identify competing labels or paths and suggest a shorter label or smaller graph. |
 
-A warning leaves the drawing in place:
+These warnings leave the drawing in place.
 
 | Condition | Code |
 | --- | --- |
+| A flowchart part name or sequence message over 80 characters | `W_LONG` |
 | An ignored style, callback, front matter, directive, title, a second group label or repeated group membership that Relay leaves out | `W_IGNORED` |
 | A sideways drawing that had to turn, or one wider than its column | `W_FOLD`, `W_WIDE` |
 | A borrowed part, or an outside neighbor, with a label that differs from the original's | `W_SAME`, `W_BOUNDARY` |
 | A team's colors that are hard to read, or set for one mode only | `W_CONTRAST`, `W_COLORS` |
 
-Each block can hold 32 KiB of UTF-8. A flowchart can have 60 nodes, 100 links and 16 groups up to four levels deep. With a story it can have 24 nodes, 40 links, six groups, 40 steps and six simultaneous sends per phase. Above 24 nodes a warning, `W_CROWDED`, suggests moving some of them inside another part. Every view has these limits to itself. A sequence can have 12 participants and 60 messages, with up to 80 Unicode code points per participant name or message. Allow 80 Unicode code points per node name, group title, view title or link text, 40 per subtitle (80 in a state diagram), transfer label or status detail, 140 per written caption and 300 per summary. Each pair that `&` makes counts as a link. Reject empty groups and graphs without nodes. These are bounds on work. Legibility still depends on the layout checks.
+Each block can hold 32 KiB of UTF-8. A flowchart can have 60 nodes, 100 links and 16 groups up to four levels deep. With a story it can have 24 nodes, 40 links, six groups, 40 steps and six simultaneous sends per phase. Above 24 nodes a warning, `W_CROWDED`, suggests moving some of them inside another part. Every view has these limits to itself. A sequence can have 12 participants and 60 messages, with up to 80 Unicode code points per participant name and 300 per message. Allow 300 per flowchart node name, 80 per group title, view title or flowchart link text, 40 per subtitle (80 in a state diagram), transfer label or status detail, 140 per written caption and 300 per summary. Each pair that `&` makes counts as a link. Reject empty groups and graphs without nodes. These are bounds on work. Legibility still depends on the layout checks.
 
 ## View declarations
 
