@@ -28,6 +28,7 @@ after(() => {
 
 /** A panel that records what it is sent, and lets a test wait for a page or a message. */
 function fakePanel() {
+  const messages = []
   const waiting = new Set()
   const listeners = {}
   const seen = (item) => waiting.forEach((check) => check(item))
@@ -42,6 +43,7 @@ function fakePanel() {
       waiting.add(check)
     })
   return {
+    messages,
     active: false,
     until,
     receive: (message) => listeners.message(message),
@@ -53,6 +55,7 @@ function fakePanel() {
       asWebviewUri: (s) => s,
       onDidReceiveMessage: (cb) => ((listeners.message = cb), { dispose() {} }),
       async postMessage(message) {
+        messages.push(message)
         seen(message)
         return true
       },
@@ -67,11 +70,57 @@ function fakePanel() {
   }
 }
 
+class Uri {
+  static joinPath = join
+  constructor(name, scheme = 'file') {
+    this.scheme = scheme
+    this.path = '/' + name
+  }
+  toString() {
+    return this.scheme + '://' + this.path
+  }
+}
+
+function files(textDocuments, open, edit) {
+  const disk = new Map(textDocuments.map((doc) => [String(doc.uri), doc.getText()]))
+  const watchers = new Set()
+  const current = (uri) => textDocuments.find((doc) => String(doc.uri) === String(uri))
+  return {
+    current,
+    uri: (name) => new Uri(name),
+    async read(uri) {
+      if (current(uri)) return current(uri)
+      if (!disk.has(String(uri))) throw new Error('File not found')
+      return open(disk.get(String(uri)), uri.path.slice(1), uri.scheme,
+        uri.path.endsWith('.md') ? 'markdown' : 'typescript')
+    },
+    watch({ baseUri }) {
+      const watcher = { baseUri }
+      watchers.add(watcher)
+      return {
+        onDidChange: (cb) => watcher.change = cb,
+        onDidCreate: (cb) => watcher.create = cb,
+        onDidDelete: (cb) => watcher.delete = cb,
+        dispose: () => watchers.delete(watcher),
+      }
+    },
+    write(uri, text) {
+      const event = text === undefined ? 'delete' : disk.has(String(uri)) ? 'change' : 'create'
+      if (event === 'delete') disk.delete(String(uri))
+      else disk.set(String(uri), text)
+      const doc = current(uri)
+      if (doc && text !== undefined && doc.text !== text) edit(text, doc)
+      for (const watcher of watchers)
+        if (String(watcher.baseUri) === String(uri)) watcher[event]?.(uri)
+    },
+  }
+}
+
 /** Starts the extension with one Markdown document open, and returns what a person can do and see. */
 export function launch(t, { markdown, others = [], cursor = 0, columnWidth = 1088, colors }) {
   const open = (text, name = 'shop.md', scheme = 'file', languageId = 'markdown') => ({
     text,
-    uri: { scheme, toString: () => scheme + ':///' + name },
+    uri: new Uri(name, scheme),
     fileName: name,
     version: 1,
     isClosed: false,
@@ -118,12 +167,13 @@ export function launch(t, { markdown, others = [], cursor = 0, columnWidth = 108
       listeners.open.forEach((cb) => cb(doc))
       return doc
     },
-    focus(doc) {
-      const next = { document: doc }
+    focus(doc, viewColumn = 1) {
+      const next = doc && { document: doc, viewColumn }
       globalThis.relayEditorTest.window.activeTextEditor = next
       listeners.active.forEach((cb) => cb(next))
     },
     close(doc) {
+      if (globalThis.relayEditorTest.window.activeTextEditor?.document === doc) editor.focus()
       doc.isClosed = true
       textDocuments.splice(textDocuments.indexOf(doc), 1)
       listeners.close.forEach((cb) => cb(doc))
@@ -132,6 +182,7 @@ export function launch(t, { markdown, others = [], cursor = 0, columnWidth = 108
     get document() { return document },
     /** Replaces the text as typing would. */
     edit(next, document = editor.document) {
+      if (document.isClosed) throw new Error('Closed document')
       document.text = next
       document.version++
       listeners.change.forEach((cb) => cb({ document, contentChanges: [{}] }))
@@ -151,13 +202,24 @@ export function launch(t, { markdown, others = [], cursor = 0, columnWidth = 108
       listeners.settings.forEach((cb) => cb({ affectsConfiguration: (name) => name === 'relay.columnWidth' }))
     },
   }
+  editor.files = files(textDocuments, editor.open, editor.edit)
+  editor.revealed = []
   const listeners = { change: [], close: [], active: [], open: [], settings: [] }
   const noop = () => ({ dispose() {} })
-  const listen = (list) => (cb) => (list.push(cb), { dispose() {} })
+  const listen = (list) => (cb) => {
+    list.push(cb)
+    return { dispose() { list.splice(list.indexOf(cb), 1) } }
+  }
   globalThis.relayEditorTest = {
     ColorThemeKind: { Light: 1, HighContrastLight: 4 },
     ViewColumn: { Beside: -2 },
-    Uri: { joinPath: join },
+    Uri,
+    RelativePattern: class {
+      constructor(baseUri, pattern) { Object.assign(this, { baseUri, pattern }) }
+    },
+    Selection: class {
+      constructor(start, end) { Object.assign(this, { start, end }) }
+    },
     Range: function (start, end) {
       return { start, end }
     },
@@ -180,7 +242,14 @@ export function launch(t, { markdown, others = [], cursor = 0, columnWidth = 108
       }
     },
     window: {
+      tabGroups: { activeTabGroup: {} },
+      visibleTextEditors: [],
+      async showTextDocument(doc, column) {
+        editor.focus(doc, column)
+        return { document: doc, revealRange: (range) => editor.revealed.push([String(doc.uri), column, range]) }
+      },
       activeTextEditor: {
+        viewColumn: 1,
         document,
         selection: { active: cursor },
         async edit(change) {
@@ -209,6 +278,8 @@ export function launch(t, { markdown, others = [], cursor = 0, columnWidth = 108
     },
     workspace: {
       textDocuments,
+      openTextDocument: editor.files.read,
+      createFileSystemWatcher: editor.files.watch,
       getConfiguration: () => ({ get: (key) => ({ columnWidth, colors })[key] }),
       onDidChangeConfiguration: listen(listeners.settings),
       onDidChangeTextDocument: listen(listeners.change),
