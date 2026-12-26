@@ -6,7 +6,7 @@ import type { Item, Places, Reach, Span } from './column-lanes.js'
 import { LayoutError } from './error.js'
 import { minimumWidth } from './measure.mjs'
 import { headingWidth, type GroupStyle } from './nesting.js'
-import type { Area, MeasuredEdge } from './own-group.js'
+import type { Area, MeasuredEdge } from './measured.js'
 import { wordWidth } from './type.mjs'
 
 /** A drawing that is only placed from left to right. */

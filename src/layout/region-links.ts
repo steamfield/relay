@@ -4,7 +4,7 @@ import type { Edge, Group, Point, View } from '../contract.js'
 import { groupsAround } from '../groups.js'
 import { barPitch, barReach, corners } from './marks.js'
 import { ownGroupLinks } from './nesting.js'
-import type { MeasuredEdge, MeasuredView } from './own-group.js'
+import type { MeasuredEdge, MeasuredView } from './measured.js'
 import { facing, page, type Crossings, type stackRegions } from './regions.js'
 
 /** Between two links that end on a composite state, and from one of them to a corner. */

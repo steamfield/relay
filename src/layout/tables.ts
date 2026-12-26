@@ -5,7 +5,7 @@ import { addWords, belowLine, linkText, widestWords, wholeWords, wordInset, word
 import { framedGaps, outlinesOf } from './grouped-columns.js'
 import { addLabels, frame } from './link-texts.js'
 import { wrapBeside } from './measure.mjs'
-import type { MeasuredView, TextSize } from './own-group.js'
+import type { MeasuredView, TextSize } from './measured.js'
 import { measureTable, naturalTableWidth, tableWidth } from './rows.js'
 import { gapBeside, routeThrough, type ColumnPlace } from './table-gaps.js'
 import { placePorts, portHeight, type Joined, type TextUnder } from './table-ports.js'

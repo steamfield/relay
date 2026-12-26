@@ -3,7 +3,7 @@ import type { ElkLabel } from 'elkjs/lib/elk-api.js'
 import type { Box, Part } from '../contract.js'
 import { linkText, wordInset, wordPitch } from './end-words.js'
 import { ownGroup } from './nesting.js'
-import type { MeasuredEdge, MeasuredView } from './own-group.js'
+import type { MeasuredEdge, MeasuredView } from './measured.js'
 import { measureTable, naturalTableWidth } from './rows.js'
 
 /** What words above or below a table take, from its outline. */

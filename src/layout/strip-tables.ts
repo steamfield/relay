@@ -6,7 +6,7 @@ import {
 } from './end-words.js'
 import { wrapBeside } from './measure.mjs'
 import type { GroupStyle } from './nesting.js'
-import type { Area, MeasuredEdge, TextSize } from './own-group.js'
+import type { Area, MeasuredEdge, TextSize } from './measured.js'
 import { measureTable, tableWidth } from './rows.js'
 import { textOf, type End, type Lane, type Row, type Spacing } from './strip-rows.js'
 
