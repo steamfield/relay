@@ -20,7 +20,7 @@ function markup(web, media) {
 }
 
 function watch(uri, reload, missing) {
-  if (!uri.scheme || uri.scheme === 'untitled') return
+  if (uri.scheme === 'untitled') return
   const watcher = workspace.createFileSystemWatcher(new vscode.RelativePattern(uri, '*'))
   watcher.onDidChange(reload)
   watcher.onDidCreate(reload)

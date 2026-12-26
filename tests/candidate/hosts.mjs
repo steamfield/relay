@@ -273,7 +273,7 @@ export async function openExtension(t, session, markdown, { theme = 'light' } = 
       await seen.commands.get('relay.exportSvg')()
     },
     async diagrams() {
-      const diagnostics = seen.problems.map(({ range: { start }, message, code }) => ({
+      const diagnostics = (await seen.problems()).map(({ range: { start }, message, code }) => ({
         line: start.line,
         column: start.column,
         message,

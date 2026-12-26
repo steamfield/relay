@@ -13,7 +13,7 @@ export function editorDocument(initial) {
   let text = initial
   const positionAt = (offset) => ({ offset, line: lineAt(text, offset), column: offset - text.lastIndexOf('\n', offset - 1) })
   return {
-    uri: 'file:///article.md',
+    uri: { scheme: 'file', path: '/article.md', toString: () => 'file:///article.md' },
     fileName: 'article.md',
     languageId: 'markdown',
     isClosed: false,
@@ -30,7 +30,21 @@ export function editorDocument(initial) {
 
 /** Implements only the VS Code calls the packed extension makes, and records what a user would see. */
 export function editorApi({ document, theme, panel, saving }) {
-  const seen = { saved: [], prompts: [], warnings: [], errors: [], problems: [], commands: new Map() }
+  const listeners = []
+  let checked = Promise.withResolvers()
+  const seen = {
+    saved: [],
+    prompts: [],
+    warnings: [],
+    errors: [],
+    commands: new Map(),
+    /** Resolves with what Problems lists for the text as it is now. The extension checks it apart from the preview. */
+    problems: () => checked.promise,
+    changed() {
+      checked = Promise.withResolvers()
+      for (const listener of listeners) listener({ document, contentChanges: [{}] })
+    },
+  }
   const editor = { document, selection: { active: document.positionAt(0) }, revealRange() {} }
   const nothing = () => ({ dispose() {} })
   const record = (list) => async (message) => void list.push(message)
@@ -43,6 +57,7 @@ export function editorApi({ document, theme, panel, saving }) {
     Location: class {},
     DiagnosticRelatedInformation: class {},
     Diagnostic: class { constructor(range, message) { Object.assign(this, { range, message }) } },
+    RelativePattern: class {},
     Uri: { joinPath: (base, name) => base + name + (name === 'media' ? '/' : '') },
     window: {
       activeTextEditor: editor,
@@ -63,11 +78,12 @@ export function editorApi({ document, theme, panel, saving }) {
       showErrorMessage: record(seen.errors),
     },
     workspace: {
-      textDocuments: [],
+      textDocuments: [document],
       onDidChangeTextDocument(listener) {
-        seen.changed = () => listener({ document, contentChanges: [{}] })
+        listeners.push(listener)
         return nothing()
       },
+      createFileSystemWatcher: () => ({ ...nothing(), onDidChange() {}, onDidCreate() {}, onDidDelete() {} }),
       onDidOpenTextDocument: nothing,
       onDidCloseTextDocument: nothing,
       onDidChangeConfiguration: nothing,
@@ -77,8 +93,8 @@ export function editorApi({ document, theme, panel, saving }) {
     languages: {
       createDiagnosticCollection: () => ({
         ...nothing(),
-        set: (uri, problems) => (seen.problems = problems),
-        clear: () => (seen.problems = []),
+        set: (uri, problems) => checked.resolve(problems),
+        delete: () => checked.resolve([]),
       }),
       registerCodeActionsProvider: nothing,
       registerRenameProvider: nothing,
