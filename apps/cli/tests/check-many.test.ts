@@ -1,6 +1,8 @@
 /** What a person sees when checking one or more Markdown files. */
+import { execFile } from "node:child_process";
 import { chmod, mkdir, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { promisify } from "node:util";
 import { expect, test } from "vitest";
 import { expectFailure, folder, relay } from "./helpers/cli";
 
@@ -146,19 +148,55 @@ test("a folder named through a link is searched, and a dangling link in it is re
   });
 });
 
-test("a glob naming a linked folder cannot reach files outside the tree", async () => {
+test("a wildcard doesn't follow a link or a hidden folder, and a pattern that names one does", async () => {
   const cwd = await folder({ "outside.md": ordinary });
-  await mkdir(join(cwd, "docs"));
+  await mkdir(join(cwd, "docs/.notes"), { recursive: true });
+  await writeFile(join(cwd, "docs/.notes/a.md"), ordinary);
   await symlink("..", join(cwd, "docs/up"));
+  expect(await relay(["check", "docs/up/*.md"], { cwd })).toEqual(clean);
+  expect(await relay(["check", "docs/.notes/*.md"], { cwd })).toEqual(clean);
   await expectFailure(
-    ["check", "docs/up/*.md"],
+    ["check", "docs/*/*.md"],
     {
       code: "InputError",
-      message: 'No Markdown files found for "docs/up/*.md".',
+      message: 'No Markdown files found for "docs/*/*.md".',
       repair: "Name a Markdown file or check the folder or pattern.",
     },
     { cwd },
   );
+});
+
+test.each(["../docs/*.md", "./../docs/*.md", "../*/a.md"])(
+  "%s reaches a folder beside the working folder",
+  async (pattern) => {
+    const root = await folder({});
+    for (const dir of ["app", "docs"]) await mkdir(join(root, dir));
+    await writeFile(join(root, "docs/a.md"), ordinary);
+    expect(await relay(["check", pattern], { cwd: join(root, "app") })).toEqual(clean);
+  },
+);
+
+test("an absolute pattern works below a linked folder", async () => {
+  const cwd = await folder({});
+  await mkdir(join(cwd, "real"));
+  await writeFile(join(cwd, "real/a.md"), ordinary);
+  await symlink("real", join(cwd, "linked"));
+  expect(await relay(["check", join(cwd, "linked/*.md")], { cwd: await folder({}) })).toEqual(
+    clean,
+  );
+});
+
+test.skipIf(process.platform === "win32")("a named pipe is read like a file", async () => {
+  const cwd = await folder({});
+  const pipe = join(cwd, "pipe");
+  await promisify(execFile)("mkfifo", [pipe]);
+  const [run] = await Promise.all([relay(["check", "pipe"], { cwd }), writeFile(pipe, ordinary)]);
+  expect(run).toEqual({
+    code: 0,
+    stderr: "",
+    stdout:
+      "pipe: 1 diagram, 2 parts, checked for a 1088 px column\n\n  line 1   2 parts   404 x 72   phone 224 x 72\n",
+  });
 });
 
 test.skipIf(process.getuid?.() === 0)(

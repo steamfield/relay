@@ -6,7 +6,9 @@ import { Host } from "./host";
 import { notRead } from "./source";
 
 const markdown = /\.(md|markdown)$/i;
-const skipped = (name: string) => name.startsWith(".") || name === "node_modules";
+const wildcard = /[*?[{]|[!+@]\(/;
+const skipped = (name: string) =>
+  (name.startsWith(".") && name !== "." && name !== "..") || name === "node_modules";
 
 function noMatches(argument: string) {
   return new InputError({
@@ -48,15 +50,25 @@ const inFolder = Effect.fnUntraced(function* (folder: string) {
   return files;
 });
 
-/** Some patterns name a parent explicitly, so glob can reach a file through a folder link. */
-const visibleParent = Effect.fnUntraced(function* (parent: string) {
+/** Splits off the folder a pattern names outright. Like any folder named that way, it can be hidden or a link. */
+function namedFolder(pattern: string, separator: string) {
+  const segments = pattern.split(separator === "\\" ? /[\\/]/ : "/");
+  const first = segments.findIndex((segment) => wildcard.test(segment));
+  return {
+    folder: first > 0 ? `${segments.slice(0, first).join("/")}/` : ".",
+    rest: segments.slice(first).join("/"),
+  };
+}
+
+/** Whether a wildcard reached this folder without a hidden name or a link, which it can match and never follows. */
+const visibleParent = Effect.fnUntraced(function* (start: string, parent: string) {
   const { cwd } = yield* Host;
   const path = yield* Path.Path;
   const fs = yield* FileSystem.FileSystem;
-  let current = cwd;
-  for (const name of path.relative(cwd, parent).split(path.sep)) {
+  let current = start;
+  for (const name of path.relative(start, parent).split(path.sep)) {
     if (!name) continue;
-    if (name !== ".." && skipped(name)) return false;
+    if (skipped(name)) return false;
     current = path.join(current, name);
     const info = yield* fs
       .lstat(current)
@@ -67,12 +79,12 @@ const visibleParent = Effect.fnUntraced(function* (parent: string) {
 });
 
 /** Collects Markdown candidates from the host without reading their contents. */
-function expand(pattern: string, cwd: string, glob: Host["Service"]["glob"]) {
+function expand(pattern: string, start: string, glob: Host["Service"]["glob"]) {
   return Effect.tryPromise({
     try: async () => {
       const entries = [];
       for await (const entry of glob(pattern, {
-        cwd,
+        cwd: start,
         withFileTypes: true,
         exclude: (entry) => skipped(entry.name),
       })) {
@@ -98,12 +110,14 @@ const matchFiles = Effect.fnUntraced(function* (pattern: string) {
       message: `Invalid pattern ${pattern}.`,
       repair: "Close each bracket or brace.",
     });
-  const entries = yield* expand(pattern, cwd, glob);
+  const { folder, rest } = namedFolder(pattern, path.sep);
+  const start = path.resolve(cwd, folder);
+  const entries = yield* expand(rest, start, glob);
   const files: string[] = [];
   const parents = new Map<string, boolean>();
   for (const entry of entries) {
-    const parent = path.resolve(cwd, entry.parentPath);
-    if (!parents.has(parent)) parents.set(parent, yield* visibleParent(parent));
+    const parent = path.resolve(start, entry.parentPath);
+    if (!parents.has(parent)) parents.set(parent, yield* visibleParent(start, parent));
     if (!parents.get(parent)) continue;
     const file = path.join(parent, entry.name);
     if (entry.isFile() || (entry.isSymbolicLink() && (yield* leadsToFile(file)))) files.push(file);
@@ -122,12 +136,8 @@ const inspect = Effect.fnUntraced(function* (argument: string) {
       return { kind: "pattern", target } as const;
     return yield* notRead(argument)(info.failure);
   }
-  if (info.success.type === "File") return { kind: "file", target } as const;
-  if (info.success.type === "Directory") return { kind: "folder", target } as const;
-  return yield* new InputError({
-    message: `${argument} is not a file or a folder.`,
-    repair: "Name a file or folder directly.",
-  });
+  // Anything else can be read like a file, such as the pipe a shell passes for <(git show HEAD:doc.md).
+  return { kind: info.success.type === "Directory" ? "folder" : "file", target } as const;
 });
 
 const find = Effect.fnUntraced(function* (paths: readonly string[]) {

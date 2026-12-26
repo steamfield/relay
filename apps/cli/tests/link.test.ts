@@ -136,9 +136,18 @@ test("open exits 2 and gives the address to open manually when the browser fails
   await expectLink(url, base, `${diagram}\n---\n\n${plain}`);
 });
 
-test("link notes an undrawable ordinary diagram and omits it from the address", async () => {
+const crowd = Array.from({ length: 14 }, (_, i) =>
+  Array.from({ length: i }, (_, j) => `p${j} -->|${"W".repeat(80)}| p${i}`),
+)
+  .flat()
+  .join("\n");
+
+test.each([
+  ["can't be read", "a[Shop --> b"],
+  ["can't be laid out", crowd],
+])("link notes an ordinary diagram that %s and omits it from the address", async (_, graph) => {
   const cwd = await folder({
-    "shop.md": `${plain}\nText.\n\n~~~mermaid\nflowchart LR\na[Shop --> b\n~~~\n`,
+    "shop.md": `${plain}\nText.\n\n~~~mermaid\nflowchart LR\n${graph}\n~~~\n`,
   });
   const printed = await relay(["link", "shop.md"], { cwd, env });
   const url = printed.stdout.trim();
@@ -148,4 +157,13 @@ test("link notes an undrawable ordinary diagram and omits it from the address", 
     stderr: "Left out 1 diagram that Relay can’t draw.\n",
   });
   await expectLink(url, base, plain);
+});
+
+test("link says when Relay can't draw the only diagram", async () => {
+  const cwd = await folder({ "bad.md": "~~~mermaid\nflowchart LR\na[Shop --> b\n~~~\n" });
+  expect(await relay(["link", "bad.md"], { cwd, env })).toEqual({
+    code: 1,
+    stdout: "",
+    stderr: "relay: Relay can’t draw the diagrams in bad.md. Run relay check bad.md.\n",
+  });
 });

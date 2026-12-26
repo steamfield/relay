@@ -297,6 +297,8 @@ The version number and `AGENTS.md` are changed inline when the phase lands.
 
 ## Log
 
+- Phase 1 review: six findings, two of them blocking, and all held. Fixed: patterns that start with `..`, absolute patterns below a link, a pipe given as a path, links that kept an ordinary diagram whose layout failed, and the reason `link` gives when it can't draw the only diagram. A pattern may now name a hidden or linked folder outright, as a plain path may, and a wildcard still never follows one. The sixth is a follow-up.
+- Phase 1's gate caught the longer labels taking what a page downloads over its limit of 35 KiB. The code was trimmed, and the limit stays. `rr landing` passed before that trim and hasn't run since; phase 2's gate runs it.
 - Phases 2 and 3 share one scaffold on the landing branch, without tests, because their files don't overlap and their lanes write their own tests from the lists.
 - Lane 1b asked for `src/source/notices.ts` and `tests/source.test.mjs`, which hold the warning's code and two outdated cases. Given, and later four payload and layout tests that held the old limits.
 - Lane 1a landed with two lines of wiring in `bin.ts`. Fixed on landing: a folder named through a link was refused, a dangling link in a folder ended the whole run, and a file whose only diagram is broken said all its diagrams were valid.
@@ -306,4 +308,5 @@ The version number and `AGENTS.md` are changed inline when the phase lands.
 
 ## Follow-ups
 
+- On a phone, a name of more than about 200 characters in a circle or a stadium gives a drawing wider than the page, and `check` says that it scrolls. A rectangle fits. (phase 1 review)
 - Copy a reference to a single part in `relay preview`. It needs parts that can be selected in the drawing.

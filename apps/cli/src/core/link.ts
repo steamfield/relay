@@ -30,19 +30,24 @@ const checked = Effect.fnUntraced(function* (file: string) {
       message: `${name} has ${errors} error${errors === 1 ? "" : "s"}.`,
       repair: `Run relay check ${file}.`,
     });
+  if (summary.valid && !summary.diagrams.length)
+    return yield* new NotLinkable({
+      message: `Relay can’t draw the diagrams in ${name}.`,
+      repair: `Run relay check ${file}.`,
+    });
   if (!summary.diagrams.length)
     return yield* new NotLinkable({
       message: `${name} has no Relay diagram.`,
       repair: "Add a mermaid fence with a diagram Relay draws.",
     });
-  return markdown;
+  return { markdown, findings: summary.findings };
 });
 
 const makeLink = Effect.fnUntraced(function* (file: string) {
   const playground = yield* playgroundAddress();
-  const markdown = yield* checked(file);
+  const { markdown, findings } = yield* checked(file);
   const { omitted, ...made } = yield* accepted(
-    yield* Effect.promise(() => linkTo(playground, markdown)),
+    yield* Effect.promise(() => linkTo(playground, markdown, findings)),
     unusable,
   );
   if (omitted)

@@ -36,8 +36,17 @@ export interface Link {
   long: boolean;
 }
 
-/** Returns a link to the diagrams of a document that has no errors, without the text around them. */
-export async function linkTo(playground: string, markdown: string): Promise<Result<Link>> {
+/**
+ * Returns a link to the diagrams of a document that has no errors, without the text around them.
+ *
+ * @param findings - What checking the same Markdown in `warn` mode found. An ordinary fence that failed there,
+ * even as late as its layout, is left out.
+ */
+export async function linkTo(
+  playground: string,
+  markdown: string,
+  findings: readonly { code: string; block?: number }[],
+): Promise<Result<Link>> {
   const [{ compileDocument }, { diagramsOf, encodeLink, LONG_LINK }] = await Promise.all([
     import("@steamfield/relay/markdown"),
     import("@steamfield/relay/link"),
@@ -45,10 +54,16 @@ export async function linkTo(playground: string, markdown: string): Promise<Resu
   // check selects diagrams the same way, so a link holds the ones it lists.
   const document = compileDocument(markdown, { mode: "warn" });
   if (!document.ok) return document;
-  const omitted = document.value.blocks.filter(
+  const failed = new Set(
+    findings.filter(({ code }) => code.startsWith("E_")).map(({ block }) => block),
+  );
+  const blocks = document.value.blocks.map((block, index) =>
+    block.lenient && failed.has(index + 1) ? { ...block, disposition: "fallback" as const } : block,
+  );
+  const omitted = blocks.filter(
     ({ lenient, disposition }) => lenient && disposition === "fallback",
   ).length;
-  const fragment = await encodeLink(diagramsOf(document.value));
+  const fragment = await encodeLink(diagramsOf({ ...document.value, blocks }));
   if (!fragment.ok) return fragment;
   const url = `${playground}#${fragment.value}`;
   return { ok: true, value: { omitted, url, length: url.length, long: url.length > LONG_LINK } };
