@@ -1,38 +1,50 @@
 # Product milestones
 
-**Where things are.** The library, player, explorer, reader, apps and landing page are built. The [tracker](tracker.md) owns current status, and the [roadmap](roadmap.md) ranks what's left before Relay is marketed. The repository and the site are public. The npm package [isn't published yet](public-release.md#not-done-yet). Quality review and the pilot are still open.
+**Where things are.** The library, player, explorer, reader, apps, command and landing page are built. The [tracker](tracker.md) owns current status, and the [roadmap](roadmap.md) ranks what's left before Relay is marketed. The repository and the site are public. The npm package [isn't published yet](public-release.md#not-done-yet), and neither is the [editor extension](daily-use.md#put-it-in-the-stores). Quality review and the pilot are still open.
 
-| Delivery record | Covers | State |
+A plan stays in this folder while something in it is left to do. When it's finished, set its status, move it to [done/](done/) with its links, and move its row to the second table.
+
+## Current
+
+| Plan | Covers | What's left |
 | --- | --- | --- |
-| [Static package](static.md) | RFCs 010 to 016 | Done |
-| [Playback and explorer](interactive.md) | 017 to 019 | Done |
-| [Reader and apps](hosts.md) | 020 to 023 | Done |
-| [Release candidate](candidate.md) | 024 | Done |
-| [Landing page](landing.md) | 030 | Done |
-| [Authoring large systems](authoring.md) | 031 | Done |
-| [Agent tools](agent-tools.md) | A command, Playground links, a skill and a local MCP server, with [briefs](agent-tools-briefs.md) to try them | Done, merged to local `main` 23 December 2026. Someone still has to try a link in chat apps and the server in Claude Desktop |
-| [Hosted MCP server](agent-tools-hosted.md) | The same tools for chat apps, with nothing installed | Blocked on a domain and a host |
-| [Public release](public-release.md) | The public repository, the site and the npm package | The repository and site are live. [Not done yet](public-release.md#not-done-yet): npm, the GitHub release and two Cloudflare settings |
-| [Saved diagrams](saved-diagrams.md) | Accounts, projects, share links, published pages and embeds | Proposed 25 December 2026, then put off. The owner's decisions and the Cloudflare setup are still to do |
-| [Mermaid foundation](mermaid-foundation.md) | 032, steps 1 to 3 as one delivery | Done |
-| [Sequence diagrams and the whole flowchart syntax](mermaid-sequence-flowcharts.md) | 032, steps 4 and 5 as one delivery | Done |
-| [Mermaid 13 and flowcharts](mermaid-flowcharts.md) | 032, foundation and full flowchart syntax | Done |
-| [Sequence diagrams](sequence.md) | 032 | Done |
-| [Colors people can set](theming.md) | 032 | Done |
-| [State, ER and class diagrams, as lanes](mermaid-structure.md) | 032, step 6 as one delivery | Done, merged to local `main` 23 December 2026 |
-| [State, ER and class diagrams](structure-diagrams.md) | 032 | Done, merged to local `main` 23 December 2026 |
-| [Gantt charts, as lanes](mermaid-gantt.md) | 032, step 7 as one delivery | Done, merged to local `main` 23 December 2026 |
-| [Gantt charts](gantt.md) | 032, with links from a task to the system it changes | Done, merged to local `main` 23 December 2026. Two people still have to try it |
-| [Charts and other types](pictures.md) | 032, step 9, drawn by Mermaid | Done, merged to local `main` 24 December 2026, with [its lanes](mermaid-pictures.md) |
+| [Roadmap](roadmap.md) | The order of the work, up to marketing Relay and after | Five items before the line |
+| [Public release](public-release.md) | The public repository, the site and the npm package | [npm, the GitHub release and two Cloudflare settings](public-release.md#not-done-yet) |
+| [Daily use](daily-use.md) | Relay in a repository where people and agents write docs every day | Publishing 0.2.0, [the stores](daily-use.md#put-it-in-the-stores), a week of use, and pull request comments after launch |
+| [Saved diagrams](saved-diagrams.md) | Accounts, projects, share links, published pages and embeds | All of it, after launch. The owner's decisions come first |
+| [Hosted MCP server](agent-tools-hosted.md) | The agent tools for chat apps, with nothing installed | All of it, after launch. The owner picks where it runs |
+
+## Done
+
+These record how each part was built. Some end with follow-ups that nobody has taken, and a few of those were fixed later without a note, so check the code before you start one.
+
+| Delivery record | Covers |
+| --- | --- |
+| [Working proof of concept](done/Proof-of-concept.md), with [its delivery](done/poc.md) | The first page to try, and the proof after it |
+| [Static package](done/static.md) | RFCs 010 to 016 |
+| [Playback and explorer](done/interactive.md) | 017 to 019 |
+| [Reader and apps](done/hosts.md) | 020 to 023 |
+| [Release candidate](done/candidate.md) | 024 |
+| [Landing page](done/landing.md) | 030 |
+| [Authoring large systems](done/authoring.md) | 031 |
+| [Agent tools](done/agent-tools.md) | A command, Playground links, a skill and a local MCP server, with [briefs](done/agent-tools-briefs.md) to try them. Links in chat apps and Claude Desktop are in the [launch check](roadmap.md#launch-check) |
+| [Mermaid foundation](done/mermaid-foundation.md) | 032, steps 1 to 3: [Mermaid 13 and flowcharts](done/mermaid-flowcharts.md), and [colors people can set](done/theming.md) |
+| [Sequence diagrams and the rest of flowcharts](done/mermaid-sequence-flowcharts.md) | 032, steps 4 and 5, from the [sequence plan](done/sequence.md) |
+| [State, ER and class diagrams](done/mermaid-structure.md) | 032, step 6, from [its plan](done/structure-diagrams.md) |
+| [Gantt charts](done/mermaid-gantt.md) | 032, step 7, from [its plan](done/gantt.md). Two people still have to try it |
+| [Charts and other types](done/mermaid-pictures.md) | 032, step 9, from [its plan](done/pictures.md) |
+| [Relay's own charts](done/picture-design.md) | Pies, XY charts, mindmaps, timelines and Git graphs drawn by Relay, and color in data tables |
+| [Site quality](done/site-quality.md) | A plainer landing page, a docs home and a privacy page |
+| [Building daily use](done/daily-use-build.md) | Version 0.2.0: ordinary Mermaid in many files, `relay preview`, the extension, and drawing in VS Code's own Markdown preview |
 
 ## The original product plan
 
-[01](01-design/01-claude-mocks.md) records the Switchboard handoff. After a proceed decision, continue [02](02-static/02-feasibility.md) with [008](../RFCs/008-readers.md) and [009](../RFCs/009-proof.md). App requirements are in [Apps](../Apps.md). Steps 06a through 06e are required before release. Plan 09 covers follow-up hosts.
+[01](01-design/01-claude-mocks.md) records the Switchboard handoff. After a proceed decision, continue [02](02-static/02-feasibility.md) with [008](../RFCs/008-readers.md) and [009](../RFCs/009-proof.md). App requirements are in [Apps](../Apps.md). Steps 06a through 06e are required before release. Plan 09 covers follow-up hosts. These numbered plans stay here because the open quality review and pilot use them. Nobody ticks their boxes, so read the [tracker](tracker.md) for what's done.
 
 | Order | Work | Exit evidence | Requirements |
 | --- | --- | --- | --- |
 | 01 | [Switchboard handoff · selected](01-design/01-claude-mocks.md) | Reference pack, decisions and open tests | P0, P5, P8–P11 |
-| 02 | [Working demo and owner review](Proof-of-concept.md), then [prove automatic layout and integration](02-static/02-feasibility.md) | Generated platform and interiors, routing comparison, author edits, study results and editor path | P0, P1, P2, P10, P11 |
+| 02 | [Working demo and owner review](done/Proof-of-concept.md), then [prove automatic layout and integration](02-static/02-feasibility.md) | Generated platform and interiors, routing comparison, author edits, study results and editor path | P0, P1, P2, P10, P11 |
 | 03 | [Compile graph, views and story](02-static/03-source-and-story.md) | Deterministic scenes and a correct text explanation | P2, P3, P7, P11 |
 | 04 | [Render the static diagram](02-static/04-layout-and-components.md) | Publishable plain graph and both reference posters, internal review | P0, P1, P5, P11 |
 | 05 | [Add motion and inspection](03-motion/05-playback.md) | Three working stories with reliable pause, seek and teardown | P0, P3, P4, P5 |

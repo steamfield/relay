@@ -1,6 +1,6 @@
 # Plan: Mermaid 13 foundation and flowcharts
 
-**Status:** proposed, 22 December 2026. Not started. Decisions are in [RFC 032](../RFCs/032-mermaid.md).
+**Status:** done, merged to `main` 23 December 2026, in the lanes of [the foundation](mermaid-foundation.md) and [sequence diagrams and flowcharts](mermaid-sequence-flowcharts.md). Decisions are in [RFC 032](../../RFCs/032-mermaid.md).
 
 Phase 1 is the base for [sequence diagrams](sequence.md), [state, ER and class diagrams](structure-diagrams.md) and [pictures](pictures.md). Phase 2 is a small set of pieces sequence diagrams also need. Phases 3 and 4 finish flowcharts and can run beside sequence diagrams.
 
@@ -100,7 +100,7 @@ The player draws in the browser, so new drawing code lands in it. The largest pa
 
 **Longer links and `~~~`.** They change placement. `~~~` isn't drawn.
 
-**The look is approved,** 23 December 2026: [sample](https://github.com/steamfield/relay/blob/research-archive/mocks/032/flowchart.html), [dark](https://github.com/steamfield/relay/blob/research-archive/mocks/032/flowchart-dark.html), [shapes and link ends](https://github.com/steamfield/relay/blob/research-archive/mocks/032/flowchart-shapes.html) and [groups](https://github.com/steamfield/relay/blob/research-archive/mocks/032/flowchart-groups.html). [DESIGN.md](../DESIGN.md#more-flowchart-shapes-link-ends-and-groups) has the rules.
+**The look is approved,** 23 December 2026: [sample](https://github.com/steamfield/relay/blob/research-archive/mocks/032/flowchart.html), [dark](https://github.com/steamfield/relay/blob/research-archive/mocks/032/flowchart-dark.html), [shapes and link ends](https://github.com/steamfield/relay/blob/research-archive/mocks/032/flowchart-shapes.html) and [groups](https://github.com/steamfield/relay/blob/research-archive/mocks/032/flowchart-groups.html). [DESIGN.md](../../DESIGN.md#more-flowchart-shapes-link-ends-and-groups) has the rules.
 
 **Shapes.** Mermaid 13 has about 45 shapes under more than 100 names. Relay draws 14 outlines and maps every name to one of them:
 

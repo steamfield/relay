@@ -335,6 +335,5 @@ Cloudflare for saved diagrams is separate, and waits on [its own decisions](save
 - Astro's `svgo` has npm warnings with no fix out.
 - Node 24 or newer leaves out people on Node 22.
 - On a phone, Relay's step controls stay on screen and take about half of it (`src/player/controls.css`).
-- The site has no privacy page. It sets no cookies, but it does send page views and a few clicks to PostHog.
 - The dates in the landing page's plan (`apps/landing/src/diagrams/plan.md`) are fixed, so its "under way" task ends on 1 January 2027.
 - Not on the first day: the VS Code Marketplace, and an MCP server people don't have to install.

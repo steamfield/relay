@@ -1,10 +1,10 @@
 # Hosted MCP server and diagrams in the chat
 
-**Status:** blocked, 22 December 2026. Split out of [the agent tools plan](agent-tools.md), which has to land first.
+**Status:** later, after launch. It's rank 12 on the [roadmap](roadmap.md#after-the-line-in-order). Split out of [the agent tools plan](done/agent-tools.md) on 22 December 2026.
 
-**Don't start this until all three are true:**
+**Don't start this until all three are true.** The first two are, as of 26 December 2026: the local server is on `main`, and Playground is at relay.steamfield.io.
 
-1. The local MCP server in [phase 5](agent-tools.md#phase-5-mcp-server-for-apps-without-a-shell) is on `main`. This reuses its tools.
+1. The local MCP server in [phase 5](done/agent-tools.md#phase-5-mcp-server-for-apps-without-a-shell) is on `main`. This reuses its tools.
 2. Riley has picked a name and a domain, and Playground has a public address ([RFC 027](../RFCs/027-release.md)).
 3. Riley has picked where it runs, after the test below, and agreed to the cost.
 
@@ -41,7 +41,7 @@ Write the results in this file, recommend one, and ask Riley. Then turn the rest
 
 ## Done when
 
-- The [walkthrough without a shell](agent-tools.md#without-a-shell) works in Claude with nothing installed.
+- The [walkthrough without a shell](done/agent-tools.md#without-a-shell) works in Claude with nothing installed.
 - A request over each limit gets the answer described above, and the logs hold no Markdown.
 - The switch turns drawing off without a deploy.
 

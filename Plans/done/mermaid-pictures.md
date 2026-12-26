@@ -11,7 +11,7 @@ Manifests: apps/landing/package.json, apps/landing/package-lock.json, apps/vscod
 
 **Status:** done, merged to local `main` 24 December 2026.
 
-This is run 6, the last of [RFC 032](../RFCs/032-mermaid.md), step 8. It turns [the pictures plan](pictures.md) into lanes. That plan owns the decisions, [DESIGN.md](../DESIGN.md#charts-mermaid-draws) and the [pie](https://github.com/steamfield/relay/blob/research-archive/mocks/032/chart-pie.html) and [XY](https://github.com/steamfield/relay/blob/research-archive/mocks/032/chart-xy.html) mocks own the look, and this file owns the order, the contracts and the tests. The mocks are locked and are acceptance criteria.
+This is run 6, the last of [RFC 032](../../RFCs/032-mermaid.md), step 8. It turns [the pictures plan](pictures.md) into lanes. That plan owns the decisions, [DESIGN.md](../../DESIGN.md#charts-mermaid-draws) and the [pie](https://github.com/steamfield/relay/blob/research-archive/mocks/032/chart-pie.html) and [XY](https://github.com/steamfield/relay/blob/research-archive/mocks/032/chart-xy.html) mocks own the look, and this file owns the order, the contracts and the tests. The mocks are locked and are acceptance criteria.
 
 The base is 50b62fa. Every statement about Mermaid here comes from running 13.0.0, either in the trial (branch `trial/pictures`, 3296992) or while writing this plan.
 
@@ -704,7 +704,7 @@ No question is left for the owner.
 - 24 December 2026: Codex's review of the XY lane found nine things, and all held. An axis that leaves out a value is made longer, with a warning, and one without a length is refused. Series above the x axis are placed on it. Bars without names no longer overlap. The table keeps places apart on an axis of large numbers. Limits are checked on every axis and before values are left out. Line breaks in names are kept for the drawing. A chart is at least 160 px high.
 - 24 December 2026: a review of the Git graphs found that names sent through Mermaid could be cut, joined or read as markup. Mermaid now gets short IDs, and Relay writes the commits' names and the tags on the drawing.
 - 24 December 2026: tests moved to a Linux host, which found four things the Mac didn't: rounding in view boxes, fonts that measure a little differently, a scrollbar that takes room on narrow pages, and a candidate build that needs a git checkout.
-- 24 December 2026: the chart code was split so that each module has one job, with what several types need in one place. `tests/architecture.test.mjs` checks the module rules of [Architecture.md](../Architecture.md) on the source.
+- 24 December 2026: the chart code was split so that each module has one job, with what several types need in one place. `tests/architecture.test.mjs` checks the module rules of [Architecture.md](../../Architecture.md) on the source.
 - 24 December 2026: phase 3 put the five types in the guides, Playground, Read, VS Code and the landing page. A part's name now uses its padding before a word is broken, since "Dashboards" lost its last letter to a second line. One page of 24 changed.
 - 24 December 2026: four final reviews, three of the library and one of the apps, then one review of the fixes.
   - Fixed: a legend that never finished wrapping in no room; axis titles missing from the words; a chart file that failed to load once and never again; colors that were only warned about on shapes; inline code in a mindmap; lists of colors; names of points on values and dots; tags on the commit above; and sizes with many digits.

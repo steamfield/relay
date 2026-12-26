@@ -12,7 +12,7 @@
 | Owns | `proof/009` |
 | Product plans | [02](../Plans/02-static/02-feasibility.md) · [P0, P1, P2, P3, P4, P5, P11](../Product.md#what-ships) |
 
-**Schedule.** Expand the [working proof of concept](../Plans/Proof-of-concept.md) after the owner chooses Proceed. Start from the reviewed build and record its digest, shortcomings and reusable checks. Carry forward its Foreman comparison and the two-fence Shop test. Add the full roots, all branches, rr, billing and the platform here. This RFC still needs its own evidence.
+**Schedule.** Expand the [working proof of concept](../Plans/done/Proof-of-concept.md) after the owner chooses Proceed. Start from the reviewed build and record its digest, shortcomings and reusable checks. Carry forward its Foreman comparison and the two-fence Shop test. Add the full roots, all branches, rr, billing and the platform here. This RFC still needs its own evidence.
 
 Combine the technical experiments in one disposable consumer. This is the first test of whether a Markdown author can obtain the chosen composition with no knowledge of the layout engine. Editor coexistence and the comparison study can finish alongside it.
 

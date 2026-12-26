@@ -7,11 +7,11 @@ Gate: `rr verify && rr cli && rr landing` (about 3 min, 20 s and 6 min). Filtere
 Runner: `rr` on the `prod` host for tests. Builds, typechecks and lint run locally. The command's unit tests: `rr run "npm run build:cli && npm --prefix apps/cli test -- <file>"`.
 Worktree setup: `npm ci --no-audit --no-fund --silent && npm --prefix apps/cli ci --no-audit --no-fund --silent && npm --prefix apps/landing ci --no-audit --no-fund --silent && npm run build:web --silent && node apps/cli/build.mjs`.
 
-Where this stands: done. All four phases are built, reviewed and merged to `main`, 25 December 2026. The [log](#log) has what happened.
+Where this stands: done. All four phases are built, reviewed and merged to `main`, 25 December 2026. Drawing in VS Code's own Markdown preview came after, on its own branch. The [log](#log) has what happened.
 
 ## Spec
 
-Build items 2, 3 and 4 of [daily use](daily-use.md), prepare 0.2.0, and run the part of the [launch check](roadmap.md#launch-check) that needs no person. The readers are developers and coding agents who keep Mermaid in Markdown.
+Build items 2, 3 and 4 of [daily use](../daily-use.md), prepare 0.2.0, and run the part of the [launch check](../roadmap.md#launch-check) that needs no person. The readers are developers and coding agents who keep Mermaid in Markdown.
 
 In scope, approved by the owner on 25 December 2026:
 
@@ -375,5 +375,5 @@ The version number, `AGENTS.md`, `tracker.md` and `roadmap.md` are changed inlin
 ## Follow-ups
 
 - On a phone, a name of more than about 200 characters in a circle or a stadium gives a drawing wider than the page, and `check` says that it scrolls. A rectangle fits. (phase 1 review)
-- `apps/vscode/src/host.mjs` still holds the SVG export and the repairs, and `span` is written three times. Move them to `export.mjs`, `repairs.mjs` and a small module of their own. (final review)
+- (Being done in the clean architecture work.) `apps/vscode/src/host.mjs` still holds the SVG export and the repairs, and `span` is written three times. Move them to `export.mjs`, `repairs.mjs` and a small module of their own. (final review)
 - Copy a reference to a single part in `relay preview`. It needs parts that can be selected in the drawing.

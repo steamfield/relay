@@ -9,7 +9,7 @@ Worktree setup: `npm ci && npm run build:web && npm --prefix apps/landing ci`.
 
 ## Spec
 
-[RFC 030](../RFCs/030-landing.md) holds the page's message, sections, motion, control rules and acceptance list. This plan says how it gets built. The site starts as a copy of `openchart/site`, cut down to its shell.
+[RFC 030](../../RFCs/030-landing.md) holds the page's message, sections, motion, control rules and acceptance list. This plan says how it gets built. The site starts as a copy of `openchart/site`, cut down to its shell.
 
 In scope: the seven sections, the explorer call and publish width they need, the single-sided borders.
 Out of scope: docs site, analytics, consent, search, publishing the package, a domain.

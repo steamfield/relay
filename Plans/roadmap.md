@@ -1,8 +1,8 @@
 # Roadmap: from here to ready to market
 
-> **Status:** Approved by the owner, 25 December 2026. Ranks 2 and 3 and the build part of 4 are [built](daily-use-build.md) as version 0.2.0. Everything else waits for `npm login`, the store accounts or a real phone. This page owns the order and the finish line. The linked plans own the details.
+> **Status:** Approved by the owner, 25 December 2026, and brought up to date on 26 December. Ranks 2 and 3 and the build part of 4 are [built](done/daily-use-build.md) as version 0.2.0. Everything else waits for `npm login`, the store accounts or a real phone. This page owns the order and the finish line. The linked plans own the details.
 
-Relay is ready to market when a stranger can install it, use it on the Markdown they already have, watch a coding agent draw, and edit in VS Code or Cursor. Seven items are left before that. Everything after the line waits for people to arrive.
+Relay is ready to market when a stranger can install it, use it on the Markdown they already have, watch a coding agent draw, and edit in VS Code or Cursor. Seven items came before that, and five are left. Everything after the line waits for people to arrive.
 
 ```mermaid
 gantt
@@ -11,15 +11,18 @@ gantt
   %%@relay 1
   %%@view roadmap
 
-  section Build
+  section Built
+  Ordinary Mermaid          :done, plain, 2026-12-25, 1d
+  Live local preview        :done, preview, 2026-12-25, 1d
+  VS Code extension         :done, extension, 2026-12-25, 1d
+
+  section Publish
   Publish to npm            :crit, npm, 2026-12-28, 1d
-  Ordinary Mermaid          :crit, plain, after npm, 1d
-  Live local preview        :crit, preview, after plain, 2d
-  VS Code and Cursor        :editor, after npm, 2d
+  Extension in the stores   :crit, editor, after npm, 2d
 
   section Prove
-  Use it for a week         :crit, use, after preview editor, 7d
-  Phones and other browsers :checks, after preview editor, 3d
+  Use it for a week         :crit, use, after editor, 7d
+  Phones and other browsers :checks, after editor, 3d
   Fix and release           :crit, fix, after use checks, 2d
   Ready to market           :milestone, ready, after fix, 0d
 
@@ -29,23 +32,23 @@ gantt
   Docs site plugins         :sites, after pulls, 2d
 ```
 
-The dates assume npm is set up on 28 December and that decisions come the same day. The build lengths are estimates from this repository's history, where a delivery of several phases took between an hour and a day. The week of use is a real week, and store reviews can add days. If npm slips, everything slips with it.
+The dates assume npm is set up on 28 December and that decisions come the same day. The week of use is a real week, and store reviews can add days. If npm slips, everything slips with it.
 
 ## Before the line, in order
 
 | Rank | Item | Why it's here | Done when | Details |
 | --- | --- | --- | --- | --- |
 | 1 | Publish to npm | The site tells people to run an install that fails | A fresh agent in a repository without a `package.json` draws a checked diagram from the public package | [Daily use, 1](daily-use.md#1-publish-to-npm) |
-| 2 | Work on ordinary Mermaid, in many files | It's what every new user already has, and `relay check` finds none of it | 95% of the diagrams Mermaid draws in the owner's repositories are accepted, and one command checks a whole folder | [Daily use, 2](daily-use.md#2-work-on-ordinary-mermaid-in-many-files) |
-| 3 | `relay preview` | Nobody can watch a local file change today, or save to it from the web app | An agent's edit appears without a reload, and **Save** writes to the file | [Daily use, 3](daily-use.md#3-relay-preview-the-web-app-on-a-local-file) |
-| 4 | The extension in the stores | It has to be built from source, and can't be installed in the owner's Cursor | Someone installs it from the store in VS Code and in Cursor, and writes a story with completion | [Daily use, 4](daily-use.md#4-the-editor-extension-in-the-stores), and [the steps](daily-use.md#put-it-in-the-stores) |
+| 2, done | Work on ordinary Mermaid, in many files | It's what every new user already has, and `relay check` found none of it | 95% of the diagrams Mermaid draws in the owner's repositories are accepted, and one command checks a whole folder | [Daily use, 2](daily-use.md#2-work-on-ordinary-mermaid-in-many-files) |
+| 3, done | `relay preview` | Nobody could watch a local file change, or save to it from the web app | An agent's edit appears without a reload, and **Save** writes to the file | [Daily use, 3](daily-use.md#3-relay-preview-the-web-app-on-a-local-file) |
+| 4 | The extension in the stores | It's built and should install in Cursor, but people have to build it from source | Someone installs it from the store in VS Code and in Cursor, and writes a story with completion | [Daily use, 4](daily-use.md#4-the-editor-extension-in-the-stores), and [the steps](daily-use.md#put-it-in-the-stores) |
 | 5 | Use it for a week | It shows what we got wrong before strangers do | Every new diagram in two of the owner's other repositories is drawn with Relay, and each problem is written down | [Daily use, order](daily-use.md#order) |
 | 6 | Check phones and other browsers | People will open a post on their phones, and Relay hasn't been tried on a real one | The [launch check](#launch-check) passes | [025](../RFCs/025-assurance.md#checks-carried-over) |
 | 7 | Fix what 5 and 6 found, and release | The announcement should point at the version we tested | Nothing found in 5 or 6 still blocks a reader or an author, and that version is on npm, the site and both stores | |
 
 The owner said on 25 December 2026 that seeing the drawing in the IDE matters more than help with the syntax, because agents write the source. In 4, whatever keeps a drawing on screen comes first.
 
-If time runs short, cut completion and hover from 4. Don't cut 1, 2, 3 or 5.
+Don't cut 1 or 5.
 
 ### Launch check
 

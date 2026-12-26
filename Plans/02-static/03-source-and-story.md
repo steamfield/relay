@@ -1,6 +1,6 @@
 # 03 · Compile one Markdown block into a story
 
-**Start after [02](02-feasibility.md).** The deliverable is a developer-facing compiler that can explain every step as text. It must support both [reference stories](../../Scenarios.md) before integrating the production player. The earlier [proof](../Proof-of-concept.md) exercises a smaller subset in isolation.
+**Start after [02](02-feasibility.md).** The deliverable is a developer-facing compiler that can explain every step as text. It must support both [reference stories](../../Scenarios.md) before integrating the production player. The earlier [proof](../done/Proof-of-concept.md) exercises a smaller subset in isolation.
 
 ## Work
 

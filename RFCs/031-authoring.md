@@ -1,6 +1,6 @@
 # 031 Authoring large systems
 
-**Status:** built, 22 December 2026. Delivery: [Plans/authoring.md](../Plans/authoring.md).
+**Status:** built, 22 December 2026. Delivery: [Plans/authoring.md](../Plans/done/authoring.md).
 
 ## The problem
 
@@ -18,7 +18,7 @@ A person in the VS Code preview has the same gaps. An agent has them worse, beca
 
 ## The loop to support
 
-Write, check, look, fix. Relay supplies each step as a function that takes Markdown and returns data or text, in `relay-diagrams/author`. VS Code uses them now, and so does `npm run diagrams` inside this repository. The `relay` command and its MCP server, from [Plans/agent-tools.md](../Plans/agent-tools.md), use the same functions. Every warning names the column width it was checked against, because a site can publish at a width the editor doesn't know.
+Write, check, look, fix. Relay supplies each step as a function that takes Markdown and returns data or text, in `relay-diagrams/author`. VS Code uses them now, and so does `npm run diagrams` inside this repository. The `relay` command and its MCP server, from [Plans/agent-tools.md](../Plans/done/agent-tools.md), use the same functions. Every warning names the column width it was checked against, because a site can publish at a width the editor doesn't know.
 
 ```text
 $ npm run diagrams -- shop.md --width 1020
@@ -44,7 +44,7 @@ shop.md:172 warning W_FOLD Orders is written left to right but drawn top to bott
 
 ## Not doing
 
-- A published command, a skill, links into Playground or an MCP server. [Agent tools](../Plans/agent-tools.md) added them later.
+- A published command, a skill, links into Playground or an MCP server. [Agent tools](../Plans/done/agent-tools.md) added them later.
 - Changing how layouts are chosen, or shrinking labels automatically. The author decides what to cut.
 - Relaxing the rule that connected fences follow each other with no prose between.
 - A sheet in Playground. The warning appears there already.

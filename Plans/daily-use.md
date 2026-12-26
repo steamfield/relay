@@ -1,14 +1,14 @@
 # Plan: Relay in daily development
 
-> **Status:** Items 2, 3 and 4 and the part of 1 that needs no login are built, in the [delivery plan](daily-use-build.md), 25 December 2026. Publishing and the stores wait for the owner. The [roadmap](roadmap.md) owns the order, the finish line and the open decisions.
+> **Status:** Version 0.2.0 is on `main`, not published. Items 2, 3 and 4 and the part of 1 that needs no login are built, in the [delivery plan](done/daily-use-build.md), 25 December 2026. Publishing and the stores wait for the owner. The [roadmap](roadmap.md) owns the order, the finish line and the open decisions.
 
 What's left before Relay can replace Mermaid in a repository where people and coding agents write docs every day. Each item is small enough to become its own `ce:deliver` plan.
 
 The flow we're aiming for: an agent writes a diagram in a Markdown file, the developer watches it change in a browser or an editor, fixes a word by hand, and commits. The reviewer sees Relay's drawing from the pull request. Git keeps the history.
 
-## Where things stand
+## Where things stood before 0.2.0
 
-Most of the tools exist. What's missing is getting them, using them on ordinary Mermaid, and seeing the result where the work happens.
+This is the state on 25 December 2026, before items 2 to 4 were built. Most of the tools existed. What's missing is getting them, using them on ordinary Mermaid, and seeing the result where the work happens.
 
 | Need | Today | Gap |
 | --- | --- | --- |

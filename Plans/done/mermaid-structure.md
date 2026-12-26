@@ -9,7 +9,7 @@ Worktree setup: `npm ci && npm run build`.
 Suppressions: test.skip, test.only, test.todo, @ts-expect-error, @ts-nocheck
 Manifests: apps/landing/package.json, apps/landing/package-lock.json, apps/vscode/package.json, apps/site/package.json, apps/site/package-lock.json
 
-This is run 3 of six for [RFC 032](../RFCs/032-mermaid.md), step 6. It turns [the structure plan](structure-diagrams.md) into lanes. That plan owns the decisions, and the product design is approved. This file owns the order, the contracts and the tests. [DESIGN.md](../DESIGN.md) owns the look.
+This is run 3 of six for [RFC 032](../../RFCs/032-mermaid.md), step 6. It turns [the structure plan](structure-diagrams.md) into lanes. That plan owns the decisions, and the product design is approved. This file owns the order, the contracts and the tests. [DESIGN.md](../../DESIGN.md) owns the look.
 
 The base is run 2's final commit, fcfe075, or `main` once [run 2](mermaid-sequence-flowcharts.md) is merged there.
 

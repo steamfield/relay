@@ -1,6 +1,6 @@
 # Plan: Colors people can set
 
-**Status:** proposed, 22 December 2026. Not started. Decisions are in [RFC 032](../RFCs/032-mermaid.md). Phase 1 follows [the foundation](mermaid-flowcharts.md#phase-1-parsers-and-link-ids).
+**Status:** done, merged to `main` 23 December 2026, in the lanes of [the foundation](mermaid-foundation.md). Decisions are in [RFC 032](../../RFCs/032-mermaid.md). Phase 1 follows [the foundation](mermaid-flowcharts.md#phase-1-parsers-and-link-ids).
 
 ## What someone gets
 
@@ -61,12 +61,12 @@ If a team sets light and not dark, dark keeps Relay's colors, and a warning says
 
 ### One definition
 
-Today the same hex values are typed into `ink.ts`, `player.css`, `figure.css`, the landing page's Tailwind theme, Read and Playground. The token table in [DESIGN.md](../DESIGN.md#starting-tokens) had drifted from all of them.
+Today the same hex values are typed into `ink.ts`, `player.css`, `figure.css`, the landing page's Tailwind theme, Read and Playground. The token table in [DESIGN.md](../../DESIGN.md#starting-tokens) had drifted from all of them.
 
 - **`ink.ts` stays the source.** Relay writes colors into SVGs with no stylesheet in sight, so the values have to exist in code.
 - **The build writes a Tailwind 4 theme from it,** `relay-diagrams/theme.css`: an `@theme` block with `--color-relay-*` for every token, using `light-dark()` as the landing page does. `scripts/styles.mjs` already generates a stylesheet from `ink.ts`, so it does this too.
 - **The landing page imports that theme** and drops its typed copies. Any Tailwind site gets utilities such as `bg-relay-store`.
-- **Relay's own stylesheets** read the same values as plain variables and don't need Tailwind. Relay's HTML goes into other people's pages, where a reset or utility classes could restyle the page around it, and [RFC 030](../RFCs/030-landing.md) keeps the packages free of the dependency.
+- **Relay's own stylesheets** read the same values as plain variables and don't need Tailwind. Relay's HTML goes into other people's pages, where a reset or utility classes could restyle the page around it, and [RFC 030](../../RFCs/030-landing.md) keeps the packages free of the dependency.
 - **A test** fails when a color in the theme, the stylesheets or DESIGN.md's table differs from `ink.ts`.
 
 `theme.css` is a public export, so it needs a line in `tests/candidate/consumer.test.mjs`.
