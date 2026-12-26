@@ -74,6 +74,7 @@ Done inline, because every step touches the same imports.
 Demo: `rr verify && rr cli && rr landing`, then Read and Playground with `npm start`
 Depends on: phase 1
 Scaffold: 7e30f0323900a53ad2d9b8f71b4af8351aff5ad6
+Tag: clean-architecture-phase-2
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
