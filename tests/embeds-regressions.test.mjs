@@ -89,7 +89,7 @@ test('an unclosed block under a marker is an error in a document that draws only
 })
 
 test('a name that is too long closes only the diagram it is in', () => {
-  const long = embed('bad', 'flowchart LR\na["' + 'x'.repeat(81) + '"]')
+  const long = embed('bad', 'flowchart LR\na["' + 'x'.repeat(301) + '"]')
   const doc = value(compileDocument(shop(long + '\n' + embed('good', 'flowchart LR\nok'))))
   assert.deepEqual(doc.roots[0].views.map((v) => v.path), ['shop', 'shop.good'])
   assert.deepEqual(doc.diagnostics.map((d) => [d.code, d.path, d.line]), [['E_LIMIT', 'shop.bad', 5]])

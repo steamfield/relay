@@ -6,7 +6,7 @@ What Relay runs on, how much one diagram can hold, and what readers see without 
 
 - The library and the `relay` command need Node 24 or newer. The package is ESM only.
 - Published pages and the reader need a browser with ES2023 support. Playing a published page is tested in Chromium, Firefox and WebKit, and everything else mostly in Chromium.
-- The [extension](vscode.md) needs VS Code desktop 1.150.0 or newer. VS Code for the Web and virtual workspaces aren't supported.
+- The [extension](vscode.md) needs VS Code desktop 1.128.0 or newer. VS Code for the Web and virtual workspaces aren't supported.
 
 Relay hasn't been tested with screen readers, on physical phones and tablets, or with HTML sanitizers.
 

@@ -28,8 +28,6 @@ const exceptions = {
   // Mermaid reads only the direction in these, wherever it stands, so there is no table.
   'er-cases/preprocessing 21': noTables,
   'er-cases/preprocessing 22': noTables,
-  // A link's text with a tag, which Relay refuses in every type of diagram.
-  'er-cases/preprocessing 8': ['E_UNSUPPORTED', '<b class="x">y</b>'],
   // Mermaid keeps the first `;` as part of the color, and it isn't a color Relay can read.
   'er-cases/preprocessing 4': ['E_SYNTAX', '#f00;stroke:#00f'],
   'er-cases/preprocessing 7': ['E_SYNTAX', '#f00; style x:#0;y'],
@@ -45,8 +43,9 @@ const exceptions = {
 /** A `%%` with no words after it, which Mermaid refuses. er-source-regressions.test.mjs covers it. */
 const readByRelay = 'er-cases/preprocessing 13'
 
-/** Mermaid's model keeps these two as entities. No case has another one, or a line break. */
-const shown = (text) => text.replace('&amp;', '&').replace('&#35;', '#').trim()
+/** Mermaid's model keeps these two entities and this tag. No case has another one, or a line break. */
+const shown = (text) =>
+  text.replace('&amp;', '&').replace('&#35;', '#').replace("<b class='x'>y</b>", 'y').trim()
 
 const ends = {
   onlyOne: ['one', 'one'],
@@ -153,5 +152,5 @@ test('every ER diagram of Mermaid’s that Relay reads is drawn', async () => {
     const compiled = await compile(source)
     if (!compiled.ok) failed.push([id, compiled.diagnostics[0].message])
   }
-  assert.deepEqual([drawn.length, failed], [587, []])
+  assert.deepEqual([drawn.length, failed], [588, []])
 })

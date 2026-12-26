@@ -6,7 +6,7 @@ The extension isn't in the Marketplace, so you build it yourself. It takes a min
 
 ## Build and install it
 
-You need Node 24, `git`, `zip`, and VS Code desktop 1.150.0 or newer.
+You need Node 24, `git`, `zip`, and VS Code desktop 1.128.0 or newer.
 
 ```sh
 git clone https://github.com/steamfield/relay.git
@@ -22,7 +22,7 @@ The build prints the path of the file it wrote, and the last command ends with "
 To update, pull and run the last four commands again. To remove the extension:
 
 ```sh
-code --uninstall-extension relay-local.relay-diagrams
+code --uninstall-extension steamfield.relay-diagrams
 ```
 
 VS Code for the Web and virtual workspaces aren't supported.

@@ -12,4 +12,4 @@ Press F2 on a task's ID to rename the task throughout the Gantt chart. On a part
 
 Use **Export SVG** in the panel to save the displayed view. From a Markdown editor, **Relay: Export Diagram as SVG** instead uses the fence under the cursor. Check the target and settled step before saving. Playing the animation does not change an explicit selection. The resulting file is a standalone SVG.
 
-This local build targets VS Code desktop 1.150.0 or later. It bundles the reader and compiler. No workspace dependency, remote rendering service or workspace trust is required. Reloading the editor discards view history.
+This local build targets VS Code desktop 1.128.0 or later. It bundles the reader and compiler. No workspace dependency, remote rendering service or workspace trust is required. Reloading the editor discards view history.
