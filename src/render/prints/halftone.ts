@@ -11,8 +11,6 @@ import { mixed } from './shades.js'
 type Point = [x: number, y: number]
 type Span = [from: number, to: number]
 type Box = Shape['box']
-/** The radius of the dot at a place, which goes from 0 to 1 each way across the box. 0 leaves it out. */
-type Radius = (across: number, down: number) => number
 
 /**
  * From one dot to the next in a row, and the radius of a dot. Rows are half of that distance apart and every second
@@ -20,33 +18,23 @@ type Radius = (across: number, down: number) => number
  */
 interface Screen {
   pitch: number
-  radius: Radius
+  radius: number
 }
-const even: Screen = { pitch: 6, radius: () => 1.6 }
+const even: Screen = { pitch: 6, radius: 1.6 }
 /** A pie has long rows of dots that all differ, so larger dots save the most there. */
-const coarse: Screen = { pitch: 8, radius: () => 2.1 }
+const coarse: Screen = { pitch: 8, radius: 2.1 }
 /** A group's dots are behind lines and words, so they are small and further apart. */
-const ground: Screen = { pitch: 8, radius: () => 1.1 }
+const ground: Screen = { pitch: 8, radius: 1.1 }
 /** Only a few pixels of a moved print show, so its dots are fine enough for two rows of them. */
-const fine: Screen = { pitch: 4, radius: () => 1.3 }
+const fine: Screen = { pitch: 4, radius: 1.3 }
 /** Straight pieces that stand for one curve. */
 const pieces = 12
-/** How much of a chart's color is in the flat fill under its dots. */
+/** How much of the color is in the flat fill under its dots. Bright gaps between them would make words hard to read. */
 const pale = 0.5
 /** How much of a ground's color is in its dots. The rest is ink, or pale dots would fade into the paper. */
 const tinted = 0.92
 /** An inner outline is thinner than the outer one, or the two would close the gap between them. */
 const innerLine = 1.5
-
-/** The dots of a part at rest, from none at the top left to nearly touching at the bottom right. */
-const growing: Screen = {
-  pitch: 6,
-  radius: (across, down) => {
-    const wanted = (across * 0.75 + down * 0.4 - 0.25) * 2.6
-    // Four sizes look like a slope, and each one more is another path in the file.
-    return wanted < 0.4 ? 0 : Math.min(2.1, Math.ceil((wanted - 0.4) / 0.5) * 0.5 + 0.2)
-  },
-}
 
 const place = (value: number) => Number(value.toFixed(1))
 
@@ -165,43 +153,33 @@ interface Dots {
   inPlace?: boolean
 }
 
-/** Draws rows of dots inside the outlines, with one path for each size of dot. */
+/** Draws rows of dots inside the outlines, all in one path. */
 function dots({ outlines, color, screen: { pitch, radius }, under = 0, by = 0, inPlace }: Dots): string {
   const { x, y, w, h } = boundsOf(outlines)
   // A moved print shows only at its lower right, so its dots line up there. Any other is even on all sides.
-  const last = radius(1, 1)
-  const [originX, originY] = (by ? [x + w - last, y + h - last] : [x + w / 2, y + h / 2]).map(Math.floor)
-  const paths = new Map<number, string>()
+  const [originX, originY] = (by ? [x + w - radius, y + h - radius] : [x + w / 2, y + h / 2]).map(Math.floor)
   const within = (spans: Span[], at: number) => spans.some(([from, to]) => at >= from - 1e-6 && at <= to + 1e-6)
+  let d = ''
   for (let row = Math.ceil((y - originY) / (pitch / 2)); originY + row * pitch / 2 <= y + h; row++) {
     const at = originY + row * pitch / 2
-    const rooms = new Map<number, Span[]>()
-    const roomFor = (r: number) => {
-      if (!rooms.has(r)) rooms.set(r, roomAt(outlines, at, Math.max(0, r - under)))
-      return rooms.get(r)!
-    }
-    const covered = by ? roomAt(outlines, at + by, last) : []
-    const sizeAt = (dot: number) => {
-      const r = radius((dot - x) / w, (at - y) / h)
-      return r && within(roomFor(r), dot) && !within(covered, dot + by) ? r : 0
-    }
+    const room = roomAt(outlines, at, Math.max(0, radius - under))
+    const covered = by ? roomAt(outlines, at + by, radius) : []
     const start = originX + (row % 2 ? pitch / 2 : 0)
-    const first = start + Math.ceil((x - start) / pitch) * pitch
-    let size = 0, from = first
-    for (let dot = first; dot <= x + w + pitch; dot += pitch) {
-      const next = dot <= x + w ? sizeAt(dot) : 0
-      if (next === size) continue
-      // The line goes a little past its last dot, or rounding could lose it.
-      const run = `M${place(from)} ${place(at)}h${place(dot - pitch - from + 1)}`
-      if (size) paths.set(size, (paths.get(size) ?? '') + run)
-      size = next
-      from = dot
+    let from: number | undefined
+    for (let dot = start + Math.ceil((x - start) / pitch) * pitch; dot <= x + w + pitch; dot += pitch) {
+      const shown = within(room, dot) && !within(covered, dot + by)
+      if (shown) from ??= dot
+      else if (from !== undefined) {
+        // The line goes a little past its last dot, or rounding could lose it.
+        d += `M${place(from)} ${place(at)}h${place(dot - pitch - from + 1)}`
+        from = undefined
+      }
     }
   }
+  if (!d) return ''
   const moved = by || inPlace ? ` transform="translate(${by} ${by})"` : ''
-  return [...paths].map(([r, d]) =>
-    `<path${moved} fill="none" ${stroke(color)} stroke-width="${place(2 * r)}" ` +
-    `stroke-dasharray="0 ${pitch}" stroke-linecap="round" d="${d}"/>`).join('')
+  return `<path${moved} fill="none" ${stroke(color)} stroke-width="${place(2 * radius)}" ` +
+    `stroke-dasharray="0 ${pitch}" stroke-linecap="round" d="${d}"/>`
 }
 
 function lineOf({ line }: Shape, dashed = true) {
@@ -230,9 +208,8 @@ function shell(shape: Shape, on: Ground): string {
     return `<g class="shell">${dots({ outlines, under, color: groundDots(color, on), screen: ground })}${flat(shape)}</g>`
   if (edge && shape.size !== 'bar')
     return `<g class="shell">${dots({ outlines, color, by, screen: fine })}${flat(shape, face)}</g>`
-  const screen = shape.size === 'part' ? growing : even
-  return `<g class="shell"><${tag} class="face" ${fill(face)} ${geometry}/>` +
-    dots({ outlines, color, under, screen }) +
+  return `<g class="shell"><${tag} class="face" ${fill(mixed(color, 'face', pale, on))} ${geometry}/>` +
+    dots({ outlines, color, under, screen: even }) +
     `<${tag} fill="none" ${stroke(line.color)}${lineOf(shape)} ${geometry}/></g>`
 }
 

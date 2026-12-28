@@ -152,12 +152,13 @@ for (const name of ['flowchart', 'a story', 'sequence', 'state', 'gantt', 'pie',
     assert.ok(dots > 20, dots + ' dots')
   })
 
-test('a part at rest has bigger dots towards the lower right, and in a story they move out from under a clear face', async () => {
+test('a part at rest has even dots on a pale fill of its color, and in a story they move out from under a clear face', async () => {
   const store = 'flowchart LR\n  a[Shop] --> b[(Orders)]\n\n  %%@relay 1\n'
   const still = partOf(await press(fence(store)), 'b')
-  const sizes = dotsIn(still).map((row) => Number(/stroke-width="([\d.]+)"/.exec(row)[1]))
-  assert.ok(new Set(sizes).size >= 3, String(sizes))
-  assert.ok(dotsIn(still).every((row) => row.includes('data-stroke="store"') && !row.includes('transform')))
+  assert.equal(dotsIn(still).length, 1)
+  assert.match(dotsIn(still)[0], /data-stroke="store"/)
+  assert.doesNotMatch(dotsIn(still)[0], /transform/)
+  assert.match(still, /class="face" fill="#\w{6}" data-fill="shade"/)
   assert.ok(still.indexOf('class="face"') < still.indexOf('stroke-dasharray'))
 
   const played = partOf(await press(fence(store + '  %%@step one "It sells"\n  %%@send a -> b\n')), 'b')

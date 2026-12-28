@@ -333,7 +333,7 @@ Test cases:
 - Goal: Press draws every shape Relay draws. A newspaper graphic: heavy black lines, square corners, and the job's color as dots.
 - Interface: `Print` for `prints/halftone.ts`. `shades.ts` has pure functions from a color and what's behind it to a `Shade` pair, with the token `shade`, for this and the three later themes. `link-room.ts` has `fit`, from a drawing's routes and the theme's `Links` to the ones that fit.
 - Behavior, with the numbers from the mock where they aren't said here:
-  - A part at rest with a job: the face, then dots of the job's color that get bigger towards the right and the bottom, cut to the shape, then the outline. Where words are, the dots stay small enough to read through: `behind` returns the face and the job's color, and ink wins.
+  - A part at rest with a job: a pale flat fill of the job's color, then even dots of it, cut to the shape, then the outline: the same as in a chart and in the legend. `behind` returns the face and the job's color, and ink wins.
   - With `edge`, dots of the same size printed 6 px down and to the right, or `by`, and a clear face over them.
   - A group: small even dots in its ground's color. With an author's fill, one flat color instead, as everywhere.
   - A small shape and a sample: even dots. A bar in a plan: even dots, and the outline.
@@ -528,5 +528,6 @@ The owner asked for this part on 27 December 2026: documentation with interactiv
 - Lane choices accepted in phase 1: the MCP tool refuses `theme` like any unknown field; comments and test names about Relay's light and dark say mode, and text about the site's own button keeps "theme".
 - Lanes 3/b and 3/c landed. The list of names in the command and the MCP tool (`apps/cli/src/commands/inputs.ts`, `usage.ts`, `mcp/server.ts`) is written out, so phase 4's scaffold adds the three others there. `relay preview --theme` draws the look; its page loads the font when lane 4/d brings font loading to Playground, which it shares.
 - Lane 3/a merged by hand: `check-lane` took the export `fit(` for a focused test. Added at the merge: `Print.patch`, what the words in a group lie on when its ground isn't flat; a lifeline has the weight of a group's outline, so it's lighter than a message; forced colors take the dots away. A drawing in Press is at most 1.8 times Switchboard's size in the examples.
+- The owner approved the look of Press on 28 December, with one change: a part's dots are even. They had grown towards the lower right, as in the mock.
 
 ## Follow-ups
