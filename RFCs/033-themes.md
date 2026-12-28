@@ -1,6 +1,6 @@
 # 033 Themes
 
-**Status:** draft, 27 December 2026. The owner picked four themes: Blueprint, Press, Transit and Blocks. The owner also agreed to rename today's `theme` option to `mode` in 0.2.0. When to build the themes is [still open](#question-for-the-owner). Nothing is built. It was [reviewed against the code](#what-the-review-changed) once. The mocks are in [mocks/033](../mocks/033/index.html).
+**Status:** built, 28 December 2026, as part of 0.2.0. Delivery: [Plans/themes.md](../Plans/done/themes.md). The owner picked four themes: Blueprint, Press, Transit and Blocks. The text below is the proposal as it was [reviewed against the code](#what-the-review-changed), before anything was built. The mocks are in [mocks/033](../mocks/033/index.html).
 
 ## The problem
 
@@ -184,6 +184,8 @@ We have no estimates yet. The trial in phase 1 and the first few diagram types o
 ## Question for the owner
 
 **When do we build the themes?** They aren't in the way of the release. We recommend phase 0 in 0.2.0 and the rest after the [ready to market line](../Plans/README.md#open-work-in-order).
+
+The owner chose to build all of them for 0.2.0.
 
 ## What the review changed
 

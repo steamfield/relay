@@ -10,7 +10,7 @@ Lanes: written by Codex Astra (`gpt-6.3-astra`, high) and Claude Opus (`claude-o
 
 ## Spec
 
-Build [RFC 033](../RFCs/033-themes.md): a site picks one of five looks for its diagrams, or changes one into its own. The people who choose are developers who publish docs. The people who read the diagrams mustn't have to learn anything new.
+Build [RFC 033](../../RFCs/033-themes.md): a site picks one of five looks for its diagrams, or changes one into its own. The people who choose are developers who publish docs. The people who read the diagrams mustn't have to learn anything new.
 
 In scope, decided by the owner on 27 December 2026:
 
@@ -20,7 +20,7 @@ In scope, decided by the owner on 27 December 2026:
 - All of the RFC's phases, end to end. That settles its open question about when.
 - A guide with interactive examples, and themes in the landing page's demo.
 
-Out of scope: everything under [Not doing](../RFCs/033-themes.md#not-doing), Sketch, a team's own font, a font inside an exported SVG, publishing to npm, pushing.
+Out of scope: everything under [Not doing](../../RFCs/033-themes.md#not-doing), Sketch, a team's own font, a font inside an exported SVG, publishing to npm, pushing.
 
 Assumptions the owner can override:
 

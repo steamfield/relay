@@ -62,6 +62,7 @@ These record how each part was built. Some end with follow-ups that nobody has t
 | [Site quality](done/site-quality.md) | A plainer landing page, a docs home and a privacy page |
 | [Building daily use](done/daily-use-build.md) | Version 0.2.0: ordinary Mermaid in many files, `relay preview`, the extension, and drawing in VS Code's own Markdown preview |
 | [Clean architecture](done/clean-architecture.md) | Module boundaries, shared helpers, names and docs, after an audit |
+| [Themes](done/themes.md) | 033: five looks to pick from, a theme of your own, a guide and a demo on the landing page. Part of version 0.2.0 |
 
 ## The original product plan
 
