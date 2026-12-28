@@ -401,6 +401,7 @@ Test cases:
 
 Demo: the picker in Playground, and `"relay.theme": "blocks"` in VS Code.
 Scaffold: 1c29a858dcd31b869360fe486fbb1710119ac99e
+Tag: themes-phase-4
 Depends on: phase 3
 
 The scaffold brings what the lanes need:
