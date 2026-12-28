@@ -104,6 +104,15 @@ test('the head of a message grows with its line and never past 12 px', () => {
   assert.deepEqual(new Set(scales({ links: 'fine' }).map(([, scale]) => scale)), new Set([0.9]))
 })
 
+test('the key shows each head at the size it has in the drawing', () => {
+  for (const [links, size] of [['fine', 0.9], ['heavy', 1.33], ['track', 1.33]]) {
+    const key = drawn(conversation, 'wide', { links }).split('data-legend')[1]
+    const heads = [...key.matchAll(/<g transform="translate\(30 10\) scale\(([\d.]+)\)/g)].map(([, scale]) => Number(Number(scale).toFixed(2)))
+    assert.ok(heads.length >= 2, 'a message and one without waiting')
+    assert.deepEqual(new Set(heads), new Set([size]), links)
+  }
+})
+
 test('a message stops as far before the lifeline as its head needs', () => {
   const endOf = (chosen) => {
     const [d] = /(?<= d=")[^"]*/.exec(linksOf(drawn(conversation, 'wide', chosen))[0])

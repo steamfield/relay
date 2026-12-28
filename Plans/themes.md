@@ -230,7 +230,7 @@ Test cases:
 - Other corners, lines or links change only corners, weights, turns and heads. Every word, every size and every part stays where it is.
 - Square corners leave no small radius anywhere. A rounded part, a pill and a circle keep theirs.
 - An outline is heavier the more it says, in every weight.
-- A look with a value Relay doesn't know, a field too many or a field missing is `E_PAYLOAD`, with the field in the location.
+- A look with a value Relay doesn't know or a field missing is `E_PAYLOAD`, with the field in the location. A field too many has the location `$.look`, as everywhere in the published data.
 - A figure whose `data-print` isn't known, or isn't the one in its data, doesn't mount.
 - A figure whose print didn't load stays a still that says so, and the other figures on the page play.
 - A chart prepared before this phase still draws.
@@ -434,6 +434,7 @@ The owner asked for this part on 27 December 2026: documentation with interactiv
 - `prod` was overloaded by another project on 27 December, so phase 1's gate ran on `m4-mini`. It still has to pass on `prod` before the merge.
 - Phase 1's review had three findings and all held. `same.mjs` failed after an edit to a document, and it left out most of `tests/mermaid/`, every Git graph there included. It now reads every example and every spec, names a document whose text changed instead of comparing it, and fails when a file of examples draws nothing. Its baseline was recorded from phase 1's build. The third was the mocks' build script, which still said `theme`.
 - Lane 2/b got `drawing.ts`, `look.ts`, `prints/sizes.ts` and a new `print-ink.ts` while it ran. Flowcharts call `routes` and `enclosures` from `drawing.ts`, and picking an ink that reads on a print costs about 500 bytes, which a page without a theme shouldn't download.
+- Phase 2's review of the player, the reader and the rows (Codex): six findings. Fixed: a message's head had another size in the key. Sent to lane 3/b: a cancelled `update()` waited for a print that never came. Fixed by phase 3's scaffold: a known print without a loader loaded in silence. Rejected: a figure whose type isn't loaded isn't checked against its data, because without its code the page can't read that data, and the still is right; an explorer mounted before `loadPlayers` has answered forgets where a story was, because the docs say to await it and a type's code does the same; an unknown field of a look is reported at `$.look`, because every published object is.
 - Lane 2/c merged by hand. `enclosures` moved to `parts.ts`, because without the sequence renderer `grounds.ts` became a file of its own in every page. Every drawing function now needs a look, so one that forgets it doesn't compile. Dashes have one rule, `dotted` in `routes.ts`: a gap of at least 5 px, and 2 px more than the line. Now the bootstrap is 35,643 bytes (197 spare) and a sequence 12,261 (27 spare).
 - Lane 2/a: the lazy camera wasn't enough for the player's limit, so dragging along the story loads later too, from `src/player/controls/drag.ts`. Until it arrives, or without it, the step buttons and the keyboard work. The bootstrap is 35,649 bytes with 2/a, 2/b and 2/d merged, 191 under its limit.
 - For phase 3: the key in `src/reader/session.ts` that decides whether a drawing is reused (`[mode, palette, swatches]`) needs the look.
