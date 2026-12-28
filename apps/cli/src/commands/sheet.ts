@@ -27,9 +27,11 @@ const mode = Flag.Literals("mode", ["light", "dark"]).pipe(
   Flag.withDescription("Draw in light or dark mode. Light by default"),
 );
 
+const look = theme.pipe(Flag.withDefault("switchboard" as const));
+
 export const sheetCommand = Command.make(
   "sheet",
-  { file, out, png, width, phone, mode, theme },
+  { file, out, png, width, phone, mode, theme: look },
   sheet,
 ).pipe(
   Command.withDescription("Write one page with every diagram, and a picture of each with --png."),

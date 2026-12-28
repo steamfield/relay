@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { after, before, test } from 'node:test'
 import { renderSvg } from '@steamfield/relay/render'
 import { chromium } from 'playwright-core'
+import { themes } from '../dist/theme/themes.js'
 import { fence, near, read, scenesOf } from './look-fixtures.mjs'
 import { order } from './state-play-fixtures.mjs'
 import { checkTheme, linesOnAuthorsGround } from './theme-checks.mjs'
@@ -94,6 +95,36 @@ test('a part that opens, one that is held and a critical task each have a heavie
   const critical = Math.max(...[...plan.matchAll(/<rect [^>]*stroke-width="([\d.]+)"/g)].map(([, weight]) => Number(weight)))
   const weights = [weightOf(svg, 'plain'), colored, weightOf(svg, 'open'), weightOf(svg, 'lock'), critical]
   for (const [i, weight] of weights.entries()) assert.ok(!i || weight > weights[i - 1], weights.join(', '))
+})
+
+test('a part with a colored outline that opens is still lighter than one that is held', async () => {
+  const [view] = await scenesOf(documentOf('story').replace('open[Name]', 'open[(Name)]'))
+  for (const line of ['fine', 'regular', 'heavy']) {
+    const svg = inTransit({ ...view, look: { ...themes.transit.look, line } }, { theme: undefined, step: 'take' })
+    const [opens, held] = ['open', 'lock'].map((id) => weightOf(svg, id))
+    assert.ok(opens < held, `${line}: ${opens}, and ${held} when held`)
+  }
+})
+
+test('in a story an author’s fill shows beside an author’s line, on the part and in the legend', async () => {
+  const drawn = (fill) => transit(fence(`flowchart LR
+  a[Shop] --> b[Bank]
+  classDef mine fill:${fill},stroke:#333333
+  class b mine
+  %%@relay 1
+  %%@legend mine "Mine"
+  %%@step pay "Pays"
+  %%@send a -> b`))
+  const [red, green] = await Promise.all(['#ffcccc', '#ccffcc'].map(drawn))
+  for (const svg of [red, green]) assert.ok(svg.includes('stroke="#333333"'))
+  assert.equal(red.match(/stroke="#ffcccc"/g)?.length, 2)
+  assert.equal(green.match(/stroke="#ccffcc"/g)?.length, 2)
+})
+
+test('a slice as pale as the paper has a line around it', async () => {
+  const colors = { light: { ink: '#333333', gateway: '#ffffff' } }
+  const [slice] = [...(await transit(fence('pie\n  "All": 1'), { colors })).matchAll(/<path [^>]*stroke="(#\w{6})"[^>]*>/g)]
+  assert.ok(contrast(slice[1], '#ffffff') >= 3, slice[0])
 })
 
 test('words on a part are read against its tint, not against the full color of its job', async () => {

@@ -39,7 +39,7 @@ These are the sizes in px. The numbers in the rest of this document are Switchbo
 | | heavy | 2.25 at rest, 4.5 when held |
 | | track | 3.2 at rest, 5.9 when held |
 
-A print can add a little to an outline: Transit makes a colored one 0.5 px heavier. When two links in a drawing would touch, all its links get thinner. A part an author made round, and a state, keep their corners of 14 in every theme.
+A print can add a little to an outline: Transit makes a colored one 0.2 px heavier. When two links in a drawing would touch, all its links get thinner. A part an author made round, and a state, keep their corners of 14 in every theme.
 
 A team's own theme starts from one of these. It can set the corners, the outlines, the links, the font and the colors. How a job's color shows and the paper come from the theme it starts from.
 

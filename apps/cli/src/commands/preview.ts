@@ -7,7 +7,8 @@ import { theme, wholeNumber } from "./inputs";
 export const previewCommand = Command.make(
   "preview",
   {
-    theme,
+    // Without one, the page uses the theme that was picked there last.
+    theme: theme.pipe(Flag.optional),
     paths: Argument.String("paths").pipe(Argument.atLeast(1)),
     port: wholeNumber("port", 1, 65535, "a port from 1 to 65535").pipe(
       Flag.withDefault(0),

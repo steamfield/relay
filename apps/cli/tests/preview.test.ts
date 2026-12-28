@@ -42,10 +42,19 @@ test("serves only bundled assets without credentials", async () => {
   expect((await fetch(new URL("/a.md", url))).status).toBe(404);
 });
 
-test("preview gives its page the selected theme", async () => {
+test.each(["press", "switchboard"])(
+  "preview gives its page the theme %s when asked",
+  async (theme) => {
+    const cwd = await folder({ "a.md": original });
+    const { url } = await start(cwd, ["a.md"], ["--no-open", "--theme", theme]);
+    expect(await (await fetch(url)).text()).toBe(`<html data-theme="${theme}">Preview</html>`);
+  },
+);
+
+test("preview leaves the theme to its page when none is given", async () => {
   const cwd = await folder({ "a.md": original });
-  const { url } = await start(cwd, ["a.md"], ["--no-open", "--theme", "press"]);
-  expect(await (await fetch(url)).text()).toBe('<html data-theme="press">Preview</html>');
+  const { url } = await start(cwd, ["a.md"], ["--no-open"]);
+  expect(await (await fetch(url)).text()).toBe("<html>Preview</html>");
 });
 
 function raw(url: URL, path: string, headers: Record<string, string>, method: string) {

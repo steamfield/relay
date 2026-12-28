@@ -163,8 +163,9 @@ for (const [label, file, family] of [['Press', 'bitter', 'Relay Bitter'], ['Bloc
   })
 
 /** Opens the page of `relay preview`, as the command serves it for one file. */
-async function commandPage(t, theme) {
+async function commandPage(t, theme, saved) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 820 } })
+  if (saved) await page.addInitScript(([key, name]) => localStorage.setItem(key, name), [storageKey, saved])
   t.after(() => page.close())
   page.setDefaultTimeout(7500)
   const files = await readdir('dist/preview')
@@ -191,6 +192,12 @@ test('relay preview opens in the theme it was given, and another one can be pick
   assert.equal(await themes.inputValue(), 'press')
   await themes.selectOption('Blueprint')
   await drawn('inline')
+})
+
+test('relay preview draws in Relay’s own look when asked, whatever was picked there last', async (t) => {
+  const { themes, drawn } = await commandPage(t, 'switchboard', 'blocks')
+  await drawn()
+  assert.equal(await themes.inputValue(), 'switchboard')
 })
 
 test('relay preview loads the font of the theme it was given', async (t) => {

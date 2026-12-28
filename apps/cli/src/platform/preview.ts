@@ -29,9 +29,11 @@ export async function readPinned(path: string, target: string) {
 
 /**
  * Takes a snapshot of the bundled assets without following links.
+ *
+ * @param theme - Written on the page, where it goes before the one that was picked there last.
  * @throws {Error} When the page is missing or unreadable.
  */
-export async function pageFiles(root: string, theme: ThemeName) {
+export async function pageFiles(root: string, theme?: ThemeName) {
   const assets = new Map<string, Buffer>();
   for (const entry of await readdir(root, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile()) continue;
@@ -40,7 +42,7 @@ export async function pageFiles(root: string, theme: ThemeName) {
   }
   let index = assets.get("/index.html");
   if (!index) throw new Error("Missing index.html.");
-  if (theme !== "switchboard") {
+  if (theme) {
     const html = index.toString().replace("<html", `<html data-theme="${theme}"`);
     index = Buffer.from(html);
     assets.set("/index.html", index);

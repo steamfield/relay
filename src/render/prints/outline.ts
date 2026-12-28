@@ -14,8 +14,10 @@ type Mode = Ground['mode']
 
 /** How much of a job's color is in the face behind its words. */
 const tint = { light: 0.16, dark: 0.35 }
-/** What an outline gains when it has a color, which looks thinner than ink. A part that opens is still heavier. */
-const colored = 0.5
+/** What an outline gains when it has a color, which looks thinner than ink. The next weight up is still heavier. */
+const colored = 0.2
+/** How far an author's color shows on each side of a line in another color, which would hide it in a story. */
+const band = 2.5
 /** How much of its color a group's ground keeps. Links, lifelines and words lie on it, and need the contrast. */
 const paleness = 0.7
 /** A group is behind everything, so its outline is thinner than the look's. */
@@ -106,8 +108,11 @@ function draw(shape: Shape, on: Ground): string {
   const weight = weightOf(shape)
   const styled = (width: number, dashed = true) => `stroke-width="${width}"` +
     (dashed && line.dash ? ` stroke-dasharray="${line.dash}"` : '') + (line.extra ? ' ' + line.extra : '')
+  // In a story the face is clear, so a color under an author's own line would show nowhere.
+  const under = shape.edge && shape.authored && shape.color && line.color.token === 'own' && size !== 'bar'
+    ? `<${tag} fill="none" ${stroke(shape.color)} stroke-width="${weight + 2 * band}" ${geometry}/>` : ''
   const paint = face ? `class="face" ${fillAndStroke(face, pen)}` : `fill="none" ${stroke(pen)}`
-  const outer = `<${tag} ${paint} ${styled(weight)} ${geometry}/>`
+  const outer = `${under}<${tag} ${paint} ${styled(weight)} ${geometry}/>`
   if (!inner) return outer
   const second = inner.kind === 'outline' || size === 'sample' ? Math.min(weight, innerLine) : weight
   return outer + `<${inner.tag} fill="none" ${stroke(pen)} ${styled(second, inner.dashed)} ${inner.geometry}/>`
@@ -120,6 +125,15 @@ function flat(color: Color, on: Ground): Color {
     const { paper, ink } = on.palette[mode]
     return nearest(own[mode], (fill) => contrast(fill, paper) >= lineRatio && contrast(fill, ink) >= textRatio)
       ?? own[mode]
+  })
+}
+
+/** Paper keeps two slices apart. A slice as pale as the paper gets a line that can be seen, or it would be gone. */
+function betweenSlices(color: Color, on: Ground): Color {
+  const [fill, seen] = [inBoth(flat(color, on), on), inBoth(lineIn(color, [], on), on)]
+  return eachMode(on, (mode) => {
+    const { paper } = on.palette[mode]
+    return contrast(fill[mode], paper) >= lineRatio ? paper : seen[mode]
   })
 }
 
@@ -142,8 +156,8 @@ function chartOutline({ kind, color, authored, element, write }: ChartLayer, on:
   })
   // An author's color can be as pale as the paper, so its outline differs from both.
   if (authored) return write({}, { stroke: lineIn(color, [color], on) })
-  // Paper between two slices keeps them apart. A chart leaves out the ones that are thinner than its line.
-  if (kind === 'slice') return write({}, { stroke: inPalette('paper', on) })
+  // A chart leaves out the slices that are thinner than its line.
+  if (kind === 'slice') return write({}, { stroke: betweenSlices(color, on) })
   const isBar = kind === 'bar-up' || kind === 'bar-side'
   return write(isBar ? { 'stroke-width': chartLine } : {},
     { stroke: lineIn(kind === 'dot' ? color : flat(color, on), [], on) })
