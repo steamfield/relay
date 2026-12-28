@@ -55,23 +55,37 @@ function options<T extends object>(input: T, path: string, allowed: (keyof T)[])
   return failure('E_INPUT', `Invalid ${path} value ${describe(input)}.`, repair, { location: path })
 }
 
-function overrides(input: Overrides = {}, mode: keyof Palette, base: Overrides = {}): Result<Overrides> {
-  const read = options(input, 'colors.' + mode, [...roles])
-  if (!read.ok) return read
-  const parsed: Overrides = {}
-  // Paper comes first even when the caller listed it last.
+interface ModeColors {
+  site: Overrides
+  own: Overrides
+  set: Overrides
+}
+
+function overrides(
+  mode: keyof Palette, site: Overrides = {}, own: Overrides = {}, base: Overrides = {},
+): Result<ModeColors> {
+  const host = options(site, 'colors.' + mode, [...roles])
+  if (!host.ok) return host
+  const theme = options(own, 'theme.colors.' + mode, [...roles])
+  if (!theme.ok) return theme
+  const parsed: ModeColors = { site: {}, own: {}, set: { ...base } }
+  const defaults = mode === 'light' ? light : dark
+  // Resolve both papers first. Translucent colors in either layer go over the paper that's drawn.
   for (const role of roles) {
-    if (!Object.hasOwn(read.value, role)) continue
-    const written = read.value[role]!
-    const paper = parsed.paper ?? base.paper ?? (mode === 'light' ? light : dark).paper
-    const color = readColor(written, role === 'paper' ? undefined : paper)
-    if (!color) return failure(
-      'E_INPUT',
-      `Invalid color for ${mode}.${role} ${describe(written)}.`,
-      role === 'paper' ? 'Use an opaque color for paper.' : 'Use hex, RGB, HSL or a CSS color name.',
-      { location: `colors.${mode}.${role}` },
-    )
-    parsed[role] = color
+    for (const [layer, source] of [['own', theme.value], ['site', host.value]] as const) {
+      if (!Object.hasOwn(source, role)) continue
+      const written = source[role]!
+      const paper = parsed.set.paper ?? defaults.paper
+      const color = readColor(written, role === 'paper' ? undefined : paper)
+      if (!color) {
+        const location = (layer === 'own' ? 'theme.colors.' : 'colors.') + mode + '.' + role
+        return failure('E_INPUT', `Invalid color for ${location} ${describe(written)}.`,
+          role === 'paper' ? 'Use an opaque color for paper.' : 'Use hex, RGB, HSL or a CSS color name.',
+          { location })
+      }
+      if (layer === 'own' && color === (base[role] ?? defaults[role])) continue
+      parsed[layer][role] = parsed.set[role] = color
+    }
   }
   return success(parsed)
 }
@@ -92,9 +106,10 @@ function swatch(input: Shade, path: string, palette: Palette): Result<Shade> {
   return success(checked)
 }
 
-function namedColors(input: Colors['swatches'], palette: Palette): Result<Record<string, Shade>> {
-  if (input === undefined) return success(ownSwatches)
-  const location = 'colors.swatches'
+function namedColors(
+  input: Colors['swatches'], palette: Palette, location: string, base: Record<string, Shade>,
+): Result<Record<string, Shade>> {
+  if (input === undefined) return success(base)
   const repair = 'Use up to 24 names, each with a light and a dark color.'
   if (!input || typeof input !== 'object') return failure('E_INPUT', 'Invalid swatches.', repair, { location })
   try {
@@ -105,10 +120,13 @@ function namedColors(input: Colors['swatches'], palette: Palette): Result<Record
     )
     const read = options(input, location, allowed)
     if (!read.ok) return read
-    const swatches = { ...ownSwatches }
+    let swatches = base
     for (const [name, value] of Object.entries(read.value)) {
       const shade = swatch(value, location + '.' + name, palette)
       if (!shade.ok) return shade
+      const before = base[name]
+      if (before?.light === shade.value.light && before.dark === shade.value.dark) continue
+      if (swatches === base) swatches = { ...base }
       swatches[name] = shade.value
     }
     return success(swatches)
@@ -117,7 +135,13 @@ function namedColors(input: Colors['swatches'], palette: Palette): Result<Record
   }
 }
 
-function checkContrast(mode: keyof Palette, colors: Ink): Diagnostic[] {
+function locationOf(mode: keyof Palette, role: Role, { site, own }: ModeColors) {
+  const field = site[role] || own[role] ? role : 'paper'
+  const path = !site[field] && own[field] ? 'theme.colors' : 'colors'
+  return `${path}.${mode}.${field}`
+}
+
+function checkContrast(mode: keyof Palette, colors: Ink, sources: ModeColors): Diagnostic[] {
   const warnings: Diagnostic[] = []
   for (const role of ['ink', 'action', 'done', 'failed', 'line'] as const) {
     const ratio = contrast(colors[role], colors.paper)
@@ -128,61 +152,67 @@ function checkContrast(mode: keyof Palette, colors: Ink): Diagnostic[] {
       message: `In ${mode} mode, ${role} ${colors[role]} on paper ${colors.paper} ` +
         `has ${ratio.toFixed(1)}:1 contrast.`,
       repair: `Choose colors with at least ${minimum}:1 contrast.`,
-      location: `colors.${mode}.${role}`,
+      location: locationOf(mode, role, sources),
     })
   }
   return warnings
 }
 
-/**
- * Returns every color a drawing needs, with a warning for each pair that's hard to read.
- * An unknown role or a color Relay can't use is an E_INPUT error that names both.
- *
- * @param theme - The colors of a theme, for the roles the team leaves out.
- */
-export function finish(colors: Colors, theme?: Colors): Result<{
-  palette: Palette
-  /** Relay's own named colors, with the team's in place of any it shares a name with. */
-  swatches: Record<string, Shade>
-  warnings: Diagnostic[]
-}> {
-  const read = options(colors === undefined ? {} : colors, 'colors', ['light', 'dark', 'swatches'])
-  if (!read.ok) return read
-  const day = overrides(read.value.light, 'light', theme?.light)
-  if (!day.ok) return day
-  const night = overrides(read.value.dark, 'dark', theme?.dark)
-  if (!night.ok) return night
-  const set = { light: { ...theme?.light, ...day.value }, dark: { ...theme?.dark, ...night.value } }
-  const palette = {
-    light: derive('light', set.light),
-    dark: derive('dark', set.dark),
-  }
-  const swatches = namedColors(read.value.swatches, palette)
-  if (!swatches.ok) return swatches
-  const hasLight = Object.keys(day.value).length > 0
-  const hasDark = Object.keys(night.value).length > 0
-  const shared = plates(palette.light, set.light)
-  Object.assign(palette.light, shared)
-  if (hasDark || theme) Object.assign(palette.dark, shared)
-  const warnings = [...checkContrast('light', palette.light), ...checkContrast('dark', palette.dark)]
-  const { waiting } = set.dark
+function missingMode(path: string, day: Overrides, night: Overrides, themed: boolean): Diagnostic[] {
+  const hasLight = Object.keys(day).length > 0
+  if (hasLight === (Object.keys(night).length > 0)) return []
+  const missing = hasLight ? 'dark' : 'light'
+  const names = Object.keys(hasLight ? day : night).join(', ')
+  return [{
+    code: 'W_COLORS', severity: 'warning',
+    message: `No ${missing} colors were set for ${names}. ` +
+      `${themed ? 'The theme' : 'Relay'} uses its own colors in ${missing} mode.`,
+    repair: `Set ${path}.${missing} for these roles.`,
+    location: path + '.' + missing,
+  }]
+}
+
+function warningsFor(palette: Palette, day: ModeColors, night: ModeColors, themed: boolean) {
+  const warnings = [...checkContrast('light', palette.light, day), ...checkContrast('dark', palette.dark, night)]
+  const { waiting } = night.set
   if (waiting && waiting !== palette.light.waiting)
     warnings.push({
       code: 'W_COLORS', severity: 'warning',
       message: `Waiting parts are ${palette.light.waiting} in both modes, so dark.waiting ${waiting} ` +
         'only colors words and marks on the page.',
       repair: 'Set light.waiting to change the parts.',
-      location: 'colors.dark.waiting',
+      location: locationOf('dark', 'waiting', night),
     })
-  if (hasLight !== hasDark) {
-    const missing = hasLight ? 'dark' : 'light'
-    const names = Object.keys(hasLight ? day.value : night.value).join(', ')
-    warnings.push({
-      code: 'W_COLORS', severity: 'warning',
-      message: `No ${missing} colors were set for ${names}. ${theme ? 'The theme' : 'Relay'} uses its own colors in ${missing} mode.`,
-      repair: `Set colors.${missing} for these roles.`,
-      location: 'colors.' + missing,
-    })
-  }
-  return success({ palette, swatches: swatches.value, warnings })
+  return warnings.concat(missingMode('theme.colors', day.own, night.own, themed),
+    missingMode('colors', day.site, night.site, themed))
+}
+
+/** Checks each layer of colors, then checks contrast once against the finished drawing. */
+export function finish(colors: Colors = {}, preset?: Colors, own: Colors = {}): Result<{
+  palette: Palette
+  swatches: Record<string, Shade>
+  warnings: Diagnostic[]
+  /** A change to the preset's colors also gives Switchboard an explicit look. */
+  custom?: boolean
+}> {
+  const site = options(colors, 'colors', ['light', 'dark', 'swatches'])
+  if (!site.ok) return site
+  const theme = options(own, 'theme.colors', ['light', 'dark', 'swatches'])
+  if (!theme.ok) return theme
+  const day = overrides('light', site.value.light, theme.value.light, preset?.light)
+  if (!day.ok) return day
+  const night = overrides('dark', site.value.dark, theme.value.dark, preset?.dark)
+  if (!night.ok) return night
+  const palette = { light: derive('light', day.value.set), dark: derive('dark', night.value.set) }
+  const shared = plates(palette.light, day.value.set)
+  Object.assign(palette.light, shared)
+  const named = namedColors(theme.value.swatches, palette, 'theme.colors.swatches', preset?.swatches ?? ownSwatches)
+  if (!named.ok) return named
+  const swatches = namedColors(site.value.swatches, palette, 'colors.swatches', named.value)
+  if (!swatches.ok) return swatches
+  const custom = Object.keys(day.value.own).length > 0 || Object.keys(night.value.own).length > 0 ||
+    named.value !== ownSwatches
+  if (preset || custom || Object.keys(night.value.site).length) Object.assign(palette.dark, shared)
+  const warnings = warningsFor(palette, day.value, night.value, !!preset || custom)
+  return success({ palette, swatches: swatches.value, warnings, ...(custom && { custom }) })
 }
