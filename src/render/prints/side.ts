@@ -132,6 +132,7 @@ const strip = (share: number) => `color-mix(in srgb, ${work} ${share}%, #101625)
 
 /** Blocks's print. */
 export const side: Print = {
+  head: 1,
   draw: block,
   layer: chartLayer,
   reach: (by) => Math.min(by, depth),

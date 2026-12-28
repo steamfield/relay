@@ -69,6 +69,8 @@ export interface ChartLayer {
 export interface Print {
   /** The radius of a turn in a link, when it isn't the one of the theme's links. */
   turn?: number
+  /** The largest scale of the mark at an end, for a print that leaves a short link less to be seen by. */
+  head?: number
   /** The whole shape from the bottom up. Exactly one element has the class `face`, unless it has no face. */
   draw(shape: Shape, on: Ground): string
   layer(layer: ChartLayer, on: Ground): string

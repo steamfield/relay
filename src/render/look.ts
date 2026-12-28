@@ -72,7 +72,7 @@ export function lookOf(
   const { sizes } = prints
   if (!print || !sizes) throw new Error(`The ${look.print} print isn’t loaded.`)
   const links = sizes.links[look.links]
-  const link = { ...links, turn: print.turn ?? links.turn }
+  const link = { ...links, turn: print.turn ?? links.turn, head: Math.min(links.head, print.head ?? links.head) }
   return {
     print,
     onPrint: sizes.onPrint,
