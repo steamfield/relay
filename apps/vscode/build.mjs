@@ -25,6 +25,8 @@ async function bundle(extension, entry, out, platform) {
     format: platform === 'node' ? 'cjs' : 'iife',
     legalComments: 'external',
     external: ['vscode'],
+    loader: { '.woff2': 'file' },
+    assetNames: '[name]',
     plugins: [
       {
         name: 'built-relay',
@@ -76,6 +78,7 @@ async function writeMetadata(dir) {
   <Default Extension="cjs" ContentType="application/javascript"/>
   <Default Extension="css" ContentType="text/css"/>
   <Default Extension="svg" ContentType="image/svg+xml"/>
+  <Default Extension="woff2" ContentType="font/woff2"/>
 </Types>`,
   )
 }
@@ -94,6 +97,8 @@ async function stageExtension(dir, notices) {
   for (const file of ['package.json', 'README.md']) await copyFile(join(here, file), join(extension, file))
   for (const folder of ['syntaxes', 'snippets', 'icons'])
     await cp(join(here, folder), join(extension, folder), { recursive: true })
+  for (const font of ['bitter', 'rubik'])
+    await copyFile(join(project, 'dist/fonts', font + '-OFL.txt'), join(extension, 'media', font + '-OFL.txt'))
   await writeFile(join(extension, 'THIRD-PARTY-NOTICES.txt'), await notices(inputs))
   await writeMetadata(dir)
   return inputs

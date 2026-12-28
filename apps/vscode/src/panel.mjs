@@ -4,6 +4,8 @@ import { loadPlayers, mountArticle } from '@steamfield/relay/bootstrap'
 import '@steamfield/relay/figure.css'
 import '@steamfield/relay/interactive.css'
 import '@steamfield/relay/reader.css'
+import '@steamfield/relay/fonts/bitter.css'
+import '@steamfield/relay/fonts/rubik.css'
 import './panel.css'
 
 const api = acquireVsCodeApi()

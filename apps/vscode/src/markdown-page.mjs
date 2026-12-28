@@ -2,9 +2,12 @@
 import { renderMarkdown } from '@steamfield/relay/reader'
 import { loadPlayers } from '@steamfield/relay/bootstrap'
 import { enhance } from '../../../dist/reader/bootstrap.js'
+import { drawWith } from './look.mjs'
 import '@steamfield/relay/figure.css'
 import '@steamfield/relay/interactive.css'
 import '@steamfield/relay/reader.css'
+import '@steamfield/relay/fonts/bitter.css'
+import '@steamfield/relay/fonts/rubik.css'
 import './markdown-page.css'
 
 /**
@@ -100,11 +103,10 @@ function settle() {
 
 const mode = () => (/^vscode-(high-contrast-)?light$/.test(document.body.dataset.vscodeThemeKind) ? 'light' : 'dark')
 
-async function render({ text, width, colors }, signal) {
+async function render({ text, width, theme, colors }, signal) {
   const options = { instanceId: 'relay-preview', plain: 'warn', mode: mode(), width, signal }
-  const result = await renderMarkdown(text, { ...options, colors })
-  // The side preview explains a color that can't be used. The document can still be drawn in Relay's.
-  if (!result.ok && result.diagnostics[0].location?.startsWith('colors')) return renderMarkdown(text, options)
+  // The side preview says what's wrong with a setting that can't be used.
+  const { result } = await drawWith({ theme, colors }, (look) => renderMarkdown(text, { ...options, ...look }))
   return result
 }
 
@@ -165,7 +167,7 @@ async function draw() {
   const data = document.querySelector('[data-relay-document]:has(+ [data-relay-fence])')?.dataset.relayDocument
   if (!data) return
   const request = JSON.parse(data)
-  const key = JSON.stringify([request.key, request.width, request.colors, mode()])
+  const key = JSON.stringify([request.key, request.width, request.theme, request.colors, mode()])
   // A notice names lines, so any edit can make it wrong.
   const current = key === drawn.key && (!drawn.notices || request.text === drawn.text)
   if (current && shown.every(({ live, stale }) => live && !stale)) return
