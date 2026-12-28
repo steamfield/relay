@@ -502,6 +502,7 @@ Test cases:
 
 Demo: the new Themes guide on the site, where a reader picks a theme and changes it, and the docs site on the landing page, which switches between whole themes.
 Scaffold: a7f7f6dfbe4107bffc598276971d34edc53b9f7e
+Tag: themes-phase-5
 Depends on: phase 4
 
 The owner asked for this part on 27 December 2026: documentation with interactive examples, and themes in the landing page's demo.
