@@ -130,9 +130,13 @@ async function shop() {
 
 test('the camera follows the dark system colors as Support opens', async (t) => {
   const page = await open(t, await shop(), { mount: false, reducedMotion: 'no-preference', colorScheme: 'dark' })
-  const colors = await page.evaluate(() => {
-    const mounted = relay.mountExplorer(document.querySelector('section'))
+  await page.evaluate(() => {
+    globalThis.mounted = relay.mountExplorer(document.querySelector('section'))
     if (!mounted.ok) throw new Error(JSON.stringify(mounted.diagnostics))
+  })
+  // The camera is a file of its own. A view opened before it arrives changes at once.
+  await page.waitForLoadState('networkidle')
+  const colors = await page.evaluate(() => {
     const opened = mounted.value.open('shop.support')
     if (!opened.ok) throw new Error(JSON.stringify(opened.diagnostics))
     const copy = document.querySelector('.relay-camera .relay-interior')

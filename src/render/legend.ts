@@ -11,8 +11,6 @@ import type { BoxKey } from './sequence-key.js'
 
 /** How the sequence renderer adds its boxes to the key. */
 export type { BoxKey }
-/** The sequence renderer supplies its boxes and message samples. */
-export { boxEntries } from './sequence-key.js'
 
 // Fixed words need no measuring. Each width leaves room for a wide system font at 13 px.
 const labels = {

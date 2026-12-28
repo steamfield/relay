@@ -24,7 +24,7 @@ const allowed = {
   core: ['color', 'layout', 'payload', 'render', 'source', 'story'],
   publish: ['color', 'core', 'markdown', 'payload', 'render'],
   author: ['color', 'markdown', 'payload', 'picture', 'publish', 'render', 'source'],
-  player: ['color', 'payload', 'render', 'story'],
+  player: ['color', 'payload', 'render', 'story', 'theme'],
   explorer: ['color', 'payload', 'player'],
   reader: ['color', 'explorer', 'payload', 'player', 'publish'],
 }
