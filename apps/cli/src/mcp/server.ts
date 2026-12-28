@@ -80,6 +80,7 @@ export function createServer({ version, guide, log, ...painter }: Deps): McpServ
           .describe("The ID of a step to show as it looks once it's finished"),
         width,
         layout: z.enum(["wide", "phone"]).default("wide"),
+        theme: z.enum(["switchboard", "press"]).default("switchboard"),
         mode: z.enum(["light", "dark"]).default("light"),
       }),
       annotations,

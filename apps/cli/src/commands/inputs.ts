@@ -17,6 +17,12 @@ export const wholeNumber = (name: string, from: number, to: number, expected: st
     ),
   );
 
+/** The look of the diagrams in a sheet or preview. */
+export const theme = Flag.Literals("theme", ["switchboard", "press"]).pipe(
+  Flag.withDefault("switchboard" as const),
+  Flag.withDescription("Draw in Switchboard (the default) or Press"),
+);
+
 /** The width, in pixels, that a site gives a diagram. */
 export const width = wholeNumber(
   "width",

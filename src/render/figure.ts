@@ -1,5 +1,6 @@
-import { finish, type Colors } from '../color/roles.js'
-import { readOptions } from '../read-options.js'
+import type { Colors } from '../color/roles.js'
+import type { ThemeName } from '../theme/index.js'
+import { drawingOptions, readTheme } from '../theme/read.js'
 import { failure, success, type Diagram, type Result, type ViewTies } from '../contract.js'
 import { paletteStyle } from '../color/variables.js'
 import { validateScene, encodeScene } from '../payload/index.js'
@@ -22,7 +23,7 @@ import { summary } from './summary.js'
 import { drawing } from './drawing.js'
 import { forDrawing, types } from './svg.js'
 
-export type FigureOptions = { instanceId: string; mode?: 'auto' | 'light' | 'dark'; colors?: Colors }
+export type FigureOptions = { instanceId: string; mode?: 'auto' | 'light' | 'dark'; theme?: ThemeName; colors?: Colors }
 
 function sequence(view: Diagram) {
   if (!view.story) return ''
@@ -53,13 +54,19 @@ function themed(view: Diagram) {
 
 /** Emit fully readable HTML. Use prepareDocument or renderSheet for color warnings. */
 export function renderFigure(input: Diagram, options: FigureOptions): Result<string> {
-  const read = readOptions(options, ['mode', 'instanceId', 'colors'])
+  const read = drawingOptions(options, ['mode', 'instanceId', 'colors', 'theme'])
   if (!read.ok) return read
-  const { instanceId, mode, colors } = read.value
-  const checked = colors === undefined ? success(undefined) : finish(colors)
+  const { instanceId, mode, theme, colors } = read.value
+  const checked = theme === undefined && colors === undefined ? success(undefined) : readTheme(theme, colors)
   if (!checked.ok) return checked
   const ready = forDrawing(input, checked.value)
-  return ready.ok ? figure(ready.value.scene, instanceId, mode, checked.value?.palette) : ready
+  if (!ready.ok) return ready
+  if (checked.value?.look === null && colors === undefined && ready.value.scene) {
+    // Switchboard's palette is implicit, even when replacing a published theme.
+    const { palette, ...scene } = ready.value.scene
+    return figure(scene, instanceId, mode)
+  }
+  return figure(ready.value.scene, instanceId, mode, checked.value?.palette)
 }
 
 /**

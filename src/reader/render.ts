@@ -9,7 +9,7 @@ export interface Article extends Publication {
   html: string
   document: Document
 }
-export type ArticleOptions = Pick<PublishOptions, 'instanceId' | 'plain' | 'colors' | 'mode' | 'width' | 'signal'>
+export type ArticleOptions = Pick<PublishOptions, 'instanceId' | 'plain' | 'theme' | 'colors' | 'mode' | 'width' | 'signal'>
 
 export async function renderMarkdown(
   markdown: unknown,
@@ -18,7 +18,7 @@ export async function renderMarkdown(
   const valid = options(input, true)
   if (!valid.ok) return valid
   if ('host' in valid.value || 'strict' in valid.value)
-    return failure('E_INPUT', 'Invalid reader settings.', 'Use instanceId, mode, colors, width, plain or signal.')
+    return failure('E_INPUT', 'Invalid reader settings.', 'Use instanceId, mode, theme, colors, width, plain or signal.')
   return render(markdown, valid.value)
 }
 export interface Pending {

@@ -27,7 +27,7 @@ const setup = async () => {
 test("serves only bundled assets without credentials", async () => {
   const { url } = await setup();
   const page = await fetch(url);
-  expect(await page.text()).toBe("Preview");
+  expect(await page.text()).toBe("<html>Preview</html>");
   expect(Object.fromEntries(page.headers)).toMatchObject({
     "content-type": "text/html; charset=utf-8",
     "cache-control": "no-store",
@@ -40,6 +40,12 @@ test("serves only bundled assets without credentials", async () => {
     "javascript",
   );
   expect((await fetch(new URL("/a.md", url))).status).toBe(404);
+});
+
+test("preview gives its page the selected theme", async () => {
+  const cwd = await folder({ "a.md": original });
+  const { url } = await start(cwd, ["a.md"], ["--no-open", "--theme", "press"]);
+  expect(await (await fetch(url)).text()).toBe('<html data-theme="press">Preview</html>');
 });
 
 function raw(url: URL, path: string, headers: Record<string, string>, method: string) {

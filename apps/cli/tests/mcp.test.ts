@@ -134,6 +134,13 @@ test("rename_part changes only the run selected by line", async () => {
   });
 });
 
+test("draw_diagram draws the requested theme", async () => {
+  const { call, shots } = await connect();
+  await call("draw_diagram", { markdown: shop, theme: "press", mode: "dark" });
+  expect(shots).toHaveLength(1);
+  expect(shots[0]?.html).toMatch(/background:#111111.*Relay Bitter/);
+});
+
 test("draw_diagram paints the requested phone step by line and links to both diagrams", async () => {
   const { call, shots } = await connect();
   const answer = await call("draw_diagram", {

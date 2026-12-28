@@ -2,7 +2,7 @@
 import { isPath } from '../payload/check.js'
 import { failure, success, type Result } from '../contract.js'
 import type { PreparedRoot, PreparedView } from '../publish/prepare.js'
-import { readOptions } from '../read-options.js'
+import { drawingOptions } from '../theme/read.js'
 import { options, type CheckedOptions } from '../publish/options.js'
 import { canDraw, loadPlayers, register, registerStill, sessions } from '../player/playable.js'
 import { sequence } from '../player/sequence.js'
@@ -17,8 +17,8 @@ import { copyPlace, focusOn } from './place.js'
 import type { Article, ArticleOptions } from './render.js'
 
 export type ReaderOptions = Omit<ArticleOptions, 'signal'> & { worker?: () => Worker }
-/** `mode` and `colors` last for one update. Without them it uses the ones the reader was mounted with. */
-export type Update = Pick<ArticleOptions, 'colors' | 'mode'> & { blockIndex?: number; documentId?: string; path?: string }
+/** `mode`, `theme` and `colors` last for one update. Without them it uses the ones the reader was mounted with. */
+export type Update = Pick<ArticleOptions, 'theme' | 'colors' | 'mode'> & { blockIndex?: number; documentId?: string; path?: string }
 export interface Reader {
   article(): Article | undefined
   current(index?: number): (Current & { root: PreparedRoot; view: PreparedView }) | undefined
@@ -45,7 +45,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
   if (typeof HTMLElement === 'undefined' || !(container instanceof HTMLElement)) return invalid()
   if (readers.has(container))
     return failure('E_LIFECYCLE', 'A reader already owns this element.', 'Destroy it before mounting again.')
-  const read = readOptions(input, ['instanceId', 'mode', 'plain', 'colors', 'width', 'worker'])
+  const read = drawingOptions(input, ['instanceId', 'mode', 'plain', 'theme', 'colors', 'width', 'worker'])
   if (!read.ok) return read
   const { worker, ...settings } = read.value
   if (worker !== undefined && typeof worker !== 'function') return invalid()
@@ -58,12 +58,18 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
   registerStill('gantt', gantt(sessions))
   readers.add(container)
   const compiler = execution(worker)
-  let article: Article | undefined, documentId: string | undefined, look: string | undefined
+  let article: Article | undefined, documentId: string | undefined, previousStyle: string | undefined
   let instances: Instance[] = []
   let stale: Previous | undefined
   let active = 0,
     generation = 0,
     dead = false
+  let cancelLoad: (() => void) | undefined
+  function supersede() {
+    cancelLoad?.()
+    cancelLoad = undefined
+    return ++generation
+  }
   // A first render fills its placeholders one root at a time. These players carry over to the
   // finished article, so a reader never loses a diagram they have already started using.
   const early = new Map<string, Instance>()
@@ -176,7 +182,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
       const start = requested === i ? path : saved?.path
       const sameView = start === saved?.path
       // The first pass has no links. Only the finished article knows which targets were drawn.
-      const keepDrawing = started ? !root.ties : reusable && look === style
+      const keepDrawing = started ? !root.ties : reusable && previousStyle === style
       if (before && sameView && keepDrawing) {
         keep.add(before)
         focused = refreshPlanned(before.element, element, focused)
@@ -244,7 +250,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
     active = requested >= 0 ? requested : priorActive >= 0 ? priorActive : 0
     article = next
     documentId = id
-    look = style
+    previousStyle = style
     container.replaceChildren(...template.childNodes)
     relink(container)
     for (const [el, left, top] of scrolled) el.scrollTo({ left, top, behavior: 'instant' })
@@ -258,13 +264,13 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
   }
   async function update(markdown: string, update: Update = {}): Promise<Result<Article>> {
     if (dead) return closed()
-    const token = ++generation
-    const args = readOptions(update, ['documentId', 'path', 'mode', 'colors', 'blockIndex'])
+    const token = supersede()
+    const args = drawingOptions(update, ['documentId', 'path', 'mode', 'theme', 'colors', 'blockIndex'])
     if (!args.ok) {
       compiler.stop()
       return args
     }
-    const { documentId: id = 'default', mode = opts.mode, colors, path, blockIndex } = args.value
+    const { documentId: id = 'default', mode = opts.mode, theme, colors, path, blockIndex } = args.value
     if (
       typeof markdown !== 'string' ||
       (mode !== undefined && !['auto', 'light', 'dark'].includes(mode)) ||
@@ -276,19 +282,24 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
       compiler.stop()
       return invalid()
     }
-    const chosen = colors === undefined ? success(opts) : options({ colors }, true)
+    const chosen = theme === undefined && colors === undefined
+      ? success(opts)
+      : options({
+          theme: theme === undefined ? settings.theme : theme,
+          colors: colors === undefined ? settings.colors : colors,
+        }, true)
     if (!chosen.ok) {
       compiler.stop()
       return chosen
     }
-    const { palette, swatches, warnings } = chosen.value
+    const { look, palette, swatches, warnings } = chosen.value
     if (!article) clear()
     // A requested destination opens once, in the finished article.
     const direct = path !== undefined || blockIndex !== undefined
     const live = () => token === generation
     const result = await compiler.run(
       markdown,
-      { ...opts, mode, palette, swatches, warnings },
+      { ...opts, mode, look, palette, swatches, warnings },
       article
         ? undefined
         : {
@@ -300,10 +311,13 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
     if (live() && result.ok) {
       template.innerHTML = result.value.html
       // A print that doesn't load leaves its figures as stills, and each one says so when it's asked to play.
-      await loadPlayers(template)
+      const cancelled = new Promise<void>((resolve) => { cancelLoad = resolve })
+      await Promise.race([loadPlayers(template), cancelled])
+      if (live()) cancelLoad = undefined
     }
     if (!live()) return obsolete()
-    const replaced = result.ok ? replace(result.value, template, id, JSON.stringify([mode, palette, swatches]), path, blockIndex) : result
+    const style = JSON.stringify([mode, look, palette, swatches])
+    const replaced = result.ok ? replace(result.value, template, id, style, path, blockIndex) : result
     if (!replaced.ok && !article) clear()
     return replaced
   }
@@ -313,14 +327,14 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
     update,
     cancelPending() {
       if (dead) return
-      generation++
+      supersede()
       compiler.interrupt()
       if (!article) clear()
     },
     destroy() {
       if (dead) return
       dead = true
-      generation++
+      supersede()
       compiler.stop()
       for (const item of instances) item.destroy()
       instances = []
