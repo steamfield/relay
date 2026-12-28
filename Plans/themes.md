@@ -326,7 +326,7 @@ Test cases:
 | a | M | src/render/prints/halftone.ts, src/render/prints/shades.ts, src/render/link-room.ts, tests/press.test.mjs | contracts, mocks/033/restyle.js | | opus | merged | deliver/themes-3a | Press draws every type, and its tests pass |
 | b | M | src/theme/read.ts, src/theme/index.ts, src/publish/, src/author/, src/render/svg.ts, src/render/figure.ts, src/reader/, apps/cli/, tests/theme-option.test.mjs | contracts | | astra | merged | deliver/themes-3b | every host takes `theme` |
 | c | S | src/fonts/, scripts/styles.mjs, scripts/consumer.mjs, apps/vscode/src/preview.mjs, apps/vscode/src/views.mjs, scripts/web/, scripts/demo/server.mjs, docs/limits.md, apps/landing/public/_headers, tests/fonts.test.mjs | contracts, mocks/033/fonts.mjs | | astra | merged | deliver/themes-3c | a page that imports the stylesheet shows Bitter |
-| d | M | tests/theme-checks.mjs, tests/theme-checks.test.mjs | contracts | | opus | running | deliver/themes-3d | the checks pass for Switchboard and find every planted mistake |
+| d | M | tests/theme-checks.mjs, tests/theme-checks.test.mjs | contracts | | opus | merged | deliver/themes-3d | the checks pass for Switchboard and find every planted mistake |
 
 #### Lane a brief
 
