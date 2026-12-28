@@ -1,7 +1,6 @@
 /** A team can change any of the five themes without changing what a diagram says. */
 import assert from 'node:assert/strict'
 import { before, test } from 'node:test'
-import { gzipSync } from 'node:zlib'
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
 import stringify from 'rehype-stringify'
@@ -13,77 +12,7 @@ import { drawView, renderSheet } from '@steamfield/relay/author'
 import { prepareDocument, remarkRelay } from '@steamfield/relay/publish'
 import { renderMarkdown } from '@steamfield/relay/reader'
 import { value } from './fixtures.mjs'
-import { fence, near, sameRoutes } from './look-fixtures.mjs'
-import { checkTheme, drawingsOf, linesOnAuthorsGround } from './theme-checks.mjs'
-
-const contrast = 'every word and line can be read against what is behind it'
-checkTheme({ from: 'switchboard', font: 'rubik' }, {
-  [contrast]: [
-    linesOnAuthorsGround,
-    /, dark, .*: only 25% of a line can be seen \(border\)$/,
-    /, colors\.md, dark, .*, (payments|stock): only 5\d% of a line can be seen \(stroke\)$/,
-    /, pie, dark, .*, picture: only \d+% of a line can be seen \(stroke\)$/,
-  ],
-})
-for (const theme of [
-  { from: 'press', corners: 'small', line: 'regular', links: 'track', font: 'rubik' },
-  { from: 'blueprint', corners: 'soft', line: 'heavy', links: 'regular', font: 'bitter' },
-  { from: 'press', corners: 'soft', line: 'fine', links: 'fine', font: 'system' },
-]) checkTheme(theme, { [contrast]: [linesOnAuthorsGround] })
-
-// Known strokes that fall below the visibility check. A new one or a fix to one of these fails the test.
-checkTheme({ from: 'transit', corners: 'square', line: 'regular', links: 'fine', font: 'bitter' }, {
-  [contrast]: [
-    linesOnAuthorsGround,
-    /, blocks, dark, (wide|compact), files>jobs: only 75% of a line can be seen \(stroke\)$/,
-  ],
-})
-checkTheme({ from: 'blocks', corners: 'soft', line: 'fine', links: 'track', font: 'system' }, {
-  [contrast]: [
-    linesOnAuthorsGround,
-    /, parts shop, dark, wide, ask>ring: only 80% of a line can be seen \(stroke\)$/,
-  ],
-})
-checkTheme({ from: 'blocks', line: 'heavy' }, { [contrast]: [linesOnAuthorsGround] })
-
-function* combinations(from) {
-  for (const corners of ['square', 'small', 'soft'])
-    for (const line of ['fine', 'regular', 'heavy'])
-      for (const links of ['fine', 'regular', 'heavy', 'track'])
-        for (const font of ['system', 'bitter', 'rubik']) yield { from, corners, line, links, font }
-}
-
-/** Paper, parts and words. A print can add shapes of its own inside a part. */
-function places(svg) {
-  const words = [...svg.matchAll(/<text ([^>]*)>(.*?)<\/text>/g)]
-  return {
-    page: svg.match(/viewBox="[^"]*"/)[0],
-    parts: [...svg.matchAll(/<g data-(node|group)="([^"]*)"[^>]*>/g)].map(([tag, , id]) =>
-      [id, tag.match(/transform="[^"]*"/)?.[0]]),
-    words: words.map(([, at, text]) => [at.match(/\b[xy]="[^"]*"/g), text.replace(/<[^>]*>/g, '')]),
-  }
-}
-
-// Exercise every diagram type in both modes and layouts, including each step of the stories.
-const examples = ['parts', 'story', 'sequence', 'order', 'er', 'class', 'gantt',
-  'pie', 'gitGraph', 'mindmap.md', 'timeline.md', 'xychart.md']
-
-for (const from of ['switchboard', 'press', 'blueprint', 'transit', 'blocks'])
-  test(from + ' keeps every combination in place, small and free of private IDs', async () => {
-    for (const { scene, layout, mode, step, own, document } of await drawingsOf('switchboard', examples)) {
-      const expected = places(own)
-      const limit = 2 * gzipSync(own).length
-      for (const theme of combinations(from)) {
-        const svg = value(renderSvg(scene, { layout, mode, step, theme }))
-        const where = JSON.stringify({ theme, diagram: document.name, layout, mode, step })
-        assert.deepEqual(places(svg), expected, where)
-        sameRoutes(svg, own)
-        assert.deepEqual(svg.match(/ id="[^"]+"/g), [' id="relay-title"', ' id="relay-desc"'], where)
-        assert.doesNotMatch(svg, /url\(|<pattern|<clipPath|NaN|undefined|Infinity/, where)
-        assert.ok(gzipSync(svg).length <= limit, where)
-      }
-    }
-  })
+import { fence, near } from './look-fixtures.mjs'
 
 const markdown = fence('flowchart LR\ncart[Cart] --> db[(Orders)]\n%%@relay 1')
 let roots, scene

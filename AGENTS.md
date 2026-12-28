@@ -19,10 +19,11 @@ Run these from the repository root with Node 24. If one is wrong, fix it here in
 | `npm ci` | Install. The landing page and the command have their own lockfiles: `npm --prefix apps/landing ci`, `npm --prefix apps/cli ci` |
 | `npm run build` | Empty the library's part of `dist/` and compile `src/` to it. Tests and scripts import `dist/`, so build after every source change |
 | `npm run check` | Types only |
-| `npm run build && node --test tests/<file>.test.mjs` | One test file, where `prod` and `m4-mini` aren't both set up |
+| `npm run build && node --test tests/<file>.test.mjs` | One test file, where the hosts in `.rr.yaml` aren't all set up |
 | `npm run build:cli` | The library, then the `relay` command in `dist/cli/`. Packing needs it, and so do the packaging, site and guides tests |
-| `rr t tests/<file>.test.mjs …`, `rr page e2e/<file>.spec.ts …` | Test files on the first free of `prod` (Ubuntu) and `m4-mini` (macOS), which is where to run them |
-| `rr verify`, `rr cli`, `rr landing` | The same gates on `prod` |
+| `rr t tests/<file>.test.mjs …`, `rr page e2e/<file>.spec.ts …` | Test files on the first free of `prod` (Ubuntu), `m4-mini` and `m1-mini` (macOS), which is where to run them |
+| `rr gate` | Every gate at once, split over those hosts. The way to run them when the work is finished |
+| `rr verify`, `rr cli`, `rr landing` | One gate, whole, on `prod` |
 | `npm run verify` | The library's gate: every test, bundle checks, a packed install |
 | `npm --prefix apps/cli run verify` | The command's gate |
 | `npm run build:web && npm --prefix apps/landing run verify` | The landing page's gate, about three minutes |
@@ -33,7 +34,7 @@ Run these from the repository root with Node 24. If one is wrong, fix it here in
 | `npm run candidate:desktop` | Install the candidate's extension in a real, offline VS Code in both trust modes. Needed when the extension changes |
 | `node scripts/release/cli.mjs check v<version>` | Whether the tag, `package.json` and `CHANGELOG.md` agree, before you tag a release |
 
-Run tests with [`rr`](.rr.yaml), not on the machine you write on. It copies the working tree to a host, committed or not, and waits up to 45 minutes for its turn while other runs have it, so start it in the background with a longer limit than that. Never unlock the host to get in sooner. `.claude/hooks/tests-through-rr.mjs` refuses a local test run when `prod` and `m4-mini` are set up, and `RELAY_LOCAL=1` in front of the command lets one through. Building, `npm run check` and looking at a drawing are fine locally.
+Run tests with [`rr`](.rr.yaml), not on the machine you write on. It copies the working tree to a host, committed or not, and waits up to 45 minutes for its turn while other runs have it, so start it in the background with a longer limit than that. Never unlock the host to get in sooner. `.claude/hooks/tests-through-rr.mjs` refuses a local test run when those hosts are set up, and `RELAY_LOCAL=1` in front of the command lets one through. Building, `npm run check` and looking at a drawing are fine locally.
 
 The gates run in CI (`.github/workflows/library.yml`). Install Chromium once with `node_modules/.bin/playwright-core install chromium`.
 
@@ -110,6 +111,7 @@ Change the owner first, then whatever repeats it. `RFCs/`, `Plans/` and `specs/`
 - `dist/` is build output. Edit `src/`.
 - `theme` is the look and `mode` is light or dark. A theme never moves anything or changes what a drawing says. `checkTheme` in `tests/theme-checks.mjs` holds all five to the same rules, so after a change to drawing, run `tests/theme-checks.test.mjs` and the tests of the other four: `press`, `blueprint`, `transit` and `blocks`.
 - A test holds what a reader would notice: nothing cut off, nothing covering anything else, an arrow that meets its part, a page that doesn't scroll sideways. Hold an exact position only in a layout measured by the test itself, never for text a browser drew. Compare a size that was worked out within a tight range (`near` in `tests/look-fixtures.mjs`), never with an exact decimal. The system fonts of CI, `prod` and `m4-mini` differ, and all have to pass.
+- Node runs the test files side by side and the tests in one file one after the other, so a file that takes minutes leaves cores idle at the end. Split it, as `tests/theme-mixes-*.test.mjs` are.
 - The `.mjs` files in `src/` aren't type-checked (`allowJs` without `checkJs`). Write new modules in `.ts`.
 - A new public export needs a line in `tests/candidate/consumer.test.mjs`. Nothing in the normal gate notices if you forget.
 - Work on a branch. Merge to `main` after the owner approves. The remote is public, so push only when the owner asks.

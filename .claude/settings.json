@@ -12,6 +12,7 @@
       "Bash(npm --prefix apps/landing run dev)",
       "Bash(rr t *)",
       "Bash(rr page *)",
+      "Bash(rr gate)",
       "Bash(rr verify)",
       "Bash(rr cli)",
       "Bash(rr landing)",
