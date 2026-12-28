@@ -26,6 +26,8 @@ const entries = {
   './render': ['renderFigure', 'renderSvg'],
   './figure.css': 'file',
   './tailwind.css': 'file',
+  './fonts/bitter.css': 'file',
+  './fonts/rubik.css': 'file',
   './player': ['loadPlayers', 'mount'],
   './explorer': ['loadPlayers', 'mountExplorer'],
   './publish': ['prepareDocument', 'remarkRelay', 'validateDocument'],
