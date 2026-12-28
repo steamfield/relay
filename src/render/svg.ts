@@ -1,6 +1,7 @@
 import { repainted, type HostColors } from '../color/author.js'
-import { finish, type Colors } from '../color/roles.js'
-import { readOptions } from '../read-options.js'
+import type { Colors } from '../color/roles.js'
+import type { ThemeName } from '../theme/index.js'
+import { drawingOptions, readTheme } from '../theme/read.js'
 import { failure, success, type Diagram, type Result } from '../contract.js'
 import { outcome, type Frame } from '../story/index.js'
 import { validateScene } from '../payload/index.js'
@@ -16,7 +17,7 @@ import { stillNames } from './sequence-still.js'
 import { states } from './state.js'
 import { tables } from './tables.js'
 
-export type SvgOptions = { layout?: 'wide' | 'compact'; mode?: 'light' | 'dark'; step?: string; colors?: Colors }
+export type SvgOptions = { layout?: 'wide' | 'compact'; mode?: 'light' | 'dark'; step?: string; theme?: ThemeName; colors?: Colors }
 
 /** How to draw every type. */
 export const types: Record<string, Draw> = {
@@ -54,10 +55,10 @@ export function forDrawing(input: Diagram, colors?: HostColors) {
  * Use prepareDocument or renderSheet for color warnings.
  */
 export function renderSvg(input: Diagram, options: SvgOptions = {}): Result<string> {
-  const read = readOptions(options, ['mode', 'step', 'layout', 'colors'])
+  const read = drawingOptions(options, ['mode', 'step', 'layout', 'colors', 'theme'])
   if (!read.ok) return read
-  const { colors, ...settings } = read.value
-  const checked = colors === undefined ? success(undefined) : finish(colors)
+  const { theme, colors, ...settings } = read.value
+  const checked = theme === undefined && colors === undefined ? success(undefined) : readTheme(theme, colors)
   if (!checked.ok) return checked
   const ready = forDrawing(input, checked.value)
   return ready.ok ? still(ready.value.scene, settings, checked.value?.palette) : ready
@@ -66,7 +67,7 @@ export function renderSvg(input: Diagram, options: SvgOptions = {}): Result<stri
 /** Draw one still with the palette prepared for this export or the whole sheet. */
 export function still(
   input: Diagram,
-  { layout = 'wide', mode = 'light', step }: Omit<SvgOptions, 'colors'>,
+  { layout = 'wide', mode = 'light', step }: Omit<SvgOptions, 'colors' | 'theme'>,
   palette?: Palette,
 ): Result<string> {
   if ((layout !== 'wide' && layout !== 'compact') || (mode !== 'light' && mode !== 'dark'))

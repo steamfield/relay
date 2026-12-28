@@ -58,7 +58,7 @@ export async function arrange(
   const document = opts.instanceId ?? doc.revision
   const scope = opts.instanceId ? opts.instanceId + '-' + root.id : root.id
   const width = opts.width ?? DEFAULT_WIDTH
-  const colors = opts.palette && { palette: opts.palette, swatches: opts.swatches ?? relayColors.swatches }
+  const colors = opts.palette && { look: opts.look, palette: opts.palette, swatches: opts.swatches ?? relayColors.swatches }
   const scenes = new Map<string, Pick<PreparedView, 'scene' | 'fit' | 'notes'>>()
   for (const view of [...root.views].reverse()) {
     if (opts.signal?.aborted) return

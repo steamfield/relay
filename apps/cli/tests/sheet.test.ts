@@ -133,15 +133,25 @@ const bad = '```mermaid\nflowchart LR\npage[Page\n%%@relay 1\n%%@view bad "Bad"\
 const args = ["sheet", "-", "--out", "out"];
 
 test.each([
-  ["--theme dark", "There is no option --theme."],
+  ["--theme neon", '"neon" doesn’t work for --theme. Expected "switchboard" | "press".'],
   ["--mode sepia", '"sepia" doesn’t work for --mode. Expected "light" | "dark".'],
-])("sheet rejects %s and shows the available modes", async (flags, message) => {
+])("sheet rejects %s and shows the available choices", async (flags, message) => {
   await expectFailure([...args, ...flags.split(" ")], {
     code: "Usage",
     message,
     repair:
-      "Usage: relay sheet <file> --out <folder> [--png] [--width <px>] [--phone] [--mode light|dark] [--json]",
+      "Usage: relay sheet <file> --out <folder> [--png] [--width <px>] [--phone] [--mode light|dark] [--theme switchboard|press] [--json]",
   });
+});
+
+test("sheet draws the page and the diagram in Press", async () => {
+  const cwd = await folder();
+  const run = await relay([...args, "--theme", "press", "--mode", "dark"], { cwd, stdin: good });
+  expect(run.code).toBe(0);
+  expect(run.stderr).toBe("");
+  const html = await readFile(join(cwd, "out/index.html"), "utf8");
+  expect(html).toContain("background:#111111");
+  expect(html).toContain("Relay%20Bitter");
 });
 
 test("a broken diagram still leaves a page with the good drawing at the requested width", async () => {

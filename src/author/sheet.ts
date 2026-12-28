@@ -8,7 +8,8 @@ import type { PreparedRoot, PreparedView } from '../publish/prepare.js'
 import { dark, light, type Ink } from '../color/ink.js'
 import { escape } from '../render/text.js'
 import { forDrawing, still } from '../render/svg.js'
-import { readOptions } from '../read-options.js'
+import { drawingOptions, readTheme } from '../theme/read.js'
+import type { ThemeName } from '../theme/index.js'
 import { facts, nameOf, totals } from './describe.js'
 import { partsIn, summarizeView, type ViewSummary } from './summary.js'
 
@@ -16,6 +17,7 @@ import { partsIn, summarizeView, type ViewSummary } from './summary.js'
 export interface SheetOptions {
   layout?: 'wide' | 'compact'
   mode?: 'light' | 'dark'
+  theme?: ThemeName
   colors?: Colors
   /** The column width, in pixels, that the roots were prepared for. 1088 by default. */
   column?: number
@@ -28,6 +30,7 @@ export interface ViewOptions {
   step?: string
   layout?: 'wide' | 'compact'
   mode?: 'light' | 'dark'
+  theme?: ThemeName
 }
 /** One drawing with its legend. Its size is in CSS pixels. */
 export interface Picture {
@@ -52,19 +55,21 @@ interface Drawing {
   height: number
 }
 
-type Settings = Required<Omit<SheetOptions, 'colors'>> & { colors?: HostColors; warnings: Diagnostic[] }
+type Settings = Required<Omit<SheetOptions, 'colors' | 'theme'>> & { colors?: HostColors; warnings: Diagnostic[] }
 
 function readSheetOptions(input: SheetOptions): Result<Settings> {
-  const read = readOptions(input, ['layout', 'mode', 'column', 'colors'])
+  const read = drawingOptions(input, ['layout', 'mode', 'column', 'theme', 'colors'])
   if (!read.ok) return read
   const { layout = 'wide', mode = 'light', column = DEFAULT_WIDTH } = read.value
   if (!['wide', 'compact'].includes(layout) || !['light', 'dark'].includes(mode))
     return failure('E_INPUT', 'Unknown sheet layout or mode.', 'Use wide or compact and light or dark.')
-  const checked = publishOptions({ width: column, colors: read.value.colors }, true)
+  const checked = publishOptions({ width: column }, true)
   if (!checked.ok) return checked
-  const { palette, swatches, warnings } = checked.value
-  const colors = palette && swatches ? { palette, swatches } : undefined
-  return success({ layout, mode, column, colors, warnings: [...warnings] })
+  const { theme, colors } = read.value
+  if (theme === undefined && colors === undefined) return success({ layout, mode, column, warnings: [] })
+  const paint = readTheme(theme, colors)
+  if (!paint.ok) return paint
+  return success({ layout, mode, column, colors: paint.value, warnings: [...paint.value.warnings] })
 }
 
 /** Whether this is a root of a publication, for callers without type checking. */
@@ -220,7 +225,7 @@ function unknownStep({ scene }: PreparedView, step: string | undefined) {
 
 /** Returns a picture of one view of a prepared document, the same size as `renderSheet` gives it. */
 export function drawView(roots: PreparedRoot[], options: ViewOptions = {}): Result<Picture> {
-  const read = readOptions(options, ['view', 'step', 'layout', 'mode'])
+  const read = drawingOptions(options, ['view', 'step', 'layout', 'mode', 'theme'])
   if (!read.ok) return read
   const { view, step, ...drawn } = read.value
   const settings = readSheetOptions(drawn)
@@ -233,6 +238,6 @@ export function drawView(roots: PreparedRoot[], options: ViewOptions = {}): Resu
   const drawing = draw(chosen.value, settings.value, step)
   if (!drawing.ok) return drawing
   const summary = summarizeView(chosen.value)
-  const ink = inkOf(chosen.value, settings.value.mode)
+  const ink = inkOf(chosen.value, settings.value.mode, settings.value.colors)
   return success(pictureOf(pictureNames([summary])[0], summary.title, ink, drawing.value))
 }

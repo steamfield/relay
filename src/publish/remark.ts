@@ -56,7 +56,7 @@ export const remarkRelay: Plugin<[RemarkOptions?], Root> = function (input = {})
       return file.fail(issue.message + ' ' + issue.repair, { ruleId: issue.code, source: 'relay' })
     }
     if ('host' in checked.value || 'strict' in checked.value)
-      return file.fail('Invalid Relay options. Use instanceId, plain, colors, mode, width or signal.')
+      return file.fail('Invalid Relay options. Use instanceId, plain, theme, colors, mode, width or signal.')
     const result = await assemble(String(file), { ...checked.value, host: 'remark', strict: true })
     const diagnostics = result.ok ? result.value.diagnostics : result.diagnostics
     file.data.relay = result.ok
