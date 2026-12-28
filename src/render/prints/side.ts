@@ -66,10 +66,14 @@ function sides(points: Point[], by: number, { right, lower }: Shades) {
 
 function outline({ line, size, current, color, edge }: Shape, dashed = true) {
   const dash = dashed && line.dash ? ` stroke-dasharray="${line.dash}"` : ''
-  const weight = line.weight ?? 1
+  const { weight = 1 } = line
   // A heavier edge distinguishes a job from plain work even when the two sides look alike in gray.
-  const normal = current || (edge && color) ? 1.75 : dash ? 1.5 : size === 'small' ? 0.9 : weight
-  const width = weight > 1.25 ? weight : normal
+  const job = edge && color
+  // A fine line of a part is too thin next to the sides. Notes and groups stay lighter than parts.
+  const part = size !== 'area' && line.weight ? Math.max(weight, 1.25) : weight
+  const normal = current || job ? 1.75 : dash ? 1.5 : size === 'small' ? 0.9 : part
+  const heavy = job && weight >= 2.5 ? Math.max(weight, 3) : weight
+  const width = weight > 1.25 ? heavy : normal
   return ` stroke-width="${width}"` + dash + (line.extra ? ' ' + line.extra : '')
 }
 

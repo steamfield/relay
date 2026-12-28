@@ -42,11 +42,9 @@ checkTheme({ from: 'blocks', corners: 'soft', line: 'fine', links: 'track', font
   [contrast]: [
     linesOnAuthorsGround,
     /, parts shop, dark, wide, ask>ring: only 80% of a line can be seen \(stroke\)$/,
-    /, platform\.md shop, (light|dark), (wide|compact), sessions: only 82% of a line can be seen \(stroke\)$/,
-    /, platform\.md shop, (light|dark), (wide|compact), index: only 79% of a line can be seen \(stroke\)$/,
-    /, (parts shop|platform\.md shop(\.orders(\.payclient)?)?|shop\.md shop\.orders), (light|dark), (wide|compact), the legend: only 75% of a line can be seen \(stroke\)$/,
   ],
 })
+checkTheme({ from: 'blocks', line: 'heavy' }, { [contrast]: [linesOnAuthorsGround] })
 
 function* combinations(from) {
   for (const corners of ['square', 'small', 'soft'])
