@@ -1,7 +1,10 @@
 /** Concrete SVG attributes survive host filtering. Auto figures can also follow the page. */
 import { light, dark } from '../dist/color/ink.js'
 import { modeVariable, variable } from '../dist/color/variables.js'
-import { readFile, writeFile } from 'node:fs/promises'
+import { cp, readFile, writeFile } from 'node:fs/promises'
+
+await cp('src/fonts', 'dist/fonts', { recursive: true })
+
 const base = await readFile('src/render/figure.css', 'utf8')
 const widths = []
 for (let i = 1; i <= 17; i++) {

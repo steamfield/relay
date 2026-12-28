@@ -45,11 +45,12 @@ A [published page](publish.md) keeps its drawings, connections and written steps
 Published pages work with this policy:
 
 ```text
-default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'
+default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'
 ```
 
 Send it as an HTTP header, because browsers ignore `frame-ancestors` in a `meta` tag. Relay needs no `'unsafe-eval'` and no other origin.
 
+- `font-src 'self'` lets a page load Bitter or Rubik from its own origin. Import `@steamfield/relay/fonts/bitter.css` or `@steamfield/relay/fonts/rubik.css` to use one. Without the stylesheet or if the font fails to load, the drawing uses the system font.
 - `worker-src 'self'` is only for a [reader](reader.md) with a worker. A reader that fetches its Markdown also needs `connect-src`.
 - `'unsafe-inline'` for styles covers the `style` attributes on charts and on parts an author colored, and the styles in an SVG from `renderSvg` that you paste into HTML. Without it those colors turn black in dark mode, and the text on them can disappear. Flowcharts, sequences and state diagrams without such colors look the same either way.
 
