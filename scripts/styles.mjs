@@ -18,11 +18,13 @@ const automatic = Object.keys(light).flatMap((token) =>
       `  :is(.relay-figure,.relay-camera)[data-mode=auto] svg [data-${property}=${token}] {${property}: var(${variable(token)})}`,
   ),
 )
-const own = (mode) => ['fill', 'stroke'].map(property =>
-  `  :is(.relay-figure,.relay-camera)[data-mode=${mode}] svg [data-${property}=own][style] {${property}: var(--own-dark)}`,
-).join('\n') +
+// An author's color is `own` and a theme's shade is `shade`. Both bring a color for each mode.
+const paired = (mode) => ['own', 'shade'].flatMap((name) => [
+  ...['fill', 'stroke'].map((property) =>
+    `  :is(.relay-figure,.relay-camera)[data-mode=${mode}] svg [data-${property}=${name}][style] {${property}: var(--own-dark)}`),
   // An element whose fill and stroke both have a pair keeps the stroke's under another name.
-  `\n  :is(.relay-figure,.relay-camera)[data-mode=${mode}] svg [data-stroke=own][style*="--own-line-dark"] {stroke: var(--own-line-dark)}`
+  `  :is(.relay-figure,.relay-camera)[data-mode=${mode}] svg [data-stroke=${name}][style*="--own-line-dark"] {stroke: var(--own-line-dark)}`,
+]).join('\n')
 /** Gives every token its variable. A palette only sets the ones for each mode. */
 const variables = (mode, colors) =>
   Object.entries(colors)
@@ -41,7 +43,7 @@ await writeFile(
     widths.join('\n') +
     '\n' +
     base +
-    '\n' + own('dark') + '\n@media (prefers-color-scheme: dark) {\n' + own('auto') + '\n' +
+    '\n' + paired('dark') + '\n@media (prefers-color-scheme: dark) {\n' + paired('auto') + '\n' +
     automatic.join('\n') +
     '\n}\n',
 )

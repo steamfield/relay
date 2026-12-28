@@ -15,6 +15,8 @@ import { addressesOf } from './gantt-links.js'
 import { plans } from './gantt.js'
 import { sectioned } from './gantt-sections.js'
 import { plannedLine, plannedRest } from './planned.js'
+import { lookOf } from './look.js'
+import { allPrints } from './prints/all.js'
 import { nowLine } from './state-now.js'
 import { summary } from './summary.js'
 import { drawing } from './drawing.js'
@@ -39,6 +41,15 @@ function sequence(view: Diagram) {
 /** Writes encoded data where a page's script finds it and the browser doesn't run it. Without data it writes nothing. */
 const inert = (name: 'scene' | 'plan', body: string) =>
   body ? `<script type="application/json" data-relay-${name}>${body}</script>` : ''
+
+/** Says what a page has to load to draw a themed figure, and gives its font and its frames to the stylesheets. */
+function themed(view: Diagram) {
+  if (!view.look) return { print: '', variables: '' }
+  // A frame's colors are variables of the page, so either mode gives the same ones.
+  const { print, font } = lookOf(view, 'light', allPrints)
+  const variables = Object.entries({ '--relay-font': font, ...print.frame() })
+  return { print: ` data-print="${view.look.print}"`, variables: variables.map((entry) => entry.join(':')).join(';') }
+}
 
 /** Emit fully readable HTML. Use prepareDocument or renderSheet for color warnings. */
 export function renderFigure(input: Diagram, options: FigureOptions): Result<string> {
@@ -89,8 +100,8 @@ export function figure(
     const drawings = (['wide', 'compact'] as const)
       .map((layout) =>
         layout === 'compact' && view.layouts.compact.plan?.sections
-          ? sectioned(view, id, drawn, addresses)
-          : drawing({ ...types, gantt: plans(addresses) }, view, poster.value, layout, drawn, id))
+          ? sectioned(view, id, drawn, allPrints, addresses)
+          : drawing({ ...types, gantt: plans(addresses) }, allPrints, view, poster.value, layout, drawn, id))
       .join('')
     const threshold = Math.ceil(windowFor(view, view.layouts.wide).width / 64) * 64
     const preview = record
@@ -100,11 +111,13 @@ export function figure(
     // Tells a page which code it needs to play this, before it reads the data. A plan never plays, but has code too.
     // A picture has neither, and is named so that a page can tell it from a map.
     const type = view.type && (view.story || view.plan || view.picture) ? ` data-type="${view.type}"` : ''
-    const style = view.palette && !shared ? ` style="${paletteStyle(view.palette)}"` : ''
+    const { print, variables } = themed(view)
+    const styles = [view.palette && !shared ? paletteStyle(view.palette) : '', variables].filter(Boolean).join(';')
+    const style = styles && ` style="${styles}"`
     const region = view.type || view.accessible?.title ? escape(title) : 'System diagram'
     const label = view.picture?.title || view.title || (!record ? title : '')
     return success(
-      `<figure class="relay-figure" id="${id}" data-mode="${mode}" data-metrics="${view.metrics}"${type}${style}>${preview}` +
+      `<figure class="relay-figure" id="${id}" data-mode="${mode}" data-metrics="${view.metrics}"${type}${print}${style}>${preview}` +
         `<div class="relay-map" data-fit="${threshold}" tabindex="0" role="region" aria-label="${region}"${startStyle(view)}>${drawings}</div>` +
         plannedLine(ties?.planned) +
         '<figcaption>' +
