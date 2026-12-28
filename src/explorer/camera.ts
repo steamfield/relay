@@ -1,11 +1,7 @@
 /** Captures the two maps and moves between them as a view opens or closes. */
-import { modeVariable, variable } from '../color/variables.js'
-import { light, type Token } from '../color/ink.js'
-import { visibleSvg } from './targets.js'
 
 /** Save a still of the live frame before the old player releases its drawing. */
-export function capture(root: HTMLElement, map: HTMLElement, id?: string) {
-  const svg = visibleSvg(map)
+export function capture(root: HTMLElement, map: HTMLElement, svg: SVGSVGElement | undefined, id?: string) {
   // A plan in sections is several drawings, so there is no single one to zoom.
   if (!svg?.viewBox) return
   const name = id && CSS.escape(id)
@@ -71,12 +67,13 @@ export function transition(
   stage.className = 'relay-camera'
   stage.dataset.mode = figure.dataset.mode
   // A standalone figure can supply a palette even when the section has none.
-  const paper = modeVariable('light', 'paper')
-  if (figure.style.getPropertyValue(paper) && !getComputedStyle(root).getPropertyValue(paper)) {
+  const inLight = '--relay-light-'
+  if (!getComputedStyle(root).getPropertyValue(inLight + 'paper')) {
     const colors = getComputedStyle(figure)
-    for (const token of Object.keys(light) as Token[]) {
-      const name = variable(token)
-      stage.style.setProperty(name, colors.getPropertyValue(name))
+    for (const name of figure.style) {
+      if (!name.startsWith(inLight)) continue
+      const drawn = name.replace(inLight, '--relay-')
+      stage.style.setProperty(drawn, colors.getPropertyValue(drawn))
     }
   }
   stage.inert = true

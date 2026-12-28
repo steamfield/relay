@@ -4,7 +4,7 @@ import { failure, success, type Result } from '../contract.js'
 import type { PreparedRoot, PreparedView } from '../publish/prepare.js'
 import { readOptions } from '../read-options.js'
 import { options, type CheckedOptions } from '../publish/options.js'
-import { register, registerStill, sessions } from '../player/playable.js'
+import { canDraw, loadPlayers, register, registerStill, sessions } from '../player/playable.js'
 import { sequence } from '../player/sequence.js'
 import { state } from '../player/state.js'
 import { gantt } from '../player/gantt.js'
@@ -91,12 +91,18 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
     })
     for (const slot of container.querySelectorAll('[data-relay-pending]')) watcher.observe(slot)
   }
-  function ready(index: number, root: PreparedRoot) {
-    const slot = container.querySelector('[data-relay-pending="' + index + '"]')
-    if (!slot) return
+  function ready(index: number, root: PreparedRoot, live: () => boolean) {
     const element = document.createElement('div')
     element.dataset.relayBlock = String(index)
     element.innerHTML = root.html
+    const place = () => live() && fill(index, root, element)
+    // A print arrives once. After that, and without a theme, a root is filled in as it comes.
+    if ([...element.querySelectorAll('figure')].every(canDraw)) place()
+    else loadPlayers(element).then(place)
+  }
+  function fill(index: number, root: PreparedRoot, element: HTMLElement) {
+    const slot = container.querySelector('[data-relay-pending="' + index + '"]')
+    if (!slot) return
     holdPlanned(element)
     const result = enhance(element, {}, () => changed(element))
     // The finished article reports a figure that cannot start.
@@ -129,6 +135,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
   }
   function replace(
     next: Article,
+    template: HTMLElement,
     id: string,
     style: string,
     path?: string,
@@ -138,8 +145,6 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
     const map = matches(previous, next)
     const edited = editedSlot(previous, next) ?? stale?.index ?? -1
     const priorStale = edited === stale?.index ? stale : undefined
-    const template = document.createElement('div')
-    template.innerHTML = next.html
     const slots = [...template.querySelectorAll<HTMLElement>('[data-relay-block]')]
     if (blockIndex !== undefined) {
       const block = next.document.blocks[blockIndex]
@@ -288,11 +293,17 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
         ? undefined
         : {
             outline: (html) => live() && outline(html),
-            ready: (index, root) => live() && !direct && ready(index, root),
+            ready: (index, root) => live() && !direct && ready(index, root, live),
           },
     )
+    const template = document.createElement('div')
+    if (live() && result.ok) {
+      template.innerHTML = result.value.html
+      // A print that doesn't load leaves its figures as stills, and each one says so when it's asked to play.
+      await loadPlayers(template)
+    }
     if (!live()) return obsolete()
-    const replaced = result.ok ? replace(result.value, id, JSON.stringify([mode, palette, swatches]), path, blockIndex) : result
+    const replaced = result.ok ? replace(result.value, template, id, JSON.stringify([mode, palette, swatches]), path, blockIndex) : result
     if (!replaced.ok && !article) clear()
     return replaced
   }
