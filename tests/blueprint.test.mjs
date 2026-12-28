@@ -3,10 +3,11 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, before, test } from 'node:test'
 import { compile } from '@steamfield/relay'
-import { renderSvg } from '@steamfield/relay/render'
+import { renderFigure, renderSvg } from '@steamfield/relay/render'
 import { chromium } from 'playwright-core'
 import { contrast } from '../dist/color/value.js'
 import { value } from './fixtures.mjs'
+import { longPlan } from './gantt-fixtures.mjs'
 import { near } from './look-fixtures.mjs'
 import { checkTheme, linesOnAuthorsGround } from './theme-checks.mjs'
 
@@ -114,6 +115,60 @@ test('the grid spans wide and compact paper, except in print or forced colors', 
       assert.deepEqual(await grid.evaluateAll(paths => paths.map(p => !!p.getClientRects().length)), [shown, shown])
     }
   }
+})
+
+test('the squares of a figure are behind its drawing, between the sections of a folded plan and behind a key that stays in sight', async t => {
+  const page = await show(t, '')
+  await page.setViewportSize({ width: 390, height: 800 })
+  const names = Array.from({ length: 7 }, (_, i) => `participant p${i} as Service ${i}`).join('\n')
+  const conversation = value(await compile(`sequenceDiagram\n${names}\np0->>p1: Ask\np1-->>p6: Pass on`))
+  /** Whether a place looks different without the squares. */
+  const squared = async clip => {
+    const map = page.locator('.relay-map')
+    const shown = await page.screenshot({ clip })
+    await map.evaluate(el => { el.style.background = 'none' })
+    const bare = await page.screenshot({ clip })
+    await map.evaluate(el => { el.style.background = '' })
+    return !shown.equals(bare)
+  }
+  const boxOf = selector => page.locator(selector).first().boundingBox()
+  for (const mode of ['light', 'dark']) {
+    const figure = scene => `<style>body{margin:0}${css}</style>` +
+      value(renderFigure(scene, { instanceId: 'squares', theme: 'blueprint', mode }))
+    await page.setContent(figure(longPlan.scene))
+    const [first, second] = [await boxOf('details'), await boxOf('details:nth-of-type(2)')]
+    const end = first.y + first.height
+    const gap = { x: 0, y: end, width: 390, height: second.y - end }
+    assert.ok(await squared(gap), mode)
+    await page.emulateMedia({ media: 'print' })
+    assert.equal(await squared(gap), false, mode)
+    await page.emulateMedia({ media: 'screen', forcedColors: 'active' })
+    assert.equal(await squared(gap), false, mode)
+    await page.emulateMedia({ forcedColors: 'none' })
+
+    await page.setContent(figure(conversation))
+    const [drawn, key] = [await boxOf('svg[data-layout=compact]'), await boxOf('div[data-layout=compact]')]
+    assert.ok(await squared({ ...drawn, width: 390 }), mode)
+    assert.ok(await squared(key), mode)
+    await page.locator('.relay-map').evaluate(el => { el.scrollLeft = 200 })
+    assert.ok(await squared(key), mode)
+  }
+})
+
+test('a small part has its job three pixels inside, clear of its words', async t => {
+  const conversation = value(await compile(`sequenceDiagram
+    participant web as Shop
+    participant mail as Receipts
+    %%@relay 1
+    %%@kind mail worker
+    web->>mail: Send`))
+  const page = await show(t, svgOf(conversation, { layout: 'compact' }))
+  const lines = await outlines(page, 'mail')
+  const [outer, job] = lines
+  assert.equal(lines.length, 2)
+  near([job.x - outer.x, job.y - outer.y, outer.width - job.width, outer.height - job.height], [3, 3, 6, 6])
+  const words = await page.locator('[data-node="mail"] text').first().boundingBox()
+  assert.ok(words.x > job.x && words.x + words.width < job.x + job.width)
 })
 
 test('a job stands out against its pale face even when its color matches the paper', async t => {

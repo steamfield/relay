@@ -270,6 +270,11 @@
   }
 }
 /* Squared paper is only for looking at on a screen. */
+@media screen and (forced-colors: none) {
+  .relay-map {
+    background: var(--relay-squares, none);
+  }
+}
 @media print, (forced-colors: active) {
   .relay-grid {
     display: none;

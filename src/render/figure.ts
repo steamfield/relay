@@ -17,6 +17,7 @@ import { plans } from './gantt.js'
 import { sectioned } from './gantt-sections.js'
 import { plannedLine, plannedRest } from './planned.js'
 import { lookOf } from './look.js'
+import { squares } from './paper.js'
 import { allPrints } from './prints/all.js'
 import { nowLine } from './state-now.js'
 import { summary } from './summary.js'
@@ -55,6 +56,7 @@ function themed(view: Diagram) {
     '--relay-frame-line': (line.area ?? 1) + 'px',
     '--relay-frame-radius': corner.area + 'px',
     ...print.frame(),
+    ...(view.look.paper === 'grid' && { '--relay-squares': squares }),
   })
   return { print: ` data-print="${view.look.print}"`, variables: variables.map((entry) => entry.join(':')).join(';') }
 }

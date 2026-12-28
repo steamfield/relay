@@ -95,12 +95,14 @@ export function drawing(
   const key = ownLegend?.(content.x, bottom, keyWidth) ??
     legend(view, plates, content.x, pinned ? 0 : bottom, keyWidth, names, boxes)
   const height = bottom + (pinned ? 0 : key.height)
+  // The squares of a figure are behind its map, so the drawing lets them through.
+  const onSheet = prefix && plates.look.grid
   const direction = view.type ? 'direction="ltr" ' : ''
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" ${accessible} ${direction}data-layout="${layout}" width="${width}" height="${height}" viewBox="${x} 0 ${width} ${height}" font-family="${plates.look.font}" xml:space="preserve" ${prefix ? '' : 'style="font-kerning:none;font-variant-ligatures:none;white-space:pre"'} font-kerning="none" font-variant-ligatures="none" letter-spacing="0" word-spacing="0">` +
     header +
-    `<rect x="${x}" width="${width}" height="${height}" ${fill(p.paper)}/>` +
-    (plates.look.grid?.({ x, w: width, h: height }, plates.look.ground) ?? '') +
+    `<rect x="${x}" width="${width}" height="${height}" ${onSheet ? 'fill="none"' : fill(p.paper)}/>` +
+    (onSheet ? '' : plates.look.grid?.({ x, w: width, h: height }, plates.look.ground) ?? '') +
     inside +
     (pinned ? '' : key.markup) +
     '</svg>' +
