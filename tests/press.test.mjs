@@ -1,5 +1,6 @@
 /** Press draws every type of diagram with dots and heavy lines, and says the same as Relay's own look. */
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { after, before, test } from 'node:test'
 import { gzipSync } from 'node:zlib'
 import { renderSvg } from '@steamfield/relay/render'
@@ -299,4 +300,25 @@ test('two arrows that arrive side by side leave paper between their heads', asyn
     assert.ok(Math.abs(a[across] - b[across]) - a.half - b.half >= 1.4, JSON.stringify([a, b]))
   }
   assert.ok(pairs, 'some arrows arrive side by side')
+})
+
+test('words in a branch lie on the paper between the dots, and lifelines are lighter than messages', async () => {
+  const svg = await press(documents.sequence)
+  assert.ok(dotsIn(svg).length)
+  assert.doesNotMatch(svg, /data-(?:fill|stroke)="workGround"/)
+  const lifeline = Number(/<path d="M[\d.]+ [\d.]+V[\d.]+"[^>]*data-stroke="border"[^>]*stroke-width="([\d.]+)"/.exec(svg)[1])
+  const message = Number(/<path [^>]*data-stroke="stroke" stroke-width="([\d.]+)"/.exec(svg)[1])
+  assert.ok(lifeline < message, `${lifeline} against ${message}`)
+})
+
+test('forced colors take the dots away, so none is behind a word', async (t) => {
+  const markdown = fence('flowchart LR\n  a[(Orders)] --> b[Shop]\n  style a stroke:#aa0000\n\n  %%@relay 1')
+  const page = await browser.newPage({ forcedColors: 'active' })
+  t.after(() => page.close())
+  const css = readFileSync(new URL('../dist/render/figure.css', import.meta.url), 'utf8')
+  await page.setContent(`<style>${css}</style><figure class="relay-figure">${await press(markdown)}</figure>`)
+  const dots = page.locator('[data-node] .shell [stroke-dasharray^="0 "]')
+  assert.ok(await dots.count())
+  assert.equal(await dots.filter({ visible: true }).count(), 0)
+  assert.ok(await page.locator('[data-node] .shell [fill=none]').last().isVisible())
 })

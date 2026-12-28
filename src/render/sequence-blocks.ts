@@ -117,6 +117,7 @@ export function blocks(view: Diagram, { sequence }: Geometry, plates: Plates, mo
   const { ordinary: p, look } = plates
   const { names, ...marks } = sequence!
   const by = names ? slip.phone : slip.wide
+  const branchGround = look.print.patch?.(p.workGround, look.ground) ?? p.workGround
   const frames = byId(marks.frames)
   const grounds = byId(marks.grounds)
   const bars = byId(marks.bars)
@@ -129,7 +130,7 @@ export function blocks(view: Diagram, { sequence }: Geometry, plates: Plates, mo
 
   function branch({ key, text, items }: Branch, lead: string, on: Color, faded?: Quiet) {
     const frame = frames.get(key)!
-    const inner = frame.level || faded ? on : p.workGround
+    const inner = frame.level || faded ? on : branchGround
     drawn.areas += branchArea(frame, by, plates, faded)
     if (lead || text) drawn.headings += branchHeading(frame, lead, inner, p, faded)
     walk(items, inner, faded)

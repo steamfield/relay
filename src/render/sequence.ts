@@ -196,8 +196,10 @@ export function sequence(view: Diagram, geometry: Geometry, moment: Moment, plat
   const quiet = quietInks(view, p)
   const { areas, bars, headings, notes, beneath, created, skipped, skippedEnds, states } =
     blocks(view, geometry, plates, moment, quiet)
+  // A guide for the eye, so it's never heavier than the messages it joins.
+  const { area: guide = plates.look.line.rest } = plates.look.line
   const lifelines = lines.map(({ x, top, bottom }) =>
-    `<path d="M${x} ${top}V${bottom}" ${stroke(p.border)} stroke-width="${plates.look.line.rest}"/>`,
+    `<path d="M${x} ${top}V${bottom}" ${stroke(p.border)} stroke-width="${guide}"/>`,
   ).join('')
   const ends = new Map(lines.filter((line) => line.ended).map((line) => [line.part, line.bottom]))
   const crossed = (part: string, at: Point) => ends.get(part) === at.y

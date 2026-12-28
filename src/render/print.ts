@@ -74,6 +74,8 @@ export interface Print {
   layer(layer: ChartLayer, on: Ground): string
   /** What the words on a job's color have to be read against. Left out when the color is all there is behind them. */
   behind?(color: Color, face: Color, on: Ground): Color[]
+  /** What the words in a group lie on, which hides the lines behind them. Left out when the ground is flat. */
+  patch?(color: Color, on: Ground): Color
   /** How far it reaches below and to the right of the outline, where a link meets it. */
   reach(by: number): number
   /**

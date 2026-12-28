@@ -323,7 +323,7 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/render/prints/halftone.ts, src/render/prints/shades.ts, src/render/link-room.ts, tests/press.test.mjs | contracts, mocks/033/restyle.js | | opus | running | deliver/themes-3a | Press draws every type, and its tests pass |
+| a | M | src/render/prints/halftone.ts, src/render/prints/shades.ts, src/render/link-room.ts, tests/press.test.mjs | contracts, mocks/033/restyle.js | | opus | merged | deliver/themes-3a | Press draws every type, and its tests pass |
 | b | M | src/theme/read.ts, src/theme/index.ts, src/publish/, src/author/, src/render/svg.ts, src/render/figure.ts, src/reader/, apps/cli/, tests/theme-option.test.mjs | contracts | | astra | merged | deliver/themes-3b | every host takes `theme` |
 | c | S | src/fonts/, scripts/styles.mjs, scripts/consumer.mjs, apps/vscode/src/preview.mjs, apps/vscode/src/views.mjs, scripts/web/, scripts/demo/server.mjs, docs/limits.md, apps/landing/public/_headers, tests/fonts.test.mjs | contracts, mocks/033/fonts.mjs | | astra | merged | deliver/themes-3c | a page that imports the stylesheet shows Bitter |
 | d | M | tests/theme-checks.mjs, tests/theme-checks.test.mjs | contracts | | opus | running | deliver/themes-3d | the checks pass for Switchboard and find every planted mistake |
@@ -429,6 +429,7 @@ Test cases:
 - An author's fill is one flat color behind the words, whole. An author's stroke is the outline.
 - A part someone else owns has a dashed outline and hatching, and both stay. A second outline that belongs to the shape (`inner`) stays too.
 - With `current`, the line is the action color, and so is `color` on a part or a state. The print shows both.
+- `patch` says what the words in a group lie on. Give it when a group's ground isn't the flat color it was given, or a patch of that color shows behind the words.
 - No ID, no pattern, no clip, no filter. Nothing above or to the left by more than 3 px, or below or to the right by more than `by`.
 - Never import another print. That moves code between the files a page loads.
 - Entry points: everything that calls `print.draw` or `print.layer`: parts, notes, groups, regions, states, participants, blocks, tables, bars in a plan, sections, samples in the five legends, and the ten kinds of chart layer.
@@ -526,5 +527,6 @@ The owner asked for this part on 27 December 2026: documentation with interactiv
 - Follow-up, there before this work: the explorer says nested views in the wrong order, "Stock inside Shop inside Orders" (`src/explorer/navigation.ts`).
 - Lane choices accepted in phase 1: the MCP tool refuses `theme` like any unknown field; comments and test names about Relay's light and dark say mode, and text about the site's own button keeps "theme".
 - Lanes 3/b and 3/c landed. The list of names in the command and the MCP tool (`apps/cli/src/commands/inputs.ts`, `usage.ts`, `mcp/server.ts`) is written out, so phase 4's scaffold adds the three others there. `relay preview --theme` draws the look; its page loads the font when lane 4/d brings font loading to Playground, which it shares.
+- Lane 3/a merged by hand: `check-lane` took the export `fit(` for a focused test. Added at the merge: `Print.patch`, what the words in a group lie on when its ground isn't flat; a lifeline has the weight of a group's outline, so it's lighter than a message; forced colors take the dots away. A drawing in Press is at most 1.8 times Switchboard's size in the examples.
 
 ## Follow-ups

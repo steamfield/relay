@@ -272,6 +272,8 @@ export const halftone: Print = {
   draw: (shape, on) => shell(shape, on) + inner(shape),
   layer: chartLayer,
   behind: (color, face) => [face, color],
+  // Words between dots lie on the paper. A patch in the ground's color would show.
+  patch: (_, { palette, mode }) => ({ token: 'paper', mode, value: palette[mode].paper }),
   // The dots of a part in a story are where Relay's own color is.
   reach: (by) => by,
   frame: () => ({

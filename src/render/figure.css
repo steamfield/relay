@@ -332,6 +332,10 @@
   :is(.relay-figure, .relay-camera) svg [data-terminal][data-fill=own] {
     fill: CanvasText !important;
   }
+  /* Rows of dots stand for a color, and there is none here. In the color of the words they would cover them. */
+  :is(.relay-figure, .relay-camera) svg .shell [stroke-dasharray^="0 "] {
+    display: none;
+  }
   /* A picture's face is a whole drawing. Some of its words are on the paper, so that changes with them. The camera's
      copy has no names, so this goes by the face, which is written twice to win over the rules above. */
   :is(.relay-figure, .relay-camera) svg:has(g.face) > [data-fill=paper] {
