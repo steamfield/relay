@@ -82,9 +82,11 @@ export function options(input: unknown, publish = false): Result<CheckedOptions>
     if (width !== undefined && (!Number.isInteger(width) || width < 480 || width > 1088))
       return invalid('Invalid column width.', 'Use a whole number of pixels from 480 to 1088.')
     const { theme, colors, ...settings } = copy
-    if (colors === undefined && (theme === undefined || theme === 'switchboard'))
+    if (colors === undefined && theme === undefined)
       return success({ ...settings, warnings: [] })
     const checked = readTheme(theme, colors)
+    if (checked.ok && checked.value.look === null && colors === undefined)
+      return success({ ...settings, warnings: [] })
     return checked.ok ? success({ ...settings, ...freeze(checked.value) }) : checked
   } catch (cause) {
     return failure('E_INPUT', 'Cannot read document options.', 'Pass a plain data object.', { cause })

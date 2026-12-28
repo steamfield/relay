@@ -106,7 +106,7 @@ test('a color a site lets through is mixed with the theme’s paper', async () =
 })
 
 test('invalid themes name the field and choices, and old mode values give the new spelling', async () => {
-  for (const theme of ['neon', '', null, 42, {}, ['press'], '__proto__', 'dark', 'light', 'auto']) {
+  for (const theme of ['neon', '', null, 42, ['press'], '__proto__', 'dark', 'light', 'auto']) {
     const refused = await prepareDocument('', { theme })
     assert.equal(refused.ok, false)
     const [issue] = refused.diagnostics

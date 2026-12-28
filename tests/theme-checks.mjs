@@ -64,6 +64,8 @@ async function onPage(work) {
   }
 }
 
+const label = (theme) => typeof theme === 'string' ? theme : JSON.stringify(theme)
+
 /** What a renderer takes to draw in a theme. Relay's own look is what it draws without one. */
 const optionsFor = (theme) => theme === 'switchboard' ? {} : { theme }
 
@@ -86,7 +88,7 @@ const drawn = new Map()
 /** Returns the drawings of a theme, of all documents or the ones named. It draws each document once. */
 export async function drawingsOf(theme, names = documents.map(({ name }) => name)) {
   const made = documents.filter(({ name }) => names.includes(name)).map((document) => {
-    const key = theme + ' ' + document.name
+    const key = JSON.stringify(theme) + ' ' + document.name
     if (!drawn.has(key)) drawn.set(key, draw(theme, document))
     return drawn.get(key)
   })
@@ -135,7 +137,7 @@ function measurementOf(drawing) {
 /** Says where a problem is: the theme, the diagram, the mode, the width, the step and the part. */
 function report({ theme, document, scene, mode, layout, step }, [part, problem]) {
   const view = scene.path === 'diagram' ? '' : ' ' + scene.path
-  return `${theme}, ${document.name}${view}, ${mode}, ${layout}${step ? ', step ' + step : ''}, ${part}: ${problem}`
+  return `${label(theme)}, ${document.name}${view}, ${mode}, ${layout}${step ? ', step ' + step : ''}, ${part}: ${problem}`
 }
 
 /** A check that looks at one drawing at a time, from what the page measured. */
@@ -287,7 +289,7 @@ export const linesOnAuthorsGround = /, blocks, .*, (Shop|a path): only \d+% of a
  * the list never outlives them.
  */
 export function checkTheme(theme, known = {}) {
-  for (const [name, find] of Object.entries(checks)) test(`${theme}: ${name}`, async () => {
+  for (const [name, find] of Object.entries(checks)) test(`${label(theme)}: ${name}`, async () => {
     const problems = await find(await drawingsOf(theme))
     const expected = known[name] ?? []
     const others = problems.filter((problem) => !expected.some((pattern) => pattern.test(problem)))
