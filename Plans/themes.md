@@ -400,6 +400,7 @@ Test cases:
 ### Phase 4: Blueprint, Transit and Blocks, and places to pick
 
 Demo: the picker in Playground, and `"relay.theme": "blocks"` in VS Code.
+Scaffold: 8d7643a16292aab0618e552b2c5b7d1a0c4bb5d5
 Depends on: phase 3
 
 The scaffold brings what the lanes need:
@@ -419,10 +420,10 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/render/prints/inline.ts, src/render/paper.ts, tests/blueprint.test.mjs | contracts, src/render/prints/halftone.ts | tests/theme-checks.test.mjs | astra | pending | | Blueprint passes every check |
-| b | M | src/render/prints/outline.ts, tests/transit.test.mjs | contracts, src/render/prints/halftone.ts | tests/theme-checks.test.mjs | opus | pending | | Transit passes every check |
-| c | M | src/render/prints/side.ts, tests/blocks.test.mjs | contracts, src/render/prints/halftone.ts | tests/theme-checks.test.mjs | astra | pending | | Blocks passes every check |
-| d | M | apps/web/, apps/vscode/, docs/vscode.md, tests/playground-theme.test.mjs, tests/vscode-theme.test.mjs | contracts | | opus | pending | | a person can pick a theme in both |
+| a | M | src/render/prints/inline.ts, src/render/paper.ts, tests/blueprint.test.mjs | contracts, src/render/prints/halftone.ts | tests/theme-checks.test.mjs | astra | running | deliver/themes-4a | Blueprint passes every check |
+| b | M | src/render/prints/outline.ts, tests/transit.test.mjs | contracts, src/render/prints/halftone.ts | tests/theme-checks.test.mjs | opus | running | deliver/themes-4b | Transit passes every check |
+| c | M | src/render/prints/side.ts, tests/blocks.test.mjs | contracts, src/render/prints/halftone.ts | tests/theme-checks.test.mjs | astra | running | deliver/themes-4c | Blocks passes every check |
+| d | M | apps/web/, apps/vscode/, docs/vscode.md, tests/playground-theme.test.mjs, tests/vscode-theme.test.mjs | contracts | | opus | running | deliver/themes-4d | a person can pick a theme in both |
 
 #### What lanes a, b and c share
 
