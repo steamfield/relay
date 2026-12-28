@@ -10,8 +10,8 @@ import { drawPie } from './pie/draw.js'
 import { drawTimeline } from './timeline/draw.js'
 import { drawXyChart } from './xychart/draw.js'
 import { checkPicture } from './input.js'
-import { mostBytes, pictureTypes } from './kinds.js'
-import { mostElements, mostPixels, parseMarked, type Marked } from './svg.js'
+import { pictureTypes } from './kinds.js'
+import { mostElements, mostPixels, readMarked, type Marked } from './svg.js'
 
 /** A drawing and its text, before it has a size in the column. */
 interface Drawing {
@@ -53,9 +53,10 @@ function geometryOf({ id, label }: View['nodes'][number], { svg, tree }: Drawing
 export function relayDrawing(drawer: DrawPicture, picture: Picture, column: Column): Drawing {
   try {
     const { svg, width, height } = drawer(picture, column)
-    if (Math.max(width, height) > mostPixels || new TextEncoder().encode(svg).length > mostBytes ||
+    if (Math.max(width, height) > mostPixels ||
       (svg.match(/<[a-z]/g)?.length ?? 0) > mostElements + 1) throw tooLarge()
-    const tree = parseMarked(svg, picture.own.length)
+    const tree = readMarked(svg, picture.own.length)
+    if (tree === 'limit') throw tooLarge()
     if (!tree) throw new Error('The marked drawing reader refused the markup.')
     return { svg, tree }
   } catch (cause) {
