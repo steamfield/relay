@@ -68,7 +68,7 @@ It escapes raw HTML, shows an image as its alt text and doesn't open relative li
 
 ## Update and close it
 
-Call `reader.update` with new Markdown whenever it changes. To change the colors or the theme, pass `colors` or `theme` with the same Markdown, and the reader keeps every open part and step. [Use your own colors](colors.md) has the format.
+Call `reader.update` with new Markdown whenever it changes. To change the colors or switch between light and dark, pass `colors` or `mode` with the same Markdown, and the reader keeps every open part and step. [Use your own colors](colors.md) has the format.
 
 `destroy()` stops playback, the listeners and the worker.
 

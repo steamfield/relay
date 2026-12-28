@@ -257,6 +257,16 @@ test("an SVG file shows the step where the order waits", async ({ page }) => {
   await expect(still(page).getByText("Handles card details", { exact: true })).toBeVisible();
 });
 
+test("the SVG file changes with the theme button", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  await tab(page, "SVG file").click();
+  const name = still(page).getByText("Shop", { exact: true });
+  await expect(name).toHaveCSS("fill", "rgb(18, 24, 22)");
+  await page.getByRole("button", { name: "Dark theme" }).click();
+  await expect(name).toHaveCSS("fill", "rgb(237, 243, 240)");
+});
+
 test("a place the reader picks while it shows by itself leaves no empty room below", async ({
   page,
 }) => {

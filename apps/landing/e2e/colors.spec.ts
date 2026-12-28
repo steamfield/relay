@@ -133,6 +133,7 @@ test("the theme on the page decides which colors change", async ({ page }) => {
   await expect.poll(() => paints(page)).toMatchObject(inBlue.dark);
   await field(page, "action").fill("#333333");
   await expect(advice(page)).toHaveText(/^In dark mode, action #333333 /);
+  expect((await paints(page)).action).toBe("rgb(51, 51, 51)");
 
   await themeButton(page).click();
   await expect(field(page, "store")).toHaveValue("gold");

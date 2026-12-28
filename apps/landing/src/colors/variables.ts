@@ -1,6 +1,6 @@
 /**
  * The CSS variables Relay publishes a drawing's colors as: `--relay-light-store` and the like, one set for
- * each theme. Changing them recolors a drawing in place, so a story goes on playing.
+ * each mode. Changing them recolors a drawing in place, so a story goes on playing.
  */
 import type { Mode, Role } from "./palettes";
 
@@ -27,7 +27,7 @@ export function recolor({ style }: HTMLElement, variables: string): void {
 }
 
 /**
- * Reads the color a role has in one theme, as `#rrggbb`, whatever way it was written.
+ * Reads the color a role has in one mode, as `#rrggbb`, whatever way it was written.
  * @throws {Error} When the variables have no such role.
  */
 export function colorOf(variables: string, mode: Mode, role: Role): string {

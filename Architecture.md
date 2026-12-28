@@ -45,7 +45,7 @@ Relay draws pie charts, XY charts, mindmaps, timelines and Git graphs, and the c
 - `source/mermaid/pictures/` has a reader for each type. It returns the data, options and author colors. `graph.ts` builds the view for all five.
 - `picture/types/` lists each chart's theme variables, settings and limits. `kinds.ts` collects them.
 - `picture/draw.ts` chooses a drawer by kind and checks the result. Each kind has its own folder for layout and markup. The drawers share text measurement, wrapping, shapes and keys in `picture/drawing/`. They draw at the size a reader sees. If wrapping makes the phone drawing too large, the wide one scrolls in its place.
-- `picture/drawing/roles.ts` gives each color a role. `color/picture-paint.ts` finds its color in each theme, so one drawing serves light, dark and a team's colors.
+- `picture/drawing/roles.ts` gives each color a role. `color/picture-paint.ts` finds its color in each mode, so one drawing serves light, dark and a team's colors.
 - `picture/svg.ts` checks the marked SVG at layout and again when reading a payload. `parseMarked` accepts only the elements, attributes and colors a chart can have. `render/picture.ts` writes fresh markup from the checked drawing. `render/words/` has its text version.
 
 To add a chart, write a reader, a table in `types/`, a drawer and its words, and register each beside the others.
@@ -56,7 +56,7 @@ Every page can play a flowchart. The code that checks, draws and plays a sequenc
 
 ## Colors
 
-`src/color/ink.ts` holds Relay's own colors, light and dark, and the build writes the figure's variables and `theme.css` from it. `src/color/` turns a team's ten roles into a palette with the same tokens. `value.ts` parses, blends and measures, `derive.ts` works out the shades that follow from each role, and `roles.ts` checks the option and collects the warnings. `jobs.ts` says which color a part or a group earns. `author.ts` turns the colors written in a diagram into ones that can be read where they are drawn.
+`src/color/ink.ts` holds Relay's own colors, light and dark, and the build writes the figure's variables and `tailwind.css` from it. `src/color/` turns a team's ten roles into a palette with the same tokens. `value.ts` parses, blends and measures, `derive.ts` works out the shades that follow from each role, and `roles.ts` checks the option and collects the warnings. `jobs.ts` says which color a part or a group earns. `author.ts` turns the colors written in a diagram into ones that can be read where they are drawn.
 
 A palette is worked out once, when a document is prepared. Every colored shape carries its token next to its fixed color. An exported file uses the color, and a page's stylesheet goes by the token, so two roles with the same value can still differ in the dark. The player redraws from the palette in the published data, which `src/payload/palette.ts` checks first.
 
@@ -133,14 +133,14 @@ Send only safe, serializable drawing data to a precompiled page. Keep the parser
 | Entry | Operation | Result |
 | --- | --- | --- |
 | Core | `await compile(source)` | Validated prepared diagram with wide and compact layouts, story and text equivalents. No browser globals. |
-| Core | `renderSvg(diagram, { layout, theme, step, colors })` | Self-contained still of a selected settled step or the poster. Default wide and light. Use concrete colors and no external resources. |
-| Core | `renderFigure(diagram, { instanceId, theme, colors })` | HTML figure with responsive stills, description, readable ordered transcript and optional versioned player payload. Theme defaults to auto. |
+| Core | `renderSvg(diagram, { layout, mode, step, colors })` | Self-contained still of a selected settled step or the poster. Default wide and light. Use concrete colors and no external resources. |
+| Core | `renderFigure(diagram, { instanceId, mode, colors })` | HTML figure with responsive stills, description, readable ordered transcript and optional versioned player payload. Mode defaults to auto. |
 | Browser | `await loadPlayers(element)` | Load the code that plays the diagram types in an element. Await it before `mount`, `mountExplorer` or `mountArticle`. A flowchart needs nothing more, and ER and class diagrams and pictures never play. A Gantt chart doesn't either, but following a task to what it changes and back needs its code. A type that isn't loaded stays a still. |
 | Browser | `mount(figure, { autoplay, loop })` | Enhance an existing story figure. On success, provide a controller with `play()`, `pause()`, `replay()`, `select(stepId)` and `destroy()`. Both options default false. |
 | Browser | `mountExplorer(root, options)` | Enhance a resolved set of views, including static maps. Own the visit stack and the current player. Return a controller with `current()`, `player()`, `open(path)` and `destroy()`. `open` shows a view without moving focus or scrolling. |
 | Author | `completionsAt(markdown, offset)`, `explainAt(markdown, offset)` | Suggestions or an explanation at the cursor in a Relay command. |
 | Reader | `await renderMarkdown(markdown, { instanceId, plain, colors })` | Sanitized article HTML, original block ranges, prepared figure references and per-block diagnostics. Invalid document input fails as a whole. |
-| Reader | `mountReader(element, { plain, colors, worker })` | Start an article session. Use `await reader.update(markdown, {documentId, theme, colors})`, which keeps every open view and step, `current()`, `article()`, `cancelPending()` and `destroy()`. Use `mountArticle(element)` for precompiled HTML. |
+| Reader | `mountReader(element, { plain, colors, worker })` | Start an article session. Use `await reader.update(markdown, {documentId, mode, colors})`, which keeps every open view and step, `current()`, `article()`, `cancelPending()` and `destroy()`. Use `mountArticle(element)` for precompiled HTML. |
 | Publish | `remarkRelay({ plain, colors })` | Async transform following [selection rules](Language.md). Default false. Preserve original document positions. |
 | Publish | `await prepareDocument(markdown, { plain, colors })` | Every figure in a document, with its findings and a validation report. |
 | Author | `await checkMarkdown(markdown, column, { plain })`, `describe(name, summary)` | Every view with its size, parts, fit and findings, as data or as text. |
@@ -282,6 +282,6 @@ Serialize prepared data as inert, escaped JSON with a schema version, separate f
 | Author feedback | Warm compile plus both layouts under 250 ms at p95 on the three fixtures across 30 runs each. Report cold start separately with machine and tool versions. |
 | Reader cost | Browser enhancement entry under 35 KiB gzip including the clock, excluding figure data and CSS. What plays a sequence is under 12 KiB more, a state story under 9 KiB and a plan under 7 KiB. Each loads only on a page that has one. Charts need no additional script. Report payload size separately. No compiler or layout code on a precompiled page. |
 | Motion | At 60 Hz target p95 scripting and drawing updates below 8 ms on a recorded reference laptop. Sample ten full runs with two figures. No frame callbacks after suspension or destroy. |
-| Fidelity | Check actual sizes in Chromium, Firefox and WebKit at 320, 360, 720 and 1120 px, both themes and 200% zoom. Include no scripts, failed enhancement, live motion changes and print. |
+| Fidelity | Check actual sizes in Chromium, Firefox and WebKit at 320, 360, 720 and 1120 px, both modes and 200% zoom. Include no scripts, failed enhancement, live motion changes and print. |
 
 Budgets are hypotheses for the first prototype. Record measurements and a decision for each miss. A faster render cannot excuse a wrong state, inaccessible explanation or unreadable label.
