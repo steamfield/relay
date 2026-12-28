@@ -317,7 +317,7 @@ async function panelWithoutStates() {
   let blocked = 0
   const { outputFiles } = await build({
     entryPoints: ['apps/vscode/src/panel.mjs'], outfile: 'panel.js', write: false,
-    bundle: true, platform: 'browser', target: 'es2023', format: 'iife',
+    bundle: true, platform: 'browser', target: 'es2023', format: 'iife', loader: { '.woff2': 'file' },
     plugins: [{
       name: 'blocked-state-player',
       setup(ctx) {

@@ -4,16 +4,19 @@ import { test } from 'node:test'
 import { outcome } from '@steamfield/relay/story'
 import { drawing } from '../dist/render/drawing.js'
 import { allPrints } from '../dist/render/prints/all.js'
+import { sizes } from '../dist/render/prints/sizes.js'
 import { types } from '../dist/render/svg.js'
 import { value } from './fixtures.mjs'
 import { all, drawn, fence, look, near, scenesOf } from './look-fixtures.mjs'
 import { scene } from './state-play-fixtures.mjs'
 
 test('a heavier link enlarges its arrowhead and starting dot together', () => {
+  const { head } = sizes.links.track
+  assert.ok(head > 1)
   const svg = drawn(scene, 'wide', { links: 'track' })
   const end = svg.split('data-terminal="due&gt;sent"')[1].split('</g>')[0]
-  near(/rotate\(0\) scale\(([\d.]+)\)/.exec(end)[1], 1.5)
-  near(all(end, 'r'), [4.125])
+  near(/rotate\(0\) scale\(([\d.]+)\)/.exec(end)[1], head)
+  near(all(end, 'r'), [2.75 * head])
 })
 
 test('a flowchart link stops at its enlarged circle within the twelve pixels before the turn', async () => {
