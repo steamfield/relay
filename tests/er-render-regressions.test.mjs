@@ -5,6 +5,7 @@ import { chromium } from 'playwright-core'
 import { outcome } from '@steamfield/relay/story'
 import { relations } from '../dist/render/description.js'
 import { drawing } from '../dist/render/drawing.js'
+import { allPrints } from '../dist/render/prints/all.js'
 import { types } from '../dist/render/svg.js'
 import { scene } from './er-fixtures.mjs'
 import { value } from './fixtures.mjs'
@@ -32,7 +33,7 @@ function pair() {
 
 /** Draws a view the way a figure on a page does, and measures its text. */
 async function words(view, layout = 'wide') {
-  const svg = drawing(types, view, value(outcome(view)), layout, 'light', 'store')
+  const svg = drawing(types, allPrints, view, value(outcome(view)), layout, 'light', 'store')
   await page.setContent('<!doctype html><body style="margin:0">' + svg)
   const drawn = await page.evaluate(() => {
     const { width, height } = document.querySelector('svg').getBoundingClientRect()

@@ -4,6 +4,7 @@ import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
 import { frameAt, outcome } from '@steamfield/relay/story'
 import { drawing } from '../dist/render/drawing.js'
+import { allPrints } from '../dist/render/prints/all.js'
 import { types } from '../dist/render/svg.js'
 import { value } from './fixtures.mjs'
 import { dark, light, toHex } from './palettes.mjs'
@@ -22,7 +23,7 @@ const blue = '#2254b5'
 /** Measure the ink in drawing coordinates, including translations of the whole part or its face. */
 async function draw(moment, { input = scene, layout = 'wide', mode = 'light' } = {}) {
   const frame = value(typeof moment === 'number' ? frameAt(input, moment) : outcome(input, moment))
-  const svg = drawing(types, input, frame, layout, mode, moment === undefined ? 'order' : undefined)
+  const svg = drawing(types, allPrints, input, frame, layout, mode, moment === undefined ? 'order' : undefined)
   await page.setContent('<!doctype html><body style="margin:0">' + svg)
   const items = await page.evaluate(() => {
     const elements = [...document.querySelectorAll('svg *')]

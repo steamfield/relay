@@ -14,6 +14,7 @@ import { paintedPieScene, pieScene, pieView } from './pictures-fixtures.mjs'
 const { picturePaint } = await import('../dist/color/picture-paint.js')
 const { repainted } = await import('../dist/color/author.js')
 const { inlined } = await import('../dist/render/picture.js')
+const { lookOf } = await import('../dist/render/look.js')
 const { platesFor } = await import('../dist/render/plates.js')
 const { summarizeView } = await import('../dist/author/summary.js')
 const { light, dark } = await import('../dist/color/ink.js')
@@ -177,7 +178,7 @@ test('a drawing whose view box starts elsewhere fills its box, and its words kee
       { name: 'text', attributes: { x: '90', y: '95', fill: 'ink' }, children: ['Late & <b>lost</b>'] },
     ],
   }
-  await show(`<svg width="400" height="200">${inlined(drawing, 400, colors, platesFor(light, 'light'))}</svg>`)
+  await show(`<svg width="400" height="200">${inlined(drawing, 400, colors, platesFor(lookOf({}, 'light')))}</svg>`)
   const { x, y, width, height } = await page.locator('rect').boundingBox()
   assert.deepEqual([x, y, width, height].map(Math.round), [0, 0, 400, 200])
   assert.equal(await page.locator('text').evaluate((el) => getComputedStyle(el).fontSize), '20px')
@@ -230,7 +231,7 @@ test('in forced colors a track is one line and its arrowhead is solid', async ()
   const gap = element('rect', { x: 40, y: 0, width: 19, height: 7, fill: 'paper' })
   const marks = drawingOf(100, 100, track('M0,10L80,10', 'fill2') +
     arrowhead(90, 10, 'right') + arrowhead(90, 30, 'right', 'fill2') + gap)
-  const markup = inlined(parseMarked(marks.svg, 0), 100, colors, platesFor(light, 'light'))
+  const markup = inlined(parseMarked(marks.svg, 0), 100, colors, platesFor(lookOf({}, 'light')))
   await show(`<div class="relay-figure" data-mode="auto"><svg><g data-node="picture">${markup}</g></svg></div>`, {
     forcedColors: 'active',
   })

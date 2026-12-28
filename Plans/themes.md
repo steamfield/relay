@@ -208,14 +208,15 @@ Test cases:
 ### Phase 2: a drawing is made from a look
 
 Demo: `node mocks/033/same.mjs` says every drawing is the same, and `node scripts/bundles.mjs` passes with room.
+Scaffold: 08cd4c3a2142aadf6a994687daa05f9218c05d55
 Depends on: phase 1
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/player/, src/explorer/, src/reader/, src/payload/, scripts/bundles.mjs, tests/look-page.test.mjs | contracts, src/player/playable.ts, src/render/figure.ts | | opus | pending | | bundles pass with at least 300 bytes spare in the bootstrap |
-| b | M | src/render/parts.ts, src/render/grounds.ts, src/render/outlines.ts, src/render/routes.ts, src/render/ends.ts, src/render/legend.ts, src/render/note-lines.ts, src/render/state.ts, src/render/state-now.ts, src/render/state-marks.ts, src/render/state-legend.ts, tests/look-parts-regressions.test.mjs | contracts, src/render/look.ts | tests/look-parts.test.mjs, tests/look-fixtures.mjs | astra | pending | | same.mjs finds no change |
-| c | M | src/render/sequence.ts, src/render/sequence-blocks.ts, src/render/sequence-states.ts, src/render/sequence-still.ts, src/render/tables.ts, src/render/tables-legend.ts, src/render/rows.ts, src/render/relation-ends.ts, src/render/gantt.ts, src/render/gantt-bars.ts, src/render/gantt-sections.ts, src/render/gantt-legend.ts, src/render/figure.css, tests/look-rows-regressions.test.mjs | contracts, src/render/look.ts | tests/look-rows.test.mjs, tests/look-fixtures.mjs | opus | pending | | same.mjs finds no change |
-| d | M | src/picture/, src/render/picture.ts, tests/pictures-print.test.mjs | contracts, src/render/look.ts | tests/look-charts.test.mjs, tests/look-fixtures.mjs | astra | pending | | same.mjs finds no change, and every printed layer says what it is |
+| a | M | src/player/, src/explorer/, src/reader/, src/payload/, scripts/bundles.mjs, tests/look-page.test.mjs | contracts, src/player/playable.ts, src/render/figure.ts | | opus | running | deliver/themes-2a | bundles pass with at least 300 bytes spare in the bootstrap |
+| b | M | src/render/parts.ts, src/render/grounds.ts, src/render/outlines.ts, src/render/routes.ts, src/render/ends.ts, src/render/legend.ts, src/render/note-lines.ts, src/render/state.ts, src/render/state-now.ts, src/render/state-marks.ts, src/render/state-legend.ts, src/render/drawing.ts, src/render/look.ts, src/render/prints/sizes.ts, src/render/print-ink.ts, src/render/sequence-key.ts, tests/look-parts-regressions.test.mjs | contracts, src/render/look.ts | tests/look-parts.test.mjs, tests/look-fixtures.mjs | astra | running | deliver/themes-2b | same.mjs finds no change |
+| c | M | src/render/sequence.ts, src/render/sequence-blocks.ts, src/render/sequence-states.ts, src/render/sequence-still.ts, src/render/tables.ts, src/render/tables-legend.ts, src/render/rows.ts, src/render/relation-ends.ts, src/render/gantt.ts, src/render/gantt-bars.ts, src/render/gantt-sections.ts, src/render/gantt-legend.ts, src/render/figure.css, tests/look-rows-regressions.test.mjs | contracts, src/render/look.ts | tests/look-rows.test.mjs, tests/look-fixtures.mjs | opus | running | deliver/themes-2c | same.mjs finds no change |
+| d | M | src/picture/, src/render/picture.ts, tests/pictures-print.test.mjs | contracts, src/render/look.ts | tests/look-charts.test.mjs, tests/look-fixtures.mjs | astra | running | deliver/themes-2d | same.mjs finds no change, and every printed layer says what it is |
 
 Lane d is `review: lane`, because it changes the checked form of a saved drawing. `player.css` belongs to lane a and `figure.css` to lane c. `figure.ts` writes the variables they read, and only for a figure with a look, so each stylesheet keeps today's value as the fallback.
 
@@ -292,15 +293,103 @@ These hold for all four lanes. Switchboard's drawings may not change by a byte t
 
 ### Phase 3: Press, in every diagram type
 
-Demo: a page with all eleven types in Press, light and dark, wide and phone, playing.
+Demo: `relay sheet Examples/checkout.md --out <folder> --theme press`, and a page with all eleven types in Press, light and dark, wide and phone, playing.
 Depends on: phase 2
+
+The scaffold brings what all four lanes need:
+
+- `src/theme/themes.ts` with the look and the colors of Switchboard and Press, the colors as in `mocks/033/themes.mjs`. Phase 4 adds the other three.
+- `HostColors` in `src/color/author.ts` gets `look?: Look`, and `repainted` puts it on the scene. So a theme travels wherever a team's colors travel.
+- `src/theme/read.ts` with the signature `readTheme(theme: unknown, colors: Colors | undefined): Result<HostColors & { warnings: Diagnostic[] }>`, as a stub that only reads colors.
+- `press` in `prints/all.ts` and in `src/player/prints.ts`, with `prints/halftone.ts` drawing as `offset` until lane a fills it in.
+- `Prints.fit?(geometry, link): Links` in `src/render/look.ts`, which `drawing()` calls when it's there. It's set where `sizes` is loaded, so a page in Relay's own look doesn't download it.
+- The package's exports `./fonts/bitter.css` and `./fonts/rubik.css`, and `tests/candidate/exports` with them.
+
+Test cases:
+
+- `theme: 'press'` works in `renderSvg`, `renderFigure`, `renderSheet`, `prepareDocument`, `remarkRelay`, `renderMarkdown`, `mountReader`, a reader's `update`, and `--theme press` in `relay sheet`, `relay preview` and the MCP tool. All give the same drawing.
+- `theme: 'switchboard'` gives the bytes that no theme gives.
+- `theme` and `colors` together: a role in `colors` wins, a role that isn't there comes from the theme, in each mode by itself. Swatches come from `colors`.
+- A scene that was prepared in one theme and is drawn with another gets the look and the colors of the second, whole.
+- Each diagram type in Press, still and at each step, wide and compact, light and dark: every box, route and word where Switchboard has it.
+- Stepping forward and back in a page gives the same markup as going there directly.
+- In the most crowded phone drawing, there's a gap between any two links next to each other, and every arrow meets its part.
+- Words have 4.5:1 against what's behind them, and outlines and links 3:1, in both modes.
+- With forced colors every part has an outline, and without the font the words still fit.
+- A drawing in Press is at most twice as large as Switchboard's, gzipped.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/render/prints/halftone.ts, src/render/prints/shades.ts, src/render/link-room.ts, tests/press.test.mjs | contracts | | opus | pending | | |
-| b | M | src/theme/, src/publish/, src/author/, src/render/svg.ts, src/render/figure.ts, src/reader/, apps/cli/, tests/theme-option.test.mjs | contracts | | astra | pending | | |
-| c | S | src/fonts/, scripts/styles.mjs, scripts/consumer.mjs, apps/vscode/, apps/web/, tests/fonts.test.mjs | contracts | | astra | pending | | |
-| d | M | tests/theme-checks.mjs, tests/theme-checks.test.mjs | contracts | | opus | pending | | |
+| a | M | src/render/prints/halftone.ts, src/render/prints/shades.ts, src/render/link-room.ts, tests/press.test.mjs | contracts, mocks/033/restyle.js | | opus | pending | | Press draws every type, and its tests pass |
+| b | M | src/theme/read.ts, src/theme/index.ts, src/publish/, src/author/, src/render/svg.ts, src/render/figure.ts, src/reader/, apps/cli/, tests/theme-option.test.mjs | contracts | | astra | pending | | every host takes `theme` |
+| c | S | src/fonts/, scripts/styles.mjs, scripts/consumer.mjs, apps/vscode/src/preview.mjs, apps/vscode/src/views.mjs, scripts/web/, scripts/demo/server.mjs, docs/limits.md, apps/landing/public/_headers, tests/fonts.test.mjs | contracts, mocks/033/fonts.mjs | | astra | pending | | a page that imports the stylesheet shows Bitter |
+| d | M | tests/theme-checks.mjs, tests/theme-checks.test.mjs | contracts | | opus | pending | | the checks pass for Switchboard and find every planted mistake |
+
+#### Lane a brief
+
+- Goal: Press draws every shape Relay draws. A newspaper graphic: heavy black lines, square corners, and the job's color as dots.
+- Interface: `Print` for `prints/halftone.ts`. `shades.ts` has pure functions from a color and what's behind it to a `Shade` pair, with the token `shade`, for this and the three later themes. `link-room.ts` has `fit`, from a drawing's routes and the theme's `Links` to the ones that fit.
+- Behavior, with the numbers from the mock where they aren't said here:
+  - A part at rest with a job: the face, then dots of the job's color that get bigger towards the right and the bottom, cut to the shape, then the outline. Where words are, the dots stay small enough to read through: `behind` returns the face and the job's color, and ink wins.
+  - With `edge`, dots of the same size printed 6 px down and to the right, or `by`, and a clear face over them.
+  - A group: small even dots in its ground's color. With an author's fill, one flat color instead, as everywhere.
+  - A small shape and a sample: even dots. A bar in a plan: even dots, and the outline.
+  - A current part or state: the action color in both the dots and the outline.
+  - Charts: a slice, a bar, a plate and a dot have a pale flat fill of their color with even dots of the color over it. `plate-dark` has none. A track is a line of the color under the ink line, with no dots.
+  - A turn has the radius 0. `reach` is `by`, because the print is where Switchboard's is.
+- Dots: rows of round-capped dashes with a length of 0, `stroke-dasharray="0 5.5"`, one path for each size of dot, cut to the shape by where each row starts and ends. No pattern, no clip, no ID. A row across a circle, a diamond, a hexagon or the drum of a store starts and ends inside the outline, so no dot shows outside it by more than half the outline. Work the row's ends out from the shape's own geometry; the six paths come from `outlines.ts`, and `Shape` has the box.
+- Links that fit: find how close two parallel stretches of different links come, over the stretches where they run side by side. Make all four weights thinner by the same amount until the heaviest pair leaves at least 1.5 px between them, never below Switchboard's. Keep their order. Heads follow the weight, up to 12 px long. A drawing with one link keeps the theme's own.
+- Entry points: every place that calls `print.draw` or `print.layer`: parts, notes, groups, regions, states, participants, blocks, tables, bars, sections, samples in five legends, and the ten kinds of chart layer.
+- Invalid inputs: a shape 0 px wide, a bar shorter than one dot, a slice under one degree, a color that is the paper's own.
+- Mutations: dots with an ID; a dot outside a circle; `behind` returning only the face; the darker mode's shade missing; `fit` ignoring links that touch only on a phone; the current part keeping its job's color.
+- Out of scope: the other three prints, any layout, the numbers in `sizes.ts` unless one breaks a limit. Report that.
+- Done when: `rr t tests/press.test.mjs` passes, `same.mjs` finds no change, the drawing is at most twice Switchboard's gzipped size in every example, and there is a sheet of every type in light and dark to look at, made with `npm run diagrams`-like code and named in the report.
+
+#### Lane b brief
+
+- Goal: a site picks the look with `theme`, wherever it can set `colors` now.
+- Interface: `theme?: ThemeName` with `type ThemeName = 'switchboard' | 'press'` for now, exported with `Look`'s types from the package's root, `/publish`, `/render`, `/author` and `/reader`. `{ from, … }` is phase 5: until then an object is refused.
+- Behavior: `readTheme` checks the name, puts the theme's colors under the site's, mode by mode and role by role, and runs `finish` once on the result, so the contrast warnings are about what's drawn. Their location stays `colors.…`. Without a theme everything is as it was. With one, a scene's earlier look and palette are replaced whole. `figure()` and the sections write the look into the page's data, and one figure of a section has the same look as the others. A reader's `update` with `theme` lasts for that update, as `colors` does, and the parts and steps stay open.
+- Entry points: `renderSvg`, `renderFigure`, `renderSheet`, `drawView`, `prepareDocument`, `publish`, `remarkRelay` and the sentence it fails with, `renderMarkdown`, `mountReader`, `update`, the key that tells the reader whether anything changed, the reader's worker messages, `relay sheet`, `relay preview` and its page, `relay check` if it takes colors, the MCP drawing tool, the usage lines. The VS Code extension and Playground are phase 4.
+- Invalid inputs, each `E_INPUT` with the location `theme` and the names in the repair: `'neon'`, `''`, `null`, `42`, `{}`, `['press']`, a getter, `'__proto__'`. `'dark'`, `'light'` and `'auto'` say that this is now `mode`. In remark, `file.fail` with the `ruleId` and the field in the message. `--theme neon` is a usage error.
+- Mutations: one host ignoring `theme`; the theme's colors winning over the site's; a dark role from the site also dropping the theme's light one; the reader not redrawing when only the theme changed; the worker not getting the theme.
+- Decisions already made: a document can't pick its own theme. `theme` is not read from front matter or `%%{init}%%`.
+- Out of scope: how anything is drawn. Until lane a lands, Press looks like Switchboard with other corners, lines and colors.
+- Done when: `rr t tests/theme-option.test.mjs tests/publish.test.mjs tests/reader.test.mjs tests/sheet.test.mjs tests/team-colors.test.mjs` and `rr cli` pass.
+
+#### Lane c brief
+
+- Goal: a site imports one stylesheet and gets Press's font, or later Blocks'.
+- Interface: `@steamfield/relay/fonts/bitter.css` and `/fonts/rubik.css`, each with one `@font-face` named `Relay Bitter` or `Relay Rubik`, weights 400 to 700, `font-display: swap`, and a `url()` to the woff2 beside it. The files are in `mocks/033/fonts`; copy them to `src/fonts/` with the Open Font License of each and where they came from. The build copies them to `dist/fonts/`.
+- Behavior: the font is under our own name, so a copy on the reader's computer is never used. Nothing loads a font by itself. The VS Code preview, Playground's server, the demo's server and the site's headers allow `font-src` from their own origin, and nothing wider. `docs/limits.md` says which `font-src` a site with a policy needs.
+- The room: a test measures the widths of the 547 texts of `mocks/033/fonts.mjs` and of awkward ones, such as `JOB_ID_2024`, `WWWWWW`, `JJJJJJ` and `IIIIII`, in regular and bold. None is wider than what the layout keeps plus a part's padding.
+- The archive: `scripts/consumer.mjs` checks that an installed package resolves both stylesheets, that their files are there, and that the licenses are. Report how much the archive grows.
+- Invalid inputs: none. A font that doesn't load falls back to the system's.
+- Mutations: the family's name without `Relay`; a missing license; `font-src *`; the bundler's `url()` pointing outside the package.
+- Out of scope: Playground's picker, loading the font in the reader, the site.
+- Done when: `rr t tests/fonts.test.mjs` passes, `node scripts/consumer.mjs` passes, and a page served with the policy shows Bitter in a real browser.
+
+#### Lane d brief
+
+- Goal: one set of checks that every theme has to pass, so phase 4 only adds a name to a list.
+- Interface: `tests/theme-checks.mjs` exports `checkTheme(name)`, which registers node tests. `tests/theme-checks.test.mjs` calls it for the themes there are, and tests the checks themselves with mistakes planted in a finished SVG.
+- Documents: one for each of the eleven types with the features the types have (a part that opens, is held, waits, is outside, has an author's fill and stroke; groups in groups; a composite state; a critical, a done and an active task; a closed section on a phone; a merge commit; a pie with a hole), a story for each type that plays, the most crowded phone drawing in the tests, and `Examples/`.
+- Checks, each in light and dark, wide and compact:
+  1. Boxes, routes and words are where Switchboard has them.
+  2. Two links side by side have a gap, and the end of each arrow is on its part's outline or on the print around it.
+  3. Contrast: 4.5:1 for words and 3:1 for outlines and links, against what a browser shows there. Draw the picture without its words, read the pixels under each word, and compare the ink with the darkest and the lightest of them, leaving out the ones under a line's edge.
+  4. In gray, no two samples of a legend are the same, and none is a plain part's.
+  5. Pairs that mean two things look like two things: plain and framed, plain and rounded, rounded and pill, a link at rest and a main one, plain and opens, opens and held, plain and critical.
+  6. An author's fill covers the shape behind its words in one flat color, and the author's stroke shows.
+  7. The current part and the current state differ from the same one at rest.
+  8. Nothing covers a word, an arrow or another part: each is on top at its own place.
+  9. With forced colors each part, group and link has a line that can be seen. In print and with the font missing, the words are inside their parts.
+  10. A step reached by going back is the same markup as the one reached going forward.
+  11. No ID in a drawing but Relay's own, and the size is at most twice Switchboard's, gzipped.
+- Mutations: these are the planted mistakes: a moved word, a link of 9 px, gray words on dots, two samples alike, a framed part without its second line, a missing outline, a covered arrow, a new ID.
+- Run time: the whole file under three minutes on `prod`, with one browser and shared pages.
+- Out of scope: src/. A check that Switchboard fails today is a finding: report it, and don't loosen the check for the others.
+- Done when: `rr t tests/theme-checks.test.mjs` passes for Switchboard. Press comes in when lane a has landed, and the orchestrator runs it.
 
 ### Phase 4: Blueprint, Transit and Blocks, and places to pick
 
@@ -339,6 +428,7 @@ The owner asked for this part on 27 December 2026: documentation with interactiv
 - The option was renamed in `src/` in phase 1's scaffold, because all three lanes need it. `mocks/033/drawings.json` was recorded from that build.
 - `prod` was overloaded by another project on 27 December, so phase 1's gate ran on `m4-mini`. It still has to pass on `prod` before the merge.
 - Phase 1's review had three findings and all held. `same.mjs` failed after an edit to a document, and it left out most of `tests/mermaid/`, every Git graph there included. It now reads every example and every spec, names a document whose text changed instead of comparing it, and fails when a file of examples draws nothing. Its baseline was recorded from phase 1's build. The third was the mocks' build script, which still said `theme`.
+- Lane 2/b got `drawing.ts`, `look.ts`, `prints/sizes.ts` and a new `print-ink.ts` while it ran. Flowcharts call `routes` and `enclosures` from `drawing.ts`, and picking an ink that reads on a print costs about 500 bytes, which a page without a theme shouldn't download.
 - Lane choices accepted in phase 1: the MCP tool refuses `theme` like any unknown field; comments and test names about Relay's light and dark say mode, and text about the site's own button keeps "theme".
 
 ## Follow-ups

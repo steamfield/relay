@@ -5,6 +5,7 @@ import { chromium } from 'playwright-core'
 import { outcome } from '@steamfield/relay/story'
 import { describe, relations } from '../dist/render/description.js'
 import { drawing } from '../dist/render/drawing.js'
+import { allPrints } from '../dist/render/prints/all.js'
 import { types } from '../dist/render/svg.js'
 import { value } from './fixtures.mjs'
 import { longPlan, plan } from './gantt-fixtures.mjs'
@@ -25,7 +26,7 @@ async function read(view = plan.scene, layout = 'wide', mode = 'light') {
     await page.setContent(relations(view))
     return [describe(view, frame).description, (await page.locator('body').innerText()).replace(/\s+/g, ' ')]
   }
-  const svg = drawing(types, view, frame, layout, mode)
+  const svg = drawing(types, allPrints, view, frame, layout, mode)
   await page.setContent('<!doctype html><body style="margin:0">' + svg)
   return page.locator('svg')
 }

@@ -5,6 +5,7 @@ import { chromium } from 'playwright-core'
 import { outcome } from '@steamfield/relay/story'
 import { describe, relations } from '../dist/render/description.js'
 import { drawing } from '../dist/render/drawing.js'
+import { allPrints } from '../dist/render/prints/all.js'
 import { types } from '../dist/render/svg.js'
 import { scene } from './class-fixtures.mjs'
 import { value } from './fixtures.mjs'
@@ -35,7 +36,7 @@ async function accounts(view) {
 }
 
 async function draw(view = scene, layout = 'wide', mode = 'light') {
-  const svg = drawing(types, view, value(outcome(view)), layout, mode)
+  const svg = drawing(types, allPrints, view, value(outcome(view)), layout, mode)
   await page.setContent('<!doctype html><body style="margin:0">' + svg)
   const result = await page.evaluate(() => {
     const read = (e) => {

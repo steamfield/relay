@@ -5,6 +5,7 @@ import { chromium } from 'playwright-core'
 import { outcome, prepare } from '@steamfield/relay'
 import { layout } from '@steamfield/relay/layout'
 import { pictures } from '../dist/render/picture.js'
+import { lookOf } from '../dist/render/look.js'
 import { platesFor } from '../dist/render/plates.js'
 import { value } from './fixtures.mjs'
 import { dark, light, team } from './palettes.mjs'
@@ -183,7 +184,7 @@ const axes = [
 /** The key is part of the same picture as the series. */
 async function show(scene, colors, mode, slot = 'wide') {
   const { width, height } = scene.layouts[slot]
-  const plates = platesFor(colors[mode], mode)
+  const plates = platesFor(lookOf({ palette: colors }, mode))
   const painted = pictures({ ...scene, palette: colors }, value(outcome(scene)), slot, plates, 0)
   await page.setContent(`<svg width="${width}" height="${height}">${painted.markup}</svg>`)
   return page.locator('.face > g')

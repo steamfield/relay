@@ -7,6 +7,7 @@ import { outcome } from '@steamfield/relay/story'
 import { contentsOf } from '../dist/parts.js'
 import { describe, relations } from '../dist/render/description.js'
 import { drawing } from '../dist/render/drawing.js'
+import { allPrints } from '../dist/render/prints/all.js'
 import { types } from '../dist/render/svg.js'
 import { value } from './fixtures.mjs'
 import { scene as shop } from './nested-fixtures.mjs'
@@ -25,7 +26,7 @@ const poster = (view) => value(outcome(view))
 
 /** Read the shapes where the reader sees them, including any translations on their parents. */
 async function draw(view, layout = 'wide', mode = 'light') {
-  const svg = drawing(types, view, poster(view), layout, mode)
+  const svg = drawing(types, allPrints, view, poster(view), layout, mode)
   await page.setContent('<!doctype html><body style="margin:0">' + svg)
   const { shapes, words } = await page.evaluate(() => {
     const all = (selector) => [...document.querySelectorAll(selector)]

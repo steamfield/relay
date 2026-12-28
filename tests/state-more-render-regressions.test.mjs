@@ -6,6 +6,7 @@ import { compile, renderFigure, renderSvg } from '@steamfield/relay'
 import { outcome } from '@steamfield/relay/story'
 import { describe, relations } from '../dist/render/description.js'
 import { drawing } from '../dist/render/drawing.js'
+import { allPrints } from '../dist/render/prints/all.js'
 import { types } from '../dist/render/svg.js'
 import { value } from './fixtures.mjs'
 import { scene } from './state-regions-fixtures.mjs'
@@ -19,7 +20,7 @@ after(() => browser?.close())
 
 const poster = (view) => value(outcome(view))
 const show = (view, layout = 'wide') =>
-  page.setContent('<!doctype html><body style="margin:0">' + drawing(types, view, poster(view), layout, 'light'))
+  page.setContent('<!doctype html><body style="margin:0">' + drawing(types, allPrints, view, poster(view), layout, 'light'))
 const find = (view, id) => view.nodes.find((n) => n.id === id)
 const placed = (view, id) => view.layouts.wide.boxes.find((b) => b.id === id)
 
