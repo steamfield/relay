@@ -1,7 +1,7 @@
 /** Routes the tracks between commits and writes them. */
 import { element } from '../drawing/elements.js'
 import { rounded, type Point } from '../drawing/path.js'
-import { arrowhead, track } from '../drawing/print.js'
+import { arrowhead, ink, track } from '../drawing/print.js'
 import type { Caption, Step } from './places.js'
 
 function channel(from: Step, to: Step, fork: boolean, nodes: Step[], captions: Caption[], turn: boolean) {
@@ -170,7 +170,7 @@ export function tracks(
   }
   let arrows = ''
   const behind: Segment[] = []
-  const earlier: Point[][] = []
+  const earlier: { lane: number; points: Point[] }[] = []
   for (const { lane, points, copy, merge } of paths) {
     const d = rounded(points, 12)
     if (copy) {
@@ -181,13 +181,11 @@ export function tracks(
     for (const gap of crossings(behind, front)) body += element('rect', { ...gap, fill: 'paper' })
     body += track(d, fill(lane))
     for (const previous of earlier) {
-      for (const bend of sharedBends(previous, front))
-        body += element('path', {
-          d: rounded(bend, 12), fill: 'none', stroke: 'stroke', 'stroke-width': 2, print: 'link',
-        })
+      for (const bend of sharedBends(previous.points, front))
+        body += ink(rounded(bend, 12), fill(previous.lane))
     }
     behind.push(...front)
-    earlier.push(points)
+    earlier.push({ lane, points })
     if (merge) arrows += head(points)
   }
   return body + arrows

@@ -72,6 +72,8 @@ for (const scene of [pie, bars, mind, time, git]) {
       const bands = [], edges = []
       for (const { name, attributes: a } of marks) {
         if (name === 'text' || (name === 'line' && scene === bars) || a.fill === 'paper') continue
+        // A cross, a ring and the hole of a tag are signs inside a shape.
+        if (scene === git && (a['stroke-width'] === '1.5' || a.r === '1.6') && !a.print) continue
         assert.ok(a.print, JSON.stringify(a))
         if (a.print === 'link' || a.print === 'head') continue
         const [layer, kind, role] = a.print.split(':')
@@ -128,6 +130,35 @@ test('a heavier link scales connections and heads, and leaves axes alone', () =>
   const xy = drawn(bars, 'wide', links)
   assert.match(xy, /<path [^>]*stroke-width="4.1"/)
   assert.match(xy, /<line [^>]*stroke-width="1.5"/)
+})
+
+test('every outline in a chart gets heavier with the look, and signs inside a mark keep their weight', () => {
+  const wide = scene => shapes(parseMarked(scene.layouts.wide.picture.svg, scene.picture.own.length))
+  const kinds = new Set()
+  for (const scene of [pie, bars, mind, time, git]) {
+    const outlines = wide(scene).filter(({ attributes: a }) => a.print?.startsWith('line:') && a['stroke-width'] === '1.25')
+    for (const { attributes } of outlines) kinds.add(attributes.print.split(':')[1])
+    const weights = [...drawn(scene, 'wide', { line: 'heavy' }).matchAll(/ stroke-width="([\d.]+)"/g)].map(([, n]) => n)
+    assert.ok(outlines.length)
+    assert.equal(weights.filter(n => n === '2.5').length, outlines.length, scene.picture.kind)
+    assert.ok(!weights.includes('1.25'), scene.picture.kind)
+  }
+  assert.deepEqual([...kinds].sort(), ['area', 'bar-up', 'dot', 'plate', 'plate-dark', 'plate-edge', 'sample', 'slice'])
+  const signs = wide(git).filter(({ name, attributes: a }) => name !== 'text' && a['stroke-width'] === '1.5' && !a['stroke-dasharray'])
+  assert.ok(signs.length >= 2)
+  for (const { attributes } of signs) assert.equal(attributes.print, undefined)
+})
+
+test('a bend that two branches share stays part of the branch under it', async () => {
+  const shared = value(await compile('gitGraph:\ncommit\nbranch a\ncheckout a\ncommit\ncommit\ncheckout main\ncommit\n' +
+    'merge a\ncommit\ncheckout a\nmerge main'))
+  const roles = Object.values(shared.layouts).flatMap(({ picture }) => {
+    const lines = shapes(parseMarked(picture.svg, 0)).filter(({ attributes: a }) => a.print?.includes(':track:'))
+    // A bend is a line that doesn't come right after its band.
+    return lines.filter(({ attributes: a }, i) => a.print.startsWith('line:') && !lines[i - 1]?.attributes.print.startsWith('color:'))
+  }).map(({ attributes }) => attributes.print)
+  assert.ok(roles.length)
+  for (const role of roles) assert.match(role, /^line:track:fill\d$/)
 })
 
 test('a chart uses the chosen font and outlines while an explicit slice width wins', async () => {

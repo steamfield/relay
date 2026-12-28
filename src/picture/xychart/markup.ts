@@ -13,7 +13,7 @@ import type { captions } from './values.js'
 
 type Role = (name: string) => string
 
-function bar(face: Area, color: Area, fill: string, kind: 'bar-side' | 'bar-up' | 'sample') {
+function bar(face: Area, color: Area, fill: string, kind: 'bar-side' | 'bar-up') {
   const print = layers(kind, fill)
   return element('rect', { ...face, fill: 'face', print: print.face }) +
     element('rect', { ...color, fill, print: print.color }) +
@@ -64,7 +64,7 @@ export function printChart(data: Chart, plot: Plot, s: Scales, role: Role, bars:
   const entries = data.series.length < 2 ? [] : data.series.map(({ type }, i) => ({
     words: names[i],
     sample: type === 'line' ? track('M0,10L30,10', fills[i], 5) + dot(15, 10, 5, fills[i])
-      : bar({ x: 0, y: 0, width: 28, height: 20 }, { x: 4, y: 4, width: 28, height: 16 }, fills[i], 'sample'),
+      : bar({ x: 0, y: 0, width: 28, height: 20 }, { x: 4, y: 4, width: 28, height: 16 }, fills[i], kind),
   }))
   const legend = key(entries, 4, plot.outerHeight + 8, width - 8)
   return { body: body + legend.markup, height: plot.outerHeight + (entries.length ? legend.height + 18 : 0) }

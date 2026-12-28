@@ -64,17 +64,20 @@ export function dot(x: number, y: number, radius: number, fill: Role): string {
     element('circle', { ...circle, fill: 'none', print: print.line, stroke: 'stroke', 'stroke-width': 1.25 })
 }
 
+/** Draws the ink line of a track without its band, over what crosses it. */
+export function ink(d: string, fill: Role): string {
+  return element('path', { d, print: layers('track', fill).line, fill: 'none', stroke: 'stroke', 'stroke-width': 2 })
+}
+
 /**
  * Draws a line in ink over a band of its fill.
  *
  * @param d - A path as `parseMarked` reads it, with only `M`, `L`, `Q` and absolute places.
  */
 export function track(d: string, fill: Role, band = 6): string {
-  const print = layers('track', fill)
   return element('path', {
-    d, print: print.color, transform: 'translate(3,3)', fill: 'none', stroke: fill, 'stroke-width': band,
-  }) +
-    element('path', { d, print: print.line, fill: 'none', stroke: 'stroke', 'stroke-width': 2 })
+    d, print: layers('track', fill).color, transform: 'translate(3,3)', fill: 'none', stroke: fill, 'stroke-width': band,
+  }) + ink(d, fill)
 }
 
 const nameSize = 14
