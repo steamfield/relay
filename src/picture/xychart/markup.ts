@@ -2,7 +2,7 @@
 import { element, words } from '../drawing/elements.js'
 import { key } from '../drawing/key.js'
 import { pair } from '../drawing/path.js'
-import { dot, track, type Area } from '../drawing/print.js'
+import { dot, layers, track, type Area } from '../drawing/print.js'
 import { wordsOn } from '../drawing/roles.js'
 import { seriesNames } from '../series-names.js'
 import type { Bars } from './bars.js'
@@ -13,10 +13,11 @@ import type { captions } from './values.js'
 
 type Role = (name: string) => string
 
-function bar(face: Area, color: Area, fill: string) {
-  return element('rect', { ...face, fill: 'face' }) +
-    element('rect', { ...color, fill }) +
-    element('rect', { ...face, fill: 'none', stroke: 'stroke', 'stroke-width': 1.25 })
+function bar(face: Area, color: Area, fill: string, kind: 'bar-side' | 'bar-up' | 'sample') {
+  const print = layers(kind, fill)
+  return element('rect', { ...face, fill: 'face', print: print.face }) +
+    element('rect', { ...color, fill, print: print.color }) +
+    element('rect', { ...face, print: print.line, fill: 'none', stroke: 'stroke', 'stroke-width': 1.25 })
 }
 
 function axes(plot: Plot, s: Scales, role: Role, lying: boolean) {
@@ -42,7 +43,8 @@ function axes(plot: Plot, s: Scales, role: Role, lying: boolean) {
 export function printChart(data: Chart, plot: Plot, s: Scales, role: Role, bars: Bars, lines: Lines,
   labels: ReturnType<typeof captions>, width: number) {
   const fills = data.series.map((_, i) => role('plotColorPalette' + i))
-  let body = bars.map(b => bar(b.face, b.color, fills[b.id])).join('') + axes(plot, s, role, !!data.isLying)
+  const kind = data.isLying ? 'bar-side' : 'bar-up'
+  let body = bars.map(b => bar(b.face, b.color, fills[b.id], kind)).join('') + axes(plot, s, role, !!data.isLying)
   for (const { dots, id } of lines)
     if (dots.length > 1) body += track('M' + dots.map(p => pair(p.x, p.y)).join('L'), fills[id], 5)
   for (const { dots, id } of lines)
@@ -62,7 +64,7 @@ export function printChart(data: Chart, plot: Plot, s: Scales, role: Role, bars:
   const entries = data.series.length < 2 ? [] : data.series.map(({ type }, i) => ({
     words: names[i],
     sample: type === 'line' ? track('M0,10L30,10', fills[i], 5) + dot(15, 10, 5, fills[i])
-      : bar({ x: 0, y: 0, width: 28, height: 20 }, { x: 4, y: 4, width: 28, height: 16 }, fills[i]),
+      : bar({ x: 0, y: 0, width: 28, height: 20 }, { x: 4, y: 4, width: 28, height: 16 }, fills[i], 'sample'),
   }))
   const legend = key(entries, 4, plot.outerHeight + 8, width - 8)
   return { body: body + legend.markup, height: plot.outerHeight + (entries.length ? legend.height + 18 : 0) }

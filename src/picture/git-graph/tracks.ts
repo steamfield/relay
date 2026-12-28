@@ -63,7 +63,9 @@ function head(points: Point[]) {
 
 /** Prints the dotted connection from the original change to its copy. */
 export function dotted(d: string) {
-  return element('path', { d, fill: 'none', stroke: 'stroke', 'stroke-width': 1.5, 'stroke-dasharray': '2 4' })
+  return element('path', {
+    d, fill: 'none', stroke: 'stroke', 'stroke-width': 1.5, 'stroke-dasharray': '2 4', print: 'link',
+  })
 }
 
 function connections(nodes: Step[], captions: Caption[], turn: boolean, down: boolean) {
@@ -180,7 +182,9 @@ export function tracks(
     body += track(d, fill(lane))
     for (const previous of earlier) {
       for (const bend of sharedBends(previous, front))
-        body += element('path', { d: rounded(bend, 12), fill: 'none', stroke: 'stroke', 'stroke-width': 2 })
+        body += element('path', {
+          d: rounded(bend, 12), fill: 'none', stroke: 'stroke', 'stroke-width': 2, print: 'link',
+        })
     }
     behind.push(...front)
     earlier.push(points)

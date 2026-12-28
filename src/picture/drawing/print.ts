@@ -1,4 +1,5 @@
 /** Draws the shapes all pictures share, with their color out of register. DESIGN.md has the distances. */
+import type { ChartLayer } from '../../render/print.js'
 import { element, words } from './elements.js'
 import { pair } from './path.js'
 import { groundOf, wordsOn } from './roles.js'
@@ -15,14 +16,23 @@ export interface Area {
 /** How much of its fill a plate shows. `dark` is plate, for where a drawing starts. */
 export type PlateLook = 'filled' | 'edge' | 'dark'
 
+/** The three layers name the same shape and color, even when a layer hides that color. */
+export function layers(kind: ChartLayer['kind'], role: Role) {
+  const shape = kind + ':' + role
+  return { face: 'face:' + shape, color: 'color:' + shape, line: 'line:' + shape }
+}
+
 /** Draws the outline of a named thing, without its words. */
 export function plate(area: Area, fill: Role, look: PlateLook): string {
   const box = { ...area, rx: 3 }
+  const print = layers(look === 'filled' ? 'plate' : `plate-${look}`, fill)
   const face = look === 'dark' ? 'plate' : 'face'
   const stroke = look === 'dark' ? 'plateStroke' : 'stroke'
-  return element('rect', { ...box, fill: 'face' }) +
-    element('rect', { ...box, transform: 'translate(5,5)', fill }) +
-    element('rect', { ...box, fill: look === 'filled' ? 'none' : face, stroke, 'stroke-width': 1.25 })
+  return element('rect', { ...box, fill: 'face', print: print.face }) +
+    element('rect', { ...box, transform: 'translate(5,5)', fill, print: print.color }) +
+    element('rect', {
+      ...box, print: print.line, fill: look === 'filled' ? 'none' : face, stroke, 'stroke-width': 1.25,
+    })
 }
 
 /** How the name on a plate looks. Its color is a role. */
@@ -47,10 +57,11 @@ export function wordsOnPlate(fill: Role, look: PlateLook): Role {
 
 /** Draws a round mark around its middle. */
 export function dot(x: number, y: number, radius: number, fill: Role): string {
+  const print = layers('dot', fill)
   const circle = { cx: x, cy: y, r: radius }
-  return element('circle', { ...circle, fill: 'face' }) +
-    element('circle', { ...circle, fill, transform: 'translate(3,3)' }) +
-    element('circle', { ...circle, fill: 'none', stroke: 'stroke', 'stroke-width': 1.25 })
+  return element('circle', { ...circle, fill: 'face', print: print.face }) +
+    element('circle', { ...circle, fill, print: print.color, transform: 'translate(3,3)' }) +
+    element('circle', { ...circle, fill: 'none', print: print.line, stroke: 'stroke', 'stroke-width': 1.25 })
 }
 
 /**
@@ -59,8 +70,11 @@ export function dot(x: number, y: number, radius: number, fill: Role): string {
  * @param d - A path as `parseMarked` reads it, with only `M`, `L`, `Q` and absolute places.
  */
 export function track(d: string, fill: Role, band = 6): string {
-  return element('path', { d, transform: 'translate(3,3)', fill: 'none', stroke: fill, 'stroke-width': band }) +
-    element('path', { d, fill: 'none', stroke: 'stroke', 'stroke-width': 2 })
+  const print = layers('track', fill)
+  return element('path', {
+    d, print: print.color, transform: 'translate(3,3)', fill: 'none', stroke: fill, 'stroke-width': band,
+  }) +
+    element('path', { d, print: print.line, fill: 'none', stroke: 'stroke', 'stroke-width': 2 })
 }
 
 const nameSize = 14
@@ -78,8 +92,12 @@ export function section(
   area: Area, fill: Role, name: readonly string[], nameX?: number,
 ): { ground: string; outline: string } {
   const box = { ...area, rx: 3 }
-  const ground = element('rect', { ...box, fill: groundOf(fill), transform: 'translate(5,5)' })
-  const outline = element('rect', { ...box, fill: 'none', stroke: 'stroke', 'stroke-width': 1.25 }) +
+  const color = groundOf(fill)
+  const print = layers('area', color)
+  const ground = element('rect', { ...box, fill: color, transform: 'translate(5,5)', print: print.color })
+  const outline = element('rect', {
+    ...box, print: print.line, fill: 'none', stroke: 'stroke', 'stroke-width': 1.25,
+  }) +
     words(name, nameX ?? area.x + 12, area.y + 22, { color: 'heading', size: nameSize, weight: 500 })
   return { ground, outline }
 }
@@ -96,6 +114,7 @@ export function arrowhead(
   // Forced colors take away every fill but stroke's, and give an edge of no width one that can be seen.
   const edge = color === 'stroke' ? {} : { stroke: color, 'stroke-width': 0 }
   return element('path', {
-    d: 'M0,0L-9,-5L-9,5Z', fill: color, ...edge, transform: `translate(${pair(x, y)}) rotate(${angle})`,
+    d: 'M0,0L-9,-5L-9,5Z', fill: color, ...edge, print: 'head',
+    transform: `translate(${pair(x, y)}) rotate(${angle})`,
   })
 }

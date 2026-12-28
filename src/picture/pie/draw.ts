@@ -2,6 +2,7 @@
 import type { DrawPicture } from '../drawing/contract.js'
 import { drawingOf, element, words } from '../drawing/elements.js'
 import { pair } from '../drawing/path.js'
+import { layers } from '../drawing/print.js'
 import { rolesOf } from '../drawing/roles.js'
 import { pieLayout } from './layout.js'
 
@@ -30,10 +31,11 @@ function legend(layout: Layout, fills: string[], color: string, stroke: string) 
   const { x, key } = layout
   return key.rows.map((row, i) => {
     const y = layout.y + row.y
+    const print = layers('sample', fills[i])
     const sample = { x, y, width: 30, height: 20 }
-    return element('rect', { ...sample, fill: 'face' }) +
-      element('rect', { ...sample, fill: fills[i], transform: 'translate(4,4)' }) +
-      element('rect', { ...sample, fill: 'none', stroke, 'stroke-width': 1.25 }) +
+    return element('rect', { ...sample, fill: 'face', print: print.face }) +
+      element('rect', { ...sample, fill: fills[i], print: print.color, transform: 'translate(4,4)' }) +
+      element('rect', { ...sample, fill: 'none', print: print.line, stroke, 'stroke-width': 1.25 }) +
       words(row.lines.filter(Boolean), x + 48, y + 15, { color, size: 15, weight: 600 }) +
       (row.percent ? words([row.percent], x + 48 + row.after, y + 15 + (row.lines.length - 1) * 19.5, { color, size: 15 }) : '') +
       (row.value ? words([row.value], x + key.width, y + 15, { color, size: 14, anchor: 'end' }) : '')
@@ -58,11 +60,13 @@ export const drawPie: DrawPicture = (picture, column) => {
   let shares = ''
   for (const [i, slice] of slices.entries()) {
     if (!slice.visible) continue
+    const print = layers('slice', fills[i])
     const d = wedge(layout, slice)
-    faces += element('path', { d, fill: 'face' })
-    colors += element('path', { d, fill: fills[i], transform: 'translate(6,6)' })
+    faces += element('path', { d, fill: 'face', print: print.face })
+    colors += element('path', { d, fill: fills[i], print: print.color, transform: 'translate(6,6)' })
     outlines += element('path', {
-      d, fill: 'none', stroke, 'stroke-width': Number(options.pieStrokeWidth ?? 1.25), 'stroke-linejoin': 'round',
+      d, print: print.line, fill: 'none', stroke,
+      'stroke-width': Number(options.pieStrokeWidth ?? 1.25), 'stroke-linejoin': 'round',
     })
     const label = slice.label
     if (label) shares += words([label.percent], cx + slice.dx + label.x, cy + slice.dy + label.y + 5,

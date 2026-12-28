@@ -11,7 +11,7 @@ export function markup(picture: Picture, places: Place[]) {
   const role = rolesOf(picture)
   const dark = !picture.own.some(({ name }) => name === 'git0' || name === 'gitBranchLabel0')
   const links = places.slice(1).map(({ link }) => element('path', {
-    d: rounded(link, 8), fill: 'none', stroke: 'stroke', 'stroke-width': 1.5,
+    d: rounded(link, 8), fill: 'none', stroke: 'stroke', 'stroke-width': 1.5, print: 'link',
   }))
   const plates = places.map(({ topic, link, ...area }) => {
     const { depth, scale, lines, size, weight } = topic
