@@ -82,6 +82,12 @@ for (const name of [
         /dist\/((render|payload)\/(sequence|state|structure|tables|rows|relation|gantt|plan)|table-words\.js$|plan-)/,
         `${name} carries another type of diagram through ${file}`,
       )
+      // A theme's print and the numbers of its choices come with the first figure that has a look.
+      assert.doesNotMatch(
+        file,
+        /dist\/render\/prints\/(?!offset\.js$)/,
+        `${name} carries the print of a theme through ${file}`,
+      )
       assert.doesNotMatch(file, /dist\/story\/state/, `${name} carries the rules of state stories through ${file}`)
     }
     if (['payload', 'story', 'render'].includes(name))
