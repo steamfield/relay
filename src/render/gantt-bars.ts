@@ -1,7 +1,6 @@
 /** Draws what stands on a plan's strips: bars, diamonds, days off and the lines of markers. */
 import type { Geometry, PlanGeometry, Point, Rect, Task } from '../contract.js'
 import { marks } from './glyphs.js'
-import { offset } from './grounds.js'
 import { fill, stroke, type Color, type Plates } from './plates.js'
 
 /** Where something is. The bars and strips of a plan have no IDs of their own. */
@@ -13,6 +12,9 @@ const capHeight = 10
 const underName = 6
 /** Space above a section heading's baseline for its letters and a small gap. */
 const aboveHeading = 16
+
+/** How far the color of a bar under way slips out from under its outline. */
+export const barSlip = 4
 
 /** Whether each name stands above its strip, as on a phone, instead of beside it. */
 export const isStacked = ({ rows }: PlanGeometry) => rows[0].when.anchor === 'start'
@@ -26,20 +28,32 @@ function diamond({ x, y, w, h }: Place, color: Color) {
   return `<path d="M${x} ${middle}L${center} ${y}L${x + w} ${middle}L${center} ${y + h}Z" ${fill(color)}/>`
 }
 
-function bar({ status, critical }: Pick<Task, 'status' | 'critical'>, { x, y, w, h }: Place, p: Plates['ordinary']) {
-  const shape = `x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(4, w / 2)}"`
-  const line = (color: Color) => `${stroke(color)} stroke-width="${critical ? 3 : 1.25}"`
-  if (status === 'active') return offset('rect', shape, 4, p.action, p.face, line(p.action), true)
-  return `<rect ${shape} ${fill(status === 'done' ? p.tint : p.face)} ${line(p.stroke)}/>`
+function bar({ status, critical }: Pick<Task, 'status' | 'critical'>, box: Place, { ordinary: p, look }: Plates) {
+  const { x, y, w, h } = box
+  const { print, ground, corner, line } = look
+  const active = status === 'active'
+  const drawn = print.draw({
+    tag: 'rect',
+    geometry: `x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(corner.part, w / 2)}"`,
+    box, size: 'bar', by: barSlip,
+    color: active ? p.action : undefined,
+    current: active,
+    face: status === 'done' ? p.tint : p.face,
+    line: { color: active ? p.action : p.stroke, weight: critical ? line.critical : line.rest },
+    edge: true,
+  }, ground)
+  // The face a page looks for in a plan is the whole row. A plain bar isn't one.
+  return active ? drawn : drawn.replace(' class="face"', '')
 }
 
 /** Draws one task's bar or diamond, and its check when it's done. */
 export function taskMark(
   task: Pick<Task, 'status' | 'critical' | 'milestone'>,
   row: { bar: Place; check?: Point },
-  p: Plates['ordinary'],
+  plates: Plates,
 ): string {
-  const mark = task.milestone ? diamond(row.bar, p.stroke) : bar(task, row.bar, p)
+  const p = plates.ordinary
+  const mark = task.milestone ? diamond(row.bar, p.stroke) : bar(task, row.bar, plates)
   return mark + (row.check ? check(row.check.x, row.check.y, p.done) : '')
 }
 
@@ -80,10 +94,10 @@ export function wideLines(plan: PlanGeometry, groups: Geometry['groups'], p: Pla
 }
 
 /** Draws the paper a bar stands on, with its days off. When names are above the strips, so are the time lines. */
-export function stripGround({ x, y, w, h }: Place, plan: PlanGeometry, p: Plates['ordinary']): string {
+export function stripGround({ x, y, w, h }: Place, plan: PlanGeometry, { ordinary: p, look }: Plates): string {
   const off = plan.off.map((days) => `<rect x="${days.x}" y="${y}" width="${days.w}" height="${h}" ${fill(p.tint)}/>`)
   return (
-    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" ${fill(p.paper)}/>` +
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${look.corner.sample}" ${fill(p.paper)}/>` +
     off.join('') +
     (isStacked(plan) ? timeLines(plan, y + h, p, y) : '')
   )

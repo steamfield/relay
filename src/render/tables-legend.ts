@@ -2,10 +2,9 @@
 import { endsOf, type Diagram, type Edge } from '../contract.js'
 import { messageLine } from '../outline.js'
 import { keyMeanings, lineMeanings, memberMeanings, relationWords, visibilities } from '../table-words.js'
-import { offset } from './grounds.js'
 import { text } from './text.js'
 import { authorEntry, wrap } from './legend.js'
-import { fill, stroke, type Plates } from './plates.js'
+import { fill, type Color, type Plates } from './plates.js'
 import { relationEnd, relationGap, relationLine } from './relation-ends.js'
 import { keyMark, memberStyle, visibilityMark, visibleRows } from './rows.js'
 
@@ -46,21 +45,33 @@ function keyEntries(view: Diagram, layout: 'wide' | 'compact', p: Plates['ordina
   }))
 }
 
+/** A small table or class, 30 by 20 px. */
+function tableSample({ ordinary: p, look: { print, ground, corner, line } }: Plates, color?: Color) {
+  return print.draw({
+    tag: 'rect', geometry: `width="30" height="20" rx="${corner.sample}"`, box: { x: 0, y: 0, w: 30, h: 20 },
+    size: 'sample', by: 4, color, face: p.face, line: { color: p.stroke, weight: line.rest }, edge: true,
+  }, ground)
+}
+
 /** A dashed line needs explaining only beside a solid one. */
-function lineEntries({ edges }: Diagram, p: Plates['ordinary']): Entry[] {
+function lineEntries({ edges }: Diagram, plates: Plates): Entry[] {
+  const { ordinary: p, look } = plates
   const used = new Set<Edge['style']>(edges.map(({ style }) => style))
   if (!used.has('solid')) return []
   return (['solid', 'dotted'] as const).filter((style) => used.has(style)).map((style) => ({
-    sample: relationLine('M0 10H30', style, p.stroke), words: lineMeanings[style], wordsAt: 40, room: lineRoom[style],
+    sample: relationLine('M0 10H30', style, p.stroke, look.link), words: lineMeanings[style], wordsAt: 40,
+    room: lineRoom[style],
   }))
 }
 
-function memberEntries(view: Diagram, layout: 'wide' | 'compact', p: Plates['ordinary']): Entry[] {
+function memberEntries(view: Diagram, layout: 'wide' | 'compact', plates: Plates): Entry[] {
+  const { ordinary: p, look } = plates
   const rows = drawnRows(view, layout)
   const hasPlate = view.layouts[layout].boxes.some(({ sections = [] }) => sections.some(({ plate }) => plate))
   const plate =
-    `<rect width="30" height="20" rx="3" ${fill(p.face)} ${stroke(p.stroke)} stroke-width="1.25"/>` +
-    `<rect x="3" y="8" width="24" height="9" rx="1" ${fill(p.tint)}/>`
+    // Only a part has a face that a page looks for.
+    tableSample(plates).replace(' class="face"', '') +
+    `<rect x="3" y="8" width="24" height="9" rx="${look.corner.row / 2}" ${fill(p.tint)}/>`
   const marks = (['public', 'private', 'protected', 'package'] as const)
     .filter((visibility) => rows.some((row) => row.visibility === visibility))
     .map((visibility) => ({
@@ -76,7 +87,8 @@ function memberEntries(view: Diagram, layout: 'wide' | 'compact', p: Plates['ord
 }
 
 /** Names each mark that has no words of Relay's on its link. Its end is on the right, so it reads the same way. */
-function relationEntries({ edges }: Diagram, p: Plates['ordinary']): Entry[] {
+function relationEntries({ edges }: Diagram, plates: Plates): Entry[] {
+  const { ordinary: p, look } = plates
   const unnamed = edges.filter(({ relation }) => !relation).flatMap((edge) => {
     const { from, to } = endsOf(edge)
     return [from, to].map((end) => ({ end, style: edge.style }))
@@ -87,29 +99,27 @@ function relationEntries({ edges }: Diagram, p: Plates['ordinary']): Entry[] {
       const words = relationWords[end][style]
       // A diamond says the same with either line.
       if (found.has(words) || !unnamed.some((mark) => mark.end === end && mark.style === style)) continue
-      const line = relationLine(`M0 10H${30 - relationGap(end)}`, style, p.stroke)
-      const tip = relationEnd(end, { x: 30, y: 10 }, { x: 0, y: 10 }, p)
+      const line = relationLine(`M0 10H${30 - relationGap(end)}`, style, p.stroke, look.link)
+      const tip = relationEnd(end, { x: 30, y: 10 }, { x: 0, y: 10 }, plates)
       found.set(words, { sample: line + tip, words, wordsAt: 40, room: relationRoom[end][style] })
     }
   return [...found.values()]
 }
 
-function entriesOf(view: Diagram, layout: 'wide' | 'compact', p: Plates['ordinary']) {
-  if (view.type === 'class') return [...memberEntries(view, layout, p), ...relationEntries(view, p)]
-  const entries = [...keyEntries(view, layout, p), ...lineEntries(view, p)]
-  if (view.nodes.some((n) => !n.paint?.fill)) {
-    const line = `${stroke(p.stroke)} stroke-width="1.25"`
-    const sample = offset('rect', 'width="30" height="20" rx="3"', 4, p.store, p.face, line, true)
-    entries.unshift({ sample, words: 'keeps data', wordsAt: 40, room: 70 })
-  }
+function entriesOf(view: Diagram, layout: 'wide' | 'compact', plates: Plates) {
+  if (view.type === 'class') return [...memberEntries(view, layout, plates), ...relationEntries(view, plates)]
+  const entries = [...keyEntries(view, layout, plates.ordinary), ...lineEntries(view, plates)]
+  if (view.nodes.some((n) => !n.paint?.fill))
+    entries.unshift({ sample: tableSample(plates, plates.ordinary.store), words: 'keeps data', wordsAt: 40, room: 70 })
   return entries
 }
 
 /** Lists only what this drawing uses. The words at each end of a link between tables already explain its marks. */
 export function tablesLegend(
-  view: Diagram, layout: 'wide' | 'compact', { ordinary: p }: Plates, left: number, top: number, width: number,
+  view: Diagram, layout: 'wide' | 'compact', plates: Plates, left: number, top: number, width: number,
 ): { markup: string; height: number } {
-  const shown = entriesOf(view, layout, p)
+  const p = plates.ordinary
+  const shown = entriesOf(view, layout, plates)
   const colors = view.legend ?? []
   if (!shown.length && !colors.length) return { markup: '', height: 0 }
   // It starts under the left edge of the first part.

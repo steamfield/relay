@@ -81,12 +81,12 @@ function nameStart(rows: Row[]) {
 const pitch = 22
 const aboveBaseline = 15
 
-function rowPlate(width: number, y: number, h: number, color: Color) {
-  return `<rect x="${plateInset}" y="${y}" width="${width}" height="${h}" rx="2" ${fill(color)}/>`
+function rowPlate(width: number, y: number, h: number, corner: number, color: Color) {
+  return `<rect x="${plateInset}" y="${y}" width="${width}" height="${h}" rx="${corner}" ${fill(color)}/>`
 }
 
 /** Consecutive key fields share a plate, including any lines below their names. */
-function keyPlates(fields: Row[], rows: PlacedRow[], width: number, color: Color) {
+function keyPlates(fields: Row[], rows: PlacedRow[], width: number, corner: number, color: Color) {
   let markup = ''
   for (let i = 0; i < rows.length; i++) {
     if (!fields[i].keys?.length) continue
@@ -96,20 +96,25 @@ function keyPlates(fields: Row[], rows: PlacedRow[], width: number, color: Color
     const bottom = last.typeY === undefined
       ? last.y + last.lines.length * pitch
       : last.typeY + last.type!.length * pitch
-    markup += rowPlate(width, first - aboveBaseline, bottom - first, color)
+    markup += rowPlate(width, first - aboveBaseline, bottom - first, corner, color)
   }
   return markup
 }
 
-/** Draws the visible rows, keeping Relay's inks on key and method plates. */
-export function sectionRows(n: Part, box: Box, onFace: RowInks, onPlate: RowInks, tint: Color) {
+/**
+ * Draws the visible rows, keeping Relay's inks on key and method plates.
+ * @param corner - The radius of a plate.
+ */
+export function sectionRows(n: Part, box: Box, onFace: RowInks, onPlate: RowInks, tint: Color, corner: number) {
   const place = { nameX: nameStart(visibleRows(n, box)), typeX: box.w - inset }
   const width = box.w - 2 * plateInset
   const onGround = { ...place, ...onPlate }
   return (box.sections ?? []).map(({ plate, rows, more }, i) => {
     const fields = n.sections![i].rows
     const look = plate ? onGround : { ...place, ...onFace }
-    const ground = plate ? rowPlate(width, plate.y, plate.h, tint) : keyPlates(fields, rows, width, tint)
+    const ground = plate
+      ? rowPlate(width, plate.y, plate.h, corner, tint)
+      : keyPlates(fields, rows, width, corner, tint)
     const content = rows.map((placed, j) => {
       const field = fields[j]
       return drawRow(field, placed, field.keys?.length ? onGround : look)

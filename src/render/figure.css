@@ -42,7 +42,7 @@
   display: none;
 }
 .relay-map text {
-  font-family: system-ui, sans-serif;
+  font-family: var(--relay-font, system-ui, sans-serif);
   font-kerning: none;
   font-variant-ligatures: none;
   white-space: pre;
@@ -221,17 +221,17 @@
 .relay-section {
   position: relative;
   isolation: isolate;
-  border-radius: 7px;
-  outline: 1px solid var(--relay-border);
-  outline-offset: -1px;
+  border-radius: var(--relay-frame-radius, 7px);
+  outline: var(--relay-frame-line, 1px) solid var(--relay-border);
+  outline-offset: calc(-1 * var(--relay-frame-line, 1px));
 }
 .relay-section::before {
   content: '';
   position: absolute;
   z-index: -1;
-  inset: 6px -6px -6px 6px;
-  border-radius: 7px;
-  background: var(--relay-work-ground);
+  inset: var(--relay-frame-inset, 6px -6px -6px 6px);
+  border-radius: var(--relay-frame-radius, 7px);
+  background: var(--relay-frame-fill, var(--relay-work-ground));
 }
 .relay-section summary {
   display: block;
