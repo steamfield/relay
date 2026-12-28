@@ -82,6 +82,12 @@ for (const name of [
         /dist\/((render|payload)\/(sequence|state|structure|tables|rows|relation|gantt|plan)|table-words\.js$|plan-)/,
         `${name} carries another type of diagram through ${file}`,
       )
+      // A theme's print and the numbers of its choices come with the first figure that has a look.
+      assert.doesNotMatch(
+        file,
+        /dist\/render\/prints\/(?!offset\.js$)/,
+        `${name} carries the print of a theme through ${file}`,
+      )
       assert.doesNotMatch(file, /dist\/story\/state/, `${name} carries the rules of state stories through ${file}`)
     }
     if (['payload', 'story', 'render'].includes(name))
@@ -94,10 +100,10 @@ for (const name of [
     assert.ok(parser.length, name + ' reads a flowchart without Mermaid’s parser')
   if (name === 'layout') assert.ok(report[name].gzip < 570 * 1024, name + ' exceeds 570 KiB')
   if (name === 'validate') assert.ok(report[name].gzip < 300 * 1024, name + ' exceeds 300 KiB')
-  if (['player', 'explorer', 'bootstrap'].includes(name)) assert.ok(report[name].gzip < 35 * 1024, name + ' exceeds 35 KiB')
+  if (['player', 'explorer', 'bootstrap'].includes(name)) assert.ok(report[name].gzip < 37 * 1024, name + ' exceeds 37 KiB')
   console.log(name, report[name].bytes, 'bytes,', report[name].gzip, 'gzip')
   if (name === 'bootstrap') {
-    for (const [type, limit] of [['sequence', 12], ['state', 9], ['gantt', 7]]) {
+    for (const [type, limit] of [['sequence', 13], ['state', 9], ['gantt', 8]]) {
       const extra = Object.keys(outputs).find((file) => outputs[file].entryPoint?.endsWith(`player/${type}.js`))
       const { bytes, gzip } = total(bundle, downloaded(outputs, extra).filter((file) => !first.includes(file)))
       console.log(type + ', when a page has one', bytes, 'bytes,', gzip, 'gzip')

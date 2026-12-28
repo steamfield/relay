@@ -9,27 +9,29 @@ import './style.css'
 const get = (id) => document.getElementById(id)
 const main = document.querySelector('main')
 const files = get('files')
-const theme = get('theme')
+const modeButton = get('theme')
 const api = connect(location.hash)
 let file, conflict, saving, switching, reading, pending, failedSave
 const editor = mountPlayground(main, {
   worker: () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }),
   onSave: save,
-  changeTheme,
+  // `relay preview --theme` writes it on the page.
+  theme: document.documentElement.dataset.theme,
+  changeMode,
   onChange() {
     if (conflict && conflict.markdown === editor.text()) return accept(conflict)
     controls()
   },
 })
 
-function changeTheme() {
-  const dark = theme.ariaPressed !== 'true'
-  theme.ariaPressed = String(dark)
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-  return editor.setTheme(document.documentElement.dataset.theme)
+function changeMode() {
+  const dark = modeButton.ariaPressed !== 'true'
+  modeButton.ariaPressed = String(dark)
+  document.documentElement.dataset.mode = dark ? 'dark' : 'light'
+  return editor.setMode(document.documentElement.dataset.mode)
 }
-theme.onclick = changeTheme
-if (matchMedia('(prefers-color-scheme: dark)').matches) changeTheme()
+modeButton.onclick = changeMode
+if (matchMedia('(prefers-color-scheme: dark)').matches) changeMode()
 
 function problem(message) {
   get('problem').hidden = !message

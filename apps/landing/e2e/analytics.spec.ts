@@ -34,6 +34,8 @@ let build: Build;
 
 // A phone sends the same events, so these cases run once, on the desktop.
 test.describe("a build with a key", { tag: "@desktop" }, () => {
+  // One worker takes them all, because each worker would make a build of its own.
+  test.describe.configure({ mode: "default" });
   // PostHog drops events from a browser that says it's automated.
   test.use({ userAgent: devices["Desktop Chrome"].userAgent });
 

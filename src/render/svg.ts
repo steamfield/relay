@@ -1,6 +1,7 @@
 import { repainted, type HostColors } from '../color/author.js'
-import { finish, type Colors } from '../color/roles.js'
-import { readOptions } from '../read-options.js'
+import type { Colors } from '../color/roles.js'
+import type { Theme } from '../theme/index.js'
+import { drawingOptions, readTheme } from '../theme/read.js'
 import { failure, success, type Diagram, type Result } from '../contract.js'
 import { outcome, type Frame } from '../story/index.js'
 import { validateScene } from '../payload/index.js'
@@ -10,12 +11,14 @@ import { type Palette } from '../color/ink.js'
 import { escape } from './text.js'
 import { plans } from './gantt.js'
 import { pictures } from './picture.js'
+import { allPrints } from './prints/all.js'
 import { conversation } from './sequence.js'
 import { stillNames } from './sequence-still.js'
 import { states } from './state.js'
 import { tables } from './tables.js'
+import { behindJobs } from './behind.js'
 
-export type SvgOptions = { layout?: 'wide' | 'compact'; theme?: 'light' | 'dark'; step?: string; colors?: Colors }
+export type SvgOptions = { layout?: 'wide' | 'compact'; mode?: 'light' | 'dark'; step?: string; theme?: Theme; colors?: Colors }
 
 /** How to draw every type. */
 export const types: Record<string, Draw> = {
@@ -42,7 +45,7 @@ export function forDrawing(input: Diagram, colors?: HostColors) {
     const isPicture = picture && (!!picture.get || picture.value !== undefined)
     const checked = isPicture ? validateScene(input) : success(input)
     if (!checked.ok) return checked
-    return success(repainted(checked.value, colors))
+    return success(repainted(checked.value, colors, behindJobs))
   } catch (cause) {
     return failure('E_PAYLOAD', 'Could not read the diagram’s colors.', 'Recompile the graph.', { cause })
   }
@@ -53,10 +56,10 @@ export function forDrawing(input: Diagram, colors?: HostColors) {
  * Use prepareDocument or renderSheet for color warnings.
  */
 export function renderSvg(input: Diagram, options: SvgOptions = {}): Result<string> {
-  const read = readOptions(options, ['theme', 'step', 'layout', 'colors'])
+  const read = drawingOptions(options, ['mode', 'step', 'layout', 'colors', 'theme'])
   if (!read.ok) return read
-  const { colors, ...settings } = read.value
-  const checked = colors === undefined ? success(undefined) : finish(colors)
+  const { theme, colors, ...settings } = read.value
+  const checked = theme === undefined && colors === undefined ? success(undefined) : readTheme(theme, colors)
   if (!checked.ok) return checked
   const ready = forDrawing(input, checked.value)
   return ready.ok ? still(ready.value.scene, settings, checked.value?.palette) : ready
@@ -65,18 +68,18 @@ export function renderSvg(input: Diagram, options: SvgOptions = {}): Result<stri
 /** Draw one still with the palette prepared for this export or the whole sheet. */
 export function still(
   input: Diagram,
-  { layout = 'wide', theme = 'light', step }: Omit<SvgOptions, 'colors'>,
+  { layout = 'wide', mode = 'light', step }: Omit<SvgOptions, 'colors' | 'theme'>,
   palette?: Palette,
 ): Result<string> {
-  if ((layout !== 'wide' && layout !== 'compact') || (theme !== 'light' && theme !== 'dark'))
-    return failure('E_INPUT', 'Unknown SVG layout or theme.', 'Use wide or compact and light or dark.')
+  if ((layout !== 'wide' && layout !== 'compact') || (mode !== 'light' && mode !== 'dark'))
+    return failure('E_INPUT', 'Unknown SVG layout or mode.', 'Use wide or compact and light or dark.')
   const scene = validateScene(input)
   if (!scene.ok) return scene
   const view = palette ? { ...scene.value, palette } : scene.value
   const frame = outcome(view, step)
   if (!frame.ok) return frame
   try {
-    return success(drawing(types, stillNames(view, frame.value), frame.value, layout, theme, undefined, descriptionOf(view, frame.value)))
+    return success(drawing(types, allPrints, stillNames(view, frame.value), frame.value, layout, mode, undefined, descriptionOf(view, frame.value)))
   } catch (cause) {
     return failure('E_PAYLOAD', 'The prepared drawing is inconsistent.', 'Recompile the graph.', { cause })
   }

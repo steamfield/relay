@@ -7,26 +7,30 @@ import { renderMarkdown } from '@steamfield/relay/reader'
 import { validateDocument } from '@steamfield/relay/validate'
 import { parse } from '@steamfield/relay/source'
 import { prose } from '../../../dist/reader/prose.mjs'
+import { drawWith, settingOf } from './look.mjs'
 import { cursorTarget, revised } from './protocol.mjs'
+import { withFonts } from './sheet-fonts.mjs'
 
 const reading = { instanceId: 'editor', plain: 'warn' }
 const refusal = ({ message, repair }) => ({ refused: message + ' ' + repair })
 
-const aboutColors = ({ location }) => !!location?.startsWith('colors')
-/** Says which setting a problem with the colors comes from. */
-const named = (item) => (aboutColors(item) ? { ...item, message: 'Check relay.colors. ' + item.message } : item)
+/** Says which setting a problem comes from. */
+function named(item) {
+  const setting = settingOf(item)
+  return setting ? { ...item, message: `Check relay.${setting}. ${item.message}` } : item
+}
 
-/** An invalid setting belongs to the editor. The document can still be drawn in Relay's colors. */
-async function withColors(colors, draw) {
-  const result = await draw(colors)
-  if (result.ok || !aboutColors(result.diagnostics[0])) return { result, warnings: [] }
-  const { message, repair, location, code } = result.diagnostics[0]
-  const warning = named({ code, location, severity: 'warning', message, repair })
-  return { result: await draw(undefined), warnings: [warning] }
+/** A setting that was left out, as a warning above the drawing. */
+function refusedSetting({ code, location, message, repair }) {
+  // For `dark`, Relay says how to set the mode. Here the mode is the editor's own.
+  const text = location === 'theme' && repair.includes('Choose')
+    ? { message: 'Relay has no theme with this name.', repair: repair.slice(repair.indexOf('Choose')) }
+    : { message, repair }
+  return named({ code, location, severity: 'warning', ...text })
 }
 
 /** Keep unsupported Mermaid types beside their source, out of the editor's Problems list. */
-function previewHtml({ document, roots, diagnostics, html }, theme) {
+function previewHtml({ document, roots, diagnostics, html }, mode) {
   const notes = []
   for (const [index, block] of document.blocks.entries()) {
     if (block.disposition !== 'preserve') continue
@@ -36,43 +40,45 @@ function previewHtml({ document, roots, diagnostics, html }, theme) {
   }
   if (!notes.length) return html
   const palette = roots[0]?.views[0].scene.palette
-  return prose(document, roots, [...diagnostics, ...notes], { theme, palette })
+  return prose(document, roots, [...diagnostics, ...notes], { mode, palette })
 }
 
-async function problems({ text, width }) {
-  const prepared = await prepareDocument(text, { plain: 'warn', width })
-  if (prepared.ok) return { findings: prepared.value.report.diagnostics }
-  return { findings: prepared.diagnostics.map(({ cause, ...item }) => item) }
-}
-
-async function preview({ text, theme, width, colors }) {
-  const { result, warnings } = await withColors(colors, (colors) =>
-    renderMarkdown(text, { ...reading, theme, width, colors }),
+async function problems({ text, width, theme, colors }) {
+  const { result } = await drawWith({ theme, colors }, (look) =>
+    prepareDocument(text, { plain: 'warn', width, ...look }),
   )
+  const findings = result.ok ? result.value.report.diagnostics : result.diagnostics.map(({ cause, ...item }) => item)
+  return { findings: findings.filter((item) => !settingOf(item)) }
+}
+
+function article({ text, mode, width, theme, colors }) {
+  return drawWith({ theme, colors }, (look) => renderMarkdown(text, { ...reading, mode, width, ...look }))
+}
+
+async function preview(request) {
+  const { result, refused } = await article(request)
   if (!result.ok) return { findings: result.diagnostics.map(({ cause, ...item }) => item) }
   const { roots, report, document } = result.value
-  const html = previewHtml(result.value, theme)
+  const html = previewHtml(result.value, request.mode)
   const views = roots.map((root) =>
     root.views.map(({ range, scene }) => {
       const parsed = document.roots.flatMap((r) => r.views).find((v) => v.range.start === range.start)
       return { range, scene, declaration: parsed?.pathRange ?? range }
     }),
   )
-  return { html, views, findings: [...warnings, ...report.diagnostics.map(named)] }
+  return { html, views, findings: [...refused.map(refusedSetting), ...report.diagnostics.map(named)] }
 }
 
-async function sheet({ text, theme, width, colors }) {
-  const result = await renderMarkdown(text, { ...reading, theme, width })
+async function sheet(request) {
+  const { result, refused } = await article(request)
   if (!result.ok) return refusal(result.diagnostics[0])
   const { roots, report } = result.value
-  const findings = report.diagnostics
+  const findings = [...refused.map(refusedSetting), ...report.diagnostics.map(named)]
   // With nothing drawn, the page would say the document has no diagrams, which is false if one is broken.
   if (!roots.length && findings.length) return { findings }
-  const { result: page, warnings } = await withColors(colors, (colors) =>
-    renderSheet(roots, { theme, column: width, colors }),
-  )
+  const page = renderSheet(roots, { mode: request.mode, column: request.width })
   if (!page.ok) return refusal(page.diagnostics[0])
-  return { page: page.value.html, findings: [...warnings, ...page.value.warnings.map(named), ...findings] }
+  return { page: withFonts(page.value.html), findings }
 }
 
 function missingId(document, offset, partHint) {

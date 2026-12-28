@@ -5,6 +5,7 @@ import type { Diagram, Moment, SequenceGeometry, SequenceItem } from '../contrac
 import { messageLine } from '../outline.js'
 import { marks } from './glyphs.js'
 import { dark, light, type Ink } from '../color/ink.js'
+import type { DrawnLook } from './look.js'
 import { escape } from './text.js'
 import { fill, stroke, type Color, type Plates } from './plates.js'
 
@@ -30,7 +31,7 @@ function faded(p: Ink, base: Ink, line: string, words: string) {
   return { line: stroke, words: target }
 }
 
-/** Keeps both modes on the mark so changing theme doesn't need another drawing. */
+/** Keeps both modes on the mark so changing mode doesn't need another drawing. */
 export function quietInks(view: Diagram, p: Pens): Quiet {
   const palette = view.palette ?? { light, dark }
   const day = faded(palette.light, light, '#b3bdb8', '#6a7772')
@@ -43,7 +44,10 @@ export function quietInks(view: Diagram, p: Pens): Quiet {
   return { line: quiet('line'), words: quiet('words') }
 }
 
-function stateLabel({ x, y, w, h, lines }: Label, item: StateItem, face: Color, line: Color, ink: Color) {
+function stateLabel(
+  { x, y, w, h, lines }: Label, item: StateItem, { print, ground, corner, line }: DrawnLook,
+  face: Color, color: Color, ink: Color,
+) {
   const solid = item.state === 'waiting' || item.state === 'running'
   const icon = `<path transform="translate(${x + 9} ${y + 7})" d="${marks[item.state]}" ` +
     `${solid ? '' : 'fill="none" '}${stroke(ink)} stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>`
@@ -55,20 +59,25 @@ function stateLabel({ x, y, w, h, lines }: Label, item: StateItem, face: Color, 
     return `<text x="${x + 26}" y="${y + 17.5 + i * messageLine}" font-size="13" font-weight="${weight}" ` +
       `${fill(ink)}>${body}</text>`
   })
-  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" ` +
-    `${fill(face)} ${stroke(line)} stroke-width="1.25"/><g ${fill(ink)}>${icon}</g>` + words.join('')
+  const plate = print.draw({
+    tag: 'rect', geometry: `x="${x}" y="${y}" width="${w}" height="${h}" rx="${corner.part}"`, box: { x, y, w, h },
+    size: 'small', by: 4, face, line: { color, weight: line.rest }, edge: true,
+  }, ground)
+  // Only a participant has a face that a page looks for.
+  return plate.replace(' class="face"', '') + `<g ${fill(ink)}>${icon}</g>` + words.join('')
 }
 
 /** Only the last arrival on a participant can still be waiting. On a whole still all waits are visible. */
-export function stateLabels(items: Map<string, StateItem>, labels: Label[], moment: Moment, p: Pens, quiet: Quiet) {
+export function stateLabels(items: Map<string, StateItem>, labels: Label[], moment: Moment, plates: Plates, quiet: Quiet) {
+  const { ordinary: p, look } = plates
   const latest = new Map<string, string>()
   for (const key of moment?.states ?? []) latest.set(items.get(key)!.part, key)
   return labels.map((label) => {
     const item = items.get(label.id)!
     if (moment && !moment.states.includes(item.key))
-      return stateLabel(label, item, p.face, quiet.line, quiet.words)
+      return stateLabel(label, item, look, p.face, quiet.line, quiet.words)
     if (item.state === 'waiting' && (!moment || latest.get(item.part) === item.key))
-      return stateLabel(label, item, p.waiting, p.onWaiting, p.onWaiting)
-    return stateLabel(label, item, p.face, p.stroke, p.ink)
+      return stateLabel(label, item, look, p.waiting, p.onWaiting, p.onWaiting)
+    return stateLabel(label, item, look, p.face, p.stroke, p.ink)
   }).join('')
 }

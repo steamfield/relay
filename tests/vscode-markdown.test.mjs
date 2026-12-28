@@ -65,7 +65,7 @@ async function preview(t, markdown, { late = false } = {}) {
     if (pathname === '/style.css') return route.fulfill({ contentType: 'text/css', body: read(style) })
     return route.fulfill({
       contentType: 'text/html',
-      body: `<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; script-src 'nonce-n'; style-src 'self' 'unsafe-inline'"><link rel="stylesheet" href="/style.css"><body class="vscode-light" data-vscode-theme-kind="vscode-light">${late ? '' : body}<script async nonce="n" src="/script.js"></script>`,
+      body: `<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; script-src 'nonce-n'; style-src 'self' 'unsafe-inline'; font-src 'self'"><link rel="stylesheet" href="/style.css"><body class="vscode-light" data-vscode-theme-kind="vscode-light">${late ? '' : body}<script async nonce="n" src="/script.js"></script>`,
     })
   })
   await page.goto('https://preview.test/')
@@ -236,9 +236,9 @@ test('a plan leads to the part it changes in another diagram, also after an edit
 
 test('the drawings follow the editor’s theme', async (t) => {
   const { page } = await preview(t, plain)
-  await page.locator('figure[data-theme=light]').waitFor()
+  await page.locator('figure[data-mode=light]').waitFor()
   await page.evaluate(() => (document.body.dataset.vscodeThemeKind = 'vscode-high-contrast'))
-  await page.locator('figure[data-theme=dark]').waitFor()
+  await page.locator('figure[data-mode=dark]').waitFor()
 })
 
 test('a setting gives the diagrams back to VS Code, and changing one redraws the preview', (t) => {

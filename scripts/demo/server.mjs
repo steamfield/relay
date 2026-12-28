@@ -21,8 +21,8 @@ for (const [name, path] of [
   // Let QA switch palettes without reinitializing a playing diagram.
   const css = read('../../dist/' + path + '/' + name + '.css')
     .replace(/@media\s*\(prefers-color-scheme:\s*dark\)/g, '@media all')
-    .replaceAll('[data-theme=auto]', ':is([data-dark] [data-theme=auto])')
-    .replaceAll("[data-theme='auto']", ":is([data-dark] [data-theme='auto'])")
+    .replaceAll('[data-mode=auto]', ':is([data-dark] [data-mode=auto])')
+    .replaceAll("[data-mode='auto']", ":is([data-dark] [data-mode='auto'])")
   assets.set('/' + name + '.css', ['text/css', css])
 }
 await Promise.all(
@@ -56,7 +56,7 @@ export function server() {
         'Content-Type': asset[0] + '; charset=utf-8',
         'Cache-Control': 'no-store',
         'Content-Security-Policy':
-          "default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
+          "default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'",
         'X-Content-Type-Options': 'nosniff',
       })
       .end(asset[1])

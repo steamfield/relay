@@ -4,7 +4,7 @@
  */
 
 /** Each guide's demo, by the page's id. */
-const demos = { colors: "colors", reader: "reader", agents: "agent" } as const;
+const demos = { colors: "colors", themes: "themes", reader: "reader", agents: "agent" } as const;
 
 export type DemoName = (typeof demos)[keyof typeof demos];
 

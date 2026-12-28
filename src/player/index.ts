@@ -2,9 +2,9 @@ import { failure, success, type Diagram, type Result } from '../contract.js'
 import { readOptions } from '../read-options.js'
 import { controls } from './controls.js'
 import { painter } from './draw.js'
-import { canPlay, decodeScene, stills } from './playable.js'
+import { asksFor, canDraw, canPlay, decodeScene, isMarked, stills } from './playable.js'
 import { highest, openAtStart } from './start.js'
-import type { Controller, Options, Internal } from './types.js'
+import type { Checkpoint, Controller, Options, Internal } from './types.js'
 
 const mounted = new WeakSet<HTMLElement>()
 function malformed() {
@@ -52,7 +52,11 @@ export function drawsAll(figure: HTMLElement, map: HTMLElement, view?: Targets) 
   })
 }
 
-function staticMap(figure: HTMLElement): Controller {
+/**
+ * @param played - Whether the figure has a story, which this page has no code for.
+ * @param checkpoint - Where the reader was. It's kept for the next copy, which may have the code.
+ */
+function staticMap(figure: HTMLElement, played: boolean, checkpoint: Checkpoint = { time: 0, poster: true }): Controller {
   const map = figure.querySelector<HTMLElement>('.relay-map')!
   // An asymmetric map can otherwise open onto a blank column on a narrow screen.
   const reveal = openAtStart(map, () => highest([...map.querySelectorAll('[data-node] .face')]))
@@ -67,7 +71,7 @@ function staticMap(figure: HTMLElement): Controller {
   const noop = () => {
     if (!mounted.has(figure) || dead)
       return failure('E_LIFECYCLE', 'Session ended.', 'Use the current session.')
-    return canPlay(figure) || figure.dataset.type === 'picture'
+    return !played && (canPlay(figure) || figure.dataset.type === 'picture')
       ? failure('E_INPUT', 'This diagram has no story.', 'Select a figure with steps.')
       : failure('E_UNSUPPORTED', 'The code that plays this diagram isn’t loaded.', 'Await loadPlayers before mounting.')
   }
@@ -78,7 +82,7 @@ function staticMap(figure: HTMLElement): Controller {
     replay: noop,
     seek: noop,
     select: noop,
-    snapshot: () => ({ time: 0, poster: true }),
+    snapshot: () => checkpoint,
     destroy() {
       if (!dead) mounted.delete(figure)
       dead = true
@@ -116,24 +120,24 @@ export function attach(figure: HTMLElement, options: Internal = {}): Result<Cont
     !caption ||
     scripts.length > 1 ||
     figure.querySelectorAll(':scope > .relay-map').length !== 1 ||
-    figure.dataset.metrics !== 'system-1' ||
-    !['dark', 'light', 'auto'].includes(figure.dataset.theme ?? '')
+    !isMarked(figure)
   )
     return malformed()
   const transcript = caption.querySelector('.relay-transcript')
   if (scripts.length ? !scripts[0].matches('script[type="application/json"]') || !transcript : preview || transcript)
     return malformed()
-  if (!scripts.length || !canPlay(figure)) {
-    if (!drawsAll(figure, original)) return malformed()
+  const asStill = () => {
     mounted.add(figure)
-    return success(staticMap(figure))
+    return success(staticMap(figure, !!scripts.length, options.checkpoint))
   }
+  if (!scripts.length || !canPlay(figure)) return drawsAll(figure, original) ? asStill() : malformed()
   const decoded = decodeScene(scripts[0].textContent, figure.dataset.metrics)
   if (!decoded.ok) return decoded
-  const { story, type } = decoded.value
+  const { story } = decoded.value
   // Only a story that starts on its whole still has no line about the moment it shows.
-  if (!story || !preview !== !!story.whole || figure.dataset.type !== type) return malformed()
+  if (!story || !preview !== !!story.whole || !asksFor(figure, decoded.value)) return malformed()
   if (!drawsAll(figure, original, decoded.value)) return malformed()
+  if (!canDraw(figure)) return asStill()
   const { palette } = options
   if (palette && decoded.value.palette) return malformed()
   const scene = palette ? { ...decoded.value, palette } : decoded.value

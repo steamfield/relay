@@ -3,6 +3,7 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { checkMarkdown, describe } from "@steamfield/relay/author";
 import { z } from "zod";
+import { themeNames, themesInWords } from "../core/themes";
 import { type Topic, topicNames } from "../guide/topics";
 import { draw, type Painter } from "./draw";
 import { rename } from "./rename";
@@ -65,7 +66,7 @@ export function createServer({ version, guide, log, ...painter }: Deps): McpServ
     {
       title: "Draw a diagram",
       description:
-        "Draw one diagram of a Markdown document as a picture, with what check_diagram says and a link that opens every diagram in Playground.",
+        "Draw one diagram of a Markdown document as a picture, in light or dark mode, with what check_diagram says and a link that opens every diagram in Playground.",
       inputSchema: z.strictObject({
         markdown,
         view: z
@@ -80,7 +81,8 @@ export function createServer({ version, guide, log, ...painter }: Deps): McpServ
           .describe("The ID of a step to show as it looks once it's finished"),
         width,
         layout: z.enum(["wide", "phone"]).default("wide"),
-        theme: z.enum(["light", "dark"]).default("light"),
+        theme: z.enum(themeNames).default("switchboard").describe(themesInWords),
+        mode: z.enum(["light", "dark"]).default("light"),
       }),
       annotations,
     },

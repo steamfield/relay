@@ -5,6 +5,7 @@ import { chromium } from 'playwright-core'
 import { compile } from '@steamfield/relay'
 import { frameAt, outcome } from '@steamfield/relay/story'
 import { drawing } from '../dist/render/drawing.js'
+import { allPrints } from '../dist/render/prints/all.js'
 import { types } from '../dist/render/svg.js'
 import { value } from './fixtures.mjs'
 import { button, figure, open } from './sequence-page.mjs'
@@ -18,9 +19,9 @@ before(async () => {
 })
 after(() => browser?.close())
 
-async function show(moment, { input = scene, layout = 'wide', theme = 'light', prefix } = {}) {
+async function show(moment, { input = scene, layout = 'wide', mode = 'light', prefix } = {}) {
   const frame = value(typeof moment === 'number' ? frameAt(input, moment) : outcome(input, moment))
-  await page.setContent('<!doctype html><body style="margin:0">' + drawing(types, input, frame, layout, theme, prefix))
+  await page.setContent('<!doctype html><body style="margin:0">' + drawing(types, allPrints, input, frame, layout, mode, prefix))
 }
 const said = (words) => page.getByText(words, { exact: true })
 

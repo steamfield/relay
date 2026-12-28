@@ -14,7 +14,7 @@
   align-items:center;
 }
 .pg-color label { overflow-wrap:anywhere; line-height:1.25; font-weight:500 }
-.pg-color input {
+.pg-color :is(input,select) {
   width:100%;
   min-width:0;
   height:44px;
@@ -25,11 +25,12 @@
   font:var(--code);
   padding:0 8px;
 }
+.pg-theme select { grid-column:2/-1; font:inherit; cursor:pointer }
 .pg-color input[type=color] { padding:4px; cursor:pointer }
 .pg-color input::-webkit-color-swatch-wrapper { padding:0 }
 .pg-color input::-webkit-color-swatch { border:1px solid var(--edge); border-radius:3px }
 .pg-color input::-moz-color-swatch { border:1px solid var(--edge); border-radius:3px }
-.pg-color input:focus-visible { outline:2px solid var(--relay-action); outline-offset:2px }
+.pg-color :is(input,select):focus-visible { outline:2px solid var(--relay-action); outline-offset:2px }
 .pg-color input[aria-invalid=true] { border-color:var(--relay-failed) }
 .pg-color span,.pg-palette p { color:var(--relay-muted); font-size:13px; text-align:center }
 .pg .pg-color button,.pg .pg-reset button { color:var(--relay-action); padding:0 4px }
@@ -48,5 +49,5 @@
 @media(max-width:760px) {
   .pg .pg-palette .pg-bar button { min-height:44px; font-size:14px }
   .pg-color { gap:0 6px }
-  .pg-color input[type=text] { font-size:16px; padding:0 5px }
+  .pg-color :is(input[type=text],select) { font-size:16px; padding:0 5px }
 }

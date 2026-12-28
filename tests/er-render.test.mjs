@@ -5,6 +5,7 @@ import { chromium } from 'playwright-core'
 import { outcome } from '@steamfield/relay/story'
 import { describe, relations } from '../dist/render/description.js'
 import { drawing } from '../dist/render/drawing.js'
+import { allPrints } from '../dist/render/prints/all.js'
 import { types } from '../dist/render/svg.js'
 import { scene } from './er-fixtures.mjs'
 import { value } from './fixtures.mjs'
@@ -35,8 +36,8 @@ function shop(nodes, edges = []) {
   return view
 }
 
-async function draw(view = scene, layout = 'wide', theme = 'light') {
-  const svg = drawing(types, view, poster(view), layout, theme)
+async function draw(view = scene, layout = 'wide', mode = 'light') {
+  const svg = drawing(types, allPrints, view, poster(view), layout, mode)
   await page.setContent('<!doctype html><body style="margin:0">' + svg)
   const result = await page.evaluate(() => {
     const all = (selector) => [...document.querySelectorAll(selector)]
@@ -68,12 +69,12 @@ async function draw(view = scene, layout = 'wide', theme = 'light') {
 
 const at = ({ text, x, y }) => [text, x, y]
 
-for (const [theme, face, border, ink, muted, store, ground] of [
+for (const [mode, face, border, ink, muted, store, ground] of [
   ['light', '#ffffff', '#36443e', '#121816', '#52605b', '#8fdfe6', '#e0f5f7'],
   ['dark', '#1b2824', '#a9bbb2', '#edf3f0', '#bac9c2', '#1d6b74', '#17363a'],
 ]) {
-  test(theme + ' tables have plain faces, ink for names and muted types at the right', async () => {
-    const { shapes, words } = await draw(scene, 'wide', theme)
+  test(mode + ' tables have plain faces, ink for names and muted types at the right', async () => {
+    const { shapes, words } = await draw(scene, 'wide', mode)
     const faces = shapes.filter((s) => s.node && s.bounds[2] === 230)
     assert.equal(faces.length, 18)
     for (const node of scene.nodes) {

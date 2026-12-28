@@ -13,7 +13,7 @@ type Shown = {
   wanted: Colors;
   /** The variables of the colors on the drawing. They fill in what `wanted` leaves out. */
   variables: string;
-  /** Relay's reason for refusing a color, which names its theme and role. */
+  /** Relay's reason for refusing a color, which names its mode and role. */
   refusal: string | undefined;
 };
 

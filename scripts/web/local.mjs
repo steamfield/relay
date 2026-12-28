@@ -1,6 +1,6 @@
 /** Bundle the local editor and its worker together so they can share the compiler. */
 import { build } from 'esbuild'
-import { copyFile, rm } from 'node:fs/promises'
+import { copyFile, cp, rm } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 
 const project = resolve(import.meta.dirname, '../..')
@@ -25,5 +25,7 @@ export async function buildLocalPage({ output }) {
     metafile: true,
   })
   await copyFile(join(project, 'apps/web/preview/index.html'), join(output, 'index.html'))
+  // Playground asks for a font's stylesheet when a theme needs it. The licenses go with the fonts.
+  await cp(join(project, 'src/fonts'), output, { recursive: true, filter: (path) => !path.endsWith('.md') })
   return Object.keys(metafile.inputs)
 }

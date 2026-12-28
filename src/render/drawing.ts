@@ -1,11 +1,10 @@
 /** Lays out one still on its paper: the diagram, whatever its type, and the legend under it. */
 import type { Diagram } from '../contract.js'
 import type { Frame } from '../story/index.js'
-import { dark, light } from '../color/ink.js'
+import { lookOf, type Prints } from './look.js'
 import { text } from './text.js'
 import { legend, type BoxKey } from './legend.js'
-import { enclosures } from './grounds.js'
-import { onlyName, plate } from './parts.js'
+import { enclosures, onlyName, plate } from './parts.js'
 import { fill, platesFor, type Plates } from './plates.js'
 import { routes } from './routes.js'
 import { windowFor } from './window.js'
@@ -30,7 +29,7 @@ export type Draw = (
 export const flowchart: Draw = (view, frame, layout, plates, x) => {
   const geometry = view.layouts[layout]
   const p = plates.ordinary
-  const links = routes(view, geometry.routes, frame, p)
+  const links = routes(view, geometry.routes, frame, p, plates.look)
   let height = geometry.height
   let notes = ''
   for (const note of links.footnotes) {
@@ -48,7 +47,7 @@ export const flowchart: Draw = (view, frame, layout, plates, x) => {
       plate(n, boxOf(n), frame.facts, plates, centered, !view.story),
     )
     .join('')
-  const markup = enclosures(view, layout, p) + links.wires + links.labels + parts + links.marks + notes
+  const markup = enclosures(view, layout, p, plates.look) + links.wires + links.labels + parts + links.marks + notes
   return { markup, height }
 }
 
@@ -65,22 +64,24 @@ function pinnedKey(key: ReturnType<typeof legend>, layout: 'wide' | 'compact', w
  * Serialize one settled drawing.
  *
  * @param types - How to draw each type. A page passes only the ones it can play.
+ * @param prints - The prints of the themes it can draw.
  * @param prefix - The ID of the figure an inline copy belongs to, which describes it.
  * @param header - The title and description of a drawing without a figure.
  */
 export function drawing(
   types: Record<string, Draw>,
+  prints: Prints,
   view: Diagram,
   frame: Frame,
   layout: 'wide' | 'compact',
-  theme: 'light' | 'dark',
+  mode: 'light' | 'dark',
   prefix?: string,
   header = '',
 ) {
   const geometry = view.layouts[layout]
   const content = windowFor(view, geometry)
   const { x, width } = prefix ? content : { x: 0, width: geometry.width }
-  const plates = platesFor((view.palette ?? { light, dark })[theme], theme)
+  const plates = platesFor(lookOf(view, mode, prints, geometry))
   const p = plates.ordinary
   const accessible = prefix
     ? `id="${prefix}:${layout}" aria-hidden="true"`
@@ -94,11 +95,14 @@ export function drawing(
   const key = ownLegend?.(content.x, bottom, keyWidth) ??
     legend(view, plates, content.x, pinned ? 0 : bottom, keyWidth, names, boxes)
   const height = bottom + (pinned ? 0 : key.height)
+  // The squares of a figure are behind its map, so the drawing lets them through.
+  const onSheet = prefix && plates.look.grid
   const direction = view.type ? 'direction="ltr" ' : ''
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" ${accessible} ${direction}data-layout="${layout}" width="${width}" height="${height}" viewBox="${x} 0 ${width} ${height}" font-family="system-ui, sans-serif" xml:space="preserve" ${prefix ? '' : 'style="font-kerning:none;font-variant-ligatures:none;white-space:pre"'} font-kerning="none" font-variant-ligatures="none" letter-spacing="0" word-spacing="0">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" ${accessible} ${direction}data-layout="${layout}" width="${width}" height="${height}" viewBox="${x} 0 ${width} ${height}" font-family="${plates.look.font}" xml:space="preserve" ${prefix ? '' : 'style="font-kerning:none;font-variant-ligatures:none;white-space:pre"'} font-kerning="none" font-variant-ligatures="none" letter-spacing="0" word-spacing="0">` +
     header +
-    `<rect x="${x}" width="${width}" height="${height}" ${fill(p.paper)}/>` +
+    `<rect x="${x}" width="${width}" height="${height}" ${onSheet ? 'fill="none"' : fill(p.paper)}/>` +
+    (onSheet ? '' : plates.look.grid?.({ x, w: width, h: height }, plates.look.ground) ?? '') +
     inside +
     (pinned ? '' : key.markup) +
     '</svg>' +

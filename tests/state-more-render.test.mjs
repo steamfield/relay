@@ -7,6 +7,7 @@ import { outcome } from '@steamfield/relay/story'
 import { contentsOf } from '../dist/parts.js'
 import { describe, relations } from '../dist/render/description.js'
 import { drawing } from '../dist/render/drawing.js'
+import { allPrints } from '../dist/render/prints/all.js'
 import { types } from '../dist/render/svg.js'
 import { value } from './fixtures.mjs'
 import { scene as shop } from './nested-fixtures.mjs'
@@ -24,8 +25,8 @@ after(() => browser?.close())
 const poster = (view) => value(outcome(view))
 
 /** Read the shapes where the reader sees them, including any translations on their parents. */
-async function draw(view, layout = 'wide', theme = 'light') {
-  const svg = drawing(types, view, poster(view), layout, theme)
+async function draw(view, layout = 'wide', mode = 'light') {
+  const svg = drawing(types, allPrints, view, poster(view), layout, mode)
   await page.setContent('<!doctype html><body style="margin:0">' + svg)
   const { shapes, words } = await page.evaluate(() => {
     const all = (selector) => [...document.querySelectorAll(selector)]
@@ -59,9 +60,9 @@ async function draw(view, layout = 'wide', theme = 'light') {
 const bounds = ({ x, y, w, h }) => [x, y, w, h]
 const position = ({ text, x, y }) => [text, x, y]
 
-for (const { layout, theme, regions, border, ground, tint, gap, connectors } of [
+for (const { layout, mode, regions, border, ground, tint, gap, connectors } of [
   {
-    layout: 'wide', theme: 'light', border: '#7b8983', tint: '#e4ece8',
+    layout: 'wide', mode: 'light', border: '#7b8983', tint: '#e4ece8',
     regions: [
       [[572, 62, 452, 92], ['Together, 1 of 2', 584, 81]],
       [[572, 166, 452, 92], ['Together, 2 of 2', 584, 185]],
@@ -70,7 +71,7 @@ for (const { layout, theme, regions, border, ground, tint, gap, connectors } of 
     connectors: [[122, 114, 0, 28], [724, 366, 61, 0]],
   },
   {
-    layout: 'compact', theme: 'dark', border: '#71857c', tint: '#30433c',
+    layout: 'compact', mode: 'dark', border: '#71857c', tint: '#30433c',
     regions: [
       [[10, 390, 258, 214], ['Together, 1 of 2', 22, 409]],
       [[10, 616, 258, 214], ['Together, 2 of 2', 22, 635]],
@@ -80,7 +81,7 @@ for (const { layout, theme, regions, border, ground, tint, gap, connectors } of 
   },
 ]) {
   test(layout + ' gives each region a labeled, rounded outline and no ground', async () => {
-    const { shapes, words } = await draw(scene, layout, theme)
+    const { shapes, words } = await draw(scene, layout, mode)
     for (const [i, [box, label]] of regions.entries()) {
       const id = 'Shipping region ' + (i + 1)
       const frame = shapes.filter((s) => s.group === id && (s.fill || s.stroke))
@@ -92,7 +93,7 @@ for (const { layout, theme, regions, border, ground, tint, gap, connectors } of 
   })
 
   test(layout + ' leaves clear space between the two outlines without a divider', async () => {
-    const { shapes } = await draw(scene, layout, theme)
+    const { shapes } = await draw(scene, layout, mode)
     const [top, bottom] = gap
     const [left, , width] = regions[0][0]
     const inGap = shapes.filter((s) => s.y >= top && s.y + s.h <= bottom &&
@@ -104,13 +105,13 @@ for (const { layout, theme, regions, border, ground, tint, gap, connectors } of 
     const order = structuredClone(scene)
     for (const node of order.nodes)
       if (node.group && !node.mark) node.paint = { fill: { light: '#ffb0d5', dark: '#8c3768' } }
-    const { shapes } = await draw(order, layout, theme)
+    const { shapes } = await draw(order, layout, mode)
     const grounds = shapes.filter((s) => s.group === 'Shipping' && s.fill)
     assert.deepEqual(grounds.map((s) => [...bounds(s), s.fill]), [ground])
   })
 
   test(layout + ' draws both notes on tinted paper with their full text', async () => {
-    const { shapes, words } = await draw(scene, layout, theme)
+    const { shapes, words } = await draw(scene, layout, mode)
     const notes = ['note 1', 'note 2'].map((node) => {
       const paper = shapes.find((s) => s.node === node && s.fill)
       const text = words.filter((w) => w.node === node).map((w) => w.text).join(' ')
@@ -123,7 +124,7 @@ for (const { layout, theme, regions, border, ground, tint, gap, connectors } of 
   })
 
   test(layout + ' joins notes to states with dotted lines without ends or route IDs', async () => {
-    const { shapes } = await draw(scene, layout, theme)
+    const { shapes } = await draw(scene, layout, mode)
     const dotted = shapes.filter((s) => s.dash !== 'none').sort((a, b) => a.y - b.y)
     assert.deepEqual(dotted.map(bounds), connectors)
     for (const line of dotted) {
@@ -230,13 +231,13 @@ function painted() {
   return order
 }
 
-for (const [theme, fill, line, ink, ground] of [
+for (const [mode, fill, line, ink, ground] of [
   ['light', '#f4a6a0', '#893939', '#511212', '#ffecec'],
   ['dark', '#532d33', '#ffaaaa', '#fffafa', '#381e22'],
 ]) {
   for (const [kind, id, color] of [['node', 'placed', fill], ['group', 'Shipping', ground]]) {
-    test(theme + ' uses the author’s fill, outline and lettering on ' + id, async () => {
-      const { shapes, words } = await draw(painted(), 'wide', theme)
+    test(mode + ' uses the author’s fill, outline and lettering on ' + id, async () => {
+      const { shapes, words } = await draw(painted(), 'wide', mode)
       const part = shapes.filter((s) => s[kind] === id)
       assert.ok(part.some((s) => s.fill === color), color)
       assert.deepEqual(part.filter((s) => s.stroke).map((s) => s.stroke), [line])
@@ -244,8 +245,8 @@ for (const [theme, fill, line, ink, ground] of [
     })
   }
 
-  test(theme + ' adds the author’s swatch and explanation beside the mark key', async () => {
-    const { shapes, words } = await draw(painted(), 'wide', theme)
+  test(mode + ' adds the author’s swatch and explanation beside the mark key', async () => {
+    const { shapes, words } = await draw(painted(), 'wide', mode)
     const key = shapes.filter((s) => s.legend)
     assert.ok(key.some((s) => s.fill === fill), fill)
     assert.ok(key.some((s) => s.stroke === line), line)

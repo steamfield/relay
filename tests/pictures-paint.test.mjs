@@ -51,10 +51,10 @@ test('the ground of a section is mostly paper, and its name can be read on it', 
   assert.equal(colorOf(colors, 'ground4', 'light'), '#f2f7e3')
 })
 
-function sheet(scene, colors, theme = 'light') {
+function sheet(scene, colors, mode = 'light') {
   const range = { start: 0, end: 7, line: 1, column: 1, endColumn: 8 }
   const view = { id: 'calls', scene, range, fence: range, fit: { kind: 'fits' }, notes: [] }
-  return value(renderSheet([{ id: 'root', path: 'calls', html: '', views: [view] }], { colors, theme }))
+  return value(renderSheet([{ id: 'root', path: 'calls', html: '', views: [view] }], { colors, mode }))
 }
 
 // A prepared palette carries every token. A host can set just these ten, and Relay derives the rest.
@@ -66,10 +66,10 @@ const defaults = new Set([...relays, ...roles.flatMap(([, , row]) => row.split('
 for (const color of ['#c9e08f', '#4c6420', '#f4a6a0', '#8c3a35']) defaults.delete(color)
 
 for (const [name, draw] of [
-  ['renderSvg', theme => value(renderSvg(prepared, { theme }))],
-  ['renderFigure', theme => '<style>' + css + '</style>' +
-    value(renderFigure(prepared, { instanceId: 'calls', theme }))],
-  ['renderSheet', theme => sheet(pieScene, host, theme).pictures[0].html],
+  ['renderSvg', mode => value(renderSvg(prepared, { mode }))],
+  ['renderFigure', mode => '<style>' + css + '</style>' +
+    value(renderFigure(prepared, { instanceId: 'calls', mode }))],
+  ['renderSheet', mode => sheet(pieScene, host, mode).pictures[0].html],
 ]) {
   test(name + ' uses the team’s colors for the slices, key, labels and outlines', async (t) => {
     const page = await browser.newPage({ javaScriptEnabled: false })

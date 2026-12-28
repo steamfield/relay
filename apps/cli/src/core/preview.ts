@@ -1,5 +1,6 @@
 /** Starts a local preview and keeps its resources until the command stops. */
-import { Effect } from "effect";
+import type { ThemeName } from "@steamfield/relay/author";
+import { Effect, Option } from "effect";
 import { InputError } from "../errors";
 import { pageFiles } from "../platform/preview";
 import { previewFiles } from "../preview/files";
@@ -12,16 +13,18 @@ export const preview = Effect.fn("preview")(function* ({
   paths,
   port,
   noOpen,
+  theme,
 }: {
   paths: readonly string[];
   port: number;
   noOpen: boolean;
+  theme: Option.Option<ThemeName>;
 }) {
   const host = yield* Host;
   const output = yield* Output;
   const files = yield* previewFiles(paths);
   const page = yield* Effect.tryPromise({
-    try: () => pageFiles(host.previewPage),
+    try: () => pageFiles(host.previewPage, Option.getOrUndefined(theme)),
     catch: (cause) =>
       new InputError({
         message: "The preview page is missing or unreadable.",

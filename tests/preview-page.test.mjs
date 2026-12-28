@@ -11,7 +11,7 @@ import { diskChange } from '../apps/web/preview/document.mjs'
 
 const policy = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 const assets = new Map(readdirSync('dist/preview').map((file) => [file, readFileSync('dist/preview/' + file)]))
-const types = { js: 'text/javascript', css: 'text/css', html: 'text/html' }
+const types = { js: 'text/javascript', css: 'text/css', html: 'text/html', woff2: 'font/woff2' }
 const missing = { message: 'File is gone.', repair: 'Restore the file.' }
 const first = { id: 'a', name: 'docs/refunds.md' }
 const second = { id: 'b', name: 'empty.md' }
@@ -287,4 +287,12 @@ test('a missing file can return with the same edits without a conflict', async (
   await page.locator('button:disabled', { hasText: /^Save$/ }).waitFor()
   assert.equal(await button('Keep mine').count(), 0)
   assert.equal(await page.getByText('File is gone. Restore the file.').count(), 0)
+})
+
+test('the page draws in the theme the command wrote on it', async (t) => {
+  const html = assets.get('index.html')
+  t.after(() => assets.set('index.html', html))
+  assets.set('index.html', html.toString().replace('<html', '<html data-theme="press"'))
+  const { page } = await preview(t, examples.shop)
+  await page.locator('figure[data-print="halftone"]').first().waitFor()
 })

@@ -203,7 +203,7 @@ test('the colors example draws cleanly and its legend explains both colors', asy
 async function drawings(markdown) {
   const { roots, report } = value(await prepareDocument(markdown))
   assert.deepEqual(report.diagnostics, [])
-  return roots[0].views.map(({ scene }) => [scene.path, value(renderSvg(scene, { theme: 'light' }))])
+  return roots[0].views.map(({ scene }) => [scene.path, value(renderSvg(scene, { mode: 'light' }))])
 }
 
 test('Copy system from an open sequence gives a document with the same drawings', async (t) => {
@@ -280,7 +280,7 @@ test('a named color picked in the Colors panel copies as options that color a pa
   assert.deepEqual(colors, { swatches: { red: { light: '#ffb0a0', dark: '#f4a6a0' } } })
   const markdown = '```mermaid\nflowchart LR\na[Shop]:::red --> b[Bank]\n%%@relay 1\n%%@legend red "Down"\n```'
   const { roots } = value(await prepareDocument(markdown, { colors }))
-  assert.match(value(renderSvg(roots[0].views[0].scene, { theme: 'light' })), /fill="#ffb0a0"/)
+  assert.match(value(renderSvg(roots[0].views[0].scene, { mode: 'light' })), /fill="#ffb0a0"/)
 })
 
 /** Starts the packed extension on one document. The panel's page is a real one, under its own CSP. */

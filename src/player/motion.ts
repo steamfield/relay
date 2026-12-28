@@ -1,5 +1,4 @@
 /** Draws the moving marks over a frame and updates their positions. */
-import { variable } from '../color/variables.js'
 import type { Frame } from '../story/index.js'
 import type { Paint } from './types.js'
 import type { Diagram, Transfer } from '../contract.js'
@@ -15,7 +14,7 @@ function mark(
 ) {
   const node = document.createElementNS('http://www.w3.org/2000/svg', name)
   node.setAttribute('data-' + property, token)
-  node.setAttribute(property, 'var(' + variable(token) + ')')
+  node.setAttribute(property, 'var(--relay-' + token + ')')
   for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value))
   parent.append(node)
   return node

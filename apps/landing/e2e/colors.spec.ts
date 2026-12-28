@@ -133,6 +133,7 @@ test("the theme on the page decides which colors change", async ({ page }) => {
   await expect.poll(() => paints(page)).toMatchObject(inBlue.dark);
   await field(page, "action").fill("#333333");
   await expect(advice(page)).toHaveText(/^In dark mode, action #333333 /);
+  expect((await paints(page)).action).toBe("rgb(51, 51, 51)");
 
   await themeButton(page).click();
   await expect(field(page, "store")).toHaveValue("gold");
@@ -152,7 +153,7 @@ for (const [what, value] of [
     await field(page, "store").fill("gold");
     await expect(printed(page)).toContainText("store: 'gold'");
     await field(page, "store").fill(value);
-    await expect(advice(page)).toContainText(`Invalid color for light.store "${value}".`);
+    await expect(advice(page)).toContainText(`Invalid color for colors.light.store "${value}".`);
     await expect(advice(page)).toContainText("Use hex, RGB, HSL or a CSS color name.");
     await expect(field(page, "store")).toHaveAttribute("aria-invalid", "true");
     await expect(field(page, "store")).toHaveValue(value);

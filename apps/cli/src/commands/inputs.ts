@@ -2,6 +2,7 @@
 
 import { Effect } from "effect";
 import { Argument, CliError, Flag } from "effect/cli";
+import { themeNames, themesInWords } from "../core/themes";
 
 export const file = Argument.String("file").pipe(
   Argument.withDescription("A Markdown file, or - to read stdin"),
@@ -16,6 +17,9 @@ export const wholeNumber = (name: string, from: number, to: number, expected: st
         : Effect.fail(new CliError.InvalidValue({ option: name, value, expected, kind: "flag" })),
     ),
   );
+
+/** The look of the diagrams in a sheet or preview. */
+export const theme = Flag.Literals("theme", themeNames).pipe(Flag.withDescription(themesInWords));
 
 /** The width, in pixels, that a site gives a diagram. */
 export const width = wholeNumber(

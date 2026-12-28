@@ -19,7 +19,7 @@ test('typed public errors never fall back to a graph with a failed story', async
     null,
     false,
     [],
-    { theme: 'auto' },
+    { mode: 'auto' },
     { layout: 'phone' },
     { step: null },
     { size: 100 },
@@ -30,7 +30,7 @@ test('typed public errors never fall back to a graph with a failed story', async
     {},
     [],
     { instanceId: '" onload="' },
-    { instanceId: 'a', theme: 0 },
+    { instanceId: 'a', mode: 0 },
     { instanceId: 'b', url: '' },
   ])
     assert.equal(renderFigure(graph, options).diagnostics[0].code, 'E_INPUT')
@@ -42,7 +42,7 @@ test('typed public errors never fall back to a graph with a failed story', async
   assert.equal(renderSvg(graph, { step: 'gone' }).diagnostics[0].code, 'E_REFERENCE')
   assert.equal(
     value(renderSvg(graph)),
-    value(renderSvg(graph, { step: 'waiting', layout: 'wide', theme: 'light' })),
+    value(renderSvg(graph, { step: 'waiting', layout: 'wide', mode: 'light' })),
   )
 })
 
@@ -205,11 +205,11 @@ test('a gateway, a status board and a waiting part look the same in light and da
       'flowchart LR\na[Edge] --> b[API]\nd[Board] --> b\nd --> c[Bank]\n%%@relay 1\n%%@kind a gateway\n%%@kind c external\n%%@rows d b c\n%%@step one "Wait"\n%%@state a running "Up"\n%%@state b running\n%%@state c waiting "Busy"\n%%@step two "Stop"\n%%@state a failed "Down"\n%%@state b done\n%%@state c failed',
     ),
   )
-  // The slab lies on the page behind the part, so it does follow the theme.
-  const parts = (theme, step) =>
+  // The slab lies on the page behind the part, so it does follow the mode.
+  const parts = (mode, step) =>
     Object.fromEntries(
       [
-        ...value(renderSvg(story, { theme, step }))
+        ...value(renderSvg(story, { mode, step }))
           .split('data-legend')[0]
           .matchAll(/data-node="(\w)"(.*?)(?=<g data-node|<g fill|$)/gs),
       ].map(([, id, part]) => [id, part.replace(/<\w+ class="slab"[^>]*>/g, '')]),

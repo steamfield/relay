@@ -40,16 +40,16 @@ test('a sheet with another team’s colors resolves the original swatch name aga
   const view = { scene: s, range, fence: range, id: 'shop', fit: { kind: 'fits' }, notes: [] }
   const roots = [{ id: 'root', path: s.path, html: '', views: [view] }]
   const other = { swatches: { outage: { light: '#aabbcc', dark: '#234567' } } }
-  const sheet = value(renderSheet(roots, { theme: 'dark', colors: other }))
+  const sheet = value(renderSheet(roots, { mode: 'dark', colors: other }))
   assert.match(sheet.pictures[0].html, /fill="#234567"/)
   assert.doesNotMatch(sheet.pictures[0].html, /fill="#803939"/)
-  assert.match(value(renderSheet(roots, { theme: 'dark' })).pictures[0].html, /fill="#803939"/)
+  assert.match(value(renderSheet(roots, { mode: 'dark' })).pictures[0].html, /fill="#803939"/)
 })
 
 test('the author’s legend row takes the same team swatch as the part', () => {
   const s = named('outage')
   s.styles.legend.push({ label: 'Down right now', color: s.styles.parts.get('shop') })
-  const svg = value(renderSvg(s, { colors, theme: 'dark' }))
+  const svg = value(renderSvg(s, { colors, mode: 'dark' }))
   const [drawing, key] = svg.split('data-legend')
   assert.match(drawing, /fill="#803939"/)
   assert.match(key, /fill="#803939"/)

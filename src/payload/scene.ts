@@ -20,6 +20,7 @@ import {
 } from './check.js'
 import { checkGeometry, geometryFields } from './geometry.js'
 import { flowchartLimits, longLabel, shortLabel, storyGraph, type Limits } from '../limits.js'
+import { look } from './look.js'
 import { paint, palette } from './palette.js'
 import { checkStory, storyFields } from './story.js'
 import { flag, graph, inside, link, mark } from './views.js'
@@ -111,6 +112,7 @@ export const sceneFields = (
     version: oneOf(1),
     metrics: oneOf('system-1'),
     palette: optional(palette),
+    look: optional(look),
     legend: optional(list(record({ label: text(60), paint }), 24, 1)),
     path,
     title: text(longLabel, true),

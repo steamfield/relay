@@ -4,8 +4,8 @@
  * A drawing can come from a payload someone changed, so this is a security boundary. What `parseMarked` returns
  * has only this:
  * - The elements in `holds`, where they can be nested, with a tag closed by its own name.
- * - The attributes in `looks` and `places`, once each. A pattern matches the whole value, so none can hold a
- *   link, a script, a style, an entity or a real color. A fill or a stroke is a role in `isPaint`.
+ * - The attributes in `looks` and `places`, and `print` inside the root, once each. Patterns match whole values,
+ *   so none can hold a link, a script, a style, an entity or a real color. A fill or stroke is a role in `isPaint`.
  * - Finite numbers of at most six digits, and a view box with a size.
  * - Text inside `text`. It's plain, so whoever writes it into a page has to escape it.
  *
@@ -93,7 +93,15 @@ const places = new Map<string, Check>([
   ...['r', 'rx', 'width', 'height'].map((name) => [name, matches(size)] as const),
   ['xml:space', matches('preserve')],
 ])
-const elementChecks = new Map([...looks, ...places])
+const kind = 'plate|plate-edge|plate-dark|area|dot|bar-up|bar-side|slice|track|sample'
+const layer = whole(`(?:face|color|line):(?:${kind}):([a-zA-Z0-9-]+)`)
+const isPrint: Check = (value, own) => {
+  if (value === 'link' || value === 'head') return true
+  const role = layer.exec(value)?.[1]
+  // A text-own role only exists for words on a line, never for a shape.
+  return !!role && !role.startsWith('text-') && isPaint('@' + role, own)
+}
+const elementChecks = new Map([...looks, ...places, ['print', isPrint] as const])
 
 const shapes = ['g', 'path', 'circle', 'rect', 'polygon', 'line', 'text']
 const holds = new Map<string, readonly string[]>([
@@ -185,7 +193,8 @@ function readRoot(scanner: Scanner, own: number): Omit<Marked, 'children'> | und
 type Children = (MarkedElement | string)[]
 
 /** Reads everything up to the root's closing tag. The stack has the elements that are still open. */
-function readChildren(scanner: Scanner, own: number): Children | undefined {
+function readChildren(scanner: Scanner, own: number) {
+  let printBytes = 0
   const root: Children = []
   const open = [{ name: 'svg', children: root }]
   for (let elements = 0; open.length; ) {
@@ -207,21 +216,33 @@ function readChildren(scanner: Scanner, own: number): Children | undefined {
     if (!tag || !inside.includes(tag.name) || ++elements > mostElements) return
     const attributes = checked(tag.attributes, elementChecks, own)
     if (!attributes) return
+    // A print is ASCII. Text that looks like an attribute still counts in full.
+    if (attributes.print) printBytes += ' print=""'.length + attributes.print.length
     const children: Children = []
     parent.children.push({ name: tag.name as MarkedName, attributes, children })
     if (tag.isAlone) continue
     if (open.push({ name: tag.name, children }) > mostDepth) return
   }
-  return root
+  // `holds` keeps text out of the root.
+  return { children: root as MarkedElement[], printBytes }
 }
 
-/** Whether a string is short enough to read and has only characters XML can hold. */
-const isReadable = (svg: unknown): svg is string =>
-  typeof svg === 'string' &&
-  svg.length <= mostBytes &&
-  svg.isWellFormed() &&
-  !forbidden.test(svg) &&
-  new TextEncoder().encode(svg).length <= mostBytes
+/** Reads a drawing, distinguishing a size limit from bad markup for the drawer. */
+export function readMarked(svg: string, own: number): Marked | 'limit' | undefined {
+  if (typeof svg !== 'string') return
+  const total = 384 * 1024
+  if (svg.length > total) return 'limit'
+  const bytes = new TextEncoder().encode(svg).length
+  if (bytes > total) return 'limit'
+  if (!svg.isWellFormed() || forbidden.test(svg)) return
+  const scanner = new Scanner(svg)
+  const root = readRoot(scanner, own)
+  if (!root) return
+  const body = readChildren(scanner, own)
+  if (!body || !scanner.isDone) return
+  if (bytes - body.printBytes > mostBytes) return 'limit'
+  return { ...root, children: body.children }
+}
 
 /**
  * Reads a marked drawing.
@@ -230,10 +251,6 @@ const isReadable = (svg: unknown): svg is string =>
  * @returns Nothing for a drawing with anything the form doesn't have.
  */
 export function parseMarked(svg: string, own: number): Marked | undefined {
-  if (!isReadable(svg)) return
-  const scanner = new Scanner(svg)
-  const root = readRoot(scanner, own)
-  const children = root && readChildren(scanner, own)
-  // `holds` keeps text out of the root, so all of these are elements.
-  return children && scanner.isDone ? { ...root, children: children as MarkedElement[] } : undefined
+  const drawing = readMarked(svg, own)
+  return drawing === 'limit' ? undefined : drawing
 }

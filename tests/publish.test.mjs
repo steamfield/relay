@@ -192,8 +192,8 @@ test('plain selection, fallbacks, duplicate instances and host HTML policy survi
     opted.messages.map((d) => [d.ruleId, d.fatal]),
     [['E_UNSUPPORTED', false]],
   )
-  const dark = value(await prepareDocument(marked, { instanceId: 'second', theme: 'dark' })).roots[0]
-  assert.match(dark.html, /id="second-[^"]+" data-theme="dark"/)
+  const dark = value(await prepareDocument(marked, { instanceId: 'second', mode: 'dark' })).roots[0]
+  assert.match(dark.html, /id="second-[^"]+" data-mode="dark"/)
   assert.doesNotMatch(dark.html, /data-relay-scene/)
   assert.deepEqual(
     [dark.path, dark.views[0].scene.nodes.map((n) => n.shape), dark.views[0].scene.edges[0].style],
@@ -277,7 +277,7 @@ test('malformed input, budget overruns, forged signals and option accessors are 
   for (const opts of [
     null,
     [],
-    { theme: 'violet' },
+    { mode: 'violet' },
     { width: 479 },
     { width: 1089 },
     { width: '960' },
@@ -289,7 +289,7 @@ test('malformed input, budget overruns, forged signals and option accessors are 
     { strict: 'yes' },
     { instanceId: 'evil" onclick' },
     {
-      get theme() {
+      get mode() {
         touched = true
         return 'dark'
       },

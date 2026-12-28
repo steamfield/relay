@@ -1,10 +1,10 @@
 /** Leaves room for Relay's drawings in VS Code's own Markdown preview. `markdown-page.mjs` draws them there. */
 import * as vscode from 'vscode'
 import { join } from 'node:path'
-import { drawing } from './settings.mjs'
+import { drawing, drawingSettings } from './settings.mjs'
 
 const { commands, workspace } = vscode
-const settings = ['relay.markdownPreview.enabled', 'relay.columnWidth', 'relay.colors']
+const settings = ['relay.markdownPreview.enabled', ...drawingSettings]
 const isMermaid = ({ type, info }) => type === 'fence' && info.trim().split(/\s+/)[0] === 'mermaid'
 
 /** Registers what makes an open preview stale, and returns the plugin VS Code asks the extension for. */
@@ -37,8 +37,9 @@ export function markdownPreview(context, notice) {
         if (!text || !uri || !workspace.getConfiguration('relay', uri).get('markdownPreview.enabled')) return mermaid()
         const { lines, key } = read(text)
         if (!lines.has(token.map[0] + 1)) return mermaid()
-        const { width, colors } = drawing({ uri })
-        const source = env.relay ? '' : `<div hidden data-relay-document="${escape(JSON.stringify({ text, key, width, colors }))}"></div>`
+        const { width, theme, colors } = drawing({ uri })
+        const request = JSON.stringify({ text, key, width, theme, colors })
+        const source = env.relay ? '' : `<div hidden data-relay-document="${escape(request)}"></div>`
         env.relay = true
         const body = escape(token.content)
         return `${source}<div${renderer.renderAttrs(token)} data-relay-fence="${body}"><pre>${body}</pre></div>\n`

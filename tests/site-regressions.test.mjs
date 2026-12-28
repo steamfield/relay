@@ -51,8 +51,8 @@ test('both damaged stories appear with their diagnostics in one page status', as
   }
 })
 
-test('the page and its figures share one background in both system themes', async () => {
-  await using work = await mkdtempDisposable(join(tmpdir(), 'relay-theme-'))
+test('the page and its figures share one background in both system modes', async () => {
+  await using work = await mkdtempDisposable(join(tmpdir(), 'relay-mode-'))
   const output = join(work.path, 'site')
   await buildSite({ library: pack(work.path), output })
   const browser = await chromium.launch()

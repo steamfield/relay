@@ -10,8 +10,8 @@ import { paintedPieScene, pieScene, shiftedDrawing } from './pictures-fixtures.m
 
 const { open } = await import('./gantt-page.mjs')
 
-const figure = (scene = pieScene, theme = 'auto', instanceId = 'calls') =>
-  value(renderFigure(scene, { instanceId, theme }))
+const figure = (scene = pieScene, mode = 'auto', instanceId = 'calls') =>
+  value(renderFigure(scene, { instanceId, mode }))
 const face = '[data-node="picture"] .face'
 
 test('an authored slice keeps the colors of its fill and its outline', async (t) => {
@@ -53,14 +53,14 @@ test('a shifted view box fills the drawing and its words inherit the root size',
     [text.textContent, getComputedStyle(text).fontSize]), ['Late & lost', '16px'])
 })
 
-for (const [theme, system, column, layout, fill, ink] of [
+for (const [mode, system, column, layout, fill, ink] of [
   ['auto', 'dark', 1088, 'wide', '#4d59b8', '#edf3f0'],
   ['auto', 'light', 328, 'compact', '#8b9dff', '#121816'],
   ['light', 'dark', 1088, 'wide', '#8b9dff', '#121816'],
   ['dark', 'light', 328, 'compact', '#4d59b8', '#edf3f0'],
 ]) {
-  test(`the ${theme} pie on a ${system} page shows the ${layout} drawing at ${column}px`, async (t) => {
-    const page = await open(t, figure(pieScene, theme), { scripts: false, colorScheme: system, column })
+  test(`the ${mode} pie on a ${system} page shows the ${layout} drawing at ${column}px`, async (t) => {
+    const page = await open(t, figure(pieScene, mode), { scripts: false, colorScheme: system, column })
     const drawings = page.locator('figure[data-type="picture"] svg[data-layout]')
     assert.deepEqual(await drawings.evaluateAll(svgs => svgs.map(svg => [
       svg.dataset.layout, svg.querySelectorAll('[data-node="picture"]').length,
@@ -130,9 +130,13 @@ async function shop() {
 
 test('the camera follows the dark system colors as Support opens', async (t) => {
   const page = await open(t, await shop(), { mount: false, reducedMotion: 'no-preference', colorScheme: 'dark' })
-  const colors = await page.evaluate(() => {
-    const mounted = relay.mountExplorer(document.querySelector('section'))
+  await page.evaluate(() => {
+    globalThis.mounted = relay.mountExplorer(document.querySelector('section'))
     if (!mounted.ok) throw new Error(JSON.stringify(mounted.diagnostics))
+  })
+  // The camera is a file of its own. A view opened before it arrives changes at once.
+  await page.waitForLoadState('networkidle')
+  const colors = await page.evaluate(() => {
     const opened = mounted.value.open('shop.support')
     if (!opened.ok) throw new Error(JSON.stringify(opened.diagnostics))
     const copy = document.querySelector('.relay-camera .relay-interior')

@@ -144,8 +144,8 @@ test('a participant link follows even the last branch and keeps the quotes in it
 // Measure painted shapes in drawing coordinates, including any translations on their parents.
 let browser
 after(() => browser?.close())
-async function marks(t, s, layout = 'wide', theme = 'light', probes = []) {
-  const svg = value(renderSvg(s, { layout, theme }))
+async function marks(t, s, layout = 'wide', mode = 'light', probes = []) {
+  const svg = value(renderSvg(s, { layout, mode }))
   browser ??= await chromium.launch()
   const page = await browser.newPage()
   t.after(() => page.close())
@@ -171,12 +171,12 @@ async function marks(t, s, layout = 'wide', theme = 'light', probes = []) {
 }
 
 const rect = ({ x, y, w, h }) => [x, y, w, h]
-for (const [layout, theme, outlines, grounds] of [
+for (const [layout, mode, outlines, grounds] of [
   ['wide', 'light', [[38, 192, 644, 142], [38, 354, 644, 92]], [[47, 201, 644, 142], [47, 363, 644, 92]]],
   ['compact', 'dark', [[1, 174, 320, 134], [1, 328, 320, 88]], [[7, 180, 320, 134], [7, 334, 320, 88]]],
 ]) {
   test('each ' + layout + ' branch has a complete hairline frame and its own offset ground', async (t) => {
-    const drawn = await marks(t, branches, layout, theme)
+    const drawn = await marks(t, branches, layout, mode)
     const frames = drawn.filter((e) => e.radius === 7)
     assert.deepEqual(frames.filter((e) => e.ink && e.weight === 1).map(rect), outlines)
     assert.deepEqual(frames.filter((e) => e.fill && !e.ink).map(rect), grounds)

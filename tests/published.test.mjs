@@ -10,14 +10,16 @@ import { document, value } from './fixtures.mjs'
 // diagram, tables and classes, when Reporting's Dashboards got a chart, when tables got the store color,
 // when Relay drew the chart itself, and when a name could use its part's padding before one of its words breaks.
 // The platform's was recorded again when links lost their small steps before a part, and when its page got
-// the place where a phone opens the drawing without a script. When a change to
-// the page is meant, look at the drawings first, then record the new hash.
+// the place where a phone opens the drawing without a script. All were recorded again when `data-theme` became
+// `data-mode`, and again when a theme's print began to write the outlines, which only changed the spaces between
+// attributes and their order. The shop's was recorded once more when the place of a state's choice moved to a group
+// around it. When a change to the page is meant, look at the drawings first, then record the new hash.
 const pages = {
-  'Examples/shop': 'd9313957e756a088774dd775bcd3fb033a655ae60955b221e3ca223aca31730c',
-  'Examples/platform': 'f375ace1526189646627f927e1a8626c234b036a0a33a3a5cf7acb671b0dda29',
-  'Examples/relay-walkthrough': 'bf198921489efc4af82c3ced169cd6934394a503d97228cf443f15cf666d145c',
-  'apps/landing/src/diagrams/shop': '21ca566cfcd753b9c49ec9a3d5b1ec546b9c310027e482cb2cf71adf4765f9a3',
-  'apps/landing/src/diagrams/checkout': '2541e3e95382234cd360b8c54bfa0d5292339de9c0436324d5dbf8ab3d2c1a39',
+  'Examples/shop': 'a6cfd5d65860b1cd6c74ef81d9ebf6a5cc23e415813b6e50028178567aa2ec23',
+  'Examples/platform': '977ed2fdb94d5646f5bf519e0d10b87eb4cc78dd4a616790a51feb2543e4b1db',
+  'Examples/relay-walkthrough': '2a00c0593f511e00f5c6fe6b17631b7084f9aaa370c28e57eccbec958d5d5c37',
+  'apps/landing/src/diagrams/shop': '1c221fcf9132c67f5be9eaa3684efa24aa05ac21178bc916b401a90ac665509f',
+  'apps/landing/src/diagrams/checkout': 'ac18b82d980b9d16b210196075b4222b58143eda74fc64f80ab2c67587c7e280',
 }
 
 /** Names of colors, which a reader never sees. The colors themselves stay in the page. */

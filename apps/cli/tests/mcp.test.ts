@@ -134,6 +134,15 @@ test("rename_part changes only the run selected by line", async () => {
   });
 });
 
+test("draw_diagram draws the requested theme", async () => {
+  const { call, shots } = await connect();
+  await call("draw_diagram", { markdown: shop, theme: "press", mode: "dark" });
+  expect(shots).toHaveLength(1);
+  expect(shots[0]?.html).toMatch(
+    /background:#111111.*@font-face\{font-family:"Relay Bitter".*<svg/,
+  );
+});
+
 test("draw_diagram paints the requested phone step by line and links to both diagrams", async () => {
   const { call, shots } = await connect();
   const answer = await call("draw_diagram", {
@@ -141,7 +150,7 @@ test("draw_diagram paints the requested phone step by line and links to both dia
     view: "line 12",
     step: "send",
     layout: "phone",
-    theme: "dark",
+    mode: "dark",
   });
   expect(shots).toEqual([
     {
@@ -252,6 +261,7 @@ test.each([
   ["read_guide", { topic: "other" }],
   ["check_diagram", { markdown: shop, width: 479 }],
   ["draw_diagram", { markdown: shop, layout: "compact" }],
+  ["draw_diagram", { markdown: shop, theme: "dark" }],
   ["rename_part", { markdown: shop, part: "shop.A", new_id: "C", line: 0 }],
 ] as const)("%s rejects invalid arguments before running", async (name, args) => {
   const { client, records } = await connect();

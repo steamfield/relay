@@ -16,7 +16,7 @@ export async function start(
   flags = ["--no-open"],
   options: RunOptions = {},
 ) {
-  const previewPage = await folder({ "index.html": "Preview", "app.js": "ready" });
+  const previewPage = await folder({ "index.html": "<html>Preview</html>", "app.js": "ready" });
   const controller = new AbortController();
   const printed = Promise.withResolvers<string>();
   const opened: string[] = [];

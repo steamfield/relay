@@ -18,7 +18,7 @@ function box({ area, lines }: Label, fill: string, label?: string) {
 function arrow(vertical: boolean, axis: number, start: number, end: number, stroke: string, width: number) {
   const line = vertical ? { x1: axis, y1: start, x2: axis, y2: end - 6 }
     : { x1: start, y1: axis, x2: end - 6, y2: axis }
-  return element('line', { ...line, stroke, 'stroke-width': width }) +
+  return element('line', { ...line, stroke, 'stroke-width': width, print: 'link' }) +
     (vertical ? arrowhead(axis, end, 'down', stroke) : arrowhead(end, axis, 'right', stroke))
 }
 

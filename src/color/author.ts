@@ -6,12 +6,15 @@ import { ground, job } from './jobs.js'
 import { lineRatio, textRatio } from './derive.js'
 import { contrast, mix, readColor, shade } from './value.js'
 import { ownSwatches } from './roles.js'
+import type { Look } from '../theme/look.js'
 
 /** What an author's colors are drawn with and checked against. */
 export interface HostColors {
   palette: Palette
   /** Named colors, by the class that uses them. */
   swatches: Record<string, Shade>
+  /** How a theme draws. `null` is Relay's own look. Without one a scene keeps the look it has. */
+  look?: Look | null
 }
 
 /** Relay's own colors, for a host that sets none. */
@@ -20,14 +23,27 @@ export const relayColors: HostColors = { palette: { light, dark }, swatches: own
 /** A still drawing fills a part with its color. In a story the color is at the edge, and text is on the face. */
 export type Place = 'plain' | 'story'
 
+/**
+ * Every color a theme's print has behind the words of a part with a job, in one mode. It's undefined when that's the
+ * job's color alone. The prints are in `src/render`, which this folder can't use, so whoever paints a scene passes it.
+ */
+export type BehindJobs = (
+  part: Part, look: Look | undefined, palette: Palette, mode: keyof Palette,
+) => string[] | undefined
+
 type Target = 'part' | 'group' | 'link'
 type Mode = keyof Palette
 type Swap = { property: 'text' | 'line'; mode: Mode }
 
-function inkOn(background: string, palette: Palette, mode: Mode) {
+/** The lowest contrast of an ink with everything behind it. */
+const least = (ink: string, behind: string[]) => Math.min(...behind.map((color) => contrast(ink, color)))
+
+function inkOn(behind: string[], palette: Palette, mode: Mode) {
   const other = mode === 'dark' ? 'light' : 'dark'
+  // Of one color at least black or white is far enough away. Between two there may be no such ink.
   return [palette[mode].ink, palette[other].ink, palette.light.onPlate, '#000000', '#ffffff']
-    .find(ink => contrast(ink, background) >= textRatio)!
+    .find(ink => least(ink, behind) >= textRatio)
+    ?? (least('#000000', behind) > least('#ffffff', behind) ? '#000000' : '#ffffff')
 }
 
 /** Fades the color of an area, only as far as the lines and words on top of it need. */
@@ -51,6 +67,7 @@ export function readable(
   place: Place,
   palette: Palette,
   surface?: Token,
+  printed?: (mode: Mode) => string[] | undefined,
 ): { paint: Paint; swaps: Swap[] } {
   const swaps: Swap[] = []
   const area = of === 'group' && written.fill
@@ -62,13 +79,13 @@ export function readable(
   for (const mode of ['light', 'dark'] as const) {
     const p = palette[mode]
     if (line && contrast(line[mode], p.paper) < lineRatio) {
-      line[mode] = contrast(p.line, p.paper) >= lineRatio ? p.line : inkOn(p.paper, palette, mode)
+      line[mode] = contrast(p.line, p.paper) >= lineRatio ? p.line : inkOn([p.paper], palette, mode)
       swaps.push({ property: 'line', mode })
     }
     if (!text) continue
-    const background = behind ? behind[mode] : p[surface ?? (of === 'link' ? 'paper' : 'face')]
-    if (paint.text && contrast(text[mode], background) >= textRatio) continue
-    text[mode] = inkOn(background, palette, mode)
+    const backgrounds = behind ? [behind[mode]] : printed?.(mode) ?? [p[surface ?? (of === 'link' ? 'paper' : 'face')]]
+    if (paint.text && least(text[mode], backgrounds) >= textRatio) continue
+    text[mode] = inkOn(backgrounds, palette, mode)
     if (paint.text) swaps.push({ property: 'text', mode })
   }
   return { paint: { ...paint, ...(line && { line }), ...(text && { text }) }, swaps }
@@ -112,6 +129,13 @@ function paintGrounds(items: SequenceItem[], fill: (key: string) => Shade | unde
   })
 }
 
+/** Gives a scene the look it's drawn with. */
+function dressed<T extends Diagram>(scene: T, look: HostColors['look']): T {
+  if (look === undefined) return scene
+  const { look: _, ...rest } = scene
+  return (look ? { ...rest, look } : rest) as T
+}
+
 /** Says that a color an author wrote isn't the one that is drawn in one mode. */
 function replaced(
   property: 'fill' | 'line' | 'text',
@@ -149,11 +173,13 @@ function pictureWarnings({ picture, layouts }: Diagram, palette: Palette): Diagn
 function painter(colors: HostColors, place: Place) {
   const warnings = new Map<string, Diagnostic>()
   const notes = new Set<string>()
-  function paint(written: Authored | undefined, of: Target, surface?: Token) {
+  function paint(
+    written: Authored | undefined, of: Target, surface?: Token, printed?: (mode: Mode) => string[] | undefined,
+  ) {
     if (!written) return
     const raw = resolve(written, colors, notes)
     if (!Object.keys(raw).length) return
-    const { paint, swaps } = readable(raw, of, place, colors.palette, surface)
+    const { paint, swaps } = readable(raw, of, place, colors.palette, surface, printed)
     for (const { property, mode } of swaps) {
       const { color, origin, range } = written[property]!
       const warning = replaced(property, { color, range }, mode, place)
@@ -165,15 +191,18 @@ function painter(colors: HostColors, place: Place) {
 }
 
 /**
- * Fills `paint` and `legend` from what the author wrote. This is the only place that mixes a transparent color
+ * Fills `paint` and `legend` from what the author wrote, and puts the host's look on the scene. This is the only place that mixes a transparent color
  * with the paper, looks up a swatch or checks contrast.
  *
+ * @param behind - What the look's print has behind a job's words.
  * @returns The scene without `styles`, ready to draw and publish. `notes` name the classes that have no color.
  */
 export function paintScene(
-  scene: Diagram,
+  input: Diagram,
   colors: HostColors,
+  behind: BehindJobs,
 ): { scene: Diagram; warnings: Diagnostic[]; notes: string[] } {
+  const scene = dressed(input, colors.look)
   if (scene.picture) return { scene, warnings: pictureWarnings(scene, colors.palette), notes: [] }
   if (!scene.styles) return { scene, warnings: [], notes: [] }
   const { styles, legend: previous, ...painted } = scene
@@ -183,7 +212,11 @@ export function paintScene(
     const { paint, ...rest } = target
     return color ? { ...rest, paint: color } : rest
   }
-  painted.nodes = scene.nodes.map(n => apply(n, paint(styles.parts.get(n.id), 'part', partSurface(n, place))))
+  // In a story a job's words are on a clear face, and on a plate there is no job behind them.
+  const printed = (n: Part) => place === 'story' || partSurface(n, place) === 'plate' ? undefined
+    : (mode: Mode) => behind(n, scene.look, colors.palette, mode)
+  painted.nodes = scene.nodes.map(n =>
+    apply(n, paint(styles.parts.get(n.id), 'part', partSurface(n, place), printed(n))))
   painted.groups = scene.groups.map(g => apply(g, paint(styles.groups.get(g.id), 'group', ground(g, scene))))
   painted.edges = scene.edges.map(e => apply(e, paint(styles.links.get(e.id), 'link')))
   if (scene.sequence) {
@@ -213,13 +246,13 @@ export function paintScene(
  * Gets a prepared scene ready to draw or publish. With `colors` it's painted again, and without them it keeps
  * the paint it was prepared with. Anything that isn't a scene comes back as it is, for the validator to refuse.
  */
-export function repainted(input: Diagram, colors?: HostColors): { scene: Diagram; warnings: Diagnostic[] } {
+export function repainted(input: Diagram, colors: HostColors | undefined, behind: BehindJobs): { scene: Diagram; warnings: Diagnostic[] } {
   if (!input || typeof input !== 'object') return { scene: input, warnings: [] }
   const has = (field: 'styles' | 'picture') => Object.getOwnPropertyDescriptor(input, field)?.value !== undefined
-  if (colors && has('picture')) return paintScene(input, colors)
+  if (colors && has('picture')) return paintScene(input, colors, behind)
   const written = Object.getOwnPropertyDescriptor(input, 'styles')
-  if (!written || !('value' in written)) return { scene: input, warnings: [] }
-  if (colors) return paintScene(input, colors)
+  if (!written || !('value' in written)) return { scene: colors ? dressed(input, colors.look) : input, warnings: [] }
+  if (colors) return paintScene(input, colors, behind)
   const { styles, ...painted } = input
   return { scene: painted, warnings: [] }
 }

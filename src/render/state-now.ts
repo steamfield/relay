@@ -8,13 +8,11 @@ import type { Frame } from '../story/sample.js'
 import { nowWords } from '../story/state-names.js'
 import { whereabouts, type Whereabouts } from '../story/states.js'
 import { escape, text } from './text.js'
-import { offset } from './grounds.js'
-import { fill, own, stroke, type Color } from './plates.js'
+import type { DrawnLook } from './look.js'
+import { fill, own, type Color } from './plates.js'
 
 /** How far the blue under a current state is out of register. */
 const slip = 6
-/** The outline of whatever is current. */
-export const currentLine = 1.75
 
 /** A dot with words after it. The point is the left end of their baseline, dot included. */
 function dotted(words: string, { x, y }: Point, color: Color) {
@@ -43,10 +41,13 @@ export function currentInk(area: Shade, { text }: Paint, ink: Color): Color {
 }
 
 /** A current state keeps its face, and its dashes when it is someone else's. */
-export function currentOutline({ outside, inside }: Part, { w, h }: Box, face: Color, color: Color) {
-  // A state that opens has a heavier line than this at rest.
-  const line = `${stroke(color)} stroke-width="${inside ? 2 : currentLine}"${outside ? ' stroke-dasharray="5 4"' : ''}`
-  return offset('rect', `width="${w}" height="${h}" rx="14"`, slip, color, face, line, true)
+export function currentOutline({ outside, inside }: Part, { w, h }: Box, face: Color, color: Color, look: DrawnLook) {
+  const weight = inside ? look.line.opens : look.line.current
+  return look.print.draw({
+    tag: 'rect', geometry: `width="${w}" height="${h}" rx="14"`,
+    box: { x: 0, y: 0, w, h }, size: 'part', by: slip, color, face, edge: true, current: true,
+    line: { color, weight, dash: outside ? '5 4' : undefined },
+  }, look.ground)
 }
 
 /**
@@ -68,16 +69,17 @@ export function currentHeadings({ nodes, groups, edges }: View, { now, joins, mo
  * Finds where to draw the mark at one end of a link, so it is on what it touches and not on the blue under it.
  * It is null where a link starts and needs no dot: at a mark, or out from under that blue.
  */
-export function seats(view: View, boxes: Map<string, Box>, now: string[]) {
+export function seats(view: View, boxes: Map<string, Box>, now: string[], { print }: DrawnLook) {
+  const reach = print.reach(slip)
   const marks = new Set(view.nodes.filter(({ mark }) => mark && mark !== 'join').map(({ id }) => id))
   return (id: string, at: Point, starts: boolean): Point | null => {
     if (starts && marks.has(id)) return null
     const box = !marks.has(id) && now.includes(id) && boxes.get(id)
-    if (!box) return at
+    if (!box || !reach) return at
     const right = at.x === box.x + box.w
     if (!right && at.y !== box.y + box.h) return at
     if (starts) return null
-    return right ? { x: at.x + slip, y: at.y } : { x: at.x, y: at.y + slip }
+    return right ? { x: at.x + reach, y: at.y } : { x: at.x, y: at.y + reach }
   }
 }
 

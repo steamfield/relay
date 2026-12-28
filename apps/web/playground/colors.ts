@@ -1,9 +1,12 @@
-/** Edit the two sets of diagram colors. Only complete, valid choices reach the reader or storage. */
+/** Edit the theme and the two sets of diagram colors. Only complete, valid choices reach the reader or storage. */
 import { finish, ownSwatches, type Colors, type Role } from '../../../dist/color/roles.js'
 import { textRatio } from '../../../dist/color/derive.js'
 import { contrast, readColor } from '../../../dist/color/value.js'
 import type { Diagnostic } from '../../../dist/contract.js'
 import { dark, light } from '../../../dist/color/ink.js'
+import { readTheme } from '../../../dist/theme/read.js'
+import { themes } from '../../../dist/theme/themes.js'
+import { mountTheme } from './theme.ts'
 
 type Mode = 'light' | 'dark'
 type Swatch = 'red' | 'green'
@@ -25,7 +28,7 @@ function load(notice: HTMLElement): Colors {
     if (finish(colors).ok) return colors
   } catch (cause) {
     if (!(cause instanceof SyntaxError)) {
-      notice.textContent = 'Storage is off. Copy your colors before you leave.'
+      notice.textContent = 'Storage is off. Copy your theme and colors before you leave.'
       return {}
     }
   }
@@ -102,14 +105,16 @@ function withColor(colors: Colors, mode: Mode, role: Field, value: string): Colo
   return next
 }
 
-type Actions = {
+type Setup = {
+  /** The theme the page was opened with. */
+  theme?: string
   copy: (text: string) => void
   redraw: () => void
-  changeTheme: () => void
+  changeMode: () => void
 }
 
 /** Bind the Colors panel to the same light or dark mode as the preview. */
-export function mountColors(panel: HTMLElement, mode: Mode, { copy, redraw, changeTheme }: Actions) {
+export function mountColors(panel: HTMLElement, mode: Mode, { theme: given, copy, redraw, changeMode }: Setup) {
   panel.innerHTML = `
     <div class="pg-bar">
       <div role="group" aria-label="Preview colors">
@@ -117,6 +122,7 @@ export function mountColors(panel: HTMLElement, mode: Mode, { copy, redraw, chan
       </div>
       <button class="pg-options">Copy as options</button>
     </div>
+    <div class="pg-color pg-theme"></div>
     <div class="pg-fields"></div>
     <div class="pg-reset"><button>Relay’s colors</button><button hidden>Undo</button></div>
     <p role="status"></p><p role="status"></p>`
@@ -125,14 +131,24 @@ export function mountColors(panel: HTMLElement, mode: Mode, { copy, redraw, chan
   const fields = roles.map((role) => field(role, edit))
   panel.querySelector('.pg-fields')!.append(...fields.map(({ row }) => row))
   let colors = load(notice)
+  const theme = mountTheme(panel.querySelector('.pg-theme')!, {
+    given,
+    notice,
+    change() {
+      show(true)
+      redraw()
+    },
+  })
   let previous: Colors | undefined
 
   function show(replace = false) {
-    const checked = finish(colors)
+    const checked = readTheme(theme.name, colors)
     if (!checked.ok) return
     const { palette, warnings } = checked.value
     for (const button of [day, night]) button.ariaPressed = String(button.value === mode)
-    const base = mode === 'light' ? light : dark
+    const own = theme.name === 'switchboard'
+    const themed = (themes[theme.name].colors as Colors)[mode]
+    const base = { ...(mode === 'light' ? light : dark), ...themed }
     for (const { role, picker, text, reset, defaultLabel, hint } of fields) {
       const fallback = isSwatch(role) ? ownSwatches[role][mode] : base[role]
       const value = isSwatch(role) ? colors.swatches?.[role]?.[mode] : colors[mode]?.[role]
@@ -141,6 +157,7 @@ export function mountColors(panel: HTMLElement, mode: Mode, { copy, redraw, chan
       if (!replace && text.ariaInvalid === 'true') continue
       reset.hidden = !changed
       defaultLabel.hidden = changed
+      defaultLabel.textContent = themed && Object.hasOwn(themed, role) ? 'Theme' : 'Relay'
       text.removeAttribute('aria-invalid')
       if (replace || document.activeElement !== text) text.value = value ?? picker.value
       hint.textContent = isSwatch(role)
@@ -149,11 +166,12 @@ export function mountColors(panel: HTMLElement, mode: Mode, { copy, redraw, chan
     }
     const missing = warnings.find((item) => item.location === 'colors.dark' || item.location === 'colors.light')
     message.textContent = missing
-      ? 'Relay’s colors are still in use in ' + (colors.light ? 'dark' : 'light') + ' mode.'
+      ? (own ? 'Relay’s' : 'The theme’s') + ' colors are still in use in ' + (colors.light ? 'dark' : 'light') + ' mode.'
       : ''
     undo.hidden = !previous
+    reset.textContent = own ? 'Relay’s colors' : 'The theme’s colors'
     reset.disabled = !Object.keys(colors).length
-    copyOptions.disabled = reset.disabled || fields.some(({ text }) => text.ariaInvalid === 'true')
+    copyOptions.disabled = (own && reset.disabled) || fields.some(({ text }) => text.ariaInvalid === 'true')
   }
 
   function apply(next: Colors, replace = false) {
@@ -165,7 +183,7 @@ export function mountColors(panel: HTMLElement, mode: Mode, { copy, redraw, chan
 
   function edit(role: Field, value: string) {
     const next = withColor(colors, mode, role, value)
-    const checked = finish(next)
+    const checked = readTheme(theme.name, next)
     const { text, hint, reset, defaultLabel } = fields.find((item) => item.role === role)!
     if (!checked.ok) {
       text.ariaInvalid = 'true'
@@ -182,10 +200,17 @@ export function mountColors(panel: HTMLElement, mode: Mode, { copy, redraw, chan
 
   for (const button of [day, night]) {
     button.onclick = () => {
-      if (button.value !== mode) changeTheme()
+      if (button.value !== mode) changeMode()
     }
   }
-  copyOptions.onclick = () => copy('colors: ' + JSON.stringify(colors, null, 2))
+  function chosen() {
+    return {
+      ...(theme.name !== 'switchboard' && { theme: theme.name }),
+      ...(Object.keys(colors).length && { colors }),
+    }
+  }
+  copyOptions.onclick = () =>
+    copy(Object.entries(chosen()).map(([key, value]) => key + ': ' + JSON.stringify(value, null, 2)).join(',\n'))
   reset.onclick = () => {
     previous = colors
     apply({}, true)
@@ -206,10 +231,11 @@ export function mountColors(panel: HTMLElement, mode: Mode, { copy, redraw, chan
   }
   show(true)
   return {
-    get colors() {
-      return colors
+    /** The `theme` and `colors` to draw with. Each is left out while it's Relay's own. */
+    get options() {
+      return chosen()
     },
-    setTheme(next: Mode) {
+    setMode(next: Mode) {
       mode = next
       show(true)
     },

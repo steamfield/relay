@@ -9,6 +9,7 @@ import { parse, toView } from '../source/index.js'
 import { account } from '../story/account.js'
 import { stateAccount } from '../story/state-account.js'
 import { validateScene } from '../payload/index.js'
+import { behindJobs } from '../render/behind.js'
 
 /** Large flowcharts and every other type use one phone width, scrolling when needed. */
 const onePhoneWidth = (view: View) => !!view.type || isLarge(view)
@@ -84,7 +85,7 @@ export async function prepareFitted(
       metrics: 'system-1',
       layouts: { wide: wide.value.geometry, compact: phone },
       ...(view.type === 'state' ? stateAccount : account)(view),
-    }, colors)
+    }, colors, behindJobs)
     const checked = validateScene(scene)
     if (!checked.ok) return checked
     const kept = view.styles ? { ...checked.value, styles: view.styles } : checked.value

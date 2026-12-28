@@ -1,0 +1,1 @@
+Latin subsets from Google Fonts, downloaded 27 December 2026 for the mocks of [RFC 033](../../../RFCs/033-themes.md). All three are under the [SIL Open Font License 1.1](https://openfontlicense.org): [Shantell Sans](https://github.com/arrowtype/shantell-sans), [Bitter](https://github.com/solmatas/BitterPro) and [Rubik](https://github.com/googlefonts/rubik).

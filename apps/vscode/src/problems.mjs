@@ -2,7 +2,7 @@
 import * as vscode from 'vscode'
 import { compiler } from './compiler.mjs'
 import { span } from './ranges.mjs'
-import { drawing } from './settings.mjs'
+import { drawing, drawingSettings } from './settings.mjs'
 
 const { workspace, window } = vscode
 const maxBytes = 2 * 1024 * 1024
@@ -52,7 +52,7 @@ function checks(context, notice, collection, answers) {
     const ticket = { panel: 'problems', generation: ++generation, uri: doc.uri.toString(), version: doc.version }
     running = true
     try {
-      const answer = await jobs.request(doc, ticket, { op: 'problems', width: drawing(doc).width })
+      const answer = await jobs.request(doc, ticket, { op: 'problems', ...drawing(doc) })
       if (!answer || !eligible(doc) || doc.version !== ticket.version || waiting.has(doc)) return
       if (answer.error) throw new Error(answer.error, { cause: answer.cause })
       const diagnostics = answer.findings.map((item) => problem(doc, item))
@@ -110,7 +110,7 @@ function watch(queue, forget, remove) {
   }
   function refresh(event) {
     for (const doc of workspace.textDocuments) {
-      if (event && !event.affectsConfiguration('relay.columnWidth', doc.uri)) continue
+      if (event && !drawingSettings.some((key) => event.affectsConfiguration(key, doc.uri))) continue
       clear(doc)
       enqueue(doc)
     }

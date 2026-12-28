@@ -1,5 +1,7 @@
 /** Draws a link's written ends and the marks that take their place during a delivery. */
 import { endsOf, type Edge, type LinkEnd, type Point, type Transfer } from '../contract.js'
+import { reach } from '../outline.js'
+import type { DrawnLook } from './look.js'
 import { fill, stroke, type Color } from './plates.js'
 
 type Mark = LinkEnd | Exclude<Transfer['tone'], ''>
@@ -41,11 +43,18 @@ const heads = {
   attention: arrow + ' M-11 0V10H-16L-14 8L-16 6H-9.5V0Z',
 }
 
+/** A scaled end must fit before the first turn. The two delivery symbols keep their own size. */
+export function scaleOf(kind: Mark, head: number) {
+  if (head === 1 || kind === 'none' || kind === 'blocked' || kind === 'attention') return 1
+  return Math.min(head, Math.max(1, 12 / reach[kind]))
+}
+
 /** Draws one mark pointing along the last segment towards the part. Filled heads inherit the group ink. */
-export function mark(kind: Mark, at: Point, before: Point, color: Color, paper: Color) {
+export function mark(kind: Mark, at: Point, before: Point, color: Color, paper: Color, scale = 1) {
   if (kind === 'none') return ''
   const angle = (Math.atan2(at.y - before.y, at.x - before.x) * 180) / Math.PI
-  const transform = `transform="translate(${at.x} ${at.y}) rotate(${angle})"`
+  const size = scale === 1 ? '' : ` scale(${scale})`
+  const transform = `transform="translate(${at.x} ${at.y}) rotate(${angle})${size}"`
   switch (kind) {
     case 'circle':
       return (
@@ -67,13 +76,22 @@ export function mark(kind: Mark, at: Point, before: Point, color: Color, paper: 
   }
 }
 
+/**
+ * How much a mark grows with the lines of the theme, on a message and in the key. A message to its own sender leaves
+ * 12 px before its first turn, and a mark is drawn 1 px longer than `reach` says. One that is longer already never grows.
+ */
+export const messageScale = (end: LinkEnd, head: number) => Math.min(head, Math.max(1, 12 / (reach[end] + 1)))
+
 /** A message points horizontally. Reflect its head so the upper half stays above a leftward arrow. */
-export function messageHead(kind: LinkEnd, at: Point, before: Point, color: Color, paper: Color) {
+export function messageHead(kind: LinkEnd, at: Point, before: Point, color: Color, paper: Color, scale = 1) {
   if (kind !== 'arrow' && kind !== 'half-top' && kind !== 'half-bottom')
-    return mark(kind, at, before, color, paper)
+    return mark(kind, at, before, color, paper, scale)
   const top = kind === 'half-bottom' ? 0 : -5
   const bottom = kind === 'half-top' ? 0 : 5
   const flip = at.x < before.x ? ' scale(-1 1)' : ''
-  const place = `translate(${at.x} ${at.y})${flip}`
+  const place = `translate(${at.x} ${at.y})${flip}${scale === 1 ? '' : ` scale(${scale})`}`
   return `<path transform="${place}" d="M0 0L-9 ${top}V${bottom}Z" ${fill(color)}/>`
 }
+
+/** A lifeline is a guide for the eye, so in the drawing and in the key it's never heavier than the messages it joins. */
+export const guideWeight = ({ line, link }: DrawnLook) => Math.min(line.area ?? line.rest, link.rest)

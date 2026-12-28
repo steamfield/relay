@@ -1,3 +1,4 @@
+import { availableParallelism } from "node:os";
 import { defineConfig, devices } from "@playwright/test";
 
 const port = Number(process.env.PORT_E2E ?? 4390);
@@ -6,8 +7,9 @@ const baseURL = `http://127.0.0.1:${port}`;
 export default defineConfig({
   testDir: "./e2e",
   forbidOnly: Boolean(process.env.CI),
-  // Playback runs on the real clock, so parallel demos on one machine starve each other.
-  workers: 2,
+  // Playback runs on the real clock, and each worker's browser needs more than one core to keep up with it.
+  workers: Math.max(2, Math.floor((availableParallelism() * 2) / 3)),
+  fullyParallel: true,
   use: { baseURL, trace: "retain-on-failure" },
   projects: [
     { name: "desktop", use: { browserName: "chromium", viewport: { width: 1440, height: 900 } } },

@@ -3,7 +3,7 @@ import { linkBetween } from '../links.js'
 import type { Diagram, Edge, Point, Route, Transfer } from '../contract.js'
 import { labelLine } from '../outline.js'
 import type { Frame } from '../story/sample.js'
-import { gap, mark, marksFor } from './ends.js'
+import { gap, mark, marksFor, scaleOf } from './ends.js'
 import { escape, text } from './text.js'
 import { job } from '../color/jobs.js'
 import { fill, own, stroke, type Color, type Plates } from './plates.js'
@@ -15,8 +15,12 @@ function inset(a: Point, b: Point, distance: number) {
   return a.x + x * k + ' ' + (a.y + y * k)
 }
 
+/** The dashes of a dotted link. The round caps reach into the gaps, so a heavy line needs wider ones to stay dotted. */
+export const dotted = (weight: number) =>
+  `stroke-dasharray="4 ${Math.max(5, weight + 2)}" stroke-linecap="round"`
+
 /** Round each turn and leave room at both ends for the written marks. */
-export function path(points: Point[], from: number, to: number, radius = 10) {
+export function path(points: Point[], from: number, to: number, radius: number) {
   let d = 'M' + inset(points[0], points[1], from)
   for (let i = 1; i < points.length - 1; i++) {
     const point = points[i]
@@ -52,15 +56,17 @@ function wire(
   held: boolean,
   flying: boolean,
   p: Plates['ordinary'],
+  link: Plates['look']['link'],
   seat: Seat,
 ) {
   const resting = deferred(view, edge) ? p.laterLine : view.story ? p.line : p.stroke
   const color = t ? (t.tone ? p.attention : p.action)
     : held ? p.ink : own(edge.paint?.line, edge.heavy ? p.ink : resting)
-  const weight = held ? 3 : edge.heavy ? 2 : t ? 2.5 : 1.5
-  const dash = edge.style === 'dotted' ? 'stroke-dasharray="4 5" stroke-linecap="round"' : ''
+  const weight = held ? link.held : edge.heavy ? link.main : t ? link.active : link.rest
+  const dash = edge.style === 'dotted' ? dotted(weight) : ''
   const { from, to } = marksFor(edge, t)
-  const d = path(points, gap[from], gap[to])
+  const startScale = scaleOf(from, link.head), endScale = scaleOf(to, link.head)
+  const d = path(points, gap[from] * startScale, gap[to] * endScale, link.turn)
   const key = escape(edge.id)
   const line =
     `<g data-route="${key}" fill="none">` +
@@ -70,20 +76,23 @@ function wire(
   const start = t?.reverse ? last : seat(edge.from, first, true)
   const dot =
     view.story && start && (t?.reverse ? to : from) === 'none'
-      ? `<circle cx="${start.x}" cy="${start.y}" r="2.75"/>`
+      ? `<circle cx="${start.x}" cy="${start.y}" r="${2.75 * link.head}"/>`
       : ''
   const outcome = flying ? 'in-transit' : t ? t.tone || 'delivered' : held ? 'held' : 'rest'
   const ends =
     `<g ${fill(color)} data-terminal="${key}" data-outcome="${outcome}">` +
     dot +
-    mark(from, first, points[1], color, p.paper) +
-    mark(to, seat(edge.to, last, false)!, points.at(-2)!, color, p.paper) +
+    mark(from, first, points[1], color, p.paper, startScale) +
+    mark(to, seat(edge.to, last, false)!, points.at(-2)!, color, p.paper, endScale) +
     '</g>'
   return { color, line, ends }
 }
 
 /** Keep ownership on its physical edge, even when a separate reply link exists. */
-export function routes(view: Diagram, geometry: Route[], frame: Frame, p: Plates['ordinary'], seat: Seat = (_, at) => at) {
+export function routes(
+  view: Diagram, geometry: Route[], frame: Frame, p: Plates['ordinary'], look: Plates['look'],
+  seat: Seat = (_, at) => at,
+) {
   const edges = new Map(view.edges.map((e) => [e.id, e]))
   const holds = new Set<string>()
   for (const [resource, { owner }] of Object.entries(frame.facts)) {
@@ -108,7 +117,7 @@ export function routes(view: Diagram, geometry: Route[], frame: Frame, p: Plates
   for (const { key, points, label, messages } of geometry) {
     const edge = edges.get(key)!
     const t = latest.get(key)
-    const { line, ends, color } = wire(view, edge, points, t, holds.has(key), flying.has(key), p, seat)
+    const { line, ends, color } = wire(view, edge, points, t, holds.has(key), flying.has(key), p, look.link, seat)
     wires += line
     marks += ends
     const final = last.get(key)

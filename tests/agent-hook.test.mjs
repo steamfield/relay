@@ -12,7 +12,7 @@ const configure = (folder, ...hosts) => {
   mkdirSync(join(folder, '.rr'), { recursive: true })
   writeFileSync(join(folder, '.rr/config.yaml'), `hosts:\n${hosts.map((host) => `    ${host}:\n        ssh: [${host}]\n`).join('')}`)
 }
-configure(home, 'prod', 'm4-mini')
+configure(home, 'prod', 'm4-mini', 'm1-mini')
 // It fails when it's run, as rr does for an option it doesn't have.
 writeFileSync(join(home, 'rr'), '#!/bin/sh\nexit 1\n')
 chmodSync(join(home, 'rr'), 0o755)
@@ -44,6 +44,7 @@ test('an agent is sent to rr when it starts tests on its own machine', () => {
 test('an agent can still use rr, build, and write about tests', () => {
   for (const command of [
     'rr t tests/a.test.mjs',
+    'rr gate',
     'rr verify && rr cli',
     'rr run "node --test tests/a.test.mjs"',
     'npm run build && npm run check',
@@ -58,6 +59,6 @@ test('an agent can still use rr, build, and write about tests', () => {
 })
 
 test('tests run locally where rr lacks a host they need', () => {
-  configure(join(home, 'one-host'), 'prod')
-  for (const folder of ['nobody', 'one-host']) assert.equal(ask('npm test', join(home, folder)).status, 0, folder)
+  configure(join(home, 'two-hosts'), 'prod', 'm4-mini')
+  for (const folder of ['nobody', 'two-hosts']) assert.equal(ask('npm test', join(home, folder)).status, 0, folder)
 })

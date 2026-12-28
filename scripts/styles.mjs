@@ -1,7 +1,10 @@
 /** Concrete SVG attributes survive host filtering. Auto figures can also follow the page. */
 import { light, dark } from '../dist/color/ink.js'
 import { modeVariable, variable } from '../dist/color/variables.js'
-import { readFile, writeFile } from 'node:fs/promises'
+import { cp, readFile, writeFile } from 'node:fs/promises'
+
+await cp('src/fonts', 'dist/fonts', { recursive: true })
+
 const base = await readFile('src/render/figure.css', 'utf8')
 const widths = []
 for (let i = 1; i <= 17; i++) {
@@ -15,25 +18,27 @@ for (let i = 1; i <= 17; i++) {
 const automatic = Object.keys(light).flatMap((token) =>
   ['fill', 'stroke'].map(
     (property) =>
-      `  :is(.relay-figure,.relay-camera)[data-theme=auto] svg [data-${property}=${token}] {${property}: var(${variable(token)})}`,
+      `  :is(.relay-figure,.relay-camera)[data-mode=auto] svg [data-${property}=${token}] {${property}: var(${variable(token)})}`,
   ),
 )
-const own = (theme) => ['fill', 'stroke'].map(property =>
-  `  :is(.relay-figure,.relay-camera)[data-theme=${theme}] svg [data-${property}=own][style] {${property}: var(--own-dark)}`,
-).join('\n') +
+// An author's color is `own` and a theme's shade is `shade`. Both bring a color for each mode.
+const paired = (mode) => ['own', 'shade'].flatMap((name) => [
+  ...['fill', 'stroke'].map((property) =>
+    `  :is(.relay-figure,.relay-camera)[data-mode=${mode}] svg [data-${property}=${name}][style] {${property}: var(--own-dark)}`),
   // An element whose fill and stroke both have a pair keeps the stroke's under another name.
-  `\n  :is(.relay-figure,.relay-camera)[data-theme=${theme}] svg [data-stroke=own][style*="--own-line-dark"] {stroke: var(--own-line-dark)}`
+  `  :is(.relay-figure,.relay-camera)[data-mode=${mode}] svg [data-stroke=${name}][style*="--own-line-dark"] {stroke: var(--own-line-dark)}`,
+]).join('\n')
 /** Gives every token its variable. A palette only sets the ones for each mode. */
 const variables = (mode, colors) =>
   Object.entries(colors)
     .map(([token, color]) => '  ' + variable(token) + ': var(' + modeVariable(mode, token) + ', ' + color + ');')
     .join('\n')
-const themed = (theme) =>
-  `:is(.relay-figure, .relay-article)[data-theme=${theme}], [data-relay-root]:has(.relay-figure[data-theme=${theme}]), .relay-article:has(.relay-figure[data-theme=${theme}])`
+const inMode = (mode) =>
+  `:is(.relay-figure, .relay-article)[data-mode=${mode}], [data-relay-root]:has(.relay-figure[data-mode=${mode}]), .relay-article:has(.relay-figure[data-mode=${mode}])`
 const palette =
   `.relay-figure, [data-relay-root], .relay-article {\n${variables('light', light)}\n}\n` +
-  `${themed('dark')} {\n${variables('dark', dark)}\n}\n` +
-  `@media (prefers-color-scheme: dark) {\n${themed('auto')} {\n${variables('dark', dark)}\n}\n}\n`
+  `${inMode('dark')} {\n${variables('dark', dark)}\n}\n` +
+  `@media (prefers-color-scheme: dark) {\n${inMode('auto')} {\n${variables('dark', dark)}\n}\n}\n`
 
 await writeFile(
   'dist/render/figure.css',
@@ -41,14 +46,14 @@ await writeFile(
     widths.join('\n') +
     '\n' +
     base +
-    '\n' + own('dark') + '\n@media (prefers-color-scheme: dark) {\n' + own('auto') + '\n' +
+    '\n' + paired('dark') + '\n@media (prefers-color-scheme: dark) {\n' + paired('auto') + '\n' +
     automatic.join('\n') +
     '\n}\n',
 )
 
 // The same colors for a site that uses Tailwind 4: `bg-relay-store`, `text-relay-later-line`.
 await writeFile(
-  'dist/render/theme.css',
+  'dist/render/tailwind.css',
   '@theme {\n' +
     Object.entries(light)
       .map(([token, color]) => `  --color-${variable(token).slice(2)}: light-dark(${color}, ${dark[token]});`)

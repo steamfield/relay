@@ -25,7 +25,9 @@ const entries = {
   './payload': ['decodeIndex', 'decodeScene', 'encodeIndex', 'encodeScene', 'validateScene'],
   './render': ['renderFigure', 'renderSvg'],
   './figure.css': 'file',
-  './theme.css': 'file',
+  './tailwind.css': 'file',
+  './fonts/bitter.css': 'file',
+  './fonts/rubik.css': 'file',
   './player': ['loadPlayers', 'mount'],
   './explorer': ['loadPlayers', 'mountExplorer'],
   './publish': ['prepareDocument', 'remarkRelay', 'validateDocument'],
@@ -59,7 +61,7 @@ import '@steamfield/relay/figure.css'
 import '@steamfield/relay/interactive.css'
 import '@steamfield/relay/reader.css'
 import '@steamfield/relay/reader-worker'
-import { compile, type Diagnostic, type Diagram, type Result } from '@steamfield/relay'
+import { compile, type Diagnostic, type Diagram, type Look, type OwnTheme, type Result, type Theme, type ThemeName } from '@steamfield/relay'
 import { parse, spelledPath, type ParsedView } from '@steamfield/relay/source'
 import { frameAt, type Frame } from '@steamfield/relay/story'
 import { layout } from '@steamfield/relay/layout'
@@ -75,7 +77,11 @@ import { validateDocument, type ValidationReport } from '@steamfield/relay/valid
 import { mountReader, type Reader } from '@steamfield/relay/reader'
 import { mountArticle, type Mounted } from '@steamfield/relay/bootstrap'
 
-const options: SvgOptions = { theme: 'dark', layout: 'compact' }
+const options: SvgOptions = { mode: 'dark', layout: 'compact', theme: 'press' }
+export const theme: ThemeName = 'press'
+export const ownTheme: OwnTheme = { from: theme, corners: 'small', colors: { light: { store: '#ffd6a5' } } }
+export const anyTheme: Theme[] = [theme, ownTheme]
+export const corners: Look['corners'] = 'square'
 export async function useDiagram(source: string): Promise<string> {
   const diagram: Result<Diagram> = await compile(source)
   if (!diagram.ok) {
@@ -105,7 +111,7 @@ export const reader = (element: HTMLElement): Result<Reader> => mountReader(elem
 export const article = (element: HTMLElement): Result<Mounted> => mountArticle(element)
 // Declarations that fell back to any would accept every line above.
 type IsAny<T> = 0 extends 1 & T ? true : false
-type AllTyped = true extends IsAny<Diagram> | IsAny<SvgOptions['theme']> | IsAny<Controller> | IsAny<Sheet> | IsAny<Rename> ? never : true
+type AllTyped = true extends IsAny<Diagram> | IsAny<SvgOptions['mode']> | IsAny<ThemeName> | IsAny<OwnTheme> | IsAny<Theme> | IsAny<Look> | IsAny<Controller> | IsAny<Sheet> | IsAny<Rename> ? never : true
 export const allTyped: AllTyped = true
 `
 

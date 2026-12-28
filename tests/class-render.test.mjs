@@ -5,6 +5,7 @@ import { chromium } from 'playwright-core'
 import { outcome } from '@steamfield/relay/story'
 import { describe, relations } from '../dist/render/description.js'
 import { drawing } from '../dist/render/drawing.js'
+import { allPrints } from '../dist/render/prints/all.js'
 import { types } from '../dist/render/svg.js'
 import { scene } from './class-fixtures.mjs'
 import { value } from './fixtures.mjs'
@@ -34,8 +35,8 @@ async function accounts(view) {
   return [describe(view, value(outcome(view))).description, caption.replace(/\s+/g, ' ').trim()]
 }
 
-async function draw(view = scene, layout = 'wide', theme = 'light') {
-  const svg = drawing(types, view, value(outcome(view)), layout, theme)
+async function draw(view = scene, layout = 'wide', mode = 'light') {
+  const svg = drawing(types, allPrints, view, value(outcome(view)), layout, mode)
   await page.setContent('<!doctype html><body style="margin:0">' + svg)
   const result = await page.evaluate(() => {
     const read = (e) => {
@@ -76,9 +77,9 @@ const outside = (item) => !item.node && !item.legend
 const legend = ({ words }) => words.filter((w) => w.legend).sort((a, b) => a.y - b.y || a.x - b.x)
 const entry = (w) => w.style === 'italic' ? 'italic' : w.decoration === 'underline' ? 'underline' : w.text
 
-for (const [theme, tint] of [['light', '#e4ece8'], ['dark', '#30433c']]) {
-  test(theme + ' methods share one inset plate without an outline or a rule above it', async () => {
-    const { shapes } = await draw(shop([1, 2]), 'wide', theme)
+for (const [mode, tint] of [['light', '#e4ece8'], ['dark', '#30433c']]) {
+  test(mode + ' methods share one inset plate without an outline or a rule above it', async () => {
+    const { shapes } = await draw(shop([1, 2]), 'wide', mode)
     // Include a rule even if drawn outside the class group, and a class with no fields.
     const inside = shapes.filter((s) => s.y > 14 && s.y < 182 && s.x >= 14 && s.x + s.w <= 659)
     assert.deepEqual(inside.map((s) => [...bounds(s), s.fill, s.stroke]).sort(), [

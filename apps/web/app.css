@@ -9,7 +9,7 @@
   background: var(--relay-paper);
   font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
 }
-:root[data-theme=dark] {
+:root[data-mode=dark] {
   color-scheme: dark;
 }
 * { box-sizing: border-box }

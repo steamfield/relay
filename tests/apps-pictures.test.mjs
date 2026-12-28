@@ -89,7 +89,7 @@ const onDarkPhone = [
 ]
 
 test('Read draws all five on a dark phone', async (t) => {
-  const { page, read } = await openWeb(t, session, { theme: 'dark' })
+  const { page, read } = await openWeb(t, session, { mode: 'dark' })
   await page.setViewportSize({ width: 375, height: 800 })
   await read.open(article)
   assert.equal(await page.locator('#issues').innerText(), '')
@@ -102,7 +102,7 @@ test('the VS Code preview draws all five in a narrow, dark panel', async (t) => 
   const extension = join(folder, 'relay.vsix')
   await buildExtension({ output: extension })
   const host = { ...session, candidate: { extension } }
-  const preview = await openExtension(t, host, article, { theme: 'dark' })
+  const preview = await openExtension(t, host, article, { mode: 'dark' })
   await preview.article.page().setViewportSize({ width: 375, height: 800 })
   assert.deepEqual(await preview.seen.problems(), [])
   assert.deepEqual(await drawings(preview.article), onDarkPhone)

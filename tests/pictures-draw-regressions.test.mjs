@@ -37,6 +37,9 @@ const drawn = async (view, width) => {
   assert.ok(result.ok, JSON.stringify(result.diagnostics))
   return result.value
 }
+/** The layout without what each layer is for a theme's print. tests/pictures-print.test.mjs checks those names. */
+const unprinted = ({ picture, ...geometry }) =>
+  ({ ...geometry, picture: { ...picture, svg: picture.svg.replaceAll(/ print="[^"]*"/g, '') } })
 /** The smallest text as it's shown. */
 const smallest = ({ picture: { svg, width } }) => {
   const natural = Number(/viewBox="\S+ \S+ (\d+)/.exec(svg)[1])
@@ -58,14 +61,15 @@ else parentPort.postMessage(await jobs[workerData]())
 
 function defineTests() {
   test('a pie has its legend beside it at its own size in a wide column', async () => {
-    assert.deepEqual(await drawn(pieView, 720), pieLayouts.wide)
-    assert.deepEqual(await drawn(pieView, 1088), pieLayouts.wide)
+    assert.deepEqual(unprinted(await drawn(pieView, 720)), pieLayouts.wide)
+    assert.deepEqual(unprinted(await drawn(pieView, 1088)), pieLayouts.wide)
   })
 
   test('a prepared pie has a drawing for the page and one for a phone', async () => {
     const result = await prepare(pieView, 720)
     assert.ok(result.ok, JSON.stringify(result.diagnostics))
-    assert.deepEqual(result.value.layouts, pieLayouts)
+    assert.deepEqual(unprinted(result.value.layouts.wide), pieLayouts.wide)
+    assert.deepEqual(unprinted(result.value.layouts.compact), pieLayouts.compact)
   })
 
   test('a pie that is too wide for its column with a legend beside it gets the legend below', async () => {
@@ -101,7 +105,7 @@ function defineTests() {
     assert.equal(swatches(await drawn(view, 720))[0][0], 4)
     const result = await prepare(view, 720)
     assert.ok(result.ok, JSON.stringify(result.diagnostics))
-    assert.deepEqual(result.value.layouts.compact, pieLayouts.compact)
+    assert.deepEqual(unprinted(result.value.layouts.compact), pieLayouts.compact)
   })
 
   test('a half-radius hole keeps the authored outline width', async () => {
@@ -113,7 +117,7 @@ function defineTests() {
 
   test('an author’s colors are roles of their own', async () => {
     const drawing = await drawn(withPicture({ own: paintedPieScene.picture.own }), 720)
-    assert.deepEqual(drawing, paintedPieScene.layouts.wide)
+    assert.deepEqual(unprinted(drawing), paintedPieScene.layouts.wide)
   })
 
   test('an author’s color that is also a marker stays the author’s', async () => {
@@ -166,7 +170,7 @@ function defineTests() {
     view.nodes[0].label = 'Later'
     const result = await drawing
     assert.ok(result.ok, JSON.stringify(result.diagnostics))
-    assert.deepEqual(result.value, pieLayouts.wide)
+    assert.deepEqual(unprinted(result.value), pieLayouts.wide)
   })
 
   test('hostile labels come out as text', async () => {
@@ -204,11 +208,11 @@ function defineTests() {
       getContext = () => ({ measureText: (text) => ({ width: 40 * text.length }) })
     }
     t.after(() => delete globalThis.OffscreenCanvas)
-    assert.deepEqual(await drawn(pieView, 720), pieLayouts.wide)
+    assert.deepEqual(unprinted(await drawn(pieView, 720)), pieLayouts.wide)
   })
 
   test('a worker thread draws the same bytes', async () => {
-    assert.deepEqual((await inThread('draws')).value, pieLayouts.wide)
+    assert.deepEqual(unprinted((await inThread('draws')).value), pieLayouts.wide)
   })
 
   const invalid = {

@@ -11,6 +11,7 @@ import { prepare } from '../dist/core/prepare.js'
 import { describe, relations } from '../dist/render/description.js'
 import { drawing } from '../dist/render/drawing.js'
 import { sectioned } from '../dist/render/gantt-sections.js'
+import { allPrints } from '../dist/render/prints/all.js'
 import { types } from '../dist/render/svg.js'
 import { value } from './fixtures.mjs'
 import { longPlan, plan } from './gantt-fixtures.mjs'
@@ -26,7 +27,7 @@ after(() => browser?.close())
 const said = (scene) => describe(scene, value(outcome(scene)))
 async function draw(scene, layout) {
   await page.setContent('<!doctype html><body style="margin:0">' +
-    drawing(types, scene, value(outcome(scene)), layout, 'light'))
+    drawing(types, allPrints, scene, value(outcome(scene)), layout, 'light'))
   return page.locator('svg')
 }
 const only = (task, extra = {}) => {
@@ -155,10 +156,10 @@ function withLooseTasks() {
   return scene
 }
 
-async function phone(scene, theme, colorScheme) {
+async function phone(scene, mode, colorScheme) {
   await page.emulateMedia({ colorScheme })
-  await page.setContent(`<!doctype html><style>${css}</style><figure class="relay-figure" data-theme="${theme}">` +
-    `<div class="relay-map">${sectioned(scene, 'shop', 'light')}</div></figure>`)
+  await page.setContent(`<!doctype html><style>${css}</style><figure class="relay-figure" data-mode="${mode}">` +
+    `<div class="relay-map">${sectioned(scene, 'shop', 'light', allPrints)}</div></figure>`)
 }
 
 test('tasks before the first section are always in sight on a phone', async () => {

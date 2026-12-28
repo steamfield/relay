@@ -8,6 +8,8 @@ import type { Explorer } from '../explorer/index.js'
 import type { focusView } from './draw.js'
 import type { Motion } from './motion.js'
 import { flowchart, type Draw } from '../render/drawing.js'
+import type { Prints } from '../render/look.js'
+import { lookValues } from '../theme/look.js'
 
 /** What it takes to play one type. */
 export interface Playable {
@@ -43,10 +45,10 @@ const playable: Record<string, Playable> = { flowchart: { draw: flowchart, scene
  * ER and class diagrams and pictures never play, so there is nothing to load for them. A Gantt chart doesn't
  * either, but its code adds to the still.
  */
-const loaders: Record<Exclude<DiagramType, 'flowchart' | 'er' | 'class' | 'picture'>, () => Promise<Playable | void>> = {
-  sequence: async () => (await import('./sequence.js')).sequence,
-  state: async () => (await import('./state.js')).state,
-  gantt: async () => { stills.gantt = (await import('./gantt.js')).gantt(sessions) },
+const loaders: Record<Exclude<DiagramType, 'flowchart' | 'er' | 'class' | 'picture'>, () => Promise<void>> = {
+  sequence: async () => { playable.sequence ??= (await import('./sequence.js')).sequence },
+  state: async () => { playable.state ??= (await import('./state.js')).state },
+  gantt: async () => { stills.gantt ??= (await import('./gantt.js')).gantt(sessions) },
 }
 
 /** Adds a type for a host that already has its code, such as a reader that also compiles. */
@@ -57,12 +59,28 @@ export function register(type: DiagramType, parts: Playable) {
 /** The loaded behavior for a validated scene. */
 export const playerFor = (scene: Diagram) => playable[scene.type ?? 'flowchart']
 
+/** What this page can draw besides Relay's own look. */
+export const prints: Prints = { print: {} }
+
 /** How to draw each type this page can play. */
 export const drawings = (): Record<string, Draw> =>
   Object.fromEntries(Object.entries(playable).map(([type, { draw }]) => [type, draw]))
 
 /** Whether this page has the code that plays a figure. Without it the figure stays a still. */
 export const canPlay = (figure: HTMLElement) => Object.hasOwn(playable, figure.dataset.type ?? 'flowchart')
+
+/** Whether this page has the print of a figure that passed `isMarked`. Without it the figure stays a still too. */
+export const canDraw = ({ dataset: { print } }: HTMLElement) => !print || Object.hasOwn(prints.print, print)
+
+/** Whether the attributes of a figure have values Relay knows. */
+export const isMarked = ({ dataset: { metrics, mode, print } }: HTMLElement) =>
+  metrics === 'system-1' &&
+  ['dark', 'light', 'auto'].includes(mode!) &&
+  (print === undefined || (lookValues.print as readonly string[]).includes(print))
+
+/** Whether a figure asks for the code that its own data needs. */
+export const asksFor = ({ dataset }: HTMLElement, { type, look }: Diagram) =>
+  dataset.type === type && dataset.print === look?.print
 
 /** Reads the data of a figure that `canPlay`. */
 export function decodeScene(text: unknown, metrics: unknown): Result<Diagram> {
@@ -71,31 +89,34 @@ export function decodeScene(text: unknown, metrics: unknown): Result<Diagram> {
 }
 
 /**
- * Loads the code that plays the diagrams in an element. Await it before mounting them. An article with only
- * flowcharts loads nothing. A type that doesn't load stays a still, with its text version, and the others still play.
+ * Loads the code that plays the diagrams in an element, and the prints of their themes. Await it before mounting
+ * them. An article with only flowcharts in Relay's own look loads nothing. A figure whose code doesn't load stays a
+ * still, with its text version, and the others still play.
  *
  * @param container - The article, or a figure or a section of connected figures.
  */
 export async function loadPlayers(container: Element): Promise<Result<void>> {
-  const figures = [container, ...container.querySelectorAll('figure.relay-figure[data-type]')]
-  const wanted = new Set(figures.map((figure) => figure.getAttribute('data-type')))
-  const failed: string[] = []
-  let first: unknown
-  await Promise.all(Object.entries(loaders).map(async ([type, load]) => {
-    if (!wanted.has(type) || Object.hasOwn(playable, type)) return
+  const figures = [container, ...container.querySelectorAll('figure.relay-figure:is([data-type],[data-print])')]
+  const failed: { does: string; cause: unknown }[] = []
+  async function loadWanted(attribute: string, name: string, does: string, load: () => Promise<void>) {
+    if (!figures.some((figure) => figure.getAttribute(attribute) === name)) return
     try {
-      const loaded = await load()
-      if (loaded) playable[type] = loaded
+      await load()
     } catch (cause) {
-      first ??= cause
-      failed.push(type)
+      failed.push({ does, cause })
     }
-  }))
+  }
+  await Promise.all([
+    ...Object.entries(loaders).map(([type, load]) => loadWanted('data-type', type, `plays a ${type} diagram`, load)),
+    ...lookValues.print.map((name) =>
+      loadWanted('data-print', name, `draws the ${name} print`, async () =>
+        (await import('./prints.js')).loadPrint(name, prints))),
+  ])
   if (!failed.length) return success(undefined)
   return failure(
     'E_RUNTIME',
-    `Could not load the code that plays a ${failed.join(' or a ')} diagram.`,
+    `Could not load the code that ${failed.map(({ does }) => does).join(' or ')}.`,
     'Check that the page serves every file of its bundle. The drawings stay readable without it.',
-    { cause: first },
+    { cause: failed[0].cause },
   )
 }

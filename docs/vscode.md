@@ -55,9 +55,33 @@ Put the cursor on the ID of a part or a task and press F2. **Rename Symbol** cha
 
 **Relay: Export Diagram as SVG** saves the diagram under the cursor. **Export SVG** in the panel saves the view on screen. Check the selected step before saving. Playback alone never changes the selection.
 
+## Pick a theme
+
+Set `relay.theme` in your settings to change how diagrams look. For example, this draws them as building blocks:
+
+```json
+"relay.theme": "blocks"
+```
+
+| Theme | What it looks like |
+| --- | --- |
+| `switchboard` | Relay's own look, with thin outlines and flat color printed slightly beside them. You get this one if you don't set a theme |
+| `press` | A graphic in a newspaper, with heavy lines, colors made of dots, and serif letters |
+| `blueprint` | An architect's drawing, with thin double outlines on squared paper |
+| `transit` | A metro map, with thick links, round corners, and outlines in color |
+| `blocks` | Building blocks, with a darker side |
+
+Both previews, **Show All Views** and exported SVGs use the theme. The setting is only for your editor, so [set the theme on your site](themes.md#where-to-pass-it) too.
+
+To change one of these, set an object such as `{ "from": "blocks", "corners": "soft" }`. [Make your own](themes.md#make-your-own) lists the fields.
+
+Press and Blocks have their own fonts, which come with the extension. An exported SVG only names the font. Where it isn't installed, the text appears in the system's font.
+
 ## Use your colors
 
-Set `relay.colors` in your settings to draw in [your team's colors](colors.md). If one of them can't be used, Relay's side preview says what to fix. Both previews then draw in Relay's colors.
+Set `relay.colors` in your settings to draw in [your team's colors](colors.md). They replace the theme's colors, and the theme keeps its own for any role you leave out.
+
+If Relay can't use the theme or the colors, the side preview says what to fix. Relay then draws without that setting and still uses the other one.
 
 ## Build and install it
 

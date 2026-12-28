@@ -312,7 +312,7 @@ for (const rebuild of [false, true]) {
     const link = planned(page, 'Move again')
     assert.ok(await link.isVisible())
     await link.focus()
-    await show(shop + later + other, { update: rebuild ? { theme: 'light' } : {} })
+    await show(shop + later + other, { update: rebuild ? { mode: 'light' } : {} })
     assert.ok(await focused(link))
     assert.equal(await link.getAttribute('data-relay-to'), 'later')
   })

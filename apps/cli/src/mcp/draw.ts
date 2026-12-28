@@ -1,9 +1,10 @@
 /** Draws one view of a document, with everything a model needs to improve it. */
 
-import { describe, drawView, summarize } from "@steamfield/relay/author";
+import { describe, drawView, summarize, type ThemeName } from "@steamfield/relay/author";
 import { prepareDocument } from "@steamfield/relay/publish";
 import { linkTo, playgroundAt } from "../core/playground";
 import type { Shot } from "../platform/chrome";
+import { withThemeFont } from "../platform/theme-font";
 import { type Answer, accepted } from "./run";
 
 export interface Asked {
@@ -12,7 +13,8 @@ export interface Asked {
   step?: string | undefined;
   width: number;
   layout: "wide" | "phone";
-  theme: "light" | "dark";
+  theme: ThemeName;
+  mode: "light" | "dark";
 }
 export interface Painter {
   /** @throws {NoPicture} When there's no browser or it stopped. */
@@ -52,8 +54,10 @@ export async function draw(
   { paint, playgroundUrl }: Painter,
   signal: AbortSignal,
 ): Promise<Answer> {
-  const { markdown, view, step, width, theme } = asked;
-  const document = accepted(await prepareDocument(markdown, { width, plain: "warn" }));
+  const { markdown, view, step, width, mode } = asked;
+  const document = accepted(
+    await prepareDocument(markdown, { width, plain: "warn", theme: asked.theme }),
+  );
   const summary = summarize(document);
   const findings = describe("document", summary);
   const layout = asked.layout === "phone" ? "compact" : "wide";
@@ -61,14 +65,16 @@ export async function draw(
     ...(view !== undefined && { view }),
     ...(step !== undefined && { step }),
     layout,
-    theme,
+    mode,
   });
   if (!drawing.ok && (!summary.valid || !document.roots.length)) {
     // An error may be why the view or step is missing, so the model needs the findings.
     const missing = "There is no picture, because the document has a problem.";
     return { text: [findings, missing, byHand].join("\n\n"), structured: summary };
   }
-  const { image, missing } = await pictureOf(paint, accepted(drawing), signal);
+  const shot = accepted(drawing);
+  const html = await withThemeFont(shot.html);
+  const { image, missing } = await pictureOf(paint, { ...shot, html }, signal);
   const link = summary.valid ? await linkLine(playgroundUrl, markdown, summary.findings) : byHand;
   const text = [findings, missing, link].filter(Boolean).join("\n\n");
   return { text, structured: summary, ...(image && { image }) };

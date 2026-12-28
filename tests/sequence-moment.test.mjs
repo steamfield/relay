@@ -11,7 +11,7 @@ import { automaticScene, scene } from './sequence-play-fixtures.mjs'
 const waiting = 'Waiting · For the bank’s answer'
 const parse = (result) => fromHtml(value(result), { fragment: true }).children[0]
 const words = (node) => node.value ?? node.children.map(words).join('')
-const figure = (input, theme) => parse(renderFigure(input, { instanceId: 'checkout', theme }))
+const figure = (input, mode) => parse(renderFigure(input, { instanceId: 'checkout', mode }))
 const find = (node, match) => match(node) ? [node] : (node.children ?? []).flatMap((n) => find(n, match))
 const byClass = (root, name) => find(root, (n) => n.properties?.className?.includes(name))
 
@@ -41,8 +41,8 @@ function marks(root) {
   return all
 }
 
-const draw = (step, layout = 'wide', theme = 'light', input = scene, colors) =>
-  marks(parse(renderSvg(input, { layout, theme, step, colors })))
+const draw = (step, layout = 'wide', mode = 'light', input = scene, colors) =>
+  marks(parse(renderSvg(input, { layout, mode, step, colors })))
 const body = (m) => m.tag === 'text' && !m.dataNode && m.dataLegend === undefined
 function label(svg, words) {
   const found = svg.filter((m) => body(m) && m.text === words)
@@ -70,7 +70,7 @@ const positions = {
   compact: { wait: [48, 164], done: [127, 340], ground: [7, 220], other: [7, 414], slip: 6 },
 }
 
-for (const [theme, p, quietLine, quietText] of [
+for (const [mode, p, quietLine, quietText] of [
   ['light', light, '#b3bdb8', '#6a7772'],
   ['dark', dark, '#4c5c55', '#8fa39a'],
 ]) {
@@ -80,10 +80,10 @@ for (const [theme, p, quietLine, quietText] of [
   const skipped = [quietLine, 1.25, quietText, 600]
 
   for (const [layout, { wait, done, ground, other, slip }] of Object.entries(positions)) {
-    const mode = layout + ', ' + theme
-    const read = (step) => draw(step, layout, theme)
+    const variant = layout + ', ' + mode
+    const read = (step) => draw(step, layout, mode)
 
-    test('all messages of this step are blue, earlier ones ordinary and later ones gray, ' + mode, () => {
+    test('all messages of this step are blue, earlier ones ordinary and later ones gray, ' + variant, () => {
       for (const [step, first, last] of [['charge', current, later], ['answer', past, current]]) {
         const svg = read(step)
         message(svg, 'checkout>payments', 'Pay for order', first)
@@ -93,7 +93,7 @@ for (const [theme, p, quietLine, quietText] of [
       }
     })
 
-    test('only the played branch has a ground and the other says why it is quiet, ' + mode, () => {
+    test('only the played branch has a ground and the other says why it is quiet, ' + variant, () => {
       for (const step of ['charge', 'answer']) {
         const svg = read(step)
         message(svg, 'bank>payments#2', 'Declined', skipped)
@@ -108,7 +108,7 @@ for (const [theme, p, quietLine, quietText] of [
       }
     })
 
-    test('amber lasts only until the reply and a later state has a quiet outline, ' + mode, () => {
+    test('amber lasts only until the reply and a later state has a quiet outline, ' + variant, () => {
       const charge = read('charge')
       const amber = at(charge, 'rect', ...wait)
       assert.deepEqual([amber.fill, amber.stroke], ['#f4b740', '#121816'])
@@ -124,7 +124,7 @@ for (const [theme, p, quietLine, quietText] of [
       }
     })
 
-    test('the whole still gives both outcomes equal weight and keeps the wait amber, ' + mode, () => {
+    test('the whole still gives both outcomes equal weight and keeps the wait amber, ' + variant, () => {
       const svg = read()
       for (const edge of scene.edges) message(svg, edge.id, edge.label, past)
       assert.equal(at(svg, 'rect', ...wait).fill, '#f4b740')
@@ -135,13 +135,13 @@ for (const [theme, p, quietLine, quietText] of [
     })
   }
 
-  test('quiet words stay readable on a team’s ' + theme + ' paper and label face', () => {
+  test('quiet words stay readable on a team’s ' + mode + ' paper and label face', () => {
     const colors = {
       light: { paper: '#efe2dd', line: '#aa8080' },
       dark: { paper: '#322035', line: '#8d6382' },
     }
-    const svg = draw('charge', 'wide', theme, scene, colors)
-    const paper = colors[theme].paper
+    const svg = draw('charge', 'wide', mode, scene, colors)
+    const paper = colors[mode].paper
     assert.equal(svg.find((m) => m.tag === 'rect').fill, paper)
     const face = at(svg, 'rect', 324, 390).fill
     for (const text of ['Declined', 'Or Declined · not this time', 'Done']) {
@@ -159,11 +159,11 @@ for (const [theme, p, quietLine, quietText] of [
     ['charge', 1400, 'Step 1 of 2 · Payments asks the bank to charge the card'],
     ['answer', 4600, 'Step 2 of 2 · The bank approves, and checkout can finish'],
   ]) {
-    test('the ' + theme + ' figure opens on ' + (step ?? 'the whole story') + ' in both sizes', () => {
+    test('the ' + mode + ' figure opens on ' + (step ?? 'the whole story') + ' in both sizes', () => {
       const input = structuredClone(scene)
       if (step) delete input.story.whole
       input.story.poster = poster
-      const page = figure(input, theme)
+      const page = figure(input, mode)
       const previews = byClass(page, 'relay-preview').map(words)
       assert.equal(previews.length, caption ? 1 : 0)
       if (caption) assert.ok(previews[0].startsWith(caption), previews[0])

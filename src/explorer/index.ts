@@ -4,12 +4,12 @@ import { failure, success, type Result } from '../contract.js'
 import { attach } from '../player/index.js'
 import { sessions } from '../player/playable.js'
 import { reducedCheckpoint } from '../player/controls.js'
+import { isFull, showFull } from '../player/scope.js'
 import type { Options, Checkpoint, Controller } from '../player/types.js'
 import { readOptions } from '../read-options.js'
 import { join, lastId, parentOf } from '../paths.js'
-import { resolve, targets, type Section, type View } from './targets.js'
+import { resolve, targets, visibleSvg, type Section, type View } from './targets.js'
 import { navigation } from './navigation.js'
-import { capture, transition } from './camera.js'
 
 type ExplorerOptions = Options & { path?: string }
 type Visit = { view: View; trigger?: string }
@@ -108,6 +108,7 @@ function connect(
   let location = ''
   let dead = false
   let failed: Result<never> | undefined
+  let camera: typeof import('./camera.js') | undefined
   const nav = navigation(
     root,
     views,
@@ -193,7 +194,7 @@ function connect(
       left: map.scrollLeft,
       top: map.scrollTop,
       width: map.clientWidth,
-      full: !!view.figure.querySelector('.relay-scope[aria-pressed=true]'),
+      full: isFull(view.figure, positions.get(view.path)?.full),
     })
   }
   function moveFocus(returnTo?: string | null) {
@@ -214,8 +215,11 @@ function connect(
     cancel?.()
     cancel = undefined
     save()
-    const zoom = !motion.matches && (inward || outward)
-    const before = zoom ? capture(root, map, inward ? lastId(next.path) : undefined) : undefined
+    // A view that opens before the camera has arrived changes at once, and so does every one after a failed download.
+    const moving = motion.matches ? undefined : camera
+    const still = (id: string | undefined) =>
+      inward || outward ? moving?.capture(root, map, visibleSvg(map), id) : undefined
+    const before = still(inward ? lastId(next.path) : undefined)
     detach()
     view = next
     const mounted = show(false)
@@ -226,9 +230,9 @@ function connect(
       return
     }
     if (!quiet) moveFocus(returnTo)
-    if (!motion.matches) {
-      const after = zoom ? capture(root, map, outward ? lastId(from.path) : undefined) : undefined
-      cancel = transition(root, view.figure, before, after, outward, finish)
+    if (moving) {
+      const after = still(outward ? lastId(from.path) : undefined)
+      cancel = moving.transition(root, view.figure, before, after, outward, finish)
     } else finish()
     root.dispatchEvent(new CustomEvent('relay-view', { bubbles: true, detail: { path: view.path } }))
   }
@@ -249,9 +253,7 @@ function connect(
     player = mounted.value
     map = figure.querySelector<HTMLElement>('.relay-map')!
     const position = positions.get(path)
-    const toggle = figure.querySelector<HTMLButtonElement>('.relay-scope')
-    if (position?.full && toggle && !toggle.hidden && toggle.getAttribute('aria-pressed') !== 'true')
-      toggle.click()
+    if (position?.full) showFull(figure)
     buttons = targets(map, view, views, open)
     if (position?.width === map.clientWidth) map.scrollTo(position.left, position.top)
     return success(undefined)
@@ -290,8 +292,10 @@ function connect(
       },
     }
     sessions.set(root, session)
-    // A file of its own, because the first download has no room for it. Without it only links to hidden views are lost.
+    // Files of their own, because the first download has no room for them. Without them only the links to hidden
+    // views and the animation between views are lost.
     import('./address.js').then((address) => address.listen(sessions), () => {})
+    import('./camera.js').then((loaded) => { camera = loaded }, () => {})
     return success(session)
   } catch (cause) {
     destroy()

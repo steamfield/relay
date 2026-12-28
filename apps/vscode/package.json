@@ -125,11 +125,98 @@
           "scope": "resource",
           "markdownDescription": "The width, in pixels, of the column your site shows diagrams in. Relay draws for it, and warns when a drawing doesn't fit. Use 480 to 1088: Relay uses the nearest limit for anything outside that."
         },
+        "relay.theme": {
+          "type": ["string", "object"],
+          "scope": "resource",
+          "markdownDescription": "Choose a theme for previews and SVG exports, or use `from` to customize one. Relay starts with `switchboard`. Colors in `#relay.colors#` override the theme's colors.",
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "switchboard",
+                "press",
+                "blueprint",
+                "transit",
+                "blocks"
+              ],
+              "enumDescriptions": [
+                "Relay's own look: thin outlines, with flat color printed slightly beside them.",
+                "Like a graphic in a newspaper: heavy lines, colors made of dots, and serif letters.",
+                "Like an architect's drawing: thin double outlines on squared paper.",
+                "Like a metro map: thick links, round corners, and outlines in color.",
+                "Like building blocks: solid shapes with a darker side."
+              ]
+            },
+            {
+              "type": "object",
+              "required": ["from"],
+              "additionalProperties": false,
+              "properties": {
+                "from": { "type": "string", "enum": ["switchboard", "press", "blueprint", "transit", "blocks"] },
+                "corners": { "type": "string", "enum": ["square", "small", "soft"] },
+                "line": { "type": "string", "enum": ["fine", "regular", "heavy"] },
+                "links": { "type": "string", "enum": ["fine", "regular", "heavy", "track"] },
+                "font": { "type": "string", "enum": ["system", "bitter", "rubik"] },
+                "colors": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "light": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "paper": { "type": "string" },
+                        "ink": { "type": "string" },
+                        "line": { "type": "string" },
+                        "action": { "type": "string" },
+                        "store": { "type": "string" },
+                        "later": { "type": "string" },
+                        "gateway": { "type": "string" },
+                        "waiting": { "type": "string" },
+                        "done": { "type": "string" },
+                        "failed": { "type": "string" }
+                      }
+                    },
+                    "dark": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "paper": { "type": "string" },
+                        "ink": { "type": "string" },
+                        "line": { "type": "string" },
+                        "action": { "type": "string" },
+                        "store": { "type": "string" },
+                        "later": { "type": "string" },
+                        "gateway": { "type": "string" },
+                        "waiting": { "type": "string" },
+                        "done": { "type": "string" },
+                        "failed": { "type": "string" }
+                      }
+                    },
+                    "swatches": {
+                      "type": "object",
+                      "maxProperties": 24,
+                      "additionalProperties": {
+                        "type": "object",
+                        "required": ["light", "dark"],
+                        "additionalProperties": false,
+                        "properties": {
+                          "light": { "type": "string" },
+                          "dark": { "type": "string" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
         "relay.colors": {
           "type": "object",
           "scope": "resource",
           "additionalProperties": false,
-          "markdownDescription": "Colors for diagrams, sheets and SVG exports. Use CSS colors such as `#ffd6a5`. Omit a role to keep its Relay color.",
+          "markdownDescription": "Colors for diagrams, sheets and SVG exports. Use CSS colors such as `#ffd6a5`. Omit a role to keep the color of your theme, or Relay's own.",
           "properties": {
             "light": {
               "type": "object",

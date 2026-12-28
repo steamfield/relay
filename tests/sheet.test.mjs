@@ -63,7 +63,7 @@ test('a phone sheet shows the phone drawings and their sizes', async () => {
 })
 
 test('a dark sheet is dark around its drawings and in them', async () => {
-  const { html, pictures } = value(renderSheet(await rootsOf(plain), { theme: 'dark' }))
+  const { html, pictures } = value(renderSheet(await rootsOf(plain), { mode: 'dark' }))
   assert.match(html, /body\{margin:0;background:#141b19;/)
   assert.match(pictures[0].html, /body\{margin:0;background:#141b19;.*<rect [^>]*fill="#141b19"/)
 })
@@ -79,7 +79,7 @@ test('pictures are named by path, and only a name already taken gets a number', 
 
 test('a nested picture shows the requested step at the size of the same view on the sheet', async () => {
   const roots = await rootsOf(document('Examples/checkout'))
-  const options = { layout: 'compact', theme: 'dark' }
+  const options = { layout: 'compact', mode: 'dark' }
   const [, payments] = value(renderSheet(roots, options)).pictures
   const view = 'shop.payments'
   assert.deepEqual(value(drawView(roots, { view, ...options })), payments)
@@ -146,7 +146,7 @@ test('a document with nothing to draw gives a page that says so', () => {
 
 for (const [mistake, roots, options] of [
   ['an unknown layout', [], { layout: 'tablet' }],
-  ['an unknown theme', [], { theme: 'sepia' }],
+  ['an unknown mode', [], { mode: 'sepia' }],
   ['an unknown option', [], { width: 640 }],
   ['a column no document can have', [], { column: 0 }],
   ['a publication instead of its roots', { roots: [] }, {}],

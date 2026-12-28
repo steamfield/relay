@@ -37,5 +37,5 @@ export function variablesOf(kind: PictureKind, series: SeriesTypes = []): readon
   return [...colors, ...pictureTypes[kind].variables]
 }
 
-/** The most bytes a marked drawing can have, as UTF-8. */
+/** The most bytes a marked drawing can have before its print attributes, as UTF-8. */
 export const mostBytes = 256 * 1024

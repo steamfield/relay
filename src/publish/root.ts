@@ -12,6 +12,7 @@ import type { CheckedOptions } from './options.js'
 import { DEFAULT_WIDTH, finding, type Finding } from './checks.js'
 import { fitWarning } from './fit.js'
 import { tiesText, type Ties } from './ties.js'
+import { behindJobs } from '../render/behind.js'
 
 export interface PreparedView {
   id: string
@@ -58,7 +59,7 @@ export async function arrange(
   const document = opts.instanceId ?? doc.revision
   const scope = opts.instanceId ? opts.instanceId + '-' + root.id : root.id
   const width = opts.width ?? DEFAULT_WIDTH
-  const colors = opts.palette && { palette: opts.palette, swatches: opts.swatches ?? relayColors.swatches }
+  const colors = opts.palette && { look: opts.look, palette: opts.palette, swatches: opts.swatches ?? relayColors.swatches }
   const scenes = new Map<string, Pick<PreparedView, 'scene' | 'fit' | 'notes'>>()
   for (const view of [...root.views].reverse()) {
     if (opts.signal?.aborted) return
@@ -115,10 +116,10 @@ export function write(
   opts: CheckedOptions,
   ties?: Ties,
 ): Result<PreparedRoot> {
-  const { palette, theme } = opts
+  const { palette, mode } = opts
   let html = ''
   for (const view of views) {
-    const drawn = figure(repainted(view.scene).scene, view.id, theme, palette, !!index, ties?.get(view.scene.path))
+    const drawn = figure(repainted(view.scene, undefined, behindJobs).scene, view.id, mode, palette, !!index, ties?.get(view.scene.path))
     if (!drawn.ok) return at(view.range, drawn.diagnostics)
     html += drawn.value
   }

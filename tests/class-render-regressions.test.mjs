@@ -6,6 +6,7 @@ import { compile } from '@steamfield/relay'
 import { outcome } from '@steamfield/relay/story'
 import { describe, relations } from '../dist/render/description.js'
 import { drawing } from '../dist/render/drawing.js'
+import { allPrints } from '../dist/render/prints/all.js'
 import { types } from '../dist/render/svg.js'
 import { scene } from './class-fixtures.mjs'
 import { value } from './fixtures.mjs'
@@ -31,7 +32,7 @@ function shop(ids, links = []) {
 }
 
 async function words(view) {
-  await page.setContent(drawing(types, view, value(outcome(view)), 'wide', 'light'))
+  await page.setContent(drawing(types, allPrints, view, value(outcome(view)), 'wide', 'light'))
   const drawn = await page.evaluate(() => [...document.querySelectorAll('text')].map((e) => ({
     text: e.textContent, x: Number(e.getAttribute('x')), fill: getComputedStyle(e).fill,
     href: e.closest('a')?.getAttribute('href'), legend: !!e.closest('[data-legend]'),

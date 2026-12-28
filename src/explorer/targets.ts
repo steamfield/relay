@@ -2,7 +2,7 @@
 import { join, spelledPath } from '../paths.js'
 import { failure, insideText, sameInside, success, type Story, type Result } from '../contract.js'
 import { drawsAll } from '../player/index.js'
-import { canPlay, decodeScene } from '../player/playable.js'
+import { asksFor, canDraw, canPlay, decodeScene, isMarked } from '../player/playable.js'
 import { entrances, openAtStart } from '../player/start.js'
 import { decodeIndex, type ViewIndex } from '../payload/playing.js'
 
@@ -51,8 +51,7 @@ export function resolve(root: HTMLElement): Result<Section> {
     const map = figure.querySelector<HTMLElement>(':scope > .relay-map')
     const missing = () => bad('Invalid targets in ' + spelledPath(entry.path) + '.')
     if (
-      figure.dataset.metrics !== 'system-1' ||
-      !['auto', 'dark', 'light'].includes(figure.dataset.theme ?? '') ||
+      !isMarked(figure) ||
       !figure.querySelector(':scope > figcaption') ||
       !map ||
       figure.id !== entry.figureId ||
@@ -84,7 +83,7 @@ export function resolve(root: HTMLElement): Result<Section> {
       )
         return missing()
     }
-    // A view whose type isn't loaded opens as a still.
+    // A view whose type or print isn't loaded opens as a still.
     if (data.length && canPlay(figure)) {
       const decodedScene = decodeScene(data[0].textContent, figure.dataset.metrics)
       if (!decodedScene.ok) return decodedScene
@@ -93,7 +92,7 @@ export function resolve(root: HTMLElement): Result<Section> {
       if (
         !scene.story ||
         !preview !== !!scene.story.whole ||
-        figure.dataset.type !== scene.type ||
+        !asksFor(figure, scene) ||
         scene.type !== entry.type ||
         scene.path !== entry.path ||
         ![...entry.nodes, ...entry.groups].every(({ id, inside }) =>
@@ -101,7 +100,7 @@ export function resolve(root: HTMLElement): Result<Section> {
         )
       )
         return missing()
-      story = scene.story
+      if (canDraw(figure)) story = scene.story
     }
     result.set(entry.path, { ...entry, figure, story })
   }
@@ -115,7 +114,7 @@ export function visibleSvg(map: HTMLElement) {
   )
 }
 
-/** Keep the same native button through player draws, theme switches and container changes. */
+/** Keep the same native button through player draws, mode switches and container changes. */
 export function targets(map: HTMLElement, view: View, views: Views, open: (id: string) => void) {
   const buttons = new Map<string, HTMLButtonElement>()
   for (const { id, inside } of [...view.nodes, ...view.groups]) {

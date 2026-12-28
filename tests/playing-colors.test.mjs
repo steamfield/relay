@@ -1,4 +1,4 @@
-/** A team's colors hold while a diagram plays, opens a part, comes back and changes theme. */
+/** A team's colors hold while a diagram plays, opens a part, comes back and changes mode. */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test, { after, before } from 'node:test'
@@ -121,7 +121,7 @@ test('the moving dot, the current step, the main button and focus use the team�
   assert.equal(await colorOf(page, '.relay-play', 'outlineColor'), strange.dark.action)
 })
 
-test('a change of theme in the middle of a step changes the colors and keeps the step', async (t) => {
+test('a change of mode in the middle of a step changes the colors and keeps the step', async (t) => {
   const page = await open(t, await shop(), { motion: 'no-preference' })
   const now = () =>
     page.evaluate(() => {
@@ -157,13 +157,13 @@ test('the camera takes the figure’s colors when the section has none', async (
   assert.equal(store, strange.dark.store)
 })
 
-test('an article without a diagram follows the theme', async (t) => {
-  for (const [theme, colorScheme, expected] of [['auto', 'dark', dark], ['dark', 'light', dark], ['light', 'dark', light]]) {
-    const { html } = value(await renderMarkdown('[Docs](https://example.org/)', { theme }))
+test('an article without a diagram follows the mode', async (t) => {
+  for (const [mode, colorScheme, expected] of [['auto', 'dark', dark], ['dark', 'light', dark], ['light', 'dark', light]]) {
+    const { html } = value(await renderMarkdown('[Docs](https://example.org/)', { mode }))
     const page = await browser.newPage({ colorScheme })
     t.after(() => page.close())
     await page.setContent('<style>' + css + '</style>' + html)
-    assert.equal(await colorOf(page, 'a', 'textDecorationColor'), expected.action, theme)
+    assert.equal(await colorOf(page, 'a', 'textDecorationColor'), expected.action, mode)
   }
 })
 
@@ -213,7 +213,7 @@ test('Orders sheds its own color while waiting and gets it back after the retry'
   assert.deepEqual(await orderColors(page), ['#8c3a35', '#1b2824'])
 })
 
-test('changing theme recolors the author’s edge without leaving the selected step', async (t) => {
+test('changing mode recolors the author’s edge without leaving the selected step', async (t) => {
   const page = await paintedShop(t)
   await select(page, 'paid')
   const now = () => page.evaluate(() => explorer.player().snapshot())

@@ -20,6 +20,7 @@ export const docsPages: readonly DocsPage[] = [
   { id: "render", file: "docs/render.md", label: "Draw an SVG in Node", group: "Use it" },
   { id: "reader", file: "docs/reader.md", label: "Show Markdown in an app", group: "Use it" },
   { id: "colors", file: "docs/colors.md", label: "Use your own colors", group: "Use it" },
+  { id: "themes", file: "docs/themes.md", label: "Pick a theme", group: "Use it" },
   { id: "command", file: "docs/command.md", label: "The relay command", group: "Use it" },
   { id: "agents", file: "docs/agents.md", label: "Coding agents", group: "Use it" },
   { id: "vscode", file: "docs/vscode.md", label: "VS Code", group: "Use it" },

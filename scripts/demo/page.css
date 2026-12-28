@@ -91,7 +91,7 @@ header nav { gap:clamp(12px,2vw,25px); align-items:center }
 [data-dark] #render {background:#315eb5}
 [data-dark] #failure {background:#492325;color:#ffc6c6}
 .tools {gap:10px}
-#theme {padding-inline:9px}
+#mode {padding-inline:9px}
 #figures {padding-top:22px; min-height:0}
 #figures.phone {padding-top:16px}
 #figures > .relay-figure {margin-top:0}

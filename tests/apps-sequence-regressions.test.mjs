@@ -1,4 +1,4 @@
-/** Edits that cross the boundary between an embedded diagram and its document or theme. */
+/** Edits that cross the boundary between an embedded diagram and its document or mode. */
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'

@@ -16,7 +16,7 @@ const local = [
 const advice = `Run tests on another host through rr, and only the ones your change affects:
   rr t tests/<file>.test.mjs ...   library tests, after a build
   rr page e2e/<file>.spec.ts ...   the landing page's unit tests, then these browser specs
-  rr verify | rr cli | rr landing  a full gate, once, when the work is finished
+  rr gate                          every gate, split over the hosts, once, when the work is finished
 Put RELAY_LOCAL=1 in front of a command that has to run here.`
 
 /** The commands of a shell line, without what is quoted, in a heredoc or set in front of them. */
@@ -33,7 +33,7 @@ function hasHosts() {
   if (!process.env.PATH.split(delimiter).some((folder) => existsSync(join(folder, 'rr'))) || !existsSync(config)) return false
   const known = readFileSync(config, 'utf8')
   // rr refuses a task when any of its hosts is missing from the config.
-  return ['prod', 'm4-mini'].every((host) => new RegExp(`^\\s+${host}:`, 'm').test(known))
+  return ['prod', 'm4-mini', 'm1-mini'].every((host) => new RegExp(`^\\s+${host}:`, 'm').test(known))
 }
 
 const line = JSON.parse(readFileSync(0, 'utf8')).tool_input?.command ?? ''

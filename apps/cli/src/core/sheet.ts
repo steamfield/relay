@@ -1,10 +1,11 @@
 /** `relay sheet`: draws every diagram of a file on one page, and saves a picture of each. */
 
-import type { Picture } from "@steamfield/relay/author";
+import type { Picture, ThemeName } from "@steamfield/relay/author";
 import { Effect, FileSystem, Path } from "effect";
 import { AppConfig } from "../config";
 import { BrowserFailed, BrowserMissing, InputError } from "../errors";
 import { CaptureError, capture } from "../platform/chrome";
+import { withThemeFont } from "../platform/theme-font";
 import { replaceFile } from "../services/files";
 import { Host } from "../services/host";
 import { Output } from "../services/output";
@@ -18,7 +19,8 @@ interface Asked {
   png: boolean;
   width: number;
   phone: boolean;
-  theme: "light" | "dark";
+  theme: ThemeName;
+  mode: "light" | "dark";
 }
 
 const browserFailed = (page: string, total: number, error: CaptureError) =>
@@ -84,14 +86,22 @@ export const sheet = Effect.fn("sheet")(function* (asked: Asked) {
   const { describe, renderSheet, summarize } = yield* author;
   const { prepareDocument } = yield* publish;
   const prepared = yield* accepted(
-    yield* Effect.promise(() => prepareDocument(markdown, { width: asked.width, plain: "warn" })),
+    yield* Effect.promise(() =>
+      prepareDocument(markdown, { width: asked.width, plain: "warn", theme: asked.theme }),
+    ),
     unusable,
   );
   const layout = asked.phone ? "compact" : "wide";
-  const { html, pictures } = yield* accepted(
-    renderSheet(prepared.roots, { layout, theme: asked.theme, column: asked.width }),
+  const drawn = yield* accepted(
+    renderSheet(prepared.roots, { layout, mode: asked.mode, column: asked.width }),
     unusable,
   );
+  const { html, pictures } = yield* Effect.promise(async () => ({
+    html: await withThemeFont(drawn.html),
+    pictures: await Promise.all(
+      drawn.pictures.map(async (shot) => ({ ...shot, html: await withThemeFont(shot.html) })),
+    ),
+  }));
 
   const folder = path.resolve(host.cwd, asked.out);
   const page = path.join(asked.out, "index.html");

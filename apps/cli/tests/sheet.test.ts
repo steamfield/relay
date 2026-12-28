@@ -3,7 +3,7 @@
 import { chmod, mkdir, readdir, readFile, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { folder, relay } from "./helpers/cli";
+import { expectFailure, folder, relay } from "./helpers/cli";
 
 const shop = new URL("../../landing/src/diagrams/shop.md", import.meta.url);
 const views = [
@@ -96,7 +96,7 @@ const mixed = [
 
 test("dark phone drawings keep quoted paths readable on the page and escaped on disk", async () => {
   const cwd = await folder();
-  const run = await relay(["sheet", "-", "--out", "out", "--phone", "--theme", "dark", "--png"], {
+  const run = await relay(["sheet", "-", "--out", "out", "--phone", "--mode", "dark", "--png"], {
     cwd,
     env,
     stdin: mixed,
@@ -121,13 +121,41 @@ test("dark phone drawings keep quoted paths readable on the page and escaped on 
   expect(html).toContain("&quot;api.v2&quot; · 2 parts, 1 message · phone");
   const drawings = [...html.matchAll(/src="data:image\/svg\+xml,([^"]+)"/g)];
   expect(drawings).toHaveLength(2);
-  for (const [, svg] of drawings)
-    expect(decodeURIComponent(svg ?? "")).toContain('data-layout="compact"');
+  for (const [, svg] of drawings) {
+    const drawing = decodeURIComponent(svg ?? "");
+    expect(drawing).toContain('data-layout="compact"');
+    expect(drawing).toContain('fill="#141b19" data-fill="paper"');
+  }
 });
 
 const good = '```mermaid\nflowchart LR\nA --> B\n%%@relay 1\n%%@view good "Good"\n```';
 const bad = '```mermaid\nflowchart LR\npage[Page\n%%@relay 1\n%%@view bad "Bad"\n```';
 const args = ["sheet", "-", "--out", "out"];
+
+test.each([
+  [
+    "--theme neon",
+    '"neon" doesn’t work for --theme. Expected "switchboard" | "press" | "blueprint" | "transit" | "blocks".',
+  ],
+  ["--mode sepia", '"sepia" doesn’t work for --mode. Expected "light" | "dark".'],
+])("sheet rejects %s and shows the available choices", async (flags, message) => {
+  await expectFailure([...args, ...flags.split(" ")], {
+    code: "Usage",
+    message,
+    repair:
+      "Usage: relay sheet <file> --out <folder> [--png] [--width <px>] [--phone] [--mode light|dark] [--theme switchboard|press|blueprint|transit|blocks] [--json]",
+  });
+});
+
+test("sheet draws the page and the diagram in Press", async () => {
+  const cwd = await folder();
+  const run = await relay([...args, "--theme", "press", "--mode", "dark"], { cwd, stdin: good });
+  expect(run.code).toBe(0);
+  expect(run.stderr).toBe("");
+  const html = await readFile(join(cwd, "out/index.html"), "utf8");
+  expect(html).toContain("background:#111111");
+  expect(html).toContain("Relay%20Bitter");
+});
 
 test("a broken diagram still leaves a page with the good drawing at the requested width", async () => {
   const cwd = await folder();

@@ -1,8 +1,9 @@
 # rr (Road Runner) runs this repository's tests on the hosts below from ~/.rr/config.yaml, so parallel agents queue
 # on a lock instead of starving the machine they are written on. AGENTS.md says when to use which task.
 version: 1
-# `t` and `page` take whichever host is free, `prod` first. The full gates stay on `prod`, the Ubuntu host.
-hosts: [prod, m4-mini]
+# `gate` is split over all of them. `t` and `page` take whichever is free, in this order. `verify`, `cli` and `landing`
+# each run one whole gate on `prod`, the Ubuntu host.
+hosts: [prod, m4-mini, m1-mini]
 local_fallback: never
 
 # The VS Code tests write and read archives.
@@ -32,13 +33,70 @@ sync:
 
 defaults:
   setup:
-    # m4-mini's default node is a newer major than .node-version. Homebrew keeps 24 off PATH; prod's default is 24.
+    # The Macs' default node is a newer major than .node-version. Homebrew keeps 24 off PATH; prod's default is 24.
     - export PATH="/opt/homebrew/opt/node@24/bin:$PATH"
     - "[ node_modules/.package-lock.json -nt package-lock.json ] || npm ci --no-audit --no-fund --silent"
     - "[ apps/cli/node_modules/.package-lock.json -nt apps/cli/package-lock.json ] || npm --prefix apps/cli ci --no-audit --no-fund --silent"
     - node_modules/.bin/playwright-core install chromium webkit firefox >/dev/null
 
 tasks:
+  # Every gate at once, in parts. Each host takes the next part when it's free, so there are more parts than hosts,
+  # and the long ones go first. The parts on one host share its folder and run one after the other, so what they all
+  # need is built once, here.
+  gate:
+    description: The three gates, split over every host
+    setup: >-
+      { [ -d .git ] || git init -q; } && git add -A &&
+      git -c user.name=rr -c user.email=rr@localhost commit -q --allow-empty -m Synced &&
+      { [ apps/landing/node_modules/.package-lock.json -nt apps/landing/package-lock.json ] || npm --prefix apps/landing ci --no-audit --no-fund --silent; } &&
+      npm run build:web && node apps/cli/build.mjs && npm --prefix apps/landing run build
+    parallel:
+      - gate-site-1
+      - gate-site-2
+      - gate-site-3
+      - gate-site-4
+      - gate-site-5
+      - gate-site-6
+      - gate-library-1
+      - gate-library-2
+      - gate-library-3
+      - gate-library-4
+      - gate-library-5
+      - gate-library-6
+      - gate-package
+      - gate-site-checks
+      - gate-command
+    fail_fast: false
+  gate-site-1:
+    run: npm --prefix apps/landing run e2e -- --shard=1/6
+  gate-site-2:
+    run: npm --prefix apps/landing run e2e -- --shard=2/6
+  gate-site-3:
+    run: npm --prefix apps/landing run e2e -- --shard=3/6
+  gate-site-4:
+    run: npm --prefix apps/landing run e2e -- --shard=4/6
+  gate-site-5:
+    run: npm --prefix apps/landing run e2e -- --shard=5/6
+  gate-site-6:
+    run: npm --prefix apps/landing run e2e -- --shard=6/6
+  gate-library-1:
+    run: node --test --test-shard=1/6 "tests/*.test.mjs"
+  gate-library-2:
+    run: node --test --test-shard=2/6 "tests/*.test.mjs"
+  gate-library-3:
+    run: node --test --test-shard=3/6 "tests/*.test.mjs"
+  gate-library-4:
+    run: node --test --test-shard=4/6 "tests/*.test.mjs"
+  gate-library-5:
+    run: node --test --test-shard=5/6 "tests/*.test.mjs"
+  gate-library-6:
+    run: node --test --test-shard=6/6 "tests/*.test.mjs"
+  gate-package:
+    run: node scripts/bundles.mjs && node scripts/consumer.mjs && node --test tests/candidate/build.test.mjs
+  gate-site-checks:
+    run: npm --prefix apps/landing run check && npm --prefix apps/landing run test && npm --prefix apps/landing run test:worker
+  gate-command:
+    run: CHROME_PATH=$PWD/scripts/host-chrome.sh npm --prefix apps/cli run verify
   t:
     description: "Builds, then runs the test files given: rr t tests/a.test.mjs tests/b.test.mjs"
     run: npm run build:web >/dev/null && node apps/cli/build.mjs >/dev/null && node --test {args}

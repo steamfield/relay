@@ -12,9 +12,9 @@ const css = readFileSync(new URL(import.meta.resolve('@steamfield/relay/figure.c
 
 let browser
 after(() => browser?.close())
-async function show(t, view, links, { width = 1088, theme = 'light' } = {}) {
+async function show(t, view, links, { width = 1088, mode = 'light' } = {}) {
   const layouts = { wide: value(await layout(view, 1088)), compact: value(await layout(view, 328)) }
-  const html = value(figure({ ...linkedPlan.scene, ...view, layouts }, 'plan', theme, undefined, false, { links }))
+  const html = value(figure({ ...linkedPlan.scene, ...view, layouts }, 'plan', mode, undefined, false, { links }))
   browser ??= await chromium.launch()
   const page = await browser.newPage({ viewport: { width, height: 900 }, javaScriptEnabled: false })
   t.after(() => page.close())
@@ -67,7 +67,7 @@ test('the top of the focus ring shows on the first task of a section that opens'
 })
 
 test('the link in the text can be read on dark paper', async (t) => {
-  const page = await show(t, linkedPlan.view, toShop('provider'), { theme: 'dark' })
+  const page = await show(t, linkedPlan.view, toShop('provider'), { mode: 'dark' })
   const color = await page.locator('figcaption a').evaluate((a) => getComputedStyle(a).color)
   assert.equal(color, 'rgb(149, 186, 255)')
 })
