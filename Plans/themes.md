@@ -423,7 +423,7 @@ Test cases:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | a | M | src/render/prints/inline.ts, src/render/paper.ts, tests/blueprint.test.mjs | contracts, src/render/prints/halftone.ts | tests/theme-checks.test.mjs | astra | running | deliver/themes-4a | Blueprint passes every check |
 | b | M | src/render/prints/outline.ts, tests/transit.test.mjs | contracts, src/render/prints/halftone.ts | tests/theme-checks.test.mjs | opus | running | deliver/themes-4b | Transit passes every check |
-| c | M | src/render/prints/side.ts, tests/blocks.test.mjs | contracts, src/render/prints/halftone.ts | tests/theme-checks.test.mjs | astra | running | deliver/themes-4c | Blocks passes every check |
+| c | M | src/render/prints/side.ts, tests/blocks.test.mjs | contracts, src/render/prints/halftone.ts | tests/theme-checks.test.mjs | astra | merged | deliver/themes-4c | Blocks passes every check |
 | d | M | apps/web/, apps/vscode/, docs/vscode.md, tests/playground-theme.test.mjs, tests/vscode-theme.test.mjs | contracts | | opus | running | deliver/themes-4d | a person can pick a theme in both |
 
 #### What lanes a, b and c share
