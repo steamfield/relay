@@ -22,7 +22,7 @@ export const sizes: Sizes = {
     fine: { rest: 1.25, main: 1.7, active: 2.1, held: 2.6, turn: 10, head: 0.9 },
     regular: { rest: 1.5, main: 2, active: 2.5, held: 3, turn: 10, head: 1 },
     heavy: { rest: 2.25, main: 3, active: 3.75, held: 4.5, turn: 10, head: 1.35 },
-    track: { rest: 3.2, main: 4.1, active: 5, held: 5.9, turn: 18, head: 1.5 },
+    track: { rest: 3.2, main: 4.1, active: 5, held: 5.9, turn: 18, head: 1.4 },
   },
   font: {
     system: 'system-ui, sans-serif',

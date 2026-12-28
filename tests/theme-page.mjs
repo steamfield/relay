@@ -113,8 +113,9 @@ function isSeen(line, share) {
   const dashed = line.closest('[stroke-dasharray]')
   if (!dashed) return share >= 0.85
   const [dash, gap] = dashed.getAttribute('stroke-dasharray').split(' ').map(Number)
-  // A round cap makes a dash longer. A dot is a dash of no length.
-  const cap = dashed.getAttribute('stroke-linecap') === 'round' ? Number(dashed.getAttribute('stroke-width') ?? 1) : 0
+  // Round caps make a dash longer, by less than the line's width because they narrow. A dot is a dash of no length.
+  const width = Number(dashed.getAttribute('stroke-width') ?? 1)
+  const cap = dashed.getAttribute('stroke-linecap') === 'round' ? 0.75 * width : 0
   return share >= 0.65 * Math.min(1, (dash + cap) / (dash + gap))
 }
 

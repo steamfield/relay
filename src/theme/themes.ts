@@ -41,7 +41,7 @@ export const themes = {
     look: { print: 'outline', corners: 'soft', line: 'heavy', links: 'track', paper: 'plain', font: 'system' },
     colors: {
       light: {
-        paper: '#ffffff', ink: '#16203a', line: '#76829c', action: '#0a5fc2',
+        paper: '#ffffff', ink: '#16203a', line: '#636e88', action: '#0a5fc2',
         store: '#10a899', later: '#e0478f', gateway: '#7c6cf0',
       },
       dark: {

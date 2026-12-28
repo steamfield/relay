@@ -45,7 +45,7 @@ const heads = {
 /** A scaled end must fit before the first turn. The two delivery symbols keep their own size. */
 export function scaleOf(kind: Mark, head: number) {
   if (head === 1 || kind === 'none' || kind === 'blocked' || kind === 'attention') return 1
-  return Math.min(head, 12 / reach[kind])
+  return Math.min(head, Math.max(1, 12 / reach[kind]))
 }
 
 /** Draws one mark pointing along the last segment towards the part. Filled heads inherit the group ink. */
