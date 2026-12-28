@@ -401,12 +401,95 @@ Test cases:
 Demo: the picker in Playground, and `"relay.theme": "blocks"` in VS Code.
 Depends on: phase 3
 
+The scaffold brings what the lanes need:
+
+- The look and the colors of the other three in `src/theme/themes.ts`, the colors as in `mocks/033/themes.mjs`: Blueprint `inline`, `square`, `fine`, `fine`, `grid`, `system`; Transit `outline`, `soft`, `heavy`, `track`, `plain`, `system`; Blocks `side`, `small`, `regular`, `heavy`, `plain`, `rubik`.
+- `inline.ts`, `outline.ts` and `side.ts` as stubs that draw outlines and flat faces, in `prints/all.ts` and `src/player/prints.ts`.
+- `grid` in `src/render/paper.ts`, as a stub that draws nothing. `sizes.ts` carries it and `drawing.ts` calls it right after the paper, so a page in Relay's own look doesn't download it.
+
+Test cases:
+
+- Each new theme passes `checkTheme` in every type, light and dark, wide and compact.
+- A page loads the print it uses and no other.
+- Every print takes a shape of each `size`, with and without `color`, `face`, `edge`, `inner`, `authored`, `current` and a dash, and each kind of chart layer.
+- Playground: a theme picked there is drawn, is still there after a reload, and goes into what the person copies or downloads. A saved name that no longer exists gives Relay's own look.
+- VS Code: `relay.theme` reaches the side preview, the Markdown preview, the page with all views, the exported SVG and the warnings, and a change redraws.
+
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/render/prints/inline.ts, tests/blueprint.test.mjs | contracts, src/render/prints/halftone.ts | tests/theme-checks.test.mjs | astra | pending | | |
-| b | M | src/render/prints/outline.ts, tests/transit.test.mjs | contracts, src/render/prints/halftone.ts | tests/theme-checks.test.mjs | opus | pending | | |
-| c | M | src/render/prints/side.ts, tests/blocks.test.mjs | contracts, src/render/prints/halftone.ts | tests/theme-checks.test.mjs | astra | pending | | |
-| d | M | apps/web/, apps/vscode/, tests/playground-theme.test.mjs, tests/vscode-theme.test.mjs | contracts | | opus | pending | | |
+| a | M | src/render/prints/inline.ts, src/render/paper.ts, tests/blueprint.test.mjs | contracts, src/render/prints/halftone.ts | tests/theme-checks.test.mjs | astra | pending | | Blueprint passes every check |
+| b | M | src/render/prints/outline.ts, tests/transit.test.mjs | contracts, src/render/prints/halftone.ts | tests/theme-checks.test.mjs | opus | pending | | Transit passes every check |
+| c | M | src/render/prints/side.ts, tests/blocks.test.mjs | contracts, src/render/prints/halftone.ts | tests/theme-checks.test.mjs | astra | pending | | Blocks passes every check |
+| d | M | apps/web/, apps/vscode/, docs/vscode.md, tests/playground-theme.test.mjs, tests/vscode-theme.test.mjs | contracts | | opus | pending | | a person can pick a theme in both |
+
+#### What lanes a, b and c share
+
+- Interface: `Print` in `src/render/print.ts`. `prints/halftone.ts` is the worked example, and `prints/shades.ts` makes a shade in both modes, under the token `shade`. Any color a print makes itself goes through it, or it stays light on a dark page.
+- An author's fill is one flat color behind the words, whole. An author's stroke is the outline.
+- A part someone else owns has a dashed outline and hatching, and both stay. A second outline that belongs to the shape (`inner`) stays too.
+- With `current`, the line is the action color, and so is `color` on a part or a state. The print shows both.
+- No ID, no pattern, no clip, no filter. Nothing above or to the left by more than 3 px, or below or to the right by more than `by`.
+- Never import another print. That moves code between the files a page loads.
+- Entry points: everything that calls `print.draw` or `print.layer`: parts, notes, groups, regions, states, participants, blocks, tables, bars in a plan, sections, samples in the five legends, and the ten kinds of chart layer.
+- Invalid inputs: a shape 0 px wide, a bar shorter than the print's own detail, a slice under one degree, a color that is the paper's own.
+- Out of scope: any layout, `sizes.ts`, `link-room.ts`, `shades.ts`, the other prints. If a number there breaks a check, report it with the number that would pass, and don't change the check.
+- Done when: `rr t tests/<theme>.test.mjs tests/theme-checks.test.mjs` passes with the theme in the list, `node mocks/033/same.mjs` finds no change, a drawing is at most twice Switchboard's size gzipped, and there is a sheet of every type in light and dark, named in the report.
+
+#### Lane a brief
+
+- Goal: Blueprint draws every shape. A drafting sheet: thin lines that run past square corners, a second line in the job's color, and a faint grid.
+- Behavior, with the numbers from `blueprint` in `mocks/033/restyle.js` where they aren't said here:
+  - A part with a job: a pale face, a line of 1.5 px in the job's color 4 px inside the outline, 3 px in a small shape, then the outline. The inner line follows the shape: a circle in a circle, a hexagon in a hexagon. Its color reads 3:1 on the face.
+  - A framed part (`inner.kind` is `outline`) with a job keeps its own second line in the color of the outline, and the job's line goes inside that one. So a framed part has two lines without a job and three with one. The job's line never crosses a word.
+  - Without a job there is no second line. That is how a plain part and a job differ.
+  - With `edge`, the face is clear and the job is only in the inner line.
+  - Corners: at each corner of a square part or group the outline goes on for 3 px to the left and up, and 5 px to the right and down, 0.9 px wide. Not on a rounded shape, a small one, a sample or a chart. An outline with dashes has none.
+  - A group: its ground at about half strength and a 1 px outline.
+  - A chart: a flat pale fill, a line of the full color inside it where there are 14 px or more both ways, and the outline.
+  - `reach` is 0. `frame` gives the folded section an inner line with `--relay-frame-inset`.
+- The grid: lines 16 px apart over the whole paper, in ink at 8% in light and 9% in dark. Two `path`s are enough: a stroke as wide as the paper with dashes of 1 and 15 draws all the lines of one direction. It isn't there with forced colors or in print. Contrast is measured with it.
+- Mutations: the job's line drawn on a framed part's own; the inner line of a circle as a square; corner lines above by 6 px; the grid with an ID; the grid left out of a compact drawing.
+
+#### Lane b brief
+
+- Goal: Transit draws every shape. A metro map: thick links with wide bends, and the outline of a part carries the job's color.
+- Behavior, with the numbers from `transit` in `mocks/033/restyle.js` where they aren't said here:
+  - A part with a job: a face tinted with 16% of the color in light and 35% in dark, and an outline in the job's color, dark enough for 3:1. Without a job the outline is ink. The outline's weight is the look's, plus 1 px at most.
+  - With `edge`, the face is clear and only the outline has the color.
+  - An author's `fill` fills the face, flat and whole. An author's `stroke` is the outline, in place of the job's color.
+  - Opens, held and critical stay heavier than a part at rest, in that order, also next to a colored outline.
+  - A second line of the shape, such as the lid of a store or a frame, has the color of the outline.
+  - A group: its ground, flat, and an outline of 1.25 px.
+  - A chart: one flat color, dark enough for 3:1 on the paper, with an outline in the same color. Two slices side by side keep a gap or a line between them.
+  - Samples show the outline in its color. `reach` is 0. `print.turn` stays the look's 18, and a bend with less room gets a smaller one.
+- Links: `track` is up to 5.9 px wide, so this theme is the one that needs `fit` most. A dotted link has round dots. In the most crowded phone drawing two links keep a gap.
+- Mutations: the job's color missing from the outline; the author's stroke losing to the job; a part that opens as light as one at rest; words read against the full color; a link of 5.9 px in the crowded phone drawing.
+
+#### Lane c brief
+
+- Goal: Blocks draws every shape. Solid pieces with a side you can see below and to the right.
+- Behavior, with the numbers from `blocks` in `mocks/033/restyle.js` where they aren't said here:
+  - A side of 6 px, or `by` when it's smaller, 4 on a small shape. The right side is a little darker than the color and the lower one darker still, in shades from `shades.ts`.
+  - A part with a job: the top is the job's color and so is the side. With `edge`, the top is clear and only the side has the color. Without a job the side is a neutral gray.
+  - An author's `fill` is the top, and its shades are the side. An author's `stroke` is the rim.
+  - The rim is an outline in a dark shade of the color, 3:1 on the paper. Opens, held and critical have a heavier rim. The current part has its rim and its side in the action color.
+  - The side follows the shape: a circle, a hexagon, a store and a rounded part have a side with no gap at a corner, made from as few elements as it takes.
+  - A group: a side in its ground's shades, and the ground on top.
+  - A bar that grows up has a side on the right that is as high as the bar, and stops at the axis. A bar that grows sideways has it below. A slice, an area and a track have no side of their own if it would cover the next one: then a flat color and a rim.
+  - `reach` is the side. An arrow meets the side where it comes from below or from the right. `frame` gives a folded section its side.
+- Mutations: a side longer than `by`; the bar's side below the axis; the side of a dark page in the light shade; a circle with a square side; `reach` of 0.
+
+#### Lane d brief
+
+- Goal: a person picks a theme in Playground and in VS Code, where they can pick colors now.
+- Playground: the panel that has the colors gets a list of themes above them, by name. The choice is kept in this browser the way the colors are, and goes to the same calls. A person's own colors win over the theme's, role by role, and each field shows the color that's drawn. What Playground copies or downloads has the theme in it. A shared link doesn't, as it doesn't have the colors: a link is the document, and a document can't pick a theme. The page loads Bitter or Rubik only when a theme that needs it is picked, from its own origin.
+- VS Code: `relay.theme`, one of the names, with a sentence for each about what it looks like. It is unset by default. `drawing()` in `apps/vscode/src/settings.mjs` reads it, `onDrawingChange` watches it, and every place that gets `colors` gets it. The previews and the page with all views show the font of the theme. The Markdown preview is VS Code's page with its own policy: find out if it can load a font from the extension, and if it can't, say so in `docs/vscode.md`. An exported SVG names the font and falls back to the system's.
+- `docs/vscode.md` gets the setting. The guide itself is phase 5.
+- Invalid inputs: a name that doesn't exist, in the setting and in storage; storage that's switched off; a theme and colors together where one color is refused.
+- Design: plain controls in the style that's there. No cards, no pills, no line down one side.
+- Mutations: the setting not watched; the Markdown preview without the theme; the saved theme read without a check; a color field that shows Relay's color under a theme.
+- Out of scope: `src/`, the site, the command. A theme of one's own is phase 5.
+- Done when: `rr t tests/playground-theme.test.mjs tests/vscode-theme.test.mjs tests/playground.test.mjs tests/vscode.test.mjs tests/vscode-preview.test.mjs tests/vscode-markdown.test.mjs` passes, and the report names a picture of Playground in each theme.
 
 ### Phase 5: a theme of your own, the guide and the demos
 
