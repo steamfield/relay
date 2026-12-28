@@ -505,13 +505,88 @@ The owner asked for this part on 27 December 2026: documentation with interactiv
 - Its demo works like the colors guide's: a drawing on the page, a control for the theme, the corners, the lines, the links and the font, a choice of diagram type, and the `theme` object to copy. A choice redraws in place and never moves a part. Without scripts it is the drawing.
 - Other guides link to it where a reader would look for it: colors, publish, render, reader, command, VS Code.
 - The Hosts section of the landing page has a docs site with a palette picker. It gets the themes, so the page's words, panels and font follow the diagram's.
+- Another decision: a team's own theme is an object wherever a name works. The command and the MCP tool keep to names, as they have no `colors` either.
+
+The scaffold brings the type, so that lanes b and c can use it while lane a writes the reading:
+
+```ts
+/** A look of your own, made from one of ours. */
+export interface OwnTheme {
+  from: ThemeName
+  corners?: Look['corners']
+  line?: Look['line']
+  links?: Look['links']
+  font?: Look['font']
+  colors?: Colors
+}
+export type Theme = ThemeName | OwnTheme   // every `theme` option takes it
+```
+
+It also brings the picker's shape on the site: `apps/landing/src/themes/themes.ts`, with the five themes by id, their names and one sentence each.
+
+Test cases:
+
+- `{ from: 'press', corners: 'small', colors: { light: { store: '#ffd6a5' } } }` draws Press with small corners and that color, in every host that takes a name.
+- `{ from: 'press' }` gives the bytes of `'press'`, and `{ from: 'switchboard' }` those of no theme.
+- Colors: the `colors` option wins over the theme's `colors`, and those over the colors of the theme it's made from. Role by role, in each mode by itself.
+- Every combination of corners, line, links and font, on every print, passes the checks that don't need a browser, and a sample of them passes all.
+- In the guide's demo each control changes the drawing in place, moves no part, and the object that's shown gives the same drawing when it's passed to Relay.
+- On the landing page a theme changes the diagram and the site around it. A story goes on at the step it was at, and an opened part stays open.
+- Without scripts both are the drawing.
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/theme/, apps/cli/, tests/theme-own.test.mjs | contracts | | astra | pending | | |
-| b | M | docs/, apps/landing/src/themes/, apps/landing/src/docs/, apps/landing/src/pages/docs/, apps/landing/e2e/themes.spec.ts, tests/docs.test.mjs, tests/guides.test.mjs | contracts, apps/landing/src/colors/start.ts | | opus | pending | | |
-| c | M | apps/landing/src/sections/hosts/, apps/landing/src/colors/, apps/landing/e2e/hosts.spec.ts, apps/landing/e2e/colors.spec.ts | contracts, apps/landing/src/sections/hosts/Hosts.astro | | astra | pending | | |
-| d | S | DESIGN.md, Architecture.md, Product.md, Apps.md, AGENTS.md, README.md, CHANGELOG.md, apps/landing/README.md, apps/vscode/README.md | contracts | | opus | pending | | |
+| a | M | src/theme/, apps/vscode/, tests/theme-own.test.mjs | contracts | | astra | pending | | a second team style has nothing of Switchboard left in it |
+| b | M | docs/, apps/landing/src/themes/, apps/landing/src/docs/, apps/landing/src/pages/docs/, apps/landing/e2e/themes.spec.ts, tests/docs.test.mjs, tests/guides.test.mjs | contracts, apps/landing/src/colors/start.ts | | opus | pending | | someone can set a theme from the guide alone |
+| c | M | apps/landing/src/sections/hosts/, apps/landing/src/colors/, apps/landing/e2e/hosts.spec.ts, apps/landing/e2e/colors.spec.ts | contracts, apps/landing/src/sections/hosts/Hosts.astro | | astra | pending | | the docs site changes with its diagram |
+| d | S | DESIGN.md, Architecture.md, Product.md, Apps.md, AGENTS.md, README.md, CHANGELOG.md, apps/landing/README.md | contracts | | opus | pending | | no document says something the themes made false |
+
+#### Lane a brief
+
+- Goal: a team makes its own look from one of ours, with data only.
+- Interface: `OwnTheme` as above. `readTheme` in `src/theme/read.ts` reads both kinds. `relay.theme` in VS Code takes a name or the object, with a schema that completes the fields and their values, and `apps/vscode/README.md` says so.
+- Behavior: `print` and `paper` come from the theme it's made from and can't be set. If someone sets one, the repair says to pick another `from`. Contrast is checked once, on what's drawn, and a warning's location is where the color was set: `colors.…` or `theme.colors.…`. An own theme that comes out the same as ours is ours, with the same bytes. The reader redraws when any field changes and doesn't when none does.
+- Invalid inputs, each `E_INPUT` at its own field, such as `theme.corners`, with the values that work in the repair: no `from`; `from: 'neon'`; an unknown field; `corners: 'round'`; `font: 'Inter'`, whose repair says that a font of your own isn't possible, because Relay measures text before it draws; `print`; `paper`; a getter; an array; a class instance; `__proto__`; colors that `colors` would refuse.
+- Mutations: the theme's own colors winning over `colors`; `line` ignored; a field with a wrong value taken as it is; the reader's key without the new fields; a warning at the wrong location.
+- Out of scope: any drawing. If a combination breaks a check, report it with a picture.
+- Done when: `rr t tests/theme-own.test.mjs tests/theme-option.test.mjs tests/vscode-theme.test.mjs` passes, and the report names a picture of a made-up company's look beside Press.
+
+#### Lane b brief
+
+- Goal: a guide from which someone picks a theme, sets it in their host, loads its font and makes one of their own.
+- `docs/themes.md`, after Colors in the site's list. In this order: what a theme is in two sentences, the demo, how to set one with an example that runs, a table of where to pass it, the fonts, how to make your own, what a theme can't change and why, light and dark (`mode`). Write for someone who has never read our RFCs. Follow the voice of `docs/colors.md`, and load the skills `ai-slop-writing` and `ce:writer` before you write.
+- The demo, in `apps/landing/src/themes/`, works like the one in the colors guide and reuses its parts where they fit: a drawing on the page; the five themes as a choice; then corners, lines, links and font, each a plain choice of its values with what the theme has marked; and the kind of diagram, one of flowchart, sequence, state, Gantt, pie and ER. A choice redraws in place. No part moves and the page doesn't jump. The object to copy is `theme: 'press'` until something is changed, and then `theme: { from: 'press', … }` with only what differs. A reset puts the theme back.
+- It loads the compiler with the first change, not before, as the colors guide does. A font loads when a drawing uses it. The page's own button for light and dark changes the drawing's mode.
+- By keyboard: each choice is a group of radio buttons with a name, and what was redrawn is said once in a status, in a few words.
+- Other guides: `docs/colors.md` (it says fonts can't change), `publish.md`, `render.md`, `reader.md`, `command.md`, `vscode.md`, `getting-started.md` get one sentence or row each where a reader would look, with a link. `docs/limits.md` is there already.
+- Invalid inputs: storage off; the compiler failing to load, which says so and keeps the drawing; a fast series of choices, where the last one wins.
+- Design: load `ai-slop-design` first. No cards, no pills, no line down one side of a box, no uppercase labels with wide spacing. The drawing is the largest thing in the demo at every width. At 390 px nothing scrolls sideways.
+- Mutations: the copied object with a field that's the theme's own; a choice that isn't drawn; an old answer replacing a newer one.
+- Done when: `rr page e2e/themes.spec.ts e2e/docs.spec.ts e2e/guides.spec.ts` and `rr t tests/docs.test.mjs tests/guides.test.mjs` pass, and the report names pictures at 390 and 1280 px in light and dark.
+
+#### Lane c brief
+
+- Goal: the docs site on the landing page shows what a theme does: pick one, and the diagram and the site around it change together.
+- What's there: a small manual in its own colors with a live diagram, and a row of four palettes that recolors only the diagram. `palettes.ts` changes CSS variables, so a story goes on playing.
+- Behavior: a row of the five themes, by name, with a small sample of each drawn from the theme itself. The palettes stay under it as a second choice, and the last one, now "Relay's", is "The theme's own". Picking a theme puts that one on, and a palette after it keeps the look with other colors. The site around the diagram takes its paper, ink, lines, corners, weight of lines and font from the same theme and colors. It opens as it does now: Switchboard in Blue.
+- A change of look needs another drawing, not only variables. Keep the reader's place: the open view, the step and whether it's playing. What the page loads before someone picks a theme doesn't grow by more than 2 KB compressed. Whatever draws the others loads with the first pick, or when the section's own demo gets to it.
+- The section plays by itself once: its pointer picks a palette and goes back. Now it picks a theme, and ends where it starts, as today. With reduced motion nothing plays, and a pick shows at once.
+- The height of the section doesn't change with a theme, because no part of a drawing moves. Nothing below it moves.
+- Invalid inputs: a pick while the last is still loading, where the last wins; a drawing file that doesn't load, which leaves the diagram as it was and usable; no scripts, where there's no picker.
+- Design: load `ai-slop-design` first. Keep the style of the picker that's there. At 390 px five themes fit without scrolling sideways.
+- The colors guide uses `PalettePicker` too and stays as it is.
+- Mutations: the step lost with a pick; the site keeping its font; the palette not drawn after a theme; the section's height changing.
+- Done when: `rr page e2e/hosts.spec.ts e2e/colors.spec.ts e2e/fit.spec.ts` passes, and the report names pictures of the site in each theme, at 390 and 1280 px.
+
+#### Lane d brief
+
+- Goal: every document that describes how Relay looks or what it can do is true again.
+- `DESIGN.md`: what's Switchboard's and what holds in every theme. It rules out background grids and gives numbers for corners and lines: those are Switchboard's. Add what a theme can't change: where things are, what a shape, a dash, a weight and amber mean. `Architecture.md`: the folders `src/theme/`, `src/render/prints/` and `src/fonts/`, what loads when, and what may import what. The limits on size are right already.
+- `Product.md`, `Apps.md`, `README.md`, `apps/landing/README.md`: one mention each where colors are mentioned. `AGENTS.md`: the map, and that `checkTheme` holds every theme to the same rules. Keep it short, because every session loads it.
+- `CHANGELOG.md`: 0.2.0 says that `theme` was renamed to `mode`, that `theme` now picks the look, what the five are, how to make one, the two font stylesheets, and `font-src` for a site with a policy.
+- Read the code for each claim. Don't repeat the RFC, which is a record of what was planned.
+- Load `ai-slop-writing` first. No marketing.
+- Done when: every sentence about themes was checked against the code, the links work, and `rr t tests/docs.test.mjs tests/architecture.test.mjs` passes.
 
 ## Log
 
