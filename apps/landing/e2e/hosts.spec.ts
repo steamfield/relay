@@ -166,6 +166,25 @@ test("a palette the reader picks stays, and so does the place", async ({ page })
   await expectOnly(page, "Docs site", keeps.docs);
 });
 
+test("a drawing the demo asked for doesn’t replace the one the reader has started to use", {
+  tag: "@desktop",
+}, async ({ page }) => {
+  await page.goto("/");
+  const docs = place(page, "Docs site");
+  await expect(caption(docs, captions.paid)).toBeAttached();
+  const late = await holdFiles(page, /checkout-press.*json$/);
+  await jumpTo(page.getByRole("tablist", { name: "Places" }));
+  const request = await late.requested;
+  await docs.getByRole("button", { name: "Timeout", exact: true }).click();
+  await expect(caption(docs, captions.timeout)).toBeVisible();
+  late.release();
+  await (await request.response())?.finished();
+  await page.evaluate(() => new Promise<void>((resolve) => requestIdleCallback(() => resolve())));
+  await expect(look(page, "Switchboard")).toBeChecked();
+  await expect(caption(docs, captions.timeout)).toBeVisible();
+  expect(await inks(docs)).toEqual(inSiteColors.light);
+});
+
 test("a docs site shows a diagram that opens", async ({ page }) => {
   await page.goto("/");
   await expectOnly(page, "Docs site", keeps.docs);

@@ -59,6 +59,8 @@ interface ModeColors {
   site: Overrides
   own: Overrides
   set: Overrides
+  /** Whether a color of the own theme differs from its preset's. */
+  changed: boolean
 }
 
 function overrides(
@@ -68,7 +70,7 @@ function overrides(
   if (!host.ok) return host
   const theme = options(own, 'theme.colors.' + mode, [...roles])
   if (!theme.ok) return theme
-  const parsed: ModeColors = { site: {}, own: {}, set: { ...base } }
+  const parsed: ModeColors = { site: {}, own: {}, set: { ...base }, changed: false }
   const defaults = mode === 'light' ? light : dark
   // Resolve both papers first. Translucent colors in either layer go over the paper that's drawn.
   for (const role of roles) {
@@ -83,7 +85,7 @@ function overrides(
           role === 'paper' ? 'Use an opaque color for paper.' : 'Use hex, RGB, HSL or a CSS color name.',
           { location })
       }
-      if (layer === 'own' && color === (base[role] ?? defaults[role])) continue
+      if (layer === 'own' && color !== (base[role] ?? defaults[role])) parsed.changed = true
       parsed[layer][role] = parsed.set[role] = color
     }
   }
@@ -210,8 +212,7 @@ export function finish(colors: Colors = {}, preset?: Colors, own: Colors = {}): 
   if (!named.ok) return named
   const swatches = namedColors(site.value.swatches, palette, 'colors.swatches', named.value)
   if (!swatches.ok) return swatches
-  const custom = Object.keys(day.value.own).length > 0 || Object.keys(night.value.own).length > 0 ||
-    named.value !== ownSwatches
+  const custom = day.value.changed || night.value.changed || named.value !== ownSwatches
   if (preset || custom || Object.keys(night.value.site).length) Object.assign(palette.dark, shared)
   const warnings = warningsFor(palette, day.value, night.value, !!preset || custom)
   return success({ palette, swatches: swatches.value, warnings, ...(custom && { custom }) })

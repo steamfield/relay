@@ -69,6 +69,8 @@ function ownTheme(input: unknown): Result<OwnTheme> {
       'Choose one of ' + Object.keys(themes).join(', ') + '.', { location: 'theme.from' })
   for (const key of choices) {
     const values: readonly string[] = lookValues[key]
+    // An optional field set to undefined is one that's left out.
+    if (theme[key] === undefined) delete theme[key]
     if (!Object.hasOwn(theme, key) || values.includes(theme[key]!)) continue
     const location = 'theme.' + key
     const why = key === 'font'

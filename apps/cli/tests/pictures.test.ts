@@ -5,7 +5,8 @@ import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { decodeLink } from "@steamfield/relay/link";
 import { expect, onTestFinished, test } from "vitest";
 import { createServer } from "../src/mcp/server";
-import type { Shot } from "../src/platform/chrome";
+import { findBrowser } from "../src/platform/browser";
+import { capture, type Shot } from "../src/platform/chrome";
 import { folder, relay } from "./helpers/cli";
 
 const pie =
@@ -50,6 +51,39 @@ test("the pie on the sheet has a PNG at its reported size", async () => {
   const sheet = await readFile(join(cwd, "out/index.html"), "utf8");
   expect(sheet).toContain(encodeURIComponent(">Late parcel<"));
   expect(sheet).toContain(encodeURIComponent(">42<"));
+});
+
+test("the page and the PNG show a theme in its own font, which isn’t installed", async () => {
+  const cwd = await folder();
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(
+      (entry): entry is [string, string] => entry[1] !== undefined,
+    ),
+  );
+  const args = ["sheet", "-", "--out", "out", "--png", "--theme", "blocks"];
+  const run = await relay(args, { cwd, env, stdin: pie });
+  expect(run.code, run.stderr).toBe(0);
+  const browser = await findBrowser(env, process.platform);
+  if (typeof browser !== "string") throw new Error("This test needs Chrome.");
+  const page = await readFile(join(cwd, "out/index.html"), "utf8");
+  const drawing = decodeURIComponent(/src="data:image\/svg\+xml,([^"]*)"/.exec(page)?.[1] ?? "");
+  const png = await readFile(join(cwd, "out/calls.png"));
+  const width = png.readUInt32BE(16);
+  const height = png.readUInt32BE(20);
+  const shot = (name: string, svg: string): Shot => {
+    const html = `<style>body{margin:0}svg{display:block}</style>${svg}`;
+    return { name, width, height, html };
+  };
+  const taken: Record<string, Uint8Array> = {};
+  await capture(
+    browser,
+    [shot("font", drawing), shot("system", drawing.replace(/<style>.*?<\/style>/, ""))],
+    async (name, bytes) => {
+      taken[name] = bytes;
+    },
+  );
+  expect(png.equals(taken.font ?? png.subarray(1))).toBe(true);
+  expect(png.equals(taken.system ?? png)).toBe(false);
 });
 
 test("the Playground link recovers the complete pie fence", async () => {

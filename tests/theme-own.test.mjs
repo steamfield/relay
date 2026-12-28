@@ -169,6 +169,9 @@ test('only the final colors warn and each warning names the layer that set the c
     ['W_COLORS', 'theme.colors.dark.waiting'], ['W_COLORS', 'colors.dark'],
   ])
   assert.deepEqual(notes({ theme: copy }), [['W_COLORS', 'theme.colors.dark']])
+  // Setting the color Press already has in light is what the repair asks for.
+  const both = { from: 'press', colors: { light: { store: '#58c3d8' }, dark: { store: '#212121' } } }
+  assert.deepEqual(notes({ theme: both }), [])
 })
 
 test('a changed Switchboard publishes its print and keeps the chosen line weight', async () => {
@@ -176,6 +179,11 @@ test('a changed Switchboard publishes its print and keeps the chosen line weight
   const { html } = value(await prepareDocument(markdown, { theme })).roots[0]
   assert.match(html, /data-print="offset"/)
   near(html.match(/<rect class="face"[^>]*stroke-width="([^"]+)"/)[1], 2.5)
+})
+
+test('a field set to undefined is one that is left out', () => {
+  const theme = { from: 'press', corners: undefined, line: undefined, links: undefined, font: undefined }
+  assert.equal(value(renderSvg(scene, { theme })), value(renderSvg(scene, { theme: 'press' })))
 })
 
 test('bad theme fields name what to change without reading accessors', () => {

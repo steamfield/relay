@@ -138,7 +138,9 @@ test("draw_diagram draws the requested theme", async () => {
   const { call, shots } = await connect();
   await call("draw_diagram", { markdown: shop, theme: "press", mode: "dark" });
   expect(shots).toHaveLength(1);
-  expect(shots[0]?.html).toMatch(/background:#111111.*Relay Bitter/);
+  expect(shots[0]?.html).toMatch(
+    /background:#111111.*@font-face\{font-family:"Relay Bitter".*<svg/,
+  );
 });
 
 test("draw_diagram paints the requested phone step by line and links to both diagrams", async () => {

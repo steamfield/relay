@@ -4,6 +4,7 @@ import { describe, drawView, summarize, type ThemeName } from "@steamfield/relay
 import { prepareDocument } from "@steamfield/relay/publish";
 import { linkTo, playgroundAt } from "../core/playground";
 import type { Shot } from "../platform/chrome";
+import { withThemeFont } from "../platform/theme-font";
 import { type Answer, accepted } from "./run";
 
 export interface Asked {
@@ -71,7 +72,9 @@ export async function draw(
     const missing = "There is no picture, because the document has a problem.";
     return { text: [findings, missing, byHand].join("\n\n"), structured: summary };
   }
-  const { image, missing } = await pictureOf(paint, accepted(drawing), signal);
+  const shot = accepted(drawing);
+  const html = await withThemeFont(shot.html);
+  const { image, missing } = await pictureOf(paint, { ...shot, html }, signal);
   const link = summary.valid ? await linkLine(playgroundUrl, markdown, summary.findings) : byHand;
   const text = [findings, missing, link].filter(Boolean).join("\n\n");
   return { text, structured: summary, ...(image && { image }) };

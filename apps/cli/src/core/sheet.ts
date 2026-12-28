@@ -5,6 +5,7 @@ import { Effect, FileSystem, Path } from "effect";
 import { AppConfig } from "../config";
 import { BrowserFailed, BrowserMissing, InputError } from "../errors";
 import { CaptureError, capture } from "../platform/chrome";
+import { withThemeFont } from "../platform/theme-font";
 import { replaceFile } from "../services/files";
 import { Host } from "../services/host";
 import { Output } from "../services/output";
@@ -91,10 +92,16 @@ export const sheet = Effect.fn("sheet")(function* (asked: Asked) {
     unusable,
   );
   const layout = asked.phone ? "compact" : "wide";
-  const { html, pictures } = yield* accepted(
+  const drawn = yield* accepted(
     renderSheet(prepared.roots, { layout, mode: asked.mode, column: asked.width }),
     unusable,
   );
+  const { html, pictures } = yield* Effect.promise(async () => ({
+    html: await withThemeFont(drawn.html),
+    pictures: await Promise.all(
+      drawn.pictures.map(async (shot) => ({ ...shot, html: await withThemeFont(shot.html) })),
+    ),
+  }));
 
   const folder = path.resolve(host.cwd, asked.out);
   const page = path.join(asked.out, "index.html");

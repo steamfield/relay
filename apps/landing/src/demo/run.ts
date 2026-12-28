@@ -114,8 +114,9 @@ export function createDemo({
         if (error instanceof Stopped) return;
         console.error(`The ${label} demo stopped early, so it shows its finished state.`, error);
         if (current !== run) return;
-        finish();
+        // What `finish` starts has to outlive what `end` stops.
         end();
+        finish();
       },
     );
   }
