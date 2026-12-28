@@ -100,6 +100,7 @@ Send it to a colleague and they can press play without installing anything. The 
 | Get an SVG from a script | [Draw an SVG in Node](render.md) |
 | Show Markdown that arrives in the browser | [Show Markdown in an app](reader.md) |
 | Use your team's colors | [Use your own colors](colors.md) |
+| Change the outlines, corners and font | [Pick a theme](themes.md) |
 | Fail a CI job on a broken diagram | [The relay command](command.md) |
 | Have Claude Code or Codex draw for you | [Use Relay with a coding agent](agents.md) |
 | See the drawing while you edit | [Preview in VS Code and Cursor](vscode.md) |

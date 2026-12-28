@@ -61,4 +61,6 @@ E_REFERENCE at 6:18 Unknown node apii. Use one of: app, api.
 
 In a script, match on `code`, because the words can change. The [language reference](../Language.md#diagnostics-and-limits) lists the codes. `range` counts lines and columns from 1 in the source you passed. Some errors, such as invalid options, have no `range`.
 
+To draw it in another look, pass `theme: 'press'` to `renderSvg`. [Pick a theme](themes.md) shows the five looks and how to change one.
+
 To draw every diagram in a Markdown file, see [Publish on your site](publish.md).

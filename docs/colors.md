@@ -45,7 +45,9 @@ W_CONTRAST In light mode, action #c77dff on paper #ffffff has 2.7:1 contrast. Ch
 | `waiting` | Parts that wait |
 | `done`, `failed` | Finished and failed work |
 
-A color is hex, `rgb()`, `hsl()` or a CSS name. A see-through one is blended with `paper`, which has to be solid itself. An unknown role, or a value such as `var(--brand)`, is `E_INPUT`. Relay works out the shades that go with a role, such as the pale ground behind a group. You can't change fonts and sizes, because Relay measures text before it draws.
+A color is hex, `rgb()`, `hsl()` or a CSS name. A see-through one is blended with `paper`, which has to be solid itself. An unknown role, or a value such as `var(--brand)`, is `E_INPUT`. Relay works out the shades that go with a role, such as the pale ground behind a group.
+
+To change outlines, corners, links or the font as well, [pick a theme](themes.md). A theme has colors of its own, and the ones you pass go over them, role by role. If you draw a prepared diagram again with `colors`, pass its `theme` again too, or it loses the theme's colors.
 
 [Playground](https://relay.steamfield.io/playground/) has a **Colors** panel where you can try them. **Copy as options** there copies the `colors` you set.
 
@@ -63,7 +65,7 @@ A color is hex, `rgb()`, `hsl()` or a CSS name. A see-through one is blended wit
 
 `W_CONTRAST` means something is hard to read. Relay checks `ink`, `action`, `done` and `failed` as text on `paper`, at 4.5:1, and `line` at 3:1. Text on a colored part needs no check, because Relay makes it dark or light enough.
 
-`W_COLORS` means you set roles for one mode and none for the other, which then keeps Relay's colors. Gateways, status boards and waiting parts look the same in both modes and take their colors from `light`, so `W_COLORS` also reports a `dark.waiting` that differs.
+`W_COLORS` means you set roles for one mode and none for the other, which then keeps Relay's colors, or those of the [theme](themes.md) you use. Gateways, status boards and waiting parts look the same in both modes and take their colors from `light`, so `W_COLORS` also reports a `dark.waiting` that differs.
 
 A warning never stops a build, and the drawing uses your colors.
 

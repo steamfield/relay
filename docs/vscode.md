@@ -71,7 +71,9 @@ Set `relay.theme` in your settings to change how diagrams look. For example, thi
 | `transit` | A metro map, with thick links, round corners, and outlines in color |
 | `blocks` | Building blocks, with a darker side |
 
-Both previews, **Show All Views** and exported SVGs use the theme. The setting is only for your editor, so set the theme on your site too.
+Both previews, **Show All Views** and exported SVGs use the theme. The setting is only for your editor, so [set the theme on your site](themes.md#where-to-pass-it) too.
+
+To change one of these, set an object such as `{ "from": "blocks", "corners": "soft" }`. [Make your own](themes.md#make-your-own) lists the fields.
 
 Press and Blocks have their own fonts, which come with the extension. An exported SVG only names the font. Where it isn't installed, the text appears in the system's font.
 

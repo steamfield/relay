@@ -155,7 +155,7 @@ npx esbuild --servedir=public --serve=127.0.0.1:8080
 
 Open `http://127.0.0.1:8080/orders.html` and press **Play from start**.
 
-Wait for `loadPlayers` before you call `mountArticle`. It loads the code for sequences, state diagrams with steps and Gantt charts when the page has one. If that code can't load, those figures stay still and readable, and the rest play. If the data of one figure is damaged, `mountArticle` starts none of them and returns the error.
+Wait for `loadPlayers` before you call `mountArticle`. It loads the code for sequences, state diagrams with steps and Gantt charts when the page has one, and what any diagram in a [theme](themes.md) needs to play. If that code can't load, those figures stay still and readable, and the rest play. If the data of one figure is damaged, `mountArticle` starts none of them and returns the error.
 
 Flowcharts, sequences and state diagrams play when they have steps. The other types never do, but a Gantt chart uses this script to lead readers to the parts a task changes and back. If nothing on your site plays or opens, you need only `@steamfield/relay/figure.css` and no script.
 
@@ -179,4 +179,4 @@ globalThis.playback = {
 
 Relay draws all eleven types during the build. Readers get the finished drawings without downloading Mermaid or Relay's compiler.
 
-If your site sends a content security policy, see [the one Relay works with](limits.md#content-security-policy). To use your own colors, see [Use your own colors](colors.md).
+If your site sends a content security policy, see [the one Relay works with](limits.md#content-security-policy). To use your own colors, see [Use your own colors](colors.md). To change the outlines, corners, links and font too, see [Pick a theme](themes.md).

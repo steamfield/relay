@@ -1,0 +1,50 @@
+---
+/** One question with its answers beside it, as radio buttons. The chosen answer is printed in ink. */
+interface Props {
+  /** Names the question. */
+  legend: string;
+  /** Unique on the page: it ties the answers together. */
+  name: string;
+  /** Each value and what the reader sees for it. */
+  labels: Record<string, string>;
+  /** The value that starts chosen. */
+  chosen: string;
+  /** Marks this value as the theme's own. The script moves the mark. */
+  own?: string;
+  /** What the script needs to know about a value. */
+  detailsOf?: Record<string, object>;
+}
+const { legend, name, labels, chosen, own, detailsOf } = Astro.props;
+---
+
+<fieldset class="grid min-w-0 grid-cols-[4.25rem_minmax(0,1fr)] items-start">
+  <legend class="sr-only">{legend}</legend>
+  <span aria-hidden="true" class="text-label leading-9">
+    {legend}
+  </span>
+  <div class="flex flex-wrap">
+    {Object.entries(labels).map(([value, label]) => (
+      <label class="text-relay-ink hover:not-has-checked:text-relay-action has-checked:bg-relay-ink has-checked:text-relay-paper rounded-part text-label forced-colors:has-checked:underline relative flex h-9 cursor-pointer items-center px-2.5 font-medium whitespace-nowrap">
+        <input
+          type="radio"
+          name={name}
+          value={value}
+          checked={value === chosen}
+          autocomplete="off"
+          data-details={detailsOf && JSON.stringify(detailsOf[value])}
+          class="rounded-part absolute inset-0 cursor-pointer appearance-none"
+        />
+        {label}
+        {own !== undefined && (
+          <span data-own hidden={value !== own}>
+            <span class="sr-only">(the theme’s own)</span>
+            <span
+              aria-hidden="true"
+              class="absolute bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full bg-current"
+            />
+          </span>
+        )}
+      </label>
+    ))}
+  </div>
+</fieldset>
