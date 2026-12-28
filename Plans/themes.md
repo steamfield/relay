@@ -295,6 +295,7 @@ These hold for all four lanes. Switchboard's drawings may not change by a byte t
 ### Phase 3: Press, in every diagram type
 
 Demo: `relay sheet Examples/checkout.md --out <folder> --theme press`, and a page with all eleven types in Press, light and dark, wide and phone, playing.
+Scaffold: e129661727c8cf732b3e9e39cea11b8a32cc1408
 Depends on: phase 2
 
 The scaffold brings what all four lanes need:
@@ -322,10 +323,10 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/render/prints/halftone.ts, src/render/prints/shades.ts, src/render/link-room.ts, tests/press.test.mjs | contracts, mocks/033/restyle.js | | opus | pending | | Press draws every type, and its tests pass |
-| b | M | src/theme/read.ts, src/theme/index.ts, src/publish/, src/author/, src/render/svg.ts, src/render/figure.ts, src/reader/, apps/cli/, tests/theme-option.test.mjs | contracts | | astra | pending | | every host takes `theme` |
-| c | S | src/fonts/, scripts/styles.mjs, scripts/consumer.mjs, apps/vscode/src/preview.mjs, apps/vscode/src/views.mjs, scripts/web/, scripts/demo/server.mjs, docs/limits.md, apps/landing/public/_headers, tests/fonts.test.mjs | contracts, mocks/033/fonts.mjs | | astra | pending | | a page that imports the stylesheet shows Bitter |
-| d | M | tests/theme-checks.mjs, tests/theme-checks.test.mjs | contracts | | opus | pending | | the checks pass for Switchboard and find every planted mistake |
+| a | M | src/render/prints/halftone.ts, src/render/prints/shades.ts, src/render/link-room.ts, tests/press.test.mjs | contracts, mocks/033/restyle.js | | opus | running | deliver/themes-3a | Press draws every type, and its tests pass |
+| b | M | src/theme/read.ts, src/theme/index.ts, src/publish/, src/author/, src/render/svg.ts, src/render/figure.ts, src/reader/, apps/cli/, tests/theme-option.test.mjs | contracts | | astra | running | deliver/themes-3b | every host takes `theme` |
+| c | S | src/fonts/, scripts/styles.mjs, scripts/consumer.mjs, apps/vscode/src/preview.mjs, apps/vscode/src/views.mjs, scripts/web/, scripts/demo/server.mjs, docs/limits.md, apps/landing/public/_headers, tests/fonts.test.mjs | contracts, mocks/033/fonts.mjs | | astra | running | deliver/themes-3c | a page that imports the stylesheet shows Bitter |
+| d | M | tests/theme-checks.mjs, tests/theme-checks.test.mjs | contracts | | opus | running | deliver/themes-3d | the checks pass for Switchboard and find every planted mistake |
 
 #### Lane a brief
 
@@ -339,6 +340,7 @@ Test cases:
   - A current part or state: the action color in both the dots and the outline.
   - Charts: a slice, a bar, a plate and a dot have a pale flat fill of their color with even dots of the color over it. `plate-dark` has none. A track is a line of the color under the ink line, with no dots.
   - A turn has the radius 0. `reach` is `by`, because the print is where Switchboard's is.
+- From the scaffold: `lookOf` already calls `fit` from `link-room.ts` with the drawing's geometry, and `print.turn` is the radius of a turn. `print-ink.ts` picks ink that reads on what `behind` returns. A drawing function never imports a print, only `prints/all.ts` and `src/player/prints.ts` do. Don't import `offset.ts`, because that moves it out of the file every page loads.
 - Dots: rows of round-capped dashes with a length of 0, `stroke-dasharray="0 5.5"`, one path for each size of dot, cut to the shape by where each row starts and ends. No pattern, no clip, no ID. A row across a circle, a diamond, a hexagon or the drum of a store starts and ends inside the outline, so no dot shows outside it by more than half the outline. Work the row's ends out from the shape's own geometry; the six paths come from `outlines.ts`, and `Shape` has the box.
 - Links that fit: find how close two parallel stretches of different links come, over the stretches where they run side by side. Make all four weights thinner by the same amount until the heaviest pair leaves at least 1.5 px between them, never below Switchboard's. Keep their order. Heads follow the weight, up to 12 px long. A drawing with one link keeps the theme's own.
 - Entry points: every place that calls `print.draw` or `print.layer`: parts, notes, groups, regions, states, participants, blocks, tables, bars, sections, samples in five legends, and the ten kinds of chart layer.
@@ -352,6 +354,7 @@ Test cases:
 - Goal: a site picks the look with `theme`, wherever it can set `colors` now.
 - Interface: `theme?: ThemeName` with `type ThemeName = 'switchboard' | 'press'` for now, exported with `Look`'s types from the package's root, `/publish`, `/render`, `/author` and `/reader`. `{ from, … }` is phase 5: until then an object is refused.
 - Behavior: `readTheme` checks the name, puts the theme's colors under the site's, mode by mode and role by role, and runs `finish` once on the result, so the contrast warnings are about what's drawn. Their location stays `colors.…`. Without a theme everything is as it was. With one, a scene's earlier look and palette are replaced whole. `figure()` and the sections write the look into the page's data, and one figure of a section has the same look as the others. A reader's `update` with `theme` lasts for that update, as `colors` does, and the parts and steps stay open.
+- From the scaffold and phase 2: `HostColors.look` is `null` for Switchboard, so `theme: 'switchboard'` takes a look off. The key in `src/reader/session.ts` that decides whether a drawing is reused is `[mode, palette, swatches]` and needs the look.
 - Entry points: `renderSvg`, `renderFigure`, `renderSheet`, `drawView`, `prepareDocument`, `publish`, `remarkRelay` and the sentence it fails with, `renderMarkdown`, `mountReader`, `update`, the key that tells the reader whether anything changed, the reader's worker messages, `relay sheet`, `relay preview` and its page, `relay check` if it takes colors, the MCP drawing tool, the usage lines. The VS Code extension and Playground are phase 4.
 - Invalid inputs, each `E_INPUT` with the location `theme` and the names in the repair: `'neon'`, `''`, `null`, `42`, `{}`, `['press']`, a getter, `'__proto__'`. `'dark'`, `'light'` and `'auto'` say that this is now `mode`. In remark, `file.fail` with the `ruleId` and the field in the message. `--theme neon` is a usage error.
 - Mutations: one host ignoring `theme`; the theme's colors winning over the site's; a dark role from the site also dropping the theme's light one; the reader not redrawing when only the theme changed; the worker not getting the theme.
