@@ -138,14 +138,16 @@ function placesIn(svg) {
     print: parts.filter(({ face }) => face.matches('g.face')).map(({ part, face, right, bottom }) =>
       [nameOf(part), 'its far corner', spot(face, right, bottom)]),
     link: [...svg.querySelectorAll('[data-route] path')].map((path) => {
-      const turns = [...path.getAttribute('d').matchAll(/Q([\d.-]+ [\d.-]+)/g)].map(([, turn]) => turn)
+      const turns = [...path.getAttribute('d').matchAll(/Q([\d.-]+) ([\d.-]+)/g)].map(([, x, y]) => spot(path, +x, +y))
       return [nameOf(path), 'its turns', turns.join(', ')]
     }),
     line: [...svg.querySelectorAll('[data-route] path')].flatMap((path) =>
-      [['its start', 0], ['its last point', path.getTotalLength()]].map(([what, at]) =>
-        [nameOf(path), what, round(path.getPointAtLength(at))])),
+      [['its start', 0], ['its last point', path.getTotalLength()]].map(([what, at]) => {
+        const { x, y } = path.getPointAtLength(at)
+        return [nameOf(path), what, spot(path, x, y)]
+      })),
     end: [...svg.querySelectorAll('[data-terminal] [transform^=translate]')].map((mark) =>
-      [nameOf(mark), 'its end', mark.getAttribute('transform').match(/-?[\d.]+/g).slice(0, 2).join(' ')]),
+      [nameOf(mark), 'its end', spot(mark, 0, 0)]),
   }
 }
 
@@ -184,7 +186,7 @@ function looseEnds(svg, own, shot, links) {
     const key = nameOf(mark)
     const points = links[key].flatMap(outlineOf)
     if (!points.length) return []
-    const [x, y] = mark.getAttribute('transform').match(/-?[\d.]+/g).map(Number)
+    const { e: x, f: y } = mark.getScreenCTM()
     const distance = (point) => Math.hypot(point.x - x, point.y - y)
     const nearest = points.reduce((best, point) => distance(point) < distance(best) ? point : best)
     const gap = distance(nearest)
@@ -356,7 +358,8 @@ export async function measure({ theme, usual, links, mine, spots, slack, isMap, 
 export async function measureFigure({ picture, inParts }) {
   const main = document.querySelector('main')
   const drawings = [...main.querySelectorAll('.relay-map svg')].filter((svg) => svg.clientWidth)
-  const problems = []
+  // With nothing drawn there is nothing to measure, so say so.
+  const problems = drawings.length ? [] : [['the drawing', 'it can’t be seen']]
   if (inParts) for (const text of drawings.flatMap((svg) => [...svg.querySelectorAll('[data-node] text')])) {
     const part = text.closest('[data-node]')
     const face = part.querySelector('.face')

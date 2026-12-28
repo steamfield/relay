@@ -16,6 +16,7 @@ import { conversation } from './sequence.js'
 import { stillNames } from './sequence-still.js'
 import { states } from './state.js'
 import { tables } from './tables.js'
+import { behindJobs } from './behind.js'
 
 export type SvgOptions = { layout?: 'wide' | 'compact'; mode?: 'light' | 'dark'; step?: string; theme?: Theme; colors?: Colors }
 
@@ -44,7 +45,7 @@ export function forDrawing(input: Diagram, colors?: HostColors) {
     const isPicture = picture && (!!picture.get || picture.value !== undefined)
     const checked = isPicture ? validateScene(input) : success(input)
     if (!checked.ok) return checked
-    return success(repainted(checked.value, colors))
+    return success(repainted(checked.value, colors, behindJobs))
   } catch (cause) {
     return failure('E_PAYLOAD', 'Could not read the diagram’s colors.', 'Recompile the graph.', { cause })
   }

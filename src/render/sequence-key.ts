@@ -3,7 +3,7 @@ import { heading, oneLine, type Diagram, type Geometry, type Group, type Sequenc
 import { partsWithin } from '../groups.js'
 import { messageLine } from '../outline.js'
 import { ground } from '../color/jobs.js'
-import { messageHead, messageScale } from './ends.js'
+import { guideWeight, messageHead, messageScale } from './ends.js'
 import { arrow, sample, wrap } from './legend.js'
 import { fill, own, stroke, type Plates } from './plates.js'
 import { deferred } from './routes.js'
@@ -28,9 +28,8 @@ function hasBar(items: SequenceItem[]): boolean {
 
 function symbol(entry: Message, { ordinary: p, look }: Plates) {
   if (entry === 'busy') {
-    const weight = look.line.rest
-    return `<path d="M15 -3V23" ${stroke(p.border)} stroke-width="${weight}"/>` +
-      `<rect x="11" y="2" width="8" height="16" ${fill(p.face)} ${stroke(p.stroke)} stroke-width="${weight}"/>`
+    return `<path d="M15 -3V23" ${stroke(p.border)} stroke-width="${guideWeight(look)}"/>` +
+      `<rect x="11" y="2" width="8" height="16" ${fill(p.face)} ${stroke(p.stroke)} stroke-width="${look.line.rest}"/>`
   }
   const open = entry === 'open'
   const color = open ? p.laterLine : p.stroke

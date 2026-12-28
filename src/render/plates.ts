@@ -96,12 +96,15 @@ export const fill = (color: Color) => attribute('fill', color)
 export const stroke = (color: Color) => attribute('stroke', color)
 
 /**
- * Writes both on one element, which can have only one `style`. When both have a color of their own for each mode,
- * the stroke's are called `--own-line` and `--own-line-dark`.
+ * Writes the fill and the stroke of one element, which can have only one `style`. When both have a color of their
+ * own for each mode, the stroke's are called `--own-line` and `--own-line-dark`.
  */
-export function fillAndStroke(filled: Color, lined: Color) {
-  if (!filled.shade || !lined.shade) return fill(filled) + ' ' + stroke(lined)
+export function inkPair(filled: Color, lined: Color): [fill: string, stroke: string] {
+  if (!filled.shade || !lined.shade) return [fill(filled), stroke(lined)]
   const pair = (name: string, { light, dark }: Shade) => `${name}:${light};${name}-dark:${dark}`
   const style = pair('--own', filled.shade) + ';' + pair('--own-line', lined.shade)
-  return `fill="${filled.value}" data-fill="${filled.token}" stroke="${lined.value}" data-stroke="${lined.token}" style="${style}"`
+  return [fill({ ...filled, shade: undefined }), stroke({ ...lined, shade: undefined }) + ` style="${style}"`]
 }
+
+/** Writes both together. */
+export const fillAndStroke = (filled: Color, lined: Color) => inkPair(filled, lined).join(' ')

@@ -4,6 +4,7 @@ import { failure, success, type Result } from '../contract.js'
 import { attach } from '../player/index.js'
 import { sessions } from '../player/playable.js'
 import { reducedCheckpoint } from '../player/controls.js'
+import { isFull, showFull } from '../player/scope.js'
 import type { Options, Checkpoint, Controller } from '../player/types.js'
 import { readOptions } from '../read-options.js'
 import { join, lastId, parentOf } from '../paths.js'
@@ -193,7 +194,7 @@ function connect(
       left: map.scrollLeft,
       top: map.scrollTop,
       width: map.clientWidth,
-      full: !!view.figure.querySelector('.relay-scope[aria-pressed=true]'),
+      full: isFull(view.figure),
     })
   }
   function moveFocus(returnTo?: string | null) {
@@ -252,9 +253,7 @@ function connect(
     player = mounted.value
     map = figure.querySelector<HTMLElement>('.relay-map')!
     const position = positions.get(path)
-    const toggle = figure.querySelector<HTMLButtonElement>('.relay-scope')
-    if (position?.full && toggle && !toggle.hidden && toggle.getAttribute('aria-pressed') !== 'true')
-      toggle.click()
+    if (position?.full) showFull(figure)
     buttons = targets(map, view, views, open)
     if (position?.width === map.clientWidth) map.scrollTo(position.left, position.top)
     return success(undefined)

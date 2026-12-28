@@ -10,6 +10,8 @@ const inset = 4
 const smallInset = 3
 const weight = 1.5
 const leastChartSize = 14
+/** The ink down the middle of a series' band, which is 5 or 6 px and has to show on both sides. */
+const trackLine = 2
 
 /** Keeps both versions of the shade for a page that changes mode. */
 function over(color: Color, face: Color, on: Ground, blend: (ink: string, base: string, dark: boolean) => string): Color {
@@ -148,7 +150,11 @@ function chartLine({ element: { attributes }, kind, color, write }: ChartLayer) 
 
 function chartLayer(mark: ChartLayer, on: Ground) {
   const { layer, kind, color, authored, write } = mark
-  if (kind === 'track') return write({ transform: undefined })
+  if (kind === 'track') {
+    // Forced colors hide a line that has a transform, so only the band keeps one.
+    if (layer === 'color') return write({ transform: 'translate(0 0)' })
+    return write({ 'stroke-width': Math.min(trackLine, Number(mark.element.attributes['stroke-width'])) })
+  }
   if (layer === 'line') {
     if (kind === 'plate-dark' || kind === 'plate-edge') return write() + chartLine(mark)
     return write()

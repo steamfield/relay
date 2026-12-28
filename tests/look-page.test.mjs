@@ -275,6 +275,26 @@ test('a view that opens before the camera arrives changes at once, and the next 
   assert.deepEqual([next.view, next.cameras, next.moving], ['shop', 1, true])
 })
 
+test('on squared paper both layers of the camera bring their sheet, without the squares when colors are forced', async (t) => {
+  const html = value(await prepareDocument(connected, { instanceId: 'shop', theme: 'blueprint' })).roots[0].html
+  const { page } = await open(t, html)
+  await page.evaluate(() => relay.loadPlayers(document.body))
+  await explore(page)
+  await settled(page)
+  for (const [forcedColors, squared, path] of [['none', true, 'shop.orders'], ['active', false, 'shop']]) {
+    await page.emulateMedia({ forcedColors })
+    const layers = await page.evaluate((path) => {
+      explorer.open(path)
+      return [...document.querySelectorAll('.relay-camera > div')].map((layer) => {
+        const { backgroundColor, backgroundImage } = getComputedStyle(layer)
+        return [!/, 0\)$|transparent/.test(backgroundColor), backgroundImage.includes('linear-gradient')]
+      })
+    }, path)
+    assert.deepEqual(layers, [[true, squared], [true, squared]], forcedColors)
+    await page.locator('.relay-camera').waitFor({ state: 'detached' })
+  }
+})
+
 test('without the camera’s file every view still opens, at once', async (t) => {
   const { page, count } = await open(t, await section(), { missing: ['camera'] })
   await explore(page)

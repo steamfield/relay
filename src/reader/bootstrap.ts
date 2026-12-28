@@ -1,6 +1,7 @@
 /** Enhance trusted, precompiled figures. This entry has no Markdown or layout dependency. */
 import { failure, success, type Result } from '../contract.js'
 import { attach } from '../player/index.js'
+import { isFull, showFull } from '../player/scope.js'
 import type { Checkpoint, Controller } from '../player/types.js'
 import { attachExplorer, type History } from '../explorer/index.js'
 import { readOptions } from '../read-options.js'
@@ -22,6 +23,8 @@ export interface Position {
   steps: Map<string, string>
   history?: History
   checkpoint?: Checkpoint
+  /** A figure on its own shows its whole map on a phone. The history has this for every view. */
+  full?: boolean
 }
 export interface Mounted {
   current(index?: number): Current | undefined
@@ -43,6 +46,7 @@ export function enhance(
     : attach(figure, { checkpoint: position?.checkpoint })
   if (!result.ok) return result
   const controller = result.value
+  if (position?.full) showFull(figure)
   const path = () => ('current' in controller ? controller.current() : 'diagram')
   const player = () => ('player' in controller ? controller.player() : controller)
   const steps = new Map(position?.steps)
@@ -67,7 +71,7 @@ export function enhance(
     position(): Position {
       if ('history' in controller) return { steps: new Map(steps), history: controller.history() }
       controller.pause()
-      return { steps: new Map(steps), checkpoint: controller.snapshot() }
+      return { steps: new Map(steps), checkpoint: controller.snapshot(), full: isFull(figure) }
     },
     destroy() {
       events.abort()

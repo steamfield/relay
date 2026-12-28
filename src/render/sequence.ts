@@ -4,7 +4,7 @@ import type { Box, Diagram, Edge, Geometry, LinkEnd, Moment, Part, Point, Route,
 import { messageLine, sheet } from '../outline.js'
 import { momentOf } from '../story/moment.js'
 import type { Draw } from './drawing.js'
-import { gap, messageHead, messageScale, plainEnds } from './ends.js'
+import { gap, guideWeight, messageHead, messageScale, plainEnds } from './ends.js'
 import { glyphs, marks } from './glyphs.js'
 import { escape, text } from './text.js'
 import { boxEntries } from './sequence-key.js'
@@ -12,7 +12,7 @@ import { job } from '../color/jobs.js'
 import { hatching, plate, surfaceOf } from './parts.js'
 import { fill, stroke, type Color, type Plates, type Surface } from './plates.js'
 import { deferred, dotted, path } from './routes.js'
-import { blocks, boxes, crosses, halo } from './sequence-blocks.js'
+import { blocks, boxes, covering, crosses, textOver } from './sequence-blocks.js'
 import { quietInks, stateLabels, type Quiet } from './sequence-states.js'
 
 /** The circle where a message meets a line in the middle, Mermaid's `()`. */
@@ -156,18 +156,19 @@ function labelText(
   edge: Edge, route: Route, number: string | undefined, ink: ReturnType<typeof messageInk>, on: Color,
 ) {
   const { label, points } = route
-  const style = `text-anchor="middle" ${halo(on)}`
+  const middle = 'text-anchor="middle" '
   if (!label) {
     if (!number) return ''
     // A message without words has no label position. Put its number above its first segment.
-    return text(number, (points[0].x + points[1].x) / 2, points[0].y - 10, ink.number, 400, 13, style)
+    return textOver(number, (points[0].x + points[1].x) / 2, points[0].y - 10, ink.number, on, 400, middle)
   }
   const { x, y, lines = [edge.label] } = label
   return lines.map((line, i) => {
     const baseline = y + i * messageLine
-    if (i || !number) return text(line, x, baseline, ink.words, ink.weight, 13, style)
+    if (i || !number) return textOver(line, x, baseline, ink.words, on, ink.weight, middle)
+    const [filled, halo] = covering(ink.words, on)
     return (
-      `<text x="${x}" y="${baseline}" font-size="13" font-weight="${ink.weight}" ${fill(ink.words)} ${style}>` +
+      `<text x="${x}" y="${baseline}" font-size="13" font-weight="${ink.weight}" ${filled} ${middle}${halo}>` +
       `<tspan ${fill(ink.number)} font-weight="400">${escape(number)}  </tspan>${escape(line)}</text>`
     )
   }).join('')
@@ -196,8 +197,7 @@ export function sequence(view: Diagram, geometry: Geometry, moment: Moment, plat
   const quiet = quietInks(view, p)
   const { areas, bars, headings, notes, beneath, created, skipped, skippedEnds, states } =
     blocks(view, geometry, plates, moment, quiet)
-  // A guide for the eye, so it's never heavier than the messages it joins.
-  const { area: guide = plates.look.line.rest } = plates.look.line
+  const guide = guideWeight(plates.look)
   const lifelines = lines.map(({ x, top, bottom }) =>
     `<path d="M${x} ${top}V${bottom}" ${stroke(p.border)} stroke-width="${guide}"/>`,
   ).join('')
@@ -215,9 +215,9 @@ export function sequence(view: Diagram, geometry: Geometry, moment: Moment, plat
     labels += labelText(edge, route, number, ink, beneath.get(key)!)
   }
   for (const { key, x, y, lines } of far) {
-    const style = halo(beneath.get(key)!)
+    const on = beneath.get(key)!
     const ink = skipped.has(key) ? quiet.words : p.muted
-    labels += lines.map((line, i) => text(line, x, y + i * messageLine, ink, 400, 13, style)).join('')
+    labels += lines.map((line, i) => textOver(line, x, y + i * messageLine, ink, on)).join('')
   }
   return (
     areas +

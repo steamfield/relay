@@ -6,6 +6,7 @@ import { gzipSync } from 'node:zlib'
 import { renderSvg } from '@steamfield/relay/render'
 import { chromium } from 'playwright-core'
 import { repainted } from '../dist/color/author.js'
+import { behindJobs } from '../dist/render/behind.js'
 import { readTheme } from '../dist/theme/read.js'
 import { themes } from '../dist/theme/themes.js'
 import { fence, near, read, scenesOf as preparedScenes } from './look-fixtures.mjs'
@@ -33,7 +34,7 @@ const { light, dark } = themes.press.colors
 function inPress(scene, colors = {}) {
   const read = readTheme(undefined, { light: { ...light, ...colors.light }, dark: { ...dark, ...colors.dark } })
   assert.ok(read.ok, read.diagnostics?.[0].message)
-  return { ...repainted(scene, { ...read.value, look: themes.press.look }).scene, palette: read.value.palette }
+  return { ...repainted(scene, { ...read.value, look: themes.press.look }, behindJobs).scene, palette: read.value.palette }
 }
 function svgOf(scene, options) {
   const svg = renderSvg(scene, options)

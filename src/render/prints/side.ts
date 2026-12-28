@@ -9,6 +9,8 @@ import { attribute, outlinesIn, type Point } from './trace.js'
 const neutral = { light: '#939fb2', dark: '#8594ad' }
 const depth = 6
 const small = 4
+/** How heavy the outline of a job can be. Next to the sides, two weights in between look the same. */
+const jobLines = [1.75, 2, 2.3, 3]
 const chart = 5
 
 /** A rim has to stand out on the paper and against the color inside it. */
@@ -72,7 +74,7 @@ function outline({ line, size, current, color, edge }: Shape, dashed = true) {
   // A fine line of a part is too thin next to the sides. Notes and groups stay lighter than parts.
   const part = size !== 'area' && line.weight ? Math.max(weight, 1.25) : weight
   const normal = current || job ? 1.75 : dash ? 1.5 : size === 'small' ? 0.9 : part
-  const heavy = job && weight >= 2.5 ? Math.max(weight, 3) : weight
+  const heavy = job ? jobLines.find((least) => least >= weight) ?? weight : weight
   const width = weight > 1.25 ? heavy : normal
   return ` stroke-width="${width}"` + dash + (line.extra ? ' ' + line.extra : '')
 }
@@ -114,7 +116,8 @@ function chartLayer({ layer, kind, color, element, write, authored }: ChartLayer
   if (kind === 'area' && layer === 'color') return write({ transform: undefined })
   if (layer === 'color' && kind !== 'track') return ''
   const ink = shades(color, on)
-  if (kind === 'track') return write({ transform: undefined }, layer === 'line' ? { stroke: ink.rim } : {})
+  // Forced colors hide a line that has a transform, so only the band keeps one.
+  if (kind === 'track') return layer === 'line' ? write({}, { stroke: ink.rim }) : write({ transform: 'translate(0 0)' })
   if (layer === 'line') {
     const line = at.stroke?.startsWith('own') ? write() : write({}, { stroke: ink.rim })
     // A Git tag has its fill and outline together, on the only layer it has.

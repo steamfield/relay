@@ -206,6 +206,41 @@ test('a change of look alone redraws the open view and keeps its step', async (t
   assert.deepEqual(state, [['halftone', 'halftone'], 'shop.payments', 'answer', ['default', 'default']])
 })
 
+/** A page with one diagram at its second step, on a phone. The function it returns draws it in another theme. */
+async function aloneOnPhone(t) {
+  const page = await readerPage(t)
+  await page.setViewportSize({ width: 390, height: 800 })
+  const parts = Array.from({ length: 8 }, (_, i) => `p${i + 1}[Department ${i + 1}]`).join(' & ')
+  const source = '~~~mermaid\nflowchart LR\np0[Front desk] --> ' + parts + '\n%%@relay 1\n%%@step first "First"\n' +
+    '%%@send p0 -> p1 "Order"\n%%@step second "Second"\n%%@send p0 -> p2 "Order"\n~~~'
+  const change = (theme) => page.evaluate(async ([source, theme]) => {
+    window.reader ??= mount()
+    const updated = await reader.update(source, { theme })
+    if (!updated.ok) throw Error(JSON.stringify(updated.diagnostics))
+    const { time, step } = reader.current().player.snapshot()
+    return { plays: !!document.querySelector('.relay-stage'), time, step }
+  }, [source, theme])
+  await change('switchboard')
+  await page.getByRole('button', { name: 'Second', exact: true }).click()
+  return { page, change }
+}
+
+test('a diagram on its own is still at its step after a theme whose print didn’t load', async (t) => {
+  const { page, change } = await aloneOnPhone(t)
+  await page.route(/\/prints-\w+\.js$/, (route) => route.abort())
+  const { plays, ...place } = await change('press')
+  assert.deepEqual([plays, place.step], [false, 'second'])
+  assert.deepEqual(await change('switchboard'), { plays: true, ...place })
+})
+
+test('a diagram on its own still shows its whole map on a phone after a change of theme', async (t) => {
+  const { page, change } = await aloneOnPhone(t)
+  const toggle = page.locator('.relay-scope')
+  await toggle.click()
+  const { plays, step } = await change('press')
+  assert.deepEqual([plays, step, await toggle.getAttribute('aria-pressed')], [true, 'second', 'true'])
+})
+
 test('the version before a mistake keeps the theme’s font', async (t) => {
   const page = await readerPage(t)
   await page.setViewportSize({ width: 390, height: 800 })

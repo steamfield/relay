@@ -153,7 +153,7 @@ for (const [what, value] of [
     await field(page, "store").fill("gold");
     await expect(printed(page)).toContainText("store: 'gold'");
     await field(page, "store").fill(value);
-    await expect(advice(page)).toContainText(`Invalid color for light.store "${value}".`);
+    await expect(advice(page)).toContainText(`Invalid color for colors.light.store "${value}".`);
     await expect(advice(page)).toContainText("Use hex, RGB, HSL or a CSS color name.");
     await expect(field(page, "store")).toHaveAttribute("aria-invalid", "true");
     await expect(field(page, "store")).toHaveValue(value);

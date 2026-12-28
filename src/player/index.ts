@@ -4,7 +4,7 @@ import { controls } from './controls.js'
 import { painter } from './draw.js'
 import { asksFor, canDraw, canPlay, decodeScene, isMarked, stills } from './playable.js'
 import { highest, openAtStart } from './start.js'
-import type { Controller, Options, Internal } from './types.js'
+import type { Checkpoint, Controller, Options, Internal } from './types.js'
 
 const mounted = new WeakSet<HTMLElement>()
 function malformed() {
@@ -52,8 +52,11 @@ export function drawsAll(figure: HTMLElement, map: HTMLElement, view?: Targets) 
   })
 }
 
-/** @param played - Whether the figure has a story, which this page has no code for. */
-function staticMap(figure: HTMLElement, played: boolean): Controller {
+/**
+ * @param played - Whether the figure has a story, which this page has no code for.
+ * @param checkpoint - Where the reader was. It's kept for the next copy, which may have the code.
+ */
+function staticMap(figure: HTMLElement, played: boolean, checkpoint: Checkpoint = { time: 0, poster: true }): Controller {
   const map = figure.querySelector<HTMLElement>('.relay-map')!
   // An asymmetric map can otherwise open onto a blank column on a narrow screen.
   const reveal = openAtStart(map, () => highest([...map.querySelectorAll('[data-node] .face')]))
@@ -79,7 +82,7 @@ function staticMap(figure: HTMLElement, played: boolean): Controller {
     replay: noop,
     seek: noop,
     select: noop,
-    snapshot: () => ({ time: 0, poster: true }),
+    snapshot: () => checkpoint,
     destroy() {
       if (!dead) mounted.delete(figure)
       dead = true
@@ -125,7 +128,7 @@ export function attach(figure: HTMLElement, options: Internal = {}): Result<Cont
     return malformed()
   const asStill = () => {
     mounted.add(figure)
-    return success(staticMap(figure, !!scripts.length))
+    return success(staticMap(figure, !!scripts.length, options.checkpoint))
   }
   if (!scripts.length || !canPlay(figure)) return drawsAll(figure, original) ? asStill() : malformed()
   const decoded = decodeScene(scripts[0].textContent, figure.dataset.metrics)

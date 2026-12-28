@@ -24,6 +24,8 @@ export function onPrint(letters: Surface, kind: Job, look: DrawnLook, tinted: bo
   }
   const day = inks('light'), night = inks('dark')
   function readable(pen: Color): Color {
+    // An author's was checked against the same colors when the scene was painted, with a warning if it changed.
+    if (pen.token === 'own') return pen
     const shade = { light: day(pen), dark: night(pen) }
     return { token: 'shade', mode: ground.mode, value: shade[ground.mode], shade }
   }

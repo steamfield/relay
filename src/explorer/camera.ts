@@ -76,6 +76,8 @@ export function transition(
       stage.style.setProperty(drawn, colors.getPropertyValue(drawn))
     }
   }
+  const squares = figure.style.getPropertyValue('--relay-squares')
+  if (squares) stage.style.setProperty('--relay-squares', squares)
   stage.inert = true
   stage.setAttribute('aria-hidden', 'true')
   root.append(stage)

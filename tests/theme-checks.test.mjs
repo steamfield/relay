@@ -62,6 +62,10 @@ for (const [mistake, check, where, change, problem] of [
   ['a straight link that starts too late', places, ['parts', { path: 'shop' }],
     inside('route', 'door>till', swap(/ d="M(\d+) (\d+)/, (_, x, y) => ` d="M${x} ${Number(y) + 8}`)),
     /, door>till: its start at /],
+  ['a link whose group moved', places, ['parts', { path: 'shop' }],
+    inside('route', 'door>till', swap('">', '" transform="translate(6 0)">')), /, door>till: its start at /],
+  ['an arrow whose group moved', places, ['parts', { path: 'shop' }],
+    inside('terminal', 'door>till', swap('" ', '" transform="translate(6 0)" ')), /, door>till: its end at /],
   ['links of 9 px', links, ['class', { layout: 'compact' }],
     (svg) => svg.replace(/(<g data-route="[^"]*"><path [^>]*stroke-width=")[\d.]+/g, '$19'),
     /, Animal>\w+: -1\.0 px from Animal>\w+, /],
@@ -141,6 +145,14 @@ test('on a page, a hidden outline and a word outside its part: found, on screen 
     'switchboard, parts shop, light, wide, round: none of its line can be seen with forced colors',
     'switchboard, parts shop, light, wide, pill: “Till” is outside its part in print',
   ])
+})
+
+test('on a page, a drawing that is hidden: found, on screen and in print', async () => {
+  const drawing = await drawingOf('parts', { path: 'shop' })
+  const html = value(renderFigure(drawing.scene, { instanceId: 'checked' }))
+  const found = await checks[page]([{ ...drawing, figure: `<style>.relay-map svg{display:none!important}</style>${html}` }])
+  assert.deepEqual(found, ['with forced colors', 'in print'].map((where) =>
+    `switchboard, parts shop, light, wide, the drawing: it can’t be seen ${where}`))
 })
 
 test('on a page, a part with dots and no outline: found with forced colors, which hide the dots', async () => {

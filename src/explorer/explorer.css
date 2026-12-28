@@ -165,6 +165,15 @@
   position: absolute;
   overflow: clip;
 }
+/* On squared paper a drawing is see-through, so each layer brings the sheet it's on. */
+.relay-camera[style*='--relay-squares'] > div {
+  background: var(--relay-paper);
+}
+@media screen and (forced-colors: none) {
+  .relay-camera[style*='--relay-squares'] > div {
+    background: var(--relay-squares), var(--relay-paper);
+  }
+}
 .relay-camera svg {
   position: absolute;
   display: block;

@@ -10,7 +10,7 @@ import { branchWords, notTaken } from '../sequence-words.js'
 import type { DrawnLook } from './look.js'
 import { escape, text } from './text.js'
 import { ground } from '../color/jobs.js'
-import { fill, own, stroke, type Color, type Plates } from './plates.js'
+import { fill, inkPair, own, stroke, type Color, type Plates } from './plates.js'
 import type { Shape } from './print.js'
 import type { Quiet } from './sequence-states.js'
 
@@ -41,9 +41,17 @@ export interface Blocks {
   states: Map<string, Extract<SequenceItem, { type: 'state' }>>
 }
 
-/** Outlines text in the color it lies on, which hides the lines that pass behind it. */
-export function halo(color: Color) {
-  return `paint-order="stroke" ${stroke(color)} stroke-width="5" stroke-linejoin="round"`
+/** The ink of text and an outline in the color it lies on, which hides the lines that pass behind it. */
+export function covering(ink: Color, on: Color): [fill: string, halo: string] {
+  const [filled, lined] = inkPair(ink, on)
+  return [filled, `paint-order="stroke" ${lined} stroke-width="5" stroke-linejoin="round"`]
+}
+
+/** Writes a line of text that covers what passes behind it. */
+export function textOver(line: string, x: number, y: number, ink: Color, on: Color, weight = 400, anchor = '') {
+  const [filled, halo] = covering(ink, on)
+  return `<text x="${x}" y="${y}" ${filled} font-size="13" font-weight="${weight}" ${anchor}${halo}>` +
+    `${escape(line.normalize('NFC'))}</text>`
 }
 
 const place = ({ x, y, w, h }: Rect) => `x="${x}" y="${y}" width="${w}" height="${h}"`
@@ -72,6 +80,7 @@ function branchHeading({ x, w, heading }: Frame, lead: string, on: Color, p: Ink
   const written = [lead + first, ...rest]
   const ink = quiet?.words ?? p.heading
   const muted = quiet?.words ?? p.muted
+  const [filled, halo] = covering(ink, on)
   return written.map((line, i) => {
     const suffix = quiet && i === written.length - 1 ? notTaken : ''
     line += suffix
@@ -81,7 +90,7 @@ function branchHeading({ x, w, heading }: Frame, lead: string, on: Color, p: Ink
     const words = i ? written[i] : first
     return (
       patch +
-      `<text x="${heading.x}" y="${y}" font-size="13" ${fill(ink)} ${halo(on)}>` +
+      `<text x="${heading.x}" y="${y}" font-size="13" ${filled} ${halo}>` +
       (i ? '' : `<tspan ${fill(muted)} font-weight="400">${escape(lead)}</tspan>`) +
       (words && `<tspan font-weight="650">${escape(words.normalize('NFC'))}</tspan>`) +
       (suffix && `<tspan font-weight="400">${suffix}</tspan>`) +
@@ -189,7 +198,7 @@ export function crosses(
     if (!ended) return ''
     const quiet = skipped.has(part) ? fade : undefined
     const words = ended.lines.map((line, i) =>
-      text(line, ended.x, ended.y + i * messageLine, quiet?.words ?? p.muted, 400, 13, halo(on(part))),
+      textOver(line, ended.x, ended.y + i * messageLine, quiet?.words ?? p.muted, on(part)),
     )
     return (
       `<path d="M${x - 6} ${bottom - 6}l12 12m0 -12l-12 12" fill="none" ${stroke(quiet?.line ?? p.stroke)} ` +

@@ -1,6 +1,7 @@
 /** Draws a link's written ends and the marks that take their place during a delivery. */
 import { endsOf, type Edge, type LinkEnd, type Point, type Transfer } from '../contract.js'
 import { reach } from '../outline.js'
+import type { DrawnLook } from './look.js'
 import { fill, stroke, type Color } from './plates.js'
 
 type Mark = LinkEnd | Exclude<Transfer['tone'], ''>
@@ -91,3 +92,6 @@ export function messageHead(kind: LinkEnd, at: Point, before: Point, color: Colo
   const place = `translate(${at.x} ${at.y})${flip}${scale === 1 ? '' : ` scale(${scale})`}`
   return `<path transform="${place}" d="M0 0L-9 ${top}V${bottom}Z" ${fill(color)}/>`
 }
+
+/** A lifeline is a guide for the eye, so in the drawing and in the key it's never heavier than the messages it joins. */
+export const guideWeight = ({ line, link }: DrawnLook) => Math.min(line.area ?? line.rest, link.rest)
