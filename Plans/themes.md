@@ -429,6 +429,9 @@ The owner asked for this part on 27 December 2026: documentation with interactiv
 - `prod` was overloaded by another project on 27 December, so phase 1's gate ran on `m4-mini`. It still has to pass on `prod` before the merge.
 - Phase 1's review had three findings and all held. `same.mjs` failed after an edit to a document, and it left out most of `tests/mermaid/`, every Git graph there included. It now reads every example and every spec, names a document whose text changed instead of comparing it, and fails when a file of examples draws nothing. Its baseline was recorded from phase 1's build. The third was the mocks' build script, which still said `theme`.
 - Lane 2/b got `drawing.ts`, `look.ts`, `prints/sizes.ts` and a new `print-ink.ts` while it ran. Flowcharts call `routes` and `enclosures` from `drawing.ts`, and picking an ink that reads on a print costs about 500 bytes, which a page without a theme shouldn't download.
+- Lane 2/a: the lazy camera wasn't enough for the player's limit, so dragging along the story loads later too, from `src/player/controls/drag.ts`. Until it arrives, or without it, the step buttons and the keyboard work. The bootstrap is 35,649 bytes with 2/a, 2/b and 2/d merged, 191 under its limit.
+- For phase 3: the key in `src/reader/session.ts` that decides whether a drawing is reused (`[mode, palette, swatches]`) needs the look.
+- Follow-up, there before this work: the explorer says nested views in the wrong order, "Stock inside Shop inside Orders" (`src/explorer/navigation.ts`).
 - Lane choices accepted in phase 1: the MCP tool refuses `theme` like any unknown field; comments and test names about Relay's light and dark say mode, and text about the site's own button keeps "theme".
 
 ## Follow-ups
