@@ -178,14 +178,16 @@ test('an author’s fill is one flat color, on a part, a group and its sample', 
   assert.equal(svg.match(/fill="#ffd9a0"/g).length, 3)
 })
 
-test('the current state has the action color in its line and its dots', async () => {
-  const [scene] = await scenesOf(fence(order))
+test('the current state has the action color in its line and its dots, around an author’s fill', async () => {
+  const [scene] = await scenesOf(fence(order.replace('%%@relay', 'classDef hot fill:#ffd9a0\n  class packing hot\n  %%@relay')))
   const drawn = (step) => svgOf(inPress(scene), { step })
   const lines = (part) => [...part.matchAll(/data-stroke="(\w+)"/g)].map(([, token]) => token)
   const now = partOf(drawn('pack'), 'packing')
   assert.deepEqual(lines(now).slice(0, 2), ['action', 'action'])
   assert.equal(dotsIn(now).length, 1)
-  assert.deepEqual(dotsIn(partOf(drawn('pay'), 'packing')), [])
+  assert.match(now, /class="face" fill="#ffd9a0"/)
+  // Before that, its dots are the author's.
+  assert.ok(!lines(partOf(drawn('pay'), 'packing')).includes('action'))
 })
 
 test('a task under way has even dots and a line in the action color, inside its bar', async () => {
