@@ -408,6 +408,7 @@ The scaffold brings what the lanes need:
 - The look and the colors of the other three in `src/theme/themes.ts`, the colors as in `mocks/033/themes.mjs`: Blueprint `inline`, `square`, `fine`, `fine`, `grid`, `system`; Transit `outline`, `soft`, `heavy`, `track`, `plain`, `system`; Blocks `side`, `small`, `regular`, `heavy`, `plain`, `rubik`.
 - `inline.ts`, `outline.ts` and `side.ts` as stubs that draw outlines and flat faces, in `prints/all.ts` and `src/player/prints.ts`.
 - The three names in the command's `--theme`, its usage lines and the MCP tool.
+- `src/render/prints/trace.ts`, out of Press's print: the corners of any shape's outlines, from its markup. Lanes a, b and c use it and don't change it.
 - `grid` in `src/render/paper.ts`, as a stub that draws nothing. `sizes.ts` carries it and `drawing.ts` calls it right after the paper, so a page in Relay's own look doesn't download it.
 
 Test cases:
