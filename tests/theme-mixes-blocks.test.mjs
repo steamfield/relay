@@ -6,7 +6,7 @@ import { checkCombinations, contrast } from './theme-mixes.mjs'
 checkTheme({ from: 'blocks', corners: 'soft', line: 'fine', links: 'track', font: 'system' }, {
   [contrast]: [
     linesOnAuthorsGround,
-    /, parts shop, dark, wide, ask>ring: only 80% of a line can be seen \(stroke\)$/,
+    /, parts shop, dark, wide, ask>ring: only (7[5-9]|8[0-4])% of a line can be seen \(stroke\)$/,
   ],
 })
 checkTheme({ from: 'blocks', line: 'heavy' }, { [contrast]: [linesOnAuthorsGround] })

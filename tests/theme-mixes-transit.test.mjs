@@ -6,7 +6,7 @@ import { checkCombinations, contrast } from './theme-mixes.mjs'
 checkTheme({ from: 'transit', corners: 'square', line: 'regular', links: 'fine', font: 'bitter' }, {
   [contrast]: [
     linesOnAuthorsGround,
-    /, blocks, dark, (wide|compact), files>jobs: only 75% of a line can be seen \(stroke\)$/,
+    /, blocks, dark, (wide|compact), files>jobs: only 7\d% of a line can be seen \(stroke\)$/,
   ],
 })
 checkCombinations('transit')

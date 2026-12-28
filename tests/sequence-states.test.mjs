@@ -1,5 +1,6 @@
 /** Place a story from its view, and check the marks a published drawing promises the player. */
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { layout } from '@steamfield/relay/layout'
 import { validateScene } from '@steamfield/relay/payload'
@@ -41,6 +42,17 @@ for (const [width, center, first, second, frames, height] of [
     assert.equal(g.height, height)
   })
 }
+
+test('a label holds its words in the widest system font', async () => {
+  const advances = JSON.parse(readFileSync('src/layout/advances.json', 'utf8'))
+  const wide = (words, weight) => [...words].reduce((sum, c) => sum + advances[weight][c.codePointAt(0)] * 13 / 1000, 0)
+  for (const width of [1088, 328]) {
+    const label = (await draw(view, width)).sequence.states[0]
+    const [state, detail] = [waiting.slice(0, 7), waiting.slice(7)]
+    // The words start after the 26 px of the icon.
+    assert.ok(label.w >= 26 + wide(state, 600) + wide(detail, 400), 'at ' + width + ': ' + label.w)
+  }
+})
 
 test('a taller participant pushes messages, labels and phone rows down together', async () => {
   const input = structuredClone(view)

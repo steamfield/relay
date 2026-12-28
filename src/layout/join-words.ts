@@ -1,11 +1,11 @@
 /** Keeps room beside each join for every count its story could show. */
 import type { Rect, View } from '../contract.js'
-import { arrivedAt } from '../state-words.js'
+import { arrivedAt, beforeCount } from '../state-words.js'
 import type { Area } from './measured.js'
 
-/** The dot and “1 of 2 here”. Each further digit in both numbers takes up to 8.5 px. */
-const single = 84
-const pair = 17
+/** The dot and “1 of 2 here” in the widest system font. Each further digit in both numbers takes up to 9.1 px. */
+const single = 95
+const pair = 19
 const height = 16
 const gap = 8
 
@@ -26,10 +26,10 @@ export const countSide = (across: boolean) => ({
   'elk.nodeLabels.placement': across ? 'OUTSIDE V_BOTTOM H_CENTER' : 'OUTSIDE H_RIGHT V_CENTER',
 })
 
-/** The engine centers a label under a standing bar, so allow for the extra digits on both sides. */
+/** The engine centers a label under a standing bar, so allow on both sides for what reaches furthest. */
 export function countLabel(width: number, across: boolean) {
   return across
-    ? { text: 'count', width: 2 * width - single, height: height + gap }
+    ? { text: 'count', width: 2 * (width - beforeCount), height: height + gap }
     : { text: 'count', width: width + gap, height }
 }
 

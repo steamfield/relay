@@ -7,12 +7,12 @@ import { renderSvg } from '@steamfield/relay/render'
 import { value } from './fixtures.mjs'
 import { automaticScene, scene, view } from './sequence-play-fixtures.mjs'
 
-test('layout gives the checkout labels their full mock bounds in both sizes', async () => {
+test('layout gives the checkout labels room for the widest font in both sizes', async () => {
   for (const width of [1088, 328]) {
     const { sequence } = value(await layout(view, width))
     assert.deepEqual(sequence.states.map(({ x, y, w, h }) => [x, y, w, h]), width === 1088
-      ? [[245, 206, 230, 26], [324, 390, 72, 26]]
-      : [[48, 164, 230, 26], [127, 340, 72, 26]])
+      ? [[234, 206, 252, 26], [323, 390, 74, 26]]
+      : [[37, 164, 252, 26], [126, 340, 74, 26]])
   }
 })
 

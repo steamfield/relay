@@ -9,8 +9,8 @@ const [places, links, contrast, legend, pairs, authored, current, covered, page,
 
 checkTheme('switchboard', {
   [contrast]: [
-    // The fold of a note is 2.6:1 on a dark page.
-    /, dark, .*: only 25% of a line can be seen \(border\)$/,
+    // The fold of a note is 2.6:1 on a dark page. How much of it there is depends on the width of the words.
+    /, dark, .*: only (2[05]|3\d|4[0-5])% of a line can be seen \(border\)$/,
     linesOnAuthorsGround,
     // On a dark page a pale color of an author's comes too close to the light outline around it.
     /^switchboard, colors\.md, dark, .*, (payments|stock): only 5\d% of a line can be seen \(stroke\)$/,

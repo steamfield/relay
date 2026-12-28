@@ -6,15 +6,12 @@ import { stateWords } from '../sequence-words.js'
 import { textWidth } from './measure.mjs'
 import type { Rows } from './sequence-blocks.js'
 import { phoneWidth } from './sequence-columns.js'
-import { ownerText } from './type.mjs'
+import { ownerText, rowWidth } from './type.mjs'
 
 type StateItem = Extract<SequenceItem, { type: 'state' }>
 type Span = { left: number; right: number }
 const padding = 26 + 9
 const margin = 20
-// The mock's mixed-weight labels use 82% of the bold font envelope for a single line of prose.
-// Wrapped labels, capitals in a run and non-Latin scripts need the full measure.
-const proseScale = 0.82
 
 /**
  * Centers the label where possible. A displaced phone label names the participant.
@@ -29,8 +26,10 @@ export function stateSpan({ columns, view }: Rows, item: StateItem, span: Span) 
   function measure(name?: string, minimum = 72) {
     const words = stateWords(item.state, item.detail, name)
     const lines = ownerText(words, room)
-    const prose = lines.length === 1 && !/[^a-zA-Z\s\p{P}]|[A-Z]{2}/u.test(words)
-    const size = textWidth(lines.join('\n')) * (prose ? proseScale : 1)
+    // On one line only what comes before the detail is bold. The detail starts at the first dot, as it's drawn.
+    const split = item.detail && lines.length === 1 ? words.indexOf(' · ') : -1
+    const size = split < 0 ? textWidth(lines.join('\n'))
+      : rowWidth(words.slice(0, split), true) + rowWidth(words.slice(split), false)
     const w = Math.min(right - left, Math.max(minimum, 2 * Math.ceil((padding + size) / 2)))
     const x = Math.max(left, Math.min(right - w, center - w / 2))
     return { x, w, lines }
