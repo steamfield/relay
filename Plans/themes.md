@@ -405,6 +405,7 @@ The scaffold brings what the lanes need:
 
 - The look and the colors of the other three in `src/theme/themes.ts`, the colors as in `mocks/033/themes.mjs`: Blueprint `inline`, `square`, `fine`, `fine`, `grid`, `system`; Transit `outline`, `soft`, `heavy`, `track`, `plain`, `system`; Blocks `side`, `small`, `regular`, `heavy`, `plain`, `rubik`.
 - `inline.ts`, `outline.ts` and `side.ts` as stubs that draw outlines and flat faces, in `prints/all.ts` and `src/player/prints.ts`.
+- The three names in the command's `--theme`, its usage lines and the MCP tool.
 - `grid` in `src/render/paper.ts`, as a stub that draws nothing. `sizes.ts` carries it and `drawing.ts` calls it right after the paper, so a page in Relay's own look doesn't download it.
 
 Test cases:
@@ -482,7 +483,7 @@ Test cases:
 #### Lane d brief
 
 - Goal: a person picks a theme in Playground and in VS Code, where they can pick colors now.
-- Playground: the panel that has the colors gets a list of themes above them, by name. The choice is kept in this browser the way the colors are, and goes to the same calls. A person's own colors win over the theme's, role by role, and each field shows the color that's drawn. What Playground copies or downloads has the theme in it. A shared link doesn't, as it doesn't have the colors: a link is the document, and a document can't pick a theme. The page loads Bitter or Rubik only when a theme that needs it is picked, from its own origin.
+- Playground: the panel that has the colors gets a list of themes above them, by name. The choice is kept in this browser the way the colors are, and goes to the same calls. A person's own colors win over the theme's, role by role, and each field shows the color that's drawn. What Playground copies or downloads has the theme in it. A shared link doesn't, as it doesn't have the colors: a link is the document, and a document can't pick a theme. The page, and the one `relay preview` opens, which is the same code and gets `theme` from the command, loads Bitter or Rubik only when a theme that needs it is picked, from its own origin.
 - VS Code: `relay.theme`, one of the names, with a sentence for each about what it looks like. It is unset by default. `drawing()` in `apps/vscode/src/settings.mjs` reads it, `onDrawingChange` watches it, and every place that gets `colors` gets it. The previews and the page with all views show the font of the theme. The Markdown preview is VS Code's page with its own policy: find out if it can load a font from the extension, and if it can't, say so in `docs/vscode.md`. An exported SVG names the font and falls back to the system's.
 - `docs/vscode.md` gets the setting. The guide itself is phase 5.
 - Invalid inputs: a name that doesn't exist, in the setting and in storage; storage that's switched off; a theme and colors together where one color is refused.
@@ -524,5 +525,6 @@ The owner asked for this part on 27 December 2026: documentation with interactiv
 - For phase 3: the key in `src/reader/session.ts` that decides whether a drawing is reused (`[mode, palette, swatches]`) needs the look.
 - Follow-up, there before this work: the explorer says nested views in the wrong order, "Stock inside Shop inside Orders" (`src/explorer/navigation.ts`).
 - Lane choices accepted in phase 1: the MCP tool refuses `theme` like any unknown field; comments and test names about Relay's light and dark say mode, and text about the site's own button keeps "theme".
+- Lanes 3/b and 3/c landed. The list of names in the command and the MCP tool (`apps/cli/src/commands/inputs.ts`, `usage.ts`, `mcp/server.ts`) is written out, so phase 4's scaffold adds the three others there. `relay preview --theme` draws the look; its page loads the font when lane 4/d brings font loading to Playground, which it shares.
 
 ## Follow-ups

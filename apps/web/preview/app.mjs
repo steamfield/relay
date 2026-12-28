@@ -15,6 +15,8 @@ let file, conflict, saving, switching, reading, pending, failedSave
 const editor = mountPlayground(main, {
   worker: () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }),
   onSave: save,
+  // `relay preview --theme` writes it on the page.
+  theme: document.documentElement.dataset.theme,
   changeMode,
   onChange() {
     if (conflict && conflict.markdown === editor.text()) return accept(conflict)
