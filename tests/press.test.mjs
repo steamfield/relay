@@ -11,6 +11,11 @@ import { themes } from '../dist/theme/themes.js'
 import { fence, read, scenesOf as preparedScenes } from './look-fixtures.mjs'
 import { source as conversation } from './sequence-play-fixtures.mjs'
 import { order } from './state-play-fixtures.mjs'
+import { checkTheme, linesOnAuthorsGround } from './theme-checks.mjs'
+
+checkTheme('press', {
+  'every word and line can be read against what is behind it': [linesOnAuthorsGround],
+})
 
 let browser
 before(async () => { browser = await chromium.launch() })

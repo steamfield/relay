@@ -435,7 +435,8 @@ Test cases:
 - Entry points: everything that calls `print.draw` or `print.layer`: parts, notes, groups, regions, states, participants, blocks, tables, bars in a plan, sections, samples in the five legends, and the ten kinds of chart layer.
 - Invalid inputs: a shape 0 px wide, a bar shorter than the print's own detail, a slice under one degree, a color that is the paper's own.
 - Out of scope: any layout, `sizes.ts`, `link-room.ts`, `shades.ts`, the other prints. If a number there breaks a check, report it with the number that would pass, and don't change the check.
-- Done when: `rr t tests/<theme>.test.mjs tests/theme-checks.test.mjs` passes with the theme in the list, `node mocks/033/same.mjs` finds no change, a drawing is at most twice Switchboard's size gzipped, and there is a sheet of every type in light and dark, named in the report.
+- The theme's own test file calls `checkTheme('<theme>', { … })` from `tests/theme-checks.mjs`, as `tests/press.test.mjs` does, so the themes run side by side. The only known problem it may list is `linesOnAuthorsGround`.
+- Done when: `rr t tests/<theme>.test.mjs` passes, `node mocks/033/same.mjs` finds no change, a drawing is at most twice Switchboard's size gzipped, and there is a sheet of every type in light and dark, named in the report.
 
 #### Lane a brief
 
@@ -529,5 +530,17 @@ The owner asked for this part on 27 December 2026: documentation with interactiv
 - Lanes 3/b and 3/c landed. The list of names in the command and the MCP tool (`apps/cli/src/commands/inputs.ts`, `usage.ts`, `mcp/server.ts`) is written out, so phase 4's scaffold adds the three others there. `relay preview --theme` draws the look; its page loads the font when lane 4/d brings font loading to Playground, which it shares.
 - Lane 3/a merged by hand: `check-lane` took the export `fit(` for a focused test. Added at the merge: `Print.patch`, what the words in a group lie on when its ground isn't flat; a lifeline has the weight of a group's outline, so it's lighter than a message; forced colors take the dots away. A drawing in Press is at most 1.8 times Switchboard's size in the examples.
 - The owner approved the look of Press on 28 December, with one change: a part's dots are even. They had grown towards the lower right, as in the mock.
+- Lane 3/d landed. At the merge its file was split in three: `theme-checks.mjs`, `theme-documents.mjs` and `theme-page.mjs`. Press passes all eleven checks. The checks found that a chart's far corner moves when a print is inside the outline, which is right, so they allow up to 6 px there.
 
 ## Follow-ups
+
+Found by the theme checks in Relay's own look, and there before this work. Each is under 3:1 and listed as known in `tests/theme-checks.test.mjs`:
+
+- The fold of a note on a dark page is about 2.6:1.
+- The outline of a box and the lifelines on an author's `box` or `rect` color are 2.4 to 2.9:1. `groundFor` in `src/color/author.ts` keeps words and links clear of that color, and not these lines. It's the same in every theme.
+- On a dark page, the outline around a part or a pie slice with a pale color of the author's is partly invisible.
+
+And two more:
+
+- In the lock example, the outline of a group crosses the word "Lock" at step `split`. The checks leave words on such a line out.
+- The explorer says nested views in the wrong order, "Stock inside Shop inside Orders" (`src/explorer/navigation.ts`).

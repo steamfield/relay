@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { renderFigure } from '@steamfield/relay/render'
 import { value } from './fixtures.mjs'
-import { checks, checkTheme, drawingsOf } from './theme-checks.mjs'
+import { checks, checkTheme, drawingsOf, linesOnAuthorsGround } from './theme-checks.mjs'
 
 const [places, links, contrast, legend, pairs, authored, current, covered, page, steps, size] = Object.keys(checks)
 
@@ -11,8 +11,7 @@ checkTheme('switchboard', {
   [contrast]: [
     // The fold of a note is 2.6:1 on a dark page.
     /, dark, .*: only 25% of a line can be seen \(border\)$/,
-    // An author's color behind a box or a `rect` is kept clear of words and links, but not of the lines around it.
-    /^switchboard, blocks, .*, (Shop|a path): only \d+% of a line can be seen \(border\)$/,
+    linesOnAuthorsGround,
     // On a dark page a pale color of an author's comes too close to the light outline around it.
     /^switchboard, colors\.md, dark, .*, (payments|stock): only 5\d% of a line can be seen \(stroke\)$/,
     /^switchboard, pie, dark, .*, picture: only \d+% of a line can be seen \(stroke\)$/,
