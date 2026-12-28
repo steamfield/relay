@@ -56,7 +56,7 @@ export function fit({ routes }: Geometry, links: Links): Links {
   const thinner = (name: keyof typeof thinnest) =>
     Math.max(Math.min(links[name], thinnest[name]), links[name] - excess)
   const rest = thinner('rest')
-  const head = Math.min(links.head * rest / links.rest, (heads - apart) / headWidth)
+  const head = Math.min(links.head * (rest / links.rest), (heads - apart) / headWidth)
   return {
     ...links, rest, main: thinner('main'), active: thinner('active'), held: thinner('held'),
     head: Math.max(Math.min(links.head, 1), head),
