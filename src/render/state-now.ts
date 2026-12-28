@@ -46,7 +46,6 @@ export function currentOutline({ outside, inside }: Part, { w, h }: Box, face: C
   return look.print.draw({
     tag: 'rect', geometry: `width="${w}" height="${h}" rx="14"`,
     box: { x: 0, y: 0, w, h }, size: 'part', by: slip, color, face, edge: true, current: true,
-    authored: face.token === 'own',
     line: { color, weight, dash: outside ? '5 4' : undefined },
   }, look.ground)
 }

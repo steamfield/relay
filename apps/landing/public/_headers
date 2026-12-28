@@ -14,7 +14,7 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
-  Content-Security-Policy: script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'
+  Content-Security-Policy: script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; font-src 'self'
 
 # Playground promises that a diagram stays in the browser. This policy is what holds it to that: no
 # request can go anywhere but here. scripts/web/server.mjs sends the same one.
@@ -22,4 +22,4 @@
   ! Referrer-Policy
   Referrer-Policy: no-referrer
   ! Content-Security-Policy
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'

@@ -2,6 +2,7 @@
 import { constants, watch } from "node:fs";
 import { open, readdir, readFile, realpath } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
+import type { ThemeName } from "@steamfield/relay/author";
 import { sizeLimit } from "../services/source";
 
 /** Pins the name to its initial destination. */
@@ -30,15 +31,20 @@ export async function readPinned(path: string, target: string) {
  * Takes a snapshot of the bundled assets without following links.
  * @throws {Error} When the page is missing or unreadable.
  */
-export async function pageFiles(root: string) {
+export async function pageFiles(root: string, theme: ThemeName) {
   const assets = new Map<string, Buffer>();
   for (const entry of await readdir(root, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile()) continue;
     const path = join(entry.parentPath, entry.name);
     assets.set(`/${relative(root, path).split(sep).join("/")}`, await readFile(path));
   }
-  const index = assets.get("/index.html");
+  let index = assets.get("/index.html");
   if (!index) throw new Error("Missing index.html.");
+  if (theme !== "switchboard") {
+    const html = index.toString().replace("<html", `<html data-theme="${theme}"`);
+    index = Buffer.from(html);
+    assets.set("/index.html", index);
+  }
   assets.set("/", index);
   return assets;
 }

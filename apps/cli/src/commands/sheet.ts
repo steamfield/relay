@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { CliError, Command, Flag } from "effect/cli";
 import { sheet } from "../core/sheet";
-import { file, width } from "./inputs";
+import { file, theme, width } from "./inputs";
 
 const out = Flag.String("out").pipe(
   Flag.mapEffect((value) =>
@@ -29,7 +29,7 @@ const mode = Flag.Literals("mode", ["light", "dark"]).pipe(
 
 export const sheetCommand = Command.make(
   "sheet",
-  { file, out, png, width, phone, mode },
+  { file, out, png, width, phone, mode, theme },
   sheet,
 ).pipe(
   Command.withDescription("Write one page with every diagram, and a picture of each with --png."),

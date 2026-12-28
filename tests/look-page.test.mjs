@@ -307,8 +307,7 @@ test('the step buttons work when the code for dragging doesn’t load', async (t
 })
 
 test('the pinned names of a sequence take the font and the frame of the look', async (t) => {
-  const html = figure(conversation, bitter)
-    .replace('style="', 'style="--relay-name-line:3px;--relay-name-radius:0px;') + figure(conversation, undefined, 'plain')
+  const html = figure(conversation, { ...bitter, corners: 'square', line: 'heavy' }) + figure(conversation, undefined, 'plain')
   const { page } = await open(t, html, { width: 390 })
   const names = await page.evaluate(async () => {
     await relay.loadPlayers(document.body)
@@ -319,8 +318,8 @@ test('the pinned names of a sequence take the font and the frame of the look', a
     })
   })
   assert.deepEqual(names, [
-    ['"Relay Bitter", system-ui, sans-serif', '3px', '0px'],
-    // The browser rounds 1.25px down to a whole device pixel.
+    ['"Relay Bitter", system-ui, sans-serif', '2px', '0px'],
+    // The browser rounds 2.5px and 1.25px down to whole device pixels.
     ['system-ui, sans-serif', '1px', '4px'],
   ])
 })

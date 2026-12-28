@@ -75,6 +75,12 @@ export function mark(kind: Mark, at: Point, before: Point, color: Color, paper: 
   }
 }
 
+/**
+ * How much a mark grows with the lines of the theme, on a message and in the key. A message to its own sender leaves
+ * 12 px before its first turn, and a mark is drawn 1 px longer than `reach` says. One that is longer already never grows.
+ */
+export const messageScale = (end: LinkEnd, head: number) => Math.min(head, Math.max(1, 12 / (reach[end] + 1)))
+
 /** A message points horizontally. Reflect its head so the upper half stays above a leftward arrow. */
 export function messageHead(kind: LinkEnd, at: Point, before: Point, color: Color, paper: Color, scale = 1) {
   if (kind !== 'arrow' && kind !== 'half-top' && kind !== 'half-bottom')

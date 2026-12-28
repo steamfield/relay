@@ -23,9 +23,33 @@ export function drawn(scene, layout, chosen) {
   assert.ok(svg.ok, svg.diagnostics?.[0].message)
   return svg.value
 }
-/** Where each word is, and the paths of the links without their turns. */
-const placesOf = (svg) => [...svg.matchAll(/<text ([^>]*)>(.*?)<\/text>/g)]
-  .map(([, attributes, words]) => [/ ?x="([^"]*)"/.exec(attributes)?.[1], / y="([^"]*)"/.exec(attributes)?.[1], words])
+const numbersIn = (text) => [...text.matchAll(/-?[\d.]+/g)].map(([n]) => Number(n))
+/** Where each word, part, group, table, bar and plate is. A part's own place is on its `g`. */
+const placesOf = (svg) => [...svg.matchAll(/<text ([^>]*)>(.*?)<\/text>|<g data-(?:node|group)="[^>]*>|<rect [^>]*>/g)]
+  .map(([tag, attributes, words]) => words === undefined
+    ? tag.match(/ (?:data-node|data-group|transform|x|y|width|height)="[^"]*"/g)
+    : [...attributes.match(/ [xy]="[^"]*"/g), words])
+/** The corners each link turns at, and its two ends. A turn has its corner as the control point of the curve. */
+const routesOf = (svg) => [...svg.matchAll(/<g data-route="([^"]*)"[^>]*><path d="([^"]*)"/g)].map(([, key, d]) => {
+  const points = [...d.matchAll(/([MLQ])([^MLQ]*)/g)].map(([, command, at]) => ({ command, at: numbersIn(at).slice(0, 2) }))
+  return { key, corners: points.filter(({ command }) => command === 'Q').map(({ at }) => at), ends: [points[0].at, points.at(-1).at] }
+})
+/** A link keeps its corners. Its ends move along it, because a larger head needs more room, but never past 20 px. */
+export function sameRoutes(after, before) {
+  const [drawn, first] = [routesOf(after), routesOf(before)]
+  assert.deepEqual(drawn.map(({ key, corners }) => [key, corners]), first.map(({ key, corners }) => [key, corners]))
+  for (const [i, { key, ends }] of drawn.entries()) for (const [j, [x, y]] of ends.entries()) {
+    const [wasX, wasY] = first[i].ends[j]
+    assert.ok(Math.min(Math.abs(x - wasX), Math.abs(y - wasY)) < 0.01, `${key} leaves its line`)
+    assert.ok(Math.hypot(x - wasX, y - wasY) <= 20, `${key} ends somewhere else`)
+  }
+}
+/** Nothing in a drawing is anywhere else than before. */
+export function samePlaces(after, before) {
+  assert.deepEqual(placesOf(after), placesOf(before))
+  sameRoutes(after, before)
+  assert.equal(/viewBox="[^"]*"/.exec(after)[0], /viewBox="[^"]*"/.exec(before)[0])
+}
 /** Every value of a number attribute, in the order it's written. */
 export const all = (svg, attribute) => [...svg.matchAll(new RegExp(` ${attribute}="([\\d.]+)"`, 'g'))].map(([, n]) => Number(n))
 
@@ -34,14 +58,13 @@ export async function follows(name, markdown) {
   const views = await scenesOf(markdown)
   assert.ok(views.length, name)
   for (const layout of ['wide', 'compact']) {
-    test(`${name}: every choice leaves words and sizes where they are, ${layout}`, () => {
+    test(`${name}: every choice leaves everything where it is, ${layout}`, () => {
       for (const scene of views) {
         const before = drawn(scene, layout)
         assert.equal(drawn(scene, layout, {}), before, 'spelling Relay’s look out changes nothing')
         for (const chosen of [{ corners: 'square' }, { line: 'heavy' }, { links: 'track' }]) {
           const after = drawn(scene, layout, chosen)
-          assert.deepEqual(placesOf(after), placesOf(before))
-          assert.equal(/viewBox="[^"]*"/.exec(after)[0], /viewBox="[^"]*"/.exec(before)[0])
+          samePlaces(after, before)
         }
       }
     })
@@ -52,7 +75,14 @@ export async function follows(name, markdown) {
         // 14 and more is a rounded part, a pill or a circle, which mean something. 2 and less is inside another outline.
         assert.deepEqual(all(square, 'rx').filter((radius) => radius > 2 && radius < 9), [])
         const heavy = drawn(scene, layout, { line: 'heavy' })
-        const shells = [...heavy.matchAll(/<(?:rect|path|circle|polygon)[^>]*class="face"[^>]*data-stroke="(?:stroke|plateStroke|muted)"[^>]*>/g)]
+        // A plain shape is one element. A colored one is a group that ends with its outline.
+        const outlined = /data-stroke="(?:stroke|plateStroke|muted)"/
+        const shells = [
+          ...heavy.matchAll(/<(?:rect|path|circle|polygon)[^>]*class="face"[^>]*>/g),
+          ...[...heavy.matchAll(/<g class="shell"[^>]*>.*?(<\w+ fill="none"[^>]*>)<\/g>/g)].map(([, outline]) => [outline]),
+        ].filter(([shell]) => outlined.test(shell))
+        // A chart and a plan have no outline on their faces. pictures-print and look-rows-regressions check their weights.
+        assert.equal(shells.length > 0, !['picture', 'gantt'].includes(scene.type), 'outlines to check')
         for (const [shell] of shells) for (const weight of all(shell, 'stroke-width')) assert.ok(weight >= 2.5, shell)
       }
     })

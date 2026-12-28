@@ -288,3 +288,11 @@ test('a missing file can return with the same edits without a conflict', async (
   assert.equal(await button('Keep mine').count(), 0)
   assert.equal(await page.getByText('File is gone. Restore the file.').count(), 0)
 })
+
+test('the page draws in the theme the command wrote on it', async (t) => {
+  const html = assets.get('index.html')
+  t.after(() => assets.set('index.html', html))
+  assets.set('index.html', html.toString().replace('<html', '<html data-theme="press"'))
+  const { page } = await preview(t, examples.shop)
+  await page.locator('figure[data-print="halftone"]').first().waitFor()
+})

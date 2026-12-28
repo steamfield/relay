@@ -24,10 +24,10 @@ export function drawMark(
         line: { color, weight: look.line.rest + 0.25 },
       }, look.ground) + `<circle ${circle(w / 4)} ${fill(p.stroke)}/>`
     case 'choice':
-      return look.print.draw({
-        tag: 'path', geometry: `transform="translate(${x} ${y})" d="${paths('diamond', w, h, look.corner.part)!.face}"`,
-        box, size, by, face: p.tint, line: { color: p.stroke, weight: look.line.rest },
-      }, look.ground)
+      return `<g transform="translate(${x} ${y})">` + look.print.draw({
+        tag: 'path', geometry: `d="${paths('diamond', w, h, look.corner.part)!.face}"`,
+        box: { x: 0, y: 0, w, h }, size, by, face: p.tint, line: { color: p.stroke, weight: look.line.rest },
+      }, look.ground) + '</g>'
     case 'fork':
     case 'join':
       return `<rect class="face" x="${x}" y="${y}" width="${w}" height="${h}" rx="${look.corner.row}" ${fill(color)}/>`

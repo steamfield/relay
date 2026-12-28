@@ -3,7 +3,7 @@ import { heading, oneLine, type Diagram, type Geometry, type Group, type Sequenc
 import { partsWithin } from '../groups.js'
 import { messageLine } from '../outline.js'
 import { ground } from '../color/jobs.js'
-import { messageHead } from './ends.js'
+import { messageHead, messageScale } from './ends.js'
 import { arrow, sample, wrap } from './legend.js'
 import { fill, own, stroke, type Plates } from './plates.js'
 import { deferred } from './routes.js'
@@ -34,8 +34,9 @@ function symbol(entry: Message, { ordinary: p, look }: Plates) {
   }
   const open = entry === 'open'
   const color = open ? p.laterLine : p.stroke
-  const scale = open ? look.link.head : Math.min(look.link.head, 12 / 9)
-  const head = messageHead(open ? 'open' : 'arrow', { x: 30, y: 10 }, { x: 0, y: 10 }, color, p.paper)
+  const end = open ? 'open' : 'arrow'
+  const scale = messageScale(end, look.link.head)
+  const head = messageHead(end, { x: 30, y: 10 }, { x: 0, y: 10 }, color, p.paper)
   return arrow(color, look.link.rest, scale, entry === 'reply', head, open ? 1 : 7)
 }
 

@@ -1,12 +1,13 @@
 /** Arguments for the local preview. */
 import { Argument, Command, Flag } from "effect/cli";
 import { preview } from "../core/preview";
-import { wholeNumber } from "./inputs";
+import { theme, wholeNumber } from "./inputs";
 
 /** Opens and follows local Markdown files. */
 export const previewCommand = Command.make(
   "preview",
   {
+    theme,
     paths: Argument.String("paths").pipe(Argument.atLeast(1)),
     port: wholeNumber("port", 1, 65535, "a port from 1 to 65535").pipe(
       Flag.withDefault(0),

@@ -5,10 +5,10 @@ import { compiler } from './compiler.mjs'
 import { drawing, onDrawingChange } from './settings.mjs'
 
 const { window, workspace } = vscode
-const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">`
+const policy = (source) => `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src ${source}">`
 
 const escaped = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;')
-const blank = (body) => `<!doctype html><html lang="en"><head>${policy}</head><body>${body}</body></html>`
+const blank = (body) => `<!doctype html><html lang="en"><head></head><body>${body}</body></html>`
 const message = (text) => blank(`<p role="status">${escaped(text)}</p>`)
 
 /** What to fix in the document, for above its drawings. */
@@ -24,7 +24,7 @@ function problems(findings) {
 function contents({ page, findings, refused, error }) {
   if (!findings) return message(refused ?? error)
   if (!page) return blank(problems(findings))
-  return page.replace('<head>', '<head>' + policy).replace('<body>', () => '<body>' + problems(findings))
+  return page.replace('<body>', () => '<body>' + problems(findings))
 }
 
 /** Opens the page for a document. `closed` runs when the person closes it. */
@@ -33,6 +33,9 @@ export function allViews(context, notice, closed) {
     enableScripts: false,
     localResourceRoots: [],
   })
+  const show = (html) => {
+    panel.webview.html = html.replace('<head>', '<head>' + policy(panel.webview.cspSource))
+  }
   const jobs = compiler(context, notice)
   let doc,
     timer,
@@ -43,7 +46,7 @@ export function allViews(context, notice, closed) {
     const result = await jobs.request(doc, ticket, { op: 'sheet', ...drawing(doc) })
     if (!result || ticket.generation !== generation) return
     if (result.error) console.error('Relay views failed', result.cause)
-    panel.webview.html = contents(result)
+    show(contents(result))
   }
   function redraw(delay = 0) {
     clearTimeout(timer)
@@ -75,7 +78,7 @@ export function allViews(context, notice, closed) {
   return {
     panel,
     open(next) {
-      if (next !== doc) panel.webview.html = message('Drawing every diagram…')
+      if (next !== doc) show(message('Drawing every diagram…'))
       doc = next
       panel.title = 'Views · ' + basename(doc.fileName)
       panel.reveal(undefined, true)

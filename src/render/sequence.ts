@@ -1,10 +1,10 @@
 /** Draws the participants and the messages between their lifelines in a sequence. */
 import { insideText, type State } from '../contract.js'
 import type { Box, Diagram, Edge, Geometry, LinkEnd, Moment, Part, Point, Route, SequenceItem } from '../contract.js'
-import { messageLine, reach, sheet } from '../outline.js'
+import { messageLine, sheet } from '../outline.js'
 import { momentOf } from '../story/moment.js'
 import type { Draw } from './drawing.js'
-import { gap, messageHead, plainEnds } from './ends.js'
+import { gap, messageHead, messageScale, plainEnds } from './ends.js'
 import { glyphs, marks } from './glyphs.js'
 import { escape, text } from './text.js'
 import { boxEntries } from './sequence-key.js'
@@ -21,8 +21,6 @@ const centralRadius = 4.5
 const crossRoom = 10
 /** The dot where a message without a mark starts. */
 const startRadius = 2.75
-/** A message to its own sender leaves this much before its first turn. A mark that is longer already never grows. */
-const mostMark = 12
 
 function smallOutline(n: Part, { w, h }: Box, p: Surface, plates: Plates) {
   const { print, ground, corner, line } = plates.look
@@ -100,9 +98,6 @@ function participants(view: Diagram, geometry: Geometry, moment: Moment, plates:
 
 type Central = Extract<SequenceItem, { type: 'message' }>['central']
 
-/** How much a mark grows with the lines of the theme. A mark is drawn 1 px longer than `reach` says. */
-const markScale = (end: LinkEnd, head: number) => Math.min(head, Math.max(1, mostMark / (reach[end] + 1)))
-
 /** Moves a mark back along its message, which leaves a participant sideways. */
 function back(at: Point, before: Point, distance: number): Point {
   return { x: at.x + Math.sign(before.x - at.x) * distance, y: at.y }
@@ -137,9 +132,9 @@ function message(
     crossed(edge[end], at) ? crossRoom : circled[end] ? radius : 0
   const [before, after] = [room('from', first), room('to', last)]
   const dash = edge.style === 'dotted' ? ' ' + dotted(width) : ''
-  const taken = (end: LinkEnd) => (end === 'arrow' ? 7 : gap[end]) * markScale(end, link.head)
+  const taken = (end: LinkEnd) => (end === 'arrow' ? 7 : gap[end]) * messageScale(end, link.head)
   const head = (end: LinkEnd, at: Point, next: Point) =>
-    messageHead(end, at, next, color, p.paper, markScale(end, link.head))
+    messageHead(end, at, next, color, p.paper, messageScale(end, link.head))
   // The loop of a message to its own sender is 22 px high, so it turns tighter than other links.
   const d = path(points, before + taken(from), after + taken(to), (link.turn * 3) / 5)
   const key = escape(edge.id)

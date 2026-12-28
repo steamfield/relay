@@ -1,6 +1,6 @@
 /** Draws one view of a document, with everything a model needs to improve it. */
 
-import { describe, drawView, summarize } from "@steamfield/relay/author";
+import { describe, drawView, summarize, type ThemeName } from "@steamfield/relay/author";
 import { prepareDocument } from "@steamfield/relay/publish";
 import { linkTo, playgroundAt } from "../core/playground";
 import type { Shot } from "../platform/chrome";
@@ -12,6 +12,7 @@ export interface Asked {
   step?: string | undefined;
   width: number;
   layout: "wide" | "phone";
+  theme: ThemeName;
   mode: "light" | "dark";
 }
 export interface Painter {
@@ -53,7 +54,9 @@ export async function draw(
   signal: AbortSignal,
 ): Promise<Answer> {
   const { markdown, view, step, width, mode } = asked;
-  const document = accepted(await prepareDocument(markdown, { width, plain: "warn" }));
+  const document = accepted(
+    await prepareDocument(markdown, { width, plain: "warn", theme: asked.theme }),
+  );
   const summary = summarize(document);
   const findings = describe("document", summary);
   const layout = asked.layout === "phone" ? "compact" : "wide";

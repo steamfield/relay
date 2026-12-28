@@ -14,11 +14,11 @@ import './style.css'
 import './colors.css'
 
 /** Mount a draft editor and its diagram preview in the workspace. */
-export function mountPlayground(container, { onApply, onCancel, onChange, onDrawn, changeMode, worker, onSave }) {
+export function mountPlayground(container, { onApply, onCancel, onChange, onDrawn, changeMode, worker, onSave, theme }) {
   container.classList.add('pg')
   container.innerHTML = markup
   const ui = Object.fromEntries([...container.querySelectorAll('[data-pg]')].map((el) => [el.dataset.pg, el]))
-  const { value: reader } = mountReader(ui.article, { instanceId: 'playground', plain: onSave ? 'warn' : true, worker })
+  const { value: reader } = mountReader(ui.article, { instanceId: 'playground', plain: onSave ? 'warn' : true, worker, theme })
   const input = ui.input
   if (onSave) {
     ui.save.removeAttribute('aria-label')
