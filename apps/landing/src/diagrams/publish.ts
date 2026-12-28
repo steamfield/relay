@@ -44,7 +44,7 @@ export async function publishAll(
 ): Promise<[PublishedRoot, ...PublishedRoot[]]> {
   const result = await prepareDocument(markdown, {
     instanceId: id,
-    theme: "auto",
+    mode: "auto",
     strict: true,
     width,
     ...(colors && { colors }),

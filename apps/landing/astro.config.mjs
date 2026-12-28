@@ -34,7 +34,7 @@ export default defineConfig({
         pageText,
         [publishedLinks, { root: repo }],
         sourceListing,
-        [remarkRelay, { plain: true, theme: "auto", width: ARTICLE_WIDTH }],
+        [remarkRelay, { plain: true, mode: "auto", width: ARTICLE_WIDTH }],
       ],
       rehypePlugins: [tableBoxes],
       // The pages show what an author types, quotes and dashes included.

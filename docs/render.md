@@ -16,7 +16,7 @@ const diagram = await compile(`flowchart LR
   %%@send app -> api`)
 if (!diagram.ok) throw new Error(diagram.diagnostics[0].message)
 
-const svg = renderSvg(diagram.value, { theme: 'light', step: 'submit' })
+const svg = renderSvg(diagram.value, { mode: 'light', step: 'submit' })
 if (!svg.ok) throw new Error(svg.diagnostics[0].message)
 writeFileSync('checkout.svg', svg.value)
 ```

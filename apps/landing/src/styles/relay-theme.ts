@@ -6,7 +6,7 @@
  * light on a dark system.
  *
  * Relay also prints light colors into a drawing and reads its variables only in the dark. The docs site
- * example changes those variables, so here a drawing reads them in both themes.
+ * example changes those variables, so here a drawing reads them in both modes.
  */
 import type { Plugin } from "vite";
 

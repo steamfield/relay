@@ -9,7 +9,7 @@
     background: transparent;
   }
 
-  .relay-figure[data-theme="auto"] .relay-map > svg > rect:first-child {
+  .relay-figure[data-mode="auto"] .relay-map > svg > rect:first-child {
     fill: transparent;
   }
 

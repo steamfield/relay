@@ -27,7 +27,7 @@ export async function compile(
 ): Promise<Compiled> {
   const result = await prepareDocument(markdown, {
     instanceId: id,
-    theme: "auto",
+    mode: "auto",
     plain: true,
     width: WIDTH,
     ...(colors && { colors }),

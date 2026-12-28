@@ -2,6 +2,7 @@
 
 ## 0.2.0
 
+- Breaking: what picks light or dark is now called `mode`. The option `theme` is `mode`, `relay sheet --theme` is `--mode`, the attribute `data-theme` on figures and articles is `data-mode`, and the stylesheet `@steamfield/relay/theme.css` is `@steamfield/relay/tailwind.css`. The old names no longer work.
 - Check ordinary Mermaid without adding a marker. The command and MCP tools report problems in those fences as warnings. Check files, folders and quoted patterns together. Use `--strict` to fail on warnings.
 - Preview Markdown in a local browser, follow changes on disk and save edits back to the file. If both copies change, choose which to keep.
 - In VS Code and Cursor, open a preview from Explorer and keep watching the drawing after you close the tab. Problems and quick fixes work without a preview. The editor highlights Mermaid, suggests and explains commands, and offers three snippets.

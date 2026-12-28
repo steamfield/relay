@@ -27,7 +27,7 @@ const DIAGRAM = `flowchart LR
 async function drawing() {
   const diagram = await compile(DIAGRAM);
   const svg = diagram.ok
-    ? renderSvg(diagram.value, { theme: "light", layout: "wide", step: "timeout" })
+    ? renderSvg(diagram.value, { mode: "light", layout: "wide", step: "timeout" })
     : diagram;
   if (svg.ok) return svg.value;
   const { message, repair } = svg.diagnostics[0];

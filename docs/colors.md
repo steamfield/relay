@@ -101,11 +101,11 @@ It does that when it writes the figure. If your page sets one of Relay's CSS var
 
 ## Match a Tailwind site
 
-`@steamfield/relay/theme.css` works the other way: it gives a Tailwind 4 site Relay's own colors as utilities, such as `bg-relay-store` and `text-relay-ink`. Diagrams don't need it, and it doesn't follow your `colors`.
+`@steamfield/relay/tailwind.css` works the other way: it gives a Tailwind 4 site Relay's own colors as utilities, such as `bg-relay-store` and `text-relay-ink`. Diagrams don't need it, and it doesn't follow your `colors`.
 
 ```css
 @import "tailwindcss";
-@import "@steamfield/relay/theme.css";
+@import "@steamfield/relay/tailwind.css";
 
 :root {
   color-scheme: light dark;
