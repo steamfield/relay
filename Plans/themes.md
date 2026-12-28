@@ -400,7 +400,7 @@ Test cases:
 ### Phase 4: Blueprint, Transit and Blocks, and places to pick
 
 Demo: the picker in Playground, and `"relay.theme": "blocks"` in VS Code.
-Scaffold: 8d7643a16292aab0618e552b2c5b7d1a0c4bb5d5
+Scaffold: 1c29a858dcd31b869360fe486fbb1710119ac99e
 Depends on: phase 3
 
 The scaffold brings what the lanes need:
