@@ -21,8 +21,8 @@ for (const [name, path] of [
   // Let QA switch palettes without reinitializing a playing diagram.
   const css = read('../../dist/' + path + '/' + name + '.css')
     .replace(/@media\s*\(prefers-color-scheme:\s*dark\)/g, '@media all')
-    .replaceAll('[data-theme=auto]', ':is([data-dark] [data-theme=auto])')
-    .replaceAll("[data-theme='auto']", ":is([data-dark] [data-theme='auto'])")
+    .replaceAll('[data-mode=auto]', ':is([data-dark] [data-mode=auto])')
+    .replaceAll("[data-mode='auto']", ":is([data-dark] [data-mode='auto'])")
   assets.set('/' + name + '.css', ['text/css', css])
 }
 await Promise.all(

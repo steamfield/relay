@@ -66,14 +66,14 @@ test('a document without colors publishes no palette', async () => {
 
 test('a drawing, a figure and the author’s sheet take the same option', async () => {
   const scene = value(await compile(cases.checkout))
-  for (const theme of ['light', 'dark']) {
-    const svg = value(renderSvg(scene, { theme, colors }))
+  for (const mode of ['light', 'dark']) {
+    const svg = value(renderSvg(scene, { mode, colors }))
     assert.deepEqual(own(svg), [])
-    assert.ok(svg.includes(colors[theme].paper))
+    assert.ok(svg.includes(colors[mode].paper))
   }
   assert.deepEqual(own(value(renderFigure(scene, { instanceId: 'x', colors }))), [])
   const { roots } = value(await prepareDocument(shop))
-  const { html, pictures } = value(renderSheet(roots, { theme: 'dark', colors }))
+  const { html, pictures } = value(renderSheet(roots, { mode: 'dark', colors }))
   for (const page of [html, ...pictures.map((picture) => picture.html)]) {
     assert.deepEqual(own(page), [])
     assert.ok(!page.includes(dark.paper), 'the page around the drawing is still Relay’s')
@@ -82,7 +82,7 @@ test('a drawing, a figure and the author’s sheet take the same option', async 
 
 test('a sheet of documents already in a team’s colors puts them on that team’s page', async () => {
   const { roots } = value(await prepareDocument(shop, { colors }))
-  const { html } = value(renderSheet(roots, { theme: 'dark' }))
+  const { html } = value(renderSheet(roots, { mode: 'dark' }))
   assert.ok(html.includes('background:' + colors.dark.paper))
   assert.ok(!html.includes(dark.paper))
 })

@@ -17,8 +17,8 @@ before(async () => {
 after(() => browser?.close())
 
 /** Read positions after translation, so a shape can be placed directly or inside a group. */
-async function draw(diagram, layout = 'wide', theme = 'light') {
-  await page.setContent('<!doctype html><body style="margin:0">' + svg(diagram, { layout, theme }))
+async function draw(diagram, layout = 'wide', mode = 'light') {
+  await page.setContent('<!doctype html><body style="margin:0">' + svg(diagram, { layout, mode }))
   return page.evaluate(() => {
     const all = (selector) => [...document.querySelectorAll(selector)]
     const ids = (name) => all('[data-' + name + ']').map((e) => e.dataset[name])

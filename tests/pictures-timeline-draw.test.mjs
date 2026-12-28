@@ -91,10 +91,10 @@ for (const label of ['#ffe9a8', '#123456', undefined])
     const color = label ? 'own2' : 'own1'
     assert.ok(lines(items(scene)).every(line => line.stroke === color))
     assert.ok(paths(items(scene)).every(head => head.attributes.fill === color))
-    for (const theme of ['light', 'dark']) {
-      const svg = value(renderSvg(scene, { theme }))
+    for (const mode of ['light', 'dark']) {
+      const svg = value(renderSvg(scene, { mode }))
       assert.ok(svg.includes('fill="' + navy + '"'))
-      assert.ok(svg.includes(theme === 'light' ? '#8b9dff' : '#4d59b8'))
+      assert.ok(svg.includes(mode === 'light' ? '#8b9dff' : '#4d59b8'))
       const words = /<text [^>]* fill="([^"]+)"[^>]*>Tea</.exec(svg)[1]
       if (label === '#ffe9a8') assert.equal(words, label)
       assert.ok(ratio(words, navy) >= 4.5)

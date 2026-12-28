@@ -18,9 +18,9 @@ before(async () => {
 })
 after(() => browser?.close())
 
-async function show(moment, { input = scene, layout = 'wide', theme = 'light', prefix } = {}) {
+async function show(moment, { input = scene, layout = 'wide', mode = 'light', prefix } = {}) {
   const frame = value(typeof moment === 'number' ? frameAt(input, moment) : outcome(input, moment))
-  await page.setContent('<!doctype html><body style="margin:0">' + drawing(types, input, frame, layout, theme, prefix))
+  await page.setContent('<!doctype html><body style="margin:0">' + drawing(types, input, frame, layout, mode, prefix))
 }
 const said = (words) => page.getByText(words, { exact: true })
 

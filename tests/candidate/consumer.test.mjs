@@ -25,7 +25,7 @@ const entries = {
   './payload': ['decodeIndex', 'decodeScene', 'encodeIndex', 'encodeScene', 'validateScene'],
   './render': ['renderFigure', 'renderSvg'],
   './figure.css': 'file',
-  './theme.css': 'file',
+  './tailwind.css': 'file',
   './player': ['loadPlayers', 'mount'],
   './explorer': ['loadPlayers', 'mountExplorer'],
   './publish': ['prepareDocument', 'remarkRelay', 'validateDocument'],
@@ -75,7 +75,7 @@ import { validateDocument, type ValidationReport } from '@steamfield/relay/valid
 import { mountReader, type Reader } from '@steamfield/relay/reader'
 import { mountArticle, type Mounted } from '@steamfield/relay/bootstrap'
 
-const options: SvgOptions = { theme: 'dark', layout: 'compact' }
+const options: SvgOptions = { mode: 'dark', layout: 'compact' }
 export async function useDiagram(source: string): Promise<string> {
   const diagram: Result<Diagram> = await compile(source)
   if (!diagram.ok) {
@@ -105,7 +105,7 @@ export const reader = (element: HTMLElement): Result<Reader> => mountReader(elem
 export const article = (element: HTMLElement): Result<Mounted> => mountArticle(element)
 // Declarations that fell back to any would accept every line above.
 type IsAny<T> = 0 extends 1 & T ? true : false
-type AllTyped = true extends IsAny<Diagram> | IsAny<SvgOptions['theme']> | IsAny<Controller> | IsAny<Sheet> | IsAny<Rename> ? never : true
+type AllTyped = true extends IsAny<Diagram> | IsAny<SvgOptions['mode']> | IsAny<Controller> | IsAny<Sheet> | IsAny<Rename> ? never : true
 export const allTyped: AllTyped = true
 `
 

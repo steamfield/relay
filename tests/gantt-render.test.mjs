@@ -19,13 +19,13 @@ after(() => browser?.close())
 
 // renderSvg and renderFigure both require lane 1e's scene check. Exercise their drawing and
 // text entries directly, so a wording case can change dates without also laying out new bars.
-async function read(view = plan.scene, layout = 'wide', theme = 'light') {
+async function read(view = plan.scene, layout = 'wide', mode = 'light') {
   const frame = value(outcome(view))
   if (layout === 'text') {
     await page.setContent(relations(view))
     return [describe(view, frame).description, (await page.locator('body').innerText()).replace(/\s+/g, ' ')]
   }
-  const svg = drawing(types, view, frame, layout, theme)
+  const svg = drawing(types, view, frame, layout, mode)
   await page.setContent('<!doctype html><body style="margin:0">' + svg)
   return page.locator('svg')
 }

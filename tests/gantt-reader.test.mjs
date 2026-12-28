@@ -483,7 +483,7 @@ test('a first render has links only when its last diagram is there, and keeps th
 
 for (const [change, edit, update] of [
   ['the shop gives a part another name', (text) => swap(text, 'carts[(Carts)]', 'carts[(Baskets)]')],
-  ['the theme changes', (text) => text, { theme: 'dark' }],
+  ['the mode changes', (text) => text, { mode: 'dark' }],
 ])
   test(`on a phone the open sections and the focus stay when ${change}`, async (t) => {
     const { page, show } = await reading(t, { width: 360 })

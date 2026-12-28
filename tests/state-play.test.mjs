@@ -20,9 +20,9 @@ after(() => browser?.close())
 const blue = '#2254b5'
 
 /** Measure the ink in drawing coordinates, including translations of the whole part or its face. */
-async function draw(moment, { input = scene, layout = 'wide', theme = 'light' } = {}) {
+async function draw(moment, { input = scene, layout = 'wide', mode = 'light' } = {}) {
   const frame = value(typeof moment === 'number' ? frameAt(input, moment) : outcome(input, moment))
-  const svg = drawing(types, input, frame, layout, theme, moment === undefined ? 'order' : undefined)
+  const svg = drawing(types, input, frame, layout, mode, moment === undefined ? 'order' : undefined)
   await page.setContent('<!doctype html><body style="margin:0">' + svg)
   const items = await page.evaluate(() => {
     const elements = [...document.querySelectorAll('svg *')]
@@ -81,13 +81,13 @@ test('the current state keeps the author’s fill and lettering under a blue out
     text: { light: '#511212', dark: '#fffafa' },
     line: { light: '#893939', dark: '#ffaaaa' },
   }
-  const items = await draw('place', { input, theme: 'dark' })
+  const items = await draw('place', { input, mode: 'dark' })
   const state = items.filter((s) => s.part === 'placed')
   assert.ok(state.some((s) => s.fill === '#8c3768' && s.box[2] === 132))
   assert.ok(state.some((s) => s.fill === '#95baff' && s.box[0] === 62))
   assert.equal(state.find((s) => s.text === 'Placed').fill, '#fffafa')
   assert.deepEqual(outline(items, 'placed'), [['#95baff', 1.75]])
-  assert.deepEqual(outline(await draw('prepare', { input, theme: 'dark' }), 'placed'), [['#ffaaaa', 1.25]])
+  assert.deepEqual(outline(await draw('prepare', { input, mode: 'dark' }), 'placed'), [['#ffaaaa', 1.25]])
 })
 
 test('even a pale team color replaces blue on the whole current state', async () => {

@@ -235,7 +235,7 @@ test('at 200% zoom the controls and names still fit the half-width viewport', as
   assert.equal((await bounds(page))[0], 194)
 })
 
-test('with room beside the drawing a theme change keeps the full map and the paused delivery', async (t) => {
+test('with room beside the drawing a mode change keeps the full map and the paused delivery', async (t) => {
   const page = await open(t)
   await page.evaluate(() => player.seek(3550))
   await page.emulateMedia({ colorScheme: 'dark' })

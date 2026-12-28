@@ -37,8 +37,8 @@ after(() => browser?.close())
  * Publishes a document and puts 400 px of room around every diagram, so a jump between two of them has to scroll.
  * The roots are in one `main`, and `mountArticle` gets that.
  */
-export async function article(markdown, { instanceId = 'doc', theme } = {}) {
-  const { roots } = value(await prepareDocument(markdown, { strict: true, instanceId, theme }))
+export async function article(markdown, { instanceId = 'doc', mode } = {}) {
+  const { roots } = value(await prepareDocument(markdown, { strict: true, instanceId, mode }))
   return '<main>' + roots.map(({ html }) => `<p class="room">Some text</p>${html}`).join('') + '<p class="room">The end</p></main>'
 }
 

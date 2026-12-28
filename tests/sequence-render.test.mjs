@@ -474,7 +474,7 @@ after(() => browser?.close())
 async function open(t, diagram, dir = 'ltr') {
   const page = await browser.newPage({ viewport: { width: 360, height: 800 } })
   t.after(() => page.close())
-  const figure = value(renderFigure(diagram, { instanceId: 'pay', theme: 'light' }))
+  const figure = value(renderFigure(diagram, { instanceId: 'pay', mode: 'light' }))
   await page.setContent(
     `<html dir="${dir}"><style>body{margin:0 16px}${css}</style><body>${figure}</body></html>`,
   )

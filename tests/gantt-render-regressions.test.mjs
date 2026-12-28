@@ -155,9 +155,9 @@ function withLooseTasks() {
   return scene
 }
 
-async function phone(scene, theme, colorScheme) {
+async function phone(scene, mode, colorScheme) {
   await page.emulateMedia({ colorScheme })
-  await page.setContent(`<!doctype html><style>${css}</style><figure class="relay-figure" data-theme="${theme}">` +
+  await page.setContent(`<!doctype html><style>${css}</style><figure class="relay-figure" data-mode="${mode}">` +
     `<div class="relay-map">${sectioned(scene, 'shop', 'light')}</div></figure>`)
 }
 

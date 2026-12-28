@@ -114,10 +114,10 @@ export const typeExamples = {
 }
 
 /** Measures the words, their smallest enclosing shapes and the branches in a drawing. */
-export async function look(browsers, t, scene, { layout = 'wide', theme = 'light', engine = 'chromium' } = {}) {
+export async function look(browsers, t, scene, { layout = 'wide', mode = 'light', engine = 'chromium' } = {}) {
   const page = await browsers[engine].newPage()
   t.after(() => page.close())
-  await page.setContent('<style>body{margin:0}svg{display:block}</style>' + value(renderSvg(scene, { layout, theme })))
+  await page.setContent('<style>body{margin:0}svg{display:block}</style>' + value(renderSvg(scene, { layout, mode })))
   return page.evaluate(() => {
     const drawing = document.querySelector('[data-node="picture"]')
     const all = (names) => [...drawing.querySelectorAll(names)]

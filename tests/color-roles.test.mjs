@@ -1,4 +1,4 @@
-/** Every colored thing in a drawing says which color it has, so a page can follow the theme and the team. */
+/** Every colored thing in a drawing says which color it has, so a page can follow the mode and the team. */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test, { after, before } from 'node:test'
@@ -43,7 +43,7 @@ for (const mode of ['light', 'dark'])
         const steps = scene.story ? scene.story.steps.map((step) => step.id) : [undefined]
         for (const step of steps)
           for (const layout of ['wide', 'compact']) {
-            const svg = value(renderSvg({ ...scene, ...(palette && { palette }) }, { theme: mode, layout, ...(step && { step }) }))
+            const svg = value(renderSvg({ ...scene, ...(palette && { palette }) }, { mode, layout, ...(step && { step }) }))
             const colors = painted(svg)
             assert.ok(colors.length > 5)
             const expected = (palette ?? { light, dark })[mode]
@@ -83,13 +83,13 @@ test('text on a part can be read when a team’s store is dark and its queue is 
   for (const [store, later] of [['#102a43', '#ffe08a'], ['#ffe08a', '#102a43']]) {
     const set = { store, later }
     const { palette } = value(finish({ light: set, dark: set }))
-    for (const theme of ['light', 'dark']) {
-      const svg = value(renderSvg({ ...scene, palette }, { theme, layout: 'wide' }))
+    for (const mode of ['light', 'dark']) {
+      const svg = value(renderSvg({ ...scene, palette }, { mode, layout: 'wide' }))
       for (const [id, behind] of [['a', store], ['b', later]]) {
         const part = svg.split('data-node="' + id + '"')[1].split('data-node=')[0]
         assert.ok(part.includes(behind), id + ' is printed in ' + behind)
         const color = part.match(/<text [^>]*fill="(#\w+)"/)[1]
-        assert.ok(contrast(color, behind) >= 4.5, `${theme}: ${color} on ${behind}`)
+        assert.ok(contrast(color, behind) >= 4.5, `${mode}: ${color} on ${behind}`)
       }
     }
   }
@@ -117,9 +117,9 @@ test('a figure with a palette shows it around the drawing too', async () => {
   assert.deepEqual([toHex(background), toHex(color)], [strange.dark.paper, strange.dark.ink])
 })
 
-test('a fixed theme ignores the page’s mode', async () => {
+test('a fixed mode ignores the page’s mode', async () => {
   const page = await browser.newPage({ colorScheme: 'dark' })
-  const html = value(renderFigure({ ...scenes.shop, palette: strange }, { instanceId: 'shop', theme: 'light' }))
+  const html = value(renderFigure({ ...scenes.shop, palette: strange }, { instanceId: 'shop', mode: 'light' }))
   await page.setContent('<style>' + css + '</style>' + html)
   const paper = await page.evaluate(() => getComputedStyle(document.querySelector('svg > rect')).fill)
   await page.close()

@@ -241,7 +241,7 @@ test('branch fills stay in both modes and faint tag text changes with a warning'
       'Relay replaced text color #ffffff in the light still drawing because it was hard to see.'],
   ])
   const scene = roots[0].views[0].scene
-  const page = await open(t, value(renderSvg(scene, { theme: 'dark' })), { scripts: false })
+  const page = await open(t, value(renderSvg(scene, { mode: 'dark' })), { scripts: false })
   const branch = page.locator('svg path[stroke]')
   const tag = page.locator('svg text').filter({ hasText: 'Trial' })
   const strokes = async () => (await branch.evaluateAll(paths => paths.map(p => getComputedStyle(p).stroke))).map(toHex)
