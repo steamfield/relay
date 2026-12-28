@@ -178,6 +178,7 @@ function difference(a, b) {
 
 const leastBetween = { samples: 5, parts: 6, links: 1 }
 
+/** Compares what a legend shows. A chart's own legend only names its colors, which repeat in every look. */
 async function alikeSamples(drawings) {
   const { theme } = drawings[0]
   const plain = new Map()

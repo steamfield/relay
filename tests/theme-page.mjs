@@ -110,8 +110,12 @@ function visible(line, shot, words) {
 
 /** Tells whether enough of a line is there. A dashed one has gaps, and its dashes can fall between two points. */
 function isSeen(line, share) {
-  const dashes = line.closest('[stroke-dasharray]')?.getAttribute('stroke-dasharray').split(' ').map(Number)
-  return share >= (dashes ? 0.65 * dashes[0] / (dashes[0] + dashes[1]) : 0.85)
+  const dashed = line.closest('[stroke-dasharray]')
+  if (!dashed) return share >= 0.85
+  const [dash, gap] = dashed.getAttribute('stroke-dasharray').split(' ').map(Number)
+  // A round cap makes a dash longer. A dot is a dash of no length.
+  const cap = dashed.getAttribute('stroke-linecap') === 'round' ? Number(dashed.getAttribute('stroke-width') ?? 1) : 0
+  return share >= 0.65 * Math.min(1, (dash + cap) / (dash + gap))
 }
 
 /** Where each word, part, turn and end of a link is. */
@@ -136,18 +140,22 @@ function placesIn(svg) {
       const turns = [...path.getAttribute('d').matchAll(/Q([\d.-]+ [\d.-]+)/g)].map(([, turn]) => turn)
       return [nameOf(path), 'its turns', turns.join(', ')]
     }),
+    line: [...svg.querySelectorAll('[data-route] path')].flatMap((path) =>
+      [['its start', 0], ['its last point', path.getTotalLength()]].map(([what, at]) =>
+        [nameOf(path), what, round(path.getPointAtLength(at))])),
     end: [...svg.querySelectorAll('[data-terminal] [transform^=translate]')].map((mark) =>
       [nameOf(mark), 'its end', mark.getAttribute('transform').match(/-?[\d.]+/g).slice(0, 2).join(' ')]),
   }
 }
 
 /**
- * Compares where everything is. An end can move with a print, but only as far as `slack`. The face of a chart is all
+ * Compares where everything is. An end can move with a print, but only as far as `slack`, and
+ * its line stops up to 1 px sooner under a larger mark. The face of a chart is all
  * of its drawing, so its far corner is up to 6 px away where a theme prints inside the outline.
  */
 function movedIn(svg, own, slack) {
   const [now, usual] = [placesIn(svg), placesIn(own)]
-  const slacks = { end: slack, print: Math.hypot(6, 6) + 0.1 }
+  const slacks = { end: slack, line: slack + 1, print: Math.hypot(6, 6) + 0.1 }
   const near = (a, b, room) => Math.hypot(...a.split(' ').map((n, i) => n - b.split(' ')[i])) <= room
   return Object.keys(usual).flatMap((kind) => now[kind].length !== usual[kind].length
     ? [['the drawing', `${now[kind].length} of kind ${kind}, not ${usual[kind].length}`]]
@@ -376,7 +384,7 @@ export async function measureFigure({ picture, inParts }) {
       // The face of a task is its whole row, which has no outline.
       if (line.closest('[data-task]') || line.matches('.face[fill=none]:not([stroke]):not(.shell *)')) continue
       const share = visible(line, inWindow, words)
-      const outline = line.parentElement.querySelector(':scope > [stroke-dasharray]') ?? line
+      const outline = line.parentElement.querySelector(':scope > [stroke-dasharray]:not([stroke-dasharray^="0 "])') ?? line
       if (!isSeen(outline, share))
         problems.push([nameOf(line), `only ${Math.round(share * 100)}% of its line can be seen`])
     }

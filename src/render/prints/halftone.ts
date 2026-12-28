@@ -4,6 +4,9 @@
  * A row of dots is one dashed line with round caps and no length to its dashes. It starts and ends inside the
  * shape, so nothing has to be cut, and the drawing needs no pattern, clip or ID.
  */
+import { textRatio } from '../../color/derive.js'
+import { contrast } from '../../color/value.js'
+import type { Shade } from '../../contract.js'
 import { fill, fillAndStroke, stroke, type Color } from '../plates.js'
 import type { ChartLayer, Ground, Print, Shape } from '../print.js'
 import { mixed } from './shades.js'
@@ -26,8 +29,11 @@ const coarse: Screen = { pitch: 8, radius: 2.1 }
 const ground: Screen = { pitch: 8, radius: 1.1 }
 /** Only a few pixels of a moved print show, so its dots are fine enough for two rows of them. */
 const fine: Screen = { pitch: 4, radius: 1.3 }
-/** How much of the color is in the flat fill under its dots. Bright gaps between them would make words hard to read. */
-const pale = 0.5
+/**
+ * How much of the color can be in the flat fill under its dots. Bright gaps between them would make words hard to
+ * read, so the first of these is used where one ink reads on the fill and on the dots.
+ */
+const shares = [0.5, 0.6, 0.7, 0.8, 0.9, 1]
 /** How much of a ground's color is in its dots. The rest is ink, or pale dots would fade into the paper. */
 const tinted = 0.92
 /** An inner outline is thinner than the outer one, or the two would close the gap between them. */
@@ -93,6 +99,16 @@ function dots({ outlines, color, screen: { pitch, radius }, under = 0, by = 0, i
     `stroke-dasharray="0 ${pitch}" stroke-linecap="round" d="${d}"/>`
 }
 
+/** The flat fill under dots of a color. A very dark or bright color gets one closer to its own. */
+function underDots(color: Color, on: Ground): Color {
+  const fills = shares.map((share) => mixed(color, 'face', share, on).shade!)
+  const [full] = fills.slice(-1)
+  const paleIn = (mode: keyof Shade) => fills.find((each) => ['#000000', '#ffffff'].some((ink) =>
+    contrast(ink, each[mode]) >= textRatio && contrast(ink, full[mode]) >= textRatio))![mode]
+  const shade = { light: paleIn('light'), dark: paleIn('dark') }
+  return { token: 'shade', mode: on.mode, value: shade[on.mode], shade }
+}
+
 function lineOf({ line }: Shape, dashed = true) {
   const weight = line.weight === undefined ? '' : ` stroke-width="${line.weight}"`
   const dash = dashed && line.dash ? ` stroke-dasharray="${line.dash}"` : ''
@@ -119,7 +135,7 @@ function shell(shape: Shape, on: Ground): string {
     return `<g class="shell">${dots({ outlines, under, color: groundDots(color, on), screen: ground })}${flat(shape)}</g>`
   if (edge && shape.size !== 'bar')
     return `<g class="shell">${dots({ outlines, color, by, screen: fine })}${flat(shape, face)}</g>`
-  return `<g class="shell"><${tag} class="face" ${fill(mixed(color, 'face', pale, on))} ${geometry}/>` +
+  return `<g class="shell"><${tag} class="face" ${fill(underDots(color, on))} ${geometry}/>` +
     dots({ outlines, color, under, screen: even }) +
     `<${tag} fill="none" ${stroke(line.color)}${lineOf(shape)} ${geometry}/></g>`
 }
@@ -145,7 +161,7 @@ function chartLayer({ layer, kind, color, authored, element, write }: ChartLayer
   }
   if (layer === 'color') return ''
   if (authored) return write({}, { fill: color })
-  return write({}, { fill: mixed(color, 'face', pale, on) }) +
+  return write({}, { fill: underDots(color, on) }) +
     dots({ outlines, color, under: 0.5, screen: kind === 'slice' ? coarse : even, inPlace: true })
 }
 
@@ -159,7 +175,7 @@ export const halftone: Print = {
   turn: 0,
   draw: (shape, on) => shell(shape, on) + inner(shape),
   layer: chartLayer,
-  behind: (color, face) => [face, color],
+  behind: (color, _, on) => [underDots(color, on), color],
   // Words between dots lie on the paper. A patch in the ground's color would show.
   patch: (_, { palette, mode }) => ({ token: 'paper', mode, value: palette[mode].paper }),
   // The dots of a part in a story are where Relay's own color is.

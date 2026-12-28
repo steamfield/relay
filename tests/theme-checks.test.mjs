@@ -59,6 +59,9 @@ for (const [mistake, check, where, change, problem] of [
   ['a link that turns somewhere else', places, ['order', { mode: 'dark' }],
     swap(/(<g data-route="check>refunded".*?Q)(\d+)/, (_, before, x) => before + (Number(x) + 4)),
     /, check>refunded: its turns at /],
+  ['a straight link that starts too late', places, ['parts', { path: 'shop' }],
+    inside('route', 'door>till', swap(/ d="M(\d+) (\d+)/, (_, x, y) => ` d="M${x} ${Number(y) + 8}`)),
+    /, door>till: its start at /],
   ['links of 9 px', links, ['class', { layout: 'compact' }],
     (svg) => svg.replace(/(<g data-route="[^"]*"><path [^>]*stroke-width=")[\d.]+/g, '$19'),
     /, Animal>\w+: -1\.0 px from Animal>\w+, /],
@@ -138,6 +141,20 @@ test('on a page, a hidden outline and a word outside its part: found, on screen 
     'switchboard, parts shop, light, wide, round: none of its line can be seen with forced colors',
     'switchboard, parts shop, light, wide, pill: “Till” is outside its part in print',
   ])
+})
+
+test('on a page, a part with dots and no outline: found with forced colors, which hide the dots', async () => {
+  const drawing = (await drawingsOf('press', ['parts'])).find(({ scene, mode, layout, step }) =>
+    scene.path.endsWith('shop') && mode === 'light' && layout === 'wide' && !step)
+  const html = value(renderFigure(drawing.scene, { instanceId: 'checked', theme: 'press' }))
+  const from = html.indexOf('data-layout="wide"')
+  const figure = html.slice(0, from) +
+    inside('node', 'stock', swap(/(<\w+ fill="none") stroke="[^"]*" data-stroke="stroke"/, '$1'))(html.slice(from))
+  assert.notEqual(figure, html)
+  assert.deepEqual(await checks[page]([drawing]), [])
+  const found = await checks[page]([{ ...drawing, figure }])
+  assert.deepEqual(found.map((line) => line.replace(/only \d% /, 'none ')),
+    ['press, parts shop, light, wide, stock: none of its line can be seen with forced colors'])
 })
 
 test('a step that a reader comes back to and that looks different: found', async () => {

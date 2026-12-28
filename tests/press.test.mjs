@@ -216,8 +216,10 @@ function contrast(...colors) {
 
 test('words can be read on the dots and on the face between them', async () => {
   // Navy reads on white and not on this gray. White is what a flat store in it would have.
-  const colors = { light: { ink: '#12336b', store: '#757575' } }
-  for (const [mode, own] of [['light', undefined], ['dark', undefined], ['light', colors]]) {
+  const navy = { light: { ink: '#12336b', store: '#757575' } }
+  const stores = ['#000000', '#444444', '#757575', '#8b0000', '#ffffff'].flatMap((store) =>
+    ['light', 'dark'].map((mode) => [mode, { [mode]: { store } }]))
+  for (const [mode, own] of [['light', undefined], ['dark', undefined], ['light', navy], ...stores]) {
     const svg = await press(fence('flowchart LR\n  a[Shop] --> b[(Orders)]\n\n  %%@relay 1'), { mode }, own)
     const part = partOf(svg, 'b')
     const word = /<text[^>]* fill="(#\w{6})"/.exec(part)[1]
