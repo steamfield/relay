@@ -65,13 +65,15 @@ src/
   picture/      draws pies, XY charts, mindmaps, timelines and Git graphs, checks their SVG and gives each color a role
   core/         compile and prepare: source, story and layout together
   color/        Relay's palette and a team's colors: works them out, checks contrast, colors charts
+  theme/        the five themes as data, and the check of the `theme` option. render/prints/ draws them
   payload/      validates and encodes what a published page carries. Strict: unknown fields are refused
-  render/       escaped SVG and HTML from a prepared diagram
+  render/       escaped SVG and HTML from a prepared diagram; prints/ has how each theme draws a shape
   player/       plays one figure in the browser. Never imports the compiler
   explorer/     moves between connected views. Never imports the compiler
   publish/      whole documents to figures; the remark plugin; findings for authors
   reader/       a Markdown reader to embed, with its worker
   link/         packs a document's diagrams into a Playground link, and reads one back
+  fonts/        Bitter and Rubik, which a host loads for the themes that use them
   author/       tells an author what was drawn and edits it; for VS Code, scripts and the command
 apps/
   landing/      the site: the landing page, and docs/ as pages (Astro, Tailwind, GSAP, a Cloudflare Worker). See its README
@@ -106,6 +108,7 @@ Change the owner first, then whatever repeats it. `RFCs/`, `Plans/` and `specs/`
 
 - Public functions return `Result`, never throw. A diagnostic has a code, a sentence, a repair, and a range at the exact token.
 - `dist/` is build output. Edit `src/`.
+- `theme` is the look and `mode` is light or dark. A theme never moves anything or changes what a drawing says. `checkTheme` in `tests/theme-checks.mjs` holds all five to the same rules, so after a change to drawing, run `tests/theme-checks.test.mjs` and the tests of the other four: `press`, `blueprint`, `transit` and `blocks`.
 - A test holds what a reader would notice: nothing cut off, nothing covering anything else, an arrow that meets its part, a page that doesn't scroll sideways. Hold an exact position only in a layout measured by the test itself, never for text a browser drew. Compare a size that was worked out within a tight range (`near` in `tests/look-fixtures.mjs`), never with an exact decimal. The system fonts of CI, `prod` and `m4-mini` differ, and all have to pass.
 - The `.mjs` files in `src/` aren't type-checked (`allowJs` without `checkJs`). Write new modules in `.ts`.
 - A new public export needs a line in `tests/candidate/consumer.test.mjs`. Nothing in the normal gate notices if you forget.

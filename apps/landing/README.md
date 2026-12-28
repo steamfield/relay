@@ -22,6 +22,7 @@ npm run verify                  # types, lint, unit tests, build, the Worker, br
 | `src/agent` | The agent's session: its script, the drawing that follows it, and when it plays. `tests/agent-session.test.mjs` in the root holds its transcript to what the command prints. |
 | `src/search` | The docs search: the index the build writes with Pagefind, and the dialog. `npm run dev` writes no index, so search works only in a build. |
 | `src/colors` | The colors guide's demo, and the ready palettes the landing page's docs site offers too. They are in `palettes.ts`. |
+| `src/themes` | The themes guide's demo, and the names and descriptions of the five themes, which the docs site offers too. They are in `themes.ts`. |
 | `src/reader-demo` | The reader guide's demo: a document to edit and Relay's reader under it. |
 | `src/diagrams` | The example systems, the component that publishes them, and what reads their source and drawings. |
 | `src/dom` | Small helpers for the page itself: finding elements, their width, whether they are in view, reduced motion. |
@@ -33,7 +34,7 @@ The name, the addresses, the headline and the install command are in `src/site.t
 
 Style with utility classes. Relay's stylesheets sit in a cascade layer under the page's own, so a utility wins over them without `!`. A value used twice becomes a token in `global.css`. CSS files are for markup Relay generates, and inline styles for values a script measures.
 
-Relay's colors come from `@steamfield/relay/tailwind.css` as utilities such as `bg-relay-paper`, and code gets them from `src/styles/relay-colors.ts`. Never type one: a unit test finds it. `global.css` adds only the few colors Relay doesn't have. The docs site in the Hosts section has a palette of its own in `src/sections/hosts/site-colors.ts`, which its diagram gets through `colors`. Its `style` puts the page's utilities in the same palette, so the site can't drift from its diagram.
+Relay's colors come from `@steamfield/relay/tailwind.css` as utilities such as `bg-relay-paper`, and code gets them from `src/styles/relay-colors.ts`. Never type one: a unit test finds it. `global.css` adds only the few colors Relay doesn't have. The docs site in the Hosts section has a look of its own, and a visitor can change it. The site takes its paper, ink, lines, corners and font from the same theme and colors as its diagram, so the two can't drift apart. It opens in Relay's own look with the blue palette. `src/sections/hosts/site-colors.ts` puts the page's utilities in those colors.
 
 ## Examples
 
