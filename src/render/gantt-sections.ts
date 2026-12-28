@@ -4,7 +4,7 @@ import { stripGround, taskMark } from './gantt-bars.js'
 import { planLegend } from './gantt-legend.js'
 import type { TaskAddresses } from './gantt-links.js'
 import { aboveSections, dateRow, sectionName, taskRows } from './gantt.js'
-import { dark, light } from '../color/ink.js'
+import { lookOf, type Prints } from './look.js'
 import { escape, text } from './text.js'
 import { platesFor, stroke, type Plates } from './plates.js'
 
@@ -69,19 +69,21 @@ function folding(
 /**
  * Writes the element that stands for the compact drawing when its geometry has `sections`.
  * @param id - The ID of the figure it belongs to.
+ * @param prints - The prints of the themes it can draw.
  * @param addresses - Where its tasks lead.
  */
 export function sectioned(
   view: Diagram,
   id: string,
   mode: 'light' | 'dark',
+  prints: Prints,
   addresses: TaskAddresses = new Map(),
 ): string {
   const geometry = view.layouts.compact
   const { width, height } = geometry
   const plan = geometry.plan!
   const sections = plan.sections!
-  const plates = platesFor((view.palette ?? { light, dark })[mode], mode)
+  const plates = platesFor(lookOf(view, mode, prints))
   const p = plates.ordinary
   const frame = (top: number, bottom: number) => ({ x: 0, w: width, top, bottom })
   const loose = view.nodes.filter((task) => !view.groups.some((group) => group.nodes.includes(task.id)))

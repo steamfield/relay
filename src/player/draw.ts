@@ -4,7 +4,7 @@ import type { Diagram } from '../contract.js'
 import { partsWithin } from '../groups.js'
 import type { Paint } from './types.js'
 import { drawing } from '../render/drawing.js'
-import { drawings, playerFor } from './playable.js'
+import { drawings, playerFor, prints } from './playable.js'
 import { windowFor } from '../render/window.js'
 import { animate } from './motion.js'
 import { highest, openAtStart } from './start.js'
@@ -97,7 +97,7 @@ export function painter(figure: HTMLElement, stage: HTMLElement, map: HTMLElemen
       stage.classList.toggle('relay-tall', !beside && scene.layouts[layout].height > 490)
       if (beside) stage.style.setProperty('--relay-drawing-width', drawingWidth + 'px')
       const template = document.createElement('template')
-      template.innerHTML = drawing(drawings(), scene, visible, layout, scheme, figure.id)
+      template.innerHTML = drawing(drawings(), prints, scene, visible, layout, scheme, figure.id)
       const svg = template.content.firstElementChild as SVGSVGElement
       toggle.hidden = !compact
       if (compact) {

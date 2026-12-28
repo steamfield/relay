@@ -1,11 +1,12 @@
 /** The inks one drawing uses, for one mode. Each keeps its token, so a page can follow the mode and the team. */
 import type { Shade } from '../contract.js'
-import type { Ink, Token } from '../color/ink.js'
+import type { Token } from '../color/ink.js'
+import type { DrawnLook } from './look.js'
 
 /** A color to draw with, and the token it came from. */
 export interface Color {
   value: string
-  token: Token | 'own' | 'quiet'
+  token: Token | 'own' | 'quiet' | 'shade'
   mode: keyof Shade
   shade?: Shade
 }
@@ -27,12 +28,16 @@ type Slot =
 export type Surface = Record<Slot, Color>
 /** The three surfaces of a drawing. The ordinary one also has every color used outside a part. */
 export interface Plates {
+  /** How this drawing's theme draws. */
+  look: DrawnLook
   ordinary: Record<Token, Color>
   /** A gateway or a status board. */
   plate: Surface
   /** A part or a row that waits. */
   waiting: Surface
 }
+/** The surface a part is on. */
+export type SurfaceName = Exclude<keyof Plates, 'look'>
 
 const plateTokens: Record<Slot, Token> = {
   face: 'plate',
@@ -62,14 +67,15 @@ const waitingTokens: Record<Slot, Token> = {
   waiting: 'onWaiting',
 }
 
-/** Returns the surfaces of a drawing in one mode of a palette. */
-export function platesFor(ink: Ink, mode: keyof Shade): Plates {
+/** Returns the surfaces of a drawing in the mode and the palette of its look. */
+export function platesFor(look: DrawnLook): Plates {
+  const { palette, mode } = look.ground
   const ordinary = Object.fromEntries(
-    Object.entries(ink).map(([token, value]) => [token, { value, token, mode }]),
+    Object.entries(palette[mode]).map(([token, value]) => [token, { value, token, mode }]),
   ) as Plates['ordinary']
   const surface = (tokens: Record<Slot, Token>) =>
     Object.fromEntries(Object.entries(tokens).map(([slot, token]) => [slot, ordinary[token]])) as Surface
-  return { ordinary, plate: surface(plateTokens), waiting: surface(waitingTokens) }
+  return { look, ordinary, plate: surface(plateTokens), waiting: surface(waitingTokens) }
 }
 
 /** Uses the author's shade in the same mode as the rest of the drawing. */
@@ -97,5 +103,5 @@ export function fillAndStroke(filled: Color, lined: Color) {
   if (!filled.shade || !lined.shade) return fill(filled) + ' ' + stroke(lined)
   const pair = (name: string, { light, dark }: Shade) => `${name}:${light};${name}-dark:${dark}`
   const style = pair('--own', filled.shade) + ';' + pair('--own-line', lined.shade)
-  return `fill="${filled.value}" data-fill="own" stroke="${lined.value}" data-stroke="own" style="${style}"`
+  return `fill="${filled.value}" data-fill="${filled.token}" stroke="${lined.value}" data-stroke="${lined.token}" style="${style}"`
 }

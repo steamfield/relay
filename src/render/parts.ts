@@ -7,7 +7,7 @@ import { job, type Job } from '../color/jobs.js'
 import { offset } from './grounds.js'
 import { glyphs, marks } from './glyphs.js'
 import { escape, text } from './text.js'
-import { fill, own, stroke, type Color, type Plates, type Surface } from './plates.js'
+import { fill, own, stroke, type Color, type Plates, type Surface, type SurfaceName } from './plates.js'
 
 function icon(path: string, x: number, y: number, color: Color, solid = false) {
   return `<path transform="translate(${x} ${y})" d="${path}" ${solid ? fill(color) : 'fill="none"'} ${stroke(color)} stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>`
@@ -189,7 +189,7 @@ export function onlyName(n: Part, b: Box) {
 
 /** A board stays a board while it waits. Anything else that waits turns amber, a gateway too. */
 /** What a part is drawn on: the board, amber while it waits, or ordinary paper. */
-export function surfaceOf(n: Part, state: State): keyof Plates {
+export function surfaceOf(n: Part, state: State): SurfaceName {
   if (n.rows.length) return 'plate'
   if (state === 'waiting') return 'waiting'
   return n.kind === 'gateway' ? 'plate' : 'ordinary'

@@ -8,6 +8,7 @@ import type { Explorer } from '../explorer/index.js'
 import type { focusView } from './draw.js'
 import type { Motion } from './motion.js'
 import { flowchart, type Draw } from '../render/drawing.js'
+import type { Prints } from '../render/look.js'
 
 /** What it takes to play one type. */
 export interface Playable {
@@ -56,6 +57,9 @@ export function register(type: DiagramType, parts: Playable) {
 
 /** The loaded behavior for a validated scene. */
 export const playerFor = (scene: Diagram) => playable[scene.type ?? 'flowchart']
+
+/** What this page can draw besides Relay's own look. */
+export const prints: Prints = { print: {} }
 
 /** How to draw each type this page can play. */
 export const drawings = (): Record<string, Draw> =>

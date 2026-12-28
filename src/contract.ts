@@ -1,4 +1,5 @@
 import type { Palette } from './color/ink.js'
+import type { Look } from './theme/look.js'
 
 /** Coordinates are UTF-16 offsets in the original source. Lines and columns start at one. */
 export interface Span {
@@ -698,6 +699,8 @@ export interface Diagram extends View {
   metrics: 'system-1'
   /** The colors to draw with. Relay's own when it's left out. */
   palette?: Palette
+  /** How to draw it. Relay's own look when it's left out. */
+  look?: Look
   layouts: { wide: Geometry; compact: Geometry }
   focus: { nodes: string[]; routes: string[]; steps: string[] }[]
   transcript: { id: string; caption: string; events: string[]; outcome: string }[]

@@ -10,6 +10,7 @@ import { type Palette } from '../color/ink.js'
 import { escape } from './text.js'
 import { plans } from './gantt.js'
 import { pictures } from './picture.js'
+import { allPrints } from './prints/all.js'
 import { conversation } from './sequence.js'
 import { stillNames } from './sequence-still.js'
 import { states } from './state.js'
@@ -76,7 +77,7 @@ export function still(
   const frame = outcome(view, step)
   if (!frame.ok) return frame
   try {
-    return success(drawing(types, stillNames(view, frame.value), frame.value, layout, mode, undefined, descriptionOf(view, frame.value)))
+    return success(drawing(types, allPrints, stillNames(view, frame.value), frame.value, layout, mode, undefined, descriptionOf(view, frame.value)))
   } catch (cause) {
     return failure('E_PAYLOAD', 'The prepared drawing is inconsistent.', 'Recompile the graph.', { cause })
   }
