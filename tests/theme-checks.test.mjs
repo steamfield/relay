@@ -150,9 +150,11 @@ test('on a page, a hidden outline and a word outside its part: found, on screen 
 test('on a page, a drawing that is hidden: found, on screen and in print', async () => {
   const drawing = await drawingOf('parts', { path: 'shop' })
   const html = value(renderFigure(drawing.scene, { instanceId: 'checked' }))
-  const found = await checks[page]([{ ...drawing, figure: `<style>.relay-map svg{display:none!important}</style>${html}` }])
-  assert.deepEqual(found, ['with forced colors', 'in print'].map((where) =>
-    `switchboard, parts shop, light, wide, the drawing: it can’t be seen ${where}`))
+  for (const hidden of ['display:none', 'visibility:hidden', 'opacity:0']) {
+    const figure = `<style>.relay-map svg{${hidden}!important}</style>${html}`
+    assert.deepEqual(await checks[page]([{ ...drawing, figure }]), ['with forced colors', 'in print'].map((where) =>
+      `switchboard, parts shop, light, wide, the drawing: it can’t be seen ${where}`), hidden)
+  }
 })
 
 test('on a page, a part with dots and no outline: found with forced colors, which hide the dots', async () => {

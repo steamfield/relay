@@ -181,6 +181,13 @@ test('a changed Switchboard publishes its print and keeps the chosen line weight
   near(html.match(/<rect class="face"[^>]*stroke-width="([^"]+)"/)[1], 2.5)
 })
 
+test('repeating a preset’s own colors draws the preset', async () => {
+  const colors = { light: { paper: '#ffffff' }, dark: { paper: '#141b19' } }
+  const [{ scene }] = value(await prepareDocument(fence('flowchart LR\n  a[(Stock)] --> b[Shop]'), { plain: true })).roots[0].views
+  for (const mode of ['light', 'dark'])
+    assert.equal(value(renderSvg(scene, { mode, theme: { from: 'switchboard', colors } })), value(renderSvg(scene, { mode })))
+})
+
 test('a field set to undefined is one that is left out', () => {
   const theme = { from: 'press', corners: undefined, line: undefined, links: undefined, font: undefined }
   assert.equal(value(renderSvg(scene, { theme })), value(renderSvg(scene, { theme: 'press' })))

@@ -134,6 +134,16 @@ test('an author’s color for words is judged by what the theme draws behind the
   assert.doesNotMatch(value(renderSvg(scene, { mode: 'dark' })), /<text [^>]*fill="#3a0d0d"[^>]*>Stock</)
 })
 
+test('words stay readable on a published scene that is drawn in another theme', async () => {
+  const colors = { dark: { store: '#ffd6a5' } }
+  const { scene } = await prepared('flowchart LR\n  a[(Stock)] --> b\n  style a color:#3a0d0d', { colors })
+  // A published scene has the colors it was prepared with, and not what its author wrote.
+  const { styles, ...published } = scene
+  assert.ok(styles)
+  const svg = value(renderSvg(published, { theme: 'transit', colors, mode: 'dark' }))
+  assert.doesNotMatch(svg, /<text [^>]*fill="#3a0d0d"[^>]*>Stock</)
+})
+
 test('a color for words that a theme replaces is always reported', async () => {
   for (const theme of themes) for (const part of ['[(Stock)]', '[[Stock]]', '{{Stock}}', '{Stock}']) {
     for (const color of ['#0b3d91', '#3a0d0d', '#f2f2f2', '#777777']) {

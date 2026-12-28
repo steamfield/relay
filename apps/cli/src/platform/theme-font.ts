@@ -17,8 +17,10 @@ async function face(family: string, file: string) {
  */
 export async function withThemeFont(html: string): Promise<string> {
   for (const [family, file] of Object.entries(fonts)) {
-    const inImages = html.includes(encodeURIComponent(family));
-    if (!inImages && !html.includes(family)) continue;
+    // Only a drawing's own attribute counts, because a part can be named after a font.
+    const used = `font-family="'${family}'`;
+    const inImages = html.includes(encodeURIComponent(used));
+    if (!inImages && !html.includes(used)) continue;
     const style = await face(family, file);
     if (!inImages) return html.replace("</head>", () => `${style}</head>`);
     const encoded = encodeURIComponent(style);

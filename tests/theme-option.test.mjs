@@ -227,10 +227,13 @@ async function aloneOnPhone(t) {
 
 test('a diagram on its own is still at its step after a theme whose print didn’t load', async (t) => {
   const { page, change } = await aloneOnPhone(t)
+  const toggle = page.locator('.relay-scope')
+  await toggle.click()
   await page.route(/\/prints-\w+\.js$/, (route) => route.abort())
   const { plays, ...place } = await change('press')
   assert.deepEqual([plays, place.step], [false, 'second'])
   assert.deepEqual(await change('switchboard'), { plays: true, ...place })
+  assert.equal(await toggle.getAttribute('aria-pressed'), 'true')
 })
 
 test('a diagram on its own still shows its whole map on a phone after a change of theme', async (t) => {

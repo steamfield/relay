@@ -85,8 +85,11 @@ function overrides(
           role === 'paper' ? 'Use an opaque color for paper.' : 'Use hex, RGB, HSL or a CSS color name.',
           { location })
       }
-      if (layer === 'own' && color !== (base[role] ?? defaults[role])) parsed.changed = true
-      parsed[layer][role] = parsed.set[role] = color
+      parsed[layer][role] = color
+      // Repeating the preset's own color changes nothing, so nothing is worked out from it again.
+      if (layer === 'own' && color === (base[role] ?? defaults[role])) continue
+      if (layer === 'own') parsed.changed = true
+      parsed.set[role] = color
     }
   }
   return success(parsed)

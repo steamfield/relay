@@ -71,7 +71,7 @@ export function enhance(
     position(): Position {
       if ('history' in controller) return { steps: new Map(steps), history: controller.history() }
       controller.pause()
-      return { steps: new Map(steps), checkpoint: controller.snapshot(), full: isFull(figure) }
+      return { steps: new Map(steps), checkpoint: controller.snapshot(), full: isFull(figure, position?.full) }
     },
     destroy() {
       events.abort()

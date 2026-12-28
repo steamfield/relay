@@ -357,7 +357,8 @@ export async function measure({ theme, usual, links, mine, spots, slack, isMap, 
 /** Shows a page's figure as a reader with forced colors or a printer gets it. */
 export async function measureFigure({ picture, inParts }) {
   const main = document.querySelector('main')
-  const drawings = [...main.querySelectorAll('.relay-map svg')].filter((svg) => svg.clientWidth)
+  const drawings = [...main.querySelectorAll('.relay-map svg')].filter((svg) =>
+    svg.clientWidth && svg.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
   // With nothing drawn there is nothing to measure, so say so.
   const problems = drawings.length ? [] : [['the drawing', 'it can’t be seen']]
   if (inParts) for (const text of drawings.flatMap((svg) => [...svg.querySelectorAll('[data-node] text')])) {

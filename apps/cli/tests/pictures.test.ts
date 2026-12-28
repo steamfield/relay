@@ -61,7 +61,10 @@ test("the page and the PNG show a theme in its own font, which isn’t installed
     ),
   );
   const args = ["sheet", "-", "--out", "out", "--png", "--theme", "blocks"];
-  const run = await relay(args, { cwd, env, stdin: pie });
+  // The name of another font in the diagram isn't a use of it.
+  const stdin = pie.replace("Late parcel", "Relay Bitter");
+  expect(stdin).not.toBe(pie);
+  const run = await relay(args, { cwd, env, stdin });
   expect(run.code, run.stderr).toBe(0);
   const browser = await findBrowser(env, process.platform);
   if (typeof browser !== "string") throw new Error("This test needs Chrome.");

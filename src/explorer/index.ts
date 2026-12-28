@@ -194,7 +194,7 @@ function connect(
       left: map.scrollLeft,
       top: map.scrollTop,
       width: map.clientWidth,
-      full: isFull(view.figure),
+      full: isFull(view.figure, positions.get(view.path)?.full),
     })
   }
   function moveFocus(returnTo?: string | null) {
