@@ -8,9 +8,12 @@ import { offset } from '../render/prints/offset.js'
 import type { PrintName } from '../theme/look.js'
 
 /** How to load each print. Relay's own is in every page, for a site that changes only its corners or its lines. */
-const printLoaders: Partial<Record<PrintName, () => Promise<Print>>> = {
+const printLoaders: Record<PrintName, () => Promise<Print>> = {
   offset: async () => offset,
   halftone: async () => (await import('../render/prints/halftone.js')).halftone,
+  inline: async () => (await import('../render/prints/inline.js')).inline,
+  outline: async () => (await import('../render/prints/outline.js')).outline,
+  side: async () => (await import('../render/prints/side.js')).side,
 }
 
 /**
@@ -20,7 +23,7 @@ const printLoaders: Partial<Record<PrintName, () => Promise<Print>>> = {
  * @throws {Error} When either doesn't load. Then the page has neither, and a later call tries again.
  */
 export async function loadPrint(name: PrintName, prints: Prints) {
-  const [print, { sizes }] = await Promise.all([printLoaders[name]!(), import('../render/prints/sizes.js')])
+  const [print, { sizes }] = await Promise.all([printLoaders[name](), import('../render/prints/sizes.js')])
   prints.sizes = sizes
   prints.print[name] = print
 }

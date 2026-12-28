@@ -133,14 +133,17 @@ const bad = '```mermaid\nflowchart LR\npage[Page\n%%@relay 1\n%%@view bad "Bad"\
 const args = ["sheet", "-", "--out", "out"];
 
 test.each([
-  ["--theme neon", '"neon" doesn’t work for --theme. Expected "switchboard" | "press".'],
+  [
+    "--theme neon",
+    '"neon" doesn’t work for --theme. Expected "switchboard" | "press" | "blueprint" | "transit" | "blocks".',
+  ],
   ["--mode sepia", '"sepia" doesn’t work for --mode. Expected "light" | "dark".'],
 ])("sheet rejects %s and shows the available choices", async (flags, message) => {
   await expectFailure([...args, ...flags.split(" ")], {
     code: "Usage",
     message,
     repair:
-      "Usage: relay sheet <file> --out <folder> [--png] [--width <px>] [--phone] [--mode light|dark] [--theme switchboard|press] [--json]",
+      "Usage: relay sheet <file> --out <folder> [--png] [--width <px>] [--phone] [--mode light|dark] [--theme switchboard|press|blueprint|transit|blocks] [--json]",
   });
 });
 

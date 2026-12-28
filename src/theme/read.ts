@@ -10,7 +10,7 @@ export function invalidTheme(theme?: unknown) {
   const mode = theme === 'dark' || theme === 'light' || theme === 'auto'
   const unknown = typeof theme === 'string' ? `Unknown theme ${JSON.stringify(theme.slice(0, 80))}.` : 'Expected a theme name.'
   const message = mode ? `The theme option no longer sets ${theme} mode.` : unknown
-  const repair = (mode ? `Set mode to "${theme}". ` : '') + 'Choose ' + Object.keys(themes).join(' or ') + '.'
+  const repair = (mode ? `Set mode to "${theme}". ` : '') + 'Choose one of ' + Object.keys(themes).join(', ') + '.'
   return failure('E_INPUT', message, repair, { location: 'theme' })
 }
 

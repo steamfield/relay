@@ -24,6 +24,45 @@ export const themes = {
       },
     },
   },
+  blueprint: {
+    look: { print: 'inline', corners: 'square', line: 'fine', links: 'fine', paper: 'grid', font: 'system' },
+    colors: {
+      light: {
+        paper: '#ffffff', ink: '#12336b', line: '#3f669f', action: '#b4380c',
+        store: '#7ccbe0', later: '#eaa0d0', gateway: '#8ea2f2',
+      },
+      dark: {
+        paper: '#10305f', ink: '#eef5ff', line: '#a5c1ea', action: '#ffb48a',
+        store: '#1f7f9c', later: '#9a4a86', gateway: '#8ea2f2', done: '#8fe3bf', failed: '#ffb0ad',
+      },
+    },
+  },
+  transit: {
+    look: { print: 'outline', corners: 'soft', line: 'heavy', links: 'track', paper: 'plain', font: 'system' },
+    colors: {
+      light: {
+        paper: '#ffffff', ink: '#16203a', line: '#76829c', action: '#0a5fc2',
+        store: '#10a899', later: '#e0478f', gateway: '#7c6cf0',
+      },
+      dark: {
+        paper: '#121826', ink: '#f1f4fa', line: '#8995ae', action: '#7db8ff',
+        store: '#158478', later: '#a83a70', gateway: '#8d7ef5',
+      },
+    },
+  },
+  blocks: {
+    look: { print: 'side', corners: 'small', line: 'regular', links: 'heavy', paper: 'plain', font: 'rubik' },
+    colors: {
+      light: {
+        paper: '#ffffff', ink: '#1c2333', line: '#5f6b80', action: '#2a52cc',
+        store: '#6fdcc6', later: '#ffa3b8', gateway: '#8f93ff',
+      },
+      dark: {
+        paper: '#161a24', ink: '#f2f4f9', line: '#a0abc0', action: '#a5b9ff',
+        store: '#1c7565', later: '#933f58', gateway: '#8286f2',
+      },
+    },
+  },
 } satisfies Record<string, Theme>
 
 /** The name of a theme. */

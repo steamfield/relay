@@ -3,6 +3,7 @@ import { dark, light } from '../color/ink.js'
 import type { Diagram, Geometry } from '../contract.js'
 import type { Look, PrintName } from '../theme/look.js'
 import type { fit } from './link-room.js'
+import type { grid } from './paper.js'
 import type { onPrint } from './print-ink.js'
 import type { Ground, Print } from './print.js'
 import { offset } from './prints/offset.js'
@@ -19,6 +20,7 @@ export interface Sizes {
   onPrint?: typeof onPrint
   /** Relay's own links are thin enough for every drawing. A theme's may not be. */
   fit?: typeof fit
+  grid?: typeof grid
   corners: Record<Look['corners'], Corners>
   line: Record<Look['line'], Lines>
   links: Record<Look['links'], Links>
@@ -42,7 +44,8 @@ export interface DrawnLook {
   link: Links
   /** A `font-family` that's safe inside a double-quoted attribute. */
   font: string
-  paper: Look['paper']
+  /** Draws the lines of squared paper, when the look has them. */
+  grid?: typeof grid
 }
 
 /** Relay's own numbers, in the bundle of every page. */
@@ -52,7 +55,6 @@ const own: Omit<DrawnLook, 'ground'> = {
   line: { rest: 1.25, current: 1.75, opens: 2, held: 2.3, critical: 3 },
   link: { rest: 1.5, main: 2, active: 2.5, held: 3, turn: 10, head: 1 },
   font: 'system-ui, sans-serif',
-  paper: 'plain',
 }
 
 /**
@@ -79,6 +81,6 @@ export function lookOf(
     line: sizes.line[look.line],
     link: geometry && sizes.fit ? sizes.fit(geometry, link) : link,
     font: sizes.font[look.font],
-    paper: look.paper,
+    grid: look.paper === 'grid' ? sizes.grid : undefined,
   }
 }
