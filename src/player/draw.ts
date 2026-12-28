@@ -57,7 +57,7 @@ export function painter(figure: HTMLElement, stage: HTMLElement, map: HTMLElemen
   const follow = type.follow?.(scene, map)
   const wide = windowFor(scene, scene.layouts.wide)
   const narrow = windowFor(scene, scene.layouts.compact)
-  const theme = figure.dataset.theme === 'dark' ? 'dark' : 'light'
+  const scheme = figure.dataset.mode === 'dark' ? 'dark' : 'light'
   const toggle = document.createElement('button')
   toggle.type = 'button'
   toggle.className = 'relay-scope'
@@ -97,7 +97,7 @@ export function painter(figure: HTMLElement, stage: HTMLElement, map: HTMLElemen
       stage.classList.toggle('relay-tall', !beside && scene.layouts[layout].height > 490)
       if (beside) stage.style.setProperty('--relay-drawing-width', drawingWidth + 'px')
       const template = document.createElement('template')
-      template.innerHTML = drawing(drawings(), scene, visible, layout, theme, figure.id)
+      template.innerHTML = drawing(drawings(), scene, visible, layout, scheme, figure.id)
       const svg = template.content.firstElementChild as SVGSVGElement
       toggle.hidden = !compact
       if (compact) {

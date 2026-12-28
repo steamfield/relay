@@ -16,7 +16,7 @@ export interface ValidationOptions {
 export interface PublishOptions extends ValidationOptions {
   colors?: Colors
   strict?: boolean
-  theme?: 'auto' | 'light' | 'dark'
+  mode?: 'auto' | 'light' | 'dark'
   /** Column width in pixels that the wide drawing is composed for. 1088 by default. */
   width?: number
   signal?: AbortSignal
@@ -40,7 +40,7 @@ export function options(input: unknown, publish = false): Result<CheckedOptions>
     )
       return invalid('Invalid document options.', 'Pass a plain object.')
     const keys = ['instanceId', 'host', 'plain']
-    if (publish) keys.push('colors', 'signal', 'theme', 'strict', 'width')
+    if (publish) keys.push('colors', 'signal', 'mode', 'strict', 'width')
     const copy = Object.create(null)
     for (const key of Reflect.ownKeys(input)) {
       const item = Object.getOwnPropertyDescriptor(input, key)
@@ -51,7 +51,7 @@ export function options(input: unknown, publish = false): Result<CheckedOptions>
         )
       copy[key] = item.value
     }
-    const { instanceId, host, plain, strict, signal, theme, width } = copy
+    const { instanceId, host, plain, strict, signal, mode, width } = copy
     if (
       instanceId !== undefined &&
       (typeof instanceId !== 'string' || !/^[A-Za-z][\w-]{0,89}$/.test(instanceId))
@@ -72,8 +72,8 @@ export function options(input: unknown, publish = false): Result<CheckedOptions>
       // Reject forged objects before scheduling a layout.
       Object.getOwnPropertyDescriptor(AbortSignal.prototype, 'aborted')!.get!.call(signal)
     }
-    if (theme !== undefined && !['dark', 'light', 'auto'].includes(theme))
-      return invalid('Unknown figure theme.', 'Use dark, light or auto.')
+    if (mode !== undefined && !['dark', 'light', 'auto'].includes(mode))
+      return invalid('Unknown figure mode.', 'Use dark, light or auto.')
     if (width !== undefined && (!Number.isInteger(width) || width < 480 || width > 1088))
       return invalid('Invalid column width.', 'Use a whole number of pixels from 480 to 1088.')
     const { colors, ...settings } = copy

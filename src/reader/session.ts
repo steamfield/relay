@@ -17,8 +17,8 @@ import { copyPlace, focusOn } from './place.js'
 import type { Article, ArticleOptions } from './render.js'
 
 export type ReaderOptions = Omit<ArticleOptions, 'signal'> & { worker?: () => Worker }
-/** `theme` and `colors` last for one update. Without them it uses the ones the reader was mounted with. */
-export type Update = Pick<ArticleOptions, 'colors' | 'theme'> & { blockIndex?: number; documentId?: string; path?: string }
+/** `mode` and `colors` last for one update. Without them it uses the ones the reader was mounted with. */
+export type Update = Pick<ArticleOptions, 'colors' | 'mode'> & { blockIndex?: number; documentId?: string; path?: string }
 export interface Reader {
   article(): Article | undefined
   current(index?: number): (Current & { root: PreparedRoot; view: PreparedView }) | undefined
@@ -30,7 +30,7 @@ const readers = new WeakSet<HTMLElement>()
 let serial = 0
 const closed = () => failure('E_LIFECYCLE', 'This reader has been destroyed.', 'Mount a new reader.')
 const invalid = () =>
-  failure('E_INPUT', 'Invalid reader settings.', 'Use a document ID, a view path and a supported theme.')
+  failure('E_INPUT', 'Invalid reader settings.', 'Use a document ID, a view path and a supported mode.')
 
 /** Points a saved view at the same place in a run whose root got another address. */
 const readdressed = <T extends { path: string }>(saved: T, from: string, to: string): T => ({
@@ -45,7 +45,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
   if (typeof HTMLElement === 'undefined' || !(container instanceof HTMLElement)) return invalid()
   if (readers.has(container))
     return failure('E_LIFECYCLE', 'A reader already owns this element.', 'Destroy it before mounting again.')
-  const read = readOptions(input, ['instanceId', 'theme', 'plain', 'colors', 'width', 'worker'])
+  const read = readOptions(input, ['instanceId', 'mode', 'plain', 'colors', 'width', 'worker'])
   if (!read.ok) return read
   const { worker, ...settings } = read.value
   if (worker !== undefined && typeof worker !== 'function') return invalid()
@@ -254,15 +254,15 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
   async function update(markdown: string, update: Update = {}): Promise<Result<Article>> {
     if (dead) return closed()
     const token = ++generation
-    const args = readOptions(update, ['documentId', 'path', 'theme', 'colors', 'blockIndex'])
+    const args = readOptions(update, ['documentId', 'path', 'mode', 'colors', 'blockIndex'])
     if (!args.ok) {
       compiler.stop()
       return args
     }
-    const { documentId: id = 'default', theme = opts.theme, colors, path, blockIndex } = args.value
+    const { documentId: id = 'default', mode = opts.mode, colors, path, blockIndex } = args.value
     if (
       typeof markdown !== 'string' ||
-      (theme !== undefined && !['auto', 'light', 'dark'].includes(theme)) ||
+      (mode !== undefined && !['auto', 'light', 'dark'].includes(mode)) ||
       typeof id !== 'string' ||
       !id ||
       (blockIndex !== undefined && (!Number.isSafeInteger(blockIndex) || blockIndex < 0)) ||
@@ -283,7 +283,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
     const live = () => token === generation
     const result = await compiler.run(
       markdown,
-      { ...opts, theme, palette, swatches, warnings },
+      { ...opts, mode, palette, swatches, warnings },
       article
         ? undefined
         : {
@@ -292,7 +292,7 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
           },
     )
     if (!live()) return obsolete()
-    const replaced = result.ok ? replace(result.value, id, JSON.stringify([theme, palette, swatches]), path, blockIndex) : result
+    const replaced = result.ok ? replace(result.value, id, JSON.stringify([mode, palette, swatches]), path, blockIndex) : result
     if (!replaced.ok && !article) clear()
     return replaced
   }

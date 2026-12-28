@@ -115,10 +115,10 @@ export function write(
   opts: CheckedOptions,
   ties?: Ties,
 ): Result<PreparedRoot> {
-  const { palette, theme } = opts
+  const { palette, mode } = opts
   let html = ''
   for (const view of views) {
-    const drawn = figure(repainted(view.scene).scene, view.id, theme, palette, !!index, ties?.get(view.scene.path))
+    const drawn = figure(repainted(view.scene).scene, view.id, mode, palette, !!index, ties?.get(view.scene.path))
     if (!drawn.ok) return at(view.range, drawn.diagnostics)
     html += drawn.value
   }

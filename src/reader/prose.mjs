@@ -23,7 +23,7 @@ rules.fence = (tokens, i, options, env, renderer) =>
 
 /** Writes the article around the drawings. Its links and notices take the same colors as the drawings. */
 export function prose(doc, roots, diagnostics, settings, pending = false) {
-  const { theme = 'auto', palette } = settings
+  const { mode = 'auto', palette } = settings
   const fences = new Map()
   for (const [index, root] of roots.entries()) {
     for (const [j, view] of root.views.entries()) {
@@ -70,5 +70,5 @@ export function prose(doc, roots, diagnostics, settings, pending = false) {
     )
   }
   const style = palette ? ' style="' + paletteStyle(palette) + '"' : ''
-  return '<article class="relay-article" data-theme="' + theme + '"' + style + '>' + md.render(doc.markdown.replace(/^\uFEFF/, ''), { fences }) + '</article>'
+  return '<article class="relay-article" data-mode="' + mode + '"' + style + '>' + md.render(doc.markdown.replace(/^\uFEFF/, ''), { fences }) + '</article>'
 }

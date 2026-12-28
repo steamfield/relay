@@ -69,7 +69,7 @@ export function transition(
     return cancel
   }
   stage.className = 'relay-camera'
-  stage.dataset.theme = figure.dataset.theme
+  stage.dataset.mode = figure.dataset.mode
   // A standalone figure can supply a palette even when the section has none.
   const paper = modeVariable('light', 'paper')
   if (figure.style.getPropertyValue(paper) && !getComputedStyle(root).getPropertyValue(paper)) {

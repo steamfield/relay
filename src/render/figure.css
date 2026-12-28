@@ -294,10 +294,10 @@
   }
 }
 @media (prefers-color-scheme: dark) {
-  :is(.relay-figure, .relay-camera)[data-theme=auto] svg [data-fill=quiet] {
+  :is(.relay-figure, .relay-camera)[data-mode=auto] svg [data-fill=quiet] {
     fill: var(--own-dark);
   }
-  :is(.relay-figure, .relay-camera)[data-theme=auto] svg [data-stroke=quiet] {
+  :is(.relay-figure, .relay-camera)[data-mode=auto] svg [data-stroke=quiet] {
     stroke: var(--own-dark);
   }
 }

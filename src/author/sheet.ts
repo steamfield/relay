@@ -15,7 +15,7 @@ import { partsIn, summarizeView, type ViewSummary } from './summary.js'
 /** How to draw a sheet. */
 export interface SheetOptions {
   layout?: 'wide' | 'compact'
-  theme?: 'light' | 'dark'
+  mode?: 'light' | 'dark'
   colors?: Colors
   /** The column width, in pixels, that the roots were prepared for. 1088 by default. */
   column?: number
@@ -27,7 +27,7 @@ export interface ViewOptions {
   /** The ID of a step to draw as it looks once it's finished. The still by default. */
   step?: string
   layout?: 'wide' | 'compact'
-  theme?: 'light' | 'dark'
+  mode?: 'light' | 'dark'
 }
 /** One drawing with its legend. Its size is in CSS pixels. */
 export interface Picture {
@@ -55,16 +55,16 @@ interface Drawing {
 type Settings = Required<Omit<SheetOptions, 'colors'>> & { colors?: HostColors; warnings: Diagnostic[] }
 
 function readSheetOptions(input: SheetOptions): Result<Settings> {
-  const read = readOptions(input, ['layout', 'theme', 'column', 'colors'])
+  const read = readOptions(input, ['layout', 'mode', 'column', 'colors'])
   if (!read.ok) return read
-  const { layout = 'wide', theme = 'light', column = DEFAULT_WIDTH } = read.value
-  if (!['wide', 'compact'].includes(layout) || !['light', 'dark'].includes(theme))
-    return failure('E_INPUT', 'Unknown sheet layout or theme.', 'Use wide or compact and light or dark.')
+  const { layout = 'wide', mode = 'light', column = DEFAULT_WIDTH } = read.value
+  if (!['wide', 'compact'].includes(layout) || !['light', 'dark'].includes(mode))
+    return failure('E_INPUT', 'Unknown sheet layout or mode.', 'Use wide or compact and light or dark.')
   const checked = publishOptions({ width: column, colors: read.value.colors }, true)
   if (!checked.ok) return checked
   const { palette, swatches, warnings } = checked.value
   const colors = palette && swatches ? { palette, swatches } : undefined
-  return success({ layout, theme, column, colors, warnings: [...warnings] })
+  return success({ layout, mode, column, colors, warnings: [...warnings] })
 }
 
 /** Whether this is a root of a publication, for callers without type checking. */
@@ -76,12 +76,12 @@ const notPrepared = () =>
   failure('E_INPUT', 'Expected a list of prepared diagrams.', 'Pass the roots of a prepared document.')
 
 function draw(
-  { scene }: PreparedView, { layout, theme, colors, warnings }: Settings, step?: string,
+  { scene }: PreparedView, { layout, mode, colors, warnings }: Settings, step?: string,
 ): Result<Drawing> {
   const ready = forDrawing(scene, colors)
   if (!ready.ok) return ready
   warnings.push(...ready.value.warnings)
-  const svg = still(ready.value.scene, { layout, theme, step }, colors?.palette)
+  const svg = still(ready.value.scene, { layout, mode, step }, colors?.palette)
   if (!svg.ok) return svg
   // Only the renderer knows how much room the legend and the notes took.
   const [, width, height] = /^<svg [^>]*? width="([\d.]+)" height="([\d.]+)"/.exec(svg.value)!
@@ -121,8 +121,8 @@ function page(title: string, { paper, ink }: Ink, styles: string, body: string):
 }
 
 /** A document prepared in a team's colors brings them along. */
-const inkOf = (view: PreparedView | undefined, theme: 'light' | 'dark', colors?: HostColors): Ink =>
-  (colors?.palette ?? view?.scene.palette ?? { light, dark })[theme]
+const inkOf = (view: PreparedView | undefined, mode: 'light' | 'dark', colors?: HostColors): Ink =>
+  (colors?.palette ?? view?.scene.palette ?? { light, dark })[mode]
 
 const pictureOf = (name: string, title: string, ink: Ink, { svg, width, height }: Drawing): Picture => ({
   name,
@@ -167,8 +167,8 @@ export function renderSheet(roots: PreparedRoot[], options: SheetOptions = {}): 
   if (!read.ok) return read
   if (!Array.isArray(roots) || !roots.every(isPrepared))
     return notPrepared()
-  const { layout, theme, column, colors, warnings } = read.value
-  const pageColors = inkOf(roots.flatMap((root) => root.views)[0], theme, colors)
+  const { layout, mode, column, colors, warnings } = read.value
+  const pageColors = inkOf(roots.flatMap((root) => root.views)[0], mode, colors)
 
   const drawings: Drawing[] = []
   for (const view of roots.flatMap((root) => root.views)) {
@@ -220,7 +220,7 @@ function unknownStep({ scene }: PreparedView, step: string | undefined) {
 
 /** Returns a picture of one view of a prepared document, the same size as `renderSheet` gives it. */
 export function drawView(roots: PreparedRoot[], options: ViewOptions = {}): Result<Picture> {
-  const read = readOptions(options, ['view', 'step', 'layout', 'theme'])
+  const read = readOptions(options, ['view', 'step', 'layout', 'mode'])
   if (!read.ok) return read
   const { view, step, ...drawn } = read.value
   const settings = readSheetOptions(drawn)
@@ -233,6 +233,6 @@ export function drawView(roots: PreparedRoot[], options: ViewOptions = {}): Resu
   const drawing = draw(chosen.value, settings.value, step)
   if (!drawing.ok) return drawing
   const summary = summarizeView(chosen.value)
-  const ink = inkOf(chosen.value, settings.value.theme)
+  const ink = inkOf(chosen.value, settings.value.mode)
   return success(pictureOf(pictureNames([summary])[0], summary.title, ink, drawing.value))
 }

@@ -15,7 +15,7 @@ import { stillNames } from './sequence-still.js'
 import { states } from './state.js'
 import { tables } from './tables.js'
 
-export type SvgOptions = { layout?: 'wide' | 'compact'; theme?: 'light' | 'dark'; step?: string; colors?: Colors }
+export type SvgOptions = { layout?: 'wide' | 'compact'; mode?: 'light' | 'dark'; step?: string; colors?: Colors }
 
 /** How to draw every type. */
 export const types: Record<string, Draw> = {
@@ -53,7 +53,7 @@ export function forDrawing(input: Diagram, colors?: HostColors) {
  * Use prepareDocument or renderSheet for color warnings.
  */
 export function renderSvg(input: Diagram, options: SvgOptions = {}): Result<string> {
-  const read = readOptions(options, ['theme', 'step', 'layout', 'colors'])
+  const read = readOptions(options, ['mode', 'step', 'layout', 'colors'])
   if (!read.ok) return read
   const { colors, ...settings } = read.value
   const checked = colors === undefined ? success(undefined) : finish(colors)
@@ -65,18 +65,18 @@ export function renderSvg(input: Diagram, options: SvgOptions = {}): Result<stri
 /** Draw one still with the palette prepared for this export or the whole sheet. */
 export function still(
   input: Diagram,
-  { layout = 'wide', theme = 'light', step }: Omit<SvgOptions, 'colors'>,
+  { layout = 'wide', mode = 'light', step }: Omit<SvgOptions, 'colors'>,
   palette?: Palette,
 ): Result<string> {
-  if ((layout !== 'wide' && layout !== 'compact') || (theme !== 'light' && theme !== 'dark'))
-    return failure('E_INPUT', 'Unknown SVG layout or theme.', 'Use wide or compact and light or dark.')
+  if ((layout !== 'wide' && layout !== 'compact') || (mode !== 'light' && mode !== 'dark'))
+    return failure('E_INPUT', 'Unknown SVG layout or mode.', 'Use wide or compact and light or dark.')
   const scene = validateScene(input)
   if (!scene.ok) return scene
   const view = palette ? { ...scene.value, palette } : scene.value
   const frame = outcome(view, step)
   if (!frame.ok) return frame
   try {
-    return success(drawing(types, stillNames(view, frame.value), frame.value, layout, theme, undefined, descriptionOf(view, frame.value)))
+    return success(drawing(types, stillNames(view, frame.value), frame.value, layout, mode, undefined, descriptionOf(view, frame.value)))
   } catch (cause) {
     return failure('E_PAYLOAD', 'The prepared drawing is inconsistent.', 'Recompile the graph.', { cause })
   }

@@ -117,7 +117,7 @@ export function attach(figure: HTMLElement, options: Internal = {}): Result<Cont
     scripts.length > 1 ||
     figure.querySelectorAll(':scope > .relay-map').length !== 1 ||
     figure.dataset.metrics !== 'system-1' ||
-    !['dark', 'light', 'auto'].includes(figure.dataset.theme ?? '')
+    !['dark', 'light', 'auto'].includes(figure.dataset.mode ?? '')
   )
     return malformed()
   const transcript = caption.querySelector('.relay-transcript')

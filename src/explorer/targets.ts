@@ -52,7 +52,7 @@ export function resolve(root: HTMLElement): Result<Section> {
     const missing = () => bad('Invalid targets in ' + spelledPath(entry.path) + '.')
     if (
       figure.dataset.metrics !== 'system-1' ||
-      !['auto', 'dark', 'light'].includes(figure.dataset.theme ?? '') ||
+      !['auto', 'dark', 'light'].includes(figure.dataset.mode ?? '') ||
       !figure.querySelector(':scope > figcaption') ||
       !map ||
       figure.id !== entry.figureId ||
@@ -115,7 +115,7 @@ export function visibleSvg(map: HTMLElement) {
   )
 }
 
-/** Keep the same native button through player draws, theme switches and container changes. */
+/** Keep the same native button through player draws, mode switches and container changes. */
 export function targets(map: HTMLElement, view: View, views: Views, open: (id: string) => void) {
   const buttons = new Map<string, HTMLButtonElement>()
   for (const { id, inside } of [...view.nodes, ...view.groups]) {

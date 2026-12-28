@@ -20,7 +20,7 @@ import { summary } from './summary.js'
 import { drawing } from './drawing.js'
 import { forDrawing, types } from './svg.js'
 
-export type FigureOptions = { instanceId: string; theme?: 'auto' | 'light' | 'dark'; colors?: Colors }
+export type FigureOptions = { instanceId: string; mode?: 'auto' | 'light' | 'dark'; colors?: Colors }
 
 function sequence(view: Diagram) {
   if (!view.story) return ''
@@ -42,13 +42,13 @@ const inert = (name: 'scene' | 'plan', body: string) =>
 
 /** Emit fully readable HTML. Use prepareDocument or renderSheet for color warnings. */
 export function renderFigure(input: Diagram, options: FigureOptions): Result<string> {
-  const read = readOptions(options, ['theme', 'instanceId', 'colors'])
+  const read = readOptions(options, ['mode', 'instanceId', 'colors'])
   if (!read.ok) return read
-  const { instanceId, theme, colors } = read.value
+  const { instanceId, mode, colors } = read.value
   const checked = colors === undefined ? success(undefined) : finish(colors)
   if (!checked.ok) return checked
   const ready = forDrawing(input, checked.value)
-  return ready.ok ? figure(ready.value.scene, instanceId, theme, checked.value?.palette) : ready
+  return ready.ok ? figure(ready.value.scene, instanceId, mode, checked.value?.palette) : ready
 }
 
 /**
@@ -59,7 +59,7 @@ export function renderFigure(input: Diagram, options: FigureOptions): Result<str
 export function figure(
   input: Diagram,
   id: string,
-  theme: FigureOptions['theme'] = 'auto',
+  mode: FigureOptions['mode'] = 'auto',
   palette?: Palette,
   shared = false,
   ties?: ViewTies,
@@ -70,8 +70,8 @@ export function figure(
       'A page-unique figure ID is required.',
       'Use up to 128 letters, digits, hyphens or underscores starting with a letter.',
     )
-  if (theme !== 'auto' && theme !== 'dark' && theme !== 'light')
-    return failure('E_INPUT', 'Unknown figure theme.', 'Use light, dark or auto.')
+  if (mode !== 'auto' && mode !== 'dark' && mode !== 'light')
+    return failure('E_INPUT', 'Unknown figure mode.', 'Use light, dark or auto.')
   const scene = validateScene(input)
   if (!scene.ok) return scene
   const view = palette ? { ...scene.value, palette } : scene.value
@@ -85,12 +85,12 @@ export function figure(
   try {
     const addresses = addressesOf(ties)
     const { title, record } = describe(view, poster.value)
-    const mode = theme === 'dark' ? 'dark' : 'light'
+    const drawn = mode === 'dark' ? 'dark' : 'light'
     const drawings = (['wide', 'compact'] as const)
       .map((layout) =>
         layout === 'compact' && view.layouts.compact.plan?.sections
-          ? sectioned(view, id, mode, addresses)
-          : drawing({ ...types, gantt: plans(addresses) }, view, poster.value, layout, mode, id))
+          ? sectioned(view, id, drawn, addresses)
+          : drawing({ ...types, gantt: plans(addresses) }, view, poster.value, layout, drawn, id))
       .join('')
     const threshold = Math.ceil(windowFor(view, view.layouts.wide).width / 64) * 64
     const preview = record
@@ -104,7 +104,7 @@ export function figure(
     const region = view.type || view.accessible?.title ? escape(title) : 'System diagram'
     const label = view.picture?.title || view.title || (!record ? title : '')
     return success(
-      `<figure class="relay-figure" id="${id}" data-theme="${theme}" data-metrics="${view.metrics}"${type}${style}>${preview}` +
+      `<figure class="relay-figure" id="${id}" data-mode="${mode}" data-metrics="${view.metrics}"${type}${style}>${preview}` +
         `<div class="relay-map" data-fit="${threshold}" tabindex="0" role="region" aria-label="${region}"${startStyle(view)}>${drawings}</div>` +
         plannedLine(ties?.planned) +
         '<figcaption>' +

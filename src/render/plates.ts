@@ -1,4 +1,4 @@
-/** The inks one drawing uses, for one mode. Each keeps its token, so a page can follow the theme and the team. */
+/** The inks one drawing uses, for one mode. Each keeps its token, so a page can follow the mode and the team. */
 import type { Shade } from '../contract.js'
 import type { Ink, Token } from '../color/ink.js'
 

@@ -74,14 +74,14 @@ function folding(
 export function sectioned(
   view: Diagram,
   id: string,
-  theme: 'light' | 'dark',
+  mode: 'light' | 'dark',
   addresses: TaskAddresses = new Map(),
 ): string {
   const geometry = view.layouts.compact
   const { width, height } = geometry
   const plan = geometry.plan!
   const sections = plan.sections!
-  const plates = platesFor((view.palette ?? { light, dark })[theme], theme)
+  const plates = platesFor((view.palette ?? { light, dark })[mode], mode)
   const p = plates.ordinary
   const frame = (top: number, bottom: number) => ({ x: 0, w: width, top, bottom })
   const loose = view.nodes.filter((task) => !view.groups.some((group) => group.nodes.includes(task.id)))

@@ -73,14 +73,14 @@ export function drawing(
   view: Diagram,
   frame: Frame,
   layout: 'wide' | 'compact',
-  theme: 'light' | 'dark',
+  mode: 'light' | 'dark',
   prefix?: string,
   header = '',
 ) {
   const geometry = view.layouts[layout]
   const content = windowFor(view, geometry)
   const { x, width } = prefix ? content : { x: 0, width: geometry.width }
-  const plates = platesFor((view.palette ?? { light, dark })[theme], theme)
+  const plates = platesFor((view.palette ?? { light, dark })[mode], mode)
   const p = plates.ordinary
   const accessible = prefix
     ? `id="${prefix}:${layout}" aria-hidden="true"`

@@ -30,7 +30,7 @@ function faded(p: Ink, base: Ink, line: string, words: string) {
   return { line: stroke, words: target }
 }
 
-/** Keeps both modes on the mark so changing theme doesn't need another drawing. */
+/** Keeps both modes on the mark so changing mode doesn't need another drawing. */
 export function quietInks(view: Diagram, p: Pens): Quiet {
   const palette = view.palette ?? { light, dark }
   const day = faded(palette.light, light, '#b3bdb8', '#6a7772')
