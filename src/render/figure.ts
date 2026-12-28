@@ -1,5 +1,5 @@
 import type { Colors } from '../color/roles.js'
-import type { ThemeName } from '../theme/index.js'
+import type { Theme } from '../theme/index.js'
 import { drawingOptions, readTheme } from '../theme/read.js'
 import { failure, success, type Diagram, type Result, type ViewTies } from '../contract.js'
 import { paletteStyle } from '../color/variables.js'
@@ -23,7 +23,7 @@ import { summary } from './summary.js'
 import { drawing } from './drawing.js'
 import { forDrawing, types } from './svg.js'
 
-export type FigureOptions = { instanceId: string; mode?: 'auto' | 'light' | 'dark'; theme?: ThemeName; colors?: Colors }
+export type FigureOptions = { instanceId: string; mode?: 'auto' | 'light' | 'dark'; theme?: Theme; colors?: Colors }
 
 function sequence(view: Diagram) {
   if (!view.story) return ''

@@ -9,7 +9,7 @@ import { dark, light, type Ink } from '../color/ink.js'
 import { escape } from '../render/text.js'
 import { forDrawing, still } from '../render/svg.js'
 import { drawingOptions, readTheme } from '../theme/read.js'
-import type { ThemeName } from '../theme/index.js'
+import type { Theme } from '../theme/index.js'
 import { facts, nameOf, totals } from './describe.js'
 import { partsIn, summarizeView, type ViewSummary } from './summary.js'
 
@@ -17,7 +17,7 @@ import { partsIn, summarizeView, type ViewSummary } from './summary.js'
 export interface SheetOptions {
   layout?: 'wide' | 'compact'
   mode?: 'light' | 'dark'
-  theme?: ThemeName
+  theme?: Theme
   colors?: Colors
   /** The column width, in pixels, that the roots were prepared for. 1088 by default. */
   column?: number
@@ -30,7 +30,7 @@ export interface ViewOptions {
   step?: string
   layout?: 'wide' | 'compact'
   mode?: 'light' | 'dark'
-  theme?: ThemeName
+  theme?: Theme
 }
 /** One drawing with its legend. Its size is in CSS pixels. */
 export interface Picture {
