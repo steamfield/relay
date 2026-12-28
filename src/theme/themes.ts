@@ -28,11 +28,11 @@ export const themes = {
     look: { print: 'inline', corners: 'square', line: 'fine', links: 'fine', paper: 'grid', font: 'system' },
     colors: {
       light: {
-        paper: '#ffffff', ink: '#12336b', line: '#3f669f', action: '#b4380c',
+        paper: '#ffffff', ink: '#0e2a65', line: '#3f669f', action: '#b4380c',
         store: '#7ccbe0', later: '#eaa0d0', gateway: '#8ea2f2',
       },
       dark: {
-        paper: '#10305f', ink: '#eef5ff', line: '#a5c1ea', action: '#ffb48a',
+        paper: '#0b2550', ink: '#eef5ff', line: '#a5c1ea', action: '#ffb48a',
         store: '#1f7f9c', later: '#9a4a86', gateway: '#8ea2f2', done: '#8fe3bf', failed: '#ffb0ad',
       },
     },

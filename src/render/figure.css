@@ -269,6 +269,12 @@
     margin-inline: 0 auto;
   }
 }
+/* Squared paper is only for looking at on a screen. */
+@media print, (forced-colors: active) {
+  .relay-grid {
+    display: none;
+  }
+}
 @media print {
   .relay-figure {
     print-color-adjust: exact;

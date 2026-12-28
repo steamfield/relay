@@ -1,5 +1,6 @@
 /** Blueprint's squared paper, extended corners and colored lines inside the shapes they describe. */
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { after, before, test } from 'node:test'
 import { compile } from '@steamfield/relay'
 import { renderSvg } from '@steamfield/relay/render'
@@ -12,6 +13,8 @@ import { checkTheme, linesOnAuthorsGround } from './theme-checks.mjs'
 checkTheme('blueprint', {
   'every word and line can be read against what is behind it': [linesOnAuthorsGround],
 })
+
+const css = readFileSync(new URL('../dist/render/figure.css', import.meta.url), 'utf8')
 
 let browser
 before(async () => { browser = await chromium.launch() })
@@ -89,11 +92,11 @@ test('only square solid outlines run past their corners', async t => {
 
 test('the grid spans wide and compact paper, except in print or forced colors', async t => {
   const page = await show(t, '')
-  for (const [layout, mode, opacity] of [['wide', 'light', 0.08], ['compact', 'dark', 0.09]]) {
+  for (const [layout, mode] of [['wide', 'light'], ['compact', 'dark']]) {
     await page.emulateMedia({ media: 'screen', forcedColors: 'none' })
     const svg = svgOf(jobs, { layout, mode })
     assert.deepEqual([...svg.matchAll(/ id="([^"]+)"/g)].map(m => m[1]), ['relay-title', 'relay-desc'])
-    await page.setContent(svg)
+    await page.setContent(`<style>${css}</style><figure class="relay-figure">${svg}</figure>`)
     const grid = page.locator('path[stroke-dasharray="1 15"]')
     const lines = await grid.evaluateAll(paths => paths.map(path => {
       const { width, height } = path.ownerSVGElement.viewBox.baseVal
@@ -105,7 +108,7 @@ test('the grid spans wide and compact paper, except in print or forced colors', 
     }))
     assert.equal(lines.length, 2, layout)
     near(lines.sort().flatMap(line => line.slice(0, 3)), [0, 0, 0, 1, 0, 0])
-    assert.deepEqual(lines.map(line => Number(line[3])), [opacity, opacity])
+    near(lines.map(line => Number(line[3])), [0.085, 0.085])
     for (const [media, forcedColors, shown] of [['screen', 'none', true], ['print', 'none', false], ['screen', 'active', false]]) {
       await page.emulateMedia({ media, forcedColors })
       assert.deepEqual(await grid.evaluateAll(paths => paths.map(p => !!p.getClientRects().length)), [shown, shown])
