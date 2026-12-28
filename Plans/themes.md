@@ -540,7 +540,7 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/theme/, apps/vscode/, tests/theme-own.test.mjs | contracts | | astra | pending | | a second team style has nothing of Switchboard left in it |
+| a | M | src/theme/, src/color/roles.ts, apps/vscode/, tests/theme-own.test.mjs | contracts | | astra | pending | | a second team style has nothing of Switchboard left in it |
 | b | M | docs/, apps/landing/src/themes/, apps/landing/src/docs/, apps/landing/src/pages/docs/, apps/landing/e2e/themes.spec.ts, tests/docs.test.mjs, tests/guides.test.mjs | contracts, apps/landing/src/colors/start.ts | | opus | pending | | someone can set a theme from the guide alone |
 | c | M | apps/landing/src/sections/hosts/, apps/landing/src/colors/, apps/landing/e2e/hosts.spec.ts, apps/landing/e2e/colors.spec.ts | contracts, apps/landing/src/sections/hosts/Hosts.astro | | astra | pending | | the docs site changes with its diagram |
 | d | S | DESIGN.md, Architecture.md, Product.md, Apps.md, AGENTS.md, README.md, CHANGELOG.md, apps/landing/README.md | contracts | | opus | pending | | no document says something the themes made false |

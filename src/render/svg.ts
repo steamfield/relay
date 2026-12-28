@@ -1,6 +1,6 @@
 import { repainted, type HostColors } from '../color/author.js'
 import type { Colors } from '../color/roles.js'
-import type { ThemeName } from '../theme/index.js'
+import type { Theme } from '../theme/index.js'
 import { drawingOptions, readTheme } from '../theme/read.js'
 import { failure, success, type Diagram, type Result } from '../contract.js'
 import { outcome, type Frame } from '../story/index.js'
@@ -17,7 +17,7 @@ import { stillNames } from './sequence-still.js'
 import { states } from './state.js'
 import { tables } from './tables.js'
 
-export type SvgOptions = { layout?: 'wide' | 'compact'; mode?: 'light' | 'dark'; step?: string; theme?: ThemeName; colors?: Colors }
+export type SvgOptions = { layout?: 'wide' | 'compact'; mode?: 'light' | 'dark'; step?: string; theme?: Theme; colors?: Colors }
 
 /** How to draw every type. */
 export const types: Record<string, Draw> = {

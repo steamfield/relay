@@ -1,6 +1,6 @@
 /** What a caller may set, checked without loading a parser, so a page can check it before it compiles. */
 import type { Colors } from '../color/roles.js'
-import type { Look, ThemeName } from '../theme/index.js'
+import type { Look, Theme } from '../theme/index.js'
 import { invalidTheme, readTheme } from '../theme/read.js'
 import type { Palette } from '../color/ink.js'
 import { failure, freeze, success, type Diagnostic, type Result, type Shade } from '../contract.js'
@@ -16,7 +16,7 @@ export interface ValidationOptions {
   host?: Host
 }
 export interface PublishOptions extends ValidationOptions {
-  theme?: ThemeName
+  theme?: Theme
   colors?: Colors
   strict?: boolean
   mode?: 'auto' | 'light' | 'dark'

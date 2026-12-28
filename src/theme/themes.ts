@@ -3,7 +3,7 @@ import type { Colors } from '../color/roles.js'
 import { switchboard, type Look } from './look.js'
 
 /** `colors` go through the same checks as a team's own. A role a theme leaves out is Relay's. */
-interface Theme {
+interface Preset {
   look: Look
   colors: Pick<Colors, 'light' | 'dark'>
 }
@@ -63,7 +63,7 @@ export const themes = {
       },
     },
   },
-} satisfies Record<string, Theme>
+} satisfies Record<string, Preset>
 
 /** The name of a theme. */
 export type ThemeName = keyof typeof themes
