@@ -618,6 +618,7 @@ Test cases:
 - Lane 4/a landed. Blueprint's ink on light paper and its paper in the dark are darker than in the mock (`#0e2a65`, `#0b2550`), because muted words and an author's line were hard to read. The rules that hide its grid in print and in forced colors are in `figure.css`, so a drawing has no style element that a page's policy could refuse.
 - Lane 4/d merged by hand: `check-lane` takes any change of a `package.json` for a new dependency, and this one only declares the setting `relay.theme`. The two builds in `scripts/web/` copy the fonts beside their pages, and the hint about a mode without colors says whose are in use.
 - Lane 4/b landed. Transit's gray for lines on light paper is darker than in the mock (`#636e88`), and its arrowheads are 1.4 times Relay's, so lifelines on a group and short links can be seen. A cross at the end of a link no longer gets smaller when a theme makes heads larger. Its dotted links have short round dashes, as in every theme, and not the round dots of the brief: they read as dotted, and a rule for one theme isn't worth it.
+- Lane 5/d landed, written from the briefs of lanes 5/a, 5/b and 5/c. At their merges, compare `relay.theme` in `Apps.md` with 5/a, and the paragraph about the Hosts section in `apps/landing/README.md` with 5/c. `docs/publish.md` says `loadPlayers` only loads code for three types, and it also loads a theme's print: for 5/b.
 
 ## Follow-ups
 
