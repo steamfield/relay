@@ -296,6 +296,7 @@ These hold for all four lanes. Switchboard's drawings may not change by a byte t
 
 Demo: `relay sheet Examples/checkout.md --out <folder> --theme press`, and a page with all eleven types in Press, light and dark, wide and phone, playing.
 Scaffold: e129661727c8cf732b3e9e39cea11b8a32cc1408
+Tag: themes-phase-3
 Depends on: phase 2
 
 The scaffold brings what all four lanes need:
