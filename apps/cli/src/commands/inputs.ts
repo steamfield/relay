@@ -2,6 +2,7 @@
 
 import { Effect } from "effect";
 import { Argument, CliError, Flag } from "effect/cli";
+import { themeNames, themesInWords } from "../core/themes";
 
 export const file = Argument.String("file").pipe(
   Argument.withDescription("A Markdown file, or - to read stdin"),
@@ -18,9 +19,9 @@ export const wholeNumber = (name: string, from: number, to: number, expected: st
   );
 
 /** The look of the diagrams in a sheet or preview. */
-export const theme = Flag.Literals("theme", ["switchboard", "press"]).pipe(
+export const theme = Flag.Literals("theme", themeNames).pipe(
   Flag.withDefault("switchboard" as const),
-  Flag.withDescription("Draw in Switchboard (the default) or Press"),
+  Flag.withDescription(themesInWords),
 );
 
 /** The width, in pixels, that a site gives a diagram. */
