@@ -15,7 +15,7 @@ export const hosts: readonly Host[] = [
     id: "docs",
     name: "Docs site",
     keeps:
-      "The steps play, Payments opens to show what is inside it, and the diagram can use your site’s colors.",
+      "Pick a theme and colors for the manual and its diagram. Play the steps or open Payments to see how a charge is retried.",
   },
   {
     id: "editor",

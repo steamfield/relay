@@ -1,37 +1,67 @@
-/** Puts the palette the reader or the demo picks on the docs site's diagram. */
-import { palettes } from "../../colors/palettes";
-import { recolor } from "../../colors/variables";
+/** Keeps the manual and its diagram in the same theme and palette. */
+import type { MountedDiagram } from "../../demo/mount";
 import { find } from "../../dom/find";
-import { followSwitch } from "../../dom/follow-switch";
 
-/** The name of the picker in the docs site. */
-export const PICKER = "docs-colors";
+const first = { theme: "switchboard", palette: "blue" };
+type Choice = typeof first;
 
-/** The palette the site itself is in, which its diagram is published with. */
-export const sitePalette = palettes.blue;
+function pickerFor(site: HTMLElement, mounted: Promise<MountedDiagram | null>) {
+  const opening = { html: find(site, "[data-relay-root]").outerHTML, style: site.style.cssText };
+  const status = find(site, '[role="status"]');
+  const button = (value: string) => find<HTMLInputElement>(site, `[data-choice][value="${value}"]`);
+  let shown = first;
+  let turn = 0;
 
-const choiceOf = (site: ParentNode, id: string) =>
-  find<HTMLInputElement>(site, `[data-switch="${PICKER}"] [value="${id}"]`);
+  function check({ theme, palette }: Choice) {
+    button(theme).checked = true;
+    button(palette).checked = true;
+  }
 
-/**
- * Connects the picker in `site`. Only variables change, so a story goes on playing, and its controls
- * and an opened part change with the drawing.
- * @throws {Error} When the site has no picker or no diagram.
- */
-export function startPalettes(site: HTMLElement): void {
-  const diagram = find(site, "[data-relay-root]");
-  followSwitch(site, PICKER, (id) => recolor(diagram, choiceOf(site, id).dataset.variables ?? ""));
+  async function pick(choice: Choice) {
+    const current = ++turn;
+    status.textContent = "";
+    const { theme, palette } = choice;
+    if (theme === shown.theme && palette === shown.palette) return true;
+    try {
+      const { drawing, replace } = await import("./redraw");
+      const initial = theme === first.theme && palette === first.palette;
+      const file = button(theme).dataset.file;
+      if (!file) throw new Error(`No drawing for ${theme}.`);
+      const next = await drawing(initial ? "" : file, palette, opening);
+      const live = await mounted;
+      if (!live || current !== turn) return false;
+      replace(live, next.root);
+      site.style.cssText = next.style;
+      shown = choice;
+    } catch {
+      if (current !== turn) return false;
+      status.textContent = "Couldn’t load that drawing. Try again.";
+    }
+    check(shown);
+    return true;
+  }
+
+  return { button, check, pick, cancel: () => turn++, reset: () => pick(first) };
 }
 
-/** Picks a palette without the reader. Its button is what the pointer goes to first. */
-export function paletteButton(site: ParentNode, id: string): { button: Element; pick: () => void } {
-  const choice = choiceOf(site, id);
-  return {
-    button: choice.closest("label") ?? choice,
-    pick() {
-      choice.checked = true;
-      // A click from a script brings a trusted `input` event, which the demo would take for the reader's.
-      choice.dispatchEvent(new Event("change"));
-    },
-  };
+/**
+ * Connects the two pickers and gives the demo the same choices as the reader.
+ * @throws {Error} When the manual is missing its diagram or controls.
+ */
+export function startPalettes(site: HTMLElement, mounted: Promise<MountedDiagram | null>) {
+  const picker = pickerFor(site, mounted);
+  picker.check(first);
+  for (const group of site.querySelectorAll("[data-switch]")) {
+    group.classList.remove("invisible");
+    group.addEventListener("change", () => {
+      const theme = find<HTMLInputElement>(site, '[name="docs-theme"]:checked').value;
+      const palette = group.matches('[data-switch="docs-theme"]')
+        ? "relay"
+        : find<HTMLInputElement>(group, ":checked").value;
+      const choice = { theme, palette };
+      picker.check(choice);
+      picker.pick(choice);
+    });
+  }
+  return picker;
 }

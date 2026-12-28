@@ -1,8 +1,7 @@
 ---
 /**
- * The ready palettes as a row of choices, each with a sample of its colors. Every choice carries the
- * variables that put its palette on a drawing. It holds its place, out of sight, until `followSwitch`
- * connects it. Without scripts it isn't there.
+ * The ready palettes as a row of choices, each with a sample of its colors. In the guide each carries the
+ * variables that put its palette on a drawing. Without scripts there is no picker.
  */
 import { type Palette, palettes } from "./palettes";
 import { publishedVariables } from "./published-variables";
@@ -15,16 +14,20 @@ interface Props {
   chosen: Palette["id"];
   /** Keeps them two to a row, for a column too narrow for all four. */
   inPairs?: boolean;
+  /** In the manual a theme supplies its own sample and complete drawings. */
+  themed?: boolean;
 }
-const { name, chosen, inPairs = false } = Astro.props;
+const { name, chosen, inPairs = false, themed = false } = Astro.props;
 
 const sampled = ["store", "later", "action"] as const;
 const choices = await Promise.all(
   Object.values(palettes).map(async (palette) => {
-    const variables = await publishedVariables(palette);
-    const samples = sampled.map(
-      (role) =>
-        `light-dark(${colorOf(variables, "light", role)}, ${colorOf(variables, "dark", role)})`,
+    const variables =
+      themed && palette.id === "relay" ? undefined : await publishedVariables(palette);
+    const samples = sampled.map((role) =>
+      !variables
+        ? `var(--sample-${role})`
+        : `light-dark(${colorOf(variables, "light", role)}, ${colorOf(variables, "dark", role)})`,
     );
     return { ...palette, variables, samples };
   }),
@@ -33,16 +36,28 @@ const choices = await Promise.all(
 
 <fieldset data-switch={name} class="invisible hidden scripted:block">
   <legend class="sr-only">Colors of the diagram</legend>
-  <div class:list={["grid grid-cols-2 gap-3", !inPairs && "sm:flex sm:flex-wrap"]}>
+  <div
+    class:list={[
+      "grid grid-cols-2 gap-3",
+      !inPairs && !themed && "sm:flex sm:flex-wrap",
+      themed && "grid-cols-[1fr_auto] sm:flex sm:[&_label]:flex-auto",
+    ]}
+  >
     {choices.map(({ id, name: label, variables, samples }) => (
-      <label class="border-relay-stroke bg-relay-paper text-relay-ink rounded-part has-checked:plate-action/4 relative flex h-11 cursor-pointer items-center gap-x-2.5 border px-3 text-label font-semibold whitespace-nowrap">
+      <label
+        class:list={[
+          "border-relay-stroke bg-relay-paper text-relay-ink rounded-part has-checked:plate-action/4 relative flex h-11 cursor-pointer items-center gap-x-2.5 border px-3 text-label font-semibold whitespace-nowrap",
+          themed &&
+            "max-[370px]:h-14 max-[370px]:flex-col max-[370px]:justify-center max-md:gap-1 max-md:px-2 max-md:text-sm",
+        ]}
+      >
         <input
           type="radio"
           name={name}
           value={id}
           checked={id === chosen}
           data-choice
-          data-variables={variables}
+          data-variables={themed ? undefined : variables}
           class="rounded-part absolute inset-0 cursor-pointer appearance-none"
         />
         <span aria-hidden="true" class="flex">
@@ -53,7 +68,7 @@ const choices = await Promise.all(
             />
           ))}
         </span>
-        {label}
+        {themed && id === "relay" ? "The theme’s own" : label}
       </label>
     ))}
   </div>
