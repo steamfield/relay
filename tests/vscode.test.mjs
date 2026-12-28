@@ -87,8 +87,8 @@ test(
     await exportCommand()
     await panel.receive({ ...retry, ticket: rendered.ticket })
     assert.deepEqual(editor.outputs, [
-      ['chosen.svg', renderSvg(article.roots[0].views[2].scene, { theme: 'light', step: 'attempt' }).value],
-      ['chosen.svg', renderSvg(article.roots[0].views[0].scene, { theme: 'light' }).value],
+      ['chosen.svg', renderSvg(article.roots[0].views[2].scene, { mode: 'light', step: 'attempt' }).value],
+      ['chosen.svg', renderSvg(article.roots[0].views[0].scene, { mode: 'light' }).value],
     ])
     assert.deepEqual(editor.dialogs, [
       'Export shop.payments.retry · attempt · light · wide?',

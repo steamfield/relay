@@ -26,7 +26,7 @@ async function withColors(colors, draw) {
 }
 
 /** Keep unsupported Mermaid types beside their source, out of the editor's Problems list. */
-function previewHtml({ document, roots, diagnostics, html }, theme) {
+function previewHtml({ document, roots, diagnostics, html }, mode) {
   const notes = []
   for (const [index, block] of document.blocks.entries()) {
     if (block.disposition !== 'preserve') continue
@@ -36,7 +36,7 @@ function previewHtml({ document, roots, diagnostics, html }, theme) {
   }
   if (!notes.length) return html
   const palette = roots[0]?.views[0].scene.palette
-  return prose(document, roots, [...diagnostics, ...notes], { theme, palette })
+  return prose(document, roots, [...diagnostics, ...notes], { mode, palette })
 }
 
 async function problems({ text, width }) {
@@ -45,13 +45,13 @@ async function problems({ text, width }) {
   return { findings: prepared.diagnostics.map(({ cause, ...item }) => item) }
 }
 
-async function preview({ text, theme, width, colors }) {
+async function preview({ text, mode, width, colors }) {
   const { result, warnings } = await withColors(colors, (colors) =>
-    renderMarkdown(text, { ...reading, theme, width, colors }),
+    renderMarkdown(text, { ...reading, mode, width, colors }),
   )
   if (!result.ok) return { findings: result.diagnostics.map(({ cause, ...item }) => item) }
   const { roots, report, document } = result.value
-  const html = previewHtml(result.value, theme)
+  const html = previewHtml(result.value, mode)
   const views = roots.map((root) =>
     root.views.map(({ range, scene }) => {
       const parsed = document.roots.flatMap((r) => r.views).find((v) => v.range.start === range.start)
@@ -61,15 +61,15 @@ async function preview({ text, theme, width, colors }) {
   return { html, views, findings: [...warnings, ...report.diagnostics.map(named)] }
 }
 
-async function sheet({ text, theme, width, colors }) {
-  const result = await renderMarkdown(text, { ...reading, theme, width })
+async function sheet({ text, mode, width, colors }) {
+  const result = await renderMarkdown(text, { ...reading, mode, width })
   if (!result.ok) return refusal(result.diagnostics[0])
   const { roots, report } = result.value
   const findings = report.diagnostics
   // With nothing drawn, the page would say the document has no diagrams, which is false if one is broken.
   if (!roots.length && findings.length) return { findings }
   const { result: page, warnings } = await withColors(colors, (colors) =>
-    renderSheet(roots, { theme, column: width, colors }),
+    renderSheet(roots, { mode, column: width, colors }),
   )
   if (!page.ok) return refusal(page.diagnostics[0])
   return { page: page.value.html, findings: [...warnings, ...page.value.warnings.map(named), ...findings] }

@@ -105,11 +105,11 @@ function withColor(colors: Colors, mode: Mode, role: Field, value: string): Colo
 type Actions = {
   copy: (text: string) => void
   redraw: () => void
-  changeTheme: () => void
+  changeMode: () => void
 }
 
 /** Bind the Colors panel to the same light or dark mode as the preview. */
-export function mountColors(panel: HTMLElement, mode: Mode, { copy, redraw, changeTheme }: Actions) {
+export function mountColors(panel: HTMLElement, mode: Mode, { copy, redraw, changeMode }: Actions) {
   panel.innerHTML = `
     <div class="pg-bar">
       <div role="group" aria-label="Preview colors">
@@ -182,7 +182,7 @@ export function mountColors(panel: HTMLElement, mode: Mode, { copy, redraw, chan
 
   for (const button of [day, night]) {
     button.onclick = () => {
-      if (button.value !== mode) changeTheme()
+      if (button.value !== mode) changeMode()
     }
   }
   copyOptions.onclick = () => copy('colors: ' + JSON.stringify(colors, null, 2))
@@ -209,7 +209,7 @@ export function mountColors(panel: HTMLElement, mode: Mode, { copy, redraw, chan
     get colors() {
       return colors
     },
-    setTheme(next: Mode) {
+    setMode(next: Mode) {
       mode = next
       show(true)
     },

@@ -411,6 +411,6 @@ test('opening another document during the first compiler load skips the earlier 
   hold.resolve()
   await page.getByText('Shop.md', { exact: true }).waitFor()
   await page.locator('#notice').waitFor({ state: 'hidden' })
-  assert.equal(await page.locator('#article figure').first().getAttribute('data-theme'), 'dark')
+  assert.equal(await page.locator('#article figure').first().getAttribute('data-mode'), 'dark')
   assert.deepEqual(workers, ['/relay/worker.js'])
 })

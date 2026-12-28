@@ -12,7 +12,7 @@ export interface Asked {
   step?: string | undefined;
   width: number;
   layout: "wide" | "phone";
-  theme: "light" | "dark";
+  mode: "light" | "dark";
 }
 export interface Painter {
   /** @throws {NoPicture} When there's no browser or it stopped. */
@@ -52,7 +52,7 @@ export async function draw(
   { paint, playgroundUrl }: Painter,
   signal: AbortSignal,
 ): Promise<Answer> {
-  const { markdown, view, step, width, theme } = asked;
+  const { markdown, view, step, width, mode } = asked;
   const document = accepted(await prepareDocument(markdown, { width, plain: "warn" }));
   const summary = summarize(document);
   const findings = describe("document", summary);
@@ -61,7 +61,7 @@ export async function draw(
     ...(view !== undefined && { view }),
     ...(step !== undefined && { step }),
     layout,
-    theme,
+    mode,
   });
   if (!drawing.ok && (!summary.valid || !document.roots.length)) {
     // An error may be why the view or step is missing, so the model needs the findings.

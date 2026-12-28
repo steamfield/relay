@@ -236,9 +236,9 @@ test('a plan leads to the part it changes in another diagram, also after an edit
 
 test('the drawings follow the editor’s theme', async (t) => {
   const { page } = await preview(t, plain)
-  await page.locator('figure[data-theme=light]').waitFor()
+  await page.locator('figure[data-mode=light]').waitFor()
   await page.evaluate(() => (document.body.dataset.vscodeThemeKind = 'vscode-high-contrast'))
-  await page.locator('figure[data-theme=dark]').waitFor()
+  await page.locator('figure[data-mode=dark]').waitFor()
 })
 
 test('a setting gives the diagrams back to VS Code, and changing one redraws the preview', (t) => {

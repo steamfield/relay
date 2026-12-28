@@ -141,7 +141,7 @@ test("draw_diagram paints the requested phone step by line and links to both dia
     view: "line 12",
     step: "send",
     layout: "phone",
-    theme: "dark",
+    mode: "dark",
   });
   expect(shots).toEqual([
     {
@@ -252,6 +252,7 @@ test.each([
   ["read_guide", { topic: "other" }],
   ["check_diagram", { markdown: shop, width: 479 }],
   ["draw_diagram", { markdown: shop, layout: "compact" }],
+  ["draw_diagram", { markdown: shop, theme: "dark" }],
   ["rename_part", { markdown: shop, part: "shop.A", new_id: "C", line: 0 }],
 ] as const)("%s rejects invalid arguments before running", async (name, args) => {
   const { client, records } = await connect();

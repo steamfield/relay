@@ -124,7 +124,7 @@ function navigation(reader, doc, stage, edit) {
   return () => refresh.forEach((refreshOne) => refreshOne())
 }
 
-export function mountRead({ worker, beginEdit, notify, theme }) {
+export function mountRead({ worker, beginEdit, notify, mode }) {
   let session
   let operation = 0
   let candidate
@@ -223,10 +223,10 @@ export function mountRead({ worker, beginEdit, notify, theme }) {
     stage.addEventListener('relay-progress', appear)
     let result, style
     do {
-      style = theme()
-      result = await reader.update(markdown, { documentId, theme: style })
+      style = mode()
+      result = await reader.update(markdown, { documentId, mode: style })
       if (!live()) return false
-    } while (result.ok && style !== theme())
+    } while (result.ok && style !== mode())
     if (!result.ok) {
       const { message, repair } = result.diagnostics[0]
       if (shown()) {
@@ -237,7 +237,7 @@ export function mountRead({ worker, beginEdit, notify, theme }) {
         get('filename').textContent = ''
         if (prior) {
           display(prior.reader.article())
-          await setTheme()
+          await setMode()
         }
       } else {
         candidate = undefined
@@ -252,7 +252,7 @@ export function mountRead({ worker, beginEdit, notify, theme }) {
     if (turn === operation) notify('')
     return true
   }
-  async function setTheme() {
+  async function setMode() {
     if (session?.document && !busy) await update(session.document.markdown, false)
   }
 
@@ -260,7 +260,7 @@ export function mountRead({ worker, beginEdit, notify, theme }) {
     const target = session
     busy = true
     try {
-      const result = await session.reader.update(markdown, { documentId: session.documentId, theme: theme() })
+      const result = await session.reader.update(markdown, { documentId: session.documentId, mode: mode() })
       // An open that was already running can replace this document meanwhile.
       if (session !== target) return false
       if (!result.ok) {
@@ -287,7 +287,7 @@ export function mountRead({ worker, beginEdit, notify, theme }) {
     cancelOpen,
     active: () => !!session,
     dirty: () => !!session?.dirty,
-    setTheme,
+    setMode,
     async apply(request, proposed) {
       if (busy || !matchesEdit(session, request, proposed)) {
         notify('This document changed. Return to Read and reopen the diagram before applying changes.', true)

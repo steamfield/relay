@@ -98,10 +98,10 @@ function settle() {
     .forEach((start) => start())
 }
 
-const theme = () => (/^vscode-(high-contrast-)?light$/.test(document.body.dataset.vscodeThemeKind) ? 'light' : 'dark')
+const mode = () => (/^vscode-(high-contrast-)?light$/.test(document.body.dataset.vscodeThemeKind) ? 'light' : 'dark')
 
 async function render({ text, width, colors }, signal) {
-  const options = { instanceId: 'relay-preview', plain: 'warn', theme: theme(), width, signal }
+  const options = { instanceId: 'relay-preview', plain: 'warn', mode: mode(), width, signal }
   const result = await renderMarkdown(text, { ...options, colors })
   // The side preview explains a color that can't be used. The document can still be drawn in Relay's.
   if (!result.ok && result.diagnostics[0].location?.startsWith('colors')) return renderMarkdown(text, options)
@@ -165,7 +165,7 @@ async function draw() {
   const data = document.querySelector('[data-relay-document]:has(+ [data-relay-fence])')?.dataset.relayDocument
   if (!data) return
   const request = JSON.parse(data)
-  const key = JSON.stringify([request.key, request.width, request.colors, theme()])
+  const key = JSON.stringify([request.key, request.width, request.colors, mode()])
   // A notice names lines, so any edit can make it wrong.
   const current = key === drawn.key && (!drawn.notices || request.text === drawn.text)
   if (current && shown.every(({ live, stale }) => live && !stale)) return
