@@ -52,9 +52,6 @@ const own: Omit<DrawnLook, 'ground'> = {
   paper: 'plain',
 }
 
-/** Relay's default for callers that only supply the colors. */
-export const defaultLook: DrawnLook = { ...own, ground: { palette: { light, dark }, mode: 'light' } }
-
 /**
  * Returns what a view is drawn with.
  *

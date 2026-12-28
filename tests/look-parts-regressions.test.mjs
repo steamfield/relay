@@ -25,6 +25,17 @@ test('a flowchart link stops at its enlarged circle within the twelve pixels bef
   assert.equal(9 * Number(scale), 12)
 })
 
+test('dotted lines stay dotted at every weight, on the map and in the key', async () => {
+  const markdown = fence('flowchart LR\n  a[Shop] -.-> b@{ shape: das, label: "Orders" } ==> c[Bank]')
+  const [view] = await scenesOf(markdown)
+  for (const links of ['fine', 'regular', 'heavy', 'track']) {
+    const dotted = [...drawn(view, 'wide', { links }).matchAll(/stroke-width="([\d.]+)" +stroke-dasharray="4 ([\d.]+)"/g)]
+    assert.equal(dotted.length, 2)
+    // Each round cap takes half the weight of the line.
+    for (const [text, weight, gap] of dotted) assert.ok(gap - weight >= 1.99, text)
+  }
+})
+
 test('a heavier note carries the same weight around its fold', async () => {
   const [view] = await scenesOf(fence('flowchart LR\n  n@{ shape: note, label: "Kept a year" }'))
   const note = drawn(view, 'wide', { line: 'heavy' }).split('data-node="n"')[1].split('<text')[0]

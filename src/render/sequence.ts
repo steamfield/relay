@@ -1,7 +1,7 @@
 /** Draws the participants and the messages between their lifelines in a sequence. */
 import { insideText, type State } from '../contract.js'
 import type { Box, Diagram, Edge, Geometry, LinkEnd, Moment, Part, Point, Route, SequenceItem } from '../contract.js'
-import { messageLine, sheet } from '../outline.js'
+import { messageLine, reach, sheet } from '../outline.js'
 import { momentOf } from '../story/moment.js'
 import type { Draw } from './drawing.js'
 import { gap, messageHead, plainEnds } from './ends.js'
@@ -9,10 +9,9 @@ import { glyphs, marks } from './glyphs.js'
 import { escape, text } from './text.js'
 import { boxEntries } from './sequence-key.js'
 import { job } from '../color/jobs.js'
-import { offset } from './grounds.js'
 import { hatching, plate, surfaceOf } from './parts.js'
 import { fill, stroke, type Color, type Plates, type Surface } from './plates.js'
-import { deferred, path } from './routes.js'
+import { deferred, dotted, path } from './routes.js'
 import { blocks, boxes, crosses, halo } from './sequence-blocks.js'
 import { quietInks, stateLabels, type Quiet } from './sequence-states.js'
 
@@ -20,35 +19,39 @@ import { quietInks, stateLabels, type Quiet } from './sequence-states.js'
 const centralRadius = 4.5
 /** Room for the cross where a line ends, so the mark of the message beside it can be seen. */
 const crossRoom = 10
+/** The dot where a message without a mark starts. */
+const startRadius = 2.75
+/** A message to its own sender leaves this much before its first turn. A mark that is longer already never grows. */
+const mostMark = 12
 
 function smallOutline(n: Part, { w, h }: Box, p: Surface, plates: Plates) {
-  const dash = n.outside ? ' stroke-dasharray="5 4"' : ''
-  const line = `${stroke(n.outside ? p.muted : p.stroke)} stroke-width="${n.inside ? 2 : 1.25}"${dash}`
+  const { print, ground, corner, line } = plates.look
+  const dash = n.outside ? '5 4' : undefined
+  const outline = { color: n.outside ? p.muted : p.stroke, weight: n.inside ? line.opens : line.rest, dash }
   const face = n.outside ? p.outside : p.face
   const color = p === plates.waiting ? undefined : job(n)
   const drum = n.shape === 'cylinder'
-  const tag = drum ? 'path' : 'rect'
   const back = n.shape === 'stacked' ? 2 * sheet : 0
   const shape = drum
     ? `d="M0 6C0 -2 ${w} -2 ${w} 6V${h - 6}c0 8 -${w} 8 -${w} 0Z"`
-    : `width="${w - back}" height="${h - back}" rx="4"`
-  const outline = color
-    ? offset(tag, shape, 5, plates.ordinary[color], face, line, true)
-    : `<${tag} class="face" ${shape} ${fill(face)} ${line}/>`
-  const front = n.kind === 'external' && !drum ? outline + hatching(w - back, h - back, p.hatch) : outline
-  if (drum) return front + `<path d="M0 6c0 8 ${w} 8 ${w} 0" fill="none" ${line}/>`
+    : `width="${w - back}" height="${h - back}" rx="${corner.part}"`
+  const front = print.draw({
+    tag: drum ? 'path' : 'rect', geometry: shape, box: { x: 0, y: 0, w: w - back, h: h - back },
+    size: 'small', by: 5, color: color && plates.ordinary[color], face, line: outline, edge: true,
+    inner: drum ? { kind: 'lid', tag: 'path', geometry: `d="M0 6c0 8 ${w} 8 ${w} 0"`, dashed: true } : undefined,
+  }, ground) + (n.kind === 'external' && !drum ? hatching(w - back, h - back, p.hatch) : '')
   if (!back) return front
-  const behind = [back, sheet].map((x) =>
-    `<rect x="${x}" y="${back - x}" ${shape} ${fill(face)} ${line}/>`,
-  )
+  const look = `${fill(face)} ${stroke(outline.color)} stroke-width="${outline.weight}"` +
+    (dash ? ` stroke-dasharray="${dash}"` : '')
+  const behind = [back, sheet].map((x) => `<rect x="${x}" y="${back - x}" ${shape} ${look}/>`)
   return behind.join('') + `<g transform="translate(0 ${back})">${front}</g>`
 }
 
 /** A small name has no line for its state, so the state's mark sits on its lower edge. */
-function badge(state: State, { w, h }: Box, p: Surface) {
+function badge(state: State, { w, h }: Box, p: Surface, weight: number) {
   const filled = state === 'waiting' || state === 'running'
   return (
-    `<circle cx="${w - 13}" cy="${h}" r="8.5" ${fill(p.face)} ${stroke(p.stroke)} stroke-width="1.25"/>` +
+    `<circle cx="${w - 13}" cy="${h}" r="8.5" ${fill(p.face)} ${stroke(p.stroke)} stroke-width="${weight}"/>` +
     `<path transform="translate(${w - 17.8} ${h - 4.8}) scale(.8)" d="${marks[state]}" ` +
     `${filled ? fill(p.ink) : `fill="none" ${stroke(p.ink)} stroke-width="1.8"`}/>`
   )
@@ -69,7 +72,7 @@ function small(n: Part, box: Box, state: State, plates: Plates) {
   for (const [i, line] of lines.entries())
     body += text(line, beside ? 27 : 9, titleY + i * messageLine, n.outside ? p.muted : p.ink, 650)
   if (n.inside) body += text(insideText(n.inside), 9, h - 10, p.action, 650)
-  if (state !== 'idle') body += badge(state, box, p)
+  if (state !== 'idle') body += badge(state, box, p, plates.look.line.rest)
   return `<g data-node="${escape(n.id)}" data-state="${state}" transform="translate(${x} ${y})">${body}</g>`
 }
 
@@ -97,26 +100,31 @@ function participants(view: Diagram, geometry: Geometry, moment: Moment, plates:
 
 type Central = Extract<SequenceItem, { type: 'message' }>['central']
 
+/** How much a mark grows with the lines of the theme. A mark is drawn 1 px longer than `reach` says. */
+const markScale = (end: LinkEnd, head: number) => Math.min(head, Math.max(1, mostMark / (reach[end] + 1)))
+
 /** Moves a mark back along its message, which leaves a participant sideways. */
 function back(at: Point, before: Point, distance: number): Point {
   return { x: at.x + Math.sign(before.x - at.x) * distance, y: at.y }
 }
 
-function messageInk(view: Diagram, edge: Edge, moment: Moment, p: Plates['ordinary'], quiet?: Quiet) {
-  if (quiet) return { ...quiet, width: 1.25, weight: 600, number: quiet.words, skipped: true }
+function messageInk(view: Diagram, edge: Edge, moment: Moment, { ordinary: p, look }: Plates, quiet?: Quiet) {
+  const { rest, active } = look.link
+  // What didn't play is a little finer than what did.
+  if (quiet) return { ...quiet, width: rest - 0.25, weight: 600, number: quiet.words, skipped: true }
   if (moment?.current.includes(edge.id))
-    return { line: p.action, width: 2.5, words: p.action, weight: 700, number: p.action, skipped: false }
+    return { line: p.action, width: active, words: p.action, weight: 700, number: p.action, skipped: false }
   if (moment && !moment.past.includes(edge.id))
-    return { line: p.line, width: 1.5, words: p.muted, weight: 600, number: p.muted, skipped: false }
+    return { line: p.line, width: rest, words: p.muted, weight: 600, number: p.muted, skipped: false }
   const line = deferred(view, edge) ? p.laterLine : p.stroke
-  return { line, width: 1.5, words: p.heading, weight: 600, number: p.muted, skipped: false }
+  return { line, width: rest, words: p.heading, weight: 600, number: p.muted, skipped: false }
 }
 
 function message(
   { line: color, width, skipped }: ReturnType<typeof messageInk>,
   edge: Edge,
   { points }: Route,
-  p: Plates['ordinary'],
+  { ordinary: p, look: { link } }: Plates,
   central: Central,
   crossed: (part: string, at: Point) => boolean,
 ) {
@@ -124,23 +132,27 @@ function message(
   const first = points[0]
   const last = points.at(-1)!
   const circled = { from: central === 'from' || central === 'both', to: central === 'to' || central === 'both' }
+  const radius = centralRadius * link.head
   const room = (end: 'from' | 'to', at: Point) =>
-    crossed(edge[end], at) ? crossRoom : circled[end] ? centralRadius : 0
+    crossed(edge[end], at) ? crossRoom : circled[end] ? radius : 0
   const [before, after] = [room('from', first), room('to', last)]
-  const dash = edge.style === 'dotted' ? ' stroke-dasharray="4 5" stroke-linecap="round"' : ''
-  const reach = (end: LinkEnd) => (end === 'arrow' ? 7 : gap[end])
-  const d = path(points, before + reach(from), after + reach(to), 6)
+  const dash = edge.style === 'dotted' ? ' ' + dotted(width) : ''
+  const taken = (end: LinkEnd) => (end === 'arrow' ? 7 : gap[end]) * markScale(end, link.head)
+  const head = (end: LinkEnd, at: Point, next: Point) =>
+    messageHead(end, at, next, color, p.paper, markScale(end, link.head))
+  // The loop of a message to its own sender is 22 px high, so it turns tighter than other links.
+  const d = path(points, before + taken(from), after + taken(to), (link.turn * 3) / 5)
   const key = escape(edge.id)
   const circle = ({ x, y }: Point, r: number, look: string) => `<circle cx="${x}" cy="${y}" r="${r}" ${look}/>`
-  const ring = `${fill(p.face)} ${stroke(color)} stroke-width="1.5"`
+  const ring = `${fill(p.face)} ${stroke(color)} stroke-width="${link.rest}"`
   return (
     `<g data-route="${key}"><path d="${d}" fill="none" ${stroke(color)} stroke-width="${width}"${dash}/></g>` +
     `<g data-terminal="${key}" data-outcome="rest">` +
-    (from === 'none' && !before && !skipped ? circle(first, 2.75, fill(color)) : '') +
-    messageHead(from, back(first, points[1], before), points[1], color, p.paper) +
-    messageHead(to, back(last, points.at(-2)!, after), points.at(-2)!, color, p.paper) +
-    (circled.from ? circle(first, centralRadius, ring) : '') +
-    (circled.to ? circle(last, centralRadius, ring) : '') +
+    (from === 'none' && !before && !skipped ? circle(first, startRadius * link.head, fill(color)) : '') +
+    head(from, back(first, points[1], before), points[1]) +
+    head(to, back(last, points.at(-2)!, after), points.at(-2)!) +
+    (circled.from ? circle(first, radius, ring) : '') +
+    (circled.to ? circle(last, radius, ring) : '') +
     '</g>'
   )
 }
@@ -188,9 +200,9 @@ export function sequence(view: Diagram, geometry: Geometry, moment: Moment, plat
   const p = plates.ordinary
   const quiet = quietInks(view, p)
   const { areas, bars, headings, notes, beneath, created, skipped, skippedEnds, states } =
-    blocks(view, geometry, p, moment, quiet)
+    blocks(view, geometry, plates, moment, quiet)
   const lifelines = lines.map(({ x, top, bottom }) =>
-    `<path d="M${x} ${top}V${bottom}" ${stroke(p.border)} stroke-width="1.25"/>`,
+    `<path d="M${x} ${top}V${bottom}" ${stroke(p.border)} stroke-width="${plates.look.line.rest}"/>`,
   ).join('')
   const ends = new Map(lines.filter((line) => line.ended).map((line) => [line.part, line.bottom]))
   const crossed = (part: string, at: Point) => ends.get(part) === at.y
@@ -201,8 +213,8 @@ export function sequence(view: Diagram, geometry: Geometry, moment: Moment, plat
   for (const { key, number, central } of messagesIn(view.sequence!.items)) {
     const edge = edges.get(key)!
     const route = routes.get(key)!
-    const ink = messageInk(view, edge, moment, p, skipped.has(key) ? quiet : undefined)
-    arrows += message(ink, edge, route, p, central, crossed)
+    const ink = messageInk(view, edge, moment, plates, skipped.has(key) ? quiet : undefined)
+    arrows += message(ink, edge, route, plates, central, crossed)
     labels += labelText(edge, route, number, ink, beneath.get(key)!)
   }
   for (const { key, x, y, lines } of far) {
@@ -212,15 +224,15 @@ export function sequence(view: Diagram, geometry: Geometry, moment: Moment, plat
   }
   return (
     areas +
-    boxes(view, geometry, p) +
+    boxes(view, geometry, plates) +
     lifelines +
     bars +
     arrows +
     headings +
     labels +
     notes +
-    crosses(geometry.sequence!, beneathLast(view, beneath, p.paper), p, skippedEnds, quiet) +
-    stateLabels(states, geometry.sequence!.states, moment, p, quiet) +
+    crosses(geometry.sequence!, beneathLast(view, beneath, p.paper), plates, skippedEnds, quiet) +
+    stateLabels(states, geometry.sequence!.states, moment, plates, quiet) +
     participants(view, geometry, moment, plates, created)
   )
 }

@@ -4,9 +4,9 @@ import { messageLine } from '../outline.js'
 import { text } from './text.js'
 import { job } from '../color/jobs.js'
 import type { Shape } from './print.js'
-import { defaultLook } from './look.js'
+import type { DrawnLook } from './look.js'
 import { fill, own, stroke, type Color, type Plates } from './plates.js'
-import { deferred } from './routes.js'
+import { deferred, dotted } from './routes.js'
 import type { BoxKey } from './sequence-key.js'
 
 /** How the sequence renderer adds its boxes to the key. */
@@ -57,8 +57,8 @@ export function sample(look: Plates['look'], shape: Pick<Shape, 'line'> & Partia
 }
 
 /** A legend arrow ends at the same point regardless of the size of its head. */
-export function arrow(color: Color, weight: number, scale: number, dotted: boolean, head: string, gap = 7) {
-  const dash = dotted ? ' stroke-dasharray="4 5" stroke-linecap="round"' : ''
+export function arrow(color: Color, weight: number, scale: number, dashed: boolean, head: string, gap = 7) {
+  const dash = dashed ? ' ' + dotted(weight) : ''
   const end = 30 - scale * gap
   return `<path d="M0 10H${end}" fill="none" ${stroke(color)} stroke-width="${weight}"${dash}/>` +
     (scale === 1 ? head : `<g transform="translate(30 10) scale(${scale}) translate(-30 -10)">${head}</g>`)
@@ -132,7 +132,7 @@ export function wrap(words: string, room: number) {
 
 /** One swatch in an author's color, with what the author says it means. */
 export function authorEntry(
-  label: string, paint: Paint, p: Plates['ordinary'], story: boolean, available: number, look = defaultLook,
+  label: string, paint: Paint, p: Plates['ordinary'], story: boolean, available: number, look: DrawnLook,
 ) {
   const lines = wrap(label, Math.max(20, available - 40))
   const line = { color: own(paint.line, p.stroke), weight: look.line.rest }

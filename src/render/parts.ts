@@ -1,10 +1,14 @@
-/** Draws a part and the story information inside it. */
-import { insideText } from '../contract.js'
-import type { Box, Content, Facts, Inside, Part, State } from '../contract.js'
+/**
+ * Draws a part with the story information inside it, and the groups around parts. Every type of diagram that plays
+ * loads this file, so the groups add no download of their own.
+ */
+import { heading, insideText } from '../contract.js'
+import type { Box, Content, Diagram, Facts, Geometry, Inside, Part, State } from '../contract.js'
+import { groupsAround } from '../groups.js'
 import { circular, fold, innerWidth, sheet } from '../outline.js'
 import { paths, second } from './outlines.js'
-import { job, type Job } from '../color/jobs.js'
-import { defaultLook } from './look.js'
+import { ground, job, type Job } from '../color/jobs.js'
+import type { DrawnLook } from './look.js'
 import type { Shape } from './print.js'
 import { glyphs, marks } from './glyphs.js'
 import { escape, text } from './text.js'
@@ -48,7 +52,7 @@ export function hatching(w: number, h: number, color: Color) {
 
 /** A story, or a plate, shows only the slipped edge of its color. */
 export function outline(
-  n: Part, box: Box, p: Surface, held: boolean, plain: boolean, edge: boolean, slab?: Color, look = defaultLook,
+  n: Part, box: Box, p: Surface, held: boolean, plain: boolean, edge: boolean, slab: Color | undefined, look: DrawnLook,
 ) {
   const back = n.shape === 'stacked' ? 2 * sheet : 0
   const w = box.w - back, h = box.h - back
@@ -243,4 +247,48 @@ export function plate(n: Part, b: Box, facts: Facts, plates: Plates, centered: b
     content(n, inner, facts, plates, printed, center) +
     '</g></g>'
   )
+}
+
+/**
+ * Draws the groups of a view, the outer ones first.
+ *
+ * @param current - The words for a current group, empty if a state within it says where we are.
+ */
+export function enclosures(
+  view: Diagram,
+  layout: 'wide' | 'compact',
+  p: Plates['ordinary'],
+  look: DrawnLook,
+  current?: (area: Geometry['groups'][number]) => string | undefined,
+) {
+  const nested = view.type === 'state' || view.groups.some((group) => group.parent)
+  const areas = view.layouts[layout].groups
+  const groups = new Map(view.groups.map((g) => [g.id, g]))
+  const level = (id: string) => groupsAround(view.groups, id).length
+  const slip = nested && layout === 'compact' ? 6 : 9
+  // A link can put a group inside one whose header comes later. Paint all grounds before inner outlines.
+  const ordered = nested ? areas.toSorted((a, b) => level(a.id) - level(b.id)) : areas
+  return ordered.map((g) => {
+    const group = groups.get(g.id)!
+    const word = current?.(g)
+    const now = word !== undefined
+    const paint = group.paint
+    const frame = look.print.draw({
+      tag: 'rect', box: g, size: 'area', by: slip, current: now,
+      geometry: `x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="${look.corner.area}"`,
+      color: group.parent && !paint?.fill ? undefined : own(paint?.fill, p[ground(group, view)]),
+      authored: !!paint?.fill,
+      line: {
+        color: now ? p.action : own(paint?.line, p.border),
+        weight: now ? look.line.current : look.line.area,
+      },
+    }, look.ground)
+    const [weight, size] = group.region ? [400, 13] : [650, nested ? 14 : 13]
+    return (
+      `<g data-group="${escape(g.id)}">${frame}` +
+      text(heading(group), g.headingX, g.headingY, own(group.paint?.text, p.heading), weight, size) +
+      (word ?? '') +
+      '</g>'
+    )
+  }).join('')
 }

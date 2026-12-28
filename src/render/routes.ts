@@ -4,7 +4,6 @@ import type { Diagram, Edge, Point, Route, Transfer } from '../contract.js'
 import { labelLine } from '../outline.js'
 import type { Frame } from '../story/sample.js'
 import { gap, mark, marksFor, scaleOf } from './ends.js'
-import { defaultLook } from './look.js'
 import { escape, text } from './text.js'
 import { job } from '../color/jobs.js'
 import { fill, own, stroke, type Color, type Plates } from './plates.js'
@@ -16,8 +15,12 @@ function inset(a: Point, b: Point, distance: number) {
   return a.x + x * k + ' ' + (a.y + y * k)
 }
 
+/** The dashes of a dotted link. The round caps reach into the gaps, so a heavy line needs wider ones to stay dotted. */
+export const dotted = (weight: number) =>
+  `stroke-dasharray="4 ${Math.max(5, weight + 2)}" stroke-linecap="round"`
+
 /** Round each turn and leave room at both ends for the written marks. */
-export function path(points: Point[], from: number, to: number, radius = defaultLook.link.turn) {
+export function path(points: Point[], from: number, to: number, radius: number) {
   let d = 'M' + inset(points[0], points[1], from)
   for (let i = 1; i < points.length - 1; i++) {
     const point = points[i]
@@ -60,7 +63,7 @@ function wire(
   const color = t ? (t.tone ? p.attention : p.action)
     : held ? p.ink : own(edge.paint?.line, edge.heavy ? p.ink : resting)
   const weight = held ? link.held : edge.heavy ? link.main : t ? link.active : link.rest
-  const dash = edge.style === 'dotted' ? 'stroke-dasharray="4 5" stroke-linecap="round"' : ''
+  const dash = edge.style === 'dotted' ? dotted(weight) : ''
   const { from, to } = marksFor(edge, t)
   const startScale = scaleOf(from, link.head), endScale = scaleOf(to, link.head)
   const d = path(points, gap[from] * startScale, gap[to] * endScale, link.turn)

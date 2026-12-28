@@ -1,7 +1,8 @@
 /** Joins the notes of a state or class diagram to what they belong to. */
 import type { Box, Part } from '../contract.js'
-import { defaultLook } from './look.js'
+import type { DrawnLook } from './look.js'
 import { stroke, type Color } from './plates.js'
+import { dotted } from './routes.js'
 
 /** Where a line between two stretches of one axis starts and stops: level in what they share, or edge to edge. */
 function across(from: number, fromSize: number, to: number, toSize: number) {
@@ -18,7 +19,7 @@ const faces = (a: Box, b: Box) =>
  * Draws a dotted line from each note to its state or class. A note that was stacked out of line with it is joined
  * to the note before it. A note on a composite state is inside it and needs no line.
  */
-export function noteLines(nodes: Part[], boxes: Map<string, Box>, color: Color, look = defaultLook): string {
+export function noteLines(nodes: Part[], boxes: Map<string, Box>, color: Color, look: DrawnLook): string {
   const joined = new Map<string, Box[]>()
   let markup = ''
   for (const { id, attached } of nodes) {
@@ -32,6 +33,6 @@ export function noteLines(nodes: Part[], boxes: Map<string, Box>, color: Color, 
     markup += `<path d="M${x} ${y}L${toX} ${toY}"/>`
     joined.set(attached, [...earlier, note])
   }
-  const line = `${stroke(color)} stroke-width="${look.link.rest}" stroke-dasharray="4 5" stroke-linecap="round"`
+  const line = `${stroke(color)} stroke-width="${look.link.rest}" ${dotted(look.link.rest)}`
   return markup && `<g fill="none" ${line}>${markup}</g>`
 }

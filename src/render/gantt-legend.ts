@@ -32,23 +32,24 @@ function usedIn({ plan }: Diagram, hasDaysOff: boolean): Record<Name, boolean> {
   }
 }
 
-function sample(name: Name, p: Plates['ordinary']) {
-  if (name === 'milestone') return taskMark({ milestone: true }, { bar: { x: 6, y: 1, w: 18, h: 18 } }, p)
+function sample(name: Name, plates: Plates) {
+  const p = plates.ordinary
+  if (name === 'milestone') return taskMark({ milestone: true }, { bar: { x: 6, y: 1, w: 18, h: 18 } }, plates)
   if (name === 'off') return (
     `<rect width="30" height="20" ${fill(p.paper)} ${stroke(p.border)}/>` +
     `<rect x="10" width="10" height="20" ${fill(p.tint)}/>`
   )
   const bar = { x: 0, y: 1, w: 30, h: 18 }
-  if (name === 'done') return taskMark({ status: 'done' }, { bar, check: { x: 9, y: 4 } }, p)
-  if (name === 'active') return taskMark({ status: 'active' }, { bar }, p)
-  return taskMark(name === 'critical' ? { critical: true } : {}, { bar }, p)
+  if (name === 'done') return taskMark({ status: 'done' }, { bar, check: { x: 9, y: 4 } }, plates)
+  if (name === 'active') return taskMark({ status: 'active' }, { bar }, plates)
+  return taskMark(name === 'critical' ? { critical: true } : {}, { bar }, plates)
 }
 
 /** @param width - What the page shows. Entries wrap to it. */
 export function planLegend(
   view: Diagram,
   layout: 'wide' | 'compact',
-  { ordinary: p }: Plates,
+  plates: Plates,
   left: number,
   top: number,
   width: number,
@@ -63,8 +64,8 @@ export function planLegend(
       x = margin
       y += rowHeight
     }
-    const words = text(markWords[name], wordsAt, 15, p.heading)
-    markup += `<g transform="translate(${left + x} ${top + y})">${sample(name, p)}${words}</g>`
+    const words = text(markWords[name], wordsAt, 15, plates.ordinary.heading)
+    markup += `<g transform="translate(${left + x} ${top + y})">${sample(name, plates)}${words}</g>`
     x += wordsAt + room + between
   }
   return { markup: `<g data-legend="">${markup}</g>`, height: y + lastRow }

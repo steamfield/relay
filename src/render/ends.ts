@@ -76,12 +76,12 @@ export function mark(kind: Mark, at: Point, before: Point, color: Color, paper: 
 }
 
 /** A message points horizontally. Reflect its head so the upper half stays above a leftward arrow. */
-export function messageHead(kind: LinkEnd, at: Point, before: Point, color: Color, paper: Color) {
+export function messageHead(kind: LinkEnd, at: Point, before: Point, color: Color, paper: Color, scale = 1) {
   if (kind !== 'arrow' && kind !== 'half-top' && kind !== 'half-bottom')
-    return mark(kind, at, before, color, paper)
+    return mark(kind, at, before, color, paper, scale)
   const top = kind === 'half-bottom' ? 0 : -5
   const bottom = kind === 'half-top' ? 0 : 5
   const flip = at.x < before.x ? ' scale(-1 1)' : ''
-  const place = `translate(${at.x} ${at.y})${flip}`
+  const place = `translate(${at.x} ${at.y})${flip}${scale === 1 ? '' : ` scale(${scale})`}`
   return `<path transform="${place}" d="M0 0L-9 ${top}V${bottom}Z" ${fill(color)}/>`
 }

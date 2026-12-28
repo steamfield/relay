@@ -1,6 +1,11 @@
-/** Draws the marks at the ends of a relation, and the line between them. */
+/**
+ * Draws the marks at the ends of a relation, and the line between them. A mark says how many, and layout keeps words
+ * 14 px from it, so it has one size in every theme.
+ */
 import type { Edge, End, Point } from '../contract.js'
+import type { DrawnLook } from './look.js'
 import { fill, stroke, type Color, type Plates } from './plates.js'
+import { dotted } from './routes.js'
 
 type RelationEnd = Extract<
   End, 'one' | 'maybe' | 'any' | 'some' | 'triangle' | 'diamond' | 'hollow-diamond' | 'open'
@@ -31,6 +36,9 @@ const drawings: Record<RelationEnd, Drawing> = {
 }
 const isDrawn = (end: End): end is RelationEnd => end in drawings
 
+/** Two bars of a mark are 5 px apart. A line of half that keeps them two. */
+const widestMark = 2.5
+
 /** How far from the part the line stops. An end without a mark lets the line reach it. */
 export const relationGap = (end: End) => (isDrawn(end) ? drawings[end].gap : 0)
 
@@ -39,12 +47,13 @@ export const relationGap = (end: End) => (isDrawn(end) ? drawings[end].gap : 0)
  *
  * @param before - The corner before the end, which gives the direction.
  */
-export function relationEnd(end: End, at: Point, before: Point, p: Plates['ordinary']) {
+export function relationEnd(end: End, at: Point, before: Point, { ordinary: p, look }: Plates) {
   if (!isDrawn(end)) return ''
+  const weight = Math.min(look.link.rest, widestMark)
   const { d, ring, inside } = drawings[end]
   const angle = (Math.atan2(at.y - before.y, at.x - before.x) * 180) / Math.PI
   return (
-    `<g transform="translate(${at.x} ${at.y}) rotate(${angle})" ${stroke(p.stroke)} stroke-width="1.5" ` +
+    `<g transform="translate(${at.x} ${at.y}) rotate(${angle})" ${stroke(p.stroke)} stroke-width="${weight}" ` +
     `stroke-linejoin="round" stroke-linecap="round"><path d="${d}" ${inside ? fill(p[inside]) : 'fill="none"'}/>` +
     (ring ? `<circle cx="${-ring}" r="4.5" ${fill(p.paper)}/>` : '') +
     '</g>'
@@ -52,7 +61,7 @@ export function relationEnd(end: End, at: Point, before: Point, p: Plates['ordin
 }
 
 /** Draws the line of a relation, on the map and in the legend. */
-export function relationLine(d: string, style: Edge['style'], color: Color) {
-  const dash = style === 'dotted' ? ' stroke-dasharray="4 5" stroke-linecap="round"' : ''
-  return `<path d="${d}" fill="none" ${stroke(color)} stroke-width="1.5"${dash}/>`
+export function relationLine(d: string, style: Edge['style'], color: Color, { rest }: DrawnLook['link']) {
+  const dash = style === 'dotted' ? ' ' + dotted(rest) : ''
+  return `<path d="${d}" fill="none" ${stroke(color)} stroke-width="${rest}"${dash}/>`
 }
