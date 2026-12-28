@@ -27,7 +27,7 @@ try {
       const diagram = await compile(text)
       if (!diagram.ok) throw new Error(`${theme.id} ${name}: ${JSON.stringify(diagram.diagnostics)}`)
       for (const mode of ['light', 'dark']) {
-        const drawn = renderSvg(diagram.value, { theme: mode, ...(name === 'still' && { layout: 'compact' }), ...(step && { step }), ...(theme.colors && { colors: theme.colors }) })
+        const drawn = renderSvg(diagram.value, { mode, ...(name === 'still' && { layout: 'compact' }), ...(step && { step }), ...(theme.colors && { colors: theme.colors }) })
         if (!drawn.ok) throw new Error(`${theme.id} ${name}: ${JSON.stringify(drawn.diagnostics)}`)
         out[theme.id][name + mode] = await page.evaluate(({ svg, look, font, seed }) => {
           const host = document.createElement('div')

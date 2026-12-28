@@ -336,5 +336,8 @@ The owner asked for this part on 27 December 2026: documentation with interactiv
 
 - 27 December 2026. The RFC was reviewed once before this plan. The plan got its own critique, by Codex, because its contracts are new. All eight findings held. They changed the contracts: an author's fill stays whole behind words, inner outlines are part of a shape, a print says how far it reaches, chart layers say which way a bar grows and how full a plate is, CSS frames get their values from the print, shades have a name of their own, no print uses an ID, and `data-print` says what to load.
 - The option was renamed in `src/` in phase 1's scaffold, because all three lanes need it. `mocks/033/drawings.json` was recorded from that build.
+- `prod` was overloaded by another project on 27 December, so phase 1's gate ran on `m4-mini`. It still has to pass on `prod` before the merge.
+- Phase 1's review had three findings and all held. `same.mjs` failed after an edit to a document, and it left out most of `tests/mermaid/`, every Git graph there included. It now reads every example and every spec, names a document whose text changed instead of comparing it, and fails when a file of examples draws nothing. Its baseline was recorded from phase 1's build. The third was the mocks' build script, which still said `theme`.
+- Lane choices accepted in phase 1: the MCP tool refuses `theme` like any unknown field; comments and test names about Relay's light and dark say mode, and text about the site's own button keeps "theme".
 
 ## Follow-ups
