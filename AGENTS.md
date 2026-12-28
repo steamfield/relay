@@ -21,7 +21,8 @@ Run these from the repository root with Node 24. If one is wrong, fix it here in
 | `npm run check` | Types only |
 | `npm run build && node --test tests/<file>.test.mjs` | One test file, where the hosts in `.rr.yaml` aren't all set up |
 | `npm run build:cli` | The library, then the `relay` command in `dist/cli/`. Packing needs it, and so do the packaging, site and guides tests |
-| `rr t tests/<file>.test.mjs …`, `rr page e2e/<file>.spec.ts …` | Test files on the first free of `prod` (Ubuntu), `m4-mini` and `m1-mini` (macOS), which is where to run them |
+| `rr t tests/<file>.test.mjs …`, `rr page e2e/<file>.spec.ts …` | Test files on the first free of `prod` (Ubuntu), `m4-mini` and `m1-mini` (macOS), which is where to run them. `rr page-unit <file>` and `rr cli-unit <file>` do the same for the landing page's and the command's unit tests, `rr cli-e2e` and `rr page-worker` for their other tests |
+| `rr library` | Every library test, split over those hosts |
 | `rr gate` | Every gate at once, split over those hosts. The way to run them when the work is finished |
 | `rr verify`, `rr cli`, `rr landing` | One gate, whole, on `prod` |
 | `npm run verify` | The library's gate: every test, bundle checks, a packed install |
@@ -34,7 +35,7 @@ Run these from the repository root with Node 24. If one is wrong, fix it here in
 | `npm run candidate:desktop` | Install the candidate's extension in a real, offline VS Code in both trust modes. Needed when the extension changes |
 | `node scripts/release/cli.mjs check v<version>` | Whether the tag, `package.json` and `CHANGELOG.md` agree, before you tag a release |
 
-Run tests with [`rr`](.rr.yaml), not on the machine you write on. It copies the working tree to a host, committed or not, and waits up to 45 minutes for its turn while other runs have it, so start it in the background with a longer limit than that. Never unlock the host to get in sooner. `.claude/hooks/tests-through-rr.mjs` refuses a local test run when those hosts are set up, and `RELAY_LOCAL=1` in front of the command lets one through. Building, `npm run check` and looking at a drawing are fine locally.
+Run tests with [`rr`](.rr.yaml), not on the machine you write on. It copies the working tree to a host, committed or not, and waits up to 45 minutes for its turn while other runs have it, so start it in the background with a longer limit than that. Never unlock the host to get in sooner. `rr hook` (set up in `.claude/settings.json` and `.codex/hooks.json`) refuses a local test run, whole or one file, and names the `rr` command to use. `RR_LOCAL=1` in front of the command lets one through. Building, `npm run check` and looking at a drawing are fine locally.
 
 The gates run in CI (`.github/workflows/library.yml`). Install Chromium once with `node_modules/.bin/playwright-core install chromium`.
 

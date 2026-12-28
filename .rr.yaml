@@ -40,9 +40,9 @@ defaults:
     - node_modules/.bin/playwright-core install chromium webkit firefox >/dev/null
 
 tasks:
-  # Every gate at once, in parts. Each host takes the next part when it's free, so there are more parts than hosts,
-  # and the long ones go first. The parts on one host share its folder and run one after the other, so what they all
-  # need is built once, here.
+  # Every gate at once, in parts. rr hands the parts to whichever host is free, the slowest first, so there are more
+  # parts than hosts. The parts on one host share its folder and run one after the other, so what they all need is
+  # built once, here.
   gate:
     description: The three gates, split over every host
     setup: >-
@@ -51,46 +51,18 @@ tasks:
       { [ apps/landing/node_modules/.package-lock.json -nt apps/landing/package-lock.json ] || npm --prefix apps/landing ci --no-audit --no-fund --silent; } &&
       npm run build:web && node apps/cli/build.mjs && npm --prefix apps/landing run build
     parallel:
-      - gate-site-1
-      - gate-site-2
-      - gate-site-3
-      - gate-site-4
-      - gate-site-5
-      - gate-site-6
-      - gate-library-1
-      - gate-library-2
-      - gate-library-3
-      - gate-library-4
-      - gate-library-5
-      - gate-library-6
+      - gate-site
+      - gate-library
       - gate-package
       - gate-site-checks
       - gate-command
     fail_fast: false
-  gate-site-1:
-    run: npm --prefix apps/landing run e2e -- --shard=1/6
-  gate-site-2:
-    run: npm --prefix apps/landing run e2e -- --shard=2/6
-  gate-site-3:
-    run: npm --prefix apps/landing run e2e -- --shard=3/6
-  gate-site-4:
-    run: npm --prefix apps/landing run e2e -- --shard=4/6
-  gate-site-5:
-    run: npm --prefix apps/landing run e2e -- --shard=5/6
-  gate-site-6:
-    run: npm --prefix apps/landing run e2e -- --shard=6/6
-  gate-library-1:
-    run: node --test --test-shard=1/6 "tests/*.test.mjs"
-  gate-library-2:
-    run: node --test --test-shard=2/6 "tests/*.test.mjs"
-  gate-library-3:
-    run: node --test --test-shard=3/6 "tests/*.test.mjs"
-  gate-library-4:
-    run: node --test --test-shard=4/6 "tests/*.test.mjs"
-  gate-library-5:
-    run: node --test --test-shard=5/6 "tests/*.test.mjs"
-  gate-library-6:
-    run: node --test --test-shard=6/6 "tests/*.test.mjs"
+  gate-site:
+    run: npm --prefix apps/landing run e2e -- {args}
+    shards: 6
+  gate-library:
+    run: node --test --test-shard={shard}/{shards} {args:-"tests/*.test.mjs"}
+    shards: 6
   gate-package:
     run: node scripts/bundles.mjs && node scripts/consumer.mjs && node --test tests/candidate/build.test.mjs
   gate-site-checks:
@@ -99,7 +71,14 @@ tasks:
     run: CHROME_PATH=$PWD/scripts/host-chrome.sh npm --prefix apps/cli run verify
   t:
     description: "Builds, then runs the test files given: rr t tests/a.test.mjs tests/b.test.mjs"
-    run: npm run build:web >/dev/null && node apps/cli/build.mjs >/dev/null && node --test {args}
+    run: npm run build:web >/dev/null && node apps/cli/build.mjs >/dev/null && node --test {args:-"tests/*.test.mjs"}
+    replaces: [node --test]
+  library:
+    description: Every library test, split over the hosts, after a build
+    # `setup` runs once per host, and a task with `shards` ignores its own, so this one holds it.
+    setup: npm run build:web >/dev/null && node apps/cli/build.mjs >/dev/null
+    parallel: [gate-library]
+    replaces: [npm test, npm run test]
   verify:
     description: The library's gate
     hosts: [prod]
@@ -108,15 +87,52 @@ tasks:
       { [ -d .git ] || git init -q; } && git add -A &&
       git -c user.name=rr -c user.email=rr@localhost commit -q --allow-empty -m Synced &&
       npm run build:cli && npm run verify
+    replaces: [npm run verify]
   cli:
     description: The command's gate
     hosts: [prod]
     # The command looks for an installed Chrome or Edge, and the host only has Playwright's Chromium.
     run: npm run build:cli && CHROME_PATH=$PWD/scripts/host-chrome.sh npm --prefix apps/cli run verify
+    replaces: [npm --prefix apps/cli run verify, {command: npm run verify, in: apps/cli}]
+  cli-unit:
+    description: "The command's unit tests, after a build of the library: rr cli-unit tests/check.test.ts"
+    run: npm run build:cli >/dev/null && cd apps/cli && npx vitest run --dir tests {args}
+    replaces:
+      - npm --prefix apps/cli test
+      - {command: vitest run, in: apps/cli}
+      - {command: npm test, in: apps/cli}
+      - {command: npm run test, in: apps/cli}
+  cli-e2e:
+    description: "The built command as its own process: rr cli-e2e e2e/command.test.ts"
+    run: npm run build:cli >/dev/null && cd apps/cli && CHROME_PATH=$PWD/../../scripts/host-chrome.sh npx vitest run --dir e2e {args}
+    replaces:
+      - npm --prefix apps/cli run e2e
+      - {command: npm run e2e, in: apps/cli}
   landing:
     description: The landing page's gate
     hosts: [prod]
     run: "([ apps/landing/node_modules/.package-lock.json -nt apps/landing/package-lock.json ] || npm --prefix apps/landing ci --no-audit --no-fund --silent) && npm run build:web && npm --prefix apps/landing run verify"
+    replaces: [npm --prefix apps/landing run verify, {command: npm run verify, in: apps/landing}]
   page:
     description: "The landing page's unit tests, then the browser specs given: rr page e2e/docs.spec.ts"
     run: "([ apps/landing/node_modules/.package-lock.json -nt apps/landing/package-lock.json ] || npm --prefix apps/landing ci --no-audit --no-fund --silent) && npm run build:web >/dev/null && cd apps/landing && npx vitest run && npm run build && npx playwright test {args}"
+    replaces:
+      - npm --prefix apps/landing run e2e
+      - {command: playwright test, in: apps/landing}
+      - {command: npm run e2e, in: apps/landing}
+  page-unit:
+    description: "The landing page's unit tests: rr page-unit src/sections/a.test.ts"
+    run: "([ apps/landing/node_modules/.package-lock.json -nt apps/landing/package-lock.json ] || npm --prefix apps/landing ci --no-audit --no-fund --silent) && npm run build:web >/dev/null && cd apps/landing && npx vitest run {args}"
+    replaces:
+      - npm --prefix apps/landing run test
+      - npm --prefix apps/landing test
+      - {command: vitest run, in: apps/landing}
+      - {command: npm test, in: apps/landing}
+      - {command: npm run test, in: apps/landing}
+  page-worker:
+    description: The landing page's Worker tests, after a build of the page
+    run: "([ apps/landing/node_modules/.package-lock.json -nt apps/landing/package-lock.json ] || npm --prefix apps/landing ci --no-audit --no-fund --silent) && npm run build:web >/dev/null && npm --prefix apps/landing run build >/dev/null && npm --prefix apps/landing run test:worker"
+    replaces:
+      - npm --prefix apps/landing run test:worker
+      - {command: npm run test:worker, in: apps/landing}
+      - {command: node --test, in: apps/landing}

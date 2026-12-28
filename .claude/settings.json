@@ -12,6 +12,11 @@
       "Bash(npm --prefix apps/landing run dev)",
       "Bash(rr t *)",
       "Bash(rr page *)",
+      "Bash(rr page-unit *)",
+      "Bash(rr page-worker)",
+      "Bash(rr library)",
+      "Bash(rr cli-unit *)",
+      "Bash(rr cli-e2e *)",
       "Bash(rr gate)",
       "Bash(rr verify)",
       "Bash(rr cli)",
@@ -38,7 +43,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/tests-through-rr.mjs\"",
+            "command": "if command -v rr >/dev/null; then rr hook; fi",
             "timeout": 10
           }
         ]
