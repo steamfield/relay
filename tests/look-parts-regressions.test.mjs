@@ -79,3 +79,37 @@ test('the store name stays legible on both shades of a print in both modes', asy
   })
   assert.match(svg, /<text [^>]*fill="#ffffff"[^>]*--own-dark:#000000[^>]*>Orders<\/text>/)
 })
+
+/** Every shape a drawing gives its print, on the map and in the key. */
+function shapesIn(view, step) {
+  const shapes = []
+  printed(view, { draw(shape, on) { shapes.push(shape); return allPrints.print.offset.draw(shape, on) } }, step)
+  return shapes
+}
+
+test('no shape has a transform of its own, so a print can move a copy of it', async () => {
+  const [view] = await scenesOf(fence(
+    'stateDiagram-v2\n  state paid <<choice>>\n  [*] --> paid\n  paid --> Sent: yes\n  paid --> [*]: no'))
+  const shapes = shapesIn(view)
+  const choices = shapes.filter(({ size, tag }) => tag === 'path' && ['part', 'sample'].includes(size))
+  assert.deepEqual(new Set(choices.map(({ size }) => size)), new Set(['part', 'sample']))
+  for (const { geometry } of shapes) assert.doesNotMatch(geometry, /transform/)
+  for (const { box } of choices) assert.deepEqual([box.x, box.y], [0, 0])
+})
+
+test('a current state gives its print the action color, not one of its author', async () => {
+  const painted = structuredClone(scene)
+  painted.nodes.find(({ id }) => id === 'due').paint = { fill: { light: '#ffd6a5', dark: '#7a4a1a' } }
+  const [current] = shapesIn(painted, 'ship').filter((shape) => shape.current && shape.size === 'part')
+    .concat(shapesIn(painted).filter((shape) => shape.current && shape.size === 'part'))
+  assert.equal(current.color.token, 'action')
+  assert.ok(!current.authored)
+})
+
+test('a color for outlines only is a plain sample in the key, as its part is on the map', async () => {
+  const [view] = await scenesOf(fence(
+    'flowchart LR\n  a[Shop]:::slow --> b[Bank]:::fast\n  classDef slow stroke:#c00000\n  classDef fast fill:#c4e8c2\n' +
+    '%%@relay 1\n%%@legend slow "Slow"\n%%@legend fast "Fast"'))
+  const samples = shapesIn(view).filter(({ size }) => size === 'sample')
+  assert.deepEqual(samples.map(({ color, authored }) => [color?.token, !!authored]), [[undefined, false], ['own', true]])
+})

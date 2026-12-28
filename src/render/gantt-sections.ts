@@ -4,7 +4,7 @@ import { stripGround, taskMark } from './gantt-bars.js'
 import { planLegend } from './gantt-legend.js'
 import type { TaskAddresses } from './gantt-links.js'
 import { aboveSections, dateRow, sectionName, taskRows } from './gantt.js'
-import { lookOf, type DrawnLook, type Prints } from './look.js'
+import { lookOf, type Prints } from './look.js'
 import { escape, text } from './text.js'
 import { platesFor, stroke, type Plates } from './plates.js'
 
@@ -67,15 +67,6 @@ function folding(
   )
 }
 
-/** Gives the stylesheet the theme's corners and lines for the frames, unless its print has its own. */
-function frameStyle({ corner, line, print }: DrawnLook) {
-  const {
-    '--relay-frame-radius': radius = corner.area + 'px',
-    '--relay-frame-line': weight = (line.area ?? 1) + 'px',
-  } = print.frame()
-  return `;--relay-frame-radius:${radius};--relay-frame-line:${weight}`
-}
-
 /**
  * Writes the element that stands for the compact drawing when its geometry has `sections`.
  * @param id - The ID of the figure it belongs to.
@@ -108,7 +99,7 @@ export function sectioned(
     parts.join('') +
     cut(frame(sections.at(-1)!.bottom, height + key.height), below, plates)
   return (
-    `<div id="${id}:compact" data-layout="compact" class="relay-sections" dir="ltr" style="width:${width}px${view.look ? frameStyle(plates.look) : ''}">` +
+    `<div id="${id}:compact" data-layout="compact" class="relay-sections" dir="ltr" style="width:${width}px">` +
     // The figure's text version has the links for the keyboard.
     drawn.replaceAll('<a href=', '<a tabindex="-1" href=') + '</div>'
   )

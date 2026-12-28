@@ -24,7 +24,7 @@ export interface Inner {
 /** A shape a theme draws: a part, a group, a bar in a plan, a sample in the legend. */
 export interface Shape {
   tag: Tag
-  /** The attributes that place it. Its corners are already the theme's. */
+  /** The attributes that place it, without a `transform`, so a print can move a copy. Its corners are already the theme's. */
   geometry: string
   /** Its bounds in the same coordinates as `geometry`. */
   box: { x: number; y: number; w: number; h: number }
@@ -42,7 +42,7 @@ export interface Shape {
   line: { color: Color; weight?: number; dash?: string; extra?: string }
   /** Keeps the face clear of the color, as in a story and on a plate. */
   edge?: boolean
-  /** It's where something is now. Its color and its line are the action color. */
+  /** It's where something is now. Its line is the action color, and so is the color of a part or a state. */
   current?: boolean
   inner?: Inner
 }
@@ -79,7 +79,8 @@ export interface Print {
   /**
    * Values for the frames that CSS draws, by variable: `--relay-frame-line`, `--relay-frame-radius`,
    * `--relay-frame-inset` and `--relay-frame-fill` for a folded section of a plan, and `--relay-name-line` and
-   * `--relay-name-radius` for the pinned names of a sequence. A stylesheet has Relay's own for the ones left out.
+   * `--relay-name-radius` for the pinned names of a sequence. The ones left out follow the corners and the
+   * lines of the look.
    * A color is one of the page's variables, so it follows the mode.
    */
   frame(): Record<string, string>

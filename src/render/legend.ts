@@ -138,7 +138,7 @@ export function authorEntry(
   const line = { color: own(paint.line, p.stroke), weight: look.line.rest }
   // Only a class that colors nothing but words has a text color here.
   const letters = paint.text ? text('Aa', 15, 14.5, own(paint.text, p.ink), 650, 12, 'text-anchor="middle"') : ''
-  const mark = sample(look, { color: own(paint.fill, p.face), face: p.face, line, edge: story }) + letters
+  const mark = sample(look, { color: paint.fill && own(paint.fill, p.face), face: p.face, line, edge: story }) + letters
   const words = lines.map((s, i) => text(s, 40, 15 + i * messageLine, p.heading)).join('')
   // The gap between entries leaves room for a wider font. A wrapped label takes the full row.
   const width = (c: string) => c === ' ' ? 4 : /[mw]/.test(c) ? 10 : Math.floor(roomOf(c))

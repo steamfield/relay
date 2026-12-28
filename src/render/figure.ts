@@ -46,8 +46,15 @@ const inert = (name: 'scene' | 'plan', body: string) =>
 function themed(view: Diagram) {
   if (!view.look) return { print: '', variables: '' }
   // A frame's colors are variables of the page, so either mode gives the same ones.
-  const { print, font } = lookOf(view, 'light', allPrints)
-  const variables = Object.entries({ '--relay-font': font, ...print.frame() })
+  const { print, font, corner, line } = lookOf(view, 'light', allPrints)
+  const variables = Object.entries({
+    '--relay-font': font,
+    '--relay-name-line': line.rest + 'px',
+    '--relay-name-radius': corner.part + 'px',
+    '--relay-frame-line': (line.area ?? 1) + 'px',
+    '--relay-frame-radius': corner.area + 'px',
+    ...print.frame(),
+  })
   return { print: ` data-print="${view.look.print}"`, variables: variables.map((entry) => entry.join(':')).join(';') }
 }
 
