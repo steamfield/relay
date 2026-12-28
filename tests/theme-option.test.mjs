@@ -83,8 +83,26 @@ test('site roles override Press independently in each mode and keep the site’s
 test('contrast is checked once against the theme paper', () => {
   const colors = { dark: { line: '#111111' } }
   const { warnings } = value(renderSheet(roots, { ...press, colors }))
-  assert.deepEqual(warnings.map(({ code, location }) => [code, location]), [['W_CONTRAST', 'colors.dark.line']])
+  assert.deepEqual(warnings.map(({ code, location }) => [code, location]),
+    [['W_CONTRAST', 'colors.dark.line'], ['W_COLORS', 'colors.light']])
   assert.match(warnings[0].message, /#111111 on paper #111111/)
+})
+
+test('a site that sets a role in one mode only hears of it with a theme too', () => {
+  for (const [colors, missing] of [
+    [{ light: { action: '#005a9c' } }, 'dark'], [{ dark: { done: '#8fd18f' } }, 'light'],
+  ]) for (const [options, whose] of [[press, 'The theme'], [standard, 'Relay'], [{}, 'Relay']]) {
+    const { warnings } = value(renderSheet(roots, { ...options, colors }))
+    assert.deepEqual(warnings.map(({ code, location }) => [code, location]), [['W_COLORS', 'colors.' + missing]])
+    assert.ok(warnings[0].message.includes(`${whose} uses its own colors in ${missing} mode.`), warnings[0].message)
+  }
+  assert.deepEqual(value(renderSheet(roots, press)).warnings, [])
+})
+
+test('a color a site lets through is mixed with the theme’s paper', async () => {
+  const colors = { light: { line: '#333333' }, dark: { line: '#ffffff80' } }
+  const { roots } = value(await prepareDocument('~~~mermaid\nflowchart LR\na --> b\n%%@relay 1\n~~~', { ...press, colors }))
+  assert.equal(roots[0].views[0].scene.palette.dark.line, '#888888')
 })
 
 test('invalid themes name the field and choices, and old mode values give the new spelling', async () => {
@@ -186,6 +204,35 @@ test('a change of look alone redraws the open view and keeps its step', async (t
     return [prints, path, step, await draw()]
   })
   assert.deepEqual(state, [['halftone', 'halftone'], 'shop.payments', 'answer', ['default', 'default']])
+})
+
+test('the version before a mistake keeps the theme’s font', async (t) => {
+  const page = await readerPage(t)
+  await page.setViewportSize({ width: 390, height: 800 })
+  const fonts = await page.evaluate(async () => {
+    const font = () => getComputedStyle(document.querySelector('main .relay-map')).getPropertyValue('--relay-font')
+    window.reader = mount({ theme: 'press' })
+    const good = '~~~mermaid\nflowchart LR\na --> b\n%%@relay 1\n~~~'
+    await reader.update(good)
+    const before = font()
+    await reader.update(good.replace('a --> b', 'a --> ['))
+    return [before, font(), !!document.querySelector('.relay-stale .relay-map')]
+  })
+  assert.match(fonts[0], /Relay Bitter/)
+  assert.deepEqual(fonts, [fonts[0], fonts[0], true])
+})
+
+test('a refused update takes away the outline of the one it replaced', async (t) => {
+  const page = await readerPage(t)
+  const outcome = await page.evaluate(async (source) => {
+    const main = document.querySelector('main')
+    window.reader = mount()
+    const first = reader.update(source)
+    while (!main.querySelector('[data-relay-pending]')) await new Promise((resolve) => setTimeout(resolve, 1))
+    const second = await reader.update(source, { theme: 'neon' })
+    return [second.diagnostics[0].code, (await first).diagnostics[0].code, main.childElementCount]
+  }, markdown)
+  assert.deepEqual(outcome, ['E_INPUT', 'E_CANCELLED', 0])
 })
 
 for (const action of ['cancelPending', 'destroy', 'update']) {

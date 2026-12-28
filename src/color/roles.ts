@@ -55,7 +55,7 @@ function options<T extends object>(input: T, path: string, allowed: (keyof T)[])
   return failure('E_INPUT', `Invalid ${path} value ${describe(input)}.`, repair, { location: path })
 }
 
-function overrides(input: Overrides = {}, mode: keyof Palette): Result<Overrides> {
+function overrides(input: Overrides = {}, mode: keyof Palette, base: Overrides = {}): Result<Overrides> {
   const read = options(input, 'colors.' + mode, [...roles])
   if (!read.ok) return read
   const parsed: Overrides = {}
@@ -63,7 +63,7 @@ function overrides(input: Overrides = {}, mode: keyof Palette): Result<Overrides
   for (const role of roles) {
     if (!Object.hasOwn(read.value, role)) continue
     const written = read.value[role]!
-    const paper = parsed.paper ?? (mode === 'light' ? light : dark).paper
+    const paper = parsed.paper ?? base.paper ?? (mode === 'light' ? light : dark).paper
     const color = readColor(written, role === 'paper' ? undefined : paper)
     if (!color) return failure(
       'E_INPUT',
@@ -137,8 +137,10 @@ function checkContrast(mode: keyof Palette, colors: Ink): Diagnostic[] {
 /**
  * Returns every color a drawing needs, with a warning for each pair that's hard to read.
  * An unknown role or a color Relay can't use is an E_INPUT error that names both.
+ *
+ * @param theme - The colors of a theme, for the roles the team leaves out.
  */
-export function finish(colors: Colors): Result<{
+export function finish(colors: Colors, theme?: Colors): Result<{
   palette: Palette
   /** Relay's own named colors, with the team's in place of any it shares a name with. */
   swatches: Record<string, Shade>
@@ -146,23 +148,24 @@ export function finish(colors: Colors): Result<{
 }> {
   const read = options(colors === undefined ? {} : colors, 'colors', ['light', 'dark', 'swatches'])
   if (!read.ok) return read
-  const day = overrides(read.value.light, 'light')
+  const day = overrides(read.value.light, 'light', theme?.light)
   if (!day.ok) return day
-  const night = overrides(read.value.dark, 'dark')
+  const night = overrides(read.value.dark, 'dark', theme?.dark)
   if (!night.ok) return night
+  const set = { light: { ...theme?.light, ...day.value }, dark: { ...theme?.dark, ...night.value } }
   const palette = {
-    light: derive('light', day.value),
-    dark: derive('dark', night.value),
+    light: derive('light', set.light),
+    dark: derive('dark', set.dark),
   }
   const swatches = namedColors(read.value.swatches, palette)
   if (!swatches.ok) return swatches
   const hasLight = Object.keys(day.value).length > 0
   const hasDark = Object.keys(night.value).length > 0
-  const shared = plates(palette.light, day.value)
+  const shared = plates(palette.light, set.light)
   Object.assign(palette.light, shared)
-  if (hasDark) Object.assign(palette.dark, shared)
+  if (hasDark || theme) Object.assign(palette.dark, shared)
   const warnings = [...checkContrast('light', palette.light), ...checkContrast('dark', palette.dark)]
-  const { waiting } = night.value
+  const { waiting } = set.dark
   if (waiting && waiting !== palette.light.waiting)
     warnings.push({
       code: 'W_COLORS', severity: 'warning',
@@ -176,7 +179,7 @@ export function finish(colors: Colors): Result<{
     const names = Object.keys(hasLight ? day.value : night.value).join(', ')
     warnings.push({
       code: 'W_COLORS', severity: 'warning',
-      message: `No ${missing} colors were set for ${names}. Relay uses its own colors in ${missing} mode.`,
+      message: `No ${missing} colors were set for ${names}. ${theme ? 'The theme' : 'Relay'} uses its own colors in ${missing} mode.`,
       repair: `Set colors.${missing} for these roles.`,
       location: 'colors.' + missing,
     })

@@ -221,6 +221,8 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
         if (diagram) {
           for (const node of diagram.querySelectorAll('button,script,.relay-row,.relay-tag')) node.remove()
           for (const node of diagram.querySelectorAll('[id]')) node.removeAttribute('id')
+          // The figure has the font and the frames of a theme for everything in it.
+          for (const name of figure!.style) diagram.style.setProperty(name, figure!.style.getPropertyValue(name))
           diagram.inert = true
           stale = { index: edited, path, step, diagram }
         }
@@ -266,10 +268,12 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
     if (dead) return closed()
     const token = supersede()
     const args = drawingOptions(update, ['documentId', 'path', 'mode', 'theme', 'colors', 'blockIndex'])
-    if (!args.ok) {
+    const refused = <T,>(result: T) => {
       compiler.stop()
-      return args
+      if (!article) clear()
+      return result
     }
+    if (!args.ok) return refused(args)
     const { documentId: id = 'default', mode = opts.mode, theme, colors, path, blockIndex } = args.value
     if (
       typeof markdown !== 'string' ||
@@ -278,20 +282,14 @@ export function mountReader(container: HTMLElement, input: ReaderOptions = {}): 
       !id ||
       (blockIndex !== undefined && (!Number.isSafeInteger(blockIndex) || blockIndex < 0)) ||
       (path !== undefined && !isPath(path))
-    ) {
-      compiler.stop()
-      return invalid()
-    }
+    ) return refused(invalid())
     const chosen = theme === undefined && colors === undefined
       ? success(opts)
       : options({
           theme: theme === undefined ? settings.theme : theme,
           colors: colors === undefined ? settings.colors : colors,
         }, true)
-    if (!chosen.ok) {
-      compiler.stop()
-      return chosen
-    }
+    if (!chosen.ok) return refused(chosen)
     const { look, palette, swatches, warnings } = chosen.value
     if (!article) clear()
     // A requested destination opens once, in the finished article.

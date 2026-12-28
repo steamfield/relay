@@ -557,6 +557,7 @@ Test cases:
 #### Lane b brief
 
 - Goal: a guide from which someone picks a theme, sets it in their host, loads its font and makes one of their own.
+- Say that a host that draws a prepared scene again with `colors` passes `theme` again too, or the theme's own colors are gone. In `docs/colors.md`, `W_COLORS` says the other mode keeps Relay's colors; with a theme it keeps the theme's.
 - `docs/themes.md`, after Colors in the site's list. In this order: what a theme is in two sentences, the demo, how to set one with an example that runs, a table of where to pass it, the fonts, how to make your own, what a theme can't change and why, light and dark (`mode`). Write for someone who has never read our RFCs. Follow the voice of `docs/colors.md`, and load the skills `ai-slop-writing` and `ce:writer` before you write.
 - The demo, in `apps/landing/src/themes/`, works like the one in the colors guide and reuses its parts where they fit: a drawing on the page; the five themes as a choice; then corners, lines, links and font, each a plain choice of its values with what the theme has marked; and the kind of diagram, one of flowchart, sequence, state, Gantt, pie and ER. A choice redraws in place. No part moves and the page doesn't jump. The object to copy is `theme: 'press'` until something is changed, and then `theme: { from: 'press', … }` with only what differs. A reset puts the theme back.
 - It loads the compiler with the first change, not before, as the colors guide does. A font loads when a drawing uses it. The page's own button for light and dark changes the drawing's mode.
@@ -610,6 +611,7 @@ Test cases:
 - The owner approved the look of Press on 28 December, with one change: a part's dots are even. They had grown towards the lower right, as in the mock.
 - Lane 3/d landed. At the merge its file was split in three: `theme-checks.mjs`, `theme-documents.mjs` and `theme-page.mjs`. Press passes all eleven checks. The checks found that a chart's far corner moves when a print is inside the outline, which is right, so they allow up to 6 px there.
 - Phase 3's review of Press and the checks (Codex): six findings, three fixed. A very dark store had words at 1.17:1, because the fill under the dots had become pale and the ink was still chosen for the old one; the fill now stays dark enough that one ink reads on it and on the dots. The check of forced colors took a row of dots for an outline. The check of places compared only the turns of a link, so a straight one could move. Rejected: a chart's legend has colors that repeat after twelve, which Relay's own look does too, so the check covers legends that explain a meaning; a pie of 16 slices is 2.06 times as large, by a few hundred bytes; a dot's rim is up to 1 px into the hole of a donut that has no outline, which nobody can see.
+- Phase 3's review of the option, the command and the fonts (Opus): four findings. Fixed: a theme turned off the warning for roles set in one mode only; the reader's previous version of a drawing lost the theme's font; an update refused during the first render left the outline on the page. For lane 5/b: `colors` without `theme` on a scene prepared in a theme replaces the theme's colors too. `HostColors` means it to, because a scene doesn't say which of its colors were the theme's, so the guide says to pass both.
 
 ## Follow-ups
 
@@ -623,3 +625,4 @@ And two more:
 
 - In the lock example, the outline of a group crosses the word "Lock" at step `split`. The checks leave words on such a line out.
 - The explorer says nested views in the wrong order, "Stock inside Shop inside Orders" (`src/explorer/navigation.ts`).
+- In a wide window, the reader's previous version of a drawing is hidden while its source has a mistake, because the wide drawing has no `relay` container around it (`src/reader/session.ts`, `.relay-stale`).
