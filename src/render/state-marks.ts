@@ -1,7 +1,7 @@
 /** Draws the dots, diamonds and bars of a state diagram, on the map and in the legend. */
 import type { Mark, Point, Rect } from '../contract.js'
 import { paths } from './outlines.js'
-import { fill, stroke, type Plates } from './plates.js'
+import { fill, type Plates } from './plates.js'
 
 /**
  * Fills its box, so a link that ends on the box ends on the mark.
@@ -9,25 +9,27 @@ import { fill, stroke, type Plates } from './plates.js'
  * @param color - Blue for a mark that something is at or came through.
  */
 export function drawMark(
-  mark: Mark, box: Point & Pick<Rect, 'w' | 'h'>, p: Plates['ordinary'], color = p.stroke,
+  mark: Mark, box: Point & Pick<Rect, 'w' | 'h'>, { ordinary: p, look }: Plates, color = p.stroke, sample = false,
 ): string {
   const { x, y, w, h } = box
   const circle = (radius: number) => `cx="${x + w / 2}" cy="${y + h / 2}" r="${radius}"`
+  const size = sample ? 'sample' : 'part'
+  const by = sample ? 4 : 6
   switch (mark) {
     case 'start':
       return `<circle class="face" ${circle(w / 2)} ${fill(color)}/>`
     case 'end':
-      return (
-        `<circle class="face" ${circle(w / 2)} ${fill(p.face)} ${stroke(color)} stroke-width="1.5"/>` +
-        `<circle ${circle(w / 4)} ${fill(p.stroke)}/>`
-      )
+      return look.print.draw({
+        tag: 'circle', geometry: circle(w / 2), box, size, by, face: p.face,
+        line: { color, weight: look.line.rest + 0.25 },
+      }, look.ground) + `<circle ${circle(w / 4)} ${fill(p.stroke)}/>`
     case 'choice':
-      return (
-        `<path class="face" transform="translate(${x} ${y})" d="${paths('diamond', w, h)!.face}" ` +
-        `${fill(p.tint)} ${stroke(p.stroke)} stroke-width="1.25"/>`
-      )
+      return look.print.draw({
+        tag: 'path', geometry: `transform="translate(${x} ${y})" d="${paths('diamond', w, h, look.corner.part)!.face}"`,
+        box, size, by, face: p.tint, line: { color: p.stroke, weight: look.line.rest },
+      }, look.ground)
     case 'fork':
     case 'join':
-      return `<rect class="face" x="${x}" y="${y}" width="${w}" height="${h}" rx="2" ${fill(color)}/>`
+      return `<rect class="face" x="${x}" y="${y}" width="${w}" height="${h}" rx="${look.corner.row}" ${fill(color)}/>`
   }
 }

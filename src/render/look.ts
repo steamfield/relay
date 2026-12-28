@@ -2,6 +2,7 @@
 import { dark, light } from '../color/ink.js'
 import type { Diagram } from '../contract.js'
 import type { Look, PrintName } from '../theme/look.js'
+import type { onPrint } from './print-ink.js'
 import type { Ground, Print } from './print.js'
 import { offset } from './prints/offset.js'
 
@@ -13,6 +14,8 @@ type Links = Record<'rest' | 'main' | 'active' | 'held' | 'turn' | 'head', numbe
 
 /** The numbers of every choice. */
 export interface Sizes {
+  /** Only a print with more than one color behind its words needs this. */
+  onPrint?: typeof onPrint
   corners: Record<Look['corners'], Corners>
   line: Record<Look['line'], Lines>
   links: Record<Look['links'], Links>
@@ -28,6 +31,7 @@ export interface Prints {
 
 /** The look of one drawing, ready to draw with. */
 export interface DrawnLook {
+  onPrint?: typeof onPrint
   print: Print
   ground: Ground
   corner: Corners
@@ -48,6 +52,9 @@ const own: Omit<DrawnLook, 'ground'> = {
   paper: 'plain',
 }
 
+/** Relay's default for callers that only supply the colors. */
+export const defaultLook: DrawnLook = { ...own, ground: { palette: { light, dark }, mode: 'light' } }
+
 /**
  * Returns what a view is drawn with.
  *
@@ -62,6 +69,7 @@ export function lookOf({ look, palette = { light, dark } }: Diagram, mode: Groun
   const link = sizes.links[look.links]
   return {
     print,
+    onPrint: sizes.onPrint,
     ground,
     corner: sizes.corners[look.corners],
     line: sizes.line[look.line],
