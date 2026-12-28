@@ -18,7 +18,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
   container.classList.add('pg')
   container.innerHTML = markup
   const ui = Object.fromEntries([...container.querySelectorAll('[data-pg]')].map((el) => [el.dataset.pg, el]))
-  const { value: reader } = mountReader(ui.article, { instanceId: 'playground', plain: onSave ? 'warn' : true, worker, theme })
+  const { value: reader } = mountReader(ui.article, { instanceId: 'playground', plain: onSave ? 'warn' : true, worker })
   const input = ui.input
   if (onSave) {
     ui.save.removeAttribute('aria-label')
@@ -48,6 +48,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
   }
   const copy = (text) => copyClipboard(ui, text, announce)
   const palette = mountColors(ui.panel, mode, {
+    theme,
     copy,
     changeMode,
     redraw: () => schedule(false, undefined, null),
@@ -179,7 +180,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
       ? await reader.update(draft.source, {
           documentId: 'draft-' + session,
           mode,
-          ...(Object.keys(palette.colors).length && { colors: palette.colors }),
+          ...palette.options,
           ...(destination && { path: destination }),
           ...(target && !target.path && { blockIndex: target.index }),
         })

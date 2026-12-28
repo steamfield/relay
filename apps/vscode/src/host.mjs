@@ -7,6 +7,7 @@ import { spelledPath } from '@steamfield/relay/source'
 import { renderSvg } from '@steamfield/relay/render'
 import { cursorTarget } from './protocol.mjs'
 import { languageFeatures } from './language.mjs'
+import { settingOf } from './look.mjs'
 import { markdownPreview } from './markdown.mjs'
 import { span } from './ranges.mjs'
 import { renamer } from './rename.mjs'
@@ -166,7 +167,7 @@ export function activate(context) {
       if (!current()) return
       const view = cursorTarget(result, offset)
       if (result?.error) return window.showErrorMessage(result.error)
-      const setting = result?.findings?.find((item) => item.location?.startsWith('colors'))
+      const setting = result?.findings?.find((item) => settingOf(item))
       if (!cached && setting) void window.showWarningMessage(setting.message + ' ' + setting.repair)
       if (!view)
         return window.showInformationMessage('Place the cursor inside a valid Relay fence and try again.')

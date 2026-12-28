@@ -7,22 +7,26 @@ import { renderMarkdown } from '@steamfield/relay/reader'
 import { validateDocument } from '@steamfield/relay/validate'
 import { parse } from '@steamfield/relay/source'
 import { prose } from '../../../dist/reader/prose.mjs'
+import { drawWith, settingOf } from './look.mjs'
 import { cursorTarget, revised } from './protocol.mjs'
+import { withFonts } from './sheet-fonts.mjs'
 
 const reading = { instanceId: 'editor', plain: 'warn' }
 const refusal = ({ message, repair }) => ({ refused: message + ' ' + repair })
 
-const aboutColors = ({ location }) => !!location?.startsWith('colors')
-/** Says which setting a problem with the colors comes from. */
-const named = (item) => (aboutColors(item) ? { ...item, message: 'Check relay.colors. ' + item.message } : item)
+/** Says which setting a problem comes from. */
+function named(item) {
+  const setting = settingOf(item)
+  return setting ? { ...item, message: `Check relay.${setting}. ${item.message}` } : item
+}
 
-/** An invalid setting belongs to the editor. The document can still be drawn in Relay's colors. */
-async function withColors(colors, draw) {
-  const result = await draw(colors)
-  if (result.ok || !aboutColors(result.diagnostics[0])) return { result, warnings: [] }
-  const { message, repair, location, code } = result.diagnostics[0]
-  const warning = named({ code, location, severity: 'warning', message, repair })
-  return { result: await draw(undefined), warnings: [warning] }
+/** A setting that was left out, as a warning above the drawing. */
+function refusedSetting({ code, location, message, repair }) {
+  // For `dark`, Relay says how to set the mode. Here the mode is the editor's own.
+  const text = location === 'theme'
+    ? { message: 'Relay has no theme with this name.', repair: repair.slice(repair.indexOf('Choose')) }
+    : { message, repair }
+  return named({ code, location, severity: 'warning', ...text })
 }
 
 /** Keep unsupported Mermaid types beside their source, out of the editor's Problems list. */
@@ -45,9 +49,9 @@ async function problems({ text, width }) {
   return { findings: prepared.diagnostics.map(({ cause, ...item }) => item) }
 }
 
-async function preview({ text, mode, width, colors }) {
-  const { result, warnings } = await withColors(colors, (colors) =>
-    renderMarkdown(text, { ...reading, mode, width, colors }),
+async function preview({ text, mode, width, theme, colors }) {
+  const { result, refused } = await drawWith({ theme, colors }, (look) =>
+    renderMarkdown(text, { ...reading, mode, width, ...look }),
   )
   if (!result.ok) return { findings: result.diagnostics.map(({ cause, ...item }) => item) }
   const { roots, report, document } = result.value
@@ -58,21 +62,22 @@ async function preview({ text, mode, width, colors }) {
       return { range, scene, declaration: parsed?.pathRange ?? range }
     }),
   )
-  return { html, views, findings: [...warnings, ...report.diagnostics.map(named)] }
+  return { html, views, findings: [...refused.map(refusedSetting), ...report.diagnostics.map(named)] }
 }
 
-async function sheet({ text, mode, width, colors }) {
+async function sheet({ text, mode, width, theme, colors }) {
   const result = await renderMarkdown(text, { ...reading, mode, width })
   if (!result.ok) return refusal(result.diagnostics[0])
   const { roots, report } = result.value
   const findings = report.diagnostics
   // With nothing drawn, the page would say the document has no diagrams, which is false if one is broken.
   if (!roots.length && findings.length) return { findings }
-  const { result: page, warnings } = await withColors(colors, (colors) =>
-    renderSheet(roots, { mode, column: width, colors }),
+  const { result: page, refused } = await drawWith({ theme, colors }, (look) =>
+    renderSheet(roots, { mode, column: width, ...look }),
   )
   if (!page.ok) return refusal(page.diagnostics[0])
-  return { page: page.value.html, findings: [...warnings, ...page.value.warnings.map(named), ...findings] }
+  const settings = [...refused.map(refusedSetting), ...page.value.warnings.map(named)]
+  return { page: withFonts(page.value.html), findings: [...settings, ...findings] }
 }
 
 function missingId(document, offset, partHint) {
