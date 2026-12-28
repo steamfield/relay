@@ -31,7 +31,7 @@ test('the page says what has the focus, which views are open, and how far it is 
   assert.ok(scroll > 1000)
 })
 
-test('the reader has their own date, time zone, theme and touch screen', async (t) => {
+test('the reader has their own date, time zone, mode and touch screen', async (t) => {
   const page = await open(t, short, {
     column: 328, now: '2027-01-18T15:30:00Z', timeZone: 'Asia/Tokyo', colorScheme: 'dark', touch: true,
   })

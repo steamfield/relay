@@ -209,17 +209,17 @@ test('Back finds a link that an edit moved from the text version up to the line'
   assert.ok(await focused(planned(page, 'Gift cards')))
 })
 
-test('a new theme in Read keeps the focus on the count and on a link in the text version', async (t) => {
+test('a new mode in Read keeps the focus on the count and on a link in the text version', async (t) => {
   const { page, show } = await reading(t, { reducedMotion: 'no-preference' })
   await show(five.source)
   await payments(page)
   await page.getByText('Read the walkthrough').locator('visible=true').click()
   await planned(page, '2 more in Checkout rebuild').focus()
-  await show(five.source, { theme: 'dark' })
+  await show(five.source, { mode: 'dark' })
   assert.ok(await focused(planned(page, '2 more in Checkout rebuild')))
   if (!await gifts(page).isVisible()) await page.getByText('Read the walkthrough').locator('visible=true').click()
   await gifts(page).focus()
-  await show(five.source, { theme: 'light' })
+  await show(five.source, { mode: 'light' })
   assert.ok(await focused(gifts(page)))
 })
 

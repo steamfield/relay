@@ -31,9 +31,9 @@ test('the standalone browser compiler agrees with Node on geometry, text and eve
     }, source)
     assert.deepEqual(inBrowser, scene, name)
     for (const layout of ['compact', 'wide'])
-      for (const theme of ['light', 'dark']) {
+      for (const mode of ['light', 'dark']) {
         for (const step of [undefined, ...(scene.story?.steps ?? []).map((s) => s.id)]) {
-          const options = { theme, step, layout }
+          const options = { mode, step, layout }
           const svg = value(renderSvg(scene, options))
           const actual = await page.evaluate((options) => Relay.renderSvg(window.scene, options), options)
           assert.equal(value(actual), svg, name + ' ' + JSON.stringify(options))
@@ -52,7 +52,7 @@ test('two no-script figures adapt, expose one description per instance and print
   })
   const view = value(await compile(cases.rr))
   const first = value(renderFigure(view, { instanceId: 'left' }))
-  const second = value(renderFigure(view, { instanceId: 'right', theme: 'light' }))
+  const second = value(renderFigure(view, { instanceId: 'right', mode: 'light' }))
   await page.setContent('<!doctype html><style>body{margin:0 16px}' + css + '</style>' + first + second)
   const check = () =>
     page.evaluate(() => ({
@@ -104,7 +104,7 @@ test('an offline SVG works as an image and retains readable labels without style
   t.after(() => browser.close())
   const page = await browser.newPage({ offline: true })
   const scene = value(await compile(cases.foreman))
-  const svg = value(renderSvg(scene, { theme: 'dark', step: 'held' }))
+  const svg = value(renderSvg(scene, { mode: 'dark', step: 'held' }))
   await page.setContent(
     '<img src="data:image/svg+xml,' + encodeURIComponent(svg) + '">' + svg.replace(/ style="[^"]*"/g, ''),
   )
@@ -138,15 +138,15 @@ test('an offline SVG works as an image and retains readable labels without style
   })
 })
 
-test('an automatic figure in a dark page uses every color of the explicit dark theme', async (t) => {
+test('an automatic figure in a dark page uses every color of the explicit dark mode', async (t) => {
   const browser = await chromium.launch()
   t.after(() => browser.close())
   const page = await browser.newPage({ colorScheme: 'dark', viewport: { width: 1200, height: 800 } })
   for (const name of ['platform', 'billing']) {
     const view = value(await compile(cases[name]))
-    const paints = async (theme) => {
+    const paints = async (mode) => {
       await page.setContent(
-        '<style>' + css + '</style>' + value(renderFigure(view, { instanceId: 'figure', theme })),
+        '<style>' + css + '</style>' + value(renderFigure(view, { instanceId: 'figure', mode })),
       )
       return page
         .locator('[data-layout=wide] :is(rect,path,text,circle)')
@@ -160,15 +160,15 @@ test('an automatic figure in a dark page uses every color of the explicit dark t
   }
 })
 
-test('text on a colored part and in a group keeps 4.5 to 1 contrast in both themes', async (t) => {
+test('text on a colored part and in a group keeps 4.5 to 1 contrast in both modes', async (t) => {
   const browser = await chromium.launch()
   t.after(() => browser.close())
   const page = await browser.newPage()
   const nested =
     'flowchart TB\nsubgraph g[Storage]\na[(Orders)]\nb[(Users)]\nend\nsubgraph w[Work]\nq[Jobs]\nend\na --> q\n%%@relay 1\n%%@kind q queue\n%%@subtitle a "Postgres"\n%%@subtitle q "Kafka"'
   for (const source of [cases.platform, nested])
-    for (const theme of ['light', 'dark']) {
-      await page.setContent(value(renderSvg(value(await compile(source)), { theme })))
+    for (const mode of ['light', 'dark']) {
+      await page.setContent(value(renderSvg(value(await compile(source)), { mode })))
       const worst = await page.evaluate(() => {
         const light = (color) => {
           const [r, g, b] = color
@@ -193,7 +193,7 @@ test('text on a colored part and in a group keeps 4.5 to 1 contrast in both them
         })
         return pairs.sort((a, b) => a.ratio - b.ratio)[0]
       })
-      assert.ok(worst.ratio >= 4.5, theme + ' ' + JSON.stringify(worst))
+      assert.ok(worst.ratio >= 4.5, mode + ' ' + JSON.stringify(worst))
     }
 })
 

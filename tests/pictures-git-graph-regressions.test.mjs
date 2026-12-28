@@ -110,7 +110,7 @@ describe('labels that Relay adds', () => {
     test(`${what}, in the drawing and in the list`, async () => {
       const diagram = value(await compile(graph(...lines)))
       assert.deepEqual(texts(diagram.layouts.wide.picture), drawn)
-      const html = value(renderFigure(diagram, { instanceId: 'git', theme: 'light' }))
+      const html = value(renderFigure(diagram, { instanceId: 'git', mode: 'light' }))
       assert.deepEqual([...html.matchAll(/<li>(.*?)<\/li>/g)].map(([, line]) => line), list)
     })
 
@@ -278,7 +278,7 @@ test('the list says what happened, with the message beside an ID', async () => {
     'commit id:"a1" msg:"Fix <totals>"', 'branch b', 'commit type: REVERSE tag:"x" tag:"y"', 'checkout main',
     'commit id:"c"', 'merge b id:"M"',
   )
-  const html = value(renderFigure(value(await compile(source)), { instanceId: 'git', theme: 'light' }))
+  const html = value(renderFigure(value(await compile(source)), { instanceId: 'git', mode: 'light' }))
   const list = /<ol>.*?<\/ol>/s.exec(html)[0]
   assert.equal(list, '<ol><li>a1: Fix &lt;totals&gt;, on main</li><li>Commit 2, on b, tagged x and y, undoes a change</li>' +
     '<li>c, on main</li><li>M: b merged into main</li></ol>')
@@ -289,7 +289,7 @@ test('the list says what happened, with the message beside an ID', async () => {
 test('the words name the branches without a commit', async () => {
   const wordsOf = async (...lines) => {
     const scene = value(await compile(graph(...lines)))
-    const html = value(renderFigure(scene, { instanceId: 'git', theme: 'light' }))
+    const html = value(renderFigure(scene, { instanceId: 'git', mode: 'light' }))
     return [/<\/ol>(.*?)<\/div>/s.exec(html)[1], /<desc[^>]*>(.*?)<\/desc>/s.exec(value(renderSvg(scene)))[1]]
   }
   assert.deepEqual(await wordsOf('commit', 'branch docs', 'branch help'),
@@ -590,10 +590,10 @@ test('an author’s color for a branch and its tag text changes only when it can
   const theme = { git1: '#0a7d4f', tagLabelColor: '#dfe8e4' }
   const source = `%%{init: ${JSON.stringify({ themeVariables: theme })}}%%\n` + typeExamples.gitGraph.source
   const diagram = value(await compile(source))
-  const svg = value(renderSvg(diagram, { layout: 'wide', theme: 'light' }))
+  const svg = value(renderSvg(diagram, { layout: 'wide', mode: 'light' }))
   assert.match(svg, /<rect [^>]*fill="#0a7d4f"/)
   assert.match(svg, /<text [^>]*fill="#121816"[^>]*>Trial</)
-  const dark = value(renderSvg(diagram, { layout: 'wide', theme: 'dark' }))
+  const dark = value(renderSvg(diagram, { layout: 'wide', mode: 'dark' }))
   assert.match(dark, /<text [^>]*fill="#dfe8e4"[^>]*>Trial</)
 })
 

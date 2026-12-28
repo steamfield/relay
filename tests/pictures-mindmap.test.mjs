@@ -262,10 +262,10 @@ for (const [kind, { own, other, fills }] of Object.entries(colored))
       assert.deepEqual(diagnostics.map(({ message }) => /\b(?:light|dark)\b/.exec(message)[0]).sort(),
         isWarned ? ['dark', 'light'] : [])
       const [{ scene }] = roots[0].views
-      for (const theme of ['light', 'dark']) {
+      for (const mode of ['light', 'dark']) {
         const page = await browsers.chromium.newPage()
         t.after(() => page.close())
-        await page.setContent(value(renderSvg(scene, { theme })))
+        await page.setContent(value(renderSvg(scene, { mode })))
         const texts = await page.locator('[data-node="picture"] text').evaluateAll(labels => labels.map(label => ({
           name: label.textContent.replace(/\s/g, ''), fill: getComputedStyle(label).fill,
           box: { fill: getComputedStyle(label.previousElementSibling.previousElementSibling).fill },
@@ -279,7 +279,7 @@ for (const [kind, { own, other, fills }] of Object.entries(colored))
           assert.ok(ratio(toHex(fill), navy) >= 4.5, `${name} in ${toHex(fill)}`)
         }
         const [neighbor] = placesOf(drawn, [other])
-        assert.equal(toHex(neighbor.box.fill), fills[theme])
+        assert.equal(toHex(neighbor.box.fill), fills[mode])
       }
     })
 

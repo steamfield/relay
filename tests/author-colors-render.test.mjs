@@ -34,7 +34,7 @@ function styled(scene, parts = {}, { groups = {}, links = {}, grounds = {}, lege
   return { ...structuredClone(scene), styles }
 }
 
-const svg = (scene, theme = 'light', colors = {}) => value(renderSvg(scene, { theme, colors }))
+const svg = (scene, mode = 'light', colors = {}) => value(renderSvg(scene, { mode, colors }))
 const figure = (scene, options) => value(renderFigure(scene, { instanceId: 'shop', ...options }))
 function sheet(scene, options = { colors: {} }) {
   const view = { id: 'shop', scene, range, fence: range, fit: { kind: 'fits' }, notes: [] }
@@ -165,7 +165,7 @@ test('one class on two story parts swaps white only on the light face and warns 
 test('a #333333 outline switches to Relay’s line only on dark paper', async (t) => {
   const line = written('#333333')
   const s = styled(plain, { pay: { line } })
-  const result = sheet(s, { theme: 'dark', colors: {} })
+  const result = sheet(s, { mode: 'dark', colors: {} })
   warning(result.warnings, line, /dark/i, /still|plain/i)
   const page = await show(t, result.pictures[0].html)
   assert.equal(await page.locator('[data-node="pay"] [stroke="#96a8a1"]').count(), 1)
@@ -297,13 +297,13 @@ function prepared() {
 const pay = '[data-layout="wide"] [data-node="pay"]'
 const own = pay + ' [data-fill="own"]:not(text)'
 
-for (const [theme, system, expected] of [
+for (const [mode, system, expected] of [
   ['light', 'dark', ['#f4a6a0', '#121816', '#333333']],
   ['dark', 'light', ['#8c3a35', '#ffffff', '#aaaacc']],
   ['auto', 'dark', ['#8c3a35', '#ffffff', '#aaaacc']],
 ]) {
-  test(`${theme} figures on a ${system} page use the prepared fill, name and outline`, async (t) => {
-    const page = await show(t, '<style>' + css + '</style>' + figure(prepared(), { theme }), system)
+  test(`${mode} figures on a ${system} page use the prepared fill, name and outline`, async (t) => {
+    const page = await show(t, '<style>' + css + '</style>' + figure(prepared(), { mode }), system)
     const colors = await inks(page, own + ', ' + pay + ' text')
     const strokes = await page.locator(pay + ' [stroke]').evaluateAll((els) =>
       els.map((e) => getComputedStyle(e).stroke))

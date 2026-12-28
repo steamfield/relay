@@ -1,7 +1,7 @@
 /**
  * Opens a Markdown document in each host of an unpacked candidate and reads back what that host shows.
  *
- * Every adapter's `diagrams()` returns `{ path, range, poster, theme, relations, transcript, owners,
+ * Every adapter's `diagrams()` returns `{ path, range, poster, mode, relations, transcript, owners,
  * diagnostics }` per diagram. A fence that a host reports instead of drawing has a null `path`.
  */
 import { readFile } from 'node:fs/promises'
@@ -78,7 +78,7 @@ export function readFigures(container) {
       title: view?.title,
       path: view?.path ?? 'diagram',
       poster: figure.querySelector('.relay-steps [aria-current]')?.title ?? preview ?? null,
-      theme: figure.dataset.theme,
+      mode: figure.dataset.mode,
       relations: figure.querySelector('.relay-relations').textContent,
       transcript: [...figure.querySelectorAll('.relay-transcript > li')].map((step) => ({
         caption: step.querySelector('strong').textContent,
@@ -115,7 +115,7 @@ function withDiagnostics(markdown, diagrams, diagnostics) {
   const covers = (range, { line }) => range && range.line <= line && line <= range.endLine
   const stray = diagnostics.find((item) => !fences(markdown).some(({ range }) => covers(range, item)))
   if (stray) throw new Error(`The diagnostic "${stray.message}" names line ${stray.line}, which is outside every fence.`)
-  const undrawn = { path: null, poster: null, theme: null, relations: null, transcript: null, owners: null }
+  const undrawn = { path: null, poster: null, mode: null, relations: null, transcript: null, owners: null }
   const failed = fences(markdown)
     .filter(({ range }) => !diagrams.some((diagram) => diagram.range?.line === range.line))
     .map(({ range }) => ({ ...undrawn, range }))
@@ -130,13 +130,13 @@ async function downloaded(page, button) {
 }
 
 /** Opens the web app and returns its page with one adapter for Read and one for Playground. */
-export async function openWeb(t, session, { theme = 'light' } = {}) {
+export async function openWeb(t, session, { mode = 'light' } = {}) {
   const page = await openPage(t, session, { permissions: ['clipboard-read', 'clipboard-write'] })
   await page.goto(session.url + '#read')
   await page.locator('#article .read-source').first().waitFor()
-  if (theme === 'dark') {
+  if (mode === 'dark') {
     await page.getByRole('button', { name: 'Dark mode' }).click()
-    await page.locator('#theme:enabled').waitFor()
+    await page.getByRole('button', { name: 'Dark mode', disabled: false }).waitFor()
   }
   return { page, read: readAdapter(page), playground: playgroundAdapter(page) }
 }
@@ -230,7 +230,7 @@ function playgroundAdapter(page) {
 }
 
 /** Opens Markdown in the packed extension, with its real panel page and compiler worker. */
-export async function openExtension(t, session, markdown, { theme = 'light' } = {}) {
+export async function openExtension(t, session, markdown, { mode = 'light' } = {}) {
   let extension
   // Registered before the page's own cleanup, so the host stops posting before its panel closes.
   t.after(() => extension?.dispose())
@@ -238,7 +238,7 @@ export async function openExtension(t, session, markdown, { theme = 'light' } = 
   const document = editorDocument(markdown)
   const saving = {}
   const { panel, load, nextRender, press } = webviewPanel(page)
-  const { api, editor, seen } = editorApi({ document, theme, panel, saving })
+  const { api, editor, seen } = editorApi({ document, theme: mode, panel, saving })
   t.after(() => {
     if (seen.errors.length) throw new Error('The extension reported: ' + seen.errors.join('; '))
   })
@@ -295,7 +295,7 @@ function publishedRanges(ranges) {
 }
 
 /** Builds Markdown with the installed remark plugin and reads the page with scripts disabled. */
-export async function openRemark(t, session, markdown, { theme = 'light' } = {}) {
+export async function openRemark(t, session, markdown, { mode = 'light' } = {}) {
   const require = createRequire(join(session.consumer().project, 'package.json'))
   const load = (name) => import(require.resolve(name))
   const [{ unified }, parse, { remarkRelay }, rehype, stringify, { VFile }] = await Promise.all(
@@ -307,7 +307,7 @@ export async function openRemark(t, session, markdown, { theme = 'light' } = {})
   try {
     await unified()
       .use(parse.default)
-      .use(remarkRelay, { instanceId: 'article', plain: true, theme })
+      .use(remarkRelay, { instanceId: 'article', plain: true, mode })
       .use(rehype.default)
       .use(publishedRanges(ranges))
       .use(stringify.default)

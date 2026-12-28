@@ -11,8 +11,8 @@ const buttons = [...document.querySelectorAll('[data-example]')]
 const drafts = await (await fetch('/examples')).json()
 const params = new URLSearchParams(location.search)
 const requested = params.get('case') ?? ''
-let dark = params.has('theme')
-  ? params.get('theme') === 'dark'
+let dark = params.has('mode')
+  ? params.get('mode') === 'dark'
   : matchMedia('(prefers-color-scheme:dark)').matches
 let selected,
   worker,
@@ -25,9 +25,9 @@ let initialPath = requested.startsWith('platform-')
   ? 'shop.' + requested.slice(9).replaceAll('-', '.')
   : undefined
 let initialStep = params.get('step')
-function displayTheme() {
+function displayMode() {
   document.documentElement.toggleAttribute('data-dark', dark)
-  get('theme').setAttribute('aria-pressed', String(dark))
+  get('mode').setAttribute('aria-pressed', String(dark))
 }
 function dispose() {
   for (const record of records) record.controller?.destroy()
@@ -218,7 +218,7 @@ get('save').onclick = () => {
   const variant = [...records[active].element.querySelectorAll('.relay-map svg[data-layout]')].find(
     (el) => el.getBoundingClientRect().width,
   )?.dataset.layout
-  const svg = renderSvg(scene, { layout: variant, theme: dark ? 'dark' : 'light', step })
+  const svg = renderSvg(scene, { layout: variant, mode: dark ? 'dark' : 'light', step })
   if (!svg.ok) return show(svg.diagnostics)
   const link = document.createElement('a')
   link.download = [selected, scene.path, step].filter(Boolean).join('-') + '.svg'
@@ -255,11 +255,11 @@ function resize(mode) {
   for (const size of ['phone', 'desktop']) get(size).setAttribute('aria-pressed', String(size === mode))
 }
 for (const size of ['phone', 'desktop']) get(size).onclick = () => resize(size)
-get('theme').onclick = () => {
+get('mode').onclick = () => {
   dark = !dark
-  displayTheme()
+  displayMode()
 }
-displayTheme()
+displayMode()
 resize(params.get('layout') === 'compact' ? 'phone' : 'desktop')
 for (const b of buttons) b.onclick = () => choose(b.dataset.example)
 get('more').onchange = (event) => choose(event.target.value)

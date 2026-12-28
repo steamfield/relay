@@ -57,7 +57,7 @@ test('every address in the README leads to a file, an image or a published docs 
   assert.deepEqual(addresses.filter((address) => !leadsSomewhere(address)), [])
 })
 
-test('the README shows a picture for each theme, small enough to load quickly', () => {
+test('the README shows a picture for each mode, small enough to load quickly', () => {
   const pictures = addresses.filter((url) => url.startsWith(images)).map((url) => url.slice(images.length))
   assert.deepEqual(pictures, [
     '.github/images/mermaid-and-relay-dark.png',

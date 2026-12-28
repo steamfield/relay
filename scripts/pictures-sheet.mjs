@@ -55,10 +55,10 @@ async function sheets(file, folder) {
   const { roots } = value(file, await prepareDocument(markdown, { strict: true }))
   for (const layout of ['wide', 'compact']) {
     const size = layout === 'wide' ? 'wide' : 'phone'
-    for (const theme of ['light', 'dark']) {
+    for (const mode of ['light', 'dark']) {
       for (const colors of [undefined, team]) {
-        const { html, pictures } = value(file, renderSheet(roots, { layout, theme, colors }))
-        const target = join(folder, `${name}-${size}-${colors ? 'team-' : ''}${theme}.html`)
+        const { html, pictures } = value(file, renderSheet(roots, { layout, mode, colors }))
+        const target = join(folder, `${name}-${size}-${colors ? 'team-' : ''}${mode}.html`)
         if (pictures.length !== count)
           throw new Error(`${target} drew ${pictures.length} views. Expected ${count}.`)
         await writeFile(target, html)

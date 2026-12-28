@@ -19,10 +19,10 @@ const drawingWidth = 800
 const margin = 20
 
 /** Has the `relay` command draw the example, and returns its first drawing with the colors of its page. */
-async function drawWithRelay(browser, theme, folder) {
-  const target = join(folder, theme)
+async function drawWithRelay(browser, mode, folder) {
+  const target = join(folder, mode)
   const relay = join(project, 'dist/cli/relay.js')
-  const look = ['--width', String(drawingWidth), '--theme', theme]
+  const look = ['--width', String(drawingWidth), '--mode', mode]
   execFileSync(process.execPath, [relay, 'sheet', join(examples, 'checkout.md'), '--out', target, ...look])
   const page = await browser.newPage()
   await page.goto(pathToFileURL(join(target, 'index.html')).href)
@@ -56,10 +56,10 @@ const folder = await mkdtemp(join(tmpdir(), 'relay-readme-'))
 const browser = await chromium.launch()
 try {
   await mkdir(output, { recursive: true })
-  for (const [theme, file] of [['light', 'checkout.mermaid.svg'], ['dark', 'checkout.mermaid.dark.svg']]) {
+  for (const [mode, file] of [['light', 'checkout.mermaid.svg'], ['dark', 'checkout.mermaid.dark.svg']]) {
     const mermaid = await readFile(join(examples, file), 'utf8')
-    const path = join(output, `mermaid-and-relay-${theme}.png`)
-    await photograph(browser, comparison(mermaid, await drawWithRelay(browser, theme, folder)), path)
+    const path = join(output, `mermaid-and-relay-${mode}.png`)
+    await photograph(browser, comparison(mermaid, await drawWithRelay(browser, mode, folder)), path)
     console.log(path)
   }
 } finally {

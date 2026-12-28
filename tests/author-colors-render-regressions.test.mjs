@@ -37,10 +37,10 @@ for (const [area, source] of [
   for (const color of ['blue', 'lavender', 'gray'])
     test(`links and words can be read on ${area} in ${color}, in both modes`, async () => {
       const view = value(await compile(source(color)))
-      for (const theme of ['light', 'dark']) {
-        const [, fill] = /fill="(#\w{6})" data-fill="own"/.exec(value(renderSvg(view, { theme })))
-        assert.ok(ratio(inks[theme].link, fill) >= 3, `${theme} link on ${fill}`)
-        assert.ok(ratio(inks[theme].heading, fill) >= 4.5, `${theme} heading on ${fill}`)
+      for (const mode of ['light', 'dark']) {
+        const [, fill] = /fill="(#\w{6})" data-fill="own"/.exec(value(renderSvg(view, { mode })))
+        assert.ok(ratio(inks[mode].link, fill) >= 3, `${mode} link on ${fill}`)
+        assert.ok(ratio(inks[mode].heading, fill) >= 4.5, `${mode} heading on ${fill}`)
       }
     })
 
@@ -54,9 +54,9 @@ test('the legend explains a class that only colors words, with words in that col
 test('the count inside a queue can be read when only its name has a color', async () => {
   const markdown = '```mermaid\nflowchart TB\nmermaid q {\nflowchart TB\nx --> y\n}\nstyle q color:#111111\n%%@relay 1\n%%@kind q queue\n```'
   const { scene } = value(await prepareDocument(markdown)).roots[0].views[0]
-  for (const theme of ['light', 'dark']) {
-    const [, ink] = /<text [^>]*fill="(#\w{6})"[^>]*>2 inside/.exec(value(renderSvg(scene, { theme })))
-    assert.ok(ratio(ink, { light, dark }[theme].later) >= 4.5, `${ink} in ${theme}`)
+  for (const mode of ['light', 'dark']) {
+    const [, ink] = /<text [^>]*fill="(#\w{6})"[^>]*>2 inside/.exec(value(renderSvg(scene, { mode })))
+    assert.ok(ratio(ink, { light, dark }[mode].later) >= 4.5, `${ink} in ${mode}`)
   }
 })
 

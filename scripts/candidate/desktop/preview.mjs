@@ -38,7 +38,7 @@ export async function navigate({ request }, frame, report) {
   assert.equal(await theme(), 'vscode-dark')
   await request('theme')
   await frame
-    .locator('body[data-vscode-theme-kind="vscode-light"] main:not([inert]) figure[data-theme=light]:visible')
+    .locator('body[data-vscode-theme-kind="vscode-light"] main:not([inert]) figure[data-mode=light]:visible')
     .first()
     .waitFor()
   await target.waitFor()

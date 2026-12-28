@@ -64,15 +64,15 @@ for (const [name, markdown, count] of [
     const diagrams = await sameInEveryHost(t, markdown)
     assert.equal(diagrams.length, count)
     assert.deepEqual(promises(diagrams), authored(markdown))
-    assert.deepEqual(new Set(diagrams.map(({ theme }) => theme)), new Set(['light']))
+    assert.deepEqual(new Set(diagrams.map(({ mode }) => mode)), new Set(['light']))
     assert.deepEqual(diagrams.flatMap(({ diagnostics }) => diagnostics), [])
     const owners = markdown === rr ? ['Agent 1 holds m4-mini, m1-linux (done), m1-mini'] : []
     assert.deepEqual(diagrams.flatMap((diagram) => diagram.owners), owners)
   })
 
-test('Foreman holds one question while two peers work, in the dark theme of every host', async (t) => {
-  const [diagram] = await sameInEveryHost(t, foreman, { theme: 'dark' })
-  assert.equal(diagram.theme, 'dark')
+test('Foreman holds one question while two peers work, in the dark mode of every host', async (t) => {
+  const [diagram] = await sameInEveryHost(t, foreman, { mode: 'dark' })
+  assert.equal(diagram.mode, 'dark')
   assert.equal(diagram.poster, 'Foreman holds one question while site-console and site-e2e continue')
   assert.deepEqual(diagram.transcript[2], {
     caption: 'Foreman holds one question while site-console and site-e2e continue',
@@ -259,8 +259,8 @@ test('without scripts the web app says what it needs and the published article l
   const server = await serve({ directory: session.candidate.site })
   t.after(() => server.close())
   await page.goto(server.url + 'shop.html')
-  const published = (await page.locator('main').evaluate(readFigures)).map(({ title, theme, ...diagram }) => diagram)
-  const expected = (await read.diagrams()).map(({ range, theme, diagnostics, ...diagram }) => diagram)
+  const published = (await page.locator('main').evaluate(readFigures)).map(({ title, mode, ...diagram }) => diagram)
+  const expected = (await read.diagrams()).map(({ range, mode, diagnostics, ...diagram }) => diagram)
   assert.deepEqual(published, expected)
   assert.equal(await page.locator('.relay-relations').filter({ visible: true }).count(), 4)
 })

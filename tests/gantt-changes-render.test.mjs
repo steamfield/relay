@@ -12,8 +12,8 @@ import { value } from './fixtures.mjs'
 import { linkedPlan, longPlan, plan } from './gantt-fixtures.mjs'
 
 const css = readFileSync(new URL(import.meta.resolve('@steamfield/relay/figure.css')), 'utf8')
-const linked = (scene = linkedPlan.scene, ties = linkedPlan.ties, theme = 'light') =>
-  value(figure(scene, 'checkout', theme, undefined, false, ties))
+const linked = (scene = linkedPlan.scene, ties = linkedPlan.ties, mode = 'light') =>
+  value(figure(scene, 'checkout', mode, undefined, false, ties))
 
 // Changes to the words or calendar need matching drawings at both widths.
 async function redraw(view) {
@@ -45,12 +45,12 @@ const changes = (root) => root.locator('text').evaluateAll((texts) =>
     return [e.textContent, fill, fontWeight]
   }))
 
-for (const [width, theme, blue, quiet] of [
+for (const [width, mode, blue, quiet] of [
   [1088, 'light', action, muted],
   [328, 'dark', 'rgb(149, 186, 255)', 'rgb(186, 201, 194)'],
 ]) {
   test('only reachable tasks have a blue arrow at ' + width + ' px', async (t) => {
-    const page = await show(t, linked(linkedPlan.scene, linkedPlan.ties, theme), width)
+    const page = await show(t, linked(linkedPlan.scene, linkedPlan.ties, mode), width)
     const drawing = page.locator('[data-layout]:visible')
     assert.deepEqual(await changes(drawing.locator('[data-task]')), [
       ['Changes Payments' + arrow, blue, '650'],

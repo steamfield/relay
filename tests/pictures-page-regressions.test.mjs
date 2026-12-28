@@ -41,7 +41,7 @@ const colorsOf = (picture, palette = relay) => {
   return { ...roles, swaps }
 }
 const names = (role, count) => Array.from({ length: count }, (_, i) => role + (i + 1))
-const figure = (scene, options = {}) => value(renderFigure(scene, { instanceId: 'pie', theme: 'auto', ...options }))
+const figure = (scene, options = {}) => value(renderFigure(scene, { instanceId: 'pie', mode: 'auto', ...options }))
 const show = async (html, media = {}, styles = css) => {
   await page.emulateMedia({ colorScheme: 'light', forcedColors: 'none', media: 'screen', ...media })
   await page.setContent(`<!doctype html><style>${styles}</style><body style="margin:0">${html}`)
@@ -75,10 +75,10 @@ test('a team’s pale and dark colors move until its ink can be read on them', (
 test('nothing of Relay’s shows in a team’s pie but the green and the red', () => {
   const allowed = ['#c9e08f', '#4c6420', '#f4a6a0', '#8c3a35']
   const scene = { ...pieScene, palette: strange }
-  for (const theme of ['light', 'dark']) {
-    const drawn = [value(renderSvg(scene, { theme })), figure(scene, { theme })].join('').match(/#[0-9a-f]{6}\b/g)
+  for (const mode of ['light', 'dark']) {
+    const drawn = [value(renderSvg(scene, { mode })), figure(scene, { mode })].join('').match(/#[0-9a-f]{6}\b/g)
     assert.deepEqual(drawn.filter((color) => relays.has(color) && !allowed.includes(color)), [])
-    assert.ok(drawn.includes(strange[theme].stroke), 'the team’s outline is there')
+    assert.ok(drawn.includes(strange[mode].stroke), 'the team’s outline is there')
   }
 })
 
@@ -185,7 +185,7 @@ test('a drawing whose view box starts elsewhere fills its box, and its words kee
   assert.equal(await page.locator('b').count(), 0)
 })
 
-test('one drawing follows the system, a forced theme and the camera’s copy, and is light without a stylesheet', async () => {
+test('one drawing follows the system, a forced mode and the camera’s copy, and is light without a stylesheet', async () => {
   const html = figure(pieScene)
   await show(html, { colorScheme: 'dark' }, '')
   assert.equal(await painted(shapes + 'path[transform]', 'fill'), '#8b9dff')
@@ -196,7 +196,7 @@ test('one drawing follows the system, a forced theme and the camera’s copy, an
   assert.equal(await painted(shapes + 'path[stroke]', 'stroke'), '#a9bbb2')
   await page.evaluate(() => {
     const camera = Object.assign(document.createElement('div'), { className: 'relay-camera', id: 'copy' })
-    camera.dataset.theme = 'auto'
+    camera.dataset.mode = 'auto'
     const copy = camera.appendChild(document.querySelector('[data-layout=wide]').cloneNode(true))
     // The camera takes the names off its copy.
     for (const el of [copy, ...copy.querySelectorAll('*')])
@@ -204,24 +204,24 @@ test('one drawing follows the system, a forced theme and the camera’s copy, an
     document.body.append(camera)
   })
   assert.equal(await painted('#copy path[transform]', 'fill'), '#4d59b8')
-  await page.locator('#copy').evaluate((el) => (el.dataset.theme = 'light'))
+  await page.locator('#copy').evaluate((el) => (el.dataset.mode = 'light'))
   await page.emulateMedia({ forcedColors: 'active' })
   const copied = await painted('#copy svg > rect', 'fill')
   assert.equal(await painted('#copy path[transform]', 'fill'), copied)
   assert.ok(ratio(await painted('#copy text', 'fill'), copied) >= 4.5)
-  await show(figure(pieScene, { theme: 'light' }), { colorScheme: 'dark' })
+  await show(figure(pieScene, { mode: 'light' }), { colorScheme: 'dark' })
   assert.equal(await painted(shapes + 'path[transform]', 'fill'), '#8b9dff')
-  await show(figure(pieScene, { theme: 'dark' }))
+  await show(figure(pieScene, { mode: 'dark' }))
   assert.equal(await painted(shapes + 'path[transform]', 'fill'), '#4d59b8')
 })
 
 test('in forced colors slices keep an outline and every word can be read, in a light figure on a dark system too', async () => {
-  for (const theme of ['auto', 'light']) {
-    await show(figure(paintedPieScene, { theme }), { forcedColors: 'active', colorScheme: 'dark' })
+  for (const mode of ['auto', 'light']) {
+    await show(figure(paintedPieScene, { mode }), { forcedColors: 'active', colorScheme: 'dark' })
     const paper = await painted('[data-layout=wide] > rect', 'fill')
     assert.equal(await painted(shapes + 'path[transform]', 'fill'), paper)
-    assert.ok(ratio(await painted(shapes + 'path[stroke]', 'stroke'), paper) >= 4.5, 'outline in ' + theme)
-    assert.ok(ratio(await painted(shapes + 'text', 'fill'), paper) >= 4.5, 'text in ' + theme)
+    assert.ok(ratio(await painted(shapes + 'path[stroke]', 'stroke'), paper) >= 4.5, 'outline in ' + mode)
+    assert.ok(ratio(await painted(shapes + 'text', 'fill'), paper) >= 4.5, 'text in ' + mode)
   }
 })
 
@@ -231,7 +231,7 @@ test('in forced colors a track is one line and its arrowhead is solid', async ()
   const marks = drawingOf(100, 100, track('M0,10L80,10', 'fill2') +
     arrowhead(90, 10, 'right') + arrowhead(90, 30, 'right', 'fill2') + gap)
   const markup = inlined(parseMarked(marks.svg, 0), 100, colors, platesFor(light, 'light'))
-  await show(`<div class="relay-figure" data-theme="auto"><svg><g data-node="picture">${markup}</g></svg></div>`, {
+  await show(`<div class="relay-figure" data-mode="auto"><svg><g data-node="picture">${markup}</g></svg></div>`, {
     forcedColors: 'active',
   })
   const [band, line, tip, colored] = await page.locator('path').evaluateAll((paths) =>
@@ -422,7 +422,7 @@ test('a slice without an outline has one in forced colors', async () => {
 
 test('the numbers can be read on a page with its own colors for tables', async () => {
   const host = 'table { color: #222; background: white } td, th { color: #222 } details { background: white }'
-  await show(figure(pieScene, { theme: 'dark' }), {}, host + css)
+  await show(figure(pieScene, { mode: 'dark' }), {}, host + css)
   for (const part of ['.relay-numbers', '.relay-numbers table'])
     assert.equal(await page.locator(part).evaluate((el) => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)')
   const cell = page.locator('.relay-numbers td').first()

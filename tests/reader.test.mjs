@@ -65,7 +65,7 @@ test('reader rejects unknown policies and preserves literal content without acti
     assert.equal((await renderMarkdown(input)).diagnostics[0].code, 'E_INPUT')
   for (const opts of [
     null,
-    { theme: 'unknown' },
+    { mode: 'unknown' },
     { plain: 0 },
     { host: 'remark' },
     { strict: true },
@@ -245,7 +245,7 @@ test('a broken precompiled payload leaves all static content available and can b
   assert.deepEqual(result, ['E_PAYLOAD', true, true, 'E_LIFECYCLE', undefined, false])
 })
 
-test('detached mounts dismiss the outline outside the reader and keep the cursor and explicit export step on theme change', async (t) => {
+test('detached mounts dismiss the outline outside the reader and keep the cursor and explicit export step on mode change', async (t) => {
   const { page } = await harness(t)
   // Reduced motion settles any scrubbed position, so scrub with motion on.
   await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -260,12 +260,12 @@ test('detached mounts dismiss the outline outside the reader and keep the cursor
     const cursor = reader.current()
     cursor.player.seek(100)
     const before = reader.current().step
-    await show(md, { theme: 'dark' })
+    await show(md, { mode: 'dark' })
     return [
       before,
       reader.current().step,
       reader.current().player.snapshot().time,
-      reader.current().element.querySelector('figure').dataset.theme,
+      reader.current().element.querySelector('figure').dataset.mode,
     ]
   }, examples.shop)
   assert.deepEqual(result, ['paid', 'paid', 100, 'dark'])
@@ -277,7 +277,7 @@ test('an explicit source block distinguishes identically named nested destinatio
     const first = await show(markdown, { blockIndex: 5, path: 'shop.payments' })
     if (first !== 'valid') return first
     const initial = [reader.current(0).path, reader.current(1).path, reader.current().view.range.line]
-    const again = await show(markdown, { blockIndex: 5, theme: 'dark' })
+    const again = await show(markdown, { blockIndex: 5, mode: 'dark' })
     return [initial, again, reader.current(0).path, reader.current(1).path, reader.current().view.range.line]
   }, examples.duo)
   const line = (await renderMarkdown(examples.duo)).value.document.blocks[5].range.line
@@ -319,7 +319,7 @@ test('editing a single unnamed view restores the explicit step and pauses at its
   assert.deepEqual(actual, ['resume', 12300, true])
 })
 
-test('changing theme inside a nested view keeps Back, the sibling route and every selected outcome', async (t) => {
+test('changing mode inside a nested view keeps Back, the sibling route and every selected outcome', async (t) => {
   const { page } = await harness(t)
   await page.evaluate((md) => show(md), examples.shop)
   const press = (name) => page.getByRole('button', { name, exact: true }).click()
@@ -331,16 +331,16 @@ test('changing theme inside a nested view keeps Back, the sibling route and ever
   const state = () =>
     page.evaluate(() => {
       const { path, step, player, element } = reader.current()
-      const theme = element.querySelector('figure').dataset.theme
-      return [path, step, player?.snapshot().time, theme]
+      const mode = element.querySelector('figure').dataset.mode
+      return [path, step, player?.snapshot().time, mode]
     })
   const retries = await state()
-  await page.evaluate((md) => show(md, { theme: 'dark' }), examples.shop)
+  await page.evaluate((md) => show(md, { mode: 'dark' }), examples.shop)
   assert.deepEqual(await state(), [...retries.slice(0, 3), 'dark'])
 
   await page.getByRole('button', { name: 'Views', exact: true }).click()
   await press('Orders')
-  await page.evaluate((md) => show(md, { theme: 'light' }), examples.shop)
+  await page.evaluate((md) => show(md, { mode: 'light' }), examples.shop)
   const back = page.locator('.relay-path > button').first()
   const labels = []
   for (let i = 0; i < 3; i++) {
@@ -450,8 +450,8 @@ test('the worker and explorer keep the team’s paper when a reader opens a part
       return [path, getComputedStyle(rect).fill]
     }
     const visits = []
-    for (const theme of ['light', 'dark', 'auto']) {
-      const article = await session.update(markdown, { theme })
+    for (const mode of ['light', 'dark', 'auto']) {
+      const article = await session.update(markdown, { mode })
       if (!article.ok) return article.diagnostics
       visits.push(paper())
       session.current().element.querySelector('[aria-label="Explore Payments"]').click()

@@ -122,8 +122,8 @@ export interface Print {
   behind?(color: Color, face: Color, on: Ground): Color[]
   /** How far the print reaches below and right of the outline, where a link meets it. Zero for a print inside it. */
   reach(size: Shape['size'], by: number): number
-  /** For what CSS draws: the frame of a folded section and the pinned names of a sequence. Values of `--relay-frame-*`. */
-  frame(on: Ground): Record<string, string>
+  /** For what CSS draws: `--relay-frame-*` for a folded section and `--relay-name-*` for the pinned names. Colors are the page's variables. */
+  frame(): Record<string, string>
 }
 /** The palette in both modes, and the mode that is drawn. */
 export interface Ground { palette: Palette; mode: 'light' | 'dark' }
@@ -152,6 +152,7 @@ A chart's drawing stays the marked SVG it is, and each layer of a printed shape 
 ### Phase 1: `mode` picks light or dark
 
 Demo: `npm run diagrams -- Examples/checkout.md --out /tmp/x`, `relay sheet <file> --out <folder> --mode dark`, and the site with its theme button.
+Scaffold: cab075bc263b29ea313211631899f14580273731
 
 Test cases:
 
@@ -164,9 +165,9 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | tests/apps-pictures.test.mjs, tests/apps-sequence-regressions.test.mjs, tests/apps-sequence.test.mjs, tests/author-colors-render-regressions.test.mjs, tests/author-colors-render.test.mjs, tests/author-colors-source.test.mjs, tests/browser.test.mjs, tests/candidate/, tests/class-render.test.mjs, tests/color-roles.test.mjs, tests/er-render.test.mjs, tests/gantt-cases.test.mjs, tests/gantt-changes-render-regressions.test.mjs, tests/gantt-changes-render.test.mjs, tests/gantt-dates-regressions.test.mjs, tests/gantt-dates.test.mjs, tests/gantt-page.mjs, tests/gantt-page.test.mjs, tests/gantt-planned-page-regressions.test.mjs, tests/gantt-planned-page.test.mjs, tests/gantt-reader.test.mjs, tests/gantt-render-regressions.test.mjs, tests/gantt-render.test.mjs, tests/markdown.test.mjs, tests/mermaid-cases.test.mjs, tests/pictures-draw-regressions.test.mjs, tests/pictures-git-graph-regressions.test.mjs, tests/pictures-git-graph.test.mjs, tests/pictures-mindmap.test.mjs, tests/pictures-page-regressions.test.mjs, tests/pictures-page.test.mjs, tests/pictures-paint.test.mjs, tests/pictures-source-regressions.test.mjs, tests/pictures-source.test.mjs, tests/pictures-timeline-draw.test.mjs, tests/pictures-types-fixtures.mjs, tests/playing-colors.test.mjs, tests/publish.test.mjs, tests/reader.test.mjs, tests/readme.test.mjs, tests/render.test.mjs, tests/sequence-blocks-render.test.mjs, tests/sequence-moment.test.mjs, tests/sequence-play-phone.test.mjs, tests/sequence-render.test.mjs, tests/sequence-source.test.mjs, tests/sheet.test.mjs, tests/site-regressions.test.mjs, tests/state-more-render.test.mjs, tests/state-play-regressions.test.mjs, tests/state-play.test.mjs, tests/state-render.test.mjs, tests/swatches.test.mjs, tests/team-colors.test.mjs, tests/theme.test.mjs, tests/mode.test.mjs, tests/tailwind.test.mjs, scripts/readme-images.mjs, scripts/pictures-sheet.mjs, scripts/demo/, scripts/candidate/ | contracts, src/publish/options.ts | | astra | pending | | `rr t` passes for the owned tests |
-| b | M | apps/landing/, docs/, README.md, Architecture.md, DESIGN.md, Apps.md, CHANGELOG.md, tests/docs.test.mjs, tests/docs-regressions.test.mjs, tests/guides.test.mjs, tests/guides-regressions.test.mjs | contracts, src/publish/options.ts | | opus | pending | | `rr landing` and the docs tests pass |
-| c | M | apps/cli/, apps/vscode/, apps/web/, apps/site/, tests/vscode.test.mjs, tests/vscode-markdown.test.mjs, tests/vscode-grammar.test.mjs, tests/vscode-editor.mjs, tests/playground.test.mjs, tests/read.test.mjs, tests/preview-page.test.mjs | contracts, src/publish/options.ts | | astra | pending | | `rr cli` and `rr t` for the owned tests pass |
+| a | M | tests/apps-pictures.test.mjs, tests/apps-sequence-regressions.test.mjs, tests/apps-sequence.test.mjs, tests/author-colors-render-regressions.test.mjs, tests/author-colors-render.test.mjs, tests/author-colors-source.test.mjs, tests/browser.test.mjs, tests/candidate/, tests/class-render.test.mjs, tests/color-roles.test.mjs, tests/er-render.test.mjs, tests/gantt-cases.test.mjs, tests/gantt-changes-render-regressions.test.mjs, tests/gantt-changes-render.test.mjs, tests/gantt-dates-regressions.test.mjs, tests/gantt-dates.test.mjs, tests/gantt-page.mjs, tests/gantt-page.test.mjs, tests/gantt-planned-page-regressions.test.mjs, tests/gantt-planned-page.test.mjs, tests/gantt-reader.test.mjs, tests/gantt-render-regressions.test.mjs, tests/gantt-render.test.mjs, tests/markdown.test.mjs, tests/mermaid-cases.test.mjs, tests/pictures-draw-regressions.test.mjs, tests/pictures-git-graph-regressions.test.mjs, tests/pictures-git-graph.test.mjs, tests/pictures-mindmap.test.mjs, tests/pictures-page-regressions.test.mjs, tests/pictures-page.test.mjs, tests/pictures-paint.test.mjs, tests/pictures-source-regressions.test.mjs, tests/pictures-source.test.mjs, tests/pictures-timeline-draw.test.mjs, tests/pictures-types-fixtures.mjs, tests/playing-colors.test.mjs, tests/publish.test.mjs, tests/reader.test.mjs, tests/readme.test.mjs, tests/render.test.mjs, tests/sequence-blocks-render.test.mjs, tests/sequence-moment.test.mjs, tests/sequence-play-phone.test.mjs, tests/sequence-render.test.mjs, tests/sequence-source.test.mjs, tests/sheet.test.mjs, tests/site-regressions.test.mjs, tests/state-more-render.test.mjs, tests/state-play-regressions.test.mjs, tests/state-play.test.mjs, tests/state-render.test.mjs, tests/swatches.test.mjs, tests/team-colors.test.mjs, tests/theme.test.mjs, tests/mode.test.mjs, tests/tailwind.test.mjs, scripts/readme-images.mjs, scripts/pictures-sheet.mjs, scripts/demo/, scripts/candidate/ | contracts, src/publish/options.ts | | astra | merged | deliver/themes-1a | `rr t` passes for the owned tests |
+| b | M | apps/landing/, docs/, README.md, Architecture.md, DESIGN.md, Apps.md, CHANGELOG.md, tests/docs.test.mjs, tests/docs-regressions.test.mjs, tests/guides.test.mjs, tests/guides-regressions.test.mjs | contracts, src/publish/options.ts | | opus | running | deliver/themes-1b | `rr landing` and the docs tests pass |
+| c | M | apps/cli/, apps/vscode/, apps/web/, apps/site/, tests/vscode.test.mjs, tests/vscode-markdown.test.mjs, tests/vscode-grammar.test.mjs, tests/vscode-editor.mjs, tests/playground.test.mjs, tests/read.test.mjs, tests/preview-page.test.mjs | contracts, src/publish/options.ts | | astra | running | deliver/themes-1c | `rr cli` and `rr t` for the owned tests pass |
 
 #### Lane a brief
 
@@ -210,12 +211,83 @@ Depends on: phase 1
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/player/, src/explorer/, src/reader/, src/payload/, scripts/bundles.mjs, tests/look-page.test.mjs | contracts, src/player/playable.ts | | opus | pending | | bundles pass with at least 300 bytes spare in the bootstrap |
-| b | M | src/render/parts.ts, src/render/grounds.ts, src/render/outlines.ts, src/render/routes.ts, src/render/ends.ts, src/render/legend.ts, src/render/note-lines.ts, src/render/state.ts, src/render/state-now.ts, src/render/state-marks.ts, src/render/state-legend.ts | contracts | | astra | pending | | same.mjs finds no change |
-| c | M | src/render/sequence.ts, src/render/sequence-blocks.ts, src/render/sequence-states.ts, src/render/sequence-still.ts, src/render/tables.ts, src/render/tables-legend.ts, src/render/rows.ts, src/render/relation-ends.ts, src/render/gantt.ts, src/render/gantt-bars.ts, src/render/gantt-sections.ts, src/render/gantt-legend.ts, src/render/figure.css | contracts | | opus | pending | | same.mjs finds no change |
-| d | M | src/picture/, src/render/picture.ts, tests/pictures-print.test.mjs | contracts | | astra | pending | | same.mjs finds no change, and every printed layer says what it is |
+| a | M | src/player/, src/explorer/, src/reader/, src/payload/, scripts/bundles.mjs, tests/look-page.test.mjs | contracts, src/player/playable.ts, src/render/figure.ts | | opus | pending | | bundles pass with at least 300 bytes spare in the bootstrap |
+| b | M | src/render/parts.ts, src/render/grounds.ts, src/render/outlines.ts, src/render/routes.ts, src/render/ends.ts, src/render/legend.ts, src/render/note-lines.ts, src/render/state.ts, src/render/state-now.ts, src/render/state-marks.ts, src/render/state-legend.ts, tests/look-parts-regressions.test.mjs | contracts, src/render/look.ts | tests/look-parts.test.mjs, tests/look-fixtures.mjs | astra | pending | | same.mjs finds no change |
+| c | M | src/render/sequence.ts, src/render/sequence-blocks.ts, src/render/sequence-states.ts, src/render/sequence-still.ts, src/render/tables.ts, src/render/tables-legend.ts, src/render/rows.ts, src/render/relation-ends.ts, src/render/gantt.ts, src/render/gantt-bars.ts, src/render/gantt-sections.ts, src/render/gantt-legend.ts, src/render/figure.css, tests/look-rows-regressions.test.mjs | contracts, src/render/look.ts | tests/look-rows.test.mjs, tests/look-fixtures.mjs | opus | pending | | same.mjs finds no change |
+| d | M | src/picture/, src/render/picture.ts, tests/pictures-print.test.mjs | contracts, src/render/look.ts | tests/look-charts.test.mjs, tests/look-fixtures.mjs | astra | pending | | same.mjs finds no change, and every printed layer says what it is |
 
-Lane d is `review: lane`, because it changes the checked form of a saved drawing. `player.css` belongs to lane a and `figure.css` to lane c. Both read `--relay-frame-*` with today's values as the fallback, so a theme lane only fills in `frame()`.
+Lane d is `review: lane`, because it changes the checked form of a saved drawing. `player.css` belongs to lane a and `figure.css` to lane c. `figure.ts` writes the variables they read, and only for a figure with a look, so each stylesheet keeps today's value as the fallback.
+
+The scaffold did more than add types: `Diagram.look` is checked, `figure.ts` writes `data-print`, `--relay-font` and what `frame()` returns, `drawing.ts` writes the font, and every drawer already gets `plates.look`. `src/render/print.ts` and `src/render/look.ts` are the contracts in full, and where the block above differs they win.
+
+Test cases:
+
+- With no look, every drawing is the one it was. `same.mjs` says so.
+- Relay's own look, spelled out, draws the same as none.
+- Other corners, lines or links change only corners, weights, turns and heads. Every word, every size and every part stays where it is.
+- Square corners leave no small radius anywhere. A rounded part, a pill and a circle keep theirs.
+- An outline is heavier the more it says, in every weight.
+- A look with a value Relay doesn't know, a field too many or a field missing is `E_PAYLOAD`, with the field in the location.
+- A figure whose `data-print` isn't known, or isn't the one in its data, doesn't mount.
+- A figure whose print didn't load stays a still that says so, and the other figures on the page play.
+- A chart prepared before this phase still draws.
+
+These hold for all four lanes. Switchboard's drawings may not change by a byte that matters: run `node mocks/033/same.mjs` after each step. Every number comes from `plates.look`, never from a second table. No theme exists yet, so no code names one. A number that has a meaning of its own stays as it is: the 14 px of a rounded part, a capsule's half height, the radius inside a framed part, and the weights of icons and of the paper edge behind words. When a number isn't in the look, derive it from the nearest one so that it comes out the same for Relay's own, and list it in the report.
+
+#### Lane a brief
+
+- Goal: a page loads a theme's print when a figure asks for it, refuses what doesn't fit, and still downloads at most 35 KiB to play a flowchart.
+- Interface: `loadPlayers(container)` keeps its signature. Add `printLoaders: Partial<Record<PrintName, () => Promise<Print>>>` in a new file `src/player/prints.ts`, which also loads `render/prints/sizes.js`. It has `offset` only, for a site that changes Switchboard's corners. Phases 3 and 4 add one line each. `prints` in `playable.ts` is what the page has loaded.
+- Behavior: `loadPlayers` looks at `data-print` as it looks at `data-type`, on the container too, and loads each print once. `attach` in `src/player/index.ts` checks that `data-print` is a name in `lookValues.print` and is the same as the `look` in the data, and that a figure without the attribute has no `look`. A still has no data, so only the name is checked. A known print that isn't loaded leaves a still, whose controller answers `E_UNSUPPORTED`, with a repair that names `loadPlayers`. The reader and its worker compile and draw in one page, so they register what they need themselves: the drawings there pass through the same loader, and `update` waits for it.
+- Bytes: the scaffold put the bootstrap at 36,454 bytes gzip, and the limit is 35,840. Loading `explorer/camera.js` when a reader first opens a part saves about 1,070. The first move can start before it arrives: then the view changes at once, without the animation, as it does with reduced motion. Start the download when the explorer mounts. A download that fails means no animation, never an error. A second move while one is waiting may not play the first one's animation. Then look for more, and leave at least 300 bytes spare. Don't change the limit and don't shorten a message a person reads.
+- `player.css`: the pinned names of a sequence take `--relay-font`, `--relay-name-line` (default `1.25px`) and `--relay-name-radius` (default `4px`).
+- Entry points: `loadPlayers`, `canPlay`, `decodeScene`, `attach`, `mount`, `staticMap`, the explorer's own mounting, `register` and `registerStill`, `src/reader/index.ts` and its worker, and `src/reader/bootstrap.ts`. Search for every reader of `data-type`.
+- Invalid inputs: `data-print="neon"`, `data-print=""`, `data-print="__proto__"`, `data-print` on a figure whose data has no look, a look with no `data-print`, two different ones. Each is `E_PAYLOAD` and leaves the still as it was.
+- Mutations: the loader looking only inside the container; a failed print also stopping the other figures; `attach` not comparing the two; the camera's failure becoming an unhandled rejection; the last animation of two fast moves missing its end state.
+- Decisions already made: a print is a file of its own, so a page without themes downloads none of it. `scripts/bundles.mjs` gets a check that no print but `offset` and no `sizes.js` is in the first download.
+- Out of scope: src/render/, src/theme/, the look rule in `src/payload/look.ts` unless a test shows it's wrong.
+- Done when: `node scripts/bundles.mjs` passes with 300 bytes spare in the bootstrap, `rr t tests/look-page.test.mjs tests/browser.test.mjs tests/reader.test.mjs tests/sequence-play-phone.test.mjs tests/state-play.test.mjs` passes, and `same.mjs` finds no change.
+
+#### Lane b brief
+
+- Goal: flowcharts, state diagrams, their links and their legend are drawn from the look.
+- Interface: `plates.look.print.draw(shape, plates.look.ground)` replaces `offset(...)` and every plain outline that stands for a part, a group or a sample. `look.corner`, `look.line` and `look.link` replace the numbers.
+- Behavior: a part, a note, a group, a state, a current state and each sample in the legend is one `Shape`. The lid of a store, the fold of a note and the second outline of a framed part or an end point go in `inner`. Sheets behind a stack stay plain outlines. `by` stays what it is today: 6 for a part, 9 or 6 for a group, 4 for a sample. The author's fill sets `authored`. A current state sets `current`. A group without a face has none, and keeps no weight when `line.area` is undefined.
+- Links: weights from `look.link`, `path()` gets `look.link.turn`, and a turn never takes more than half of a segment, as `inset` already ensures. Heads and other marks scale by `look.link.head`, and the gap where the line stops scales with them. No mark may be longer than 12 px at any scale, except `blocked` and `attention`, which are longer today: don't scale those two. The dot where a story's link starts scales too.
+- Words on a part's color: `parts.ts` picks the ink today for a color that fills the face. When `print.behind` exists, pick the job's ink so that it reads at 4.5:1 on every color it returns. Relay's own has none, so nothing changes.
+- State: `seats` moves a link's mark to the edge of the blue. Use `print.reach(slip)` for the distance. With 0 the mark stays where it is.
+- Entry points: every use of `offset`, `rx=` and `stroke-width` in the owned files. `rg -n "offset\(|rx=|stroke-width" <file>` lists them.
+- Invalid inputs: none of its own. The payload check refuses a bad look before drawing.
+- Mutations: heads not scaling with a heavier line; an open part no heavier than a plain one; the fold of a note keeping its old weight; `seats` ignoring `reach`; the legend's samples keeping 3 px corners.
+- Out of scope: `offset` in `grounds.ts` stays exported for the other lanes, though you stop using it. The orchestrator deletes it after both merge. `sequence*`, `tables*`, `gantt*`, `rows.ts`, `relation-ends.ts` are lane c's.
+- Done when: `same.mjs` finds no change, and `rr t tests/look-parts.test.mjs tests/render.test.mjs tests/state-render.test.mjs tests/state-more-render.test.mjs tests/swatches.test.mjs` passes.
+
+#### Lane c brief
+
+- Goal: sequences, tables, plans and their legends are drawn from the look, and so are the frames CSS draws.
+- Interface: as in lane b.
+- Behavior: a participant, a block, a table's outline, a bar, a section, a state label and each sample is one `Shape`. A participant is `small` with `by` 5, a bar is `bar` with 4, a block and a section are `area`. A job's color, an active bar's action color and `authored` go where the contract says. The corner of a bar is `Math.min(corner.part, w / 2)`, so a short one stays round when the theme's are. A row and the ground under text use `corner.row`, and a date's paper `corner.sample`. A critical bar's line is `line.critical`. The activation bar on a lifeline is a plain outline of `line.rest`.
+- Links: messages and relations take their weights, turns and heads from `look.link`, with the same rule about 12 px. The ends of ER and class relations say how many: scale them only if every one still fits the room `layout` left, and otherwise keep them. Say which in the report.
+- `figure.css`: `.relay-section` reads `--relay-frame-line` (default `1px`), `--relay-frame-radius` (`7px`), `--relay-frame-inset` (`6px -6px -6px 6px`) and `--relay-frame-fill` (`var(--relay-work-ground)`). `.relay-map text` reads `--relay-font`. `cut()` in `gantt-sections.ts` writes `plates.look.font`, not a font of its own.
+- Entry points: every use of `offset`, `rx=` and `stroke-width` in the owned files, the closed sections of a plan, the planned and slipped marks, and what `sequence-still.ts` draws again.
+- Invalid inputs: none of its own.
+- Mutations: a closed section keeping the old corners; a critical bar no heavier than a plain one in `heavy`; a message's head not scaling; a table's header keeping its radius when the outline is square.
+- Out of scope: `grounds.ts`, `parts.ts`, `legend.ts`, `routes.ts` and `ends.ts` are lane b's. Until it lands, their functions have today's signatures. When you need a scaled head, ask for it by scaling the group around the mark, not by changing `ends.ts`.
+- Done when: `same.mjs` finds no change, and `rr t tests/look-rows.test.mjs tests/sequence-render.test.mjs tests/sequence-blocks-render.test.mjs tests/er-render.test.mjs tests/class-render.test.mjs tests/gantt-render.test.mjs tests/gantt-page.test.mjs` passes.
+
+#### Lane d brief
+
+- Goal: the drawing of a chart says what each printed layer is, so a theme can print it its own way.
+- Interface: one new attribute in the marked SVG, `print`, on elements inside the root. Its value is `<layer>:<kind>:<role>` with the layers and kinds of `ChartLayer`, or `link`, or `head`. `render/picture.ts` turns the first form into a `ChartLayer` and calls `print.layer`, multiplies a `link`'s stroke width by `look.link.rest / 1.5`, and scales a `head` by `look.link.head`. It never writes the attribute into a page.
+- Behavior: `plate`, `dot`, `track`, `section`, an XY bar, a pie's slice and sample, a commit's mark and a tag write it on each of their layers. The role is the color of the whole shape, on its face and its outline too. A plate's kind says how full it is, for each of the three looks. A bar's face has its whole length even when its color has none, and a negative bar has the same kind as a positive one. Before `print.layer` is called, the renderer sets `rx` to `corner.sample` where the drawing has 3, and an outline of 1.25 to `line.rest`. A line inside a track of 2 px becomes `link.main`. Widths an author wrote, such as `pieStrokeWidth`, stay. The connecting lines of a mindmap, a timeline and a Git graph are `link`, and an arrowhead is `head`. Axes stay.
+- Font: the root's `font-family` stays the fixed value. `render/picture.ts` writes `look.font` in its place.
+- Reading: `parseMarked` accepts the attribute only with a layer, a kind and a role that exist, and an `own` number below the count. A drawing without it is valid and draws the same in every theme. The limit of 256 KiB is on what the drawing had before: measure it without the attribute, so that no chart that drew before is refused, and let the reader accept up to 384 KiB in all. `mostElements` doesn't change.
+- Entry points: `picture/drawing/print.ts`, `xychart/markup.ts`, `pie/draw.ts`, `mindmap/markup.ts`, `timeline/markup.ts`, `git-graph/marks.ts` and `tracks.ts`, `drawing/key.ts`, `picture/svg.ts`, `picture/draw.ts`, `render/picture.ts`. Search for `translate(` with 3, 4, 5 and 6: each one is a color layer.
+- Invalid inputs, each refused by `parseMarked`: `print=""`, `print="color:bar-up"`, `print="glow:plate:fill1"`, `print="face:plate:fill13"`, `print="face:plate:own2"` with two own colors, `print="face:plate:@fill1"`, `print` on the root, and the attribute twice.
+- Mutations: the attribute reaching the page; the limit measured with the attribute; a new color layer without the attribute; a drawing without the attribute refused; a bar's kind the same in both directions.
+- Test for completeness: in every type, each element with a `translate` layer or a face has the attribute, and the three layers of a shape agree on kind and role.
+- Out of scope: any layout, any number in it, and every other file in `src/render/`.
+- Done when: `same.mjs` finds no change, and `rr t tests/look-charts.test.mjs tests/pictures-print.test.mjs tests/pictures-source.test.mjs tests/pictures-draw-regressions.test.mjs tests/pictures-paint.test.mjs tests/pictures-git-graph.test.mjs tests/pictures-mindmap.test.mjs tests/pictures-timeline-draw.test.mjs` passes.
 
 ### Phase 3: Press, in every diagram type
 
