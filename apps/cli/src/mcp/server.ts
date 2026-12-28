@@ -65,7 +65,7 @@ export function createServer({ version, guide, log, ...painter }: Deps): McpServ
     {
       title: "Draw a diagram",
       description:
-        "Draw one diagram in light or dark mode, with what check_diagram says and a link that opens every diagram in Playground.",
+        "Draw one diagram of a Markdown document as a picture, in light or dark mode, with what check_diagram says and a link that opens every diagram in Playground.",
       inputSchema: z.strictObject({
         markdown,
         view: z
