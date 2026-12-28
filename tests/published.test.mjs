@@ -10,14 +10,15 @@ import { document, value } from './fixtures.mjs'
 // diagram, tables and classes, when Reporting's Dashboards got a chart, when tables got the store color,
 // when Relay drew the chart itself, and when a name could use its part's padding before one of its words breaks.
 // The platform's was recorded again when links lost their small steps before a part, and when its page got
-// the place where a phone opens the drawing without a script. When a change to
+// the place where a phone opens the drawing without a script. All were recorded again when `data-theme` became
+// `data-mode`, which is all that changed in them. When a change to
 // the page is meant, look at the drawings first, then record the new hash.
 const pages = {
-  'Examples/shop': 'd9313957e756a088774dd775bcd3fb033a655ae60955b221e3ca223aca31730c',
-  'Examples/platform': 'f375ace1526189646627f927e1a8626c234b036a0a33a3a5cf7acb671b0dda29',
-  'Examples/relay-walkthrough': 'bf198921489efc4af82c3ced169cd6934394a503d97228cf443f15cf666d145c',
-  'apps/landing/src/diagrams/shop': '21ca566cfcd753b9c49ec9a3d5b1ec546b9c310027e482cb2cf71adf4765f9a3',
-  'apps/landing/src/diagrams/checkout': '2541e3e95382234cd360b8c54bfa0d5292339de9c0436324d5dbf8ab3d2c1a39',
+  'Examples/shop': '5c22577dad0d1a9fd963dcbd633339cf2499259cd84fc1b58f327c2330509b40',
+  'Examples/platform': '36ece14c3f4fc121797bc114aefa8f421d1f7c4a698950fa8a67c0077d243fae',
+  'Examples/relay-walkthrough': '53c80800e6b6ee3c36737b52aa09eccd89227a6d8ab88280bc12e9616d83dcdf',
+  'apps/landing/src/diagrams/shop': '550aa02f108a54487eee09a44cfd70fc6b364fce945cdda456fb92165fa36d08',
+  'apps/landing/src/diagrams/checkout': '0bd75bf80d2746bd51c8f952af4f4ac033a12f69649da1d82ad8c282bba2f9a4',
 }
 
 /** Names of colors, which a reader never sees. The colors themselves stay in the page. */
