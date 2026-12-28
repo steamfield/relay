@@ -1,7 +1,8 @@
 /** Turns the choices of a theme into the numbers a drawing uses. DESIGN.md has the reasons for Relay's own. */
 import { dark, light } from '../color/ink.js'
-import type { Diagram } from '../contract.js'
+import type { Diagram, Geometry } from '../contract.js'
 import type { Look, PrintName } from '../theme/look.js'
+import type { fit } from './link-room.js'
 import type { onPrint } from './print-ink.js'
 import type { Ground, Print } from './print.js'
 import { offset } from './prints/offset.js'
@@ -10,12 +11,14 @@ type Corners = Record<'part' | 'area' | 'sample' | 'row', number>
 /** An outline is heavier the more it says. A group's is left out at 1 px, which is what SVG draws. */
 type Lines = Record<'rest' | 'current' | 'opens' | 'held' | 'critical', number> & { area?: number }
 /** `turn` is a radius. `head` scales the mark at an end, which has 12 px before a link's first turn. */
-type Links = Record<'rest' | 'main' | 'active' | 'held' | 'turn' | 'head', number>
+export type Links = Record<'rest' | 'main' | 'active' | 'held' | 'turn' | 'head', number>
 
 /** The numbers of every choice. */
 export interface Sizes {
   /** Only a print with more than one color behind its words needs this. */
   onPrint?: typeof onPrint
+  /** Relay's own links are thin enough for every drawing. A theme's may not be. */
+  fit?: typeof fit
   corners: Record<Look['corners'], Corners>
   line: Record<Look['line'], Lines>
   links: Record<Look['links'], Links>
@@ -55,22 +58,26 @@ const own: Omit<DrawnLook, 'ground'> = {
 /**
  * Returns what a view is drawn with.
  *
+ * @param geometry - The layout whose links have to fit. Without one they keep the theme's weights.
  * @throws {Error} When the page hasn't loaded the view's print.
  */
-export function lookOf({ look, palette = { light, dark } }: Diagram, mode: Ground['mode'], prints: Prints): DrawnLook {
+export function lookOf(
+  { look, palette = { light, dark } }: Diagram, mode: Ground['mode'], prints: Prints, geometry?: Geometry,
+): DrawnLook {
   const ground = { palette, mode }
   if (!look) return { ...own, ground }
   const print = prints.print[look.print]
   const { sizes } = prints
   if (!print || !sizes) throw new Error(`The ${look.print} print isn’t loaded.`)
-  const link = sizes.links[look.links]
+  const links = sizes.links[look.links]
+  const link = { ...links, turn: print.turn ?? links.turn }
   return {
     print,
     onPrint: sizes.onPrint,
     ground,
     corner: sizes.corners[look.corners],
     line: sizes.line[look.line],
-    link: { ...link, turn: print.turn ?? link.turn },
+    link: geometry && sizes.fit ? sizes.fit(geometry, link) : link,
     font: sizes.font[look.font],
     paper: look.paper,
   }

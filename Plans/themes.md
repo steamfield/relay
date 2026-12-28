@@ -31,7 +31,7 @@ Assumptions the owner can override:
 - A page that doesn't await `loadPlayers` shows a themed story as its still, as it does today for a sequence.
 - An author's `fill` is always one flat color behind the words, in every theme. A theme's dots, second line or side go beside it. So the contrast that `author.ts` and `picture-paint.ts` work out before drawing stays true, and so do their warnings. Only a job's color can be partial, and Relay picks the ink for that.
 - No theme uses an SVG ID. Dots are the round caps of dashed lines, cut to the shape row by row, and a grid is one path. So the camera, the printed poster and two copies on a page can't clash.
-- If the player can't be trimmed to make room, the run stops and asks before the limit of 35 KiB changes.
+- The owner raised the size limits on 28 December. `scripts/bundles.mjs` allows 37 KiB for the player, the explorer and the bootstrap, 13 for a sequence and 8 for a plan. They were 35, 12 and 7.
 
 Error model:
 
@@ -299,11 +299,12 @@ Depends on: phase 2
 The scaffold brings what all four lanes need:
 
 - `src/theme/themes.ts` with the look and the colors of Switchboard and Press, the colors as in `mocks/033/themes.mjs`. Phase 4 adds the other three.
-- `HostColors` in `src/color/author.ts` gets `look?: Look`, and `repainted` puts it on the scene. So a theme travels wherever a team's colors travel.
+- `HostColors` in `src/color/author.ts` gets `look?: Look | null`, and `repainted` and `paintScene` put it on the scene. `null` is Relay's own look and takes off the one a scene has. Without the field a scene keeps its look. So a theme travels wherever a team's colors travel.
 - `src/theme/read.ts` with the signature `readTheme(theme: unknown, colors: Colors | undefined): Result<HostColors & { warnings: Diagnostic[] }>`, as a stub that only reads colors.
-- `press` in `prints/all.ts` and in `src/player/prints.ts`, with `prints/halftone.ts` drawing as `offset` until lane a fills it in.
-- `Prints.fit?(geometry, link): Links` in `src/render/look.ts`, which `drawing()` calls when it's there. It's set where `sizes` is loaded, so a page in Relay's own look doesn't download it.
-- The package's exports `./fonts/bitter.css` and `./fonts/rubik.css`, and `tests/candidate/exports` with them.
+- `press` in `prints/all.ts` and in `src/player/prints.ts`, with `prints/halftone.ts` drawing outlines and flat faces until lane a fills it in.
+- `fit(geometry, links): Links` in `src/render/link-room.ts`, as a stub that changes nothing. `sizes.ts` carries it and `lookOf` calls it, so a page in Relay's own look doesn't download it. `print.turn` is the radius of a turn.
+- `src/player/prints.ts`, with its table of prints, loads only on a page with a theme. So another theme adds nothing to what every page loads.
+- The package's exports `./fonts/bitter.css` and `./fonts/rubik.css`, which lane c fills. Until then `tests/packaging.test.mjs` misses the two files.
 
 Test cases:
 
