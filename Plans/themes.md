@@ -501,6 +501,7 @@ Test cases:
 ### Phase 5: a theme of your own, the guide and the demos
 
 Demo: the new Themes guide on the site, where a reader picks a theme and changes it, and the docs site on the landing page, which switches between whole themes.
+Scaffold: a7f7f6dfbe4107bffc598276971d34edc53b9f7e
 Depends on: phase 4
 
 The owner asked for this part on 27 December 2026: documentation with interactive examples, and themes in the landing page's demo.
@@ -540,10 +541,10 @@ Test cases:
 
 | Lane | Size | Owns files | Reads | Tests | Model | Status | Branch | Done when |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| a | M | src/theme/, src/color/roles.ts, apps/vscode/, tests/theme-own.test.mjs | contracts | | astra | pending | | a second team style has nothing of Switchboard left in it |
-| b | M | docs/, apps/landing/src/themes/, apps/landing/src/docs/, apps/landing/src/pages/docs/, apps/landing/e2e/themes.spec.ts, tests/docs.test.mjs, tests/guides.test.mjs | contracts, apps/landing/src/colors/start.ts | | opus | pending | | someone can set a theme from the guide alone |
-| c | M | apps/landing/src/sections/hosts/, apps/landing/src/colors/, apps/landing/e2e/hosts.spec.ts, apps/landing/e2e/colors.spec.ts | contracts, apps/landing/src/sections/hosts/Hosts.astro | | astra | pending | | the docs site changes with its diagram |
-| d | S | DESIGN.md, Architecture.md, Product.md, Apps.md, AGENTS.md, README.md, CHANGELOG.md, apps/landing/README.md | contracts | | opus | pending | | no document says something the themes made false |
+| a | M | src/theme/, src/color/roles.ts, apps/vscode/, tests/theme-own.test.mjs | contracts | | astra | running | deliver/themes-5a | a second team style has nothing of Switchboard left in it |
+| b | M | docs/, apps/landing/src/themes/, apps/landing/src/docs/, apps/landing/src/pages/docs/, apps/landing/e2e/themes.spec.ts, tests/docs.test.mjs, tests/guides.test.mjs | contracts, apps/landing/src/colors/start.ts | | opus | running | deliver/themes-5b | someone can set a theme from the guide alone |
+| c | M | apps/landing/src/sections/hosts/, apps/landing/src/colors/, apps/landing/e2e/hosts.spec.ts, apps/landing/e2e/colors.spec.ts | contracts, apps/landing/src/sections/hosts/Hosts.astro | | astra | running | deliver/themes-5c | the docs site changes with its diagram |
+| d | S | DESIGN.md, Architecture.md, Product.md, Apps.md, AGENTS.md, README.md, CHANGELOG.md, apps/landing/README.md | contracts | | opus | running | deliver/themes-5d | no document says something the themes made false |
 
 #### Lane a brief
 
