@@ -8,6 +8,21 @@ Run **Relay: Insert Relay Diagram** to insert a working example. The editor high
 
 Run **Relay: Show All Views** to see every diagram in the file on one page, with anything to fix listed above the drawings. Set `relay.columnWidth` to the width of your site's column, and Relay draws for it and warns when a drawing doesn't fit. Set `relay.colors` to draw in your own colors, such as `{ "light": { "store": "#ffd6a5" }, "dark": { "store": "#5c3b16" } }`. If a color can't be read, the panel says so and uses Relay's colors.
 
+Set `relay.theme` to `switchboard` (the default), `press`, `blueprint`, `transit` or `blocks`. To make your own, start with one of those names in `from`. For example, in your settings file you can give Press smaller corners and a different font and change the color of stores.
+
+```json
+{
+  "relay.theme": {
+    "from": "press",
+    "corners": "small",
+    "font": "rubik",
+    "colors": { "light": { "store": "#ffd6a5" }, "dark": { "store": "#5c3b16" } }
+  }
+}
+```
+
+You can also change `line` and `links`. The print and paper pattern come from `from`. The previews include Bitter and Rubik. An exported SVG names the font, so the page that shows it needs to load it. Each color in `relay.colors` overrides the same color in the theme.
+
 Press F2 on a task's ID to rename the task throughout the Gantt chart. On a part's ID, F2 renames the part in the diagram, in diagrams inside other parts and in any plan that mentions it.
 
 Use **Export SVG** in the panel to save the displayed view. From a Markdown editor, **Relay: Export Diagram as SVG** instead uses the fence under the cursor. Check the target and settled step before saving. Playing the animation does not change an explicit selection. The resulting file is a standalone SVG.

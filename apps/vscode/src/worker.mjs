@@ -23,7 +23,7 @@ function named(item) {
 /** A setting that was left out, as a warning above the drawing. */
 function refusedSetting({ code, location, message, repair }) {
   // For `dark`, Relay says how to set the mode. Here the mode is the editor's own.
-  const text = location === 'theme'
+  const text = location === 'theme' && repair.includes('Choose')
     ? { message: 'Relay has no theme with this name.', repair: repair.slice(repair.indexOf('Choose')) }
     : { message, repair }
   return named({ code, location, severity: 'warning', ...text })
@@ -43,19 +43,23 @@ function previewHtml({ document, roots, diagnostics, html }, mode) {
   return prose(document, roots, [...diagnostics, ...notes], { mode, palette })
 }
 
-async function problems({ text, width }) {
-  const prepared = await prepareDocument(text, { plain: 'warn', width })
-  if (prepared.ok) return { findings: prepared.value.report.diagnostics }
-  return { findings: prepared.diagnostics.map(({ cause, ...item }) => item) }
+async function problems({ text, width, theme, colors }) {
+  const { result } = await drawWith({ theme, colors }, (look) =>
+    prepareDocument(text, { plain: 'warn', width, ...look }),
+  )
+  const findings = result.ok ? result.value.report.diagnostics : result.diagnostics.map(({ cause, ...item }) => item)
+  return { findings: findings.filter((item) => !settingOf(item)) }
 }
 
-async function preview({ text, mode, width, theme, colors }) {
-  const { result, refused } = await drawWith({ theme, colors }, (look) =>
-    renderMarkdown(text, { ...reading, mode, width, ...look }),
-  )
+function article({ text, mode, width, theme, colors }) {
+  return drawWith({ theme, colors }, (look) => renderMarkdown(text, { ...reading, mode, width, ...look }))
+}
+
+async function preview(request) {
+  const { result, refused } = await article(request)
   if (!result.ok) return { findings: result.diagnostics.map(({ cause, ...item }) => item) }
   const { roots, report, document } = result.value
-  const html = previewHtml(result.value, mode)
+  const html = previewHtml(result.value, request.mode)
   const views = roots.map((root) =>
     root.views.map(({ range, scene }) => {
       const parsed = document.roots.flatMap((r) => r.views).find((v) => v.range.start === range.start)
@@ -65,19 +69,16 @@ async function preview({ text, mode, width, theme, colors }) {
   return { html, views, findings: [...refused.map(refusedSetting), ...report.diagnostics.map(named)] }
 }
 
-async function sheet({ text, mode, width, theme, colors }) {
-  const result = await renderMarkdown(text, { ...reading, mode, width })
+async function sheet(request) {
+  const { result, refused } = await article(request)
   if (!result.ok) return refusal(result.diagnostics[0])
   const { roots, report } = result.value
-  const findings = report.diagnostics
+  const findings = [...refused.map(refusedSetting), ...report.diagnostics.map(named)]
   // With nothing drawn, the page would say the document has no diagrams, which is false if one is broken.
   if (!roots.length && findings.length) return { findings }
-  const { result: page, refused } = await drawWith({ theme, colors }, (look) =>
-    renderSheet(roots, { mode, column: width, ...look }),
-  )
+  const page = renderSheet(roots, { mode: request.mode, column: request.width })
   if (!page.ok) return refusal(page.diagnostics[0])
-  const settings = [...refused.map(refusedSetting), ...page.value.warnings.map(named)]
-  return { page: withFonts(page.value.html), findings: [...settings, ...findings] }
+  return { page: withFonts(page.value.html), findings }
 }
 
 function missingId(document, offset, partHint) {

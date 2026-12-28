@@ -19,8 +19,8 @@ const markdown = '```mermaid\nflowchart LR\n  cart[Cart] --> pay[Payment]\n```\n
  * Starts the extension with a theme set. The stand-in for VS Code has no such setting, so this adds it and starts
  * the extension again.
  */
-function start(t, { theme, colors } = {}) {
-  const editor = launch(t, { markdown, colors, cursor: markdown.indexOf('cart') })
+function start(t, { theme, colors, text = markdown } = {}) {
+  const editor = launch(t, { markdown: text, colors, cursor: text.indexOf('cart') })
   for (const item of editor.context.subscriptions.splice(0)) item.dispose()
   const { workspace } = globalThis.relayEditorTest
   const { getConfiguration, onDidChangeConfiguration } = workspace
@@ -94,9 +94,18 @@ const markdownPage = (body) => {
 
 test('the setting offers every theme by name, says what each looks like, and starts unset', () => {
   const setting = manifest.contributes.configuration.properties['relay.theme']
-  assert.deepEqual(setting.enum, ['switchboard', 'press', 'blueprint', 'transit', 'blocks'])
-  assert.equal(new Set(setting.enumDescriptions).size, 5)
+  const [name, own] = setting.anyOf
+  assert.deepEqual(name.enum, ['switchboard', 'press', 'blueprint', 'transit', 'blocks'])
+  assert.equal(new Set(name.enumDescriptions).size, 5)
   assert.equal('default' in setting, false)
+  assert.deepEqual(own.required, ['from'])
+  assert.equal(own.additionalProperties, false)
+  assert.deepEqual(own.properties.from.enum, name.enum)
+  assert.deepEqual(own.properties.corners.enum, ['square', 'small', 'soft'])
+  assert.deepEqual(own.properties.line.enum, ['fine', 'regular', 'heavy'])
+  assert.deepEqual(own.properties.links.enum, ['fine', 'regular', 'heavy', 'track'])
+  assert.deepEqual(own.properties.font.enum, ['system', 'bitter', 'rubik'])
+  assert.deepEqual(Object.keys(own.properties.colors.properties), ['light', 'dark', 'swatches'])
 })
 
 test('the side preview and the exported SVG follow the theme', deadline, async (t) => {
@@ -178,4 +187,56 @@ test('a color that can’t be used is left out, and the theme stays', deadline, 
   assert.match(first.findings[0].message, /^Check relay\.colors\. .*light\.store/)
   const { page } = await open(t, markdownPage(markdownHtml(editor)))
   await page.locator('figure[data-print=outline]').waitFor()
+})
+
+test('a custom Press uses the bundled Rubik in all three previews and names it in exports', deadline, async (t) => {
+  const theme = { from: 'press', corners: 'small', font: 'rubik', colors: { light: { store: '#ffd6a5' } } }
+  const editor = start(t, { theme })
+  const { panel, first } = await sidePreview(editor)
+  const side = await open(t, panel.webview.html, (page) =>
+    page.addInitScript(() => { window.acquireVsCodeApi = () => ({ postMessage() {} }) }))
+  await side.page.evaluate((message) => window.postMessage(message, '*'), first)
+  const preview = await open(t, markdownPage(markdownHtml(editor)))
+  for (const { page, fonts } of [side, preview]) {
+    await page.locator('figure[data-print=halftone]').waitFor()
+    await fontLoaded(page, 'Relay Rubik')
+    assert.deepEqual(fonts, ['/extension/media/rubik.woff2'])
+    assert.match(await page.locator('figure').getAttribute('style'), /--relay-light-store:\s*#ffd6a5/)
+  }
+  await editor.commands.get('relay.showAllViews')()
+  const html = await editor.panels['relay.allViews'].until((html) => html.includes('<h1>'))
+  const svg = decodeURIComponent(html.match(/<img [^>]*src="([^"]+)"/)[1])
+  assert.match(svg, /@font-face\{font-family:"Relay Rubik".*data:font\/woff2/)
+  await editor.commands.get('relay.exportSvg')()
+  assert.match(editor.outputs[0][1], /Relay Rubik/)
+})
+
+const styled = markdown.replace('Payment]', 'Payment]\n  style cart stroke:#636363\n  style pay stroke:#333333')
+
+test('Show All Views reports each replaced stroke once in the chosen theme', deadline, async t => {
+  const editor = start(t, { text: styled, theme: 'press' })
+  await editor.commands.get('relay.showAllViews')()
+  const html = await editor.panels['relay.allViews'].until(html => html.includes('<h1>'))
+  assert.deepEqual(html.match(/replaced line color #\w+/g), ['replaced line color #333333'])
+  const svg = decodeURIComponent(html.match(/<img [^>]*src="([^"]+)"/)[1])
+  assert.match(svg, /--own-dark:#636363/)
+  assert.match(svg, /--own-dark:#b9b9b5/)
+})
+
+test('Problems follows the theme and colors, leaving out warnings about the settings', deadline, async t => {
+  const editor = start(t, { text: styled, theme: 'press' })
+  async function strokes(change) {
+    if (change) {
+      editor.diagnostics.clear()
+      change()
+    }
+    return (await editor.checked()).map(({ code, message }) => [code, message.match(/#\w+/)?.[0]])
+  }
+  const one = [['W_CONTRAST', '#333333']]
+  const both = [['W_CONTRAST', '#636363'], ...one]
+  assert.deepEqual(await strokes(), one)
+  assert.deepEqual(await strokes(() => editor.setTheme('switchboard')), both)
+  assert.deepEqual(await strokes(() => editor.setColors({ dark: { paper: '#111111' } })), one)
+  assert.deepEqual(await strokes(() => editor.setTheme('neon')), one)
+  assert.deepEqual(await strokes(() => editor.setColors({ light: { ink: 'invalid' } })), both)
 })
