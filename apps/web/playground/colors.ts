@@ -166,7 +166,7 @@ export function mountColors(panel: HTMLElement, mode: Mode, { theme: given, copy
     }
     const missing = warnings.find((item) => item.location === 'colors.dark' || item.location === 'colors.light')
     message.textContent = missing
-      ? 'Relay’s colors are still in use in ' + (colors.light ? 'dark' : 'light') + ' mode.'
+      ? (own ? 'Relay’s' : 'The theme’s') + ' colors are still in use in ' + (colors.light ? 'dark' : 'light') + ' mode.'
       : ''
     undo.hidden = !previous
     reset.textContent = own ? 'Relay’s colors' : 'The theme’s colors'

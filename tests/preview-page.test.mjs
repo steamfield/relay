@@ -11,7 +11,7 @@ import { diskChange } from '../apps/web/preview/document.mjs'
 
 const policy = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 const assets = new Map(readdirSync('dist/preview').map((file) => [file, readFileSync('dist/preview/' + file)]))
-const types = { js: 'text/javascript', css: 'text/css', html: 'text/html' }
+const types = { js: 'text/javascript', css: 'text/css', html: 'text/html', woff2: 'font/woff2' }
 const missing = { message: 'File is gone.', repair: 'Restore the file.' }
 const first = { id: 'a', name: 'docs/refunds.md' }
 const second = { id: 'b', name: 'empty.md' }

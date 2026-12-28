@@ -65,7 +65,7 @@ async function preview(t, markdown, { late = false } = {}) {
     if (pathname === '/style.css') return route.fulfill({ contentType: 'text/css', body: read(style) })
     return route.fulfill({
       contentType: 'text/html',
-      body: `<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; script-src 'nonce-n'; style-src 'self' 'unsafe-inline'"><link rel="stylesheet" href="/style.css"><body class="vscode-light" data-vscode-theme-kind="vscode-light">${late ? '' : body}<script async nonce="n" src="/script.js"></script>`,
+      body: `<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; script-src 'nonce-n'; style-src 'self' 'unsafe-inline'; font-src 'self'"><link rel="stylesheet" href="/style.css"><body class="vscode-light" data-vscode-theme-kind="vscode-light">${late ? '' : body}<script async nonce="n" src="/script.js"></script>`,
     })
   })
   await page.goto('https://preview.test/')

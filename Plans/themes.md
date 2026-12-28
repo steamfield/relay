@@ -424,7 +424,7 @@ Test cases:
 | a | M | src/render/prints/inline.ts, src/render/paper.ts, tests/blueprint.test.mjs | contracts, src/render/prints/halftone.ts | tests/theme-checks.test.mjs | astra | merged | deliver/themes-4a | Blueprint passes every check |
 | b | M | src/render/prints/outline.ts, tests/transit.test.mjs | contracts, src/render/prints/halftone.ts | tests/theme-checks.test.mjs | opus | running | deliver/themes-4b | Transit passes every check |
 | c | M | src/render/prints/side.ts, tests/blocks.test.mjs | contracts, src/render/prints/halftone.ts | tests/theme-checks.test.mjs | astra | merged | deliver/themes-4c | Blocks passes every check |
-| d | M | apps/web/, apps/vscode/, docs/vscode.md, tests/playground-theme.test.mjs, tests/vscode-theme.test.mjs | contracts | | opus | running | deliver/themes-4d | a person can pick a theme in both |
+| d | M | apps/web/, apps/vscode/, docs/vscode.md, tests/playground-theme.test.mjs, tests/vscode-theme.test.mjs | contracts | | opus | merged | deliver/themes-4d | a person can pick a theme in both |
 
 #### What lanes a, b and c share
 
@@ -614,6 +614,7 @@ Test cases:
 - Phase 3's review of the option, the command and the fonts (Opus): four findings. Fixed: a theme turned off the warning for roles set in one mode only; the reader's previous version of a drawing lost the theme's font; an update refused during the first render left the outline on the page. For lane 5/b: `colors` without `theme` on a scene prepared in a theme replaces the theme's colors too. `HostColors` means it to, because a scene doesn't say which of its colors were the theme's, so the guide says to pass both.
 - Lane 4/c landed. Short links between states lost too much of their length to arrowheads at 1.35 times, so a print can cap them (`Print.head`), and Blocks draws them at their usual size.
 - Lane 4/a landed. Blueprint's ink on light paper and its paper in the dark are darker than in the mock (`#0e2a65`, `#0b2550`), because muted words and an author's line were hard to read. The rules that hide its grid in print and in forced colors are in `figure.css`, so a drawing has no style element that a page's policy could refuse.
+- Lane 4/d merged by hand: `check-lane` takes any change of a `package.json` for a new dependency, and this one only declares the setting `relay.theme`. The two builds in `scripts/web/` copy the fonts beside their pages, and the hint about a mode without colors says whose are in use.
 
 ## Follow-ups
 

@@ -3,6 +3,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdir, readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
+import { themes as known } from '../dist/theme/themes.js'
 import { webServer } from '../scripts/web/server.mjs'
 
 const server = webServer()
@@ -103,25 +104,29 @@ test('the copied options and the SVG have the theme, and a shared link doesn’t
 
 test('each field shows the color that’s drawn, and a person’s own color wins over the theme’s', async (t) => {
   const { page, themes, color, drawn, press, downloaded } = await playground(t)
+  const { light, dark } = known.blueprint.colors
+  const warning = page.locator('.pg-palette > p').first()
   await color('Background').fill('#eef0ff')
+  assert.equal(await warning.innerText(), 'Relay’s colors are still in use in dark mode.')
   await themes.selectOption('Blueprint')
   await drawn('inline')
+  assert.equal(await warning.innerText(), 'The theme’s colors are still in use in dark mode.')
   assert.equal(await color('Background').inputValue(), '#eef0ff')
-  assert.equal(await color('Text').inputValue(), '#12336b')
+  assert.equal(await color('Text').inputValue(), light.ink)
   assert.equal(await color('Done').inputValue(), '#12694f')
-  assert.equal(await page.getByLabel('Pick Text', { exact: true }).inputValue(), '#12336b')
+  assert.equal(await page.getByLabel('Pick Text', { exact: true }).inputValue(), light.ink)
   const svg = await downloaded()
   assert.match(svg, /fill="#eef0ff" data-fill="paper"/)
-  assert.match(svg, /fill="#12336b" data-fill="ink"/)
+  assert.match(svg, new RegExp(`fill="${light.ink}" data-fill="ink"`))
   // A color that can't be used changes neither the drawing nor the theme.
   await color('Text').fill('#12')
   assert.equal(await color('Text').getAttribute('aria-invalid'), 'true')
-  assert.match(await downloaded(), /fill="#12336b" data-fill="ink"/)
+  assert.match(await downloaded(), new RegExp(`fill="${light.ink}" data-fill="ink"`))
   await press('The theme’s colors')
   assert.equal(await color('Background').inputValue(), '#ffffff')
   await press('Dark')
   await page.locator('.pg-article figure[data-mode=dark][data-print=inline]:visible').first().waitFor()
-  assert.equal(await color('Background').inputValue(), '#10305f')
+  assert.equal(await color('Background').inputValue(), dark.paper)
 })
 
 test('a saved name that no longer exists gives Relay’s own look', async (t) => {

@@ -1,6 +1,6 @@
 /** Builds the static app, embedded reader and worker bundles. */
 import { build } from 'esbuild'
-import { mkdir, readFile, writeFile, copyFile, rm } from 'node:fs/promises'
+import { cp, mkdir, readFile, writeFile, copyFile, rm } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 
 const project = resolve(import.meta.dirname, '../..')
@@ -75,6 +75,8 @@ export async function buildWeb({ output }) {
     const reader = await readFile(join(output, 'reader.css'), 'utf8')
     await writeFile(join(output, 'app.css'), reader + '\n' + css)
     await copyFile(join(project, 'apps/web/index.html'), join(output, 'index.html'))
+    // Playground asks for a font's stylesheet when a theme needs it. The licenses go with the fonts.
+    await cp(join(project, 'src/fonts'), output, { recursive: true, filter: (path) => !path.endsWith('.md') })
     return { inputs }
   } catch (cause) {
     throw new Error(`Cannot build web app in ${output}. ${cause.message}`, { cause })
