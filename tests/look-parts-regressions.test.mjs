@@ -6,14 +6,14 @@ import { drawing } from '../dist/render/drawing.js'
 import { allPrints } from '../dist/render/prints/all.js'
 import { types } from '../dist/render/svg.js'
 import { value } from './fixtures.mjs'
-import { all, drawn, fence, look, scenesOf } from './look-fixtures.mjs'
+import { all, drawn, fence, look, near, scenesOf } from './look-fixtures.mjs'
 import { scene } from './state-play-fixtures.mjs'
 
 test('a heavier link enlarges its arrowhead and starting dot together', () => {
   const svg = drawn(scene, 'wide', { links: 'track' })
   const end = svg.split('data-terminal="due&gt;sent"')[1].split('</g>')[0]
-  assert.match(end, /rotate\(0\) scale\(1\.5\)/)
-  assert.deepEqual(all(end, 'r'), [4.125])
+  near(/rotate\(0\) scale\(([\d.]+)\)/.exec(end)[1], 1.5)
+  near(all(end, 'r'), [4.125])
 })
 
 test('a flowchart link stops at its enlarged circle within the twelve pixels before the turn', async () => {
@@ -21,8 +21,8 @@ test('a flowchart link stops at its enlarged circle within the twelve pixels bef
   const svg = drawn(view, 'wide', { links: 'track' })
   const [, end] = /data-route="a&gt;b"[^>]*><path d="M[^"]*L([\d.]+) /.exec(svg)
   const [, x, scale] = /data-end="circle" transform="translate\(([\d.]+) [^"]*scale\(([\d.]+)\)/.exec(svg)
-  assert.equal(Number(x) - Number(end), 12)
-  assert.equal(9 * Number(scale), 12)
+  near(Number(x) - Number(end), 12)
+  near(9 * Number(scale), 12)
 })
 
 test('dotted lines stay dotted at every weight, on the map and in the key', async () => {

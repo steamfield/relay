@@ -9,7 +9,7 @@ import { lookOf } from '../dist/render/look.js'
 import { pictures } from '../dist/render/picture.js'
 import { platesFor } from '../dist/render/plates.js'
 import { value } from './fixtures.mjs'
-import { drawn } from './look-fixtures.mjs'
+import { drawn, near } from './look-fixtures.mjs'
 import { paintedPieScene, pieScene, pieView } from './pictures-fixtures.mjs'
 
 const root = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">'
@@ -126,7 +126,7 @@ test('a heavier link scales connections and heads, and leaves axes alone', () =>
   assert.match(drawn(time, 'wide', links), /<line [^>]*stroke-width="3.2"/)
   assert.match(drawn(git, 'wide', links), /<path [^>]*stroke-width="3.2"[^>]*stroke-dasharray=/)
   for (const scene of [git, time])
-    assert.match(drawn(scene, 'wide', links), /rotate\([^)]+\) scale\(1.5\)/)
+    near(/rotate\([^)]+\) scale\(([\d.]+)\)/.exec(drawn(scene, 'wide', links))[1], 1.5)
   const xy = drawn(bars, 'wide', links)
   assert.match(xy, /<path [^>]*stroke-width="4.1"/)
   assert.match(xy, /<line [^>]*stroke-width="1.5"/)

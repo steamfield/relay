@@ -106,7 +106,7 @@ Change the owner first, then whatever repeats it. `RFCs/`, `Plans/` and `specs/`
 
 - Public functions return `Result`, never throw. A diagnostic has a code, a sentence, a repair, and a range at the exact token.
 - `dist/` is build output. Edit `src/`.
-- A test holds what a reader would notice: nothing cut off, nothing covering anything else, an arrow that meets its part, a page that doesn't scroll sideways. Hold an exact position only in a layout measured by the test itself, never for text a browser drew. The system fonts of CI, `prod` and `m4-mini` differ, and all have to pass.
+- A test holds what a reader would notice: nothing cut off, nothing covering anything else, an arrow that meets its part, a page that doesn't scroll sideways. Hold an exact position only in a layout measured by the test itself, never for text a browser drew. Compare a size that was worked out within a tight range (`near` in `tests/look-fixtures.mjs`), never with an exact decimal. The system fonts of CI, `prod` and `m4-mini` differ, and all have to pass.
 - The `.mjs` files in `src/` aren't type-checked (`allowJs` without `checkJs`). Write new modules in `.ts`.
 - A new public export needs a line in `tests/candidate/consumer.test.mjs`. Nothing in the normal gate notices if you forget.
 - Work on a branch. Merge to `main` after the owner approves. The remote is public, so push only when the owner asks.

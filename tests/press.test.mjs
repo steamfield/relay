@@ -8,7 +8,7 @@ import { chromium } from 'playwright-core'
 import { repainted } from '../dist/color/author.js'
 import { readTheme } from '../dist/theme/read.js'
 import { themes } from '../dist/theme/themes.js'
-import { fence, read, scenesOf as preparedScenes } from './look-fixtures.mjs'
+import { fence, near, read, scenesOf as preparedScenes } from './look-fixtures.mjs'
 import { source as conversation } from './sequence-play-fixtures.mjs'
 import { order } from './state-play-fixtures.mjs'
 import { checkTheme, linesOnAuthorsGround } from './theme-checks.mjs'
@@ -285,9 +285,9 @@ test('links get thinner where two would touch on a phone, and keep their weight 
   const crowded = { ...scene, layouts: { ...layouts, compact: { ...layouts.compact, routes } } }
 
   const [wide, phone] = ['wide', 'compact'].map((layout) => svgOf(inPress(crowded), { layout }))
-  assert.deepEqual([weightOf(wide, 'a>c'), weightOf(wide, 'a>d')], [2.25, 3])
+  near([weightOf(wide, 'a>c'), weightOf(wide, 'a>d')], [2.25, 3])
   // The widest a link gets is 4.5. With 1.5 between two, 5.5 is half a pixel short.
-  assert.deepEqual([weightOf(phone, 'a>c'), weightOf(phone, 'a>d')], [1.75, 2.5])
+  near([weightOf(phone, 'a>c'), weightOf(phone, 'a>d')], [1.75, 2.5])
 })
 
 test('two arrows that arrive side by side leave paper between their heads', async () => {

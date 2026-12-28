@@ -6,7 +6,7 @@ import { chromium } from 'playwright-core'
 import { renderFigure, renderSvg } from '@steamfield/relay/render'
 import { value } from './fixtures.mjs'
 import { longPlan } from './gantt-fixtures.mjs'
-import { all, drawn, fence, look, scenesOf } from './look-fixtures.mjs'
+import { all, drawn, fence, look, near, scenesOf } from './look-fixtures.mjs'
 import { source as playedSource } from './sequence-play-fixtures.mjs'
 
 const css = readFileSync(new URL(import.meta.resolve('@steamfield/relay/figure.css')), 'utf8')
@@ -39,7 +39,7 @@ const [tables] = await scenesOf(fence(`erDiagram
   CUSTOMER {
     string id PK
   }`))
-const [near] = await scenesOf(fence(`erDiagram
+const [crowded] = await scenesOf(fence(`erDiagram
   subgraph title1
     A1 ||--|| A2 : links
   end
@@ -96,20 +96,22 @@ test('blocks, boxes, notes and small names take the outlines of the look, and no
 test('the head of a message grows with its line and never past 12 px', () => {
   const scales = (chosen) => [...drawn(conversation, 'wide', chosen).split('data-legend')[0]
     .matchAll(/<path (?:data-end="(\w+)" )?transform="translate\([^)]*\)(?: rotate\([^)]*\)| scale\(-1 1\))? scale\(([\d.]+)\)"/g)]
-    .map(([, end = 'arrow', scale]) => [end, Number(Number(scale).toFixed(2))])
+    .map(([, end = 'arrow', scale]) => [end, scale])
   assert.deepEqual(scales({}), [])
-  assert.deepEqual(scales({ links: 'track' }), [
-    ['arrow', 1.33], ['arrow', 1.33], ['arrow', 1.33], ['open', 1.33],
-  ], 'the cross is 15 px long already')
-  assert.deepEqual(new Set(scales({ links: 'fine' }).map(([, scale]) => scale)), new Set([0.9]))
+  const track = scales({ links: 'track' })
+  assert.deepEqual(track.map(([end]) => end), ['arrow', 'arrow', 'arrow', 'open'], 'the cross is 15 px long already')
+  near(track.map(([, scale]) => scale), track.map(() => 4 / 3))
+  const fine = scales({ links: 'fine' })
+  assert.ok(fine.length)
+  near(fine.map(([, scale]) => scale), fine.map(() => 0.9))
 })
 
 test('the key shows each head at the size it has in the drawing', () => {
-  for (const [links, size] of [['fine', 0.9], ['heavy', 1.33], ['track', 1.33]]) {
+  for (const [links, size] of [['fine', 0.9], ['heavy', 4 / 3], ['track', 4 / 3]]) {
     const key = drawn(conversation, 'wide', { links }).split('data-legend')[1]
-    const heads = [...key.matchAll(/<g transform="translate\(30 10\) scale\(([\d.]+)\)/g)].map(([, scale]) => Number(Number(scale).toFixed(2)))
+    const heads = [...key.matchAll(/<g transform="translate\(30 10\) scale\(([\d.]+)\)/g)].map(([, scale]) => scale)
     assert.ok(heads.length >= 2, 'a message and one without waiting')
-    assert.deepEqual(new Set(heads), new Set([size]), links)
+    near(heads, heads.map(() => size), links)
   }
 })
 
@@ -118,7 +120,7 @@ test('a message stops as far before the lifeline as its head needs', () => {
     const [d] = /(?<= d=")[^"]*/.exec(linksOf(drawn(conversation, 'wide', chosen))[0])
     return Number(/L([\d.]+) [\d.]+$/.exec(d)[1])
   }
-  assert.equal(Math.round((endOf() - endOf({ links: 'track' })) * 100) / 100, 2.33)
+  near(endOf() - endOf({ links: 'track' }), 7 / 3)
 })
 
 test('a dotted message stays dotted at every weight, while it is sent too', () => {
@@ -159,7 +161,9 @@ test('the marks that say how many keep their size, their line gets heavier and a
   assert.equal(shapes(before).length, 2)
   assert.deepEqual(shapes(svg), shapes(before))
   assert.deepEqual(linksOf(svg).map((link) => number(link, 'stroke-width')), [3.2, 3.2])
-  assert.deepEqual(linksOf(svg).map((link) => /stroke-dasharray="([^"]*)"/.exec(link)?.[1]), [undefined, '4 5.2'])
+  const [solid, dotted] = linksOf(svg).map((link) => /stroke-dasharray="([^"]*)"/.exec(link)?.[1])
+  assert.equal(solid, undefined)
+  near(dotted.split(' '), [4, 5.2])
   // Two bars are 5 px apart, so a thicker line would close the gap between them.
   for (const marks of terminalsOf(svg)) for (const mark of all(marks, 'stroke-width')) assert.ok(mark <= 2.5)
 })
@@ -172,18 +176,18 @@ const pointsOf = (link) =>
 const firstTurn = (svg) => {
   const link = linksOf(svg).find((line) => line.includes('Q'))
   const [, bend, corner] = pointsOf(link)
-  return Math.round(Math.hypot(corner[0] - bend[0], corner[1] - bend[1]) * 10) / 10
+  return Math.hypot(corner[0] - bend[0], corner[1] - bend[1])
 }
 
 test('a relation turns wider in a wider look', () => {
-  assert.equal(firstTurn(drawn(near, 'wide')), 10)
-  assert.equal(firstTurn(drawn(near, 'wide', { links: 'track' })), 17, 'half of the 34 px there are')
+  near(firstTurn(drawn(crowded, 'wide')), 10)
+  near(firstTurn(drawn(crowded, 'wide', { links: 'track' })), 17, 'half of the 34 px there are')
 })
 
 test('a message to its own sender turns wider in a wider look, with a straight end for its head', () => {
-  assert.equal(firstTurn(drawn(conversation, 'wide')), 6)
+  near(firstTurn(drawn(conversation, 'wide')), 6)
   const track = drawn(conversation, 'wide', { links: 'track' })
-  assert.equal(firstTurn(track), 10.8)
+  near(firstTurn(track), 10.8)
   const [end, bend] = pointsOf(linksOf(track).find((link) => link.includes('Q'))).toReversed()
   assert.ok(bend[0] > end[0], 'the line under the head is straight')
 })

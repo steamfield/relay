@@ -53,6 +53,16 @@ export function samePlaces(after, before) {
 /** Every value of a number attribute, in the order it's written. */
 export const all = (svg, attribute) => [...svg.matchAll(new RegExp(` ${attribute}="([\\d.]+)"`, 'g'))].map(([, n]) => Number(n))
 
+/**
+ * Compares sizes that were worked out, one or a list. 0.01 px is far less than anyone can see, and more than
+ * arithmetic can be off by. Colors, and weights that come straight from a look, can be compared as they are.
+ */
+export function near(actual, expected, message = '') {
+  const [sizes, wanted] = [actual, expected].map((size) => [size].flat().map(Number))
+  const isNear = sizes.length === wanted.length && sizes.every((size, i) => Math.abs(size - wanted[i]) <= 0.01)
+  assert.ok(isNear, `${sizes.join(', ')} isn’t near ${wanted.join(', ')}. ${message}`)
+}
+
 /** Every choice changes the drawing where it should, and moves nothing. */
 export async function follows(name, markdown) {
   const views = await scenesOf(markdown)
