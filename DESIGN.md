@@ -1,6 +1,8 @@
 # Relay design system
 
-Switchboard is the selected direction for v1. Treat hierarchy, state meanings, interaction and accessibility as requirements. Validate numeric tokens against actual rendering in [Plan 02](Plans/02-static/02-feasibility.md).
+Switchboard is Relay's own look, and the one a diagram has unless its site picks another [theme](#themes). This document describes Switchboard. The Themes section says which parts of it hold in every theme.
+
+Treat hierarchy, state meanings, interaction and accessibility as requirements. Validate numeric tokens against actual rendering in [Plan 02](Plans/02-static/02-feasibility.md).
 
 The [quality bar](Quality-bar.md) is a release requirement. Match or exceed each reference at its own strongest moments. The default static rendering also needs to earn its place next to a hand-designed page, before any commands or host styling.
 
@@ -8,7 +10,55 @@ The [quality bar](Quality-bar.md) is a release requirement. Match or exceed each
 
 On the rr poster the first observation should be “all three machines belong to Agent 1.” The next should be “two callers are waiting here on the laptop.” A reader should get both before touching Play. On Foreman's poster, one worker should stand out as waiting while its peers remain visibly busy.
 
-The diagram should feel like a technical illustration set into the page. Use the page's background, deliberate whitespace and crisp paths. Let the title of each component carry more weight than its container. Reserve strong color for information that changes. Avoid a heavy application frame, background grids, decorative gradients, constant pulsing and badges on every surface.
+The diagram should feel like a technical illustration set into the page. Use the page's background, deliberate whitespace and crisp paths. Let the title of each component carry more weight than its container. Reserve strong color for information that changes. Avoid a heavy application frame, decorative gradients, constant pulsing and badges on every surface. Switchboard has no background grid either.
+
+## Themes
+
+A site picks one theme for its diagrams, or changes one into its own. A document can't pick one. The looks are in `src/theme/themes.ts`.
+
+| Theme | How a job's color shows | Corners | Outlines | Links | Paper | Font |
+| --- | --- | --- | --- | --- | --- | --- |
+| Switchboard | Flat color, moved down and to the right | small | regular | regular | plain | system |
+| Press | Dots over a paler fill | square | heavy | heavy | plain | Bitter |
+| Blueprint | A second line inside the outline, on a pale face | square | fine | fine | grid | system |
+| Transit | The outline itself, on a tinted face | soft | heavy | track | plain | system |
+| Blocks | A solid face with a darker side below and to the right | small | regular | heavy | plain | Rubik |
+
+These are the sizes in px. The numbers in the rest of this document are Switchboard's: small corners, regular outlines and regular links.
+
+| Choice | Value | Sizes |
+| --- | --- | --- |
+| Corners | square | 0 |
+| | small | 4 on a part, 7 on a group |
+| | soft | 8 on a part, 18 on a group |
+| Outlines | fine | 1 at rest, 2.8 when critical |
+| | regular | 1.25 at rest, 3 when critical |
+| | heavy | 2.5 at rest, 5 when critical |
+| Links | fine | 1.25 at rest, 2.6 when held |
+| | regular | 1.5 at rest, 3 when held |
+| | heavy | 2.25 at rest, 4.5 when held |
+| | track | 3.2 at rest, 5.9 when held |
+
+A print can add a little to an outline: Transit makes a colored one 0.5 px heavier. When two links in a drawing would touch, all its links get thinner. A part an author made round, and a state, keep their corners of 14 in every theme.
+
+A team's own theme starts from one of these. It can set the corners, the outlines, the links, the font and the colors. How a job's color shows and the paper come from the theme it starts from.
+
+### What no theme changes
+
+Someone who has read one Relay diagram must be able to read the next one, whatever its theme.
+
+- **Places.** Every part, link and word is where Switchboard has it. Layout never sees the theme, and the words fit in all three fonts.
+- **Shapes, icons and words.** A cylinder keeps data and a diamond decides. The legend says the same.
+- **Dashes and hatching.** A dotted link stays dotted, and someone else's part keeps its dashed outline and its hatching.
+- **Weight.** A part that opens has a heavier outline than one at rest, a held one is heavier still, and a critical one is the heaviest. The main path is heavier than a link at rest, an active link heavier than that, and a held one the heaviest.
+- **Amber means waiting.** No theme sets the `waiting` color. A team can.
+- **The action color marks what is current.** Where this document says blue, Blueprint has rust on light paper and peach on dark.
+- **An author's color** is one flat color behind the words in a plain drawing. A theme's dots and second lines never go over it.
+- **A story keeps the face of a part clear,** so the job's color shows only at its edge or in its lines.
+- **Contrast.** Text has 4.5 to 1 and lines that matter have 3 to 1, in light and dark, with a grid or dots behind them. The few lines that miss it are listed in the tests.
+- **The playback controls** keep their shape and the system font. Only their colors follow the theme.
+
+`checkTheme` in `tests/theme-checks.mjs` checks what can be measured of this for each theme, in every diagram type, light and dark, wide and on a phone.
 
 ## Anatomy and hierarchy
 
@@ -283,9 +333,9 @@ Use the status color on the indicator and word. Waiting alone receives a solid a
 
 ## Starting tokens
 
-Use semantic variables scoped to the figure, such as `--relay-face` and `--relay-later-line`. Every shape keeps a fixed color, so a file with no stylesheet still reads, and names its token in `data-fill` or `data-stroke`, so a page can follow the mode and the team's palette. A plate and a waiting part look the same on a light and a dark page, so their tokens have one value. Default to the preferred color scheme, with explicit light and dark host options. A mode change updates paint only. Custom color tokens inherit within one figure. Keep dimensions and fonts fixed for the first release so their metrics stay predictable.
+Use semantic variables scoped to the figure, such as `--relay-face` and `--relay-later-line`. Every shape keeps a fixed color, so a file with no stylesheet still reads, and names its token in `data-fill` or `data-stroke`, so a page can follow the mode and the team's palette. A color that isn't in the palette, such as an author's or the side of a block, carries its light and its dark value instead. A plate and a waiting part look the same on a light and a dark page, so their tokens have one value. Default to the preferred color scheme, with explicit light and dark host options. A mode change updates paint only. Custom color tokens inherit within one figure. Text is measured once, for every theme, so a font has to fit those measurements before a theme can offer it. That's why a team can't bring its own.
 
-These are the colors Relay ships and every approved mock uses. The names are the ones in `src/color/ink.ts`, and [the colors plan](Plans/done/theming.md#one-definition) makes them Tailwind theme tokens. A test compares this table with that file.
+These are Switchboard's colors, and every approved mock of it uses them. The other themes set some of the ten roles in `src/theme/themes.ts`, and the rest of their palette follows from those. The names are the ones in `src/color/ink.ts`, and [the colors plan](Plans/done/theming.md#one-definition) makes them Tailwind theme tokens. A test compares this table with that file.
 
 | Token | Light | Dark | Usage |
 | --- | --- | --- | --- |
@@ -337,7 +387,7 @@ Use a humanist sans with open counters for names and captions. Use monospace onl
 | Group heading and controls | 14 / 20, medium |
 | Status, detail and route label | 13 / 18, regular to medium |
 | Spacing | 4, 8, 12, 16, 24, 32, 48 |
-| Node padding and corner radius | 12 inset, 2 radius by default |
+| Node padding and corner radius | 12 inset, 4 radius by default |
 | Group inset and title clearance | 16 inset, 12 below heading |
 | Route stroke and clearance | 1.5 resting, 2 for static emphasis, 3 for active ownership, 8 from unrelated content |
 | Packet and terminal | 7 diameter, 8 long arrowhead |

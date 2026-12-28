@@ -67,6 +67,7 @@ This opens Playground with the diagram packed into the address, after the `#`. B
 - A diagram can [play what happens](https://relay.steamfield.io/docs/author-guide/#tell-a-story), one captioned step at a time. Messages move along the links, and parts show when they're working, waiting or done.
 - A part can [open to show another diagram](https://relay.steamfield.io/docs/large-systems/), so the first drawing stays small enough to read.
 - A task in a Gantt chart can [lead to the parts of the system it changes](https://relay.steamfield.io/docs/large-systems/#show-what-a-plan-will-change).
+- Your site can draw every diagram in one of five [themes](https://relay.steamfield.io/docs/themes/) and in [your own colors](https://relay.steamfield.io/docs/colors/).
 
 Steps work in flowcharts, sequences and state diagrams. Relay also draws ER and class diagrams, Gantt, pie and XY charts, mindmaps, timelines and Git graphs. The [author guide](https://relay.steamfield.io/docs/author-guide/) has an example of each.
 
