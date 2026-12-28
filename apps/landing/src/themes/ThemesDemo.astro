@@ -1,0 +1,125 @@
+---
+/**
+ * A drawing the reader puts in a theme and then changes, with the `theme` option that gives a site the same
+ * look. It holds the room of the tallest example, so nothing on the page moves. Without scripts it is only
+ * the drawing.
+ */
+import "@steamfield/relay/fonts/bitter.css";
+import "@steamfield/relay/fonts/rubik.css";
+import { compileError } from "../diagrams/problem";
+import ChoiceRow from "./ChoiceRow.astro";
+import { detailNames, detailRows, printTheme, untouched } from "./choices";
+import { drawExample } from "./draw-example";
+import { examples } from "./examples";
+import { themes } from "./themes";
+
+const START = { example: "flowchart", theme: "press" } as const;
+
+async function drawn(example: keyof typeof examples, theme: keyof typeof themes) {
+  const result = await drawExample(example, theme);
+  if (!result.ok) throw compileError(`The ${example} in the themes guide`, result.problem);
+  return result.drawing;
+}
+
+/** Relay's drawings of an example without anything in them, which take the same room. */
+async function roomOf(example: keyof typeof examples) {
+  const { svgs, fit } = await drawn(example, START.theme);
+  const empty = [...svgs.matchAll(/<svg[^>]*>/g)].map(([tag]) => {
+    const kept = tag.match(/ (?:width|height|viewBox|data-layout)="[^"]*"/g) ?? [];
+    return `<svg${kept.join("")}></svg>`;
+  });
+  return { fit, svgs: empty.join("") };
+}
+
+const drawing = await drawn(START.example, START.theme);
+const start = untouched(START.theme, drawing.details, START.example);
+const rooms = await Promise.all(Object.values(examples).map(({ id }) => roomOf(id)));
+const detailsOf = Object.fromEntries(
+  await Promise.all(
+    Object.values(themes).map(async ({ id }) => [id, (await drawn(START.example, id)).details]),
+  ),
+);
+const named = (entries: Record<string, { id: string; name: string }>) =>
+  Object.fromEntries(Object.values(entries).map(({ id, name }) => [id, name]));
+
+const button =
+  "text-relay-ink hover:text-relay-action rounded-part inline-flex min-h-9 cursor-pointer items-center px-2.5 font-medium transition-colors";
+---
+
+<div data-themes-demo class="my-8">
+  {/* Not a `figure`, which the page would give a player. */}
+  <div
+    data-themes-drawing
+    data-mode="auto"
+    data-print={drawing.print}
+    role="img"
+    aria-label={examples[START.example].shows}
+    style={drawing.style}
+    class="relay-figure bg-(--relay-paper)"
+  >
+    <div class="grid items-center py-3 *:[grid-area:1/1]">
+      {rooms.map(({ fit, svgs }) => (
+        <div aria-hidden="true" class="relay-map invisible" data-fit={fit} set:html={svgs} />
+      ))}
+      <div data-themes-map class="relay-map" data-fit={drawing.fit} set:html={drawing.svgs} />
+    </div>
+  </div>
+
+  <div data-themes-panel class="invisible hidden scripted:block">
+    <div class="flex min-h-10 items-center text-sm leading-snug">
+      <p role="status" data-themes-status class="text-relay-ink"></p>
+    </div>
+    <div class="grid gap-y-1">
+      <ChoiceRow
+        legend="Theme"
+        name="guide-theme"
+        labels={named(themes)}
+        chosen={start.theme}
+        {detailsOf}
+      />
+      <ChoiceRow
+        legend="Diagram"
+        name="guide-example"
+        labels={named(examples)}
+        chosen={start.example}
+      />
+    </div>
+    <div class="mt-5 grid items-start gap-x-8 gap-y-5 md:grid-cols-2">
+      <div class="grid min-w-0 gap-y-1">
+        {detailNames.map((name) => (
+          <ChoiceRow
+            legend={detailRows[name].legend}
+            name={`guide-${name}`}
+            labels={detailRows[name].labels}
+            chosen={start.details[name]}
+            own={start.own[name]}
+          />
+        ))}
+        <p class="text-sm">The dot marks what the theme has.</p>
+      </div>
+      <div class="bg-wash rounded-part min-w-0">
+        <div class="flex min-h-11 items-center gap-x-1 pr-1.5 pl-4 text-sm">
+          <p class="text-relay-ink mr-auto font-semibold">Your theme</p>
+          <button type="button" data-themes-reset class={button}>
+            Reset
+          </button>
+          <button type="button" data-themes-copy aria-live="polite" class={button}>
+            Copy
+          </button>
+        </div>
+        <pre
+          tabindex="0"
+          role="region"
+          aria-label="The theme option"
+          class="text-relay-ink text-code min-h-39 overflow-x-auto px-4 pb-4 font-mono leading-5"
+        ><code data-themes-code set:text={printTheme(start)} /></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { startThemesDemo } from "./start";
+
+  startThemesDemo();
+</script>

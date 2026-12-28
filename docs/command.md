@@ -147,7 +147,7 @@ drawings/shop.png
 drawings/shop.orders.png
 ```
 
-`index.html` has every diagram in the file on one page. `--phone` draws them as a phone shows them, and `--mode dark` uses the dark colors. The default is `--mode light`.
+`index.html` has every diagram in the file on one page. `--phone` draws them as a phone shows them, and `--mode dark` uses the dark colors. The default is `--mode light`. `--theme press` draws them in another look, also with `preview`. [Pick a theme](themes.md) has the five names.
 
 The pictures need Chrome or Edge. If yours is somewhere unusual, set `CHROME_PATH` to it, or leave out `--png` to get only the page. Nobody has tried the pictures on Windows yet.
 

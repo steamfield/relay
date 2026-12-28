@@ -78,6 +78,29 @@ test('the color example prints the warning shown below it', () => {
   assert.equal(output, printed)
 })
 
+/** The code words in one column of the table under a heading, a row at a time. */
+function tableColumn(markdown, heading, column) {
+  const [, section] = markdown.split('\n## ' + heading + '\n')
+  const rows = section.split('\n## ')[0].split('\n').filter((line) => line.startsWith('| `'))
+  return rows.map((row) => [...row.split(' | ')[column].matchAll(/`([\w-]+)`/g)].map(([, word]) => word))
+}
+
+test('the themes guide lists every theme and draws each value it gives for a theme of your own', async () => {
+  const guide = read('docs/themes.md')
+  const draw = (theme) => prepareDocument('```mermaid\nflowchart LR\n  a --> b\n```', { plain: true, theme })
+  const names = tableColumn(guide, 'Set a theme', 0).flat()
+  const { diagnostics: [unknown] } = await draw('neon')
+  assert.equal(unknown.repair, 'Choose one of ' + names.join(', ') + '.')
+  const fields = tableColumn(guide, 'Make your own', 0).flat()
+  assert.deepEqual(fields, ['from', 'corners', 'line', 'links', 'font', 'colors'])
+  const values = tableColumn(guide, 'Make your own', 2)
+  for (const [i, field] of fields.entries())
+    for (const choice of field === 'from' || field === 'colors' ? [] : values[i]) {
+      const { roots, diagnostics } = value(await draw({ from: 'press', [field]: choice }))
+      assert.deepEqual([roots.length, diagnostics], [1, []], field + ': ' + choice)
+    }
+})
+
 test('the site publishes every page in docs, and every page it lists exists', () => {
   const listed = docsPages.map(({ file }) => file)
   assert.deepEqual(listed.toSorted(), ['Language.md', ...pages].toSorted())
