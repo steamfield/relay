@@ -1,9 +1,11 @@
 /** The numbers of every choice a theme has. A page with Relay's own look never loads them. */
+import { fit } from '../link-room.js'
 import { onPrint } from '../print-ink.js'
 import type { Sizes } from '../look.js'
 
 export const sizes: Sizes = {
   onPrint,
+  fit,
   corners: {
     square: { part: 0, area: 0, sample: 0, row: 0 },
     small: { part: 4, area: 7, sample: 3, row: 2 },

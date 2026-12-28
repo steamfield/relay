@@ -81,7 +81,7 @@ export function drawing(
   const geometry = view.layouts[layout]
   const content = windowFor(view, geometry)
   const { x, width } = prefix ? content : { x: 0, width: geometry.width }
-  const plates = platesFor(lookOf(view, mode, prints))
+  const plates = platesFor(lookOf(view, mode, prints, geometry))
   const p = plates.ordinary
   const accessible = prefix
     ? `id="${prefix}:${layout}" aria-hidden="true"`

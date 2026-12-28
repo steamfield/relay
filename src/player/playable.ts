@@ -9,8 +9,7 @@ import type { focusView } from './draw.js'
 import type { Motion } from './motion.js'
 import { flowchart, type Draw } from '../render/drawing.js'
 import type { Prints } from '../render/look.js'
-import { lookValues, type PrintName } from '../theme/look.js'
-import { loadPrint, printLoaders } from './prints.js'
+import { lookValues } from '../theme/look.js'
 
 /** What it takes to play one type. */
 export interface Playable {
@@ -109,8 +108,9 @@ export async function loadPlayers(container: Element): Promise<Result<void>> {
   }
   await Promise.all([
     ...Object.entries(loaders).map(([type, load]) => loadWanted('data-type', type, `plays a ${type} diagram`, load)),
-    ...(Object.keys(printLoaders) as PrintName[]).map((name) =>
-      loadWanted('data-print', name, `draws the ${name} print`, () => loadPrint(name, prints))),
+    ...lookValues.print.map((name) =>
+      loadWanted('data-print', name, `draws the ${name} print`, async () =>
+        (await import('./prints.js')).loadPrint(name, prints))),
   ])
   if (!failed.length) return success(undefined)
   return failure(

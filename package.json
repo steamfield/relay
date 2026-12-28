@@ -60,6 +60,8 @@
     "./explorer": "./dist/explorer/public.js",
     "./publish": "./dist/publish/index.js",
     "./validate": "./dist/publish/validation.js",
+    "./fonts/bitter.css": "./dist/fonts/bitter.css",
+    "./fonts/rubik.css": "./dist/fonts/rubik.css",
     "./interactive.css": "./dist/player/interactive.css",
     "./reader": "./dist/reader/index.js",
     "./bootstrap": "./dist/reader/bootstrap.js",

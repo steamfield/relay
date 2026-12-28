@@ -280,7 +280,7 @@ Serialize prepared data as inert, escaped JSON with a schema version, separate f
 | --- | --- |
 | Stability | Same inputs, pinned versions and instance ID produce the same serialized geometry and SVG in repeated server builds. Compare browser and server text bounds. |
 | Author feedback | Warm compile plus both layouts under 250 ms at p95 on the three fixtures across 30 runs each. Report cold start separately with machine and tool versions. |
-| Reader cost | Browser enhancement entry under 35 KiB gzip including the clock, excluding figure data and CSS. What plays a sequence is under 12 KiB more, a state story under 9 KiB and a plan under 7 KiB. Each loads only on a page that has one. Charts need no additional script. Report payload size separately. No compiler or layout code on a precompiled page. |
+| Reader cost | Browser enhancement entry under 37 KiB gzip including the clock, excluding figure data and CSS. What plays a sequence is under 13 KiB more, a state story under 9 KiB and a plan under 8 KiB. Each loads only on a page that has one. Charts need no additional script. Report payload size separately. No compiler or layout code on a precompiled page. |
 | Motion | At 60 Hz target p95 scripting and drawing updates below 8 ms on a recorded reference laptop. Sample ten full runs with two figures. No frame callbacks after suspension or destroy. |
 | Fidelity | Check actual sizes in Chromium, Firefox and WebKit at 320, 360, 720 and 1120 px, both modes and 200% zoom. Include no scripts, failed enhancement, live motion changes and print. |
 

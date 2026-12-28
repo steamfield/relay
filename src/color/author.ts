@@ -6,12 +6,15 @@ import { ground, job } from './jobs.js'
 import { lineRatio, textRatio } from './derive.js'
 import { contrast, mix, readColor, shade } from './value.js'
 import { ownSwatches } from './roles.js'
+import type { Look } from '../theme/look.js'
 
 /** What an author's colors are drawn with and checked against. */
 export interface HostColors {
   palette: Palette
   /** Named colors, by the class that uses them. */
   swatches: Record<string, Shade>
+  /** How a theme draws. `null` is Relay's own look. Without one a scene keeps the look it has. */
+  look?: Look | null
 }
 
 /** Relay's own colors, for a host that sets none. */
@@ -112,6 +115,13 @@ function paintGrounds(items: SequenceItem[], fill: (key: string) => Shade | unde
   })
 }
 
+/** Gives a scene the look it's drawn with. */
+function dressed<T extends Diagram>(scene: T, look: HostColors['look']): T {
+  if (look === undefined) return scene
+  const { look: _, ...rest } = scene
+  return (look ? { ...rest, look } : rest) as T
+}
+
 /** Says that a color an author wrote isn't the one that is drawn in one mode. */
 function replaced(
   property: 'fill' | 'line' | 'text',
@@ -165,15 +175,16 @@ function painter(colors: HostColors, place: Place) {
 }
 
 /**
- * Fills `paint` and `legend` from what the author wrote. This is the only place that mixes a transparent color
+ * Fills `paint` and `legend` from what the author wrote, and puts the host's look on the scene. This is the only place that mixes a transparent color
  * with the paper, looks up a swatch or checks contrast.
  *
  * @returns The scene without `styles`, ready to draw and publish. `notes` name the classes that have no color.
  */
 export function paintScene(
-  scene: Diagram,
+  input: Diagram,
   colors: HostColors,
 ): { scene: Diagram; warnings: Diagnostic[]; notes: string[] } {
+  const scene = dressed(input, colors.look)
   if (scene.picture) return { scene, warnings: pictureWarnings(scene, colors.palette), notes: [] }
   if (!scene.styles) return { scene, warnings: [], notes: [] }
   const { styles, legend: previous, ...painted } = scene
@@ -218,7 +229,7 @@ export function repainted(input: Diagram, colors?: HostColors): { scene: Diagram
   const has = (field: 'styles' | 'picture') => Object.getOwnPropertyDescriptor(input, field)?.value !== undefined
   if (colors && has('picture')) return paintScene(input, colors)
   const written = Object.getOwnPropertyDescriptor(input, 'styles')
-  if (!written || !('value' in written)) return { scene: input, warnings: [] }
+  if (!written || !('value' in written)) return { scene: colors ? dressed(input, colors.look) : input, warnings: [] }
   if (colors) return paintScene(input, colors)
   const { styles, ...painted } = input
   return { scene: painted, warnings: [] }

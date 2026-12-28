@@ -1,12 +1,16 @@
-/** Loads what draws a diagram that has a look. A page without one downloads none of it. */
+/**
+ * Loads what draws a diagram that has a look. A page without one downloads none of it, and not this file either,
+ * so another theme adds nothing to what every page loads.
+ */
 import type { Prints } from '../render/look.js'
 import type { Print } from '../render/print.js'
 import { offset } from '../render/prints/offset.js'
 import type { PrintName } from '../theme/look.js'
 
 /** How to load each print. Relay's own is in every page, for a site that changes only its corners or its lines. */
-export const printLoaders: Partial<Record<PrintName, () => Promise<Print>>> = {
+const printLoaders: Partial<Record<PrintName, () => Promise<Print>>> = {
   offset: async () => offset,
+  halftone: async () => (await import('../render/prints/halftone.js')).halftone,
 }
 
 /**
