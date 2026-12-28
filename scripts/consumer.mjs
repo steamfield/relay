@@ -1,8 +1,9 @@
 /** Install exactly what npm packs into a fresh project with no source checkout on its import path. */
 import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
-import { existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 import assert from 'node:assert/strict'
 const command = 'dist/cli/relay.js'
 assert.ok(existsSync(command), `${command} is missing. Run npm run build:cli first.`)
@@ -20,6 +21,15 @@ try {
     ['install', '--prefer-offline', '--ignore-scripts', '--no-audit', '--no-fund', './' + archive.filename],
     { cwd, stdio: 'inherit' },
   )
+  const installed = createRequire(join(cwd, 'package.json'))
+  for (const font of ['bitter', 'rubik']) {
+    const css = installed.resolve('@steamfield/relay/fonts/' + font + '.css')
+    const dir = dirname(css)
+    const url = /url\(['"]?([^'")]+)['"]?\)/.exec(readFileSync(css, 'utf8'))?.[1]
+    assert.equal(url, './' + font + '.woff2', css)
+    assert.equal(readFileSync(join(dir, url)).toString('ascii', 0, 4), 'wOF2', font)
+    assert.match(readFileSync(join(dir, font + '-OFL.txt'), 'utf8'), /SIL OPEN FONT LICENSE Version 1.1/i)
+  }
   writeFileSync(
     join(cwd, 'consumer.ts'),
     `

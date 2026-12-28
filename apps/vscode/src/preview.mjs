@@ -12,7 +12,7 @@ function markup(web, media) {
   const nonce = randomBytes(24).toString('hex')
   const asset = (name) => web.asWebviewUri(Uri.joinPath(media, name))
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${web.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${web.cspSource} 'unsafe-inline'; font-src ${web.cspSource}; script-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'">
 <link rel="stylesheet" href="${asset('panel.css')}"></head><body>
 <header><span id="target" role="status">Preparing preview…</span><button id="source" disabled>Reveal source</button><button id="save" disabled>Export SVG</button></header>
 <section id="errors" aria-label="Diagnostics"></section>
