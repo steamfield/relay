@@ -14,7 +14,7 @@ import './style.css'
 import './colors.css'
 
 /** Mount a draft editor and its diagram preview in the workspace. */
-export function mountPlayground(container, { onApply, onCancel, onChange, onDrawn, changeTheme, worker, onSave }) {
+export function mountPlayground(container, { onApply, onCancel, onChange, onDrawn, changeMode, worker, onSave }) {
   container.classList.add('pg')
   container.innerHTML = markup
   const ui = Object.fromEntries([...container.querySelectorAll('[data-pg]')].map((el) => [el.dataset.pg, el]))
@@ -38,7 +38,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     pending,
     applying,
     destroyed
-  let theme = document.documentElement.dataset.theme ?? 'light'
+  let mode = document.documentElement.dataset.mode ?? 'light'
   const phone = matchMedia('(max-width: 760px)')
   const announce = (message) => {
     clearTimeout(toast)
@@ -47,9 +47,9 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     toast = setTimeout(() => (ui.notice.hidden = true), 3600)
   }
   const copy = (text) => copyClipboard(ui, text, announce)
-  const palette = mountColors(ui.panel, theme, {
+  const palette = mountColors(ui.panel, mode, {
     copy,
-    changeTheme,
+    changeMode,
     redraw: () => schedule(false, undefined, null),
   })
   const sync = () => {
@@ -161,7 +161,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     ui.copyLabel.textContent = current?.connected ? 'Copy system' : 'Copy Markdown'
     if (current) {
       const { scene, layout, label } = current
-      ui.still.textContent = [spelledPath(scene.path), label, theme, layout].filter(Boolean).join(' · ')
+      ui.still.textContent = [spelledPath(scene.path), label, mode, layout].filter(Boolean).join(' · ')
     } else if (!pending) ui.still.textContent = invalid ? 'Resolve errors to export' : 'No diagram selected'
   }
 
@@ -178,7 +178,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     const result = parsed.ok
       ? await reader.update(draft.source, {
           documentId: 'draft-' + session,
-          theme,
+          mode,
           ...(Object.keys(palette.colors).length && { colors: palette.colors }),
           ...(destination && { path: destination }),
           ...(target && !target.path && { blockIndex: target.index }),
@@ -398,7 +398,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
   function exportStill(explain, chosen) {
     const { scene, step, label, ...current } = selected()
     const layout = chosen ?? current.layout
-    const result = renderSvg(scene, { layout, theme, step })
+    const result = renderSvg(scene, { layout, mode, step })
     if (!result.ok) return announce(result.diagnostics[0].message)
     if (explain) {
       const xml = new DOMParser().parseFromString(result.value, 'image/svg+xml')
@@ -408,7 +408,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
       )
       return copy([...selectedOutcome, ...ordered].join('\n\n'))
     }
-    const filename = [scene.path || 'diagram', step || 'poster', theme, layout].join('-') + '.svg'
+    const filename = [scene.path || 'diagram', step || 'poster', mode, layout].join('-') + '.svg'
     download(result.value, 'image/svg+xml', filename, announce)
   }
   ui.svg.onclick = () => exportStill(false)
@@ -425,7 +425,7 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     for (const [item, [layout, other]] of downloads) {
       if (other) continue
       const [, width, height] = /^<svg [^>]*? width="([\d.]+)" height="([\d.]+)"/
-        .exec(renderSvg(scene, { layout, theme, step }).value ?? '') ?? []
+        .exec(renderSvg(scene, { layout, mode, step }).value ?? '') ?? []
       item.querySelector('small').textContent = width ? Math.ceil(width) + ' × ' + Math.ceil(height) : ''
     }
     const { right, bottom } = ui.choose.getBoundingClientRect()
@@ -475,9 +475,9 @@ export function mountPlayground(container, { onApply, onCancel, onChange, onDraw
     dirty: () =>
       !!draft &&
       ((saved?.raw ?? draft.raw) !== host.original || (!!saved && draft.raw !== draft.target.body)),
-    setTheme(next) {
-      theme = next
-      palette.setTheme(next)
+    setMode(next) {
+      mode = next
+      palette.setMode(next)
       // Recoloring keeps the visible view. Unfinished work still has to reach the edited one.
       if (draft) return schedule(true, undefined, pending ? draft.target : null)
     },

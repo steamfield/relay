@@ -8,7 +8,7 @@ import { decodeLink, isLink } from '@steamfield/relay/link'
 
 const get = (id) => document.getElementById(id)
 const worker = () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
-const theme = () => document.documentElement.dataset.theme
+const mode = () => document.documentElement.dataset.mode
 const pages = ['read', 'playground']
 const tabs = {
   read: document.querySelector('.shell nav a[href="#read"]'),
@@ -25,11 +25,11 @@ let openedLink = ''
 // The link being read. Clearing or replacing it keeps an earlier link from opening late.
 let openingLink = ''
 const opening = mountOpening(get('opening'), get('opening-text'))
-const read = mountRead({ worker, theme, beginEdit, notify })
+const read = mountRead({ worker, mode, beginEdit, notify })
 const playground = mountPlayground(get('playground'), {
   examples,
   worker,
-  changeTheme,
+  changeMode,
   onDrawn: opening.finish,
   async onApply(proposed) {
     if (!request || updating) return false
@@ -211,15 +211,15 @@ get('examples').onchange = (event) => {
   }
 }
 
-get('theme').onclick = changeTheme
-async function changeTheme() {
+get('theme').onclick = changeMode
+async function changeMode() {
   if (updating || get('theme').disabled) return
-  const dark = theme() !== 'dark'
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  const dark = mode() !== 'dark'
+  document.documentElement.dataset.mode = dark ? 'dark' : 'light'
   get('theme').setAttribute('aria-pressed', String(dark))
   get('theme').disabled = true
   try {
-    await Promise.all([playground.setTheme(theme()), read.setTheme()])
+    await Promise.all([playground.setMode(mode()), read.setMode()])
   } finally {
     get('theme').disabled = false
   }

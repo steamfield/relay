@@ -136,7 +136,7 @@ test('Foreman exports the renamed selected outcome after playback advances and o
   const layout = file.suggestedFilename().includes('compact') ? 'compact' : 'wide'
   assert.equal(
     await readFile(await file.path(), 'utf8'),
-    renderSvg(scene, { step: 'resume', theme: 'light', layout }).value,
+    renderSvg(scene, { step: 'resume', mode: 'light', layout }).value,
   )
   await page.context().setOffline(true)
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: null }))
@@ -145,6 +145,14 @@ test('Foreman exports the renamed selected outcome after playback advances and o
   assert.match(explanation, /Claude Code → Foreman daemon · Answer/)
   assert.match(explanation, /Foreman daemon → site-inbox · Resume/)
   for (const step of scene.transcript) assert.ok(explanation.includes(step.outcome))
+})
+
+test('a Playground SVG download uses the dark background selected in the preview', async (t) => {
+  const { page, get } = await app(t)
+  await page.getByRole('button', { name: 'Dark mode' }).click()
+  await get('article').locator('figure[data-mode=dark]').first().waitFor()
+  const [file] = await Promise.all([page.waitForEvent('download'), get('svg').click()])
+  assert.match(await readFile(await file.path(), 'utf8'), /fill="#141b19" data-fill="paper"/)
 })
 
 test('blocked exports, exact source jumps, agent report and a verified repair survive another edit', async (t) => {
@@ -322,7 +330,7 @@ test('an unsupported bare graph still downloads as fenced Markdown and cannot re
   assert.equal(await readFile(await file.path(), 'utf8'), '```mermaid\n' + unsupported + '\n```')
 })
 
-test('a theme change during a scoped edit stays on the visible sibling view', async (t) => {
+test('a mode change during a scoped edit stays on the visible sibling view', async (t) => {
   const { page, wait, get } = await app(t)
   const press = (name) => page.locator('.pg-article').getByRole('button', { name, exact: true }).first().click()
   await press('Explore Payments')
@@ -341,14 +349,14 @@ test('a theme change during a scoped edit stays on the visible sibling view', as
   const before = await state()
   assert.deepEqual(before, ['shop.orders', 'Back to Retries', true])
   await page.locator('#theme').click()
-  await page.locator('.pg-article figure[data-theme=dark]').first().waitFor({ state: 'attached' })
+  await page.locator('.pg-article figure[data-mode=dark]').first().waitFor({ state: 'attached' })
   await wait()
   assert.deepEqual(await state(), before)
 })
 
-test('typing and changing theme during the first compiler load shows only the latest draft', async (t) => {
+test('typing and changing mode during the first compiler load shows only the latest draft', async (t) => {
   const { page, release } = await app(t, 1280, true)
-  // Hold the final keystroke's debounce until the earlier theme update settles.
+  // Hold the final keystroke's debounce until the earlier mode update settles.
   await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') })
   await page.clock.pauseAt(new Date('2026-01-01T12:01:00Z'))
   await page.selectOption('#examples', 'foreman')
@@ -364,7 +372,7 @@ test('typing and changing theme during the first compiler load shows only the la
   await page.locator('.pg-foot [data-state=ready]').waitFor()
   assert.equal(await editor.inputValue(), latest)
   assert.match(await page.locator('.pg-article').innerText(), /Latest/)
-  assert.equal(await page.locator('.pg-article figure').getAttribute('data-theme'), 'dark')
+  assert.equal(await page.locator('.pg-article figure').getAttribute('data-mode'), 'dark')
 })
 
 test('a failed compiler load leaves the draft editable and explains how to retry', async (t) => {

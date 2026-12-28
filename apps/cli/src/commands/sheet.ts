@@ -22,14 +22,14 @@ const phone = Flag.Boolean("phone").pipe(
   Flag.withDefault(false),
   Flag.withDescription("Draw them as a phone shows them"),
 );
-const theme = Flag.Literals("theme", ["light", "dark"]).pipe(
+const mode = Flag.Literals("mode", ["light", "dark"]).pipe(
   Flag.withDefault("light" as const),
-  Flag.withDescription("light by default"),
+  Flag.withDescription("Draw in light or dark mode. Light by default"),
 );
 
 export const sheetCommand = Command.make(
   "sheet",
-  { file, out, png, width, phone, theme },
+  { file, out, png, width, phone, mode },
   sheet,
 ).pipe(
   Command.withDescription("Write one page with every diagram, and a picture of each with --png."),

@@ -11,7 +11,7 @@ import { markdownPreview } from './markdown.mjs'
 import { span } from './ranges.mjs'
 import { renamer } from './rename.mjs'
 import { repairs } from './repairs.mjs'
-import { drawing, theme } from './settings.mjs'
+import { drawing, mode } from './settings.mjs'
 import { allViews } from './views.mjs'
 
 const { window, workspace, commands, languages } = vscode
@@ -38,8 +38,8 @@ async function save(view, step, valid) {
   const { scene } = view
   const label =
     scene.path === 'diagram' ? (scene.title || 'Diagram') + ' · line ' + view.range.line : spelledPath(scene.path)
-  const palette = theme()
-  const target = label + ' · ' + (step || 'poster') + ' · ' + palette + ' · wide'
+  const selectedMode = mode()
+  const target = label + ' · ' + (step || 'poster') + ' · ' + selectedMode + ' · wide'
   const choice = await window.showInformationMessage(
     'Export ' + target + '?',
     { modal: true },
@@ -58,7 +58,7 @@ async function save(view, step, valid) {
   if (!valid()) return stale()
   if (uri.scheme !== 'file' || !uri.path.toLowerCase().endsWith('.svg'))
     return window.showWarningMessage('Choose a local destination ending in .svg.')
-  const svg = renderSvg(scene, { theme: palette, step })
+  const svg = renderSvg(scene, { mode: selectedMode, step })
   if (!svg.ok) return window.showErrorMessage(svg.diagnostics[0].message + ' ' + svg.diagnostics[0].repair)
   await workspace.fs.writeFile(uri, Buffer.from(svg.value))
 }

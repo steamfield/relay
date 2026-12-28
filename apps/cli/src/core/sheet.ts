@@ -18,7 +18,7 @@ interface Asked {
   png: boolean;
   width: number;
   phone: boolean;
-  theme: "light" | "dark";
+  mode: "light" | "dark";
 }
 
 const browserFailed = (page: string, total: number, error: CaptureError) =>
@@ -89,7 +89,7 @@ export const sheet = Effect.fn("sheet")(function* (asked: Asked) {
   );
   const layout = asked.phone ? "compact" : "wide";
   const { html, pictures } = yield* accepted(
-    renderSheet(prepared.roots, { layout, theme: asked.theme, column: asked.width }),
+    renderSheet(prepared.roots, { layout, mode: asked.mode, column: asked.width }),
     unusable,
   );
 

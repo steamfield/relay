@@ -3,8 +3,8 @@ import * as vscode from 'vscode'
 
 const { window, workspace } = vscode
 
-/** The Relay theme closest to the editor's color theme. */
-export function theme() {
+/** The Relay mode closest to the editor's color theme. */
+export function mode() {
   return [vscode.ColorThemeKind.Light, vscode.ColorThemeKind.HighContrastLight].includes(
     window.activeColorTheme.kind,
   )
@@ -17,13 +17,13 @@ function columnWidth(width) {
   return Number.isFinite(width) ? Math.min(1088, Math.max(480, Math.round(width))) : 1088
 }
 
-/** The theme, colors and column width the document will be published at. */
+/** The mode, colors and column width the document will be published at. */
 export function drawing(doc) {
   const settings = workspace.getConfiguration('relay', doc.uri)
   // Settings can be proxies. The worker can only receive their JSON values.
   const value = settings.get('colors')
   const colors = value === undefined ? undefined : JSON.parse(JSON.stringify(value))
-  return { theme: theme(), width: columnWidth(settings.get('columnWidth')), colors }
+  return { mode: mode(), width: columnWidth(settings.get('columnWidth')), colors }
 }
 
 /** Calls back when a change to the settings or the color theme makes a drawing of this document stale. */
