@@ -30,7 +30,7 @@ export type Draw = (
 export const flowchart: Draw = (view, frame, layout, plates, x) => {
   const geometry = view.layouts[layout]
   const p = plates.ordinary
-  const links = routes(view, geometry.routes, frame, p)
+  const links = routes(view, geometry.routes, frame, p, plates.look)
   let height = geometry.height
   let notes = ''
   for (const note of links.footnotes) {
@@ -48,7 +48,7 @@ export const flowchart: Draw = (view, frame, layout, plates, x) => {
       plate(n, boxOf(n), frame.facts, plates, centered, !view.story),
     )
     .join('')
-  const markup = enclosures(view, layout, p) + links.wires + links.labels + parts + links.marks + notes
+  const markup = enclosures(view, layout, p, plates.look) + links.wires + links.labels + parts + links.marks + notes
   return { markup, height }
 }
 

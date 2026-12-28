@@ -1,9 +1,10 @@
 /** The SVG outlines that follow the same dimensions as the link ends in outline.ts. */
+import type { Inner } from './print.js'
 import type { Part } from '../contract.js'
 import { frame, slopeWidth } from '../outline.js'
 
 /** Returns the outer path and any second line inside it. Rectangles use SVG's own rounding. */
-export function paths(shape: Part['shape'], w: number, h: number) {
+export function paths(shape: Part['shape'], w: number, h: number, r: number) {
   const s = slopeWidth
   switch (shape) {
     case 'diamond':
@@ -24,14 +25,17 @@ export function paths(shape: Part['shape'], w: number, h: number) {
       return { face: `M${s} 0H${w - s}L${w} ${h / 2}L${w - s} ${h}H${s}L0 ${h / 2}Z` }
     case 'document':
       return {
-        face: `M0 4q0 -4 4 -4H${w - 4}q4 0 4 4V${h - 6}C${w * 0.72} ${h - 18} ${w * 0.32} ${h + 10} 0 ${h - 4}Z`,
+        face: `M0 ${r}q0 ${-r} ${r} ${-r}H${w - r}q${r} 0 ${r} ${r}V${h - 6}C${w * 0.72} ${h - 18} ${w * 0.32} ${h + 10} 0 ${h - 4}Z`,
       }
   }
 }
 
 /** A framed rectangle and an end point have a complete second outline. */
-export function second(shape: Part['shape'], w: number, h: number, line: string) {
-  if (shape !== 'ring' && shape !== 'framed') return ''
+export function second(shape: Part['shape'], w: number, h: number): Inner | undefined {
+  if (shape !== 'ring' && shape !== 'framed') return
   const radius = shape === 'ring' ? h / 2 - frame : 2
-  return `<rect x="${frame}" y="${frame}" width="${w - 2 * frame}" height="${h - 2 * frame}" rx="${radius}" fill="none" ${line}/>`
+  return {
+    kind: 'outline', tag: 'rect', dashed: false,
+    geometry: `x="${frame}" y="${frame}" width="${w - 2 * frame}" height="${h - 2 * frame}" rx="${radius}"`,
+  }
 }

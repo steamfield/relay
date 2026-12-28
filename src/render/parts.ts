@@ -4,7 +4,8 @@ import type { Box, Content, Facts, Inside, Part, State } from '../contract.js'
 import { circular, fold, innerWidth, sheet } from '../outline.js'
 import { paths, second } from './outlines.js'
 import { job, type Job } from '../color/jobs.js'
-import { offset } from './grounds.js'
+import { defaultLook } from './look.js'
+import type { Shape } from './print.js'
 import { glyphs, marks } from './glyphs.js'
 import { escape, text } from './text.js'
 import { fill, own, stroke, type Color, type Plates, type Surface, type SurfaceName } from './plates.js'
@@ -34,17 +35,6 @@ function sheetsBehind(w: number, h: number, look: string) {
     .join('')
 }
 
-/** A pale sheet with its corner folded down. */
-function noteOutline(n: Part, { w, h }: Box, p: Plates['ordinary'], edge: boolean, slab?: Color) {
-  const dash = n.outside ? 'stroke-dasharray="5 4"' : ''
-  const line = `${stroke(own(n.paint?.line, p.border))} stroke-linejoin="round" ${dash}`
-  const shape = `d="M0 0H${w - fold}L${w} ${fold}V${h}H0Z"`
-  const face = slab
-    ? offset('path', shape, 6, slab, p.tint, line, edge)
-    : `<path class="face" ${fill(p.tint)} ${line} ${shape}/>`
-  return face + `<path fill="none" ${line} d="M${w - fold} 0V${fold}H${w}"/>`
-}
-
 /** The diagonal lines across someone else's part. */
 export function hatching(w: number, h: number, color: Color) {
   let d = ''
@@ -57,29 +47,35 @@ export function hatching(w: number, h: number, color: Color) {
 }
 
 /** A story, or a plate, shows only the slipped edge of its color. */
-export function outline(n: Part, box: Box, p: Surface, held: boolean, plain: boolean, edge: boolean, slab?: Color) {
+export function outline(
+  n: Part, box: Box, p: Surface, held: boolean, plain: boolean, edge: boolean, slab?: Color, look = defaultLook,
+) {
   const back = n.shape === 'stacked' ? 2 * sheet : 0
-  const w = box.w - back
-  const h = box.h - back
-  const color = held ? p.ink : n.outside && !n.paint?.line ? p.muted : p.stroke
-  const line = `${stroke(color)} stroke-width="${held ? 2.3 : n.inside ? 2 : 1.25}"`
-  // Without a story, a fill separates decisions from the parts that do the work.
-  const face = n.outside && !slab ? p.outside : plain && n.shape === 'diamond' ? p.tint : p.face
-  const border = `${line} ${n.outside ? 'stroke-dasharray="5 4"' : ''}`
-  const shape = (tag: string, geometry: string) =>
-    slab
-      ? offset(tag, geometry, 6, slab, face, border, edge)
-      : `<${tag} class="face" ${fill(face)} ${border} ${geometry}/>`
-  const path = paths(n.shape, w, h)
-  if (path) {
-    const inner = path.inner ? `<path fill="none" ${line} d="${path.inner}"/>` : ''
-    return shape('path', `d="${path.face}"`) + inner
-  }
+  const w = box.w - back, h = box.h - back
+  const note = n.shape === 'note'
+  const color = held ? p.ink : n.outside && !n.paint?.line && !note ? p.muted : p.stroke
+  const weight = note ? look.line.area : held ? look.line.held : n.inside ? look.line.opens : look.line.rest
+  const dash = n.outside ? '5 4' : undefined
+  const line = { color, weight, dash, extra: note ? 'stroke-linejoin="round"' : undefined }
+  const face = note ? p.tint : n.outside && !slab ? p.outside : plain && n.shape === 'diamond' ? p.tint : p.face
   const capsule = circular(n.shape) || n.shape === 'pill'
-  const rounding = `rx="${capsule ? h / 2 : n.shape === 'round' ? 14 : 4}"`
-  let body = shape('rect', `width="${w}" height="${h}" ${rounding}`) + second(n.shape, w, h, line)
-  if (n.kind === 'external') body += hatching(w, h, p.hatch)
+  const rounding = `rx="${capsule ? h / 2 : n.shape === 'round' ? 14 : look.corner.part}"`
+  const path = note ? {
+    face: `M0 0H${w - fold}L${w} ${fold}V${h}H0Z`,
+    inner: `M${w - fold} 0V${fold}H${w}`,
+  } : paths(n.shape, w, h, look.corner.part)
+  const shape: Shape = {
+    tag: path ? 'path' : 'rect',
+    geometry: path ? `d="${path.face}"` : `width="${w}" height="${h}" ${rounding}`,
+    box: { x: 0, y: 0, w, h }, size: 'part', by: 6, color: slab, authored: slab?.token === 'own', face, line, edge,
+    inner: path?.inner
+      ? { kind: 'lid', tag: 'path', geometry: `d="${path.inner}"`, dashed: note }
+      : second(n.shape, w, h),
+  }
+  let body = look.print.draw(shape, look.ground)
+  if (!path && n.kind === 'external') body += hatching(w, h, p.hatch)
   if (!back) return body
+  const border = `${stroke(color)} stroke-width="${weight}" ${dash ? `stroke-dasharray="${dash}"` : ''}`
   const sheets = sheetsBehind(w, h, `${fill(face)} ${border} ${rounding}`)
   return `<g class="shell" transform="translate(0 ${back})">${sheets}${body}</g>`
 }
@@ -99,10 +95,10 @@ export function lines(
     .join('')
 }
 
-function board(box: Content, facts: Facts, { ordinary, plate, waiting }: Plates) {
+function board(box: Content, facts: Facts, { ordinary, plate, waiting, look }: Plates) {
   const question = box.rows.some((row) => facts[row.id].state === 'waiting')
   function strip(y: number, height: number, highlight: boolean) {
-    return `<rect x="10" y="${y}" width="${box.w - 20}" height="${height}" rx="2" ${fill(highlight ? waiting.face : ordinary.row)}/>`
+    return `<rect x="10" y="${y}" width="${box.w - 20}" height="${height}" rx="${look.corner.row}" ${fill(highlight ? waiting.face : ordinary.row)}/>`
   }
   const rows = box.rows
     .map((row) => {
@@ -218,8 +214,11 @@ export function plate(n: Part, b: Box, facts: Facts, plates: Plates, centered: b
   const kind = surface === 'waiting' || paint?.fill ? undefined : job(n)
   const slab = paint?.fill ? own(paint.fill, p.face) : kind && ordinary[kind]
   const flat = plain && surface === 'ordinary'
-  const printed = lettering(p, ordinary, flat, kind, paint)
-  const outlineInk = { ...p, stroke: own(paint?.line, p.stroke) }
+  let printed = lettering(p, ordinary, flat, kind, paint)
+  if (flat && kind && plates.look.onPrint)
+    printed = plates.look.onPrint(printed, kind, plates.look, n.shape === 'diamond')
+  const pen = n.shape === 'note' ? ordinary.border : p.stroke
+  const outlineInk = { ...p, stroke: own(paint?.line, pen) }
   // The text of a stack goes on its front sheet, which starts at the left of the box.
   const stack = n.shape === 'stacked'
   const w = stack ? b.w - 2 * sheet : innerWidth(n.shape, b.w)
@@ -231,14 +230,15 @@ export function plate(n: Part, b: Box, facts: Facts, plates: Plates, centered: b
       ? `paint-order="stroke" ${stroke(flat && paint?.fill ? slab! : p.face)} stroke-width="3" stroke-linejoin="round"`
       : ''
   const start = `<g data-node="${escape(n.id)}" data-state="${fact.state}" transform="translate(${b.x} ${b.y})">`
+  const body = outline(n, b, outlineInk, !!fact.owner, plain, !flat, slab, plates.look)
   if (n.shape === 'note') return (
-    start + noteOutline(n, b, ordinary, !flat, slab) +
+    start + body +
     linked(n, lines(b.lines, 12, b.titleY, printed.ink)) +
     lines(b.subtitle, 12, b.titleY + 18 * b.lines.length, printed.muted) + '</g>'
   )
   return (
     start +
-    outline(n, b, outlineInk, !!fact.owner, plain, !flat, slab) +
+    body +
     `<g transform="${place}" ${halo}>` +
     content(n, inner, facts, plates, printed, center) +
     '</g></g>'

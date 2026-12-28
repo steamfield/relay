@@ -1,5 +1,6 @@
 /** Draws a link's written ends and the marks that take their place during a delivery. */
 import { endsOf, type Edge, type LinkEnd, type Point, type Transfer } from '../contract.js'
+import { reach } from '../outline.js'
 import { fill, stroke, type Color } from './plates.js'
 
 type Mark = LinkEnd | Exclude<Transfer['tone'], ''>
@@ -41,11 +42,18 @@ const heads = {
   attention: arrow + ' M-11 0V10H-16L-14 8L-16 6H-9.5V0Z',
 }
 
+/** A scaled end must fit before the first turn. The two delivery symbols keep their own size. */
+export function scaleOf(kind: Mark, head: number) {
+  if (head === 1 || kind === 'none' || kind === 'blocked' || kind === 'attention') return 1
+  return Math.min(head, 12 / reach[kind])
+}
+
 /** Draws one mark pointing along the last segment towards the part. Filled heads inherit the group ink. */
-export function mark(kind: Mark, at: Point, before: Point, color: Color, paper: Color) {
+export function mark(kind: Mark, at: Point, before: Point, color: Color, paper: Color, scale = 1) {
   if (kind === 'none') return ''
   const angle = (Math.atan2(at.y - before.y, at.x - before.x) * 180) / Math.PI
-  const transform = `transform="translate(${at.x} ${at.y}) rotate(${angle})"`
+  const size = scale === 1 ? '' : ` scale(${scale})`
+  const transform = `transform="translate(${at.x} ${at.y}) rotate(${angle})${size}"`
   switch (kind) {
     case 'circle':
       return (
